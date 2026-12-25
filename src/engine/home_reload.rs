@@ -11,7 +11,8 @@
 //!
 //! HOW, in order (docs/design/hot-reload.md, section 7, rung 3):
 //! - WHICH FILES: the ones this home was built from. `homes/<design>.ron` (the design in effect),
-//!   `ship/shared_places.ron` (the shared places of the generated ship the home stands on), the
+//!   `ship/shared_places.ron` (the shared places of the generated ship the home stands on),
+//!   `ship/homes.ron` (which of its homes are open, and how many stand whole), the
 //!   household's machine file (`machines/<file>.ron`, the start's household) and the ship machine
 //!   file that one names.
 //! - SETTLE: a save is read once the files have gone unreported for `registry_reload::SETTLE`
@@ -32,6 +33,7 @@
 //!   so a file never changes the home under an edit in progress.
 
 use crate::engine::state::EngineState;
+use humanity_ship::home_cells::HOMES_FILE;
 use humanity_ship::machines::catalog::CATALOG_FILE;
 use humanity_ship::machines::{MachineCatalog, MachineHome};
 use humanity_ship::ring_plots::SHARED_PLACES_FILE;
@@ -82,10 +84,10 @@ impl HomeFiles {
         rel == self.design || self.ship_files().contains(&rel.as_str()) || self.machine_files().any(|m| *m == rel)
     }
 
-    /// The files the ship round the home is made from that a save to may change: its shared places, and the
-    /// stop every tram calls at.
-    fn ship_files(&self) -> [&str; 2] {
-        [&self.ship, TRAM_STOP_FILE]
+    /// The files the ship round the home is made from that a save to may change: its shared places, the
+    /// stop every tram calls at, and which homes are open and stand whole.
+    fn ship_files(&self) -> [&str; 3] {
+        [&self.ship, TRAM_STOP_FILE, HOMES_FILE]
     }
 }
 
@@ -150,7 +152,7 @@ pub(crate) fn read_saved(
                 let blamed = ship_saved.filter(|_| design.is_none()).map_or_else(|| files.design.clone(), str::to_string);
                 let file = ship_file.unwrap_or_else(|| live.ship_file());
                 match file.assemble(design.unwrap_or(now), &plot) {
-                    Ok(new) if same(&new, live) => {}
+                    Ok(new) if same(&new, live) && new.stand == live.stand => {}
                     Ok(new) => ship = Some(new),
                     Err(why) => problems.push((blamed, format!("does not go on plot {plot}: {why}"))),
                 }
@@ -390,7 +392,7 @@ fn conclude(state: &mut EngineState, outcome: Outcome) {
 }
 
 /// Tell the player in a toast. A refusal goes through gui/unread_files.rs, which says each save of a
-/// file once: the registries' own reload (engine/registry_reload.rs) refuses the same file.
+/// file once: the loader under this reload notes the same file.
 pub(crate) fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome) {
     use humanity_core::i18n::{t, tf};
     let toast = match &outcome.result {

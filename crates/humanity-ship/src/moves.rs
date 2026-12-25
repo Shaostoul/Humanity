@@ -28,6 +28,7 @@ pub const FAR_FROM_HELD_M: f32 = 90.0;
 pub struct SharedWorldRules {
     pub moving: MovingRules,
     pub delivery: DeliveryRules,
+    pub homes: HomeRules,
 }
 
 /// How fast a person may go (data/ship/shared_world.ron `moving`).
@@ -52,6 +53,33 @@ pub struct MovingRules {
 pub struct DeliveryRules {
     pub in_view_m: f32,
     pub out_of_view_m: f32,
+    /// Seconds between two messages of movement to one person (src/relay/handlers/game_moves.rs).
+    pub batch_every_s: f32,
+    /// How often somebody is sent the players near them, the nearest first: a player belongs to the first of these
+    /// that takes them.
+    pub paces: Vec<Pace>,
+    /// The least time between two rows about anyone else, seconds.
+    pub others_every_s: f32,
+    /// How often the place of somebody who does not move is said again, seconds.
+    pub still_every_s: f32,
+}
+
+/// The players somebody is sent equally often: at most so many of the nearest, and none farther than so far.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Pace {
+    pub nearest: usize,
+    pub within_m: f32,
+    /// The least time between two rows about one of them, seconds; 0: every move they make.
+    pub every_s: f32,
+}
+
+/// Moving house, and who is told what of it (data/ship/shared_world.ron `homes`).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct HomeRules {
+    pub move_wait_s: f32,
+    /// How often everyone is told anew which homes are lived in, seconds: all changes together, so nobody can
+    /// tell who moved in where by watching for the moment.
+    pub shown_every_s: f32,
 }
 
 impl SharedWorldRules {
@@ -96,6 +124,9 @@ impl SharedWorldRules {
             ("jump_every_s", m.jump_every_s),
             ("in_view_m", d.in_view_m),
             ("out_of_view_m", d.out_of_view_m),
+            ("batch_every_s", d.batch_every_s),
+            ("others_every_s", d.others_every_s),
+            ("still_every_s", d.still_every_s),
         ];
         for (name, v) in positive {
             if !(v.is_finite() && v > 0.0) {
@@ -107,6 +138,8 @@ impl SharedWorldRules {
             ("slack_m", m.slack_m),
             ("correction_gap_s", m.correction_gap_s),
             ("correction_resend_s", m.correction_resend_s),
+            ("move_wait_s", self.homes.move_wait_s),
+            ("shown_every_s", self.homes.shown_every_s),
         ];
         for (name, v) in not_negative {
             if !(v.is_finite() && v >= 0.0) {
@@ -115,6 +148,26 @@ impl SharedWorldRules {
         }
         if d.out_of_view_m < d.in_view_m {
             return Err(format!("out_of_view_m ({}) must be at least in_view_m ({})", d.out_of_view_m, d.in_view_m));
+        }
+        // Past a quarter second the game stops walking a person on (net/sync.rs MAX_EXTRAPOLATION_S),
+        // and past a second without a row it starts drawing them afresh (RESYNC_GAP_S).
+        if d.batch_every_s > 0.25 || d.others_every_s > 0.8 {
+            return Err(format!("batch_every_s ({}) must be at most 0.25 and others_every_s ({}) at most 0.8", d.batch_every_s, d.others_every_s));
+        }
+        // What a row can say (humanity_core::move_row): a place comes round every kilometre.
+        let most = humanity_core::move_row::MOST_AWAY_M;
+        if d.out_of_view_m > most {
+            return Err(format!("out_of_view_m ({}) must be at most {most}: a player's place is sent in few bytes, which cannot say more", d.out_of_view_m));
+        }
+        // Near to far, each group larger and slower than the one before, the others last.
+        let all = d.paces.iter().map(|p| (p.nearest, p.within_m, p.every_s)).chain([(usize::MAX, f32::INFINITY, d.others_every_s)]);
+        let mut before = (0, 0.0, 0.0);
+        for p in all {
+            // (Written so that a NaN is refused too.)
+            if !(p.0 >= before.0 && p.1 >= before.1 && p.2 >= before.2) {
+                return Err(format!("the paces must go from near to far, each with as many, as far and as slow as the one before or more: {p:?} after {before:?}"));
+            }
+            before = p;
         }
         // At least one in reserve, or no declared jump could ever pass.
         if !(m.jump_burst.is_finite() && m.jump_burst >= 1.0) {
@@ -185,9 +238,11 @@ impl MoveDecl {
     }
 }
 
-/// Distance across the floor (x and z), metres.
-pub fn floor_distance(a: Vec3, b: Vec3) -> f32 {
-    (crate::det_math::powi(a.x - b.x, 2) + crate::det_math::powi(a.z - b.z, 2)).sqrt()
+/// Distance across the floor (x and z), metres. `round_m`: how far it is right round the ring's floor, whose
+/// numbers start again half way round (humanity_core::round_the_ring); the distance is the shorter way then.
+pub fn floor_distance(a: Vec3, b: Vec3, round_m: Option<f32>) -> f32 {
+    let d = humanity_core::round_the_ring::apart(a, b, round_m);
+    (crate::det_math::powi(d.x, 2) + crate::det_math::powi(d.z, 2)).sqrt()
 }
 
 // ── Reach by storey (ship homes increment 7) ──────────────────────────────────────────────────
@@ -316,6 +371,11 @@ mod tests {
         assert!(SharedWorldRules::parse(&text.replace("on_foot_mps: 25.0", "on_foot_mps: -1.0")).is_err());
         assert!(SharedWorldRules::parse(&text.replace("slack_m: 1.0", "slack_m: inf")).is_err());
         assert!(SharedWorldRules::parse(&text.replace("out_of_view_m: 300.0", "out_of_view_m: 100.0")).is_err());
+        // What a row of movement cannot say, and paces that are not from near to far.
+        assert!(SharedWorldRules::parse(&text.replace("out_of_view_m: 300.0", "out_of_view_m: 900.0")).is_err(), "farther than a row can say");
+        assert!(SharedWorldRules::parse(&text.replace("nearest: 24, within_m: 80.0", "nearest: 24, within_m: 8.0")).is_err());
+        assert!(SharedWorldRules::parse(&text.replace("every_s: 0.133", "every_s: 0.7")).is_err(), "slower than the others");
+        assert!(SharedWorldRules::parse(&text.replace("others_every_s: 0.6", "others_every_s: 1.2")).is_err());
     }
 
     /// The declarations survive the wire both ways, and anything else reads as walking. Seen red

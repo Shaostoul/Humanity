@@ -2,8 +2,8 @@
 //!
 //! Two jobs, both small:
 //!
-//! - [`friend_pass`]: the one check every contact path makes (dm_put, trade_request,
-//!   voice_call, a dc_offer, a profile request). It takes the pass's audience only when it is
+//! - [`friend_pass`]: the one check every contact path makes (dm_put, holding something out,
+//!   voice_call, a dc_offer, a profile request), and the door of a home open to friends (home_guests.rs). It takes the pass's audience only when it is
 //!   one of the relay's OWN names and the presenter may use it (audience.rs `pass_is_for_here`,
 //!   v3, 2026-11-21), rebuilds the rest of the signed words from the relay's own facts (the
 //!   person being reached as issuer, the sender's signed-in socket key as grantee), so a pass
@@ -20,7 +20,7 @@
 //!   nothing and confirms nothing, and counts every pass as withdrawn until it can.
 //!
 //! Until step B ("who can reach me") ships, a pass only does what v1's certificate did: a valid
-//! one lifts the stranger's daily budget on DMs and trade requests and keeps a trade note whole.
+//! one lifts the stranger's daily budget on DMs.
 //! voice_call and dc_offer read it and refuse nothing new.
 
 use std::sync::Arc;

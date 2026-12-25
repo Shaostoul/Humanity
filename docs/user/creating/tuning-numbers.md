@@ -67,12 +67,12 @@ sprinting...").
 
 ### The rows that do nothing (yet)
 
-These fourteen rows are in the file but **no code reads them** (each name was searched for in the
+These thirteen rows are in the file but **no code reads them** (each name was searched for in the
 code on 2026-12-11), so changing them does nothing at all:
 
 `hold_to_build_time`, `grid_snap_size`, `show_build_grid`, `max_build_distance`,
 `enable_hot_reload`, `day_length_minutes`, `time_scale`, `crop_growth_multiplier`,
-`water_evaporation_rate`, `hunger_rate`, `thirst_rate`, `stamina_regen`, `trade_price_variance`,
+`water_evaporation_rate`, `hunger_rate`, `thirst_rate`, `stamina_regen`,
 `terminal_velocity`.
 
 The file's header also says changes are noticed and reloaded, and `enable_hot_reload` mentions an
@@ -107,7 +107,7 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 
 | File | What its numbers change | When a change shows |
 |---|---|---|
-| `manufacturing.ron`, the `quality_levels` list | the grades of goods you make by hand: each grade's score band (`threshold_min`, `threshold_max`), `price_multiplier` (what a vendor pays), `durability_multiplier` (how long a tool lasts) and `sellable` | a moment after you save |
+| `manufacturing.ron`, the `quality_levels` list | the grades of goods you make by hand: each grade's score band (`threshold_min`, `threshold_max`) and `durability_multiplier` (how long a tool lasts) | a moment after you save |
 | `garden/nutrients.ron` | how much nitrogen, phosphate and potash crops take, in grams | a moment after you save |
 | `food_system.ron` | nutrition per 100 g, spoilage, preserving and cooking methods | the cooking and preserving parts a moment after you save; nutrition, spoilage and what eating a meal does only at start (restart) |
 | `environment/climate.ron` | each world's temperature, air pressure and wind | a moment after you save ([weather-and-climate.md](weather-and-climate.md)) |
@@ -118,7 +118,7 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `ship/parts.ron` | the parts under the homes and what lets air through between them: the area of each opening, and the difference in pressure that pushes a flap open | a moment after you save; a hole that is open stays open |
 | `ship/refuge.ron` | the refuge's own air: how big its hand valve is, how near even the two sides must be before its door opens, how much carbon dioxide its canisters take up and how much oxygen its bottle holds, how good they keep the air, and how soon the crew bring new ones | a moment after you save |
 | `livestock/sharing.ron` | which farm animals may live together, a row a pair: in one pen (`building`), on one field (`together`), one after the other (`in_turn`), and the reason the game gives. A pair with no row is kept apart, so give an animal you add its rows | the next time you enter your world |
-| `ship/animal_sections.ron` | the ring's own sheep, goats and cows: how many, how long they stand on each piece of ground, and how fast the grass grows. They are counts so far, and nobody can see them. A file with a herd that breaks the rules above, or that comes back before the ground has rested, is refused: the game says why and keeps the herds it had | a moment after you save |
+| `ship/animal_sections.ron` | the ring's own sheep, goats and cows: how many, how long they stand on each piece of ground, how fast the grass grows, and how many rows of plots at the ring's end are grass and not homes (`row_pairs`; that one, read when the game starts, also moves how many homes, reactors and plants a ring has). The animals are counts so far, and nobody can see them. A file with a herd that breaks the rules above, or that comes back before the ground has rested, is refused: the game says why and keeps the herds it had | a moment after you save |
 | `ship/gene_vault.ron` | the gene vault: how each plant and animal is kept asleep, and what it needs to live again. A plant or animal you add has a place there by itself; add its id under a way to say more. No page shows it yet | a moment after you save |
 | `ship_power.ron` | the ship's reactors, on Colony's card "The colony's power": how many homes share one (`homes_a_reactor`), so how many the ship has, and how much power each gives | restart |
 | `ship/yard.ron` | the yard that builds the ship's next ring, on Colony's card "The yard": how heavy the ring is, how many ships bring rock and what each carries, and what a home can give | restart |
@@ -129,16 +129,14 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `printing/put_together.ron` | everything made by hand of several materials, from guns and coats to toasters: what share of each one's weight is steel, plastic, wood, cloth and so on, which machine it is made at, and how many are made at a time | a moment after you save |
 | `printing/recycler.ron` | the recycler: what comes back from each material and how much the melt loses | a moment after you save |
 | `feedstock/forms.ron` | rod, strip and wire: what the rolling mill makes, and which things a smith makes from each on Realistic | a moment after you save |
-| `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view | when the server starts (for people who run a server) |
+| `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view, how long between two moves of one home, how many days a home nobody has come to is kept | when the server starts (for people who run a server) |
 
 "A moment after you save" means these files are among the game's lists, which the running game
 reads again about a third of a second after you save one, with a message at the corner of the screen
 ("Data files read again:" and the file names). A save it cannot read is refused, and the game keeps
 what it had (modding-basics.md, section 3).
 
-In `manufacturing.ron`, two things are used today: `making_pays_per_second`, how many credits a second
-of making by hand is worth when you sell what you made at a trading post (1 as shipped), and
-`quality_levels`, of which each grade uses only the fields named above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
+In `manufacturing.ron`, one thing is used today: `quality_levels`, of which each grade uses only the fields named above: the other lists in the file (`production_stages`, `assembly_configs`, `waste_products`,
 `pipelines`) and the grades' `description`, `appearance_modifier` and `recyclable` are read by
 nothing yet.
 

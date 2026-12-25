@@ -46,7 +46,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: auth.key, timestamp: auth.timestamp, sig: auth.sig }),
       });
-      if (res.status === 403) return gate(t('server_admin_page.gate_not_admin'));
+      if (res.status === 403) { offerClaim(); return gate(t('server_admin_page.gate_not_admin')); }
       if (res.status === 401) return gate(t('server_admin_page.gate_refused'));
       if (!res.ok) return gate(t('server_admin_page.gate_failed', { error: (await res.text()) || res.status }));
       return await res.json();
@@ -60,6 +60,12 @@
     byId('dashboard').hidden = true;
     byId('auth-status').textContent = why;
     return null;
+  }
+
+  /** Somebody signed in who is no admin: on a server nobody owns yet, it may be theirs to claim. */
+  async function offerClaim() {
+    const info = await fetch('/api/server-info').then(function (r) { return r.json(); }).catch(function () { return {}; });
+    byId('claim-offer').hidden = info.has_owner !== false;
   }
 
   // ── System health ──
@@ -89,7 +95,11 @@
       const off = !cb.state || cb.state === 'off';
       row('server_settings.continuous_backup.title', off ? t('server_settings.continuous_backup.state_off') : (cb.words || cb.state), off ? '' : (cb.state === 'up_to_date' || cb.state === 'catching_up' ? 'ok' : 'err'));
     }
+    const q = data.queue;
+    if (q) row('server_admin_page.row_queue', t('server_admin_page.queue_value', { behind: count(q.behind), size: count(q.size), skips: count(q.skips) }), q.skips > 0 ? 'warn' : '');
     row('server_admin_page.row_world', t('server_admin_page.world_value', { players: count(data.game_players), things: count(data.game_entities), scale: data.game_time_scale || 1 }));
+    const lost = data.world_unread;
+    if (lost) row('server_admin_page.row_world_unread', lost.what === 'left_out' ? t('server_admin_page.world_unread_some', { count: count(lost.count) }) : t(lost.what === 'older_copy' ? 'server_admin_page.world_unread_older' : 'server_admin_page.world_unread_anew'), 'warn');
     const list = byId('system-health');
     list.textContent = '';
     rows.forEach(function (r) { list.append(el('dt', '', r[0]), el('dd', r[2] || '', r[1])); });

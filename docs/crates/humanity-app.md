@@ -13,12 +13,17 @@ uses it, so the base service and the game stay siblings, neither under the other
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - the binary: `main.rs`
-- **Size:** 386 lines in 1 files, 0 of them in 0 test files.
-- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 13, `relay` 3.
-- **May use** (the plan): core, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base. **Uses today** (references in non-test code): gui 13, engine 6, relay 4, protocol 3, base 2.
-- **May be used by** (the plan): nothing; it is the top of the stack. **Used today by:** nothing.
+  - no gate (every build): `program.rs`
+- **Size:** 421 lines in 2 files, 0 of them in 0 test files.
+- **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 15, `relay` 3.
+- **May use** (the plan): core, first, protocol, ship, terrain, systems, music, animation, ai-protocol, dm, relay, net, renderer, gui, engine, base. **Uses today** (references in non-test code): first 4, engine 3, protocol 3.
+- **May be used by** (the plan): big-part. **Used today by:** nothing.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
-- **Its lib tests:** 0 tests.
+- **Its lib tests:** 0 tests, and this runs exactly them, checked against every test's name:
+
+```
+just test-lib --crate humanity-engine program::
+```
 
 **Interface:** no other crate references anything in it.
 <!-- end generated -->

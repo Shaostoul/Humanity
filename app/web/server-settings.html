@@ -18,13 +18,14 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/money-view.css">
   <style>
     /* The app's page (src/gui/pages/server_settings.rs, web-native-parity.md rung 4): the shared frame and
        cards, one panel each, in the app's order. A line is a wrapping row; facts are two columns. */
     #page-app [hidden] { display: none; }
     .hos-page > .hos-card + .hos-card, #dashboard > * + * { margin-top: var(--space-sm); }
     #page-app .hos-card > h2 { margin: 0 0 var(--space-xs); }
-    #page-app h3 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-base); font-weight: 400; }
+    #page-app h3 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-base); font-weight: var(--text-weight); }
     .srv-small { margin: 0 0 var(--space-xs); color: var(--text-muted); font-size: var(--text-sm); overflow-wrap: anywhere; }
     span.srv-small { margin: 0; }
     .srv-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); min-width: 0; margin: 0 0 var(--space-xs); }
@@ -56,9 +57,22 @@
     /* The last day, a bar an hour; the one under the pointer says its number. */
     .srv-chart { display: flex; align-items: flex-end; gap: 2px; height: 96px; }
     .srv-bar { position: relative; flex: 1; min-width: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
-    .srv-bar:hover::after { content: attr(data-count); position: absolute; bottom: 100%; left: 50%; padding: 2px var(--space-xs); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font-size: var(--text-sm); white-space: nowrap; transform: translateX(-50%); z-index: calc(var(--z-page) + 1); }
+    .srv-bar:hover::after { content: attr(data-count); position: absolute; bottom: 100%; left: 50%; padding: 2px var(--space-xs); border: var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font-size: var(--text-sm); white-space: nowrap; transform: translateX(-50%); z-index: calc(var(--z-page) + 1); }
     .srv-bar:nth-child(-n+3):hover::after { left: 0; transform: none; } .srv-bar:nth-last-child(-n+3):hover::after { right: 0; left: auto; transform: none; }
     .srv-hours { display: flex; justify-content: space-between; }
+    /* The server's books: each box under its words, as wide as the form. */
+    .books-ruled { padding-bottom: var(--space-xs); border-bottom: var(--line); }
+    .books-form { margin: 0 0 var(--space-sm); }
+    #page-app .books-form > h3 { margin: 0 0 var(--space-xs); }
+    .books-field { display: block; margin: 0 0 var(--space-xs); }
+    .books-field > .srv-small { display: block; color: var(--text-secondary); }
+    .books-field > .hos-text { width: 100%; }
+    .books-field > textarea { resize: vertical; }
+    .books-tick { display: flex; margin: var(--space-xs) 0; }
+    .books-note { white-space: pre-line; }
+    .books-line { margin: var(--space-md) 0 var(--space-sm); border: 0; border-top: var(--line); }
+    .books-said { margin: var(--space-sm) 0 0; overflow-wrap: anywhere; }
+    #page-app #books-admin h3 { overflow-wrap: anywhere; }
     .srv-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 0 var(--space-lg); }
     /* Channels (2026-12-19): one grid for the column titles and every row, each row a group that
        lays its cells into the grid's columns, so every column is as wide as its widest cell and
@@ -73,7 +87,7 @@
     .channel-access-lines p { margin: 0; }
     #adminlog-scroll { overflow-x: auto; }
     #adminlog-scroll table { border-collapse: collapse; font-size: var(--text-sm); }
-    #adminlog-scroll th { color: var(--text-secondary); font-weight: 400; text-align: left; }
+    #adminlog-scroll th { color: var(--text-secondary); font-weight: var(--text-weight); text-align: left; }
     #adminlog-scroll th, #adminlog-scroll td { padding: 2px var(--space-md) 2px 0; vertical-align: top; }
     #dashboard .hos-fold { margin-bottom: var(--space-xs); }
     @media (max-width: 600px) { .srv-fields { grid-template-columns: minmax(0, 1fr); gap: 2px; } .srv-fields > label > .hos-text, .srv-fields > label > .hos-select, .srv-fields > label > .hos-check { margin-bottom: var(--space-sm); } .srv-under { margin-left: 0; } }
@@ -88,8 +102,9 @@
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=ops></script>
 <!-- Which server this page is on, held under the nav while the page scrolls (media-round-5-plan.md 3.11). -->
-<script src="/shared/server-strip.js?v=2026122220"></script>
+<script src="/shared/server-strip.js?v=2026122306"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 
 <main id="page-app" class="hos-page column">
@@ -135,10 +150,36 @@
     <!-- Flood defense (2026-11-27, docs/design/flood-defense.md), on the registry's flood.* actions. -->
     <section class="hos-card" id="flood-panel">
       <h2 data-i18n="flood.title">Flood defense</h2>
-      <p class="srv-small" data-i18n="flood.intro">How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.</p>
+      <p class="srv-small" data-i18n="flood.intro">How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load, or when many new accounts come from one address. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.</p>
       <div id="flood-view"><p class="srv-small" data-i18n="flood.loading">Loading...</p></div>
       <p class="srv-status" id="flood-status" role="status"></p>
       <div class="srv-row"><button type="button" class="hos-button secondary" id="flood-refresh" data-i18n="flood.refresh" data-i18n-tip="flood.refresh_hint" data-tip-desc="Ask the server again what it sees now.">Check now</button></div>
+    </section>
+
+    <!-- The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15), on the registry's line.* actions. -->
+    <section class="hos-card" id="line-panel">
+      <h2 data-i18n="line_admin.title">The line for the shared world</h2>
+      <p class="srv-small" data-i18n="line_admin.intro">How many people may be in the shared world at once. Everyone else waits in line and plays in their own world meanwhile. Chat and the website never have a line.</p>
+      <div id="line-view"><p class="srv-small" data-i18n="line_admin.loading">Asking the server about the line...</p></div>
+      <p class="srv-status" id="line-status" role="status"></p>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="line-refresh" data-i18n="line_admin.refresh" data-i18n-tip="line_admin.refresh_hint" data-tip-desc="Ask the server how many are in the world and in line now.">Look again</button></div>
+    </section>
+
+    <!-- Traffic this month (2026-12-23, docs/design/flood-defense.md section 17), on the registry's traffic.* actions. -->
+    <section class="hos-card" id="traffic-panel">
+      <h2 data-i18n="traffic_admin.title">Traffic this month</h2>
+      <p class="srv-small" data-i18n="traffic_admin.intro">Some hosts switch a server off for the rest of the month once it has sent more than the plan allows. Type in what yours allows and this server makes it last: when it would run out too early, the shared world takes fewer people at once, and the chat and the website go on.</p>
+      <div id="traffic-view"><p class="srv-small" data-i18n="traffic_admin.loading">Asking the server what it has sent...</p></div>
+      <p class="srv-status" id="traffic-status" role="status"></p>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="traffic-refresh" data-i18n="line_admin.refresh" data-i18n-tip="traffic_admin.refresh_hint" data-tip-desc="Ask the server what it has used by now.">Look again</button></div>
+    </section>
+
+    <!-- Homes of people who stay away (2026-12-24, ship-homes-and-logistics.md question 19), on the registry's homes.* actions. -->
+    <section class="hos-card" id="homes-panel">
+      <h2 data-i18n="homes_admin.title">Homes of people who stay away</h2>
+      <p class="srv-small" data-i18n="homes_admin.intro">Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.</p>
+      <div id="homes-view"><p class="srv-small" data-i18n="homes_admin.loading">Asking the server how long it keeps a home...</p></div>
+      <p class="srv-status" id="homes-status" role="status"></p>
     </section>
 
     <!-- Backups (2026-10-22): POST /api/admin/backups; web/pages/backups-admin.js fills this in. -->
@@ -288,6 +329,15 @@
 
     <!-- Every admin action (2026-10-22): the server's own registry (GET /api/admin/actions), the list an
          AI reads too; then the log of what was done with them. -->
+    <!-- The server's books (2026-12-22, docs/design/money-page.md): the owner's own; the app's panel is
+         src/gui/pages/server_settings/books.rs. server-settings-app.js opens it once the server has said
+         who asked. -->
+    <section class="hos-card" id="books-panel">
+      <h2 data-i18n="books_admin.title">The server's books</h2>
+      <p class="srv-small" data-i18n="books_admin.explainer">Write down what running this server costs, what comes in, and every payment you want people to see. It stays on this device until you publish it. Then anyone can read it on your server's Donate page.</p>
+      <div id="books-admin"></div>
+    </section>
+
     <section class="hos-card" id="actions-panel">
       <h2 data-i18n="server_settings.all_actions.title">Every admin action</h2>
       <p class="srv-small" data-i18n="server_admin_page.actions_intro">Everything an admin or <span data-term="moderator">moderator</span> can do on this server, from the server's own list. The panels on this page are built on the same actions, and an <span data-term="ai">AI</span> reads the same list (GET /api/admin/actions) and runs the same actions, <span data-term="signature">signed</span> with its own key. Run sends one now; an action that is still a chat command is copied for you to send in Chat.</p>
@@ -313,13 +363,14 @@
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth which the page uses. -->
 <script src="/chat/pq.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026122230"></script>
-<script src="/pages/server-settings-console.js?v=2026122220"></script>
+<script src="/shared/world-line.js?v=3"></script>
+<script src="/pages/server-settings-console.js?v=2026122401"></script>
 <script src="/pages/backups-admin.js?v=2026122230"></script>
-<script src="/pages/server-settings-app.js?v=2026122220"></script>
+<script src="/pages/server-settings-app.js?v=2026122401"></script>
 </body>
 </html>

@@ -76,6 +76,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 const ROOT = path.join(__dirname, "..", "..");
 const gr = require(path.join(WEB, "shared", "group-report.js"));
 const report = require(path.join(WEB, "shared", "report.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 
 const SPEC = fs.readFileSync(path.join(ROOT, "docs", "design", "blocking-and-safe-mode.md"), "utf8");
 // 10j with its line wrapping undone (a sentence may wrap in the source).
@@ -478,6 +479,7 @@ async function loadChat(me, opts = {}) {
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("shared/friend-pass.js");
   run("shared/reach.js");
+  run("shared/blake3.js");
   run("shared/block.js");
   run("shared/report.js");
   run("shared/group-report.js");
@@ -496,9 +498,11 @@ async function loadChat(me, opts = {}) {
   run("chat/view/timestampPill.js");
   run("chat/view/messageRow.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/room-headings.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -542,9 +546,9 @@ async function loadChat(me, opts = {}) {
   assert.ok(await store.init(me.key, "localhost"), "the store loads");
   store.setPassServer(SERVER);
   const users = [fx.ann, fx.ben, fx.cy, fx.dan].map((p) => ({ public_key: p.key, name: p.name, role: "", kyber_public: kyberOf(p.key), online: true }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   // The safe default: only friends may message me. Nobody here is anyone's friend.
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   await settle();
   sock.sent.length = 0;
   sock.raw.length = 0;

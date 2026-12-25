@@ -1067,14 +1067,8 @@ fn draw_wall_editor(ctx: &Context, theme: &Theme, state: &mut GuiState) {
                         ("tensile", &format!("{:.0}", m.tensile_mpa)),
                     ]);
                     crate::gui::widgets::glossary_words(ui, theme, &props, theme.font_size_small, theme.text_muted());
-                    let cost = format!("{:.2}", m.cost_per_kg);
-                    let cost_line = if m.renewable {
-                        tf("construction.page.wall_detail_cost_renewable", &[("cost", &cost)])
-                    } else {
-                        tf("construction.page.wall_detail_cost_non_renewable", &[("cost", &cost)])
-                    };
-                    ui.label(RichText::new(cost_line)
-                        .size(theme.font_size_small).color(theme.text_muted()));
+                    let renewable = if m.renewable { t("construction.page.wall_detail_renewable") } else { t("construction.page.wall_detail_non_renewable") };
+                    ui.label(RichText::new(renewable).size(theme.font_size_small).color(theme.text_muted()));
                     ui.label(RichText::new(m.note.clone()).size(theme.font_size_small).color(theme.text_muted()));
                 }
                 // Thickness (v0.556): per-wall, down to a 1 mm paper screen. Drives the mesh + the
@@ -3077,8 +3071,8 @@ fn draw_object_browser(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             }
             let selected = state.build.construction_machine_selected.as_deref() == Some(inst.id.as_str());
             let removable = direct.contains(&inst.id);
-            let mo = state.build.ship_structure.as_ref().map_or(glam::Vec3::ZERO, |s| s.machine_zone_origin(&inst.zone));
-            rows.push(Row { tag: "Machine", key: Key::Machine(inst.id.clone()), name: short(&inst.machine), pos: inst.offset, selected, removable, on: None, at: world(inst.offset, mo) });
+            let at = state.build.ship_structure.as_ref().and_then(|s| s.machine_zone(&inst.zone)).map_or(inst.offset, |zr| zr.to_ship(inst.offset));
+            rows.push(Row { tag: "Machine", key: Key::Machine(inst.id.clone()), name: short(&inst.machine), pos: inst.offset, selected, removable, on: None, at });
         }
         for cn in &h.conduit_nodes {
             if h.ship_part.locked && h.ship_part.conduit_nodes.contains(&cn.id) {
@@ -3476,7 +3470,9 @@ fn group_nudge(state: &mut GuiState, dx: f32, dz: f32) {
             let Some((tag, rest)) = k.split_once(':') else { continue };
             match tag {
                 "Machine" => if let Some(m) = h.instances.iter_mut().find(|m| m.id == rest) {
-                    m.offset.0 += dx; m.offset.2 += dz; mach_dirty = true;
+                    let zr = state.build.ship_structure.as_ref().and_then(|s| s.machine_zone(&m.zone));
+                    let (x, _, z) = zr.map_or((dx, 0.0, dz), |zr| zr.laid((dx, 0.0, dz)));
+                    m.offset.0 += x; m.offset.2 += z; mach_dirty = true;
                 },
                 "Pipe" => if let Some(n) = h.conduit_nodes.iter_mut().find(|n| n.id == rest) {
                     n.pos.0 += dx; n.pos.2 += dz; mach_dirty = true;

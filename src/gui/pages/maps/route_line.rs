@@ -18,10 +18,12 @@ const ROUTE_LIFT_M: f64 = 0.06;
 /// reads as going on below; with the whole ship shown it is all full.
 pub(super) fn draw_route(paint: &egui::Painter, theme: &Theme, proj: &MapProjector, maps: &MapsState) {
     let (Some(me), Some(find)) = (maps.me.as_ref().filter(|_| shown(maps)), maps.find.chosen.as_ref()) else { return };
-    let on_screen = |p: Vec3, lift: f64| proj.project(me.ship_to_world(DVec3::new(p.x as f64, p.y as f64 + lift, p.z as f64))).map(|(q, _)| q);
+    let on_screen = |p: Vec3, lift: f64| proj.project(me.place_to_world(DVec3::new(p.x as f64, p.y as f64 + lift, p.z as f64))).map(|(q, _)| q);
     if let Some(MapDirections::Walk { line, .. }) = &maps.find.directions {
         let shown = super::ship_view::shown_level(maps);
         for (full, run) in route_runs(line, shown) {
+            // Bent where the floor is.
+            let run = me.floor.map_or(run.clone(), |(floor, _)| floor.over_joints(&run));
             let pts: Vec<Pos2> = run.iter().filter_map(|p| on_screen(*p, ROUTE_LIFT_M)).collect();
             if pts.len() < 2 {
                 continue;

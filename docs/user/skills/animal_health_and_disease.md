@@ -582,7 +582,7 @@ home's animals never need a vet.
   calls for. In Creative, or in Dev if you choose it, materials are free
   while the Creative mode switch on the Avatar page is on, which it
   is unless you turn it off, so cooking uses up no milk or meat, though
-  the Avatar page's Crafting section still wants them on hand. The risk of eating raw or
+  the Workshop page still wants them on hand. The risk of eating raw or
   spoiled food is the same in every mode.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so your progress is

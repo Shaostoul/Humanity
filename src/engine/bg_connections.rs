@@ -10,7 +10,7 @@
 //! the same exponential backoff the active connection uses.
 //!
 //! Scope: this is deliberately a COMPACT router. Admin state (roles, bans,
-//! server settings), tasks, listings, trades, and voice are active-server
+//! server settings), tasks, listings, and voice are active-server
 //! concerns; their pages refetch on demand after a switch, so those message
 //! types are dropped here. Reply context on background chat lines is also
 //! not parsed (the line lands, its reply banner does not); the full router
@@ -53,6 +53,10 @@ pub(crate) fn pump_background_connections(gs: &mut GuiState, dt: f32, notices: &
     for (ci, raw) in inbox {
         handle_bg_message(gs, ci, &raw, notices);
     }
+    // Who this person writes with on each of them; and the notices that waited for a sender's name.
+    let now = std::time::Instant::now();
+    crate::engine::member_rows::pump_behind(gs, now);
+    notices.extend(crate::engine::member_rows::named_by_now(gs, now));
 
     pump_carrier_history(gs);
     // Each signed-in server's federation list: which of my servers a Commons room may merge.
@@ -327,18 +331,22 @@ fn redial_dropped(gs: &mut GuiState) {
 /// Load the per-(identity, server) DM store for a parked connection.
 /// On-demand — no cached handle on the connection struct: DM events are
 /// rare, the file is small, and only the ACTIVE server keeps a cached
-/// store on GuiState.
+/// store on GuiState. What a block took back since it was last open goes first (engine/block.rs
+/// `catch_up`).
 fn bg_dm_store(gs: &GuiState, ci: usize) -> Option<crate::net::dm_store::DmStore> {
     let keys = gs.identity.identity_keys.as_ref()?;
     if gs.profile.profile_public_key.is_empty() {
         return None;
     }
     let conn = gs.chat.connections.get(ci)?;
-    Some(crate::net::dm_store::DmStore::load(
-        keys,
-        &gs.profile.profile_public_key,
-        &conn.url,
-    ))
+    let mut store = crate::net::dm_store::DmStore::load(keys, &gs.profile.profile_public_key, &conn.url);
+    crate::engine::block::catch_up(gs, &mut store);
+    Some(store)
+}
+
+/// The latest date of anything given `key` on a server we are parked on (`DmStore::given_at`).
+pub(crate) fn given_at(gs: &GuiState, key: &str) -> u64 {
+    (0..gs.chat.connections.len()).filter_map(|ci| bg_dm_store(gs, ci)).map(|s| s.given_at(key)).max().unwrap_or(0)
 }
 
 /// "Who can reach me" (step B, 2026-10-09) on a parked server's store: a contact request is
@@ -346,10 +354,8 @@ fn bg_dm_store(gs: &GuiState, ci: usize) -> Option<crate::net::dm_store::DmStore
 /// there would refuse is listed in its place, name only. True when the DM was taken either way,
 /// so the caller stores nothing as a message.
 ///
-/// Block (step C, 2026-10-09) first: a note to ourselves about the block list is applied (the
-/// list is the identity's, so a note that came by way of a parked server counts everywhere, and
-/// a block also takes back what we gave on that server), and anything from a key we blocked is
-/// dropped before it is listed or stored.
+/// Block (step C, 2026-10-09) first: anything from a key we blocked is dropped before it is listed
+/// or stored.
 fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner: &crate::net::dm_pq::DmInner) -> bool {
     if crate::engine::block::screens_dm_parked(gs, store, inner) {
         return true;
@@ -378,6 +384,9 @@ fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner
     if crate::engine::org_mail::screens_dm(gs, inner) {
         return true;
     }
+    if crate::engine::dm::ingest_control_parked(gs, store, inner) {
+        return true;
+    }
     // Ship homes 5b: a household permit note is kept in, or listed as given in, that server's
     // store (engine/household.rs), never stored or shown as a message.
     if crate::engine::household::screens_dm_parked(gs, store, inner) {
@@ -398,7 +407,7 @@ fn bg_screen(gs: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner
         return true;
     }
     // A file offer, answer or cancel (files-showcase.md, answer 10) goes into that server's records.
-    crate::engine::file_transfer::screens_dm_parked(gs, store, inner)
+    crate::engine::file_transfer::screens_dm_parked(gs, store, inner) || crate::net::dm_pq::is_unknown_note(inner)
 }
 
 /// Fold one verified sealed-sender DM into a parked connection's sidebar
@@ -642,7 +651,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
         }
         Some("peer_list") => {
             // First post-bind message: the handshake is complete.
-            let users = parse_users(val.get("peers"), "display_name", None, gs);
+            let users = parse_users(val.get("peers"), gs);
             // A new sign-in: this server's own copy from before may be stale; the fresh one follows.
             if !gs.chat.connections[ci].identified {
                 let url = gs.chat.connections[ci].url.clone();
@@ -655,16 +664,16 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             conn.reconnect_delay = 5.0;
             conn.rate_limited = false;
             conn.users = users;
+            conn.members = Default::default();
             log::info!("Background connect: {} identified", conn.url);
         }
-        Some("full_user_list") => {
-            let users = parse_users(val.get("users"), "name", Some("online"), gs);
-            gs.chat.connections[ci].users = users;
-        }
+        Some("members") => crate::engine::member_rows::on_members_of(gs, ci, &val),
         Some("channel_list") => {
             let Some(channels) = val.get("channels").and_then(|v| v.as_array()) else {
                 return;
             };
+            let url = gs.chat.connections[ci].url.clone();
+            crate::engine::block::on_signed_in(gs, &url);
             let conn = &mut gs.chat.connections[ci];
             // Preserve unread marks across rebuilds, same as the active arm.
             let unread_ids: std::collections::HashSet<String> = conn
@@ -688,11 +697,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string(),
-                    category: ch
-                        .get("category_name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Text")
-                        .to_string(),
+                    heading: ch.get("heading").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     voice_enabled: ch.get("voice_enabled").and_then(|v| v.as_bool()).unwrap_or(true),
                     read_level: humanity_protocol::chat_access::ReadLevel::from_stored(ch.get("read_level").and_then(|v| v.as_str()).unwrap_or("")),
                     post_level: humanity_protocol::chat_access::PostLevel::from_stored(ch.get("post_level").and_then(|v| v.as_str()).unwrap_or("")),
@@ -700,6 +705,8 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                     local_only: ch.get("local_only").and_then(|v| v.as_bool()).unwrap_or(false),
                     // The room's own longest line (GitHub #85); 0 when it has none.
                     max_chars: ch.get("max_chars").and_then(|v| v.as_u64()).map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32),
+                    pinned_text: ch.get("pinned_text").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    keep_minutes: ch.get("keep_minutes").and_then(|v| v.as_i64()).and_then(humanity_protocol::keep_time::room_time),
                     unread: unread_ids.contains(&id),
                     id,
                     ..Default::default()
@@ -844,13 +851,17 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                 notices.push(c);
             }
         }
+        // What was past its room's time is gone from that server: from its lines here too.
+        Some("messages_expired") => {
+            let conn = &mut gs.chat.connections[ci];
+            crate::gui::pages::chat::keep_time::take_off(&mut conn.messages, &conn.channels, &conn.pins, &val);
+        }
         // Sealed-sender DMs on a parked server: only its own fetch pages count, and a live DM moves
         // its read position only once that fetch is done (10o O1), and only to the very next
         // number; one past that fetches again (BUG-466).
         Some("dm_new") => {
-            if let Some(c) = bg_dm_new(gs, ci, &val) {
-                notices.push(c);
-            }
+            let notice = bg_dm_new(gs, ci, &val);
+            notices.extend(notice.and_then(|c| crate::engine::member_rows::when_named(gs, c)));
         }
         Some("dm_batch") => bg_dm_batch(gs, ci, &val),
         // That relay skipped frames this link fell behind on (BUG-466): its mailbox is fetched again.
@@ -879,6 +890,11 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                 store.set_reach_settings(settings);
                 store.save();
             }
+        }
+        // Whom I blocked, on any of my devices: the list is the identity's, not a server's.
+        Some("block_list") => {
+            let url = gs.chat.connections[ci].url.clone();
+            crate::engine::block::on_held(gs, &url, &val);
         }
         // How long my lines may be there, and a Commons line of mine it refused (2026-10-24,
         // gui/pages/chat/line_limit.rs), kept under that server's address.
@@ -928,52 +944,26 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                 }
             }
         }
-        // Admin, tasks (but for their notices, above), listings, voice, trades, game:
+        // Admin, tasks (but for their notices, above), listings, voice, game:
         // active-server concerns; their pages refetch after a switch. Dropped by design.
         _ => {}
     }
 }
 
-/// Shared roster parse for peer_list ("display_name", all online) and
-/// full_user_list ("name" + an `online` flag). Also notes each person's key
-/// card time (engine/key_cards.rs), so a card newer than the one pinned is
-/// fetched: a card is good from any server, so this link's lists count too.
-fn parse_users(
-    arr: Option<&serde_json::Value>,
-    name_field: &str,
-    online_field: Option<&str>,
-    gs: &mut GuiState,
-) -> Vec<crate::gui::ChatUser> {
+/// The people a sign-in is told of (`peer_list`): ourselves and the server's owner. Also notes each
+/// one's key card time (engine/key_cards.rs), so a card newer than the one pinned is
+/// fetched: a card is good from any server, so this link's word counts too.
+pub(crate) fn parse_users(arr: Option<&serde_json::Value>, gs: &mut GuiState) -> Vec<crate::gui::ChatUser> {
     let mut users = Vec::new();
-    let Some(list) = arr.and_then(|v| v.as_array()) else {
-        return users;
-    };
-    for user in list {
-        let key = user
-            .get("public_key")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
+    for user in arr.and_then(|v| v.as_array()).into_iter().flatten() {
+        let text = |k: &str| user.get(k).and_then(|v| v.as_str());
+        let key = text("public_key").unwrap_or("").to_string();
         crate::engine::key_cards::note_listed(gs, &key, user.get("key_card_at").and_then(|v| v.as_u64()));
-        let status = match online_field {
-            Some(f) if !user.get(f).and_then(|v| v.as_bool()).unwrap_or(false) => {
-                "offline".to_string()
-            }
-            _ => user
-                .get("status")
-                .and_then(|v| v.as_str())
-                .unwrap_or("online")
-                .to_string(),
-        };
         users.push(crate::gui::ChatUser {
-            name: user
-                .get(name_field)
-                .and_then(|v| v.as_str())
-                .unwrap_or("Anonymous")
-                .to_string(),
+            name: text("display_name").unwrap_or("Anonymous").to_string(),
             public_key: key,
-            role: user.get("role").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            status,
+            role: text("role").unwrap_or("").to_string(),
+            status: text("status").unwrap_or("online").to_string(),
         });
     }
     users

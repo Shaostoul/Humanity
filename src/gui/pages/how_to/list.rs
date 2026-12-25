@@ -4,8 +4,10 @@
 //! Suggested (the tree's order), A to Z, or Quickest; chips narrow to Easy and Under 30 minutes.
 
 use egui::{RichText, Ui};
+use humanity_core::i18n::{t, tf};
 
 use super::{difficulty_word, hazard_badge, review_words, time_words, w, wf};
+use crate::gui::pages::library;
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::GuiState;
@@ -48,7 +50,7 @@ pub fn entries<'a>(state: &GuiState, lib: &'a Library, dev: bool) -> Vec<Entry<'
             .planned
             .iter()
             .filter(|p| in_branch(&p.category) && shows(p.audience, &p.category))
-            .filter(|p| typed.is_empty() || humanity_core::plain_words::found(&format!("{} {}", p.title, p.summary).to_lowercase(), &typed))
+            .filter(|p| typed.is_empty() || humanity_core::plain_words::found(&humanity_core::plain_words::plain(&format!("{} {}", p.title, p.summary)), &typed))
             .collect();
         planned.sort_by(|a, b| order(&a.category).cmp(&order(&b.category)).then(a.title.cmp(&b.title)));
         out.extend(planned.into_iter().map(Entry::Planned));
@@ -89,12 +91,21 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
 
     // Developer mode lives on the theme (Settings > Account > Developer mode).
     let list = entries(state, lib, theme.nav_dev_visible);
-    if list.is_empty() {
+    // Someone may be in danger ("I want to die"), or the answer is a guide ("my basil is dying"): the
+    // Library's guides stand after the how-tos that are written and before the planned, in the website's
+    // order, and "nothing" is said only when there is none of either (BUG-738).
+    let guides = if q.is_empty() { Vec::new() } else { library::guides_for(state, &q, GUIDES) };
+    if list.is_empty() && guides.is_empty() {
         ui.label(RichText::new(w("list_empty")).color(theme.text_muted()));
-        return;
+        ui.add_space(theme.spacing_xs);
     }
+    let guides_at = list.iter().position(|e| matches!(e, Entry::Planned(_))).unwrap_or(list.len());
     let mut open = None;
-    for e in &list {
+    let mut read = None;
+    for (i, e) in list.iter().enumerate() {
+        if i == guides_at {
+            read = draw_guides(ui, theme, &guides);
+        }
         let (id, selected) = match e {
             Entry::Written(l) => (l.how_to.id.as_str(), state.tools.how_to.open.as_deref() == Some(l.how_to.id.as_str())),
             Entry::Planned(p) => (p.id.as_str(), state.tools.how_to.open.as_deref() == Some(p.id.as_str())),
@@ -133,7 +144,40 @@ pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
         }
         ui.add_space(theme.spacing_xs);
     }
+    if guides_at == list.len() {
+        read = draw_guides(ui, theme, &guides);
+    }
     if let Some(id) = open {
         state.tools.how_to.open(&id);
     }
+    if let Some(slug) = read {
+        library::show_doc(state, &slug);
+        state.go(crate::gui::GuiPage::Library, crate::gui::How::From);
+    }
+    // The same button the website's searches end with.
+    if !q.is_empty() && widgets::Button::ghost(&tf("front_door.search_more", &[("q", &q)])).hint("front_door.search_more_hint").show(ui, theme) {
+        library::search::type_words(&q);
+        state.go(crate::gui::GuiPage::Library, crate::gui::How::From);
+    }
+}
+
+/// The most Library guides a search shows here, as many as the website's.
+const GUIDES: usize = 5;
+
+/// The Library's guides for what was typed, under the homepage's words for them; the one pressed.
+fn draw_guides(ui: &mut Ui, theme: &Theme, guides: &[library::Guide]) -> Option<String> {
+    if guides.is_empty() {
+        return None;
+    }
+    ui.label(RichText::new(t("front_door.search_library")).strong().color(theme.text_primary()));
+    ui.add_space(theme.spacing_xs);
+    let mut read = None;
+    for g in guides {
+        if widgets::Button::ghost(&g.title).hint("front_door.result_hint").show(ui, theme) {
+            read = Some(g.slug.clone());
+        }
+        ui.label(RichText::new(&g.shelf).color(theme.text_muted()).size(theme.font_size_small));
+        ui.add_space(theme.spacing_xs);
+    }
+    read
 }

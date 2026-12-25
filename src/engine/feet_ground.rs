@@ -116,7 +116,7 @@ impl Ground for PlanetGround<'_, '_, '_> {
 
 /// The ground a person stands on this frame: aboard, on a planet, or nowhere the game knows.
 pub(crate) enum WorldGround<'s, 'a, 'b> {
-    Ship { rooms: &'a [humanity_ship::room_types::RoomBounds], ship: Option<&'a humanity_ship::ship_structure::ShipStructure>, cars: &'a crate::engine::footing::ElevatorCars, built: &'a [(Vec3, Vec3)] },
+    Ship { rooms: &'a [humanity_ship::room_types::RoomBounds], ship: Option<humanity_ship::zone_finder::Zones<'a>>, cars: &'a crate::engine::footing::ElevatorCars, built: &'a [(Vec3, Vec3)] },
     Planet(PlanetGround<'s, 'a, 'b>),
     /// A level floor at this height (the character showroom's podium).
     Flat(f32),

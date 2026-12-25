@@ -244,6 +244,33 @@ fn default_view(library: &[crate::gui::LibrarySection], default: Option<&str>) -
     Sel::Dictionary
 }
 
+/// What the Library holds for the words typed, kept until the words or the language change.
+fn found_for(state: &GuiState, typed: &str) -> search::Found {
+    let key = (typed.trim().to_lowercase(), state.shell.texts_language);
+    let kept = lib_state(|s| s.found.take()).filter(|(have, _)| humanity_core::reuse::keeps(Some(have), &key, humanity_core::reuse::enabled()));
+    let found = kept.map_or_else(|| search::find(&state.tools.library, &state.tools.plain_words, &key.0), |(_, found)| found);
+    lib_state(|s| s.found = Some((key, found.clone())));
+    found
+}
+
+/// A guide another page offers for what was typed there.
+pub(crate) struct Guide {
+    pub slug: String,
+    pub title: String,
+    /// The shelf it stands on.
+    pub shelf: String,
+}
+
+/// The `most` guides that answer `typed` best, for a page whose own search may have no answer (How-to's).
+pub(crate) fn guides_for(state: &GuiState, typed: &str, most: usize) -> Vec<Guide> {
+    let found = found_for(state, typed);
+    let guide = |&(si, ci, ei): &(usize, usize, usize)| {
+        let shelf = &state.tools.library[si].categories[ci];
+        Guide { slug: shelf.entries[ei].slug.clone(), title: shelf.entries[ei].title.clone(), shelf: shelf.name.clone() }
+    };
+    found.shown.iter().take(most).map(|hit| guide(&hit.at)).collect()
+}
+
 fn lib_state<R>(f: impl FnOnce(&mut LibState) -> R) -> R {
     use std::cell::RefCell;
     thread_local! {
@@ -431,13 +458,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                         let q = lib_state(|s| s.search.trim().to_lowercase());
                         if !q.is_empty() {
                             let library = &state.tools.library;
-                            let key = (q, state.shell.texts_language);
-                            let kept = lib_state(|s| s.found.take()).filter(|(have, _)| humanity_core::reuse::keeps(Some(have), &key, humanity_core::reuse::enabled()));
-                            let (_, found) = kept.unwrap_or_else(|| {
-                                let found = search::find(library, &state.tools.plain_words, &key.0);
-                                (key.clone(), found)
-                            });
-                            lib_state(|s| s.found = Some((key, found.clone())));
+                            let found = found_for(state, &q);
                             ui.label(
                                 RichText::new(humanity_core::i18n::tn("library.results", found.total as i64, &[]))
                                 .size(theme.font_size_small)

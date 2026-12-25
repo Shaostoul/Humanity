@@ -50,6 +50,11 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // every line our widgets draw takes it; egui's own strokes take it in the pass's first step.
     let alert = crate::gui::attack_alert::now(&state.theme, &state.gui_state.acting, state.gui_state.shell.active_page != GuiPage::None);
     state.theme.alert_edges = alert.map(|l| l.line());
+    // Labels project where the scene pass draws the home (v0.911: the ghost-markers half of the
+    // vanishing-home bug).
+    state.gui_state.world.home_frame = state.home_frame();
+    // Settings > Basics > Developer mode: whether this frame's menus list the developer's pages.
+    crate::gui::navigation::show_developer(state.theme.nav_dev_visible);
     let full_output = state.egui_ctx.run_pass(raw_input, |ctx| {
         crate::gui::attack_alert::begin(ctx, alert);
         // (The `GuiPage::Profile` alias that forwarded to the Real page was normalised here until
@@ -134,6 +139,8 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         );
         // A 3D model posted in chat, in its own window (View in 3D on its card).
         crate::gui::pages::chat::draw_model_window(ctx, &state.theme, &mut state.gui_state.chat.chat_model_view);
+        // A thing's spec sheet, opened from the page it belongs to (widgets/spec_sheet.rs).
+        crate::gui::widgets::spec_sheet::draw_window(ctx, &state.theme, &mut state.gui_state.shell.spec_sheet);
         // The dock a playing chat video moves into when its row leaves the
         // view, on every page but the world (chat/video_dock.rs), then the
         // Full window and the chat videos' end of frame.
@@ -156,11 +163,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (head center at +0.55, radius 0.17 -- see the crew render
         // pass). clear() also empties the HUD when crew despawn on
         // leaving the world; a query on an empty world is free.
-        // Labels project with the SAME station offset the
-        // scene pass applies to home content (v0.911: the
-        // ghost-markers half of the vanishing-home bug).
-        state.gui_state.world.station_off = state.station_off;
-        state.gui_state.world.home_rot = state.home_rot;
         // Where the compass's N goes: true north, aboard too.
         state.gui_state.world.compass_north_yaw = humanity_ship::station::compass_north_yaw(
             state.camera.surface_mode,
@@ -171,11 +173,14 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // (engine::net_route::nameplate_labels).
         state.gui_state.world.crew_labels = crate::engine::net_route::nameplate_labels(
             &state.game_world.world,
-            // Built from the two fields, not state.home_frame(): a method call would borrow all
-            // of the state inside egui's closure, which already holds gui_state mutably.
-            crate::engine::state::HomeFrame { rot: state.home_rot, off: state.station_off },
+            state.gui_state.world.home_frame,
             &|p| crate::engine::block::hides_player(&state.gui_state, p),
         );
+        // And the town's people near by (engine/town_life.rs).
+        if state.aboard_station {
+            let home = state.gui_state.world.home_frame;
+            state.gui_state.world.crew_labels.extend(state.town_life.labels(home.to_home(state.camera.position), home));
+        }
 
         // Draw HUD when in-game. SKIP it during the showroom AND the
         // construction editor: the HUD allocates a full-screen Area
@@ -247,15 +252,18 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             crate::gui::pages::chat::draw_call_bar(ctx, &state.theme, &mut state.gui_state);
         }
 
+        // Somebody at my door, on whichever page I am (gui/home_door.rs).
+        crate::gui::home_door::draw_card(ctx, &state.theme, &mut state.gui_state);
+
         // Privacy-tier first-connect chooser (2026-08-23): asked ONCE per
         // identity, over any page (privacy.rs `first_connect_prompt`, which
         // the click test draws the same way).
         crate::gui::pages::privacy::first_connect_prompt(ctx, &state.theme, &mut state.gui_state);
 
         // Vendor modal (v0.747, ladder rung 3): opened from
-        // the trading post's card; draws over any page.
-        if state.gui_state.acting.vendor_open {
-            crate::gui::pages::vendor::draw_vendor_modal(ctx, &state.theme, &mut state.gui_state);
+        // the stores hatch's card; draws over any page.
+        if state.gui_state.acting.stores_open {
+            crate::gui::pages::ship_stores::draw(ctx, &state.theme, &mut state.gui_state);
         }
 
         // Death screen (v0.745, loop-map rung 1): overlays
@@ -279,7 +287,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 ctx,
                 &state.theme,
                 &state.screens.quads,
-                state.station_off,
+                &state.gui_state.world.home_frame,
                 &state.camera,
                 state.cursor_pos,
                 (win.width as f32, win.height as f32),
@@ -331,6 +339,11 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             crate::gui::effects_row::draw_panel(ctx, &state.theme, &mut state.gui_state);
         }
 
+        // Their turn in the line for the shared world, or "are you still there?" (gui/world_line.rs).
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world_people.line.asks() {
+            crate::gui::world_line::draw_panel(ctx, &state.theme, &mut state.gui_state);
+        }
+
         // Walk-up NPC dialogue card (v0.797): E on a faced
         // crew member opens it. Cursor-free via the same
         // in-world-modal plumbing as the chat panel; the
@@ -340,6 +353,11 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             && state.gui_state.world_people.npc_talk_target.is_some()
         {
             hud::draw_npc_talk_card(ctx, &state.theme, &mut state.gui_state);
+        }
+
+        // The card of another person: what one can give them, and trading with them (engine/giving.rs).
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world.giving.person.is_some() {
+            crate::gui::pages::person_card::draw(ctx, &state.theme, &mut state.gui_state);
         }
 
         // A kept identity offered back at start (widgets/identity_restore.rs), before the passphrase
@@ -565,11 +583,13 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The attack alert's glow at the screen's edges, over every page and popup (gui/attack_alert.rs).
         crate::gui::attack_alert::draw(ctx, &state.theme, alert);
 
-        // Draw debug console overlay (F12 toggle, on top of everything)
+        // Draw debug console overlay (on top of everything)
+        let console_key = state.gui_state.prefs.keybinds.key_words(humanity_core::input::bindings::GameAction::DebugConsole);
         humanity_core::debug::draw_debug_console(
             ctx,
             &mut state.gui_state.shell.debug_log,
             &mut state.gui_state.shell.debug_console_visible,
+            &console_key,
         );
         // Last: a link to a channel on this or a saved server, clicked
         // anywhere this frame, opens here instead of in the browser.

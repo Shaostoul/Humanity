@@ -865,7 +865,7 @@ verify-phone-web *args:
 # make-clips (just clips) and boot-timing. Each also checks, after copying the
 # exe into its rig, that the copy is byte-identical to what the gate judged,
 # and starts the game with HUMANITY_NO_HANDOFF=1 so it cannot hand itself to a
-# newer v*_HumanityOS.exe (src/main.rs find_newer_exe).
+# newer v*_HumanityOS.exe (src/program.rs find_newer_exe).
 #
 # NOT in `just verify` and never will be: verify runs headless in CI with no
 # GPU. This needs the dev machine. Takes ~3 minutes. Run it before pushing
@@ -978,6 +978,8 @@ live-publish *ARGS:
 # CLAUDE.md): no tracked file holds a byte-order mark, UTF-16 or Windows-1252
 # mojibake. About 1.5 s over the whole tree; see scripts/check-encoding.js.
 lints:
+    # GitHub's "check + lints" job runs every command of this recipe too (.github/workflows/verify.yml; a check
+    # added here is added there, or scripts/tests/verify-workflow.test.js fails).
     # scripts/run-lints.js (2026-10-23): each lint compiled once per content into this checkout's
     # target/lint-cache/ (never a shared /tmp name: on 2026-10-20 two sessions overwrote each other's
     # programs), four compiled and four run at a time, and EVERY lint runs: a red one no longer hides
@@ -1044,6 +1046,15 @@ check-encoding *ARGS:
 rig-tests *ARGS:
     node scripts/rig-tests.js {{ARGS}}
 
+# The load test (scripts/load-test.js): a scripted crowd against a throwaway relay of its own on
+# 127.0.0.1. It takes no server address, and refuses one. The real runs are on GitHub (4 cores, as
+# the live server has): `gh workflow run load-test.yml`, then the table on the run's page; here, one
+# small step shows that it works (`just load-test 25 --hold 10`). NOT in `just verify`: it is
+# minutes long, eats every core it is given, and answers a question rather than guarding one.
+# How many people one server holds at once, and what gives way first (flood-defense.md section 14)
+load-test *ARGS:
+    node scripts/load-test.js {{ARGS}}
+
 # The scripted second player (scripts/second-player.js) against a REAL relay.
 # NOT pure node, so NOT in rig-tests or `just verify` (rig-tests keeps the
 # script's no-relay checks: paths, facing, step cap, clock, names). It BOOTS a
@@ -1062,7 +1073,8 @@ verify-second-player:
 # --headless, temp folder, free port, own database; scripts/lib/throwaway-relay.js)
 # and ONE game instance in its own portable probe-rig sandbox (.probe-rig/copresence,
 # background, never focused, silent) pointed at that relay by the autopilot. It
-# parks the camera at a known home pose, has scripts/second-player.js walk a
+# stands the camera on the open floor of its own plot (planned from what the game
+# reports, scripts/lib/copresence-stage.js), has scripts/second-player.js walk a
 # straight line across the view, records where the game DREW the figure on every
 # frame (debug/remote_players_request.json, src/engine/ipc.rs), takes two
 # screenshots, and judges it (scripts/lib/copresence-judge.js): seen, never
@@ -1082,18 +1094,19 @@ verify-second-player:
 #     the join order, the game's camera is inside the plot it should hold after
 #     joining, every position the game drew for the walker is inside the
 #     walker's plot, and one forward leg of the walk is smooth. Then the two MEET
-#     IN THE COMMONS (meet_* checks): the game reports its door points, is moved
-#     from its door into the Commons in 40 m steps, and the walker walks out of
-#     its home through its own corridor into the Commons and across the game's
-#     view; the view, the smoothness and both screenshots (its teal body counted)
-#     are judged there. Then the game steps out of the shared world and back,
+#     in the shared place both homes reach soonest, the town square today (meet_*
+#     checks): the game reports its door points and walks there from its door, and
+#     the walker walks out of its home through its own corridor to the place and
+#     across the game's view; the view, the smoothness and both screenshots (its
+#     teal body counted) are judged there. The game then tries a jump nobody could
+#     make (jump_*) and looks at the crew at work in the Commons (crew_*). Then it steps out of the shared world and back,
 #     moved over 100 m from its door while out: it must stand where the relay
 #     respawns it, and its next move must reach the walker; Respawn and the build
 #     editor the same way. Last the game boots a SECOND time against the same
 #     relay: it must build its home on the plot it held before joining (reboot_*).
-#     A third run, the GUEST (guest_*): two scripted players take both plots and the
-#     game comes in third; its home is put away with none of its things on a plot,
-#     it stands and respawns in the Commons, B opens no editor and says why,
+#     A third run, the GUEST (guest_*): scripted players take every home plot and the
+#     game comes in after them; its home is put away with none of its things on a plot,
+#     it stands in the Commons and respawns in General Services, B opens no editor and says why,
 #     stepping out brings the home back on the default plot, and a dropped
 #     connection that comes back inside the relay's grace stands it off the plot
 #     its home came back on. --order walker-first|game-first|guest runs one, both
@@ -1101,8 +1114,8 @@ verify-second-player:
 #     the way a returning player does: connected and identified on the title screen
 #     first, then the menu's Enter World pressed (the join gate then runs before
 #     the world has loaded); walker-first by the autopilot. --entry
-#     menu|autopilot picks one for every order. About 3 minutes per order on a
-#     quiet machine, the guest about 1 (2026-10-04).
+#     menu|autopilot picks one for every order. The walks on the ring are longer than
+#     the seed ship's were (3 minutes an order there): each order gives up after 30.
 #   just verify-copresence --dry-verdict <manifest.json>   re-judge without booting
 [positional-arguments]
 verify-copresence *ARGS:
@@ -1176,6 +1189,17 @@ verify-starts *ARGS:
 [positional-arguments]
 verify-household *ARGS:
     node scripts/verify-copresence.js --household "$@"
+
+# Proves in the REAL game that a home lets a visitor in exactly as long as its person says so
+# (docs/design/who-may-come-in.md). BOOTS ONE game and a throwaway relay with one scripted neighbour: her gate
+# is shut, she opens her home to everybody and the game walks into her house, she shuts it and the game is on the
+# street a minute later. About 6 minutes. Exit 1 = refused (a game is already running, or the exe is older than
+# the source); exit 2 = a check failed. Evidence, with a picture of the sign at her gate and one of the room, in
+# .probe-rig/copresence/runs/<stamp>-open-house/.
+#   just verify-open-house --dry-verdict <manifest.json>   re-judge without booting
+[positional-arguments]
+verify-open-house *ARGS:
+    node scripts/verify-copresence.js --open-house "$@"
 
 # Proves in the REAL game that falls hurt the player the way crates/humanity-systems/src/falls.rs and
 # data/medical/falls.ron say (2026-10-20). BOOTS ONE game in its own portable sandbox
@@ -1251,6 +1275,18 @@ verify-respawn *ARGS:
 [positional-arguments]
 verify-tray *ARGS:
     node scripts/verify-tray.js "$@"
+
+# Starts the REAL program in an empty folder, on its own and as the base service whose tray's Play starts the
+# game, and beside itself with its data in the person's own folder, and requires that every data file was read,
+# that both logs say they work beside the data folder, and that the person's choices are as they were (BUG-725,
+# 2026-12-23; src/start_folder.rs). Every other rig starts the game in its own folder, where its data is.
+# Sandboxes outside the checkout, about 2 minutes; judged by
+# scripts/lib/start-folder-judge.js; evidence in .probe-rig/start-folder/<stamp>/. After a change to how the
+# program starts, finds its data folder or restarts.
+#   just verify-start-folder --dry-verdict <manifest.json>   re-judge without booting
+[positional-arguments]
+verify-start-folder *ARGS:
+    node scripts/verify-start-folder.js "$@"
 
 # What the program costs the computer at the Title screen, hidden in the tray, in the world and hidden
 # from the world: RAM, processor, video memory (base-service prep D, docs/design/base-service.md:
@@ -1491,6 +1527,9 @@ clippy:
 # right, the tags were right, and the operator spent two days testing a build
 # from before all of it.
 #
+# On Windows the taskbar copy is in two parts, as everybody's program is (docs/design/updater.md): archive-build.js links
+# them from this build, about a minute more. The versioned archive stays the plain program, as the rigs' is.
+#
 # Build + archive + refresh the taskbar exe
 deliver:
     cargo build --features native --release
@@ -1521,7 +1560,7 @@ check-delivery:
 # interactive launches, so they carry the proof. Agents must NEVER use
 # play/launch; they get launch-bg / probe-sweep.
 play: deliver
-    HUMANITY_TAKE_FOCUS=1 node scripts/archive-build.js --launch
+    HUMANITY_TAKE_FOCUS=1 node scripts/archive-build.js --launch-only
 
 # Launch latest build without rebuilding (operator's interactive launch)
 launch:
@@ -1531,8 +1570,8 @@ launch:
 # whatever you are doing and never grabs the cursor.
 #
 # Boots target/release/ DIRECTLY and deliberately. It must not go through
-# archive-build.js --launch-only, which boots the newest v*_HumanityOS.exe in the
-# repo root instead: that is the last `just deliver` ARCHIVE, which is older
+# archive-build.js --launch-only, which boots the operator's copy in the
+# repo root instead: that is the last `just deliver`, which is older
 # than the build you just made. An agent verifying a renderer change against a
 # binary that predates the change sees no panic and reports success, which is
 # exactly the v0.782-784 / v0.1029-1038 failure class. Found by a doc-truth audit

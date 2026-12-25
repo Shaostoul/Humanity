@@ -389,6 +389,9 @@ pub struct HomesteadMeshes {
     pub roof_frame: (Vec<Vertex>, Vec<u32>),
     /// Room metadata (id, center, dimensions, flags)
     pub room_info: Vec<RoomInfo>,
+    /// The thick fences on the plots' edges, whose bodies are in `trim`: what is laid along them near the eye
+    /// goes by these (home_fence.rs). Empty on the fibonacci path.
+    pub fences: Vec<crate::home_fence::FenceRun>,
 }
 
 /// One trim group of `HomesteadMeshes::trim`: its mesh and the look it is drawn in.
@@ -1548,6 +1551,7 @@ fn build_meshes(layout: &HomesteadLayout, positions: &[Vec3], profiles: &TrimPro
         ceilings_opaque: (Vec::new(), Vec::new()),
         roof_frame: (Vec::new(), Vec::new()),
         room_info,
+        fences: Vec::new(),
     }
 }
 

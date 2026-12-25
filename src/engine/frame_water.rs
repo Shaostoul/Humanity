@@ -5,8 +5,7 @@
 //! There are two shells and the pair is the design:
 //!
 //! - the BACKSTOP, a coarse undisplaced layer ~4.7 m under the surface, drawn
-//!   first so the long swells' cross-depth T-junction tears reveal water
-//!   colour rather than pale seafloor or sky;
+//!   first, for what sea the limit of patches leaves uncovered;
 //! - the WAVE SHELL itself, a tighter quadtree at the sea radius whose vertex
 //!   shader adds the Gerstner height.
 //!
@@ -121,11 +120,10 @@ pub(crate) fn push_water_shells(
         cam_fwd_local,
         frustum,
         render_off,
-        rot_d,
-        rotation,
         split_px,
         viewport_h,
         fov_deg,
+        ..
     } = view;
     let wmat = match state.planet_water_materials.get(&b.id) {
         Some(&m) => m,
@@ -169,14 +167,7 @@ pub(crate) fn push_water_shells(
     );
     // ── Backstop shell (v0.1019, water arc) ──
     // A COARSE, undisplaced deep-water layer
-    // ~4.7 m under the wave shell. Cross-depth
-    // T-junction tears in the displaced
-    // surface (the long swells sag ~1.2 m
-    // across coarse patch edges; they cannot
-    // be resolution-faded, they ARE the
-    // visible sea) now reveal water-colored
-    // backstop instead of pale seafloor or
-    // sky. Drawn FIRST (this block precedes
+    // ~4.7 m under the wave shell. Drawn FIRST (this block precedes
     // the wave shell's pushes), so it always
     // composites behind the real surface -
     // above OR below the waterline (the
@@ -207,7 +198,8 @@ pub(crate) fn push_water_shells(
                 render_off.z as f32,
                 1.0,
             ],
-            1.0,
+            // 1: the calm layer. 2: it is painted magenta, so that any gap in the sea over it shows ({"sea_gaps":"1"}).
+            if state.renderer.sea_gaps { 2.0 } else { 1.0 },
             0.05,
             16.0,
             0.0,
@@ -280,24 +272,8 @@ pub(crate) fn push_water_shells(
                 (e.anchor, e.band) = (anchor, band);
             }
         }
-        for id in &bsel.draws {
-            if let Some(e) = bs.cache.get(id) {
-                let anchor_render =
-                    render_off + rot_d * e.anchor;
-                celestial_transparent.push(RenderObject {
-                    fade: 0.0,
-                    position: Vec3::new(
-                        anchor_render.x as f32,
-                        anchor_render.y as f32,
-                        anchor_render.z as f32,
-                    ),
-                    rotation,
-                    scale: Vec3::ONE,
-                    mesh: e.mesh,
-                    material: bmat,
-                });
-            }
-        }
+        let drawn: Vec<Drawn> = bsel.draws.iter().filter_map(|i| bs.cache.get(i).map(|e| (*i, e.anchor, e.mesh))).collect();
+        draw_shell(state.renderer, &drawn, &view, bmat, celestial_transparent);
     }
 
     let wkey = format!("{}::water", b.id);
@@ -517,7 +493,7 @@ pub(crate) fn push_water_shells(
         ws.sel_dirty = true; // v0.928 parked skip
     }
     let wevicted =
-        ws.collect_evictions(chunks::PATCH_CACHE_MAX_BYTES / 8);
+        ws.collect_evictions(chunks::PATCH_CACHE_MAX_BYTES / 64);
     if !wevicted.is_empty() {
         ws.sel_dirty = true;
     }
@@ -646,40 +622,34 @@ pub(crate) fn push_water_shells(
         let walt = cam_local.length() - d.radius;
         let water_min_draw_depth: u8 =
             if walt < 20_000.0 { 6 } else { 0 };
-        for id in wsel
-            .draws
-            .iter()
-            .filter(|i| ws.cache.contains_key(i))
-            .chain(wdrawn.iter())
+        // What such an ancestor covers is not drawn again.
+        let covered = |i: &chunks::PatchId| wdrawn.iter().any(|a| a.is_ancestor_of(i));
+        let shown = wsel.draws.iter().filter(|i| !covered(i)).chain(wdrawn.iter().filter(|i| !covered(i)));
+        let drawn: Vec<Drawn> = shown
             .filter(|i| i.depth >= water_min_draw_depth)
-        {
-            if let Some(e) = ws.cache.get(id) {
-                let anchor_render =
-                    render_off + rot_d * e.anchor;
-                // TRANSPARENT list (alpha
-                // blend, depth-test but no
-                // depth-write): the shell's
-                // Fresnel alpha needs real
-                // blending over the seafloor;
-                // the opaque pass would stamp
-                // it solid. Pushed before the
-                // atmo/cloud shells, so the
-                // blend order stays
-                // back-to-front from space.
-                celestial_transparent.push(RenderObject { fade: 0.0,
-                    position: Vec3::new(
-                        anchor_render.x as f32,
-                        anchor_render.y as f32,
-                        anchor_render.z as f32,
-                    ),
-                    rotation,
-                    scale: Vec3::ONE,
-                    mesh: e.mesh,
-                    material: wmat,
-                });
-            }
+            .filter_map(|i| ws.cache.get(i).map(|e| (*i, e.anchor, e.mesh)))
+            .collect();
+        let most = draw_shell(state.renderer, &drawn, &view, wmat, celestial_transparent);
+        if ws.frame % 60 == 0 || most > humanity_terrain::sea_borders::MOST_LEVELS && ws.frame % 10 == 0 {
+            log::info!("[WaterDiag] neighbours at most {most} levels apart, {} of them drawn", drawn.len());
         }
     }
+}
+
+/// A drawn patch, its anchor and its mesh.
+type Drawn = (chunks::PatchId, DVec3, usize);
+
+/// Draws one shell of the sea with every patch told how it meets the others (humanity_terrain::sea_borders).
+///
+/// TRANSPARENT list (alpha blend, depth-test but no depth-write): the shell's Fresnel alpha needs
+/// real blending over the seafloor; the opaque pass would stamp it solid. Pushed before the
+/// atmo/cloud shells, so the blend order stays back-to-front from space.
+fn draw_shell(renderer: &mut Renderer, drawn: &[Drawn], view: &WaterView, material: usize, out: &mut Vec<RenderObject>) -> u8 {
+    out.extend(drawn.iter().map(|&(_, anchor, mesh)| {
+        let position = (view.render_off + view.rot_d * anchor).as_vec3();
+        RenderObject { fade: 0.0, position, rotation: view.rotation, scale: Vec3::ONE, mesh, material }
+    }));
+    renderer.join_sea(drawn.iter().map(|&(id, _, mesh)| (id, mesh)))
 }
 
 /// Build one patch of a water shell: the wave shell's (`lift_m` None, at the sea radius) or the
@@ -699,7 +669,7 @@ fn build_shell_patch(
         None => chunks::build_water_patch_mesh(d, om, hm, id),
     };
     match built {
-        Some(pm) => (Mesh::from_planet_surface(&renderer.device, &pm.mesh), pm.anchor, pm.band, chunks::PATCH_MESH_BYTES),
+        Some(pm) => (Mesh::from_planet_surface(&renderer.device, &pm.mesh), pm.anchor, pm.band, chunks::WATER_PATCH_BYTES),
         None => {
             let c = chunks::patch_corners(id);
             let a = (c[0] + c[1] + c[2]).normalize() * d.radius;

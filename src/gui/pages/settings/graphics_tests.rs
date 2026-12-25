@@ -10,10 +10,13 @@ use super::graphics::{registry, Cost};
 /// The page's file, and the sections it hands to other files (each with the call that draws it).
 const PAGE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/graphics.rs"));
 const CHILDREN: &[(&str, &str, &str)] = &[
+    ("best.rs", "best::draw_best(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/best.rs"))),
     ("furniture.rs", "furniture::draw_furniture(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/furniture.rs"))),
     ("garments.rs", "garments::draw_garment_textures(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/garments.rs"))),
+    ("new_packs.rs", "new_packs::draw_new_packs(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/new_packs.rs"))),
     ("mirrors.rs", "mirrors::draw_mirror_reflections(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/mirrors.rs"))),
     ("reflections.rs", "reflections::draw_surface_reflections(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/reflections.rs"))),
+    ("pictures.rs", "pictures::draw_pictures(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/pictures.rs"))),
 ];
 
 /// The calls that draw a control a person can press, drag or type into (the hint lint's, as they

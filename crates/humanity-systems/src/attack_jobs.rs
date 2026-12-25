@@ -16,7 +16,6 @@
 use std::collections::BTreeMap;
 
 use glam::Vec3;
-use humanity_core::ecs::components::{Controllable, Wallet};
 use humanity_core::hot_reload::data_store::DataStore;
 use serde::{Deserialize, Serialize};
 
@@ -67,7 +66,6 @@ impl Fighting {
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Jobs {
-    pub helped_pays: i64,
     pub hurt_most: u32,
     pub medic_min: f64,
     pub hurts: Vec<HurtKind>,
@@ -96,8 +94,6 @@ pub struct Job {
     #[serde(default)]
     pub did: String,
     pub practice: String,
-    #[serde(default)]
-    pub pays: i64,
     pub sound: Heard,
     #[serde(default)]
     pub sparks: bool,
@@ -140,7 +136,7 @@ impl Jobs {
                 Does::Brace { adds, .. } => adds,
                 Does::Mend(_) | Does::Treat(..) | Does::SwitchOn | Does::Load | Does::Clear => 1.0,
             };
-            if !(j.work_s.is_finite() && j.work_s > 0.0 && adds.is_finite() && adds > 0.0 && j.pays >= 0) {
+            if !(j.work_s.is_finite() && j.work_s > 0.0 && adds.is_finite() && adds > 0.0) {
                 return Err(format!("the job {} has a number that is not one: {j:?}", j.id));
             }
         }
@@ -517,8 +513,8 @@ fn work(a: &mut Attacks, who: Who, ways: &Ways, at: impl Fn(&Way) -> Option<Vec3
 const TREATED: &str = "treated";
 
 /// An attack is over: thank the person at this computer for what they did about it, `did` jobs and `stopped`
-/// attackers, and pay them (a drill pays nobody). Somebody who did nothing hears nothing of it.
-pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: u32, drill: bool, world: &mut hecs::World, data: &DataStore) {
+/// attackers. Somebody who did nothing hears nothing of it.
+pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: u32, drill: bool, data: &DataStore) {
     let Some(jobs) = data.get::<Jobs>(KEY) else { return };
     let mut said: Vec<String> = jobs.jobs.iter().filter(|j| !j.did.is_empty()).filter_map(|j| Some(words::t_dyn(&j.did).replace("{{n}}", &did.get(&j.id)?.to_string()))).collect();
     if let Some(n) = did.get(TREATED) {
@@ -534,12 +530,6 @@ pub(crate) fn thank(did: &BTreeMap<String, u32>, stopped: u32, drill: bool, worl
         notices::world(data, words::tf("attack.drill_thanks", &[("did", &words::list_and(&said))]));
         return;
     }
-    pay(world, jobs.helped_pays);
-    notices::world(data, words::tf("attack.thanks", &[("did", &words::list_and(&said)), ("credits", &jobs.helped_pays)]));
+    notices::world(data, words::tf("attack.thanks", &[("did", &words::list_and(&said))]));
 }
 
-pub(crate) fn pay(world: &mut hecs::World, credits: i64) {
-    for (w, _) in world.query_mut::<(&mut Wallet, &Controllable)>() {
-        w.credits += credits;
-    }
-}

@@ -439,7 +439,7 @@ fn the_marker_points_at_the_pack() {
     let off = Vec3::new(500.0, -20.0, 3_000.0);
     let m = pack_markers(&[pack_at(PackPlace::Aboard { at: [1.0, 0.0, 2.0] }, 0.0)], HomeFrame::at(off), &[], cam.position, half);
     assert!((m[0].1 - (Vec3::new(1.0, half, 2.0) + off)).length() < 1e-3, "{m:?}");
-    let turned = HomeFrame { rot: Quat::from_rotation_x(0.9), off };
+    let turned = HomeFrame { rot: Quat::from_rotation_x(0.9), ..HomeFrame::at(off) };
     let m = pack_markers(&[pack_at(PackPlace::Aboard { at: [1.0, 0.0, 2.0] }, 0.0)], turned, &[], cam.position, half);
     assert!((m[0].1 - (turned.rot * Vec3::new(1.0, half, 2.0) + off)).length() < 1e-3, "{m:?}");
 

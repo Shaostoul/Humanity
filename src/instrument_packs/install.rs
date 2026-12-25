@@ -68,12 +68,14 @@ pub struct Progress {
     pub done: u64,
     pub total: u64,
     pub stage: Stage,
+    /// Go no further (src/gui/new_packs.rs, on a connection that is paid by the amount): what arrived is kept.
+    pub stop: bool,
 }
 
 pub type ProgressHandle = Arc<Mutex<Progress>>;
 
 pub fn new_progress() -> ProgressHandle {
-    Arc::new(Mutex::new(Progress { done: 0, total: 0, stage: Stage::Connecting }))
+    Arc::new(Mutex::new(Progress { done: 0, total: 0, stage: Stage::Connecting, stop: false }))
 }
 
 fn set(progress: &ProgressHandle, f: impl FnOnce(&mut Progress)) {
@@ -242,6 +244,9 @@ pub fn download_and_install(url: &str, entry: &PackEntry, packs_dir: &Path, prog
             let mut reader = resp.into_body().into_reader();
             let mut buf = vec![0u8; 1 << 16];
             loop {
+                if progress.lock().is_ok_and(|p| p.stop) {
+                    return Err(Failure::Network(humanity_core::i18n::t("download_why.held").to_string()));
+                }
                 let n = match reader.read(&mut buf) {
                     Ok(n) => n,
                     // Dropped: keep what arrived, the next try resumes from it.

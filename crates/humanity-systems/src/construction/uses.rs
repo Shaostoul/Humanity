@@ -2,7 +2,7 @@
 //!
 //! A blueprint's `provides` names the function a built structure serves.
 //! Until now two of them, `rest` (the bed) and `storage` (the chest), were
-//! words on the Crafting page and nothing else: the playable assessment's
+//! words on the Workshop page and nothing else: the playable assessment's
 //! 2.4, "the construction sink terminates in a decorative box". Now:
 //!
 //! - `rest`: press E at it to sleep. The body's sleep need is
@@ -628,7 +628,7 @@ mod tests {
         let mut world = hecs::World::new();
         let bed = world.spawn(built(&reg, "bed", Vec3::Z, 5));
         let (t, s) = built(&reg, "wood_wall", Vec3::X, 0);
-        let kept = world.spawn((t, s, SharedPiece { piece_id: 42, frame: "plot:p2".into(), mine: true }));
+        let kept = world.spawn((t, s, SharedPiece { piece_id: 42, frame: "plot:r0-30-0".into(), mine: true }));
         let chest = world.spawn(built(&reg, "storage_chest", Vec3::ZERO, 0));
         assign_uids(&mut world);
         let uid = |w: &hecs::World, e| w.get::<&Structure>(e).unwrap().uid;
@@ -718,7 +718,7 @@ mod tests {
     }
 
     /// E AND TAKE DOWN REACH A PIECE THROUGH A DOORWAY, NOT THROUGH A WALL OR A FLOOR (the seams
-    /// review of 2026-10-21, finding 2). In the two-storey homestead (on p1, at the ship's origin), with
+    /// review of 2026-10-21, finding 2). In the two-storey homestead (on r0-32-0, at the ship's origin), with
     /// the walls the walk meets there (`wall_collision::ship_wall_segments`, what lib.rs keeps as
     /// `wall_colliders`) and the ship's floor slabs:
     /// - a chest 2 m inside the pantry, looked at from the hall through the 0.9 m door in wall 12
@@ -738,11 +738,11 @@ mod tests {
     /// floor, straight down: take down finds a piece\"]".
     ///
     /// Since 2026-12-18 on the frozen two-storey homestead's world (`test_homes::two_storey_ship`,
-    /// the same house on p1): the shipped homestead is one storey with no pantry since then.
+    /// the same house on r0-32-0): the shipped homestead is one storey with no pantry since then.
     #[test]
     fn e_and_take_down_reach_through_a_doorway_not_a_wall_or_a_floor() {
         let ship = humanity_ship::test_homes::two_storey_ship();
-        assert_eq!(ship.zones[ship.home_zone_index()].origin, (0.0, 0.0, 0.0), "the home on p1 stands at the ship's origin");
+        assert_eq!(ship.zones[ship.home_zone_index()].origin, (0.0, 0.0, 0.0), "the home on r0-32-0 stands at the ship's origin");
         let walls = humanity_ship::wall_collision::ship_wall_segments(&ship);
         // What lib.rs hands E and F aboard (engine/built_uses.rs `target`, build_place.rs `take_down`).
         let here = ReachBlockers { walls: &walls, doors: &[], ship: Some(&ship) };

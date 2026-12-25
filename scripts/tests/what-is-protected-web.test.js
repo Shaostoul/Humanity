@@ -94,7 +94,7 @@ function loadSafetyPanel() {
 }
 
 test('the chat\'s Safety panel has the section first, words and hint by key', () => {
-  const html = loadSafetyPanel()({ known: true, rows: [], chosen: [], ticksInUse: '', requests: [], groupReports: null, blocked: [] });
+  const html = loadSafetyPanel()({ known: true, rows: [], chosen: [], ticksInUse: '', requests: [], groupReports: null, blocked: [], blockedUnread: [] });
   assert.ok(html.includes('data-protected-page'), 'the panel has no what-is-protected section');
   assert.ok(html.indexOf('data-protected-page') < html.indexOf('Who can reach me'), 'it comes first, as on the desktop');
   assert.ok(html.includes(H.t('protected_page.heading')), 'the heading is en.json\'s');

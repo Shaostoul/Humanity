@@ -80,6 +80,8 @@ impl Renderer {
             // free per-object metadata (see RenderObject::fade).
             let mut model = clean;
             model.x_axis.w = obj.fade;
+            // Beside it, what its mesh tells the vertex step (mesh::Mesh::told).
+            model.y_axis.w = self.meshes.get(obj.mesh).map_or(0.0, |m| m.told);
             let list = motion.filter(|(_, n)| i < *n).map(|(celestial, _)| celestial);
             let prev = self.taa_prev_model(obj.mesh, clean, list);
             let uniforms = ObjectUniforms {

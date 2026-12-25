@@ -981,7 +981,7 @@ impl EffectPlayer {
     pub fn keep_lamps(&mut self, still: bool, frames: &Frames, eye: Vec3, at_most: usize) {
         let mut on = Vec::new();
         for p in &self.playing {
-            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             for (i, l) in effect.layers(still).iter().enumerate() {
                 let Layer::Light { at_s, for_s, from, color, power, .. } = l else { continue };
                 let age = p.age_s - at_s;
@@ -1175,7 +1175,7 @@ impl EffectPlayer {
     pub fn lights(&self, still: bool, frames: &Frames) -> Vec<RoomLight> {
         let mut out = Vec::new();
         for p in &self.playing {
-            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             for (l, run) in effect.layers(still).iter().zip(&p.layers) {
                 if let Layer::Light { from, color, power, reach_m, .. } = l {
                     // Only what is dark is left out: a thousandth of a light of a thousand is a sixth of a white
@@ -1216,7 +1216,7 @@ impl EffectPlayer {
     pub fn pieces(&self, still: bool, frames: &Frames, eye: Vec3, measured: Option<PlayId>) -> Pieces {
         let mut out = Pieces::default();
         for p in &self.playing {
-            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             let mine = measured == Some(p.id);
             let here = |v: Vec3| turn * v + step;
             let own = |v: (f32, f32, f32)| p.place.at + p.place.turn() * (Vec3::from(v) * p.scale.size);

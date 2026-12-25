@@ -71,11 +71,12 @@ async function open(page, width) {
     '/api/civilization': {
       population: { total_members: 12, online_now: 3, new_this_week: 2 }, social: { total_dms: 0 }, activity: { most_active_channel: 'global', peak_online: 9 },
       infrastructure: { channels: 7, voice_channels: 1, projects: 4, total_messages: 40, messages_today: 5 },
-      economy: { active_listings: 6, total_trades: 1, total_reviews: 0 }, resources: { total_tasks: 60, tasks_completed: 30, tasks_in_progress: 2, tasks_open: 28 },
+      economy: { active_listings: 6, total_reviews: 0 }, resources: { total_tasks: 60, tasks_completed: 30, tasks_in_progress: 2, tasks_open: 28 },
     },
     '/api/releases': { releases: [release(3, true), release(2, false), release(1, false)], next: 1 },
   };
   const source = `(() => { const real = window.fetch, own = ${JSON.stringify(answers)};
+    localStorage.setItem('hos_roadmap_list', '1'); // the Roadmap's list; its path: roadmap-path-web.test.js
     window.fetch = (u, i) => { const p = new URL(u, location.href).pathname; return own[p] ? Promise.resolve(new Response(JSON.stringify(own[p]), { status: 200, headers: { 'content-type': 'application/json' } })) : real(u, i); }; })()`;
   await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
@@ -108,7 +109,7 @@ test("Humanity's and Mission's titles, lines and cards have the app's sizes and 
   assert.deepEqual([h.badge.wide, h.badge.tall, h.badge.ground, h.icon], [36, 36, h.hue.accent, true], 'Humanity: the badge');
   assert.deepEqual(h.bold, [], 'Humanity: nothing bold');
 
-  const m = await (await open('mission', 1280))(() => ({ ...theme(), start: look('.ms-accent'), head: look('.ms-accent h2'), quiet: look('.ms-quiet'), words: look('.ms-quiet p:not(.ms-vow)'), vow: look('.ms-vow'), chip: look('.ms-chips li'), tile: look('.ms-tile'), value: look('.ms-tile-value'), up: look('.ms-tile-trend'), bar: look('.hos-progress'), part: look('.hos-progress > *'), end: look('.ms-together'), icon: !!document.querySelector('.ms-badge svg'), bold: bold() }));
+  const m = await (await open('mission', 1280))(() => ({ ...theme(), start: look('.ms-accent'), head: look('.ms-accent h2'), quiet: look('.hos-card.soft'), words: look('.hos-card.soft p:not(.ms-vow)'), vow: look('.ms-vow'), chip: look('.ms-chips li'), tile: look('.ms-tile'), value: look('.ms-tile-value'), up: look('.ms-tile-trend'), bar: look('.hos-progress'), part: look('.hos-progress > *'), end: look('.ms-together'), icon: !!document.querySelector('.ms-badge svg'), bold: bold() }));
   assert.deepEqual([m.start.edge, m.head.hue, m.head.size], [m.hue.accent, m.hue.accent, m.size.xl], 'Mission: Start here edged and headed in the accent');
   assert.ok(m.start.wide < 700, 'Mission: Start here as wide as its words: ' + m.start.wide);
   assert.deepEqual([m.quiet.wide, m.quiet.edge, m.words.size, m.words.hue], [860, 'rgba(0, 0, 0, 0)', m.size.base, m.hue['text-secondary']], "Mission: the long words in the page's column, with no edge");
@@ -121,7 +122,7 @@ test("Humanity's and Mission's titles, lines and cards have the app's sizes and 
 // Seen red 2026-12-22 with the filters made anew at a press: "the keyboard stays on the filter".
 test("the Roadmap and the Devlog have the app's sizes and colours, and the keyboard stays", { skip }, async () => {
   const r = await (await open('roadmap', 1280))(() => {
-    const d = { ...theme(), title: look('h1'), intro: look('.rm-intro'), done: look('#overview-done'), bar: look('#overview-progress'), now: look('.rm-now h2'), place: look('.rm-place'), theme: look('.tier-header'), pct: look('.rm-pill.part'), item: look('.rm-item'), pill: look('.rm-pill.building'), ver: look('.rm-ver'), lead: look('.rm-ver.lead'), first: look('#filter-bar > [aria-selected="true"]'), bold: bold() };
+    const d = { ...theme(), title: look('h1'), intro: look('.rm-intro'), done: look('#overview-done'), bar: look('#overview-progress'), now: look('.rm-now h2'), place: look('.rm-place'), theme: look('.tier-header'), pct: look('.rm-pill.part'), item: look('.rm-open'), line: look('.rm-item .rm-line'), pill: look('.rm-pill.building'), lead: look('.rm-ver.lead'), first: look('#filter-bar > [aria-selected="true"]'), bold: bold() };
     const words = () => document.querySelectorAll('.rm-card:not(.rm-now) .rm-pill:not(.part)').length;
     const head = document.querySelector('.tier-header');
     d.all = words(); head.focus(); head.click();
@@ -130,8 +131,8 @@ test("the Roadmap and the Devlog have the app's sizes and colours, and the keybo
     d.filter = [held(), next.getAttribute('aria-selected'), [...document.querySelectorAll('#tiers-container .rm-card:not(.rm-now) .rm-pill:not(.part)')].every((e) => e.classList.contains('next')), !!document.querySelector('.rm-recent')];
     return d;
   });
-  assert.deepEqual([r.title.size, r.intro.size, r.done.size, r.now.size, r.theme.size, r.item.size], [r.size.xl, r.size.sm, r.size.sm, r.size.xl, r.size.xl, r.size.sm], 'Roadmap: the sizes');
-  assert.deepEqual([r.place.hue, r.pct.hue, r.pill.hue, r.ver.hue, r.lead.hue], [r.hue.accent, r.hue.accent, r.hue.warning, r.hue['text-muted'], r.hue.accent], 'Roadmap: the colours');
+  assert.deepEqual([r.title.size, r.intro.size, r.done.size, r.now.size, r.theme.size, r.item.size, r.line.size], [r.size.xl, r.size.sm, r.size.sm, r.size.xl, r.size.xl, r.size.base, r.size.base], 'Roadmap: the sizes');
+  assert.deepEqual([r.place.hue, r.pct.hue, r.pill.hue, r.line.hue, r.lead.hue], [r.hue.accent, r.hue.accent, r.hue.warning, r.hue['text-secondary'], r.hue.accent], 'Roadmap: the colours');
   assert.deepEqual([r.bar.tall, r.bar.wide, r.first.ground], [18, 480, r.hue.accent], "Roadmap: the app's bar, and All chosen");
   assert.deepEqual(r.fold, [r.fold[0], 'false', 0, true], 'a folded theme shows no items');
   assert.match(r.fold[0], /%$/, "the keyboard stays on the theme's title");

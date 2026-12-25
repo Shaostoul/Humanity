@@ -9,8 +9,7 @@
         "sections": [
           "status",
           "equipment",
-          "pack",
-          "skills"
+          "pack"
         ]
       },
       {
@@ -22,10 +21,10 @@
         ]
       },
       {
-        "title": "avatar.col_crafting",
-        "hint": "avatar.col_crafting_hint",
+        "title": "avatar.col_skills",
+        "hint": "avatar.col_skills_hint",
         "sections": [
-          "crafting"
+          "skills"
         ]
       }
     ]
@@ -33,6 +32,8 @@
   "your_home_layout": {
     "card_width": 540,
     "widgets": [
+      "where",
+      "show",
       "status",
       "needs",
       "crops",
@@ -668,7 +669,7 @@
       "room": "Reserve water",
       "things": [
         {
-          "label": "Cistern (8000 L)",
+          "label": "Water tank (3,700 L)",
           "kind": "machine",
           "category": "Water",
           "count": 1
@@ -2127,10 +2128,10 @@
       "Check your vitals: press I, see Avatar > Status",
       "Eat something: press I, click a Basic Ration, then Eat",
       "Plant: I > Your home > Garden > Variety Greens and Beans",
-      "Craft a tool: I > Crafting > Carve Fishing Rod > Craft",
+      "Craft a tool: I > Workshop > Carve Fishing Rod > Craft",
       "Get rock: I > Your home > Mining > M-12 > Launch drone",
-      "Get iron: Crafting > Refine Metallic Rock, or just wait",
-      "Build a chest: Crafting > Structures > Build, aim, then E",
+      "Get iron: Workshop > Refine Metallic Rock, or just wait",
+      "Build a chest: Workshop > Structures > Build, aim, then E",
       "Step out your front door and look out on {front_door_opens_on}"
     ],
     "rewards": [

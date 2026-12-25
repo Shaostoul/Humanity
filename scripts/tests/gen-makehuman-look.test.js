@@ -94,6 +94,10 @@ test("a hand-edited garment pack hash fails --check-pack", (t) => {
     assert.notStrictEqual(edited, text, "the catalog lists fedora01");
     fs.mkdirSync(path.join(tmp, "data", "characters"), { recursive: true });
     fs.writeFileSync(path.join(tmp, rel), edited);
+    // The converter reads which shapes are the muscles' from people's recipe.
+    const recipe = path.join("data", "characters", "recipes", "person.ron");
+    fs.mkdirSync(path.dirname(path.join(tmp, recipe)), { recursive: true });
+    fs.copyFileSync(path.join(ROOT, recipe), path.join(tmp, recipe));
     const env = { ...process.env, HUMANITY_LOOK_ROOT: tmp };
     const r = spawnSync(process.execPath, [SCRIPT, "--check-pack", "--only", "fedora01,fedora_cocked"], { encoding: "utf8", env });
     if (r.status === 3) {
@@ -117,4 +121,19 @@ test("an .mhclo reads its bindings, keywords anywhere among them, and its hidden
   assert.deepStrictEqual(clo.hidden, [10, 11, 12, 15]);
   assert.strictEqual(sliderId("nose-trans", "up"), "nose_trans_up");
   assert.throws(() => sliderId("a-very-long-target-name-indeed-and-more", null));
+});
+
+// Past 15 m a person is drawn in flat colours, and one mean of an outfit's whole picture made pale grey of blue
+// jeans under a white shirt (seen in the first pictures of people, 2026-12-24: 0.468 0.485 0.507 for both).
+test("an outfit keeps the colour of its shirt and the colour of its trousers", () => {
+  const text = require("node:fs").readFileSync(path.join(ROOT, "data", "characters", "garments.ron"), "utf8").replace(/\r\n/g, "\n");
+  const rows = text.split(/\n        \(/).filter((r) => /kind: Clothes/.test(r));
+  assert.ok(rows.length >= 10);
+  const three = (s) => s.split(",").map(Number);
+  for (const r of rows) assert.match(r, /colour: \([\d., ]+\), legs: Some\(\([\d., ]+\)\)/, r.slice(0, 80));
+  const jeans = rows.find((r) => r.includes('id: "male_casualsuit06"'));
+  const [, top, legs] = jeans.match(/colour: \(([^)]+)\), legs: Some\(\(([^)]+)\)\)/);
+  const [a, b] = [three(top), three(legs)];
+  assert.ok(Math.max(...a) / Math.min(...a) < 1.1 && a[0] > 0.4, `a white shirt: ${top}`);
+  assert.ok(b[2] > 1.8 * b[0] && b[2] < 0.4, `blue jeans: ${legs}`);
 });

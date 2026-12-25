@@ -271,7 +271,9 @@ closed; push notifications cover it), the phone (its own service).
 8. **It obeys the operator's share of his PC** (CLAUDE.md): below-normal priority, never on every core.
 9. **A failure is shown, not swallowed:** the tray says what stopped and why; a crash restarts the service a
    few times at most, then stays stopped and says so.
-10. **Nothing is injected into other programs.** No overlay drawn inside someone else's game or window
+10. **It works from beside the data folder, whoever started it** (`src/start_folder.rs`, BUG-725): the start at
+    sign-in begins in the system's folder, and the game it starts inherits its folder.
+11. **Nothing is injected into other programs.** No overlay drawn inside someone else's game or window
     (anti-cheat treats that as an attack, and it is one way programs get hijacked). Project Universe
     draws its own notices; every other program gets the computer's own notifications.
 
@@ -361,7 +363,7 @@ point the wrong way):
 |---|---|---|
 | `src/base/` (a new module; the planned crate humanity-base) | The base service: start-up for `--background`, the pipe's server half, the duties, the tray, the tool-window host, the signing policy, and the only code that loads the key | core, protocol, net, gui, dm |
 | `src/engine/`, `src/renderer/` and the game crates (terrain, systems, ship, animation) | The game, as today, less what moves to `src/base/` | core, protocol, net, gui, the game crates; **never humanity-base** |
-| `src/main.rs` | Reads the command line and starts the base service, the game or the server | everything |
+| `src/program.rs` | Reads the command line and starts the base service, the game or the server | everything |
 | `crates/humanity-protocol` | The messages on the pipe, beside the server's own | as today |
 
 Today the crate plan puts the program file (`main.rs`) inside humanity-engine, the game's frame, so the
@@ -665,7 +667,7 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      sandbox with no base service, until piece 1f needs one (since 1f step 1, 2026-12-16, that game
      starts one for itself there). The game still holds the key here.
 
-     **1a, built 2026-12-15** (checked against the code that day). The plain launch is `src/main.rs`
+     **1a, built 2026-12-15** (checked against the code that day). The plain launch is `src/program.rs`
      and `src/base/cli.rs` `play`; the base service starts the game in `src/base/mod.rs` `spawn_game`
      and keeps its slot (`GameSlot`: the game's process id and its line's queue); the game's side is
      `src/engine/base_line.rs`, which never names `src/base/` (the crate plan), only the pipe's
@@ -1089,7 +1091,8 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      started for a game ends once that game has ended and no tool window is open, like a plain
      launch's. If the line drops while the game runs, the game starts or finds another, up to
      `RESTARTS` (3) times in a run, and sends it the whole of its settings (`SettingsKnown::forget`,
-     one whole save), so nothing set meanwhile is lost; after that it runs on its own. Decisions:
+     one whole save), so nothing set meanwhile is lost; after that it runs on its own. On Windows the pipe of one that
+     ended outlives it for a moment; `local_pipe.rs` `connect` waits until it is gone (2026-12-24, BUG-731). Decisions:
      1. *The exit code of a game taken this way* is read from its process on Windows (`OpenProcess`
         for SYNCHRONIZE and QUERY_LIMITED_INFORMATION, then `GetExitCodeProcess`), so a crash is
         offered for it as for a game the base service started. On Linux and macOS a process that is
@@ -1224,7 +1227,7 @@ later (CLAUDE.md: fix the doc in the same change):
   `tests.rs`); the pipe: `crates/humanity-protocol/src/pipe.rs` (the messages) and `src/net/local_pipe.rs`
   (the address and the client); its card, `docs/crates/humanity-base.md`; its logs, `src/log_files.rs`
   `BASE_LOGS`; its measurement, `node scripts/measure-footprint.js --base`.
-- One launch, two programs (rung 1 piece 1a): the plain launch, `src/main.rs` and `src/base/cli.rs`
+- One launch, two programs (rung 1 piece 1a): the plain launch, `src/program.rs` and `src/base/cli.rs`
   `play`; the game started and its line, `src/base/mod.rs` (`spawn_game`, `GameSlot`, `game_events`,
   `not_allowed`, `mod priority`); the game's side, `src/engine/base_line.rs`; how the launch was made,
   `src/engine/launch_focus.rs` (`HUMANITY_LAUNCH_SHOW`); who may ask what, `src/net/local_pipe.rs`

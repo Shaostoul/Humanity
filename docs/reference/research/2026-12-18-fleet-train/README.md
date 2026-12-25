@@ -82,6 +82,7 @@ The scripts sit beside this note; each runs with `node <file>.js` and prints eve
 | `open-end.js` | one disc a train: what the open end shows from a floor, the collector beside the bow and its beam, how close a ship can watch a planet (section 16) |
 | `stops.js` | the stops between two stars: how many, how long a recharge takes, what drifts within reach (section 17) |
 | `power.js` | the steel ship's reactors: how many, whether they fit, lamps instead of a star, the jump's recharge, the yard (section 18) |
+| `ship-data.js` | what `power.js`, `cooling.js` and `lamps.js` read from the game's own files: houses, garden plans, areas (section 20.2) |
 
 Marks: **(S)** a source, listed at the end; **(D)** derived by these scripts or the scripts they
 reuse; **(J)** a judgement, to be replaced by a source when one is found. Everything not marked
@@ -1027,7 +1028,7 @@ planet. Or the sun." The design is [the master plan's 1.18 and 1.19](../../../de
 - **The view, corrected the same day:** the open end's low part is hidden from the floor by the
   roof's ribs and the glass's grazing loss (the band roof research's follow-up of 2026-12-20), so a
   planet on the axis is seen through the bow ring's glazed front wall (master plan 1.19).
-- **Not settled:** the mast's own structure, the collector's tether and how it swings round the mast,
+- **Not settled:** the mast's own structure (section 21 since 2026-12-23), the collector's tether and how it swings round the mast,
   and the spokes and hub bearings under the one-day orbit's couple, for the structural pass.
 
 ## 17. The stops between two stars (2026-12-22)
@@ -1153,6 +1154,8 @@ Asked by the orchestrator for a plan the ship generator can build from, frame co
   of what must stay lit is in its 2 x 2 m, on average over 16 places the lamps' squares can fall. Beds: lamps over 643 m2 a home, 8.1 reactors,
   82% of the day's light on average and 34% at the worst spot. Beds, trees and bushes: 1,014 m2, 12.6 reactors, 86% and 33%. With 2 m more
   all round: 1,391 m2, 17.1 reactors, 99% and 72%. The whole floor: 27.4.
+- **The disc** (added the same day, when he decided on an ordinary day in the rings and the disc alike): 38.35 km2 of floor over 27.4
+  reactors is 1.40 km2 for each, the homes and the drying included, so its three light 4.2 km2, 1,817 homes' share of a ring.
 - **A dim street:** 400 lux of its own and 4% of the far side's average (ship-generator.md 3f), 780 lux with the beds lit and 990 with
   the trees too: 41 and 32 times darker than daylight.
 - **An independent check** found the first version counting the air's drying twice, the beds' lamps by rounded squares, and a dim street
@@ -1160,7 +1163,110 @@ Asked by the orchestrator for a plan the ship generator can build from, frame co
 - **Not counted:** the trees of the parks and shared places (one in 27 of the trees in the open), what a narrow lens loses,
   and the drying of the ring's air falling as the lawns go dim in the table of steps (so the steps err a little dark).
 
+### 20.1 After the pasture belt (2026-12-23)
+
+The herds' pasture took 478 homes of each ring the same day ([ship-animals.md](../../../design/ship-animals.md), rung 3). `power.js`,
+`cooling.js` and `lamps.js` now count 16,577 homes a ring and 92.8 ha of pasture, whose water has to be dried from the air like a
+lawn's. Sections 14 to 20 above keep the figures of the day they were written. What changed:
+
+| A ring | With 17,055 homes | With 16,577 and the pasture |
+|---|---|---|
+| Reactors, one for every 500 homes | 35 | 34 |
+| Everything on in every home | 704 MW | 689 MW |
+| The ship's own machines, a home by day | 8.0 kW | 8.2 kW |
+| An ordinary day | 93 MW | 92 MW |
+| Daylight by lamps on the whole floor | 28 reactors | 28 reactors |
+| Beds, trees and bushes lit | 12.6 reactors | 12.2 reactors |
+| Fruit trees and bushes in the open | 268,000 and 199,000 | 261,000 and 193,000 |
+| Every reactor's panels | 15.5 km2 | 15.1 km2 |
+| If the turbine falls as short as Oberhausen's | 78% of the floor lit | 76% |
+| Reactors a further ring adds for a week's stop | 14.7 | 15.2 |
+
+### 20.2 After the five houses (2026-12-23)
+
+The homesteads became five different houses the same day ([home-grid.md](../../../design/home-grid.md) section 13.3), with 1,320 m2 of grass and
+trees a home where there were 1,348. `ship-data.js` now reads the houses, the garden plans, how often each is dealt and the areas of
+`data/ship/air.ron` from the game's own files, so the three scripts follow the next change by themselves. It also mends one slip:
+`lamps.js` planted one bush too many in each trained row. What changed, all of it by less than 3%:
+
+| A ring | Before the five houses | With them |
+|---|---|---|
+| Drying the ring's air by day | 125 MW | 123 MW |
+| The ship's own machines, a home by day | 8.2 kW | 8.1 kW |
+| Everything on in every home | 689 MW | 686 MW |
+| An ordinary day | 92 MW | 91 MW |
+| Lamps over the beds, and over the trees and bushes, m2 a home | 643 and 370 | 646 and 371 |
+| Beds, trees and bushes lit | 12.2 reactors | 12.3 reactors |
+| Fruit trees and bushes in the open | 261,000 and 193,000 | 263,000 and 193,000 (the courtyard house has a fig tree) |
+| Carbon dioxide after one and four dim weeks end to end | 905 and 1,676 ppm | 892 and 1,636 ppm |
+
+Daylight by lamps on the whole floor still takes 28 of a ring's 34 reactors.
+
+## 21. The bow mast, its mirror and the observatory (2026-12-23)
+
+Asked by the ship generator's lane, to build them. The design is [the master plan's 1.26](../../../design/mothership-master-plan.md);
+`bow-mast.js` works the figures, all (D) from the inputs it names.
+
+- **How narrow a beam can be:** squeezing light widens it. From a film of 78 km2 lit by a Sun 0.2666 degrees in half width, into the 212,058 m2 between
+  150 and 300 m, sin t = sqrt(368) x sin 0.2666, so t = 5.1 degrees at best. The beam is 363 m in radius at the bow end and 848 at
+  the stern ring's far end. A single curved film would do worse, since the Sun's image is 9.3 m wide for every km it stands off: the
+  film must be in pieces, each lighting its own part of the ring of mirror, and the mirror in facets that straighten each piece's light. With
+  one flat mirror the film has to stand 56 km off; at 20 km the beam is 1,750 m in radius at the stern, and at 10 km 3,200, past the roof.
+- **What the beam meets:** the generator's spokes (111 of 4 m and 18 lifts of 6 m where each ring joins the hub) would stop 23% of an even beam there and 41%
+  before the stern ring if they were bare. The beam carries 39 GW, 135 suns' worth of power in 368 suns' worth of plants' light.
+- **The mirror:** 600 x 849 m with a 300 x 424 m hole, 300,000 m2. Of the light plants use (36.6%, the plan's 3.22.9) it takes
+  130 kW a m2, and runs at 18 C if it loses 0.5% of it, 182 C if 3%. Scattering 0.1 to 1% of it, it looks 9,000 to 89,000 cd/m2;
+  sunlit white paper is about 25,000 (from memory).
+- **The mast,** as a tube fixed at the spine's end with the mirror and the observatory on it, sways in 55 s at 20 m across, 30 at 30, 20 at 40 and 15 at 50, the cone
+  counted and the spine's end held still. The independent check found that the bow ring's 2,670 m of spine, if only its hub end holds it, sways in about 23 s
+  itself, which would make the mast's 24, a quarter of a ring's turn. So the 40 m waits on the structural pass.
+- **The glass:** an even triangle of height h, held at its edges, is stressed by 0.1554 p h2 / t2, and the roof's 2 x 3 m pane by 0.4872 p b2 / t2 (Timoshenko's
+  and Roark's flat plates, from memory), so the same glass carries triangles 4.09 m a side. An icosahedron's edges cut in 10 give sides of 2.36 to 3.30 m,
+  1,591 panes in the glass part, and bars of up to 2.41 MN, 93 mm of the roof's steel at 355 MPa. That is for bars that follow the ball (5.4 cm over the
+  longest); a straight one also carries a third of each pane beside it in bending, and needs about 18 cm. Cut in 8 the longest side is 4.12 m, just too long. A number
+  that 3 does not divide puts a pane, and not a joint, dead ahead.
+- **Judgements:** the 100 m between the mirror and the ring, the 100 m between the mirror's front edge and the ball's middle, the mast's 40 m, 25 kg a m2 of
+  mirror (the James Webb telescope's is about 28, from memory), a fifth added to the glass for bars, deck and shutters.
+- **An independent check** the same day confirmed the sizes, the 5.1 degrees, the triangles and the view back, and found: the ball beyond the jump field's pole, the
+  spokes in the beam, the film's distance, the straight bars, the spine's own sway, and that a film off the orbit's pole needs no daily swing. All are corrected here and
+  in the plan. (It got 31% and 50% for the spokes, taking the beam as brighter near the spine.)
+- **Not worked out:** the collar and its struts, the petals, the mast's joint with the spine, and the strip of the mast
+  the beam strikes on its way to the mirror's near half (it must be a mirror itself).
+
+## 22. How many people the observatory holds (2026-12-24)
+
+The operator asked. The answer is in [the master plan's 1.26](../../../design/mothership-master-plan.md): 300 at once, 500 for an event.
+`observatory.js` works the figures, all (D) from the inputs it names.
+
+- **The estimate it started from holds:** 65,450 m3 in the ball and 6,283 m2 of glass. Carbon dioxide for 300 people rises 95 ppm an hour on a day's
+  average and 108 while awake (NASA's 7.2e-4 kg a minute for someone awake and still), against the 90 first said.
+- **But the fans may not be off.** That figure is for mixed air, and nothing mixes it without weight. NASA asks for ventilation "sufficient to provide
+  circulation that prevents CO2 and thermal pockets from forming" [V2 6107], at 4.57 to 36.58 m a minute.
+- **What sets the limit is getting out.** The International Building Code asks for a second way out of an assembly room above 49 people, a third from 501, at least half the
+  room's longest diagonal between two of them (a third with sprinklers), and 0.2 inches of width a person on the level, 2.5 m for 500.
+- **A lost pane:** 4.7 m2 is the largest of the 1,590, and 562 to 787 m3 a second leave through it. The ball alone reaches 37.6 kPa in 1 to 2 minutes. With the
+  mast's 904,000 m3 open behind it, in 16 to 29. The longer time is `sealing.js`'s sum, the air staying at 20 C and the hole passing 0.6 of the ideal. The shorter
+  one lets the air cool as it spreads and gives a sharp hole into a vacuum 0.84 (from memory; a source for it was looked for and not found).
+- **Doors that shut by themselves were rejected here.** They would shut people in with the hole. NASA's own reason for its rule on hatch forces is that in 1997 "a Progress collided
+  with Mir and caused a cabin depressurization; the crew were unable to close the hatch due to the force of the rushing air" [V2 8025]. So each lid here closes the way the wind blows, and the air itself presses it home,
+  slowed by buffers. A sliding door would jam: over the last few centimeters about 330 t would press it on its track.
+- **Judgements:** 0.5 m a second hand over hand; 8 lines of people through an opening and one person every 4 s in each; 50 people a car; 2 minutes to fill or empty one, both cars waiting when the first people come; 300 as the usual number; the mast full of air;
+  the openings' 9 m; a drag of 1 over 0.7 m2 for a floating person of 75 kg.
+- **A hazard found on the way:** the bars stand outside the glass, so inside there was nothing to hold. On the space station's Kibo module, 4.3 m wide, Mark Kelly said "you can get out in
+  the middle of it and you can't reach a handrail". This ball is 50 m wide.
+- **An independent check** the same day confirmed the volumes, the outflow, the winds, the rail trips and the quotes, and refuted this section's first wall and doors: it had each tunnel holding
+  its own air behind a wall of 30 kg a m2, which cannot carry the difference, and sliding doors. It also gave the longer ways along the rails (62 and 77 m, not 50 straight across) and the shorter times above.
+- **Not worked out:** the lids' weight and their buffers (the air pushes on one, shut, with 657 t), what the light wall is made of, and the glass ball's heat with no sun on it.
+
 ## Sources
+
+*Section 22, all read 2026-12-24.*
+- NASA-STD-3001 Volume 2, Revision F ([PDF](https://standards.nasa.gov/system/files/tmp/NASA-STD-3001%20Vol%202%20Rev%20F.pdf)): [V2 6004] carbon dioxide "no more than 3 mmHg",
+  [V2 6107] ventilation, [V2 8014] escape routes, [V2 8024] a hatch worked by one person in 60 seconds, [V2 8025] the forces on it, [V2 8038] and [V2 8042] things to hold.
+- NASA, [technical brief on carbon dioxide, OCHMO-TB-004](https://www.nasa.gov/wp-content/uploads/2023/12/ochmo-tb-004-carbon-dioxide.pdf): 7.2e-4 kg a minute breathed out awake, 0.91 kg a day without exercise.
+- International Code Council, [2021 IBC Means of Egress, course slides](https://www.iccsafe.org/wp-content/uploads/Session-62-and-63-2021-IBC-Means-of-Egress.pdf): sections 1005.3.2, 1006.2.1.1, 1007.1.1. The 49 for an assembly
+  room is from a search excerpt of Table 1006.2.1, whose picture the slides do not give as text.
+- Universe Today, 2008, [stuck in Kibo](https://www.universetoday.com/14967/space-station-astronauts-could-get-stranded-in-kibo/).
 
 *Section 20 takes no new source.*
 

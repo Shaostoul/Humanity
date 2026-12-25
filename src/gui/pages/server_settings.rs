@@ -49,7 +49,7 @@ pub(crate) mod books;
 /// An admin erases another person's data (10i, 2026-10-10): the Members tab's "Erase their data",
 /// its confirm and the server's receipt.
 pub(crate) mod admin_erase;
-use crate::net::admin_erase as admin_erase_rules;
+use crate::engine::member_rows;
 
 /// Each role's upload limits, under the roles table (the Media follow-ups B1 to B5, 2026-10-11).
 pub(crate) mod role_limits;
@@ -60,6 +60,11 @@ pub(crate) mod admin_api;
 pub(crate) mod alerts;
 // Flood defense (2026-11-27, docs/design/flood-defense.md): the registry's `flood.*` actions.
 pub(crate) mod flood;
+// What an owner sets of the shared world (docs/design/flood-defense.md sections 15 and 17, and the homes on the ship):
+// the registry's `line.*`, `traffic.*` and `homes.*` actions.
+pub(crate) mod homes;
+pub(crate) mod traffic;
+pub(crate) mod world_line;
 pub(crate) mod federation;
 pub(crate) mod all_actions;
 /// Continuous backup, under Backups (2026-10-22): status, the restore drill, where the copies go,
@@ -94,6 +99,8 @@ const CHANNEL_COLS: usize = 9;
 /// The Name column's width, and the new channel's description: text boxes, as wide as typing in them needs.
 const CHANNEL_NAME_W: f32 = 144.0;
 const CHANNEL_DESCRIPTION_W: f32 = 200.0;
+/// The box for the heading a room stands under: one short line.
+const CHANNEL_HEADING_W: f32 = 160.0;
 /// The Voice and Federated columns' least width: a centred tick under its title.
 const CHANNEL_TICK_W: f32 = 60.0;
 /// The gap between two cells of the Channels table.
@@ -698,6 +705,27 @@ fn draw_admin_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, ro
 
         // ── Flood defense (2026-11-27): the reserved room, allowances by role, the puzzle ──
         flood::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── The line for the shared world (2026-12-23): how many at once, how the rest wait ──
+        world_line::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── Traffic this month (2026-12-23): what the host allows, what is used, how long it lasts ──
+        traffic::draw(ui, theme, state);
+
+        ui.add_space(theme.spacing_md);
+        ui.separator();
+        ui.add_space(theme.spacing_sm);
+
+        // ── Homes on the ship (2026-12-24): open or not, and how long one is kept once the ship is full ──
+        homes::draw(ui, theme, state);
 
         ui.add_space(theme.spacing_md);
         ui.separator();
@@ -1469,7 +1497,8 @@ fn send_unmute(state: &GuiState, public_key: &str) {
 /// Channels spreadsheet (admin only, lives inside the ADMIN tinted section). One row per channel
 /// with editable cells: Name | Who can read | Who can post | Voice | Federated | Longest line |
 /// Delete | Up | Down, under a titles' row that ends in the table's one Save (2026-12-19), and its
-/// description on a line under it. Plus a "+ new channel" row at the bottom. Every cell is its
+/// description on a line under it, then the text pinned at the room's top. Plus a "+ new channel"
+/// row at the bottom. Every cell is its
 /// column's width and CHANNEL_ROW_H tall ([`row_cell`]), so every column lines up under its title.
 pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("server_settings.page.channels_title"));
@@ -1522,6 +1551,8 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui.add(egui::Label::new(RichText::new(&line.text).size(theme.font_size_small).color(color)).wrap());
     }
 
+    use humanity_protocol::keep_time::kept;
+    let server_keeps = state.servers.server_settings.as_ref().map_or(humanity_protocol::keep_time::YEAR, |s| s.message_keep_minutes);
     let mut delete_id: Option<String> = None;
     // (name, target_position) for /channel-reorder — the up/down buttons
     // send the row's display index ± 1 as the absolute position. (v0.722)
@@ -1614,6 +1645,40 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             ui,
             Vec2::new(wide, CHANNEL_ROW_H),
         ).response.response.hint("server_settings.page.col_description_hint");
+        // The text pinned at the room's top (2026-12-24, chat/pinned_text.rs): as many lines as it
+        // takes, one while it is empty.
+        ui.add_space(theme.spacing_xs);
+        widgets::emoji::text_box::show(
+            egui::TextEdit::multiline(&mut draft.pinned_text)
+                .hint_text(t("server_settings.page.pinned_text"))
+                .desired_rows(1)
+                .desired_width(wide)
+                .char_limit(humanity_protocol::chat_access::PINNED_TEXT_CEILING)
+                .layouter(&mut widgets::emoji::text_box::lines),
+            ui,
+        ).response.response.hint("server_settings.page.pinned_text_hint");
+        // How long the room keeps its messages (2026-12-24, widgets/keep_time.rs): its own time, or
+        // the server's, which the picker names; and what a shorter time deletes, before Save.
+        ui.add_space(theme.spacing_xs);
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(t("keep_time.label")).size(theme.font_size_small).color(theme.text_secondary()));
+            widgets::keep_time::picker(ui, &ch.id, "keep_time.room_hint", &mut draft.keep_minutes, Some(server_keeps));
+            // The heading it stands under in the list of rooms (chat/headings.rs).
+            ui.add_space(theme.spacing_md);
+            ui.label(RichText::new(t("server_settings.page.heading")).size(theme.font_size_small).color(theme.text_secondary()));
+            widgets::emoji::text_box::show(
+                egui::TextEdit::singleline(&mut draft.heading)
+                    .desired_width(CHANNEL_HEADING_W)
+                    .char_limit(humanity_protocol::chat_access::HEADING_CEILING)
+                    .layouter(&mut widgets::emoji::text_box::one_line),
+                ui,
+            ).response.response.hint("server_settings.page.heading_hint");
+        });
+        let (now, then) = (kept(ch.keep_minutes, server_keeps), kept(draft.keep_minutes, server_keeps));
+        if widgets::keep_time::shortens(now, then) {
+            let words = tf("keep_time.shorter_room", &[("name", &ch.name), ("time", &widgets::keep_time::words(then))]);
+            ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(theme.warning())).wrap());
+        }
         ui.add_space(theme.spacing_sm);
         // Keep a draft only while the row differs from its channel.
         if channel_changes(ch, &draft).is_empty() {
@@ -1704,11 +1769,14 @@ fn channel_draft(ch: &crate::gui::ChatChannel) -> crate::gui::ChannelDraft {
         federated: ch.federated,
         voice_enabled: ch.voice_enabled,
         max_chars: ch.max_chars,
+        pinned_text: ch.pinned_text.clone(),
+        keep_minutes: ch.keep_minutes,
+        heading: ch.heading.clone(),
     }
 }
 
 /// The columns a row's edit changes from its channel, by their titles (empty: nothing changed).
-/// The name and description count as the relay keeps them, trimmed; who can post counts as it will
+/// The name, description and pinned text count as the relay keeps them, trimmed; who can post counts as it will
 /// be kept, never wider than who can read (`normalized_post`); Federated does not count on a
 /// local-only room, which is never federated.
 fn channel_changes(ch: &crate::gui::ChatChannel, d: &crate::gui::ChannelDraft) -> Vec<&'static str> {
@@ -1734,6 +1802,15 @@ fn channel_changes(ch: &crate::gui::ChatChannel, d: &crate::gui::ChannelDraft) -
     if d.max_chars != ch.max_chars {
         out.push(t("server_settings.page.col_max_chars"));
     }
+    if d.pinned_text.trim() != ch.pinned_text {
+        out.push(t("server_settings.page.pinned_text"));
+    }
+    if d.keep_minutes != ch.keep_minutes {
+        out.push(t("keep_time.label"));
+    }
+    if d.heading.trim() != ch.heading {
+        out.push(t("server_settings.page.heading"));
+    }
     out
 }
 
@@ -1755,7 +1832,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
         let name = draft.name.trim().to_string();
         let why = if name.is_empty() {
             Some(t("server_settings.page.channels_not_saved_no_name"))
-        } else if crate::engine::warnings::guard_stops(state, &[&draft.name, &draft.description]) {
+        } else if crate::engine::warnings::guard_stops(state, &[&draft.name, &draft.description, &draft.pinned_text]) {
             Some(t("server_settings.page.channels_not_saved_phrase"))
         } else if !connected {
             Some(t("server_settings.page.channels_not_saved_offline"))
@@ -1775,6 +1852,9 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
             c.voice_enabled = draft.voice_enabled;
             c.federated = draft.federated && !c.local_only;
             c.max_chars = draft.max_chars;
+            c.pinned_text = draft.pinned_text.trim().to_string();
+            c.keep_minutes = draft.keep_minutes;
+            c.heading = draft.heading.trim().to_string();
         }
         if let Some(ref client) = state.chat.ws_client {
             let msg = serde_json::json!({
@@ -1787,6 +1867,9 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
                 "voice_enabled": draft.voice_enabled,
                 "federated": draft.federated && !ch.local_only,
                 "max_chars": draft.max_chars,
+                "pinned_text": draft.pinned_text.trim(),
+                "keep_minutes": draft.keep_minutes.unwrap_or(humanity_protocol::keep_time::AS_SERVER),
+                "heading": draft.heading.trim(),
             });
             client.send(&msg.to_string());
         }
@@ -1925,11 +2008,17 @@ fn draw_server_policy_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
         widgets::body_hint(ui, theme, t("orgs.door.server_budget_hint"));
 
         ui.add_space(theme.spacing_md);
-        widgets::subsection_label(ui, theme, t("server_settings.page.msg_retention_title"));
-        widgets::body_hint(ui, theme, t("server_settings.page.msg_retention_intro"));
-        widgets::form_row(ui, theme, t("server_settings.page.msg_retention_label"), |ui| {
-            with_hint(ui, "server_settings.page.msg_retention_hint", |ui| int_input(ui, &mut draft.message_retention_days, 0, 3650));
+        widgets::subsection_label(ui, theme, t("keep_time.server_title"));
+        widgets::body_hint(ui, theme, t("keep_time.server_intro"));
+        widgets::form_row(ui, theme, t("keep_time.label"), |ui| {
+            let mut time = Some(draft.message_keep_minutes);
+            widgets::keep_time::picker(ui, "server", "keep_time.server_hint", &mut time, None);
+            draft.message_keep_minutes = time.unwrap_or(0);
         });
+        if widgets::keep_time::shortens(cached.message_keep_minutes, draft.message_keep_minutes) {
+            let words = tf("keep_time.shorter_server", &[("time", &widgets::keep_time::words(draft.message_keep_minutes))]);
+            ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(theme.warning())).wrap());
+        }
 
         // Erased accounts remembered (BUG-135, the operator's option 2, 2026-10-04): the
         // relay's storage/erased_accounts.rs, culled by these two numbers.
@@ -2164,7 +2253,7 @@ fn draw_roles_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 // Col 1 — swatch + label.
                 ui.horizontal(|ui| {
                     let (sw, _) = ui.allocate_exact_size(Vec2::splat(14.0), egui::Sense::hover());
-                    ui.painter().rect_filled(sw, 3.0, parse_role_color_ss(&draft.color, theme));
+                    ui.painter().rect_filled(sw, 3.0, widgets::role_badge::color(&draft.color).unwrap_or(theme.text_muted()));
                     ui.add_space(theme.spacing_xs);
                     if is_built_in {
                         ui.label(
@@ -2566,7 +2655,7 @@ pub(crate) fn settings_update_frame(draft: &crate::relay::storage::ServerSetting
         "org_mail_ttl_days":              draft.org_mail_ttl_days,
         "door_day_mib":                   draft.door_day_mib,
         // Public message retention (2026-08-24).
-        "message_retention_days":         draft.message_retention_days,
+        "message_keep_minutes":           draft.message_keep_minutes,
         // Erased accounts remembered: days and cap (BUG-135, 2026-10-04).
         "erased_accounts_ttl_days":       draft.erased_accounts_ttl_days,
         "erased_accounts_cap":            draft.erased_accounts_cap,
@@ -2589,19 +2678,6 @@ fn send_role_upsert(state: &GuiState, role: &crate::relay::storage::RoleDef) {
             client.send(&role_limits::upsert_frame(role).to_string());
         }
     }
-}
-
-/// Local hex→Color32 for the roles editor swatch (server_settings.rs has
-/// no access to chat.rs::parse_role_color). #RRGGBB, theme fallback.
-fn parse_role_color_ss(hex: &str, theme: &Theme) -> Color32 {
-    let h = hex.trim().trim_start_matches('#');
-    // Six hex digits, read whole: the colour comes from the server, and cutting other text two
-    // bytes at a time could fall inside a character and panic (BUG-340).
-    if h.len() == 6 && h.bytes().all(|c| c.is_ascii_hexdigit()) {
-        let [_, r, g, b] = u32::from_str_radix(h, 16).unwrap_or(0).to_be_bytes();
-        return Color32::from_rgb(r, g, b); // theme-exempt: data-driven role color
-    }
-    theme.text_muted()
 }
 
 /// Compact int input with min/max bounds. Used for char-limit + upload-MB rows.
@@ -2764,8 +2840,8 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
     // The erase sent and not answered yet, or the server's receipt (10i).
     admin_erase::draw_receipt(ui, theme, state);
 
-    // The search box: at most MEMBER_ROWS_SHOWN rows are drawn, so this is how anyone
-    // after them is reached (found 2026-10-10: "Erase their data" stopped at the 50th).
+    // The search box: the server looks through all of its members (found 2026-10-10: "Erase their data"
+    // stopped at the 50th).
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("server_settings.page.find_label")).size(theme.font_size_small).color(theme.text_secondary()));
         ui.add(
@@ -2797,49 +2873,35 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
     ui.separator();
 
     let _ = is_mod;
-    // The relay's full user list (online and offline), with each member's role, which
+    // The server's members (online and offline), a hundred at a time, with each one's role, which
     // decides where "Erase their data" is offered (10i).
     let viewer_role = current_user_role(state);
-    let peers: Vec<(String, String, String)> = state.chat.chat_users
-        .iter()
-        .map(|p| (p.name.clone(), p.public_key.clone(), p.role.clone()))
-        .collect();
-    if peers.is_empty() {
+    let search = state.identity.admin_erase.member_search.clone();
+    member_rows::shows(state, &search);
+    let found = member_rows::listed(state, &search);
+    if found.is_empty() {
         ui.add_space(theme.spacing_md);
-        ui.label(
-            RichText::new(t("server_settings.page.members_none"))
-                .size(theme.font_size_small)
-                .color(theme.text_muted())
-                .italics(),
-        );
+        let words = if member_rows::waiting(state, &search) {
+            t("common.loading")
+        } else if search.trim().is_empty() {
+            t("server_settings.page.members_none")
+        } else {
+            t("server_settings.page.members_no_match")
+        };
+        ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()).italics());
     } else {
-        let named: Vec<(String, String)> = peers.iter().map(|(n, k, _)| (n.clone(), k.clone())).collect();
-        let found = admin_erase_rules::members_matching(&named, &state.identity.admin_erase.member_search);
-        let shown = found.len().min(admin_erase_rules::MEMBER_ROWS_SHOWN);
-        if found.is_empty() {
-            ui.label(RichText::new(t("server_settings.page.members_no_match")).size(theme.font_size_small).color(theme.text_muted()).italics());
-        } else if shown < found.len() {
-            ui.label(
-                RichText::new(tf("server_settings.page.members_showing", &[("shown", &shown), ("total", &found.len())]))
-                    .size(theme.font_size_small)
-                    .color(theme.text_muted()),
-            );
-        }
-        for (name, key, role) in found.iter().take(shown).map(|&i| &peers[i]) {
+        for member in &found {
+            let (name, role) = (&member.name, &member.role);
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 ui.add_sized(
                     Vec2::new(160.0, CHANNEL_ROW_H),
                     crate::gui::widgets::emoji::Label::new(RichText::new(name).color(theme.text_primary())),
                 );
-                // Cut between characters: a key is hex, but a row must never panic on one that is not.
-                let chars: Vec<char> = key.chars().collect();
-                let short = if chars.len() > 16 {
-                    format!("{}…{}", chars[..6].iter().collect::<String>(), chars[chars.len() - 6..].iter().collect::<String>())
-                } else { key.clone() };
                 ui.add_sized(
                     Vec2::new(200.0, CHANNEL_ROW_H),
-                    egui::Label::new(RichText::new(short).monospace().color(theme.text_muted()).size(theme.font_size_small)),
+                    // The part of their DID after `did:hum:`, which is what the list has them under.
+                    egui::Label::new(RichText::new(&member.id).monospace().color(theme.text_muted()).size(theme.font_size_small)),
                 );
                 ui.add_sized(
                     Vec2::new(90.0, CHANNEL_ROW_H),
@@ -2850,9 +2912,10 @@ fn draw_members_tab(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, is_m
                     // A dash for "not known": the v0.364 em-dash sweep had turned the old one into ", ".
                     egui::Label::new(RichText::new("-").color(theme.text_muted()).size(theme.font_size_small)),
                 );
-                admin_erase::draw_row_action(ui, theme, state, &viewer_role, key, name, role);
+                admin_erase::draw_row_action(ui, theme, state, &viewer_role, member);
             });
         }
+        crate::gui::pages::chat::end_of_list(ui, state);
     }
 }
 
@@ -3080,19 +3143,23 @@ mod tests {
 
     /// One headless frame of the Members tab, tall enough for every row it draws.
     fn members_frame(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) -> egui::FullOutput {
-        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1400.0, 2400.0))), ..Default::default() };
+        members_frame_with(ctx, theme, state, Vec::new())
+    }
+
+    fn members_frame_with(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, events: Vec<egui::Event>) -> egui::FullOutput {
+        let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(1400.0, 6000.0))), events, ..Default::default() };
         ctx.run_pass(input, |ctx| {
             ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_members_tab(ui, theme, state, true)));
         })
     }
 
-    /// ANY MEMBER CAN BE REACHED (the 2026-10-10 review, item 3): the list draws at most 50 rows,
-    /// says so when there are more, and its search box finds anyone by name or by part of their
-    /// key, so "Erase their data" reaches the 100th member as it does the first.
-    /// Seen red 2026-10-10 with the rows drawn from `peers.iter().take(50)` again (the search
-    /// ignored): "the search finds the 100th member" failed.
+    /// ANY MEMBER CAN BE REACHED (the 2026-10-10 review, item 3): the list goes on as its end comes near, a hundred
+    /// at a time, and its search box has the server look through everybody, so "Erase their data" reaches the
+    /// 9,000th member as it does the first. (Until 2026-12-24 the app was sent everybody and drew the first 50.)
+    /// Seen red 2026-10-10 with the search ignored: "the search finds them" failed.
     #[test]
     fn the_member_list_finds_anyone_past_the_rows_it_draws() {
+        use crate::engine::member_rows::{id_of, on_key, on_page, pump};
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
@@ -3100,27 +3167,54 @@ mod tests {
         let mut state = GuiState::default();
         state.profile.profile_public_key = "a".repeat(64);
         state.chat.chat_users.push(crate::gui::ChatUser { name: "Me".into(), public_key: "a".repeat(64), role: "admin".into(), status: "online".into() });
-        for i in 0..120u32 {
-            state.chat.chat_users.push(crate::gui::ChatUser { name: format!("Walker {i:03}"), public_key: format!("{i:064x}"), role: "member".into(), status: "offline".into() });
-        }
+        let (client, sent) = crate::net::ws_client::WsClient::recording();
+        state.chat.ws_client = Some(client);
+        state.chat.ws_identified = true;
+        let key = |i: u32| format!("{i:08x}").repeat(8);
+        let page = |search: &str, from: usize, who: std::ops::Range<u32>, more: bool| {
+            let rows: Vec<_> = who.map(|i| serde_json::json!({ "id": id_of(&key(i)), "name": format!("Walker {i:04}") })).collect();
+            serde_json::json!({ "type": "members_page", "search": search, "from": from, "rows": rows, "more": more, "total": 9_001, "online": 1 })
+        };
+        // What the app asks of the list after a frame of it (its other questions left out).
+        let asks = |state: &mut GuiState, at: std::time::Instant| -> Vec<(String, u64)> {
+            pump(state, at);
+            let said = sent.try_iter().map(|s| serde_json::from_str::<serde_json::Value>(&s).unwrap());
+            said.filter(|m| m["type"] == "members_list").map(|m| (m["search"].as_str().unwrap().to_string(), m["from"].as_u64().unwrap())).collect()
+        };
+        let now = std::time::Instant::now;
+        members_frame(&ctx, &theme, &mut state);
+        assert_eq!(asks(&mut state, now()), [(String::new(), 0)]);
+        on_page(&mut state, &page("", 0, 0..100, true));
         let out = members_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "Walker 000").is_some(), "the first rows are drawn");
-        assert!(find_text_in_shapes(&out.shapes, "Walker 099").is_none(), "but not past the 50th");
-        let showing = tf("server_settings.page.members_showing", &[("shown", &50), ("total", &121)]);
-        assert!(find_text_in_shapes(&out.shapes, &showing).is_some(), "and it says so");
+        assert!(find_text_in_shapes(&out.shapes, "Walker 0099").is_some(), "the hundred that came are drawn");
+        assert_eq!(asks(&mut state, now()), [(String::new(), 100)], "and with their end on the screen the next are asked for");
 
-        state.identity.admin_erase.member_search = " walker 099 ".into();
+        state.identity.admin_erase.member_search = " walker 8999 ".into();
+        members_frame(&ctx, &theme, &mut state);
+        assert_eq!(asks(&mut state, now() + std::time::Duration::from_secs(1)), [("walker 8999".to_string(), 0)]);
+        on_page(&mut state, &page("walker 8999", 0, 8999..9000, false));
         let out = members_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "Walker 099").is_some(), "the search finds the 100th member");
-        assert!(find_text_in_shapes(&out.shapes, crate::net::admin_erase::action_label()).is_some(), "with Erase their data on the row");
-        assert!(find_text_in_shapes(&out.shapes, "Walker 000").is_none(), "and only them");
+        let action = find_text_in_shapes(&out.shapes, crate::net::admin_erase::action_label()).expect("with Erase their data on the row").rect.center();
+        assert!(find_text_in_shapes(&out.shapes, "Walker 8999").is_some(), "the search finds them");
+        assert!(find_text_in_shapes(&out.shapes, "Walker 0000").is_none(), "and only them");
 
-        state.identity.admin_erase.member_search = format!("{:x}", 0x69u32 + 0x1000_0000); // no one's key
+        // Their whole key is not here until it is needed: the click asks for it, and the confirm opens with it.
+        let m = egui::Modifiers::default();
+        let press = |pressed| egui::Event::PointerButton { pos: action, button: egui::PointerButton::Primary, pressed, modifiers: m };
+        members_frame_with(&ctx, &theme, &mut state, vec![egui::Event::PointerMoved(action)]);
+        members_frame_with(&ctx, &theme, &mut state, vec![press(true)]);
+        members_frame_with(&ctx, &theme, &mut state, vec![press(false)]);
+        assert!(state.identity.admin_erase.confirm.is_none());
+        on_key(&mut state, &serde_json::json!({ "type": "member_key", "id": id_of(&key(8999)), "public_key": key(8999) }));
+        let confirm = state.identity.admin_erase.confirm.clone().expect("the confirm opens");
+        assert_eq!((confirm.target, confirm.name.as_str()), (key(8999), "Walker 8999"));
+
+        state.identity.admin_erase.member_search = "nobody".into();
+        members_frame(&ctx, &theme, &mut state);
+        asks(&mut state, now() + std::time::Duration::from_secs(1));
+        on_page(&mut state, &page("nobody", 0, 0..0, false));
         let out = members_frame(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, t("server_settings.page.members_no_match")).is_some(), "nothing found says so");
-        state.identity.admin_erase.member_search = humanity_core::text::suffix(&format!("{:064x}", 105u32), 14).to_string(); // part of a key
-        let out = members_frame(&ctx, &theme, &mut state);
-        assert!(find_text_in_shapes(&out.shapes, "Walker 105").is_some(), "a part of a key finds them too");
     }
 
     /// One headless frame of the Channels table, wide enough for all its columns, with `events`.
@@ -3319,7 +3413,8 @@ mod tests {
     /// after: (Some(255), Some(255)))", "one channel_update, for #lounge, with its new name: []",
     /// "not connected, the row is not saved and its line says why: [StatusLine { text:
     /// "#announcements: saved (Who can read).", kind: Success }]" and "not connected, the channel
-    /// is left as it was".
+    /// is left as it was". Seen red 2026-12-24 with the heading left out of what is sent, and with the
+    /// time: "one channel_update, for #lounge, with its new name, pinned text, time and heading".
     #[test]
     fn one_save_saves_every_changed_row_and_says_how_each_went() {
         use humanity_protocol::chat_access::{PostLevel, ReadLevel};
@@ -3341,11 +3436,17 @@ mod tests {
 
         channels_frame(&ctx, &theme, &mut state, Vec::new());
         let idle = channels_frame(&ctx, &theme, &mut state, Vec::new());
-        state.servers.server_settings_channel_drafts.insert("lounge".into(), draft("lounge-and-games", ReadLevel::Members, PostLevel::Members));
+        state.servers.server_settings_channel_drafts.insert("lounge".into(), crate::gui::ChannelDraft { pinned_text: " Games and rest. ".into(), keep_minutes: Some(15), heading: "The ship ".into(), ..draft("lounge-and-games", ReadLevel::Members, PostLevel::Members) });
         let live = channels_frame(&ctx, &theme, &mut state, Vec::new());
         match (alpha_of(&idle, t("common.save")), alpha_of(&live, t("common.save"))) {
             (Some(greyed), Some(lit)) if greyed < lit => {}
             other => wrong.push(format!("Save is greyed while no row has changed and live once one has (its alpha then and after: {other:?})")),
+        }
+
+        // Its messages kept 15 minutes instead of the server's year: what goes at once is said first.
+        let goes = tf("keep_time.shorter_room", &[("name", &"lounge"), ("time", &"15 minutes")]);
+        if find_text_in_shapes(&idle.shapes, &goes).is_some() || find_text_in_shapes(&live.shapes, &goes).is_none() {
+            wrong.push(format!("before Save, and only then, it says: {goes}"));
         }
 
         // #global's name emptied too: one press saves #lounge and says why not #global.
@@ -3353,13 +3454,14 @@ mod tests {
         click_in_channels(&ctx, &theme, &mut state, t("common.save"));
         let said = vec![
             StatusLine::problem(tf("server_settings.page.channels_not_saved_row", &[("name", &"global"), ("why", &t("server_settings.page.channels_not_saved_no_name"))])),
-            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &t("server_settings.page.col_name"))])),
+            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &[t("server_settings.page.col_name"), t("server_settings.page.pinned_text"), t("keep_time.label"), t("server_settings.page.heading")].join(", "))])),
         ];
         if state.servers.server_settings_channel_lines != said {
             wrong.push(format!("a line per row, in the table's order: {:?}", state.servers.server_settings_channel_lines));
         }
-        if state.chat.chat_channels[2].name != "lounge-and-games" {
-            wrong.push(format!("#lounge is renamed: {:?}", state.chat.chat_channels[2].name));
+        let lounge = &state.chat.chat_channels[2];
+        if (lounge.name.as_str(), lounge.pinned_text.as_str(), lounge.keep_minutes, lounge.heading.as_str()) != ("lounge-and-games", "Games and rest.", Some(15), "The ship") {
+            wrong.push(format!("#lounge is renamed and has its pinned text, its time and its heading: {lounge:?}"));
         }
         if state.servers.server_settings_channel_drafts.contains_key("lounge") {
             wrong.push("#lounge's row shows the channel again (its draft is gone)".to_string());
@@ -3368,8 +3470,8 @@ mod tests {
             wrong.push("#global keeps what was typed".to_string());
         }
         let updates: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str::<serde_json::Value>(&f).ok()).filter(|f| f["type"] == "channel_update").collect();
-        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" {
-            wrong.push(format!("one channel_update, for #lounge, with its new name: {updates:?}"));
+        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" || updates[0]["pinned_text"] != "Games and rest." || updates[0]["keep_minutes"] != 15 || updates[0]["heading"] != "The ship" {
+            wrong.push(format!("one channel_update, for #lounge, with its new name, pinned text, time and heading: {updates:?}"));
         }
 
         // Not connected: nothing is applied, and the line says why.

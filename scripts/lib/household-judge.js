@@ -19,7 +19,7 @@
 // booting anything (`node scripts/verify-copresence.js --dry-verdict <manifest.json>`).
 //
 // THE RUN, in the plan's steps (verify-copresence.js runHouseholdOnce says how each record is made):
-//   1-2  a throwaway relay; walker Ada (TestBotAda) joins first (p1) and builds a wood foundation
+//   1-2  a throwaway relay; walker Ada (TestBotAda) joins first (the ship's first plot, called p1 below) and builds a wood foundation
 //        and a wood wall on her plot; the game joins second (p2): `plots_as_joined`,
 //        `her_pieces_on_her_plot`.
 //   3    FRIENDS: Ada sends the game a contact request, the game's notice names it, the game
@@ -29,7 +29,7 @@
 //        the Commons' wall; p1's corridor doors, if its front walk has any (a homestead's is a path
 //        over open ground and has none, 2026-12-22), are for other players only; nothing is walkable
 //        or lit (`closed_before_permit`).
-//   5    THE GAME GIVES, THROUGH ITS PAGE: "30 days", "Give a permit", "Give"; one given row,
+//   5    THE GAME GIVES, THROUGH ITS PAGE: "30 days", "Walk in and build", "Give a permit", "Give"; one given row,
 //        taken; Ada receives it and it checks out (`give_through_the_page`, `give_arrived`). No
 //        relay permit-check line names anyone (`relay_permit_lines_carry_no_key`, the plan's
 //        "no line holding a key" narrowed to those lines: other relay lines name players by

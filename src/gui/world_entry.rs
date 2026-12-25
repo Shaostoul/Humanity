@@ -77,7 +77,13 @@ impl GuiState {
     /// the question and its "Use this privacy level" button. The world's words wait for the answer
     /// (`decision_open`, set from gui/layers.rs `deciding`) and are shown on the frame after it.
     /// Replies and the app's own notices (`reply_notice`, the guest's arrival) are not held.
+    ///
+    /// A COPY OF A HOME looked round says nothing (2026-12-25): "15 of your beds and towers are
+    /// flowering" was said of somebody else's garden, of which nothing is kept.
     pub fn world_notice(&mut self, msg: String) {
+        if self.homes.look.now.is_some() {
+            return;
+        }
         if self.world.world_running && !self.shell.decision_open {
             self.shell.pending_notices.push(msg);
         } else if !self.chat.held_world_notices.contains(&msg) {

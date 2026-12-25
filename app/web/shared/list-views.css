@@ -32,7 +32,7 @@
 .card-grid > .card-detail {
   grid-column: 1 / -1;
   background: var(--bg-card);
-  border: 1px solid var(--accent);
+  border: var(--line-edge) var(--line-style) var(--accent);
   border-radius: var(--radius);
   padding: var(--card-padding);
   font-size: var(--text-sm);
@@ -41,7 +41,7 @@
 }
 .card-grid > .card-detail[hidden] { display: none; }
 .card-detail .detail-heading { font-size: var(--text-base); color: var(--accent); margin: 0 0 var(--space-xs); }
-.card-detail .detail-heading span { font-size: var(--text-sm); font-weight: 400; color: var(--text-muted); margin-left: var(--space-sm); }
+.card-detail .detail-heading span { font-size: var(--text-sm); font-weight: var(--text-weight); color: var(--text-muted); margin-left: var(--space-sm); }
 .card-detail .detail-cols { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: var(--space-lg); }
 .card-detail .detail-cols > div { max-width: 72ch; min-width: 0; }
 .card-detail h4 { font-size: var(--text-sm); color: var(--text); margin: var(--space-sm) 0 2px; }
@@ -52,7 +52,7 @@ ul.dashed > li { position: relative; padding-left: 1em; }
 ul.dashed > li::before { content: '-'; position: absolute; left: 0; color: var(--text-muted); }
 .card-grid > .card-cell {
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   padding: var(--card-padding);
   min-width: 0;
@@ -156,7 +156,7 @@ ul.dashed > li::before { content: '-'; position: absolute; left: 0; color: var(-
 
 .view-toggle {
   display: inline-flex;
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--pill-radius);
   background: var(--bg-secondary);
   overflow: hidden;
@@ -210,10 +210,10 @@ ul.dashed > li::before { content: '-'; position: absolute; left: 0; color: var(-
 .data-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .data-table th {
   text-align: left;
-  font-weight: 400;
+  font-weight: var(--text-weight);
   color: var(--text-secondary);
   padding: 6px var(--space-sm);
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
   white-space: nowrap;
 }
 .data-table td {
@@ -239,7 +239,7 @@ ul.dashed > li::before { content: '-'; position: absolute; left: 0; color: var(-
 .data-table .row-name::before { content: ''; flex: none; border: 5px solid transparent; border-left-color: var(--accent); border-right: 0; margin-right: var(--space-sm); transition: transform 0.15s; }
 .data-table .row-name[aria-expanded="true"]::before { transform: rotate(90deg); }
 .data-table tbody tr.row-detail, .data-table tbody tr.row-detail:hover { background: none; }
-.data-table tr.row-detail > td { white-space: normal; max-width: none; overflow: visible; background: var(--bg-card); border: 1px solid var(--accent); border-radius: var(--radius); padding: var(--space-md); }
+.data-table tr.row-detail > td { white-space: normal; max-width: none; overflow: visible; background: var(--bg-card); border: var(--line-edge) var(--line-style) var(--accent); border-radius: var(--radius); padding: var(--space-md); }
 .data-table .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; background: var(--tone, var(--text-muted)); }
 .data-table .tone-success { --tone: var(--success); color: var(--success); }
 .data-table .tone-warning { --tone: var(--warning); color: var(--warning); }

@@ -213,7 +213,8 @@ what we will say about it.
   reporting online child sexual exploitation in 18 countries, each quoted from
   the government's or the body's own page, with INHOPE's member directory as
   the fallback. The data is `data/safety/outside_help.json`, which has the emergency
-  numbers of five more places from `2026-12-23-emergency-and-crisis-lines.md`. Canada is not in
+  numbers of five more places from `2026-12-23-emergency-and-crisis-lines.md` and of 14 more from
+  `2026-12-25-emergency-numbers-spanish-speaking-countries.md`. Canada is not in
   INHOPE's directory; Mexico, the Philippines and Nigeria have INHOPE-member
   hotlines but no confirmed government line.
 - [`2026-10-10-report-duties-child-abuse-material.md`](2026-10-10-report-duties-child-abuse-material.md),
@@ -1155,3 +1156,17 @@ what we will say about it.
   what counts as a harmful flash or pattern on a screen, from WCAG 2.2 and ITU-R BT.1702-3: a tenth of white and back,
   three a second at most, a film by a quarter of its picture. Film grain of one dot does not count. Still stripes over
   40% of the screen can be harmful too, and three of our looks drew them. Not medical or legal advice.
+- [`2026-12-23-cloud-rendering-patents.md`](2026-12-23-cloud-rendering-patents.md),
+  whether anybody holds a patent on the way we plan to draw clouds (blocks of density with distances, from our own simulation, finer
+  noise near the eye). Nothing found in the way; a pending Chinese application and three live patents each need a step we leave out,
+  and the four steps are listed. A search by hand on the web, not a professional one. Not legal advice.
+- [`2026-12-25-emergency-numbers-spanish-speaking-countries.md`](2026-12-25-emergency-numbers-spanish-speaking-countries.md),
+  the ambulance, the fire brigade and the police in Spain and 15 Spanish-speaking countries of the Americas, each on two
+  governments' travel pages or on the country's own. The pages disagree about the ambulance in Bolivia, Nicaragua and
+  Paraguay, so the guide says so and leaves them out. The source for the numbers in *First Aid Until Help Arrives* and
+  in `data/safety/outside_help.json`. Not legal or medical advice.
+
+- [`2026-12-25-measured-skin-tones.md`](2026-12-25-measured-skin-tones.md),
+  whether the game may set its African skin tones by the International Skin Spectra Archive (147
+  African people, 2025). Yes, from the article and its figures (CC BY 4.0, with credit); the
+  archive's own table states no licence and is not used.

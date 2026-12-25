@@ -97,7 +97,7 @@ function loadSafetyPanel() {
 }
 
 test('the chat\'s Safety panel has the content policy section, words and hint by key', () => {
-  const html = loadSafetyPanel()({ known: true, rows: [], chosen: [], ticksInUse: '', requests: [], groupReports: null, blocked: [] });
+  const html = loadSafetyPanel()({ known: true, rows: [], chosen: [], ticksInUse: '', requests: [], groupReports: null, blocked: [], blockedUnread: [] });
   assert.ok(html.includes('data-content-policy'), 'the panel has no content-policy section');
   assert.ok(html.includes(H.t('content_policy.heading')), 'the heading is en.json\'s');
   assert.ok(unescape(html).includes(H.t('content_policy.body')), 'the words are en.json\'s');

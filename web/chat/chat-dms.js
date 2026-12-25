@@ -172,10 +172,16 @@ function toggleBlockActiveDm() {
   }
 }
 
+// The messages drawn in the conversation on screen (who, when, what), so none is drawn twice: one is kept
+// first and drawn a moment later, and the conversation may have been drawn from the store in between, as the
+// mailbox was read or the person opened it (BUG-752).
+const dmDrawn = new Set();
+
 /** Render a DM conversation from the LOCAL history store into #messages. */
 function renderDmConversationFromStore(partnerKey) {
   const msgsEl = document.getElementById('messages');
   msgsEl.innerHTML = '';
+  dmDrawn.clear();
   const banner = document.createElement('div');
   banner.style.cssText = 'text-align:center;font-size:0.7rem;padding:var(--space-sm);color:var(--text-muted);';
   banner.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('chat.dm_web.banner'));
@@ -205,6 +211,17 @@ function renderDmConversationFromStore(partnerKey) {
   // Device-to-device big files between us (2026-10-11): a row each, after the messages
   // (chat-file-transfer.js).
   if (typeof renderFileTransferRows === 'function') renderFileTransferRows(partnerKey);
+}
+
+/** The server has said who these `people` are (chat-members.js): the conversations with them say so. */
+function dmNamesLearned(people) {
+  let changed = false;
+  for (const p of people) {
+    const row = dmConversations.find((c) => c.partner_key === p.public_key);
+    if (row && row.partner_name !== p.name) { row.partner_name = p.name; changed = true; }
+    if (p.public_key === activeDmPartner && activeDmPartnerName !== p.name) { activeDmPartnerName = p.name; renderDmHeader(); }
+  }
+  if (changed) renderDmList();
 }
 
 /** Rebuild the sidebar conversation list from the local store. */
@@ -248,8 +265,11 @@ function closeDmView() {
   switchChannel(activeChannel);
 }
 
-/** Add a DM message to the message area. */
+/** Add a DM message to the message area, unless it is there already. */
 function addDmMessage(author, body, timestamp, fromKey, toKey, isEncrypted) {
+  const key = JSON.stringify([fromKey, Number(timestamp), body]);
+  if (dmDrawn.has(key)) return null;
+  dmDrawn.add(key);
   const el = document.createElement('div');
   const stripe = (typeof getStripeClass === 'function') ? getStripeClass(fromKey || author) : '';
   el.className = 'message dm-message' + (stripe ? ' ' + stripe : '');

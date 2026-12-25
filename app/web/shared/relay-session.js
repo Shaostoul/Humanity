@@ -205,7 +205,7 @@
         return;
       }
       if (m.type === 'peer_list') {
-        // Every join and leave sends one; only a change to the person's own entry is news.
+        // Only a change to the person's own entry is news.
         if (takePeerList(m.peers)) changed();
       } else if (m.type === 'server_settings_state' && m.settings && typeof m.settings === 'object') {
         state.settings = m.settings;

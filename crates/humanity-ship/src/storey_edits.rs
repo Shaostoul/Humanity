@@ -172,7 +172,7 @@ pub fn add_floor_slab(hs: &mut HomeStructure, es: EditStorey, draw: SlabDraw, a:
         return Err(words::tf("construction.storeys.floor_too_small", &[("side", &format!("{MIN_SLAB_SIDE_M:.2}"))]));
     }
     let thickness = hs.floors.iter().find(|s| (s.top - top).abs() < STOREY_EPS).map_or(NEW_SLAB_THICKNESS_M, |s| s.thickness);
-    hs.floors.push(FloorSlab { a: (x0, z0), b: (x1, z1), top, thickness, material: SlabMaterial::Solid, label: None, roof_eaves: None, greenhouse: None });
+    hs.floors.push(FloorSlab { a: (x0, z0), b: (x1, z1), top, thickness, material: SlabMaterial::Solid, label: None, roof_eaves: None, climbs: None, greenhouse: None });
     Ok(hs.floors.len() - 1)
 }
 

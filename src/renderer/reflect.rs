@@ -20,8 +20,9 @@
 //!
 //! WHAT IT LEAVES OUT. People, and what stands on an open deck or a planet: the next rung. See-through
 //! surfaces, which write no surface target: a model of clear glass keeps its own path (`shiny_ambient`).
-//! Skin, cloth, a clear coat and an eye, which light their own gloss (`finish_ambient`). Mirrors and camera
-//! screens, which draw without this pass and take that path too; the big screenshot has it.
+//! Cloth, whose shine is its fibres' (`finish_ambient`; skin, a clear coat and an eye leave the pass their upper
+//! layer, `finish_mirror`). Mirrors and camera screens, which draw without this pass and take that path too; the big
+//! screenshot has it.
 //!
 //! THE LEVELS are data (data/gui/reflection_levels.json): how many rooms have a picture and how sharp.
 //! Off (Settings > Graphics > Surface reflections, the showcase `reflections` "off"): the pass does not run

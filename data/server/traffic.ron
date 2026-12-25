@@ -1,0 +1,37 @@
+// THE MONTH'S TRAFFIC: how much this server may send in a month, and how it makes that last.
+//
+// Some hosts switch a server off for the rest of the month when its traffic allowance is used up. This server counts
+// what it uses and takes fewer people into the shared world at once when the month would not last, so the line grows
+// instead of the server going dark.
+//
+// Read by the server (src/relay/traffic.rs), again within ten seconds of a change, no restart needed. The first three
+// are also in Server Settings > Traffic this month: one changed there is kept in the server's database and wins over
+// this file until it is set back. Design: docs/design/flood-defense.md, section 17.
+(
+    // The month's allowance, GB (1 GB = 1,000,000,000 bytes). 0: no limit.
+    allowance_gb: 0,
+
+    // The day of the month the host starts counting from zero again, 1 to 28 (by UTC).
+    begins_on: 1,
+
+    // Whether the host counts what comes in too, and not only what is sent.
+    count_incoming: false,
+
+    // Staff are told when this much of it is used, percent.
+    notices_percent: [50, 75, 90, 95],
+
+    // From this percent on the shared world takes nobody new (staff go in as data/server/world_line.ron says). The
+    // chat and the website keep the rest.
+    close_at_percent: 95,
+
+    // While the month would not last at the pace of the last day, the shared world takes only as many people at once
+    // as the days that are left can carry, but never fewer than this.
+    fewest_people: 20,
+
+    // And it takes as many as before again once the month would end at this percent of the allowance or less.
+    enough_again_percent: 90,
+
+    // What one person in the shared world costs, bytes a second, until this server has measured it for an hour.
+    // Measured with 200 people walking in one crowd (docs/design/flood-defense.md, section 16).
+    person_bytes_a_second: 8000,
+)

@@ -704,7 +704,7 @@
     return sig && chatKey() === key ? { key, timestamp, sig } : null;
   }
   /**
-   * The chat's upload token for this server (app.js updatePeerList keeps it, from this connection's
+   * The chat's upload token for this server (app.js noteOwnEntry keeps it, from this connection's
    * own sign-in to the site the chat is on), lent to the item windows' pages (2026-10-18,
    * upload-window.js): only while that connection is open and signed in, since a token ends with its
    * socket and the one kept from before a reconnect is no longer known to the server. '' otherwise.

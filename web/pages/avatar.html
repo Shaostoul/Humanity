@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="page_titles.avatar">Avatar, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.avatar" content="A new character in the game: what they wear and carry, their quests and the recipes, shown as an example (the game runs in the desktop app).">
+  <meta name="description" data-i18n-content="page_meta.avatar" content="A new character in the game: what they wear and carry, their quests and skills, shown as an example (the game runs in the desktop app).">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="page_titles.avatar" content="Avatar, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.avatar" content="A new character in the game: what they wear and carry, their quests and the recipes, shown as an example (the game runs in the desktop app).">
+  <meta property="og:description" data-i18n-content="page_meta.avatar" content="A new character in the game: what they wear and carry, their quests and skills, shown as an example (the game runs in the desktop app).">
   <meta property="og:url" content="https://united-humanity.us/avatar">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -18,42 +18,12 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=3">
-  <style>
-    /* THE WEBSITE'S AVATAR PAGE: an example of the desktop app's Avatar page (2026-12-19 as Play's,
-       Avatar since 2026-12-20; docs/design/top-menu-and-game-pages.md sections 9 and 10). The same
-       banner, the same columns and the same sections as src/gui/pages/avatar.rs, filled from
-       data/game_example.json by /shared/game-example.js, whose rules (/shared/game-example.css) it
-       shares with the website's Your home. Nothing here is saved: the game runs in the desktop app,
-       and a person's real things are the Stuff page's. Here only the recipe book's rules. */
-    /* Crafting: the game's recipe book (crafting-app.js), in its column. */
-    .craft-note{font-size:var(--text-sm);color:var(--text-muted);margin:0 0 var(--space-sm)}
-    .craft-note a{color:var(--accent)}
-    .craft-controls{display:flex;flex-direction:column;gap:var(--space-sm);margin-bottom:var(--space-sm)}
-    .craft-search{width:100%;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text);font-size:var(--text-base);box-sizing:border-box}
-    .craft-search:focus{outline:none;border-color:var(--border-focus)}
-    .cat-filters{display:flex;flex-wrap:wrap;gap:var(--space-xs)}
-    .cat-chip{background:var(--bg-card);border:var(--line);border-radius:var(--pill-radius);padding:2px var(--space-md);font-size:var(--text-sm);color:var(--text-secondary);cursor:pointer;text-transform:capitalize}
-    .cat-chip:hover{border-color:var(--accent)}
-    .cat-chip[aria-pressed="true"]{background:var(--accent);color:var(--text-on-accent);border-color:var(--accent)}
-    .craft-count{font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-sm)}
-    .recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-sm)}
-    .recipe-card{background:var(--bg-card);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);display:flex;flex-direction:column;gap:var(--space-xs);min-width:0}
-    .recipe-card h3{margin:0;font-size:var(--text-base);display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm)}
-    .recipe-cat{font-size:var(--text-xs);color:var(--text-muted);background:var(--bg-tertiary);border-radius:var(--badge-radius);padding:2px var(--space-sm);text-transform:capitalize;font-weight:600;white-space:nowrap}
-    .recipe-dish p{margin:0;font-size:var(--text-sm);line-height:1.4}
-    .recipe-method{color:var(--text-secondary)}
-    .recipe-hazard{color:var(--warning)}
-    .recipe-danger{color:var(--danger)}
-    .recipe-desc{font-size:var(--text-sm);color:var(--text-muted);line-height:1.4;margin:0}
-    .recipe-io{font-size:var(--text-sm);display:flex;align-items:center;gap:var(--space-sm);flex-wrap:wrap}
-    .io-items{display:flex;flex-wrap:wrap;gap:4px}
-    .io-item{background:var(--bg-tertiary);border-radius:var(--radius-sm);padding:2px var(--space-sm);color:var(--text-secondary);font-size:var(--text-xs)}
-    .io-out .io-item{color:var(--success)}
-    .io-arrow{color:var(--accent);font-weight:700}
-    .recipe-meta{display:flex;flex-wrap:wrap;gap:var(--space-sm);font-size:var(--text-xs);color:var(--text-muted);border-top:var(--line);padding-top:var(--space-xs)}
-    .craft-empty{text-align:center;padding:var(--space-xl);color:var(--text-muted)}
-  </style>
+  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <!-- THE WEBSITE'S AVATAR PAGE: an example of the desktop app's Avatar page (2026-12-19 as Play's, Avatar since
+       2026-12-20; docs/design/top-menu-and-game-pages.md sections 9 and 10). The same banner, the same columns and the
+       same sections as src/gui/pages/avatar.rs, filled from data/game_example.json by /shared/game-example.js, whose
+       rules (/shared/game-example.css) it shares with the website's Your home. Nothing here is saved: the game runs
+       in the desktop app, and a person's real things are the Stuff page's. -->
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
@@ -89,25 +59,23 @@
     </div>
   </section>
 
+  <!-- The line for the shared world (/shared/world-line.js), where the app's Avatar page has it. -->
+  <section class="game-tint tint-magenta" id="world-line-card">
+    <div class="game-tint-title" data-i18n="line.web_title">The shared world</div>
+    <div id="world-line"></div>
+  </section>
+
   <nav id="game-panes" hidden></nav>
   <div id="game-columns" aria-live="polite"></div>
 </main>
 
-<!-- The recipe book (crafting-app.js), moved into the Crafting section once the columns stand. -->
-<div id="crafting-content" hidden>
-  <p class="craft-note"><span data-i18n="crafting.note_lead">These recipes are here for looking up. To actually make them, open the</span> <a href="/download" data-i18n="crafting.note_link" data-i18n-tip="crafting.download_hint" data-tip-desc="Opens the page where you can get the desktop app, which is where recipes are made.">desktop app</a>.</p>
-  <div class="craft-controls">
-    <input id="recipe-search" class="craft-search" type="search" data-i18n-placeholder="crafting.search_placeholder" placeholder="Search recipes, ingredients, or stations..." data-i18n-aria-label="crafting.search_label" aria-label="Search recipes" data-i18n-tip="crafting.search_hint" data-tip-desc="Type part of a name, an ingredient or a station to show only the recipes that match.">
-    <div id="cat-filters" class="cat-filters" role="group" data-i18n-aria-label="crafting.filter_label" aria-label="Filter recipes by category"></div>
-  </div>
-  <div id="recipe-count" class="craft-count" aria-live="polite"></div>
-  <div id="recipe-grid" class="recipe-grid"></div>
-  <div id="recipe-empty" class="craft-empty" hidden data-i18n="crafting.no_search_match">No recipes match your search.</div>
-</div>
-
-<script src="/shared/amount.js?v=3"></script>
-<script src="/shared/game-example.js?v=7"></script>
-<script src="/pages/avatar-app.js?v=2026122002"></script>
-<script src="/pages/crafting-app.js"></script>
+<!-- Taking a place in line is signed with the account's key (pq.js, key-store.js, pq-relay-auth.js). -->
+<script src="/chat/pq.js?v=2026122506"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
+<script src="/shared/world-line.js?v=3"></script>
+<script src="/shared/amount.js?v=4"></script>
+<script src="/shared/game-example.js?v=8"></script>
+<script src="/pages/avatar-app.js?v=2026122401"></script>
 </body>
 </html>

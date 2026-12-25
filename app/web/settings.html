@@ -18,6 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/sections.css?v=1">
   <style>
 
     /* ── Colours this page uses that have no theme token. The dark values are
@@ -112,17 +113,6 @@
       flex-direction: column;
     }
 
-    /* Settings UI uses fixed base so controls stay usable at any global font-size */
-    #settings-app {
-      display: flex;
-      flex: 1;
-      /* Ends where the shell's bands at the bottom begin, the warning strip and the footer while it is
-         open (--hos-bottom-h; the spacer fills the rest). */
-      height: calc(100vh - 42px - var(--hos-bottom-h, 0px));
-      overflow: hidden;
-      font-size: 15px !important;
-    }
-
     /* ── As the app draws Settings (src/gui/pages/settings.rs and widgets/mod.rs, matched
        2026-12-20 in rung 4 of "The website looks like the app", web-native-parity.md) ── */
 
@@ -130,7 +120,7 @@
        edge, its title and its groups' titles. The app's colour where the app has the same section
        (Controls for Shortcuts, Data for Storage); the website's own sections take one of the same
        colours, so neighbours in the list differ. */
-    #sec-appearance, .s-nav[data-sec="appearance"] { --section: var(--nav-sim); }
+    #sec-basics, .s-nav[data-sec="basics"] { --section: var(--nav-sim); }
     #sec-notifications, .s-nav[data-sec="notifications"] { --section: var(--danger); }
     #sec-privacy, .s-nav[data-sec="privacy"] { --section: var(--warning); }
     #sec-chat, .s-nav[data-sec="chat"] { --section: var(--nav-tools); }
@@ -146,127 +136,10 @@
     #sec-wallet, .s-nav[data-sec="wallet"] { --section: var(--success); }
     #sec-vault, .s-nav[data-sec="vault"] { --section: var(--warning); }
     #sec-server-info, .s-nav[data-sec="server-info"] { --section: var(--info); }
-    /* Words in a section's colour: the colour itself on the dark page; on the light page half of it
-       with the text colour, so a yellow or orange name still reads. */
-    .s-nav, .settings-section { --section-ink: var(--section, var(--accent)); }
-    :root[data-theme="light"] .s-nav, :root[data-theme="light"] .settings-section { --section-ink: color-mix(in srgb, var(--section, var(--accent)) 50%, var(--text)); }
-
-    /* The list of sections (the app's left panel): 180 px (140 to 240) in its own colour with a line
-       at its edge; "Settings" at the heading size; each section's name at the body size in its
-       colour, a 28 px row with the small corner; the open one tinted with its colour (34 of 255,
-       mixed in linear light as the app mixes it) in white words inside the animated border of the
-       top menu's open button (shell.js channeling; still with Disable RGB effects). */
-    #settings-sidebar {
-      width: 180px;
-      min-width: 140px;
-      max-width: 240px;
-      box-sizing: border-box;
-      background: var(--bg-sidebar);
-      border-right: 1px solid var(--border);
-      overflow-y: auto;
-      padding: 12px 8px;
-      flex-shrink: 0;
-    }
-    #settings-sidebar h2 { margin: 0 0 var(--space-md); font-size: var(--text-xl); font-weight: 400; color: var(--text); }
-    .s-nav {
-      display: flex;
-      align-items: center;
-      min-height: 28px;
-      padding: 0 8px;
-      margin-bottom: 6px;
-      box-sizing: border-box;
-      border-radius: var(--radius);
-      font-size: var(--text-base);
-      color: var(--section-ink);
-      cursor: pointer;
-    }
-    .s-nav:hover { background: var(--bg-hover); outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
-    .s-nav.active {
-      background: color-mix(in srgb-linear, var(--section) 13.3%, var(--bg-sidebar));
-      box-shadow: inset 0 0 0 var(--nav-active-border-width) var(--section);
-      color: var(--text-strong);
-      animation: channeling 3s linear infinite;
-    }
-    [data-no-rgb] .s-nav.active { animation: none; }
-
-    /* The page beside it (the app's central panel): 16 px round it. */
-    #settings-main {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      padding-bottom: 4rem;
-    }
-
-    .settings-section { display: none; }
-    /* A section: a band faintly tinted with its colour (12 of 255) and edged in it (110 of 255), both
-       mixed into the page in linear light as the app mixes them (theme.rs translucent); the small
-       corner and the card's padding; its title at the title size in its colour. */
-    .settings-section.active {
-      display: block;
-      padding: var(--card-padding);
-      border: 1px solid color-mix(in srgb-linear, var(--section, var(--accent)) 43.1%, var(--bg-panel));
-      border-radius: var(--radius);
-      background: color-mix(in srgb-linear, var(--section, var(--accent)) 4.7%, var(--bg-panel));
-    }
-    .settings-section h1 { margin: 0 0 var(--space-md); font-size: var(--text-3xl); font-weight: 400; color: var(--section-ink); }
-    /* Its description (widgets::body_hint): the small size in the muted colour. */
-    .settings-section .section-desc { margin: 0 0 var(--space-md); font-size: var(--text-sm); color: var(--text-muted); }
-
-    /* A group's title (widgets::subsection_header): a 4 px tick in the section's colour, then the
-       title at the heading size in it, above the group's card (the shared .hos-card). */
-    .settings-group-title {
-      display: flex;
-      align-items: center;
-      gap: calc(var(--space-xs) + 2px);
-      margin: var(--space-lg) 0 var(--space-sm);
-      font-size: var(--text-xl);
-      font-weight: 400;
-      color: var(--section-ink);
-    }
-    .settings-group-title::before {
-      content: '';
-      flex: 0 0 4px;
-      height: calc(var(--text-xl) + 4px);
-      border-radius: 2px;
-      background: var(--section, var(--accent));
-    }
-    .settings-group { margin: 0 0 var(--space-md); container-type: inline-size; }
-
-    /* A row (widgets::labelled_row): its words at egui's own body size in the secondary colour, in a
-       column the settings label width across; its controls after them; its description under both
-       at the small size in the muted colour (setting_hint). The label's box is not drawn
-       (display: contents), so its words and description take their places in the row. Narrower
-       than that column and 260 px for a control (settings_row_stacks: 460 px), the controls go
-       under the words. A switch's words are a label for it: a click on them turns it on or off. */
-    .setting-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      column-gap: var(--space-sm);
-      row-gap: var(--space-xs);
-      padding: 0 0 var(--space-md);
-    }
-    .setting-row[hidden] { display: none; }
-    .setting-label { display: contents; }
-    .setting-label > strong, .setting-label > label {
-      flex: 0 0 var(--settings-label-width);
-      box-sizing: border-box;
-      font-size: var(--text-sm);
-      font-weight: 400;
-      color: var(--text-secondary);
-      overflow-wrap: anywhere;
-    }
-    .setting-label > label { cursor: pointer; }
-    .setting-row > :not(.setting-label) { order: 1; }
-    .setting-label > span { order: 2; flex: 1 0 100%; font-size: var(--text-sm); color: var(--text-muted); }
-    @container (max-width: 460px) {
-      .setting-label > strong, .setting-label > label { flex-basis: 100%; }
-    }
-
     /* Privacy levels (BUG-237): the desktop's level cards (src/gui/pages/privacy.rs tier_card),
        one radio each; the picked one has the accent border, as on the desktop. */
     .privacy-tier-list { display: flex; flex-direction: column; gap: var(--space-sm); padding: 0 var(--space-xl) var(--space-md); }
-    .privacy-tier-card { display: block; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); cursor: pointer; background: var(--bg-card); }
+    .privacy-tier-card { display: block; border: var(--line); border-radius: var(--radius-lg); padding: var(--space-md) var(--space-lg); cursor: pointer; background: var(--bg-card); }
     .privacy-tier-card.selected { border: 2px solid var(--accent); background: var(--bg-secondary); }
     .privacy-tier-card .tier-head { display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; }
     .privacy-tier-card .tier-name { font-size: var(--text-base); color: var(--text); }
@@ -280,21 +153,6 @@
 
     /* A choice from a list (the app's ComboBox): the control colour, a 1 px muted outline, egui's
        control corner, egui's own body size. */
-    /* A colour (the app's colour button): the same outline and corner. */
-    .setting-color {
-      width: 36px;
-      height: 28px;
-      padding: 2px;
-      border: 1px solid var(--text-muted);
-      border-radius: var(--widget-radius);
-      background: none;
-      cursor: pointer;
-    }
-    /* A slider (the shared .hos-slider) at most 200 px across, its value after it in the row words'
-       colour at the small size (styled_slider). */
-    .setting-row .hos-slider { width: 200px; max-width: 100%; }
-    .setting-value { min-width: 3em; font-size: var(--text-sm); color: var(--text-secondary); }
-
     /* Fixed bottom action bar */
     #settings-action-bar {
       position: fixed;
@@ -302,11 +160,11 @@
       left: var(--hos-side-l, 0px);
       right: var(--hos-side-r, 0px);
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-end;
       align-items: center;
       padding: var(--space-md) var(--space-xl);
       background: var(--bg-secondary);
-      border-top: 1px solid var(--border);
+      border-top: var(--line);
       z-index: var(--z-page-float);
       box-shadow: 0 -4px 16px rgba(0,0,0,0.3);
     }
@@ -316,7 +174,6 @@
        app's 28 px row, kept on a mouse, left the AI row, a button, 28 tall). */
     @media (pointer: coarse) {
       #settings-action-bar { bottom: calc(var(--hos-bottom-h, 0px) + var(--hos-tab-over, var(--touch-target))); }
-      .s-nav { min-height: var(--touch-target); }
     }
     /* Danger zone: the row's words in the danger colour (its buttons are the shared danger button). */
     .danger-row .setting-label > strong { color: var(--danger); }
@@ -347,6 +204,9 @@
     #sec-server-info .stat-card { background:var(--bg-secondary); border:1px solid var(--bg-secondary); border-radius:8px; padding:var(--space-xl); text-align:center; }
     #sec-server-info .stat-card .stat-val { font-size:1.4rem; font-weight:700; color:var(--accent,#2a6); }
     #sec-server-info .stat-card .stat-label { font-size:0.7rem; color:var(--text-muted); margin-top:var(--space-xs); }
+
+    /* The way to the Theme page: its button, then what is there. */
+    .settings-to-theme { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); margin: 0 0 var(--space-md); color: var(--text-secondary); }
 
     /* ── Vault section (from vault.html) ── */
     #sec-vault .vault-screen { display: none; }
@@ -422,7 +282,7 @@
       transition: opacity .15s;
     }
     #sec-vault .vault-btn-primary:hover { opacity: .88; }
-    #sec-vault .vault-btn-primary:disabled { opacity: .45; cursor: default; }
+    #sec-vault .vault-btn-primary:disabled { opacity: var(--off-solid); cursor: default; }
 
     #sec-vault .vault-screen-msg {
       font-size: .76rem;
@@ -606,7 +466,7 @@
       background: var(--accent); color: var(--set-on-accent); border: none; border-radius: var(--radius);
       padding: var(--space-md) 1.2rem; font-size: .82rem; font-weight: 700; cursor: pointer;
     }
-    #sec-vault .btn-save:disabled { opacity: .5; cursor: default; }
+    #sec-vault .btn-save:disabled { opacity: var(--off-solid); cursor: default; }
 
     #sec-vault .type-selector {
       display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: var(--space-md); margin-bottom: var(--space-xl);
@@ -621,13 +481,6 @@
     #sec-vault .type-chip .chip-icon { font-size: 1rem; }
     #sec-vault .no-entries { padding: var(--space-2xl) .85rem; font-size: .78rem; color: var(--text-muted); text-align: center; }
 
-    /* A phone (375 px, 2026-11-16): the 200 px category sidebar beside the settings left about 120 px
-       for 140 to 160 px controls, cut off at the right. On narrow screens the categories stack above,
-       in a band of their own that scrolls, and the settings take the full width. */
-    @media (max-width: 700px) {
-      #settings-app { flex-direction: column; }
-      #settings-sidebar { width: auto; min-width: 0; max-width: none; max-height: 32vh; border-right: none; border-bottom: 1px solid var(--border); }
-    }
     @media (max-width: 600px) {
       #vault-sec-sidebar { width: 200px; min-width: 160px; }
       #vault-sec-main { padding: var(--space-xl); }
@@ -646,24 +499,26 @@
 <!-- The words by key (data/i18n/en.json), here before this page's own scripts: they ask for
      words as they build, and the copies shell.js adds run only after them (BUG-586, GitHub #56;
      web/shared/i18n.js says why both, in this order). settings-privacy.js's level cards showed
-     their keys on the live site on 2026-11-03; bar-choices.js and others ask for words before it. -->
+     their keys on the live site on 2026-11-03. -->
 <script src="/shared/i18n-en.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
+<script src="/shared/notices.js?v=3"></script>
 <script src="/shared/shell.js" data-active="settings"></script>
+<!-- No video flashes more than about once in a second (2026-12-23): here, the camera's own picture. -->
+<script src="/shared/flash-limit.js?v=2026122301"></script>
 <script src="/shared/eli5.js"></script>
-<script src="/shared/bar-choices.js"></script>
 <div class="eli5-block">
-  <div class="eli5-simple" data-i18n="settings.web.page.eli5_simple">Change how the app looks, sounds, and works, plus your security vault.</div>
-  <div class="eli5-expert" data-i18n="settings.web.page.eli5_expert">Centralized config hub: appearance (theme, font, layout), notifications, privacy, chat behavior, keybinds, accessibility, audio/video, DND mode, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.</div>
+  <div class="eli5-simple" data-i18n="settings.web.page.eli5_simple">Change how the app sounds and works, plus your security vault. How it looks is on the Theme page.</div>
+  <div class="eli5-expert" data-i18n="settings.web.page.eli5_expert">Everything you can set in one place: text size, language, notifications, privacy, chat behavior, keybinds, accessibility, audio/video, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.</div>
 </div>
-<p class="page-hint" data-i18n="settings.web.page.intro">Your settings. Change how things look and work, colors, sounds, notifications, and more. Make it yours.</p>
-<div id="settings-app">
+<p class="page-hint" data-i18n="settings.web.page.intro">Your settings. Change how things work: text size, sounds, notifications, privacy and more. How everything looks has a page of its own, Theme.</p>
+<div id="settings-app" class="s-page">
 
   <!-- Sidebar nav -->
-  <nav id="settings-sidebar">
+  <nav id="settings-sidebar" class="s-list">
     <h2 data-i18n="nav.settings">Settings</h2>
-    <div class="s-nav active" data-sec="appearance" data-on-click="showSection('appearance')" data-i18n="settings.sections.appearance">Appearance</div>
+    <div class="s-nav active" data-sec="basics" data-on-click="showSection('basics')" data-i18n="settings.basics">Basics</div>
     <div class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')" data-i18n="settings.notifications">Notifications</div>
     <div class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')" data-i18n="settings.privacy">Privacy</div>
     <div class="s-nav" data-sec="chat" data-on-click="showSection('chat')" data-i18n="nav.chat">Chat</div>
@@ -683,223 +538,46 @@
   </nav>
 
   <!-- Settings panels -->
-  <div id="settings-main">
+  <div id="settings-main" class="s-main">
 
-    <!-- Appearance / Theme Customizer -->
-    <section class="settings-section active" id="sec-appearance">
-      <h1 data-i18n="settings.web.look.title">Theme Customizer</h1>
-      <p class="section-desc" data-i18n="settings.web.look.desc">Full control over colors, icons, typography, and layout. Changes apply instantly across all pages.</p>
+    <!-- The everyday choices (2026-12-23), as the app's Settings > Basics. How it all looks is the Theme page's
+         (pages/theme.html, docs/design/theme-page.md): this section leads to it and keeps the text size, and
+         Accessibility keeps Reduce Motion, for the people who look for them here first. -->
+    <section class="settings-section active" id="sec-basics">
+      <h1 data-i18n="settings.basics">Basics</h1>
+      <p class="section-desc" data-i18n="settings.web.basics.desc">Text size, language, and how much help each page shows.</p>
+      <p class="settings-to-theme"><a class="hos-button secondary" href="/theme" data-i18n="settings.open_theme" data-i18n-tip="nav.theme_hint" data-tip-desc="How the whole app looks: its colors, icons, sizes, the four corners and what moves.">Open the Theme page</a>
+        <span data-i18n="settings.open_theme_note">Colors, icons, text, lines, sizes, the corners and what moves are on a page of their own.</span></p>
 
-      <!-- Live preview strip -->
-      <h2 class="settings-group-title" data-i18n="settings.widgets.preview">Live Preview</h2>
-        <div class="settings-group hos-card" id="theme-preview-group">
-        <div style="padding:var(--space-lg) var(--space-xl)">
-          <div id="theme-preview" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
-            <div id="tp-icons" style="display:flex;gap:6px;align-items:center"></div>
-            <button style="padding:4px 12px;border-radius:var(--radius);background:var(--accent);color:var(--text);border:none;font-size:0.8rem;cursor:default" data-i18n="settings.web.look.sample_button">Button</button>
-            <span style="color:var(--success);font-size:0.8rem;font-weight:600" data-i18n="settings.appearance.colors.success">Success</span>
-            <span style="color:var(--danger);font-size:0.8rem;font-weight:600" data-i18n="settings.appearance.colors.danger">Danger</span>
-            <span style="color:var(--warning);font-size:0.8rem;font-weight:600" data-i18n="settings.appearance.colors.warning">Warning</span>
-            <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;font-size:0.78rem;color:var(--text)" data-i18n="widgets_page.card">Card</div>
-            <span style="color:var(--text-muted);font-size:0.78rem" data-i18n="settings.web.look.muted">Muted text</span>
-          </div>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.look.base">Theme Base</h2>
+      <h2 class="settings-group-title" data-i18n="theme_page.web.typography">Words</h2>
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.look.scheme">Color Scheme</strong>
-            <span data-i18n="settings.web.look.scheme_hint">Base palette, colors below override individual values</span>
-          </div>
-          <select class="hos-select" id="pref-theme" data-on-change="savePref()">
-            <option value="dark" data-i18n="settings.web.look.theme_dark">Dark</option>
-            <option value="light" data-i18n="settings.web.look.theme_light">Light</option>
-            <option value="system" data-i18n="settings.web.look.theme_system">Follow System</option>
-            <option value="midnight" data-i18n="settings.web.look.theme_midnight">Midnight</option>
-            <option value="oled" data-i18n="settings.web.look.theme_oled">OLED Black</option>
-          </select>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.look.accent">Accent Color</strong>
-            <span data-i18n="settings.web.look.accent_hint">Primary highlight used for buttons, links, and focus states</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <input type="color" class="setting-color" id="pref-accent" value="#22aa66" data-on-input="hosOn.set(hosOn.byId('accent-hex'), 'textContent', this.value); savePref()">
-            <span id="accent-hex" style="font-size:0.78rem;color:var(--text-muted);font-family:monospace"></span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <label for="pref-space-bg" data-i18n="settings.web.look.space">Space Background</label>
-            <span data-i18n="settings.web.look.space_hint">Faint image of the galactic core behind every page, rendered from a real 25 million star catalog</span>
-          </div>
-          <input type="checkbox" class="hos-check" id="pref-space-bg" data-on-change="savePref(); hosOn.maybe('hosApplyA11yToggles')">
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.look.semantic">Semantic Colors</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.appearance.colors.success">Success</strong>
-            <span data-i18n="settings.web.look.success_hint">Confirmations, online status, positive actions</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <input type="color" class="setting-color" id="pref-success-color" data-on-input="applyCustomizerLive()">
-            <button class="hos-button secondary" data-on-click="resetColor('success-color')" data-i18n-title="settings.web.look.color_reset_title" title="Reset to default" data-i18n="controls.reset">Reset</button>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.appearance.colors.danger">Danger</strong>
-            <span data-i18n="settings.web.look.danger_hint">Errors, destructive actions, offline status</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <input type="color" class="setting-color" id="pref-danger-color" data-on-input="applyCustomizerLive()">
-            <button class="hos-button secondary" data-on-click="resetColor('danger-color')" data-i18n-title="settings.web.look.color_reset_title" title="Reset to default" data-i18n="controls.reset">Reset</button>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.appearance.colors.warning">Warning</strong>
-            <span data-i18n="settings.web.look.warning_hint">Cautions, pending states, attention needed</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px">
-            <input type="color" class="setting-color" id="pref-warning-color" data-on-input="applyCustomizerLive()">
-            <button class="hos-button secondary" data-on-click="resetColor('warning-color')" data-i18n-title="settings.web.look.color_reset_title" title="Reset to default" data-i18n="controls.reset">Reset</button>
-          </div>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.look.icons">Icons</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.look.icon_weight">Line Weight</strong>
-            <span data-i18n="settings.web.look.icon_weight_hint">Stroke thickness for all SVG icons, thicker is easier to see</span>
+            <strong id="lbl-font-size" data-i18n="settings.font_size">Font Size</strong>
+            <span data-i18n="theme_page.web.font_size_hint">How large the words are, from 10 to 55 pixels</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-icon-weight" min="1" max="6" step="0.5" value="3"
-              data-on-input="applyCustomizerLive()">
-            <span id="icon-weight-val" class="setting-value">3</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.look.icon_size">Default Size</strong>
-            <span data-i18n="settings.web.look.icon_size_hint">Base icon dimensions in pixels</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-icon-size" min="14" max="32" step="2" value="20"
-              data-on-input="applyCustomizerLive()">
-            <span id="icon-size-val" class="setting-value">20px</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="notes.preview">Preview</strong>
-            <span data-i18n="settings.web.look.icon_preview_hint">Icons at current weight and size</span>
-          </div>
-          <div id="icon-weight-preview" style="display:flex;gap:8px;align-items:center"></div>
-        </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.look.typography">Typography</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.font_size">Font Size</strong>
-            <span data-i18n="settings.web.look.font_size_hint">Base text size across the app (10 to 55px)</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-font-size-slider" min="10" max="55" step="1" value="16"
-              data-on-input="applyCustomizerLive()">
+            <input type="range" class="hos-slider" id="pref-fontSizePx" aria-labelledby="lbl-font-size" min="10" max="55" step="1" value="16"
+              data-on-input="saveTextSize()">
             <span id="font-size-val" class="setting-value">16px</span>
           </div>
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-compact" data-i18n="settings.web.look.compact">Compact Mode</label>
-            <span data-i18n="settings.web.look.compact_hint">Reduce padding and spacing for more content</span>
+            <strong id="lbl-language" data-i18n="settings.language">Language</strong>
+            <span data-i18n="settings.language_hint">The language the app's words are shown in. Translations are still being written: any word a language does not have yet shows in English.</span>
           </div>
-          <input type="checkbox" class="hos-check" id="pref-compact" data-on-change="applyCustomizerLive()">
+          <select class="hos-select" id="pref-language" aria-labelledby="lbl-language" data-on-change="savePref(); applyLanguagePref();">
+            <!-- English here; settings-app.js reflectLanguagePref() adds every other language file, each by its own name (i18n.languages()). -->
+            <option value="en" translate="no">English</option>
+          </select>
         </div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.look.layout">Layout</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
+        <!-- Shown while the chosen language's words are AI's (its file's meta.made_by): settings-app.js reflectLanguagePref(). -->
+        <div class="setting-row" id="language-by-ai" hidden>
           <div class="setting-label">
-            <strong data-i18n="settings.widgets.border_radius">Border Radius</strong>
-            <span data-i18n="settings.web.look.radius_hint">Roundness of cards, buttons, and panels (0 = sharp corners)</span>
+            <span data-i18n="settings.language_by_ai">AI translated these words, and no native speaker has checked them all. If a line reads wrong, tell us on the Bugs page: the words you see, and better ones.</span>
           </div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-border-radius" min="0" max="20" step="1" value="4"
-              data-on-input="applyCustomizerLive()">
-            <span id="border-radius-val" class="setting-value">4px</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.look.width">Content Width</strong>
-            <span data-i18n="settings.web.look.width_hint">Max width of page content (0 = full width)</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-content-width" min="0" max="1600" step="50" value="0"
-              data-on-input="applyCustomizerLive()">
-            <span id="content-width-val" class="setting-value"><span data-i18n="settings.web.look.width_full">Full</span></span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.look.line_height">Line Height</strong>
-            <span data-i18n="settings.web.look.line_height_hint">Spacing between lines of text (1.0 to 2.5)</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-line-height" min="1.0" max="2.5" step="0.1" value="1.6"
-              data-on-input="applyCustomizerLive()">
-            <span id="line-height-val" class="setting-value">1.6</span>
-          </div>
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong data-i18n="settings.web.look.spacing">UI Spacing</strong>
-            <span data-i18n="settings.web.look.spacing_hint">Scale all padding, margins, and gaps (50% to 200%)</span>
-          </div>
-          <div style="display:flex;align-items:center;gap:10px">
-            <input type="range" class="hos-slider" id="pref-spacing-scale" min="50" max="200" step="5" value="100"
-              data-on-input="applyCustomizerLive()">
-            <span id="spacing-scale-val" class="setting-value">100%</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- How the top menu shows: the button style, the separator and which top bar, the same choices
-           as the Menu page's last chapter (web/shared/bar-choices.js; the app's Settings > Appearance
-           draws its mod.rs bar_choices the same way). -->
-      <h2 class="settings-group-title" data-i18n="menu.how_buttons_show">How buttons show</h2>
-        <div class="settings-group hos-card">
-        <div id="settings-bar-choices" data-hos-bar-choices style="padding:var(--space-sm) var(--space-lg)"></div>
-      </div>
-
-      <h2 class="settings-group-title" data-i18n="settings.web.look.nav_bar">Nav Bar</h2>
-        <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <label for="pref-rgb-nav" data-i18n="settings.web.look.rgb_nav">RGB Border Animation</label>
-            <span data-i18n="settings.web.look.rgb_nav_hint">Cycling color border on the active nav tab</span>
-          </div>
-          <input type="checkbox" class="hos-check" id="pref-rgb-nav" checked data-on-change="savePref()">
-        </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <label for="pref-nav-tips" data-i18n="settings.web.look.nav_tips">Show Nav Tooltips</label>
-            <span data-i18n="settings.web.look.nav_tips_hint">Display label tooltips when hovering nav icons</span>
-          </div>
-          <input type="checkbox" class="hos-check" id="pref-nav-tips" checked data-on-change="savePref()">
+          <a class="btn btn-secondary" href="/bugs" data-i18n="settings.language_correct" data-i18n-tip="settings.language_correct_hint" data-tip-desc="Opens the Bugs page, where you can send a line that reads wrong and better words for it.">Correct a translation</a>
         </div>
       </div>
 
@@ -1088,7 +766,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md);">
             <span id="wallet-sol-address" style="font-family:monospace;font-size:0.82rem;color:var(--text);">-</span>
-            <button id="wallet-copy-btn" style="background:none;border:1px solid var(--border);border-radius:var(--radius);padding:2px 8px;font-size:0.72rem;color:var(--text-muted);cursor:pointer;" data-i18n="common.copy">Copy</button>
+            <button id="wallet-copy-btn" style="background:none;border:var(--line);border-radius:var(--radius);padding:2px 8px;font-size:0.72rem;color:var(--text-muted);cursor:pointer;" data-i18n="common.copy">Copy</button>
           </div>
         </div>
       </div>
@@ -1301,7 +979,7 @@
           </div>
           <div style="display:flex;align-items:center;gap:var(--space-md);">
             <kbd id="ptt-key-display" style="background:var(--bg);border:1px solid var(--set-ops-border);color:var(--set-key-ink);padding:0.22rem var(--space-lg);border-radius:5px;font-family:monospace;font-size:0.9rem;min-width:48px;text-align:center;">V</kbd>
-            <button data-on-click="beginPttRebind()" id="ptt-rebind-btn" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" data-i18n="settings.web.chat.rebind">Rebind</button>
+            <button data-on-click="beginPttRebind()" id="ptt-rebind-btn" style="background:var(--set-btn-bg);border:var(--line-edge) var(--line-style) var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" data-i18n="settings.web.chat.rebind">Rebind</button>
           </div>
         </div>
       </div>
@@ -1314,23 +992,6 @@
 
       <h2 class="settings-group-title" data-i18n="settings.web.app.regional">Regional</h2>
         <div class="settings-group hos-card">
-        <div class="setting-row">
-          <div class="setting-label">
-            <strong id="lbl-language" data-i18n="settings.language">Language</strong>
-            <span data-i18n="settings.language_hint">The language the app's words are shown in. Translations are still being written: any word a language does not have yet shows in English.</span>
-          </div>
-          <select class="hos-select" id="pref-language" aria-labelledby="lbl-language" data-on-change="savePref(); applyLanguagePref();">
-            <!-- English here; settings-app.js reflectLanguagePref() adds every other language file, each by its own name (i18n.languages()). -->
-            <option value="en" translate="no">English</option>
-          </select>
-        </div>
-        <!-- Shown while the chosen language's words are AI's (its file's meta.made_by): settings-app.js reflectLanguagePref(). -->
-        <div class="setting-row" id="language-by-ai" hidden>
-          <div class="setting-label">
-            <span data-i18n="settings.language_by_ai">AI translated these words, and no native speaker has checked them all. If a line reads wrong, tell us on the Bugs page: the words you see, and better ones.</span>
-          </div>
-          <a class="btn btn-secondary" href="/bugs" data-i18n="settings.language_correct" data-i18n-tip="settings.language_correct_hint" data-tip-desc="Opens the Bugs page, where you can send a line that reads wrong and better words for it.">Correct a translation</a>
-        </div>
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.app.date">Date Format</strong>
@@ -1494,7 +1155,7 @@
             <strong data-i18n="settings.web.advanced.export">Export All Data</strong>
             <span data-i18n="settings.web.advanced.export_hint">Download a JSON backup of all local HumanityOS data</span>
           </div>
-          <button data-on-click="exportData()" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;" data-i18n="settings.web.advanced.export_button">Export JSON</button>
+          <button data-on-click="exportData()" style="background:var(--bg-secondary);border:var(--line);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;" data-i18n="settings.web.advanced.export_button">Export JSON</button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -1502,7 +1163,7 @@
             <span data-i18n="settings.web.advanced.import_hint">Restore from a previously exported JSON backup</span>
           </div>
           <input type="file" id="import-file" accept=".json" style="display:none;" data-on-change="importData(event)">
-          <button data-on-click="hosOn.byId('import-file').click()" style="background:var(--bg-secondary);border:1px solid var(--border);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;" data-i18n="settings.web.advanced.import_button">Import JSON</button>
+          <button data-on-click="hosOn.byId('import-file').click()" style="background:var(--bg-secondary);border:var(--line);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;" data-i18n="settings.web.advanced.import_button">Import JSON</button>
         </div>
       </div>
 
@@ -1511,7 +1172,7 @@
         <div class="setting-row">
           <div class="setting-label">
             <strong data-i18n="settings.web.advanced.cache_clear">Clear App Cache &amp; Reload</strong>
-            <span><span data-i18n="settings.web.advanced.cache_clear_hint">Forces every page to re-download fresh, use when an update isn't showing up. Keyboard shortcut:</span> <kbd style="background:var(--bg-input);border:1px solid var(--text-muted);border-radius:3px;padding:1px 5px;font-size:0.78rem;">Ctrl+Shift+Delete</kbd></span>
+            <span><span data-i18n="settings.web.advanced.cache_clear_hint">Forces every page to re-download fresh, use when an update isn't showing up. Keyboard shortcut:</span> <kbd style="background:var(--bg-input);border:var(--line-edge) var(--line-style) var(--text-muted);border-radius:3px;padding:1px 5px;font-size:0.78rem;">Ctrl+Shift+Delete</kbd></span>
           </div>
           <button data-on-click="clearAppCache()" style="background:var(--set-btn-bg);border:1px solid var(--set-ops-border);color:var(--set-ops-ink);padding:var(--space-sm) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.84rem;font-weight:600;" data-i18n="settings.web.advanced.cache_button">Clear Cache</button>
         </div>
@@ -1541,13 +1202,6 @@
           </div>
           <input type="checkbox" class="hos-check" id="pref-reduce-motion" data-on-change="savePref(); applyA11yPrefs();">
         </div>
-        <div class="setting-row">
-          <div class="setting-label">
-            <label for="pref-no-rgb" data-i18n="settings.web.access.no_rgb">Disable RGB Effects</label>
-            <span data-i18n="settings.web.access.no_rgb_hint">Turn off all color-cycling and glow effects</span>
-          </div>
-          <input type="checkbox" class="hos-check" id="pref-no-rgb" data-on-change="savePref(); applyExtraA11yToggles();">
-        </div>
       </div>
 
       <h2 class="settings-group-title" data-i18n="settings.web.access.vision">Vision</h2>
@@ -1561,15 +1215,10 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <strong data-i18n="settings.web.access.colorblind">Colorblind Mode</strong>
-            <span data-i18n="settings.web.access.colorblind_hint">Adjust colors for protanopia, deuteranopia, or tritanopia</span>
+            <strong data-i18n="settings.web.access.eyes">Color-blind eyes</strong>
+            <span data-i18n="settings.web.access.eyes_hint">Ready-made colors that stay apart for eyes that see some of them alike. They are on the Theme page, under Maps and charts.</span>
           </div>
-          <select class="hos-select" id="pref-colorblind" data-on-change="savePref(); applyA11yPrefs();">
-            <option value="none" data-i18n="settings.hints_off">Off</option>
-            <option value="protanopia" data-i18n="settings.web.access.protanopia">Protanopia (red-blind)</option>
-            <option value="deuteranopia" data-i18n="settings.web.access.deuteranopia">Deuteranopia (green-blind)</option>
-            <option value="tritanopia" data-i18n="settings.web.access.tritanopia">Tritanopia (blue-blind)</option>
-          </select>
+          <a class="hos-button secondary" href="/theme#charts" data-i18n="settings.web.access.eyes_open" data-i18n-tip="settings.web.access.eyes_hint" data-tip-desc="Ready-made colors that stay apart for eyes that see some of them alike. They are on the Theme page, under Maps and charts.">Choose a set of colors</a>
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -1580,14 +1229,12 @@
         </div>
         <div class="setting-row">
           <div class="setting-label">
-            <label for="pref-dyslexia-font" data-i18n="settings.web.access.reading">Reading Comfort</label>
+            <label for="reading-comfort" data-i18n="settings.web.access.reading">Reading Comfort</label>
             <span data-i18n="settings.web.access.reading_hint">Open out letter, word and line spacing. Many readers find text easier this way, and the research behind it is about spacing rather than about any special font.</span>
           </div>
-          <input type="checkbox" class="hos-check" id="pref-dyslexia-font" data-on-change="savePref(); applyExtraA11yToggles();">
+          <input type="checkbox" class="hos-check" id="reading-comfort">
         </div>
       </div>
-
-      <!-- Icon settings moved to Theme Customizer -->
 
       <h2 class="settings-group-title" data-i18n="settings.web.access.reader">Screen Reader</h2>
         <div class="settings-group hos-card">
@@ -1626,7 +1273,7 @@
           <div style="flex:1;max-width:200px;height:8px;background:var(--bg-input);border-radius:4px;overflow:hidden;">
             <div id="mic-level-bar" style="width:0%;height:100%;background:var(--success);transition:width 0.1s;border-radius:4px;"></div>
           </div>
-          <button data-on-click="testMic()" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" id="mic-test-btn" data-i18n="settings.web.av.mic_test">Test Mic</button>
+          <button data-on-click="testMic()" style="background:var(--set-btn-bg);border:var(--line-edge) var(--line-style) var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" id="mic-test-btn" data-i18n="settings.web.av.mic_test">Test Mic</button>
         </div>
         <div class="setting-row">
           <div class="setting-label">
@@ -1682,6 +1329,8 @@
           <input type="range" class="hos-slider" id="pref-video-start-pct" aria-labelledby="lbl-video-start-pct" min="0" max="100" value="100" data-on-input="savePref()" data-i18n-tip="settings.video_start_volume_hint" data-tip-desc="The volume every new video starts at, from 0% (silent) to 100% (full). Some videos are recorded much louder than others, so a low start like 5% keeps a loud one from blasting.">
           <span id="video-start-pct-label" style="font-size:0.8rem;color:var(--text-muted);min-width:36px;text-align:right;">100%</span>
         </div>
+        <!-- What /shared/flash-limit.js does (2026-12-23): the desktop app says its own beside the same settings. -->
+        <p class="section-desc" data-i18n="settings.video_flashes_web_note">A video that flashes quickly plays on here, only darker, until it is calm again. Up to three flashes can come through in the first second each time it starts to flash quickly. A moving picture that flashes stands still. You cannot turn this off, because fast flashing can cause seizures. It does not make every video safe: stripes and patterns can cause seizures too, and this does not stop them. A video from another site that this page may not read is not checked at all.</p>
       </div>
 
       <!-- Sound levels (2026-11-06): the desktop app's Settings > Audio > Sound levels, for the only
@@ -1742,10 +1391,10 @@
             <strong data-i18n="settings.web.av.camera_preview">Camera Preview</strong>
             <span data-i18n="settings.web.av.camera_preview_hint">Check how you look before going live</span>
           </div>
-          <button data-on-click="toggleCameraPreview()" id="cam-preview-btn" style="background:var(--set-btn-bg);border:1px solid var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" data-i18n="notes.preview">Preview</button>
+          <button data-on-click="toggleCameraPreview()" id="cam-preview-btn" style="background:var(--set-btn-bg);border:var(--line-edge) var(--line-style) var(--text-muted);color:var(--text-muted);padding:var(--space-sm) var(--space-lg);border-radius:5px;cursor:pointer;font-size:0.8rem;" data-i18n="notes.preview">Preview</button>
         </div>
       </div>
-      <video id="settings-cam-preview" autoplay muted playsinline style="display:none;width:100%;max-width:320px;border-radius:8px;margin-top:var(--space-md);border:1px solid var(--border);"></video>
+      <video id="settings-cam-preview" autoplay muted playsinline style="display:none;width:100%;max-width:320px;border-radius:8px;margin-top:var(--space-md);border:var(--line);"></video>
     </section>
 
     <!-- Security -->
@@ -2210,7 +1859,7 @@
   style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:var(--z-shade);
          align-items:center;justify-content:center;padding:var(--space-xl)"
   data-on-click="hosOn.ifSelf(event, hosOn.set, this.style, 'display', 'none')">
-  <div style="background:var(--bg);border:1px solid var(--border);border-radius:14px;padding:1.75rem;width:100%;max-width:460px;color:var(--text)">
+  <div style="background:var(--bg);border:var(--line);border-radius:14px;padding:1.75rem;width:100%;max-width:460px;color:var(--text)">
     <h3 style="font-size:.95rem;font-weight:700;color:var(--text);margin-bottom:var(--space-md)">⬆ <span data-i18n="settings.web.vault.import">Import Vault Backup</span></h3>
     <p id="words-import-file" style="font-size:.78rem;color:var(--text-muted);line-height:1.5;margin-bottom:var(--space-xl)">
       <code data-word="file">humanity-vault-backup.json</code>
@@ -2218,12 +1867,12 @@
     <div style="margin-bottom:var(--space-xl)">
       <label style="display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:var(--space-sm)" data-i18n="settings.web.vault.import_file">Backup File</label>
       <input type="file" id="vault-sec-import-file" accept=".json,application/json"
-        style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.82rem;cursor:pointer">
+        style="width:100%;background:var(--bg);border:var(--line);border-radius:7px;padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.82rem;cursor:pointer">
     </div>
     <div style="margin-bottom:var(--space-xl)">
       <label style="display:block;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-muted);margin-bottom:var(--space-sm)" data-i18n="settings.web.vault.passphrase">Vault Passphrase</label>
       <input type="password" id="vault-sec-import-pass" data-i18n-placeholder="settings.web.vault.import_passphrase_placeholder" placeholder="The passphrase used when this backup was created…"
-        style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
+        style="width:100%;background:var(--bg);border:var(--line);border-radius:7px;padding:var(--space-md) var(--space-lg);color:var(--text);font-size:.85rem;outline:none">
     </div>
     <div id="vault-sec-import-msg" style="font-size:.75rem;min-height:1.2em;margin-bottom:var(--space-lg)"></div>
     <div style="display:flex;gap:var(--space-lg);justify-content:flex-end">
@@ -2273,22 +1922,21 @@
 </div>
 
 <div id="settings-action-bar">
-  <button class="hos-button danger" data-on-click="resetThemeDefaults()"><span id="reset-icon"></span> <span data-i18n="settings.widgets.reset">Reset to Defaults</span></button>
   <button class="hos-button primary" id="settings-save" data-on-click="showSaved()"><span id="save-icon"></span> <span data-i18n="settings.web.page.save">Save Settings</span></button>
 </div>
 
-<script src="/shared/phrase-cover.js?v=4"></script>
+<script src="/shared/phrase-cover.js?v=10"></script>
 <script src="/chat/bip39-english.js?v=1"></script>
 <!-- strict-json.js: the strict readers of signed JSON both apps share (BUG-517). -->
 <script src="/shared/strict-json.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/chat/crypto.js?v=2026122241"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/chat/crypto.js?v=2026122317"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
 <script src="/chat/pq.js?v=2026121301"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
 <script src="/shared/key-card.js?v=2026122251"></script>
@@ -2306,19 +1954,21 @@
 <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
-<script src="/shared/relay-session.js?v=2026122201"></script>
+<script src="/shared/relay-session.js?v=2026122401"></script>
 <script src="/shared/privacy-tiers.js?v=1"></script>
 <script src="/pages/settings-account.js?v=2026122302"></script>
 <script src="/pages/settings-privacy.js?v=20261221"></script>
 <script src="/shared/chat-commands.js?v=1"></script>
 <script src="/shared/defaults.js"></script>
-<script src="/shared/hold-confirm.js?v=2026122247"></script>
+<script src="/shared/theme-values.js"></script>
+<script src="/shared/settings.js"></script>
+<script src="/shared/hold-confirm.js?v=2026122301"></script>
 <!-- Files kept from messages: the encrypted copies the chat keeps of private files opened. -->
 <script src="/shared/kept-files.js?v=2"></script>
 <script src="/shared/notify-rules.js"></script>
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122245"></script>
+<script src="/pages/settings-app.js?v=2026122324"></script>
 </body>
 </html>

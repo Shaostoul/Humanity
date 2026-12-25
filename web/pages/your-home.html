@@ -18,7 +18,10 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=3">
+  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <!-- .view-toggle, the joined buttons the map's three stops use. -->
+  <link rel="stylesheet" href="/shared/list-views.css">
+  <link rel="stylesheet" href="/shared/home-map.css?v=2026122412">
   <!-- THE WEBSITE'S YOUR HOME PAGE: an example of the desktop app's Your home page (2026-12-20,
        docs/design/top-menu-and-game-pages.md section 10, the second of Play's pages). No game runs in
        a browser, so it shows what a new character of the default start finds: the home as the start
@@ -46,12 +49,15 @@
 <main id="game-page">
   <div class="game-title">
     <h1 data-i18n="your_home.title">Your home</h1>
-    <span class="game-badge" data-i18n="game_example.badge">Example</span>
   </div>
+
+  <!-- The map of the ship's homes, where a person picks theirs (your-home-map.js). It is live, and it is all
+       of this page that is: what follows is the example. -->
+  <section id="home-map"></section>
 
   <!-- The banner: what this example is, the download, and the Stuff page for what you really own. -->
   <section id="game-banner" class="game-tint tint-green">
-    <div class="game-tint-title" data-i18n="your_home.example_title">An example of Your home</div>
+    <div class="game-tint-title"><span data-i18n="your_home.example_title">An example of Your home</span> <span class="game-badge" data-i18n="game_example.badge">Example</span></div>
     <p id="game-lead"></p>
     <div class="game-banner-row">
       <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
@@ -62,8 +68,18 @@
   <div id="game-cards" aria-live="polite"></div>
 </main>
 
-<script src="/shared/amount.js?v=3"></script>
-<script src="/shared/game-example.js?v=7"></script>
+<script src="/shared/amount.js?v=4"></script>
+<script src="/shared/game-example.js?v=8"></script>
 <script src="/pages/your-home-app.js?v=1"></script>
+<!-- The map's signed-in socket, as the chat has it: pq.js signs with the key Chat keeps in this browser
+     (pq-relay-auth.js reads it), key-store.js opens a locked one, and puzzle.js answers a busy server. -->
+<script src="/chat/pq.js?v=2026122506"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
+<script src="/shared/blake3.js?v=3"></script>
+<script src="/shared/puzzle.js?v=2"></script>
+<script src="/shared/relay-session.js?v=2026122401"></script>
+<script src="/shared/home-map.js?v=3"></script>
+<script src="/pages/your-home-map.js?v=2026122413"></script>
 </body>
 </html>

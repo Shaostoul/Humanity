@@ -4,7 +4,7 @@
 use super::*;
 use humanity_core::ecs::components::{
     AsteroidBody, Battery, Controllable, CropInstance, Drone, DronePhase, Health, HomeMachine, MachineInstanceId,
-    Name, Transform, Vehicle, Wallet,
+    Name, Transform, Vehicle,
 };
 use humanity_systems::inventory::Inventory;
 use humanity_systems::quests::QuestTracker;
@@ -46,11 +46,11 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 
 /// A SERVER WORLD STARTS EVERY PLAYER FRESH; ONLY THE LOOK CROSSES (the operator, 2026-10-04).
 /// Your own home after a long time playing: a backpack with 7 g of gold in it, a farming
-/// skill, 50,000 CR, First Steps done, a home of your own, a crop growing, a truck parked, the
+/// skill, First Steps done, a home of your own, a crop growing, a truck parked, the
 /// drone out with ore in its hold, an asteroid mined down, a charged battery bank, a hurt body, a
 /// barn of gold. Taking up a server's save that does not exist yet (`take_up_before_home` and
 /// `take_up_after_home`, all of `take_up` but the home's rebuild) writes a fresh save of the start
-/// asked for there and puts it on the world: that start's kit only, no skills, the default credits,
+/// asked for there and puts it on the world: that start's kit only, no skills,
 /// no own home, that start's opening (never the Homestead's First Steps), that start's garden and
 /// none of yours, no vehicles or drone, the belt's fresh asteroids, a fresh body, the bank back at its spawn charge, that start's
 /// own storage, and
@@ -65,6 +65,8 @@ fn summed(kit: &[(String, u32)]) -> Vec<(String, u32)> {
 /// The start asked for was the Cabin until the seed ship's cabins were deleted on 2026-12-18; since,
 /// a second kind of home made for the test (`second_kind`: a start with its own kit and no
 /// opening), because the shipped starts file has one start.
+///
+/// RED 2026-12-23 with a hammer crosses over.
 #[test]
 fn a_fresh_server_save_carries_only_the_look() {
     let data_dir = data_dir();
@@ -80,7 +82,6 @@ fn a_fresh_server_save_carries_only_the_look() {
     let player = crate::save_load::spawn_fresh_player(&mut world, &data_dir, "homestead");
     world.get::<&mut Inventory>(player).unwrap().add_item("gold_beads_g", 7, 99);
     world.get::<&mut PlayerSkills>(player).unwrap().skills.insert("farming".into(), SkillProgress { level: 5, xp: 40 });
-    world.get::<&mut Wallet>(player).unwrap().credits = 50_000;
     {
         let mut q = world.get::<&mut QuestTracker>(player).unwrap();
         q.active_quests.clear();
@@ -88,7 +89,11 @@ fn a_fresh_server_save_carries_only_the_look() {
     }
     world.get::<&mut Name>(player).unwrap().0 = "Ann".into();
     world.get::<&mut humanity_core::ecs::components::Appearance>(player).unwrap().height_scale = 1.2;
-    world.get::<&mut humanity_core::ecs::components::Outfit>(player).unwrap().equipped.insert("chest".into(), "work_jacket".into());
+    {
+        let mut worn = world.get::<&mut humanity_core::ecs::components::Outfit>(player).unwrap();
+        worn.put_on("chest", "work_jacket".into(), 0, 0);
+        worn.put_on("grip_r", "hammer_0".into(), 40, 2);
+    }
     world.get::<&mut Health>(player).unwrap().current = 20.0;
     world.spawn((CropInstance {
         crop_def_id: "tomato".into(),
@@ -143,6 +148,9 @@ fn a_fresh_server_save_carries_only_the_look() {
         .expect("a fresh save is made and taken up");
     take_up_after_home(&mut world, &data, &mut gui, &taken, &look);
     assert!(taken.fresh, "there was no save of this server yet");
+    let worn = world.get::<&humanity_core::ecs::components::Outfit>(player).unwrap().equipped.clone();
+    assert_eq!(worn, std::collections::HashMap::from([("chest".to_string(), "work_jacket".to_string())]), "the look, and not the hammer in your hand at home");
+    assert_eq!((&taken.save.outfit.equipped, &gui.player.outfit.equipped), (&worn, &worn));
 
     let cabin = starts.get(kind).expect("the second kind's start");
     let kit = summed(&cabin.kit);
@@ -153,7 +161,6 @@ fn a_fresh_server_save_carries_only_the_look() {
     );
     assert_eq!(carried, kit, "the start's kit and nothing else");
     assert!(world.get::<&PlayerSkills>(player).unwrap().skills.is_empty(), "no skills");
-    assert_eq!(world.get::<&Wallet>(player).unwrap().credits, Wallet::default().credits, "the default credits");
     assert!(gui.world.own_home.is_none(), "no home of your own there");
     let quests = world.get::<&QuestTracker>(player).unwrap().clone();
     let opening: Vec<String> = cabin.opening.iter().cloned().collect();
@@ -199,8 +206,7 @@ fn a_fresh_server_save_carries_only_the_look() {
     assert!(on_disk.skills.is_empty() && on_disk.deployed_vehicles.is_empty());
     assert_eq!(grows(&on_disk.crops), leeks, "the garden as the save keeps it");
     assert!(on_disk.drone.is_none() && on_disk.home.is_none() && on_disk.body.is_none());
-    assert!(on_disk.machine_levels.is_empty() && on_disk.settled_trades.is_empty() && on_disk.home_id.is_empty());
-    assert_eq!(on_disk.credits, Wallet::default().credits);
+    assert!(on_disk.machine_levels.is_empty() && on_disk.settled_gifts.is_empty() && on_disk.home_id.is_empty());
     assert!(on_disk.progress_saved);
     assert_eq!(on_disk.character_name, "Ann");
     let active = humanity_systems::persistence::live_save::active_home();
@@ -256,6 +262,8 @@ fn the_slot_follows_the_pairing_not_a_step_out() {
 /// it is taken up again, as at a launch: a fresh home of its start with the character from the file,
 /// never what the server's world held (a character-only apply would have left the server's
 /// backpack in your own home). The file keeps its progress.
+///
+/// RED 2026-12-23 with the save comes in bare hands.
 #[test]
 fn your_own_home_with_a_fresh_start_each_session_comes_back_as_the_default_home() {
     let data_dir = data_dir();
@@ -263,11 +271,13 @@ fn your_own_home_with_a_fresh_start_each_session_comes_back_as_the_default_home(
     let mut saved = WorldSave::new_offline("My Homestead", "homestead");
     saved.inventory = vec![("gold_beads_g".into(), 7)];
     saved.character_name = "Ann".into();
-    saved.settled_trades = vec!["t1".into()];
+    saved.settled_gifts = vec!["t1".into()];
+    saved.outfit.put_on("grip_r", "hammer_0".into(), 40, 2);
     let applied = what_to_apply(&data_dir, &starts, &saved, true);
+    assert_eq!(applied.outfit, saved.outfit, "what they wear and hold there is theirs");
     assert_eq!(summed(&applied.inventory), summed(&starts.get("homestead").unwrap().kit), "the default home's kit");
     assert_eq!((applied.kind.as_str(), applied.character_name.as_str()), ("offline", "Ann"));
-    assert_eq!(applied.settled_trades, vec!["t1".to_string()], "no old trade settles twice");
+    assert_eq!(applied.settled_gifts, vec!["t1".to_string()], "no old gift settles twice");
     let whole = what_to_apply(&data_dir, &starts, &saved, false);
     assert_eq!(whole.inventory, saved.inventory, "with the setting off, the save itself");
     let mut server = saved.clone();

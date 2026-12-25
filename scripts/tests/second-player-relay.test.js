@@ -231,7 +231,7 @@ describe("a scripted second player on a throwaway relay", { skip: SKIP }, () => 
     const updates = [];
     let leftAt = null;
     watcher.onGame((g) => {
-      if (g.type === "game_position_update" && g.player_id === walkerId) updates.push(g);
+      for (const m of sp.movesIn(g)) if (m.player_id === walkerId) updates.push(m);
       if (g.type === "game_player_left" && g.player_id === walkerId && leftAt === null) leftAt = Date.now();
     });
     const welcome = await sp.joinWorld(watcher, "TestBotWatcher");
@@ -300,7 +300,8 @@ describe("a scripted second player on a throwaway relay", { skip: SKIP }, () => 
       // back to back are also two the walker sent back to back.)
       const moved = [0, 1, 2].map((k) => (b.position[k] - a.position[k]) / dt);
       const err = Math.hypot(...[0, 1, 2].map((k) => b.velocity[k] - moved[k]));
-      assert.ok(err <= 0.05 * Math.hypot(...moved) + 0.01, `velocity matches the movement (step ${i}: sent ${b.velocity.map((v) => v.toFixed(3))}, moved ${moved.map((v) => v.toFixed(3))})`);
+      // To what a row keeps of either (crates/humanity-core/src/move_row.rs): a place to 1 mm, a speed to 5 cm/s.
+      assert.ok(err <= 0.05 * Math.hypot(...moved) + 0.08, `velocity matches the movement (step ${i}: sent ${b.velocity.map((v) => v.toFixed(3))}, moved ${moved.map((v) => v.toFixed(3))})`);
       const speed = Math.hypot(...b.velocity);
       assert.ok(speed > 0.8 * SPEED && speed < 1.2 * SPEED, `walking speed ${speed.toFixed(2)} m/s, asked for ${SPEED}`);
       // It faces the way it walks, in the desktop app's own encoding.

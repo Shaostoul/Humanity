@@ -13,7 +13,7 @@ use crate::how_to::library::Library;
 use crate::how_to::model::Category;
 
 pub fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState, lib: &Library) {
-    let resp = ui.add(egui::TextEdit::singleline(&mut state.tools.how_to.search).hint_text(w("search_hint")).desired_width(f32::INFINITY).touch(ui));
+    let resp = ui.add(egui::TextEdit::singleline(&mut state.tools.how_to.search).hint_text(w("search_hint")).desired_width(f32::INFINITY).touch(ui)).on_hover_text(humanity_core::i18n::t("front_door.search_hint"));
     if resp.changed() && !state.tools.how_to.search.trim().is_empty() {
         state.tools.how_to.branch = None;
     }

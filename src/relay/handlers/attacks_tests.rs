@@ -2,6 +2,8 @@
 //! drill. That everybody sees the same is src/engine/attack_events_tests.rs.
 
 use super::*;
+use crate::relay::flood::key_id;
+use crate::relay::handlers::game_interest::Each;
 use crate::relay::relay::RelayMessage;
 use crate::relay::storage::gameplay_rules::CUSTOM;
 use humanity_systems::attacks::{Ask, Outcome, Schedule, Stage};
@@ -123,9 +125,9 @@ fn strikes(s: &mut ShipAttacks, at: [Vec3; 2], away: bool, seconds: f32) -> Resu
 fn a_blow_at_somebodys_home_takes_nothing() {
     let mut s = ship();
     s.play_by(&combat());
-    let home = shipped().plots.iter().find(|p| p.id == "p1").unwrap();
+    let home = shipped().plots.iter().find(|p| p.id == "r0-32-0").unwrap();
     let (low, _) = home.aabb();
-    let pod = shipped().zones.iter().find(|z| z.id == "pod-p1").unwrap().origin_vec();
+    let pod = shipped().pod.as_ref().unwrap().under(home).origin_vec();
     let beside = |at: Vec3| [at, at + Vec3::X * 1.2];
     assert_eq!(strikes(&mut s, beside(in_the_mall((50.0, 30.0))), false, 11.0), Ok(true));
     assert_eq!(strikes(&mut s, beside(low + Vec3::new(3.0, 0.0, 3.0)), false, 11.0), Ok(false));
@@ -194,15 +196,44 @@ fn none_comes_until_enough_people_are_on() {
     assert!(s.with(|a| a.now.as_ref().is_some_and(|n| n.drill)), "the first is a drill");
 }
 
-/// The next word to everybody that says the attack is in `stage` (null: there is none), and who it went to.
-async fn next(rx: &mut tokio::sync::broadcast::Receiver<RelayMessage>, stage: Value) -> (Arc<HashSet<String>>, Value) {
+/// What `key` finds of theirs in one message of the relay's queue, in order.
+fn own(each: &Each, key: &str) -> Vec<Value> {
+    let game = |text: &str| -> Value {
+        let frame: Value = serde_json::from_str(text).unwrap();
+        serde_json::from_str(frame["message"].as_str().unwrap().strip_prefix("__game__:").unwrap()).unwrap()
+    };
+    each.for_key(&key_id(key)).iter().map(|frame| game(frame.to_text().unwrap())).collect()
+}
+
+/// A WAVE IN A FULL WORLD TAKES ONE PLACE IN THE RELAY'S QUEUE (2026-12-23), though each of 300 people has a word of
+/// their own beside the one for everybody, and each is sent theirs in the order they were said. Every socket reads that
+/// queue, and past 256 messages it skips what it missed: a chat line, a private message.
+///
+/// RED 2026-12-23 with a message a word: "the wave is not one message".
+#[tokio::test]
+async fn a_wave_in_a_full_world_takes_one_place_in_the_queue() {
+    let state = RelayState::new(Storage::open_temp("attack_wave"));
+    let here: Vec<Here> = (0..300).map(someone).collect();
+    let mut words = vec![Word { to: None, message: json!({ "type": "game_attack", "told": 1 }) }];
+    words.extend(here.iter().map(|h| Word { to: Some(h.key.clone()), message: json!({ "type": "game_attack", "you": h.who }) }));
+    let mut rx = state.broadcast_tx.subscribe();
+    tell(&state, &here, words);
+    let Ok(RelayMessage::GameEach(each)) = rx.try_recv() else { panic!("the wave is not one message") };
+    assert!(rx.try_recv().is_err(), "and nothing more");
+    for h in &here {
+        assert_eq!(own(&each, &h.key), [json!({ "type": "game_attack", "told": 1 }), json!({ "type": "game_attack", "you": h.who })], "{}", h.key);
+    }
+    assert!(own(&each, "only_chatting").is_empty());
+}
+
+/// The next word `key` is sent that says the attack is in `stage` (null: there is none).
+async fn next(rx: &mut tokio::sync::broadcast::Receiver<RelayMessage>, key: &str, stage: Value) -> Value {
     loop {
         let m = tokio::time::timeout(std::time::Duration::from_secs(10), rx.recv()).await.expect("told in time").expect("open");
-        if let RelayMessage::GameTo { to, message } = m {
-            let v: Value = serde_json::from_str(message.strip_prefix("__game__:").unwrap()).unwrap();
-            if v["type"] == "game_attack" && !v["told"].is_null() && v["told"]["now"]["stage"] == stage {
-                return (to, v);
-            }
+        let RelayMessage::GameEach(each) = m else { continue };
+        let says = |v: &Value| v["type"] == "game_attack" && !v["told"].is_null() && v["told"]["now"]["stage"] == stage;
+        if let Some(v) = own(&each, key).into_iter().find(says) {
+            return v;
         }
     }
 }
@@ -228,13 +259,13 @@ async fn an_owner_holds_a_drill() {
     let mut rx = state.broadcast_tx.subscribe();
     tokio::time::sleep(std::time::Duration::from_millis(300)).await;
     actions::drill(state.clone(), who(), Inputs::default()).await.expect("held");
-    let (to, told) = next(&mut rx, json!("warning")).await;
-    assert!(to.contains("ada") && told["told"]["now"]["drill"] == true && told["news"][0]["warned"]["drill"] == true, "{told}");
+    let told = next(&mut rx, "ada", json!("warning")).await;
+    assert!(told["told"]["now"]["drill"] == true && told["news"][0]["warned"]["drill"] == true, "{told}");
     assert_eq!(welcome_field(&state).await["told"]["now"]["stage"], "warning");
     assert!(actions::status(state.clone(), who(), Inputs::default()).await.unwrap().message.contains("A drill is under way"));
     assert!(actions::drill(state.clone(), who(), Inputs::default()).await.is_err(), "one at a time");
     actions::stop(state.clone(), who(), Inputs::default()).await.expect("ended");
-    next(&mut rx, Value::Null).await;
+    next(&mut rx, "ada", Value::Null).await;
     assert!(actions::stop(state.clone(), who(), Inputs::default()).await.is_err(), "nothing is under way");
 
     let rules = |level: &str| {
@@ -247,7 +278,7 @@ async fn an_owner_holds_a_drill() {
     assert!(no.message.contains("drills only"), "{}", no.message);
     rules("few");
     actions::start(state.clone(), who(), Inputs::default()).await.expect("started");
-    let (_, told) = next(&mut rx, json!("warning")).await;
+    let told = next(&mut rx, "ada", json!("warning")).await;
     assert_eq!(told["told"]["now"]["drill"], false, "{told}");
     running.abort();
 }

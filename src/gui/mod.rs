@@ -91,6 +91,11 @@ pub mod splash;
 /// Gameplay draws and the systems read through `SettingsState::level`.
 #[cfg(feature = "native")]
 pub mod gameplay_levels;
+#[cfg(feature = "native")] pub mod graphics_presets;
+/// New packs by themselves (2026-12-23, docs/design/graphics-settings.md): with one switch on, what is
+/// published and not here yet (clothes, furniture, instruments, the sky, the maps) is fetched one at a time.
+#[cfg(feature = "native")]
+pub mod new_packs;
 /// A server's gameplay rules on the game's side: whose levels the systems read (2026-11-21).
 #[cfg(feature = "native")]
 pub mod server_rules;
@@ -99,6 +104,9 @@ pub mod world_prep_choice;
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
+#[cfg(feature = "native")] pub mod home_door; // a knock at a home, as the two people see it (engine/home_door.rs)
+pub mod home_look; // looking round a copy of a home (engine/home_look.rs)
+pub mod world_line; // waiting for a place in a server's shared world (engine/world_line.rs)
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)
 /// The characters' bodies and animation as the pages see them (`GuiState.player.characters`).
 pub mod characters;
@@ -163,15 +171,14 @@ pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
 pub use state_types::*;
-/// The P2P trade types (`gui/trade_types.rs`, 2026-09-29).
-mod trade_types;
-pub use trade_types::*;
 /// The Avatar page's Quests section's types (`gui/quest_types.rs`, 2026-10-30).
 mod quest_types;
 pub use quest_types::*;
 
 #[cfg(test)]
 pub(crate) mod ui_snapshots;
+#[cfg(all(test, feature = "native"))]
+mod translation_fit_tests;
 #[cfg(all(test, feature = "native"))]
 mod page_flash_tests;
 /// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
@@ -380,10 +387,8 @@ pub enum GuiPage {
     // Inventory and Quests folded into Play on 2026-12-19: their sections are Avatar's (pages/avatar.rs).
     Tasks,
     Maps,
-    /// The Market (one page since 2026-11-27, when the Trade page and its `Trade` variant joined it,
-    /// page audit 2026-11-24): the listings, your trades in progress at the top, a trade started from
-    /// a listing or with a person, the finished ones in your history. pages/market.rs, its trades part
-    /// pages/market_trades.rs.
+    /// The Market (Life's): real things for sale between people. pages/market.rs. In the game nothing is bought or
+    /// sold (docs/design/ship-stores.md).
     Market,
     /// Profile, your own page (called `Real` in code until 2026-11-27, renamed to what people see):
     /// one page with a section_nav sidebar folding in the profile's sections (body, identity,
@@ -479,7 +484,7 @@ pub enum GuiPage {
     Websites,
     /// Avatar, you in the game, the page the Play button opens (2026-12-20; it was Play's one page
     /// from 2026-12-19, the game's hub from 2026-11-11): the world you will enter, the characters to
-    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Crafting
+    /// choose from and Enter the world, then the columns of You, Quests and the fleet, and Skills
     /// (the home's things are Your home's since 2026-12-20). It never goes into the world by
     /// itself. pages/avatar.rs.
     Avatar,
@@ -487,12 +492,10 @@ pub enum GuiPage {
     /// the mothership today: its power and your home's tie to it, the way to the Map, and spaces for
     /// its captain, crew and hangars. pages/colony.rs.
     Colony,
+    /// The Workshop (2026-12-24, top-menu-and-game-pages.md section 11): one place to make things, in two parts,
+    /// your home's benches and the machines the ship shares. pages/workshop.rs.
+    Workshop,
     YourHome, // Your home (companion play rung 1, 2026-11-28): the whole home under Play, with Your things (its storage, garden, mining and vehicles) since 2026-12-20. pages/your_home.rs.
-    /// Play's Market (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the fourth of
-    /// Play's pages): trading game items with other players (the trades, `market_trades.rs`) and the
-    /// sell orders (`game_market/orders.rs`). Life's Market ([`GuiPage::Market`]) keeps the real
-    /// listings. Page id `game_market`, web `/game-market`.
-    GameMarket,
     Menu, // The Menu page, every page in one list (docs/design/navigation-redesign.md section 4, 2026-11-30): pages/menu/.
     /// Dev, the developer tools tab (2026-10-20): a section_nav over Bugs,
     /// Testing, Performance, Dev and Planet Tuner (pages/dev_tab.rs). It
@@ -577,7 +580,7 @@ pub struct GuiState {
     // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
     /// Building and the construction editor (src/gui/areas/build.rs; docs/design/base-service.md, prep B).
     pub build: crate::gui::areas::build::BuildArea,
-    /// Market, listings, trades and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
+    /// Market, listings and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
     pub market: crate::gui::areas::market::MarketArea,
 
     // ── NPC walk-up talk (v0.797, operator: "I can't interact with NPCs at all") ──
@@ -848,7 +851,7 @@ impl GuiState {
     }
 
     /// True while an in-world MODAL PANEL is open (the interactive chat panel,
-    /// the walk-up creature editor, or the NPC dialogue card). THE single
+    /// the walk-up creature editor, the NPC dialogue card, or a person's card). THE single
     /// predicate for the modal input plumbing in lib.rs -- reconcile_cursor's
     /// want_free, the mouse-look gate, the keyboard guard, the mouse-button
     /// guard, and the wheel gate all call this, so a future in-world modal is
@@ -856,13 +859,13 @@ impl GuiState {
     /// one site re-introduces the "typing 'i' opens the inventory" class of
     /// bug). (v0.779; NPC talk card joined v0.797)
     pub fn in_world_modal_open(&self) -> bool {
-        self.chat.chat_input_active || self.world_dev.cheat_edit_target.is_some() || self.world_people.npc_talk_target.is_some()
+        self.chat.chat_input_active || self.world_dev.cheat_edit_target.is_some() || self.world_people.npc_talk_target.is_some() || self.world.giving.person.is_some()
     }
 
     /// True while an in-world PANEL with buttons is open that is not a modal
-    /// (2026-10-04, the first-hour audit's F2): the trading post's vendor
+    /// (2026-10-04, the first-hour audit's F2): the ship's stores'
     /// window, the first-connect "Choose your privacy" window, or a pinned
-    /// machine card (E opened it; its Fill, Take and Trade buttons sit under
+    /// machine card (E opened it; its Fill, Take and Stores buttons sit under
     /// it). They needed Alt held, which nothing on screen says. Now the cursor
     /// is free and mouse-look stops while one is open, as for a page
     /// (`engine::input::cursor_free_for` and `mouse_look_allowed`). Unlike
@@ -870,10 +873,11 @@ impl GuiState {
     /// and E still closes the card. A pin whose card is not drawn (its index
     /// past the labels, which is how the HUD decides) does not count.
     pub fn in_world_panel_open(&self) -> bool {
-        self.acting.vendor_open
+        self.acting.stores_open
             || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
             || self.world_dev.effects_row.open.is_some()
+            || self.world_people.line.asks()
     }
 
     /// A page shows `view` this frame (2026-10-04): a quest step that asks
@@ -916,6 +920,7 @@ impl GuiState {
         self.world_dev.cheat_edit_target = None;
         self.world_dev.cheat_edit_snapshot_pending = false;
         self.world_people.npc_talk_target = None;
+        self.world.giving.person = None;
     }
 
     /// Advance the open NPC dialogue card to its next line (v0.797). Shared by

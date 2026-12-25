@@ -137,6 +137,12 @@ pub(crate) fn run(state: &mut EngineState) {
         && humanity_core::storage::mode() != humanity_core::storage::StorageMode::Undecided
     {
         state.data_dir = find_data_dir();
+        // And work from beside it, for every reader of a relative "data/..." (start_folder.rs).
+        #[cfg(not(target_os = "android"))]
+        {
+            crate::start_folder::settle(&state.data_dir);
+            crate::start_folder::say();
+        }
     }
 
     // Poll updater for background thread results

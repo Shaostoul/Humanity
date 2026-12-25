@@ -45,8 +45,10 @@ pub(crate) struct MachinesPlaced {
 /// The home's simulation, as `build` leaves it. The fields that live on `EngineState` are put
 /// there by `world_load::load_world`.
 pub(crate) struct WorldSim {
-    /// The home's geometry as data, for the GPU upload (`home_meshes::apply_homestead_meshes`).
+    /// The home's geometry as data, for the GPU upload (`home_meshes::apply_homestead_meshes`), and the homes round it
+    /// (`surroundings::draw`; None: the legacy layout, which has none).
     pub homestead: HomesteadMeshes,
+    pub near: Option<std::sync::Arc<humanity_ship::neighbours::NeighbourView>>,
     /// Every room: its box, what it is, whether the player arrives in it.
     pub room_info: Vec<RoomInfo>,
     /// The plot the home stands on (None: the legacy layout).
@@ -94,9 +96,9 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
     // (increment 2, engine/home_plot.rs `assemble_for_boot`), else on the ship's default plot.
     let assembled = crate::engine::home_plot::assemble_for_boot(data_dir, gui);
     let boot_plot = assembled.as_ref().ok().and_then(|s| s.home_plot()).map(|p| p.id.clone());
-    let (homestead, room_info) = match assembled {
+    let (homestead, near, room_info) = match assembled {
         Ok(ship) => {
-            let meshes = ship.generate_meshes();
+            let humanity_ship::ship_structure::ShipMeshes { own: meshes, near } = ship.meshes_in_two(None);
             let info = meshes.room_info.clone();
             // Start editing the HOME zone, with no build spot yet: the build editor's first open
             // puts the build-mode avatar where the player stands, on their storey
@@ -110,7 +112,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             gui.build.construction_storeys.avatar_seed = None;
             authored_spawn = ship.home_spawn_world();
             gui.build.ship_structure = Some(ship);
-            (meshes, info)
+            (meshes, Some(near), info)
         }
         Err(why) => {
             // TELL the player when this is a fallback, not a fresh start (v0.791):
@@ -125,7 +127,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             let meshes = humanity_ship::fibonacci::generate_from_layout(&layout);
             let info = meshes.room_info.clone();
             fallback_layout = Some(layout);
-            (meshes, info)
+            (meshes, None, info)
         }
     };
     // Where the home stands, for the save's frame (engine/home_plot.rs `publish_home_frame`):
@@ -257,6 +259,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // Zone-named rooms resolve through their zone's room_type; legacy ids join on
             // themselves (RoomTypeRegistry::room_bounds, the one place a room becomes a RoomBounds).
             gui.world.room_bounds = room_types.room_bounds(&room_info);
+            gui.homes.private_kinds = room_types.private_kinds();
             let mut placed = 0usize;
             // v0.538: a box home positions machines by coords in its zone (zone-local since
             // increment 1a, kept inside the footprint) and skips NO machine on a stale room id -- mirrors
@@ -265,6 +268,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             // legacy ship layout keeps room-center-relative + skip-if-missing. v0.754: the
             // clamp is per machine into ITS zone's footprint at that zone's origin.
             let zone_rects = gui.build.ship_structure.as_ref().map(|s| s.zone_rects());
+            let zones = zone_rects.as_deref().map(humanity_ship::machines::ZoneRects::of);
             // Explicit instances + every `arrays` grid expanded (dense garden towers).
             let all_instances = home.all_instances();
             // Electrical + plumbing island per machine, so spawned entities flow on their circuit. (v0.607/v0.608)
@@ -275,33 +279,33 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
             let mut machine_world_pos: std::collections::HashMap<String, Vec3> =
                 std::collections::HashMap::new();
             // Every machine that is placed (its catalog entry known, its zone or room found), with
-            // where it stands, first: their count is how many mesh slots the bodies take.
-            let resolved: Vec<(&humanity_ship::machines::MachineInstance, &humanity_ship::machines::MachineDef, Vec3)> = all_instances
+            // where it stands and its turn there, first: their count is how many mesh slots the bodies take.
+            let resolved: Vec<(&humanity_ship::machines::MachineInstance, &humanity_ship::machines::MachineDef, Vec3, f32)> = all_instances
                 .iter()
                 .filter_map(|inst| {
                     let def = home.catalog.get(&inst.machine)?;
                     // Position formula mirrored by the tested MachineHome::placements (the editor's
                     // live-refresh twin); keep the two in sync. (v0.525/v0.538/v0.754)
-                    let pos = if let Some(zones) = zone_rects.as_deref() {
+                    let (pos, yaw) = if let Some(zones) = &zones {
                         // Zone-local offset at the zone's origin (increment 1a): the same
                         // `zone_world_pos` placements() uses, so the two cannot drift.
-                        let zr = humanity_ship::machines::resolve_zone_rect(zones, &inst.zone)?;
+                        let zr = zones.resolve(&inst.zone)?;
                         let size = humanity_ship::machines::drawn_size(def, inst);
                         let half = humanity_ship::machines::plan_half_extents(&def.shape, size, inst.rotation);
                         let (x, y, z) = humanity_ship::machines::zone_world_pos(zr, inst.offset, half);
-                        Vec3::new(x, y, z)
+                        (Vec3::new(x, y, z), zr.yaw(inst.rotation))
                     } else {
                         let &(center, floor_y, _ceiling_y) = rooms.get(inst.room.as_str())?;
-                        Vec3::new(center.x + inst.offset.0, floor_y + inst.offset.1, center.z + inst.offset.2)
+                        (Vec3::new(center.x + inst.offset.0, floor_y + inst.offset.1, center.z + inst.offset.2), inst.rotation)
                     };
-                    Some((inst, def, pos))
+                    Some((inst, def, pos, yaw))
                 })
                 .collect();
             // The bodies, their labels, their pick volumes and the grow anchors are built by the
             // world load from the editor's own builder (home_meshes::build_machine_bodies, stutter
             // survey 2, 2026-10-31): this loop places each machine's live entity and records where
             // it stands.
-            for &(inst, def, pos) in resolved.iter() {
+            for &(inst, def, pos, yaw) in resolved.iter() {
                 machine_world_pos.insert(inst.id.clone(), pos);
                 // Spawn the machine's electrical + water roles as a LIVE ECS entity so the
                 // SolarSystem + ElectricalSystem + PlumbingSystem tick against the real home
@@ -312,7 +316,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
                     def,
                     &power_islands,
                     &water_islands,
-                    Some(pos),
+                    Some((pos, yaw)),
                     data_store
                         .get::<humanity_systems::inventory::containers::ContainerRegistry>(
                             "container_registry",
@@ -375,6 +379,7 @@ pub(crate) fn build(parts: Parts<'_>) -> WorldSim {
 
     WorldSim {
         homestead,
+        near,
         room_info,
         boot_plot,
         fallback_layout,
@@ -400,8 +405,14 @@ pub(crate) fn herd_place(
     use humanity_systems::livestock::HerdPlace;
     match at {
         HerdPlace::Machine(id) => machine_world_pos.get(id).copied(),
-        HerdPlace::Room(id) => rooms.iter().find(|r| &r.id == id).map(|r| Vec3::new((r.min.x + r.max.x) * 0.5, r.min.y, (r.min.z + r.max.z) * 0.5)),
+        HerdPlace::Room(id) => rooms.iter().find(|r| &r.id == id).map(room_floor_middle),
     }
+}
+
+/// The middle of a room's floor: where an animal kept in that room is anchored, and what it goes with
+/// when the home moves (engine/home_plot.rs `Anchors`).
+pub(crate) fn room_floor_middle(r: &humanity_ship::room_types::RoomBounds) -> Vec3 {
+    Vec3::new((r.min.x + r.max.x) * 0.5, r.min.y, (r.min.z + r.max.z) * 0.5)
 }
 
 /// ── Starter livestock (v0.751, ladder rung 7) ── farm animals

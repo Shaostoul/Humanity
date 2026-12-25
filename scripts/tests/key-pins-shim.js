@@ -5,9 +5,9 @@
 // from their key card, checked and pinned in hosDmStore.keyCards. The older chat test harnesses
 // (reach, block, report, protected, warnings, friend passes, choices, group reports, files, admin
 // erase) test other features with stand-in keys ("b2b2...", "kyber-b2b2"), which no real key card
-// can carry, and hand those keys out in their member lists as `kyber_public`, the field a server
-// used to send. This shim stands in for the step those features take for granted: each person in
-// a member list given to the page has had their card checked and pinned. It pins the stand-in key
+// can carry, and name them as `kyber_public` where they tell the page who is there (members-web.js
+// membersTold). This shim stands in for the step those features take for granted: each person the
+// page is told of has had their card checked and pinned. It pins the stand-in key
 // into the page's REAL store (and pins again after the store loads for another identity or
 // server), so every seal still goes through crypto.js getPeerEcdhPublic and chat-key-cards.js
 // exactly as in the browser. A real server sends no `kyber_public` any more; the checking itself
@@ -31,9 +31,7 @@
   };
   const realHandle = handleMessage;
   handleMessage = function (msg) {
-    if (msg && msg.type === 'full_user_list') for (const u of msg.users || []) note(u && u.public_key, u && u.kyber_public);
     if (msg && msg.type === 'peer_list') for (const p of msg.peers || []) note(p && p.public_key, p && p.kyber_public);
-    if (msg && msg.type === 'peer_joined') note(msg.public_key, msg.kyber_public);
     pinAll();
     return realHandle.apply(this, arguments);
   };

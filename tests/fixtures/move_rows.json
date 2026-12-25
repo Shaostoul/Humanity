@@ -1,0 +1,21 @@
+{
+  "what": "One message of movement (crates/humanity-core/src/move_row.rs says what each byte is), and what it says to somebody at `me`, on a ring `round_m` right round: the first row's place is 7,060 there, the others are past the line half way round (7,182), where the server counts them from the other side. The app's reader and writer and the scripts' are both held to it: move_row_tests.rs, scripts/tests/move-row.test.js.",
+  "round_m": 14364,
+  "me": [-250, 100, 7100],
+  "hex": "0200706046002a00a4e461ea6ad063f86c00808032764c1d1e804f030302e0fac059e70e7b227374616e6365223a3132397d19270000008497220000000840004b00bc187b22616374223a5b2263686169725f73656174222c315d7d",
+  "paces": [
+    {
+      "every_s": 0,
+      "rows": [
+        { "player_id": 12, "position": [53.4567, 1.7, 7060], "rotation": [0, 0.70712, 0, 0.70711], "velocity": [1.234, 0, -4.861], "timestamp": 103.45678 },
+        { "player_id": 3, "position": [-600.25, -20.5, 7214.25], "rotation": [0, -0.38268, 0, 0.92388], "velocity": [0, -2.5, 0], "timestamp": 1.5, "pitch": -30, "stance": 129 }
+      ]
+    },
+    {
+      "every_s": 0.5,
+      "rows": [
+        { "player_id": 70000, "position": [0, 300.004, 7182.5], "rotation": [0, 0, 0, 1], "velocity": [0, 0, 0], "timestamp": 0, "pitch": 45, "act": ["chair_seat", 1] }
+      ]
+    }
+  ]
+}

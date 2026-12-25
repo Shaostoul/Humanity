@@ -36,7 +36,7 @@ fn ship_on(plot: &str) -> ShipStructure {
 /// household since 2026-12-18), laid out in the shipped one-storey home.
 const SHIPPED_HOUSEHOLD: &str = "home_cell.ron";
 
-/// The two-storey test world (`humanity_ship::test_homes::two_storey_ship`: the acre on p1 at the
+/// The two-storey test world (`humanity_ship::test_homes::two_storey_ship`: the acre on r0-32-0 at the
 /// origin and the Commons) with General Services added where the seed ship stood it (its corner at
 /// x 182, z 93; its body is the shipped one, data/ship/shared_places.ron). The acre's households
 /// (`TWO_STOREY_HOUSEHOLDS`, home.ron and home_solo.ron) are laid out in its rooms and merge the
@@ -53,13 +53,13 @@ fn two_storey_with_general_services() -> ShipStructure {
 }
 
 /// Every (what, world, household) the tests below wake in: the acre's two households in the
-/// two-storey world, and the shipped household on the shipped world's p1.
+/// two-storey world, and the shipped household on the shipped world's r0-32-0.
 fn every_home() -> Vec<(String, ShipStructure, &'static str)> {
     let mut out: Vec<(String, ShipStructure, &'static str)> = humanity_ship::test_homes::TWO_STOREY_HOUSEHOLDS
         .iter()
         .map(|file| (format!("{} with {file}", humanity_ship::test_homes::TWO_STOREY_KIND), two_storey_with_general_services(), *file))
         .collect();
-    out.push((format!("the shipped homestead on p1 with {SHIPPED_HOUSEHOLD}"), ship_on("p1"), SHIPPED_HOUSEHOLD));
+    out.push((format!("the shipped homestead on r0-32-0 with {SHIPPED_HOUSEHOLD}"), ship_on("r0-32-0"), SHIPPED_HOUSEHOLD));
     out
 }
 
@@ -182,7 +182,7 @@ fn you_wake_outside_the_pod_not_inside_it() {
 /// household since 2026-12-18; the seed ship's acre with home.ron before.)
 #[test]
 fn a_guest_wakes_in_general_services() {
-    let away = ship_on("p1").put_home_away().expect("the home is put away");
+    let away = ship_on("r0-32-0").put_home_away().expect("the home is put away");
     let all = respawners::respawners_in(&away, &machines(SHIPPED_HOUSEHOLD));
     let places = places_on(&away, &all);
     let ids: Vec<&str> = places.iter().map(|w| w.place.as_str()).collect();
@@ -192,20 +192,20 @@ fn a_guest_wakes_in_general_services() {
     let (x, z) = (w.respawner.floor.x - gs.origin.0, w.respawner.floor.z - gs.origin.2);
     assert!(x > 0.0 && x < gs.body.width && z > 0.0 && z < gs.body.depth, "inside General Services: {:?}", w.respawner.floor);
     // The relay is told the place by its zone, and stands the guest there itself.
-    assert_eq!(join_field(Some(&away), w), Some(serde_json::json!({ "place": "town-centre" })));
+    assert_eq!(join_field(Some(&away), w, None), Some(serde_json::json!({ "place": "town-centre" })));
 }
 
 /// The home's pod goes to the relay in plot-local metres, its floor included, so a pod upstairs
-/// is woken at upstairs on whichever plot the relay holds: the shipped home on p2 (off the origin,
-/// so plot-local is not world), and the two-storey home's pod upstairs (its only plot, p1, is at the
-/// origin). Until 2026-12-18 both were the seed ship's acre on p2.
+/// is woken at upstairs on whichever plot the relay holds: the shipped home on r0-30-0 (off the origin,
+/// so plot-local is not world), and the two-storey home's pod upstairs (its only plot, r0-32-0, is at the
+/// origin). Until 2026-12-18 both were the seed ship's acre on r0-30-0.
 #[test]
 fn the_home_pod_goes_to_the_relay_plot_local_with_its_floor() {
     let two_storey = humanity_ship::test_homes::two_storey_ship();
-    for (what, ship, file, floor) in [("the shipped homestead on p2", ship_on("p2"), SHIPPED_HOUSEHOLD, 0.0), ("the two-storey homestead on p1", two_storey, "home.ron", 3.0)] {
+    for (what, ship, file, floor) in [("the shipped homestead on r0-30-0", ship_on("r0-30-0"), SHIPPED_HOUSEHOLD, 0.0), ("the two-storey homestead on r0-32-0", two_storey, "home.ron", 3.0)] {
         let places = places_on(&ship, &respawners::respawners_in(&ship, &machines(file)));
         let home = places.iter().find(|w| w.is_home()).unwrap();
-        let field = join_field(Some(&ship), home).expect("a field");
+        let field = join_field(Some(&ship), home, None).expect("a field");
         let at = field["at"].as_array().expect("at");
         let plot = ship.home_plot().unwrap();
         let local = |i: usize, o: f32| (at[i].as_f64().unwrap() as f32, home.respawner.floor[i] - o);
@@ -215,6 +215,40 @@ fn the_home_pod_goes_to_the_relay_plot_local_with_its_floor() {
         assert!((at[1].as_f64().unwrap() - floor).abs() < 1e-3, "{what}: the pod's floor, {floor} m up: {field}");
         assert_eq!(field["place"], "home");
     }
+}
+
+/// A HOME SHARED WITH A FRIEND IS A PLACE TO WAKE (docs/design/joined-homes.md, section 5), on a plot turned round
+/// (r0-30-0, my own being r0-32-0): inside its front door, on its ground, where the server stands somebody who arrives
+/// there. The join names the plot, the spot in that home's own metres, and the permit; somebody who only comes into the
+/// world says that nobody died.
+#[test]
+fn a_shared_home_is_a_place_to_wake() {
+    let ship = ship_on("r0-32-0");
+    let theirs = ship.plots.iter().find(|p| p.id == "r0-30-0").expect("the ship has r0-30-0");
+    let place = shared_home(&ship, "r0-30-0", "Ada").expect("a place");
+    assert_eq!((place.is_home(), name_of(&place).as_str(), place.respawner.access), (false, "Ada's home", Access::Shared));
+    let door = ShipStructure::plot_spawn(theirs, HomeDesign::built_in_ref(&theirs.kind).expect("its design"));
+    assert!((place.respawner.floor + Vec3::Y * SPAWN_EYE_HEIGHT_M - door).length() < 1e-3, "{:?} is not under {door:?}", place.respawner.floor);
+    assert!(crate::engine::home_plot::plot_ground_of(&ship, place.respawner.floor).is_some_and(|p| p.id == "r0-30-0"), "on their ground");
+    assert!(shared_home(&ship, "p99", "Ada").is_none(), "a plot this ship has not");
+
+    let permit = Permit {
+        issuer: "ada".into(),
+        aud: "relay.example".into(),
+        plot: "r0-30-0".into(),
+        grantee: "did:hum:me".into(),
+        may: humanity_core::build_permission::PermitMay::Live,
+        serial: "01".repeat(16),
+        expiry: 1,
+        sig: "c2ln".into(),
+    };
+    assert_eq!(join_field(Some(&ship), &place, None), None, "without a permit there is nothing to ask");
+    let died = join_field(Some(&ship), &place, Some(&permit)).expect("a field");
+    let at = |field: &serde_json::Value| Vec3::from_array([0usize, 1, 2].map(|i| field["at"][i].as_f64().expect("a number") as f32));
+    assert!((theirs.home_to_ship(at(&died)) - place.respawner.floor).length() < 1e-3, "{died}");
+    assert_eq!((died["place"].as_str(), died["permit"]["may"].as_str(), died.get("rest")), (Some("r0-30-0"), Some("live"), None));
+    let arrives = at_a_shared_home(&ship, "r0-30-0", &permit).expect("a field");
+    assert_eq!((at(&arrives), arrives["rest"].as_bool()), (at(&died), Some(true)));
 }
 
 /// General Services' bunks are beds: E at one asks for the night, as at the bedroom's bed.

@@ -775,7 +775,7 @@ own words.
 
 - `data/recipes.csv`: the Dry Fruit, Make Jerky and Dry Meat recipes;
   `data/crafting/tools.ron`: the knife Dry Fruit and Make Jerky need;
-  `data/npcs.ron` and `data/trade_goods.ron`: dried meat sold and traded.
+  `data/ship/stores.ron`: dried meat on the ship's shelves.
 - `data/food_system.ron`: how long jerky and dried fruit keep at room
   temperature, with their FoodKeeper sources, the temperature zones that
   speed or slow that, and the drying rows no code reads yet; the

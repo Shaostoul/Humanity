@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="/shared/theme.css">
   <style>
     /* The app's Calculator (src/gui/pages/calculator.rs), in theme tokens. */
-    #calc-app > h1 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); font-weight: 400; color: var(--text); }
+    #calc-app > h1 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text); }
     .calc-mode { margin-top: var(--space-sm); max-width: 720px; }
     .calc-mode[hidden] { display: none; }
     .calc-small { margin: 0; font-size: var(--text-sm); color: var(--text-muted); }
@@ -38,7 +38,7 @@
     .calc-functions, .calc-keys { display: grid; gap: var(--space-xs); }
     .calc-functions { grid-template-columns: repeat(6, 1fr); }
     .calc-keys { grid-template-columns: repeat(4, 1fr); }
-    .calc-key { min-height: 48px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-xl); cursor: pointer; }
+    .calc-key { min-height: 48px; padding: 0; border: var(--line); border-radius: 6px; background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-xl); cursor: pointer; }
     .calc-key:hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
     .calc-key.fn { min-height: 32px; font-size: var(--text-sm); color: var(--info); }
     .calc-key.op { background-color: var(--bg-secondary); color: var(--accent); }
@@ -69,6 +69,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="calculator"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <main id="calc-app" class="hos-page">
   <h1 data-i18n="calculator.title">Calculator</h1>

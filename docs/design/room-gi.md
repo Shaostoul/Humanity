@@ -173,11 +173,10 @@ keep what they have.
 megashader and the update shader). The room is picked half a metre along the
 normal and accepted within 0.25 m of a box: an inside wall face picks the room
 it faces, and the outside of the hull picks nothing. The room table is written
-in pick order every frame (`room_probes::pick_order`): nearest the eye first,
-so what is on screen stops within a step or two (ordering by size alone put the
-greenhouse, seen through the great room's glass wall, behind thirty smaller
-rooms), and every room ahead of any room whose box contains it (the commons
-hall's box contains nine small rooms). The first box containing the point wins. Then DDGI's sample: the 8 probes of the cell around the point
+in pick order (`room_probes::pick_order`): the smallest room first, so every room
+is ahead of any room whose box contains it (the commons hall's box contains nine
+small rooms). A pixel asks the ROOM GRID which of them to test ("The room grid", below), and the
+first box containing the point wins. Then DDGI's sample: the 8 probes of the cell around the point
 offset 0.1 m along the normal, each weighted by the smooth backface term, the
 Chebyshev test on its depth moments, the weight crush at 0.2 and its trilinear
 weight, blended in square-root space. A probe with no trilinear weight is
@@ -304,6 +303,9 @@ A solid floor slab stops lamp light and sunlight, in the lighting and in the roo
   and an unlisted slab leaks.
 - **Lamps.** In frag_tail's light loop, after the range reject, a light with a run skips the
   fragment when the line to it crosses a slab of the run.
+- **On a ring** (2026-12-24, BUG-785): the floor is laid in flat plates, each turned a little to the next, and a slab on
+  another plate than the eye's is turned with what is drawn there (`OccluderSlab::laid`). A layer row carries its plane,
+  how much it leans and its height where z is 0, in the w of its two corners. A light's one-layer shortcut is for level layers only.
 - **The sun.** `sun_shadow_offset` asks the floors first (then the map, now `sun_map_offset`),
   ahead of the map's shadows-off return, so a floor stops the sun with sun shadows off; the tail's
   sun term and the four in-entry `sun_shadow` sites all go through it (the BUG-060 rule by
@@ -571,23 +573,21 @@ than the colour's own). The next rung for a near neighbour is its lamps in the
 fragment loop once its party wall's shadow is assured, and then its rooms
 resident, when the probes would need the unlit lamps' first arrival the same way.
 
-**Each plot is one row of the table (the pick's cost, 2026-11-14).** The first
-boot measured what the flat walk cost: a fragment outside every room (the green,
-the street, a yard, a house's outside wall) walks every row for the nearest room
-within the margin, and the neighbours put 175 to 201 rooms there, +1.2 to +2.4 ms
-of `gpu.scene` with `cs_ambient` unchanged. So the table is laid out by
-`room_probes::table_order`: the own rooms in `pick_order`, then each lit plot,
-nearest the eye first, its rooms together in the order its design keeps them (a
-room inside another's box ahead of it, worked out once a design); after all the
-rooms, a row per plot (`pack_plot`: its rooms' union box, counts.x its first
-room's row, counts.y how many), counted in the header's gmax.w. The pick
-(`gi_pick_room`, the twin `pick_room_counted`) walks the own rooms, then tests
-each plot's box once and walks its rooms only when the box is nearer than the
-best room so far: exactly the flat walk's answer over the same order, about one
-box a plot from the green. The floor slabs' rows follow the plot rows. Plots
-never nest in each other or in a zone, so the containment rule needs no step
-across them, and `pick_order` (quadratic in rooms, every frame) runs over the own
-rooms only. Held by `a_fragment_outside_every_room_tests_each_plot_once`.
+### The room grid (the pick's cost, 2026-12-23)
+
+A pixel in no room (the street, a
+lawn, a house's outside wall, every home past the first dozen) had to test every room
+to learn that it is in none. The neighbours' 175 to 201 rooms were first gathered into
+a row a plot (2026-11-14), but the ship's own rooms were still walked one by one, and
+aboard the generated ship those are 115: its halls, streets and pods count as own.
+Now the ground the rooms stand on is cut into 128 x 128 squares
+(`room_probes::RoomGrid`), and each lists the rows of the rooms that come within
+0.35 m of it, in pick order; a pixel tests those of its own square. The answer is the
+whole table's, held by `the_room_grid_picks_what_the_whole_table_picks` and, over the
+real ship, `a_pixel_tests_the_few_rooms_that_can_hold_it`. The grid is worked out when
+the rooms change (128 KB, sent once), and on every frame with the reuse switch off.
+The plot rows and the sorting by the eye's place, done every frame, went with it, so
+two boxes that overlap now pick the same way from everywhere.
 
 ### Windows and doorways (2026-12-23)
 
@@ -620,6 +620,15 @@ building stands along them (`walls_of`). The dev request `{"windows_light":"0"}`
 Left out: what stands outside a window (the house next door) does not hide the sky from it; a wall that
 is not square to the room has no openings; nor do a neighbour's rooms, or walls that are glass from end
 to end.
+
+**A hall that stands open to a garden** (2026-12-24): the Commons' mess hall has no wall over 6.8 m of its south side. The
+walk that finds a ship's rooms goes on through the gap, so hall and court were one room, over half of it under the open air. A
+room under the open air takes the ring's own light by how much open air lies within 4 m of a spot: at noon the hall's walls and
+the middle of its ceiling were black, and the ceiling's edges white. `humanity-ship`'s `open_halls.rs` finds such a hall by its
+roof instead, and `engine/room_gi.rs` `hall_boxes` gives the room light a closed box for it, with an opening from floor to
+ceiling where no wall stands. Being the smaller box it is the one its walls, floor and tables pick. A roof with more than 0.4 of its edge
+open, a porch or a market's awning, stays part of the open air. A home's half of the room it shares with the home behind
+(joined-homes.md) is left out too: what is past its open side is the other half, not a garden.
 
 It costs nothing that can be told from the noise: the rays are the same number, and what a wall's opening lets in is worked
 out once a frame (measured 2026-12-23 in the kitchen and in the hut, on and off).
@@ -749,6 +758,9 @@ world with 0 panics.
 - **Rooms are boxes.** An L-shaped room is its bounding box. A room wholly
   inside another's box wins the pick (the commons hall contains nine); where
   two boxes only partly overlap, the one nearer the eye does.
+- **Glass mirrors one broad light.** A clear pane takes no room light on itself. What it mirrors is
+  its room's light where it stands well inside a closed one (a shower, a cupboard's door; each of its corners
+  asks, `pane_room` in 85-room-gi.wgsl, since 2026-12-23) and the open air's in a window, never a picture of a thing.
 - **See-through surfaces keep the floor.** Panes and tent film take no room
   light (section 3). If a translucent material that genuinely scatters (frosted
   glass, fabric) arrives, it wants the sample back, flagged per material.

@@ -45,8 +45,8 @@
 //   wide (`mall-arcade`, local x 30..38) running round the ring between two blocks and open at both ends,
 //   five trees down its middle (data/homes/gardens/mall_arcade.ron). On the square's side a cafe on the
 //   corner of Main Street, three shops and the food hall; on the other three shops, the provisions
-//   market, and the service yard behind them where goods come in. Each shop's trading post is where its
-//   goods change hands (data/machines/ship.ron).
+//   market, and the service yard behind them where goods come in. Each shop's hatch of the ship's stores is
+//   where its goods are handed out (data/machines/ship.ron).
 // GENERAL SERVICES (docs/design/game-setting-and-intro.md 5.5) is the town hall's fore end, its
 // rooms where they stood when it was a place of its own: its hall (`gs-hall`, local z 34..48), where
 // the corridor from the street comes in and the ship's PUBLIC RESPAWNER stands against the west wall
@@ -65,7 +65,7 @@
 // Services every guest and every death reaches, in the middle: no home is more than four pairs (168 m)
 // along the ring from a mess hall. With the Commons halfway and the South Commons at the aft end
 // the farthest fore home walked 467 m, 5.6 minutes (the test
-// `every_home_reaches_a_mess_hall_within_five_minutes`, 2026-12-18).
+// `every_home_reaches_a_mess_hall_in_time`, 2026-12-18).
 //
 // No roof of their own since 2026-12-19 (`open_roof`): the ring's band roof of glass vaults is the
 // only one over them, as over the homes and the streets (the operator saw two layers of glass and
@@ -73,7 +73,9 @@
 // `roof_material`'s, the band's glass. The town hall's rooms have a roof of their own over them, slabs
 // on their walls (`floors`), as the homestead's house has. `finishes` names what lies on those slabs, options of
 // data/homes/finishes.ron by choice: sedum on the town hall, steel vaults over the mall, timber shingles on the
-// Commons and solar tiles on the South Commons.
+// Commons and solar tiles on the South Commons. The walls marked `part: Walls`, a hall's outside ones, wear its `walls`
+// on the side that looks out, with painted frames round their doors and windows (2026-12-25: the town hall sunflower
+// yellow, the mall coral, the Commons sky blue, the South Commons brick), and stay wood indoors.
 //
 // Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass.
 (
@@ -99,7 +101,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "shingles", "tint": "ochre", "walls": "timber_boards"},
+                    finishes: {"flowers": "mixed", "roof": "shingles", "tint": "sky_blue", "walls": "painted_boards"},
                     open_shell: [
                         // Main Street's side: the mess hall's own wall, then the market's end and the green, open.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -119,7 +121,7 @@
                         // ---- THE MESS HALL (wood, 3.25 m to its ceiling), its south side open to the court over 6.8 m ----
                         // Main Street: a window by each table, the street door, and two windows at the crew's end.
                         (
-                            a: (0.0, 0.1), b: (31.0, 0.1), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 0.1), b: (31.0, 0.1), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 4.8, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Window, at: 8.8, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
@@ -132,14 +134,14 @@
                         ),
                         // The street: the corridor's door.
                         (
-                            a: (0.1, 0.0), b: (0.1, 8.0), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.1, 0.0), b: (0.1, 8.0), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 1.6, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Door, at: 5.0, width: 2.0, height: 2.4, style: "slide"),
                             ],
                         ),
                         (
-                            a: (30.9, 0.0), b: (30.9, 8.0), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (30.9, 0.0), b: (30.9, 8.0), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 1.2, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Window, at: 4.4, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
@@ -147,7 +149,7 @@
                         ),
                         // The court: a window over the kitchen, the court door, and windows on the trees.
                         (
-                            a: (0.0, 7.9), b: (23.0, 7.9), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 7.9), b: (23.0, 7.9), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 3.4, width: 2.2, sill: 1.3, height: 1.4, style: "fixed"),
                                 (kind: Door, at: 10.0, width: 2.0, height: 2.4, style: "slide"),
@@ -156,10 +158,10 @@
                                 (kind: Window, at: 19.8, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                             ],
                         ),
-                        (a: (29.8, 7.9), b: (31.0, 7.9), height: 3.25, material: 3, thickness: Some(0.2)),
+                        (a: (29.8, 7.9), b: (31.0, 7.9), height: 3.25, material: 3, part: Walls, thickness: Some(0.2)),
                         // ---- THE GARDEN ROOMS (wood): first aid, the mending room, the potting shed and the mushroom room ----
                         (
-                            a: (0.0, 22.6), b: (12.5, 22.6), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 22.6), b: (12.5, 22.6), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Door, at: 1.0, width: 1.2, height: 2.1, style: "swing"),
                                 (kind: Window, at: 2.8, width: 1.2, sill: 0.9, height: 1.6, style: "fixed"),
@@ -170,14 +172,14 @@
                             ],
                         ),
                         (
-                            a: (0.0, 30.4), b: (12.5, 30.4), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 30.4), b: (12.5, 30.4), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 1.4, width: 1.8, sill: 1.2, height: 1.4, style: "fixed"),
                                 (kind: Window, at: 5.6, width: 1.8, sill: 1.2, height: 1.4, style: "fixed"),
                             ],
                         ),
                         (
-                            a: (0.1, 22.5), b: (0.1, 30.5), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.1, 22.5), b: (0.1, 30.5), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 3.0, width: 2.0, sill: 1.2, height: 1.4, style: "fixed"),
                             ],
@@ -192,7 +194,7 @@
                         ),
                         // ---- THE GLASSHOUSE at the garden rooms' end (data/homes/greenhouses.ron) ----
                         (
-                            a: (12.45, 22.5), b: (12.45, 30.5), height: 3.5, material: 3, thickness: Some(0.1),
+                            a: (12.45, 22.5), b: (12.45, 30.5), height: 3.5, material: 3, part: Walls, thickness: Some(0.1),
                             openings: [
                                 (kind: Door, at: 2.5, width: 1.0, height: 2.1, style: "slide"),
                             ],
@@ -231,26 +233,26 @@
                         (a: (35.4, 46.9), b: (35.6, 46.9), height: 3.0, material: 3, thickness: Some(0.2)),
                         // ---- THE RECREATION ROOM (wood), its wide door on the court ----
                         (
-                            a: (0.1, 43.0), b: (0.1, 52.0), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.1, 43.0), b: (0.1, 52.0), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 0.8, width: 1.6, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Window, at: 6.8, width: 1.4, sill: 0.6, height: 2.2, style: "fixed"),
                             ],
                         ),
                         (
-                            a: (0.0, 43.1), b: (11.0, 43.1), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 43.1), b: (11.0, 43.1), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 6.2, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                             ],
                         ),
                         (
-                            a: (0.0, 51.9), b: (11.0, 51.9), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 51.9), b: (11.0, 51.9), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 6.8, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                             ],
                         ),
                         (
-                            a: (10.9, 43.0), b: (10.9, 52.0), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (10.9, 43.0), b: (10.9, 52.0), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 0.5, width: 1.6, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Door, at: 2.6, width: 3.8, height: 2.6, style: "slide"),
@@ -282,6 +284,8 @@
                         (type_id: "hall_panel", pos: (15.0, 3.2, 4.0), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "hall_panel", pos: (21.0, 3.2, 4.0), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "hall_panel", pos: (28.0, 3.2, 4.0), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
+                        // The red lamp under the mess hall's camera (data/machines/ship.ron).
+                        (type_id: "camera_lamp", pos: (12.0, 2.64, 0.33), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
                         // The garden rooms.
                         (type_id: "hall_panel", pos: (2.3, 3.2, 26.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "hall_panel", pos: (6.5, 3.2, 26.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
@@ -352,7 +356,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "green_roof", "tint": "bone"},
+                    finishes: {"flowers": "geraniums", "roof": "green_roof", "tint": "sunflower", "walls": "painted_render"},
                     open_shell: [
                         // Main Street's side: the town hall's own wall, then the square, open its whole
                         // length onto Main Street.
@@ -375,7 +379,7 @@
                             a: (0.0, 0.1),
                             b: (34.0, 0.1),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 1.5, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Window, at: 4.5, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -395,7 +399,7 @@
                             a: (0.1, 0.0),
                             b: (0.1, 48.0),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 3.0, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Window, at: 8.0, width: 2.0, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -416,7 +420,7 @@
                             a: (33.9, 0.0),
                             b: (33.9, 55.0),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 2.0, width: 3.0, sill: 1.0, height: 2.0, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Window, at: 7.0, width: 3.0, sill: 1.0, height: 2.0, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -438,7 +442,7 @@
                             a: (0.0, 47.9),
                             b: (18.0, 47.9),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 3.0, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Window, at: 8.0, width: 1.6, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -451,7 +455,7 @@
                             a: (18.0, 54.9),
                             b: (34.0, 54.9),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 2.8, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Window, at: 10.8, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -463,7 +467,7 @@
                             a: (18.1, 48.0),
                             b: (18.1, 55.0),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 2.3, width: 2.4, sill: 0.9, height: 1.8, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                             ],
@@ -791,6 +795,42 @@
                             thickness: Some(0.4),
                             layers: [],
                         ),
+                        // The fountain's basin, 4.9 by 5.8 m between the town hall's two doors: a rim 0.45 m high
+                        // and 0.4 m wide to sit on, 2.5 m from the nozzle at (41.1, 32.1) (data/machines/ship.ron) and
+                        // 3.4 m to spinward, where the water comes down. The water stands 0.37 m over the floor
+                        // (`fountain` in data/machines/ship.ron: move the two together).
+                        (
+                            a: (38.65, 29.85),
+                            b: (43.55, 29.85),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.65, 35.25),
+                            b: (43.55, 35.25),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.85, 30.05),
+                            b: (38.85, 35.05),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (43.35, 30.05),
+                            b: (43.35, 35.05),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
                         // Its lamp posts, each lamp at its head (`lights`).
                         (
                             a: (37.95, 6.0),
@@ -950,6 +990,10 @@
                         // The quiet room.
                         (type_id: "hall_panel", pos: (28.0, 3.2, 51.5), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "hall_panel", pos: (32.0, 3.2, 51.5), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
+                        // The red lamps of the square's two cameras (data/machines/ship.ron, THE SHIP'S CAMERAS): on
+                        // the mast where a person sees it, and on the post that films the fountain.
+                        (type_id: "camera_lamp", pos: (56.0, 2.2, 54.07), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+                        (type_id: "camera_lamp", pos: (34.4, 1.75, 37.4), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
                         // The square's posts, a lamp on each.
                         (type_id: "post_lamp", pos: (38.0, 3.7, 6.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "post_lamp", pos: (38.0, 3.7, 27.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
@@ -999,7 +1043,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "steel_barrel", "tint": "charcoal", "walls": "timber_boards"},
+                    finishes: {"flowers": "daisies", "roof": "steel_barrel", "tint": "coral", "walls": "painted_render"},
                     open_shell: [
                         // Main Street's side: the shops' own walls, the arcade open between them, and the yard.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -1018,7 +1062,7 @@
                             a: (0.0, 0.1),
                             b: (30.0, 0.1),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 1.2, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Door, at: 5.0, width: 1.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -1035,7 +1079,7 @@
                             a: (0.1, 0.0),
                             b: (0.1, 18.0),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 2.0, width: 3.0, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Window, at: 7.0, width: 3.0, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -1066,7 +1110,7 @@
                             a: (29.9, 0.0),
                             b: (29.9, 18.0),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 0.5, width: 1.7, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Door, at: 2.5, width: 1.6, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -1136,7 +1180,7 @@
                             a: (0.0, 18.0),
                             b: (30.0, 18.0),
                             height: 4.5,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Door, at: 5.0, width: 1.8, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                             ],
@@ -1148,7 +1192,7 @@
                             a: (38.0, 0.1),
                             b: (62.0, 0.1),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 1.5, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Window, at: 6.5, width: 2.4, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -1161,7 +1205,7 @@
                             a: (38.1, 0.0),
                             b: (38.1, 55.0),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Window, at: 0.5, width: 1.7, sill: 0.6, height: 2.2, style: "fixed", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Door, at: 2.5, width: 1.6, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -1188,7 +1232,7 @@
                             a: (61.9, 0.0),
                             b: (61.9, 55.0),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             openings: [
                                 (kind: Door, at: 2.4, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
                                 (kind: Door, at: 8.4, width: 1.2, sill: 0.0, height: 2.1, style: "swing", open_dist: 2.6, locked: false, auto_open: true, control_panel: false, locks: []),
@@ -1203,7 +1247,7 @@
                             a: (38.0, 54.9),
                             b: (62.0, 54.9),
                             height: 3.25,
-                            material: 3,
+                            material: 3, part: Walls,
                             thickness: Some(0.2),
                             layers: [],
                         ),
@@ -1590,7 +1634,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "solar_gable", "tint": "bone", "walls": "brick_slips"},
+                    finishes: {"flowers": "petunias", "roof": "solar_gable", "tint": "bone", "walls": "brick_slips"},
                     open_shell: [
                         // Main Street's side: the mess hall's own wall, then the court's way in and the orchard, open.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -1606,7 +1650,7 @@
                         // ---- THE MESS HALL (wood behind brick, 3.25 m to its ceiling) ----
                         // Main Street: a window by each table, and the street door.
                         (
-                            a: (0.0, 0.1), b: (24.0, 0.1), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 0.1), b: (24.0, 0.1), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 4.8, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Window, at: 9.8, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
@@ -1616,14 +1660,14 @@
                         ),
                         // The street: the corridor's door.
                         (
-                            a: (0.1, 0.0), b: (0.1, 8.0), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.1, 0.0), b: (0.1, 8.0), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 1.6, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Door, at: 5.0, width: 2.0, height: 2.4, style: "slide"),
                             ],
                         ),
                         (
-                            a: (23.9, 0.0), b: (23.9, 8.0), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (23.9, 0.0), b: (23.9, 8.0), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 1.2, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Window, at: 4.4, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
@@ -1631,7 +1675,7 @@
                         ),
                         // The court: its wide door, and a window by each side of it.
                         (
-                            a: (0.0, 7.9), b: (24.0, 7.9), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 7.9), b: (24.0, 7.9), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 9.4, width: 2.4, sill: 0.6, height: 2.2, style: "fixed"),
                                 (kind: Door, at: 13.0, width: 3.4, height: 2.6, style: "slide"),
@@ -1640,7 +1684,7 @@
                         ),
                         // ---- THE WEST WING (the same): the lockers, the mending room, first aid and the tool shed, a door each on the court ----
                         (
-                            a: (0.1, 8.0), b: (0.1, 36.0), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.1, 8.0), b: (0.1, 36.0), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Window, at: 2.0, width: 2.0, sill: 1.2, height: 1.4, style: "fixed"),
                                 (kind: Window, at: 9.0, width: 2.0, sill: 1.2, height: 1.4, style: "fixed"),
@@ -1649,7 +1693,7 @@
                             ],
                         ),
                         (
-                            a: (7.9, 8.0), b: (7.9, 36.0), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (7.9, 8.0), b: (7.9, 36.0), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Door, at: 3.0, width: 1.4, height: 2.1, style: "swing"),
                                 (kind: Window, at: 5.0, width: 1.2, sill: 0.9, height: 1.6, style: "fixed"),
@@ -1661,7 +1705,7 @@
                             ],
                         ),
                         (
-                            a: (0.0, 35.9), b: (8.0, 35.9), height: 3.25, material: 3, thickness: Some(0.2),
+                            a: (0.0, 35.9), b: (8.0, 35.9), height: 3.25, material: 3, part: Walls, thickness: Some(0.2),
                             openings: [
                                 (kind: Door, at: 4.6, width: 1.4, height: 2.1, style: "swing"),
                             ],
@@ -1744,7 +1788,7 @@
                     roof_material: 4,
                     open_roof: true,
                     // The lid on the stop's glass head.
-                    finishes: {"roof": "green_roof", "tint": "bone"},
+                    finishes: {"flowers": "petunias", "roof": "green_roof", "tint": "bone"},
                     open_shell: [
                         // Open onto Main Street and onto the streets either side.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),
@@ -1797,7 +1841,7 @@
                     roof_material: 4,
                     open_roof: true,
                     // The lid on the stop's glass head.
-                    finishes: {"roof": "green_roof", "tint": "bone"},
+                    finishes: {"flowers": "geraniums", "roof": "green_roof", "tint": "bone"},
                     open_shell: [
                         // Open onto Main Street and onto the streets either side.
                         (a: (0.0, 0.0), b: (68.0, 0.0), height: 0.0, material: 2),

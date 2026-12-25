@@ -21,9 +21,21 @@
 
 use crate::engine::state::EngineState;
 
-/// Once per frame: publish the front door (the views and guides are `report`'s, on the step).
+/// Once per frame: publish the front door, and the ship's places once the ship has changed (the views and guides are
+/// `report`'s, on the step).
+/// reuse: site: the quests' places aboard.
 pub(crate) fn frame(state: &mut EngineState) {
-    humanity_systems::quests::publish_front_door(&mut state.data_store, state.gui_state.build.ship_structure.as_ref());
+    use humanity_systems::quests::{publish_front_door, publish_ship_places, SHIP_PLACES_KEY};
+    let build = &state.gui_state.build;
+    let ship = build.ship_structure.as_ref();
+    publish_front_door(&mut state.data_store, ship);
+    let now = ship.map(|_| build.ship_rev);
+    // A data store made anew (another world) has none yet.
+    let there = state.data_store.contains(SHIP_PLACES_KEY) == ship.is_some();
+    if !(there && humanity_core::reuse::keeps(state.quest_places, now, humanity_core::reuse::enabled())) {
+        publish_ship_places(&mut state.data_store, ship);
+        state.quest_places = Some(now);
+    }
 }
 
 /// Once a step (`frame_sim::bridges_slice`, the windowed frame's and the soak's): the views that

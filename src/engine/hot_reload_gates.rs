@@ -68,11 +68,14 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if crate::engine::save_slot::live_carries(humanity_ship::starts::HomeContent::ShowcaseGarden) {
         crate::engine::ipc::auto_seed_showcase(state);
     }
+    state.gui_state.build.index_ship(&state.gui_state.world.room_bounds);
     // The plants' meshes are drawing: rebuilt only with the view's GPU (the headless sim runner,
     // increment 4). Without one the signature (`plant_mesh_sig`) stays behind the farm's growth, the
     // dirty flag a view that has a GPU rebuilds from. The same until the world's renderer is built
     // (a pages-only start, a phone: engine/renderer_slot.rs), which rebuilds them once it is.
     if state.gpu.as_ref().is_some_and(|g| g.renderer.world_built()) {
+        // First which homes stand round you, whose gardens the plants are planned for.
+        crate::engine::surroundings::step(state);
         crate::engine::home_meshes::rebuild_plant_meshes(state);
     }
 
@@ -127,6 +130,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
         gpu!(state).renderer.clear_water.reread();
     }
+    // Clear tanks and pipes (2026-12-24): the same for data/homes/clear_vessels.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_ship::clear_vessels::FILE)) {
+        state.clear_vessels.reread();
+    }
     // The sea's waves (2026-12-23): the same for data/water/sea_waves.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_terrain::sea_waves::FILE)) {
         state.sea_waves = None;
@@ -179,6 +186,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::gui::widgets::icons::pictures::FOLDER)) {
         crate::gui::widgets::icons::pictures::changed();
     }
+    // The pictures that stand on pages, data/gui/pictures/ (gui/widgets/drawing.rs).
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::gui::widgets::drawing::FOLDER)) {
+        crate::gui::widgets::drawing::changed();
+    }
     let saved = |file: &str| changes.iter().any(|c| c.replace('\\', "/").ends_with(file));
     // The Theme page's ready-made looks and themes (gui/theme/ready.rs), the person's own themes (share.rs), and
     // the patterns and pictures behind the pages (ground.rs).
@@ -220,6 +231,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if saved(crate::renderer::particle_defs::FILE) {
         crate::engine::effects_row::reload_effects(state);
     }
+    // The town square's people (2026-12-24, engine/town_life.rs): their timetable, names and colours.
+    if saved(humanity_ship::town_life::FILE) || saved(humanity_ship::town_life::FOLK_FILE) {
+        humanity_ship::town_life::reload(&state.data_dir);
+    }
     // The effect files and what starts each (engine/effects.rs): data/effects/*.ron, data/effects_when.ron. And after
     // the particles or the looks they name were saved: one that was refused for a name there was none of may read now.
     let an_effect = |c: &String| c.replace('\\', "/").rsplit_once('/').is_some_and(|(dir, f)| dir.ends_with(crate::renderer::effect_player::DIR) && f.ends_with(".ron"));
@@ -229,6 +244,9 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     }
     if saved(crate::engine::effects_row::FILE) {
         crate::engine::effects_row::reload(state);
+    }
+    if saved(crate::engine::home_sign::FILE) {
+        crate::engine::home_sign::reload(state);
     }
     // The keys (2026-12-08): saving data/keybinds.toml or the person's own key file beside
     // config.json reads both again, so a key changed in Notepad works on the next press; a file

@@ -45,6 +45,7 @@ const H = require("./files-web-harness.js");
 const ROOT = H.ROOT;
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 const L = require(path.join(WEB, "shared", "chat-links.js"));
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 const FX = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "tests", "fixtures", "chat-links-v1.json"), "utf8"));
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
 
@@ -168,7 +169,7 @@ function loadChat(o) {
   const run = (rel) => vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   for (const rel of ["shared/safe-markup.js", "shared/i18n-en.js", "shared/i18n.js", "shared/events.js", "shared/roles.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/strict-json.js", "shared/key-store.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/view/timestampPill.js", "chat/view/messageRow.js",
-    "shared/chat-access.js", "shared/chat-links.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
+    "shared/chat-access.js", "shared/room-headings.js", "shared/chat-links.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
     "chat/chat-groups-p2p.js", "shared/notify-rules.js", "chat/chat-notify.js", "chat/chat-ui.js"]) {
     if (fs.existsSync(path.join(WEB, rel))) run(rel);
   }
@@ -377,7 +378,7 @@ async function bootRead(answers, hash) {
   ctx.window = ctx;
   ctx.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   vm.createContext(ctx);
-  for (const rel of ["shared/chat-access.js", "shared/chat-links.js", "shared/message-links.js", "chat/read.js"]) {
+  for (const rel of ["shared/chat-access.js", "shared/room-headings.js", "shared/chat-links.js", "shared/message-links.js", "chat/read.js"]) {
     if (fs.existsSync(path.join(WEB, rel))) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   await H.settle();
@@ -437,6 +438,16 @@ test("6. a visitor's link keeps its channel to the read view, which opens it, or
   assert.strictEqual(members.doc.getElementById("read-list").children.length, 0, "nothing of it is drawn");
   assert.deepStrictEqual(members.tabs().map((b) => b.dataset.channel), ["announcements", "global", "feedback"], "the tabs are the channels anyone may read, no other");
   assert.ok(t("chat_read.link_members", { name: "x" }).includes(t("chat_read.join")), "with Choose a name to join in");
+
+  // The rooms that stand under a heading come after the others, their heading before them (section 10).
+  // Seen red 2026-12-24 with the headings in the order of the list alone (#ship came first), and with
+  // read.js drawing none: "one heading, before its rooms".
+  const under = (id) => ({ id, name: id, read_level: "anyone", post_level: "members", heading: "The ship" });
+  const headed = { channels: [under("ship"), ...ANYONE_WITH_GLOBAL.channels, under("town-1")] };
+  const ship = await bootRead({ "/api/channels": headed, "/api/messages": posts }, "");
+  assert.deepStrictEqual(ship.tabs().map((b) => b.dataset.channel), ["announcements", "global", "feedback", "ship", "town-1"]);
+  const row = ship.doc.getElementById("read-tabs").children.map((e) => (e.className === "read-heading" ? "[" + e.textContent + "]" : e.dataset.channel)).filter(Boolean);
+  assert.deepStrictEqual(row.slice(3), ["[The ship]", "ship", "town-1"], "one heading, before its rooms");
 
   const verified = await bootRead({ "/api/channels": ANYONE_WITH_GLOBAL, "/api/messages": { status: 401, body: { read_level: "verified" } } }, "#vip");
   assert.strictEqual(verified.status(), t("chat_read.link_verified", { name: "vip" }), "a verified channel says so");

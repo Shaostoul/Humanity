@@ -16,12 +16,6 @@ fn muted(ui: &mut egui::Ui, theme: &Theme, text: impl Into<String>) {
     ui.label(RichText::new(text.into()).color(theme.text_muted()).size(theme.font_size_small));
 }
 
-/// The most a level's reflection holds: a full-height mirror (twice as tall as wide, the standing
-/// mirror's shape) at the level's longest side.
-fn most_bytes(level: &crate::renderer::mirror::MirrorLevel) -> u64 {
-    crate::renderer::mirror::reflection_bytes((level.max_side / 2, level.max_side))
-}
-
 /// Draws the Mirror reflections control.
 pub(super) fn draw_mirror_reflections(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
     use crate::gui::widgets::Hint;
@@ -30,7 +24,7 @@ pub(super) fn draw_mirror_reflections(ui: &mut egui::Ui, theme: &Theme, state: &
     ui.label(RichText::new(t("graphics.mirror_reflections")).color(theme.text_secondary()).strong());
     crate::gui::widgets::fitted_grid("mirror_reflection_levels", 2, ui).show(ui, |ui| {
         for level in rm::levels() {
-            let sel = state.prefs.settings.mirror_reflections == level.id;
+            let sel = rm::level(&state.prefs.settings.mirror_reflections).id == level.id;
             let name = t_dyn(&format!("graphics.mirror_reflections_choice.{}", level.id));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.mirror_reflections_level_hint").clicked() && !sel {
                 state.prefs.settings.mirror_reflections = level.id.clone();
@@ -41,7 +35,7 @@ pub(super) fn draw_mirror_reflections(ui: &mut egui::Ui, theme: &Theme, state: &
             } else {
                 tf(
                     "graphics.mirror_reflections_level",
-                    &[("share", &format!("{:.0}", level.scale * 100.0)), ("side", &level.max_side.to_string()), ("memory", &mb_words(most_bytes(level)))],
+                    &[("share", &format!("{:.0}", level.scale * 100.0)), ("side", &level.max_side.to_string()), ("memory", &mb_words(level.most_bytes()))],
                 )
             };
             muted(ui, theme, words);

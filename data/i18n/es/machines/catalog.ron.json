@@ -1,0 +1,26 @@
+{
+  "words": {
+    "label/Anvil": "Yunque",
+    "label/Camera": "Cámara",
+    "label/Fountain": "Fuente",
+    "label/Composter": "Compostera",
+    "label/Forge": "Forja",
+    "label/Kiln": "Horno de cerámica",
+    "label/Loom": "Telar",
+    "label/Oven": "Horno",
+    "label/Sawmill": "Aserradero",
+    "label/Refinery": "Refinería",
+    "label/Recycler": "Recicladora",
+    "label/Smelter": "Fundidora",
+    "label/Stove": "Cocina (estufa)",
+    "label/Toilet": "Inodoro",
+    "label/Workbench": "Banco de trabajo",
+    "label/Chair": "Silla",
+    "label/Couch": "Sofá",
+    "label/Desk": "Escritorio",
+    "label/Mirror": "Espejo",
+    "label/Nightstand": "Mesa de noche",
+    "label/Rug": "Alfombra",
+    "label/Wardrobe": "Ropero"
+  }
+}

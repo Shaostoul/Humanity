@@ -9,7 +9,7 @@
  *
  *   holdToConfirm(el, {seconds, onConfirm})
  *     Attach a hold gate to an existing element. Drives the element's `--hold-p`
- *     CSS var 0 -> 1 over `seconds` while the primary pointer is held, toggles a
+ *     CSS var 0 -> 1 over `seconds` while the primary pointer, Space or Enter is held, toggles a
  *     `.holding` class, and fires `onConfirm` once on completion. The element's
  *     LOOK (ring, bar, ...) is the caller's CSS, keyed off `--hold-p`.
  *
@@ -48,15 +48,24 @@
       if (p >= 1) { stop(); if (onConfirm) onConfirm(); return; }
       raf = requestAnimationFrame(tick);
     };
+    const begin = () => {
+      el.classList.add('holding');
+      start = null;
+      if (!raf) raf = requestAnimationFrame(tick);
+    };
     el.addEventListener('pointerdown', (e) => {
       if (e.button !== undefined && e.button !== 0) return; // primary button only
       e.preventDefault();
       try { el.setPointerCapture(e.pointerId); } catch (_) {}
-      el.classList.add('holding');
-      start = null;
-      if (!raf) raf = requestAnimationFrame(tick);
+      begin();
     });
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) =>
+    // Space or Enter held down on it does the same, for whoever has no pointer.
+    el.addEventListener('keydown', (e) => {
+      if (e.target !== el || (e.key !== ' ' && e.key !== 'Enter')) return;
+      e.preventDefault();
+      if (!e.repeat) begin();
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture', 'keyup', 'blur'].forEach((ev) =>
       el.addEventListener(ev, stop)
     );
   }

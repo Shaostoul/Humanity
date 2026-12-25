@@ -178,11 +178,12 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     lights.extend(crate::engine::screens::light::lamps(state));
                     let home = state.home_frame();
                     for l in lights.iter_mut() {
+                        let turn = home.turn_at(l.pos.z);
                         l.pos = home.to_render(l.pos);
                         if l.cos_outer <= -1.5 {
                             l.dir = home.to_render(l.dir);
                         } else {
-                            l.dir = home.rot * l.dir;
+                            l.dir = turn * l.dir;
                         }
                     }
                     // The lights of the effects being played (a campfire's, a welder's), already in
@@ -419,6 +420,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 }
                 state.camera.sea = gpu!(state).renderer.clear_water.here();
                 state.camera.waves = crate::engine::sea::rows(state);
+                // The water in the home's clear tanks (engine/clear_vessels.rs).
+                let dt = state.clock.dt;
+                crate::engine::clear_vessels::frame(state, dt);
                 // What a camera blurs, off until a person turns it on (renderer/camera_blur.rs).
                 {
                     let dt = crate::engine::photo_mode::eye_dt(state);
@@ -536,7 +540,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // Pass 0.84: THE HOME'S FRAME (v0.881; turned since rung 6 of world frames
                 // 2.2a). The scene list, the see-through list, the door rings and the gizmos
                 // are the home's contents (floors, machines, crops, NPCs, vehicles, the
-                // generated ship's patches), in home metres; one transform puts them where the
+                // generated ship's patches), laid out from the eye's plate of the ring's floor
+                // (frame_floor.rs); one transform puts them where the
                 // home is drawn: its offset (riding about zero; from Earth's surface the
                 // station is a moving ~4 px glint, the ISS look) and, off the ship's frame, its
                 // attitude (state::HomeFrame). Applied before the atlas and anti-aliasing, so
@@ -545,11 +550,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let home = state.home_frame();
                 if !home.is_identity() {
                     for o in f.all_objects.iter_mut().chain(f.transparent_objects.iter_mut()).chain(f.overlay_objects.iter_mut()) {
-                        o.position = home.to_render(o.position);
+                        o.position = home.rot * o.position + home.off;
                         o.rotation = home.rot * o.rotation;
                     }
                     for v in f.ring_lines.iter_mut() {
-                        let p = home.to_render(Vec3::new(v.position[0], v.position[1], v.position[2]));
+                        let p = home.rot * Vec3::from(v.position) + home.off;
                         v.position[0] = p.x;
                         v.position[1] = p.y;
                         v.position[2] = p.z;
@@ -562,7 +567,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // frame's jitter, last frame's matrices in this frame's render space, and
                 // whether the history survives. The scene list is the home's contents put
                 // where the home is drawn (Pass 0.84), so that transform is the scene's frame.
-                gpu!(state).renderer.taa_begin_frame(&state.camera, home.matrix());
+                gpu!(state).renderer.taa_begin_frame(&state.camera, home.ship());
                 // Pass 0.9: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): the room
                 // lights' shadows and the near sun view, drawn from the scene's casters (the home's
                 // list rides the station) and the celestial build pieces, BEFORE the celestial pass,
@@ -599,8 +604,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // site of this function, which is why it is written out here rather than hoisted.
                 let inside_air = gpu!(state).renderer.water_depth_write;
                 gpu!(state).renderer.arm_clear_water(&state.camera, inside_air);
-                let (cloud_ground, ground_at, weld) = (cloud_ground_params(state), ground_anchor(state), water_weld(state));
-                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, weld, &view);
+                let (cloud_ground, ground_at) = (cloud_ground_params(state), ground_anchor(state));
+                gpu!(state).renderer.render_celestial_onto(&state.camera, &f.celestial_objects, &f.celestial_transparent, sun_dir_f, state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32()), cloud_ground, ground_at, &view);
                 // Pass 1.55: how much of the Sun's disc this view can
                 // see, from the celestial depth, before the orbit lines
                 // write theirs (renderer/sun_glare.rs, step 1).
@@ -640,6 +645,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 crate::engine::room_gi::before_scene(state, &f.all_objects); // room GI probe update (engine/room_gi.rs)
                 state.camera.sky_up = crate::engine::frame_sky_light::sky_up_beside_the_eye(state);
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
+                crate::engine::clear_vessels::before_scene(state); // and so does the switch for clear tanks
                 let rooms = crate::engine::closed_rooms::around_the_eye(state);
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
                 // room none of them.
@@ -670,6 +676,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_reflections_onto(&state.camera, sun_dir_f, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
+                // Pass 2.3: THE LIQUIDS in clear tanks and pipes (renderer/clear_vessels.rs), under their glass.
+                gpu!(state).renderer.render_clear_vessels_onto(&view);
                 // Pass 2.5: transparent surfaces (glass windows) blended over
                 // the opaque scene so you can see through them. (v0.456)
                 gpu!(state).renderer.render_transparent_onto(&state.camera, &f.transparent_objects, &view, main_view);

@@ -12,7 +12,7 @@
 
 use crate::fibonacci::RoomInfo;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 /// One room type from `data/rooms.ron`. Only the fields the gameplay layer needs are
@@ -30,8 +30,8 @@ pub struct RoomTypeDef {
     /// serde default so the existing entries without it still parse.
     #[serde(default)]
     pub actions: Vec<String>,
-    /// Visibility to other players: "private" | "shared" | "public". Reserved for the
-    /// home-visiting / multiplayer layer; private rooms (bathroom, bedroom) stay unseen.
+    /// "private" | "shared" | "public". Visitors to a home find its private rooms (bathroom, bedroom) closed until the owner
+    /// opens them (`RoomTypeRegistry::private_kinds`).
     #[serde(default = "default_access")]
     pub access: String,
     /// The type's colour (RGBA, 0 to 1), which the Maps page fills the room with on its level
@@ -44,7 +44,7 @@ pub struct RoomTypeDef {
 }
 
 fn default_access() -> String {
-    "private".to_string()
+    "shared".to_string()
 }
 
 /// A `default_color` that is written is a colour (`RoomTypeDef::default_color`).
@@ -120,7 +120,12 @@ impl RoomTypeRegistry {
         self.types.get(id).map(|t| purpose_words(id, t)).unwrap_or_default()
     }
 
-    /// Access class for a room id ("private" if unknown).
+    /// The kinds of room that visitors find closed to begin with.
+    pub fn private_kinds(&self) -> BTreeSet<String> {
+        self.types.iter().filter(|(_, t)| t.access == "private").map(|(kind, _)| kind.clone()).collect()
+    }
+
+    /// Access class for a room id ("shared" if unknown).
     pub fn access(&self, id: &str) -> String {
         self.types.get(id).map(|t| t.access.clone()).unwrap_or_else(default_access)
     }
@@ -277,6 +282,9 @@ pub fn zone_words(id: &str, label: &str) -> String {
         if let Some(n) = crate::ring_plots::street_number(id) {
             return humanity_core::i18n::tf("ship_zones.street_n", &[("n", &n)]);
         }
+        if let Some(n) = crate::ring_plots::avenue_number(id) {
+            return humanity_core::i18n::tf("ship_zones.avenue_n", &[("n", &n)]);
+        }
         if crate::ring_plots::pod_plot(id).is_some() {
             return humanity_core::i18n::t("ship_zones.home_pod").to_string();
         }
@@ -411,7 +419,7 @@ mod tests {
     fn every_room_of_the_shipped_ship_reads_as_a_place_never_an_id() {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let reg = RoomTypeRegistry::load(&dir);
-        let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("the shipped ship");
+        let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&dir, Some("r0-32-0")).expect("the shipped ship");
         let rooms = reg.room_bounds(&ship.generate_meshes().room_info);
         let id_like = |n: &str| n.is_empty() || n.contains(':') || n.starts_with("room_") || n.starts_with("corridor_");
         let bad: Vec<String> = rooms.iter().filter(|r| id_like(&r.display_name)).map(|r| format!("{} reads {:?}", r.id, r.display_name)).collect();
@@ -478,7 +486,7 @@ mod tests {
         // The home's front walk, over open ground and no corridor, names the home as the person reads it (`ship_zones.home`), not
         // the editor's "Player Home", and its street.
         let i = ship.corridors.iter().position(|c| ship.is_plot_door(c)).expect("the home's door corridor");
-        let p1_street = zone_words(&ship.home_plot().expect("the home is on p1").door.zone, "");
+        let p1_street = zone_words(&ship.home_plot().expect("the home is on r0-32-0").door.zone, "");
         let door = rooms.iter().find(|r| r.id == format!("corridor_{i}")).map(|r| r.display_name.clone());
         let named = [format!("Path between your home and {p1_street}"), format!("Path between {p1_street} and your home")];
         assert!(door.as_ref().is_some_and(|d| named.contains(d)), "the home's front walk reads {door:?}");
@@ -492,7 +500,7 @@ mod tests {
         assert!(!reg.types.is_empty(), "rooms.ron should parse with entries");
         assert_eq!(reg.name("respawner"), "Respawn Chamber");
         assert!(reg.purpose("kitchen").to_lowercase().contains("food"), "kitchen purpose mentions food");
-        assert_eq!(reg.access("bedroom"), "private", "rooms default to private access");
+        assert_eq!(reg.private_kinds().into_iter().collect::<Vec<_>>(), ["bathroom", "bedroom", "dressing", "guest_bedroom", "wetroom"]);
         // Actions declared on a room resolve to labels via the catalog (or fall back to id).
         let labels = reg.action_labels("kitchen");
         // If kitchen declares actions, every label is non-empty.

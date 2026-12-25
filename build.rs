@@ -52,10 +52,11 @@ use std::path::Path;
 ///                                         are verified against
 ///   docs/accord/humanity_accord.md        the Accord the Humanity page shows
 ///   data/server/default_channels.json     the channels every server makes (2026-11-02)
-///   data/characters/details.ron, data/characters/garments.ron, data/cosmetics/cosmetics.csv
+///   data/characters/details.ron, data/characters/recipes/person.ron, data/characters/layers.ron, data/characters/hair.ron,
+///   data/characters/garments.ron, data/characters/skins.ron, data/cosmetics/cosmetics.csv
 ///                        the look's ids (2026-11-10): the one clamping reader of a player's look
 ///                        (humanity_core::player_look::LookIds::shipped) keeps only the sliders,
-///                        garments and cosmetics its build shipped, at the relay and in the app alike
+///                        muscles, garments, skin ages and cosmetics its build shipped, at the relay and in the app alike
 ///   data/characters/interactions.ron
 ///                        the anchors' ids (2026-11-10): the one clamping reader of a movement
 ///                        message's act (humanity_core::stance::AnchorIds::shipped) keeps only the
@@ -119,10 +120,14 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/ai/catalog.ron",
     // The look's ids (the look, 2026-11-10): the one clamping reader of a player's look
     // (crates/humanity-core/src/player_look.rs, LookIds::shipped) is compiled from these on purpose,
-    // so the relay and every app keep exactly the sliders, garments and cosmetics their build
+    // so the relay and every app keep exactly the sliders, muscles, garments, hair styles, skin ages and cosmetics their build
     // shipped, never a disk edit; an id outside them reads as the default.
     "data/characters/details.ron",
+    "data/characters/recipes/person.ron",
+    "data/characters/layers.ron",
+    "data/characters/hair.ron",
     "data/characters/garments.ron",
+    "data/characters/skins.ron",
     "data/cosmetics/cosmetics.csv",
     // The anchors' ids (character animation rung 2b, 2026-11-10): the one clamping reader of a
     // movement message's act (crates/humanity-core/src/stance.rs, AnchorIds::shipped) is compiled
@@ -187,7 +192,7 @@ fn main() {
 // newer, so a rig could report a green run of code that was not in the tree.
 //
 // The fix: hash the CONTENT of every compiled-in source here, at build time, and
-// compile the result into the binary (src/main.rs `SOURCE_STAMP`). The gate
+// compile the result into the binary (src/program.rs `SOURCE_STAMP`). The gate
 // recomputes the same hash from the tree it runs in and compares. Dates play no
 // part, so a build from another tree cannot pass by being newer.
 //
@@ -247,7 +252,7 @@ fn write_source_stamp() {
 
     // The layout scripts/lib/src-fingerprint.js `parseStamp` reads. The two
     // marker lines are what it searches the exe's bytes for; nothing else in
-    // the binary may contain them (src/main.rs only include_str!s this file).
+    // the binary may contain them (src/program.rs only include_str!s this file).
     let stamp = format!(
         "HOS-SRC-STAMP v1\nfingerprint {fingerprint}\nfiles {}\nprofile {profile}\nfeatures {features}\n{manifest}HOS-SRC-STAMP END\n",
         files.len()

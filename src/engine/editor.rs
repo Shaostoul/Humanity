@@ -29,8 +29,7 @@ pub(crate) fn light_ring_under_cursor(state: &EngineState) -> Option<u8> {
     let center = Vec3::new(l.pos.0, l.pos.1, l.pos.2) + zo;
     let radius = light_ring_radius(state.camera.position, center);
     let tolerance = light_ring_pick_tolerance(radius);
-    let sz = gpu_ref!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     // Each ring is the circle of `radius` in the plane perpendicular to its axis -- exactly
     // what push_circle_3d draws. Nearest hit by camera distance wins.
     let mut best: Option<(u8, f32)> = None;
@@ -370,9 +369,7 @@ pub(crate) fn selected_room_handles(state: &EngineState)
 /// the selected room's door/window slide handles (so they take precedence over the room
 /// grab); otherwise hit-test each room's floor rectangle, select + grab the nearest. (v0.466)
 pub(crate) fn try_begin_room_grab(state: &mut EngineState) {
-    let sz = gpu!(state).window.inner_size();
-    let viewport = (sz.width as f32, sz.height as f32);
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, viewport);
+    let (origin, dir) = cursor_ray(state);
     // 1. Opening gizmo handles of the selected room. Walls are VERTICAL, so intersect the
     //    pick ray with each handle's wall-FACE plane (no dir.y needed) and classify the
     //    nearest of {Move, and -- for a placed resizable opening -- the edge handles}. (v0.469)
@@ -476,15 +473,21 @@ pub(crate) fn active_zone_origin(state: &EngineState) -> Vec3 {
     zone_origin(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone)
 }
 
-/// Where a machine row's offset is measured from, in world metres: the origin of the zone it
-/// names plus that zone's machine frame (the home's trunk; `ShipStructure::machine_zone_origin`).
-/// ZERO without a ship, where machines are room-relative instead.
-pub(crate) fn machine_zone_origin(state: &EngineState, zone_id: &str) -> Vec3 {
-    state
-        .gui_state
-        .build.ship_structure
-        .as_ref()
-        .map_or(Vec3::ZERO, |s| s.machine_zone_origin(zone_id))
+/// The zone a machine row stands in: where its offset is on the ship, and the offset of a place there
+/// (`ShipStructure::machine_zone`). None without a ship, where machines are room-relative instead.
+pub(crate) fn machine_zone(state: &EngineState, zone_id: &str) -> Option<humanity_ship::machines::ZoneRect> {
+    state.gui_state.build.ship_structure.as_ref()?.machine_zone(zone_id)
+}
+
+/// The ray under the cursor in the build editor, in the numbers of the zone being edited: ship metres, on the plate of the ring's
+/// floor it stands on. The camera may be over the next one.
+pub(crate) fn cursor_ray(state: &EngineState) -> (Vec3, Vec3) {
+    let sz = gpu_ref!(state).window.inner_size();
+    let (eye, way) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let depth = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone).map_or(0.0, |b| b.depth);
+    let Some(there) = state.home_frame().apart(active_zone_origin(state).z + depth * 0.5) else { return (eye, way) };
+    let back = there.back();
+    (back.point(eye.as_dvec3()).as_vec3(), back.turn.as_quat() * way)
 }
 
 /// The active zone's id, for tagging newly placed machines (v0.754). "home" without a ship.
@@ -501,7 +504,7 @@ pub(crate) fn active_zone_id(state: &EngineState) -> String {
 /// The item a machine type is placed from: its `<type>_0` row in items.csv ("smelter" ->
 /// "smelter_0", "Smelter"), the same convention the recipes' stations and the Structures
 /// blueprints ("solar_panel" costs one "solar_panel_0") already use. None when items.csv has no
-/// such row: nothing can be made, bought or carried to place one.
+/// such row: nothing can be made, taken from the stores or carried to place one.
 pub(crate) fn machine_item(machine_type: &str, items: Option<&humanity_systems::inventory::ItemRegistry>) -> Option<String> {
     let id = humanity_ship::machines::placement_item_id(machine_type);
     items.is_some_and(|r| r.items.contains_key(&id)).then_some(id)
@@ -630,9 +633,9 @@ pub(crate) fn try_place_held_machine(state: &mut EngineState) {
         // Measured from the active zone's machine frame (its corner since increment 1a, the
         // home's trunk since minimum-home rung 1), so the machine rides its home's plot; its
         // height is the floor of the storey being edited (increment 7).
-        let zo = machine_zone_origin(state, &zone);
+        let (x, _, z) = machine_zone(state, &zone).map_or((hx, 0.0, hz), |zr| zr.offset_of((hx, 0.0, hz)));
         let floor = edit_storey(state).map_or(0.0, |es| es.storey.floor);
-        (hx - zo.x, floor, hz - zo.z)
+        (x, floor, z)
     } else {
         let Some(rb) = room else { return };
         let cx = (rb.min.x + rb.max.x) * 0.5;
@@ -819,8 +822,7 @@ pub(crate) fn compute_construction_hover(state: &EngineState) -> HoverGizmo {
     let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) else {
         return HoverGizmo::None;
     };
-    let sz = gpu_ref!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     // Closest approach of the ray to a point p, returning its forward distance t if within pick_r.
     let test = |p: Vec3, pick_r: f32| -> Option<f32> {
         let t = (p - origin).dot(dir);
@@ -881,11 +883,9 @@ pub(crate) fn try_grab_node(state: &mut EngineState) -> bool {
         None => return false,
     };
     let zo = active_zone_origin(state); // corners are zone-local; the orb renders at +origin (v0.754)
-    let sz = gpu!(state).window.inner_size();
     // pick_ray already returns a unit dir (or zero for a degenerate ray); re-normalizing a zero
     // vector would be NaN, so use it as-is. (v0.542)
-    let (origin, dir) =
-        state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let mut best: Option<((f32, f32), f32)> = None;
     for c in &corners {
         let p = Vec3::new(c.0 + zo.x, zo.y + top_y, c.1 + zo.z);
@@ -915,9 +915,7 @@ pub(crate) fn try_pick_machine(state: &mut EngineState) -> bool {
     if state.machine_pick.is_empty() {
         return false;
     }
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) =
-        state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     // Outside the Dev mode the ship's machines (the Commons stalls...) are read-only, because
     // only a Dev save writes their file (`MachineHome::is_locked`): they are not picked, so they
     // cannot be selected, dragged, turned, duplicated or removed.
@@ -979,9 +977,7 @@ pub(crate) fn try_pick_port(state: &mut EngineState) -> bool {
     if hidden {
         return false;
     }
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) =
-        state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let mut best: Option<(f32, humanity_core::utilities::Utility, humanity_core::utilities::PortDir, Vec3)> = None;
     for (mid, _idx, port, wp) in &state.port_pick {
         if mid != &sel {
@@ -1014,9 +1010,7 @@ pub(crate) fn try_pick_connection(state: &mut EngineState) -> bool {
     if state.connection_flow_paths.is_empty() {
         return false;
     }
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) =
-        state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let mut best: Option<(f32, String, String)> = None; // (t, from, to)
     // The ship's wires are read-only outside the Dev mode (`MachineHome::is_locked`).
     let locked = state.gui_state.homes.home_machines.as_ref().map(|h| h.locked_ids()).unwrap_or_default();
@@ -1080,8 +1074,7 @@ pub(crate) fn try_pick_zone(state: &mut EngineState) -> bool {
         return false;
     }
     let zo = active_zone_origin(state); // intra-zone volumes are zone-local (v0.754)
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let inv = Vec3::new(1.0 / dir.x, 1.0 / dir.y, 1.0 / dir.z); // 0 component -> inf, slab-safe
     let mut best: Option<(String, f32)> = None;
     for (id, o, s) in &zones {
@@ -1152,8 +1145,7 @@ pub(crate) fn try_pick_zone(state: &mut EngineState) -> bool {
 /// hit lies within the wall's length + height. Returns true (so the click doesn't also grab a room).
 pub(crate) fn try_pick_wall(state: &mut EngineState) -> bool {
     let zo = active_zone_origin(state); // wall coords are zone-local; test in world (v0.754)
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) else {
         return false;
     };
@@ -1204,8 +1196,7 @@ pub(crate) fn try_pick_light(state: &mut EngineState) -> bool {
     if lights.is_empty() {
         return false;
     }
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let mut best: Option<(usize, f32)> = None;
     for (i, p) in &lights {
         let t = (*p - origin).dot(dir);
@@ -1261,8 +1252,7 @@ pub(crate) fn try_pick_corridor_mouth(state: &mut EngineState) -> bool {
     if handles.is_empty() {
         return false;
     }
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let mut best: Option<(usize, f32)> = None;
     for (ci, p) in &handles {
         let t = (*p - origin).dot(dir);
@@ -1308,8 +1298,7 @@ pub(crate) fn try_pick_strip_point(state: &mut EngineState) -> bool {
         }
         _ => return false,
     };
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let mut best: Option<(usize, f32)> = None;
     for (pi, p) in pts.iter().enumerate() {
         let t = (*p - origin).dot(dir);
@@ -1378,8 +1367,7 @@ pub(crate) fn try_pick_structure(state: &mut EngineState) -> bool {
     if pieces.is_empty() {
         return false;
     }
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let mut best: Option<(usize, f32)> = None;
     for (i, min, max) in &pieces {
         if let Some(t) = ray_aabb_hit(origin, dir, *min, *max) {
@@ -1413,8 +1401,7 @@ pub(crate) fn try_pick_node(state: &mut EngineState) -> bool {
         Conduit(String),
     }
     let zo = active_zone_origin(state); // road nodes are zone-local; conduit nodes world (v0.754)
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     let mut best: Option<(f32, Sel)> = None;
     if let Some(hs) = zone_body(&state.gui_state.build.ship_structure, state.gui_state.build.construction_zone) {
         for n in &hs.road_nodes {
@@ -1476,8 +1463,7 @@ pub(crate) fn try_grab_char(state: &mut EngineState) -> bool {
         return false;
     };
     let zo = active_zone_origin(state); // the avatar stands in the ACTIVE zone (v0.754)
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     // Mid-body, on the chosen storey's floor, where it is drawn and dragged (increment 7).
     let c = Vec3::new(cx + zo.x, build_avatar_floor_y(state) + 0.7, cz + zo.z);
     let t = (c - origin).dot(dir);
@@ -1581,8 +1567,8 @@ pub(crate) fn gather_other_positions(state: &EngineState, grab: &ObjectGrab) -> 
         for inst in h.all_instances() {
             if !matches!(grab, ObjectGrab::Machine(g) if *g == inst.id) {
                 // Machine offsets are zone-local (increment 1a): back to the world by their zone.
-                let mo = machine_zone_origin(state, &inst.zone);
-                out.push((inst.offset.0 + mo.x, inst.offset.2 + mo.z));
+                let (x, _, z) = machine_zone(state, &inst.zone).map_or(inst.offset, |zr| zr.to_ship(inst.offset));
+                out.push((x, z));
             }
         }
         for cn in &h.conduit_nodes {
@@ -1687,14 +1673,10 @@ pub(crate) fn apply_object_drag(state: &mut EngineState) {
                     home.detach_array_member(&id);
                 }
                 if let Some(inst) = home.instances.iter_mut().find(|m| m.id == id) {
-                    // Zone-local (increment 1a): the world hit minus the machine's zone origin.
-                    let mo = state
-                        .gui_state
-                        .build.ship_structure
-                        .as_ref()
-                        .map_or(Vec3::ZERO, |s| s.machine_zone_origin(&inst.zone));
-                    inst.offset.0 = nx - mo.x;
-                    inst.offset.2 = nz - mo.z; // offset.1 (height) preserved
+                    // Zone-local (increment 1a): the world hit in its zone's rows.
+                    let zr = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.machine_zone(&inst.zone));
+                    let (x, _, z) = zr.map_or((nx, 0.0, nz), |zr| zr.offset_of((nx, 0.0, nz)));
+                    (inst.offset.0, inst.offset.2) = (x, z); // offset.1 (height) preserved
                 }
             }
             state.gui_state.build.construction_machines_dirty = true;
@@ -1947,8 +1929,7 @@ pub(crate) fn opening_resize_handles(hs: &humanity_ship::home_structure::HomeStr
 /// rebuild. Computed from the live cursor (not deltas) so it never drifts. (v0.466)
 pub(crate) fn apply_room_drag(state: &mut EngineState) {
     let Some(grab) = state.construction_grab else { return; };
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     if dir.y.abs() < 1e-6 {
         return;
     }
@@ -1979,8 +1960,7 @@ pub(crate) fn apply_room_drag(state: &mut EngineState) {
 /// placement (the 20m-vs-2m fix). Computed from the live cursor so it never drifts. (v0.469)
 pub(crate) fn apply_gizmo_drag(state: &mut EngineState) {
     let Some(g) = state.construction_gizmo_grab else { return; };
-    let sz = gpu!(state).window.inner_size();
-    let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+    let (origin, dir) = cursor_ray(state);
     // Ray vs the wall's vertical plane through wall_start with normal n.
     let denom = dir.dot(g.n);
     if denom.abs() < 1e-6 {
@@ -2191,7 +2171,7 @@ mod machine_cost_tests {
     }
 
     /// THE B EDITOR PLACES A MACHINE FROM ITS ITEM IN NORMAL MODE (first-hour audit 2026-10-04,
-    /// Missing stakes 1). It placed any machine, a smelter, a trading post, a solar panel, free in
+    /// Missing stakes 1). It placed any machine, a smelter, a stores hatch, a solar panel, free in
     /// every play mode. In Normal a placement now takes one of the machine's item, from the
     /// backpack first, else from the home's storage while it is in reach; with none the line says
     /// what is needed and nothing is placed, and a machine there is no item for cannot be placed
@@ -2204,7 +2184,7 @@ mod machine_cost_tests {
     fn normal_mode_places_a_machine_from_its_item() {
         let items = items();
         assert_eq!(machine_item("smelter", Some(&items)).as_deref(), Some("smelter_0"));
-        assert_eq!(machine_item("trading_post", Some(&items)), None, "items.csv has no trading post");
+        assert_eq!(machine_item("stores_hatch", Some(&items)), None, "items.csv has no stores hatch");
         let mut world = hecs::World::new();
         let player = world.spawn((Inventory::new(16), Controllable));
         let mut placed: Vec<PlacedItem> = Vec::new();
@@ -2230,12 +2210,12 @@ mod machine_cost_tests {
         assert_eq!(placed[0].qty, 1);
 
         // No item exists for it: refused in Normal, and the line says why.
-        let post = pay_for_machine(&mut world, &mut placed, true, Some(&items), false, "trading_post", "Trading post").unwrap_err();
-        assert!(post.contains("Trading post") && post.contains("Creative") && post.contains("Dev"), "{post}");
+        let post = pay_for_machine(&mut world, &mut placed, true, Some(&items), false, "stores_hatch", "Ship's stores").unwrap_err();
+        assert!(post.contains("Ship's stores") && post.contains("Creative") && post.contains("Dev"), "{post}");
 
         // Creative and Dev: free, nothing taken, whatever the machine.
         assert_eq!(pay_for_machine(&mut world, &mut placed, true, Some(&items), true, "smelter", "Smelter"), Ok(None));
-        assert_eq!(pay_for_machine(&mut world, &mut placed, false, Some(&items), true, "trading_post", "Trading post"), Ok(None));
+        assert_eq!(pay_for_machine(&mut world, &mut placed, false, Some(&items), true, "stores_hatch", "Ship's stores"), Ok(None));
         assert_eq!(placed[0].qty, 1, "nothing taken in a free mode");
     }
 }

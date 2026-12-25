@@ -15,7 +15,8 @@ which is BUG-225. **Section 7 (2026-11-11)** is the operator's newer answer for 
 game's hub and never goes into the world by itself. **Section 9 (2026-12-19)**: Play's page holds all
 of Play, and the Characters, Quests, Inventory and Crafting pages folded into it. **Section 10
 (2026-12-20)** is the newest: Play names the realm and its button, and its pages are Avatar (the page
-section 9 built, renamed), Your home, Colony and Play's Market.
+section 9 built, renamed), Your home and Colony. **Section 11 (2026-12-24)** adds the Workshop, and
+says why the game has no market.
 
 Checked against the code 2026-12-20 (src/gui/pages/avatar.rs, avatar/layout.rs, data/gui/avatar.ron).
 
@@ -542,7 +543,7 @@ job, and the banner says so with a link to it.
   `BASE_OUTFIT_CLO`); the backpack the start's kit; How your home stands the start's home, its
   furniture and machines room by room; Home storage the home's rooms and what each keeps; then the
   garden's grow areas, the asteroids, the vehicles, the opening quest with its steps, the fleet's
-  ledger and the recipe book (`crafting-app.js`, searchable).
+  ledger (and the recipe book until 2026-12-24, when it went to the Workshop, section 11).
 - **The data** is `data/game_example.json`, written by `scripts/gen-game-example.js` from the
   files the game reads (its header names each): the default start in `data/homes/starts.ron`,
   its kit weighed in `data/items.csv`, its household's `data/machines/home_cell.ron` over the
@@ -566,7 +567,7 @@ job, and the banner says so with a link to it.
   keep their places in the tree (a save's storage names a container by its place), the new ones
   follow them.
 
-## 10. Play's pages: Avatar, Your home, Colony and Play's Market (2026-12-20)
+## 10. Play's pages: Avatar, Your home and Colony (2026-12-20)
 
 The operator, 2026-12-20 (relayed by the orchestrator, verbatim, in order):
 
@@ -624,7 +625,7 @@ dashboard), under its own heading (the widget's picture, "Your things", and a hi
 holds), the sections side by side, as many as fit at the layout's card width, in the order the
 file's `things` lists them, drawn by inventory.rs's own `section` with its own `before` and `after`
 (the item card, the garden and the mining windows). It shows even before the home's view is built,
-since the places come from the save. Avatar keeps You, Quests and the fleet, and Crafting. What opened Avatar at
+since the places come from the save. Avatar keeps You, Quests and the fleet, and Crafting (which went to the Workshop on 2026-12-24, section 11; Skills have its column). What opened Avatar at
 one of them opens this page there (`GuiState::go_your_home_at`: a stored chest's Open storage at
 `things/storage`, an asteroid on the Maps page at `things/mining`, the prefix keeping them apart
 from the dashboard's own Storage widget), scrolled to that section and outlined a moment. The
@@ -693,48 +694,59 @@ the same switch and cards from `data/game_example.json` (`colonies`, `colony_lay
 `colony_plant`), its Map button the website's own Map page, and says what the desktop adds (the
 address, the meter). Checked against the code 2026-12-21.
 
-**Play's Market (built 2026-12-20).** The brief: "trading game items between players"; the operator: "I
-feel like we should incorporate the market already. That way we can start testing trading between
-players." Until then one Market page, a page of Life's, held both the game's trades (backpack items,
-both people confirming) and the real listings (the Directory and the Classifieds). Under the
-two-realities rule ([two-realities.md](two-realities.md)) the game's things are Play's and real goods
-Life's, so the game's trading is a page of Play's: `GuiPage::GameMarket`, page id `game_market`,
-`src/gui/pages/game_market.rs` (+ `game_market/orders.rs`), named Market under Play; on the website
-`/game-market` (`game-market.html`, whose script is `market-trades.js`). Top to bottom:
+**Play's Market (built 2026-12-20, gone 2026-12-24).** The game's trading left Life's Market for a page of Play's
+under the two-realities rule ([two-realities.md](two-realities.md)): the game's things are Play's and real goods
+Life's. Life's Market (`GuiPage::Market`, `/market`) keeps the real listings and says where game items are
+traded; a listing carries no Make an offer (Message the seller stays). The page's place in Play became the
+Workshop's, and the game has no trading since 2026-12-24: section 11.
 
-- **How a trade works**: what two players need, then the steps, open at first and folded away with one press.
-- **Your trades** (`market_trades::draw_band`): the trades in progress, Trade with someone, and the
-  history folded beneath. An open trade takes the place of what follows until Back
-  (`market_trades::draw_open_trade`).
-- **Sell orders**: the order book the website alone had until then, now in both apps
-  (`game_market/orders.rs`, over `/api/trade/*`): find the open orders for an item type, buy from one,
-  post your own, take it down, and what you bought and sold. The server keeps only the record of a sale:
-  no item and no money moves, and the words say so. The currencies an order can ask for are a data file
-  both apps read, `data/market/order_currencies.json`.
+## 11. The Workshop (built 2026-12-24)
 
-Life's Market (`GuiPage::Market`, `/market`) keeps the real listings and says where game items are
-traded; a listing no longer carries Make an offer, since a trade moves game items and a real listing is
-not one (Message the seller stays). One code path each: the trades are `market_trades.rs` and
-`market-trades.js`, drawn on Play's Market only, and both web pages sign in on one socket,
-`web/shared/market-session.js`.
+The operator, 2026-12-24 (relayed by the Desktop pages session, verbatim), once every page was listed and two
+of them were named Market:
 
-What two people need to trade game items on united-humanity.us:
+- "For play, let's change the market to the laboratory. That'll make it less confusing. Or even the workshop
+  that's in ever player home. We could have a communal lab for bigger projects too. Could be for like
+  modifying/creating/designing gear/loadouts."
 
-1. The desktop app, both of them: items move only in the game (`market_trades.rs` `settle_completed`).
-   The website can ask someone to trade, write an offer as text and use sell orders, but no item moves
-   from a trade made there.
-2. Both signed in to the same server (united-humanity.us, the app's default) and both online: the relay
-   refuses a request to someone it cannot reach (`handle_trade_request`), unless they hide that they are
-   online.
-3. A way through to each other: the one being asked gave the other their friendship pass (become
-   friends in Chat first), or set Trades to Anyone under Safety in Chat. Trades are set to Friends by
-   default, and a request from someone else is refused (`reach::admit`).
-4. Something in the backpack to give.
+He gave two names and did not say what becomes of trading between players. What this plan chooses, and why:
 
-Then: one presses Trade with someone on Play's Market and pastes the other's public key (their profile
-in Chat shows it) with a note; the other sees the request on their own Play's Market and presses
-Accept; each opens the trade and adds what they give from their backpack; both press Confirm. When both
-have confirmed, the server marks the trade done and each game hands its side over. Each person has at
-most ten trades under way at once.
+- **The page is Workshop.** Every home has one already (the pod's Workshop and Printers rooms,
+  `data/ship/home_pod.ron`), so the page is named for a place a player stands in. **The colony's laboratory** is
+  its second part, for what no home can make.
+- **The game has no market.** Trading stood on Colony for part of the same day, until the operator took money and
+  trading out of the game ("Let's keep anything involving money to the real world only.", [ship-stores.md](ship-stores.md)).
+  One page is left with the name Market, Life's.
+- **Crafting leaves Avatar for the Workshop**: one place to make things, not two. Avatar is you: how you are,
+  what you wear and carry, your skills, your quests.
 
-Checked against the code 2026-12-20.
+Play's pages are then Avatar, Your home, Workshop, Colony.
+
+**The page.** A switch at its top names its parts, as Colony's names the colonies:
+
+| Part | What it holds | From |
+|---|---|---|
+| **Your workshop** | the benches and machines of your home; the recipes; the recipe chosen, with its Craft button or its machine; what is under way | Avatar's Crafting column (`crafting.rs`, whose parts the page's columns draw) |
+| **The colony's laboratory** | the machines the ship shares, and what they make; today that is the dock's printer with the 21 vehicles and the tug, kept out of the first part | the machines marked `shared` in `data/machines/catalog.ron` |
+| **Gear** (rung 3) | the loadout designer | [loadouts.md](loadouts.md) section 9 |
+
+Wide, a part stands in three columns: the benches, the recipes, the recipe chosen over what is under way.
+Pressing a bench shows its recipes alone. Where only two fit (a phone held sideways) the bench is picked from a list
+over the recipes, and where one fits there is a button for each. `data/gui/workshop.json` holds the columns, their
+words and the least width of each; a machine is in one part or the other by its own `shared`, so no layout file
+lists them (checked against the code 2026-12-24: `src/gui/pages/workshop.rs`).
+
+A bench's line says whether your home has it, whether it has power, how many things it makes, and what it is
+doing when it works by itself. What a machine keeps in stock is still set on Your home, where the home's loops are.
+
+**The rungs.**
+
+1. **Play's Market goes** from both, with no redirect (the names rule). Built 2026-12-24.
+2. **The Workshop**, its first two parts, in the app and as an example on the website. Crafting leaves Avatar. The
+   quests' steps and the guides that say where to craft are changed in the same landing or listed for the docs.
+   Built 2026-12-24.
+3. **Gear**: the designer's first cut, after the body as a host (loadouts.md rungs 1 and 2).
+4. **The laboratory's own projects**: things several people build together, each giving parts and work. The first
+   is worth making when a second player can stand beside the first; its plan is written then, from what the yard's
+   gifts (`data/ship/yard.ron`) already do.
+5. **In the world**: E at a bench opens the Workshop at that bench, and the Workshop's own screen on its wall.

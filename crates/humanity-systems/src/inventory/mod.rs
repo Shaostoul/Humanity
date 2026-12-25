@@ -82,30 +82,17 @@ pub struct TransferOp {
     pub age_s: f64,
 }
 
-/// The player's record of finished P2P trades (2026-10-02), a component on
-/// the player entity beside its `Inventory`. A trade the relay completes is
-/// settled in each player's own game: what they offered leaves the backpack,
-/// what the other side offered arrives (`gui::pages::market_trades::settle_completed`
-/// queues it here, the InventorySystem applies it).
+/// What has left the player's backpack for good as a gift, or is on its way out or back: a component on
+/// the player entity beside its `Inventory`, saved with it, so a gift is never in two places and a
+/// restart neither loses one nor gives it twice (engine/fleet.rs).
 ///
-/// WHY a component and not a set in the Trade page: the settled set has to
-/// travel with the backpack it changed. It is saved in the same WorldSave as
-/// the inventory (`settled_trades`), so a restart can neither settle a trade
-/// twice (the save says it is done) nor lose one (a save from before the
-/// items moved does not list it either, and the relay's trade list settles it
-/// again). The old in-memory set lived only as long as the process.
-///
-/// KNOWN GAP (2026-10-02): settled ids live per SAVE, so a completed trade can
-/// replay into a different home of the same identity (one whose save does not
-/// list it); that stays until a per-identity trade ledger exists.
+/// KNOWN GAP (2026-10-02): the settled ids live per SAVE, not per identity.
 #[derive(Debug, Clone, Default, PartialEq)]
-pub struct TradeSettlements {
-    /// Trades whose items this game has moved, by the relay's trade id. Per
-    /// save, not per identity: see the known gap above.
+pub struct Gifts {
+    /// Gifts whose items this backpack has handed over, by id.
     pub settled: std::collections::BTreeSet<String>,
-    /// Trades queued to settle on the InventorySystem's next tick, with their
-    /// backpack moves. Deliberately NOT saved: a trade still waiting here has
-    /// not changed the backpack yet, so it must settle again after a restart.
+    /// A refused gift's items coming back on the InventorySystem's next tick. Deliberately NOT saved:
+    /// one still waiting here has not changed the backpack yet, so it must settle again after a restart.
     pub pending: Vec<(String, Vec<TransferOp>)>,
     /// The id this backpack's home goes by with a fleet (2026-10-04, the fleet
     /// ledger's review): sent with every give, so a server hands back only THIS
@@ -115,13 +102,33 @@ pub struct TradeSettlements {
     /// Gives to a fleet whose items have LEFT the backpack and wait for that
     /// server's answer (engine/fleet.rs). Saved with the backpack
     /// (WorldSave.fleet_held), so a give is never in two places: in flight it
-    /// is here, not in the backpack, so it cannot also be traded, stored, eaten
+    /// is here, not in the backpack, so it cannot also be stored, eaten
     /// or given again; a refusal puts it back.
     pub fleet_held: Vec<FleetHeld>,
     /// A save was just put back over the backpack (save_load restores it):
     /// the fleet's record of this home's gives must be asked for again, to
     /// settle any the save does not list. Not saved.
     pub fleet_recheck: bool,
+    /// What was put down in a server's world and that server has not yet said it has (2026-12-23, engine/giving.rs). As a
+    /// give to the fleet, it is in one place at a time: here, not in the backpack. Saved (WorldSave.drops_held).
+    pub drops_held: Vec<DropHeld>,
+    /// As `fleet_recheck`, for what this home has put down and picked up. Not saved.
+    pub drops_recheck: bool,
+}
+
+/// Something put down in a server's world, until that server says that it has it (2026-12-23, engine/giving.rs).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct DropHeld {
+    /// The game's id for it, which the server keeps it under.
+    pub id: String,
+    /// The server it was put down on, as this game addresses it.
+    pub server: String,
+    pub goods: crate::giving::Goods,
+    /// Where, in the ship's metres.
+    pub at: [f32; 3],
+    /// The key of the person it is held out to. None: it lies there for anybody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
 }
 
 /// A give to a server's fleet whose items have left the backpack and wait for
@@ -151,10 +158,10 @@ pub struct FleetHeld {
     pub age_s: f64,
 }
 
-impl TradeSettlements {
-    /// True once a trade is settled or queued to settle.
-    pub fn knows(&self, trade_id: &str) -> bool {
-        self.settled.contains(trade_id) || self.pending.iter().any(|(id, _)| id == trade_id)
+impl Gifts {
+    /// True once a gift is settled or queued to settle.
+    pub fn knows(&self, id: &str) -> bool {
+        self.settled.contains(id) || self.pending.iter().any(|(p, _)| p == id)
     }
 }
 
@@ -456,8 +463,21 @@ impl Inventory {
         (left, mean_age(a + b + c, quantity - left))
     }
 
+    /// Take one of `item_id` out, from the stack that `remove_item` takes from first: how worn it is, and its grade.
+    pub fn take_one(&mut self, item_id: &str) -> Option<(u32, u8)> {
+        let slot = self.slots.iter_mut().rev().find(|s| s.as_ref().is_some_and(|s| s.item_id == item_id && s.quantity > 0))?;
+        let stack = slot.as_mut()?;
+        stack.quantity -= 1;
+        // The wear is the top one's: those under it are fresh.
+        let one = (std::mem::take(&mut stack.wear), stack.quality);
+        if stack.quantity == 0 {
+            *slot = None;
+        }
+        Some(one)
+    }
+
     /// Remove `quantity` of `item_id` of grade `quality` only (2026-09-26,
-    /// the vendor sells one grade). Returns the deficit.
+    /// the ship's stores take back one grade). Returns the deficit.
     pub fn remove_graded(&mut self, item_id: &str, quantity: u32, quality: u8) -> u32 {
         self.take_where(quantity, |st| st.item_id == item_id && st.quality == quality)
     }
@@ -1144,36 +1164,31 @@ mod transfer_tests {
         assert_eq!(returned, vec![("barrel_0".to_string(), 5 - held)], "every barrel is accounted for");
     }
 
-    /// A finished trade's queued moves (2026-10-02) apply on the tick, and the
-    /// trade is recorded settled in the same step; a removal the backpack can
-    /// no longer cover is said, where `remove_worn`'s deficit used to be
-    /// dropped without a word. Seen red: with the settlement pass taken out of
-    /// `tick`, the hammer never arrived and t-1 never reached `settled`; with
-    /// the notice push removed, the notice assert failed.
+    /// A refused gift's items (2026-10-02) come back on the tick, as worn as they went, and the gift is
+    /// recorded settled in the same step. Seen red: with the settlement pass taken out of `tick`, the
+    /// hammer never arrived and g-1 never reached `settled`.
     #[test]
-    fn queued_trade_moves_apply_and_settle_together() {
+    fn a_refused_gift_comes_back_and_settles_together() {
         let mut data = DataStore::new();
         crate::notices::register(&mut data);
         let mut world = hecs::World::new();
         let mut inv = Inventory::new(8);
         inv.add_item("rope_0", 1, 99);
-        let mut ts = TradeSettlements::default();
+        let mut ts = Gifts::default();
         ts.pending.push((
-            "t-1".into(),
+            "g-1".into(),
             vec![
-                TransferOp { item_id: "rope_0".into(), qty: 2, add: false, ..Default::default() },
+                TransferOp { item_id: "rope_0".into(), qty: 2, add: true, ..Default::default() },
                 TransferOp { item_id: "hammer_0".into(), qty: 1, add: true, wear: 40, ..Default::default() },
             ],
         ));
         let player = world.spawn((inv, Controllable, ts));
         InventorySystem::new().tick(&mut world, 1.0, &data);
         let inv = world.get::<&Inventory>(player).unwrap();
-        assert_eq!((inv.count_item("rope_0"), inv.count_item("hammer_0")), (0, 1));
-        let ts = world.get::<&TradeSettlements>(player).unwrap();
-        assert!(ts.pending.is_empty() && ts.settled.contains("t-1"), "{:?}", *ts);
-        let notices = crate::notices::said(&data);
-        assert_eq!(notices.len(), 1, "the rope that was not there is said: {notices:?}");
-        assert!(notices[0].contains("1 rope_0"), "{notices:?}");
+        assert_eq!((inv.count_item("rope_0"), inv.count_item("hammer_0")), (3, 1));
+        assert!(inv.slots.iter().flatten().any(|s| s.item_id == "hammer_0" && s.wear == 40), "as worn as it went");
+        let ts = world.get::<&Gifts>(player).unwrap();
+        assert!(ts.pending.is_empty() && ts.settled.contains("g-1"), "{:?}", *ts);
     }
 
     /// BUG-136: the tick records the worn gear's carry bonus (the Inventory
@@ -1188,7 +1203,7 @@ mod transfer_tests {
         use crate::encumbrance as enc;
         let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/equipment.csv");
         let equipment =
-            crate::economy::EquipmentRegistry::from_csv(&std::fs::read(path).unwrap()).unwrap();
+            crate::equipment::EquipmentRegistry::from_csv(&std::fs::read(path).unwrap()).unwrap();
         let mut data = DataStore::new();
         data.insert("equipment_registry", equipment);
         data.insert(
@@ -1217,7 +1232,7 @@ mod transfer_tests {
 }
 
 /// Apply one backpack move to `inv` (2026-10-02, shared by the storage
-/// transfers and trade settlements). An add is volume-gated, and what does not
+/// transfers and gifts coming back). An add is volume-gated, and what does not
 /// fit is pushed to `inventory_transfer_returns` (2026-09-25: the GUI has
 /// already taken it out of its container, so a dropped overflow was an item
 /// destroyed; the main loop puts it back where it came from and says so). A
@@ -1301,32 +1316,16 @@ impl System for InventorySystem {
             }
         }
 
-        // Finished P2P trades queued by the relay bridge (2026-10-02): apply
-        // each trade's moves and record it settled IN THE SAME STEP, so a save
-        // never holds a trade marked settled whose items have not moved.
-        for (inv, _c, ts) in
-            world.query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable, &mut TradeSettlements)>()
+        // A refused gift's items, back in the backpack and recorded IN THE SAME STEP, so a save never
+        // holds one marked settled whose items have not moved.
+        for (inv, _c, gifts) in
+            world.query_mut::<(&mut Inventory, &humanity_core::ecs::components::Controllable, &mut Gifts)>()
         {
-            for (trade_id, moves) in std::mem::take(&mut ts.pending) {
+            for (id, moves) in std::mem::take(&mut gifts.pending) {
                 for op in &moves {
-                    let short = apply_transfer(inv, op, registry, data);
-                    // The relay holds no inventories, so it cannot keep offered
-                    // items in escrow: the other player receives them whether or
-                    // not they were still here. Say so rather than pretend.
-                    if short > 0 {
-                        let name = registry
-                            .and_then(|r| r.items.get(&op.item_id))
-                            .map_or(op.item_id.as_str(), |d| d.name.as_str());
-                        if let Some(n) = data.get::<std::sync::Mutex<Vec<String>>>("player_notices") {
-                            if let Ok(mut n) = n.lock() {
-                                n.push(crate::words::tf("hud.trade_item_gone", &[("n", &humanity_core::amount::amount(&op.item_id, short)), ("item", &name)]));
-                            }
-                        }
-                    }
+                    apply_transfer(inv, op, registry, data);
                 }
-                ts.settled.insert(trade_id);
-                // Skills rung 1: a trade settled with another player is trading practice.
-                crate::skills::practice(data, "trade_completed", None);
+                gifts.settled.insert(id);
             }
             break;
         }
@@ -1369,7 +1368,7 @@ impl System for InventorySystem {
         // Worn gear can RAISE the carry cap (v0.750, ladder rung 8): a large
         // backpack's carry_capacity:25:add means 25 more comfortable kg.
         let equipment = data
-            .get::<crate::economy::EquipmentRegistry>("equipment_registry");
+            .get::<crate::equipment::EquipmentRegistry>("equipment_registry");
         // The limit follows gravity (BUG-136): the engine publishes the
         // player's local gravity each frame; absent (headless, the relay) is 1 g.
         use crate::encumbrance as enc;

@@ -3,14 +3,18 @@
 //! The plants are built on a worker and uploaded within a frame budget. Shared by the first world
 //! load and the build editor's live rebuild (`rebuild_homestead`, `rebuild_machine_objects`),
 //! which reuses the GPU mesh and material slots in place.
+use std::borrow::Cow;
 use glam::{Quat, Vec3};
 use crate::engine::color::hsv_to_rgb;
+use crate::engine::frame_floor::PlateParts;
 use crate::engine::home_spawn::spawn_home_machine_entity;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::Levels;
+use humanity_terrain::tree_registry::ClusterLayer;
 use crate::renderer::RenderObject;
 use humanity_ship::ship_structure::{zone_body, ShipStructure};
+use humanity_ship::zone_finder::{ZoneIndex, Zones};
 
 /// The glass roof's (metallic, roughness, emissive): the roof, and a glass floor slab drawn like
 /// it (ship homes increment 7). Its colour and shader type are `home_structure::GLASS_ROOF_RGBA`
@@ -25,9 +29,60 @@ const OPAQUE_CEILING_LOOK: ([f32; 4], f32, f32, f32) =
 
 /// A mesh slot and its material slot, as the renderer numbers them.
 pub(crate) type Slot = (usize, usize);
+/// What one of the planet's own trees is drawn with: its bark's material, and one for the picture of each kind of its twigs.
+type TreeLooks = (usize, Vec<(ClusterLayer, usize)>);
 
-/// How a shell family's mesh is drawn: (rgba, metallic, roughness, shader type, emissive).
+/// How a piece of the shell is drawn: (rgba, metallic, roughness, shader type, emissive).
 type Look = ([f32; 4], f32, f32, f32, f32);
+
+/// The two sets of the shell (`EngineState::shells`): the ship itself with your home on it, and the homes standing round you.
+pub(crate) const YOURS: usize = 0;
+pub(crate) const NEAR: usize = 1;
+
+/// Whether a piece of the shell is of a roof, and so not always shown (`ShellPiece::shown`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Lid {
+    No,
+    /// An opaque one: only with `show_roof`, off by default so the sky shows.
+    Solid,
+    /// A clear one, a sealed ceiling you see the stars through, and the bars that carry it: always but in build mode, whose
+    /// view from above it would lie over.
+    Glass,
+}
+
+/// One mesh of the home's shell as the frame draws it: every floor, wall and trim of one look, whichever home it is of, its
+/// vertices ship metres.
+#[derive(Debug, Clone, Copy)]
+pub(crate) struct ShellPiece {
+    pub(crate) slot: Slot,
+    /// Glass, drawn with the see-through things.
+    pub(crate) clear: bool,
+    lid: Lid,
+}
+
+impl ShellPiece {
+    pub(crate) fn of_a_roof(&self) -> bool {
+        self.lid != Lid::No
+    }
+
+    fn shown(&self, show_roof: bool, building: bool) -> bool {
+        match self.lid {
+            Lid::No => true,
+            Lid::Solid => show_roof,
+            Lid::Glass => !building,
+        }
+    }
+
+    pub(crate) fn at_origin(&self) -> RenderObject {
+        RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh: self.slot.0, material: self.slot.1 }
+    }
+}
+
+/// The shell's pieces this frame shows, the solid ones or the glass, into `out`.
+pub(crate) fn push_shell(state: &EngineState, clear: bool, out: &mut Vec<RenderObject>) {
+    let (show_roof, building) = (state.gui_state.world.show_roof, state.gui_state.build.construction_active);
+    out.extend(state.shells.iter().flatten().filter(|p| p.clear == clear && p.shown(show_roof, building)).map(ShellPiece::at_origin));
+}
 
 /// What the home's drawing keeps between rebuilds (`EngineState::home_draw`; ship homes increment 7
 /// review, 2026-10-21).
@@ -64,6 +119,11 @@ pub(crate) struct HomeDraw {
     /// (`rebuild_door_panels`), so each frame asks the elevators about these doors only (in the
     /// doors' easing, engine/doors.rs).
     pub(crate) landing_doors: Vec<bool>,
+    /// The thick fences on your own home's edges as last drawn.
+    pub(crate) own_fences: Vec<humanity_ship::home_fence::FenceRun>,
+    /// Those and the homes' round you, each stretch of ground once: what a wall's stones and a hedge's leaves are
+    /// laid along near the eye (stones.rs, hedges.rs). `surroundings::gather_fences` puts them together.
+    pub(crate) fences: Vec<humanity_ship::home_fence::FenceRun>,
     /// Counts every upload of the home's shell and every rebuild of its machines (Maps increment
     /// 3): the plan tiles (engine/map_tiles.rs) look for what an edit touched only when it moves.
     pub(crate) edits: u64,
@@ -128,7 +188,7 @@ pub(crate) fn take_machine_slots(state: &mut EngineState, need: usize) -> Vec<Sl
     let renderer = &mut gpu!(state).renderer;
     let (slots, idle) = machine_body_slots(&mut state.home_draw, need, || new_slot(renderer));
     for s in idle {
-        park_slot(&mut gpu!(state).renderer, s);
+        park_slot(&mut gpu!(state).renderer, &mut state.plate_parts, s);
     }
     slots
 }
@@ -164,25 +224,85 @@ pub(crate) fn assign_slots(
     (held.into_iter().map(|(s, _)| s).collect(), freed)
 }
 
-/// How many meshes each of the home's shell families needs for `m`, in the order
-/// `apply_homestead_meshes` keeps their slots: the opaque floors; the combined walls; the wall
-/// materials with the glass floor slabs after them; the trim (one per trim look); the windows; the
-/// mirrors; the glass roofs' ceilings; the opaque roofs' ceilings; the glass roofs' glazing bars. A
-/// combined family needs one mesh, or none when empty.
-pub(crate) fn shell_family_needs(m: &humanity_ship::fibonacci::HomesteadMeshes) -> [usize; 9] {
-    let one = |b: &(Vec<humanity_core::vertex::Vertex>, Vec<u32>)| usize::from(!b.0.is_empty());
-    let glass = m.floors.iter().filter(|f| !is_opaque_floor(f.2)).count();
-    [
-        m.floors.len() - glass,
-        one(&m.walls),
-        m.material_walls.len() + glass,
-        m.trim.len(),
-        one(&m.windows),
-        one(&m.mirrors),
-        one(&m.ceilings),
-        one(&m.ceilings_opaque),
-        one(&m.roof_frame),
-    ]
+/// One piece of the shell to be: its mesh, how it is drawn, its pattern and what kind of piece it is.
+pub(crate) struct ShellPart<'a> {
+    verts: Cow<'a, [humanity_core::vertex::Vertex]>,
+    indices: Cow<'a, [u32]>,
+    look: Look,
+    params2: [f32; 4],
+    /// How raised a ship look is up close (`ship_looks::Look::shader_relief`).
+    relief: [f32; 4],
+    clear: bool,
+    lid: Lid,
+}
+
+impl ShellPart<'_> {
+    /// Another mesh of the same look, drawn with this one from here on.
+    fn join(&mut self, verts: &[humanity_core::vertex::Vertex], indices: &[u32]) {
+        let past = self.verts.len() as u32;
+        self.verts.to_mut().extend_from_slice(verts);
+        self.indices.to_mut().extend(indices.iter().map(|i| i + past));
+    }
+}
+
+/// The pieces `m` is drawn as: the opaque floors; the combined walls (the legacy layout's); the wall materials, a pane
+/// see-through; the glass floor slabs; the trim, one a look (room finishes rung 1; the neighbours' walls, roofs and fences are
+/// among it, in their plots' finishes); the windows; the mirrors; the glass roofs' ceilings (opaque unless `roof_glass`); the
+/// opaque roofs'; and the glass roofs' glazing bars.
+pub(crate) fn shell_parts(m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> Vec<ShellPart<'_>> {
+    type Buf = (Vec<humanity_core::vertex::Vertex>, Vec<u32>);
+    fn part<'a>(verts: &'a [humanity_core::vertex::Vertex], indices: &'a [u32], look: Look) -> ShellPart<'a> {
+        ShellPart { verts: verts.into(), indices: indices.into(), look, params2: [0.0; 4], relief: [0.0; 4], clear: false, lid: Lid::No }
+    }
+    fn whole(b: &Buf, look: Look) -> Option<ShellPart<'_>> {
+        (!b.0.is_empty()).then(|| part(&b.0, &b.1, look))
+    }
+    let (gmet, grough, gemis) = GLASS_ROOF_LOOK;
+    let mut out: Vec<ShellPart> = Vec::new();
+    // Floors, one mesh a look. (One a room until 2026-12-23, when every column of homes opened round the ring added 36 draws,
+    // a piece of street each.) A glass floor slab is not one of them: it goes with the glass walls below, in the glass roof's
+    // metallic, roughness and emissive (the colour, a face's share of the roof's opacity, comes with the mesh:
+    // `home_structure::glass_slab_face_alpha`).
+    let (solid, glass): (Vec<_>, Vec<_>) = m.floors.iter().partition(|f| is_opaque_floor(f.2));
+    for (v, i, rgba, ty) in solid {
+        let look = (*rgba, 0.0, 0.8, *ty as f32, 0.0);
+        match out.iter_mut().find(|p| p.look == look) {
+            Some(p) => p.join(v, i),
+            None => out.push(part(v, i, look)),
+        }
+    }
+    // The combined walls (the legacy fibonacci ship path).
+    out.extend(whole(&m.walls, ([0.5, 0.5, 0.5, 1.0], 0.1, 0.6, 0.0, 0.0)));
+    // Per-material home walls (v0.552): one mesh a picked wall material so each wall renders in its own colour. Glass: low
+    // roughness; emissive zeroed (v0.780: self-emission made glass GLOW at night).
+    for (v, i, rgba) in &m.material_walls {
+        let clear = rgba[3] < 0.999;
+        let (met, rough, ty) = if clear { (0.0, 0.1, 1.0) } else { (0.1, 0.7, 0.0) };
+        out.push(ShellPart { clear, ..part(v, i, (*rgba, met, rough, ty, 0.0)) });
+    }
+    out.extend(glass.into_iter().map(|(v, i, rgba, ty)| ShellPart { clear: true, ..part(v, i, (*rgba, gmet, grough, *ty as f32, gemis)) }));
+    // The trim: each group in its look (room_finishes.rs `TrimMaterial::trim_look`), opaque, never emissive.
+    out.extend(m.trim.iter().map(|g| {
+        let l = g.look;
+        ShellPart { params2: l.params2, relief: l.relief, ..part(&g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0)) }
+    }));
+    // Clear glass. NO emissive (v0.780): the old 0.12 self-emission bypassed lighting, so windows GLOWED in the dark (operator
+    // field report: "the glass texture is emissive"). Glass now only shows light that actually falls on/through it.
+    out.extend(whole(&m.windows, (humanity_ship::home_structure::WINDOW_RGBA, 0.0, 0.08, 1.0, 0.0)).map(|p| ShellPart { clear: true, ..p }));
+    out.extend(whole(&m.mirrors, ([0.30, 0.55, 1.0, 1.0], 0.2, 0.15, 1.0, 0.0)));
+    // Roofs are PER ZONE (v0.754): `ShipStructure::generate_meshes` routes glass-roof zones' ceilings into `ceilings` and
+    // opaque-roof zones' into `ceilings_opaque`. A glass roof is TRANSPARENT (v0.539: you see the stars through the sealed clear
+    // roof), its emissive zeroed (v0.780) as the windows'. The fibonacci fallback fills the first with an opaque one.
+    let (ocol, omet, orough, otype) = OPAQUE_CEILING_LOOK;
+    let opaque_look = (ocol, omet, orough, otype, 0.0);
+    let glass_look = (humanity_ship::home_structure::GLASS_ROOF_RGBA, gmet, grough, humanity_ship::home_structure::GLASS_ROOF_TYPE as f32, gemis);
+    let lid = if roof_glass { Lid::Glass } else { Lid::Solid };
+    out.extend(whole(&m.ceilings, if roof_glass { glass_look } else { opaque_look }).map(|p| ShellPart { clear: roof_glass, lid, ..p }));
+    out.extend(whole(&m.ceilings_opaque, opaque_look).map(|p| ShellPart { lid: Lid::Solid, ..p }));
+    // The glazing bars (2026-11-14): opaque, in their material's colour (aluminium, wall_materials.ron), a powder-coated finish
+    // (not metallic, fairly rough), drawn as the brushed-metal type.
+    out.extend(whole(&m.roof_frame, (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0)).map(|p| ShellPart { lid, ..p }));
+    out
 }
 
 /// True for a floor drawn in the opaque pass with the others; a GLASS floor slab (ship homes
@@ -190,6 +310,65 @@ pub(crate) fn shell_family_needs(m: &humanity_ship::fibonacci::HomesteadMeshes) 
 /// transparent list, in the glass roof's material.
 fn is_opaque_floor(rgba: [f32; 4]) -> bool {
     rgba[3] >= 0.999
+}
+
+/// A set of the shell on the GPU, not in its slots yet: made on any thread, put in place on the game's (`put_shell`).
+#[derive(Default)]
+pub(crate) struct MadeShell(Vec<MadePiece>);
+
+struct MadePiece {
+    mesh: Mesh,
+    /// The same, plate by plate (`PlateParts::cut`).
+    parts: Vec<(i64, Mesh)>,
+    look: Look,
+    params2: [f32; 4],
+    relief: [f32; 4],
+    clear: bool,
+    lid: Lid,
+}
+
+/// `m` on the GPU, laid on `floor` (`shell_parts`).
+pub(crate) fn make_shell(device: &wgpu::Device, floor: Option<&humanity_ship::floor::Floor>, m: &humanity_ship::fibonacci::HomesteadMeshes, roof_glass: bool) -> MadeShell {
+    // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
+    let build = |p: &ShellPart| if p.look.0[3] < 0.999 { Mesh::see_through(device, &p.verts, &p.indices) } else { Mesh::from_vertices(device, &p.verts, &p.indices) };
+    let made = |p: ShellPart| MadePiece {
+        mesh: build(&p),
+        parts: PlateParts::cut(device, floor, &p.verts, &p.indices),
+        look: p.look,
+        params2: p.params2,
+        relief: p.relief,
+        clear: p.clear,
+        lid: p.lid,
+    };
+    MadeShell(shell_parts(m, roof_glass).into_iter().map(made).collect())
+}
+
+/// Put a set of the shell (`YOURS` or `NEAR`) in its slots. The renderer only appends, so every slot is reused: the set keeps
+/// its own (v0.531), and the ones it no longer needs go to the home's spares (`HomeDraw::spare`) for the next that needs more,
+/// their meshes freed (the increment 7 review, 2026-10-21; they used to be orphaned). A rebuild each frame of a room's
+/// drag, or the editor's cut-away shown and hidden again and again, never grows the renderer's lists (`assign_slots`).
+pub(crate) fn put_shell(state: &mut EngineState, set: usize, made: MadeShell) {
+    let prior: Vec<Slot> = std::mem::take(&mut state.shells[set]).iter().map(|p| p.slot).collect();
+    let renderer = &mut gpu!(state).renderer;
+    let (slots, idle) = assign_slots(&mut state.home_draw.spare, vec![(prior, made.0.len())], || new_slot(renderer));
+    let (r, plates) = (&mut gpu!(state).renderer, &mut state.plate_parts);
+    for s in idle {
+        park_slot(r, plates, s);
+    }
+    let put = |(slot, p): (Slot, MadePiece)| {
+        r.replace_mesh(slot.0, p.mesh);
+        plates.put(r, slot.0, p.parts);
+        let (rgba, metallic, roughness, ty, emissive) = p.look;
+        // The slot may have held a finished wall, whose pattern the update keeps.
+        r.update_material_params2(slot.1, [0.0; 4]);
+        r.update_material_full(slot.1, rgba, metallic, roughness, ty, emissive);
+        r.update_material_params2(slot.1, p.params2);
+        if ty == humanity_ship::ship_looks::MATERIAL_TYPE {
+            r.set_relief(slot.1, p.relief);
+        }
+        ShellPiece { slot, clear: p.clear, lid: p.lid }
+    };
+    state.shells[set] = slots.into_iter().flatten().zip(made.0).map(put).collect();
 }
 
 /// A one-triangle stand-in mesh, every corner at the origin so nothing is drawn: what a slot holds
@@ -206,142 +385,28 @@ fn new_slot(r: &mut crate::renderer::Renderer) -> Slot {
 }
 
 /// Put a slot nothing uses to rest: its mesh becomes a stand-in (the buffers it held are freed).
-fn park_slot(r: &mut crate::renderer::Renderer, (mi, _): Slot) {
+fn park_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, _): Slot) {
+    parts.let_go(r, mi);
     let mesh = stand_in_mesh(&r.device);
     r.replace_mesh(mi, mesh);
 }
 
-/// Fill `slot` with a mesh of `verts`/`indices` drawn in `look`.
-fn fill_slot(r: &mut crate::renderer::Renderer, (mi, ma): Slot, verts: &[humanity_core::vertex::Vertex], indices: &[u32], look: Look) {
-    let (rgba, metallic, roughness, ty, emissive) = look;
-    // Glass is drawn see-through, so it is built in panes (renderer/see_through.rs).
-    let build = if rgba[3] < 0.999 { Mesh::see_through } else { Mesh::from_vertices };
-    let mesh = build(&r.device, verts, indices);
-    r.replace_mesh(mi, mesh);
-    // The slot may have held a finished wall (`fill_group`), whose pattern the update keeps.
-    r.update_material_params2(ma, [0.0; 4]);
-    r.update_material_full(ma, rgba, metallic, roughness, ty, emissive);
-}
-
-/// Fill `slot` with a trim group, in its own look with its pattern.
-fn fill_group(r: &mut crate::renderer::Renderer, slot: Slot, g: &humanity_ship::fibonacci::TrimGroup) {
-    let l = g.look;
-    fill_slot(r, slot, &g.verts, &g.indices, (l.rgba, l.metallic, l.roughness, l.material_type, 0.0));
-    r.update_material_params2(slot.1, l.params2);
-    if l.material_type == humanity_ship::ship_looks::MATERIAL_TYPE {
-        r.set_relief(slot.1, l.relief);
-    }
-}
-
-/// A combined family's one slot (`slots` holds it, or nothing when the family is empty), filled.
-fn fill_one(r: &mut crate::renderer::Renderer, slots: &[Slot], mesh: &(Vec<humanity_core::vertex::Vertex>, Vec<u32>), look: Look) -> Option<Slot> {
-    let slot = *slots.first()?;
-    fill_slot(r, slot, &mesh.0, &mesh.1, look);
-    Some(slot)
-}
-
-/// Upload a freshly generated set of homestead meshes into the renderer + state slots
-/// (v0.455). Shared by the initial world load AND the construction editor's live rebuild.
-/// The renderer only appends, so every slot is reused: a family keeps its own slots (v0.531), and
-/// since the increment 7 review (2026-10-21) the slots a family no longer needs go to the home's
-/// spares (`HomeDraw::spare`) for the next family that needs more, their meshes freed, where they
-/// used to be orphaned. A per-frame rebuild during a room drag, or the editor's cut-away shown and
-/// hidden again and again, never grows the renderer's lists (`assign_slots`).
-pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: humanity_ship::fibonacci::HomesteadMeshes) {
+/// Upload the ship's own meshes with your home on it (`ShipMeshes::own`) into the renderer and its slots (v0.455). Shared by
+/// the world load and the build editor's live rebuild; the homes round you are drawn beside it (`surroundings::draw`).
+pub(crate) fn apply_homestead_meshes(state: &mut EngineState, homestead: &humanity_ship::fibonacci::HomesteadMeshes) {
     // These meshes are the whole ship unless `rebuild_homestead` says otherwise after this. A world
     // load ends here, so the editor's cut-away, if it is open on a storey with another over it, is
     // drawn again on the next frame (`HomeDraw::view_stale`).
     state.home_draw.drew_whole_ship();
     state.home_draw.edits += 1;
-    let needs = shell_family_needs(&homestead);
-    let held = |s: Option<Slot>| s.into_iter().collect::<Vec<_>>();
-    let prior: [Vec<Slot>; 9] = [
-        std::mem::take(&mut state.homestead_floors),
-        held(state.homestead_walls),
-        state.homestead_material_walls.drain(..).map(|(mi, ma, _)| (mi, ma)).collect(),
-        std::mem::take(&mut state.homestead_trim),
-        held(state.homestead_windows),
-        held(state.homestead_mirrors),
-        held(state.homestead_ceiling),
-        held(state.homestead_ceiling_opaque),
-        held(state.homestead_roof_frame),
-    ];
-    let renderer = &mut gpu!(state).renderer;
-    let (slots, idle) = assign_slots(&mut state.home_draw.spare, prior.into_iter().zip(needs).collect(), || new_slot(renderer));
-    let r = &mut gpu!(state).renderer;
-    for s in idle {
-        park_slot(r, s);
-    }
-    let [floor_s, wall_s, mat_wall_s, trim_s, window_s, mirror_s, ceiling_s, ceiling_opaque_s, roof_frame_s]: [Vec<Slot>; 9] =
-        slots.try_into().expect("nine shell families");
-    // Floors (one mesh + material per room). A glass floor slab is not one of them: the render
-    // loop draws `homestead_floors` in the opaque pass, so it goes with the glass walls below.
-    let (opaque_floors, glass_floors): (Vec<_>, Vec<_>) = homestead.floors.into_iter().partition(|f| is_opaque_floor(f.2));
-    for (&slot, (verts, indices, color, material_type)) in floor_s.iter().zip(&opaque_floors) {
-        fill_slot(r, slot, verts, indices, (*color, 0.0, 0.8, *material_type as f32, 0.0));
-    }
-    state.homestead_floors = floor_s;
-    // The combined walls (the legacy fibonacci ship path).
-    state.homestead_walls = fill_one(r, &wall_s, &homestead.walls, ([0.5, 0.5, 0.5, 1.0], 0.1, 0.6, 0.0, 0.0));
-    // Per-material home walls (v0.552): one mesh+material per picked wall material so each wall
-    // renders in its own color; the `is_transparent` flag routes glass (alpha < 1) to the
-    // transparent pass at render time. Glass: low roughness; emissive zeroed (v0.780: self-emission
-    // made glass GLOW at night). Then the glass floor slabs, in the glass roof's metallic,
-    // roughness and emissive (the colour, a face's share of the roof's opacity, comes with the mesh:
-    // `home_structure::glass_slab_face_alpha`).
-    let (gmet, grough, gemis) = GLASS_ROOF_LOOK;
-    let mut mat_walls = Vec::with_capacity(mat_wall_s.len());
-    let mut mat_slots = mat_wall_s.iter().copied();
-    for (verts, indices, color) in &homestead.material_walls {
-        let Some(slot) = mat_slots.next() else { break };
-        let transparent = color[3] < 0.999;
-        let (met, rough, mtype) = if transparent { (0.0, 0.1, 1.0) } else { (0.1, 0.7, 0.0) };
-        fill_slot(r, slot, verts, indices, (*color, met, rough, mtype, 0.0));
-        mat_walls.push((slot.0, slot.1, transparent));
-    }
-    for (verts, indices, color, material_type) in &glass_floors {
-        let Some(slot) = mat_slots.next() else { break };
-        fill_slot(r, slot, verts, indices, (*color, gmet, grough, *material_type as f32, gemis));
-        mat_walls.push((slot.0, slot.1, true));
-    }
-    state.homestead_material_walls = mat_walls;
-    // The trim (room finishes rung 1): each group in its trim material's look
-    // (room_finishes.rs `TrimMaterial::trim_look`), opaque, never emissive. The neighbours' walls,
-    // roofs and fences are groups of it too, in their plots' finishes.
-    for (&slot, g) in trim_s.iter().zip(&homestead.trim) {
-        fill_group(r, slot, g);
-    }
-    state.homestead_trim = trim_s;
-    // Clear glass, transparent pass. NO emissive (v0.780): the old 0.12
-    // self-emission bypassed lighting, so windows GLOWED in the dark (operator field report: "the
-    // glass texture is emissive"). Glass now only shows light that actually falls on/through it.
-    state.homestead_windows = fill_one(r, &window_s, &homestead.windows, (humanity_ship::home_structure::WINDOW_RGBA, 0.0, 0.08, 1.0, 0.0));
-    state.homestead_mirrors = fill_one(r, &mirror_s, &homestead.mirrors, ([0.30, 0.55, 1.0, 1.0], 0.2, 0.15, 1.0, 0.0));
-    // v0.539: a glass roof renders the ceiling TRANSPARENT (you see the stars through the
-    // sealed clear roof); otherwise it is the opaque grey ceiling. v0.754 (multi-zone ships):
-    // roofs are PER ZONE -- `ShipStructure::generate_meshes` routes glass-roof zones' ceilings
-    // into `ceilings` (this transparent slot) and opaque-roof zones' into `ceilings_opaque`
-    // (its own slot below, show_roof-gated like the old single opaque roof). The fibonacci
-    // fallback still fills this slot with `roof_glass = false` (opaque), unchanged.
-    let roof_glass = state.gui_state.build.ship_structure.as_ref().map_or(false, |s| s.any_glass_roof());
-    state.homestead_ceiling_glass = roof_glass;
-    let (ocol, omet, orough, otype) = OPAQUE_CEILING_LOOK;
-    let opaque_look = (ocol, omet, orough, otype, 0.0);
-    let ceiling_look = if roof_glass {
-        // Glass roof emissive zeroed (v0.780), the same night-glow fix as the windows.
-        (humanity_ship::home_structure::GLASS_ROOF_RGBA, gmet, grough, humanity_ship::home_structure::GLASS_ROOF_TYPE as f32, gemis)
-    } else {
-        opaque_look
-    };
-    let r = &mut gpu!(state).renderer;
-    state.homestead_ceiling = fill_one(r, &ceiling_s, &homestead.ceilings, ceiling_look);
-    // OPAQUE-roof zones' ceilings (v0.754): their own slot with the same opaque material the
-    // single opaque roof used, rendered only when show_roof is on (see the render loop).
-    state.homestead_ceiling_opaque = fill_one(r, &ceiling_opaque_s, &homestead.ceilings_opaque, opaque_look);
-    // The glass roofs' glazing bars (2026-11-14): opaque, in their material's colour (aluminium,
-    // wall_materials.ron), a powder-coated finish (not metallic, fairly rough), drawn as the
-    // brushed-metal type. Drawn and hidden with the glass roof (frame_lists_home).
-    state.homestead_roof_frame = fill_one(r, &roof_frame_s, &homestead.roof_frame, (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0));
+    state.home_draw.own_fences = homestead.fences.clone();
+    crate::engine::surroundings::gather_fences(state);
+    // Every mesh of the shell holds the whole ship's share of one material, whichever plates it lies on.
+    let floor = state.ring_floor();
+    state.plate_parts.lie_on(floor);
+    let roof_glass = state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.any_glass_roof());
+    let made = make_shell(&gpu!(state).renderer.device, floor.as_ref(), homestead, roof_glass);
+    put_shell(state, YOURS, made);
 }
 
 /// The glazing bars' colour: their material's (the glass roof's `glazing.bar_material`), opaque.
@@ -367,6 +432,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // `part` closes the one before it, as a `cpu.home_rebuild.*` stage, and the log line at the
     // end names them.
     let mut parts = RebuildParts::new();
+    crate::engine::surroundings::from_here(state);
     // Normalize every corner onto the corner grid (v0.574) so co-located corners are byte-identical
     // -- this self-heals any older home whose snapped corners had sub-tolerance residue (which read
     // as two overlapping orbs that dragged apart). Idempotent: an on-grid corner is unchanged.
@@ -391,22 +457,23 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     parts.part("cpu.home_rebuild.snapshot");
     // v0.534/v0.754: regenerate the WHOLE SHIP (every zone, offset by its origin) when present,
     // else the legacy AABB-room layout.
-    let homestead = if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
+    let (homestead, near) = if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
         // The B editor's storey cut-away (ship homes increment 7, engine/editor_storeys.rs
         // `editor_cut_away`): while it works on a storey with others above, the zone it edits is
         // drawn with those storeys taken out, so the storey can be seen and edited from above. The
         // rooms stay the whole ship's (the lights, room GI, the HUD, footing), so choosing a storey
         // changes nothing but the picture. Two mesh builds while a cut is shown, editor only.
         // Maps increment 3: or the level the Maps page shows cut open (`editor::wanted_cut_meshes`).
-        match crate::engine::editor::wanted_cut_meshes(state) {
+        let m = match crate::engine::editor::wanted_cut_meshes(state) {
             Some(mut m) => {
-                m.room_info = ship.generate_meshes().room_info;
+                m.own.room_info = ship.meshes_in_two(None).own.room_info;
                 m
             }
-            None => ship.generate_meshes(),
-        }
+            None => ship.meshes_in_two(None),
+        };
+        (m.own, Some(m.near))
     } else if let Some(layout) = state.homestead_layout.clone() {
-        humanity_ship::fibonacci::generate_from_layout(&layout)
+        (humanity_ship::fibonacci::generate_from_layout(&layout), None)
     } else {
         return;
     };
@@ -421,7 +488,8 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
         None => Vec::new(),
     };
     parts.part("cpu.home_rebuild.colliders");
-    apply_homestead_meshes(state, homestead);
+    apply_homestead_meshes(state, &homestead);
+    crate::engine::surroundings::draw(state, near);
     parts.part("cpu.home_rebuild.apply");
     // What else the cut-away leaves out, kept with the meshes it drew (`apply_homestead_meshes`
     // clears it, so a load that draws the whole ship drops it): the machines, their screens, the
@@ -435,9 +503,10 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     parts.part("cpu.home_rebuild.room_gi");
 
     // Refresh lights + sealed bounds from the new room_info (height edits move them).
-    let auto_lights = auto_room_lights(state.gui_state.build.ship_structure.as_ref(), room_info.iter().map(|r| (r.center, r.dimensions)));
+    let ship = state.gui_state.build.ship_structure.as_ref();
+    let auto_lights = || auto_room_lights(ship, room_info.iter().map(|r| (r.center, r.dimensions)));
     // v0.571: placed lights (across ALL zones, v0.754) override the auto synthesis (empty -> auto).
-    state.room_lights = home_lights(state.gui_state.build.ship_structure.as_ref(), auto_lights, state.gui_state.world_dev.gi_enabled);
+    state.room_lights = home_lights(ship, auto_lights, state.gui_state.world_dev.gi_enabled);
     state.homestead_bounds = room_info.iter().fold(None, |acc, r| {
         let rmin = r.center - r.dimensions * 0.5;
         let rmax = r.center + r.dimensions * 0.5;
@@ -454,6 +523,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // The function join (rooms.ron) and the boxes the grow rooms' air is published from
     // (RoomTypeRegistry::room_bounds, shared with world entry and the life-support tests).
     state.gui_state.world.room_bounds = room_types.room_bounds(&room_info);
+    state.gui_state.homes.private_kinds = room_types.private_kinds();
     parts.part("cpu.home_rebuild.rooms");
     // Room geometry changed, so the machines in those rooms must follow (a moved/resized room
     // carries its machines). Refresh the machine meshes from the new room bounds. (v0.525)
@@ -515,6 +585,8 @@ pub(crate) fn auto_room_lights(
     ship: Option<&ShipStructure>,
     rooms: impl Iterator<Item = (Vec3, Vec3)>,
 ) -> Vec<crate::renderer::light::RoomLight> {
+    let index = ship.map(ZoneIndex::of);
+    let ship = ship.zip(index.as_ref()).map(|(s, i)| i.on(s));
     rooms
         .map(|(center, dims)| {
             let top = center.y + dims.y * 0.5;
@@ -543,7 +615,8 @@ pub(crate) fn auto_room_lights(
 ///
 /// The meshes, the hull and the sight lines are unchanged: what a neighbour draws, and what the
 /// eye meets there, is the same open or not, and the neighbours' view is not made again
-/// (`neighbours::NeighbourKey` does not hold the open set). Call it once after setting
+/// (`neighbours::neighbour_view_at` finds it by the homes that stand; when a plot opens that stood as a copy,
+/// `surroundings::draw_changed` draws them first). Call it once after setting
 /// `ship.open`, only when it changed.
 pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
@@ -551,7 +624,7 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     };
     let walls = humanity_ship::wall_collision::ship_wall_segments(ship);
     let placements = humanity_ship::door_panels::ship_panel_placements(ship);
-    let auto = auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
+    let auto = || auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
     set_walls(state, walls);
     if !swap_door_placements(&mut state.door_panels, placements) {
@@ -635,35 +708,25 @@ pub(crate) fn machine_body_mesh(
 /// multiple hangars or multiple simultaneous drones, this needs real per-drone-per-hangar
 /// assignment (e.g. tagging `Drone` with the hangar id it launched from).
 pub(crate) fn hangar_placement(state: &EngineState) -> Option<(Vec3, f32)> {
-    use std::collections::HashMap;
-    let home = state.gui_state.homes.home_machines.as_ref()?;
-    let rooms: HashMap<String, humanity_ship::machines::RoomGeom> = state
-        .gui_state
-        .world.room_bounds
-        .iter()
-        .map(|rb| {
-            (
-                rb.id.clone(),
-                humanity_ship::machines::RoomGeom {
-                    center_x: (rb.min.x + rb.max.x) * 0.5,
-                    center_z: (rb.min.z + rb.max.z) * 0.5,
-                    floor_y: rb.min.y,
-                    ceiling_y: rb.max.y,
-                },
-            )
-        })
-        .collect();
-    if rooms.is_empty() {
-        return None;
-    }
-    let zone_rects = state.gui_state.build.ship_structure.as_ref().map(|s| s.zone_rects());
+    let gui = &state.gui_state;
+    let home = gui.homes.home_machines.as_ref()?;
     // Match by CATALOG TYPE ("drone_hangar"), not by id or label text, so a renamed label or a
     // re-numbered instance id still resolves correctly.
-    let hangar_id = home.all_instances().into_iter().find(|i| i.machine == "drone_hangar")?.id;
-    home.placements(&rooms, zone_rects.as_deref())
-        .into_iter()
-        .find(|p| p.id == hangar_id)
-        .map(|p| (Vec3::new(p.pos.0, p.pos.1, p.pos.2), p.rotation))
+    let hangar = home.instances.iter().find(|i| i.machine == "drone_hangar").cloned();
+    let hangar = hangar.or_else(|| home.all_instances().into_iter().find(|i| i.machine == "drone_hangar"))?;
+    // It alone is placed: this is asked every frame, and a ship has hundreds of machines and, with every column of homes
+    // open, 9,000 rooms.
+    let rooms = &gui.world.room_bounds;
+    let placed = match &gui.build.ship_structure {
+        _ if rooms.is_empty() => None,
+        Some(ship) => home.place(&hangar, None, Some(&ship.machine_zone(&hangar.zone)?)),
+        None => {
+            let rb = rooms.iter().find(|rb| rb.id == hangar.room)?;
+            let (mid, floor_y, ceiling_y) = ((rb.min + rb.max) * 0.5, rb.min.y, rb.max.y);
+            home.place(&hangar, Some(&humanity_ship::machines::RoomGeom { center_x: mid.x, center_z: mid.z, floor_y, ceiling_y }), None)
+        }
+    };
+    placed.map(|p| (Vec3::from(p.pos), p.rotation))
 }
 
 /// The current machine placements, resolved the way `rebuild_machine_objects`
@@ -857,7 +920,7 @@ pub(crate) fn sync_machine_entities(state: &mut EngineState, placements: &[human
                     def,
                     &power_islands,
                     &water_islands,
-                    Some(pos),
+                    Some((pos, p.rotation)),
                     containers,
                 );
                 if state.game_world.world.len() > before {
@@ -932,7 +995,7 @@ pub(crate) fn rebuild_machine_objects(state: &mut EngineState) {
         for (i, p) in placements.iter().enumerate() {
             state.machine_objects[i].2 = Vec3::new(p.pos.0, p.pos.1, p.pos.2);
             state.machine_objects[i].3 = p.rotation; // keep the yaw in sync on a position-only update
-            state.gui_state.build.machine_labels[i].pos = Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2);
+            state.gui_state.build.machine_labels[i].pos = p.label_at();
             state.gui_state.build.machine_labels[i].foot_y = p.pos.1;
             // Keep the pick volume in sync (v0.553) -- else a move WITHOUT a count change (a room
             // drag, a clamp-on-resize) leaves the click ray-test + the highlight ring at the OLD
@@ -1029,6 +1092,10 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         &state.gui_state.prefs.settings.furniture_detail,
         crate::renderer::bounced_light_detail::adapter_memory(),
     );
+    // A tank you can look into takes the model with the clear wall (clear_vessels.rs).
+    let mut placements = placements.to_vec();
+    crate::engine::clear_vessels::clear_models(state, &type_by_id, &mut placements, divisor > 0);
+    let placements = &placements[..];
     let mut model_mesh_bytes: u64 = 0;
     // One read of each model file per build: the workshop's eight tool chests, four shelves and three
     // benches are three files (2026-11-09: 45 SimReady instances, 31 files), and each read decodes up
@@ -1189,7 +1256,7 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
             .and_then(|ty| state.gui_state.homes.home_machines.as_ref().and_then(|h| h.catalog.get(ty)))
             .and_then(crate::engine::built_uses::machine_use);
         state.gui_state.build.machine_labels.push(crate::gui::MachineLabel {
-            pos: Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2),
+            pos: p.label_at(),
             foot_y: p.pos.1,
             name: p.label.clone(),
             stats,
@@ -1404,6 +1471,9 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // bed placed in the own garden, a plot dealt another garden, and the showcase switch that turns
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
+    crate::engine::stones::prepare(state);
+    crate::engine::lawns::prepare(state);
+    crate::engine::hedges::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
     crate::engine::plot_gardens::far_gardens(state).hash(&mut h);
     gpu!(state).renderer.room_gi.neighbours_off.hash(&mut h);
@@ -1713,7 +1783,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
                 };
                 let wilt = if dead { 1.0 } else { (1.0 - health / 100.0).clamp(0.0, 1.0) };
                 let holds = plot_plant_count.get(&(def_id.clone(), cfg_id.clone())).copied().unwrap_or(1);
-                CropDraw { def_id: def_id.clone(), slot: *slot, t, wilt, dead, holds }
+                CropDraw { def_id: def_id.clone(), slot: *slot, t, wilt, dead, holds, apart: false }
             })
             .collect();
         jobs.push(GroupJob { key: cfg_id.clone(), sig: group_sig, layout, crops, cap_share: 1.0 });
@@ -1721,7 +1791,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
     // The plots' planned gardens (2026-11-14 for the neighbours, from the garden plans since
     // 2026-12-20): each design's garden as one job a level, built by the same worker, drawn at each
     // plot near the eye (`plot_gardens::push_draws`), never at the origin where it is built.
-    for nj in crate::engine::plot_gardens::jobs(state) {
+    for nj in crate::engine::plot_gardens::jobs(state, &visuals, vis_hash) {
         live.insert(nj.key.clone());
         pass.wanted.insert(nj.key.clone(), nj.sig);
         if pass.groups.get(&nj.key).is_some_and(|g| g.sig == nj.sig) || pass.queued(&nj.key, nj.sig) {
@@ -1939,29 +2009,20 @@ fn upload_plant_group(
             None => log::warn!("[Plants] stage model {name} arrived without its material; its plants are skipped"),
         }
     }
-    // A garden's far level stands at the copied homes too, turned over with its home in the ring's odd
-    // rows (`plot_copies::place`): each of its meshes once more for those, after the others.
-    let both_ways = crate::engine::plot_gardens::stands_turned(&g.key);
+    for trees in &g.trees {
+        let (bark, pictures) = pass.tree_looks(&mut gpu!(state).renderer, trees.species);
+        built.push((&trees.wood, bark));
+        built.extend(trees.twigs.iter().filter_map(|(layer, twigs)| Some((twigs, picture_of(&pictures, *layer)?))));
+    }
+    built.retain(|(mesh, _)| !mesh.vertices.is_empty());
     let mut old_slots = pass.groups.remove(&g.key).map(|p| p.slots).unwrap_or_default();
-    let mut meshes = Vec::with_capacity(built.len() * 2);
-    let mut turned = Vec::new();
+    let mut slots_now = Vec::with_capacity(built.len());
     let (mut verts, mut bytes) = (0usize, 0u64);
     for (mesh_b, material) in built {
-        let index_bytes = std::mem::size_of_val(mesh_b.indices.as_slice()) as u64;
         verts += mesh_b.vertices.len();
-        bytes += std::mem::size_of_val(mesh_b.vertices.as_slice()) as u64 + index_bytes;
-        let device = &gpu!(state).renderer.device;
-        let mesh = Mesh::from_vertices(device, &mesh_b.vertices, &mesh_b.indices);
-        if both_ways {
-            bytes += index_bytes;
-            turned.push((mesh.turned_over(device, &mesh_b.indices), material));
-        }
-        meshes.push((mesh, material));
-    }
-    let as_built = meshes.len();
-    meshes.append(&mut turned);
-    let mut slots_now = Vec::with_capacity(meshes.len());
-    for (mesh, material) in meshes {
+        bytes += (std::mem::size_of_val(mesh_b.vertices.as_slice()) + std::mem::size_of_val(mesh_b.indices.as_slice()))
+            as u64;
+        let mesh = Mesh::from_vertices(&gpu!(state).renderer.device, &mesh_b.vertices, &mesh_b.indices);
         let mi = match old_slots.pop().map(|(mi, _)| mi).or_else(|| pass.spare.pop()) {
             Some(mi) => {
                 gpu!(state).renderer.replace_mesh(mi, mesh);
@@ -1976,10 +2037,15 @@ fn upload_plant_group(
     }
     pass.groups.insert(
         g.key.clone(),
-        PlantGroupMeshes { sig: g.sig, slots: slots_now, as_built, drawn: g.drawn, meant: g.meant, verts, bytes, checksum: g.checksum },
+        PlantGroupMeshes { sig: g.sig, slots: slots_now, drawn: g.drawn, meant: g.meant, verts, bytes, checksum: g.checksum },
     );
     pass.objects_dirty = true;
     verts
+}
+
+/// The material of the picture of a `layer`'s twigs among a species' `pictures`.
+pub(crate) fn picture_of(pictures: &[(ClusterLayer, usize)], layer: ClusterLayer) -> Option<usize> {
+    pictures.iter().find(|(l, _)| *l == layer).map(|(_, material)| *material)
 }
 
 /// The rebuild that just went idle, into game.log (`note_plant_rebuild`).
@@ -2090,6 +2156,9 @@ pub(crate) struct PlantPass {
     /// Stage models by name ("wheat_3"): the geometry baked per plant (the
     /// worker reads it) and the model's textured material.
     models: std::collections::HashMap<String, (std::sync::Arc<crate::assets::GltfCpuMesh>, usize)>,
+    /// What the planet's own trees that stand aboard are drawn with, by species (`tree_looks`): made from the code and
+    /// data/vegetation/trees.ron, which is read once a session.
+    tree_looks: std::collections::HashMap<String, TreeLooks>,
     /// Each machine's drawn meshes, by crop group key.
     groups: std::collections::HashMap<String, PlantGroupMeshes>,
     /// The signature each machine's plants should be built from (the last
@@ -2218,19 +2287,27 @@ impl PlantPass {
     /// The meshes uploaded for `key` (mesh, material), if any: a design's planned garden
     /// (`plot_gardens::push_draws` draws them at each plot).
     pub(crate) fn slots_of(&self, key: &str) -> Option<Vec<(usize, usize)>> {
-        self.groups.get(key).map(|g| g.slots[..g.as_built].to_vec())
-    }
-
-    /// The same meshes for the garden turned over with its home, in the ring's odd rows
-    /// (`plot_gardens::stands_turned`).
-    pub(crate) fn turned_slots_of(&self, key: &str) -> Option<Vec<(usize, usize)>> {
-        self.groups.get(key).map(|g| g.slots[g.as_built..].to_vec())
+        self.groups.get(key).map(|g| g.slots.clone())
     }
 
     /// The plant recipes a plan reads and their text's hash, once read: the far gardens' pictures
     /// build each plant from them exactly as its garden does (`plot_gardens::prepare_pictures`).
     pub(crate) fn picture_inputs(&self) -> Option<(std::sync::Arc<humanity_terrain::plant_mesh::PlantVisualRegistry>, u64)> {
         self.inputs.as_ref().map(|i| (i.visuals.clone(), i.vis_hash))
+    }
+
+    /// What one of the planet's own trees is drawn with aboard: its bark, and the pictures of its twigs (`renderer/tree_garden.rs`). Made
+    /// the first time a tree of its kind arrives, once a session; the frame waits for the pictures, 90 ms for every species of the
+    /// planet's when that was measured, so one kind a small part of it.
+    pub(crate) fn tree_looks(&mut self, r: &mut crate::renderer::Renderer, species: &humanity_terrain::tree_registry::TreeDef) -> TreeLooks {
+        if let Some(made) = self.tree_looks.get(&species.id) {
+            return made.clone();
+        }
+        let bark = r.bark_material(species);
+        let sprites = r.bake_cluster_sprites(None, Some(&species.id));
+        let looks: TreeLooks = (bark, sprites.iter().map(|s| (s.layer, r.cluster_sprite_material(s))).collect());
+        self.tree_looks.insert(species.id.clone(), looks.clone());
+        looks
     }
 
     /// A stage model loaded so far ("fig_4"), with its material.
@@ -2243,10 +2320,8 @@ impl PlantPass {
 struct PlantGroupMeshes {
     /// Signature of everything that shaped them; equal means reuse as is.
     sig: u64,
-    /// (mesh, material) per draw: the first `as_built` as they were built, any after them the same
-    /// meshes for a garden turned over (`Mesh::turned_over`).
+    /// (mesh, material) per draw.
     slots: Vec<(usize, usize)>,
-    as_built: usize,
     /// Plants and clumps drawn, and the plants the crops really hold.
     drawn: usize,
     meant: u64,
@@ -2527,6 +2602,7 @@ pub(crate) fn push_home_plants(state: &EngineState, out: &mut Vec<RenderObject>)
     let cut = &state.home_draw.cut;
     out.extend(plant_draws(&state.plant_objects, cut.clone()));
     crate::engine::plot_gardens::push_draws(state, out);
+    crate::engine::hedges::push_draws(out);
     for &(mesh, material, pos, yaw, scl, _anchor) in &state.decoration_objects {
         if !cut.hides(pos) {
             out.push(RenderObject {
@@ -2676,7 +2752,8 @@ pub(crate) fn run_level(levels: &[(f32, f32)], foot_a: f32, foot_b: f32) -> (f32
 /// One run to route (`conduit_runs`): its two ends (world metres: a machine's port of the run's
 /// utility, else its low anchor, or a conduit node), what it carries, the ids it joins ("node:<id>"
 /// for a node; the flow markers match them), and the floor each end stands on (a machine's storey
-/// floor, `storey_floor_at`; a node's own height), which picks the run's level (`run_level`).
+/// floor, `storey_floor_at`; a node's own height), which picks the run's level (`run_level`), unless it
+/// goes under them (`under_floor`).
 #[derive(Debug, Clone)]
 pub(crate) struct ConduitRun {
     pub(crate) a: Vec3,
@@ -2686,6 +2763,7 @@ pub(crate) struct ConduitRun {
     pub(crate) to: String,
     pub(crate) foot_a: f32,
     pub(crate) foot_b: f32,
+    pub(crate) under_floor: bool,
 }
 
 /// Every run of the home's machine layout `home`, its machines placed at `placements` with their
@@ -2723,13 +2801,16 @@ pub(crate) fn conduit_runs(
     let anchors: HashMap<&str, Vec3> =
         placements.iter().map(|p| (p.id.as_str(), Vec3::new(p.pos.0, storey_floor[p.id.as_str()] + 0.35, p.pos.2))).collect();
     let types = home.instance_types();
-    let on_body = |id: &str, kind: &str| -> Option<Vec3> {
-        let port = home.catalog.get(types.get(id)?)?.ports.iter().find(|p| p.utility.id() == kind && p.anchor != (0.0, 0.0, 0.0))?;
+    // A machine with a way in and a way out of the same thing (a purifier, a tank) takes each pipe at its own.
+    let on_body = |id: &str, kind: &str, leaves: bool| -> Option<Vec3> {
+        let other_way = if leaves { humanity_core::utilities::PortDir::In } else { humanity_core::utilities::PortDir::Out };
+        let spots = home.catalog.get(types.get(id)?)?.ports.iter().filter(|p| p.utility.id() == kind && p.anchor != (0.0, 0.0, 0.0));
+        let port = spots.min_by_key(|p| p.dir == other_way)?;
         let p = placements.iter().find(|p| p.id == id)?;
         Some(Vec3::from(p.pos) + glam::Quat::from_rotation_y(p.rotation.to_radians()) * Vec3::from(port.anchor))
     };
-    let port_pos = |id: &str, kind: &str| -> Option<Vec3> {
-        on_body(id, kind)
+    let port_pos = |id: &str, kind: &str, leaves: bool| -> Option<Vec3> {
+        on_body(id, kind, leaves)
             .or_else(|| port_pick.iter().find(|(mid, _, port, _)| mid == id && port.utility.id() == kind).map(|(_, _, _, wp)| *wp))
     };
     let foot = |id: &str, at: Vec3| storey_floor.get(id).copied().unwrap_or(at.y);
@@ -2737,10 +2818,10 @@ pub(crate) fn conduit_runs(
         .connections
         .iter()
         .filter_map(|c| {
-            let a = port_pos(&c.from, &c.kind).or_else(|| anchors.get(c.from.as_str()).copied())?;
-            let b = port_pos(&c.to, &c.kind).or_else(|| anchors.get(c.to.as_str()).copied())?;
+            let a = port_pos(&c.from, &c.kind, true).or_else(|| anchors.get(c.from.as_str()).copied())?;
+            let b = port_pos(&c.to, &c.kind, false).or_else(|| anchors.get(c.to.as_str()).copied())?;
             let (foot_a, foot_b) = (foot(&c.from, a), foot(&c.to, b));
-            Some(ConduitRun { a, b, kind: c.kind.clone(), from: c.from.clone(), to: c.to.clone(), foot_a, foot_b })
+            Some(ConduitRun { a, b, kind: c.kind.clone(), from: c.from.clone(), to: c.to.clone(), foot_a, foot_b, under_floor: c.under_floor })
         })
         .collect();
     let placement_tuples: Vec<(String, (f32, f32, f32), f32)> =
@@ -2756,7 +2837,7 @@ pub(crate) fn conduit_runs(
             let (a, b) = (Vec3::new(a.0, a.1, a.2), Vec3::new(b.0, b.1, b.2));
             let (from, to) = (end_id(&e.from), end_id(&e.to));
             let (foot_a, foot_b) = (foot(&from, a), foot(&to, b));
-            runs.push(ConduitRun { a, b, kind: e.kind.clone(), from, to, foot_a, foot_b });
+            runs.push(ConduitRun { a, b, kind: e.kind.clone(), from, to, foot_a, foot_b, under_floor: false });
         }
     }
     runs
@@ -2865,9 +2946,14 @@ const END_UNDER_CEILING_M: f32 = 0.05;
 ///   service level: in the double-height greenhouse, open to its 6 m roof, the runs to the air
 ///   handlers g1 and g2 (hung 2.7 m up) ended at the level's 2.70 m, at the bottom of the unit,
 ///   short of its port; they rise to the port now, by a riser from the service height.
+/// A run laid under the floor (`ConduitRun::under_floor`) does none of that: down, across, up.
 pub(crate) fn route_run(site: &RunSite, run: &ConduitRun) -> (humanity_ship::conduits::ConduitRoute, f32, f32) {
-    use humanity_ship::conduits::{add_slab_passthroughs, route_conduit, ConduitKind};
+    use humanity_ship::conduits::{add_slab_passthroughs, route_conduit, route_under_floor, ConduitKind};
     let kind = ConduitKind::for_resource(&run.kind);
+    if run.under_floor {
+        let floor = run.foot_a.min(run.foot_b);
+        return (route_under_floor(run.a, run.b, kind, floor), floor, floor);
+    }
     let (service_y, ceiling) = run_level(&site.levels, run.foot_a, run.foot_b);
     // Each end, kept under the ceiling over it from its floor.
     let keep = |p: Vec3, foot: f32| {
@@ -2967,8 +3053,8 @@ pub(crate) fn port_picks(
 
 /// The zone of `ship` whose box holds `p` (world metres): its origin and its body. A home put away
 /// holds nothing aboard.
-fn zone_holding(ship: &ShipStructure, p: Vec3) -> Option<(Vec3, &humanity_ship::home_structure::HomeStructure)> {
-    ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)).find_map(|(_, z)| {
+fn zone_holding<'a>(ship: impl Into<Zones<'a>>, p: Vec3) -> Option<(Vec3, &'a humanity_ship::home_structure::HomeStructure)> {
+    ship.into().over(p.x, p.z).find_map(|(_, z)| {
         let (o, b) = (z.origin_vec(), &z.body);
         let inside = p.x >= o.x
             && p.x <= o.x + b.width
@@ -2995,7 +3081,7 @@ pub(crate) fn storey_floor_at(ship: Option<&ShipStructure>, p: Vec3, fallback: f
 /// increment 7): the underside of a floor slab of its zone over the centre whose top is that height
 /// (a room under a floor ends at the floor's top, `detect_rooms`, but its ceiling is the floor's
 /// underside), else `top`.
-pub(crate) fn ceiling_over(ship: &ShipStructure, center: Vec3, top: f32) -> f32 {
+pub(crate) fn ceiling_over<'a>(ship: impl Into<Zones<'a>>, center: Vec3, top: f32) -> f32 {
     let Some((o, body)) = zone_holding(ship, center) else {
         return top;
     };
@@ -3019,6 +3105,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     use std::collections::HashMap;
     state.connection_objects.clear();
     state.connection_flow_paths.clear();
+    state.clear_vessels.pipes.clear();
     // Record the marking mode this build uses FIRST, before any early return, so a home with no
     // pipes is not rebuilt every frame by `pipe_markers::rebuild_if_mode_changed`.
     let marking_mode = crate::engine::pipe_markers::wanted_mode(state);
@@ -3086,7 +3173,7 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
             let gpu = gpu!(state);
             let m = gpu
                 .renderer
-                .add_mesh(Mesh::cylinder(&gpu.renderer.device, 0.05, 1.0, 8));
+                .add_mesh(Mesh::cylinder(&gpu.renderer.device, 0.05, 1.0, 16));
             state.connection_cyl = Some(m);
             m
         }
@@ -3107,6 +3194,8 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
     // over its cut are left out with the machines up there (`parts_under_cut`).
     let cut = state.home_draw.cut.clone();
     const CYL_R: f32 = 0.05; // the unit cylinder's modeled radius
+    // The pipes you can look into (clear_pipes.rs): water's and the bead pipe, as Settings has it.
+    let clear = crate::engine::clear_vessels::clear_kinds(state);
     // Dedup the support fittings ACROSS all connections (v0.626): many pipes share the same service-
     // height run, so without this their ceiling hangers + wall gaskets stack at the SAME spot --
     // invisible overlap that still costs polygons (the operator's "brackets overlap, more polys than
@@ -3144,13 +3233,18 @@ pub(crate) fn rebuild_connection_objects(state: &mut EngineState) {
                 m
             }
         };
-        // The run's marker bands: generated from what it carries, never typed by anyone.
-        for part in &parts {
+        // The run's marker bands: generated from what it carries, never typed by anyone. A run under the
+        // floor has none: nobody sees it.
+        for part in parts.iter().filter(|_| !run.under_floor) {
             bands.add_run(part, content, kind.radius(), marking_mode);
         }
         let rscale = kind.radius() / CYL_R;
+        let look = clear.iter().find(|p| !run.under_floor && &p.kind == kind_str);
+        if let Some(look) = look {
+            crate::engine::clear_pipes::lay(state, look, run, &parts, cut.is_empty(), kind.radius(), pipe_mat);
+        }
         // The routed pipe: one cylinder per leg (up, across, across, down).
-        for seg in parts.iter().flat_map(|part| part.windows(2)) {
+        for seg in parts.iter().filter(|_| look.is_none()).flat_map(|part| part.windows(2)) {
             let (p, q) = (seg[0], seg[1]);
             let diff = q - p;
             let len = diff.length();
@@ -3318,8 +3412,8 @@ const CAR_THICK_M: f32 = 0.15;
 /// list the cars ride on and the gates stand round), its floor's top at the car's height (`cars`),
 /// the slab its footprint less `CAR_CLEARANCE_M` a side. A car the editor's cut-away hides (`cut`:
 /// at or over the cut, standing on the floor above) is left out.
-pub(crate) fn elevator_car_poses(
-    ship: &ShipStructure,
+pub(crate) fn elevator_car_poses<'a>(
+    ship: impl Into<humanity_ship::zone_finder::Zones<'a>>,
     cars: &crate::engine::footing::ElevatorCars,
     cut: impl Into<crate::engine::editor::Cuts>,
 ) -> Vec<(Vec3, Quat, Vec3)> {
@@ -3383,7 +3477,10 @@ pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject
     // In-world screens (rung 2): the display quad of every placed machine with a `screen` def,
     // drawn with the body's own position + yaw. Hidden with the machines, since each sits on one.
     let first = out.len();
-    state.screens.push_render_objects(out);
+    // Dark while a copy of a home is pictured for others: a screen shows the pages of whoever stands there.
+    if !state.gui_state.homes.look.screens_dark() {
+        state.screens.push_render_objects(out);
+    }
     // And each mirror's glass (2026-11-21, engine/mirrors.rs), cut away with the machines too.
     crate::engine::mirrors::push_render_objects(&state.mirrors, out);
     if !cut.is_empty() {
@@ -3423,7 +3520,7 @@ pub(crate) fn door_locked_now(
 /// (`ShipStructure::lighting_watts`, the house lighting consumer in lib.rs).
 pub(crate) fn home_lights(
     ship: Option<&ShipStructure>,
-    auto: Vec<crate::renderer::light::RoomLight>,
+    auto: impl FnOnce() -> Vec<crate::renderer::light::RoomLight>,
     gi_on: bool,
 ) -> Vec<crate::renderer::light::RoomLight> {
     use crate::renderer::light::RoomLight;
@@ -3443,7 +3540,7 @@ pub(crate) fn home_lights(
     let mut lights = if !placed.is_empty() {
         placed
     } else if gi_on {
-        auto
+        auto()
     } else {
         Vec::new()
     };

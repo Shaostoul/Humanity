@@ -51,8 +51,8 @@ survival chains that teach most of the body and food activities).
 
 An activity is the **Direct mode** of a domain ([engagement-modes.md](engagement-modes.md)): the
 hands-on way to meet a need that the simulation tracks whether or not you play. Cooking is the
-Direct mode of food preparation; the mess hall's free crew meal is its Background mode, the trading
-post its Trade mode. That is what lets the game hold ninety activities without forcing anyone
+Direct mode of food preparation; the mess hall's free crew meal is its Background mode, the ship's
+stores its Stores mode. That is what lets the game hold ninety activities without forcing anyone
 through ninety minigames: a person picks the few they enjoy and meets the rest of their needs
 another way, and the simulation underneath is the same either way.
 
@@ -78,7 +78,7 @@ so a page or a quest can read them.
 | **Two modes: simplified and full realism** | CLAUDE.md, "Every deep system ships two modes". Realistic severity exists; general play defaults to softened. `data/gameplay/levels.json` already holds 15 such settings (Off / Forgiving / Realistic and their kin); an activity names its setting. | `levels_setting` (a setting id in levels.json, or null) |
 | **The skill it trains** | Learn by doing ([progression-skills-gear.md](progression-skills-gear.md) pillar 1). Registering a verb requires wiring its XP in the same increment. | `skill` (a row of skills.csv, or null) |
 | **Its real-life twin in the app** | [two-realities.md](two-realities.md): the game is the safe practice space, the app is where it counts. Today the twin is mostly a Library guide (the Real Skills curriculum) or a How-to; the Home trackers (diet, fitness, possessions) are planned and not built. | `real_life_twin`, `real_life_twin_path` |
-| **The modes that replace it** | Who meets this need without playing it: Trade, Automation, Cooperative, Background. Direct is always present, since an activity IS the Direct mode. | `engagement_modes` |
+| **The modes that replace it** | Who meets this need without playing it: Stores, Automation, Cooperative, Background. Direct is always present, since an activity IS the Direct mode. | `engagement_modes` |
 | **What it consumes and produces** | Which loop it closes. An activity whose output nothing consumes is a faucet into storage; one that consumes what is already piling up is a sink, and sinks come first (section 4). | `consumes`, `produces`, `tier` |
 | **Its per-frame and network budget class** | CLAUDE.md, "Compute and bandwidth are a hard budget". `frame`: none (a page or a tick), light (a prompt or a gauge), heavy (per-frame physics or visuals, which must state its ms budget in its design before it is built). `network`: local (never networked, cosmetic simulation included), state (low-rate gameplay state), realtime (positions and inputs). | `budget.frame`, `budget.network` |
 | **Who decides whether it exists** | Most activities are engineering. A few are values the operator alone sets. | `operator_to_decide` (the open question, or null); once he answers, `operator_decision` (date, his quoted words, the decision) |
@@ -251,7 +251,7 @@ the table carries the first two paths.
 
 | Activity | Status | Skills | Evidence | Note |
 |---|---|---|---|---|
-| `trading` Trading | live | trading | FEATURES: "Trades on Play's Market (the Trade page until 2026-11-27, the Market's until 2026-12-20)"; `src/gui/pages/market_trades.rs`; `src/gui/pages/vendor.rs`; design: `economy_model.md` | The trading post vendor, trades between players that move real items once both confirm (not escrow: the server holds no items), and the market; a sale or purchase and a settled trade with another player train trading (skills rung 1). |
+| `ship_stores` Taking from the ship's stores and giving back | live | none | FEATURES: "The ship's stores"; `src/gui/pages/ship_stores.rs`; `data/ship/stores.ron`; design: `ship-stores.md` | Take what you need, give back anything, no prices: there is no money in the game (2026-12-24). |
 | `fleet_contribution` Contributing to the fleet | live | none | FEATURES: "Fleet ledger (2026-10-04)"; `src/gui/pages/fleet_ledger.rs`; `src/engine/fleet.rs`; design: `ship-homes-and-logistics.md` | Each player's used and contributed ledger on the relay; the fleet's supply is unlimited in early development. |
 | `governance` Voting and governance | live | civics, mediation | FEATURES: "Native Governance page: live feed + signed voting + proposal form (v0.660)"; `src/gui/pages/governance.rs`; design: `laws.md` | The in-game ship vote (slag armour per ship, slag.md) is designed on top of it. |
 | `organisations_cooperatives` Organisations and cooperatives | partial | civics, leadership | FEATURES: "Organisations: members, roles, invitations, a private directory, a signed audit log (both, rung 1, 2026-11-14)"; `src/gui/pages/orgs.rs`; design: `gameplay-loop-map.md` | The Organisations page founds and runs real organisations (guilds retired into it on 2026-11-15); production pools (the Cooperative mode) are designed in gameplay-loop-map.md T4. |
@@ -303,8 +303,7 @@ something already produced, then the ones that make a dead skill trainable, then
 2. **Every live verb trains its own skill** (a wiring sweep, not an activity). Eight skills have no
    XP source at all (section 5), while the verbs that should train them already run: the forage
    collect trains farming instead of foraging, the resource-node collect trains farming instead of
-   mining, the campfire trains nothing, treating a wound trains nothing, the vendor and escrow
-   trades train nothing, Travel steps train nothing, votes train nothing. progression-skills-gear.md
+   mining, the campfire trains nothing, treating a wound trains nothing, Travel steps train nothing, votes train nothing. progression-skills-gear.md
    already requires this ("registering a system that adds a verb REQUIRES wiring its award_skill_xp
    call"). Small, and it turns eight dead rows into live ones.
 3. **Preserving** (`preserving`, partial). The second sink for the harvest, and the answer to

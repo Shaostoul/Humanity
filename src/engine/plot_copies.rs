@@ -3,8 +3,8 @@
 //! enough stands its own home, with walls and a roof, on the picture of it the ring's floor shows
 //! (engine/far_plots.rs).
 //!
-//! WHAT RUNS WHERE. The worker that bakes the pictures also makes each design's pieces, bent to the
-//! floor and turned over for the odd rows (`make`; the geometry is `humanity_ship::plot_copies`). The
+//! WHAT RUNS WHERE. The worker that bakes the pictures also makes each design's pieces (`make`; the
+//! geometry is `humanity_ship::plot_copies`). The
 //! frame that finds them ready uploads them, once a bake (`take`). Each frame after that chooses which
 //! cells stand, whole or plain, inside the view, and hands the renderer one list of placements
 //! (`place`, renderer/copies.rs): a few thousand cells looked at, one draw a piece. The trees of the
@@ -12,12 +12,16 @@
 //! plot_gardens.rs `standing_trees`, renderer/plant_impostors.rs); of the few nearest
 //! (`COPY_PLANTS_M`), every plant stands itself, the far level's meshes laid on the home's own ground.
 //!
+//! THE STREETS' LAMP POSTS near you ride the same list (rung 3g, 2026-12-23; `Posts`,
+//! `humanity_ship::street_lamps`): their light is the shader's own and has no end.
+//!
+//! THE FENCE round the herds' grass rides it too (engine/pasture.rs).
+//!
 //! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
-//! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), at most 2.5 MB of meshes a
-//! design of house (seven stand, 13 MB in all: the homestead's five, the park's and the commons') and
+//! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), at most 1.3 MB of meshes a
+//! design of house (seven stand, 6.5 MB in all: the homestead's five, the park's and the commons') and
 //! 48 bytes a home; nothing sent, saved or kept across runs. The nearest gardens' plants: at most
-//! 0.5 ms of graphics time beside your own street (some six gardens), and an index buffer more a
-//! garden for the odd rows.
+//! 0.5 ms of graphics time beside your own street (some six gardens), and no meshes of their own.
 
 use std::collections::{BTreeMap, HashMap};
 use std::path::Path;
@@ -25,16 +29,20 @@ use std::path::Path;
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::plot_bake::{Ground, Lamp, Walls};
+use humanity_ship::floor::Pose;
 use humanity_ship::gardens::GardenPlan;
 use humanity_ship::home_structure::ShellPart;
 use humanity_ship::home_variety::Finishing;
-use humanity_ship::plot_copies::{fence_pieces, lit, pieces, roof_pieces, tint, without, Cells, Detail, Piece, Site, Skin};
+use humanity_ship::plot_copies::{fading_at, fence_pieces, flower_pieces, lit, pieces, roof_pieces, tint_at, without, Cells, Detail, Piece, Site, Skin};
 use humanity_ship::plot_floor::{Picture, PlotFloor};
+use humanity_ship::ring_plots;
 use humanity_ship::ship_gen::{GenRules, ShipPlan};
 use humanity_ship::ship_structure::HomeDesign;
+use humanity_ship::street_lamps::{post_meshes, Post};
 
 use crate::engine::far_plots::{self, Worn};
 use crate::engine::home_meshes::{roof_frame_rgba, GLASS_ROOF_LOOK};
+use crate::engine::pasture::Seen;
 use crate::engine::plot_gardens::{self, Level};
 use crate::engine::state::EngineState;
 use crate::renderer::copies::{CopyDraw, CopyInstance};
@@ -49,9 +57,9 @@ const HOME_RADIUS_M: f64 = 34.0;
 /// 11 cm each).
 const WALLS_PX: u32 = 512;
 
-/// Which drawing of a picture's home: the picture, turned over or not, and its detail.
-fn set_index(picture: usize, turned: bool, detail: Detail) -> usize {
-    (picture * 2 + usize::from(turned)) * Detail::ALL.len() + detail as usize
+/// Which drawing of a picture's home: the picture and its detail.
+fn set_index(picture: usize, detail: Detail) -> usize {
+    picture * Detail::ALL.len() + detail as usize
 }
 
 /// What the worker makes: every piece once, which of them each drawing is made of (`set_index`) and how
@@ -72,36 +80,32 @@ pub(crate) struct Made {
 /// the rings of `plan` whose tables are `floors`.
 pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[PlotFloor], plan: &ShipPlan, rules: &GenRules, data_dir: &Path, media: &[humanity_systems::grow_machines::GrowMedium]) -> Made {
     let mut made = Made::default();
-    let Some(first) = plan.rings.first() else { return made };
-    let site = Site { along_m: rules.grid.cell_along_m as f32, around_m: rules.grid.cell_around_m as f32, radius_m: first.grid.radius_m };
-    made.sets = vec![Vec::new(); set_index(names.len(), false, Detail::Whole)];
-    let mut stand = |list: &[Piece], turned: bool| -> Vec<usize> {
-        list.iter()
-            .map(|p| {
-                made.pieces.push(site.stand(p, turned));
-                made.pieces.len() - 1
-            })
-            .collect()
+    let site = Site { along_m: rules.grid.cell_along_m as f32, around_m: rules.grid.cell_around_m as f32 };
+    made.sets = vec![Vec::new(); set_index(names.len(), Detail::Whole)];
+    let mut stand = |list: Vec<Piece>| -> Vec<usize> {
+        let first = made.pieces.len();
+        made.pieces.extend(list.into_iter().map(|p| site.stand(p)));
+        (first..made.pieces.len()).collect()
     };
-    // A design's shell is the same under every garden, so it is made once a design, and each shape of roof
+    // A design's shell is the same in every model home that has it, so it is made once a design, and each shape of roof
     // once a design; and its walls and lamps, which light its rooms at night. A design goes by where it
     // stands in memory: each is built in once.
-    let mut shells: BTreeMap<(*const HomeDesign, bool, Detail), Vec<usize>> = BTreeMap::new();
+    let mut shells: BTreeMap<(*const HomeDesign, Detail), Vec<usize>> = BTreeMap::new();
     // So is a hedge or a wall on its plot's edges, in place of the shell's boards there.
-    let mut roofs: BTreeMap<(*const HomeDesign, bool, &str), Vec<usize>> = BTreeMap::new();
-    let mut fences: BTreeMap<(*const HomeDesign, bool, &str), Vec<usize>> = BTreeMap::new();
+    let mut roofs: BTreeMap<(*const HomeDesign, &str), Vec<usize>> = BTreeMap::new();
+    let mut fences: BTreeMap<(*const HomeDesign, &str), Vec<usize>> = BTreeMap::new();
+    let mut flowers: BTreeMap<(*const HomeDesign, &str), Vec<usize>> = BTreeMap::new();
     let mut rooms: BTreeMap<*const HomeDesign, (Walls, Vec<Lamp>)> = BTreeMap::new();
     let ground = Ground { along_m: site.along_m, around_m: site.around_m };
     let mut parts = Vec::new();
     made.gardens = vec![Vec::new(); names.len()];
     for (n, name) in names.iter().enumerate() {
-        let (kind, garden) = name;
         let Some((design_id, design)) = far_plots::house(finishing, name) else { continue };
         let key: *const HomeDesign = design;
         let worn = Worn::of(finishing, name);
         // Each plan's beds and its trained rows' posts, where this house has its room.
         let (mut beds, mut timber) = (Vec::new(), Vec::new());
-        for (id, plan) in GardenPlan::for_plot(data_dir, kind, design_id, garden.as_deref()) {
+        for (id, plan) in GardenPlan::for_plot(data_dir, &name.0, design_id, far_plots::garden(finishing, name)) {
             let Some(room) = design.body.zones.iter().find(|z| z.id == plan.zone) else { continue };
             let corner = Vec3::from(room.origin);
             let here = plot_gardens::plan_beds(data_dir, &id, media);
@@ -122,36 +126,25 @@ pub(crate) fn make(names: &[Picture], finishing: Option<&Finishing>, floors: &[P
             (Walls::of(&far_plots::shell_sheets(&shell, &[], &Worn::default()), ground, WALLS_PX), far_plots::lamps(design))
         });
         let lit = |p: Piece| lit(p, lamps, walls);
-        let beds = beds.map(lit);
-        for turned in [false, true] {
-            let beds = stand(beds.as_slice(), turned);
-            let roof = worn.roof().map(|shape| &*roofs.entry((key, turned, shape.id.as_str())).or_insert_with(|| stand(&roof_pieces(&design.body, shape).into_iter().map(lit).collect::<Vec<_>>(), turned)));
-            let fence = worn.fence().map(|shape| &*fences.entry((key, turned, shape.id.as_str())).or_insert_with(|| stand(&fence_pieces(&design.body, shape).into_iter().map(lit).collect::<Vec<_>>(), turned)));
-            for detail in Detail::ALL {
-                let shell = shells.entry((key, turned, detail)).or_insert_with(|| stand(&pieces(&design.body, detail).into_iter().map(lit).collect::<Vec<_>>(), turned));
-                let more: Vec<usize> = roof.into_iter().chain(fence).flatten().chain(&beds).copied().collect();
-                parts.push((set_index(n, turned, detail), shell.clone(), more));
-            }
+        let beds = stand(beds.map(lit).into_iter().collect());
+        let roof = worn.roof().map(|shape| &*roofs.entry((key, shape.id.as_str())).or_insert_with(|| stand(roof_pieces(&design.body, shape).into_iter().map(lit).collect())));
+        let fence = worn.fence().map(|shape| &*fences.entry((key, shape.id.as_str())).or_insert_with(|| stand(fence_pieces(&design.body, shape).into_iter().map(lit).collect())));
+        let boxes = worn.flowers().map(|row| &*flowers.entry((key, row.id.as_str())).or_insert_with(|| stand(flower_pieces(&design.body, row).into_iter().map(lit).collect())));
+        let more: Vec<usize> = roof.into_iter().chain(fence).flatten().chain(&beds).copied().collect();
+        for detail in Detail::ALL {
+            let shell = shells.entry((key, detail)).or_insert_with(|| stand(pieces(&design.body, detail).into_iter().map(lit).collect()));
+            let boxes = boxes.filter(|_| detail == Detail::Whole).into_iter().flatten().copied();
+            parts.push((set_index(n, detail), shell.clone(), more.iter().copied().chain(boxes).collect::<Vec<_>>()));
         }
     }
     for (set, shell, more) in parts {
-        let worn = Worn::of(finishing, &names[set / set_index(1, false, Detail::Whole)]);
+        let worn = Worn::of(finishing, &names[set / set_index(1, Detail::Whole)]);
         let boards = worn.fence().is_none();
         let shell = shell.into_iter().filter(|p| boards || made.pieces[*p].part != ShellPart::Fence);
         made.sets[set] = shell.chain(more).map(|p| (p, made.pieces[p].worn(|part| Some(worn.colour(part)?.0)))).collect();
     }
     made.site = Some(site);
-    // Each ring's cells from its own fore end; one of another radius (no ship has one yet) stands none,
-    // since the pieces are bent to the first ring's.
-    made.rings = plan
-        .rings
-        .iter()
-        .zip(floors)
-        .map(|(r, f)| {
-            let same = (r.grid.radius_m - site.radius_m).abs() < 0.5;
-            (if same { Cells::new(&r.grid, rules, 0.0, f) } else { Cells::default() }, r.grid.radius_m)
-        })
-        .collect();
+    made.rings = plan.rings.iter().zip(floors).map(|(r, f)| (Cells::new(r, rules, f), r.grid.radius_m)).collect();
     made
 }
 
@@ -175,18 +168,58 @@ pub(crate) struct PlotCopies {
     materials: HashMap<String, usize>,
     /// This frame's placements a drawing, its memory kept.
     groups: Vec<Vec<CopyInstance>>,
+    /// The streets' lamp posts.
+    posts: Option<Posts>,
+    /// The fence round the herds' grass.
+    fence: crate::engine::pasture::Drawn,
     /// Whether the ship was drawn this frame in its own look, so its homes stand (`zone_view::push`).
     pub ship_drawn: bool,
     pub report: CopiesReport,
 }
 
-/// One far garden that stands this frame: its picture's number, whether its design is turned over, the
-/// foot and the turn its home stands at (render space), and the dissolve of its plants themselves and
-/// of its trees' pictures, each None while it isn't drawn (`plot_gardens::copy_levels_at`).
+/// The lamp post as it is drawn: made from this file's `post` in this paint, its pole and shade, and the
+/// light under the shade glowing as far as the lamps are up.
+struct Posts {
+    post: Post,
+    paint: ([f32; 3], f32),
+    meshes: [usize; 2],
+    materials: [usize; 2],
+    lit: f32,
+}
+
+/// The colour of a lamp's light where you look into it: nearly white, whatever it paints the ground.
+const LAMP_GLASS: [f32; 4] = [1.0, 0.92, 0.78, 1.0];
+
+impl Posts {
+    /// The post for this file, made again when the file has changed; its glow follows `lit`.
+    fn ready(have: &mut Option<Posts>, renderer: &mut crate::renderer::Renderer, post: &Post, paint: ([f32; 3], f32), lit: f32) {
+        let ([r, g, b], rough) = paint;
+        let same = have.as_ref().is_some_and(|p| p.post == *post && p.paint == paint);
+        if !same {
+            let made = post_meshes(post).map(|(v, i)| Mesh::from_vertices(&renderer.device, &v, &i));
+            let (meshes, materials) = match have.take() {
+                Some(p) => {
+                    made.into_iter().zip(p.meshes).for_each(|(m, slot)| renderer.replace_mesh(slot, m));
+                    renderer.update_material_full(p.materials[0], [r, g, b, 1.0], 0.0, rough, 1.0, 0.0);
+                    (p.meshes, p.materials)
+                }
+                None => (made.map(|m| renderer.add_mesh(m)), [renderer.add_material_full([r, g, b, 1.0], 0.0, rough, 1.0, 0.0), renderer.add_material_full(LAMP_GLASS, 0.0, 0.5, 1.0, 0.0)]),
+            };
+            *have = Some(Posts { post: post.clone(), paint, meshes, materials, lit: -1.0 });
+        }
+        if let Some(p) = have.as_mut().filter(|p| p.lit != lit) {
+            renderer.update_material_full(p.materials[1], LAMP_GLASS, 0.0, 0.5, 1.0, p.post.glow * lit);
+            p.lit = lit;
+        }
+    }
+}
+
+/// One far garden that stands this frame: its picture's number, the foot and the turn its home stands at
+/// (render space), and the dissolve of its plants themselves and of its trees' pictures, each None while
+/// it isn't drawn (`plot_gardens::copy_levels_at`).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Grove {
     pub picture: usize,
-    pub turned: bool,
     pub foot: Vec3,
     pub turn: Quat,
     pub plants: Option<f32>,
@@ -202,6 +235,8 @@ pub(crate) struct CopiesReport {
     pub draws: usize,
     pub triangles: usize,
     pub groves: usize,
+    pub posts: usize,
+    pub panels: usize,
     /// How many gardens' plants stand themselves, and their triangles.
     pub planted: usize,
     pub plant_triangles: usize,
@@ -210,7 +245,7 @@ pub(crate) struct CopiesReport {
 
 pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     let r = &c.report;
-    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "planted": r.planted, "plant_triangles": r.plant_triangles, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
+    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "planted": r.planted, "plant_triangles": r.plant_triangles, "posts": r.posts, "fence_panels": r.panels, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
 }
 
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
@@ -224,6 +259,10 @@ fn look(skin: &Skin) -> ([f32; 4], f32, f32, f32, f32) {
         Skin::GlassWall(c, bars) => (c, bars, 0.1, 1.0, 0.0),
         Skin::GlassRoof(c, bars) => (c, met.max(bars), rough, humanity_ship::home_structure::GLASS_ROOF_TYPE as f32, glow),
         Skin::RoofBars => (roof_frame_rgba(), 0.0, 0.55, 1.0, 0.0),
+        Skin::Window => {
+            let [r, g, b] = humanity_ship::plot_copies::WINDOW_RGB;
+            ([r, g, b, 1.0], 0.0, 0.3, 0.0, 0.0)
+        }
     }
 }
 
@@ -260,7 +299,7 @@ impl PlotCopies {
 
 /// Choose what stands this frame and hand it to the renderer (frame_world_passes, before the scene
 /// pass, in render space): nothing while the ship is not drawn, the Maps page looks at it from its
-/// own camera, or the showcase pin `standing_homes` is "0".
+/// own camera, a home is looked at by itself (engine/home_look.rs `by_itself`), or the showcase pin `standing_homes` is "0".
 ///
 /// THE ORDER. A hidden pixel costs nothing when what hides it is drawn first. The ship's floor and
 /// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
@@ -271,38 +310,58 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     solids[ship.start..].rotate_left(ship.len());
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
     let home = state.home_frame();
-    let (turn, off) = (home.rot.as_dquat(), home.off.as_dvec3());
-    let eye = turn.inverse() * (state.camera.position.as_dvec3() - off);
+    let to_render = crate::engine::zone_view::plan_to_render(state).unwrap_or(Pose::NONE);
+    let eye = to_render.back().point(state.camera.position.as_dvec3());
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
-    let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(turn, off);
+    let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(to_render.turn, to_render.off);
+    let seen = Seen { eye, view: &view, to_render };
     let maps = state.gui_state.tools.maps.was_open;
+    let alone = crate::engine::home_look::by_itself(&state.gui_state);
+    let detail = crate::engine::zone_view::detail(state);
+    // The homes this game draws whole, which stand on the first ring.
+    let around = state.zone_view.far.copies.rings.first().map_or(0, |(cells, _)| cells.around());
+    let whole = state.gui_state.build.ship_structure.as_ref().map(|s| ring_plots::standing_cells(s, 0, around)).unwrap_or_default();
     let zv = &mut state.zone_view;
     let drawn = std::mem::take(&mut zv.far.copies.ship_drawn);
     let renderer = &mut gpu!(state).renderer;
     zv.far.copies.groves.clear();
-    let world = zv.world_rings().filter(|_| drawn && !maps && !renderer.copies.off);
+    let world = zv.world_rings().filter(|_| drawn && !maps && !alone && !renderer.copies.off);
+    // The dry-stone walls' stones near the eye, and the lawns' grass and flowers, go in the same list, and first: they
+    // are nearer than any far home. A home looked at by itself has them too.
+    let (mut placed, mut draws) = (Vec::new(), Vec::new());
+    if !maps {
+        let back = to_render.back();
+        let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
+        crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+        // And the beads in the home's clear pipes.
+        crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
+        crate::engine::lawns::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
+    }
+    let near = draws.len();
     let Some((rings, reach)) = world else {
-        renderer.set_copies(&[], Vec::new());
+        renderer.set_copies(&placed, draws);
         zv.far.copies.report = CopiesReport::default();
         return;
     };
+    let (lamps, lit, fence) = (zv.world_lamps(), zv.lamps_lit, zv.world_fence());
     let c = &mut zv.far.copies;
+    state.gui_state.world.homes_reach = Some(reach);
+    let reach = reach.times(detail);
     c.groups.iter_mut().for_each(Vec::clear);
     c.groups.resize_with(c.sets.len(), Vec::new);
     let mut report = CopiesReport::default();
     let pictures = !renderer.plant_impostors.off;
-    for (&(ring, floor_m), (cells, radius)) in rings.iter().zip(&c.rings) {
+    for (n, (floor_m, (cells, radius))) in rings.iter().zip(&c.rings).enumerate() {
         if (floor_m - radius).abs() > 0.5 {
             continue;
         }
-        cells.near(eye - ring, reach.plain_m, |s| {
-            if !view.sphere_visible(ring + s.middle, HOME_RADIUS_M) {
+        cells.near(eye, reach.plain_m, |s| {
+            if (n == 0 && whole.contains(&s.cell)) || !view.sphere_visible(s.middle, HOME_RADIUS_M) {
                 return;
             }
-            let at = (turn * (ring + s.foot) + off).as_vec3();
-            let turned = home.rot * Quat::from_rotation_x(-s.angle as f32);
+            let (at, turned) = seen.placed(s.foot, s.turn);
             if let Some(ends) = reach.trees(s.from_eye_m) {
-                let mut g = Grove { picture: s.picture, turned: s.turned, foot: at, turn: turned, plants: None, trees: None };
+                let mut g = Grove { picture: s.picture, foot: at, turn: turned, plants: None, trees: None };
                 for (level, fade) in plot_gardens::copy_levels_at(s.outside_m as f32, pictures).into_iter().flatten() {
                     match level {
                         Level::Picture => g.trees = Some(if fade == 0.0 { ends } else { fade }),
@@ -312,8 +371,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
                 c.groves.push(g);
             }
             for (detail, fade) in reach.shown(s.from_eye_m).into_iter().flatten() {
-                if let Some(g) = c.groups.get_mut(set_index(s.picture, s.turned, detail)) {
-                    g.push(CopyInstance::new(at, turned, tint(s.tone), fade));
+                if let Some(g) = c.groups.get_mut(set_index(s.picture, detail)) {
+                    g.push(CopyInstance::new(at, turned, tint_at(s.tone, s.from_eye_m), fade));
                     match detail {
                         Detail::Whole => report.whole += 1,
                         Detail::Barless => report.barless += 1,
@@ -328,13 +387,11 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     for g in &c.groves {
         let (Some(fade), Some(site)) = (g.plants, c.site) else { continue };
         for (garden, corner) in c.gardens.get(g.picture).into_iter().flatten() {
-            let (key, pass) = (plot_gardens::key(garden, true), &state.garden_draw.plants);
-            let slots = if g.turned { pass.turned_slots_of(&key) } else { pass.slots_of(&key) };
-            for (mesh, material) in slots.unwrap_or_default() {
+            let at = g.foot + g.turn * site.spot(*corner);
+            for (mesh, material) in state.garden_draw.plants.slots_of(&plot_gardens::key(garden, true)).unwrap_or_default() {
                 let Some(m) = renderer.meshes.get(mesh) else { continue };
                 report.plant_triangles += m.index_count as usize / 3;
-                let (at, lean, scale) = site.lay(*corner, m.bounds[2], g.turned);
-                plants.push(RenderObject { fade, position: g.foot + g.turn * at, rotation: g.turn * lean, scale, mesh, material });
+                plants.push(RenderObject { fade, position: at, rotation: g.turn, scale: Vec3::ONE, mesh, material });
             }
         }
         report.planted += 1;
@@ -342,8 +399,31 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let before = renderer.copies.before;
     renderer.copies.before += plants.len();
     solids.splice(before..before, plants);
-    let mut placed = Vec::with_capacity(report.whole + report.barless + report.plain);
-    let mut draws = Vec::new();
+    placed.reserve(report.whole + report.barless + report.plain);
+    // The streets' lamp posts, which stand before the homes.
+    if let Some((lamps, paint, rings)) = lamps {
+        let first = placed.len();
+        Posts::ready(&mut c.posts, renderer, &lamps.post, paint, lit);
+        for (grid, floor) in &rings {
+            lamps.near(grid, floor, eye, |s| {
+                if !view.sphere_visible(s.foot, f64::from(lamps.post.height_m) + 1.0) {
+                    return;
+                }
+                if let Some(fade) = fading_at(s.from_eye_m, f64::from(lamps.post.drawn_m)) {
+                    let (at, turned) = seen.stand(s.foot, s.angle);
+                    placed.push(CopyInstance::new(at, turned, [1.0; 3], fade));
+                }
+            });
+        }
+        report.posts = placed.len() - first;
+        if let Some(p) = c.posts.as_ref().filter(|_| report.posts > 0) {
+            draws.extend((0..2).map(|n| CopyDraw { mesh: p.meshes[n], material: p.materials[n], at: first as u32..placed.len() as u32, see_through: false }));
+        }
+    }
+    // The fence round the herds' grass.
+    if let Some(fence) = fence {
+        (report.panels, report.triangles) = c.fence.place(renderer, &fence, &seen, &mut placed, &mut draws);
+    }
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint
     // changes).
@@ -359,7 +439,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through });
         }
     }
-    (report.draws, report.groves) = (draws.len(), c.groves.len());
+    (report.draws, report.groves) = (draws.len() - near, c.groves.len());
     renderer.set_copies(&placed, draws);
     report.place_ms = start.elapsed().as_secs_f64() * 1000.0;
     c.report = report;
@@ -373,19 +453,17 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
 /// set while the homesteads were one house: "12.7 MB of standing homes".
 #[cfg(test)]
 pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: usize) {
-    assert_eq!((made.sets.len(), made.rings.len()), (set_index(names.len(), false, Detail::Whole), rings));
+    assert_eq!((made.sets.len(), made.rings.len()), (set_index(names.len(), Detail::Whole), rings));
     let triangles = |set: &Vec<(usize, Skin)>| set.iter().map(|(p, _)| made.pieces[*p].indices.len() / 3).sum::<usize>();
     for (n, (kind, garden)) in names.iter().enumerate() {
-        for turned in [false, true] {
-            let [whole, barless, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, turned, d)]);
-            eprintln!("{kind}/{garden:?} turned {turned}: {} triangles whole, {} without bars, {} plain", triangles(whole), triangles(barless), triangles(plain));
-            assert!(triangles(plain) > 0 && triangles(plain) <= triangles(barless) && triangles(barless) <= triangles(whole), "{kind}/{garden:?}");
-            if kind == humanity_ship::ring_plots::PLOT_KIND {
-                for set in [whole, barless, plain] {
-                    assert!(set.iter().any(|(_, s)| matches!(s, Skin::GlassWall(..))), "{kind}/{garden:?} has no glass wall");
-                    for part in [ShellPart::Fixed, ShellPart::Walls, ShellPart::Roof] {
-                        assert!(set.iter().any(|(p, s)| made.pieces[*p].part == part && matches!(s, Skin::Solid(_))), "{kind}/{garden:?} has no {part:?}");
-                    }
+        let [whole, barless, plain] = Detail::ALL.map(|d| &made.sets[set_index(n, d)]);
+        eprintln!("{kind}/{garden:?}: {} triangles whole, {} without bars, {} plain", triangles(whole), triangles(barless), triangles(plain));
+        assert!(triangles(plain) > 0 && triangles(plain) <= triangles(barless) && triangles(barless) <= triangles(whole), "{kind}/{garden:?}");
+        if kind == humanity_ship::ring_plots::PLOT_KIND {
+            for set in [whole, barless, plain] {
+                assert!(set.iter().any(|(_, s)| matches!(s, Skin::GlassWall(..))), "{kind}/{garden:?} has no glass wall");
+                for part in [ShellPart::Fixed, ShellPart::Walls, ShellPart::Roof] {
+                    assert!(set.iter().any(|(p, s)| made.pieces[*p].part == part && matches!(s, Skin::Solid(_))), "{kind}/{garden:?} has no {part:?}");
                 }
             }
         }
@@ -400,27 +478,35 @@ pub(crate) fn check_made(made: &Made, names: &[Picture], houses: usize, rings: u
     assert!(walls.len() >= 4, "walls and roofs in {} colours", walls.len());
     let bytes: usize = made.pieces.iter().map(|p| p.vertices.len() * std::mem::size_of::<Vertex>() + p.indices.len() * 4).sum();
     eprintln!("{} pieces of {houses} houses, {:.1} MB", made.pieces.len(), bytes as f64 / 1e6);
-    assert!(bytes < houses * 2_500_000, "{:.1} MB of standing homes, {houses} houses", bytes as f64 / 1e6);
+    assert!(bytes < houses * 1_300_000, "{:.1} MB of standing homes, {houses} houses", bytes as f64 / 1e6);
 }
 
 #[cfg(test)]
 mod tests {
-    /// EVERY LAMP'S GREEN COMES BACK FROM ITS RED AND BLUE (2026-12-22): a far home's walls carry only
+    /// EVERY HOME LAMP'S GREEN COMES BACK FROM ITS RED AND BLUE (2026-12-22): a far home's walls carry only
     /// those two (`humanity_ship::plot_copies::lit`), and the shader's `LAMP_GREEN` makes the third. A
     /// lamp that is no white (a green sign, a purple grow light) would come out grey here: give the
-    /// walls a third number then.
+    /// walls a third number then. The lamps the shipped homes hang; one that stands only in a shared place (a
+    /// camera's red one) is in no far home's walls.
     #[test]
     fn plot_copies_every_lamp_keeps_its_colour() {
         let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
         let of = shader.split("const LAMP_GREEN: vec2<f32> = vec2<f32>(").nth(1).and_then(|t| t.split(')').next()).expect("LAMP_GREEN");
         let k: Vec<f32> = of.split(',').map(|v| v.trim().parse().expect("a number")).collect();
         let text = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/light_types.ron"));
+        let homes = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/homes/shipped");
+        let homes = std::fs::read_dir(homes).expect("the shipped homes").map(|f| f.expect("a file").path());
+        let homes: String = homes.filter(|f| f.file_name().is_some_and(|n| n.to_string_lossy().starts_with("homestead"))).map(|f| std::fs::read_to_string(f).expect("a home")).collect();
         let mut seen = 0;
-        for c in text.split("color: (").skip(1) {
-            let c: Vec<f32> = c.split(')').next().expect("a colour").split(',').map(|v| v.trim().parse().expect("a number")).collect();
+        for lamp in text.split("( id: ").skip(1) {
+            let id = lamp.split(',').next().expect("its id");
+            if !homes.contains(&format!("(type_id: {id}")) {
+                continue;
+            }
+            let c: Vec<f32> = lamp.split("color: (").nth(1).expect("its colour").split(')').next().expect("a colour").split(',').map(|v| v.trim().parse().expect("a number")).collect();
             assert!((k[0] * c[0] + k[1] * c[2] - c[1]).abs() < 0.04, "a lamp of {c:?} would show {}", k[0] * c[0] + k[1] * c[2]);
             seen += 1;
         }
-        assert!(seen >= 5, "only {seen} lamps read");
+        assert!(seen >= 3, "only {seen} lamps read");
     }
 }

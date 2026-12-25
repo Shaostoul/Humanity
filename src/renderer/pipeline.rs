@@ -432,13 +432,14 @@ impl Pipeline {
                     },
                     wgpu::BindGroupLayoutEntry {
                         binding: 7,
-                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        // The vertex step reads it for the corners of glass (`pane_room`).
+                        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
                         ty: wgpu::BindingType::Buffer {
                             ty: wgpu::BufferBindingType::Storage { read_only: true },
                             has_dynamic_offset: false,
                             // The header and one room: the smallest valid table.
                             min_binding_size: wgpu::BufferSize::new(
-                                super::room_probes::HEADER_BYTES + super::room_probes::ROOM_BYTES,
+                                super::room_probes::ROOMS_AT + super::room_probes::ROOM_BYTES,
                             ),
                         },
                         count: None,
@@ -3510,8 +3511,9 @@ mod permutation_tests {
     #[test]
     fn the_room_gi_sample_is_guarded_by_its_switch_in_the_tail() {
         let main = code_only(class_entries_side());
-        // A see-through fragment keeps the floor unless it is a frosted film (type 27, 2026-11-13).
-        let guard = format!("if ({FEATURE_ROOM_GI} && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0)) {{");
+        // A see-through fragment keeps the floor unless it is a frosted film (type 27, 2026-11-13) or a model's
+        // glass, which mirrors its room (2026-12-24: without it a shower's panels were white with daylight).
+        let guard = format!("if ({FEATURE_ROOM_GI} && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0 || ({FEATURE_ROOM_SPECULAR} && g_shiny))) {{");
         let sites: Vec<usize> = main.match_indices(&guard).map(|(p, _)| p).collect();
         assert_eq!(sites.len(), 1, "exactly one {guard:?}, found {}", sites.len());
         let (start, end) = function_body(&main, "frag_tail");
@@ -3635,7 +3637,8 @@ mod permutation_tests {
         assert_eq!(sites.len(), 1, "exactly one {guard:?}, found {}", sites.len());
         let (t0, t1) = function_body(&main, "frag_tail");
         assert!(sites[0] > t0 && sites[0] < t1, "the ambient guard must be inside frag_tail");
-        let gi = t0 + main[t0..t1].find(&format!("if ({FEATURE_ROOM_GI} && ")).expect("room GI's guard");
+        // The nearest room GI block above it (the far bars of a ship's roof have one of their own before it).
+        let gi = t0 + main[t0..sites[0]].rfind(&format!("if ({FEATURE_ROOM_GI} && ")).expect("room GI's guard");
         let gi_end = matching_brace(&main, gi + main[gi..].find('{').expect("its block"));
         assert!(sites[0] > gi && sites[0] < gi_end, "the ambient guard must sit inside room GI's block");
         let next = main[sites[0] + guard.len()..].lines().nth(1).unwrap_or("").trim();
@@ -3731,7 +3734,7 @@ mod permutation_tests {
             assert!(*site > t0 && *site < t1, "both guards must be inside frag_tail");
             let end = matching_brace(&main, site + guard.len() - 1);
             // A clear coat (88-surface-finishes.wgsl) is a shiny surface of its own and calls them too.
-            let coat = ["finish_light", "finish_ambient"].map(|f| function_body(&main, f));
+            let coat = ["finish_light", "finish_mirror"].map(|f| function_body(&main, f));
             let uses: Vec<usize> = identifier_sites(&main, func)
                 .into_iter()
                 .filter(|&p| !main[..p].ends_with("fn ") && !coat.iter().any(|&(a, b)| p > a && p < b))

@@ -1,0 +1,27 @@
+// HumanityOS EXAMPLE HOME: what grows in the home that "Walk through the example home" shows on the Your home page
+// (docs/design/home-showcase.md). Its house and machines are those a new person starts with (data/homes/homestead.ron and
+// data/machines/home_cell.ron); here every bed and every tower is planted. Read each time the example is opened, so an edit
+// shows the next time you walk in.
+//
+//   growing   as in data/homes/starts.ron: `machines` are ids in the household's file (an array's are its id_prefix and a
+//             number from 0), `crops` plants.csv ids (left out for a tower: what its own design plants), `grown`
+//             how far along each is, 0 just sown to 1 ripe. A list that runs out begins again.
+(
+    growing: [
+        (machines: ["cool_bed_0", "cool_bed_1"], crops: ["lettuce", "spinach"], grown: [1.0, 0.8, 0.9]),
+        (machines: ["cool_bed_2", "cool_bed_3"], crops: ["carrot", "radish"], grown: [0.9, 1.0]),
+        (machines: ["cool_bed_4", "cool_bed_5"], crops: ["kale", "pea"], grown: [0.8, 1.0, 0.95]),
+        (machines: ["warm_bed_0", "warm_bed_1", "warm_bed_2"], crops: ["potato"], grown: [0.95, 0.7, 0.85]),
+        (machines: ["warm_bed_3", "warm_bed_4", "warm_bed_5"], crops: ["bean", "pepper"], grown: [1.0, 0.8, 0.9]),
+        (machines: ["warm_bed_6", "warm_bed_7", "warm_bed_8"], crops: ["squash", "cucumber"], grown: [0.9, 1.0]),
+        (machines: ["warm_front_bed_0", "warm_front_bed_1", "warm_front_bed_2", "warm_front_bed_3"], crops: ["corn", "sunflower"], grown: [1.0, 0.85]),
+        (machines: ["temperate_bed_0", "temperate_bed_1", "temperate_bed_2"], crops: ["tomato", "basil"], grown: [1.0, 0.8, 0.9]),
+        (machines: ["temperate_bed_3", "temperate_bed_4", "temperate_bed_5"], crops: ["strawberry", "beet"], grown: [1.0, 0.75, 0.9]),
+        (machines: [
+            "tropical_tower_0", "tropical_tower_1", "tropical_tower_2", "tropical_tower_3", "tropical_tower_4", "tropical_tower_5",
+            "tropical_tower_6", "tropical_tower_7", "tropical_tower_8", "tropical_tower_9", "tropical_tower_10", "tropical_tower_11",
+            "tropical_tower_12", "tropical_tower_13", "tropical_tower_14", "tropical_tower_15",
+        ], grown: [1.0, 0.85, 0.95, 0.7, 0.9, 0.8, 1.0]),
+        (machines: ["pod_mushrooms"], crops: ["oyster_mushroom", "shiitake"], grown: [1.0, 0.7]),
+    ],
+)

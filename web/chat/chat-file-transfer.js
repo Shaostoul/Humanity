@@ -113,8 +113,6 @@ const ftTransfers = new Map();
 const ftLinks = new Map();
 /** id -> the row drawn for it in the conversation on screen. */
 const ftRows = new Map();
-/** Keys the member list says are online. */
-const ftOnline = new Set();
 /** A note's put waiting for the server's answer: ref -> {id}. */
 const ftPuts = new Map();
 let ftLoadPromise = null;
@@ -398,20 +396,29 @@ async function ftSendNote(peer, text, opts) {
   return true;
 }
 
-/** Send a note now, or keep it to send when the connection is back. */
+/** Send a note now, or keep it to send when the connection is back. Nothing is said to somebody blocked, nor kept
+ *  to say once they are not (docs/design/blocking-and-safe-mode.md 10d). */
 async function ftNote(t, text, opts) {
   if (await ftSendNote(t.peer, text, opts)) return true;
-  t.pendingNotes.push({ text, opts: opts || {} });
+  const store = ftStore();
+  if (store && store.isBlocked(t.peer)) return false;
+  t.pendingNotes.push({ text, opts: opts || {}, at: store ? store.dateFor(t.peer) : Date.now() });
   ftSave(t); // kept with the record, so a note that could not go survives the page closing
   return false;
 }
 
-/** Notes that could not go (no connection), sent now. */
+/** Notes that could not go (no connection), sent now; one for somebody blocked since it was made is dropped. */
 async function ftFlushNotes() {
+  const store = ftStore();
   for (const t of ftTransfers.values()) {
     while (t.pendingNotes.length) {
       const n = t.pendingNotes[0];
-      if (!(await ftSendNote(t.peer, n.text, n.opts))) return;
+      if (store && store.blockedSince(t.peer, n.at || 0)) {
+        t.pendingNotes.shift();
+        ftSave(t);
+        continue;
+      }
+      if (!(await ftSendNote(t.peer, n.text, n.opts))) break; // the next person's may go
       t.pendingNotes.shift();
     }
   }
@@ -1486,7 +1493,7 @@ async function ftSaveFile(t) {
 function ftStateWords(t) {
   const W = ftWords();
   const name = ftName(t.peer);
-  const online = ftOnline.has(ftLower(t.peer));
+  const online = ftIsHere(t.peer);
   if (t.reason === 'wrongFile') return W.wrongFile;
   if (t.reason === 'checkingAgain') return W.checking;
   if (t.reason === 'notSaved') return W.notSaved;
@@ -1782,28 +1789,25 @@ const _origHandleMessageFT = handleMessage;
 handleMessage = function (msg) {
   if (msg && (msg.type === 'dm_put_ok' || msg.type === 'dm_put_refused') && ftPutAnswered(msg)) return undefined;
   const out = _origHandleMessageFT(msg);
-  if (msg && msg.type === 'full_user_list' && Array.isArray(msg.users)) {
-    ftOnline.clear();
-    for (const u of msg.users) if (u && u.online && u.public_key) ftOnline.add(ftLower(u.public_key));
-    ftAfterPresence();
-  } else if (msg && msg.type === 'peer_joined' && msg.public_key) {
-    ftOnline.add(ftLower(msg.public_key));
-    ftAfterPresence();
-  } else if (msg && msg.type === 'peer_left' && msg.public_key) {
-    ftOnline.delete(ftLower(msg.public_key));
-    for (const t of ftTransfers.values()) if (ftSameKey(t.peer, msg.public_key)) ftDraw(t);
-  }
+  // Whoever I send to or take from is somebody I write with, so the server says when they come and go (chat-members.js).
+  if (msg && msg.type === 'members') ftAfterPresence();
   return out;
 };
 
-/** Someone came online (or the member list arrived after a connect): send what waited, dial whom I wait for. */
+/** Is `key` on the server now. */
+function ftIsHere(key) {
+  const p = typeof peerData !== 'undefined' && peerData ? peerData[key] || peerData[ftLower(key)] : null;
+  return !!(p && p.online);
+}
+
+/** The server said who is here (after a connect, and as people come and go): send what waited, dial whom I wait for. */
 function ftAfterPresence() {
   if (!ftStore()) return;
   ftEnsureLoaded().then(() => {
     ftExpireOld();
     ftFlushNotes();
     for (const t of ftTransfers.values()) {
-      if (t.role === 'receive' && t.state === 'accepted' && !t.pausedHere && ftOnline.has(ftLower(t.peer))) ftDial(t);
+      if (t.role === 'receive' && t.state === 'accepted' && !t.pausedHere && ftIsHere(t.peer)) ftDial(t);
       if (!ftFinished(t)) ftDraw(t);
     }
   });

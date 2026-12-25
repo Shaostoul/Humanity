@@ -108,7 +108,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 // the two grip sockets; gloves stay worn in "hands").
                 .and_then(|(_, (o, _))| o.equipped.get("grip_r").cloned());
             let weapon = humanity_systems::combat::Weapon::held(
-                state.data_store.get::<humanity_systems::economy::EquipmentRegistry>("equipment_registry"),
+                state.data_store.get::<humanity_systems::equipment::EquipmentRegistry>("equipment_registry"),
                 hands_item.as_deref(),
             );
             let weapon_name = match &weapon.id {
@@ -240,133 +240,51 @@ pub(crate) fn run(state: &mut EngineState) {
 
     // Station-gate input (v0.749; where the player is since
     // 2026-09-27): the station types and their power for the
-    // CraftingSystem and the Crafting page (engine/built_uses.rs).
+    // CraftingSystem and the Workshop page (engine/built_uses.rs).
     crate::engine::built_uses::publish_stations(state);
     // In a medbay (2026-11-21): its treatment works only there (engine/medbay.rs).
     crate::engine::medbay::publish(state);
 
-    humanity_core::frame_costs::span("cpu.span.settle_vendor");
-    // ── Vendor + wallet bridges (v0.747, ladder rung 3) ──
-    // Live credit balance for the HUD + vendor modal.
-    for (wallet, _c) in state
-        .game_world
-        .world
-        .query::<(&humanity_core::ecs::components::Wallet, &Controllable)>()
-        .iter()
-    {
-        state.gui_state.market.wallet_credits = wallet.credits;
-        break;
-    }
-    // Vendor catalog, built while empty: goods that exist in BOTH
-    // trade_goods.ron and items.csv (never sell an id the game
-    // cannot hold), sorted by category then name. Every load and
-    // reload of the registries empties it (engine/registry_reload.rs
-    // `mirror`, 2026-12-11), so a saved trade_goods.ron shows here.
-    if state.gui_state.acting.vendor_goods.is_empty() {
-        if let (Some(goods), Some(items)) = (
-            state
-                .data_store
-                .get::<humanity_systems::economy::TradeGoodsRegistry>(
-                    "trade_goods_registry",
-                ),
+    humanity_core::frame_costs::span("cpu.span.settle_stores");
+    // ── The ship's stores (humanity_systems::stores; the window: gui/pages/ship_stores.rs) ──
+    // The shelves as the window lists them, built while empty: engine/registry_reload.rs empties them when
+    // data/ship/stores.ron or the items are read again. An id the game does not know is left out.
+    if state.gui_state.acting.stores_shelves.is_empty() {
+        if let (Some(stores), Some(items)) = (
+            state.data_store.get::<humanity_systems::stores::Stores>(humanity_systems::stores::KEY),
             state.data_store.get::<ItemRegistry>("item_registry"),
         ) {
-            let mut list: Vec<crate::gui::GuiTradeGood> = goods
-                .goods
-                .values()
-                .filter(|g| items.items.contains_key(&g.id))
-                .map(|g| crate::gui::GuiTradeGood {
-                    id: g.id.clone(),
-                    name: g.name.clone(),
-                    category: g.category.clone(),
-                    buy_price: goods.vendor_sell_price(&g.id).unwrap_or(1),
-                    sell_price: goods.vendor_buy_price(&g.id).unwrap_or(0),
-                    making: goods.parts_price(&g.id),
-                })
-                .collect();
-            list.sort_by(|a, b| {
-                (a.category.clone(), a.name.clone())
-                    .cmp(&(b.category.clone(), b.name.clone()))
-            });
-            state.gui_state.acting.vendor_goods = list;
+            state.gui_state.acting.stores_shelves = crate::gui::pages::ship_stores::shelves(stores, items);
         }
     }
-    if let Some((id, qty)) = state.gui_state.acting.pending_vendor_sell_home.take() {
-        let sold = crate::engine::stock_piles::sell_from_storage(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, &id, qty);
-        state.gui_state.acting.vendor_status = sold.unwrap_or_else(|why| why);
+    if let Some((id, qty)) = state.gui_state.acting.pending_stores_give_home.take() {
+        let said = crate::engine::stock_piles::give_to_the_stores(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, &id, qty);
+        state.gui_state.acting.stores_status = said.unwrap_or_else(|why| why);
     }
     if let Some(grams) = state.gui_state.acting.pending_yard_gift.take() {
         let said = crate::engine::stock_piles::give_to_the_yard(&state.game_world.world, &mut state.data_store, &mut state.gui_state.build.placed_items, grams);
         humanity_systems::notices::reply(&state.data_store, said.unwrap_or_else(|why| why));
     }
-    // Settle Buy/Sell intents against the ECS inventory + Wallet.
-    let vendor_ops = (
-        state.gui_state.acting.pending_vendor_buy.take(),
-        state.gui_state.acting.pending_vendor_sell.take(),
-    );
-    if vendor_ops.0.is_some() || vendor_ops.1.is_some() {
-        let mut player: Option<hecs::Entity> = None;
-        for (e, _c) in state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter() {
-            player = Some(e);
-            break;
-        }
-        if let (Some(e), Some(goods)) = (
-            player,
-            state
-                .data_store
-                .get::<humanity_systems::economy::TradeGoodsRegistry>(
-                    "trade_goods_registry",
-                ),
-        ) {
-            let items = state.data_store.get::<ItemRegistry>("item_registry");
-            let qlevels = state
-                .data_store
-                .get::<humanity_systems::crafting::quality::QualityLevels>("quality_levels");
-            let result = (|| -> Result<String, String> {
-                let mut inv = state
-                    .game_world
-                    .world
-                    .get::<&mut Inventory>(e)
-                    .map_err(|_| humanity_core::i18n::t("inventory.wear.no_inventory").to_string())?;
-                let mut wallet = state
-                    .game_world
-                    .world
-                    .get::<&mut humanity_core::ecs::components::Wallet>(e)
-                    .map_err(|_| humanity_core::i18n::t("inventory.wear.no_wallet").to_string())?;
-                if let Some((id, qty)) = vendor_ops.0 {
-                    humanity_systems::economy::vendor_buy(
-                        &mut inv,
-                        &mut wallet.credits,
-                        goods,
-                        items,
-                        &id,
-                        qty,
-                        // Aboard with the home here, its freight door takes what the pack cannot.
-                        humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).door(&state.data_store),
-                    )
-                } else if let Some((id, qty, grade)) = vendor_ops.1 {
-                    humanity_systems::economy::vendor_sell(
-                        &mut inv,
-                        &mut wallet.credits,
-                        goods,
-                        &id,
-                        qty,
-                        grade,
-                        qlevels,
-                    )
+    // What was pressed there: out of the stores into the backpack, or back.
+    let (taken, given) = (state.gui_state.acting.pending_stores_take.take(), state.gui_state.acting.pending_stores_give.take());
+    if taken.is_some() || given.is_some() {
+        let player = state.game_world.world.query::<(hecs::Entity, &Controllable)>().iter().map(|(e, _)| e).next();
+        let said = match (player.map(|e| state.game_world.world.get::<&mut Inventory>(e)), state.data_store.get::<ItemRegistry>("item_registry")) {
+            (Some(Ok(mut inv)), Some(items)) => {
+                if let Some((id, qty)) = taken {
+                    let nothing = humanity_systems::stores::Stores::default();
+                    let stores = state.data_store.get::<humanity_systems::stores::Stores>(humanity_systems::stores::KEY).unwrap_or(&nothing);
+                    // Aboard with the home here, its freight door takes what the pack cannot.
+                    let door = humanity_systems::crafting::home_store::HomeStore::here(&state.data_store).door(&state.data_store);
+                    humanity_systems::stores::take(&mut inv, stores, items, &id, qty, door)
                 } else {
-                    Ok(String::new())
+                    let (id, qty, grade) = given.unwrap_or_default();
+                    humanity_systems::stores::give_back(&mut inv, items, &id, qty, grade)
                 }
-            })();
-            // Skills rung 1: a sale or purchase that went through is trading practice.
-            if matches!(&result, Ok(m) if !m.is_empty()) {
-                humanity_systems::skills::practice(&state.data_store, "vendor_trade", None);
             }
-            state.gui_state.acting.vendor_status = match result {
-                Ok(msg) => msg,
-                Err(e) => e,
-            };
-        }
+            _ => Err(humanity_core::i18n::t("inventory.wear.no_inventory").to_string()),
+        };
+        state.gui_state.acting.stores_status = said.unwrap_or_else(|why| why);
     }
 
     humanity_core::frame_costs::span("cpu.span.settle_abilities");
@@ -454,7 +372,7 @@ pub(crate) fn run(state: &mut EngineState) {
             player,
             state
                 .data_store
-                .get::<humanity_systems::economy::EquipmentRegistry>(
+                .get::<humanity_systems::equipment::EquipmentRegistry>(
                     "equipment_registry",
                 ),
         ) {
@@ -484,17 +402,11 @@ pub(crate) fn run(state: &mut EngineState) {
         }
         let equip_reg = state
             .data_store
-            .get::<humanity_systems::economy::EquipmentRegistry>(
+            .get::<humanity_systems::equipment::EquipmentRegistry>(
                 "equipment_registry",
             );
         let items = state.data_store.get::<ItemRegistry>("item_registry");
-        // The grips that take both hands (data/characters/grips.ron's rows with a
-        // second hand: two_handed, staff), character animation rung 2b.
-        let two_hand_grips: Vec<String> = state
-            .animation
-            .library()
-            .map(|l| l.grips.grips.iter().filter(|g| g.second_hand_m.is_some()).map(|g| g.id.clone()).collect())
-            .unwrap_or_default();
+        let two_hand_grips = crate::engine::lending::two_hand_grips(state);
         if let Some(e) = player {
             let result: Result<String, String> = (|| {
                 let mut inv = state
@@ -508,47 +420,18 @@ pub(crate) fn run(state: &mut EngineState) {
                     .get::<&mut humanity_core::ecs::components::Outfit>(e)
                     .map_err(|_| humanity_core::i18n::t("inventory.wear.no_outfit").to_string())?;
                 if let Some(item_id) = equip_op.0 {
-                    let def = equip_reg
-                        .and_then(|r| r.get(&item_id))
-                        .ok_or_else(|| humanity_core::i18n::t("inventory.wear.no_stats").to_string())?;
-                    if inv.count_item(&item_id) == 0 {
-                        return Err(humanity_core::i18n::t("inventory.wear.not_in_pack").to_string());
-                    }
-                    // Swap out the current occupant first (it
-                    // must FIT back in the pack, or refuse).
-                    if let Some(prev) = outfit.equipped.get(&def.slot).cloned() {
-                        let max_stack =
-                            humanity_systems::inventory::stack_limit(items, &prev);
-                        let vol =
-                            items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
-                        let lost =
-                            inv.add_item_volume_gated(&prev, 1, max_stack, vol);
-                        if lost > 0 {
-                            return Err(
-                                humanity_core::i18n::t("inventory.wear.no_room_worn").into()
-                            );
-                        }
-                    }
                     // Two hands on one shaft (character animation rung 2b): a held
                     // thing whose grip takes the second hand (an axe, a spear) frees
                     // the left hand's grip socket into the pack; nothing goes in the
                     // left hand while the right holds one.
-                    let takes_both = |id: &str| equip_reg.and_then(|r| r.get(id)).is_some_and(|d| two_hand_grips.iter().any(|g| *g == d.grip));
-                    if def.slot == "grip_l" && outfit.equipped.get("grip_r").is_some_and(|h| takes_both(h)) {
-                        return Err(humanity_core::i18n::t("inventory.wear.both_hands").into());
-                    }
-                    if def.slot == "grip_r" && takes_both(&item_id) {
-                        if let Some(prev) = outfit.equipped.get("grip_l").cloned() {
-                            let max_stack = humanity_systems::inventory::stack_limit(items, &prev);
-                            let vol = items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
-                            if inv.add_item_volume_gated(&prev, 1, max_stack, vol) > 0 {
-                                return Err(humanity_core::i18n::t("inventory.wear.no_room_other_hand").into());
-                            }
-                            outfit.equipped.remove("grip_l");
-                        }
-                    }
-                    inv.remove_item(&item_id, 1);
-                    outfit.equipped.insert(def.slot.clone(), item_id.clone());
+                    let (slot, other) = crate::engine::lending::goes_to(equip_reg, &two_hand_grips, &outfit, &item_id).map_err(|why| humanity_core::i18n::t(why).to_string())?;
+                    // What is worn there goes back into the pack (it must FIT, or refuse).
+                    use humanity_systems::giving::{put_on, NotOn};
+                    put_on(&mut inv, &mut outfit, &item_id, slot, other, items).map_err(|why| match why {
+                        NotOn::NotThere => humanity_core::i18n::t("inventory.wear.not_in_pack"),
+                        NotOn::NoRoom => humanity_core::i18n::t("inventory.wear.no_room_worn"),
+                        NotOn::NoRoomOther => humanity_core::i18n::t("inventory.wear.no_room_other_hand"),
+                    })?;
                     Ok(humanity_core::i18n::tf("inventory.wear.equipped", &[("item", &item_id)]))
                 } else if let Some(slot) = equip_op.1 {
                     let Some(prev) = outfit.equipped.get(&slot).cloned() else {
@@ -556,18 +439,10 @@ pub(crate) fn run(state: &mut EngineState) {
                     };
                     // Cosmetic ids (no equipment.csv row) just
                     // clear; real gear returns to the pack.
-                    if equip_reg.and_then(|r| r.get(&prev)).is_some() {
-                        let max_stack =
-                            humanity_systems::inventory::stack_limit(items, &prev);
-                        let vol =
-                            items.map(|r| r.volume_for(&prev)).unwrap_or(0.0);
-                        let lost =
-                            inv.add_item_volume_gated(&prev, 1, max_stack, vol);
-                        if lost > 0 {
-                            return Err(humanity_core::i18n::t("inventory.wear.no_room").to_string());
-                        }
+                    if equip_reg.and_then(|r| r.get(&prev)).is_some() && !humanity_systems::giving::put_away(&mut inv, &mut outfit, &slot, items) {
+                        return Err(humanity_core::i18n::t("inventory.wear.no_room").to_string());
                     }
-                    outfit.equipped.remove(&slot);
+                    outfit.take_off(&slot);
                     Ok(humanity_core::i18n::tf("inventory.wear.removed", &[("item", &prev)]))
                 } else {
                     Ok(String::new())
@@ -642,7 +517,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 t.position = wake_at;
             }
         }
-        state.camera.position = wake_at;
+        state.put_eye(wake_at);
         // A rig's camera park pins the camera where it parked (`probe_hold`, released by any key a
         // person presses); a respawn is a placement, so the pin moves with it, as the far-frame
         // split's does (ipc.rs), or the pin drags the body straight back to the park (seen

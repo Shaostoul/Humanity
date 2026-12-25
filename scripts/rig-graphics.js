@@ -68,6 +68,7 @@ const PRIVATE_KEYS = new Set([
   "donate_addresses",
   "default_character",
   "online_status_visible",
+  "picture_folder",
 ]);
 const PRIVATE_PATTERN =
   /(^|_)(key|keys|secret|token|pass|passphrase|password|seed|salt|private|encrypted|signature|auth|address|wallet|email|url|host|hostname|server)s?(_|$)/i;
@@ -87,10 +88,9 @@ const NOT_VISUAL = new Set([
   "music_volume",
   "sfx_volume",
   "nav_display_mode",
-  "nav_two_tier",
-  "nav_top_category",
   "default_page",
   "timestamp_format",
+  "picture_without_interface",
   "voice_input_device",
   "voice_output_device",
   "voice_gain",
@@ -112,6 +112,10 @@ const NOT_VISUAL = new Set([
   "chat_right_panel_width",
   "hud_chat_feed_visible",
   "ingame_chat_panel_height",
+  // Download new packs as they come (2026-12-23, src/gui/new_packs.rs): a rig must never start downloading by
+  // itself because the operator does.
+  "new_packs",
+  "new_packs_left_out",
 ]);
 
 // Recorded (they change what a reading means) but NEVER mirrored, with why.
@@ -143,13 +147,20 @@ function classifyKey(key) {
 }
 
 // True for values worth recording/copying: scalars only. Objects and arrays
-// (onboarding_quest_progress, donate_addresses) are never provenance.
-function isScalar(v) {
+// (onboarding_quest_progress, donate_addresses) are never provenance, but for one:
+// the settings held back from "Everything at its best" (2026-12-23). The choice
+// itself is one switch, and without them a rig would draw what the operator does not.
+function isScalar(v, key) {
+  if (key === "graphics_held") return Array.isArray(v) && v.every((x) => typeof x === "string");
   return (
     typeof v === "boolean" ||
     (typeof v === "number" && Number.isFinite(v)) ||
     (typeof v === "string" && v.length <= 64)
   );
+}
+
+function same(a, b) {
+  return a === b || (Array.isArray(a) && JSON.stringify(a) === JSON.stringify(b));
 }
 
 function readConfig(file) {
@@ -190,7 +201,7 @@ function snapshotGraphics(cfg) {
     for (const [k, v] of Object.entries(cfg)) {
       const cls = classifyKey(k);
       if (cls !== "visual" && cls !== "record_only") continue;
-      if (!isScalar(v)) continue;
+      if (!isScalar(v, k)) continue;
       values[k] = v;
     }
   }
@@ -208,9 +219,9 @@ function diffAgainstOperator(rigCfg, opRead) {
   for (const [k, opVal] of Object.entries(opRead.cfg)) {
     const cls = classifyKey(k);
     if (cls !== "visual" && cls !== "record_only") continue;
-    if (!isScalar(opVal)) continue;
+    if (!isScalar(opVal, k)) continue;
     const rigVal = rigCfg ? rigCfg[k] : undefined;
-    if (rigVal === opVal) continue;
+    if (same(rigVal, opVal)) continue;
     diffs[k] = { rig: rigVal === undefined ? null : rigVal, operator: opVal, mirrorable: cls === "visual" };
   }
   return { ok: true, path: opRead.path, mtime: opRead.mtime, diffs };
@@ -232,7 +243,7 @@ function mirrorOperatorGraphics(rigCfg, opCfg) {
       if (rigCfg && rigCfg[k] !== opVal) skipped[k] = RECORD_ONLY[k];
       continue;
     }
-    if (!isScalar(opVal)) {
+    if (!isScalar(opVal, k)) {
       skipped[k] = `not a scalar (${Array.isArray(opVal) ? "array" : typeof opVal}), never provenance`;
       continue;
     }
@@ -244,7 +255,7 @@ function mirrorOperatorGraphics(rigCfg, opCfg) {
     // A key the classifier only calls visual because nobody has classified it:
     // copy it (the default is deliberate) but say so, loudly, every run.
     if (!KNOWN_VISUAL.has(k)) unknown.push(k);
-    if (rigVal === opVal) continue;
+    if (same(rigVal, opVal)) continue;
     next[k] = opVal;
     copied[k] = { rig_was: rigVal === undefined ? null : rigVal, operator: opVal };
   }
@@ -256,6 +267,8 @@ function mirrorOperatorGraphics(rigCfg, opCfg) {
 // here is NOT required for it to be recorded or mirrored - it only silences
 // the "new key" notice, so forgetting to update it is loud, never silent.
 const KNOWN_VISUAL = new Set([
+  "graphics_best",
+  "graphics_held",
   "fov",
   "render_distance",
   "water_detail_depth",
@@ -284,8 +297,10 @@ const KNOWN_VISUAL = new Set([
   "near_shade",
   "surface_relief",
   "clear_water",
+  "clear_vessels",
   "depth_of_field",
   "picture_look",
+  "ship_roof",
   "render_scale",
   "screens_light",
   "hdr_display",

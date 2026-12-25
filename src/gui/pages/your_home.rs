@@ -8,6 +8,10 @@
 //! Play). Today a home's parts are spread over Inventory (Garden, Mining), the Homes page (Animals,
 //! the loops), the walk-up cards and the HUD; this is the one place they all show.
 //!
+//! WHERE YOU LIVE (2026-12-23): the map of the ship's homes, where a person picks which one is
+//! theirs (pages/home_map.rs), first on the page and on the website's too. It reads what the ship
+//! says and not the world on this device, so a phone has it as well.
+//!
 //! THE DASHBOARD (2026-12-18). The operator: "This your home page is just a long list. We have so
 //! much empty space on the screen. ... Like each tower could be a widget with tower specs and 10
 //! tiles representing the 10 slots on that line. ... Let's make use of all of the widgets we sensibly
@@ -80,7 +84,7 @@ use humanity_systems::home_actions::Act;
 use humanity_systems::home_view::{AutoMachine, GrowArea, HomeView, Need, Rules};
 
 use crate::gui::home_acts::{self, Surface};
-use crate::gui::pages::inventory;
+use crate::gui::pages::{home_map, inventory};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::stat_tile::{self, Stat};
 use crate::gui::widgets::tint_section::{self, Tint};
@@ -99,8 +103,8 @@ use layout::Layout;
 const BATTERY_LOW_PCT: f32 = 20.0;
 /// Days of stored water under which a home using more than it makes is running short.
 const WATER_SHORT_DAYS: f32 = 1.0;
-/// How long a widget the page jumped to stays outlined, seconds.
-const FLASH_S: f64 = 2.0;
+/// This page's name to `widgets::jump`, which goes to a widget and outlines it a moment.
+const JUMP: &str = "your_home";
 
 /// How a part of the home stands: its words' colour (never the colour alone: the words say it too).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -211,6 +215,10 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
         arrange_panel(ui, theme, &layout);
     }
     if !device::has(Capability::World3d) {
+        // The home itself is in a 3D world this device cannot run; which one is yours is not.
+        if layout.shows("where") {
+            where_you_live(ui, theme, state);
+        }
         widgets::alert(ui, theme, widgets::AlertKind::Info, t("your_home.phone"));
         return;
     }
@@ -225,19 +233,36 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
             ui.add_space(theme.spacing_sm);
         }
     }
-    // The widgets in the layout file's order. The dashboard's read the home's view; Your things
-    // changes what GuiState holds (its sections' buttons), so it is drawn between the runs of the
-    // others, and shows even before the view is built (the places come from the save, not the view).
+    // The widgets in the layout file's order. The dashboard's read the home's view; Your things, the
+    // map of the homes and Show your home change what GuiState holds, so they are drawn between the
+    // runs of the others, and show even before the view is built (none comes from it).
     let shown: Vec<&layout::Slot> = layout.widgets.iter().filter(|s| s.show).collect();
-    let mut runs = shown.split(|s| s.id == "things").peekable();
-    while let Some(run) = runs.next() {
+    for run in shown.split_inclusive(|s| matches!(s.id.as_str(), "things" | "where" | "show")) {
         if let Some(view) = state.homes.home_view.as_ref() {
             dashboard(ui, theme, state, view, &layout, run, sends);
         }
-        if runs.peek().is_some() {
-            things(ui, theme, state, &layout, acts);
+        match run.last().map(|s| s.id.as_str()) {
+            Some("things") => things(ui, theme, state, &layout, acts),
+            Some("where") => where_you_live(ui, theme, state),
+            // A copy of the home to walk through, and to put in #showcase (gui/home_look.rs).
+            Some("show") => {
+                let r = ui.scope(|ui| crate::gui::home_look::draw_card(ui, theme, state)).response.rect;
+                mark_target(ui, theme, "show", r);
+            }
+            _ => {}
         }
     }
+}
+
+/// The map of the ship's homes; nothing until the ship has said where they are.
+fn where_you_live(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
+    if !state.homes.home_map.ready() {
+        return;
+    }
+    let still = state.prefs.settings.reduce_motion;
+    let r = ui.scope(|ui| home_map::draw(ui, theme, &mut state.homes.home_map, still)).response.rect;
+    mark_target(ui, theme, "where", r);
+    ui.add_space(theme.spacing_md);
 }
 
 /// A run of the dashboard's widgets, in the layout file's order: the full-width ones where they
@@ -479,44 +504,14 @@ fn heading(ui: &mut Ui, theme: &Theme, icon: &str, title: &str, words: &str, s: 
 
 // ── Going to a widget ───────────────────────────────────────────────────────────────────────
 
-/// Where a click on the status band or a need's line asked the page to go, and when.
-#[derive(Debug, Clone, PartialEq)]
-struct Jump {
-    to: String,
-    at: f64,
-    scrolled: bool,
-}
-
-fn jump_id() -> egui::Id {
-    egui::Id::unique("your_home_jump")
-}
-
-/// Ask the page to go to widget (or crops group) `to`: it scrolls there and outlines it a moment.
+/// Ask the page to go to widget (or crops group) `to`, as a click on the status band or a need's line does.
 fn jump_to(ctx: &egui::Context, to: &str) {
-    let at = ctx.input(|i| i.time);
-    ctx.data_mut(|m| m.insert_temp(jump_id(), Jump { to: to.to_string(), at, scrolled: false }));
+    widgets::jump::to(ctx, JUMP, to);
 }
 
-/// Called with the rect of widget `id` just drawn: when the page was asked to go there, scroll it
-/// into view once and outline it in the accent for [`FLASH_S`].
+/// Called with the rect of widget `id` just drawn, so the page can go to it.
 fn mark_target(ui: &Ui, theme: &Theme, id: &str, rect: Rect) {
-    let Some(mut j) = ui.ctx().data(|m| m.get_temp::<Jump>(jump_id())) else { return };
-    if j.to != id {
-        return;
-    }
-    if !j.scrolled {
-        ui.scroll_to_rect(rect, Some(Align::Min));
-        j.scrolled = true;
-        ui.ctx().data_mut(|m| m.insert_temp(jump_id(), j.clone()));
-    }
-    let now = ui.ctx().input(|i| i.time);
-    if now - j.at < FLASH_S {
-        let r = corners(theme);
-        ui.painter().rect_stroke(rect.expand(3.0), r, egui::Stroke::new(3.0, theme.accent()), egui::StrokeKind::Outside);
-        ui.ctx().request_repaint();
-    } else {
-        ui.ctx().data_mut(|m| m.remove::<Jump>(jump_id()));
-    }
+    widgets::jump::mark(ui, theme, JUMP, id, rect);
 }
 
 /// Does the home have anything of `d` to show? Crops, air and storage always (each says when it

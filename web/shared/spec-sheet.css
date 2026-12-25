@@ -1,0 +1,23 @@
+/* spec-sheet.css: a thing's spec sheet in a window over the page (/shared/spec-sheet.js, docs/design/spec-sheets.md;
+   the desktop's src/gui/widgets/spec_sheet.rs). The model on the left and its numbers on the right, scrolling on their
+   own; one over the other under 820 pixels. Theme variables only. */
+.spec-sheet { position: fixed; inset: 0; z-index: var(--z-shade); display: flex; align-items: center; justify-content: center; padding: var(--space-md); padding-bottom: calc(var(--hos-bottom-h, 0px) + var(--space-md)); background: var(--bg-modal); }
+.spec-sheet-panel { display: flex; flex-direction: column; width: min(1240px, 100%); height: min(860px, 100%); background: var(--bg-card); border: var(--line); border-radius: var(--radius-lg); overflow: hidden; }
+.spec-sheet-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding: var(--space-sm) var(--space-md); border-bottom: var(--line); }
+.spec-sheet-title { margin: 0; font-size: var(--text-xl); color: var(--text); }
+.spec-sheet-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.27fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--space-md); padding: var(--space-md); }
+.spec-sheet-picture { min-width: 0; }
+.spec-sheet-rows { min-width: 0; overflow-y: auto; padding-right: var(--space-xs); }
+.spec-sheet-about { margin: 0 0 var(--space-md); color: var(--text-secondary); line-height: 1.45; }
+.spec-sheet-group { margin-bottom: var(--space-md); }
+.spec-sheet-heading { margin: 0 0 var(--space-xs); font-size: var(--text-lg); color: var(--text); }
+.spec-sheet-list { margin: 0; }
+.spec-sheet-row { display: flex; justify-content: space-between; gap: var(--space-md); padding: var(--space-xs) 0; }
+.spec-sheet-row + .spec-sheet-row { border-top: var(--line); }
+.spec-sheet-label { color: var(--text-secondary); }
+.spec-sheet-value { margin: 0; color: var(--text); text-align: right; }
+@media (max-width: 819px) {
+  .spec-sheet { padding: 0 0 var(--hos-bottom-h, 0px); }
+  .spec-sheet-panel { height: 100%; border-radius: 0; }
+  .spec-sheet-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+}

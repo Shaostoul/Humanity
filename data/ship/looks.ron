@@ -17,6 +17,8 @@
 //              Homes   Mottle, and over it, on the world ship's floor, the homes and gardens
 //                      standing there seen from above, wherever they are too far away to be drawn
 //                      as themselves (drums.ron's far_plots)
+//              Lawn    Mottle, and over it the grass's tufts, light and dark, down to a few
+//                      centimetres: a lawn past where its blades are drawn (data/ship/lawns.ron)
 //              Smooth  one colour (water)
 //              Void    not drawn, and no solid at all: a cut shows the space empty (air)
 //   colour     sRGB 0 to 255, the plates', panels' or first patches' colour
@@ -45,6 +47,9 @@
 //              grazing (master plan 1.21). Left out: 0, alpha alone at every angle.
 //   coated     true: those surfaces carry a wide-angle graded coating, reflecting 2% at 20
 //              degrees up where bare glass reflects 16% (master plan 1.21). Left out: false.
+//   milky      true: over a ring's deck the panes send part of the day's light on in every direction, as
+//              greenhouse glass does, so the roof is a sky by day; how much, and its colour, is `sky` in
+//              data/ship/sunline.ron. Left out: false, clear glass.
 //
 // Where the numbers come from (2026-12-18):
 // - Heavy steel plate is rolled up to about 3 m wide and 12 to 18 m long; a hull is plated in
@@ -98,7 +103,7 @@
         // passes 25% at 5 degrees up, 86% at 15 and 93% at 20 (open-view.js), and straight on the
         // panes stop only what their 27 cm of clear glass takes (5%, judgement); the ribs and seams
         // are solid, a fifth of the roof.
-        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 400), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
+        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 400), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true, milky: true),
         // The roof's ribs, gutters, columns and deep arches: steel finished dark bronze, as the frames of
         // glasshouses and glass walls are wherever people look out through them. A light frame
         // catches the light, and ribs 2 m apart over a vault 194 m in radius merge into one bright
@@ -111,16 +116,31 @@
         // that, so the paint is 4.4%. It was 2.4% with no shine until then, and a column in the shade
         // was a black strip with no shape.
         (material: "dark_bronze_steel", pattern: Smooth, colour: (64, 58, 52), roughness: 0.5),
+        // The roof's round bars: the same steel, with a strip of lamps under each. By a star the lamps are off. Between two
+        // stars they make the day, and each is seen to shine only from right underneath (lamps.ron's `beam_deg`).
+        (material: "roof_bar_steel", pattern: Smooth, colour: (64, 58, 52), roughness: 0.5, lamps: true),
         // The glass front wall facing the open bow (master plan 1.21): the roof's panes, their lines
         // up the wall 16 cm wide where its 15 cm bars stand, one every 2 m round.
         (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
-        // The promenade along it: the streets' concrete, laid as 1 m slabs.
-        (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        // The observatory's ball: the roof's panes and coatings, its bars drawn as bars, so no lines.
+        (material: "glass_dome", pattern: Smooth, colour: (22, 34, 40), roughness: 0.05, variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
+        // The streets, the squares and the promenade along the front wall: 1 m slabs of warm pale stone that sends back 37% of
+        // the light, as dry pale concrete does (25 to 40%), no two quite alike, with sand in the joints.
+        (material: "paving", pattern: Grid, colour: (171, 163, 149), second: Some((94, 87, 77)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        // The bands in it, of a browner stone half as bright, so a square keeps its measure when its joints are too far off
+        // to see (the town square's plan, data/homes/gardens/town_square.ron).
+        (material: "paving_dark", pattern: Grid, colour: (136, 121, 104), second: Some((78, 70, 61)), roughness: 0.8, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6, grain_mm: 6),
-        // A mown lawn, in the gardens whose plan names it (data/homes/gardens/lawn_and_beds.ron,
-        // 2026-12-22): two greens close together, in patches of 6 m, a mower's width and what it missed.
-        (material: "mown_lawn", pattern: Mottle, colour: (70, 112, 44), second: Some((84, 124, 54)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.25, grain_mm: 4),
+        // The grounds that grass and flowers grow on (data/ship/lawns.ron says what grows; the gardens' plans,
+        // data/homes/gardens/, where each is laid). Close by you see the blades, past them this.
+        // A mown lawn: a deep green and a lighter one, in patches of 6 m. Their average is the green the website's small model
+        // of the ship has (web/shared/sheets/ship.glb): change that and the model wants writing again.
+        (material: "mown_lawn", pattern: Lawn, colour: (60, 102, 35), second: Some((91, 132, 60)), roughness: 0.9, size_m: (6.0, 0.0), variation: 0.4, grain_mm: 8),
+        // A meadow, let grow under fruit trees: green, and straw where it has gone to seed, in patches of 10 m.
+        (material: "meadow", pattern: Lawn, colour: (78, 112, 44), second: Some((142, 144, 76)), roughness: 0.9, size_m: (10.0, 0.0), variation: 0.5, grain_mm: 12),
+        // A flower bed's dark earth, leaf and soil in patches of half a metre.
+        (material: "flower_bed", pattern: Mottle, colour: (66, 92, 40), second: Some((74, 56, 40)), roughness: 0.95, size_m: (0.5, 0.0), variation: 0.6, grain_mm: 5),
         // The hens' run (data/homes/gardens/, 2026-12-22): straw strewn over earth the hens have
         // scratched bare, in patches of 1.5 m.
         (material: "straw_and_earth", pattern: Mottle, colour: (176, 148, 92), second: Some((104, 84, 60)), roughness: 0.95, size_m: (1.5, 0.0), variation: 0.4, grain_mm: 5),
@@ -145,7 +165,14 @@
         (material: "water_and_tanks", pattern: Plates, colour: (108, 124, 134), second: Some((80, 92, 100)), roughness: 0.6, size_m: (10.0, 2.5), line_mm: (10, 10), variation: 0.3, joint_mm: 2, round_mm: 2),
         // Radiators: white heat-rejection panels.
         (material: "radiator_panel", pattern: Grid, colour: (232, 232, 226), second: Some((176, 178, 176)), roughness: 0.5, size_m: (3.0, 1.5), line_mm: (20, 20), variation: 0.1),
-        // Everything else (frames, spokes, the hub, the bearing, ribs, rails): painted steel.
+        // The spine's skin: polished steel plates with a silvered face, a mirror for the light sent
+        // down the axis (master plan 1.26). Silver sends back about 95% of what falls on it; the
+        // roughness is judgement, what plates 6 m long are out of true by.
+        (material: "mirror_steel", pattern: Plates, colour: (246, 244, 240), second: Some((120, 122, 126)), roughness: 0.18, metallic: 1.0, size_m: (6.0, 3.0), line_mm: (10, 10), variation: 0.05),
+        // The mast's turning mirror: silvered facets, each turned to its own piece of the film (master
+        // plan 1.26). The facets' size is judgement.
+        (material: "silver_mirror", pattern: Grid, colour: (246, 244, 240), second: Some((40, 42, 46)), roughness: 0.03, metallic: 1.0, size_m: (10.0, 10.0), line_mm: (50, 50), variation: 0.03),
+        // Everything else (frames, the hub, the bearing, ribs, rails): painted steel.
         (material: "steel_panel", pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.3, joint_mm: 2, round_mm: 2),
 
         // THE HOMES' WALLS, ROOFS AND FENCES (data/homes/finishes.ron names them, 2026-12-22). Their
@@ -156,6 +183,8 @@
         (material: "painted_boards", pattern: Plates, colour: (228, 222, 204), second: Some((150, 146, 134)), roughness: 0.6, size_m: (3.0, 0.15), line_mm: (3, 8), variation: 0.08, joint_mm: 8, round_mm: 3, uneven_mm: 1, grain_mm: 0.1),
         // Lime render: warm white, its patches those of a wall trowelled by hand.
         (material: "lime_render", pattern: Mottle, colour: (224, 214, 194), second: Some((210, 198, 176)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.15, grain_mm: 1),
+        // The same render under a lime paint: the colour here is the plot's tint when a home wears it, and the patches are the brush's.
+        (material: "painted_render", pattern: Mottle, colour: (228, 222, 204), second: Some((212, 206, 188)), roughness: 0.9, size_m: (2.0, 0.0), variation: 0.12, grain_mm: 1),
         // Brick slips in a running bond: 24 x 7 cm bricks with 10 mm joints.
         (material: "brick_slips", pattern: Plates, colour: (150, 76, 56), second: Some((184, 176, 162)), roughness: 0.85, size_m: (0.25, 0.08), line_mm: (10, 10), variation: 0.45, joint_mm: 4, round_mm: 3, uneven_mm: 1, grain_mm: 0.6),
         // Coated steel sheet, a standing seam every 50 cm running up the wall or down the roof.
@@ -179,7 +208,12 @@
         // A hedge's leaves, and field stones with some lichen: each leaf and each stone reads one spot of
         // the patches (crates/humanity-ship/src/home_fence.rs), so it is a shade of its own.
         (material: "clipped_hedge", pattern: Mottle, colour: (62, 88, 38), second: Some((112, 134, 64)), roughness: 0.8, size_m: (1.0, 0.0), variation: 0.5),
+        // What shows between a hedge's leaves a step away: twigs and leaves in the hedge's own shade
+        // (crates/humanity-ship/src/hedge_leaves.rs, 2026-12-24).
+        (material: "hedge_inside", pattern: Mottle, colour: (30, 42, 20), second: Some((44, 52, 26)), roughness: 0.95, size_m: (0.1, 0.0), variation: 0.4),
         (material: "field_stone", pattern: Mottle, colour: (152, 148, 138), second: Some((104, 102, 94)), roughness: 0.95, size_m: (1.0, 0.0), variation: 0.5),
+        // The dark in the joints of a dry-stone wall (crates/humanity-ship/src/stone_wall.rs, 2026-12-24).
+        (material: "stone_inside", pattern: Mottle, colour: (44, 41, 35), second: Some((60, 55, 46)), roughness: 1.0, size_m: (0.1, 0.0), variation: 0.4),
     ],
     fallback: (pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.3),
 )

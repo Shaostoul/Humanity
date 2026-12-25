@@ -199,6 +199,66 @@ function readTrunk(designText) {
   return m ? [Number(m[1]), Number(m[2])] : [0, 0];
 }
 
+/** One room row of a design or a shared place, { id, label, origin: [x, y, z], size: [w, h, d] }, or
+ *  null for a row without a place on the floor. */
+function readRoom(row) {
+  const [id, origin, size] = [scalar(row, "id"), numbers(bracketed(row, "origin")), numbers(bracketed(row, "size"))];
+  if (!id || !origin || origin.length !== 3 || !size || size.length !== 3) return null;
+  return { id, label: scalar(row, "label") || "", origin, size };
+}
+
+/**
+ * The rooms a home design names (data/homes/<kind>.ron, its body's `zones`), each { id, label, origin,
+ * size } in the home's own metres. Read by the rigs that stand somebody in a room by what the design
+ * says it is (scripts/lib/copresence-stage.js: the open grass).
+ */
+function readRooms(designText) {
+  return items(bracketed(bracketed(rootOf(designText), "body") || "", "zones")).map(readRoom).filter(Boolean);
+}
+
+/**
+ * The ship's shared places (data/ship/shared_places.ron): { <place id>: [rooms] }, each room { id,
+ * label, origin, size } in the place's own metres (`readRooms`).
+ */
+function readSharedRooms(text) {
+  const out = {};
+  for (const place of items(bracketed(rootOf(text), "places"))) {
+    const zone = bracketed(place, "zone");
+    const id = zone && scalar(zone, "id");
+    if (id) out[id] = items(bracketed(bracketed(zone, "body") || "", "zones")).map(readRoom).filter(Boolean);
+  }
+  return out;
+}
+
+/**
+ * The rows of a file that is one list (`[ ( id: "...", ... ), ... ]`, as data/npc/crew.ron and chores.ron
+ * are): each row's `fields` as scalars, and `more`'s as "numbers" (a tuple) or "words" (a list of
+ * strings).
+ */
+function readRows(text, fields, more = {}) {
+  return items(stripComments(text)).map((row) => {
+    const out = {};
+    for (const k of fields) out[k] = scalar(row, k);
+    for (const [k, kind] of Object.entries(more)) {
+      const inner = bracketed(row, k);
+      out[k] = kind === "numbers" ? numbers(inner) : [...String(inner || "").matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+    }
+    return out;
+  });
+}
+
+/**
+ * A garden plan (data/homes/gardens/<plan>.ron): { zone, plants }.
+ *   zone     the room it fills
+ *   plants   how many rows of beds, plants and planted lines it has: 0 for a plan that only says what
+ *            the grass is laid in
+ */
+function readGardenPlan(text) {
+  const root = rootOf(text);
+  const count = (key) => items(bracketed(root, key)).length;
+  return { zone: scalar(root, "zone"), plants: count("beds") + count("plants") + count("rows") };
+}
+
 /**
  * A machine home (data/machines/<home>.ron): { catalog: { name: { shape, size, label, model?, model_yaw? } },
  * placements: [{ id, machine, offset: [x, y, z], rotation, zone, room }] } with its arrays expanded
@@ -258,7 +318,8 @@ function readDefaultStart(text) {
   const start = items(bracketed(root, "starts")).find((s) => scalar(s, "id") === id);
   if (!start) return null;
   const first = items(bracketed(start, "households"))[0];
-  return { id, design: scalar(start, "design"), machines: first ? scalar(first, "machines") : null };
+  const content = (bracketed(start, "home_content") || "").split(",").map((w) => w.trim()).filter(Boolean);
+  return { id, design: scalar(start, "design"), plot_kind: scalar(start, "plot_kind"), machines: first ? scalar(first, "machines") : null, home_content: content };
 }
 
 /**
@@ -376,4 +437,4 @@ function clearance(fp, p, q = p) {
   return best;
 }
 
-module.exports = { stripComments, readCatalog, readKinds, readTrunk, readDefaultStart, readMachineHome, readShippedHome, footprints, corners, distance, stopsBody, clearance };
+module.exports = { stripComments, readCatalog, readKinds, readTrunk, readDefaultStart, readMachineHome, readRooms, readSharedRooms, readRows, readGardenPlan, readShippedHome, footprints, corners, distance, stopsBody, clearance };

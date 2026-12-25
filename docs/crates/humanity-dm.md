@@ -23,7 +23,7 @@ none to drift from it. Built so far (rung 2, increment 1, 2026-11-29): the key s
 - **Size:** 868 lines in 4 files, 496 of them in 2 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): base, app. **Used today by:** nothing.
+- **May be used by** (the plan): base, app, big-part. **Used today by:** nothing.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 10 tests, and this runs exactly them, checked against every test's name:
 

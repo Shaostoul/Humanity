@@ -57,6 +57,10 @@ const PERSON_WORDS: &[&str] = &[
     "who",
 ];
 
+/// What names a person in one file only: a live stream's id is its streamer's name (found 2026-12-25, when
+/// "live: '{id}' went live" had passed this lint).
+const PERSON_WORDS_IN: &[(&str, &str)] = &[("src/relay/live.rs", "id")];
+
 /// Besides PERSON_WORDS, any identifier that is `key` or ends in `_key` is a person's key, except
 /// these, which hold a server's.
 const SERVER_KEY_NAMES: &[&str] = &["server_key", "server_public_key"];
@@ -286,8 +290,8 @@ fn without_calls(code: &str, name: &str) -> String {
     out
 }
 
-/// `(line, what)` for each log call in `src` that names a person or an address.
-fn findings(src: &str) -> Vec<(usize, String)> {
+/// `(line, what)` for each log call in `src`, the text of the file `name`, that names a person or an address.
+fn findings(name: &str, src: &str) -> Vec<(usize, String)> {
     let code = code_of(src);
     let lines: Vec<&str> = src.lines().collect();
     let mut out = Vec::new();
@@ -309,7 +313,8 @@ fn findings(src: &str) -> Vec<(usize, String)> {
             // What goes into the tag is never written: `tag_for_log(&client_ip)` is the rule kept.
             let code_part = without_calls(&code_part, "tag_for_log(");
             let mut why = Vec::new();
-            for w in PERSON_WORDS {
+            let here = PERSON_WORDS_IN.iter().filter(|(file, _)| *file == name).map(|(_, w)| w);
+            for w in PERSON_WORDS.iter().chain(here) {
                 let inline = strings.iter().any(|s| s.contains(&format!("{{{w}}}")) || s.contains(&format!("{{{w}:")));
                 if has_ident(&code_part, w) || inline {
                     why.push(format!("`{w}`"));
@@ -366,7 +371,10 @@ mod tests {
     fn t() { info!("{public_key}"); }
 }
 "#;
-    let got = findings(synthetic);
+    let live = "fn a() {\n    info!(\"live: '{id}' went live\");\n}\n";
+    assert_eq!(findings("src/relay/live.rs", live), vec![(2, "`id`".to_string())], "a stream's id is a name");
+    assert_eq!(findings("src/relay/files_page.rs", live), vec![], "an item's id is not");
+    let got = findings("src/relay/a.rs", synthetic);
     let lines: Vec<usize> = got.iter().map(|(n, _)| *n).collect();
     assert_eq!(lines, vec![3, 5, 8, 16], "found {got:?}");
     assert!(got[0].1.contains("`final_name`") && got[0].1.contains("`key_in_log(public_key)`"), "{got:?}");
@@ -380,7 +388,7 @@ fn the_relay_log_names_nobody_at_routine_events() {
     let files = relay_sources();
     let names: Vec<String> = files.iter().map(|p| rel(p)).collect();
     // The walk must reach the files the rule was written for, or it would see nothing.
-    for must in ["src/relay/relay.rs", "src/relay/handlers/sign_ups.rs", "src/relay/handlers/stream.rs", "src/relay/client_addr.rs"] {
+    for must in ["src/relay/relay.rs", "src/relay/handlers/sign_ups.rs", "src/relay/live.rs", "src/relay/client_addr.rs"] {
         assert!(names.iter().any(|n| n == must), "the walk did not find {must}: the lint would see nothing");
     }
     let mut bad = Vec::new();
@@ -391,7 +399,7 @@ fn the_relay_log_names_nobody_at_routine_events() {
     }
     for (path, name) in files.iter().zip(&names) {
         let Ok(src) = fs::read_to_string(path) else { continue };
-        for (n, what) in findings(&src) {
+        for (n, what) in findings(name, &src) {
             bad.push(format!("{name}:{n}: names {what}"));
         }
     }

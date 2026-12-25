@@ -140,7 +140,7 @@
         ],
         // The lift: its car's 1.4 x 2.4 m floor on the pod's, rising 18 m to the house's.
         structures: [
-            (id: "lift", type_id: "home_lift", pos: (3.555, 0.0, 5.28), rot_deg: -90.0),
+            (id: "lift", type_id: "home_lift", pos: (3.555, 0.0, 5.28), rot_deg: 270.0),
         ],
         // The areas of the pod's one open room. The lift's is the shaft's inside (its 0.15 m walls
         // stand on 2.0 and 5.1, 4.0 and 6.55), so the open floor round it is the pod's own room and

@@ -473,7 +473,7 @@ The game does not model fermenting yet.
   food items (`data/items.csv`), and both spoil on the fresh-vegetable clock
   of about a week at room temperature (`data/food/item_profiles.ron`, the
   `raw_vegetables` row of `data/food_system.ron`).
-- **Salt is there.** The trading post sells it, the home's refinery gives a
+- **Salt is there.** The ship's stores give it out, the home's refinery gives a
   little out of asteroid rock (`data/asteroids/rock.ron`), and several cooking
   recipes use it (`data/recipes.csv`).
 - **Fermenting is only written down.** `data/food_system.ron` defines a

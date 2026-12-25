@@ -26,8 +26,7 @@
 // default plot from data/blueprints/ship_structure.ron; the serving counter from
 // data/machines/ship.ron, the mess hall volume it stands in and the food store in front of it
 // (data/food/ship_stores.ron); the water bottles from data/containers/fluids.ron; the meal's good
-// from data/ship/fleet_ledger.ron; the opening's steps from data/quests/getting_started.ron; and a
-// new character's credits from crates/humanity-core/src/ecs/components.rs (`impl Default for Wallet`).
+// from data/ship/fleet_ledger.ron; and the opening's steps from data/quests/getting_started.ron.
 //
 // THE RUN, in the plan's steps (verify-copresence.js runStartsOnce says how each record is made):
 //   1   SETUP: a throwaway relay (loopback only, the tree's data/ mirrored), ONE game in the
@@ -40,7 +39,7 @@
 //       (`walker_cabin`); asked where it lives, the relay names its plot and how many homes of
 //       each offered start are free (`walker_home_answer`).
 //   4   THE GAME CHOOSES A CABIN on the server (`choose_start`), then pairs with it (`pairing`):
-//       it arrives with exactly the Cabin's kit, no skills, a new character's credits and the
+//       it arrives with exactly the Cabin's kit, no skills, and the
 //       Cabin's opening, none of OFFLINE_MARK (`fresh_on_server`), wearing the same name and look
 //       (`look_crossed`).
 //   5   ITS HOME: the next cabin plot, kind cabin, the welcome staying; the home's box the ship
@@ -62,10 +61,10 @@
 //
 // WHAT THE GAME REPORTS: the probe's `home_session` block (lane 2B, src/engine/ipc.rs
 // `home_session_core`): slot, wanted, pairing, path, server, start, household, ship_place, home
-// {kind, plot, away, box {min, max}}, backpack {item: count}, skills (a count), credits, quests
+// {kind, plot, away, box {min, max}}, backpack {item: count}, skills (a count), quests
 // {active [{id, step}], completed}, look {name, appearance, outfit}, vitals {satiation,
 // hydration}, own_home, meals_offline, counter (the serving counter's last sentence),
-// fleet_meals [{direction, quantity, value}], answer (the last `game_home`), own_save and
+// fleet_meals [{direction, quantity}], answer (the last `game_home`), own_save and
 // server_save {path, exists, start, household, ship_place, ship_meals, backpack}, last_verb
 // {verb, value, ok, said}.
 //
@@ -200,7 +199,7 @@ function readStarts(text) {
   return { default: def[1], order, starts };
 }
 
-/** The ship file's default plot (`default_plot: Some("p1")`), or null. */
+/** The ship file's default plot (`default_plot: Some("r0-32-0")`), or null. */
 function readDefaultPlot(shipText) {
   const m = /\bdefault_plot:\s*Some\(\s*"([^"]+)"\s*\)/.exec(uncomment(shipText));
   return m ? m[1] : null;
@@ -284,16 +283,10 @@ function readWaterFillables(text) {
 }
 
 /** The good a meal from the ship's stores is (data/ship/fleet_ledger.ron, the "meal" kind's
- *  `OfGood`), or null. */
+ *  `WeightOf`), or null. */
 function readMealGood(text) {
-  const m = /\(\s*id:\s*"meal",[^\n]*?\bprice:\s*OfGood\(\s*"([^"]+)"\s*\)/.exec(uncomment(text));
+  const m = /\(\s*id:\s*"meal",[^\n]*?\bcounts:\s*WeightOf\(\s*"([^"]+)"\s*\)/.exec(uncomment(text));
   return m ? m[1] : null;
-}
-
-/** A new character's credits (crates/humanity-core/src/ecs/components.rs, `impl Default for Wallet`), or null. */
-function readDefaultCredits(rsText) {
-  const m = /impl Default for Wallet \{[\s\S]*?\bcredits:\s*([\d_]+)/.exec(String(rsText || ""));
-  return m ? Number(m[1].replace(/_/g, "")) : null;
 }
 
 /**
@@ -325,7 +318,6 @@ const TREE_FILES = {
   fluids: "data/containers/fluids.ron",
   ledger: "data/ship/fleet_ledger.ron",
   quests: "data/quests/getting_started.ron",
-  wallet: "crates/humanity-core/src/ecs/components.rs",
 };
 
 /**
@@ -357,9 +349,7 @@ function readTreeData(repo, readFile = (p) => require("fs").readFileSync(p, "utf
   const fillables = readWaterFillables(text.fluids);
   if (!fillables.length) errors.push(`${TREE_FILES.fluids} lists no water fillables`);
   const mealGood = readMealGood(text.ledger);
-  if (!mealGood) errors.push(`${TREE_FILES.ledger} prices no "meal" kind as a good`);
-  const credits = readDefaultCredits(text.wallet);
-  if (!Number.isFinite(credits)) errors.push(`${TREE_FILES.wallet} has no Wallet default credits`);
+  if (!mealGood) errors.push(`${TREE_FILES.ledger} counts no "meal" kind by a good's weight`);
   const opening = chosen && chosen.opening ? readOpening(text.quests, chosen.opening) : { error: `the "${CHOSEN_START}" start names no opening` };
   if (opening.error) errors.push(opening.error);
   return {
@@ -372,7 +362,6 @@ function readTreeData(repo, readFile = (p) => require("fs").readFileSync(p, "utf
     counter: counter.error ? null : counter,
     fillables,
     meal_good: mealGood,
-    default_credits: Number.isFinite(credits) ? credits : null,
     opening: opening.error ? null : opening,
     errors,
   };
@@ -547,19 +536,18 @@ function judgeStarts(run, evidence = {}) {
     const fromMark = mark ? Object.keys(extra).filter((k) => countIn(mark, k) > 0) : [];
     const ids = activeIds(sS);
     const done = completedOf(sS);
-    const credits = data ? data.default_credits : null;
     const questsOk = !!cab && !!cab.opening && Array.isArray(ids) && ids.length === 1 && ids[0] === cab.opening && Array.isArray(done) && done.length === 0;
-    const ok = !!sS && !!cab && sS.slot === "server" && sS.start === cab.id && bagEqual(sS.backpack, cab.kit) && num(sS.skills) === 0 && Number.isFinite(credits) && num(sS.credits) === credits && questsOk;
+    const ok = !!sS && !!cab && sS.slot === "server" && sS.start === cab.id && bagEqual(sS.backpack, cab.kit) && num(sS.skills) === 0 && questsOk;
     add(
       "fresh_on_server",
       ok,
       !sS
         ? "not recorded: the game's home session on the server"
-        : !cab || !Number.isFinite(credits)
-          ? noData(`the ${CHOSEN_START} start's kit and a new character's credits`)
+        : !cab
+          ? noData(`the ${CHOSEN_START} start's kit`)
           : `the live save ${word(sS.slot)}, a ${word(sS.start)}; backpack ${bagText(sS.backpack)} (the ${cab.id} kit is ${bagText(cab.kit)}` +
               `${Object.keys(extra).length ? `; MORE: ${bagText(extra)}${fromMark.length ? `, of which ${fromMark.length} from OFFLINE_MARK` : ""}` : ""}); ` +
-              `skills ${word(sS.skills)}, credits ${word(sS.credits)} (a new character's ${credits}); active quests ${word(ids)}, completed ${word(done)} (want only ${cab.opening || "(none)"})`,
+              `skills ${word(sS.skills)}; active quests ${word(ids)}, completed ${word(done)} (want only ${cab.opening || "(none)"})`,
     );
   }
   {
@@ -905,7 +893,6 @@ module.exports = {
   readCounter,
   readWaterFillables,
   readMealGood,
-  readDefaultCredits,
   readOpening,
   readTreeData,
   bagEqual,

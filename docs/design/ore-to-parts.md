@@ -209,10 +209,9 @@ read until the scales did (section 8): brass is copper and zinc, stainless is ir
   refinery and the recycler pour into it; the printers and the rolling mill draw from it. In the pod and in
   both older homes one line joins them all. At the real speed a machine no pipe reaches starts nothing and
   says so, on its card and on Your home; at the Simplified speed beads come from home storage without one.
-- **The freight door** (built 2026-12-22) works at the trading post. What your pack cannot take of a purchase
-  goes to your home's storage, and the post buys materials straight out of that storage, by the tonne.
-  Away from your ship both are off: you trade what you carry. Finished things still go in the pack, because
-  the post pays for how well they are made.
+- **The freight door** (built 2026-12-22) works at the ship's stores. What your pack cannot take of what you
+  ask for goes to your home's storage, and the stores take materials back straight out of that storage, by
+  the tonne. Away from your ship both are off: you give what you carry. Finished things still go in the pack.
 
 ### 4.5 Haulers
 
@@ -268,8 +267,8 @@ source beside the game's**, so the card can show both. All proposed:
   its own gifts so far. **A home can give it metal** from home storage, which counts
   toward the ring for good: a hauler share of metallic rock is 9.9 t, about 2 square metres of hull. When a ring is
   whole the next begins. No ring is added to the ship a person walks in yet: that is the ship generator's.
-- **People and ship on the same rules:** the 34,110 homes of the steel ship, each with its refinery
-  running, work through 3.0 Mt of rock a year, a little more than one sector's 2.6 Mt.
+- **People and ship on the same rules:** the 33,154 homes of the steel ship, each with its refinery
+  running, work through 2.9 Mt of rock a year, a little more than one sector's 2.6 Mt.
 - **No printer between the home's and the dock's.** The plan had a workshop printer in every district. Left out
   2026-12-22: everything of one material that a recipe asks for fits the home's own printers, and what does not is a
   vehicle, which belongs at the dock. One more shared machine would have had nothing to do.
@@ -291,7 +290,7 @@ source beside the game's**, so the card can show both. All proposed:
 - **Assembled things** (a truck, a pump, a computer) keep a recipe: so many kilograms of steel, aluminium,
   rubber and glass, and the parts that are not printed (motor, circuit board, bearings, cable). The
   machine that assembles prints what it needs as it goes.
-- **The queue:** a printer works down a list a person puts together from the Crafting column's own list of
+- **The queue:** a printer works down a list a person puts together from the Workshop page's own list of
   things to make, or keeps so many of something in stock, as machines do today. It runs while they are away on the
   power the home can spare.
 - **As built (rung 3):** every machine that works by itself has a list, the refinery and the mill as well as the
@@ -302,7 +301,7 @@ source beside the game's**, so the card can show both. All proposed:
 
 - **As built (rung 6): the dock's printer** makes the 21 vehicles that are not kits and the tug, 5 t an hour, taking the same
   bill of materials the vehicle factory did. It is the ship's: it stands at the dock, on nobody's plot, and it is in the list
-  of machines on the Crafting page like the home's own, its power the ship's. A pickup is 24 minutes at the real speed. What it finishes parks at the
+  of machines on the Workshop page, in the colony's laboratory, its power the ship's. A pickup is 24 minutes at the real speed. What it finishes parks at the
   home's berth; when the berth is full it waits, saved, and takes the next free place. The vehicle factory on the home's plot is gone.
 
 ## 6. What is not printed, and why
@@ -321,7 +320,7 @@ card says it in a line. A test makes sure none is left out.
 | **The ship's fab** | chips, screens, solar cells, batteries' cells | they need a clean factory; [home-grid.md](home-grid.md) already says so |
 | **Mixed** | glue, paint, soap, garden mixes | chemistry, at its own bench |
 | **Found** | alien and creature parts, a found stone, crude oil | found, never made |
-| **Not made at home** | the twenty things listed below | each card says why, and the trading post sells it |
+| **Not made at home** | the twenty things listed below | each card says why, and the ship's stores have it |
 
 - **Hand crafts stay as skills people learn.** The forge, the bench, the wheel and the needle keep their
   recipes, corrected by weight. Printing is the quick way, not the only way, and the only way to a
@@ -412,8 +411,8 @@ Each one works in the game and is checked before the next.
    **Built 2026-12-22.** A trip to M-12 is 85 kg of rock: 77.0 kg of iron, 6.7 kg of nickel, 1.3 kg of
    slag, 12.8 g of copper, 2.4 g of platinum and 0.05 g of gold (computed, and a test runs the whole way
    through the game's own drone and machine). An asteroid is mined out by weight, a mod adds a kind of
-   rock or an asteroid with a text editor, and the hand smelts keep Earth's ores, which the trading post
-   sells, at real grades. Its platinum is the rich end of real metallic asteroids (finding, F5); half of
+   rock or an asteroid with a text editor, and the hand smelts keep Earth's ores, which the ship's
+   stores hand out, at real grades. Its platinum is the rich end of real metallic asteroids (finding, F5); half of
    one family of them hold under a tenth as much platinum metal. Still to come: the refinery's own model (it is a plain
    box), and the nitrogen and oxygen it frees going to the ship's air (with rung 5).
 3. **The home's printers.** `printers.ron`, `made_how.ron`, the metal and the plastic printer as machines, the
@@ -421,8 +420,7 @@ Each one works in the game and is checked before the next.
    leg are printed from rock mined that day, in the home and while away. **Built 2026-12-22.** The two
    printers offer 128 things (computed), stand in the pod and in both older homes, and a test takes 85 kg of
    stony rock through the refinery and the printer to those three, both ways. The chair leg goes into a
-   chair at the workbench. Plastic can be made from rock now, from its carbon and water. The trading post
-   counts a maker's time as well as the material (BUG-643), so hand work still pays beside a printer.
+   chair at the workbench. Plastic can be made from rock now, from its carbon and water.
    Still to come: the printers' own models (they are plain boxes).
 4. **Forms and the recycler.** Wire, rod and strip, powder, fibre; the drawing die and the rolling mill; the
    recycler takes anything back to its material; Full mode's forms; the test's second rule reaches zero.

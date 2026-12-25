@@ -346,16 +346,16 @@
     s.id = 'hos-key-style';
     s.textContent = [
       '.hos-key-shade{position:fixed;inset:0;z-index:var(--z-popup-controls);display:flex;align-items:center;justify-content:center;padding:var(--space-xl);box-sizing:border-box;background:rgba(0,0,0,.8)}',
-      '.hos-key-window{width:100%;max-width:440px;box-sizing:border-box;background:var(--bg-secondary);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-2xl)}',
+      '.hos-key-window{width:100%;max-width:440px;box-sizing:border-box;background:var(--bg-secondary);color:var(--text);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-2xl)}',
       '.hos-key-title{margin:0 0 var(--space-md);font-size:1.05rem;color:var(--accent)}',
       '.hos-key-words{margin:0 0 var(--space-xl);font-size:.85rem;line-height:1.55;color:var(--text-muted)}',
       '.hos-key-label{display:block;margin-bottom:var(--space-sm);font-size:.8rem}',
-      '.hos-key-field{width:100%;box-sizing:border-box;padding:var(--space-md) var(--space-lg);font-size:1rem;color:var(--text);background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius)}',
+      '.hos-key-field{width:100%;box-sizing:border-box;padding:var(--space-md) var(--space-lg);font-size:1rem;color:var(--text);background:var(--bg-input);border:var(--line);border-radius:var(--radius)}',
       '.hos-key-wrong{min-height:1.2em;margin:var(--space-sm) 0;font-size:.8rem;color:var(--danger)}',
       '.hos-key-row{display:flex;flex-wrap:wrap;gap:var(--space-md);justify-content:flex-end;align-items:center}',
-      '.hos-key-button{padding:var(--space-md) var(--space-xl);font-size:.85rem;color:var(--text);background:none;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer}',
+      '.hos-key-button{padding:var(--space-md) var(--space-xl);font-size:.85rem;color:var(--text);background:none;border:var(--line);border-radius:var(--radius);cursor:pointer}',
       '.hos-key-go{font-weight:700;color:var(--bg,#000);background:var(--accent);border-color:var(--accent)}',
-      '.hos-key-go:disabled{opacity:.6;cursor:wait}',
+      '.hos-key-go:disabled{opacity:var(--off-solid);cursor:wait}',
       '.hos-key-new{margin-right:auto;padding:0;font-size:.78rem;color:var(--text-muted);background:none;border:none;text-decoration:underline;cursor:pointer}',
     ].join('');
     root.document.head.append(s);

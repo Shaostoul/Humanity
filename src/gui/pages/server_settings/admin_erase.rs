@@ -10,6 +10,7 @@
 
 use egui::RichText;
 
+use crate::engine::member_rows;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint as _;
 use crate::gui::{widgets, GuiState};
@@ -23,16 +24,16 @@ pub(crate) fn draw_row_action(
     theme: &Theme,
     state: &mut GuiState,
     viewer_role: &str,
-    key: &str,
-    name: &str,
-    role: &str,
+    member: &member_rows::Row,
 ) {
-    if !admin_erase::may_offer(viewer_role, &state.profile.profile_public_key, key, role) {
+    let me = member_rows::id_of(&state.profile.profile_public_key);
+    if member.bot || !admin_erase::may_offer(viewer_role, &me, &member.id, &member.role) {
         return;
     }
     let btn = widgets::Button::danger(admin_erase::action_label()).hint("server_settings.admin_erase.action_hint");
     if super::row_cell(ui, 200.0, |ui| btn.size(widgets::ButtonSize::Small).min_height(super::CHANNEL_ROW_H).show(ui, theme)) {
-        state.identity.admin_erase.confirm = Some(EraseConfirm { target: key.to_string(), name: name.to_string(), typed: String::new() });
+        // With their whole key, which the server is asked for when this app does not have it.
+        member_rows::open(state, member, member_rows::For::Erase);
     }
 }
 

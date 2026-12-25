@@ -504,7 +504,7 @@ where
 }
 
 /// Publish the engine's rooms (`RoomTypeRegistry::room_bounds`) as the grow rooms'
-/// boxes: lib.rs every frame, and the life-support tests that measure the
+/// boxes: the game once the ship has changed (engine/frame_sim.rs), and the life-support tests that measure the
 /// shipped homes' air, through this one call so the two cannot drift
 /// (2026-10-21: the tests had built the boxes from the zones). `air` is whose air
 /// each place breathes: a room of a home that stands open under the ship's roof,
@@ -519,7 +519,9 @@ pub fn publish_room_bounds(data: &DataStore, rooms: &[humanity_ship::room_types:
             a.home_open && is_home_room(&r.id) && a.at(glam::Vec3::new(middle.x, r.min.y + 1.0, middle.z)) != AirAt::OwnHome
         })
     };
-    publish_rooms(data, rooms.iter().map(|r| (r.id.as_str(), r.display_name.as_str(), r.min.to_array(), r.max.to_array(), open(r))));
+    // Nothing grows in a street, and most of the ship's rooms are streets.
+    let grows = |r: &&humanity_ship::room_types::RoomBounds| r.id.split(':').next().and_then(humanity_ship::ring_plots::street_number).is_none();
+    publish_rooms(data, rooms.iter().filter(grows).map(|r| (r.id.as_str(), r.display_name.as_str(), r.min.to_array(), r.max.to_array(), open(r))));
 }
 
 /// Is a published room one of the player's own home's? `ShipStructure::generate_meshes` names

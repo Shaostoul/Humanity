@@ -43,7 +43,7 @@
 //! that did not (stricter, never unlimited), as ip_limit.rs. Failures are recorded only for keys
 //! that are known members here, so that table is bounded by the membership too.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
@@ -178,14 +178,12 @@ pub const LATE_ANSWER: &str = "The answer to the server's puzzle came too late. 
 /// The puzzle was asked for and no answer came with the sign-in.
 pub const NO_ANSWER: &str = "This server asked for a short calculation before signing in, and none came. Update the app, or sign in again.";
 
-/// A key as the tables keep it: the first 16 bytes of its BLAKE3, a fixed size whatever was sent.
-pub type KeyId = [u8; 16];
+/// A key as the tables keep it: 16 bytes of its BLAKE3, a fixed size whatever was sent.
+pub type KeyId = humanity_protocol::did::Fingerprint;
 
-/// The digest a table keeps for `key`.
+/// The digest a table keeps for `key`: the fingerprint in the person's DID.
 pub fn key_id(key: &str) -> KeyId {
-    let mut id = [0u8; 16];
-    id.copy_from_slice(&blake3::hash(key.as_bytes()).as_bytes()[..16]);
-    id
+    humanity_protocol::did::fingerprint_of_text(key)
 }
 
 /// Whether `key` has a shape this relay keeps anything for: a full Dilithium3 key in lowercase hex,
@@ -385,6 +383,11 @@ pub struct FloodSettings {
     pub puzzle_bits: u8,
     /// The most it ever needs (at most [`MAX_BITS_CAP`]).
     pub puzzle_max_bits: u8,
+    /// New accounts an hour one address makes before each further one needs the puzzle (handlers/sign_ups.rs,
+    /// 2026-12-24): a household or a small room. A school, or a phone company, has hundreds of people behind one address.
+    pub new_accounts_per_hour: u32,
+    /// The most new accounts one address makes in an hour, puzzle or not.
+    pub new_accounts_most_per_hour: u32,
     pub allowances: Allowances,
 }
 
@@ -399,6 +402,8 @@ impl Default for FloodSettings {
             attack_sign_ins_per_minute: 300,
             puzzle_bits: 12,
             puzzle_max_bits: MAX_BITS_CAP,
+            new_accounts_per_hour: 5,
+            new_accounts_most_per_hour: 100,
             allowances: Allowances::default(),
         }
     }
@@ -419,6 +424,9 @@ impl FloodSettings {
         s.attack_sign_ins_per_minute = s.attack_sign_ins_per_minute.clamp(1, LIMIT_MAX);
         s.puzzle_max_bits = s.puzzle_max_bits.clamp(1, MAX_BITS_CAP);
         s.puzzle_bits = s.puzzle_bits.clamp(1, s.puzzle_max_bits);
+        // At most 1,000: what an address made in the hour is kept one by one.
+        s.new_accounts_most_per_hour = s.new_accounts_most_per_hour.clamp(1, 1_000);
+        s.new_accounts_per_hour = s.new_accounts_per_hour.min(s.new_accounts_most_per_hour);
         for t in Tier::SETTABLE {
             let a = s.allowances.of(t);
             s.allowances.set(t, Allowance { sign_ins_per_minute: a.sign_ins_per_minute.min(LIMIT_MAX), messages_per_minute: a.messages_per_minute.min(LIMIT_MAX) });
@@ -525,6 +533,17 @@ struct Unsigned {
     kick: Arc<Notify>,
 }
 
+/// The connections the shared world needs (2026-12-23, world_line.rs `WorldLine::connections`, every second). When
+/// people wait in line, everybody's app sits in the chat meanwhile, so the chat fills first; without this, whoever's
+/// turn it is could not get a connection to go in with.
+#[derive(Debug, Default)]
+struct ForWorld {
+    /// Places in the open share kept for whoever is next.
+    kept: usize,
+    /// Whoever holds a place in the world, by the digest of their key.
+    holders: HashSet<KeyId>,
+}
+
 #[derive(Debug, Default)]
 struct Slots {
     next_id: u64,
@@ -595,6 +614,7 @@ pub struct Counts {
 #[derive(Debug)]
 struct Live {
     slots: Slots,
+    world: ForWorld,
     addr_sign_ins: Table<String, Bucket>,
     key_sign_ins: Table<KeyId, Bucket>,
     key_messages: Table<KeyId, Bucket>,
@@ -614,6 +634,7 @@ impl Default for Live {
     fn default() -> Self {
         Live {
             slots: Slots::default(),
+            world: ForWorld::default(),
             addr_sign_ins: Table::default(),
             key_sign_ins: Table::default(),
             key_messages: Table::default(),
@@ -811,6 +832,12 @@ impl Flood {
         open_cap > 0 && (slots.open_unsigned + slots.newcomers) as f64 >= open_cap as f64 * NEARLY_FULL
     }
 
+    /// Keep `kept` places in the open share for the people `holders`, who may be in the shared world or are next in
+    /// its line, and let them in where a newcomer is refused.
+    pub fn world_has(&self, kept: usize, holders: HashSet<KeyId>) {
+        self.live().world = ForWorld { kept, holders };
+    }
+
     /// Let a new socket in, at `address`, on a server of `max` slots: its lane, or the words it is
     /// refused in. Nothing before this refuses a socket for capacity: a known member must always be
     /// able to open one and prove itself. And nothing here refuses a socket for its ADDRESS (the
@@ -849,7 +876,11 @@ impl Flood {
         // review, finding 6: without the second, members past the room kept let the sockets reach
         // nearly twice `max_connections`).
         let slots = &live.slots;
-        let lane = if slots.open_unsigned + slots.newcomers < open_cap && slots.open_unsigned + slots.newcomers + slots.known < max {
+        // Never more than half of it kept for the world: the chat is for everybody.
+        let open_here = open_cap - live.world.kept.min(open_cap / 2);
+        // Whoever is next proves it in the pool, on a server that keeps no room for members too.
+        let proving_cap = if live.world.holders.is_empty() { proving_cap } else { proving_cap.max((max / 20).max(4)) };
+        let lane = if slots.open_unsigned + slots.newcomers < open_here && slots.open_unsigned + slots.newcomers + slots.known < max {
             Lane::Open
         } else {
             // Past it, only the proving pool is left, for a socket that will prove a known key. A
@@ -969,7 +1000,7 @@ impl Flood {
             return Gate::Refuse { words: format!("Too many sign-ins for this account. Try again in {wait} second{}.", if wait == 1 { "" } else { "s" }), close: true };
         }
         // The proving pool is for proving a known key: a newcomer there has no place to sign in to.
-        if lane == Lane::Proving && !tier.known() && !bot {
+        if lane == Lane::Proving && !tier.known() && !bot && !live.world.holders.contains(&kid) {
             live.counts.refused_no_room += 1;
             return Gate::Refuse { words: NO_ROOM.to_string(), close: true };
         }
@@ -1010,6 +1041,15 @@ impl Flood {
             live.counts.puzzles_asked += 1;
         }
         Gate::Go { tier, puzzle: bits }
+    }
+
+    /// The harder of the puzzle the gate asked (`gate`) and the one a new account from a busy address needs
+    /// (handlers/sign_ups.rs), counted when only the second asks.
+    pub fn harder(&self, gate: Option<u8>, new_account: Option<u8>) -> Option<u8> {
+        if gate.is_none() && new_account.is_some() {
+            self.live().counts.puzzles_asked += 1;
+        }
+        gate.max(new_account)
     }
 
     /// Seconds a key must wait for a sign-in, or None when it may sign in (0 = no limit).
@@ -1101,7 +1141,13 @@ impl Flood {
         }
         // The proving pool is for proving a known key (`at_identify` already refused a newcomer's
         // claim there; a bot's name is a newcomer's until its secret checks out).
-        if lane == Lane::Proving && !tier.known() {
+        // But for whoever holds a place in the shared world: they have the open share, and up to half the room kept.
+        let holder = lane == Lane::Proving && !tier.known() && live.world.holders.contains(&key_id(key)) && {
+            let (reserve, open_cap, _) = Self::shares(&s, max);
+            let newcomers = live.slots.open_unsigned + live.slots.newcomers;
+            newcomers < open_cap + reserve / 2 && newcomers + live.slots.known < max
+        };
+        if lane == Lane::Proving && !tier.known() && !holder {
             live.counts.refused_no_room += 1;
             return Err(Some(NO_ROOM.to_string()));
         }

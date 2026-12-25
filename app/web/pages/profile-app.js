@@ -541,14 +541,14 @@
         return { name: p.name, enabled: enabled && enabled.checked, key: key && key.value, rtmp: rtmp && rtmp.value };
       }).filter(function(p) { return p.enabled && p.key && p.rtmp; });
       if (platforms.length === 0) {
-        alert(i18n.t('profile.streaming.copy_need_key'));
+        hosNotice(i18n.t('profile.streaming.copy_need_key'), 'error');
         return;
       }
       var config = platforms.map(function(p) {
         return '# ' + p.name + '\n[rtmp]\nServer=' + p.rtmp + '\nKey=' + p.key + '\n';
       }).join('\n');
       navigator.clipboard.writeText(config).then(function() {
-        alert(i18n.t('profile.streaming.copied'));
+        hosNotice(i18n.t('profile.streaming.copied'), 'info');
       }).catch(function() {
         var textarea = document.createElement('textarea');
         textarea.value = config;
@@ -556,7 +556,7 @@
         textarea.select();
         document.execCommand('copy');
         document.body.removeChild(textarea);
-        alert(i18n.t('profile.streaming.copied'));
+        hosNotice(i18n.t('profile.streaming.copied'), 'info');
       });
     }
 
@@ -805,9 +805,9 @@
         cardEl = document.getElementById('card-' + skillId);
         if (cardEl) { cardEl.classList.remove('levelup'); void cardEl.offsetWidth; cardEl.classList.add('levelup'); }
         var after = skill_stageIndex(sk, s.level);
-        skill_showToast(after > before
+        hosNotice(after > before
           ? skill_t('skills_page.stage_up', { skill: skill_t('skills.' + skillId + '.name'), stage: skill_stageName(sk.ladder[after - 1].stage) })
-          : skill_t('skills_page.level_up', { skill: skill_t('skills.' + skillId + '.name'), level: s.level }));
+          : skill_t('skills_page.level_up', { skill: skill_t('skills.' + skillId + '.name'), level: s.level }), 'success');
       }
       skill_renderSidebar();
     }
@@ -972,16 +972,6 @@
           skill_renderHow();
         })
         .catch(function () { /* offline: the tab stays on its empty state */ });
-    }
-
-    var skillToastTimer = null;
-    function skill_showToast(msg) {
-      var t = document.getElementById('skill-toast');
-      if (!t) return;
-      t.textContent = msg;
-      t.classList.add('show');
-      clearTimeout(skillToastTimer);
-      skillToastTimer = setTimeout(function() { t.classList.remove('show'); }, 2500);
     }
 
     /** Show a modal listing community members who have this skill */

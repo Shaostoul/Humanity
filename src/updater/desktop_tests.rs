@@ -690,7 +690,7 @@ fn a_hold_read_after_the_swap_puts_the_version_before_it_back() {
     let mut u = Updater::new("0.1600.8");
     u.target = UpdateTarget::Desktop;
     u.feed = no_releases;
-    u.exe_path = exe.clone();
+    u.place = Place::whole(&exe);
     u.state = UpdateState::Ready { version: "v0.1600.9".into() };
     u.tx.send(holds_msg("0.1600.9", true)).unwrap();
     u.poll();
@@ -712,7 +712,7 @@ fn a_held_version_found_running_is_rolled_back() {
     let mut u = Updater::new("0.1600.9");
     u.target = UpdateTarget::Desktop;
     u.feed = no_releases;
-    u.exe_path = exe.clone();
+    u.place = Place::whole(&exe);
     u.holds = vec![humanity_protocol::release_hold::ReleaseHold::new("0.1600.9", true, "", 100)];
     u.take_updated_at_start();
     assert_eq!(std::fs::read(&exe).unwrap(), b"v0.1600.8", "a held version found running at start is still in place");
@@ -725,7 +725,7 @@ fn a_held_version_found_running_is_rolled_back() {
     let mut u = Updater::new("0.1600.9");
     u.target = UpdateTarget::Desktop;
     u.feed = no_releases;
-    u.exe_path = exe.clone();
+    u.place = Place::whole(&exe);
     u.tx.send(holds_msg("0.1600.9", true)).unwrap();
     u.poll();
     assert_eq!(std::fs::read(&exe).unwrap(), b"v0.1600.8", "a hold read while the held version runs left it in place");
@@ -744,7 +744,7 @@ fn a_held_version_found_running_is_rolled_back() {
 fn the_exe_a_swap_replaced_is_kept_until_the_next_swap() {
     let (_dir, exe) = swapped("kept_until_clear", b"v0.1600.9", b"v0.1600.8");
     std::fs::write(held_exe(&exe), b"a held version put aside").unwrap();
-    Updater::cleanup_desktop_leftovers(&exe);
+    Updater::cleanup_desktop_leftovers(&Place::whole(&exe));
     assert!(old_exe(&exe).exists(), "a start removed the exe kept for a hold");
     assert!(!held_exe(&exe).exists(), "a held version put aside was kept");
 
@@ -755,7 +755,7 @@ fn the_exe_a_swap_replaced_is_kept_until_the_next_swap() {
     let mut release = desktop_release("v0.1600.9");
     release.assets.push(ReleaseAsset { name: humanity_protocol::release_hold::HOLD_NAME.into(), browser_download_url: "https://example.invalid/h".into(), size: 1 });
     release.assets.push(ReleaseAsset { name: humanity_protocol::release_hold::HOLD_SIG_NAME.into(), browser_download_url: "https://example.invalid/s".into(), size: 1 });
-    u.exe_path = exe.clone();
+    u.place = Place::whole(&exe);
     u.tx.send(UpdateMsg::Releases(vec![release])).unwrap();
     u.poll();
     assert!(old_exe(&exe).exists(), "a pending read of the running version's hold removed the kept exe");
@@ -770,7 +770,7 @@ fn the_exe_a_swap_replaced_is_kept_until_the_next_swap() {
     let mut u = Updater::new("0.1600.8");
     u.target = UpdateTarget::Desktop;
     u.feed = no_releases;
-    u.exe_path = exe.clone();
+    u.place = Place::whole(&exe);
     u.state = UpdateState::Downloading { version: "v0.1600.9".into(), progress: 1.0 };
     put_in_place(&mut u, "v0.1600.9");
     u.tx.send(UpdateMsg::Releases(vec![desktop_release("v0.1600.8"), desktop_release("v0.1600.9")])).unwrap();
@@ -811,7 +811,7 @@ fn download(tag: &str, served: &[u8], listed_as: Option<&[u8]>) -> Download {
         manifest_url: Some(format!("{}/v0.1600.9/release-manifest.json", server.base)),
         sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
         keys: pubs,
-        exe_path: exe,
+        place: Place::whole(&exe),
         in_place: InPlace::default(),
         charging: None,
         files_must_come: false,
@@ -856,14 +856,14 @@ fn the_signed_record_is_checked_before_the_program_downloads_and_a_refusal_is_fi
     let d = download("dl_other_bytes", &p, Some(&program(2)));
     let got = download_and_apply(&d.job, &r);
     assert!(matches!(&got, Err(f) if f.key == "app_update.not_signed_release"), "other bytes not refused as not the signed release: {got:?}");
-    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8", "other bytes were swapped in");
-    let leftovers: Vec<_> = std::fs::read_dir(d.job.exe_path.parent().unwrap()).unwrap().flatten().map(|e| e.file_name()).filter(|n| n != "HumanityOS.exe" && n != "HumanityOS.exe.update.lock").collect();
+    assert_eq!(std::fs::read(&d.job.place.exe).unwrap(), b"v0.1600.8", "other bytes were swapped in");
+    let leftovers: Vec<_> = std::fs::read_dir(d.job.place.exe.parent().unwrap()).unwrap().flatten().map(|e| e.file_name()).filter(|n| n != "HumanityOS.exe" && n != "HumanityOS.exe.update.lock").collect();
     assert!(leftovers.is_empty(), "the refused bytes were kept: {leftovers:?}");
 
     let d = download("dl_signed", &p, Some(&p));
     download_and_apply(&d.job, &r).expect("the signed program goes in");
-    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), p);
-    assert_eq!(std::fs::read(old_exe(&d.job.exe_path)).ok().as_deref(), Some(&b"v0.1600.8"[..]), "the exe before it was not kept");
+    assert_eq!(std::fs::read(&d.job.place.exe).unwrap(), p);
+    assert_eq!(std::fs::read(old_exe(&d.job.place.exe)).ok().as_deref(), Some(&b"v0.1600.8"[..]), "the exe before it was not kept");
 }
 
 /// A SECOND UPDATE IN ONE RUN REPLACES THE ONE THAT WAITS, NOT THE PROGRAM RUNNING (BUG-714): with an
@@ -877,8 +877,8 @@ fn the_signed_record_is_checked_before_the_program_downloads_and_a_refusal_is_fi
 fn a_second_update_in_one_run_replaces_the_one_that_waits() {
     let (waits, chosen) = (program(5), program(6));
     let d = download("dl_second", &chosen, Some(&chosen));
-    let kept = old_exe(&d.job.exe_path);
-    std::fs::write(&d.job.exe_path, &waits).unwrap();
+    let kept = old_exe(&d.job.place.exe);
+    std::fs::write(&d.job.place.exe, &waits).unwrap();
     std::fs::write(&kept, b"v0.1600.7, running").unwrap();
     #[cfg(windows)]
     let _running = {
@@ -889,7 +889,7 @@ fn a_second_update_in_one_run_replaces_the_one_that_waits() {
     let (r, _rx) = reply();
     let got = download_and_apply(&d.job, &r);
     assert!(got.is_ok(), "the second update of a run: {got:?}");
-    assert!(std::fs::read(&d.job.exe_path).unwrap() == chosen, "the version chosen is not the one in place");
+    assert!(std::fs::read(&d.job.place.exe).unwrap() == chosen, "the version chosen is not the one in place");
     assert_eq!(std::fs::read(&kept).unwrap().len(), 18, "the version running was thrown away for one that never started");
 
     let v = "v0.1601.8";
@@ -901,7 +901,7 @@ fn a_second_update_in_one_run_replaces_the_one_that_waits() {
 
 /// The part file of `d`'s download.
 fn part_of(d: &Download) -> std::path::PathBuf {
-    d.job.exe_path.parent().unwrap().join(format!("{}0.1600.9.part", desktop_part_prefix(&d.job.exe_path)))
+    downloads(&d.job.place).join(format!("{}0.1600.9.part", desktop_part_prefix(&d.job.place)))
 }
 
 /// CHECK NOW KEEPS A DOWNLOAD HALF DONE (2026-12-23, asked by the orchestrator): pressed while it goes on,
@@ -916,7 +916,7 @@ fn check_now_keeps_a_download_half_done() {
     let d = download("dl_half", &p, Some(&p));
     std::fs::write(part_of(&d), &p[..half]).unwrap();
     let mut u = downloading_desktop("v0.1600.9", true);
-    u.exe_path = d.job.exe_path.clone();
+    u.place = d.job.place.clone();
     u.feed = || Ok(vec![desktop_release("v0.1600.9")]);
     let under_way = u.state.clone();
     u.check_now();
@@ -932,7 +932,7 @@ fn check_now_keeps_a_download_half_done() {
     let (r, _rx) = reply();
     download_and_apply(&d.job, &r).expect("the rest comes in");
     assert_eq!(d.server.ranges_for(&format!("/v0.1600.9/{ASSET}")), vec![Some(format!("bytes={half}-"))], "what was there was fetched again");
-    assert!(std::fs::read(&d.job.exe_path).unwrap() == p, "the whole program is not in place");
+    assert!(std::fs::read(&d.job.place.exe).unwrap() == p, "the whole program is not in place");
 }
 
 /// Wait until `cond` (20 seconds at most).
@@ -1009,8 +1009,8 @@ fn two_downloads_of_one_version_take_turns() {
         assert_eq!(asked.load(SeqCst), 1, "the program was asked for {} times ({first:?}, {second:?})", asked.load(SeqCst));
         assert!(first.is_ok() && second.is_ok(), "{first:?}, {second:?}");
     });
-    assert!(std::fs::read(&d.job.exe_path).unwrap() == p, "a damaged program was put in place");
-    assert_eq!(std::fs::read(old_exe(&d.job.exe_path)).unwrap(), b"v0.1600.8", "the version running was not kept");
+    assert!(std::fs::read(&d.job.place.exe).unwrap() == p, "a damaged program was put in place");
+    assert_eq!(std::fs::read(old_exe(&d.job.place.exe)).unwrap(), b"v0.1600.8", "the version running was not kept");
 }
 
 /// What the two downloads of [`two_versions_at_once_each_go_in_as_themselves`] have come to.
@@ -1059,10 +1059,10 @@ fn two_versions_at_once_each_go_in_as_themselves() {
     b.job.sig_url = Some(format!("{}/v0.1600.10/release-manifest.json.sig.json", server.base));
     b.job.keys = pubs;
     // One copy of the app: the same program to replace, and the same knowledge of what is in place.
-    b.job.exe_path = a.job.exe_path.clone();
+    b.job.place = a.job.place.clone();
     b.job.in_place = a.job.in_place.clone();
     (a.job.gate, b.job.gate) = (in_step, in_step);
-    let exe = a.job.exe_path.clone();
+    let exe = a.job.place.exe.clone();
     let named = |bytes: &[u8]| if bytes == nine { "v0.1600.9" } else if bytes == ten { "v0.1600.10" } else { "neither" };
     std::thread::scope(|s| {
         let first = s.spawn(|| (download_and_apply(&a.job, &reply().0), a.job.in_place.get()));
@@ -1120,11 +1120,11 @@ fn a_finished_file_that_changed_never_goes_in() {
             READS.set(0);
             MEDDLE.set(Some((part.clone(), add)));
             let got = download_and_apply(&d.job, &reply().0);
-            assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8", "{way}: other bytes went in: {got:?}");
+            assert_eq!(std::fs::read(&d.job.place.exe).unwrap(), b"v0.1600.8", "{way}: other bytes went in: {got:?}");
             assert!(matches!(&got, Err(f) if f.key == "app_update.failed_download"), "{way}: not tried again: {got:?}");
             assert!(!part.exists(), "{way}: the file that changed was kept");
             download_and_apply(&d.job, &reply().0).unwrap_or_else(|e| panic!("{way}: the next try: {e:?}"));
-            assert!(std::fs::read(&d.job.exe_path).unwrap() == p, "{way}: the next try did not put the program in");
+            assert!(std::fs::read(&d.job.place.exe).unwrap() == p, "{way}: the next try did not put the program in");
         }
     }
 }
@@ -1142,8 +1142,8 @@ fn only_while_charging_stops_the_desktops_download_off_the_charger() {
     let (r, _rx) = reply();
     let got = download_and_apply(&d.job, &r);
     assert!(matches!(&got, Err(f) if f.key == phone::UNPLUGGED_KEY), "the download went on off the charger: {got:?}");
-    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8");
-    let part = d.job.exe_path.parent().unwrap().join(format!("{}0.1600.9.part", desktop_part_prefix(&d.job.exe_path)));
+    assert_eq!(std::fs::read(&d.job.place.exe).unwrap(), b"v0.1600.8");
+    let part = d.job.place.exe.parent().unwrap().join(format!("{}0.1600.9.part", desktop_part_prefix(&d.job.place)));
     assert!(part.exists(), "the part was not kept for the next try");
 }
 
@@ -1238,7 +1238,7 @@ fn files_that_could_not_come_are_tried_again_by_a_download_by_itself() {
             manifest_url: Some(format!("{}/v0.1600.9/release-manifest.json", server.base)),
             sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
             keys: pubs.clone(),
-            exe_path: exe.clone(),
+            place: Place::whole(&exe),
             in_place: InPlace::default(),
             charging: None,
             files_must_come: must,
@@ -1490,7 +1490,7 @@ fn the_program_is_never_held_behind_the_question() {
         manifest_url: Some(format!("{}/v0.1600.9/release-manifest.json", server.base)),
         sig_url: Some(format!("{}/v0.1600.9/release-manifest.json.sig.json", server.base)),
         keys: pubs,
-        exe_path: exe.clone(),
+        place: Place::whole(&exe),
         in_place: InPlace::default(),
         charging: None,
         files_must_come: true,
@@ -1648,19 +1648,19 @@ fn a_version_that_does_not_run_here_never_goes_in() {
     let p = program(1);
     let (r, _rx) = reply();
     let mut d = download("dl_trial_no", &p, Some(&p));
-    d.job.trial = Some(|file, version| if std::fs::read(file).unwrap() == program(1) && version == "v0.1600.9" { Err("a library is missing".into()) } else { Ok(()) });
+    d.job.trial = Some(|file, _, version| if std::fs::read(file).unwrap() == program(1) && version == "v0.1600.9" { Err("a library is missing".into()) } else { Ok(()) });
     let got = download_and_apply(&d.job, &r);
     assert!(matches!(&got, Err(f) if f.key == "app_update.does_not_run" && f.detail == "a library is missing"), "it went in, or was refused for something else: {got:?}");
-    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), b"v0.1600.8", "the version in place changed");
-    assert!(!old_exe(&d.job.exe_path).exists(), "the version in place counts as replaced");
-    d.job.trial = Some(|_, _| Ok(()));
+    assert_eq!(std::fs::read(&d.job.place.exe).unwrap(), b"v0.1600.8", "the version in place changed");
+    assert!(!old_exe(&d.job.place.exe).exists(), "the version in place counts as replaced");
+    d.job.trial = Some(|_, _, _| Ok(()));
     download_and_apply(&d.job, &r).expect("the program runs now");
-    assert_eq!(std::fs::read(&d.job.exe_path).unwrap(), p);
+    assert_eq!(std::fs::read(&d.job.place.exe).unwrap(), p);
     assert_eq!(d.server.ranges_for(&format!("/v0.1600.9/{ASSET}")).len(), 1, "Try again downloaded it again");
-    assert!(crate::updater::way_back::can_go_back(&d.job.exe_path, "0.1600.9"), "the way back from it was not written down");
+    assert!(way_back::can_go_back(&d.job.place, "0.1600.9"), "the way back from it was not written down");
 
     let mut d = download("dl_trial_other_bytes", &p, Some(&program(2)));
-    d.job.trial = Some(|_, _| panic!("bytes that are not the signed ones were started"));
+    d.job.trial = Some(|_, _, _| panic!("bytes that are not the signed ones were started"));
     let got = download_and_apply(&d.job, &r);
     assert!(matches!(&got, Err(f) if f.key == "app_update.not_signed_release"), "{got:?}");
 }
@@ -1682,7 +1682,7 @@ fn an_older_version_is_not_tried_before_it_goes_in() {
 fn a_version_the_person_went_back_from_is_not_installed_by_itself_again() {
     let found = |version: &str| {
         let mut u = offered_desktop("v0.1601.0", InstallMode::ByItself);
-        u.went_back = Some(crate::updater::way_back::Record { version: "0.1601.0".into(), ..Default::default() });
+        u.went_back = Some(Record { version: "0.1601.0".into(), ..Default::default() });
         u.available_releases = vec![desktop_release(version)];
         u.evaluate_update();
         u.settle_desktop();
@@ -1693,4 +1693,88 @@ fn a_version_the_person_went_back_from_is_not_installed_by_itself_again() {
     assert!(!u.offer_shown(), "the line offers it");
     let u = found("v0.1601.1");
     assert!(matches!(&u.state, UpdateState::Downloading { version, .. } if version == "v0.1601.1"), "the version after it waits too: {:?}", u.state);
+}
+
+/// A big part that packing leaves over the smallest size a download may have, as the real one is.
+fn big_part(seed: u64) -> Vec<u8> {
+    let mut x = seed;
+    (0..1_200_000).map(|_| { x ^= x << 13; x ^= x >> 7; x ^= x << 17; x as u8 }).collect()
+}
+
+/// `d`, with the program in two parts: v0.1600.8's big part in a folder of its own, the exe the small program.
+fn now_in_two(d: &mut Download) {
+    let parts = d.job.place.exe.with_file_name("program");
+    let place = Place::in_two(&d.job.place.exe, &parts);
+    std::fs::write(&place.exe, humanity_first::pack::joined("0.1600.8", b"v0.1600.8")).unwrap();
+    let pack = humanity_first::pack::of(&place.exe).unwrap().unwrap();
+    let part = humanity_first::pack::take_out(&place.exe, &pack, &parts).unwrap();
+    place.write(&Record { version: "0.1600.8".into(), part: Some(part), ..Default::default() }).unwrap();
+    d.job.place = place;
+}
+
+/// What a start of `place` would run: the version, and its big part's bytes.
+fn runs(place: &Place) -> (String, Vec<u8>) {
+    let record = place.read().unwrap();
+    let (version, part) = record.runs();
+    (version.to_string(), std::fs::read(place.check(part.unwrap(), true).unwrap()).unwrap())
+}
+
+/// IN TWO PARTS ONLY THE BIG PART GOES IN (2026-12-23): the exe is never touched, the new part is tried by its name
+/// before the record names it, the download goes once it is in, the version before stays beside it, and a hold takes
+/// it back. One that does not run here leaves the record as it was.
+#[test]
+fn in_two_parts_an_update_brings_in_the_big_part_alone() {
+    let big = big_part(5);
+    let file = humanity_first::pack::joined("0.1600.9", &big);
+    let mut d = download("dl_in_two", &file, Some(&file));
+    now_in_two(&mut d);
+    let small = std::fs::read(&d.job.place.exe).unwrap();
+
+    d.job.trial = Some(|_, _, _| Err("a library is missing".into()));
+    let got = download_and_apply(&d.job, &reply().0);
+    assert!(matches!(&got, Err(f) if f.key == "app_update.does_not_run"), "{got:?}");
+    assert_eq!(runs(&d.job.place), ("0.1600.8".to_string(), b"v0.1600.8".to_vec()), "it went in, and does not run");
+
+    d.job.trial = Some(|exe, part, version| {
+        let part = part.expect("the new big part is not named");
+        assert!(exe.ends_with("HumanityOS.exe") && version == "v0.1600.9" && part.starts_with("HumanityOS-0.1600.9-"), "{} {part}", exe.display());
+        assert!(exe.with_file_name("program").join(part).is_file(), "the part named is not there");
+        Ok(())
+    });
+    download_and_apply(&d.job, &reply().0).expect("the program runs now");
+    assert!(runs(&d.job.place) == ("0.1600.9".to_string(), big), "the new version is not what a start runs");
+    assert!(std::fs::read(&d.job.place.exe).unwrap() == small, "the exe was touched");
+    assert!(!old_exe(&d.job.place.exe).exists(), "the exe counts as replaced");
+    assert!(!part_of(&d).exists() && part_of(&d).parent() == d.job.place.parts(), "the download stayed, or was beside the exe");
+    assert_eq!(d.server.ranges_for(&format!("/v0.1600.9/{ASSET}")).len(), 1, "Try again downloaded it again");
+    assert!(way_back::can_go_back(&d.job.place, "0.1600.9"), "the way back from it was not written down");
+
+    way_back::hold(&d.job.place, false).unwrap();
+    assert_eq!(runs(&d.job.place).0, "0.1600.8", "a held version is still what a start runs");
+}
+
+/// A download that says it is another version inside than the one signed for never goes in.
+#[test]
+fn in_two_parts_a_big_part_of_another_version_never_goes_in() {
+    let file = humanity_first::pack::joined("0.1600.7", &big_part(6));
+    let mut d = download("dl_in_two_other", &file, Some(&file));
+    now_in_two(&mut d);
+    let got = download_and_apply(&d.job, &reply().0);
+    assert!(matches!(&got, Err(f) if f.key == "app_update.swap_failed" && f.detail.contains("0.1600.7")), "{got:?}");
+    assert_eq!(runs(&d.job.place).0, "0.1600.8");
+}
+
+/// A VERSION FROM BEFORE THERE WERE TWO PARTS, picked by hand: it is one whole file and becomes the exe, the big parts
+/// go, and the exe before it is kept beside it to go back to.
+#[test]
+fn in_two_parts_a_version_that_is_one_file_becomes_the_exe() {
+    let p = program(7);
+    let mut d = download("dl_two_to_one", &p, Some(&p));
+    now_in_two(&mut d);
+    let small = std::fs::read(&d.job.place.exe).unwrap();
+    download_and_apply(&d.job, &reply().0).expect("a version that is one file");
+    assert!(std::fs::read(&d.job.place.exe).unwrap() == p, "it is not the exe");
+    assert!(std::fs::read(old_exe(&d.job.place.exe)).unwrap() == small, "the exe before it was not kept");
+    assert!(d.job.place.found().is_none() && !part_of(&d).exists(), "a big part or the download stayed");
+    assert!(way_back::can_go_back(&Place::whole(&d.job.place.exe), "0.1600.9"), "the way back from it was not written down");
 }

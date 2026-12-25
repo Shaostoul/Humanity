@@ -130,6 +130,7 @@ impl BandBatch {
                     slot
                 }
             };
+            state.plate_parts.filled(&mut gpu!(state).renderer, mesh_idx, &verts, &indices);
             let mat = match state.pipe_markers.band_mats.get(&key) {
                 Some(&m) => m,
                 None => {

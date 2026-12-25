@@ -473,7 +473,7 @@ The game models almost none of this.
   The figures are in `data/blueprints/basic.ron`; nothing in
   `crates/humanity-systems/src/construction/` reduces them.
 - **The only fix is to rebuild.** While holding a piece to place from
-  the Avatar page's Crafting section, the Swing tool key (F by default) takes down the
+  the Workshop page, the Swing tool key (F by default) takes down the
   finished piece you are looking at, within 8 m, and returns all of its
   materials to your pack, and what does not fit there to storage, with
   a message saying so; a chest has to be emptied first, and a campfire

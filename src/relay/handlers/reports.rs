@@ -63,7 +63,7 @@
 //!
 //! ALWAYS ON. `report_v2`, `reports_list`, `report_decide` and their answers are in features.rs
 //! `WS_ALWAYS_ON`: reporting is a person's own protection and reviewing reports is the owner
-//! administering their own server, and harm can come through any part (a game, a trade, a voice
+//! administering their own server, and harm can come through any part (a game, a voice
 //! room), so no choice of features switches either off.
 //!
 //! The old `/report <name> [reason]` (a typed name and a reason, nothing checkable) is gone; the
@@ -588,16 +588,21 @@ pub async fn handle_report(state: &Arc<RelayState>, reporter: &str, raw: &Value,
     let notice = format!("New report #{id} about {about}: {}. Open Reports to review it.", state.report_reasons.label(&c.reason));
     // Never the reported person, staff or not: a moderator or admin who is reported must not
     // learn of it (nor of when it came, which with the member list can name the reporter).
+    tell_staff(state, &notice, Some(&c.target)).await;
+}
+
+/// Tell every moderator and admin who is connected, `but` this person.
+pub async fn tell_staff(state: &RelayState, words: &str, but: Option<&str>) {
     let staff: Vec<String> = state
         .peers
         .read()
         .await
         .keys()
-        .filter(|k| **k != c.target && is_staff(&role_of(state, k)))
+        .filter(|k| Some(k.as_str()) != but && is_staff(&role_of(state, k)))
         .cloned()
         .collect();
     for key in staff {
-        tell(state, &key, notice.clone());
+        tell(state, &key, words.to_string());
     }
 }
 

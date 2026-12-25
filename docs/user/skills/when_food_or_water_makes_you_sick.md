@@ -710,14 +710,14 @@ Botulism, and none from water.
   energy drink, coffee and tea) half. That is the guidance in this guide
   put into numbers, and the numbers are the game's own choice
   (`data/medical/illnesses.ron`). You start with four sachets of Oral
-  Rehydration Salts, and the trading post sells more. Mix one into a
+  Rehydration Salts, and the ship's stores give out more. Mix one into a
   litre of drinking water, from your pack or the home's tap, with the
-  Mix Oral Rehydration Solution recipe in the Avatar page's Crafting section (Chemistry, by hand, no
+  Mix Oral Rehydration Solution recipe in the Workshop page (Chemistry, by hand, no
   skill needed). (The litre is for the game's sachet. Real ones differ, and
   too much or too little water is a mistake that matters, so use the amount
   printed on yours.) The litre keeps 24 hours, as the WHO's packet says, and
   after that it counts as spoiled like any food (`data/items.csv`,
-  `data/recipes.csv`, `data/world/player.ron`, `data/trade_goods.ron`,
+  `data/recipes.csv`, `data/world/player.ron`,
   `data/food_system.ron`). There is no recipe for the salts themselves,
   for the reason this guide gives no home recipe.
 - **Medicine does not cure it.** No medical item ends Food Poisoning.
@@ -1043,7 +1043,7 @@ where each piece lives now.*
   the Illness setting: `src/config.rs`, `src/gui/pages/settings.rs`,
   `src/engine/survival_env.rs`; the rehydration salts and their recipe:
   `data/items.csv`, `data/recipes.csv`, `data/world/player.ron`,
-  `data/trade_goods.ron`; the medical items' Use button and what each item
+  the medical items' Use button and what each item
   does: `src/gui/pages/inventory.rs`, `data/medical/treatments.ron`,
   `crates/humanity-systems/src/treatment.rs`; the home's water, its tanks and what fills
   them: `data/containers/fluids.ron`, `data/machines/home.ron`,

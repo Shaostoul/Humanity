@@ -699,7 +699,7 @@ beeswax_0,Beeswax,material,raw,plant_fiber,0.3,20,0,Natural hive wax block,solid
 # 6 lb (2.72 kg) of honey a deep frame holds and the 0.33 kg of wax its comb is made of. volume_l 2.4: the
 # comb's 883 cm2 a face across the frame's 1-1/16 inch (2.7 cm) width (Blackiston, the same page: "Deep
 # frames are 19 inches x 1-1/16 inches x 9-1/8 inches"). No hive in the game fills frames yet, so the
-# trading post sells it (data/trade_goods.ron). Not filed as food: it is crushed and strained before eating.
+# ship's stores keep it (data/ship/stores.ron). Not filed as food: it is crushed and strained before eating.
 honeycomb_0,Honeycomb,material,raw,wax,3.05,10,0,The capped comb of one deep hive frame: about 6 lb of honey sealed in wax. Crush and strain it for honey and beeswax,food,2.4
 animal_fat_0,Animal Fat,material,raw,tallow,0.5,20,0,Rendered tallow chunk,solid,0.69
 salt_block_0,Salt Block,material,mineral,salt,2.0,10,0,Compressed mineral salt slab,solid,1.54
@@ -1237,7 +1237,7 @@ urine_stored_0,Stored Urine,material,agricultural,hdpe,1.5,20,0,One person-day o
 # Garden pest controls (2026-09-26, gardening depth: pests; data/garden/pests.ron carries the controls and
 # their sources). insecticidal_soap_0 is one litre of the 2% spray mixed from a soap bar and 5 L of tap water
 # (data/recipes.csv mix_insecticidal_soap): 1.02 kg, volume_l 1.2 at the 20 L jerrycan's 1.2 L per litre, as
-# urine_stored_0 above. The slug pellets are mixed at home too (mix_slug_bait). All of them are sold (data/trade_goods.ron): a 1 L ready-to-use spray of
+# urine_stored_0 above. The slug pellets are mixed at home too (mix_slug_bait). The ship's stores keep all of them (data/ship/stores.ron): a 1 L ready-to-use spray of
 # Bacillus thuringiensis var. kurstaki, a shaker bottle of predatory mites (Phytoseiulus persimilis) on a
 # carrier (0.1 kg and 0.25 L, a game estimate), and a 1 kg box of iron phosphate slug pellets (1.2 L, a game
 # estimate). All four are sealed in HDPE, the base material of the pack as for urine_stored_0.
@@ -1247,7 +1247,7 @@ predatory_mites_0,Predatory Mites,material,agricultural,hdpe,0.1,10,0,A shaker b
 iron_phosphate_bait_0,Iron Phosphate Slug Bait,material,agricultural,hdpe,1.0,10,0,1 kg of pellets that kill the slugs that eat them: the safest slug bait around children and pets and wildlife,dry_goods,1.2
 #
 # Row cover, traps and greenhouse natural enemies (2026-09-27; data/garden/pests.ron carries the controls and
-# their sources). All five are bought (data/trade_goods.ron). floating_row_cover_0 is one piece of the
+# their sources). All five come from the ship's stores (data/ship/stores.ron). floating_row_cover_0 is one piece of the
 # lightweight insect-barrier grade: 0.45 oz per square yard (15.3 g/m2, University of Maryland Extension,
 # Using row cover to protect plants) cut 7.6 m from a 2.1 m bolt, 16 m2 of fabric and so 0.25 kg; it is
 # reused, not used up (pests.ron row_cover_off gives it back), and its folded volume of 1 L is a game estimate.
@@ -1261,8 +1261,8 @@ encarsia_formosa_0,Encarsia Wasps,material,agricultural,plant_fiber,0.02,10,0,Pa
 cucumeris_mites_0,Cucumeris Mite Sachets,material,agricultural,plant_fiber,0.2,10,0,Slow-release sachets of Neoseiulus cucumeris mites on bran: they eat young thrips larvae for weeks,solid,0.5
 #
 # Bumblebee colony (2026-09-27, garden pollination; data/garden/pollination.ron carries its working life and
-# its sources). bumblebee_colony_0 is one commercial colony in its hive box, bought (data/trade_goods.ron, where
-# its price and source are). Koppert's Natupol Smart is "One small colony of bumblebees including a queen,
+# its sources). bumblebee_colony_0 is one commercial colony in its hive box, out of the ship's stores
+# (data/ship/stores.ron). Koppert's Natupol Smart is "One small colony of bumblebees including a queen,
 # workers, brood and sugar water" (koppert.com, read 2026-09-27). The Garden panel's Introduce colony button puts
 # one in a placed bumblebee hive, where it works 70 garden days and is then spent. volume_l 27.4 is the catalog
 # hive's box (0.35 x 0.28 x 0.28 m, data/machines/home.ron); the 3.0 kg and the stack of 5 are game estimates.
@@ -1273,7 +1273,7 @@ bumblebee_colony_0,Bumblebee Colony,material,agricultural,plastic,3.0,5,0,A comm
 # Soil pH amendments (2026-09-26, gardening depth: soil pH; data/garden/soil_ph.ron carries the rates and
 # their sources). garden_lime_0 is a 5 kg bag of finely ground limestone: calcium carbonate at 100% CaCO3
 # equivalent (UC Cooperative Extension, Changing pH in Soil, Table 2). garden_sulfur_0 is a 2 kg bag of 90%
-# elemental sulfur. Both are bought (data/trade_goods.ron, and the Farming Elder in data/npcs.ron). The bag
+# elemental sulfur. Both come from the ship's stores (data/ship/stores.ron). The bag
 # sizes, the purity and the volumes (3.6 L and 1.7 L, at about 1.4 and 1.2 kg per litre of loose powder and
 # pellets) are game estimates. The sulfur is sealed in HDPE, the base material of the pack as for urine_stored_0.
 garden_lime_0,Garden Lime,material,agricultural,limestone,5.0,10,0,5 kg of finely ground limestone: raises soil pH as it reacts over a couple of months,dry_goods,3.6
@@ -1281,13 +1281,13 @@ garden_sulfur_0,Garden Sulfur,material,agricultural,hdpe,2.0,10,0,2 kg of 90% el
 #
 # Garden disease control (2026-09-26, greenhouse humidity; data/garden/pests.ron carries the control and its
 # sources). potassium_bicarbonate_0 is a 454 g (1 lb) jar of potassium bicarbonate fungicide powder, out of
-# the refinery (data/asteroids/rock.ron) or bought (data/trade_goods.ron, and the Farming Elder in data/npcs.ron): "For smaller areas, mix at 1 tbsp per gallon
+# the refinery (data/asteroids/rock.ron) or the ship's stores (data/ship/stores.ron): "For smaller areas, mix at 1 tbsp per gallon
 # of water" (MilStop, as sold). The jar size and its 0.4 L volume (about 1.1 kg per litre of powder) are game
 # estimates. Sealed in HDPE, the base material of the pack as for urine_stored_0.
 potassium_bicarbonate_0,Potassium Bicarbonate,material,agricultural,hdpe,0.454,10,0,454 g of potassium bicarbonate: a tablespoon (15 ml) to a US gallon (3.8 litres) of water kills powdery mildew and guards leaves against gray mold,dry_goods,0.4
 #
-# Trade goods made into items (2026-10-04, BUG-143). data/trade_goods.ron listed these but they were not
-# items, and the vendor offers only goods that are both, so it never sold them. Each mass is the trade row's
+# Goods of the old trading post made into items (2026-10-04, BUG-143; the post is the ship's stores since
+# 2026-12-24, data/ship/stores.ron). Each mass is its old row's
 # own figure and the same order as a comparable row above (the ores beside iron_ore_0 and bauxite_0, the
 # cloth beside cloth_g, the medkit beside medkit_0): game estimates,
 # as are the stack sizes and the lockpick's and sextant's durability. The ores take their metal as

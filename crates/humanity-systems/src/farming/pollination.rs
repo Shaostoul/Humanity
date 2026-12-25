@@ -31,7 +31,7 @@
 //!
 //! THE COLONY (2026-09-27). A placed hive holds no colony until the player
 //! introduces one (the Garden panel's Introduce colony button,
-//! `Request::Colony`, taking one bought `colony_item`). The colony works for
+//! `Request::Colony`, taking one `colony_item` from the pack). The colony works for
 //! `colony_life_days` garden days, on the same garden clock as the flowering
 //! days, and is then spent: its bees stop pollinating and the player is told
 //! once. Each hive's colony is kept in `SoilMemory::hives` by the hive's
@@ -187,7 +187,7 @@ pub struct PollinationData {
     pub hive_cover_m2: f64,
     /// Garden days one colony works after it is introduced.
     pub colony_life_days: f64,
-    /// The bought item (data/items.csv) one colony is.
+    /// The item (data/items.csv, from the ship's stores) one colony is.
     pub colony_item: String,
     /// Pollination devices.
     #[serde(default)]
@@ -208,7 +208,7 @@ impl PollinationData {
             return Err("colony_life_days must be positive".to_string());
         }
         if d.colony_item.trim().is_empty() {
-            return Err("colony_item names the bought colony item".to_string());
+            return Err("colony_item names the colony item".to_string());
         }
         for (i, c) in d.crops.iter().enumerate() {
             if !(0.0..=1.0).contains(&c.no_help) {
@@ -609,10 +609,14 @@ impl Pollination {
         // off is not news, the Garden panel's button says it. An area another
         // turn holds keeps what it was told until its own.
         self.told.retain(|a| !scope.area(a) || flowering.contains(a));
-        for (area, plants) in &waiting {
-            if self.told.insert(area.clone()) {
-                super::push_notice(data, flowering_notice(data, d, area, plants, covered.contains(area)));
-            }
+        let new: Vec<_> = waiting.iter().filter(|(area, _)| self.told.insert(area.to_string())).collect();
+        // Several at once (a home somebody comes back to, a server's garden at the join) are one
+        // short line, not a tall one each: seven of them covered the middle of the screen the
+        // moment a player joined (BUG-733). Each bed's own card says what helps it.
+        match new.as_slice() {
+            [] => {}
+            [(area, plants)] => super::push_notice(data, flowering_notice(data, d, area, plants, covered.contains(*area))),
+            many => super::push_notice(data, words::tf("garden.pollen.flowering_many", &[("n", &many.len().to_string())])),
         }
     }
 
@@ -805,14 +809,14 @@ fn age_colonies(world: &mut hecs::World, data: &DataStore, d: &PollinationData, 
     }
 }
 
-/// A bought item's display name ("Bumblebee Colony"), from items.csv.
+/// An item's display name ("Bumblebee Colony"), from items.csv.
 fn item_name(data: &DataStore, id: &str) -> String {
     data.get::<crate::inventory::ItemRegistry>("item_registry")
         .and_then(|r| r.items.get(id).map(|i| i.name.clone()))
         .unwrap_or_else(|| id.trim_end_matches("_0").replace('_', " "))
 }
 
-/// The Introduce colony action on one hive: a new colony takes one bought
+/// The Introduce colony action on one hive: a new colony takes one
 /// `colony_item` from the player's pack (nothing in creative mode) and works
 /// for `colony_life_days`. Refused while the hive's colony is still working,
 /// which a new one would waste.
@@ -1398,6 +1402,24 @@ mod tests {
         assert!((p.harvest_set(&world, &data, e) - 0.49).abs() < 1e-6, "{}", p.harvest_set(&world, &data, e));
     }
 
+    /// Several areas in flower at once are one short line (BUG-733): seven tall ones covered the
+    /// middle of the screen when a player joined a server.
+    #[test]
+    fn several_beds_in_flower_at_once_are_one_short_line() {
+        let data = store(100.0, true);
+        let mut sys = FarmingSystem::new();
+        let mut world = watered_world();
+        for area in ["ntower_3", "ntower_4", "ntower_5"] {
+            world.spawn((crop("tomato", area, "flower"),));
+        }
+        for _ in 0..3 {
+            sys.tick(&mut world, 1.0, &data);
+        }
+        let told: Vec<String> = notices(&data).into_iter().filter(|n| n.contains("indoors nothing carries their pollen")).collect();
+        assert_eq!(told.len(), 1, "one line for all three: {told:?}");
+        assert!(told[0].starts_with('3') && told[0].len() < 200, "says how many, shortly: {}", told[0]);
+    }
+
     /// A save loaded onto the world (the farm takes the load's hand-over, `clock::hand_over_resume`)
     /// is told about its flowering beds again (BUG-253): the engine drops what a held world said
     /// before a load, so a bed told before the load would otherwise never be told in the world
@@ -1818,7 +1840,7 @@ mod tests {
 
     // -- The colony's life and the devices (2026-09-27) --------------------------
 
-    /// The player's pack, holding `colonies` bought colonies.
+    /// The player's pack, holding `colonies` colonies.
     fn player_with(world: &mut hecs::World, colonies: u32) -> hecs::Entity {
         let mut inv = Inventory::new(16);
         inv.volume_capacity_l = 1.0e9;
@@ -1838,24 +1860,22 @@ mod tests {
 
     /// The shipped colony and device data point at real things: a colony
     /// works Koppert's 70 garden days (10 weeks); the colony is a real
-    /// items.csv item the vendor sells (the rule tests/recipe_sources_lint.rs
+    /// items.csv item the ship's stores keep (the rule tests/recipe_sources_lint.rs
     /// holds recipe inputs to: whatever the player must spend has a source),
-    /// at the Arbico price in trade_goods.ron's scale; and every device is a
+    /// and every device is a
     /// machine in both shipped home catalogs with a Consumer power role (so
     /// it is spawned, and works only while powered) and serves crops that
-    /// need help. Seen red by renaming the colony's trade_goods.ron row to
-    /// another id (the vendor then sold nothing to introduce).
+    /// need help. Seen red by taking the colony off its shelf in data/ship/stores.ron
+    /// (there was then nothing to introduce).
     #[test]
-    fn the_colony_and_the_devices_are_real_things_to_buy_and_place() {
+    fn the_colony_and_the_devices_are_real_things_to_get_and_place() {
         let d = shipped();
         assert_eq!(d.colony_life_days, 70.0, "Koppert: remove hives the latest 10 weeks after introduction");
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));
         let items = crate::inventory::ItemRegistry::from_csv(&std::fs::read(root.join("data/items.csv")).unwrap()).unwrap();
         assert!(items.items.contains_key(&d.colony_item), "{} is an items.csv item", d.colony_item);
-        let goods = crate::economy::TradeGoodsRegistry::from_ron(&std::fs::read(root.join("data/trade_goods.ron")).unwrap()).unwrap();
-        let good = goods.get(&d.colony_item).unwrap_or_else(|| panic!("the vendor sells {}", d.colony_item));
-        assert_eq!(good.base_value, 2483, "Arbico's $300 at the $7.25 federal minimum wage, a credit a minute");
-        assert!(goods.vendor_sell_price(&d.colony_item).is_some());
+        let stores = crate::stores::Stores::load(&root.join("data")).unwrap();
+        assert!(stores.keep(&d.colony_item), "the ship's stores keep {}", d.colony_item);
         assert!(!d.devices.is_empty(), "a device is listed");
         for file in ["home.ron", "home_solo.ron"] {
             let home = crate::grow_machines::load_home(&root.join("data/machines").join(file)).unwrap();
@@ -1921,19 +1941,19 @@ mod tests {
         assert_eq!(rec(&world, t).pollinated_days, 0.0, "no colony, no bees");
         let view = GuiView::new(&world, &data);
         let row = &view.area("ntower_3").unwrap().hives[0];
-        assert!(row.needs_colony && row.line.starts_with("Hive 2: no colony (a bumblebee colony is bought"), "{row:?}");
+        assert!(row.needs_colony && row.line.starts_with("Hive 2: no colony (a bumblebee colony comes from the ship's stores"), "{row:?}");
     }
 
     /// Introducing a colony is a real action with a real cost: it takes one
-    /// bought colony from the pack, refused when the pack has none; it is
+    /// colony from the pack, refused when the pack has none; it is
     /// refused while the hive's colony still works (a new one would waste
     /// it, and nothing is taken); a spent colony is replaced for another
-    /// bought one; in creative mode nothing is taken. The colony is kept in
+    /// one from the stores; in creative mode nothing is taken. The colony is kept in
     /// the saved SoilMemory: it survives a serde round trip, and a save from
     /// before it loads with none. Seen red by skipping the pack check (the
     /// first request, with no colony in the pack, introduced one anyway).
     #[test]
-    fn introducing_a_colony_takes_a_bought_one() {
+    fn introducing_a_colony_takes_one_from_the_pack() {
         let mut data = store(100.0, true);
         data.insert(DATA_KEY, shipped());
         let mut world = watered_world();
@@ -1944,7 +1964,7 @@ mod tests {
         step(&mut p, &mut world, &data, 0.0);
         assert!(colony(&world, "hive_1").is_none(), "none in the pack: no colony");
         assert!(notices(&data).iter().any(|n| n.contains("takes a bumblebee colony") && n.contains("you have none")));
-        // Two bought: one goes in.
+        // Two in the pack: one goes in.
         world.get::<&mut Inventory>(who).unwrap().add_item("bumblebee_colony_0", 2, 10);
         ask(&data, Request::Colony("hive_1".into()));
         step(&mut p, &mut world, &data, 0.0);
@@ -2013,6 +2033,10 @@ mod tests {
         let view = GuiView::new(&world, &data);
         assert_eq!(view.row(under), "a circulating fan is working the flowers: about 79% of a full crop under it");
         assert_eq!(view.area("ntower_0").unwrap().waiting, "Flowering, nothing to pollinate it", "the tomato has nothing");
+        // A bed that flowers alone says what helps it (several at once are one short line, BUG-733).
+        let mut alone = watered_world();
+        alone.spawn((crop("strawberry", "ntower_5", "flower"),));
+        step(&mut Pollination::new(), &mut alone, &data, 10.0);
         let said = notices(&data);
         assert!(
             said.iter().any(|n| n.contains("ntower 5") && n.contains("run a circulating fan over them (strawberry sets about 79% of a full crop under one)")),

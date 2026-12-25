@@ -105,6 +105,11 @@
   --hover-fill: rgba(255, 255, 255, 0.313);
   --hover-outline: #ffffff;
   --hover-outline-width: 2px;
+  --hover-glow: 0px;
+  --hover-glow-color: #ed8c24;
+  --pressed-fill: rgba(0, 0, 0, 0.265);
+  --off-solid: 0.5;
+  --button-fill: 1;
   --bg-modal: rgba(0, 0, 0, 0.7);
   --bg-panel: #000000;
   --bg-sidebar: #000000;
@@ -122,13 +127,18 @@
   /* Accent */
   --accent: #ed8c24;
   --accent-hover: #ffa63d;
-  --accent-pressed: #cc731a;
   --accent-dim: rgba(237, 140, 36, 0.15);
 
   /* Semantic */
   --success: #33bf4d;
   --warning: #f2bf1a;
   --warning-bg: #332100;
+  /* The warning colour two steps down, and the ink on each: the language button and the bell beside the
+     WIP badge (docs/design/navigation-redesign.md 13.28; realm_shades.rs warning_steps). */
+  --warning-dark: #a98612;
+  --warning-dark-on: #000000;
+  --warning-deep: #765e0d;
+  --warning-deep-on: #ffffff;
   --danger: #e64033;
   --danger-bg: #4d0a0a;
   --info: #3380e6;
@@ -186,14 +196,16 @@
   --badge-radius: 3px;
   --widget-radius: 6px;
 
-  /* Spacing (derived from native tokens via x/16 rem conversion) */
-  --space-xs: 0.125rem;
-  --space-sm: 0.375rem;
-  --space-md: 0.625rem;
-  --space-lg: 0.875rem;
-  --space-xl: 1.125rem;
-  --space-2xl: 1.6875rem;
-  --space-3xl: 2.25rem;
+  /* Spacing (derived from native tokens via x/16 rem conversion). --room opens or closes all of it
+     together: the Theme page's Space between things. */
+  --room: 1;
+  --space-xs: calc(0.125rem * var(--room));
+  --space-sm: calc(0.375rem * var(--room));
+  --space-md: calc(0.625rem * var(--room));
+  --space-lg: calc(0.875rem * var(--room));
+  --space-xl: calc(1.125rem * var(--room));
+  --space-2xl: calc(1.6875rem * var(--room));
+  --space-3xl: calc(2.25rem * var(--room));
 
   /* Typography */
   --text-xs: 0.6814rem;
@@ -210,7 +222,6 @@
   /* Icons */
   --icon-size: 32px;
   --icon-small: 15.78625px;
-  --icon-weight: 3;
 
   /* Widget sizing */
   --button-height: 16px;
@@ -293,18 +304,77 @@
   --nav-cat-cheats: #a3e635;
   --nav-cat-settings: #7f8c8d;
   /* The four corners (docs/design/navigation-redesign.md 13.8, rung 8, the website's mirror of
-     src/gui/pages/menu/corners.rs): each realm's colour (white words on all four), the bands on
-     their slanted ends (dark ink on each: the bell's, the clock's, the door's; the WIP badge is
-     --warning), the page's tint at the window's edges (its strength, and its depth as a share of
-     the window's shorter side) and the slanted corners' triangle. The same in the light theme. */
-  --realm-life: #bb5566;
-  --realm-system: #767676;
-  --realm-play: #228833;
-  --realm-society: #4477aa;
-  --realm-chat: #66ccee;
-  --realm-clock: #ffaabb;
-  --realm-door: #bbcc33;
+     src/gui/pages/menu/corners.rs): each realm's colour, its bright shade (the triangle in the
+     corner), its deep one (the corner's word; 13.26) and what the deep one is
+     under the pointer, the ink on each and
+     on the deep one at rest; the page's tint at the window's edges (its strength, and its depth as
+     a share of the window's shorter side) and the slanted corners' triangle. The same in the light
+     theme. */
   --realm-ink: #ffffff;
+  --realm-life: #bb5566;
+  --realm-life-bright: #ffaabb;
+  --realm-life-deep: #5e2b33;
+  --realm-life-under: #8d404d;
+  --realm-life-on: #ffffff;
+  --realm-life-on-bright: #000000; /* theme-exempt: an ink, on a shade that is the same in both themes */
+  --realm-life-on-deep: #ffffff;
+  --realm-life-on-under: #ffffff;
+  --realm-life-quiet: #d7cacc;
+  --realm-life-column: #381a1f; /* theme-exempt: a corner is the same in both themes, its icons with it */
+  --realm-life-quiet-column: #cdc6c7;
+  --realm-life-back: #964452;
+  --realm-life-on-back: #ffffff;
+  --realm-life-forward: #70333d;
+  --realm-life-on-forward: #ffffff;
+  --realm-life-quiet-forward: #dbcccf;
+  --realm-system: #767676;
+  --realm-system-bright: #bbbbbb;
+  --realm-system-deep: #3b3b3b;
+  --realm-system-under: #595959;
+  --realm-system-on: #ffffff;
+  --realm-system-on-bright: #000000; /* theme-exempt: an ink, on a shade that is the same in both themes */
+  --realm-system-on-deep: #ffffff;
+  --realm-system-on-under: #ffffff;
+  --realm-system-quiet: #cecece;
+  --realm-system-column: #232323; /* theme-exempt: a corner is the same in both themes, its icons with it */
+  --realm-system-quiet-column: #c8c8c8;
+  --realm-system-back: #5e5e5e;
+  --realm-system-on-back: #ffffff;
+  --realm-system-forward: #474747;
+  --realm-system-on-forward: #ffffff;
+  --realm-system-quiet-forward: #d1d1d1;
+  --realm-play: #228833;
+  --realm-play-bright: #bbcc33;
+  --realm-play-deep: #11441a;
+  --realm-play-under: #1a6627;
+  --realm-play-on: #ffffff;
+  --realm-play-on-bright: #000000; /* theme-exempt: an ink, on a shade that is the same in both themes */
+  --realm-play-on-deep: #ffffff;
+  --realm-play-on-under: #ffffff;
+  --realm-play-quiet: #c4d0c6;
+  --realm-play-column: #0a2910; /* theme-exempt: a corner is the same in both themes, its icons with it */
+  --realm-play-quiet-column: #c2cac3;
+  --realm-play-back: #1b6d29;
+  --realm-play-on-back: #ffffff;
+  --realm-play-forward: #14521f;
+  --realm-play-on-forward: #ffffff;
+  --realm-play-quiet-forward: #c4d4c7;
+  --realm-society: #4477aa;
+  --realm-society-bright: #66ccee;
+  --realm-society-deep: #223b55;
+  --realm-society-under: #335980;
+  --realm-society-on: #ffffff;
+  --realm-society-on-bright: #000000; /* theme-exempt: an ink, on a shade that is the same in both themes */
+  --realm-society-on-deep: #ffffff;
+  --realm-society-on-under: #ffffff;
+  --realm-society-quiet: #c8ced5;
+  --realm-society-column: #142333; /* theme-exempt: a corner is the same in both themes, its icons with it */
+  --realm-society-quiet-column: #c4c8cc;
+  --realm-society-back: #365f88;
+  --realm-society-on-back: #ffffff;
+  --realm-society-forward: #294766;
+  --realm-society-on-forward: #ffffff;
+  --realm-society-quiet-forward: #cad1d9;
   --realm-area-alpha: 0.18;
   --realm-area-depth: 0.12;
   --realm-corner-size: 96px;
@@ -332,10 +402,10 @@
   --z-page: 0;
 }
 
-/* The website's light theme (web-only: the desktop app has none). shell.js sets
-   data-theme="light" on <html> from the Settings choice. :root[data-theme] and
+/* The light mode: the ready-made light theme (data/gui/looks/themes.json). shell.js sets
+   data-theme="light" on <html> from the Theme page's choice. :root[data-theme] and
    not a bare [data-theme], so it outranks a page <style> that sets its own
-   :root variables. Values: LIGHT in scripts/gen-theme-css.js. */
+   :root variables. */
 :root[data-theme="light"] {
   color-scheme: light;
   --bg: #f4f4f4;
@@ -347,7 +417,8 @@
   --bg-hover: rgba(0, 0, 0, 0.2);
   --hover-fill: rgba(0, 0, 0, 0.2);
   --hover-outline: #111111;
-  --bg-modal: rgba(0, 0, 0, 0.45);
+  --hover-glow-color: #a84f00;
+  --bg-modal: rgba(0, 0, 0, 0.451);
   --bg-panel: #ffffff;
   --bg-sidebar: #ebebeb;
   --bg-sidebar-dark: #e2e2e2;
@@ -360,11 +431,14 @@
   --text-strong: #000000;
   --accent: #a84f00;
   --accent-hover: #8c4200;
-  --accent-pressed: #7a3900;
-  --accent-dim: rgba(168, 79, 0, 0.12);
+  --accent-dim: rgba(168, 79, 0, 0.15);
   --success: #1a6e2e;
   --warning: #8a6100;
   --warning-bg: #fbf0d0;
+  --warning-dark: #533a00;
+  --warning-dark-on: #ffffff;
+  --warning-deep: #110c00;
+  --warning-deep-on: #ffffff;
   --danger: #c0281c;
   --danger-bg: #f6d4d1;
   --info: #1f5fbf;
@@ -380,7 +454,7 @@
   --axis-z: #1f5fbf;
   --inspect-bounds: rgba(40, 40, 52, 0.8);
   --inspect-box: #8a6100;
-  --inspect-collision: rgba(0, 120, 128, 0.9);
+  --inspect-collision: rgba(0, 120, 128, 0.902);
   --dm-bg: #f6e6e6;
   --dm-row-bg: #f0dada;
   --dm-row-hover: #e8cccc;
@@ -410,10 +484,36 @@ body {
      and the app finally look like one product. The system stack behind it is
      the fallback while the woff2 loads and if it fails; the emoji faces at
      the tail are the OS colour emoji, which no text font carries. */
-  font-family: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  font-family: var(--font);
+  font-weight: var(--text-weight);
   background: var(--bg);
   color: var(--text);
-  line-height: var(--line-height);
+  line-height: calc(var(--line-height) * var(--line-room));
+}
+:root {
+  --font-own: 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji';
+  /* The Theme page's Text puts the person's own font in front (shared/settings.js). */
+  --font: var(--font-own);
+  --text-weight: 400;
+  /* The room it adds: between letters, between words, and between lines (times theirs). */
+  --text-letters: 0em;
+  --text-words: 0em;
+  --line-room: 1;
+}
+
+/* ── Every line round and between things (docs/design/theme-page.md, step 4) ──
+   A box, a panel or a line between two things: `border: var(--line)`. The edge a person finds a control by,
+   in whatever colour: `border: var(--line-edge) var(--line-style) <colour>`, never thinner than a pixel, so
+   a thickness of 0 hides no button. Never a pixel width of its own (theme-page-web.test.js holds the site to
+   it): the Theme page's Lines and borders changes them all (settings.js applyLines), as the app's
+   theme/drawing.rs does. */
+:root {
+  --line-width: 1px;
+  --line-style: solid;
+  --line-edge: max(1px, var(--line-width));
+}
+:root, [data-high-contrast] {
+  --line: var(--line-width) var(--line-style) var(--border);
 }
 
 a { color: var(--accent); text-decoration: none; }
@@ -423,14 +523,14 @@ a:hover { color: var(--accent-hover); }
    title size (font_size_title, as each page's own title label), a section's at the heading size
    (widgets::section_header), in the regular weight: egui has no bold face, and its strong text is a
    colour, never a weight. A page's own heading rules still win until its rung 4 pass. */
-h1, h2, h3, h4 { font-weight: 400; }
+h1, h2, h3, h4 { font-weight: var(--text-weight); }
 h1 { font-size: var(--text-3xl); }
 h2 { font-size: var(--text-xl); }
 h3 { font-size: var(--text-lg); }
 h4 { font-size: var(--text-base); }
 
 /* ── Content Width — constrains main page content ── */
-.page-content, #settings-main, #messages, main {
+.page-content, .s-main, #messages, main {
   max-width: var(--content-width, none);
 }
 
@@ -468,11 +568,8 @@ h4 { font-size: var(--text-base); }
 /* -- Accessibility -- */
 [data-high-contrast] { --bg: #000; --text: #fff; --border: #fff; --accent: #ff0; }
 [data-reduced-motion] * { animation: none !important; transition: none !important; }
-[data-colorblind="protanopia"] { filter: url(#protanopia); }
-[data-colorblind="deuteranopia"] { filter: url(#deuteranopia); }
-[data-colorblind="tritanopia"] { filter: url(#tritanopia); }
 
-/* Disable RGB Effects: kill the colour-cycling / glow animations on the nav,
+/* Theme > Movement > "Hold the changing colors still": kill the colour-cycling / glow animations on the nav,
    footer toggle, and separator while leaving other transitions intact. The
    selectors mirror the animated rules in shell.js (channeling, rgb-separator,
    footer-toggle-rgb, badgePulse). */
@@ -502,10 +599,23 @@ input[type="checkbox"]:not(:disabled):hover,
 input[type="radio"]:not(:disabled):hover,
 a.btn:hover,
 .hos-corner:hover,
-.hos-crumb-face:hover {
+.hos-crumb-face:hover,
+.as-pointed,
+.as-pressed {
   outline: var(--hover-outline-width) solid var(--hover-outline) !important;
   outline-offset: calc(-1 * var(--hover-outline-width)) !important;
 }
+/* The light round it when a theme has one (settings.js marks the page), and the shade over it while it is
+   held down, so a press is seen to land (2026-12-23; the app's src/gui/theme/pointed.rs). The shade is an
+   inset shadow: over what the control is filled with, under its words. Not on a hold button, whose ring
+   says it. The two rules weigh the same, so the later one, with the shade, holds while both apply.
+   .as-pointed and .as-pressed are samples of the two that stay (Theme > Buttons and sizes). */
+:root { --pointed-glow: 0 0 transparent; }
+[data-hover-glow] { --pointed-glow: 0 0 var(--hover-glow) var(--hover-glow-color); }
+:where([data-hover-glow]) :is(button, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"], input[type="checkbox"], input[type="radio"], a.btn, .hos-corner, .hos-crumb-face):not(:disabled, [aria-disabled="true"], .hos-hold):hover,
+:where([data-hover-glow]) .as-pointed { box-shadow: var(--pointed-glow) !important; }
+:is(button, summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"], input[type="checkbox"], input[type="radio"], a.btn, .hos-corner, .hos-crumb-face):not(:disabled, [aria-disabled="true"], .hos-hold):active,
+.as-pressed { box-shadow: inset 0 0 0 100vmax var(--pressed-fill), var(--pointed-glow) !important; }
 
 /* A visible focus ring on every control reached by keyboard (WCAG 2.4.7; the
    accessibility audit, docs/design/wcag-audit-2026-10-23.md). Many pages set
@@ -662,15 +772,24 @@ input[type="range"]:focus-visible {
    words stop segmenting when the two gaps start to look alike.
 
    Full evidence and sources: docs/design/typography.md */
-[data-dyslexia-font],
-[data-dyslexia-font] * {
-  letter-spacing: 0.12em !important;
-  word-spacing: 0.16em !important;
-  line-height: max(1.7, var(--line-height)) !important;
+[data-text-room],
+[data-text-room] * {
+  letter-spacing: var(--text-letters) !important;
+  word-spacing: var(--text-words) !important;
 }
-[data-dyslexia-font] p {
+/* Columns of codes keep lining up, and joined letters stay joined. */
+[data-text-room] :is(code, pre, kbd, samp) { word-spacing: 0 !important; }
+[data-text-room] :lang(ar), [data-text-room] :lang(fa), [data-text-room] :lang(ur) { letter-spacing: 0 !important; }
+[data-text-lines] body :not(button, button *, .hos-button, .hos-button *, [role="button"], [role="tab"], select, option, input) {
+  line-height: max(1.7, calc(var(--line-height) * var(--line-room))) !important;
+}
+[data-text-comfort] p {
   margin-bottom: 2em !important;
 }
+/* The order a letter's border is drawn in is the letters' alone, not a picture's. */
+svg { paint-order: normal; }
+/* A browser gives these none of the page's own. */
+[data-text-shadow] :is(button, input, select, textarea) { text-shadow: inherit; }
 
 /* Scrollbar */
 ::-webkit-scrollbar { width: 6px; }
@@ -702,7 +821,9 @@ input[type="range"]:focus-visible {
 /* What is marked hidden is gone, over the display each of these three has of its own. */
 .hos-button[hidden], .hos-row[hidden], .hos-tabs[hidden] { display: none; }
 .hos-button.primary { background-color: var(--accent); color: var(--text-on-accent); }
-.hos-button.secondary { background-color: var(--bg-tertiary); color: var(--text); box-shadow: inset 0 0 0 1px var(--text-muted); }
+.hos-button.secondary { background-color: color-mix(in srgb, var(--bg-tertiary) calc(var(--button-fill) * 100%), transparent); color: var(--text); box-shadow: inset 0 0 0 var(--line-edge) var(--text-muted); }
+/* A shadow has no dashes: an outline drawn inside does. */
+[data-line-pattern] .hos-button.secondary:not(.active, :focus-visible) { box-shadow: none; outline: var(--line-edge) var(--line-style) var(--text-muted); outline-offset: calc(-1 * var(--line-edge)); }
 .hos-button.ghost { background-color: transparent; color: var(--text-secondary); }
 /* Danger and success fill with their colour, the ink on it the same as on the accent in both
    themes (Theme::ink_on picks it per colour; for these it is always the accent's). A button marked
@@ -712,8 +833,8 @@ input[type="range"]:focus-visible {
 .hos-button.active { background-color: var(--accent); color: var(--text-on-accent); box-shadow: none; }
 .hos-button.full { width: 100%; }
 .hos-button.sm { font-size: var(--text-sm); }
-.hos-button:not(:disabled):not([aria-disabled="true"]):hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
-.hos-button:disabled, .hos-button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.hos-button:not(:disabled):not([aria-disabled="true"]):hover, .hos-button.as-pointed, .hos-button.as-pressed { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
+.hos-button:disabled, .hos-button[aria-disabled="true"] { opacity: var(--off-solid); cursor: default; }
 @media (pointer: coarse) { .hos-button { min-height: var(--touch-target); min-width: var(--touch-target); } }
 
 
@@ -731,12 +852,12 @@ input[type="range"]:focus-visible {
   min-width: 140px;
   padding: var(--popup-margin);
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--popup-radius);
   box-shadow: var(--popup-shadow);
 }
-.hos-popup-title { font-size: var(--text-base); font-weight: 400; color: var(--text); }
-.hos-popup hr { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--border); }
+.hos-popup-title { font-size: var(--text-base); font-weight: var(--text-weight); color: var(--text); }
+.hos-popup hr { width: 100%; margin: 0; border: 0; border-top: var(--line); }
 /* .hos-hold is chat.rs hold_to_confirm_button: a row 30 px tall and at least 180 wide, a ring 20 px
    across (3 px of track) 6 px in that fills as it is held, the words 10 px after it in the small
    size; the card colour under the pointer and while held, the words in the danger colour while
@@ -775,15 +896,15 @@ input[type="range"]:focus-visible {
 /* ── The shared widgets (2026-12-19, web-native-parity.md rung 3), each the desktop's twin ──
    Every size and colour is a theme variable (gen-theme-css.js, from theme.ron), and each rule names
    the desktop widget it copies, so a change to one is made to the other. All are shown on the
-   website's Widget Playground (/widgets) beside what the app's Settings > Widgets shows.
+   website's Widget Playground (/widgets) beside what the app's Theme > Buttons and sizes shows.
 
    .hos-card: widgets::card, the card colour inside a 1 px border, the corner and the card padding.
    .clickable is card_clickable (the accent edge and a hand under the pointer); .hos-card-title is
    card_with_header's title, the heading size, then the small spacing. */
-.hos-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--card-padding); }
+.hos-card { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--card-padding); }
 .hos-card.clickable { cursor: pointer; }
 .hos-card.clickable:hover { border-color: var(--accent); }
-.hos-card-title { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; color: var(--text); }
+.hos-card-title { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); }
 .hos-card > p { margin: 0; }
 
 /* .hos-page: a page's frame as the app draws one, the whole width with the page margin round it and
@@ -805,7 +926,7 @@ input[type="range"]:focus-visible {
 
 /* .hos-section-header: widgets::section_header, the heading size in the primary text colour, the
    section gap above and the row gap below (an h2 of the page looks the same). */
-.hos-section-header { margin: var(--section-gap) 0 var(--row-gap); font-size: var(--text-xl); font-weight: 400; color: var(--text); }
+.hos-section-header { margin: var(--section-gap) 0 var(--row-gap); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); }
 
 /* .hos-section-nav: widgets::section_nav, a page's parts down its side. Each group its dot (8 across)
    and its heading, small, in the group's colour (.danger, .success, .info; the accent else), then
@@ -840,7 +961,7 @@ input[type="range"]:focus-visible {
 /* .hos-alert: widgets::alert, what happened or went wrong, inline: its sign at the heading size, its
    words small, inside a 1 px line of the kind's colour over 46 of 255 of it (mixed in linear light as
    the app mixes). The accent, or .success, .warning, .danger. */
-.hos-alert { --alert: var(--accent); display: flex; align-items: center; gap: var(--space-md); width: fit-content; max-width: 100%; box-sizing: border-box; padding: var(--card-padding); border: 1px solid var(--alert); border-radius: var(--radius); background: color-mix(in srgb-linear, var(--alert) 18%, var(--bg)); color: var(--text); font-size: var(--text-sm); }
+.hos-alert { --alert: var(--accent); display: flex; align-items: center; gap: var(--space-md); width: fit-content; max-width: 100%; box-sizing: border-box; padding: var(--card-padding); border: var(--line-edge) var(--line-style) var(--alert); border-radius: var(--radius); background: color-mix(in srgb-linear, var(--alert) 18%, var(--bg)); color: var(--text); font-size: var(--text-sm); }
 .hos-alert.success { --alert: var(--success); }
 .hos-alert.warning { --alert: var(--warning); }
 .hos-alert.danger { --alert: var(--danger); }
@@ -856,7 +977,7 @@ input[type="range"]:focus-visible {
 .hos-fold > summary::before { content: '\25BC' / ''; flex: none; color: var(--text-muted); font-size: 8px; line-height: 1; transform: rotate(-90deg); }
 .hos-fold[open] > summary::before { transform: none; }
 .hos-fold > summary:hover { background: var(--bg-hover); }
-.hos-fold > summary + * { margin-left: 8px; padding-left: 10px; border-left: 1px solid var(--border); }
+.hos-fold > summary + * { margin-left: 8px; padding-left: 10px; border-left: var(--line); }
 @media (pointer: coarse) { .hos-fold > summary { min-height: var(--touch-target); } }
 
 /* .hos-badge: widgets::badge, a pill of colour in the badge corner and padding, its words in the
@@ -918,7 +1039,7 @@ input[type="range"]:focus-visible {
   border-width: 0 2px 2px 0;
   transform: translate(0, -16%) rotate(45deg);
 }
-.hos-check:disabled { opacity: 0.5; cursor: default; }
+.hos-check:disabled { opacity: var(--off-solid); cursor: default; }
 
 /* .hos-radio: egui's radio button as the theme colours it, a ring 14 px across (egui's icon width)
    in the card colour inside a 1 px outline in the muted text colour; chosen, a dot a third of egui's
@@ -933,7 +1054,7 @@ input[type="range"]:focus-visible {
   width: 14px;
   height: 14px;
   margin: 0;
-  border: 1px solid var(--text-muted);
+  border: var(--line-edge) var(--line-style) var(--text-muted);
   border-radius: 50%;
   background: var(--bg-card);
   cursor: pointer;
@@ -999,7 +1120,7 @@ input[type="range"]:focus-visible {
 .hos-text {
   box-sizing: border-box;
   padding: 1px 3px;
-  border: 1px solid var(--text-muted);
+  border: var(--line-edge) var(--line-style) var(--text-muted);
   border-radius: var(--widget-radius);
   background: var(--bg-tertiary);
   color: var(--text);
@@ -1016,7 +1137,7 @@ input[type="range"]:focus-visible {
   box-sizing: border-box;
   max-width: 100%;
   padding: 2px 6px;
-  border: 1px solid var(--text-muted);
+  border: var(--line-edge) var(--line-style) var(--text-muted);
   border-radius: var(--widget-radius);
   background: var(--bg-card);
   color: var(--text);
@@ -1067,9 +1188,9 @@ input[type="range"]:focus-visible {
    ring the heading size's 0.76 across (2 px, the muted text colour; the accent with a dot when
    chosen), the choice's words at the heading size in the strong text colour and its hint under them
    at the body size; the chosen row tinted with the accent with its 4 px bar at the left. On the
-   Menu page and in Settings > Appearance, as the app shows them in both. */
+   Menu page and on the Theme page, as the app shows them in both. */
 .hos-choice { min-width: 0; margin: var(--space-md) 0 0; padding: 0; border: 0; }
-.hos-choice legend { padding: 0; color: var(--text); font-size: var(--text-base); font-weight: 400; }
+.hos-choice legend { padding: 0; color: var(--text); font-size: var(--text-base); font-weight: var(--text-weight); }
 .hos-choice > p { margin: 0; color: var(--text-secondary); }
 .hos-option { display: flex; align-items: flex-start; gap: var(--space-md); min-height: var(--touch-target); padding: var(--space-md); box-sizing: border-box; border-radius: var(--widget-radius); cursor: pointer; }
 .hos-option:hover { background: var(--bg-hover); outline: var(--hover-outline-width) solid var(--hover-outline); outline-offset: calc(-1 * var(--hover-outline-width)); }
@@ -1094,7 +1215,7 @@ input[type="range"]:focus-visible {
 .hos-option input:checked { border-color: var(--accent); }
 .hos-option input:checked::before { content: ''; width: calc(var(--text-xl) * 0.418); height: calc(var(--text-xl) * 0.418); border-radius: 50%; background: var(--accent); }
 .hos-option span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.hos-option strong { color: var(--text-strong); font-size: var(--text-xl); font-weight: 400; line-height: normal; }
+.hos-option strong { color: var(--text-strong); font-size: var(--text-xl); font-weight: var(--text-weight); line-height: normal; }
 .hos-option small { color: var(--text-secondary); font-size: var(--text-base); line-height: normal; }
 
 /* A SUGGESTED card, the twin of the native widgets::card_suggested: hollow (the
@@ -1104,7 +1225,7 @@ input[type="range"]:focus-visible {
    guides (2026-10-30). */
 .card-suggested {
   background: transparent;
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   padding: var(--card-padding);
 }

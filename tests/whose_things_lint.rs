@@ -1,11 +1,11 @@
 //! NOBODY TAKES WHAT IS ANOTHER PLAYER'S (2026-12-23; docs/design/game-modes.md, "No stealing"). The operator, that day:
 //! "Players are disallowed from stealing from each other through the game."
 //!
-//! Everything a player's game asks of the shared world, of a trade and of its own account is a message of one kind or another,
+//! Everything a player's game asks of the shared world and of its own account is a message of one kind or another,
 //! and the server takes them all in one place (src/relay/relay.rs, the `Some("...") =>` arms). Each has to say here whose things
 //! it can change. (Not read here: the typed messages, `RelayMessage`: chat, tasks, and what somebody offers on the Market.) So whoever adds one answers the question
-//! before it ships: anything that touches another player's things has to be refused by the server, unless they agreed to
-//! it or gave a household permit.
+//! before it ships: anything that touches another player's things has to be refused by the server, unless they gave a
+//! household permit.
 //!
 //! Std-only, compiled standalone like the other lints:
 //!   CARGO_MANIFEST_DIR=<repo> rustc --test --edition 2021 tests/whose_things_lint.rs
@@ -23,7 +23,9 @@ enum Whose {
     Own,
     /// The ship's: its stores, its doors and guns, an attack on it.
     Ships,
-    /// Both people's, and both agreed to it.
+    /// What somebody has put down for whoever wants it, or holds out to the sender (docs/design/game-modes.md, section 7.6).
+    PutDown,
+    /// Two people's, and both agreed to it, or one of them calls it off.
     BothAgreed,
     /// Whoever lives on the plot has said so in a household permit.
     ByPermit,
@@ -43,6 +45,7 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("game_attack_work", Ships),
     ("game_ban", Staffs),
     ("game_banned_list_request", Staffs),
+    ("game_bring", Own),
     ("game_build", ByPermit),
     ("game_choose_home", Own),
     ("game_fleet_gives_request", Own),
@@ -51,21 +54,39 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("game_fleet_ledger_request", Nobodys),
     ("game_fleet_power", Own),
     ("game_fleet_totals_request", Staffs),
+    ("game_friends_homes", Nobodys),
+    ("game_home_guests", Own),
     ("game_home_request", Nobodys),
+    ("game_in_my_home", Nobodys),
     ("game_interact", Ships),
+    ("game_here", Own),
     ("game_join", Own),
+    ("game_knock", Nobodys),
     ("game_leave", Own),
+    ("game_let_in", Own),
     ("game_look", Own),
+    ("game_move_home", Own),
+    ("game_moves_had", Own),
+    ("game_moves_request", Nobodys),
     ("game_perceive", Nobodys),
+    ("game_lend_back", BothAgreed),
+    ("game_offer_off", BothAgreed),
     ("game_permit_check", Nobodys),
+    ("game_pick_up", PutDown),
     ("game_pieces_request", Nobodys),
     ("game_position_update", Own),
+    ("game_put_down", Own),
     ("game_query_entity", Nobodys),
     ("game_query_inventory", Nobodys),
     ("game_release_plot", Staffs),
+    ("game_show_out", Own),
     ("game_strike_person", Nobodys),
+    ("game_take_bunk", Own),
+    ("game_things_home", Own),
+    ("game_transport_list", Own),
     ("game_unban", Staffs),
     ("game_unbuild", ByPermit),
+    ("game_view_again", Nobodys),
     ("held_act", Staffs),
     ("held_list", Staffs),
     ("key_card_request", Nobodys),
@@ -75,6 +96,7 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("owner_change_decline", Staffs),
     ("owner_change_finish", Staffs),
     ("owner_claim", Staffs),
+    ("block_list_put", Own),
     ("reach_set", Own),
     ("report_decide", Staffs),
     ("report_v2", Nobodys),
@@ -88,12 +110,6 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("task_comment", Own),
     ("task_create", Staffs),
     ("task_update", Staffs),
-    ("trade_cancel", BothAgreed),
-    ("trade_confirm", BothAgreed),
-    ("trade_list_request", Nobodys),
-    ("trade_request", Nobodys),
-    ("trade_response", BothAgreed),
-    ("trade_update_items", Own),
 ];
 
 /// Every message the arms in `src` take, also an arm that goes on over several lines.
@@ -134,7 +150,7 @@ fn every_message_says_whose_things_it_can_change() {
 
 #[test]
 fn a_new_message_is_found() {
-    let src = "  Some(\"trade_request\") => say(\"hello\"),\n  Some(kind @ (\"game_ban\" | \"game_steal\")) => {\n  let x = \"game_note\";\n  \
+    let src = "  Some(\"chest_look\") => say(\"hello\"),\n  Some(kind @ (\"game_ban\" | \"game_steal\")) => {\n  let x = \"game_note\";\n  \
                Some(\"chest_open\"\n    | \"chest_empty\") => {\n  Some(n) => n,\n";
-    assert_eq!(taken(src), ["chest_empty", "chest_open", "game_ban", "game_steal", "trade_request"]);
+    assert_eq!(taken(src), ["chest_empty", "chest_look", "chest_open", "game_ban", "game_steal"]);
 }

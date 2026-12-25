@@ -42,7 +42,7 @@ fn widget_name(store: &DataStore) -> String {
     items.items.get("test_widget_0").map(|d| d.name.clone()).unwrap_or_default()
 }
 
-/// Save, read again, swap: the edit is in the store, its stamp moved, the Crafting page's list came
+/// Save, read again, swap: the edit is in the store, its stamp moved, the Workshop page's list came
 /// back with it, and a check with nothing changed reads nothing.
 ///
 /// Seen red 2026-12-12 with `changed_by` returning nothing (marks never compared): the swap failed
@@ -66,7 +66,7 @@ fn a_saved_file_is_read_again_and_swapped_in() {
     assert_eq!(outcome.changed, vec!["items.csv".to_string()]);
     assert_eq!(widget_name(&store), "Renamed Widget", "the saved name is in the store");
     assert_ne!(store.stamp("item_registry"), stamp, "its stamp moved, so the views that keep rows rebuild");
-    assert!(recipes.is_some(), "the Crafting page's list was built from the same files");
+    assert!(recipes.is_some(), "the Workshop page's list was built from the same files");
     let items = store.get::<ItemRegistry>("item_registry").expect("an item registry");
     assert_eq!(items.items["test_widget_0"].description, "A widget, for tests", "the card reads the whole quoted description");
 
@@ -130,34 +130,61 @@ fn a_saved_file_that_does_not_read_is_refused_and_the_game_keeps_what_it_had() {
     assert_eq!(widget_name(&store), "Fixed Widget");
 }
 
-/// ONE FAULT, ONE MESSAGE (BUG-675, 2026-12-22): the machine catalog saved with a mistake is refused by
-/// this reload and by the home's own, and the loaders under both note it too. The screen says it once,
-/// when the reading is over: the file, its line, and that the game keeps what it had. The same save
-/// refused again says nothing more; "Reload data files now" says it again, and so does a new save.
+/// ONE FAULT, ONE MESSAGE (BUG-675, 2026-12-22): a file two readers of this load meet (food_system.ron: cooking
+/// and preserving) saved with a mistake is refused by the reload, and each reader notes it too. The screen says
+/// it once, when the reading is over: the file, its line, and that the game keeps what it had. The same save
+/// refused again says nothing more; "Reload data files now" says it again, and so does a new save. And the
+/// machine catalog, which the home's own reload refuses with its loader's note beside it, is one message too.
 ///
 /// Seen red 2026-12-22 four ways: said while the save was still being read ("nothing yet"), each
 /// reader saying it for itself ("one message"), the words of a file read at the start ("keeps what it
-/// had"), and a button that answered nothing ("asked by hand").
+/// had"), and a button that answered nothing ("asked by hand"). Until 2026-12-24 both reloads read the catalog
+/// (this one for the prices of parts), and the test broke that one file for both.
 #[test]
 fn a_file_broken_while_the_game_runs_is_one_message() {
     use crate::engine::home_reload;
+    const FOOD: &str = "food_system.ron";
     const CATALOG: &str = "machines/catalog.ron";
-    let good = humanity_core::embedded_data::get_embedded(CATALOG).expect("the built-in catalog");
-    let line = good[..good.find("utility: Beads").expect("a port of beads")].matches('\n').count() + 1;
-    let (mut store, mut reload, root) = start(&[(CATALOG, good)]);
+    let built_in = |rel: &str| humanity_core::embedded_data::get_embedded(rel).expect("a built-in copy");
+    // `good` with its first `right` misspelled, and the line that stands on.
+    let misspelled = |good: &str, right: &str, wrong: &str| -> (String, usize) {
+        let at = good.find(right).unwrap_or_else(|| panic!("no {right}"));
+        (good.replacen(right, wrong, 1), good[..at].matches('\n').count() + 1)
+    };
+    let (mut store, mut reload, root) = start(&[(FOOD, built_in(FOOD)), (CATALOG, built_in(CATALOG))]);
     let data = root.join("data");
     let mut gui = crate::gui::GuiState::default();
-    // The messages about this file (the list of files is the whole test program's).
-    let told = |gui: &mut crate::gui::GuiState, reading: bool| -> Vec<String> {
+    // The messages about one file (the list of files is the whole test program's).
+    let told = |gui: &mut crate::gui::GuiState, rel: &str, reading: bool| -> Vec<String> {
         crate::gui::unread_files::tell(gui, &data, reading);
-        gui.shell.pending_toasts.drain(..).map(|(words, _)| words).filter(|w| w.contains(CATALOG)).collect()
+        gui.shell.pending_toasts.drain(..).map(|(words, _)| words).filter(|w| w.contains(rel)).collect()
     };
-    let _ = told(&mut gui, false);
+    let _ = told(&mut gui, FOOD, false);
 
-    let broken = good.replacen("utility: Beads", "utility: Beadz", 1);
-    write(&data, CATALOG, &broken);
+    let (broken, line) = misspelled(built_in(FOOD), "min_air_c: Some(29.4)", "min_air_c: Some(warm)");
+    write(&data, FOOD, &broken);
     let (refused, _) = reload.reload_into(&mut store, Trigger::Saved);
     assert!(matches!(refused.result, Did::Refused(_)), "{}", refused.sentence());
+    tell(&mut gui, &refused, 1);
+    assert_eq!(told(&mut gui, FOOD, true), Vec::<String>::new(), "nothing yet: a save is still being read");
+    let said = told(&mut gui, FOOD, false);
+    assert_eq!(said.len(), 1, "one message: {said:#?}");
+    assert!(said[0].starts_with(&format!("The game could not use {FOOD}, line {line}, so it keeps what it had. What is wrong: ")), "the file, its line and that the game keeps what it had: {}", said[0]);
+
+    let again = |reload: &mut RegistryReload, store: &mut DataStore, gui: &mut crate::gui::GuiState, trigger: Trigger| {
+        let (refused, _) = reload.reload_into(store, trigger);
+        tell(gui, &refused, 1);
+        told(gui, FOOD, false).len()
+    };
+    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::Saved), 0, "the same save is said once");
+    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::ByHand), 1, "asked by hand, it is answered");
+    write(&data, FOOD, &format!("{broken}\n"));
+    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::Saved), 1, "a new save that is still wrong is said");
+
+    // The home's own reload, and the catalog's loader, which notes what it cannot read as well.
+    let (broken, line) = misspelled(built_in(CATALOG), "utility: Beads", "utility: Beadz");
+    write(&data, CATALOG, &broken);
+    let _ = MachineCatalog::load(Some(&data.join("machines")));
     let why = MachineCatalog::parse(&broken).expect_err("a utility nobody knows");
     let homes = home_reload::Outcome {
         changed: vec![CATALOG.to_string()],
@@ -165,22 +192,9 @@ fn a_file_broken_while_the_game_runs_is_one_message() {
         took_ms: 1.0,
     };
     home_reload::tell(&mut gui, &homes);
-    assert_eq!(told(&mut gui, true), Vec::<String>::new(), "nothing yet: the registries are still reading");
-    tell(&mut gui, &refused, 1);
-    let said = told(&mut gui, false);
-    assert_eq!(said.len(), 1, "one message: {said:#?}");
-    assert!(said[0].starts_with(&format!("The game could not use {CATALOG}, line {line}, so it keeps what it had. What is wrong: Unexpected variant named `Beadz`")), "the file, its line and that the game keeps what it had: {}", said[0]);
-
-    let again = |reload: &mut RegistryReload, store: &mut DataStore, gui: &mut crate::gui::GuiState, trigger: Trigger| {
-        let (refused, _) = reload.reload_into(store, trigger);
-        home_reload::tell(gui, &homes);
-        tell(gui, &refused, 1);
-        told(gui, false).len()
-    };
-    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::Saved), 0, "the same save is said once");
-    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::ByHand), 1, "asked by hand, it is answered");
-    write(&data, CATALOG, &format!("{broken}\n"));
-    assert_eq!(again(&mut reload, &mut store, &mut gui, Trigger::Saved), 1, "a new save that is still wrong is said");
+    let said = told(&mut gui, CATALOG, false);
+    assert_eq!(said.len(), 1, "one message for the catalog: {said:#?}");
+    assert!(said[0].starts_with(&format!("The game could not use {CATALOG}, line {line}, so it keeps what it had. What is wrong: Unexpected variant named `Beadz`")), "{}", said[0]);
 }
 
 /// A file that did not read at start and was not saved since (an old data folder, BUG-163) gets the
@@ -270,12 +284,12 @@ fn a_save_is_read_off_the_frame_and_swapped_in_when_it_arrives() {
         "begin returned before the load had read: begin took {begin_ms:.1} ms, the load {:.1} ms",
         outcome.took_ms
     );
-    assert!(recipes.is_some(), "the Crafting page's list came with it");
+    assert!(recipes.is_some(), "the Workshop page's list came with it");
     assert_eq!(widget_name(&store), "Renamed Widget", "swapped in once it arrived");
     assert!(!reload.busy() && !reload.arrived(), "nothing left running");
 }
 
-/// The shipped data folder (read only): every file the registries and the Crafting page read is in
+/// The shipped data folder (read only): every file the registries and the Workshop page read is in
 /// the watched set, it all reads (nothing refused), and what a reload costs. Run with --nocapture to
 /// see the set and the time (measured 2026-12-12 in a debug build: 39 files and 1 folder, about
 /// 200 ms, so a reload reads on a worker thread, section 2 of docs/design/hot-reload.md).
@@ -304,7 +318,6 @@ fn the_shipped_data_folder_is_watched_whole_and_reads() {
         "vehicles/kits.ron",
         "printing/made_how.ron",
         "printing/put_together.ron",
-        "trade_goods.ron",
     ] {
         assert!(report.files.iter().any(|f| f == rel), "{rel} is read by the registry load but not in its set: {:?}", report.files);
     }

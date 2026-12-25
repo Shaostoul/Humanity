@@ -58,6 +58,7 @@ fn finish_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f3
     } else if (kind == FINISH_SKIN) {
         g_spread = material.finish[1].xyz;
         g_oil = vec2<f32>(material.finish[1].w, material.finish[2].x);
+        out.back = material.finish[2].y;
         g_soft = min(g_spread * g_bend, vec3<f32>(0.15));
         g_soft_out = 0.004;
         g_soft_low = 0.05;
@@ -143,23 +144,38 @@ fn finish_through(p: vec3<f32>, l: vec3<f32>, color: vec3<f32>, strength: f32, n
     return albedo / PI * color * strength * behind * soft_through(there.x, g_spread);
 }
 
-// The light from all round. `chalk` is what the surface would send back with no finish.
+// What a clear layer or skin's oil mirrors of the world round it. Where the reflections pass follows it is left the
+// surface, as any glossy one (`surf_ambient`), so an eye has the room's window in it and a cheek the lawn's light;
+// where it does not (a mirror's own picture, a camera's screen, the setting off) the bare room or the deck does.
+fn finish_mirror(p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, roughness: f32, f0: vec3<f32>, ao: f32,
+    indirect: vec3<f32>, under_sky: bool, room: i32, deck: vec4<f32>, follows: bool) -> vec3<f32> {
+    if (follows) {
+        return surf_ambient(p, flat_n, n, v, vec3<f32>(0.0), 0.0, roughness, f0, ao, indirect, under_sky, room, deck);
+    }
+    return shiny_ambient(p, flat_n, n, v, vec3<f32>(0.0), 0.0, roughness, f0, ao, indirect, room, deck);
+}
+
+// The light from all round. `chalk` is what the surface would send back with no finish. Until 2026-12-25 skin's
+// shine was the light on it over again, the same whichever way it was seen from, and a face in the shade was flat.
 fn finish_ambient(chalk: vec3<f32>, p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, roughness: f32,
-    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, room: i32, deck: vec4<f32>) -> vec3<f32> {
+    f0: vec3<f32>, ao: f32, indirect: vec3<f32>, under_sky: bool, room: i32, deck: vec4<f32>, follows: bool) -> vec3<f32> {
     var out = chalk;
     let nv = clamp(dot(n, v), 0.001, 1.0);
     if (g_sheen.w > 0.0) {
         let s = g_sheen.rgb * cloth_all_round(nv, g_sheen.w);
         out = out * (1.0 - s.r) + s * indirect * ao;
     } else if (g_oil.x > 0.0) {
-        let e = env_brdf(mix(roughness, g_oil.y, g_oil.x), nv);
-        let s = f0 * e.x + vec3<f32>(e.y);
-        out = out * (vec3<f32>(1.0) - s) + s * indirect * ao;
+        // Its two films as one, as rough as both together.
+        let r = mix(roughness, g_oil.y, g_oil.x);
+        let e = env_brdf(r, nv);
+        out = out * (vec3<f32>(1.0) - f0 * e.x - vec3<f32>(e.y));
+        out = out + finish_mirror(p, flat_n, n, v, r, f0, ao, indirect, under_sky, room, deck, follows);
     }
     if (g_coat.x > 0.0) {
         let e = env_brdf(g_coat.y, clamp(dot(g_coat_n, v), 0.001, 1.0));
         out = out * (1.0 - (g_coat.z * e.x + e.y) * g_coat.x);
-        out = out + shiny_ambient(p, flat_n, g_coat_n, v, vec3<f32>(0.0), 0.0, g_coat.y, vec3<f32>(g_coat.z), ao, indirect, room, deck) * g_coat.x;
+        out = out + finish_mirror(p, flat_n, g_coat_n, v, g_coat.y, vec3<f32>(g_coat.z), ao, indirect, under_sky, room, deck, follows) * g_coat.x;
+        g_surf_seen = g_surf_seen * g_coat.x;
     }
     return out;
 }

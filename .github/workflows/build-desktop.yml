@@ -68,7 +68,30 @@ jobs:
           restore-keys: ${{ matrix.target }}-cargo-
 
       - name: Build native engine (release)
+        if: runner.os != 'Windows'
         run: cargo build --release --target ${{ matrix.target }} --features native
+
+      # On Windows the program is two parts in one file (2026-12-23, docs/design/updater.md): a small program
+      # that starts first (crates/humanity-first), and all the rest of HumanityOS as a library (crates/humanity-big-part), packed behind it.
+      # The joined file takes the program's name, so every step below is the same on every system.
+      - name: Build native engine (release, Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          out=target/${{ matrix.target }}/release
+          cargo build --release --target ${{ matrix.target }} -p humanity-big-part --features native
+          cargo build --release --target ${{ matrix.target }} -p humanity-first --features program --bin HumanityFirst
+          node scripts/join-program.js $out/HumanityFirst.exe $out/humanity_big_part.dll $out/${{ matrix.artifact_name }}
+
+      # Every copy of HumanityOS on Windows starts with the small program, so every way a start can go is tried
+      # with the one that ships: a version that crashes, one missing, damaged, and going back.
+      - name: Every way a start can go (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          out=target/${{ matrix.target }}/release
+          cargo rustc --release --target ${{ matrix.target }} -p humanity-first --lib --crate-type cdylib --features stand-in
+          node scripts/first-program-check.js --small $out/HumanityFirst.exe --standin $out/humanity_first.dll
 
       # Every installed copy starts a new version once before it takes it, and takes none that does not
       # answer (src/updater/trial.rs): a program that failed here could update nobody. The Intel Mac's

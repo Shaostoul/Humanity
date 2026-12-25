@@ -50,7 +50,7 @@
       flex-shrink: 0;
       background: var(--bg-sidebar);
       padding: 8px;
-      border-right: 1px solid var(--border);
+      border-right: var(--line);
       display: flex;
       flex-direction: column;
       gap: var(--space-sm);
@@ -170,7 +170,7 @@
       overflow-y: auto;
       color: var(--text);
     }
-    #md-preview h1 { font-size: var(--text-3xl); margin: 0.6em 0 0.3em; color: var(--text); border-bottom: 1px solid var(--border); padding-bottom: 0.2em; }
+    #md-preview h1 { font-size: var(--text-3xl); margin: 0.6em 0 0.3em; color: var(--text); border-bottom: var(--line); padding-bottom: 0.2em; }
     #md-preview h2 { font-size: var(--text-xl); margin: 0.5em 0 0.25em; color: var(--text); }
     #md-preview h3 { font-size: var(--text-lg); margin: 0.4em 0 0.2em; color: var(--text); }
     #md-preview p { margin: 0.4em 0; }
@@ -181,7 +181,7 @@
     #md-preview ul, #md-preview ol { padding-left: 1.5em; margin: 0.3em 0; }
     #md-preview a { color: var(--accent); }
     #md-preview strong { color: var(--text-strong); }
-    #md-preview hr { border: none; border-top: 1px solid var(--border); margin: 0.8em 0; }
+    #md-preview hr { border: none; border-top: var(--line); margin: 0.8em 0; }
     .preview-empty { color: var(--text-muted); }
 
     /* Export's menu: egui's menu, the card colour inside the widget line. */
@@ -192,7 +192,7 @@
       top: 100%;
       right: 0;
       background: var(--bg-card);
-      border: 1px solid var(--border);
+      border: var(--line);
       border-radius: var(--radius);
       z-index: var(--z-page-float);
       min-width: 120px;
@@ -267,7 +267,7 @@
     }
 
     /* Locked, and what went wrong with the record (notes-app.js, BUG-534). */
-    .notice { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); background: var(--bg-card); margin: var(--space-sm) 0; }
+    .notice { border: var(--line); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); background: var(--bg-card); margin: var(--space-sm) 0; }
     .notice.error { border-color: var(--danger); }
     .notice[hidden] { display: none; }
     #sort-select { width: 100%; }
@@ -279,8 +279,10 @@
 <script src="/shared/i18n-en.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
+<script src="/shared/notices.js?v=3"></script>
 <script src="/shared/shell.js" data-active="notes"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
@@ -428,13 +430,13 @@
   </div>
 </div>
 
-<script src="/shared/hold-confirm.js?v=2026122247"></script>
+<script src="/shared/hold-confirm.js?v=2026122301"></script>
 <script src="/shared/pq-identity.js"></script>
 <script src="/chat/pq.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <script src="/shared/notes-store.js?v=2026121801"></script>
-<script src="/pages/notes-app.js?v=2026122230"></script>
+<script src="/pages/notes-app.js?v=2026122311"></script>
 </body>
 </html>

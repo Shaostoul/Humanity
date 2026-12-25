@@ -9,7 +9,7 @@
 //! handed a server's key. A group's key is sealed with cards checked the same way
 //! (net/api_v2.rs `group_member_keys`).
 //!
-//! HOW CARDS ARRIVE. The member lists carry only each person's card TIME (`key_card_at`). This
+//! HOW CARDS ARRIVE. What a server says of a person carries only their card's TIME (`card`). This
 //! app asks for a card (`key_card_request`, at most 16 keys a frame) when it has none pinned for
 //! someone it may seal to (the people it has conversations with, follows, is followed by, has a
 //! request from, or has open in Chat), or when a list shows a card newer than the pinned one. The
@@ -132,7 +132,7 @@ pub fn want(gs: &mut GuiState, person: &str, update: bool) {
 
 /// The people this app may seal things to: those it has a conversation with, follows, is
 /// followed by, or has a request from on the server it is on, and the conversation open in Chat.
-fn people_to_seal_to(gs: &GuiState) -> Vec<String> {
+pub(crate) fn people_to_seal_to(gs: &GuiState) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     if let Some(store) = gs.chat.dm_store.as_ref() {
         out.extend(store.conversations().into_iter().map(|c| c.peer));

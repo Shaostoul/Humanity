@@ -185,7 +185,7 @@ pub fn perimeter_pieces(open: &[OpenSpan], w: f32, d: f32, ei: usize, len: f32) 
 /// on the wall's bottom edge (here `at` + `width`); a window is a region on the face (`at`/`width` +
 /// `sill`/`height`). The aperture is cut out of the wall mesh; left/right piers + a header (+ a sill
 /// for a window) fill the rest.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Opening {
     pub kind: OpeningKind,
     /// Left edge of the opening along the wall, metres from the wall's corner `a`.
@@ -230,7 +230,7 @@ pub struct Opening {
 /// A lock placed on a specific door (or, later, wall). References a `lock_types.ron` type by id; its
 /// runtime open/locked state lives in EngineState (mirrors `door_manual_open`), this is the AUTHORED
 /// initial state that saves with the home. (v0.570)
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct LockInstance {
     /// -> `lock_types.ron` id (e.g. "metal_key", "keypad").
     pub type_id: String,
@@ -299,6 +299,9 @@ pub enum ShellPart {
     Trim,
     /// A roof's covering (`home_roof.rs`).
     Roof,
+    /// What grows in the boxes under its windows and the tubs beside its doors, in colours of its own
+    /// (window_flowers.rs).
+    Flowers,
 }
 
 impl ShellPart {
@@ -320,7 +323,7 @@ pub struct ShellGroup {
 /// An interior wall: a straight segment in the floor plan, from corner node `a` to `b` (each is
 /// (x, z) metres from the box's min corner), rising `height` metres from its `base` (the floor it
 /// stands on: 0, the body's floor, unless it is upstairs). Doors and windows are its `openings`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct InteriorWall {
     pub a: (f32, f32),
     pub b: (f32, f32),
@@ -367,7 +370,7 @@ pub struct InteriorWall {
 /// One material layer applied to a surface (v0.585): a `wall_materials.ron` id + its thickness. A
 /// stack of these (top-to-bottom) is how a road is "asphalt over base over subgrade" and how a wall
 /// gets a protective coat. Pure data; the renderer shows the top layer, the editor sums the stack.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct SurfaceLayer {
     /// -> `wall_materials.ron` id (shares the material registry so layers teach the same properties).
     pub material: u32,
@@ -528,6 +531,11 @@ pub struct FloorSlab {
     /// runs out past the slab at its (low x, low z, high x, high z) side, metres.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub roof_eaves: Option<(f32, f32, f32, f32)>,
+    /// Some on a roof slab that carries half of a wider roof, whose other half is next door's (joined.rs):
+    /// its covering is one slope, whatever shape the plot's roofs are, up to this high over the slab at its
+    /// high x side, or at its low x side where the number is under nothing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub climbs: Option<f32>,
     /// Some on a glass slab that is a greenhouse's: its rectangle is the house's floor, its `top` the
     /// eaves, and a glass roof pitched on bars is drawn over it in place of a flat pane
     /// (greenhouse.rs). It lids the air and the room under it like any slab, starts no storey and is
@@ -769,7 +777,7 @@ pub struct RailEdge {
 
 /// A labelled bounded VOLUME inside a structure (v0.631): the macro building block of a mothership.
 /// `origin` is the min corner (home-local metres), `size` the extent. `type_id` -> `zone_types.ron`.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Zone {
     pub id: String,
     /// -> `zone_types.ron` id (e.g. "residential", "industrial", "civic_mall").
@@ -962,7 +970,7 @@ fn free_structure_id(taken: &std::collections::HashSet<String>, type_id: &str) -
 
 /// A light placed in a home (v0.571): a `light_types.ron` type at a world/home-local position, with
 /// optional per-instance overrides. Pure data -- the renderer resolves it into a GPU light each frame.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct PlacedLight {
     /// -> `light_types.ron` id (e.g. "ceiling_panel").
     pub type_id: String,
@@ -1019,7 +1027,6 @@ pub struct WallMaterial {
     pub color: (f32, f32, f32, f32),
     pub density_kg_m3: f32,
     pub tensile_mpa: f32,
-    pub cost_per_kg: f32,
     pub renewable: bool,
     /// Default wall thickness in metres when a wall does not override it (sheet metals are thin,
     /// framed/poured materials are thick). Real-ish figures, so thickness teaches too. (v0.556)
@@ -1392,6 +1399,10 @@ impl HomeStructure {
                     Some(sp) if sp.height > 1e-3 => (sp.height.min(h), sp.drawn_thickness(), sp.material, sp.part),
                     Some(_) => continue,
                 };
+                // A board fence stands just inside its own plot's line, so where two homes stand back to back
+                // and both have one, they stand side by side and not in the same place.
+                let inside = if part == ShellPart::Fence { Vec3::new(-u.z, 0.0, u.x) * (thick / 2.0) } else { Vec3::ZERO };
+                let (pa, pb) = (pa + inside, pb + inside);
                 let g = groups.entry((mat, part)).or_default();
                 // The cuts on this piece, measured from its own start. On an open span, a cut over
                 // the whole piece is the walk's join to a shared zone open there too
@@ -1560,10 +1571,11 @@ impl HomeStructure {
                 merge(by_mat.entry(material).or_default(), kept);
             }
         }
-        if let Some((f, _)) = finish {
+        if let Some((f, _)) = &finish {
             trims.extend(f.own_outside(self, shell_cuts));
         }
-        self.meshes_around(by_mat, open, trims)
+        let fences = finish.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, self, shell_cuts));
+        HomesteadMeshes { fences, ..self.meshes_around(by_mat, open, trims) }
     }
 
     /// The home's meshes round its walls, `by_mat` (a group a material), and its `trim`: its floors,
@@ -1608,7 +1620,10 @@ impl HomeStructure {
             }
             // A house's own ceiling is drawn stopping inside the walls it lies on.
             let i = if s.roof_eaves.is_some() { ROOF_SLAB_INSET_M } else { 0.0 };
-            let (top, rest) = slab_faces(x0 + i, z0 + i, x1 - i, z1 - i, s.underside(), s.top + SLAB_DRAW_LIFT_M);
+            // Half of a wider roof ends in no wall at its high side: the other half goes on from there.
+            let at_line = |low: bool| s.climbs.is_some_and(|up| (up < 0.0) == low);
+            let (low, high) = (if at_line(true) { 0.0 } else { i }, if at_line(false) { 0.0 } else { i });
+            let (top, rest) = slab_faces(x0 + low, z0 + i, x1 - high, z1 - i, s.underside(), s.top + SLAB_DRAW_LIFT_M);
             if s.passes_light() {
                 merge(&mut slab_glass, top);
                 merge(&mut slab_glass, rest);
@@ -1829,6 +1844,7 @@ impl HomeStructure {
             ceilings_opaque: (Vec::new(), Vec::new()),
             roof_frame,
             room_info: self.detect_rooms(),
+            fences: Vec::new(),
         }
     }
 
@@ -2637,7 +2653,7 @@ impl HomeStructure {
     }
 }
 
-fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
+pub(crate) fn point_seg_dist(px: f32, pz: f32, a: (f32, f32), b: (f32, f32)) -> f32 {
     let (abx, abz) = (b.0 - a.0, b.1 - a.1);
     let (apx, apz) = (px - a.0, pz - a.1);
     let len2 = abx * abx + abz * abz;
@@ -2965,7 +2981,7 @@ fn corner_column(cx: f32, cz: f32, radius: f32, base: f32, height: f32, segments
 /// do not overlap: `whole` itself where there is no hole. Each hole splits every piece it touches
 /// into at most four: the strips before and after it along x, whole across, and what is left of its
 /// own span either side of it.
-pub(crate) fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)]) -> Vec<(f32, f32, f32, f32)> {
+pub fn rect_without(whole: (f32, f32, f32, f32), holes: &[(f32, f32, f32, f32)]) -> Vec<(f32, f32, f32, f32)> {
     let mut pieces = vec![whole];
     for &(hx0, hz0, hx1, hz1) in holes {
         let mut next = Vec::new();
@@ -4138,7 +4154,7 @@ mod storey_tests {
     }
 
     fn slab(a: (f32, f32), b: (f32, f32), top: f32) -> FloorSlab {
-        FloorSlab { a, b, top, thickness: 0.25, material: SlabMaterial::Solid, label: None, roof_eaves: None, greenhouse: None }
+        FloorSlab { a, b, top, thickness: 0.25, material: SlabMaterial::Solid, label: None, roof_eaves: None, climbs: None, greenhouse: None }
     }
 
     fn zone(id: &str, origin: (f32, f32, f32), size: (f32, f32, f32)) -> Zone {

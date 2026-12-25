@@ -7,7 +7,7 @@ use crate::home_structure::FloorSlab;
 
 fn shipped() -> ShipStructure {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1")
+    ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0")
 }
 
 /// Every vertex of every family of `m`, with its normal.
@@ -105,7 +105,7 @@ fn a_level_under_the_deck_is_a_basement() {
         thickness: 0.25,
         material: Default::default(),
         label: None,
-        roof_eaves: None, greenhouse: None,
+        roof_eaves: None, climbs: None, greenhouse: None,
     }];
     let bodies = [(Vec3::new(0.0, -3.0, 0.0), &cellar), (Vec3::ZERO, &house)];
     let levels = levels_of(&bodies);
@@ -115,7 +115,7 @@ fn a_level_under_the_deck_is_a_basement() {
     assert_eq!(levels[1].name(), "Storey 1 (ground)");
 }
 
-/// The ground level cuts each two-storey home (the player's own at p1 and every neighbour's) at
+/// The ground level cuts each two-storey home (the player's own at r0-32-0 and every neighbour's) at
 /// its storey's top, 3 m, and no one-storey zone: the shared places and the streets stay whole
 /// (the Commons, First Street and the cabin block until 2026-12-18). The top level cuts nothing
 /// (the whole ship is the view). The shipped homestead's second storey is its house's roof, under
@@ -142,7 +142,7 @@ fn the_ground_level_cuts_the_two_storey_homes_and_no_one_storey_zone() {
     }
     let home = &ship.zones[ship.home_zone_index()];
     assert!(cuts.iter().any(|c| c.min == (home.origin.0, home.origin.2) && (c.cut_y - 3.0).abs() < 1e-4), "the player's own home is cut at 3 m");
-    for plot in ship.neighbour_plots().filter(|p| p.kind == "homestead") {
+    for plot in ship.standing_neighbours().into_iter().filter(|p| p.kind == "homestead") {
         assert!(cuts.iter().any(|c| c.min == (plot.origin.0, plot.origin.2) && (c.cut_y - 3.0).abs() < 1e-4), "neighbour {} is cut at 3 m", plot.id);
     }
     assert!(level_cuts(&ship, levels.last().expect("a top level")).is_empty(), "nothing is above the top level");
@@ -165,7 +165,7 @@ fn the_ground_level_draws_no_floor_over_it() {
     let whole = ship.generate_meshes();
     let whole_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let t1 = std::time::Instant::now();
-    let ground = level_meshes(&ship, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something");
+    let ground = level_meshes(&ship, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something").whole();
     let cut_ms = t1.elapsed().as_secs_f64() * 1000.0;
     println!("whole ship meshes {whole_ms:.1} ms, the ground level's {cut_ms:.1} ms");
 
@@ -176,11 +176,11 @@ fn the_ground_level_draws_no_floor_over_it() {
     assert!(left.is_empty(), "at the ground level the home at ({:.1}, {:.1}) still draws {} slab undersides", ho.x, ho.z, left.len());
 
     let view = crate::neighbours::neighbour_view(&ship);
-    let n = view.neighbours.iter().find(|n| n.plot.id == "p2").expect("p2 is a neighbour's");
+    let n = view.neighbours.iter().find(|n| n.plot.id == "r0-30-0").expect("r0-30-0 is a neighbour's");
     let no = Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
-    assert!(!undersides_drawn(&whole, no, &n.design.body.floors).is_empty(), "the whole ship draws p2's upper floor (the control)");
+    assert!(!undersides_drawn(&whole, no, &n.design.body.floors).is_empty(), "the whole ship draws r0-30-0's upper floor (the control)");
     let left = undersides_drawn(&ground, no, &n.design.body.floors);
-    assert!(left.is_empty(), "at the ground level neighbour p2 still draws {} slab undersides", left.len());
+    assert!(left.is_empty(), "at the ground level neighbour r0-30-0 still draws {} slab undersides", left.len());
 
     const TALL_M: f32 = 4.5;
     let mut open = ship.clone();
@@ -188,7 +188,7 @@ fn the_ground_level_draws_no_floor_over_it() {
     commons.body.floors.clear();
     commons.body.walls[0].height = TALL_M;
     let (at, body) = (commons.origin_vec(), commons.body.clone());
-    let ground = level_meshes(&open, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something");
+    let ground = level_meshes(&open, &by_ordinal(&levels, 0).expect("the ground level")).expect("the ground level cuts something").whole();
     let top = all_vertices(&ground)
         .iter()
         .filter(|(p, _)| p.x >= at.x - 0.5 && p.x <= at.x + body.width + 0.5 && p.z >= at.z - 0.5 && p.z <= at.z + body.depth + 0.5)

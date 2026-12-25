@@ -12,7 +12,7 @@
 
 use std::path::Path;
 
-fn main() {
+pub fn main() {
     let manifest = std::env::var("CARGO_MANIFEST_DIR").expect("cargo sets CARGO_MANIFEST_DIR");
     let mut dir = Path::new(&manifest);
     let root = loop {

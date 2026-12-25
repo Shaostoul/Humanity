@@ -12,6 +12,7 @@
 // Colors are RGBA floats 0.0-1.0. Sizes are meters (width, height, depth).
 // Power is watts consumed while the room is occupied/active.
 // Equipment lists reference item ids from data/items.csv.
+// Access "private": visitors find such a room closed, until its owner opens it on the Your home page.
 // Ambient sounds reference ids from data/sounds.toml (category.name format).
 // Materials reference ids from data/materials.csv.
 {
@@ -19,7 +20,7 @@
         name: "Computer Room",
         purpose: "Personal workstation for programming, research, and communication",
         actions: ["use_terminal", "manage_saves", "review_tasks"],
-        access: "private",
+        access: "shared",
         default_color: (0.3, 0.4, 0.5, 1.0),
         default_material: "brushed_metal",
         equipment: ["computer_terminal", "desk", "chair", "monitor_array"],
@@ -33,7 +34,7 @@
         name: "Network Hub",
         purpose: "Central data routing and communications relay for the homestead",
         actions: ["open_chat", "check_federation", "shop_market"],
-        access: "private",
+        access: "shared",
         default_color: (0.25, 0.35, 0.5, 1.0),
         default_material: "brushed_metal",
         equipment: ["server_rack", "router", "cable_conduit", "ups_battery"],
@@ -49,7 +50,7 @@
         // room_types.rs `purpose_words`); this text is the fallback and what the editor shows.
         purpose: "A pod that grows a new body for a mind that never stopped, so after a death you wake here",
         actions: ["respawn", "select_character", "customize_appearance"],
-        access: "private",
+        access: "shared",
         default_color: (0.5, 0.55, 0.6, 1.0),
         default_material: "polished_metal",
         equipment: ["respawn_pod", "medical_scanner", "status_display"],
@@ -81,6 +82,7 @@
     "bathroom": (
         name: "Bathroom",
         purpose: "Waste processing and personal hygiene station",
+        access: "private",
         default_color: (0.5, 0.55, 0.6, 1.0),
         default_material: "ceramic_tile",
         equipment: ["toilet", "sink", "mirror", "waste_processor"],
@@ -229,7 +231,7 @@
         name: "Studio",
         purpose: "One person's room to live, cook and sleep in: the bed and wardrobe, the kitchen and a table",
         actions: ["change_outfit", "sleep", "personal_storage", "cook", "store_food", "eat", "gather", "use_terminal"],
-        access: "private",
+        access: "shared",
         default_color: (0.5, 0.4, 0.3, 1.0),
         default_material: "wood_panel",
         equipment: ["bed", "wardrobe", "nightstand", "kitchen_counter", "sink", "freezer", "table", "chair"],
@@ -561,7 +563,7 @@
         name: "Refuge",
         purpose: "An airtight steel room to wait in through a solar storm, or if the ring loses its air",
         actions: [],
-        access: "private",
+        access: "shared",
         default_color: (0.55, 0.57, 0.62, 1.0),
         default_material: "polished_metal",
         equipment: ["steel_bench", "co2_canisters", "oxygen_bottle", "pressure_valve"],
@@ -644,7 +646,7 @@
     ),
     "shop": (
         name: "Shop",
-        purpose: "One trade under one roof, with a trading post to buy and sell at",
+        purpose: "One trade under one roof, with a hatch of the ship's stores",
         actions: ["shop_market"],
         access: "public",
         default_color: (0.55, 0.5, 0.42, 1.0),

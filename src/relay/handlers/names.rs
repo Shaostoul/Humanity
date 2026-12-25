@@ -205,7 +205,7 @@ async fn changed_too_often(state: &RelayState, key: &str) -> bool {
 }
 
 /// The change as everyone sees it: the sockets signed in now, the status shown under the name, a
-/// call or a stream of theirs, and the lists sent again; and to each of their own apps their profile
+/// call or a stream of theirs, and the member list; and to each of their own apps their profile
 /// under the new name, so the copy linked servers keep is signed again with it.
 async fn tell_everyone(state: &Arc<RelayState>, was: Option<&str>, name: &str, keys: &[String]) {
     for (key, peer) in state.peers.write().await.iter_mut() {
@@ -226,21 +226,10 @@ async fn tell_everyone(state: &Arc<RelayState>, was: Option<&str>, name: &str, k
             in_a_call = true;
         }
     }
-    let streaming = match state.active_stream.write().await.as_mut() {
-        Some(live) if keys.contains(&live.streamer_key) => {
-            live.streamer_name = name.to_string();
-            true
-        }
-        _ => false,
-    };
-    use crate::relay::handlers::{broadcast, msg_handlers};
-    broadcast::broadcast_peer_list(state).await;
-    broadcast::broadcast_full_user_list(state).await;
+    use crate::relay::handlers::broadcast;
+    super::member_list::tell_of(state, &[was.unwrap_or(name), name]).await;
     if in_a_call {
         broadcast::broadcast_voice_channel_list(state).await;
-    }
-    if streaming {
-        msg_handlers::handle_stream_info_request(state).await;
     }
     for key in keys {
         if let Some(mut own) = crate::relay::handlers::profile_gate::own_copy(state, name, key, true) {

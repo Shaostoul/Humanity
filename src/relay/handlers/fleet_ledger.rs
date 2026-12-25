@@ -16,18 +16,20 @@
 //!     else is handed to a player by the fleet.
 //!   - CONTRIBUTED: items they give the fleet at one of its stores (`give`), and the surplus
 //!     electricity their home sends back to the ship (`power_report`).
-//! What a line is worth comes from data, never from here: data/ship/fleet_ledger.ron names the
-//! kinds and how each is priced (a meal as a Basic Ration, power per kWh, an item at its base
-//! value in data/trade_goods.ron, the comments there say why).
+//! There is no money in the game (the operator, 2026-12-24), so nothing here has a price. Things are
+//! counted in KILOGRAMS and power in KILOWATT-HOURS, each a balance of its own: somebody can be in
+//! the red for power and in the black for things. data/ship/fleet_ledger.ron names the kinds and
+//! what each counts as (a meal weighs what a Basic Ration does); an item weighs what data/items.csv
+//! says.
 //!
 //! HOW A GIVE KEEPS ITEMS STRAIGHT. The relay holds no inventories yet (each player's backpack
 //! lives in their own game and their own save; holdings on the server are increment 8 of the
-//! design), exactly as for P2P trades (gui/pages/market_trades.rs). So a give is two halves:
+//! design), as every home's things are. So a give is two halves:
 //!   1. the game takes the items OUT of its backpack and holds them with the give (saved with
 //!      the backpack, engine/fleet.rs), then asks with `game_fleet_give` {give_id, home,
 //!      entity_id (the store), item_id, quantity, creative};
 //!   2. this relay checks the player is in the world, at a fleet store within reach, that the
-//!      fleet has a price for the item, and that the player is under the day's cap of gives,
+//!      item is one the game knows, and that the player is under the day's cap of gives,
 //!      then writes ONE line, keyed by the give's id. It answers `game_fleet_give_result`: a
 //!      success lets the game forget the held items; a refusal gives them back to the backpack.
 //!      A give the game sends again (the answer was lost to a reconnect) is the same line,
@@ -37,7 +39,7 @@
 //!   `home` is the id the game keeps with that backpack, so when a save that does not list a
 //!   give is loaded (the game closed before saving, or a snapshot from before it was put back)
 //!   the game asks `game_fleet_gives_request` {home} for that home's gives and takes the items
-//!   out again, the way the Trade page settles a completed trade again; when fewer were there
+//!   out again; when fewer were there
 //!   to take, it says so (`game_fleet_give_adjust`) and the give counts only those, once.
 //!
 //! WHAT THE LEDGER TAKES ON TRUST, said plainly: the relay cannot see the backpack, so it takes
@@ -47,7 +49,7 @@
 //! session from the default home" on (off by default since 2026-10-04) every session starts
 //! with the starter kit, and giving the kit each session counts each time. Gifts made while
 //! the game is in Creative mode, which makes things from nothing, are recorded as such and
-//! never counted (`item_creative`, worth 0). All of this ends when the server holds the
+//! never counted (`item_creative`). All of this ends when the server holds the
 //! inventories (increment 8).
 //!
 //! SEEING IT. `game_fleet_ledger_request` answers `game_fleet_ledger` with the asker's OWN
@@ -63,13 +65,13 @@
 //! every player's lines stay as they are.
 
 use serde::Deserialize;
-use std::collections::HashMap;
 use std::sync::Arc;
 
 use super::game_state::GameWorld;
 use super::ship_stores::{store_out_of_reach, FleetSupply};
 use crate::relay::relay::RelayState;
-use crate::relay::storage::{Adjusted, NewFleetEntry, Recorded, Storage};
+use crate::relay::storage::{Adjusted, FleetSum, NewFleetEntry, Recorded, Storage};
+use humanity_systems::inventory::ItemRegistry;
 
 /// The kind ids this code records (each must be a kind of data/ship/fleet_ledger.ron: a test
 /// checks the shipped file has every one).
@@ -101,15 +103,43 @@ impl Direction {
     }
 }
 
-/// How one unit of a kind is priced (see data/ship/fleet_ledger.ron).
+/// What one unit of a kind counts as (see data/ship/fleet_ledger.ron).
 #[derive(Debug, Clone, PartialEq, Deserialize)]
-pub enum Price {
-    /// The base_value of this trade good.
-    OfGood(String),
-    /// The base_value of the item the line is about.
-    OfItem,
-    /// This many CR a unit.
-    Fixed(f64),
+pub enum Counts {
+    /// The weight of this item.
+    WeightOf(String),
+    /// The weight of the item the line is about.
+    ItsWeight,
+    /// A kilowatt-hour.
+    Energy,
+    /// Nothing: it is written down and moves no balance.
+    Nothing,
+}
+
+/// What a balance is in: kilograms of things, or kilowatt-hours of power.
+pub const MEASURES: [&str; 2] = ["kg", "kWh"];
+
+/// One of a ledger's two balances: everything given and everything used, in `measure`.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
+pub struct Balance {
+    pub measure: String,
+    pub used: f64,
+    pub contributed: f64,
+}
+
+impl Balance {
+    /// "black" (given more than used), "red", or "even" when the difference is less than a page shows:
+    /// half a gram, or a twentieth of a kilowatt-hour.
+    pub fn standing(&self) -> &'static str {
+        let (more, least) = (self.contributed - self.used, if self.measure == "kg" { 0.0005 } else { 0.05 });
+        if more > least {
+            "black"
+        } else if more < -least {
+            "red"
+        } else {
+            "even"
+        }
+    }
 }
 
 /// One kind of ledger line.
@@ -119,7 +149,7 @@ pub struct KindDef {
     pub direction: Direction,
     pub label: String,
     pub unit: String,
-    pub price: Price,
+    pub counts: Counts,
     #[serde(default)]
     pub per_day: bool,
     /// The most lines of this kind one player may write in one real day (None: no cap).
@@ -160,8 +190,8 @@ impl Default for LedgerFile {
 }
 
 impl LedgerFile {
-    /// Parse a ledger file: every number finite and not negative, the windows positive, and
-    /// every fixed price a number of credits that is not negative (RON reads NaN and inf).
+    /// Parse a ledger file: every number finite and not negative, and the windows positive
+    /// (RON reads NaN and inf).
     pub fn parse(text: &str) -> Result<LedgerFile, String> {
         let f: LedgerFile = ron::from_str(text).map_err(|e| e.to_string())?;
         if !(f.power_report_min_interval_s.is_finite() && f.power_report_min_interval_s > 0.0) {
@@ -173,30 +203,16 @@ impl LedgerFile {
         if !(f.home_service_watts.is_finite() && f.home_service_watts > 0.0) {
             return Err("home_service_watts must be a number above 0".into());
         }
-        for k in &f.kinds {
-            if let Price::Fixed(v) = k.price {
-                if !(v.is_finite() && v >= 0.0) {
-                    return Err(format!("kind {}: a fixed price must be a number not below 0; it is {v}", k.id));
-                }
-            }
-        }
         Ok(f)
     }
 }
 
-/// A trade good's name and base value (data/trade_goods.ron).
-#[derive(Debug, Clone, PartialEq)]
-pub struct Good {
-    pub name: String,
-    pub base_value: f64,
-}
-
-/// What the ledger records and what things are worth: the ledger file and the trade goods'
-/// values, read once when the world is made.
+/// What the ledger records and what things weigh: the ledger file and the items, read once when the
+/// world is made.
 #[derive(Debug, Clone, Default)]
 pub struct LedgerData {
     pub file: LedgerFile,
-    pub goods: HashMap<String, Good>,
+    pub items: ItemRegistry,
 }
 
 impl LedgerData {
@@ -204,7 +220,7 @@ impl LedgerData {
     /// replaced by the copy built into the exe and the log says so (the same rule as every
     /// relay data file; the rigs refuse a run that served one).
     pub fn load() -> LedgerData {
-        LedgerData { file: Self::load_file(std::path::Path::new("data/ship/fleet_ledger.ron")), goods: Self::load_goods() }
+        LedgerData { file: Self::load_file(std::path::Path::new("data/ship/fleet_ledger.ron")), items: Self::load_items() }
     }
 
     /// data/ship/fleet_ledger.ron from `path` (the tests point it at a missing one and a broken
@@ -227,48 +243,60 @@ impl LedgerData {
         }
     }
 
-    /// Every trade good's name and base value (data/trade_goods.ron, disk first; the built-in
-    /// copy when the file is missing or this version cannot read it, BUG-163).
-    fn load_goods() -> HashMap<String, Good> {
-        let data = std::path::Path::new("data");
-        match humanity_core::embedded_data::load_data_or_embedded(data, "trade_goods.ron", humanity_systems::economy::TradeGoodsRegistry::from_ron) {
-            Ok(reg) => reg.goods.into_iter().map(|(id, g)| (id, Good { name: g.name, base_value: f64::from(g.base_value) })).collect(),
-            Err(e) => {
-                tracing::error!("{e}; the fleet has no prices, so it takes no gives");
-                HashMap::new()
-            }
-        }
+    /// The game's items (data/items.csv, disk first; the built-in copy when the file is missing or
+    /// this version cannot read it, BUG-163).
+    fn load_items() -> ItemRegistry {
+        humanity_core::embedded_data::load_data_or_embedded(std::path::Path::new("data"), "items.csv", ItemRegistry::from_csv).unwrap_or_else(|e| {
+            tracing::error!("{e}; the fleet knows no items, so it takes no gives");
+            ItemRegistry::default()
+        })
     }
 
     pub fn kind(&self, id: &str) -> Option<&KindDef> {
         self.file.kinds.iter().find(|k| k.id == id)
     }
 
-    /// What one unit of `kind` (about `item_id`, for an item) is worth now, CR; None when it
-    /// has no price (an item that is no trade good, or a good the file names that is gone).
-    /// A material is counted in grams and its value is per kilogram (humanity_core::amount).
-    pub fn unit_price(&self, kind: &KindDef, item_id: &str) -> Option<f64> {
-        let each = |id: &str, base: f64| base / f64::from(humanity_core::amount::price_unit(id));
-        match &kind.price {
-            Price::Fixed(v) => Some(*v),
-            Price::OfGood(id) => self.goods.get(id).map(|g| each(id, g.base_value)),
-            Price::OfItem => self.goods.get(item_id).map(|g| each(item_id, g.base_value)),
+    /// What `quantity` units of `kind` (about `item_id`, for an item) count as: the measure ("" for
+    /// nothing) and how much. None for an item the game does not know.
+    pub fn counts(&self, kind: &KindDef, item_id: &str, quantity: f64) -> Option<(&'static str, f64)> {
+        let weight = |id: &str| self.items.items.get(id).map(|i| (MEASURES[0], f64::from(i.mass_kg) * quantity));
+        match &kind.counts {
+            Counts::WeightOf(id) => weight(id),
+            Counts::ItsWeight => weight(item_id),
+            Counts::Energy => Some((MEASURES[1], quantity)),
+            Counts::Nothing => Some(("", 0.0)),
         }
     }
 
-    /// A line of `kind_id`, `quantity` units of it, at the price of the moment, dated to the
+    /// The same for a stored line or sum; a kind or an item that has gone since counts as nothing.
+    fn counted(&self, kind: &str, item_id: &str, quantity: f64) -> (&'static str, f64) {
+        self.kind(kind).and_then(|k| self.counts(k, item_id, quantity)).unwrap_or(("", 0.0))
+    }
+
+    /// The two balances those sums come to.
+    pub fn balances(&self, sums: &[FleetSum]) -> Vec<Balance> {
+        let mut out: Vec<Balance> = MEASURES.iter().map(|m| Balance { measure: m.to_string(), ..Default::default() }).collect();
+        for s in sums {
+            let (measure, much) = self.counted(&s.kind, &s.item_id, s.quantity);
+            let Some(b) = out.iter_mut().find(|b| b.measure == measure) else { continue };
+            *(if s.direction == Direction::Used.as_str() { &mut b.used } else { &mut b.contributed }) += much;
+        }
+        out
+    }
+
+    /// A line of `kind_id`, `quantity` units of it, dated to the
     /// START of the current game day (storage/fleet_ledger.rs says why); `give` is a give's
-    /// (id, home). None when the kind is not in the file or has no price.
+    /// (id, home). None when the kind is not in the file or the game
+    /// does not know the item.
     pub fn line(&self, kind_id: &str, item_id: &str, quantity: f64, game_time: f64, give: Option<(String, String)>) -> Option<NewFleetEntry> {
         let kind = self.kind(kind_id)?;
-        let price = self.unit_price(kind, item_id)?;
+        self.counts(kind, item_id, quantity)?;
         let (give_id, home) = give.map_or((None, String::new()), |(id, home)| (Some(id), home));
         Some(NewFleetEntry {
             kind: kind.id.clone(),
             direction: kind.direction.as_str().to_string(),
             item_id: item_id.to_string(),
             quantity,
-            value: price * quantity,
             game_time: (game_time / GAME_DAY_S).floor() * GAME_DAY_S,
             real_day: crate::relay::storage::fleet_ledger::real_day_now(),
             give_id,
@@ -279,14 +307,14 @@ impl LedgerData {
     }
 
     fn item_name(&self, id: &str) -> Option<&str> {
-        self.goods.get(id).map(|g| g.name.as_str())
+        self.items.items.get(id).map(|i| i.name.as_str())
     }
 
-    /// The trade good a meal from the stores is (the meal kind's `OfGood`), so the game can
-    /// feed the player that good's nutrition; None when the file prices meals otherwise.
+    /// The item a meal from the stores is (the meal kind's `WeightOf`), so the game can feed the
+    /// player its nutrition; None when the file says otherwise.
     pub fn meal_item(&self) -> Option<&str> {
-        match &self.kind(MEAL)?.price {
-            Price::OfGood(id) => Some(id.as_str()),
+        match &self.kind(MEAL)?.counts {
+            Counts::WeightOf(id) => Some(id.as_str()),
             _ => None,
         }
     }
@@ -304,9 +332,9 @@ fn valid_id(id: &str) -> bool {
 }
 
 /// `take_meal` (ship_stores.rs) and, when a meal was taken, its line in the taker's ledger:
-/// one meal, used, at the meal's price. The reply carries `ledger` {kind, value} (or
+/// one meal, used. The reply carries `ledger` {kind, direction, measure, counts} (or
 /// `ledger_error` when the line could not be written: the meal was still taken) and
-/// `meal_item`, the good the meal is (a Basic Ration), so the game feeds the player its
+/// `meal_item`, the item the meal is (a Basic Ration), so the game feeds the player its
 /// nutrition: a meal charged to the ledger is a meal eaten (finding 7 of the 2026-10-04 review).
 pub fn take_meal_and_record(world: &mut GameWorld, db: &Storage, key: &str, entity_id: u64) -> serde_json::Value {
     let mut reply = super::ship_stores::take_meal(world, key, entity_id);
@@ -317,12 +345,15 @@ pub fn take_meal_and_record(world: &mut GameWorld, db: &Storage, key: &str, enti
         reply["meal_item"] = serde_json::json!(item);
     }
     let Some(line) = world.fleet_ledger.line(MEAL, "", 1.0, world.game_time, None) else {
-        tracing::error!("Fleet ledger: no priced \"meal\" kind in data/ship/fleet_ledger.ron; a meal went unrecorded");
+        tracing::error!("Fleet ledger: no \"meal\" kind in data/ship/fleet_ledger.ron; a meal went unrecorded");
         reply["ledger_error"] = serde_json::json!("no_meal_kind");
         return reply;
     };
     match db.record_fleet_entry(key, &line) {
-        Ok(_) => reply["ledger"] = serde_json::json!({ "kind": MEAL, "direction": line.direction, "value": line.value }),
+        Ok(_) => {
+            let (measure, counts) = world.fleet_ledger.counted(MEAL, "", 1.0);
+            reply["ledger"] = serde_json::json!({ "kind": MEAL, "direction": line.direction, "measure": measure, "counts": counts })
+        }
         Err(e) => {
             tracing::error!("Fleet ledger: a meal could not be recorded: {e}");
             reply["ledger_error"] = serde_json::json!("failed");
@@ -331,13 +362,13 @@ pub fn take_meal_and_record(world: &mut GameWorld, db: &Storage, key: &str, enti
     reply
 }
 
-/// A new body for `key` (a respawn's join, `GameWorld::assign_home`): one `body` line, used, at
-/// the kind's price (0 until body materials are goods: nobody is ever refused a body, in the red
-/// or not; game-setting-and-intro.md 2.4 and question 8). A failure is logged and never stops the
+/// A new body for `key` (a respawn's join, `GameWorld::assign_home`): one `body` line, used,
+/// which counts as nothing (nobody is ever refused a body, in the red or not;
+/// game-setting-and-intro.md 2.4 and question 8). A failure is logged and never stops the
 /// respawn; the kind's day cap keeps a game that dies in a loop from filling the ledger.
 pub fn record_body(world: &GameWorld, db: &Storage, key: &str) {
     let Some(line) = world.fleet_ledger.line(BODY, "", 1.0, world.game_time, None) else {
-        tracing::error!("Fleet ledger: no priced \"body\" kind in data/ship/fleet_ledger.ron; a new body went unrecorded");
+        tracing::error!("Fleet ledger: no \"body\" kind in data/ship/fleet_ledger.ron; a new body went unrecorded");
         return;
     };
     if let Err(e) = db.record_fleet_entry(key, &line) {
@@ -349,9 +380,9 @@ pub fn record_body(world: &GameWorld, db: &Storage, key: &str) {
 /// Success writes exactly one line (or finds the one an earlier send of the same give wrote);
 /// every refusal writes nothing: `bad_give_id`, `bad_home`, `not_in_game`, `entity_not_found`,
 /// `not_a_store`, `too_far` (with `distance` and `same_floor`), `bad_item`, `bad_quantity` (with `max`),
-/// `no_price` (the fleet has no price for it), `too_many` (the day's cap of gives is reached),
+/// `unknown_item` (the game knows no such thing), `too_many` (the day's cap of gives is reached),
 /// `failed` (the database said no). A give from a game in Creative mode (`creative: true`) is
-/// written as `item_creative`, worth nothing.
+/// written as `item_creative`, which counts as nothing.
 pub fn give(world: &GameWorld, db: &Storage, key: &str, raw: &serde_json::Value) -> serde_json::Value {
     let give_id = raw.get("give_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
     let home = raw.get("home").and_then(|v| v.as_str()).unwrap_or("").to_string();
@@ -361,10 +392,11 @@ pub fn give(world: &GameWorld, db: &Storage, key: &str, raw: &serde_json::Value)
     };
     // No row number in the answer: it counts every player's lines (finding 8).
     let done = |e: &crate::relay::storage::FleetEntry, already: bool| {
+        let (measure, counts) = world.fleet_ledger.counted(&e.kind, &e.item_id, e.quantity);
         serde_json::json!({
             "type": "game_fleet_give_result", "give_id": give_id, "success": true, "already": already,
             "kind": e.kind, "item_id": e.item_id, "item_name": world.fleet_ledger.item_name(&e.item_id),
-            "quantity": e.quantity, "value": e.value,
+            "quantity": e.quantity, "measure": measure, "counts": counts,
         })
     };
     if !valid_id(&give_id) {
@@ -400,22 +432,20 @@ pub fn give(world: &GameWorld, db: &Storage, key: &str, raw: &serde_json::Value)
         return fail("bad_item");
     }
     // The most at once is a count of things, or that many kilograms of a material counted in grams.
-    let max = world.fleet_ledger.file.max_give_quantity.saturating_mul(humanity_core::amount::price_unit(&item_id));
+    let max = world.fleet_ledger.file.max_give_quantity.saturating_mul(humanity_core::amount::whole_unit(&item_id));
     let quantity = raw.get("quantity").and_then(|v| v.as_u64()).unwrap_or(0);
     if quantity == 0 || quantity > u64::from(max) {
         let mut r = fail("bad_quantity");
         r["max"] = serde_json::json!(max);
         return r;
     }
-    // The fleet takes only what it has a price for, Creative mode or not, so the two modes
-    // offer the same things to give.
-    if world.fleet_ledger.line(ITEM, &item_id, 1.0, 0.0, None).is_none() {
-        return fail("no_price");
+    if world.fleet_ledger.item_name(&item_id).is_none() {
+        return fail("unknown_item");
     }
     let creative = raw.get("creative").and_then(|v| v.as_bool()).unwrap_or(false);
     let kind = if creative { ITEM_CREATIVE } else { ITEM };
     let Some(line) = world.fleet_ledger.line(kind, &item_id, quantity as f64, world.game_time, Some((give_id.clone(), home))) else {
-        return fail("no_price");
+        return fail("failed");
     };
     match db.record_fleet_entry(key, &line) {
         Ok(Recorded::New(e)) => done(&e, false),
@@ -527,33 +557,55 @@ pub fn power_report(world: &mut GameWorld, db: &Storage, key: &str, raw: &serde_
     serde_json::json!({ "type": "game_fleet_power_result", "success": true, "drawn_kwh": drawn / 1000.0, "returned_kwh": returned / 1000.0, "clamped": clamped })
 }
 
-/// `key`'s own ledger, the `game_fleet_ledger` message: the supply mode, the totals and the
-/// balance (`standing` black, red or even), each kind's totals and the newest lines (no row
-/// numbers in them: finding 8).
+/// The balances of some sums, each with its standing.
+fn balances_json(data: &LedgerData, sums: &[FleetSum]) -> Vec<serde_json::Value> {
+    data.balances(sums).iter().map(|b| serde_json::json!({ "measure": b.measure, "used": b.used, "contributed": b.contributed, "standing": b.standing() })).collect()
+}
+
+/// Those sums a kind at a time: how many things, and what they count as together.
+fn by_kind(data: &LedgerData, sums: &[FleetSum]) -> Vec<(FleetSum, (&'static str, f64))> {
+    let mut out: Vec<(FleetSum, (&'static str, f64))> = Vec::new();
+    for s in sums {
+        let (measure, counts) = data.counted(&s.kind, &s.item_id, s.quantity);
+        let things = if humanity_core::amount::in_grams(&s.item_id) { s.quantity.min(1.0) } else { s.quantity };
+        match out.iter_mut().find(|(k, _)| k.kind == s.kind) {
+            Some((k, c)) => {
+                k.quantity += things;
+                c.1 += counts;
+            }
+            None => out.push((FleetSum { quantity: things, ..s.clone() }, (measure, counts))),
+        }
+    }
+    out
+}
+
+/// `key`'s own ledger, the `game_fleet_ledger` message: the supply mode, the two balances (each
+/// with its `standing`, black, red or even), each kind's totals and the newest lines (no row numbers
+/// in them: finding 8). A kind's `quantity` counts THINGS (`humanity_core::amount::things`): 3 kg of
+/// steel given is one thing in "14 items", not 3,000.
 pub fn ledger_json(world: &GameWorld, db: &Storage, key: &str) -> serde_json::Value {
     let data = &world.fleet_ledger;
     let recent = data.file.recent_entries;
     let label = |kind: &str| data.kind(kind).map_or(kind.to_string(), |k| k.label.clone());
     let unit = |kind: &str| data.kind(kind).map_or(String::new(), |k| k.unit.clone());
     match db.fleet_ledger_of(key, recent) {
-        Ok((bal, kinds, lines)) => serde_json::json!({
+        Ok((sums, lines)) => serde_json::json!({
             "type": "game_fleet_ledger",
             "supply": world.fleet_supply.as_str(),
-            "currency": "CR",
-            "used_value": bal.used,
-            "contributed_value": bal.contributed,
-            "balance": bal.balance(),
-            "standing": bal.standing(),
+            "balances": balances_json(data, &sums),
             "game_time": world.game_time,
-            "kinds": kinds.iter().map(|k| serde_json::json!({
+            "kinds": by_kind(data, &sums).iter().map(|(k, (measure, counts))| serde_json::json!({
                 "kind": k.kind, "label": label(&k.kind), "unit": unit(&k.kind),
-                "direction": k.direction, "quantity": k.quantity, "value": k.value,
+                "direction": k.direction, "quantity": k.quantity, "measure": measure, "counts": counts,
             })).collect::<Vec<_>>(),
-            "recent": lines.iter().map(|l| serde_json::json!({
-                "kind": l.kind, "label": label(&l.kind), "unit": unit(&l.kind),
-                "direction": l.direction, "item_id": l.item_id, "item_name": data.item_name(&l.item_id),
-                "quantity": l.quantity, "value": l.value, "game_time": l.game_time, "real_day": l.real_day,
-            })).collect::<Vec<_>>(),
+            "recent": lines.iter().map(|l| {
+                let (measure, counts) = data.counted(&l.kind, &l.item_id, l.quantity);
+                serde_json::json!({
+                    "kind": l.kind, "label": label(&l.kind), "unit": unit(&l.kind),
+                    "direction": l.direction, "item_id": l.item_id, "item_name": data.item_name(&l.item_id),
+                    "quantity": l.quantity, "measure": measure, "counts": counts, "game_time": l.game_time, "real_day": l.real_day,
+                })
+            }).collect::<Vec<_>>(),
         }),
         Err(e) => {
             tracing::error!("Fleet ledger: could not read a player's ledger: {e}");
@@ -576,11 +628,9 @@ pub fn totals_json(world: &GameWorld, db: &Storage, asker: &str) -> serde_json::
                     "players": t.players, "others_needed": need,
                 });
             }
-            let bal = crate::relay::storage::FleetBalance { used: t.used, contributed: t.contributed };
             serde_json::json!({
-                "type": "game_fleet_totals", "supply": world.fleet_supply.as_str(), "currency": "CR", "withheld": false,
-                "players": t.players, "used_value": t.used, "contributed_value": t.contributed,
-                "balance": bal.balance(), "standing": bal.standing(),
+                "type": "game_fleet_totals", "supply": world.fleet_supply.as_str(), "withheld": false,
+                "players": t.players, "balances": balances_json(&world.fleet_ledger, &t.sums),
             })
         }
         Err(e) => {

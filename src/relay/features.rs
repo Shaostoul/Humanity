@@ -41,8 +41,7 @@ use serde_json::Value;
 pub enum Feature {
     /// Public channels and direct messages: the message plane.
     Chat,
-    /// The shared, server-authoritative game world (avatars, NPC simulation,
-    /// in-world player-to-player trade).
+    /// The shared, server-authoritative game world (avatars, NPC simulation).
     Game,
     /// The Market: offerings/listings, reviews, seller ratings, order book.
     Market,
@@ -241,12 +240,9 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     ("/api/front-door", Feature::Chat),
     ("/api/releases", Feature::Chat),
     ("/api/release-signature", Feature::Chat),
-    // ── Market. `/api/trade/*` is the public ORDER BOOK (server-hosted commerce);
-    //    the in-world avatar-to-avatar trade session is WS `trade_*` and belongs
-    //    to Game instead — see `ws_message_feature`.
+    // ── Market: real things, between people.
     ("/api/listings", Feature::Market),
     ("/api/sellers", Feature::Market),
-    ("/api/trade", Feature::Market),
     // ── Relay-as-backup. THE storage-abuse switch: with this off, a stranger
     //    cannot park a blob on this owner's disk at all, not even by talking
     //    straight to the API with a client that never drew the UI.
@@ -267,6 +263,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     // ── Tasks + projects.
     ("/api/tasks", Feature::Tasks),
     ("/api/projects", Feature::Tasks),
+    // ── The game world: which homes of the ship are free (home_plots.rs `get_ship_homes`).
+    ("/api/ship", Feature::Game),
     // ── Voice.
     ("/api/turn-credentials", Feature::Voice),
     // ── Live video (both the status endpoint and the binary WS fanout).
@@ -274,6 +272,8 @@ const ROUTE_FEATURES: &[(&str, Feature)] = &[
     ("/ws/live", Feature::LiveVideo),
     // ── Federation.
     ("/api/federation", Feature::Federation),
+    // ── The game: the line for the shared world (world_line.rs).
+    ("/api/world-line", Feature::Game),
     // ── Web push.
     ("/api/push", Feature::Push),
     ("/api/vapid-public-key", Feature::Push),
@@ -313,10 +313,8 @@ pub fn route_feature(path: &str) -> Option<Feature> {
 /// server settings on a node with everything else switched off. The refusal lands
 /// on the individual message type instead.
 pub fn ws_message_feature(msg_type: &str) -> Option<Feature> {
-    // Game world, including the in-world trade session (`trade_request`,
-    // `trade_confirm`, ...). Those are two avatars swapping items in the
-    // simulation, not the Market's order book.
-    if msg_type.starts_with("game_") || msg_type.starts_with("trade_") {
+    // Game world.
+    if msg_type.starts_with("game_") {
         return Some(Feature::Game);
     }
     if msg_type.starts_with("task_") {
@@ -455,11 +453,14 @@ pub fn gate_notice(feature: Feature, msg_type: &str, raw: &serde_json::Value) ->
 pub const WS_ALWAYS_ON: &[&str] = &[
     // Handshake and transport floor.
     "identify", "identify_challenge", "identify_response", "system", "private",
-    "name_taken", "name_held", "retry_later", "peer_list", "peer_joined", "peer_left", "full_user_list",
+    "name_taken", "name_held", "retry_later", "peer_list",
     "set_status", "online", "unreachable",
     // The relay's word to a socket that fell behind and skipped frames (BUG-466, relay.rs
     // `recv_skipping_lag`): transport, whatever the owner offers. One a client sends is ignored.
     "resync",
+    // Who is here (handlers/member_list.rs), asked for a part at a time: the list was sent whole at sign-in
+    // whatever the owner offers, and a page with none of the features still needs to know who somebody is.
+    "members_list", "members_page", "members_watch", "members", "members_named", "member_key",
     // The owner administering their own server.
     "backup_run", "backup_list", "backup_list_request",
     "server_settings_request", "server_settings_state", "server_settings_update",
@@ -489,9 +490,11 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // settings and the refusal a sender is given. Changing who can reach you must work whatever
     // the owner offers, for the same reason: it is a person's own protection.
     "reach_set", "reach_settings", "reach_refused",
+    // The person's own sealed block list, for all their devices (2026-12-24, handlers/block_lists.rs).
+    "block_list", "block_list_put",
     // Reporting someone, and the admins and moderators reviewing reports (2026-10-09,
     // handlers/reports.rs). Reporting is a person's own protection, like the two above, and harm
-    // can come through any part of a server (a game, a trade, a voice room), so it must not go
+    // can come through any part of a server (a game, a voice room), so it must not go
     // away with chat; reviewing reports is the owner administering their own server.
     "report_v2", "report_received", "reports_list", "reports", "report_decide",
     // Hide and keep (2026-11-20, handlers/held.rs): the owner keeping what was reported for the
@@ -524,13 +527,14 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // public and signed: handing one out discloses nothing a person has not published.
     "key_card_request", "key_cards",
     // Outbound notifications (server -> client echoes of state changes).
-    "message_deleted", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
+    "message_deleted", "messages_expired", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
     "channel_list", "channel_update", "profile_data", "announcements",
 ];
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use humanity_ship::home_cells::plain_address;
 
     #[test]
     fn a_feature_the_settings_do_not_name_is_on_but_for_payments() {
@@ -603,7 +607,6 @@ mod tests {
         assert_eq!(route_feature("/api/listings"), Some(Feature::Market));
         assert_eq!(route_feature("/api/listings/42/reviews"), Some(Feature::Market));
         assert_eq!(route_feature("/api/sellers/abc/rating"), Some(Feature::Market));
-        assert_eq!(route_feature("/api/trade/orders"), Some(Feature::Market));
         assert_eq!(route_feature("/api/messages"), Some(Feature::Chat));
         // The front door (2026-11-02). Seen red 2026-11-02 with its three rows taken out of
         // ROUTE_FEATURES: "left: None / right: Some(Chat)".
@@ -612,6 +615,7 @@ mod tests {
         assert_eq!(route_feature("/api/release-signature"), Some(Feature::Chat));
         assert_eq!(route_feature("/api/tasks/7/comments"), Some(Feature::Tasks));
         assert_eq!(route_feature("/api/projects"), Some(Feature::Tasks));
+        assert_eq!(route_feature("/api/ship/homes"), Some(Feature::Game));
         assert_eq!(route_feature("/api/upload"), Some(Feature::Uploads));
         assert_eq!(route_feature("/api/uploads/delete"), Some(Feature::Uploads));
         // The Media page (2026-10-11). Seen red 2026-10-11 with its row taken out of
@@ -670,7 +674,6 @@ mod tests {
     fn ws_message_types_map_to_the_feature_that_owns_them() {
         assert_eq!(ws_message_feature("game_join"), Some(Feature::Game));
         assert_eq!(ws_message_feature("game_position_update"), Some(Feature::Game));
-        assert_eq!(ws_message_feature("trade_request"), Some(Feature::Game));
         assert_eq!(ws_message_feature("task_create"), Some(Feature::Tasks));
         assert_eq!(ws_message_feature("voice_call"), Some(Feature::Voice));
         assert_eq!(ws_message_feature("webrtc_signal"), Some(Feature::Voice));
@@ -923,9 +926,9 @@ mod tests {
     /// the socket says it comes from, in the X-Forwarded-For header nginx writes in
     /// front of a live relay (src/relay/mod.rs `ws_handler`). A test that signs up
     /// more than five NEW identities needs it: the relay lets one address sign up
-    /// five new accounts an hour (handlers/sign_ups.rs `NEW_ID_MAX_PER_IP`), and a
+    /// five new accounts an hour without a puzzle (handlers/sign_ups.rs), and a
     /// socket with no header shares the one "unknown" address with every other.
-    /// Twelve households joining a twelve-home ship are twelve connections.
+    /// Twelve households joining are twelve connections.
     async fn bind_socket_from(
         state: &std::sync::Arc<crate::relay::relay::RelayState>,
         port: u16,
@@ -1062,47 +1065,74 @@ mod tests {
         assert!(tokens_of(key.clone()).await.is_empty(), "no token of theirs is left");
     }
 
-    /// W9 (2026-10-11). THE "NO OWNER YET" NOTICE GOES TO THE SOCKET THAT SIGNED IN, ONLY: on a
-    /// server nobody has claimed, a second socket of the same person (a standalone page, or a
-    /// reconnect) is told, and the first socket is not told again.
+    /// A SERVER NOBODY OWNS YET TELLS THE APPS, AND WRITES NOTHING IN THE CHAT (BUG-771, 2026-12-25).
+    /// Signing in brings `owner_state`, which is what makes the apps offer Claim ownership, and no line of
+    /// words: everybody who signed in read how to claim the server, in the channel they had open, at each
+    /// connect. /api/server-info says the same, for the website's Server settings page.
     ///
-    /// Seen red 2026-10-11 with the notice sent as a Private to the key again (as merged): "the
-    /// first socket is not told again: [\"This server has no admin yet. ...\"]".
+    /// Seen red 2026-12-25 with the line still sent: "nothing about it in the chat: [This server has no
+    /// owner yet. If it is YOUR server, read the claim code ...]".
     #[tokio::test]
-    async fn the_unclaimed_notice_goes_to_the_signing_in_socket_only() {
-        let (state, port) = spawn_relay("unclaimed_once", Features::default()).await;
-        *state.claim_code.write().await = Some("claim-test".into());
-        let seed = [54u8; 32];
-        /// The notices a socket is sent within 0.8 s.
-        async fn notices(sock: &mut TestSocket) -> Vec<String> {
-            use futures::StreamExt;
-            let mut heard = Vec::new();
-            let mut signed_in = false;
-            let _ = tokio::time::timeout(std::time::Duration::from_millis(800), async {
-                while let Some(Ok(msg)) = sock.next().await {
-                    if let Ok(text) = msg.into_text() {
-                        signed_in |= text.contains("\"type\":\"peer_list\"");
-                        if text.contains("has no owner yet") {
-                            // A page takes a System line before the peer list for a refusal (BUG-611).
-                            assert!(signed_in, "the notice came before the peer list");
-                            heard.push(text.to_string());
-                        }
-                    }
+    async fn a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat() {
+        use futures::StreamExt;
+        let (state, port) = spawn_relay("unclaimed", Features::default()).await;
+        let mut open = Vec::new(); // each stays signed in, so the next is one more
+        for (live, has_owner) in [(1, false), (2, true)] {
+            *state.claim_code.write().await = (!has_owner).then(|| "claim-test".to_string());
+            let (mut sock, _) = bind_socket(&state, port, [54u8; 32], Some("Unclaimed"), live).await;
+            let (mut told, mut lines) = (None, Vec::new());
+            // The channel list comes after everything a sign-in is told about the server.
+            loop {
+                let next = tokio::time::timeout(std::time::Duration::from_secs(20), sock.next()).await;
+                let msg = next.expect("the channel list comes").expect("the socket stays open").unwrap();
+                let Ok(frame) = serde_json::from_str::<Value>(msg.to_text().unwrap_or("")) else { continue };
+                match frame["type"].as_str() {
+                    Some("owner_state") => told = frame["has_owner"].as_bool(),
+                    Some("system" | "private") => lines.push(frame["message"].to_string()),
+                    Some("channel_list") => break,
+                    _ => {}
                 }
-            })
-            .await;
-            heard
+            }
+            assert_eq!(told, Some(has_owner), "the app is told whether there is an owner");
+            assert!(!lines.iter().any(|l| l.contains("owner")), "nothing about it in the chat: {lines:?}");
+            let info = humanity_protocol::http_client::client().get(format!("http://127.0.0.1:{port}/api/server-info")).send().await.unwrap();
+            assert_eq!(info.json::<Value>().await.unwrap()["has_owner"], has_owner, "and so is a page that asks");
+            open.push(sock);
         }
-        let (mut first, _) = bind_socket(&state, port, seed, Some("Unclaimed"), 1).await;
-        assert_eq!(notices(&mut first).await.len(), 1, "the first socket is told");
-        let (mut second, _) = bind_socket(&state, port, seed, Some("Unclaimed"), 2).await;
-        assert_eq!(notices(&mut second).await.len(), 1, "the second socket is told");
-        let again = notices(&mut first).await;
-        assert!(again.is_empty(), "the first socket is not told again: {again:?}");
     }
 
     type TestSocket =
         tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+    /// A QUICK RECONNECT STAYS ON THE LIST (BUG-765, 2026-12-25). A page is loaded again: its old socket
+    /// closes, and the new one signs in while the old one's teardown is under way. The new one stays on
+    /// the list of who is here.
+    ///
+    /// The test holds that moment open: `peers` until the old socket has left the live set, then every
+    /// connection the database is read through, where the teardown reads the person's role, while it
+    /// puts the new socket on the list as a sign-in does.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_person_who_is_back_before_the_old_sockets_teardown_ends_stays_on_the_list() {
+        use futures::StreamExt;
+        const NEWER: u64 = 9_000_000;
+        let (state, port) = spawn_relay("quick_reconnect", Features::default()).await;
+        let (mut old, key) = bind_socket(&state, port, [58u8; 32], Some("Reloads"), 1).await;
+        // Its sign-in is over once nothing more is said to it.
+        while tokio::time::timeout(std::time::Duration::from_millis(300), old.next()).await.is_ok_and(|m| m.is_some()) {}
+
+        let list = state.peers.write().await;
+        drop(old);
+        assert!(wait_until(|| async { !state.live_conns.read().await.sockets.contains_key(&key) }).await, "test setup: the old socket left");
+        let reads: Vec<_> = (0..state.db.read_pool.max_size()).map(|_| state.db.read_pool.get().expect("a connection to read through")).collect();
+        drop(list);
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        let back = crate::relay::relay::Peer { public_key_hex: key.clone(), display_name: Some("Reloads".into()), upload_token: None, conn_id: NEWER };
+        state.peers.write().await.insert(key.clone(), back);
+        drop(reads);
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        let on_the_list = state.peers.read().await.get(&key).map(|p| p.conn_id);
+        assert_eq!(on_the_list, Some(NEWER), "back, and taken off the list by the old socket's teardown");
+    }
 
     /// The id of the identity's one live socket (call it while only one is open).
     async fn only_conn(state: &std::sync::Arc<crate::relay::relay::RelayState>, key: &str) -> u64 {
@@ -1269,6 +1299,94 @@ mod tests {
         );
 
         leaver.close(None).await.ok();
+    }
+
+    /// THE LINE FOR THE SHARED WORLD, over the wire (2026-12-23, world_line.rs): with room for one, the second person
+    /// to ask is told their place and is not in the world, while their chat goes on; the first leaves, the ticket says
+    /// it is their turn, and the same `game_join` lets them in. Whoever is in the world joins again freely (a resync).
+    #[tokio::test]
+    async fn the_second_person_waits_until_the_first_leaves() {
+        let (state, port) = spawn_relay("world_line", Features::default()).await;
+        // Kept as Server Settings keeps it: the task reads the rules again every ten seconds.
+        let one = [("people".to_string(), serde_json::json!(1))].into_iter().collect();
+        state.line().rules = <crate::relay::world_line::Rules as crate::relay::owner_rules::OwnerRules>::change(&state.db, &one).unwrap();
+        let ticking = tokio::spawn(crate::relay::world_line::run(state.clone()));
+
+        let (mut first, first_key) = bind_socket(&state, port, [51u8; 32], Some("First"), 1).await;
+        let first_conn = only_conn(&state, &first_key).await;
+        join_game(&state, &mut first, &first_key, first_conn).await;
+        join_game(&state, &mut first, &first_key, first_conn).await;
+        let (mut second, second_key) = bind_socket(&state, port, [52u8; 32], Some("Second"), 1).await;
+        let join = serde_json::json!({ "type": "game_join", "player_name": "Second", "character_mode": "local" });
+        send_json(&mut second, join.clone()).await;
+        let told = next_game_of(&mut second, &["game_line", "game_welcome"]).await.expect("an answer to the join");
+        assert_eq!((told["type"].as_str(), told["place"].as_u64(), told["of"].as_u64()), (Some("game_line"), Some(1), Some(1)), "{told}");
+        assert!(state.game_world.read().await.find_player_entity(&second_key).is_none(), "in the world without a place in it");
+
+        let ticket = told["ticket"].as_str().unwrap().to_string();
+        let url = format!("http://127.0.0.1:{port}/api/world-line?ticket={ticket}");
+        let ask = || async { state.http_client.get(&url).send().await.unwrap().json::<Value>().await.unwrap() };
+        assert_eq!(ask().await["place"], 1);
+        send_json(&mut first, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { ask().await["turn"] == true }).await, "the place that came free is nobody's");
+        send_json(&mut second, join).await;
+        assert!(next_game_of(&mut second, &["game_welcome"]).await.is_some(), "it is their turn and they are not let in");
+        assert!(state.game_world.read().await.find_player_entity(&second_key).is_some());
+        ticking.abort();
+    }
+
+    /// A FRIEND IN THE WORLD BRINGS ONE AHEAD OF THE LINE, over the wire (2026-12-24, world_line.rs `bring`). With one
+    /// place in the world, taken, and two people waiting: the welcome says that friends may go ahead, the message moves the second
+    /// of the two to the front, and whoever asks is told the same for somebody who is not here at all.
+    #[tokio::test]
+    async fn a_friend_in_the_world_brings_one_ahead_of_the_line() {
+        let (state, port) = spawn_relay("friends_ahead", Features::default()).await;
+        let rules = [("people".to_string(), serde_json::json!(1)), ("friends_share_percent".to_string(), serde_json::json!(50))].into_iter().collect();
+        state.line().rules = <crate::relay::world_line::Rules as crate::relay::owner_rules::OwnerRules>::change(&state.db, &rules).unwrap();
+        let join = |name: &str| serde_json::json!({ "type": "game_join", "player_name": name, "character_mode": "local" });
+        let id = |key: &str| humanity_protocol::did::code_of(&humanity_protocol::did::fingerprint_of_text(key));
+
+        let (mut first, first_key) = bind_socket(&state, port, [61u8; 32], Some("First"), 1).await;
+        send_json(&mut first, join("First")).await;
+        let welcome = next_game_of(&mut first, &["game_welcome"]).await.expect("in the world");
+        assert_eq!(welcome["friends_ahead"], true);
+        let (mut waits, _) = bind_socket(&state, port, [62u8; 32], Some("Waits"), 1).await;
+        send_json(&mut waits, join("Waits")).await;
+        assert_eq!(next_game_of(&mut waits, &["game_line"]).await.unwrap()["place"], 1);
+        let (mut friend, friend_key) = bind_socket(&state, port, [63u8; 32], Some("Friend"), 1).await;
+        send_json(&mut friend, join("Friend")).await;
+        let told = next_game_of(&mut friend, &["game_line"]).await.unwrap();
+        assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(2), Some(false)), "{told}");
+
+        // Whoever waits brings nobody; whoever is in the world does.
+        send_json(&mut waits, serde_json::json!({ "type": "game_bring", "id": id(&friend_key) })).await;
+        assert_eq!(next_game_of(&mut waits, &["game_brought"]).await.unwrap()["why_not"], "outside");
+        for who in [friend_key.as_str(), "somebody-who-is-not-here"] {
+            send_json(&mut first, serde_json::json!({ "type": "game_bring", "id": id(who) })).await;
+            let said = next_game_of(&mut first, &["game_brought"]).await.unwrap();
+            assert_eq!(said, serde_json::json!({ "type": "game_brought", "id": id(who), "why_not": null }), "the same for both");
+        }
+        send_json(&mut first, serde_json::json!({ "type": "game_bring", "id": id(&first_key) })).await;
+        send_json(&mut friend, join("Friend")).await;
+        let told = next_game_of(&mut friend, &["game_line"]).await.unwrap();
+        assert_eq!((told["place"].as_u64(), told["friend"].as_bool()), (Some(1), Some(true)), "{told}");
+    }
+
+    /// A SKIP IS MADE GOOD OVER A REAL SOCKET (2026-12-24, flood-defense.md section 20): the app is told that its connection
+    /// missed messages, names whom it draws, and is told to take away the one who is not there any more.
+    #[tokio::test]
+    async fn after_a_skip_whoever_is_gone_is_taken_away() {
+        let (state, port) = spawn_relay("skip_view", Features::default()).await;
+        let (mut ann, _) = bind_socket(&state, port, [64u8; 32], Some("SkipAnn"), 1).await;
+        welcome_after_join(&mut ann, "SkipAnn").await;
+        // (Nothing else runs between these sends, so her socket falls behind.)
+        (0..2_000).for_each(|n| drop(state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") })));
+        next_frame_with(&mut ann, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Ann's app is told that it skipped");
+        assert!(wait_until(|| async { state.queue_watch.summary(0, std::time::Instant::now())["skips"] == 1 }).await, "and the owner sees that somebody did");
+        send_json(&mut ann, serde_json::json!({ "type": "game_view_again", "drawn": [424_242] })).await;
+        let gone = |v: &Value| v["message"].as_str().filter(|m| m.contains("game_out_of_view") && m.contains("424242")).map(Value::from);
+        assert!(next_frame_with(&mut ann, gone).await.is_some(), "whom she draws and who is not there");
+        ann.close(None).await.ok();
     }
 
     /// A GAME BAN TAKES THE PLAYER OUT OF THE WORLD AT ONCE (2026-10-03,
@@ -1666,15 +1784,13 @@ mod tests {
 
         // A socket that falls behind skips messages, a list among them perhaps, so it is sent its own
         // again right after it is told so. (Nothing else runs between these sends, so it falls behind.)
-        for n in 0..2_000 {
-            let _ = state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") });
-        }
+        let fall_behind = || (0..2_000).for_each(|n| drop(state.broadcast_tx.send(crate::relay::relay::RelayMessage::System { message: format!("line {n}") })));
+        fall_behind();
         next_frame_with(&mut mel, |v| (v["type"] == "resync").then(|| v.clone())).await.expect("Mel's socket is told it skipped");
         let next = next_frame_with(&mut mel, |v| Some(v.clone())).await.expect("a frame after it");
         let again = rooms_in(&next).map(|r| serde_json::json!({ "rooms": r, "all": next.to_string() }));
         assert!(again.is_some(), "the list comes right after a skip: {next}");
         assert!(!names(&again.unwrap()), "Mel's own copy, without the crew's room");
-
         vic.close(None).await.ok();
         mel.close(None).await.ok();
     }
@@ -1886,6 +2002,13 @@ mod tests {
         ship.plots.iter().filter(|p| p.kind == kind).map(|p| p.id.clone()).collect()
     }
 
+    /// The second and the third home the ship gives out, by its own order: which they are goes by the columns
+    /// data/ship/homes.ron has open. The second is across Main Street from r0-32-0.
+    fn next_homes() -> (String, String) {
+        let ids = ship_plot_ids();
+        (ids[1].clone(), ids[2].clone())
+    }
+
     /// Where the game puts a player whose home stands on plot `id`: 1a's
     /// assembly at that plot, then its spawn (ship metres, eye height).
     fn game_spawn_on(id: &str) -> [f32; 3] {
@@ -1910,6 +2033,7 @@ mod tests {
         let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
         let port = listener.local_addr().unwrap().port();
         let _ = state.own_names.set(crate::relay::audience::OwnNames::loopback(listener.local_addr().unwrap())); // the names it answers to (audience.rs)
+        crate::relay::handlers::game_moves::start(state.clone());
         let server = tokio::spawn(async move {
             let _ = axum::serve(listener, app.into_make_service_with_connect_info::<std::net::SocketAddr>()).await;
         });
@@ -2014,7 +2138,7 @@ mod tests {
         ((a[0] - b[0]).powi(2) + (a[1] - b[1]).powi(2) + (a[2] - b[2]).powi(2)).sqrt()
     }
 
-    /// THE RED CASE (the design names it): the second player's home is p2,
+    /// THE RED CASE (the design names it): the second player's home is r0-30-0,
     /// and the relay must hold them THERE, or their client's first update
     /// from their own front door is refused by the 100 m rule and they are
     /// frozen in everyone else's view.
@@ -2034,7 +2158,7 @@ mod tests {
         welcome_after_join(&mut a, "PlotFirst").await;
         welcome_after_join(&mut b, "PlotSecond").await;
 
-        // The second player's game stands at p2's spawn and takes one step.
+        // The second player's game stands at r0-30-0's spawn and takes one step.
         let spawn = game_spawn_on(&ids[1]);
         let step = [spawn[0], spawn[1], spawn[2] + 0.5];
         send_json(
@@ -2168,29 +2292,36 @@ mod tests {
         assert_eq!(got[1], (Some(ids[1].clone()), Some(ids[0].clone())), "67 first: the plots swap");
     }
 
-    /// A full ship: one more player than there are plots gets no plot
-    /// (home_plot null) and arrives in the Commons as a guest. Each player on a
-    /// connection of their own (`bind_socket_from`): since the twelve plots along
-    /// First Street there are more households than the five new accounts one
-    /// address may sign up in an hour.
+    /// Give the homes of the ship nobody holds yet to made-up households, as each one's join would
+    /// (`GameWorld::assign_home`): the ship is full after it, without a connection a household (56 homes
+    /// since 2026-12-23). Each gets a home of their own and arrives on it.
+    async fn fill_the_ship(state: &std::sync::Arc<crate::relay::relay::RelayState>) {
+        let world = state.game_world.read().await;
+        let join = crate::relay::handlers::game_state::JoinHome { ship_hash: Some(world.ship_plots.ship_hash.clone()), ..Default::default() };
+        let mut given = std::collections::HashSet::new();
+        for n in 0.. {
+            let got = world.assign_home(&state.db, &format!("f111{n:04x}"), &join);
+            let Some(plot) = got.plot else { break };
+            let [x, _, z] = got.spawn;
+            let on = |v: f32, from: f32, size: f32| v >= from && v <= from + size;
+            assert!(on(x, plot.origin.0, plot.size.0) && on(z, plot.origin.2, plot.size.2), "household {n} arrives on {}, at {:?}", plot.id, got.spawn);
+            assert!(given.insert(plot.id.clone()), "{} is given out twice", plot.id);
+        }
+        let free = world.plot_ids_of_kind(&world.starts.default_start().plot_kind);
+        assert_eq!(state.db.free_of(&world.ship_plots.ship_id, &free).expect("the count"), 0, "homes nobody was given");
+    }
+
+    /// A full ship: one more player than there are homes gets no plot
+    /// (home_plot null) and arrives in the Commons as a guest.
     ///
     /// Seen red 2026-10-03 on the 1a relay: "the welcome carries no home_plot
     /// field".
     #[tokio::test]
     async fn a_full_ship_makes_the_next_player_a_guest_in_the_commons() {
         let path = plots_db("full");
-        let ids = ship_plot_ids();
         let (state, port, server) = relay_on(&path).await;
-        let mut socks = Vec::new();
-        for n in 0..ids.len() {
-            let s = 70 + n as u8;
-            let name = format!("PlotHolder{n}");
-            let ip = format!("10.70.0.{}", n + 1);
-            let (mut sock, _) = bind_socket_from(&state, port, [s; 32], Some(&name), 1, Some(&ip)).await;
-            assert!(welcome_plot(&welcome_after_join(&mut sock, &name).await).is_some(), "{name} gets a plot");
-            socks.push(sock);
-        }
-        let (mut guest, guest_key) = bind_socket_from(&state, port, [90u8; 32], Some("PlotGuest"), 1, Some("10.70.1.1")).await;
+        fill_the_ship(&state).await;
+        let (mut guest, guest_key) = bind_socket(&state, port, [90u8; 32], Some("PlotGuest"), 1).await;
         let w = welcome_after_join(&mut guest, "PlotGuest").await;
         assert_eq!(welcome_plot(&w), None, "a full ship gives home_plot null");
 
@@ -2204,9 +2335,6 @@ mod tests {
         assert!(dist(at, want) < 1e-3, "the guest spawned at {at:?}, the Commons arrival is {want:?}");
 
         guest.close(None).await.ok();
-        for mut s in socks {
-            s.close(None).await.ok();
-        }
         server.abort();
     }
 
@@ -2243,22 +2371,22 @@ mod tests {
         out
     }
 
-    /// TWELVE HOMES ALONG FIRST STREET (2026-10-04, the operator's "add plots along First Street
-    /// (about ten) so more than two people can have homes"). Twelve households joining, each on a
-    /// connection of its own, get twelve DIFFERENT plots, in the ship's order, each spawned at its
-    /// own door on its own plot (where the game stands its camera, `game_spawn_on`); the
-    /// thirteenth is a guest, as a guest has always been: its welcome's home_plot is null and it
+    /// EVERY HOME IS GIVEN OUT, AND THE NEXT HOUSEHOLD IS A GUEST (2026-10-04 with twelve homes; every
+    /// home of the two columns beside Main Street since 2026-12-23, the operator's "Let's make every plot
+    /// assignable."). Twelve households joining, each on a
+    /// connection of its own, get twelve DIFFERENT plots, in the ship's order, on both sides of Main Street,
+    /// each spawned at its
+    /// own door on its own plot (where the game stands its camera, `game_spawn_on`); the rest of the
+    /// ship's homes are given to as many more households (`fill_the_ship`); and the
+    /// next one is a guest, as a guest has always been: its welcome's home_plot is null and it
     /// arrives in the Commons, where its game puts its home away and tells it, when it presses B,
     /// the guest's sentence (engine/home_plot.rs `guest_no_editor()`, which the rig's guest order
     /// checks on screen).
     ///
-    /// (The plots stood along First Street on the seed ship; since 2026-12-18 the generated ship's
-    /// twelve stand in a row along its length, Main Street across their ends.)
-    ///
     /// Seen red 2026-10-04 on the two-plot ship file: "household 3 of 12 (Plots12H2) was given no
     /// plot: a guest, on a ship of 2 plot(s)".
     #[tokio::test]
-    async fn twelve_households_get_twelve_homes_and_the_thirteenth_is_a_guest() {
+    async fn every_home_is_given_out_and_the_next_household_is_a_guest() {
         let path = plots_db("twelve");
         let (state, port, server) = relay_on(&path).await;
         let ids = ship_plot_ids();
@@ -2272,10 +2400,13 @@ mod tests {
             let want = game_spawn_on(plot);
             assert!(dist(at, want) < 1e-3, "{name} on {plot}: the relay spawned at {at:?}, the game stands at {want:?}");
         }
-        // The thirteenth: a guest in the Commons.
-        let (mut guest, guest_key) = bind_socket_from(&state, port, [150u8; 32], Some("PlotsThirteenth"), 1, Some("10.12.1.1")).await;
-        let w = welcome_after_join(&mut guest, "PlotsThirteenth").await;
-        assert_eq!(welcome_plot(&w), None, "the thirteenth household is a guest: home_plot null");
+        let columns: std::collections::HashSet<u64> = got.iter().filter_map(|id| humanity_ship::home_cells::PlotKey::of(id)).map(|k| k.out).collect();
+        assert!(columns.len() >= 2, "on both sides of Main Street: {got:?}");
+        // The rest of the homes, then one household more: a guest in the Commons.
+        fill_the_ship(&state).await;
+        let (mut guest, guest_key) = bind_socket_from(&state, port, [150u8; 32], Some("PlotsOneMore"), 1, Some("10.12.1.1")).await;
+        let w = welcome_after_join(&mut guest, "PlotsOneMore").await;
+        assert_eq!(welcome_plot(&w), None, "every home is held: home_plot null");
         let at = relay_position(&state, &guest_key).await;
         assert!(dist(at, commons_arrival()) < 1e-3, "the guest spawned at {at:?}, the Commons arrival is {:?}", commons_arrival());
 
@@ -2286,52 +2417,51 @@ mod tests {
         server.abort();
     }
 
-    /// A FULL SHIP OF TWELVE STILL GIVES HOMES BACK (2026-10-04). With every plot held and a
-    /// thirteenth household a guest: an admin's release of plot p7 by its id (its holder has
-    /// stepped out; refused while they stood in the world) gives p7 to the next household that
-    /// joins, not a guest place; and erasing the account of p11's holder, standing in the world,
-    /// takes their figure out and gives p11 to the next one.
+    /// A FULL SHIP STILL GIVES HOMES BACK (2026-10-04). With every home held and the
+    /// next household a guest: an admin's release of a plot by its id (its holder has
+    /// stepped out; refused while they stood in the world) gives it to the next household that
+    /// joins, not a guest place; and erasing the account of another plot's holder, standing in the world,
+    /// takes their figure out and gives that plot to the next one.
     ///
     /// Seen red 2026-10-04 on the two-plot ship file: "household 3 of 12 (Plots13H2) was given no
     /// plot: a guest, on a ship of 2 plot(s)".
     #[tokio::test]
-    async fn a_full_ship_of_twelve_gives_homes_back_by_release_and_by_erase() {
-        let path = plots_db("full_twelve");
+    async fn a_full_ship_gives_homes_back_by_release_and_by_erase() {
+        let path = plots_db("full_ship");
         let (state, port, server) = relay_on(&path).await;
         let ship = state.game_world.read().await.ship_plots.ship_id.clone();
         let (mut admin, admin_key) = bind_socket_from(&state, port, [170u8; 32], Some("PlotsAdmin"), 1, Some("10.13.1.1")).await;
         state.db.set_role(&admin_key, "admin").expect("make admin");
-        let mut homes = join_households(&state, port, 12, 13, 150).await;
+        let mut homes = join_households(&state, port, 2, 13, 150).await;
+        fill_the_ship(&state).await;
         let (mut guest, _) = bind_socket_from(&state, port, [171u8; 32], Some("PlotsGuestNow"), 1, Some("10.13.1.2")).await;
         assert_eq!(welcome_plot(&welcome_after_join(&mut guest, "PlotsGuestNow").await), None, "every plot is held: a guest");
         let answer = |r: Option<Value>| r.expect("an answer");
 
-        // p7's holder steps out; the admin gives p7 back by its id; the next household gets it.
-        let i7 = homes.iter().position(|h| h.3 == "p7").expect("someone holds p7");
-        let key7 = homes[i7].1.clone();
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "p7" })).await;
+        // The first plot's holder steps out; the admin gives it back by its id; the next household gets it.
+        let (key, released) = (homes[0].1.clone(), homes[0].3.clone());
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": released })).await;
         let r = answer(next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await);
-        assert_eq!(r["type"], "game_admin_error", "refused while p7's holder stands in the world: {r}");
-        send_json(&mut homes[i7].0, serde_json::json!({ "type": "game_leave" })).await;
-        assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&key7).is_none() }).await, "p7's holder left");
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "p7" })).await;
+        assert_eq!(r["type"], "game_admin_error", "refused while {released}'s holder stands in the world: {r}");
+        send_json(&mut homes[0].0, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&key).is_none() }).await, "{released}'s holder left");
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": released })).await;
         let r = answer(next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await);
         assert_eq!(r["type"], "game_admin_notice", "{r}");
-        assert!(r["message"].as_str().unwrap_or("").contains("Released plot p7"), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released the home at {}", plain_address(&released))), "{r}");
         let (mut next, _) = bind_socket_from(&state, port, [172u8; 32], Some("PlotsNextIn"), 1, Some("10.13.1.3")).await;
         let got = welcome_plot(&welcome_after_join(&mut next, "PlotsNextIn").await);
-        assert_eq!(got.as_deref(), Some("p7"), "the next household gets the plot the admin released");
+        assert_eq!(got.as_deref(), Some(released.as_str()), "the next household gets the plot the admin released");
 
-        // p11's holder erases their account while standing in the world: the figure goes and p11
-        // is free for the next one.
-        let i11 = homes.iter().position(|h| h.3 == "p11").expect("someone holds p11");
-        let (key11, name11) = (homes[i11].1.clone(), homes[i11].2.clone());
-        erase_and_wait(&state, &mut homes[i11].0, &key11, &name11).await;
-        assert!(wait_until(|| async { state.db.plot_holder(&ship, "p11").ok().flatten().is_none() }).await, "the erase gave p11 back");
-        assert!(state.game_world.read().await.find_player_entity(&key11).is_none(), "the erased holder's figure is out of the world");
+        // The second plot's holder erases their account while standing in the world: the figure goes and the
+        // plot is free for the next one.
+        let (erased_key, name, erased) = (homes[1].1.clone(), homes[1].2.clone(), homes[1].3.clone());
+        erase_and_wait(&state, &mut homes[1].0, &erased_key, &name).await;
+        assert!(wait_until(|| async { state.db.plot_holder(&ship, &erased).ok().flatten().is_none() }).await, "the erase gave {erased} back");
+        assert!(state.game_world.read().await.find_player_entity(&erased_key).is_none(), "the erased holder's figure is out of the world");
         let (mut after, _) = bind_socket_from(&state, port, [173u8; 32], Some("PlotsAfterErase"), 1, Some("10.13.1.4")).await;
         let got = welcome_plot(&welcome_after_join(&mut after, "PlotsAfterErase").await);
-        assert_eq!(got.as_deref(), Some("p11"), "the next household gets the erased account's plot");
+        assert_eq!(got.as_deref(), Some(erased.as_str()), "the next household gets the erased account's plot");
 
         for mut s in [admin, guest, next, after] {
             s.close(None).await.ok();
@@ -2345,7 +2475,7 @@ mod tests {
     // ── Ship homes increment 6: the kind of home you ask for ─────────────────────
 
     /// A relay on a fresh plots database whose ship has two kinds of home: the shipped homesteads
-    /// and, on its last six plots, a cottage made by hand with a start not offered beside it
+    /// and, on its last six homes, a cottage made by hand with a start not offered beside it
     /// (game_state.rs `with_a_second_kind`, `with_a_start_not_offered`; until 2026-12-18 the
     /// shipped ship's sixteen cabins and the Apartment, which went with the seed ship, "Yes, delete
     /// them"), and whose 200 ms limit reads a clock the test moves (`home_ask` moves it past the
@@ -2466,7 +2596,7 @@ mod tests {
     /// chooses a cottage and is answered `chose: true` with it; he steps out and joins again (what
     /// his game does on that answer) and the welcome gives him the cottage, where the relay spawns
     /// him. (The cottage is the hand-made second kind, `relay_with_two_kinds`: until 2026-12-18 the
-    /// shipped Cabin, and twelve households held the twelve homesteads; now six hold the six left.)
+    /// shipped Cabin.)
     ///
     /// Seen red 2026-10-12 with a choice refused for anyone standing in the world (answered
     /// `again`): "Gil, a guest in the world, chose a cabin: {\"message\":\"The server is busy; try
@@ -2475,13 +2605,8 @@ mod tests {
     async fn a_guest_chooses_a_free_plot_of_another_kind_and_the_next_welcome_gives_it() {
         use crate::relay::handlers::game_state::SECOND_KIND;
         let (state, port, server, clock, _path) = relay_with_two_kinds("guest_chooses").await;
-        let (cottages, homesteads) = {
-            let w = state.game_world.read().await;
-            let ids = |k: &str| w.plot_ids_of_kind(k).iter().map(|s| s.to_string()).collect::<Vec<_>>();
-            (ids(SECOND_KIND), ids("homestead"))
-        };
-        let homes = join_households(&state, port, homesteads.len(), 61, 200).await;
-        assert!(homes.iter().all(|h| homesteads.contains(&h.3)), "every homestead held: {:?}", homes.iter().map(|h| &h.3).collect::<Vec<_>>());
+        let cottages: Vec<String> = state.game_world.read().await.plot_ids_of_kind(SECOND_KIND).iter().map(|s| s.to_string()).collect();
+        fill_the_ship(&state).await;
 
         let (mut gil, gil_key) = bind_socket_from(&state, port, [220u8; 32], Some("HomeGil"), 1, Some("10.61.1.1")).await;
         let w = welcome_after_join(&mut gil, "HomeGil").await;
@@ -2510,21 +2635,20 @@ mod tests {
         );
 
         gil.close(None).await.ok();
-        for (mut s, ..) in homes {
-            s.close(None).await.ok();
-        }
         server.abort();
     }
 
     // ── Increment 3: the relay's world is the ship ────────────────────────────
 
     /// Walk from `from` to `to` the way the relay's speed check takes (increment 4): legs of at
-    /// most 15 m, half a second apart, ending at `to`.
+    /// most 15 m, half a second apart, ending at `to`. Between the two they go over the roofs: the
+    /// straight way between two places of the ship crosses homes that are shut to them.
     async fn walk_steps(sock: &mut TestSocket, from: [f32; 3], to: [f32; 3]) {
         let n = (dist(from, to) / 15.0).ceil().max(1.0) as usize;
         for k in 1..=n {
             let t = k as f32 / n as f32;
-            step_to(sock, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]).await;
+            let over = if k < n { 10.0 } else { 0.0 };
+            step_to(sock, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + over, from[2] + (to[2] - from[2]) * t]).await;
             if k < n {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
             }
@@ -2548,11 +2672,10 @@ mod tests {
     /// General Services with its barracks and medbay, the South Commons with its mess hall) and
     /// the walk from the door went through each of them over the socket, but for the South
     /// Commons, 750 m down First Street, visited in the world itself. On the generated ship
-    /// (ring_plots.rs) the places run the ship's length, Main Street and a street for every plot
-    /// among them (the explore quest counts each street as a place, as the ship file's purpose
-    /// "street" makes it), so every place but the player's own street and Main Street is visited
+    /// (ring_plots.rs) the places run the ship's length, so every place is visited
     /// in the world itself, and the walk over the socket is from their door into their street,
-    /// out onto Main Street and home (a step in each, under the relay's speed check).
+    /// out onto Main Street and home (under the relay's speed check). The streets are the ways to the
+    /// places and none themselves since 2026-12-23 (`is_quest_place`): only the step home counts.
     ///
     /// Seen red 2026-10-04 with the relay's rooms read from data/ships/starter_fleet.ron again
     /// (and the previous chores and crew put through this code): "the welcome's rooms are not
@@ -2564,27 +2687,35 @@ mod tests {
         let (state, port, server) = relay_on(&path).await;
         let (mut sock, walker_key) = bind_socket(&state, port, [93u8; 32], Some("ShipWalker"), 1).await;
         let w = welcome_after_join(&mut sock, "ShipWalker").await;
-        assert_eq!(welcome_plot(&w).as_deref(), Some("p1"), "the first joiner holds p1");
+        assert_eq!(welcome_plot(&w).as_deref(), Some("r0-32-0"), "the first joiner holds r0-32-0");
 
         let ship = humanity_ship::ship_structure::ShipStructure::ship_for_relay(std::path::Path::new("data")).expect("the ship loads");
         let ship_rooms = crate::relay::handlers::ship_world::shared_rooms(&ship);
-        let mut want: Vec<String> = ship_rooms.iter().map(|r| r.id.clone()).collect();
+        // Every place, and of the streets those in view of where they stand.
+        let mut want: Vec<String> = {
+            let world = state.game_world.read().await;
+            let at = world.entities[&world.find_player_entity(&walker_key).expect("the walker is in the world")].position;
+            world.rooms_told(at).iter().map(|r| r.id.clone()).collect()
+        };
         want.sort();
+        for r in ship_rooms.iter().filter(|r| r.room_type != humanity_ship::ring_plots::STREET_PURPOSE) {
+            assert!(want.contains(&r.id), "{} is a place, told to everyone", r.id);
+        }
+        assert!(want.len() < ship_rooms.len(), "a street a kilometre off is not told");
         let mut rooms: Vec<String> = w["rooms"].as_array().unwrap().iter().map(|r| r["id"].as_str().unwrap().to_string()).collect();
         rooms.sort();
         assert_eq!(rooms, want, "the welcome's rooms are not the ship's: {rooms:?}");
         let ship_plots = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).unwrap();
         // The shared places (the town centre with General Services' rooms, the town hall's and its
         // square since 2026-12-22, home-grid.md section 11; the South Commons since ship homes
-        // increment 6), Main Street, and every plot's street.
+        // increment 6), Main Street, and their own street.
         for must in ["commons", "mess-hall", "recreation", "town-centre", "gs-hall", "gs-barracks", "gs-medbay", "council-chamber", "town-square", "commons-2", "mess-hall-2", humanity_ship::ring_plots::SPINE_ID] {
             assert!(rooms.iter().any(|r| r == must), "{must} is one of the ship's rooms: {rooms:?}");
         }
-        for (plot, street) in &ship_plots.door_zones {
-            assert!(rooms.contains(street), "{plot}'s street {street} is one of the ship's rooms: {rooms:?}");
-        }
+        let (_, street) = ship_plots.door_zones.iter().find(|(p, _)| p == "r0-32-0").expect("r0-32-0's street");
+        assert!(rooms.contains(street), "their street {street} is one of the rooms told: {rooms:?}");
         let q = &w["current_quest"];
-        assert_eq!(q["home_plot"], "p1", "their quest names their plot: {q}");
+        assert_eq!(q["home_plot"], "r0-32-0", "their quest names their plot: {q}");
         let places = ship_rooms.iter().filter(|r| crate::relay::handlers::ship_world::is_quest_place(r)).count();
         assert_eq!(q["total_rooms"], serde_json::json!(places + 1), "every place and home: {q}");
 
@@ -2610,16 +2741,16 @@ mod tests {
             assert!(p[0] >= commons.0 && p[0] <= commons.2 && p[2] >= commons.1 && p[2] <= commons.3, "{name} is not in the Commons: {p:?}");
         }
 
-        // Every place but p1's street and Main Street, visited in the world itself: at a spot of
+        // Every place, visited in the world itself: at a spot of
         // the place that is in no smaller room (the Commons' middle is clear of its mess hall and
         // recreation room; General Services' is in its barracks).
-        let own_street = ship_plots.door_zones.iter().find(|(p, _)| p == "p1").map(|(_, z)| z.clone()).expect("p1's street");
+        let own_street = ship_plots.door_zones.iter().find(|(p, _)| p == "r0-32-0").map(|(_, z)| z.clone()).expect("r0-32-0's street");
         let spine = humanity_ship::ring_plots::SPINE_ID;
         let (street_room, spine_room) = {
             let mut world = state.game_world.write().await;
             let id = world.find_player_entity(&walker_key).expect("the walker is in the world");
             let rooms_now = world.rooms.clone();
-            for r in rooms_now.iter().filter(|r| crate::relay::handlers::ship_world::is_quest_place(r) && r.id != own_street && r.id != spine) {
+            for r in rooms_now.iter().filter(|r| crate::relay::handlers::ship_world::is_quest_place(r)) {
                 let spot = (1..10)
                     .flat_map(|i| (1..10).map(move |j| (i, j)))
                     .map(|(i, j)| crate::relay::handlers::ship_world::room_point(r, Some((r.size[0] * i as f32 / 10.0, r.size[2] * j as f32 / 10.0))))
@@ -2632,11 +2763,11 @@ mod tests {
             (find(&own_street), find(spine))
         };
         // From their door into their own street, out onto Main Street, and home.
-        let door = game_spawn_on("p1");
+        let door = game_spawn_on("r0-32-0");
         let street_at = crate::relay::handlers::ship_world::room_point(&street_room, None);
         let spine_at = [street_at[0], street_at[1], spine_room.position[2] + spine_room.size[2] * 0.5];
         // (where, the room, the quest's last step, whether stepping in counts a visit)
-        let walk = [(street_at, own_street.as_str(), false, true), (spine_at, spine, false, true), (door, "home", true, true)];
+        let walk = [(street_at, own_street.as_str(), false, false), (spine_at, spine, false, false), (door, "home", true, true)];
         // Walked, not jumped (increment 4: the relay corrects a move faster than anyone can go):
         // legs of at most 15 m half a second apart, 30 m/s, under the 31.25 m/s the relay allows.
         let mut at = door;
@@ -2721,16 +2852,17 @@ mod tests {
 
         // To the stores from the door, walked in legs of 15 m half a second apart under the
         // relay's speed check. (Until 2026-12-18 two steps, by the seed ship's Commons at (66, 1.7,
-        // 40), each short enough to pass; the generated ship's mess hall is 95 m from p1's door.)
-        walk_steps(&mut sock, game_spawn_on("p1"), [at[0] + 1.0, 1.7, at[2] + 1.0]).await;
+        // 40), each short enough to pass; the generated ship's mess hall is 95 m from r0-32-0's door.)
+        walk_steps(&mut sock, game_spawn_on("r0-32-0"), [at[0] + 1.0, 1.7, at[2] + 1.0]).await;
         tokio::time::sleep(std::time::Duration::from_millis(300)).await;
         let stock = state.game_world.read().await.entities[&store_id].components["meals"].as_f64().unwrap();
 
-        // A meal: served, a "used" line at a Basic Ration's 10 CR, the stock not drawn on.
+        // A meal: served, a "used" line of a Basic Ration's weight, the stock not drawn on.
         send_json(&mut sock, serde_json::json!({ "type": "game_interact", "entity_id": store_id, "action": "take_meal" })).await;
         let r = next_game_of(&mut sock, &["game_interact_result"]).await.expect("an answer to take_meal");
         assert_eq!(r["success"], true, "{r}");
-        assert_eq!((r["supply"].as_str(), r["ledger"]["value"].as_f64()), (Some("unlimited"), Some(10.0)), "{r}");
+        assert_eq!((r["supply"].as_str(), r["ledger"]["measure"].as_str()), (Some("unlimited"), Some("kg")), "{r}");
+        let meal = r["ledger"]["counts"].as_f64().unwrap();
         assert_eq!(state.game_world.read().await.entities[&store_id].components["meals"].as_f64(), Some(stock), "an unlimited fleet's stock is not drawn on");
 
         // A give: two loaves of bread, a "contributed" line, and the ledger after it.
@@ -2738,13 +2870,13 @@ mod tests {
         send_json(&mut sock, give.clone()).await;
         let g = next_game_of(&mut sock, &["game_fleet_give_result"]).await.expect("no answer to game_fleet_give");
         assert_eq!((g["success"].as_bool(), g["already"].as_bool(), g["quantity"].as_f64()), (Some(true), Some(false), Some(2.0)), "{g}");
-        let bread = g["value"].as_f64().unwrap();
+        let bread = g["counts"].as_f64().unwrap();
         // Sent again (as a game does when the answer was lost): the same line. (After the
         // 200 ms a player waits between gives, the interaction rate limit.)
         after_the_limit();
         send_json(&mut sock, give).await;
         let again = next_game_of(&mut sock, &["game_fleet_give_result"]).await.expect("an answer to the repeated give");
-        assert_eq!((again["already"].as_bool(), &again["value"]), (Some(true), &g["value"]), "{again}");
+        assert_eq!((again["already"].as_bool(), &again["counts"]), (Some(true), &g["counts"]), "{again}");
         assert!(again.get("entry_id").is_none(), "no shared row number in the answer: {again}");
 
         // Two gives 0 ms apart (a double click): the second is turned away by the rate limit
@@ -2768,15 +2900,16 @@ mod tests {
         send_json(&mut sock, serde_json::json!({ "type": "game_fleet_ledger_request" })).await;
         let l = next_game_of(&mut sock, &["game_fleet_ledger"]).await.expect("a ledger");
         let given = bread * 1.5;
-        assert_eq!((l["used_value"].as_f64(), l["contributed_value"].as_f64()), (Some(10.0), Some(given)), "{l}");
-        assert_eq!(l["balance"].as_f64(), Some(given - 10.0), "{l}");
-        assert_eq!(l["standing"], if given > 10.0 { "black" } else { "red" }, "{l}");
+        let b = &l["balances"][0];
+        assert_eq!(b["used"].as_f64(), Some(meal), "{l}");
+        assert!((b["contributed"].as_f64().unwrap() - given).abs() < 1e-6, "{l}");
+        assert_eq!(b["standing"], if given > meal { "black" } else { "red" }, "{l}");
         assert_eq!(l["recent"].as_array().map(|a| a.len()), Some(3), "three lines: {l}");
 
         // Someone else asking, naming the first player's key, gets their own empty ledger.
         send_json(&mut other, serde_json::json!({ "type": "game_fleet_ledger_request", "public_key": key })).await;
         let o = next_game_of(&mut other, &["game_fleet_ledger"]).await.expect("their own ledger");
-        assert_eq!((o["recent"].as_array().map(|a| a.len()), o["used_value"].as_f64()), (Some(0), Some(0.0)), "only their own: {o}");
+        assert_eq!((o["recent"].as_array().map(|a| a.len()), o["balances"][0]["used"].as_f64()), (Some(0), Some(0.0)), "only their own: {o}");
         // The fleet's totals: not for them, for the admin.
         send_json(&mut other, serde_json::json!({ "type": "game_fleet_totals_request" })).await;
         let refused = next_game_of(&mut other, &["game_fleet_totals", "game_admin_error"]).await.expect("an answer");
@@ -2786,7 +2919,7 @@ mod tests {
         // One player has a ledger, under the three others a sum needs to hide anyone in it:
         // the totals are held back, no sums.
         assert_eq!((t["type"].as_str(), t["players"].as_i64(), t["withheld"].as_bool()), (Some("game_fleet_totals"), Some(1), Some(true)), "{t}");
-        assert!(t.get("used_value").is_none(), "{t}");
+        assert!(t.get("balances").is_none(), "{t}");
 
         // The admin switches to the stocked mode: the running world and the saved setting
         // change; the ledger does not.
@@ -2794,7 +2927,7 @@ mod tests {
         let switched = wait_until(|| async { state.game_world.read().await.fleet_supply == FleetSupply::Stocked }).await;
         assert!(switched, "the running world's stores switched to stocked");
         assert_eq!(state.db.get_server_settings().unwrap().fleet_supply_mode, "stocked", "and it is saved");
-        assert_eq!(state.db.fleet_ledger_of(&key, 50).unwrap().2.len(), 3, "the ledger is untouched");
+        assert_eq!(state.db.fleet_ledger_of(&key, 50).unwrap().1.len(), 3, "the ledger is untouched");
 
         sock.close(None).await.ok();
         other.close(None).await.ok();
@@ -2808,13 +2941,7 @@ mod tests {
         use futures::StreamExt;
         tokio::time::timeout(std::time::Duration::from_secs(5), async {
             while let Some(Ok(msg)) = sock.next().await {
-                let Some(v) = msg.into_text().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { continue };
-                let game = v
-                    .get("message")
-                    .and_then(|m| m.as_str())
-                    .and_then(|m| m.strip_prefix("__game__:"))
-                    .and_then(|g| serde_json::from_str::<Value>(g).ok());
-                if let Some(g) = game.filter(|g| types.iter().any(|t| g["type"] == *t)) {
+                if let Some(g) = game_of(msg).filter(|g| types.iter().any(|t| g["type"] == *t)) {
                     return Some(g);
                 }
             }
@@ -2824,6 +2951,40 @@ mod tests {
         .ok()
         .flatten()
     }
+
+    /// The game message in a frame: the JSON after "__game__:", or for movement, which comes in bytes,
+    /// `{"type": "game_moves", "bytes": [...]}` ([`moves_in`] reads them).
+    fn game_of(msg: tokio_tungstenite::tungstenite::Message) -> Option<Value> {
+        if let tokio_tungstenite::tungstenite::Message::Binary(b) = &msg {
+            return (b.first() == Some(&humanity_core::move_row::KIND)).then(|| serde_json::json!({ "type": "game_moves", "bytes": b.to_vec() }));
+        }
+        let v: Value = serde_json::from_str(&msg.into_text().ok()?).ok()?;
+        serde_json::from_str(v.get("message")?.as_str()?.strip_prefix("__game__:")?).ok()
+    }
+
+    /// The rows of a `game_moves` (humanity_core::move_row) as somebody at `near` reads them, each as an object with
+    /// how they stand and what they use when it says something.
+    fn moves_in(g: &Value, near: [f32; 3]) -> Vec<Value> {
+        let bytes: Vec<u8> = g["bytes"].as_array().into_iter().flatten().map(|b| b.as_u64().unwrap() as u8).collect();
+        let read = humanity_core::move_row::Reader::default().read(&bytes, near);
+        let rows = read.into_iter().map(|(r, _)| {
+            let mut m = serde_json::json!({ "player_id": r.player_id, "position": r.position });
+            if let Some(stance) = r.stance.to_json() {
+                m["stance"] = stance;
+            }
+            r.doing.write_json(&mut m);
+            m
+        });
+        rows.collect()
+    }
+
+    /// The next move of another player this socket, somewhere near `near`, is sent.
+    async fn next_move(sock: &mut TestSocket, near: [f32; 3]) -> Option<Value> {
+        moves_in(&next_game_of(sock, &["game_moves"]).await?, near).into_iter().next()
+    }
+
+    /// How near to where it was a place in a row is, metres (a few millimetres).
+    const ROW_M: f32 = 0.005;
 
     // ── Increment 4: getting around at ship scale ─────────────────────────────
 
@@ -2854,8 +3015,8 @@ mod tests {
         let door = relay_position(&state, &a_key).await;
         let step = [door[0], door[1], door[2] + 0.5];
         step_applied(&mut a, step, 0).await;
-        let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-        assert_eq!(seen["position"], serde_json::json!(step));
+        let seen = next_move(&mut b, step).await.expect("the other player sees the step");
+        assert!(dist_v(&seen["position"], step) < ROW_M, "{seen}");
 
         let far = [step[0], step[1], step[2] + 60.0];
         step_applied(&mut a, far, 0).await;
@@ -2865,15 +3026,15 @@ mod tests {
         assert_eq!(c["position"], serde_json::json!(step), "the correction names where the relay holds them: {c}");
         assert_eq!(c["seq"], 1);
         assert_eq!(c["reason"], "too_fast");
-        let leaked: Vec<Value> = game_messages_for(&mut b, 400).await.into_iter().filter(|g| g["type"] == "game_position_update" && dist_v(&g["position"], far) < 1.0).collect();
+        let leaked: Vec<Value> = game_messages_for(&mut b, 400).await.into_iter().flat_map(|g| moves_in(&g, far)).filter(|m| dist_v(&m["position"], far) < 1.0).collect();
         assert!(leaked.is_empty(), "the jump reached the other player: {leaked:?}");
         assert!(dist(relay_position(&state, &a_key).await, step) < 1e-3, "the relay holds the jumper where they stepped");
 
         // The game stood back at its step, and says so: its next move is passed on.
         let next = [step[0] + 0.5, step[1], step[2]];
         step_applied(&mut a, next, 1).await;
-        let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the move after the correction reaches the other player");
-        assert_eq!(seen["position"], serde_json::json!(next));
+        let seen = next_move(&mut b, next).await.expect("the move after the correction reaches the other player");
+        assert!(dist_v(&seen["position"], next) < ROW_M, "{seen}");
 
         a.close(None).await.ok();
         b.close(None).await.ok();
@@ -2904,11 +3065,8 @@ mod tests {
                 msg["stance"] = s.clone();
             }
             send_json(&mut a, msg).await;
-            let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-            // To a millimetre: serde_json reads a number back from its text to within its last
-            // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
-            // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
-            assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
+            let seen = next_move(&mut b, at).await.expect("the other player sees the step");
+            assert!(dist_v(&seen["position"], at) < ROW_M, "the step as sent, {at:?}: {seen}");
             match seen_as {
                 Some(n) => assert_eq!(seen["stance"], serde_json::json!(n), "the crouch reaches the other player (sent {sent:?})"),
                 None => assert!(seen.get("stance").is_none(), "standing, or a stance that is not one ({sent:?}), goes as no field: {seen}"),
@@ -2955,11 +3113,8 @@ mod tests {
                 msg["act"] = x.clone();
             }
             send_json(&mut a, msg).await;
-            let seen = next_game_of(&mut b, &["game_position_update"]).await.expect("the other player sees the step");
-            // To a millimetre: serde_json reads a number back from its text to within its last
-            // bit, and the door's z plus steps of 0.3 can land on one it reads a bit off (seen with the
-            // door at z 23.5 on 2026-12-18: 24.099998474121097 for 24.099998474121094).
-            assert!(dist_v(&seen["position"], at) < 1e-3, "the step as sent, {at:?}: {seen}");
+            let seen = next_move(&mut b, at).await.expect("the other player sees the step");
+            assert!(dist_v(&seen["position"], at) < ROW_M, "the step as sent, {at:?}: {seen}");
             match pitch_seen {
                 Some(n) => assert_eq!(seen["pitch"], serde_json::json!(n), "the pitch reaches the other player (sent {pitch:?})"),
                 None => assert!(seen.get("pitch").is_none(), "level, or a pitch that is not one ({pitch:?}), goes as no field: {seen}"),
@@ -2995,7 +3150,14 @@ mod tests {
     async fn game_moves_go_only_to_the_players_who_have_them_in_view() {
         let path = plots_db("in_view");
         let (state, port, server) = relay_on(&path).await;
-        state.game_world.write().await.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 50.0, out_of_view_m: 60.0 };
+        let view = |in_m: f32, out_m: f32| {
+            let state = state.clone();
+            async move {
+                let mut world = state.game_world.write().await;
+                (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (in_m, out_m);
+            }
+        };
+        view(50.0, 60.0).await;
         let (mut a, _) = bind_socket(&state, port, [103u8; 32], Some("ViewA"), 1).await;
         let (mut b, b_key) = bind_socket(&state, port, [104u8; 32], Some("ViewB"), 1).await;
         let (mut chat, _) = bind_socket(&state, port, [105u8; 32], Some("OnlyChat"), 1).await;
@@ -3003,23 +3165,22 @@ mod tests {
         welcome_after_join(&mut b, "ViewB").await;
         let door_b = relay_position(&state, &b_key).await;
         step_applied(&mut b, [door_b[0], door_b[1], door_b[2] + 0.5], 0).await;
-        let to_a: Vec<Value> = game_messages_for(&mut a, 600).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
+        let to_a: Vec<Value> = game_messages_for(&mut a, 600).await.into_iter().filter(|g| g["type"] == "game_moves").collect();
         assert!(to_a.is_empty(), "a player 99 m away, out of view, was sent the step: {to_a:?}");
-        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update" || g["type"] == "game_npc_update").collect();
+        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_moves" || g["type"] == "game_npc_update").collect();
         assert!(to_chat.is_empty(), "a socket that is only chatting was sent game moves: {to_chat:?}");
 
-        state.game_world.write().await.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 250.0, out_of_view_m: 300.0 };
+        view(250.0, 300.0).await;
         let next = [door_b[0], door_b[1], door_b[2] + 1.0];
         step_applied(&mut b, next, 0).await;
         let came = next_game_of(&mut a, &["game_in_view"]).await.expect("the mover came into view");
         assert_eq!(came["entity"]["components"]["name"], "ViewB", "sent whole, with its name: {came}");
         // And its identity key (2026-10-10), so a player who blocked them can leave them undrawn.
         assert_eq!(came["entity"]["components"]["key"], serde_json::json!(b_key), "and with its key: {came}");
-        let moved = next_game_of(&mut a, &["game_position_update"]).await.expect("and its move followed");
-        // Within 0.1 mm, not equal: the position comes back through JSON, and an f32 such as the
-        // spawn's 97.3 does not print back to the same f64 (2026-12-18, when the spawn moved off 98.0).
-        assert!(dist_v(&moved["position"], next) < 1e-4, "its move followed to {}, not {next:?}", moved["position"]);
-        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_position_update").collect();
+        let moved = next_move(&mut a, next).await.expect("and its move followed");
+        // To within what a row keeps (humanity_core::move_row).
+        assert!(dist_v(&moved["position"], next) < ROW_M, "its move followed to {}, not {next:?}", moved["position"]);
+        let to_chat: Vec<Value> = game_messages_for(&mut chat, 300).await.into_iter().filter(|g| g["type"] == "game_moves").collect();
         assert!(to_chat.is_empty(), "the chatting socket still gets no moves: {to_chat:?}");
 
         for mut s in [a, b, chat] {
@@ -3135,15 +3296,7 @@ mod tests {
         let mut out = Vec::new();
         let _ = tokio::time::timeout(std::time::Duration::from_millis(ms), async {
             while let Some(Ok(msg)) = sock.next().await {
-                let Some(v) = msg.into_text().ok().and_then(|t| serde_json::from_str::<Value>(&t).ok()) else { continue };
-                if let Some(g) = v
-                    .get("message")
-                    .and_then(|m| m.as_str())
-                    .and_then(|m| m.strip_prefix("__game__:"))
-                    .and_then(|g| serde_json::from_str::<Value>(g).ok())
-                {
-                    out.push(g);
-                }
+                out.extend(game_of(msg));
             }
         })
         .await;
@@ -3163,7 +3316,7 @@ mod tests {
     ///    "no game_join_denied for PlotOtherShip; game messages seen:
     ///    [\"game_player_joined\", \"game_welcome\", \"game_player_joined\"]";
     ///  - with a join naming no ship claiming a plot (the 65b3e2c0c rule):
-    ///    "a join naming no ship holds a plot: Some(\"p2\")".
+    ///    "a join naming no ship holds a plot: Some(\"r0-30-0\")".
     #[tokio::test]
     async fn a_join_naming_another_ship_is_refused_and_only_this_ship_holds_a_plot() {
         let path = plots_db("other_ship");
@@ -3302,14 +3455,14 @@ mod tests {
         send_json(&mut admin, release.clone()).await;
         let r = next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await.expect("an answer");
         assert_eq!(r["type"], "game_admin_notice", "{r}");
-        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released plot {}", ids[0])), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released the home at {}", plain_address(&ids[0]))), "{r}");
         // The freed plot goes to the next player, not the second plot.
         let got = welcome_plot(&welcome_after_join(&mut next, "PlotNext").await);
         assert_eq!(got.as_deref(), Some(ids[0].as_str()), "the next player gets the released plot");
         // Releasing someone who holds none says so.
         send_json(&mut admin, release).await;
         let r = next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await.expect("an answer");
-        assert!(r["message"].as_str().unwrap_or("").contains("holds no plot"), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains("has no home"), "{r}");
 
         for mut s in [admin, holder, nobody, next] {
             s.close(None).await.ok();
@@ -3327,7 +3480,7 @@ mod tests {
     ///
     /// Seen red 2026-10-03 with the a504c5cd9 release (the presence check by the key's text,
     /// no release by plot id): "an upper-case key gets past the in-world refusal:
-    /// {\"message\":\"Released plot p1, held by D7B592A5E68559CC.... The next player to join
+    /// {\"message\":\"Released plot r0-32-0, held by D7B592A5E68559CC.... The next player to join
     /// without a plot gets it.\",\"type\":\"game_admin_notice\"}".
     #[tokio::test]
     async fn an_admin_releases_by_plot_id_and_no_spelling_of_a_key_gets_past_the_holder_in_the_world() {
@@ -3349,19 +3502,19 @@ mod tests {
             assert!(r["message"].as_str().unwrap_or("").contains("in the world"), "{r}");
         }
 
-        // Out of the world: released by the plot's id alone, and the next player gets it.
+        // Out of the world: released by its address alone, and the next player gets it.
         send_json(&mut holder, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&holder_key).is_none() }).await);
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": ids[0] })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": plain_address(&ids[0]).to_lowercase() })).await;
         let r = answer(next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await);
         assert_eq!(r["type"], "game_admin_notice", "{r}");
-        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released plot {}", ids[0])), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Released the home at {}", plain_address(&ids[0]))), "{r}");
         let got = welcome_plot(&welcome_after_join(&mut next, "PlotIdNext").await);
-        assert_eq!(got.as_deref(), Some(ids[0].as_str()), "the next player gets the plot released by its id");
+        assert_eq!(got.as_deref(), Some(ids[0].as_str()), "the next player gets the plot released by its address");
         // A plot nobody holds says so.
         send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": ids[1] })).await;
         let r = answer(next_game_of(&mut admin, &["game_admin_error", "game_admin_notice"]).await);
-        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Nobody holds plot {}", ids[1])), "{r}");
+        assert!(r["message"].as_str().unwrap_or("").contains(&format!("Nobody lives at {}", plain_address(&ids[1]))), "{r}");
 
         for mut s in [admin, holder, next] {
             s.close(None).await.ok();
@@ -3529,7 +3682,7 @@ mod tests {
         let erased = erased.unwrap_or_else(|| panic!("the erasing client was never told to disconnect: {heard:?}"));
         assert!(erased > receipt, "the signal came before the receipt the person reads");
         assert!(
-            heard[erased..].iter().all(|f| f["type"] != "full_user_list"),
+            heard[erased..].iter().all(|f| f["type"] != "members"),
             "a user list arrived after the signal and refills the roster the client cleared"
         );
         assert_eq!(heard[erased]["to"], holder_key);
@@ -3579,7 +3732,7 @@ mod tests {
     use crate::relay::test_log::LogLines;
 
     /// The same rows for two accounts, so their erases can be compared: two messages, a sealed
-    /// DM waiting, a task, a "who can reach me" choice and a friend code.
+    /// DM waiting, a task, a "who can reach me" choice, a sealed block list and a friend code.
     fn seed_account(state: &crate::relay::relay::RelayState, key: &str, name: &str) {
         for (n, text) in ["first", "second"].iter().enumerate() {
             state
@@ -3595,6 +3748,7 @@ mod tests {
         state.db.mailbox_put(key, "sealed").unwrap();
         state.db.create_task("A task", "", "backlog", "medium", None, key, "").unwrap();
         state.db.set_reach_settings(key, &[("message", "friends")]).unwrap();
+        assert!(state.db.keep_block_list(key, "c2VhbGVk", 0).unwrap());
         let in_a_day = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 + 86_400_000;
         state.db.create_friend_code(key, in_a_day, 1).unwrap();
     }
@@ -3729,7 +3883,7 @@ mod tests {
             .collect();
         let admin_counts = admin_counts.join(", ");
         assert_eq!(admin_counts, own_counts, "the admin's erase removed different rows from the person's own");
-        for part in ["messages: 2", "dm_mailbox: 1", "friend_codes: 1", "tasks: 1", "membership: 1", "registered_name: 1", "reach_settings: 1", "ship_plots: 1"] {
+        for part in ["messages: 2", "dm_mailbox: 1", "friend_codes: 1", "tasks: 1", "membership: 1", "registered_name: 1", "reach_settings: 1", "block_lists: 1", "ship_plots: 1"] {
             assert!(admin_counts.contains(part), "the receipt is missing {part}: {admin_counts}");
         }
         assert!(admin_heard.iter().all(|f| f["type"] != "account_erased"), "the admin was told to leave: {admin_heard:?}");
@@ -3742,7 +3896,7 @@ mod tests {
             assert_eq!(heard[at]["by_admin"], true, "the erased person was not told an admin did it");
             assert_eq!(heard[at]["partial"], false);
             assert_eq!(heard[at]["earlier"], false);
-            assert!(heard[at..].iter().all(|f| f["type"] != "full_user_list"), "a user list came after the signal: {heard:?}");
+            assert!(heard[at..].iter().all(|f| f["type"] != "members"), "a user list came after the signal: {heard:?}");
             assert!(
                 heard.iter().all(|f| !f["message"].as_str().is_some_and(|m| m.starts_with("Your account and its data were erased"))),
                 "{which} socket was sent the words for the person's own erase: {heard:?}"
@@ -4033,10 +4187,15 @@ mod tests {
         welcome_after_join(&mut holder, "PlotErasedCrash").await;
         // The periodic world save ran while they stood in the world.
         state.game_world.read().await.save_to_db(&state.db).expect("the world saves");
+        // And a start kept a world it could not read all of (stored_world.rs), with them in it.
+        let kept = crate::relay::handlers::stored_world::unread_key();
+        state.db.copy_game_world(crate::relay::handlers::game_state::GameWorld::PERSIST_KEY, &kept).unwrap();
+        assert!(state.db.load_game_world(&kept).unwrap().unwrap().snapshot_json.contains(&holder_key));
         send_json(&mut holder, serde_json::json!({ "type": "account_delete", "confirm_name": "PlotErasedCrash" })).await;
         let erased = wait_until(|| async { state.db.current_name_for_key(&holder_key).ok().flatten().is_none() }).await;
         assert!(erased, "the erase ran");
         assert!(state.db.load_player_progress(&holder_key).unwrap().is_none(), "the erase deleted their progress");
+        assert!(!state.db.load_game_world(&kept).unwrap().unwrap().snapshot_json.contains(&holder_key), "the world that was kept to be looked at still holds them");
         // The relay crashes here, before its next world save; the next start restores the world.
         let mut restored = crate::relay::handlers::game_state::GameWorld::new();
         assert!(restored.restore_from_db(&state.db), "a stored world to restore");
@@ -4054,7 +4213,7 @@ mod tests {
     ///
     /// Seen red 2026-10-03 with `handle_game_leave` ignoring `give_up_plot`
     /// (the 65b3e2c0c relay): "after giving up p1 the next player got
-    /// Some(\"p2\")".
+    /// Some(\"r0-30-0\")".
     #[tokio::test]
     async fn a_game_whose_home_does_not_fit_gives_its_plot_back() {
         let path = plots_db("give_up");
@@ -4071,8 +4230,7 @@ mod tests {
         assert_eq!(got.as_deref(), Some(ids[0].as_str()), "after giving up {} the next player got {got:?}", ids[0]);
 
         // A plain leave keeps the plot: the last one is given the next free plot, never the
-        // keeper's (on the two-plot ship this was "the ship is then full"; twelve since
-        // 2026-10-04, so the next free one is the third).
+        // keeper's.
         assert_eq!(welcome_plot(&welcome_after_join(&mut keeper, "PlotKeeper").await).as_deref(), Some(ids[1].as_str()));
         send_json(&mut keeper, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&keeper_key).is_none() }).await);
@@ -4117,7 +4275,9 @@ mod tests {
         let w = welcome_after_join_with(&mut b, "PlotWildDoor", serde_json::json!({ "home_spawn": [1000.0, -5.0] })).await;
         let id = welcome_plot(&w).expect("a plot");
         let p = ship.plots.iter().find(|p| p.id == id).unwrap();
-        let want = [p.origin.0 + p.size.0, p.origin.1 + 1.7, p.origin.2];
+        // The edge of the home's own file: a home on an odd row stands turned half round (`Plot::home_to_ship`).
+        assert!(p.half_turn(), "the second plot handed out is across the street: {id}");
+        let want = p.home_to_ship(glam::Vec3::new(p.size.0, 1.7, 0.0)).to_array();
         let at = relay_position(&state, &b_key).await;
         assert!(dist(at, want) < 1e-3, "a door at (1000, -5) on {id} spawned at {at:?}, not on the plot's edge {want:?}");
 
@@ -4282,7 +4442,7 @@ mod tests {
         let first = next_frame_with(&mut sock, settings_frame).await.expect("the settings arrive after identify");
         assert_eq!(
             first,
-            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "trade": "friends" } }),
+            serde_json::json!({ "type": "reach_settings", "settings": { "message": "friends", "voice_message": "friends", "call": "chosen", "give": "friends" } }),
             "the safe defaults, every kind filled in"
         );
         send_json(&mut sock, serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone" } })).await;
@@ -4290,6 +4450,56 @@ mod tests {
         assert_eq!(answer["settings"]["message"], "anyone", "{answer}");
         assert_eq!(state.db.reach_audience_of(&key, "message").as_deref(), Some("anyone"), "and saved");
         sock.close(None).await.ok();
+    }
+
+    /// A person's sealed block list over real sockets (handlers/block_lists.rs, BUG-437), with EVERY
+    /// feature switched off: each of their devices is told what is held as it signs in, before the
+    /// channel list (an app fetches its mail on that), and again after every put; a put over a
+    /// version its device had not read is not kept; and nobody else hears of any of it.
+    #[tokio::test]
+    async fn a_block_list_reaches_every_device_of_its_owner_and_nobody_else() {
+        let mut off = Features::default();
+        for f in Feature::ALL {
+            off.set(f, false);
+        }
+        let (state, port) = spawn_relay("block_lists", off).await;
+        let told = |v: &Value| matches!(v["type"].as_str(), Some("block_list" | "channel_list")).then(|| v.clone());
+        let held = |data: Value, version: u64| serde_json::json!({ "type": "block_list", "data": data, "version": version });
+        let put = |data: &str, after: u64| serde_json::json!({ "type": "block_list_put", "data": data, "after": after });
+
+        let (mut phone, key) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 1).await;
+        assert_eq!(next_frame_with(&mut phone, told).await, Some(held(Value::Null, 0)), "told as it signs in, before the channel list");
+        let (mut other, _) = bind_socket(&state, port, [79u8; 32], Some("Another"), 1).await;
+        next_frame_with(&mut other, |v| (v["type"] == "block_list").then(|| v.clone())).await.expect("their own");
+
+        send_json(&mut phone, put("Zmlyc3Q=", 0)).await;
+        let only = |v: &Value| (v["type"] == "block_list").then(|| v.clone());
+        assert_eq!(next_frame_with(&mut phone, only).await, Some(held("Zmlyc3Q=".into(), 1)), "kept with every feature off");
+
+        let (mut laptop, same) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 2).await;
+        assert_eq!(same, key);
+        assert_eq!(next_frame_with(&mut laptop, told).await, Some(held("Zmlyc3Q=".into(), 1)), "a second device is told as it signs in");
+        send_json(&mut laptop, put("c2Vjb25k", 1)).await;
+        for sock in [&mut phone, &mut laptop] {
+            assert_eq!(next_frame_with(sock, only).await, Some(held("c2Vjb25k".into(), 2)), "each device hears of a change at once");
+        }
+        send_json(&mut phone, put("bGF0ZQ==", 1)).await;
+        assert_eq!(next_frame_with(&mut phone, only).await, Some(held("c2Vjb25k".into(), 2)), "a put over a version it had not read is not kept");
+
+        // The other person asks something of their own; no block list came before its answer.
+        send_json(&mut other, serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone" } })).await;
+        let next = next_frame_with(&mut other, |v| (v["type"] == "block_list" || v["settings"]["message"] == "anyone").then(|| v.clone())).await.expect("their answer");
+        assert_eq!(next["type"], "reach_settings", "nobody else hears of it: {next}");
+
+        // A server that cannot keep it says that (told the old copy, each device would put again), and
+        // so does one that cannot read it, as it signs a device in: never that it holds nothing.
+        let failed = Some(serde_json::json!({ "type": "block_list", "failed": true }));
+        state.db.with_conn_mut(|c| c.execute_batch("CREATE TRIGGER full BEFORE INSERT ON block_lists BEGIN SELECT RAISE(ABORT, 'full'); END")).unwrap();
+        send_json(&mut phone, put("bW9yZQ==", 2)).await;
+        assert_eq!(next_frame_with(&mut phone, only).await, failed, "could not be kept");
+        state.db.with_conn_mut(|c| c.execute("DROP TABLE block_lists", [])).unwrap();
+        let (mut tablet, _) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 3).await;
+        assert_eq!(next_frame_with(&mut tablet, told).await, failed, "could not be read");
     }
 
     /// Asking for key cards over a real socket (handlers/key_cards.rs, docs/design/key-cards.md),
@@ -4434,7 +4644,7 @@ mod tests {
     // relay's 200 ms limit never decides a result by how fast this machine is.
 
     /// The messages a game is sent about building in the shared world (shared.rs `msg`).
-    const SHARED_BUILD_TYPES: [&str; 5] = ["game_built", "game_unbuilt", "game_pieces", "game_frame_out_of_view", "game_build_refused"];
+    const SHARED_BUILD_TYPES: [&str; 5] = ["game_built", "game_unbuilt", "game_pieces", "game_view", "game_build_refused"];
 
     /// The relay's rate limit reads `clock` from now on.
     fn limit_clock(state: &std::sync::Arc<crate::relay::relay::RelayState>) -> std::sync::Arc<humanity_core::test_clock::ManualClock> {
@@ -4487,11 +4697,11 @@ mod tests {
     /// The household permit the player with seed `[issuer; 32]` (key `issuer_key`) signs for
     /// `grantee` (a did:hum) on `plot` of the server the giver's app opened as `aud`, running out
     /// at `expiry`, minted at `minted`, as the game mints one (pq_crypto.rs `build_plot_permit`),
-    /// under a fresh serial (permit v3, 2026-11-21).
+    /// under a fresh serial; one to build (permit v4).
     fn mint_permit(issuer: u8, issuer_key: &str, aud: &str, plot: &str, grantee: &str, expiry: u64, minted: u64) -> humanity_core::build_permission::Permit {
         let serial = humanity_protocol::pq_crypto::new_friend_cert_serial().expect("randomness");
-        let sig = humanity_protocol::pq_crypto::build_plot_permit(&[issuer; 32], aud, plot, grantee, &serial, expiry, minted).expect("minted");
-        humanity_core::build_permission::Permit { issuer: issuer_key.into(), aud: aud.into(), plot: plot.into(), grantee: grantee.into(), serial, expiry, sig }
+        let sig = humanity_protocol::pq_crypto::build_plot_permit(&[issuer; 32], aud, plot, grantee, "build", &serial, expiry, minted).expect("minted");
+        humanity_core::build_permission::Permit { issuer: issuer_key.into(), aud: aud.into(), plot: plot.into(), grantee: grantee.into(), may: humanity_core::build_permission::PermitMay::Build, serial, expiry, sig }
     }
 
     /// The relay's clock, Unix seconds.
@@ -4513,7 +4723,8 @@ mod tests {
     /// at the part numbered as the last, or when nothing more comes for 10 s.
     async fn whole_list(sock: &mut TestSocket, frame: &str) -> (u64, Vec<Value>, Vec<(u64, u64)>) {
         let (mut seq, mut pieces, mut parts) = (0, Vec::new(), Vec::new());
-        while let Some(g) = next_frame_with(sock, |v| game_payload(v).filter(|g| g["type"] == "game_pieces" && g["frame"] == frame)).await {
+        let of_it = |g: &Value| g["type"] == "game_pieces" && g["frame"] == frame;
+        while let Some(g) = next_frame_with(sock, |v| game_payload(v).filter(of_it)).await {
             seq = g["seq"].as_u64().unwrap_or(u64::MAX);
             pieces.extend(g["pieces"].as_array().cloned().unwrap_or_default());
             let (part, of) = (g["part"].as_u64().unwrap_or(0), g["parts"].as_u64().unwrap_or(0));
@@ -4528,6 +4739,16 @@ mod tests {
     /// The pieces' numbers in a list.
     fn ids_of(pieces: &[Value]) -> Vec<u64> {
         pieces.iter().map(|p| p["piece_id"].as_u64().unwrap_or(0)).collect()
+    }
+
+    /// The frames `messages` bring a list of.
+    fn frames_come(messages: &[Value]) -> std::collections::BTreeSet<String> {
+        messages.iter().filter(|g| g["type"] == "game_pieces").filter_map(|g| g["frame"].as_str()).map(String::from).collect()
+    }
+
+    /// The frames `messages` say have left the view.
+    fn frames_gone(messages: &[Value]) -> std::collections::BTreeSet<String> {
+        messages.iter().filter(|g| g["type"] == "game_view").filter_map(|g| g["gone"].as_array()).flatten().filter_map(|f| f.as_str().map(String::from)).collect()
     }
 
     /// The building messages a socket is sent in the next `ms` milliseconds.
@@ -4601,28 +4822,29 @@ mod tests {
 
     /// A BUILD ON YOUR OWN PLOT REACHES THE NEIGHBOUR, AND A BUILD IN THEIRS IS REFUSED (the
     /// design's named case, the operator's "build only in your own home", 2026-10-03). Ann holds
-    /// p1 and Bo p2, each other's neighbours. Ann's foundation on p1 is kept: her answer carries
-    /// her request's number and `mine`, and Bo, who has p1 in view, is sent the same piece with
+    /// r0-32-0 and Bo the second home, each other's neighbours. Ann's foundation on r0-32-0 is kept: her answer carries
+    /// her request's number and `mine`, and Bo, who has r0-32-0 in view, is sent the same piece with
     /// neither. Bo's foundation inside Ann's plot is refused `not_allowed` / `not_your_plot` with
     /// the one sentence for it, and nothing of it reaches Ann. One row is kept.
     ///
     /// Seen red 2026-10-05 with `may_build` answering Ok for every plot: "Bo's build inside Ann's
-    /// plot is refused: {\"frame\":\"plot:p1\",...,\"type\":\"game_built\"}".
+    /// plot is refused: {\"frame\":\"plot:r0-32-0\",...,\"type\":\"game_built\"}".
     #[tokio::test]
     async fn a_build_on_your_own_plot_reaches_the_neighbour_and_a_build_in_theirs_is_refused() {
+        let (second, _) = next_homes();
         let path = plots_db("sb_own_plot");
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         let (mut ann, _, ann_plot) = joiner(&state, port, 41, "BuildAnn").await;
         let (mut bo, _, bo_plot) = joiner(&state, port, 42, "BuildBo").await;
-        assert_eq!((ann_plot.as_deref(), bo_plot.as_deref()), (Some("p1"), Some("p2")));
+        assert_eq!((ann_plot.as_deref(), bo_plot.as_deref()), (Some("r0-32-0"), Some(second.as_str())));
 
         // (Spots inside the generated ship's 21 x 34 m plots since 2026-12-18; the seed ship's
         // were 55 x 89 m, and Ann built at (48, 0, 36), Bo at (40, 0, 36).)
-        send_json(&mut ann, build_msg(7, "plot:p1", "wood_foundation", [14.0, 0.0, 26.0], 0)).await;
+        send_json(&mut ann, build_msg(7, "plot:r0-32-0", "wood_foundation", [14.0, 0.0, 26.0], 0)).await;
         let hers = answer(&mut ann, 7).await;
         assert_eq!(hers["type"], "game_built", "Ann's build on her own plot: {hers}");
-        assert_eq!((hers["frame"].as_str(), hers["piece"]["mine"].as_bool()), (Some("plot:p1"), Some(true)), "{hers}");
+        assert_eq!((hers["frame"].as_str(), hers["piece"]["mine"].as_bool()), (Some("plot:r0-32-0"), Some(true)), "{hers}");
         assert_eq!(hers["piece"]["position"], serde_json::json!([14.0, 0.0, 26.0]), "{hers}");
         let id = hers["piece"]["piece_id"].as_u64().expect("a piece number");
         let theirs = next_game_of(&mut bo, &["game_built"]).await.expect("Bo, Ann's neighbour, is told of her piece");
@@ -4631,14 +4853,14 @@ mod tests {
         assert_eq!(theirs["seq"], hers["seq"]);
 
         later(&clock);
-        send_json(&mut bo, build_msg(9, "plot:p1", "wood_foundation", [6.0, 0.0, 26.0], 0)).await;
+        send_json(&mut bo, build_msg(9, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 26.0], 0)).await;
         let r = answer(&mut bo, 9).await;
         assert_eq!(r["type"], "game_build_refused", "Bo's build inside Ann's plot is refused: {r}");
         assert_eq!((r["action"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("build"), Some("not_allowed"), Some("not_your_plot")), "{r}");
         assert_eq!(r["message"], sentence("build", "Wood Foundation", "not_allowed", Some("not_your_plot")));
         let to_ann = shared_build_messages_for(&mut ann, 400).await;
         assert!(to_ann.is_empty(), "a refused build reached Ann: {to_ann:?}");
-        assert_eq!(rows_in(&state, "plot:p1"), vec![id], "one row: Ann's");
+        assert_eq!(rows_in(&state, "plot:r0-32-0"), vec![id], "one row: Ann's");
 
         for mut s in [ann, bo] {
             s.close(None).await.ok();
@@ -4647,14 +4869,14 @@ mod tests {
     }
 
     /// ONLY THE HOLDER TAKES DOWN WHAT STANDS ON THEIR PLOT (and the server's admins anything).
-    /// On Ann's p1 stand her foundation and a piece someone else put up there (with her permit,
+    /// On Ann's r0-32-0 stand her foundation and a piece someone else put up there (with her permit,
     /// say). Bo, a visitor, cannot take down hers: refused `not_allowed` / `not_your_plot`, the
     /// one take-down sentence, and it still stands. Ann takes down the other one, whoever built
     /// it; Ada, an admin, takes down Ann's. Each answer carries its request's number, and the
-    /// players with p1 in view are told without it. No row is left.
+    /// players with r0-32-0 in view are told without it. No row is left.
     ///
     /// Seen red 2026-10-05 with `may_remove` answering Ok to everyone: "Bo, a visitor, cannot take
-    /// down Ann's foundation: {\"frame\":\"plot:p1\",...,\"type\":\"game_unbuilt\"}".
+    /// down Ann's foundation: {\"frame\":\"plot:r0-32-0\",...,\"type\":\"game_unbuilt\"}".
     #[tokio::test]
     async fn only_the_holder_takes_down_what_stands_on_their_plot() {
         let path = plots_db("sb_take_down");
@@ -4665,9 +4887,9 @@ mod tests {
         let (mut ada, ada_key, _) = joiner(&state, port, 45, "TakeAda").await;
         state.db.set_role(&ada_key, "admin").expect("make admin");
 
-        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let hers = answer(&mut ann, 1).await["piece"]["piece_id"].as_u64().expect("Ann's foundation is kept");
-        let other = keep_pieces(&state, "plot:p1", 1, "did:hum:SomeoneWithHerPermit").await[0];
+        let other = keep_pieces(&state, "plot:r0-32-0", 1, "did:hum:SomeoneWithHerPermit").await[0];
 
         later(&clock);
         send_json(&mut bo, unbuild_msg(2, hers)).await;
@@ -4675,14 +4897,14 @@ mod tests {
         assert_eq!(r["type"], "game_build_refused", "Bo, a visitor, cannot take down Ann's foundation: {r}");
         assert_eq!((r["action"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("unbuild"), Some("not_allowed"), Some("not_your_plot")), "{r}");
         assert_eq!(r["message"], sentence("unbuild", "Wood Foundation", "not_allowed", Some("not_your_plot")));
-        assert!(rows_in(&state, "plot:p1").contains(&hers), "it still stands");
+        assert!(rows_in(&state, "plot:r0-32-0").contains(&hers), "it still stands");
 
         later(&clock);
         send_json(&mut ann, unbuild_msg(3, other)).await;
         let took = answer(&mut ann, 3).await;
         assert_eq!((took["type"].as_str(), took["piece_id"].as_u64()), (Some("game_unbuilt"), Some(other)), "Ann takes down a piece she did not build: {took}");
         let seen = next_frame_with(&mut bo, |v| game_payload(v).filter(|g| g["type"] == "game_unbuilt" && g["piece_id"] == other)).await;
-        let seen = seen.expect("Bo, with p1 in view, is told");
+        let seen = seen.expect("Bo, with r0-32-0 in view, is told");
         assert!(seen.get("req_id").is_none(), "without Ann's request number: {seen}");
 
         later(&clock);
@@ -4691,7 +4913,7 @@ mod tests {
         assert_eq!((took["type"].as_str(), took["piece_id"].as_u64()), (Some("game_unbuilt"), Some(hers)), "Ada, an admin, takes down Ann's: {took}");
         let told = next_frame_with(&mut ann, |v| game_payload(v).filter(|g| g["type"] == "game_unbuilt" && g["piece_id"] == hers)).await;
         assert!(told.is_some_and(|t| t.get("req_id").is_none()), "Ann is told her piece came down");
-        assert!(rows_in(&state, "plot:p1").is_empty(), "no row is left");
+        assert!(rows_in(&state, "plot:r0-32-0").is_empty(), "no row is left");
 
         for mut s in [ann, bo, ada] {
             s.close(None).await.ok();
@@ -4701,12 +4923,12 @@ mod tests {
 
     /// A HOUSEHOLD PERMIT LETS ITS HOLDER BUILD, AND TAKE DOWN ONLY THEIR OWN (ship homes section
     /// 4; the permit is checked without being stored, pq_crypto.rs `verify_plot_permit`). Ann
-    /// holds p1, Cy p2 and Bo p3. Ann signs Bo a 30-day permit for p1, naming THIS relay's own
-    /// did:hum (its /api/server-info `server_did`): Bo's foundation on p1 is kept and is his
+    /// holds r0-32-0, Cy the second home and Bo the third. Ann signs Bo a 30-day permit for r0-32-0, naming THIS relay's own
+    /// did:hum (its /api/server-info `server_did`): Bo's foundation on r0-32-0 is kept and is his
     /// (`mine`); he cannot take down the foundation Ann put up beside it (`not_your_piece`), and
     /// she can take down his. Refused, each with its own `why`, and nothing kept: a permit that has
-    /// run out (`permit_expired`); one Cy signed for p1, which Cy does not hold
-    /// (`permit_not_from_holder`); Ann's p1 permit used on Cy's p2 (`permit_bad`: the relay
+    /// run out (`permit_expired`); one Cy signed for r0-32-0, which Cy does not hold
+    /// (`permit_not_from_holder`); Ann's r0-32-0 permit used on Cy's plot (`permit_bad`: the relay
     /// checks it against its own facts, never what the permit says it is for); one Ann gave on
     /// another server (`permit_bad`); and no permit at all (`not_your_plot`).
     ///
@@ -4715,25 +4937,27 @@ mod tests {
     /// {...\"reason\":\"not_allowed\",...,\"why\":\"not_your_plot\"}".
     #[tokio::test]
     async fn a_household_permit_lets_its_holder_build_and_take_down_only_their_own() {
+        let (second, third) = next_homes();
+        let second_frame = format!("plot:{second}");
         let path = plots_db("sb_permit");
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         let (mut ann, ann_key, _) = joiner(&state, port, 46, "PermitAnn").await;
         let (cy, cy_key, _) = joiner(&state, port, 47, "PermitCy").await;
         let (mut bo, bo_key, bo_plot) = joiner(&state, port, 48, "PermitBo").await;
-        assert_eq!(bo_plot.as_deref(), Some("p3"), "Ann p1, Cy p2, Bo p3");
+        assert_eq!(bo_plot.as_deref(), Some(third.as_str()), "Ann r0-32-0, Cy {second}, Bo {third}");
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
         let day = 86_400;
-        let good = mint_permit(46, &ann_key, &here, "p1", &bo_did, now + 30 * day, now);
+        let good = mint_permit(46, &ann_key, &here, "r0-32-0", &bo_did, now + 30 * day, now);
 
-        send_json(&mut bo, with_permit(build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0), &good)).await;
+        send_json(&mut bo, with_permit(build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0), &good)).await;
         let his = answer(&mut bo, 1).await;
         assert_eq!(his["type"], "game_built", "Bo builds on Ann's plot with her permit: {his}");
         assert_eq!(his["piece"]["mine"], true, "{his}");
         let his = his["piece"]["piece_id"].as_u64().unwrap();
-        send_json(&mut ann, build_msg(2, "plot:p1", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(2, "plot:r0-32-0", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
         let hers = answer(&mut ann, 2).await["piece"]["piece_id"].as_u64().expect("Ann's own foundation");
 
         later(&clock);
@@ -4746,11 +4970,11 @@ mod tests {
         assert_eq!(answer(&mut ann, 4).await["type"], "game_unbuilt", "Ann takes down Bo's");
 
         let refused = [
-            ("a permit that has run out", "plot:p1", Some(mint_permit(46, &ann_key, &here, "p1", &bo_did, now - day, now - 10 * day)), "permit_expired"),
-            ("a permit from Cy, who does not hold p1", "plot:p1", Some(mint_permit(47, &cy_key, &here, "p1", &bo_did, now + day, now)), "permit_not_from_holder"),
-            ("Ann's p1 permit on Cy's p2", "plot:p2", Some(good.clone()), "permit_bad"),
-            ("a permit Ann gave on another server", "plot:p1", Some(mint_permit(46, &ann_key, "another.example", "p1", &bo_did, now + day, now)), "permit_bad"),
-            ("no permit at all", "plot:p1", None, "not_your_plot"),
+            ("a permit that has run out", "plot:r0-32-0", Some(mint_permit(46, &ann_key, &here, "r0-32-0", &bo_did, now - day, now - 10 * day)), "permit_expired"),
+            ("a permit from Cy, who does not hold r0-32-0", "plot:r0-32-0", Some(mint_permit(47, &cy_key, &here, "r0-32-0", &bo_did, now + day, now)), "permit_not_from_holder"),
+            ("Ann's r0-32-0 permit on Cy's plot", second_frame.as_str(), Some(good.clone()), "permit_bad"),
+            ("a permit Ann gave on another server", "plot:r0-32-0", Some(mint_permit(46, &ann_key, "another.example", "r0-32-0", &bo_did, now + day, now)), "permit_bad"),
+            ("no permit at all", "plot:r0-32-0", None, "not_your_plot"),
         ];
         for (k, (what, frame, permit, why)) in refused.iter().enumerate() {
             later(&clock);
@@ -4761,8 +4985,8 @@ mod tests {
             assert_eq!((r["type"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("game_build_refused"), Some("not_allowed"), Some(*why)), "{what}: {r}");
             assert_eq!(r["message"], sentence("build", "Wood Wall", "not_allowed", Some(*why)), "{what}");
         }
-        assert_eq!(rows_in(&state, "plot:p1"), vec![hers], "only Ann's own foundation stands on p1");
-        assert!(rows_in(&state, "plot:p2").is_empty(), "nothing on Cy's plot");
+        assert_eq!(rows_in(&state, "plot:r0-32-0"), vec![hers], "only Ann's own foundation stands on r0-32-0");
+        assert!(rows_in(&state, second_frame.as_str()).is_empty(), "nothing on Cy's plot");
 
         for mut s in [ann, cy, bo] {
             s.close(None).await.ok();
@@ -4785,6 +5009,50 @@ mod tests {
     /// A `game_permit_check` numbered `req_id` for permit `p`, as the game sends it.
     fn permit_check_msg(req_id: u32, p: &humanity_core::build_permission::Permit) -> Value {
         serde_json::json!({ "type": "game_permit_check", "req_id": req_id, "permit": p })
+    }
+
+    /// THE SERVER ITSELF KEEPS A HOME SHUT, on a real relay: Bo's game sends steps into Ann's garden, as one
+    /// that ignores every wall would. Without a permit he is put back on the street and told why, and Ann never
+    /// sees him in her garden; once the relay has checked her permit for him, only to come in, the same step
+    /// is taken and she does.
+    #[tokio::test]
+    async fn nobody_steps_into_a_home_they_were_not_let_into() {
+        let path = plots_db("home_doors");
+        let (state, port, server) = relay_on(&path).await;
+        let clock = limit_clock(&state);
+        let (mut ann, ann_key, ann_plot) = joiner(&state, port, 96, "DoorAnn").await;
+        let (mut bo, bo_key, _) = joiner(&state, port, 97, "DoorBo").await;
+        assert_eq!(ann_plot.as_deref(), Some("r0-32-0"));
+        let (gate, garden) = {
+            let w = state.game_world.read().await;
+            let p = w.ship_plots.plot("r0-32-0").cloned().expect("Ann's plot");
+            let mid = glam::Vec3::from(p.origin) + glam::Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
+            let gate = glam::Vec3::from(w.outside_of("r0-32-0", mid));
+            (gate.to_array(), (gate + (mid - gate).normalize() * 12.0).to_array())
+        };
+        stand_at(&state, &bo_key, gate).await;
+        step_applied(&mut bo, garden, 0).await;
+        let c = next_game_of(&mut bo, &["game_position_correction"]).await.expect("Bo is put back");
+        assert_eq!((c["reason"].as_str(), c["position"].clone()), (Some("not_let_in"), serde_json::json!(gate)), "{c}");
+        let seen: Vec<Value> = game_messages_for(&mut ann, 400).await.into_iter().flat_map(|g| moves_in(&g, garden)).filter(|m| dist_v(&m["position"], garden) < 1.0).collect();
+        assert!(seen.is_empty(), "Ann saw somebody in her garden: {seen:?}");
+
+        let here = crate::relay::audience::test_pass_audience(&state);
+        let now = unix_now();
+        let grantee = crate::relay::storage::plot_owner_id(&bo_key);
+        let mut permit = mint_permit(96, &ann_key, &here, "r0-32-0", &grantee, now + 86_400, now);
+        permit.may = humanity_core::build_permission::PermitMay::ComeIn;
+        permit.sig = humanity_protocol::pq_crypto::build_plot_permit(&[96; 32], &here, "r0-32-0", &grantee, "come_in", &permit.serial, permit.expiry, now).expect("minted");
+        later(&clock);
+        send_json(&mut bo, permit_check_msg(1, &permit)).await;
+        assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "Ann's permit works");
+        step_applied(&mut bo, garden, 1).await;
+        next_move(&mut ann, garden).await.expect("Ann sees her guest come in");
+        assert!(dist(relay_position(&state, &bo_key).await, garden) < 1e-3, "the relay holds him in her garden");
+
+        ann.close(None).await.ok();
+        bo.close(None).await.ok();
+        server.abort();
     }
 
     /// The relay's answer to permit check `req_id`: the next `game_permit_status` carrying it.
@@ -4839,10 +5107,10 @@ mod tests {
 
     /// THE RELAY SAYS WHETHER A PERMIT WORKS, AND TELLS NOTHING ELSE (ship homes 5b, plan sections
     /// 3.5 and 3.11). Bo signs in and, before he joins the shared world, asks whether Ann's permit
-    /// for p1 works: ask again later (`again`), since a game asks after its welcome. Ann holds p1
-    /// and Bo p2. Joined, Bo asks again: it works (`ok` and nothing more). A second check within
+    /// for r0-32-0 works: ask again later (`again`), since a game asks after its welcome. Ann holds r0-32-0
+    /// and Bo the second home. Joined, Bo asks again: it works (`ok` and nothing more). A second check within
     /// 200 ms is `again`. Nothing is stored (every table keeps its count of rows), and Ann and a
-    /// bystander admin are sent nothing at all. Ann steps out and the admin gives p1 back: the same
+    /// bystander admin are sent nothing at all. Ann steps out and the admin gives r0-32-0 back: the same
     /// permit now answers `permit_not_from_holder`, with its words, which name nobody. The relay's
     /// log has the two lines the proof rig reads, and no line the checks wrote carries any of the
     /// three keys, their first 16 characters, or their `did:hum`. (Older lines in the same log do
@@ -4858,6 +5126,7 @@ mod tests {
     /// [\"friend_cert_revocations: 1\"]" failed.
     #[tokio::test]
     async fn the_relay_says_whether_a_permit_works_and_tells_nothing_else() {
+        let (second, _) = next_homes();
         let path = plots_db("permit_check");
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
@@ -4869,14 +5138,14 @@ mod tests {
         let (mut bo, bo_key) = bind_socket_from(&state, port, [92u8; 32], Some("CheckBo"), 1, Some("10.55.0.92")).await;
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let now = unix_now();
-        let from_ann = mint_permit(91, &ann_key, &here, "p1", &crate::relay::storage::plot_owner_id(&bo_key), now + 30 * 86_400, now);
+        let from_ann = mint_permit(91, &ann_key, &here, "r0-32-0", &crate::relay::storage::plot_owner_id(&bo_key), now + 30 * 86_400, now);
 
         send_json(&mut bo, permit_check_msg(1, &from_ann)).await;
         let not_joined = permit_status_of(&mut bo, 1).await;
-        let again = |req_id: u32| serde_json::json!({ "type": "game_permit_status", "req_id": req_id, "plot": "p1", "ok": false, "again": true });
+        let again = |req_id: u32| serde_json::json!({ "type": "game_permit_status", "req_id": req_id, "plot": "r0-32-0", "ok": false, "again": true });
         assert_eq!(not_joined, again(1), "a check before joining is asked again later");
         let w = welcome_after_join(&mut bo, "CheckBo").await;
-        assert_eq!((ann_plot.as_deref(), welcome_plot(&w).as_deref()), (Some("p1"), Some("p2")), "Ann p1, Bo p2");
+        assert_eq!((ann_plot.as_deref(), welcome_plot(&w).as_deref()), (Some("r0-32-0"), Some(second.as_str())), "Ann r0-32-0, Bo {second}");
         for s in [&mut admin, &mut ann, &mut bo] {
             frames_until_quiet(s, 300).await;
         }
@@ -4887,7 +5156,7 @@ mod tests {
         later(&clock);
         send_json(&mut bo, permit_check_msg(2, &from_ann)).await;
         let works = permit_status_of(&mut bo, 2).await;
-        assert_eq!(works, serde_json::json!({ "type": "game_permit_status", "req_id": 2, "plot": "p1", "ok": true }), "Ann's permit for Bo works");
+        assert_eq!(works, serde_json::json!({ "type": "game_permit_status", "req_id": 2, "plot": "r0-32-0", "ok": true }), "Ann's permit for Bo works");
         send_json(&mut bo, permit_check_msg(3, &from_ann)).await;
         assert_eq!(permit_status_of(&mut bo, 3).await, again(3), "a second check within 200 ms is asked again later");
         for (who, sock) in [("Ann", &mut ann), ("the admin", &mut admin)] {
@@ -4901,17 +5170,17 @@ mod tests {
         // Ann steps out, and the admin gives her plot back.
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "p1" })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "r0-32-0" })).await;
         let notice = next_game_of(&mut admin, &["game_admin_notice", "game_admin_error"]).await.expect("the admin is answered");
-        assert!(notice["message"].as_str().is_some_and(|m| m.contains("Released plot p1")), "{notice}");
+        assert!(notice["message"].as_str().is_some_and(|m| m.contains("Released the home at 1 Street 17")), "{notice}");
         later(&clock);
         send_json(&mut bo, permit_check_msg(4, &from_ann)).await;
         let gone = permit_status_of(&mut bo, 4).await;
-        assert_eq!(gone, permit_refused(4, "p1", "permit_not_from_holder"), "after Ann gave p1 back, Bo's permit still works: {gone}");
+        assert_eq!(gone, permit_refused(4, "r0-32-0", "permit_not_from_holder"), "after Ann gave r0-32-0 back, Bo's permit still works: {gone}");
 
         drop(listening);
         let logged = log.text();
-        for line in ["Game: permit for p1 checked (ok)", "Game: permit for p1 checked (not_allowed/permit_not_from_holder)"] {
+        for line in ["Game: permit for r0-32-0 checked (ok)", "Game: permit for r0-32-0 checked (not_allowed/permit_not_from_holder)"] {
             assert!(logged.contains(line), "the log has no {line:?}:\n{logged}");
         }
         // Every line the building handlers wrote (the permit check's among them), by their target.
@@ -4927,13 +5196,13 @@ mod tests {
     }
 
     /// A PERMIT CHECK NEVER ANSWERS ABOUT SOMEONE ELSE'S PERMIT (ship homes 5b, plan section 3.11).
-    /// Ann holds p1, Bo p2 and Cy p3. Cy holds three permits for p1: one from Ann; one from Dee,
+    /// Ann holds r0-32-0, Bo the second home and Cy the third. Cy holds three permits for r0-32-0: one from Ann; one from Dee,
     /// who holds no plot; and one Ann gave and then took back (`cert_revoke` on her own socket,
     /// answered `cert_revoked`). Cy, whose permits they are, is told the truth about each: it
     /// works, `permit_not_from_holder`, `permit_withdrawn`. Bo shows the same three and is told
     /// `permit_bad` each time, word for word the same answer: the signature is checked over Bo's
     /// own id before the withdrawal list or the plot's holder is read, so nothing Bo hears depends
-    /// on who holds p1 or on what Ann took back. Ann and Cy are sent nothing of Bo's checks.
+    /// on who holds r0-32-0 or on what Ann took back. Ann and Cy are sent nothing of Bo's checks.
     ///
     /// Seen red 2026-10-12 with the holder read moved before the signature in `permit_lets_in`:
     /// "permit_not_from_holder told about Cy's permit (Dee's, for a plot Dee does not hold)"
@@ -4941,21 +5210,22 @@ mod tests {
     /// Cy's permit (the one Ann took back)" failed.
     #[tokio::test]
     async fn a_permit_check_never_answers_about_someone_elses_permit() {
+        let (second, third) = next_homes();
         let path = plots_db("permit_check_others");
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         let (mut ann, ann_key, _) = joiner(&state, port, 93, "OthersAnn").await;
         let (mut bo, _, _) = joiner(&state, port, 94, "OthersBo").await;
         let (mut cy, cy_key, cy_plot) = joiner(&state, port, 95, "OthersCy").await;
-        assert_eq!(cy_plot.as_deref(), Some("p3"), "Ann p1, Bo p2, Cy p3");
+        assert_eq!(cy_plot.as_deref(), Some(third.as_str()), "Ann r0-32-0, Bo {second}, Cy {third}");
         let dee_key = key_of_seed(96);
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let cy_did = crate::relay::storage::plot_owner_id(&cy_key);
         let now = unix_now();
         let month = now + 30 * 86_400;
-        let from_ann = mint_permit(93, &ann_key, &here, "p1", &cy_did, month, now);
-        let from_dee = mint_permit(96, &dee_key, &here, "p1", &cy_did, month, now);
-        let taken_back = mint_permit(93, &ann_key, &here, "p1", &cy_did, month, now);
+        let from_ann = mint_permit(93, &ann_key, &here, "r0-32-0", &cy_did, month, now);
+        let from_dee = mint_permit(96, &dee_key, &here, "r0-32-0", &cy_did, month, now);
+        let taken_back = mint_permit(93, &ann_key, &here, "r0-32-0", &cy_did, month, now);
         send_json(&mut ann, serde_json::json!({ "type": "cert_revoke", "serial": taken_back.serial })).await;
         let serial = taken_back.serial.clone();
         let revoked = next_frame_with(&mut ann, |v| (v["type"] == "cert_revoked" && v["serial"] == serial.as_str()).then(|| v.clone())).await;
@@ -4971,8 +5241,8 @@ mod tests {
             send_json(&mut cy, permit_check_msg(req, p)).await;
             let r = permit_status_of(&mut cy, req).await;
             let want = match why {
-                None => serde_json::json!({ "type": "game_permit_status", "req_id": req, "plot": "p1", "ok": true }),
-                Some(w) => permit_refused(req, "p1", w),
+                None => serde_json::json!({ "type": "game_permit_status", "req_id": req, "plot": "r0-32-0", "ok": true }),
+                Some(w) => permit_refused(req, "r0-32-0", w),
             };
             assert_eq!(r, want, "Cy is told the truth about {what}");
         }
@@ -4982,7 +5252,7 @@ mod tests {
             let req = 20 + k as u32;
             send_json(&mut bo, permit_check_msg(req, p)).await;
             let r = permit_status_of(&mut bo, req).await;
-            assert_eq!(r, permit_refused(req, "p1", "permit_bad"), "{} told about Cy's permit ({what}): {r}", r["why"].as_str().unwrap_or("something"));
+            assert_eq!(r, permit_refused(req, "r0-32-0", "permit_bad"), "{} told about Cy's permit ({what}): {r}", r["why"].as_str().unwrap_or("something"));
             told.push(r.as_object().unwrap().iter().filter(|(f, _)| *f != "req_id").map(|(f, v)| format!("{f}={v}")).collect::<Vec<_>>());
         }
         assert!(told.windows(2).all(|w| w[0] == w[1]), "Bo heard different answers about Cy's permits: {told:?}");
@@ -4998,9 +5268,9 @@ mod tests {
     }
 
     /// A PERMIT CHECK SAYS WHEN A PERMIT WAS TAKEN BACK (ship homes 5b, amendment A1). Ann holds
-    /// p1 and gives Bo (p2) two permits for it. Bo's check of the first works. Ann takes it back
+    /// r0-32-0 and gives Bo (the second home) two permits for it. Bo's check of the first works. Ann takes it back
     /// over her own socket (`cert_revoke`, answered `cert_revoked`): Bo's next check of it says
-    /// `permit_withdrawn` with its words, and a wall he builds on p1 with it is refused the same,
+    /// `permit_withdrawn` with its words, and a wall he builds on r0-32-0 with it is refused the same,
     /// while the second permit still works (a withdrawal names one permit).
     ///
     /// Seen red 2026-10-12 with the withdrawal lookup skipped in `permit_lets_in`: "after Ann took
@@ -5008,17 +5278,18 @@ mod tests {
     /// `{"ok":true,"plot":"p1","req_id":2,"type":"game_permit_status"}`.
     #[tokio::test]
     async fn a_permit_check_says_when_a_permit_was_taken_back() {
+        let (second, _) = next_homes();
         let path = plots_db("permit_check_withdrawn");
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         let (mut ann, ann_key, _) = joiner(&state, port, 97, "TakeBackAnn").await;
         let (mut bo, bo_key, bo_plot) = joiner(&state, port, 98, "TakeBackBo").await;
-        assert_eq!(bo_plot.as_deref(), Some("p2"), "Ann p1, Bo p2");
+        assert_eq!(bo_plot.as_deref(), Some(second.as_str()), "Ann r0-32-0, Bo {second}");
         let here = crate::relay::audience::test_pass_audience(&state); // a name of this relay any client may use
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
-        let first = mint_permit(97, &ann_key, &here, "p1", &bo_did, now + 30 * 86_400, now);
-        let second = mint_permit(97, &ann_key, &here, "p1", &bo_did, now + 30 * 86_400, now);
+        let first = mint_permit(97, &ann_key, &here, "r0-32-0", &bo_did, now + 30 * 86_400, now);
+        let second = mint_permit(97, &ann_key, &here, "r0-32-0", &bo_did, now + 30 * 86_400, now);
 
         send_json(&mut bo, permit_check_msg(1, &first)).await;
         assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "before it is taken back, Bo's permit works");
@@ -5030,9 +5301,9 @@ mod tests {
         later(&clock);
         send_json(&mut bo, permit_check_msg(2, &first)).await;
         let taken = permit_status_of(&mut bo, 2).await;
-        assert_eq!(taken, permit_refused(2, "p1", "permit_withdrawn"), "after Ann took it back, Bo's permit still works: {taken}");
+        assert_eq!(taken, permit_refused(2, "r0-32-0", "permit_withdrawn"), "after Ann took it back, Bo's permit still works: {taken}");
         later(&clock);
-        send_json(&mut bo, with_permit(build_msg(3, "plot:p1", "wood_wall", [6.0, 0.2, 18.0], 0), &first)).await;
+        send_json(&mut bo, with_permit(build_msg(3, "plot:r0-32-0", "wood_wall", [6.0, 0.2, 18.0], 0), &first)).await;
         let r = answer(&mut bo, 3).await;
         assert_eq!((r["type"].as_str(), r["reason"].as_str(), r["why"].as_str()), (Some("game_build_refused"), Some("not_allowed"), Some("permit_withdrawn")), "a build with it: {r}");
         later(&clock);
@@ -5125,69 +5396,73 @@ mod tests {
     }
 
     /// A JOIN GETS THE PLOTS IN VIEW AND NOT THE FAR ONES (increment 4's 250 m and 300 m, by each
-    /// frame's floor). Pieces stand on p2 and on p12, at the far end of the row of plots, 382 m
-    /// from p1. A player joining at p1's door is sent the list of every frame whose floor comes
-    /// within 250 m of where they stand (p1 to p3 and the Commons among them, p2's with its piece),
-    /// and nothing of p12. Walking along Main Street to 249 m from p12 brings p12's list, with its
-    /// piece, and takes out of view every frame in view at the door that is now past 300 m (the
-    /// far end of the row behind them); walking back to 301 m takes p12 out again.
+    /// frame's floor). Pieces stand on r0-30-0 and on r0-18-0, at the far end of the row of plots, 382 m
+    /// from r0-32-0. A player joining at r0-32-0's door has in view every frame whose floor comes
+    /// within 250 m of where they stand (r0-32-0 to r0-38-0 and the Commons among them). They are sent r0-30-0's list, with its
+    /// piece, and not a word of the others, where nobody has built. Walking along Main Street to 249 m from r0-18-0 brings r0-18-0's
+    /// list, with its piece, and takes out of view every frame in view at the door that is now past 300 m (the
+    /// far end of the row behind them); walking back to 301 m takes r0-18-0 out again, and they are told that.
     ///
     /// Until the seed ship was deleted on 2026-12-18 the frames were listed by hand: the Commons,
-    /// First Street, p1 to p3, the cabin block's hall and its sixteen cabins and General Services
-    /// at the door, p12 1 km up First Street. The generated ship's (ring_plots.rs) are worked out
+    /// First Street, r0-32-0 to r0-38-0, the cabin block's hall and its sixteen cabins and General Services
+    /// at the door, r0-18-0 1 km up First Street. The generated ship's (ring_plots.rs) are worked out
     /// from the ship as it stands.
     ///
-    /// Seen red 2026-10-05 with every frame sent on a join: "the frames in view at p1's door /
-    /// left: {\"plot:p1\", \"plot:p10\", \"plot:p11\", \"plot:p12\", ...".
+    /// Seen red 2026-12-24 with twelve columns of homes open and a message a frame (GitHub run 51535681473): "r0-18-0 came into
+    /// view, with its piece / left: [] / right: [2]", over a hundred came and as many went in one step, more than the relay's send
+    /// queue holds. And
+    /// 2026-10-05 with every frame sent on a join: "the frames in view at p1's door /
+    /// left: {\"plot:r0-32-0\", \"plot:r0-20-0\", \"plot:r0-48-0\", \"plot:r0-18-0\", ...".
     #[tokio::test]
     async fn a_join_gets_the_plots_in_view_and_not_the_far_ones() {
         let path = plots_db("sb_view");
         let (state, port, server) = relay_on(&path).await;
-        let on_p2 = keep_pieces(&state, "plot:p2", 1, "did:hum:TheHolderOfP2").await[0];
-        let on_p12 = keep_pieces(&state, "plot:p12", 1, "did:hum:TheHolderOfP12").await[0];
+        let on_p2 = keep_pieces(&state, "plot:r0-30-0", 1, "did:hum:TheHolderOfP2").await[0];
+        let on_p12 = keep_pieces(&state, "plot:r0-18-0", 1, "did:hum:TheHolderOfP12").await[0];
         let (mut j, j_key, plot) = joiner(&state, port, 58, "ViewJoiner").await;
-        assert_eq!(plot.as_deref(), Some("p1"));
+        assert_eq!(plot.as_deref(), Some("r0-32-0"));
         let lists = shared_build_messages_for(&mut j, 800).await;
-        let frames: std::collections::BTreeSet<&str> = lists.iter().filter(|g| g["type"] == "game_pieces").filter_map(|g| g["frame"].as_str()).collect();
         let in_view = frames_within(where_stands(&state, &j_key).await, 250.0);
-        for must in ["plot:p1", "plot:p2", "plot:p3", "zone:commons"] {
-            assert!(in_view.contains(must), "{must} is within 250 m of p1's door: {in_view:?}");
+        for must in ["plot:r0-32-0", "plot:r0-30-0", "plot:r0-38-0", "zone:commons"] {
+            assert!(in_view.contains(must), "{must} is within 250 m of r0-32-0's door: {in_view:?}");
         }
-        assert!(!in_view.contains("plot:p12"), "p12 is far from p1's door: {in_view:?}");
-        let want: std::collections::BTreeSet<&str> = in_view.iter().map(String::as_str).collect();
-        assert_eq!(frames, want, "the frames in view at p1's door");
-        let p2 = lists.iter().find(|g| g["frame"] == "plot:p2").unwrap();
-        assert_eq!(ids_of(p2["pieces"].as_array().unwrap()), vec![on_p2], "p2's list has its piece");
+        assert!(!in_view.contains("plot:r0-18-0"), "r0-18-0 is far from r0-32-0's door: {in_view:?}");
+        let seen = |state: std::sync::Arc<crate::relay::relay::RelayState>, key: String| async move { state.game_world.read().await.pieces.in_view_of(&key) };
+        assert_eq!(seen(state.clone(), j_key.clone()).await, in_view, "the frames in view at r0-32-0's door");
+        assert_eq!(lists.len(), 1, "one message, the pieces on r0-30-0, and nothing of the other {} frames in view: {lists:?}", in_view.len() - 1);
+        let p2 = lists.iter().find(|g| g["frame"] == "plot:r0-30-0").unwrap();
+        assert_eq!(ids_of(p2["pieces"].as_array().unwrap()), vec![on_p2], "r0-30-0's list has its piece");
 
-        // Along Main Street (z -0.5, just fore of the plots' ends) to 249 m from p12's floor.
-        let p12_x = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).expect("the ship loads").plot("p12").expect("the ship has p12").origin.0;
+        // Along Main Street (z -0.5, just fore of the plots' ends) to 249 m from r0-18-0's floor.
+        let p12_x = humanity_ship::ship_structure::ShipPlots::load(std::path::Path::new("data")).expect("the ship loads").plot("r0-18-0").expect("the ship has r0-18-0").origin.0;
         let there = [p12_x - 249.0, 1.7, -0.5];
-        stand_at(&state, &j_key, [there[0] - 1.0, 1.7, -0.5]).await;
+        // Half a metre out of its view, and one step into it.
+        stand_at(&state, &j_key, [there[0] - 1.5, 1.7, -0.5]).await;
         step_applied(&mut j, there, 0).await;
-        let (_, pieces, _) = whole_list(&mut j, "plot:p12").await;
-        assert_eq!(ids_of(&pieces), vec![on_p12], "p12 came into view, with its piece");
-        let gone = shared_build_messages_for(&mut j, 600).await;
-        let gone: std::collections::BTreeSet<&str> = gone.iter().filter(|g| g["type"] == "game_frame_out_of_view").filter_map(|g| g["frame"].as_str()).collect();
+        let news = shared_build_messages_for(&mut j, 1000).await;
+        let p12 = news.iter().find(|g| g["frame"] == "plot:r0-18-0").expect("r0-18-0 came into view");
+        assert_eq!(ids_of(p12["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         let still = frames_within(there, 300.0);
-        let want: std::collections::BTreeSet<&str> = in_view.iter().filter(|f| !still.contains(*f)).map(String::as_str).collect();
-        assert!(!want.is_empty(), "some frame at the door is past 300 m from here");
-        assert_eq!(gone, want, "the far end of the row behind is out of view");
+        assert!(in_view.iter().any(|f| !still.contains(f)), "some frame at the door is past 300 m from here");
+        let want: std::collections::BTreeSet<String> = in_view.iter().filter(|f| still.contains(*f)).cloned().chain(frames_within(there, 250.0)).collect();
+        assert_eq!(seen(state.clone(), j_key.clone()).await, want, "the far end of the row behind is out of view");
+        assert_eq!((frames_gone(&news), news.len()), (["plot:r0-30-0".to_string()].into(), 2), "of all that came and went, only these two have a piece on them: {news:?}");
 
-        // Back to 301 m from p12's floor.
+        // Back to 301 m from r0-18-0's floor.
         stand_at(&state, &j_key, [p12_x - 299.0, 1.7, -0.5]).await;
         step_applied(&mut j, [p12_x - 301.0, 1.7, -0.5], 0).await;
-        let out = next_frame_with(&mut j, |v| game_payload(v).filter(|g| g["type"] == "game_frame_out_of_view" && g["frame"] == "plot:p12")).await;
-        assert!(out.is_some(), "p12 left the view at 301 m");
+        let news = shared_build_messages_for(&mut j, 1000).await;
+        assert_eq!((frames_gone(&news), news.len()), (["plot:r0-18-0".to_string()].into(), 1), "r0-18-0 left the view at 301 m, and that is all they are told: {news:?}");
 
         j.close(None).await.ok();
         server.abort();
     }
 
     /// PIECES KEEP THEIR NUMBERS ACROSS A RECONNECT AND A RELAY RESTART (every piece is its row,
-    /// written before anyone is told). Ann builds a foundation and a wall on p1; her socket
-    /// closes and a new one joins: her list of p1 has both, by the same numbers, `mine`. The relay
+    /// written before anyone is told). Ann builds a foundation and a wall on r0-32-0; her socket
+    /// closes and a new one joins: her list of r0-32-0 has both, by the same numbers, `mine`. The relay
     /// restarts on the same database: her list has both again, by the same numbers, with the
-    /// frame's count of changes back at 0; and her next piece gets a number higher than any
+    /// frame's count of changes back at 1; and her next piece gets a number higher than any
     /// before.
     ///
     /// Seen red 2026-10-05 with the row's write skipped in `keep` (a number counted in memory):
@@ -5198,17 +5473,17 @@ mod tests {
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         let (mut ann, ann_key, _) = joiner(&state, port, 59, "KeepAnn").await;
-        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let first = answer(&mut ann, 1).await["piece"]["piece_id"].as_u64().unwrap();
         later(&clock);
-        send_json(&mut ann, build_msg(2, "plot:p1", "wood_wall", [6.0, 0.2, 18.0], 0)).await;
+        send_json(&mut ann, build_msg(2, "plot:r0-32-0", "wood_wall", [6.0, 0.2, 18.0], 0)).await;
         let second = answer(&mut ann, 2).await["piece"]["piece_id"].as_u64().unwrap();
         let both = vec![first, second];
 
         ann.close(None).await.ok();
         assert!(wait_until(|| async { live_count(&state, &ann_key).await == 0 }).await, "the socket closed");
         let (mut again, _, _) = joiner(&state, port, 59, "KeepAnn").await;
-        let (_, pieces, _) = whole_list(&mut again, "plot:p1").await;
+        let (_, pieces, _) = whole_list(&mut again, "plot:r0-32-0").await;
         assert_eq!(ids_of(&pieces), both, "after a reconnect");
         assert!(pieces.iter().all(|p| p["mine"] == true), "both hers: {pieces:?}");
         again.close(None).await.ok();
@@ -5217,11 +5492,11 @@ mod tests {
         drop(state);
         let (state, port, server) = relay_on(&path).await;
         let (mut after, _, _) = joiner(&state, port, 59, "KeepAnn").await;
-        let (seq, pieces, _) = whole_list(&mut after, "plot:p1").await;
+        let (seq, pieces, _) = whole_list(&mut after, "plot:r0-32-0").await;
         assert_eq!(ids_of(&pieces), both, "after a restart / left: {:?} / right: {both:?}", ids_of(&pieces));
-        assert_eq!(seq, 0, "a restarted relay counts changes from 0");
+        assert_eq!(seq, 1, "a restarted relay counts the pieces it finds as the first change");
         assert!(pieces.iter().all(|p| p["mine"] == true), "both still hers: {pieces:?}");
-        send_json(&mut after, build_msg(3, "plot:p1", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
+        send_json(&mut after, build_msg(3, "plot:r0-32-0", "wood_foundation", [14.0, 0.0, 20.0], 0)).await;
         let third = answer(&mut after, 3).await["piece"]["piece_id"].as_u64().unwrap();
         assert!(third > second, "a new piece's number is higher than any before: {third} after {second}");
 
@@ -5230,17 +5505,17 @@ mod tests {
     }
 
     /// EVERY CHANGE MOVES ITS FRAME'S SEQ BY ONE, AND THE LIST CARRIES IT (shared.rs `seq`). Bo
-    /// joins with p1 empty: its list says 0. Ann builds three pieces on p1 (answered 1, 2, 3, and
-    /// Bo is told 1, 2, 3) and takes the second down (4, to both). Cy, joining after, is sent p1's
-    /// list at 4 with the two pieces still standing, and Bo, asking for p1 again, the same. Lists
+    /// joins with nothing built anywhere, and is told nothing. Ann builds three pieces on r0-32-0 (answered 1, 2, 3, and
+    /// Bo is told 1, 2, 3) and takes the second down (4, to both). Cy, joining after, is sent r0-32-0's
+    /// list at 4 with the two pieces still standing, and Bo, asking for r0-32-0 again, the same. Lists
     /// asked for again come one a second per player, whichever frame (`PIECES_REQUEST_INTERVAL_MS`,
-    /// the pace the game keeps): Bo's ask for p2 straight after is refused `rate_limited`, and a
-    /// second later answered with p2's list, empty, in one part.
+    /// the pace the game keeps): Bo's ask for r0-30-0 straight after is refused `rate_limited`, and a
+    /// second later answered with r0-30-0's list, empty, in one part.
     ///
     /// Seen red 2026-10-05 with a take-down leaving its frame's count where it was: "Ann's
     /// take-down is change 4 / left: Number(3) / right: 4"; and with the limit kept per player
     /// AND frame (as first built): "another frame's list within the second:
-    /// {\"frame\":\"plot:p2\",\"part\":1,\"parts\":1,\"pieces\":[],...,\"type\":\"game_pieces\"}".
+    /// {\"frame\":\"plot:r0-30-0\",\"part\":1,\"parts\":1,\"pieces\":[],...,\"type\":\"game_pieces\"}".
     #[tokio::test]
     async fn every_change_moves_its_frames_seq_by_one_and_the_snapshot_carries_it() {
         let path = plots_db("sb_seq");
@@ -5248,15 +5523,15 @@ mod tests {
         let clock = limit_clock(&state);
         let (mut ann, _, _) = joiner(&state, port, 61, "SeqAnn").await;
         let (mut bo, _, _) = joiner(&state, port, 62, "SeqBo").await;
-        let (seq, pieces, _) = whole_list(&mut bo, "plot:p1").await;
-        assert_eq!((seq, pieces.len()), (0, 0), "Bo joins with p1 empty");
+        let told = shared_build_messages_for(&mut bo, 500).await;
+        assert!(told.is_empty(), "nobody has built anywhere, so Bo is told of no frame: {told:?}");
 
         let mut ids = Vec::new();
-        // Inside p1's 21 m since 2026-12-18 (x 10, 20, 30 on the seed ship's 55 m plots).
+        // Inside r0-32-0's 21 m since 2026-12-18 (x 10, 20, 30 on the seed ship's 55 m plots).
         for (k, x) in [4.0f32, 10.0, 16.0].into_iter().enumerate() {
             later(&clock);
             let req = k as u32 + 1;
-            send_json(&mut ann, build_msg(req, "plot:p1", "wood_foundation", [x, 0.0, 20.0], 0)).await;
+            send_json(&mut ann, build_msg(req, "plot:r0-32-0", "wood_foundation", [x, 0.0, 20.0], 0)).await;
             let a = answer(&mut ann, req).await;
             assert_eq!(a["seq"], req as u64, "Ann's build {req}: {a}");
             ids.push(a["piece"]["piece_id"].as_u64().unwrap());
@@ -5270,21 +5545,21 @@ mod tests {
         assert_eq!(down["seq"].as_u64(), Some(4), "Bo is told the take-down at 4 / left: {} / right: 4", down["seq"]);
 
         let (mut cy, _, _) = joiner(&state, port, 63, "SeqCy").await;
-        let (seq, pieces, _) = whole_list(&mut cy, "plot:p1").await;
-        assert_eq!((seq, ids_of(&pieces)), (4, vec![ids[0], ids[2]]), "Cy's list of p1");
+        let (seq, pieces, _) = whole_list(&mut cy, "plot:r0-32-0").await;
+        assert_eq!((seq, ids_of(&pieces)), (4, vec![ids[0], ids[2]]), "Cy's list of r0-32-0");
         clock.advance(std::time::Duration::from_millis(1100));
-        send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:p1" })).await;
-        let (seq, pieces, _) = whole_list(&mut bo, "plot:p1").await;
-        assert_eq!((seq, ids_of(&pieces)), (4, vec![ids[0], ids[2]]), "Bo's list of p1, asked for again");
+        send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-32-0" })).await;
+        let (seq, pieces, _) = whole_list(&mut bo, "plot:r0-32-0").await;
+        assert_eq!((seq, ids_of(&pieces)), (4, vec![ids[0], ids[2]]), "Bo's list of r0-32-0, asked for again");
         // One list a second per player, whichever frame (the game asks again after a refusal).
-        send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:p2" })).await;
+        send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-30-0" })).await;
         let r = next_game_of(&mut bo, &["game_build_refused", "game_pieces"]).await.expect("an answer");
         let got = (r["type"].as_str(), r["action"].as_str(), r["reason"].as_str());
         assert_eq!(got, (Some("game_build_refused"), Some("pieces"), Some("rate_limited")), "another frame's list within the second: {r}");
         clock.advance(std::time::Duration::from_millis(1100));
-        send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:p2" })).await;
-        let (_, p2, parts) = whole_list(&mut bo, "plot:p2").await;
-        assert_eq!((p2.len(), parts), (0, vec![(1, 1)]), "a second later, p2's list: empty, one part");
+        send_json(&mut bo, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-30-0" })).await;
+        let (_, p2, parts) = whole_list(&mut bo, "plot:r0-30-0").await;
+        assert_eq!((p2.len(), parts), (0, vec![(1, 1)]), "a second later, r0-30-0's list: empty, one part");
 
         for mut s in [ann, bo, cy] {
             s.close(None).await.ok();
@@ -5293,8 +5568,8 @@ mod tests {
     }
 
     /// A LARGE PLOT ARRIVES IN PARTS (shared.rs `PIECES_PER_PART`, 128 to a message). With 300
-    /// pieces on p1, a player joining is sent p1's list as parts 1, 2 and 3 of 3 (128, 128 and 44
-    /// pieces), each at the frame's count of changes, every piece once; and an empty plot as one
+    /// pieces on r0-32-0, a player joining is sent r0-32-0's list as parts 1, 2 and 3 of 3 (128, 128 and 44
+    /// pieces), each at the frame's count of changes, every piece once; and an empty plot, asked for, as one
     /// part with no pieces.
     ///
     /// Seen red 2026-10-05 with the parts numbered from 0: "p1's list in three parts / left: [(0,
@@ -5303,15 +5578,16 @@ mod tests {
     async fn a_large_plot_arrives_in_parts() {
         let path = plots_db("sb_parts");
         let (state, port, server) = relay_on(&path).await;
-        let kept = keep_pieces(&state, "plot:p1", 300, "did:hum:ABusyBuilder").await;
+        let kept = keep_pieces(&state, "plot:r0-32-0", 300, "did:hum:ABusyBuilder").await;
         let (mut j, _, _) = joiner(&state, port, 64, "PartsJoiner").await;
-        let (seq, pieces, parts) = whole_list(&mut j, "plot:p1").await;
-        assert_eq!(parts, vec![(1, 3), (2, 3), (3, 3)], "p1's list in three parts / left: {parts:?} / right: [(1, 3), (2, 3), (3, 3)]");
+        let (seq, pieces, parts) = whole_list(&mut j, "plot:r0-32-0").await;
+        assert_eq!(parts, vec![(1, 3), (2, 3), (3, 3)], "r0-32-0's list in three parts / left: {parts:?} / right: [(1, 3), (2, 3), (3, 3)]");
         assert_eq!(seq, 300, "every part at the frame's count of changes");
         let mut got = ids_of(&pieces);
         got.sort_unstable();
         assert_eq!(got, kept, "every piece once");
-        let (_, empty, parts) = whole_list(&mut j, "plot:p3").await;
+        send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-38-0" })).await;
+        let (_, empty, parts) = whole_list(&mut j, "plot:r0-38-0").await;
         assert_eq!((empty.len(), parts), (0, vec![(1, 1)]), "an empty plot is one part with no pieces");
 
         j.close(None).await.ok();
@@ -5323,43 +5599,44 @@ mod tests {
     /// it lost by that frame's list, wherever the player stands: after a Respawn they stand at
     /// their door, and a piece they built in the Commons (with the rank) or the far end of their
     /// own plot can be out of view. Before the fix the relay answered such an ask with
-    /// `game_frame_out_of_view` alone, so the build could never be settled. A piece stands on p12,
-    /// 1 km from p1's door, where the player joins: asked for p12's list, they are sent it, with
-    /// the piece, and then `game_frame_out_of_view` for p12, so their game holds nothing of it
+    /// the word that it is out of view alone, so the build could never be settled. A piece stands on r0-18-0,
+    /// 1 km from r0-32-0's door, where the player joins: asked for r0-18-0's list, they are sent it, with
+    /// the piece, and then a `game_view` that says r0-18-0 is gone, so their game holds nothing of it
     /// afterwards; asked for a frame in view, they are sent its list alone.
     ///
     /// Seen red 2026-10-05 on inc5-integration (d6c327c62): "p12's list never came: [(\"game_frame_out_of_view\",
-    /// \"plot:p12\")]".
+    /// \"plot:r0-18-0\")]".
     #[tokio::test]
     async fn a_list_asked_for_a_frame_out_of_view_comes_then_the_word_that_it_is_out_of_view() {
         let path = plots_db("sb_far_list");
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
-        let on_p12 = keep_pieces(&state, "plot:p12", 1, "did:hum:TheHolderOfP12").await[0];
+        let on_p12 = keep_pieces(&state, "plot:r0-18-0", 1, "did:hum:TheHolderOfP12").await[0];
         let (mut j, _, plot) = joiner(&state, port, 74, "FarListJoiner").await;
-        assert_eq!(plot.as_deref(), Some("p1"));
+        assert_eq!(plot.as_deref(), Some("r0-32-0"));
         let _ = shared_build_messages_for(&mut j, 500).await;
-        send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:p12" })).await;
+        send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-18-0" })).await;
         let got = shared_build_messages_for(&mut j, 800).await;
         let kinds: Vec<(&str, &str)> = got.iter().map(|g| (g["type"].as_str().unwrap_or(""), g["frame"].as_str().unwrap_or(""))).collect();
-        assert_eq!(kinds, vec![("game_pieces", "plot:p12"), ("game_frame_out_of_view", "plot:p12")], "p12's list never came: {kinds:?}");
+        assert_eq!(kinds, vec![("game_pieces", "plot:r0-18-0"), ("game_view", "")], "r0-18-0's list never came: {kinds:?}");
+        assert_eq!((frames_gone(&got[1..]), frames_come(&got[1..]).len()), (["plot:r0-18-0".to_string()].into(), 0), "and it is out of view");
         assert_eq!(ids_of(got[0]["pieces"].as_array().unwrap()), vec![on_p12], "with its piece");
         clock.advance(std::time::Duration::from_millis(1100));
-        send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:p1" })).await;
+        send_json(&mut j, serde_json::json!({ "type": "game_pieces_request", "frame": "plot:r0-32-0" })).await;
         let got = shared_build_messages_for(&mut j, 800).await;
         let kinds: Vec<(&str, &str)> = got.iter().map(|g| (g["type"].as_str().unwrap_or(""), g["frame"].as_str().unwrap_or(""))).collect();
-        assert_eq!(kinds, vec![("game_pieces", "plot:p1")], "a frame in view: its list alone");
+        assert_eq!(kinds, vec![("game_pieces", "plot:r0-32-0")], "a frame in view: its list alone");
 
         j.close(None).await.ok();
         server.abort();
     }
 
-    /// EACH PLAYER'S CHECK NAMES THE FRAMES IN THEIR VIEW, EACH WITH ITS SEQ, AND THEIR RANKS AS THEY
+    /// EACH PLAYER'S CHECK NAMES THE FRAMES IN THEIR VIEW THAT WERE BUILT IN, EACH WITH ITS SEQ, AND THEIR RANKS AS THEY
     /// STAND NOW (the review of increment 5, findings 1 and 5). The relay's 5 s `game_time_sync`
-    /// loop calls `send_checks`; here it is called directly. Ann joins at p1's door with no rank and
-    /// builds a foundation on p1 (its first change). Her check names the frames in her view, p1 at
-    /// 1 and the others at 0, and says she may do nothing beyond her own plot; Bo, at p2, is sent a
-    /// check of his own. An admin gives Ann a role with `can_edit_ship` while she plays: her next
+    /// loop calls `send_checks`; here it is called directly. Ann joins at r0-32-0's door with no rank and
+    /// builds a foundation on r0-32-0 (its first change). Her check names r0-32-0 at 1, and none of the others in her
+    /// view, where nobody has built, and says she may do nothing beyond her own plot; Bo, at the second home, is sent a
+    /// check of his own, the same. An admin gives Ann a role with `can_edit_ship` while she plays: her next
     /// check says so, without a rejoin, and her wall in the Commons is kept. The role taken away
     /// again, the check after says that too.
     ///
@@ -5369,33 +5646,30 @@ mod tests {
     /// {\"can_edit_ship\":true,\"take_down_any\":false}".
     #[tokio::test]
     async fn each_check_names_the_frames_in_view_with_their_seq_and_the_ranks_as_they_stand() {
+        let (second, _) = next_homes();
+        let second_frame = format!("plot:{second}");
         let path = plots_db("sb_check");
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         state.db.upsert_role(&shipwright_role()).expect("a role with the rank");
         let (mut ann, ann_key, plot) = joiner(&state, port, 75, "CheckAnn").await;
-        assert_eq!(plot.as_deref(), Some("p1"));
+        assert_eq!(plot.as_deref(), Some("r0-32-0"));
         let (mut bo, _, bo_plot) = joiner(&state, port, 76, "CheckBo").await;
-        assert_eq!(bo_plot.as_deref(), Some("p2"));
-        send_json(&mut ann, build_msg(1, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
-        assert_eq!(answer(&mut ann, 1).await["seq"], 1, "p1's first change");
+        assert_eq!(bo_plot.as_deref(), Some(second.as_str()));
+        send_json(&mut ann, build_msg(1, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        assert_eq!(answer(&mut ann, 1).await["seq"], 1, "r0-32-0's first change");
         let checks = |v: &Value| game_payload(v).filter(|g| g["type"] == "game_pieces_check");
         let none = serde_json::json!({ "can_edit_ship": false, "take_down_any": false });
 
         crate::relay::handlers::shared_build::send_checks(&state).await;
         let c = next_frame_with(&mut ann, checks).await.expect("Ann's check");
-        // Every frame within 250 m of p1's door, worked out from the ship since the generated ship
-        // (2026-12-18; until then a list by hand: the Commons, First Street, p2, p3, the cabin
-        // block and its sixteen cabins, General Services), all at no change but p1.
-        let mut want = serde_json::json!({});
-        for f in frames_within(where_stands(&state, &ann_key).await, 250.0) {
-            want[f.as_str()] = serde_json::json!(if f == "plot:p1" { 1 } else { 0 });
-        }
-        assert!(want.get("zone:commons").is_some() && want.get("plot:p2").is_some(), "the Commons and p2 are in view of p1's door: {want}");
-        assert_eq!(c["frames"], want, "the frames in view at p1's door, p1 at its one change: {c}");
+        let near = frames_within(where_stands(&state, &ann_key).await, 250.0);
+        assert!(near.contains("zone:commons") && near.contains(&second_frame), "the Commons and {second} are in view of r0-32-0's door: {near:?}");
+        let want = serde_json::json!({ "plot:r0-32-0": 1 });
+        assert_eq!(c["frames"], want, "of the {} frames in view at r0-32-0's door, r0-32-0 at its one change: {c}", near.len());
         assert_eq!(c["ranks"], none, "no rank: {c}");
         let b = next_frame_with(&mut bo, checks).await.expect("Bo's check");
-        assert_eq!(b["frames"]["plot:p2"], 0, "Bo's own check, his plot in it: {b}");
+        assert_eq!(b["frames"], want, "Bo's own check: r0-32-0 is in his view too, and nobody has built on his plot: {b}");
         assert_eq!(b["ranks"], none);
 
         state.db.set_role(&ann_key, "shipwright").expect("the rank given");
@@ -5420,20 +5694,20 @@ mod tests {
     }
 
     /// A REFUSED BUILD SAYS WHY AND STORES NOTHING (shared.rs `Reason`, each with the one sentence
-    /// for it). On Ann's own p1, each of these is refused with its reason, its request's number
+    /// for it). On Ann's own r0-32-0, each of these is refused with its reason, its request's number
     /// and its sentence, and no row is kept: a foundation half a metre off the grid
     /// (`off_grid`); one tilted ten degrees (`bad_turn`); one a metre too wide (`bad_scale`); one
     /// whose x is JSON's NaN, null (`bad_shape`), or a number past f32's range (`bad_shape`); an
     /// unknown blueprint (`unknown_blueprint`); a furnace, which is not shareable
     /// (`not_shared`); a planet site and a plot this ship lacks (`bad_frame`); a foundation over
-    /// p1's line (`outside_frame`); one below the deck (`out_of_bounds`). Then a build from a
+    /// r0-32-0's line (`outside_frame`); one below the deck (`out_of_bounds`). Then a build from a
     /// player not in the shared world (`not_in_game`); a second build within 200 ms of the first
     /// (`rate_limited`); and taking down a piece that is not there (`no_such_piece`). Every row is
     /// checked and the wrong ones are listed together.
     ///
     /// Seen red 2026-10-05, each row with its own check removed (all at once; every row is
     /// checked, so each shows its own failure), every one answered with something else:
-    ///   - off the grid, tilted, too wide, below the deck, over p1's line, a furnace, a second
+    ///   - off the grid, tilted, too wide, below the deck, over r0-32-0's line, a furnace, a second
     ///     build within 200 ms: "expected <reason>, got {...\"type\":\"game_built\"}" (kept, and
     ///     the tilted and too-wide ones made exact, so nobody could tell);
     ///   - JSON's null read as 0: "expected bad_shape, got {...\"position\":[0.0,0.0,14.0],...
@@ -5443,12 +5717,12 @@ mod tests {
     ///     to everyone as null);
     ///   - an unknown blueprint taken as a foundation: "expected unknown_blueprint, got
     ///     {...\"reason\":\"bad_scale\",...}";
-    ///   - a planet site and plot p99 taken as p1: "expected bad_frame, got {\"frame\":\"plot:p1\",
+    ///   - a planet site and plot p99 taken as r0-32-0: "expected bad_frame, got {\"frame\":\"plot:r0-32-0\",
     ///     ...\"type\":\"game_built\"}";
     ///   - a player not in the world taken as a guest: "expected not_in_game, got
     ///     {...\"reason\":\"not_allowed\",...\"why\":\"guest\"}";
     ///   - a missing piece answered as taken down: "expected no_such_piece, got
-    ///     {\"frame\":\"plot:p1\",\"piece_id\":999999,\"req_id\":23,\"seq\":0,\"type\":\"game_unbuilt\"}".
+    ///     {\"frame\":\"plot:r0-32-0\",\"piece_id\":999999,\"req_id\":23,\"seq\":0,\"type\":\"game_unbuilt\"}".
     #[tokio::test]
     async fn a_refused_build_says_why_and_stores_nothing() {
         let path = plots_db("sb_refused");
@@ -5457,8 +5731,8 @@ mod tests {
         let (mut ann, _, _) = joiner(&state, port, 65, "RefuseAnn").await;
         let (mut out, _) = bind_socket_from(&state, port, [66u8; 32], Some("RefuseOutside"), 1, Some("10.55.0.66")).await;
         // Each row on a spot of its own, so one that slipped through would read as built (inside
-        // p1's 21 x 34 m since 2026-12-18, the seed ship's plots having been 55 x 89 m).
-        let found = |req: u32, at: [f32; 3]| build_msg(req, "plot:p1", "wood_foundation", at, 0);
+        // r0-32-0's 21 x 34 m since 2026-12-18, the seed ship's plots having been 55 x 89 m).
+        let found = |req: u32, at: [f32; 3]| build_msg(req, "plot:r0-32-0", "wood_foundation", at, 0);
         let tilted = {
             let mut m = found(2, [4.0, 0.0, 4.0]);
             let q = (glam::Quat::IDENTITY * glam::Quat::from_rotation_x(10f32.to_radians())).normalize();
@@ -5486,12 +5760,12 @@ mod tests {
             ("a metre too wide", wide, "bad_scale", "Wood Foundation"),
             ("x is JSON's NaN (null)", nan, "bad_shape", "piece"),
             ("x past f32's range", huge, "bad_shape", "piece"),
-            ("an unknown blueprint", build_msg(6, "plot:p1", "no_such_blueprint", [4.0, 0.0, 16.0], 0), "unknown_blueprint", "piece"),
-            ("a furnace", build_msg(7, "plot:p1", "furnace", [10.0, 0.0, 16.0], 0), "not_shared", "Furnace"),
+            ("an unknown blueprint", build_msg(6, "plot:r0-32-0", "no_such_blueprint", [4.0, 0.0, 16.0], 0), "unknown_blueprint", "piece"),
+            ("a furnace", build_msg(7, "plot:r0-32-0", "furnace", [10.0, 0.0, 16.0], 0), "not_shared", "Furnace"),
             ("a planet site", build_msg(8, "site:moon-1", "wood_foundation", [16.0, 0.0, 16.0], 0), "bad_frame", "piece"),
             ("a plot this ship lacks", build_msg(9, "plot:p99", "wood_foundation", [4.0, 0.0, 22.0], 0), "bad_frame", "piece"),
-            // A 4 m foundation centred on p1's far edge, 34 m along (21 m until 2026-12-19).
-            ("a foundation over p1's line", found(10, [34.0, 0.0, 22.0]), "outside_frame", "Wood Foundation"),
+            // A 4 m foundation centred on r0-32-0's far edge, 34 m along (21 m until 2026-12-19).
+            ("a foundation over r0-32-0's line", found(10, [34.0, 0.0, 22.0]), "outside_frame", "Wood Foundation"),
             ("a foundation below the deck", found(11, [10.0, -2.0, 28.0]), "out_of_bounds", "Wood Foundation"),
         ];
         let mut wrong = Vec::new();
@@ -5537,14 +5811,14 @@ mod tests {
     }
 
     /// NOBODY IS TOLD WHO BUILT WHAT (increment 4's rule that nobody is told who lives where,
-    /// carried over to building). Ann builds two pieces on p1 and takes one down; Bo, her
-    /// neighbour, is told each change, then leaves and joins again and is sent p1's list. Nothing
+    /// carried over to building). Ann builds two pieces on r0-32-0 and takes one down; Bo, her
+    /// neighbour, is told each change, then leaves and joins again and is sent r0-32-0's list. Nothing
     /// Bo is sent about building carries a did:hum, an owner, a builder, a name, Ann's key or
     /// Ann's name, and none of it says `mine`. Ann's own copies do say `mine`, her answers and her
     /// list after she joins again.
     ///
     /// Seen red 2026-10-05 with the builder put back on the wire (an `owner` in `game_built`):
-    /// "Bo was told who built what (did:hum): {\"frame\":\"plot:p1\",\"owner\":\"did:hum:PBT8...\",...".
+    /// "Bo was told who built what (did:hum): {\"frame\":\"plot:r0-32-0\",\"owner\":\"did:hum:PBT8...\",...".
     #[tokio::test]
     async fn nobody_is_told_who_built_what() {
         let path = plots_db("sb_nobody_told");
@@ -5554,11 +5828,11 @@ mod tests {
         let (mut bo, _, _) = joiner(&state, port, 68, "TellsNoBo").await;
         let mut to_bo = Vec::new();
         let mut ids = Vec::new();
-        // Inside p1's 21 m since 2026-12-18 (x 10 and 20 on the seed ship's 55 m plots).
+        // Inside r0-32-0's 21 m since 2026-12-18 (x 10 and 20 on the seed ship's 55 m plots).
         for (k, x) in [4.0f32, 10.0].into_iter().enumerate() {
             later(&clock);
             let req = k as u32 + 1;
-            send_json(&mut ann, build_msg(req, "plot:p1", "wood_foundation", [x, 0.0, 20.0], 0)).await;
+            send_json(&mut ann, build_msg(req, "plot:r0-32-0", "wood_foundation", [x, 0.0, 20.0], 0)).await;
             let a = answer(&mut ann, req).await;
             assert_eq!(a["piece"]["mine"], true, "Ann's own copy says mine: {a}");
             ids.push(a["piece"]["piece_id"].as_u64().unwrap());
@@ -5573,9 +5847,9 @@ mod tests {
         let (seq, pieces, _) = {
             let w = welcome_after_join(&mut bo, "TellsNoBo").await;
             assert!(w.get("ranks").is_some());
-            whole_list(&mut bo, "plot:p1").await
+            whole_list(&mut bo, "plot:r0-32-0").await
         };
-        assert_eq!((seq, ids_of(&pieces)), (3, vec![ids[1]]), "Bo's list of p1");
+        assert_eq!((seq, ids_of(&pieces)), (3, vec![ids[1]]), "Bo's list of r0-32-0");
         to_bo.push(serde_json::json!({ "pieces": pieces }));
         to_bo.extend(shared_build_messages_for(&mut bo, 300).await);
         for m in &to_bo {
@@ -5588,7 +5862,7 @@ mod tests {
 
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         welcome_after_join(&mut ann, "TellsNoAnn").await;
-        let (_, hers, _) = whole_list(&mut ann, "plot:p1").await;
+        let (_, hers, _) = whole_list(&mut ann, "plot:r0-32-0").await;
         assert_eq!(hers.len(), 1);
         assert_eq!(hers[0]["mine"], true, "Ann's list says her piece is hers: {hers:?}");
 
@@ -5598,44 +5872,98 @@ mod tests {
         server.abort();
     }
 
+    /// THE HOME OF SOMEBODY AWAY GOES TO WHOEVER ASKS ON A FULL SHIP, AND THEIR THINGS COME BACK (2026-12-24, question
+    /// 19 of ship-homes-and-logistics.md), over real connections: Ann builds a foundation and is away for forty days;
+    /// the ship fills up; Bo joins and is given her plot, with nothing on it; Ann signs in, joins, and her welcome says
+    /// that her home went and that one piece is kept; a home comes free, and her next welcome gives it to her, with
+    /// her foundation on it and nothing left packed. Bo's welcome says nothing of any of it.
+    #[tokio::test]
+    async fn a_home_of_somebody_away_goes_and_their_things_come_back() {
+        let path = plots_db("sb_away");
+        let (state, port, server) = relay_on(&path).await;
+        let (mut ann, ann_key, ann_plot) = joiner(&state, port, 80, "AwayAnn").await;
+        let ann_plot = ann_plot.expect("Ann has a home");
+        send_json(&mut ann, build_msg(1, &format!("plot:{ann_plot}"), "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
+        send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
+        ann.close(None).await.ok();
+        assert!(wait_until(|| async { !state.live_conns.read().await.sockets.contains_key(&ann_key) }).await, "Ann signed out");
+
+        let (ship, plots) = {
+            let w = state.game_world.read().await;
+            // (The ship's parks are plots too, and nobody's home.)
+            (w.ship_plots.ship_id.clone(), w.plot_ids_of_kind("homestead").iter().map(|id| id.to_string()).collect::<Vec<_>>())
+        };
+        let ann_did = crate::relay::storage::plot_owner_id(&ann_key);
+        state.db.home_holder_here(&ann_did, crate::relay::storage::homes_away::today() - 40).unwrap();
+        for plot in plots.iter().filter(|p| **p != ann_plot) {
+            state.db.claim_plot(&ship, &format!("did:hum:neighbour-{plot}"), &[plot], &[plot]).unwrap();
+        }
+
+        let (mut bo, _) = bind_socket_from(&state, port, [81u8; 32], Some("AwayBo"), 1, Some("10.55.0.81")).await;
+        let w = welcome_after_join(&mut bo, "AwayBo").await;
+        assert_eq!((welcome_plot(&w), w.get("home_went")), (Some(ann_plot.clone()), None), "Bo is given the home of somebody away: {w}");
+        assert!(rows_in(&state, &format!("plot:{ann_plot}")).is_empty(), "with nothing on it");
+
+        let (mut ann, _) = bind_socket_from(&state, port, [80u8; 32], Some("AwayAnn"), 1, Some("10.55.0.80")).await;
+        let w = welcome_after_join(&mut ann, "AwayAnn").await;
+        assert_eq!((welcome_plot(&w), &w["home_went"]), (None, &serde_json::json!({ "days": 30, "kept": 1 })), "no home is free, and Ann is told what happened: {w}");
+        send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
+        assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await);
+        let freed = plots.iter().rev().find(|p| **p != ann_plot).unwrap();
+        assert!(state.db.release_plot_by_id(&ship, freed).unwrap());
+        let w = welcome_after_join(&mut ann, "AwayAnn").await;
+        assert_eq!(welcome_plot(&w).as_ref(), Some(freed), "the next free home is hers: {w}");
+        assert_eq!(w["home_went"], serde_json::json!({ "days": 30, "kept": 0 }), "{w}");
+        assert_eq!(rows_in(&state, &format!("plot:{freed}")).len(), 1, "her foundation stands on it");
+
+        ann.close(None).await.ok();
+        bo.close(None).await.ok();
+        server.abort();
+    }
+
     /// GIVING BACK A PLOT TAKES DOWN WHAT STOOD ON IT (decision 2 of the increment 5 plan), and an
-    /// erased account's pieces come down wherever they stand. Ann holds p2, Bo p3, Cy p1; Ann and
-    /// Cy each give Bo a permit. On p2 stand Ann's foundation and Bo's wall; on p3 Bo's
-    /// foundation; on p1 Bo's wall and Cy's foundation. Ann steps out and an admin gives p2 back:
-    /// the notice says the 2 pieces came down, p2 keeps no row, and Cy, with p2 in view, is sent
+    /// erased account's pieces come down wherever they stand. Ann holds the second home, Bo the third, Cy r0-32-0; Ann and
+    /// Cy each give Bo a permit. On the second home stand Ann's foundation and Bo's wall; on the third Bo's
+    /// foundation; on r0-32-0 Bo's wall and Cy's foundation. Ann steps out and an admin gives the second home back:
+    /// the notice says the 2 pieces came down, the second home keeps no row, and Cy, with the second home in view, is sent
     /// its empty list. Bo erases his account: his plot's foundation comes down with the plot, his
     /// wall on Cy's plot comes down with the account, the receipt counts the 2, no row of his is
-    /// left, Cy's foundation stays, and Cy is sent the new lists of p3 and p1.
+    /// left, Cy's foundation stays, and Cy is sent the new lists of the third and r0-32-0.
     ///
     /// Seen red 2026-10-05 with a released plot's pieces left standing (no `take_down_plot` in
     /// the admin's release by plot id): "the release takes p1's pieces down / left: [1, 3] /
     /// right: []".
     ///
-    /// Restated 2026-12-22 (Ann had p1, Bo p2 and Cy p3 until then): with the mall on a pair of its own,
-    /// p2 and p3 stand on either side of the town centre, 262 m apart, so a player on p3 is sent nothing
-    /// about p2.
+    /// Restated 2026-12-22: Cy comes first, onto the home with both the others in view, because a player on Bo's
+    /// was sent nothing about Ann's 262 m away. Since 2026-12-23 Ann's is across Main Street from Cy's and Bo's is the
+    /// next one along.
     #[tokio::test]
     async fn giving_back_a_plot_takes_down_what_stood_on_it() {
+        let (second, third) = next_homes();
+        let second_frame = format!("plot:{second}");
+        let third_frame = format!("plot:{third}");
         let path = plots_db("sb_give_back");
         let (state, port, server) = relay_on(&path).await;
         let clock = limit_clock(&state);
         let (mut admin, admin_key) = bind_socket_from(&state, port, [69u8; 32], Some("GiveBackAdmin"), 1, Some("10.55.0.69")).await;
         state.db.set_role(&admin_key, "admin").expect("make admin");
-        // Cy first, onto p1, which stands between the other two with both in view.
+        // Cy first, onto r0-32-0, which stands between the other two with both in view.
         let (mut cy, cy_key, _) = joiner(&state, port, 72, "GiveBackCy").await;
         let (mut ann, ann_key, _) = joiner(&state, port, 70, "GiveBackAnn").await;
         let (mut bo, bo_key, _) = joiner(&state, port, 71, "GiveBackBo").await;
         let here = crate::relay::audience::test_pass_audience(&state);
         let bo_did = crate::relay::storage::plot_owner_id(&bo_key);
         let now = unix_now();
-        let from_ann = mint_permit(70, &ann_key, &here, "p2", &bo_did, now + 86_400, now);
-        let from_cy = mint_permit(72, &cy_key, &here, "p1", &bo_did, now + 86_400, now);
+        let from_ann = mint_permit(70, &ann_key, &here, second.as_str(), &bo_did, now + 86_400, now);
+        let from_cy = mint_permit(72, &cy_key, &here, "r0-32-0", &bo_did, now + 86_400, now);
 
-        send_json(&mut ann, build_msg(1, "plot:p2", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut ann, build_msg(1, second_frame.as_str(), "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         assert_eq!(answer(&mut ann, 1).await["type"], "game_built");
-        send_json(&mut cy, build_msg(2, "plot:p1", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
+        send_json(&mut cy, build_msg(2, "plot:r0-32-0", "wood_foundation", [6.0, 0.0, 20.0], 0)).await;
         let cys = answer(&mut cy, 2).await["piece"]["piece_id"].as_u64().unwrap();
-        for (k, (frame, permit)) in [("plot:p2", Some(&from_ann)), ("plot:p3", None), ("plot:p1", Some(&from_cy))].into_iter().enumerate() {
+        for (k, (frame, permit)) in [(second_frame.as_str(), Some(&from_ann)), (third_frame.as_str(), None), ("plot:r0-32-0", Some(&from_cy))].into_iter().enumerate() {
             later(&clock);
             let req = 10 + k as u32;
             let at = if permit.is_some() { [14.0, 0.2, 18.0] } else { [6.0, 0.0, 20.0] };
@@ -5644,20 +5972,20 @@ mod tests {
             send_json(&mut bo, match permit { Some(p) => with_permit(msg, p), None => msg }).await;
             assert_eq!(answer(&mut bo, req).await["type"], "game_built", "Bo's piece on {frame}");
         }
-        assert_eq!(rows_in(&state, "plot:p2").len(), 2);
+        assert_eq!(rows_in(&state, second_frame.as_str()).len(), 2);
         let _ = shared_build_messages_for(&mut cy, 300).await;
 
-        // Ann steps out; the admin gives p2 back.
+        // Ann steps out; the admin gives the second home back.
         send_json(&mut ann, serde_json::json!({ "type": "game_leave" })).await;
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
-        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "p2" })).await;
+        send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": second.as_str() })).await;
         let notice = next_game_of(&mut admin, &["game_admin_notice", "game_admin_error"]).await.expect("the admin is answered");
-        let left = rows_in(&state, "plot:p2");
-        assert!(left.is_empty(), "the release takes p2's pieces down / left: {left:?} / right: []");
+        let left = rows_in(&state, second_frame.as_str());
+        assert!(left.is_empty(), "the release takes {second}'s pieces down / left: {left:?} / right: []");
         let said = notice["message"].as_str().unwrap_or("");
-        assert!(said.contains("Released plot p2") && said.contains("The 2 pieces built on it came down with it."), "{notice}");
-        let (_, p2, _) = whole_list(&mut cy, "plot:p2").await;
-        assert!(p2.is_empty(), "Cy, with p2 in view, is sent its empty list: {p2:?}");
+        assert!(said.contains(&format!("Released the home at {}", plain_address(&second))) && said.contains("The 2 pieces built on it came down with it."), "{notice}");
+        let (_, p2, _) = whole_list(&mut cy, second_frame.as_str()).await;
+        assert!(p2.is_empty(), "Cy, with {second} in view, is sent its empty list: {p2:?}");
 
         // Bo erases his account.
         erase_and_wait(&state, &mut bo, &bo_key, "GiveBackBo").await;
@@ -5669,13 +5997,13 @@ mod tests {
         let ship = state.game_world.read().await.ship_plots.ship_id.clone();
         let rows = state.db.load_world_pieces(&ship).unwrap();
         assert!(rows.iter().all(|p| p.owner_did != bo_did), "no row of Bo's is left: {rows:?}");
-        assert_eq!(rows_in(&state, "plot:p1"), vec![cys], "Cy's foundation stays");
-        assert!(rows_in(&state, "plot:p3").is_empty(), "Bo's plot is empty");
-        let (_, p3, _) = whole_list(&mut cy, "plot:p3").await;
-        assert!(p3.is_empty(), "Cy is sent p3's empty list: {p3:?}");
-        let (_, p1, _) = whole_list(&mut cy, "plot:p1").await;
-        assert_eq!(ids_of(&p1), vec![cys], "Cy is sent p1's list without Bo's wall");
-        let still = state.game_world.read().await.pieces.pieces_in("plot:p1").iter().map(|p| p.piece_id).collect::<Vec<_>>();
+        assert_eq!(rows_in(&state, "plot:r0-32-0"), vec![cys], "Cy's foundation stays");
+        assert!(rows_in(&state, third_frame.as_str()).is_empty(), "Bo's plot is empty");
+        let (_, p3, _) = whole_list(&mut cy, third_frame.as_str()).await;
+        assert!(p3.is_empty(), "Cy is sent {third}'s empty list: {p3:?}");
+        let (_, p1, _) = whole_list(&mut cy, "plot:r0-32-0").await;
+        assert_eq!(ids_of(&p1), vec![cys], "Cy is sent r0-32-0's list without Bo's wall");
+        let still = state.game_world.read().await.pieces.pieces_in("plot:r0-32-0").iter().map(|p| p.piece_id).collect::<Vec<_>>();
         assert_eq!(still, vec![cys], "and the relay's own copy agrees");
 
         for mut s in [admin, ann, bo, cy] {

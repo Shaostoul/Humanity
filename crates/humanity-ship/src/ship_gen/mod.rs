@@ -23,11 +23,13 @@
 //! - `sizing.rs`: the arithmetic ported from the sizing research's scripts (the grid, the radius
 //!   search, spin, the hull wall, the air, the shield, spin-up, power, the locomotive).
 //! - `parts.rs`: the parts every ring, hub and head is made of.
+//! - `mast.rs`: the mast on the bow end of a spine: its mirror, its pole and its observatory.
 //! - `tests.rs`: the master plan's numbers, pinned.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+pub mod mast;
 pub mod sizing;
 mod parts;
 /// Where a ring's deck stands open over a shaft (a lift's, a public stair's).
@@ -36,13 +38,15 @@ pub mod shell;
 #[cfg(test)]
 mod tests;
 
-pub use parts::PATH_DEPTH_M;
-pub use sizing::{Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid};
+pub use parts::{LEVEL_M, PATH_DEPTH_M};
+pub use sizing::{CellKind, Figures, HullFigure, LocomotiveFigure, MassFigures, PowerFigures, RingGrid};
 
 /// The orders' folder, under data/.
 pub const ORDERS_DIR: &str = "ship/orders";
 /// The rules' file, under data/.
 pub const RULES_FILE: &str = "ship/gen_rules.ron";
+/// The ring's herds and the rows of grass they have (docs/design/ship-animals.md section 8).
+pub const SECTIONS_FILE: &str = "ship/animal_sections.ron";
 /// The zone kinds' file, under data/.
 pub const ZONE_KINDS_FILE: &str = "ship/zone_kinds.ron";
 /// The space program, under data/: the locomotive's bow rows.
@@ -152,11 +156,14 @@ pub enum Head {
     None,
     /// The colony locomotive: everything that does not spin, on decks in a cylinder this wide.
     Locomotive { diameter_m: f64, parking: Parking },
+    /// A still mast on the end of the spine, with the mirror for the crops' light and an observatory
+    /// on its tip (master plan 1.26; the rules' `mast`). The bow stays open round it.
+    Mast,
 }
 
 /// What ends the train at its stern. One disc a train (master plan 1.18 and question 37, the
 /// operator, 2026-12-20: "Also, let's only have one disc. That way one side of the ship is always
-/// open with a place to see stars or the planet."): the bow stays open, the head `None`.
+/// open with a place to see stars or the planet."): the bow stays open, the head `None` or a `Mast`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Tail {
     None,
@@ -294,6 +301,42 @@ pub struct SharedCell {
     pub design: Option<String>,
 }
 
+/// Whole pairs of a ring's rows given to grass for its herds: the ground half of a section of
+/// data/ship/animal_sections.ron (its herds are crates/humanity-systems/src/ship_herds.rs's).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GrassSection {
+    pub id: String,
+    /// The smallest ring that has it, metres in radius: on a small one a herd is back on a block too soon.
+    pub from_radius_m: f64,
+    pub row_pairs: u64,
+    /// The shared cells (`SharedCell::id`) that stay in it.
+    pub keeps: Vec<String>,
+}
+
+impl GrassSection {
+    /// The ground of every section in the file's text, whatever else each of them says. A kept cell the rules do not
+    /// have is refused.
+    pub fn from_ron(text: &str, shared: &[SharedCell]) -> Result<Vec<GrassSection>, String> {
+        #[derive(Deserialize)]
+        struct File {
+            sections: Vec<GrassSection>,
+        }
+        let file: File = ron::from_str(text).map_err(|e| e.to_string())?;
+        Self::check(&file.sections, shared)?;
+        Ok(file.sections)
+    }
+
+    /// Whether the ring has every kind of cell the sections keep.
+    pub fn check(sections: &[GrassSection], shared: &[SharedCell]) -> Result<(), String> {
+        for s in sections {
+            if let Some(k) = s.keeps.iter().find(|k| !shared.iter().any(|c| c.id == **k)) {
+                return Err(format!("section '{}' keeps '{k}', which the ring has no cells of", s.id));
+            }
+        }
+        Ok(())
+    }
+}
+
 /// The stack under the grass (home-grid.md section 7).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -320,6 +363,19 @@ pub struct HubStep {
     pub from_radius_m: f64,
     pub across_m: f64,
     pub length_m: f64,
+}
+
+/// The still tube down the axis of a train that ends in a disc (master plan 1.19 and 1.26;
+/// gen_rules.ron's `spine`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpineRules {
+    /// A ring narrower than this has none.
+    pub from_radius_m: f64,
+    /// Its skin, out from the axis.
+    pub radius_m: f64,
+    pub wall_m: f64,
+    pub material: String,
 }
 
 /// The loads on the hull wall.
@@ -511,6 +567,8 @@ pub struct GenRules {
     pub bearing_gap_m: f64,
     pub hubs: Vec<HubStep>,
     pub bearing_radius_m: f64,
+    pub spine: SpineRules,
+    pub mast: mast::MastRules,
     pub loads: Loads,
     pub hull_materials: Vec<HullMaterial>,
     pub structure: StructureRules,
@@ -520,6 +578,10 @@ pub struct GenRules {
     pub air: AirRules,
     pub discs: DiscRules,
     pub locomotive: LocomotiveRules,
+    /// The rows that are grass for the herds, from the disc's end: data/ship/animal_sections.ron's, which `GenData::load`
+    /// reads.
+    #[serde(skip)]
+    pub sections: Vec<GrassSection>,
 }
 
 impl GenRules {
@@ -529,12 +591,31 @@ impl GenRules {
         if rules.material(&rules.structure.roof_steel).is_none() {
             return Err(format!("structure.roof_steel \"{}\" is not one of hull_materials", rules.structure.roof_steel));
         }
+        let spine = &rules.spine;
+        if rules.material(&spine.material).is_none() {
+            return Err(format!("spine.material \"{}\" is not one of hull_materials", spine.material));
+        }
+        if !(spine.wall_m > 0.0 && spine.radius_m > spine.wall_m) {
+            return Err(format!("spine: a wall of {} m does not fit in a radius of {} m", spine.wall_m, spine.radius_m));
+        }
+        rules.mast.check()?;
         Ok(rules)
     }
 
     /// A hull material by id.
     pub fn material(&self, id: &str) -> Option<&HullMaterial> {
         self.hull_materials.iter().find(|m| m.id == id)
+    }
+
+    /// The spine of a train of rings this wide: one that ends in a disc has it, unless its rings
+    /// are too narrow.
+    pub fn spine_for(&self, order: &Order, radius_m: f64) -> Option<&SpineRules> {
+        (order.tail == Tail::Disc && radius_m >= self.spine.from_radius_m).then_some(&self.spine)
+    }
+
+    /// How far out from the axis such a train's bearings run, round its spine if it has one.
+    pub fn bearing_for(&self, order: &Order, radius_m: f64) -> f64 {
+        self.spine_for(order, radius_m).map_or(0.0, |s| s.radius_m) + self.bearing_radius_m
     }
 
     /// The hub for a ring of this radius (the last step it reaches).
@@ -711,6 +792,19 @@ pub enum Shape {
     /// the axis all the way round, meeting the ring at `x` top and bottom and bowed `bow_m` toward
     /// the bow (-x) at their middle, a circular arch.
     FrontGlass { x: f64, r_in: f64, r_out: f64, bow_m: f64 },
+    /// A cone's skin, `wall_m` thick, from `r0` out at `x0` to `r1` out at `x1`.
+    Cone { x0: f64, x1: f64, r0: f64, r1: f64, wall_m: f64 },
+    /// A flat plate `thick_m` thick leaning 45 degrees over the axis, its middle at `x` (mast.rs): seen
+    /// along the axis a ring from `r_in` to `r_out`. Its face looks halfway between aft and `film`,
+    /// radians round from straight down.
+    Leaning { x: f64, r_in: f64, r_out: f64, thick_m: f64, film: f64 },
+    /// `count` struts `width_m` square lying in such a plate, evenly round from `r_in` to `r_out` out.
+    Struts { x: f64, r_in: f64, r_out: f64, count: u64, width_m: f64, thick_m: f64, film: f64 },
+    /// Part of a ball round `x` on the axis: from `from` to `to` radians round it from dead ahead.
+    Ball { x: f64, radius_m: f64, from: f64, to: f64 },
+    /// Round bars `width_m` across along the edges of a ball of triangles (`mast::ball_edges`), their
+    /// middles `radius_m` from `x`, as far as `to` radians round from dead ahead.
+    BallBars { x: f64, radius_m: f64, to: f64, cuts: u64, width_m: f64 },
     /// Its bars: `count` round bars `width_m` across, upright, one every `pitch_m` round at `r_out`
     /// (the grass) from straight down, each following the glass `gap_m` outside it.
     FrontBars { x: f64, r_in: f64, r_out: f64, bow_m: f64, pitch_m: f64, count: u64, width_m: f64, gap_m: f64 },
@@ -801,8 +895,7 @@ pub struct Part {
     pub shape: Shape,
 }
 
-/// One ring of a plan: its id, where it stands along the axis, its radius and its hull's, which way
-/// it spins (+1 or -1: a pair spins opposite ways), and its grid.
+/// One ring of a plan: its id, where it stands along the axis, its radius and its hull's, its spin and its grid.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RingPlan {
     pub id: String,
@@ -810,7 +903,9 @@ pub struct RingPlan {
     pub x1: f64,
     pub radius_m: f64,
     pub hull_radius_m: f64,
-    pub spin: i8,
+    /// How fast it turns about the axis, radians a second: over 0 when the floor under you moves the way its columns are
+    /// counted from Main Street (z growing, aboard), under 0 the other way. A pair turns opposite ways, the first ring over 0.
+    pub spin_rad_s: f64,
     pub grid: RingGrid,
 }
 
@@ -827,6 +922,9 @@ pub enum Refusal {
     NoRadiusHoldsHomes { homes: u64, max_radius_m: f64 },
     /// The craft are to berth in the end caps, but a band has none.
     NoEndCapsToBerthIn,
+    /// The mast stands on the spine, and this ship has none: one needs a disc at the stern and rings
+    /// at least `from_radius_m` in radius.
+    MastNeedsASpine { from_radius_m: f64 },
     /// A band roof's round ribs are too thin for the air's pull: `mpa` in each, over the roof
     /// steel's `working_mpa`; they need to be `needs_m` across (`sizing::roof_rib_stress`).
     RoofRibsTooThin { diameter_m: f64, mpa: f64, working_mpa: f64, needs_m: f64 },
@@ -908,6 +1006,18 @@ pub fn generate(order_id: &str, order: &Order, rules: &GenRules, bow: &BowProgra
         .filter(|p| !p.id.starts_with("head."))
         .map(|p| parts::shape_extent(&p.shape, &plan.rings).0)
         .fold(f64::MAX, f64::min);
+    // The spine's weight, its tube and the plate that closes its fore end, from its parts too.
+    if let Some(density) = rules.material(&rules.spine.material).map(|m| m.density_kg_m3) {
+        plan.figures.mass.spine_t = plan
+            .parts
+            .iter()
+            .filter(|p| p.id.starts_with("spine."))
+            .map(|p| match p.shape {
+                Shape::Ring { x0, x1, r_in, r_out } => std::f64::consts::PI * (r_out * r_out - r_in * r_in) * (x1 - x0) * density / 1e3,
+                _ => 0.0,
+            })
+            .sum();
+    }
     plan.figures.ship_length_m = x1 - x0;
     plan.figures.length_without_head_m = if first_car < f64::MAX { x1 - first_car } else { 0.0 };
     plan.figures.width_m = 2.0 * r_max;
@@ -933,7 +1043,8 @@ impl GenData {
         let read = |rel: &str| -> Result<String, String> {
             std::fs::read_to_string(data_dir.join(rel)).map_err(|e| format!("data/{rel}: {e}"))
         };
-        let rules = GenRules::from_ron(&read(RULES_FILE)?).map_err(|e| format!("data/{RULES_FILE}: {e}"))?;
+        let mut rules = GenRules::from_ron(&read(RULES_FILE)?).map_err(|e| format!("data/{RULES_FILE}: {e}"))?;
+        rules.sections = GrassSection::from_ron(&read(SECTIONS_FILE)?, &rules.shared_cells).map_err(|e| format!("data/{SECTIONS_FILE}: {e}"))?;
         let kinds = ZoneKinds::from_ron(&read(ZONE_KINDS_FILE)?).map_err(|e| format!("data/{ZONE_KINDS_FILE}: {e}"))?;
         let bow = BowProgram::from_toml(&read(SPACE_PROGRAM_FILE)?).map_err(|e| format!("data/{SPACE_PROGRAM_FILE}: {e}"))?;
         let orders = load_orders(data_dir)?;

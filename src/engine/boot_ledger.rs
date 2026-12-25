@@ -88,7 +88,7 @@ pub fn append(path: &Path, record: &serde_json::Value) {
     }
 }
 
-/// Held across `humanity_engine::run()` by src/main.rs: on drop (the game's exit, or a panic's
+/// Held across `humanity_engine::run()` by src/program.rs: on drop (the game's exit, or a panic's
 /// unwind) it writes this boot's line, if this boot is one the game records itself.
 pub struct EngineBoot {
     t0: Instant,

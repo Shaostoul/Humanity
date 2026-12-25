@@ -70,6 +70,8 @@ pub struct ScreenTextures {
     /// wall could not close it; swapped per screen, the screen's own run draws them, filling it.
     pub image_viewer_url: Option<String>,
     pub chat_model_view: Option<crate::gui::model_view::Viewer>,
+    /// The spec sheet a page opened on this screen (widgets/spec_sheet.rs).
+    pub spec_sheet: Option<crate::gui::widgets::spec_sheet::SpecSheet>,
 }
 
 impl Default for ScreenTextures {
@@ -81,6 +83,7 @@ impl Default for ScreenTextures {
             chat_video: crate::gui::pages::chat::inline_video::ChatVideos::on_a_wall_screen(),
             image_viewer_url: None,
             chat_model_view: None,
+            spec_sheet: None,
         }
     }
 }
@@ -95,12 +98,13 @@ impl ScreenTextures {
         std::mem::swap(&mut self.chat_video, &mut state.chat.chat_video);
         std::mem::swap(&mut self.image_viewer_url, &mut state.chat.image_viewer_url);
         std::mem::swap(&mut self.chat_model_view, &mut state.chat.chat_model_view);
+        std::mem::swap(&mut self.spec_sheet, &mut state.shell.spec_sheet);
     }
 }
 
 /// The full views a page drawn on a wall screen opened, drawn by that screen's own run over its
 /// page, so they fill THAT screen and are closed from it with its own controls (aimed at with the
-/// look ray, the aim assist helping): the picture viewer, the 3D view, and a chat video's Full
+/// look ray, the aim assist helping): the picture viewer, the 3D view, a spec sheet, and a chat video's Full
 /// window, then the end of the frame for the screen's chat videos. Under the screen's swapped state
 /// (`ScreenTextures`), so none of them ever opens on the app screen. The 3D view needs the model
 /// viewer's GPU pieces in the surface's own renderer, which a wall screen does not have yet: there
@@ -108,6 +112,7 @@ impl ScreenTextures {
 pub(crate) fn draw_screen_full_views(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     crate::gui::widgets::image_cache_view::draw(ctx, theme, state);
     crate::gui::pages::chat::draw_model_window(ctx, theme, &mut state.chat.chat_model_view);
+    crate::gui::widgets::spec_sheet::draw_window(ctx, theme, &mut state.shell.spec_sheet);
     crate::gui::pages::chat::draw_video_window(ctx, theme, &mut state.chat.chat_video);
 }
 
@@ -789,8 +794,10 @@ impl ScreenCore {
         &mut self.textures.chat_video
     }
 
-    /// Run the page ONCE with every event queued since the last run. Returns
-    /// egui's output (shapes + texture deltas) for the GPU half to draw.
+    /// Run the page with every event queued since the last run: once, and a
+    /// second time when the page asks for its frame to be laid out again
+    /// (egui's `request_discard`; the events are the first time's alone).
+    /// Returns egui's output (shapes + texture deltas) for the GPU half to draw.
     /// Reads `wants_keyboard` and the hover state back afterwards.
     ///
     /// Ordering rule for callers: this borrows `gui_state` mutably for the
@@ -800,9 +807,9 @@ impl ScreenCore {
     pub fn run(&mut self, theme: &mut Theme, gui_state: &mut GuiState) -> egui::FullOutput {
         let source = self.source.clone();
         let source_id = self.source_id.clone();
-        self.run_with(gui_state, |ctx, state| match source {
+        self.run_with(gui_state, |ctx, state| match &source {
             ScreenSource::Page(p) => {
-                draw_tool_page(ctx, p, theme, state);
+                draw_tool_page(ctx, *p, theme, state);
                 // The main loop drains decoded chat images into egui textures
                 // after every page draw; a screen showing chat needs the same,
                 // against ITS cache (the swapped-in one) and ITS context.
@@ -827,7 +834,7 @@ impl ScreenCore {
     pub fn run_with(
         &mut self,
         gui_state: &mut GuiState,
-        f: impl FnOnce(&egui::Context, &mut GuiState),
+        mut f: impl FnMut(&egui::Context, &mut GuiState),
     ) -> egui::FullOutput {
         let input = egui::RawInput {
             screen_rect: Some(egui::Rect::from_min_size(
@@ -841,17 +848,14 @@ impl ScreenCore {
         // The guard holds the swapped-in state for exactly the span of the
         // run below. `self.textures` (borrowed by the guard) and `self.ctx`
         // (borrowed by the run) are disjoint fields, so both borrows coexist.
-        // `ctx.run` wants an FnMut and `f` is FnOnce, hence the Option take.
         let guard = TextureSwap::new(gui_state, &mut self.textures);
-        let mut f = Some(f);
         // Whether a run applied part of a wheel scroll, read before the content runs: a scroll
         // area takes what it uses out of `smooth_scroll_delta`, so it reads zero afterwards.
         let mut scrolled = false;
         let out = self.ctx.run_pass(input, |ctx| {
             scrolled |= ctx.input(|i| i.smooth_scroll_delta != egui::Vec2::ZERO);
-            if let Some(f) = f.take() {
-                f(ctx, &mut *guard.state);
-            }
+            // Every pass draws: one that did not left the wall blank for a frame (BUG-751).
+            f(ctx, &mut *guard.state);
         });
         // Explicit, so the restore point is visible: the main UI's handles
         // are back in `gui_state` from here on (and on a panic above, the
@@ -1526,6 +1530,33 @@ mod tests {
         );
         assert_ne!(before, after, "clicking the Home header through the screen's UV event API did not toggle it");
         assert!(core.hover_widget(), "egui should report a layer under the pointer after the click");
+    }
+
+    /// A PAGE THAT ASKS FOR ITS FRAME TO BE LAID OUT AGAIN IS DRAWN AGAIN (BUG-751): what the wall
+    /// shows is the second drawing, not nothing, and a press counts once.
+    ///
+    /// Seen red 2026-12-24 with `run_with` drawing its content in the first pass only, as it did:
+    /// "drawn twice, pressed once" (left: (1, 1), right: (2, 1)).
+    #[test]
+    fn a_page_that_asks_to_be_laid_out_again_is_drawn_again() {
+        let theme = load_theme();
+        let mut state = GuiState::default();
+        let mut core = ScreenCore::new_headless("test_screen", "tasks", 640, 360, &theme);
+        core.pointer_moved((0.5, 0.5));
+        core.run_with(&mut state, |ctx, _| notice(ctx, "first"));
+        core.button((0.5, 0.5), true);
+        let (mut drawn, mut presses) = (0, 0);
+        let out = core.run_with(&mut state, |ctx, _| {
+            drawn += 1;
+            presses += ctx.input(|i| i.pointer.any_pressed()) as u32;
+            notice(ctx, if drawn == 1 { "too high" } else { "in its place" });
+            if drawn == 1 {
+                ctx.request_discard("a test page moved its lines");
+            }
+        });
+        assert_eq!((drawn, presses), (2, 1), "drawn twice, pressed once");
+        assert!(find_text_in_shapes(&out.shapes, "in its place").is_some(), "the wall shows the second drawing");
+        assert!(find_text_in_shapes(&out.shapes, "too high").is_none(), "and not the first");
     }
 
     /// THE DEV IPC's `find` VERB, END TO END ON A REAL PAGE: ask the core

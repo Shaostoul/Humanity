@@ -38,6 +38,9 @@
 //!   hangars' comings and goings. Spaces today, which say plainly what will be there and that
 //!   nothing is yet; the crew and logistics lanes fill them.
 //!
+//! THE SHIP'S SPEC SHEET opens from the head of a ship colony ("Spec sheet", widgets/spec_sheet.rs,
+//! docs/design/spec-sheets.md): a model of the ship to turn, and its numbers.
+//!
 //! WHAT IT READS: the colonies from `data/colonies/` (`KeptJsonDir`, read again when a file is
 //! added, removed or saved); a planet's file (`KeptRon`, the one asked for last) and a market's
 //! (`KeptJsonAt`, the same way); the plant from `GuiState.world.colony_plant`, which
@@ -70,6 +73,7 @@ use serde::Deserialize;
 use crate::gui::kept_json::{KeptJson, KeptJsonDir, KeptRon};
 use crate::gui::model_view::load::thousands;
 use crate::gui::theme::Theme;
+use crate::gui::widgets::spec_sheet::{SpecSheet, Thing};
 use crate::gui::widgets::tint_section::{self, Tint};
 use crate::gui::widgets::{self, cards};
 use crate::gui::{GuiPage, GuiState, How};
@@ -235,6 +239,8 @@ enum Press {
     Choose(String),
     /// Send this many grams of metal from home storage to the yard.
     Give(u32),
+    /// Open the ship's spec sheet, under this name (a key).
+    Sheet(String),
 }
 
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
@@ -252,11 +258,12 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
         Some(Press::Map) => state.go(GuiPage::Maps, How::From),
         Some(Press::Choose(id)) => choose(ctx, id),
         Some(Press::Give(grams)) => state.acting.pending_yard_gift = Some(grams),
+        Some(Press::Sheet(name)) => state.shell.spec_sheet = Some(SpecSheet::open(Thing::WorldShip, &name)),
         None => {}
     }
 }
 
-fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
+fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Option<Press> {
     widgets::section_header(ui, theme, t("colony.title"));
     widgets::glossary_note(ui, theme, "colony.lead");
     ui.add_space(theme.spacing_sm);
@@ -292,6 +299,13 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
     });
     ui.add_space(theme.spacing_xs);
     line(ui, theme, t_dyn(&colony.about));
+    // The ship's spec sheet: a model of it to turn, and its numbers (docs/design/spec-sheets.md).
+    if colony.kind == Kind::Ship {
+        ui.add_space(theme.spacing_xs);
+        if widgets::Button::secondary(t("spec_sheet.open")).hint("spec_sheet.open_hint").show(ui, theme) {
+            press = Some(Press::Sheet(colony.name.clone()));
+        }
+    }
     ui.add_space(theme.spacing_sm);
     let Some(layout) = LAYOUT.get() else {
         widgets::alert(ui, theme, widgets::AlertKind::Error, t("colony.layout_unread"));
@@ -333,7 +347,7 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Option<Press> {
 
 /// One widget's card: its tint, its heading with its picture and hint, then its body. `colony` is
 /// the colony shown and `yours` whether your home is in it.
-fn widget(ui: &mut Ui, theme: &Theme, state: &GuiState, slot: &Slot, colony: &Colony, yours: bool) -> Option<Press> {
+fn widget(ui: &mut Ui, theme: &Theme, state: &mut GuiState, slot: &Slot, colony: &Colony, yours: bool) -> Option<Press> {
     let id = slot.id.as_str();
     let (title, hint, empty) = words(id);
     let tint = match id {

@@ -14,7 +14,7 @@ use humanity_ship::moves::fixtures::shipped;
 #[cfg(feature = "native")]
 fn fastest_walk_mps(effects: &str, equipment: &str) -> f32 {
     use crate::renderer::camera::{SPRINT_FACTOR, WALK_SPEED_MPS};
-    use humanity_systems::economy::EquipmentRegistry;
+    use humanity_systems::equipment::EquipmentRegistry;
     use humanity_systems::status_effects::StatusEffectRegistry;
     let rows = |csv: &str| -> Vec<Vec<String>> {
         csv.lines().filter(|l| !l.starts_with('#') && !l.starts_with("id,") && !l.trim().is_empty()).map(|l| l.split(',').map(str::to_string).collect()).collect()
@@ -62,7 +62,7 @@ fn the_on_foot_limit_covers_the_fastest_legitimate_walk() {
 }
 
 /// EVERY KIND OF SPEED BUFF COUNTS TOWARD THE FASTEST WALK (the review of increment 4, R2).
-/// Both registries the game moves the player with (status_effects.rs and economy's
+/// Both registries the game moves the player with (status_effects.rs and equipment's
 /// `net_stat_multiplier`, lib.rs) fold an `add` modifier as well as a `multiply` one, but the
 /// on-foot limit's test read `speed:<v>:multiply` only: a new buff written as `add` would have
 /// passed it while the relay corrected every honest player who had it. A buff of a half

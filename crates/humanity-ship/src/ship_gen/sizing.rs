@@ -7,7 +7,7 @@
 
 use serde::Serialize;
 
-use super::{BowPer, BowProgram, GenRules, Head, Order, Parking, Refusal, SharedCell, Shield, Tail, VaultLayout, Vaults, VaultsRun};
+use super::{BowPer, BowProgram, GenRules, GrassSection, Head, Order, Parking, Refusal, SharedCell, Shield, Tail, VaultLayout, Vaults, VaultsRun};
 use crate::det_math;
 
 const PI: f64 = std::f64::consts::PI;
@@ -22,6 +22,9 @@ const PI: f64 = std::f64::consts::PI;
 /// on, ending with a round path and the other margin. Round the ring, from the plane the side view
 /// cuts along: a block of cells, then a cross path, and so on; the cross paths share what is left
 /// after whole blocks, so the circle closes exactly.
+///
+/// Some of the rows at the disc's end may be grass for the ring's herds (`GenRules::sections`): their homes, parks
+/// and commons are grass, and the shared cells the section keeps stay where they are.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RingGrid {
     pub radius_m: f64,
@@ -40,14 +43,59 @@ pub struct RingGrid {
     pub round_path_m: f64,
     /// What is left at each end of the ring after whole row pairs and their paths.
     pub margin_m: f64,
+    /// Every cell: a home, a shared cell or a section's grass (`homes` + `shared` + `grass`).
     pub cells: u64,
     pub homes: u64,
     pub shared: u64,
+    pub grass: u64,
+    /// The cells the even spread leaves for homes, those that are a section's grass among them. What goes by the deck
+    /// under a plot, home or none, counts these; the rest of `cells` are the shared cells it deals out.
+    pub plots: u64,
+}
+
+/// What one cell of a ring's grid holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum CellKind {
+    Home,
+    /// A shared cell of the rules' `shared_cells[i]`.
+    Shared(usize),
+    /// Grass of the section `sections[i]`.
+    Grass(usize),
+}
+
+impl CellKind {
+    /// Which of the rules' shared cells it is, if it is one.
+    pub fn shared(self) -> Option<usize> {
+        match self {
+            CellKind::Shared(k) => Some(k),
+            CellKind::Home | CellKind::Grass(_) => None,
+        }
+    }
+
+    /// Which section's grass it is, if it is grass.
+    pub fn grass(self) -> Option<usize> {
+        match self {
+            CellKind::Grass(s) => Some(s),
+            CellKind::Home | CellKind::Shared(_) => None,
+        }
+    }
 }
 
 impl RingGrid {
     /// The grid on a ring `radius_m` in radius and `length_m` long (the scripts' `homes(R, L)`).
     pub fn new(rules: &GenRules, radius_m: f64, length_m: f64) -> RingGrid {
+        let mut grid = Self::without_sections(rules, radius_m, length_m);
+        for s in 0..rules.sections.len() {
+            let given = grid.gives_way(rules, s);
+            grid.homes -= given.homes;
+            grid.shared -= given.shared;
+            grid.grass += given.homes + given.shared;
+        }
+        grid
+    }
+
+    /// The same grid with a home wherever a section has grass: more homes than `new`'s, and quick to make.
+    fn without_sections(rules: &GenRules, radius_m: f64, length_m: f64) -> RingGrid {
         let g = &rules.grid;
         let circumference = 2.0 * PI * radius_m;
         let block_min = g.block_cells as f64 * g.cell_around_m + g.path_min_m;
@@ -80,7 +128,47 @@ impl RingGrid {
             cells,
             homes,
             shared: cells - homes,
+            grass: 0,
+            plots: homes,
         }
+    }
+
+    /// The shared cells of the even spread, those in a section's rows among them.
+    fn dealt(&self) -> u64 {
+        self.cells - self.plots
+    }
+
+    /// The rows of section `s` (`GenRules::sections`): whole pairs from the ring's aft end, where the disc is, the
+    /// first section last and each next one before it. None on a ring smaller than the section's `from_radius_m`.
+    pub fn section_rows(&self, rules: &GenRules, s: usize) -> std::ops::Range<u64> {
+        let rows = |s: &GrassSection| if self.radius_m < s.from_radius_m { 0 } else { s.row_pairs * 2 };
+        let after: u64 = rules.sections.iter().take(s).map(rows).sum();
+        let end = self.rows.saturating_sub(after);
+        let own = rules.sections.get(s).map_or(0, rows);
+        end.saturating_sub(own)..end
+    }
+
+    /// The section `row` is in.
+    fn section_of(&self, rules: &GenRules, row: u64) -> Option<usize> {
+        (0..rules.sections.len()).find(|&s| self.section_rows(rules, s).contains(&row))
+    }
+
+    /// What section `s` took for its grass: how many homes, and how many shared cells it does not keep.
+    pub fn gives_way(&self, rules: &GenRules, s: usize) -> GivesWay {
+        let mut out = GivesWay { homes: 0, shared: 0 };
+        let rows = self.section_rows(rules, s);
+        if rows.is_empty() {
+            return out;
+        }
+        let stops = self.stop_cells(rules);
+        for (row, col) in rows.flat_map(|r| (0..self.cells_around).map(move |c| (r, c))) {
+            match self.under_the_grass(rules, &stops, row, col) {
+                None => out.homes += 1,
+                Some(k) if !rules.sections[s].keeps.contains(&rules.shared_cells[k].id) => out.shared += 1,
+                Some(_) => {}
+            }
+        }
+        out
     }
 
     /// The fore edge of row `row` (0 is nearest the ring's fore end), metres from the ring's fore end.
@@ -149,7 +237,7 @@ impl RingGrid {
 
     /// How many cross paths apart the tram's lines run: `trams.every_cross_paths`, or the largest
     /// number under it that divides the ring's blocks, so the lines stay evenly round.
-    fn tram_every(&self, rules: &GenRules) -> u64 {
+    pub fn tram_every(&self, rules: &GenRules) -> u64 {
         (1..=rules.trams.every_cross_paths).rev().find(|e| self.blocks % e == 0).unwrap_or(1)
     }
 
@@ -203,21 +291,43 @@ impl RingGrid {
                 cells.extend(free);
             }
         }
-        cells.truncate(self.of_kind(rules, kind, self.shared) as usize);
+        cells.truncate(self.of_kind(rules, kind, self.dealt()) as usize);
         cells
     }
 
-    /// What cell (`row`, `col`) holds: None for a home, Some(i) for a shared cell of the rules'
-    /// `shared_cells[i]`. A ring has exactly `shared` of them, their kinds by weight, spread evenly
+    /// What cell (`row`, `col`) holds. The shared cells' kinds are dealt by weight and spread evenly
     /// (`spread`); but the kind that stands `at_tram_stops` takes the stops' cells first
-    /// (`stop_cells`), and of its evenly spread cells only as many stay as its share has left.
-    pub fn cell_kind(&self, rules: &GenRules, row: u64, col: u64) -> Option<usize> {
+    /// (`stop_cells`), and of its evenly spread cells only as many stay as its share has left. In a section's
+    /// rows every cell is grass but the shared kinds it keeps, so no cell outside them moves for it.
+    pub fn cell_kind(&self, rules: &GenRules, row: u64, col: u64) -> CellKind {
+        self.kind_with(rules, &self.stop_cells(rules), row, col)
+    }
+
+    /// Every cell of the grid and what it holds, row by row.
+    pub fn cell_kinds(&self, rules: &GenRules) -> Vec<((u64, u64), CellKind)> {
+        let stops = self.stop_cells(rules);
+        let cells = (0..self.rows).flat_map(|r| (0..self.cells_around).map(move |c| (r, c)));
+        cells.map(|(r, c)| ((r, c), self.kind_with(rules, &stops, r, c))).collect()
+    }
+
+    fn kind_with(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> CellKind {
+        let kind = self.under_the_grass(rules, stops, row, col);
+        match (kind, self.section_of(rules, row)) {
+            (Some(k), Some(s)) if rules.sections[s].keeps.contains(&rules.shared_cells[k].id) => CellKind::Shared(k),
+            (_, Some(s)) => CellKind::Grass(s),
+            (Some(k), None) => CellKind::Shared(k),
+            (None, None) => CellKind::Home,
+        }
+    }
+
+    /// What the cell holds before any section has its grass: None for a home, Some(i) for a shared cell.
+    /// `stops` is `stop_cells`, which a caller asking about many cells makes once.
+    fn under_the_grass(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> Option<usize> {
         let spread = self.spread(rules, row, col);
         let Some(stair) = rules.shared_cells.iter().position(|c| c.at_tram_stops) else { return spread.map(|(k, _)| k) };
         if spread.is_some_and(|(k, _)| k != stair) || (spread.is_none() && row % 2 == 1) {
             return spread.map(|(k, _)| k);
         }
-        let stops = self.stop_cells(rules);
         if stops.contains(&(row, col)) {
             return Some(stair);
         }
@@ -225,10 +335,16 @@ impl RingGrid {
         let (_, turn) = spread?;
         let nth = |turn: u64| self.of_kind(rules, stair, turn);
         let met: Vec<u64> = stops.iter().filter_map(|&(r, c)| self.spread(rules, r, c)).map(|(_, t)| nth(t)).collect();
-        let total = nth(self.shared);
+        let total = nth(self.dealt());
         let (keep, free) = (total - stops.len() as u64, total - met.len() as u64);
         let i = nth(turn) - met.iter().filter(|&&m| m < nth(turn)).count() as u64;
         ((i + 1) * keep / free > i * keep / free).then_some(stair)
+    }
+
+    /// How many cells of the shared kind `kind` the ring has: its share of them all, less those in the rows of a
+    /// section that does not keep them.
+    pub fn how_many(&self, rules: &GenRules, kind: usize) -> u64 {
+        self.cell_kinds(rules).iter().filter(|(_, k)| *k == CellKind::Shared(kind)).count() as u64
     }
 
     /// How many of the first `turns` shared cells of the even spread are of kind `kind`.
@@ -247,11 +363,11 @@ impl RingGrid {
     /// count of shared cells steps up at it, the kinds taking turns by weight. The kind, and how many
     /// shared cells come before this one.
     fn spread(&self, rules: &GenRules, row: u64, col: u64) -> Option<(usize, u64)> {
-        if self.cells == 0 || self.shared == 0 || row >= self.rows || col >= self.cells_around {
+        if self.cells == 0 || self.dealt() == 0 || row >= self.rows || col >= self.cells_around {
             return None;
         }
         let i = row as u128 * self.cells_around as u128 + col as u128;
-        let (s, n) = (self.shared as u128, self.cells as u128);
+        let (s, n) = (self.dealt() as u128, self.cells as u128);
         let before = i * s / n;
         let through = (i + 1) * s / n;
         if through == before {
@@ -270,6 +386,13 @@ impl RingGrid {
         }
         None
     }
+}
+
+/// What a section's grass took the place of (`RingGrid::gives_way`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct GivesWay {
+    pub homes: u64,
+    pub shared: u64,
 }
 
 /// A ring's length for its radius: the whole row pairs that fit in `length_over_radius` radii, and
@@ -299,7 +422,9 @@ pub fn radius_for_homes(rules: &GenRules, homes: u64) -> Option<f64> {
         if r > rules.radius_max_m {
             return None;
         }
-        if RingGrid::new(rules, r, ring_length(rules, r)).homes >= homes {
+        // A section's grass only takes homes, so most sizes are told apart without counting it.
+        let length = ring_length(rules, r);
+        if RingGrid::without_sections(rules, r, length).homes >= homes && RingGrid::new(rules, r, length).homes >= homes {
             return Some(r);
         }
         k += 1;
@@ -630,6 +755,9 @@ pub struct MassFigures {
     /// and the disc's steel frame (3.22.5 and 1.18; none without a disc, `Tail::None`).
     pub discs_water_t: f64,
     pub discs_frame_t: f64,
+    /// The still tube down the axis (master plan 1.19 and 1.26; none without a disc), measured from its
+    /// parts (`generate`).
+    pub spine_t: f64,
 }
 
 /// Power, the whole ship, MW (master plan 3.18.1).
@@ -868,11 +996,18 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
 
     let locomotive = match order.head {
         Head::None => None,
+        Head::Mast => {
+            if rules.spine_for(order, radius_m).is_none() {
+                refusals.push(Refusal::MastNeedsASpine { from_radius_m: rules.spine.from_radius_m });
+            }
+            None
+        }
         Head::Locomotive { diameter_m, parking } => {
             if parking == Parking::InEndCaps && vaults.is_some() {
                 refusals.push(Refusal::NoEndCapsToBerthIn);
             }
-            let caps = 2.0 * rings as f64 * PI * (hull_radius_m * hull_radius_m - rules.bearing_radius_m * rules.bearing_radius_m);
+            let bearing = rules.bearing_for(order, radius_m);
+            let caps = 2.0 * rings as f64 * PI * (hull_radius_m * hull_radius_m - bearing * bearing);
             Some(locomotive(rules, bow, homes, diameter_m, parking, caps))
         }
     };
@@ -901,6 +1036,7 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
             roof_t: (roof_kg * ring_count + front_kg) / 1e3,
             discs_water_t: discs_water_kg / 1e3,
             discs_frame_t: discs_frame_kg / 1e3,
+            spine_t: 0.0,
         },
         power,
         radiator_m2,

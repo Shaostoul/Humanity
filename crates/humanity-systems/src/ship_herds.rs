@@ -4,11 +4,13 @@
 //!
 //! IT IS A SUM, NOT A SIMULATION. A herd is a number of heads (data/ship/animal_sections.ron), and the block a
 //! flock is on is the day divided by its stay, so nothing runs each tick and nothing is sent. The ring's air
-//! counts their breath (`ship_air::herds`). Nobody can see them yet, and what they give waits for a counter at
-//! General Services: `gives` says how much that is.
+//! counts their breath and their grass (`ship_air`), and the ship generator gives them their rows
+//! (`ship_gen::GrassSection`). Nobody can see them yet, and what they give waits for a counter at General
+//! Services: `gives` says how much that is.
 
 use std::path::Path;
 
+use humanity_ship::ship_gen::{GenRules, GrassSection, RingGrid};
 use serde::Deserialize;
 
 use crate::animal_care::CareData;
@@ -41,6 +43,7 @@ pub struct Herd {
 #[serde(deny_unknown_fields)]
 pub struct Section {
     pub id: String,
+    pub from_radius_m: f64,
     pub row_pairs: u64,
     pub keeps: Vec<String>,
     pub herds: Vec<Herd>,
@@ -115,24 +118,22 @@ impl ShipHerds {
         })
     }
 
-    /// `data`'s sections and the ground they have.
-    fn on_ring(data: Sections, grid: &humanity_ship::ship_gen::sizing::RingGrid, rules: &humanity_ship::ship_gen::GenRules) -> Result<Self, String> {
+    /// `data`'s sections that this ring is big enough for, and the ground they have. The rows are the generator's
+    /// (`RingGrid::section_rows`), asked with `data`'s own sections, so a refused file and the copy used in its place
+    /// each have their own ground.
+    fn on_ring(mut data: Sections, grid: &RingGrid, rules: &GenRules) -> Result<Self, String> {
+        data.sections.retain(|s| grid.radius_m >= s.from_radius_m);
         let cell_ha = rules.grid.cell_along_m * rules.grid.cell_around_m / 1.0e4;
+        let mut rules = rules.clone();
+        rules.sections = data.sections.iter().map(|s| GrassSection { id: s.id.clone(), from_radius_m: s.from_radius_m, row_pairs: s.row_pairs, keeps: s.keeps.clone() }).collect();
+        GrassSection::check(&rules.sections, &rules.shared_cells)?;
         let mut ground = Vec::new();
-        for s in &data.sections {
-            if let Some(k) = s.keeps.iter().find(|k| !rules.shared_cells.iter().any(|c| c.id == **k)) {
-                return Err(format!("section '{}' keeps '{k}', which the ring has no cells of", s.id));
+        for (i, s) in data.sections.iter().enumerate() {
+            let g = grid.gives_way(&rules, i);
+            if g.homes + g.shared == 0 {
+                return Err(format!("section '{}' has no grass: it needs a row_pairs of 1 or more, and a ring with that many rows left", s.id));
             }
-            let rows = (s.row_pairs * 2).min(grid.rows);
-            let mut g = Ground { blocks: grid.blocks, grass_ha: 0.0, homes: 0 };
-            for (row, col) in (grid.rows - rows..grid.rows).flat_map(|r| (0..grid.cells_around).map(move |c| (r, c))) {
-                let kind = grid.cell_kind(rules, row, col);
-                g.homes += u64::from(kind.is_none());
-                if !kind.is_some_and(|k| s.keeps.contains(&rules.shared_cells[k].id)) {
-                    g.grass_ha += cell_ha;
-                }
-            }
-            ground.push(g);
+            ground.push(Ground { blocks: grid.blocks, grass_ha: (g.homes + g.shared) as f64 * cell_ha, homes: g.homes });
         }
         Ok(Self { data, ground })
     }
@@ -250,7 +251,7 @@ mod tests {
         Sharing::parse(&std::fs::read_to_string(data_dir().join("livestock/sharing.ron")).unwrap()).unwrap()
     }
 
-    /// THE BELT IS THE PLAN'S (section 3): 474 homes give way to 92 ha of grass; what the herds eat stays under
+    /// THE BELT IS THE PLAN'S (section 3): 478 homes give way to 92.8 ha of grass; what the herds eat stays under
     /// what may be eaten; the three flocks leave each block within the worms' five days and are 90 days away,
     /// and on every hour of three laps no block holds two flocks, nor cows within 40 days of sheep.
     #[test]
@@ -258,7 +259,7 @@ mod tests {
         let h = shipped();
         let (g, s) = (h.ground[0], &h.data.sections[0]);
         assert_eq!(g.blocks, 63);
-        assert!(g.homes.abs_diff(474) <= 6 && (g.grass_ha - 92.0).abs() < 2.0, "{g:?}");
+        assert!(g.homes == 478 && (g.grass_ha - 92.752).abs() < 1e-6, "{g:?}");
         let (may, eat) = h.grass_kg_day(0, &CareData::load(&data_dir()));
         println!("{} homes give way to {:.1} ha: {eat:.0} kg of {may:.0} eaten a day", g.homes, g.grass_ha);
         assert!(eat < may && eat > 0.85 * may, "{eat} kg eaten of {may}");
@@ -330,6 +331,21 @@ mod tests {
             v[1].animals.push(head("turkey"));
         })
         .contains("may not follow"));
+    }
+
+    /// A herd is never counted without its grass: a ring too small for a section has neither, and a section with no
+    /// rows of its own is refused.
+    #[test]
+    fn no_herd_stands_where_there_is_no_grass() {
+        let gen = humanity_ship::ship_gen::GenData::load(&data_dir()).unwrap();
+        let on = |radius_m: f64, row_pairs: u64| {
+            let mut data = shipped().data;
+            data.sections[0].row_pairs = row_pairs;
+            ShipHerds::on_ring(data, &RingGrid::new(&gen.rules, radius_m, humanity_ship::ship_gen::sizing::ring_length(&gen.rules, radius_m)), &gen.rules)
+        };
+        assert_eq!(on(2286.0, 1).unwrap().animals().count(), 3);
+        assert_eq!(on(1000.0, 1).unwrap().animals().count(), 0);
+        assert!(on(2286.0, 0).unwrap_err().contains("has no grass"));
     }
 
     /// A FILE THAT READS WELL AND BREAKS A RULE IS REFUSED TOO: the person is told which and why, as for one that

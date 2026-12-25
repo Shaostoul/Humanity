@@ -4,7 +4,7 @@
 //! says so here, with the old version still in its place; until then it went in, and nothing brought the
 //! old one back.
 //!
-//! WHAT THE NEW PROGRAM DOES IN IT: nothing but [`answer`]. src/main.rs looks for [`FLAG`] before its first
+//! WHAT THE NEW PROGRAM DOES IN IT: nothing but [`answer`]. src/program.rs looks for [`FLAG`] before its first
 //! other step, so there is no window, no log, no data, settings or identity read, no network and no
 //! graphics card.
 //!
@@ -12,34 +12,36 @@
 //! the flag, and would open as itself; every version newer than one with this file knows it.
 //!
 //! WHAT IT DOES NOT SHOW: whether the game's graphics start on this computer. For a version that starts and
-//! then stops, see way_back.rs.
+//! then stops, see crates/humanity-first, way_back.rs.
 
 use std::io::Read;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 use std::time::{Duration, Instant};
 
-/// What the new program is started with.
-pub const FLAG: &str = "--runs-here";
+/// What the new program is started with. Where HumanityOS is in two parts (crates/humanity-first), the program is the
+/// small one that starts first, and the new big part's file name follows.
+pub use humanity_first::RUNS_HERE as FLAG;
 
 /// How long it may take. Its own part is a few thousandths of a second; the rest is for a security program
 /// that reads all 180 MB first, on a slow disk. Past it the version counts as not running here.
 const LIMIT: Duration = Duration::from_secs(60);
 
-/// What a program started with [`FLAG`] says, and all it does (src/main.rs).
+/// What a program started with [`FLAG`] says, and all it does (src/program.rs).
 pub fn answer() -> String {
     format!("HumanityOS {} runs here", env!("CARGO_PKG_VERSION"))
 }
 
-/// Run `program`, which should be `version`, once. `Err` says in plain words why it does not run here.
-pub fn trial(program: &Path, version: &str) -> Result<(), String> {
+/// Run `program`, which should be `version`, once, with its new big part's file name when it is in two. `Err` says in
+/// plain words why it does not run here.
+pub fn trial(program: &Path, part: Option<&str>, version: &str) -> Result<(), String> {
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(program, std::fs::Permissions::from_mode(0o755));
     }
     let mut command = Command::new(program);
-    command.arg(FLAG);
+    command.arg(FLAG).args(part);
     run(command, version, LIMIT)
 }
 

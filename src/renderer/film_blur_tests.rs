@@ -175,7 +175,7 @@ fn a_film_in_a_view_of_another_size_records_no_coverage_and_no_validation_error(
     let quad: Vec<humanity_core::vertex::Vertex> = [(-1.0f32, -1.0f32), (0.0, -1.0), (-1.0, 1.0), (0.0, 1.0)].iter().map(|&(x, y)| humanity_core::vertex::Vertex { position: [x, y, 0.5], normal: [0.0, 0.0, 1.0], uv: [0.0, 0.0] }).collect();
     let vbuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("film"), contents: bytemuck::cast_slice(&quad), usage: wgpu::BufferUsages::VERTEX });
     let ibuf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("film indices"), contents: bytemuck::cast_slice(&[0u32, 1, 2, 2, 1, 3]), usage: wgpu::BufferUsages::INDEX });
-    let film = crate::renderer::mesh::Mesh { vertex_buffer: vbuf, prev_vertex_buffer: None, index_buffer: ibuf, index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.0, 0.0, 2.0], panes: Vec::new(), shape: Default::default() };
+    let film = crate::renderer::mesh::Mesh { vertex_buffer: vbuf, prev_vertex_buffer: None, index_buffer: ibuf, index_count: 6, first_index: 0, base_vertex: 0, bounds: [0.0, 0.0, 0.0, 2.0], panes: Vec::new(), shape: Default::default(), told: 0.0 };
     let films = [(&film, Mat4::IDENTITY)];
     let identity = Mat4::IDENTITY.to_cols_array_2d();
     let depth = |dw: u32, dh: u32| {

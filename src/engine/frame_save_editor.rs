@@ -19,15 +19,17 @@ pub(crate) fn run(state: &mut EngineState) {
     // to every 2 minutes; robust to any exit path (in-app quit, crash)
     // where the graceful close-save would not fire. The character's own
     // home goes in as it stands (engine/own_home.rs).
-    if crate::save_load::periodic_save_due(120) {
+    // And at once when something was given or taken in a server's world (engine/giving.rs).
+    if crate::save_load::periodic_save_due(120) || state.giving.wants_save(state.clock.elapsed_s) {
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);
-        crate::save_load::save_active_home(
+        let saved = crate::save_load::save_active_home(
             &mut state.game_world.world,
             &state.gui_state.build.placed_items,
             &state.data_store,
             !state.gui_state.prefs.settings.fresh_world_each_launch,
             state.gui_state.world.own_home.as_ref(),
         );
+        state.giving.on_saved(saved, state.clock.elapsed_s);
     }
     // Ship-structure autosave (v0.791): build edits used to persist
     // ONLY through the explicit Save button; this + the close flush
@@ -126,7 +128,8 @@ pub(crate) fn run(state: &mut EngineState) {
     if state.gui_state.build.construction_active && !state.construction_cam_active {
         state.construction_cam_active = true;
         state.controller.showroom_lock = false; // full orbit controls, not the fixed showroom orbit
-        state.construction_return_pos = state.camera.position;
+        // In ship metres, also for somebody who opens it flying across the ring.
+        state.construction_return_pos = if state.station_ride { state.home_frame().to_home(state.camera.position) } else { state.camera.position };
         // The first time, the build-mode avatar goes where the player stands, on
         // their storey, and the storey selector opens there (v0.557, increment 7).
         crate::engine::editor::seed_build_avatar(state);
@@ -169,7 +172,7 @@ pub(crate) fn run(state: &mut EngineState) {
         if state.game_joined && close.at != state.construction_return_pos {
             crate::engine::move_check::declare(state, humanity_ship::moves::MoveDecl::Editor);
         }
-        state.camera.position = close.at;
+        state.put_eye(close.at);
         crate::engine::home_plot::reseat_floor(state);
         if close.held_back {
             state.gui_state.shell.pending_notices.push(
@@ -194,6 +197,7 @@ pub(crate) fn run(state: &mut EngineState) {
         if let Some((fx, fy, fz)) = state.gui_state.build.construction_focus_request.take() {
             state.camera.orbit_target = Vec3::new(fx, fy, fz);
             state.camera.orbit_distance = state.camera.orbit_distance.min(9.0);
+            crate::engine::eye_plate::over(state);
         }
     }
     // 3D room drag (v0.466): a grabbed room follows the cursor on its floor.
@@ -341,6 +345,8 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     crate::engine::own_home::stand_asked_home(state); // the two homes of the Dev mode
     crate::engine::moving_house::poll(state); // the Home page's "Move into this house"
+    crate::engine::shared_room::poll(state); // and its room shared with the home behind
+    crate::engine::home_address::poll(state); // and its "Move house"
     // Undo-history tick (v0.575): checkpoint at the dirty-flag choke point, BEFORE the
     // rebuild blocks below consume the flags. Coalesces a drag into one undo step.
     {
@@ -465,7 +471,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state.gui_state.build.showroom_return_to_picker = false;
         state.controller.showroom_lock = false;
         state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.camera.position = state.showroom_return_pos;
+        state.put_eye(state.showroom_return_pos);
         if was_picker {
             state.gui_state.leave_world();
         }
@@ -504,7 +510,8 @@ pub(crate) fn run(state: &mut EngineState) {
         )>() {
             n.0 = cname.clone();
             *a = app.clone();
-            *o = outfit.clone();
+            humanity_core::cosmetics::change_looks(o, &outfit);
+            state.gui_state.player.outfit = o.clone();
             break;
         }
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);
@@ -519,7 +526,7 @@ pub(crate) fn run(state: &mut EngineState) {
         state
             .camera
             .switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-        state.camera.position = state.showroom_return_pos;
+        state.put_eye(state.showroom_return_pos);
         // (cursor re-grabbed by the per-frame reconciliation below)
     }
 

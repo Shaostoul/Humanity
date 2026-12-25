@@ -37,8 +37,9 @@
 
   /** The finds `query` lists, best first, at most `most` (finds.rs `search`): every word of the
    *  query, case aside, in the find's name or its other words; a name that starts with the query
-   *  first, then a name holding it, then the rest; among equals the nearer to `near` ([x, y, z]),
-   *  else by name. An empty query lists nothing. */
+   *  first, then a name holding it, then the rest; a park or a commons across Main Street, one of several
+   *  with a number, after the places with the word for a name of their own; among equals the nearer to
+   *  `near` ([x, y, z]), else by name. An empty query lists nothing. */
   function search(finds, query, near, most) {
     const q = String(query || '').trim().toLowerCase();
     if (!q) return [];
@@ -48,8 +49,9 @@
       const name = f.name.toLowerCase();
       const all = name + ' ' + f.also.toLowerCase();
       if (!words.every((w) => all.includes(w))) continue;
-      const rank = name.startsWith(q) ? 0 : name.includes(q) ? 1 : 2;
-      hits.push([rank, near ? dist3(near, f.at) : 0, f]);
+      const numbered = f.id.startsWith('plot:');
+      const rank = name.startsWith(q) && !numbered ? 0 : name.includes(q) ? 1 : 2;
+      hits.push([rank * 2 + (numbered ? 1 : 0), near ? dist3(near, f.at) : 0, f]);
     }
     hits.sort((a, b) => a[0] - b[0] || a[1] - b[1] || (a[2].name < b[2].name ? -1 : a[2].name > b[2].name ? 1 : 0));
     return hits.slice(0, most).map((h) => h[2]);
@@ -59,16 +61,31 @@
   const edgeSeconds = (sf, e) => (e.length > 5 ? e[5] : e[2] / sf.walk_mps);
 
   /** The quickest way from node `from` to node `target` (or to any node of `place`, when it is not
-   *  null): Dijkstra over the seconds, as route.rs `Ways::route`. Returns {from_place, length_m: the metres
-   *  on foot, time_s, rides, legs: [{by, place, floor, up, m, s}, ...], line: [[x, z, level], ...]} or
+   *  null): Dijkstra over the seconds, as route.rs `Ways::route`. On an open floor every node is joined
+   *  to every other by a straight line, which no edge of the file says. Returns {from_place, length_m: the metres
+   *  on foot, time_s, rides: [BY.lift, BY.tram] or either or neither, legs: [{by, place, floor, up, m, s}, ...], line: [[x, z, level], ...]} or
    *  null. */
   function quickest(sf, from, target, place) {
     const n = sf.nodes.length;
     const adj = Array.from({ length: n }, () => []);
-    sf.edges.forEach((e, i) => { adj[e[0]].push(i); adj[e[1]].push(i); });
+    sf.edges.forEach((e) => { adj[e[0]].push(e); adj[e[1]].push(e); });
+    // The nodes on each open floor, by place and floor.
+    const spot = (k) => sf.nodes[k][3] + ':' + sf.nodes[k][4];
+    const open = new Map();
+    for (let k = 0; k < n; k++) {
+      if (!sf.places[sf.nodes[k][3]].floors[sf.nodes[k][4]].open) continue;
+      if (!open.has(spot(k))) open.set(spot(k), []);
+      open.get(spot(k)).push(k);
+    }
+    const straight = (a, b) => {
+      const [p, q] = [sf.nodes[a], sf.nodes[b]];
+      return [a, b, Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]), BY.across, [p[0], p[2], q[0], q[2]]];
+    };
     const done = (k) => (place === null ? k === target : sf.nodes[k][3] === place);
     const dist = new Array(n).fill(Infinity);
-    const came = new Array(n).fill(-1);
+    // The edge each was reached by, and whether that was straight across an open floor.
+    const came = new Array(n).fill(null);
+    const crossed = new Array(n).fill(false);
     const closed = new Array(n).fill(false);
     dist[from] = 0;
     let end = -1;
@@ -78,18 +95,19 @@
       if (k < 0) break;
       if (done(k)) { end = k; break; }
       closed[k] = true;
-      for (const i of adj[k]) {
-        const e = sf.edges[i];
-        const next = e[0] === k ? e[1] : e[0];
+      const reach = (next, e, across) => {
         const nd = dist[k] + edgeSeconds(sf, e);
-        if (nd < dist[next]) { dist[next] = nd; came[next] = i; }
-      }
+        if (nd < dist[next]) { dist[next] = nd; came[next] = e; crossed[next] = across; }
+      };
+      for (const e of adj[k]) reach(e[0] === k ? e[1] : e[0], e, false);
+      // From a node that was itself reached straight across, none on that floor is any nearer.
+      if (!crossed[k]) for (const next of open.get(spot(k)) || []) if (next !== k) reach(next, straight(k, next), true);
     }
     if (end < 0) return null;
     const path = [];
-    for (let at = end; came[at] >= 0;) {
-      const e = sf.edges[came[at]];
-      path.push(came[at]);
+    for (let at = end; came[at];) {
+      const e = came[at];
+      path.push(e);
       at = e[0] === at ? e[1] : e[0];
     }
     path.reverse();
@@ -98,8 +116,7 @@
     const legs = [];
     let length_m = 0;
     let cursor = from;
-    for (const i of path) {
-      const e = sf.edges[i];
+    for (const e of path) {
       const forward = e[0] === cursor;
       const pts = [];
       for (let j = 0; j < e[4].length; j += 2) pts.push([e[4][j], e[4][j + 1]]);
@@ -122,7 +139,7 @@
         legs.push({ by, place: at, floor, up: by !== BY.across && y > sf.nodes[was][1], m: e[2], s: edgeSeconds(sf, e) });
       }
     }
-    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: [BY.tram, BY.lift].find((by) => legs.some((l) => l.by === by)) || null, legs, line };
+    return { from_place: sf.nodes[from][3], length_m, time_s: dist[end], rides: [BY.lift, BY.tram].filter((by) => legs.some((l) => l.by === by)), legs, line };
   }
 
   /** THE WAY from find `from` to find `to` (directions.rs `directions`): a way as `quickest` gives it,
@@ -135,7 +152,7 @@
     if (place !== null && place === here) return { not: 'maps.find.arrived' };
     const r = quickest(sf, from.node, to.node, place);
     if (!r) return { not: 'maps.find.no_way' };
-    if (place === null && r.length_m < ARRIVED_M && !r.rides) return { not: 'maps.find.arrived' };
+    if (place === null && r.length_m < ARRIVED_M && !r.rides.length) return { not: 'maps.find.arrived' };
     return r;
   }
 
@@ -145,13 +162,14 @@
     return m < 1000 ? t('maps.find.distance_m', { m: Math.round(m) }) : t('maps.find.distance_km', { km: (Math.round(m / 100) / 10).toFixed(1) });
   }
 
-  /** A way's metres on foot and its minutes, saying so when some of it is by lift or by tram
-   *  (directions.rs `walk_words`). */
+  /** A way's metres on foot and its minutes, naming what it rides and nothing it does not: a lift, a
+   *  tram or both (directions.rs `walk_words`). */
   function walkWords(t, way) {
     const distance = distanceWords(t, way.length_m);
     const minutes = Math.ceil(way.time_s / 60);
-    if (way.rides === BY.tram) return t('maps.find.walk_tram', { distance, minutes });
-    const key = way.rides ? 'maps.find.walk_lift' : 'maps.find.walk';
+    const lift = way.rides.includes(BY.lift);
+    if (way.rides.includes(BY.tram)) return t(lift ? 'maps.find.walk_tram' : 'maps.find.walk_tram_only', { distance, minutes });
+    const key = lift ? 'maps.find.walk_lift' : 'maps.find.walk';
     return minutes <= 1 ? t(key + '_short', { distance }) : t(key, { distance, minutes });
   }
 
@@ -206,6 +224,17 @@
       .sort((a, b) => (b.id === sf.home) - (a.id === sf.home) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   }
 
+  /** The starts as a list to choose from, [{id, name}]: a name two of them share says where each one
+   *  stands. Two that still read the same are a station's pair of lifts, 2.5 m apart: one is listed. */
+  function startNames(t, sf) {
+    const all = starts(sf), seen = new Set();
+    const shared = new Set(all.map((f) => f.name).filter((n) => seen.size === seen.add(n).size));
+    const listed = new Set();
+    return all
+      .map((f) => ({ id: f.id, name: shared.has(f.name) && f.place ? t('maps.find.kind_in', { kind: f.name, place: f.place }) : f.name }))
+      .filter((f) => listed.size !== listed.add(f.name).size);
+  }
+
   /** Draw the way (`way`, from `directions`) and a pin at `find` on the plan's canvas, with the
    *  plan's view ({cx, cz, scale, w, h}) and the level it shows (its ordinal): the part on that level
    *  full, the rest faint and thin; `colours` = {accent, halo, label}. */
@@ -252,7 +281,7 @@
       .then((data) => (root.i18n && root.i18n.texts ? root.i18n.texts('maps/ship_find.json', data) : data));
   }
 
-  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, runs, draw, load, ARRIVED_M, BY };
+  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, startNames, runs, draw, load, ARRIVED_M, BY };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

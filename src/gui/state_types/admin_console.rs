@@ -53,6 +53,18 @@ pub struct AdminConsoleState {
     pub flood_status: (bool, String),
     /// The Flood defense panel's typed numbers, by field (`reserved_percent`, `mod.messages_per_minute`).
     pub flood_drafts: HashMap<String, String>,
+    /// `line.*`'s view (src/relay/world_line.rs `status`): `{rules, in_world, waiting, freed}`, and the panel's typed numbers.
+    pub line: Option<serde_json::Value>,
+    pub line_status: (bool, String),
+    pub line_drafts: HashMap<String, String>,
+    /// `traffic.*`'s view (src/relay/traffic.rs `status`), and the panel's typed numbers.
+    pub traffic: Option<serde_json::Value>,
+    pub traffic_status: (bool, String),
+    pub traffic_drafts: HashMap<String, String>,
+    /// `homes.*`'s view (src/relay/admin/homes.rs): `{rules}`, and the panel's typed numbers.
+    pub homes: Option<serde_json::Value>,
+    pub homes_status: (bool, String),
+    pub homes_drafts: HashMap<String, String>,
     /// `log.recent`'s entries, newest first.
     pub log: Option<Vec<serde_json::Value>>,
     pub log_status: String,
@@ -100,6 +112,15 @@ impl Default for AdminConsoleState {
             flood: None,
             flood_status: (true, String::new()),
             flood_drafts: HashMap::new(),
+            line: None,
+            line_status: (true, String::new()),
+            line_drafts: HashMap::new(),
+            traffic: None,
+            traffic_status: (true, String::new()),
+            traffic_drafts: HashMap::new(),
+            homes: None,
+            homes_status: (true, String::new()),
+            homes_drafts: HashMap::new(),
             log: None,
             log_status: String::new(),
             confirm: None,

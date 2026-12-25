@@ -150,7 +150,7 @@ impl WorldRender for EngineWorld<'_, '_> {
         };
         let mut camera = camera.clone();
         camera.exposure = gpu!(self.state).renderer.eyes_begin_view(eye.take(), since);
-        camera.sunlit = gpu!(self.state).renderer.eyes.look().sunlit;
+        camera.sunlit = gpu!(self.state).renderer.eyes.look().sunlit_at(camera.exposure);
         render_view_onto(self.state, &camera, target, size, &lists, ViewPasses::SceneOnly);
         *eye = gpu!(self.state).renderer.eyes.end_view();
         true
@@ -196,7 +196,7 @@ impl CameraProvider {
         match &self.outcome {
             Some(Ok(())) => None,
             Some(Err(text)) => Some(text.clone()),
-            None => Some(tf("screen_camera.waiting", &[("name", &self.instance)])),
+            None => Some(tf("screen_camera.waiting", &[("name", &crate::gui::pages::screen_settings::camera_name(&self.instance))])),
         }
     }
 
@@ -606,7 +606,7 @@ mod tests {
         }
         let home = humanity_systems::grow_machines::load_home(&data.join("home.ron")).expect("home.ron parses");
         let frame = humanity_ship::ship_structure::HomeDesign::load(data.parent().expect("data"), "homestead").expect("the homestead design").machine_frame();
-        let zones = [ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame }];
+        let zones = [ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame, half_turn: false }];
         let placements = home.placements(&Default::default(), Some(&zones));
         let posts = camera_posts_from(&placements);
         assert!(!posts.is_empty(), "home.ron places at least one camera post");

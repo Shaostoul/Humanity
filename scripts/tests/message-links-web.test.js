@@ -33,6 +33,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
 const FX = JSON.parse(fs.readFileSync(path.join(ROOT, "scripts", "tests", "fixtures", "message-links-v1.json"), "utf8"));
 const L = require(path.join(WEB, "shared", "message-links.js"));
 const W = require(path.join(WEB, "shared", "warnings.js"));
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 const VIC = "vic"; // verified: their links show
 const ANN = "ann"; // below verified: their links stay plain words
 
@@ -47,8 +48,9 @@ function anything() {
 function loadChat() {
   const doc = H.fakeDocument();
   const audience = doc.createElement("div");
-  const pins = doc.createElement("div");
-  const real = { "chat-audience": audience, "pin-bar": pins };
+  const pins = doc.createElement("section");
+  pins.classList = { toggle() {} }; // the stand-in's elements have none
+  const real = { "chat-audience": audience, "room-pinned": pins };
   const document = new Proxy({}, {
     get: (_t, p) => (p === "createElement" ? (tag) => doc.createElement(tag) : p === "createTextNode" ? (s) => doc.createTextNode(s)
       : p === "getElementById" ? (id) => real[id] || anything() : anything()),
@@ -67,7 +69,7 @@ function loadChat() {
   ctx.self = ctx;
   vm.createContext(ctx);
   for (const rel of ["shared/i18n-en.js", "shared/i18n.js", "shared/safe-markup.js", "shared/events.js", "shared/chat-access.js",
-    "shared/message-links.js", "shared/names.js", "shared/chat-commands.js", "shared/key-store.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js"]) {
+    "shared/message-links.js", "chat/pinned-text.js", "shared/names.js", "shared/chat-commands.js", "shared/key-store.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js"]) {
     vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   }
   ctx.hosIcon = () => "";
@@ -76,7 +78,7 @@ function loadChat() {
   ctx.esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/'/g, "&#39;").replace(/"/g, "&quot;");
   const set = (js) => vm.runInContext(js, ctx);
   set("myKey = 'me'; activeDmPartner = null; activeChannel = 'global'; peerData = { ann: { role: '' }, vic: { role: 'verified' }, me: { role: '' } };");
-  set("channelList = [{ id: 'global', name: 'global', read_level: 'anyone', post_level: 'members' }];");
+  set("channelList = [{ id: 'global', name: 'global', read_level: 'anyone', post_level: 'members', pinned_text: 'Be kind.' }];");
   return { ctx, set, audience, pins, body: (text, from) => vm.runInContext("formatBody", ctx)(text, from) };
 }
 
@@ -158,12 +160,13 @@ test("5. a stranger's named link is held, with its site to read", () => {
 
 // Seen red 2026-12-22 with app.js and chat-messages.js as they were: "the scratch pad: no line about
 // who can read" (the line of #global stayed), and in a group "ann's link is a link"; with the
-// channel list drawing whatever is open, "a direct message: its header and box stay".
+// channel list drawing whatever is open, "a direct message: its header and box stay"; 2026-12-24 with
+// the text pinned at the room's top left standing, "the scratch pad: and nothing pinned at its top".
 test("6. a private view shows nothing of the room left behind", async () => {
   const chat = loadChat();
   const redrawn = [];
   const list = { type: "channel_list", channels: [{ id: "global", name: "global", read_level: "anyone", post_level: "members" }] };
-  const inRoom = () => { chat.set("activeDmPartner = null; window.activeP2pGroup = null; window.activeOrgChat = null; activeChannel = 'global'; updateInputForChannel()"); assert.strictEqual(chat.audience.hidden, false, "#global says who can read it"); };
+  const inRoom = () => { chat.set("activeDmPartner = null; window.activeP2pGroup = null; window.activeOrgChat = null; activeChannel = 'global'; updateInputForChannel(); renderPinnedText()"); assert.strictEqual(chat.audience.hidden, false, "#global says who can read it"); assert.ok(!chat.pins.hidden && chat.pins.textContent.includes("Be kind."), "and has its text pinned at its top"); };
   const views = {
     "the scratch pad": "switchChannel('__scratch__')",
     "a direct message": "activeDmPartner = 'ann'; leaveRoomForPrivateView()",
@@ -172,11 +175,10 @@ test("6. a private view shows nothing of the room left behind", async () => {
   };
   for (const [name, open] of Object.entries(views)) {
     inRoom();
-    chat.pins.style.display = "flex";
     chat.set(open);
     assert.strictEqual(chat.audience.hidden, true, name + ": no line about who can read");
     assert.strictEqual(chat.audience.textContent, "", name + ": and no words left in it");
-    assert.strictEqual(chat.pins.style.display, "none", name + ": and none of its pins");
+    assert.ok(chat.pins.hidden && chat.pins.textContent === "", name + ": and nothing pinned at its top");
     assert.strictEqual(linksOf(chat.body("https://a.example/x", ANN)).length, 1, name + ": ann's link is a link");
   }
   inRoom();

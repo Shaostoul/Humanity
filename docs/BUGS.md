@@ -1474,7 +1474,6 @@ model in one build. Then add one condition at a time, capturing between each,
 and the broken one names itself. Every wrong turn came from deriving a
 footprint instead of measuring one, and from changing two things per build.
 
-
 **REOPENED 2026-09-20, and the cause above is only half of it.** The edge
 widening did its job on the coverage channel: at 2000 km the marched alpha now
 comes back clean. The static did not go with it. Captured at the operator's own
@@ -3576,7 +3575,7 @@ that lasts 4 s, which the old single retry after 2 s could not survive.
 ## BUG-143: 140 of the vendor's 300 trade goods are not items, so the shop silently never offers them (FIXED v0.1453.0, found 2026-10-04)
 
 **Seen:** the fact check of the Stone, Clay and Earth guide noticed `clay_0` in
-`data/trade_goods.ron` with no such item in `data/items.csv` (which calls it
+`data/trade_goods.ron` (removed) with no such item in `data/items.csv` (which calls it
 `clay_raw_0`). A count over both files: 140 of the 300 trade-good ids are not
 items, among them dirt, bamboo, sulfur, cotton, flax, hemp, lumber, brick, tin
 ingots, cotton cloth, nails and steel pipe.
@@ -3669,7 +3668,7 @@ it does (buy logs, saw planks, build a bow; buy copper ore, smelt, make servo
 motors, build a light mech that sold for 4000 from 1317 of goods).
 
 **Fix:** test `no_recipe_resells_for_more_than_its_inputs_cost`
-(`crates/humanity-systems/src/economy/mod.rs`) works out every item's cheapest cost, buying
+(`crates/humanity-systems/src/economy/mod.rs` (removed)) works out every item's cheapest cost, buying
 it or crafting it from cheaper inputs with byproducts credited, through the
 runtime's own loaders and the vendor's own price functions, and names every
 recipe whose outputs sell for more; it also fails on a cycle of recipes that
@@ -3707,7 +3706,7 @@ price), not in lowering every price below 0.4x its parts.
 
 **Fix:** the trading post pays a better grade its multiple of the standard
 price only up to a ceiling set by what the good's parts cost there
-(`crates/humanity-systems/src/economy/parts.rs`). At a grade whose multiple is m it pays
+(`crates/humanity-systems/src/economy/parts.rs` (removed)). At a grade whose multiple is m it pays
 the smaller of m times the standard price and the parts' price less the
 standard good's shortfall divided by m. Made from parts bought at the post,
 a standard good comes back (parts minus standard) short of what the parts
@@ -3745,7 +3744,7 @@ curve could sit on top of it later. The economy has no realism modes to
 pair it with; Creative and Dev crafting take no inputs, so selling what
 they make stays free money by those modes' design, as before.
 
-**Tests** (in `crates/humanity-systems/src/economy/parts.rs` unless named):
+**Tests** (in `crates/humanity-systems/src/economy/parts.rs` (removed) unless named):
 - `no_grade_sells_back_for_more_than_its_parts_cost`: for all 350 recipes
   whose inputs the post sells or can be made from them (78 of them make a
   graded good it buys) and every grade, ungraded and the six of
@@ -4092,7 +4091,7 @@ BelowNormal for the length of each capture).
 folder, filed as BUG-159. Not the cause here (opening a file there took the same 42
 microseconds as in an empty folder).
 
-## BUG-153: the Campfire ability promises a fire with warmth and light, and only heals 3 health (PARTLY FIXED (merging in v0.1463.0), found 2026-10-04)
+## BUG-153: the Campfire ability promises a fire with warmth and light, and only heals 3 health (FIXED 2026-12-23, found 2026-10-04)
 
 **Seen (code reading, by the check of the heat, fire and fuel guides; confirmed by the
 orchestrator):** `data/abilities.csv` row `campfire` is described as "Build a campfire that
@@ -4184,14 +4183,18 @@ taking a piece down were brought into line: emergency_shelter, heating_a_home_sa
 making_and_controlling_fire, heat_and_how_it_moves, what_to_do_when_you_are_lost,
 roofs_and_keeping_water_out, repairing_a_building and salvage_and_reuse.
 
-**Still open:** the campfire gives NO LIGHT. The renderer's point lights are not
-evaluated in the celestial pass, where a planet's ground and everything built on it is
-drawn (that pass's light count is 0 by design since v0.1155, `80-fragment-shared.wgsl`),
-so a campfire light needs renderer work, not a data entry. Also not modelled: smoke,
-sparks or spreading, carbon monoxide, and needing a light (tinder, a match, the Campfire
-Kit) to start or relight it. In the Normal play mode nobody leaves the ship, so there the
-ability is always refused; it can be used only where the Dev travel tools reach a planet.
-- **Waits (2026-12-17, the bug lane)**: its light needs the renderer's point lights evaluated in the celestial pass (zero there by design since v0.1155), renderer work rather than data; smoke, sparks and lighting it are the fire props design's rungs (`docs/design/fire-props-and-combustion.md`).
+**The light, the last part (2026-12-23).** This entry said the pass that draws a planet's ground asks no lamps. It
+has asked them since v0.976 (`src/renderer/celestial.rs`); what was missing was a lamp at the fire. Since the visual
+effects of that day (`082418def1`) a burning fire plays `data/effects/campfire.ron`: flames, sparks, smoke and a lamp. Confirmed in the game by
+night on the Sahara, the same place with and without the fire (vantage `planet-campfire-night`, which the test
+tool could not show before: it built a fire that was out, and now lights it as a finished one is lit): without it
+the picture is black; with it the sand is lit a warm orange, brightest beside the fire and dark again some ten
+metres off, and so is the wall 3 m behind it.
+
+**Not modelled, and not this bug:** spreading, carbon monoxide, and needing a light (tinder, a match, the Campfire
+Kit) to start or relight it: the rungs of `docs/design/fire-props-and-combustion.md`. The piece itself is still
+drawn as a plain box. In the Normal play mode nobody leaves the ship, so there the ability is always refused; it can
+be used only where the Dev travel tools reach a planet.
 
 ## BUG-154: the backup generator runs on Paint, Glue or Crude Oil (FIXED (merging in v0.1463.0), found 2026-10-04)
 
@@ -7363,7 +7366,7 @@ he noticed the "2+ hour task".
 
 ## BUG-245: the invite links always name united-humanity.us, whichever server they are for (FIXED 2026-11-04, found 2026-11-03)
 
-**Recorded** in `docs/design/chat-channels.md` section 9 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
+**Recorded** in `docs/design/chat-channels.md` section 12 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
 - **FIXED (2026-11-04): both show and copy the server's own chat address, `https://<the server>/chat`, the way Copy link builds a room's.** `src/gui/pages/chat/channel_link.rs` `invite_address` (the server's origin from `server_origin`, as the app dials it, and whether its host is public by `is_public_host`, the rules shared with the website's `web/shared/chat-links.js`) and `copy_invite_link`, which copies it and says so through the same words as Copy link (`chat.copy_link_done`, or `chat.copy_link_done_private` for a server with no public address: copied all the same, the notice saying it opens only on this computer or its home network). Server Settings draws the address, a line under it for a server with no public address (`chat.invite_private`), and the same button. Words by key (`chat.copy_invite_link` and its hint, `chat.invite_link_label`); the hint keeps the old tooltip's note that an invite-only server also needs a one-time code from an admin.
   - *Gone with it:* Server Settings' group branch, `https://united-humanity.us/chat/group/<id>`. No page of either app opens that address, and its condition (`resolve_group`, the profile card's key matched against the group ids) is never true for a person's key; a group's invite is its ticket, on the group's cog in the chat.
   - *The website* lists only its own server's chat and has no invite link, so there is nothing to mirror.
@@ -7826,7 +7829,7 @@ he noticed the "2+ hour task".
 **Found by** the batch critic over v0.1559.0..47658aab9. Not operator-reported; nobody updates in-app today (the updater offers only signed releases).
 - **Symptom**: a person who started HumanityOS from a terminal, a .bat file or another launcher (it opens behind the other windows, visible) and then updated in-app got the restarted game back invisible: DWM-cloaked, no taskbar button, no Alt+Tab entry, silent, and impossible to click into; only Task Manager could end it, and it wrote a developer line to the boot ledger.
 - **Cause**: the restart script (`updater::create_restart_script`) wrote `set HUMANITY_NO_FOCUS=1` for every background launch. Since 8278f84f7 (hidden rig boots) NO_FOCUS also means "a developer asked for a quiet boot", which `engine::rig_window` hides.
-- **Fix**: `updater::restart_focus_line(behind, quiet)`: a foreground game comes back foreground (TAKE_FOCUS), a quiet developer boot comes back quiet (NO_FOCUS), and a background launch nobody asked to be quiet sets neither, so its cmd.exe parent brings it back behind the other windows and visible, as it started.
+- **Fix**: `updater::restart_focus(behind, quiet)`: a foreground game comes back foreground (TAKE_FOCUS), a quiet developer boot comes back quiet (NO_FOCUS), and a background launch nobody asked to be quiet sets neither, so its cmd.exe parent brings it back behind the other windows and visible, as it started.
 - **Held by**: `updater::tests::an_update_never_hides_a_persons_game` (seen red with the old rule: "a person's background launch comes back hidden: Some(\"set HUMANITY_NO_FOCUS=1\")").
 
 ## BUG-303: the relay's room graph gave Row Street's alleys and green no exits (FIXED 2026-11-14, found 2026-11-14)
@@ -8082,7 +8085,7 @@ he noticed the "2+ hour task".
 - **Held by**: `the_owner_counts_as_an_admin_for_listings_reviews_and_projects` and `the_owner_lists_for_sale_and_runs_voice_channels_as_an_admin_does` (src/relay/handlers/msg_handlers_mod_action_tests.rs; seen red against the old checks: "the owner edits another seller's listing", the title stayed "Lamp"; "the owner lists something for sale", then with the listing gate fixed "the owner makes a voice channel"). The listing gate and the voice channels were found while merging (2026-11-20), after the first fix had claimed the whole file.
 - **Swept (2026-11-20, with the owner set in the app)**: every other role check now asks the helpers. The relay: relay.rs (each admin and moderator slash command, /help, /edit and the edit arm's limit, channel_update, pin_request, delete and delete_by_id of another person's line, the staff auto-unlock and auto-lockdown checks), api.rs (admin stats, the federation admin route, now given the caller's real role, bug details and status, another person's shared file or asset), api_market.rs (another seller's listing images, another person's review), api_v2_agents.rs, chat_gate.rs, chat_rate.rs, reach.rs and stream.rs; storage/roles.rs role_def reads the owner as the Admin row (the owner read as Unverified: no uploads, no stream, 280 characters); channels.rs and pins.rs rank the owner first in the user list (the owner showed with no role). The checks that already counted the owner by hand ask the helpers too. The website: web/shared/roles.js (HosRoles), asked by every chat, Market and Files gate (the owner could not open Reports, where Held copies is, nor see the moderator and admin palette sections). The desktop app: src/net/roles.rs, asked by the chat and Files gates. tests/role_gate_lint.rs fails on any new role name compared on its own in the Rust sources; scripts/tests/roles-web.test.js does the same for the pages.
 - **Held by** (sweep): src/relay/owner_sweep_tests.rs (storage, ten REST routes, the send limiter and DM gate, and a real relay where the owner runs every changed slash command and message arm, a member refused as the control), stream.rs's owner test, roles-web.test.js and report-web.test.js's owner case, net/roles.rs, line_limit.rs and shared_files.rs owner tests, and the lint; each seen red against the old checks.
-- **Still open**: display only. The owner has no badge of its own in either app's member list or the relay's /users (the badges know admin and mod), and the relay's auto-lockdown on disconnect has no behaviour test (it waits 30 s behind a process-wide switch).
+- **Still open**: display only. The owner has no badge of its own in the relay's /users (the badges know admin and mod; both apps' member lists have one since BUG-766), and the relay's auto-lockdown on disconnect has no behaviour test (it waits 30 s behind a process-wide switch).
 
 ## BUG-333: the headless routine soak gave different results for the same inputs (FIXED 2026-11-20, found 2026-11-20)
 
@@ -8632,7 +8635,7 @@ he noticed the "2+ hour task".
 - **Symptom**: `web/pages/market-app.js` opened its own socket and sent `identify` with the old `humanity_key` (or, with none, a made-up `viewer_...` key) and never answered the relay's identify challenge. The relay binds a socket only after that proof (Inc3b), so it dropped every frame the page sent (`listing_browse`, `listing_create`, `review_create`, ...), closed the socket after 30 seconds, and the page reconnected every 3 seconds for ever: the Classifieds never loaded and nothing a visitor posted arrived. The Trade page had the same flaw until 2026-10-10 and was fixed alone.
 - **Cause**: the Market's socket code predated the identify proof and was never moved to the signed sign-in that the Trade, Tasks, Files and Organisations pages use.
 - **Fix**: the merged Market signs in once, through `/shared/relay-session.js` (`marketConnect`), with the identity Chat keeps in the browser (`getPqIdentity`); listings and trades ride that one socket; with no identity the page opens no socket and says to open Chat first, with Try again.
-- **Held by**: `scripts/tests/market-trades-web.test.js` (the sign-in tests, seen red against the old `market-app.js`: every socket test failed, the first at "timed out waiting for the identify_response"), and `scripts/tests/signed-request-web.test.js` ("pages/market-app.js signs in through relay-session.js").
+- **Held by**: `scripts/tests/trading-web.test.js` (removed) (the sign-in tests, seen red against the old `market-app.js`: every socket test failed, the first at "timed out waiting for the identify_response"), and `scripts/tests/signed-request-web.test.js` ("pages/market-app.js signs in through relay-session.js").
 
 ## BUG-412: the screens rig's inventory click no longer opens or closes the container (FIXED 2026-11-29, found 2026-11-27)
 
@@ -8712,7 +8715,7 @@ he noticed the "2+ hour task".
 **Found by** the glossary pass (2026-11-28), writing the Sell Order entry from the code.
 - **Cause**: the relay's fill (`storage/trading.rs` `fill_trade_order`) only records the sale: the order's count goes down and a history row is written; no items and no money move (the server holds no one's). The website's Market answered a fill with "Bought." (`market.orders.bought`) and the Buy button's hint said it "Buys".
 - **Fix**: the page says the sale is recorded, that nothing has changed hands, and how to get the items, a trade with the seller (`market.orders.sale_recorded`, the old key removed; `buy_hint` says it records). The desktop has no flow that buys from sell orders.
-- **Held by**, seen red first: `scripts/tests/market-trades-web.test.js` "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
+- **Held by**, seen red first: `scripts/tests/trading-web.test.js` (removed) "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
 
 ## BUG-422: glossary marks in hover hints never showed, and the glossary check could not see them (FIXED 2026-11-28, found 2026-11-28)
 
@@ -8867,13 +8870,45 @@ he noticed the "2+ hour task".
   - *The Profile page signed in as "user"* when Chat had saved no name, and "user" is no placeholder, so the relay registered it to the key: it sends no name now and is signed in under the one already registered.
   - Wording: the profile request's comment and the technical page ("per person": the limit is per key) say what is true. The cross-device gap the critic raised is BUG-437.
 
-## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (OPEN, the words shipped 2026-11-29)
+## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (blocks between devices with one recovery phrase FIXED 2026-12-24; a device added with a link code still OPEN)
 
 - **Found**: the sixth review of BUG-436 (2026-11-29), older than it but widened by the profile check trying every key of a name.
 - **What happens**: each device linked to a name by a link code has a key of its own and gives friendship passes of its own (passes are shared only among devices holding the same key, through that key's own mailbox; storage/friend_passes.rs says why a withdrawal is its key's). Ann blocks or unfollows Bob on her phone: the phone's passes are taken back, but the pass her laptop gave still unlocks her friends-only links, location and personal details on her profile (handlers/profile.rs tries every key of her name), and Bob's messages and calls to the laptop stay in the friends lane until she unfollows or blocks him on the laptop too.
 - **Said now** (2026-11-29): both apps say so where Unfollow and Block are, when the server's device list shows the account has other devices, naming them: under Block on the desktop's profile card (`own_profile.rs other_devices_words`, `blocking.rs`), and as a notice after an Unfollow or a Block on the website (`web/shared/other-devices.js`, `chat-privacy.js sayOtherDevicesKeepPasses`); words by key with a hint (`person.other_devices_note`, `person.other_devices_hint`). Held by `own_profile::tests::the_other_devices_are_named_under_unfollow_and_block` and `scripts/tests/name-held-web.test.js` ("the other devices are named").
-- **The fix, not built**: the person's devices telling each other about blocks, unfollows and withdrawals, verified as the same person, which is what the device cards of `docs/design/dm-forward-secrecy.md` rung 1 make possible (each device's card signed by the person's identity). No cross-key sync is built before them (the coordinator, 2026-11-29).
-- **Waits (2026-12-17, the bug lane)**: on the device cards of `docs/design/dm-forward-secrecy.md` rung 1, which let a person's devices tell each other about blocks and withdrawals as the same person; the coordinator ruled out any cross-key sync before them (2026-11-29). What happens is said in both apps meanwhile.
+- **Looked at again (2026-12-24)**: a person has two kinds of second device. One restored from the
+  recovery phrase has the same key, and a block reached it only as a note in the person's own mailbox,
+  gone after 30 days: a device that was off for longer never heard of it, and a new one started with
+  nobody blocked. One added with a link code has a key of its own, and hears nothing at all. The two
+  bullets that stood here said the device cards of `docs/design/dm-forward-secrecy.md` rung 1 would cure
+  this. They do not: a device card is signed by the identity it belongs to, so it joins the devices of
+  ONE identity, the first kind.
+- **Fixed for the first kind (2026-12-24)**: one sealed block list, held by every server the person uses
+  and joined on every device (`docs/design/blocking-and-safe-mode.md` 10d): `src/net/block_list.rs`,
+  `src/engine/block.rs`, `src/relay/handlers/block_lists.rs`, `web/shared/block.js`. A device back after
+  months, or set up from the phrase, knows whom the person blocked before it takes in any mail, and takes
+  back what it gave them itself.
+- **Blocks made before 2026-12-24 are not on the new list** and have to be made once more. The list itself says so in
+  both apps since 2026-12-25 (`safety.blocked_afresh`), where a person would miss somebody.
+- **Open for the second kind**: what a device added with a link code gave stays until the person blocks
+  there too, and both apps go on saying so. Whether link codes stay is the operator's to decide.
+- **Five reviews of the fix before it landed** found, among others, and each has a test now: a list the
+  server could not read was taken for an empty one; a friendship begun again after an Unblock was taken
+  back on the person's second server; a building permit outlived Block and Unblock; a pass read later in
+  the mailbox was dropped without being withdrawn; a server that could read the list but not write it was
+  asked again for ever; a device that heard late of a block since lifted took back the friendship begun
+  again after it, because a follow had no date (it has one now, `befriended_at`), and later because a
+  pass had none (it has one now, `SentPass.at`); a direct message that waited for a connection went to
+  somebody blocked meanwhile; a request or a pass still being sealed when Block was pressed went out on the
+  website; a pass marked "changed on my other device" by the block's own withdrawal was never given again;
+  a file's note waiting for somebody blocked held up, on the website, the notes to everybody after them;
+  and the website let somebody blocked be followed.
+- **Held by**: `src/net/block_list_tests.rs`, `src/engine/block.rs`, `src/engine/household_tests.rs`,
+  `what_is_given_after_an_unblock_counts_on_every_device` (src/engine/crossing_tests/put_answer_parity.rs),
+  `a_block_list_reaches_every_device_of_its_owner_and_nobody_else` (src/relay/features.rs),
+  `scripts/tests/block-web.test.js`, and `nothing_that_waited_goes_to_somebody_i_blocked`
+  (src/gui/pages/chat/outbox_tests.rs) with its twin in `scripts/tests/chat-outbox-web.test.js`. The rules were broken on purpose one by one, and each break turned a
+  test red.
+
 ## BUG-438: the website's person card Follow button did nothing (FIXED 2026-11-30, found 2026-11-30)
 
 - **Symptom**: on the website, a person's card (web/chat/chat-profile.js `showViewProfileCard`) offered Follow or Unfollow; pressing it closed the card and nothing happened: no follow notice went, and the person never heard.
@@ -8888,13 +8923,11 @@ he noticed the "2+ hour task".
 - **Fix**: the outbox (`src/gui/pages/chat/outbox.rs`, `web/chat/chat-outbox.js`): a room line waits in memory, a direct message is sealed and its sealed puts wait in the encrypted DM store; each reads "Waiting to send" and goes when the connection returns, in order, once. The sent mark shows when the server has it.
 - **Held by**, seen red first: `gui::pages::chat::outbox::tests::a_room_line_written_offline_waits_in_memory_and_goes_once` (red with the line not kept and shown as posted, as before: "waits, not shown as posted") and `a_dm_written_offline_waits_and_goes_once_when_the_connection_returns`; the website's `scripts/tests/chat-outbox-web.test.js`.
 
-
 ## BUG-440: A server provisioned by the script kept visitors' internet addresses for 14 days, while the docs said about 3 (FIXED 2026-11-30)
 
 - **Found**: writing each server's own privacy section (2026-11-30, `src/relay/server_operator.rs`), which says the web server's log is kept "about 3 days on a server set up the standard way".
 - **What happened**: `docs/admin/SELF-HOSTING.md` (Privacy) said "the provisioned rotation keeps today's file and 2 older ones, about 3 days", but `scripts/provision-vps.sh` never set it: only united-humanity.us had `rotate 2` in `/etc/logrotate.d/nginx`, set by hand. A server built by the script kept Debian's nginx default, 14 days of access and error logs, each line with a visitor's internet address.
 - **Fix**: `scripts/provision-vps.sh` sets the package's own `/etc/logrotate.d/nginx` to `daily` and `rotate 2` beside the other nginx settings, and its config assertions fail when it is not. A server provisioned before the fix keeps 14 days until its owner runs the same `sed` line (or provisions again).
-
 
 ## BUG-441: the chat outbox sent what waited faster than the relay takes it, sent before sign-in, and a crafted picture could take a phone's memory (FIXED 2026-11-30, found 2026-11-30)
 
@@ -8902,7 +8935,6 @@ he noticed the "2+ hour task".
 - **What happened**, in both apps: (1) room lines written offline all went in one frame when the connection returned; the relay's channel limiter wants at least a whole second between lines (5 s for an account under ten minutes old), so every line after the first came back "Not sent: too fast". (2) Send pressed while the socket was open but not yet signed in sent the waiting messages anyway; the relay drops everything but the identify until then, and the app counted them as on their way, so they read "Sending..." until the connection dropped. (3) A 600 KB PNG whose colour profile unpacked to 600 MB made the sender's app allocate about 1.1 GB before any size check (`PngDecoder::new` in image 0.25 has no limits); a failed allocation ends the app. (4) Pressing Send sent every waiting DM at once, past the relay's burst of 8, and a `rate` refusal was kept as "Not sent" for good; on the website the friendship-pass sweep and the outbox kept separate paces (9 puts against 8 allowed).
 - **Fix**: room lines that waited go one at a time at the relay's pace, a `too_fast` answer puts the line back first and slows to the new-account pace (`src/gui/pages/chat/outbox.rs`, `web/chat/chat-outbox.js`); nothing goes before sign-in (`ws_identified`, `ws._identityAccepted`); every outside picture is decoded through `src/gui/widgets/picture_decode.rs` (removed 2026-11-30) (packed PNG chunks dropped first, limits on every decoder, the sides read from the header, a 160 MB budget) and the website counts pixels from the header before `createImageBitmap`; pressing Send keeps the pace, one budget for every background put on both apps (`net/put_pacer.rs`, the website's `reservePace`), and a `rate` refusal waits and goes again at the new-account pace.
 - **Held by**, each seen red against b81e0e848: `gui::pages::chat::outbox::tests::a_burst_of_room_lines_written_offline_all_post_at_the_relays_pace`, `send_pressed_before_sign_in_sends_nothing_until_signed_in`, `a_burst_of_dms_written_offline_all_arrive_at_the_relays_pace` (the bursts against the relay's own limiters), `gui::pages::chat::attach_shrink::tests::a_png_crafted_to_unpack_huge_costs_no_memory_to_speak_of` (a counting allocator); the website's `scripts/tests/chat-outbox-web.test.js`, `chat-data-saving-web.test.js` and `friend-pass-web.test.js`.
-
 
 ## BUG-442: the picture strip let hidden data through, and pictures from others could take hundreds of megabytes to decode (FIXED 2026-11-30, found 2026-11-30)
 
@@ -9119,12 +9151,26 @@ he noticed the "2+ hour task".
 - **Where it is said**: `docs/outreach/privacy_policy.md`, "What is not right yet", names what the servers can read; it does not yet say that group messages have no time limit. Change it with the fix (or sooner, if the fix waits).
 - **Waits (2026-12-17, the bug lane)**: with BUG-261 on the group certificate design, and on the operator choosing the time limit, with BUG-469's, since it deletes what servers keep.
 
-## BUG-469: room messages are kept for ever unless the server's owner sets a retention (OPEN, found 2026-12-08)
+## BUG-469: room messages were kept for ever unless the server's owner set a number of days (FIXED 2026-12-24, found 2026-12-08)
 
-- **Found**: by the independent privacy review of 2026-12-08; confirmed in the code the same day. Recorded, not fixed.
-- **What the code does**: `message_retention_days` defaults to 0, which means "keep forever": `src/relay/storage/mod.rs:1437` (`message_retention_days INTEGER NOT NULL DEFAULT 0` in the schema), `:1533` (the ALTER that added it to older databases, the same default), and `src/relay/storage/server_settings.rs:133` (the doc: "0 = keep forever (the default, preserving current behavior)") and `:323` (`Default`). The expiry pass deletes room messages only when it is above 0 (`src/relay/storage/expiry.rs:50`, `expire_messages_in`). So on every server whose owner never opened Server Settings, every room line stays until its author deletes it or erases their account. The privacy page says so honestly ("Kept until you delete them or erase your account", `docs/outreach/privacy_policy.md`), so this is not a broken promise; it is a default that keeps more than it needs to, against "safe by default".
-- **Fix direction** (not built): a finite default (for example a year, with pinned lines kept as now), set for new servers and moved on existing ones with the owner told in Server Settings and the admin log, both apps' room views saying how long a room keeps its lines, and the privacy page changed in the same piece of work (`docs/design/privacy-notice.md` section 2). The number is the operator's to choose.
-- **Waits (2026-12-17, the bug lane)**: on the operator choosing the default number: moving it on existing servers deletes room history the servers keep now, which is his call, not a lane's. The fix direction above is the whole plan once he has.
+- **Found**: by the independent privacy review of 2026-12-08; confirmed in the code the same day.
+- **Cause**: `message_retention_days` defaulted to 0, "keep forever", in the table, the ALTER for older databases and the code. On
+  every server whose owner never opened Server Settings, every room line stayed until its author deleted it or erased their account.
+  The privacy page said so, so no promise was broken; it was a default that kept more than it needed to.
+- **Decided** (operator, 2026-12-24, "Works for me."): one year, with pinned messages kept for good.
+- **Fix**: the default is 365 days in all of those places (`ROOM_DAYS_DEFAULT`, `src/relay/storage/server_settings.rs`). A server still
+  at 0 is moved to 365 once, at its first start with this version (`move_rooms_to_a_year`, marked done in `server_state`), with a line
+  in its log and a row in its admin log under "this server"; an owner who sets 0 afterwards keeps 0. The expiry pass leaves
+  #announcements alone (`expire_messages_in`, `src/relay/storage/channels.rs`): the front page and the Devlog read every release from
+  there. Both apps say it at the end of the line above the box you type in (`src/gui/pages/chat/access.rs` `kept_words`,
+  `web/shared/chat-access.js` `keptWords`; in About this room on a phone), and the privacy page and Server Settings say the same.
+- **Held by**: `src/relay/storage/server_settings.rs` `a_new_server_keeps_room_messages_for_one_year` and
+  `a_server_that_kept_rooms_for_ever_is_moved_to_one_year_once`; `src/relay/storage/channels.rs`
+  `a_year_old_message_goes_and_a_pin_and_an_announcement_stay`; `src/gui/pages/chat/access_tests.rs`
+  `the_line_above_the_box_says_how_long_the_room_keeps_its_messages`; `scripts/tests/chat-access-web.test.js` 3b.
+- **Not covered**: a server linked for the first time copies only the last year of another server's #announcements, because filling in a
+  shared room's history (`src/relay/handlers/federation_history.rs` `kept_from`) asks for nothing older than it keeps. Copies already
+  held stay. The first post there is from 2026-03-16, so this shows from March 2027.
 
 ## BUG-470: an MP4 or MOV left the device still saying when it was filmed (FIXED 2026-12-08)
 
@@ -9505,9 +9551,9 @@ he noticed the "2+ hour task".
 ## BUG-518: four signed routes carried the key and signature in the address, which nginx refuses as too long (FIXED 2026-12-11, found 2026-12-11)
 
 - **Found**: by the fact-checker of `docs/design/relay-request-checks.md` during the 2026-12-11 docs audit, then one read-only probe of the live site: `GET https://united-humanity.us/api/vault/sync` with a full-length key and signature answered **414 URI Too Long**, while the same request with a short key reached the relay (400). Not reported by a person.
-- **Cause**: a Dilithium3 key (3,904 hex characters) plus a signature (about 6,600) make an address of about 10 KB, past nginx's default `large_client_header_buffers` (4 8k), which `scripts/nginx/humanity.conf` never raises; `src/relay/api.rs` (`get_admin_stats`, about line 2579) already says so for the admin stats route, which got a POST form. Four routes still read `key`, `timestamp` and `sig` only from the query string (`Query<...>`): `GET /api/vault/sync` (`src/relay/api.rs` `vault_sync_get`, called by `web/pages/settings-app.js` about line 2299: restoring the vault from the server), `GET /api/me/system` (`api.rs` `system_profile_get`, called by `web/chat/chat-profile.js` about line 1909), `DELETE /api/listings/{id}/reviews/{review_id}` (`src/relay/api_market.rs` `delete_listing_review`) and `DELETE /api/trade/orders/{id}` (`api_market.rs` `cancel_trade_order`, called by `web/pages/market-trades.js` about line 709: cancelling a sell order). On the live site those website actions cannot work.
-- **Fix**: every signed route takes `key`, `timestamp` and `sig` in a JSON body (`SignedBody`, `src/relay/api.rs`). The two reads became POSTs on their paths: `POST /api/vault/sync` (`vault_sync_read`, purpose `vault_sync\nPOST`) and `POST /api/me/system` (`system_profile_read`, purpose `system_profile\nPOST`). The two deletes stayed DELETEs, with a body (`api_market.rs` `delete_listing_review`, `cancel_trade_order`, purposes unchanged). The query forms were removed outright, and so was the unused GET form of `/api/admin/stats` (`get_admin_stats`), so `/api/admin/stats` is POST only. Callers changed: `web/pages/settings-app.js` `vault_restoreFromCloud`, `web/chat/chat-profile.js` `fetchSystemProfile` and `web/pages/market-trades.js` `cancelOrder`, each with a new `?v=`. The desktop called none of the four, and both apps delete reviews over the socket (`review_delete`).
-- **Held by**: `tests/signed_query_lint.rs` (in `just lints`): no relay handler hands `Query<...>` fields to `signed_request::check`. It was red against `src/relay/` at 4240ffc8f, naming `vault_sync_get`, `system_profile_get`, `delete_listing_review` and `cancel_trade_order`. Also `scripts/tests/signed-in-body-web.test.js`: no website page puts `sig=` in an address. It was red against web/ before the fix, naming settings-app.js, chat-profile.js and market-trades.js. "cancelling a sell order carries its signature in the body, not the address" (`scripts/tests/market-trades-web.test.js`) was red with HEAD's market-trades.js, and `src/relay/signed_request_tests.rs` runs the four body forms through its three checks.
+- **Cause**: a Dilithium3 key (3,904 hex characters) plus a signature (about 6,600) make an address of about 10 KB, past nginx's default `large_client_header_buffers` (4 8k), which `scripts/nginx/humanity.conf` never raises; `src/relay/api.rs` (`get_admin_stats`, about line 2579) already says so for the admin stats route, which got a POST form. Four routes still read `key`, `timestamp` and `sig` only from the query string (`Query<...>`): `GET /api/vault/sync` (`src/relay/api.rs` `vault_sync_get`, called by `web/pages/settings-app.js` about line 2299: restoring the vault from the server), `GET /api/me/system` (`api.rs` `system_profile_get`, called by `web/chat/chat-profile.js` about line 1909), `DELETE /api/listings/{id}/reviews/{review_id}` (`src/relay/api_market.rs` `delete_listing_review`) and `DELETE /api/trade/orders/{id}` (`api_market.rs` `cancel_trade_order`, called by `web/pages/trading.js` (removed) about line 709: cancelling a sell order). On the live site those website actions cannot work.
+- **Fix**: every signed route takes `key`, `timestamp` and `sig` in a JSON body (`SignedBody`, `src/relay/api.rs`). The two reads became POSTs on their paths: `POST /api/vault/sync` (`vault_sync_read`, purpose `vault_sync\nPOST`) and `POST /api/me/system` (`system_profile_read`, purpose `system_profile\nPOST`). The two deletes stayed DELETEs, with a body (`api_market.rs` `delete_listing_review`, `cancel_trade_order`, purposes unchanged). The query forms were removed outright, and so was the unused GET form of `/api/admin/stats` (`get_admin_stats`), so `/api/admin/stats` is POST only. Callers changed: `web/pages/settings-app.js` `vault_restoreFromCloud`, `web/chat/chat-profile.js` `fetchSystemProfile` and `web/pages/trading.js` (removed) `cancelOrder`, each with a new `?v=`. The desktop called none of the four, and both apps delete reviews over the socket (`review_delete`).
+- **Held by**: `tests/signed_query_lint.rs` (in `just lints`): no relay handler hands `Query<...>` fields to `signed_request::check`. It was red against `src/relay/` at 4240ffc8f, naming `vault_sync_get`, `system_profile_get`, `delete_listing_review` and `cancel_trade_order`. Also `scripts/tests/signed-in-body-web.test.js`: no website page puts `sig=` in an address. It was red against web/ before the fix, naming settings-app.js, chat-profile.js and market-trades.js. "cancelling a sell order carries its signature in the body, not the address" (`scripts/tests/trading-web.test.js` (removed)) was red with HEAD's market-trades.js, and `src/relay/signed_request_tests.rs` runs the four body forms through its three checks.
 
 ## BUG-519: a Settings row's long label pushed its control sideways instead of wrapping (FIXED 2026-12-12, found 2026-12-12)
 
@@ -9727,7 +9773,6 @@ he noticed the "2+ hour task".
 - **Fix (2026-12-19)**, after the ship generator lane's landing that laid home_cell.ron out for the 34 x 55 m plot: home_cell.ron hangs six air handlers under its ceilings, one in each greenhouse (two in the tropical one, whose sixteen towers breathe out 236 L a day, 74% of one handler's airflow just sown) and one over the living room for the home's own air; the pod's workshop, a grow room because the mushroom rack's tent stands in it, breathes the home's air and holds 50.5% with no handler of its own. Their catalog `average_watts` is what they measured, 98.2 W a unit (it was the acre's solo home's 192.3, copied). The shipped-homes test harness builds this household in the home it is laid out in (`home_ship`: on p1 of the world ship, the homestead design built in, its pod's rows with the surface's, its own air `own_home_air_m3`) and records every grow room's air. Measuring it found BUG-567: the tropical pair, judged once a slice, ran flat out and off by turns. Figures: docs/design/ship-life-support.md section 11. Not counted yet: the household's own breath, the home's air takes it from a Food loop and this household has no loops (BUG-568).
 - **Held by**: `src/engine/crossing_tests/farming_life_support.rs` `the_cell_home_holds_every_air_and_returns_its_water` (every greenhouse at 75% or under, the home's own air at 50%, nothing condensed on a wall, every litre put in the air returned to within 1%, the handlers' catalog average the measured one), seen red 2026-12-19 with home_cell.ron as it shipped, no handler placed: "pod-p1:room_1's air averaged 92% over the day, over the 75% a grow room is held at", every greenhouse at 100%; and, no longer ignored, `the_shipped_home_holds_its_own_air_at_its_setpoint` (seen red 2026-12-19: "the home's own air reached 65% humidity on day 10, over the 50% its air handlers hold") and `the_survival_chains_finish_in_the_soak`, both in src/engine/frame_sim_tests.rs.
 
-
 ## BUG-550: Your home counted the ship's Commons garden as the home's, and listed crops by internal id in text order (FIXED 2026-12-18, found 2026-12-18)
 
 - **Found by**: the operator, with a screenshot of Your home in v0.1592.0: "This your home page is just a long list. We have so much empty space on the screen." Under "Needs you in the world" it listed about 45 lines in one column: `ntower_10` before `ntower_2`, `apoth_1`, `mush_0` to `mush_5`, `grain_field_1` and `legume_field_1` as raw ids, beside what looked like duplicates ("Apothecary tower" twice, "Variety tower 1" to 9).
@@ -9838,14 +9883,12 @@ he noticed the "2+ hour task".
 - **Fix**: the test never reads the process-wide preview: this thread sets its own preview and reads it; another thread starts with none of its own (`HERE` unset there) and the one it sets stays with it while this thread's answer stands; `None` leaves this thread with no preview of its own. That is the whole of what the test is about.
 - **Held by**: the test itself. Its race was shown with a stand-in neighbour that switched the process-wide preview without pause while the test ran 2,000 times: the old test failed 1,499 times, the new one none (2026-12-19; the stand-in was removed after). The test still goes red against the bug it was written for (`set_phone_preview_here` storing nothing): one of "this thread asked for the phone's view" or "...the desktop's view" fails whatever the process-wide preview is.
 
-
 ## BUG-561: the updater's tests gave a local test server 400 ms to answer, so a busy machine failed downloads meant to succeed (FIXED 2026-12-19, found 2026-12-18)
 
 - **Found**: by the flaky-test log, 2026-12-18: `updater::desktop::tests::the_signed_record_is_checked_before_the_program_downloads_and_a_refusal_is_final` failed in a full run with "Could not fetch the release manifest: HTTP error: timeout: per read" and passed alone. The same cause explains two entries of 2026-11-30: `updater::notes_tests::a_releases_notes_are_kept_signed_only_when_they_match_its_signed_manifest` ("signed: false": the signed notes' fetch timed out, so the unsigned notes were kept) and `updater::data_sync::tests::a_stop_halfway_leaves_the_app_folder_as_it_was_and_continues` ("fetched again", 2 against 1: a read that timed out was tried again). Not reported by a person.
 - **Cause**: `src/updater/fetch.rs` `READ_TIMEOUT` (how long an answer may go silent before an attempt fails) was 60 s in the app and 400 ms under test, so the one test of a silent server would finish quickly. Every other updater test downloads from a server on 127.0.0.1 running on a thread of its own, and on a machine busy with other compiles, where tests run below normal priority (the share guard), that thread was sometimes left waiting longer than 400 ms before it answered.
 - **Fix**: `READ_TIMEOUT` is 60 s in every build, so the tests wait for a test server as the app waits for GitHub. The silent-server test checks that `agent()` carries that limit, and gives its own agent a short one to see a silent server fail the attempt (`fetch.rs` `to_part_with` already took an agent).
 - **Held by**: `src/updater/fetch_tests.rs` `a_server_slow_to_answer_is_waited_for` (the test server's new `Mode::Slow` answers after 1.5 s), seen RED 2026-12-19 with the 400 ms limit: "a server that answered after 1.5s was given up on"; and `a_server_gone_silent_fails_the_attempt`, red with the agent's read limit left off ("the app's agent has no read limit").
-
 
 ## BUG-562: a voice message test failed now and then while the voice session test held a live session (FIXED 2026-12-19, found 2026-12-15)
 
@@ -10207,9 +10250,9 @@ he noticed the "2+ hour task".
 
 ## BUG-599: the website's "Your trades" said "Loading your trades..." for good for someone with no trades (FIXED 2026-12-21, found 2026-12-20, GitHub #54)
 - **Found by**: Grok's QA pass of united-humanity.us on 2026-12-20 (GitHub #54): signed in with a display name, the Market's "Your trades" kept saying "Loading your trades..." after a reload and 15 seconds, with no console or network error.
-- **Cause**: the page drew "Loading your trades..." whenever its socket was signed in and it held no trades (`web/pages/market-trades.js` `mtSessionState`, `if (bound && !mtTrades.length)`), so "holds none" and "has not heard yet" were one state. The list did come: the relay answers `trade_list_request` with `__trade_list__` and an empty list, and the page drew "No trades in progress". But the socket's state changes again right after sign-in (relay-session.js asks for the server's settings once bound, and `server_settings_state` announces a change; so does a change to the person's own entry in a peer list), and each announcement put Loading back over the empty list, for good. Someone with a trade never saw it. A list that never came was also waited on for ever, and signed out the list kept saying "Signing in to the server..." under a line saying the page was not signed in.
-- **Fix (2026-12-21)**: the page keeps where the list stands (`mtListState`: waiting, loaded, late). "Loading" shows only while it waits; once a list has come, an empty one says "No trades in progress" whatever the socket announces after; a list that has not come within 10 seconds says "Your trades did not arrive from the server." with Try again, which asks again. Signed out, the list says "Your trades show here once this page is signed in to the server." The desktop app never had the fault: its band says "No trades in progress" with Refresh and asks for the list on every connect (`src/gui/pages/market_trades.rs` `tick`).
-- **Held by**: `scripts/tests/market-trades-web.test.js`, "the list says where it stands" (an empty list, then the server's settings: still "No trades in progress"; no list in time: the line and Try again, which asks again) and the no-identity test's list line. Seen red, 2026-12-21, against the page before the fix: "actual: 'Loading your trades...'" after `server_settings_state`, and the signed-out list never said it needed signing in.
+- **Cause**: the page drew "Loading your trades..." whenever its socket was signed in and it held no trades (`web/pages/trading.js` (removed) `mtSessionState`, `if (bound && !mtTrades.length)`), so "holds none" and "has not heard yet" were one state. The list did come: the relay answers `trade_list_request` with `__trade_list__` and an empty list, and the page drew "No trades in progress". But the socket's state changes again right after sign-in (relay-session.js asks for the server's settings once bound, and `server_settings_state` announces a change; so does a change to the person's own entry in a peer list), and each announcement put Loading back over the empty list, for good. Someone with a trade never saw it. A list that never came was also waited on for ever, and signed out the list kept saying "Signing in to the server..." under a line saying the page was not signed in.
+- **Fix (2026-12-21)**: the page keeps where the list stands (`mtListState`: waiting, loaded, late). "Loading" shows only while it waits; once a list has come, an empty one says "No trades in progress" whatever the socket announces after; a list that has not come within 10 seconds says "Your trades did not arrive from the server." with Try again, which asks again. Signed out, the list says "Your trades show here once this page is signed in to the server." The desktop app never had the fault: its band says "No trades in progress" with Refresh and asks for the list on every connect (`src/gui/pages/trading.rs` (removed) `tick`).
+- **Held by**: `scripts/tests/trading-web.test.js` (removed), "the list says where it stands" (an empty list, then the server's settings: still "No trades in progress"; no list in time: the line and Try again, which asks again) and the no-identity test's list line. Seen red, 2026-12-21, against the page before the fix: "actual: 'Loading your trades...'" after `server_settings_state`, and the signed-out list never said it needed signing in.
 
 ## BUG-600: the Market Directory counted offerings the list never shows, and its empty list told visitors an admin's command line (FIXED 2026-12-21, found 2026-12-20, GitHub #53)
 - **Found by**: Grok's QA pass of united-humanity.us on 2026-12-20 (GitHub #53): the directory said "1 offering from 2 providers" beside "No offerings here yet. Publish yours with scripts/import-offerings.mjs (docs/admin/market-importer.md)".
@@ -10602,7 +10645,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Found**: by GitHub's check of the real ore amounts (rung 1 of `docs/design/ore-to-parts.md`): `a_masterwork_still_fetches_more_than_a_standard_good` counted 46 goods that pay for skill where it wanted 75. Then measured over the two versions of the data.
 - **What a person meets**: selling a masterwork hammer brings 3 credits, the same as a plain one. 38 of the 90 lasting goods the trading post buys pay no premium for skill any more, and a processor or a circuit board brings 0.
 - **Cause**: the post never pays more for a thing than its parts cost there (BUG-146: a person could otherwise buy the parts, make the thing and sell it back for more, for ever). Since rung 1 a recipe takes the material's real weight, and a hammer's parts (560 g of iron and a plank) cost 3 credits where they cost 16. The rule counts the material alone and the work as nothing, so a thing that is mostly work is worth nothing.
-- **Fix**: what a thing costs to make counts the work as well as the material (`economy::parts::Work`): a second of a recipe's making time is a credit (`making_pays_per_second`, `data/manufacturing.ron`), from `data/trade_goods.ron`'s own scale of a credit a minute of a person's work, with a second at the bench standing for a minute. So making things to sell pays a person that wage and no more. What a machine makes with nobody there (a print, or any recipe of a station `data/machines/catalog.ron` runs by itself) is worth its materials, or a home would earn all night; only a grade above standard, which no machine gives, is priced by the hand's time.
+- **Fix**: what a thing costs to make counts the work as well as the material (`economy::parts::Work`): a second of a recipe's making time is a credit (`making_pays_per_second`, `data/manufacturing.ron`), from `data/trade_goods.ron` (removed)'s own scale of a credit a minute of a person's work, with a second at the bench standing for a minute. So making things to sell pays a person that wage and no more. What a machine makes with nobody there (a print, or any recipe of a station `data/machines/catalog.ron` runs by itself) is worth its materials, or a home would earn all night; only a grade above standard, which no machine gives, is priced by the hand's time.
 - **Test**: `a_masterwork_still_fetches_more_than_a_standard_good` (at least 75 goods pay for skill, the hammer and the processor by name), `no_grade_sells_back_for_more_than_its_parts_cost` (no round of buying, making and selling is free money, the work counted), `the_grade_rule_on_hand_numbers`.
 
 ## BUG-644: on a slow connection the website's How-to page showed the names of its words ("title", "line", "loading") until they came (FIXED 2026-12-22, found 2026-12-22)
@@ -10726,7 +10769,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   - Five sentences in the app sent people to Settings, Security to unlock. The app has no such section there: it is Settings, Account. (The website has one, and its words keep it.)
   - `scripts/humanity-smoke-check.sh` looked for the relay's code where it was before v0.90, so that step could only fail. It could not have been passing since.
   - About 90 lines of comments in `src/gui/mod.rs` described fields that had moved away. The two findings among them (why clouds scatter light many times, and by how much) are beside their fields in `src/gui/areas/world_dev.rs`; the rest is gone.
-- **Held by**: `scripts/tests/market-trades-web.test.js` ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
+- **Held by**: `scripts/tests/trading-web.test.js` (removed) ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
 
 ## BUG-659: the desktop app did not connect again to someone in a voice room after the connection was lost (FIXED 2026-12-22)
 
@@ -10788,7 +10831,6 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Tests**: `a_view_of_another_worlds_ground_is_taken_by_day` and `a_sky_date_is_read_as_midnight_utc` (`src/engine/planet_build.rs`), and "the sky's date is released to the real one" (`scripts/tests/showcase-pins.test.js`).
 
 ## BUG-667: your own swing reached a creature through a wall or a shut door (FIXED 2026-12-22, found 2026-12-22)
-
 
 - **Found**: looking at the first attacker in the game. With the front door shut between them, the game still offered "Hive Drone - 1-9 casts, F swings".
 - **Cause**: the creature you face, which E, the swing and every ability go for, was picked by distance and direction alone. The swing's distance was also from your eye to its feet, which used up most of a bare hand's reach on a small creature.
@@ -11256,7 +11298,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the server could still stream video through it. Both were asked only by the older screen-sharing messages, which no app
   sends any more.
 - **Fix**: Go Live asks both, when a stream starts and every 2 seconds while it runs, so turning one off also ends a stream
-  already going (`src/relay/handlers/stream.rs` `stream_refusal`, asked by `src/relay/live.rs` `kept_off`). Whoever is
+  already going (`src/relay/live.rs` `stream_refusal`, asked by its `kept_off`). Whoever is
   refused is told which of the two it was: "Live streaming is turned off on this server" or "Your role on this server,
   Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
 - **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
@@ -11558,3 +11600,779 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: the box is told by `?box=1` in its address, and a visitor's chat goes on to `/chat/read`, which has none.
 - **Fix**: `web/shared/shell.js` also asks whether the frame it is in is the chat box's.
 - **Held by**: `scripts/tests/top-bar-web.test.js` ("a visitor, whose chat has no Notices..."), `scripts/tests/chat-box-web.test.js` 6.
+
+## BUG-734: someone who hides that they are online was shown online to whoever signed in (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: with "Show others when I am online" off, everybody who signed in to the server saw you as online for a moment,
+  with your status and its words, until the member list was next sent to everyone.
+- **Found by**: reading the code while the member list was changed for a crowd. Nobody has reported it.
+- **Why**: the list a socket was sent at its sign-in was built apart from the one sent to everyone, and only the second left out who
+  hides.
+- **Fix**: one builder makes the whole list and every change to it (`src/relay/handlers/member_list.rs` `rows`). Someone who hides is
+  still listed, so friends can find them, as offline and with no status, and nobody is told that they came or went.
+- **Closed by**: the release after v0.1598.0.
+- **Held by**: `someone_who_hides_their_presence_never_shows_as_online`. Seen red with the mask left out: "listed as offline".
+
+## BUG-725: started from the tray, HumanityOS ran without many of its files and saved lower settings over the person's (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the orchestrator, in the operator's own logs of v0.1598.0, started with the tray's Play.
+- **What a person met**: Settings > Graphics offered one level each for mirror reflections, room light shadows, bounced light
+  and furniture detail. Clothes were drawn at 1K where the choice was 2K, and that 1K was then **saved over the choice**. The
+  privacy levels were down to one, the words of the call connection choice were gone, and trees, deaths and the languages used
+  the copies built into the program, so an edit to those files did nothing.
+- **Cause**: a program starts in the folder of whatever started it. The data folder is found from the exe's place, but hundreds of
+  readers open `data/...` from the working folder, so they worked only for a start from the app's own folder.
+- **Which starts it touched**:
+  - the start at sign-in, every time: Windows begins it in its system folder, Linux in the home folder, a Mac at the top of the disk;
+  - the tray's Play, a restart after a crash and the restart into an update, whenever the program before them had begun elsewhere;
+  - a shortcut with an empty "Start in", a terminal in another folder, and "Go back to the version before";
+  - **every start, a double-click too**, of a copy whose data is in the person's own folder (`%APPDATA%\HumanityOS\data`): the
+    working folder was the exe's, and the data was not beside it.
+- **Fix**, two parts:
+  - The base service and the game take the data folder's parent as their working folder as soon as they run, before anything reads a
+    file (`src/start_folder.rs`). Both logs say where they were started and where they work. The server (`--headless`), the
+    simulation runs and the command-line tools stay where they were started, since a path given to them is relative to it.
+  - **A choice is never replaced because its list does not hold it** (`src/config.rs` `kept_level`): the default level is drawn, and
+    the choice stays the person's. That covers a list that could not be read, a level a newer version saved before somebody went
+    back to the one before, and "How often" in Settings > Updates.
+- **Held by**: `a_start_from_another_folder_finds_every_file`, `a_choice_outlives_a_list_that_did_not_read` and
+  `each_start_works_where_its_data_is` (`src/start_folder/tests.rs`), the first two in a program of their own started in an empty
+  folder and seen red without the fix; and `just verify-start-folder`, which starts the real exe in an empty folder, on its own and
+  as the base service whose tray's Play starts the game, and once with its data in the person's own folder. On v0.1598.0 it was red
+  both ways in the empty folder: 11 to 13 files unread in each log, and all five of its graphics choices saved over.
+- **Not covered**: what was saved over before this version is not known to it and does not come back by itself.
+
+## BUG-726: seen from outside, a ring was lit by the Sun through its hull (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the operator, in a video of v0.1598.0, flying out of the ship and back: "You can you make out how the lighting
+  is weird between the real sun vs what the ship is showing?" and "I think the problem is the hull/glass is blocking the light
+  from getting inside".
+- **What a person saw**: looking in at the bow, the homes and gardens of the rings bright green on one half and black on the
+  other, at the ship's midnight, with the line between them running straight along the ring. Inside, a moment later, night.
+  The disc at the stern was black, like a hole.
+- **Cause**: the picture had one key light, the camera's: the sunline while the camera was inside a ring, the Sun while it was not.
+  From outside, the Sun lit the rings' floors by the way they face alone, through 20 m of steel deck and hull. The light in the
+  shade reached one ring only, never the second or the disc.
+- **Fix**: both lights are told to every surface, and each takes the one of the place it stands in
+  (`renderer/ring_shade.rs` `RingLights`, 80-fragment-shared.wgsl `ring_up`, `key_light`, `stand_at`). The ship's own light
+  goes from the first ring to the disc's face. The shadow views look along it from 120 m before the glass.
+- **Held by**: `renderer/ring_shade_tests.rs`, the shader's own functions run on the graphics card from inside, just outside and
+  7.8 km off: seen red with every place given the camera's light.
+- **Not covered**: real sunlight coming in through the open bow, which falls on part of the floor by day. It is the next step
+  (docs/design/ship-generator.md section 9, rung 3f).
+
+## BUG-727: gaps in the sea where its patches meet (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the operator, in a video of v0.1598.0: dark lines and triangles in the open sea, seen at a low sight line and
+  from under water. Reported before as "thin black triangles" and "holes through the water along the seams", and mended by a
+  weld in v0.1041 to v0.1044 that left some.
+- **Cause**: two, both at the edge between a finer and a coarser patch. The finer one had points there that the other
+  has not. They moved onto the coarser one's edge at the distance where the levels were expected to change, but
+  over open sea the choice of patches reaches its limit of 1,024, so the levels change nearer than that and the points stayed
+  where they were. And each patch let through only the waves its own points can carry, so a point on the edge had two heights,
+  up to 0.8 m apart.
+- **Fix**: every drawn patch is told its real neighbours each frame (`crates/humanity-terrain/src/sea_borders.rs`). Its triangles use only
+  the points of an edge that the coarser neighbour has too, and a point of a border carries the waves the coarsest patch there
+  carries. Both shells, both seas, and the clear water near the eye go through the same step.
+- **Held by**: `sea_borders_tests.rs`: the whole sphere covered by patches up to four levels apart has no open edge and no point
+  at two heights (seen red without each half: 9,456 open pieces of edge; 0.75 m), and the shader's own reading of a draw's number on
+  the graphics card. In the game: `{"sea_gaps":"1"}`.
+- **Not covered**: patches more than four levels apart, which happens only for moments while patches are still being built
+  after a jump; the log says so.
+
+## BUG-728: crawlers took about 8 GB a day from the git mirror, past the limits set for them (FIXED on the server 2026-12-23, 22:41)
+
+- **Seen**: 8.5 GB under `/shaostoul` on 23 December and 27 GB the day before, against a monthly allowance the host suspends the server for using up.
+- **Cause**: the limits of BUG-169 and BUG-650 counted requests, not bytes, and plain commit pages and compares had none.
+- **Fix**: `scripts/nginx/git.united-humanity.us.conf` now lets Forgejo answer only clone, fetch, the front page and what `just brief` reads; every other address is a 302 to GitHub. Applying, testing and undoing it: `docs/admin/forgejo-setup.md`.
+- **Checked live** right after: nine addresses answered as planned, `git ls-remote` and a real shallow clone work, and the server's load fell to about half a core. How much the mirror sends in a whole day is still to be read from the log of 24 December.
+
+## BUG-729: one infinite number from a changed game could cost the server its stored world (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by a reviewer of the ring's floor step (Colony spaceship), reading the code. Nothing suggests anybody did it.
+- **Cause**: `handle_game_position_update` kept any number JSON can write. 1e39 is infinite as the 32 bits a rotation is kept in; the stored
+  world is JSON, which has no word for that and writes `null`, and the next start could not read the snapshot: the clock, the stores'
+  stock, the ship's holes and unsaved quest progress would begin afresh for everybody.
+- **Fix**: `finite_numbers` (`src/relay/handlers/msg_handlers.rs`) takes a place, a rotation or a speed only when every number of it is finite.
+- **Held by**: `only_finite_numbers_are_taken`.
+- **Still to do**: a stored world with one entry that cannot be read should lose that entry and not the rest.
+## BUG-730: the key file's test failed now and then on GitHub although the app was right (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the Colony spaceship session, twice in run 51536425067, on a branch that changes nothing there. No person met it: the
+  test alone was wrong. It turned whole runs red.
+- **Cause**: one save can be more than one event (on Linux the file is made, then written). The test took the first for the save, and
+  the second, which came later, for a change to the old folder's file, which it must not see.
+- **Fix**: `wait_for_change` in `src/config/keybinds_file_tests.rs` waits until nothing has come for half a second.
+- **Held by**: `the_watch_follows_the_key_file_when_the_storage_choice_moves_it` now saves in two steps itself. On GitHub's Linux it
+  failed in 40 of 40 rounds with the old wait, and in none of 40 with the new one. As it was, it failed in 1 of 100.
+
+## BUG-731: a game whose base service ended ran on without one, instead of starting it again (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: in the game's log, on GitHub's Windows, when the base service was stopped while a game ran.
+- **What a person met**: when the part of HumanityOS beside the clock crashes while a game runs, the game is meant
+  to start it again. It said "the pipe's server is another program of this person's" and ran on without it: no icon, no messages from
+  it, and a second start could open a second game. Opening HumanityOS in the moment after it closed met the same.
+- **Cause**: Windows keeps a program's pipe for a moment after the program has ended. The game connects again within a millisecond,
+  reached the one that had just ended, could not read which program it was, and so took it for another one.
+- **Fix**: `src/net/local_pipe.rs` `connect` asks whether the program at the other end has ended (`has_ended`), and waits until its pipe
+  is gone, 5 seconds at most. Then no base service runs there, and the game starts one.
+- **Held by**: `the_pipe_of_a_base_service_that_just_ended_reads_as_none` (Windows), seen red without the fix.
+## BUG-732: your hens stayed behind on somebody else's plot when a server gave you a home (FIXED 2026-12-23, found 2026-12-23)
+
+- **What a person met**: on a shared server your home moves to the plot the server gives you, and your three hens did not come with
+  it. They stayed on the first home plot, walking about in that neighbour's coop, and your own coop stood empty. Only the player who
+  held the first plot had their hens at home.
+- **Found by**: reading what the co-presence rig checks (`home_things_on_its_plot`: everything of the home stands on the home's plot)
+  while it was staged on the colony ship again. The rig was parked from 2026-12-18, so nothing had asked.
+- **Cause**: since 2026-12-22 the hens live in a room, their coop (`Room("room-coop")`, `data/entities/livestock.ron`), and not beside
+  a machine. The move carried only what is kept beside a machine.
+- **Fix**: the move carries what is kept in a room too (`Anchors`, `src/engine/home_plot.rs`), when a server gives a plot and when you
+  move into another house.
+- **Held by**: `engine::world_sim::tests::the_hens_go_with_the_home_to_the_plot_a_server_gives`, which makes the old move first and sees
+  it leave all three behind; and `just verify-copresence --plots`, walker first, where the game holds the second plot.
+
+## BUG-737: a guest's hens stayed behind on somebody else's plot (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: on a full server a guest has no plot, so their home is put away, but their three hens stood on the first
+  home plot, in somebody else's garden. Only the guest saw them there.
+- **Found by**: `just verify-copresence --plots`, guest (`guest_nothing_on_plots`: 3 of the home's 5 things stood on a plot), the
+  first time that part ran on the colony ship.
+- **Cause**: the hens are kept by their room, the coop, and follow it from where it stood to where it stands (BUG-732). A home put
+  away has no rooms, so the coop had no new place and the hens nothing to follow.
+- **Fix**: a room that only one side of the home's move has goes as the home itself goes, out with it and back with it
+  (`rooms_of_one_side`, `src/engine/home_plot.rs`).
+- **Held by**: `engine::world_sim::tests::a_guest_s_hens_go_with_the_home_that_is_put_away_and_come_back_with_it`, and
+  `just verify-copresence --plots`, guest.
+
+## BUG-735: one entry that could not be read cost the whole shared world, and then the text of it (FIXED 2026-12-24, found 2026-12-24)
+
+- **What people would have met**: after a restart of the server the shared world began anew. The clock stood at 0, the stores were
+  full, the ship's air had forgotten what had failed, and whoever was on when it stopped had lost what they had done since it was last
+  written down.
+- **Found by**: Colony, reading the code after BUG-729, which closed the one known way to bring such an entry in. Nobody has reported it.
+- **Why**: the stored world is one text and was read in one go, and an infinite number is stored as nothing. Half a minute later the
+  first save wrote the fresh world over the row, so it could not be mended by hand either.
+- **Fix**: `src/relay/handlers/stored_world.rs` reads it entry by entry, keeps a copy to go back to, keeps what it could not read, and
+  tells the owner.
+- **Held by**: `one_thing_that_cannot_be_read_costs_that_thing`, `a_row_that_is_no_world_gives_way_to_the_copy_before_it`,
+  `with_no_copy_the_clock_and_the_ids_still_go_on`.
+
+## BUG-736: an erased account stayed in the stored world of a server whose game is switched off (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person would have met**: nothing they could see. Whoever stood in the shared world when the owner switched the game off, and
+  then erased their account, was still in the stored world, by key, with their place and progress; when the game was switched on
+  again, the progress was written down for that key once more.
+- **Found by**: asking, before the stored world got a copy, who else could be left in one.
+- **Why**: the erase wrote the world again without them only where the game runs.
+- **Fix**: `Storage::erase_from_stored_worlds` takes the account out of every stored world, whether the game runs or not.
+- **Held by**: `an_erased_account_stands_in_no_stored_world` and `an_erase_then_a_crash_does_not_bring_back_the_erased_progress`.
+
+## BUG-733: seven tall garden notices covered the middle of the screen when a player joined (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the first real run of the two-player test (`just verify-copresence`, run 20261224-121827): its other player walked behind a stack of notices, one for every bed in flower, each up to seven lines tall.
+- **Cause**: `Pollination::step` said the whole advice for each area the first time it flowers, and a garden met for the first time has many in flower at once.
+- **Fix**: one area is told as before; several in one step are one short line with their number, and each bed's card in Garden says what helps it.
+- **Held by**: `farming::pollination::tests::several_beds_in_flower_at_once_are_one_short_line`.
+
+## BUG-738: a search on the How-to page with no how-to for it was a dead end (FIXED 2026-12-24, found 2026-12-22)
+
+- **Found**: by Grok, on the live site (issue 107).
+- **What a person met**: "I want to die" or "my basil is dying" gave "Nothing here matches. Clear the search, or choose All
+  how-tos." and nothing else, while the Library has "Mental Health Under Strain" and the plant guides.
+- **Fix**: on both apps How-to's search shows the Library's best five guides itself, after the how-tos that are written and
+  before the planned ones, so "I want to die" meets "Mental Health Under Strain" with no further press, and a dying basil
+  meets the plant guides and not that one. "Nothing here matches" is said only when neither has an answer. Every search ends
+  with "Search the whole Library for ...", the homepage's own link and words; in the app it opens the Library with the search
+  typed.
+- **And the guide itself**: "Mental Health Under Strain" and "First Aid Until Help Arrives" opened with 40 and 50 lines
+  about themselves and their sources before the first number to call. Both now open with the numbers, their words moved and
+  not changed, so a translation of those sections still holds.
+- **Held by**: `scripts/tests/how-to-web.test.js` 5c (all the homepage's own examples, crisis words included) and `a_search_offers_the_library_and_an_undated_source_reads_cleanly`
+  (`src/gui/pages/how_to/tests.rs`).
+
+## BUG-739: the Library's search results showed the document's formatting signs (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on the live site (issue 109).
+- **What a person met**: "...**Before you fight one, answer five questions.**", stars and all; links and tables showed theirs too.
+- **Cause**: the search file keeps the markup, which finds a passage by its heading, and the page showed the piece as it was.
+- **Fix**: `web/pages/library-app.js` `plainPassage` takes the signs out of the piece a result shows. The app shows no such
+  pieces.
+- **Held by**: `scripts/tests/library-order-web.test.js` 5d, on a made-up text and on the shipped search file.
+
+## BUG-740: the ship's directions said "by lift and tram" where no lift is ridden (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on the live Maps page (issue 111): station to station, five legs, no lift.
+- **Cause**: a way knew only one thing it rides, a tram before a lift, so a tram's words had to cover both. The app had it too.
+- **Fix**: a way knows both (`humanity_ship::route::Rides`, ship-find.js `rides`), and a tram alone reads "the rest by tram".
+- **Held by**: `scripts/tests/ship-find-web.test.js` ("a way names what it rides and nothing it does not") and
+  `src/gui/pages/maps/search_tests.rs`.
+
+## BUG-741: a how-to written for the website said its first step was "Written for the desktop app." (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on "Publish your server's books" (issue 112).
+- **Cause**: the How-to page keeps the web address of each page a step can open, and Server settings was not among them. Nor
+  were Bugs, Organisations and Play's Market.
+- **Fix**: all four are there, and a test holds the list to the menu's own (`data/gui/navigation.json`) for every page a how-to opens.
+- **Held by**: `scripts/tests/how-to-web.test.js` 5d.
+
+## BUG-742: a how-to's source without a date read "dated undated" (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok (issue 113). On both apps.
+- **Fix**: such a source has words of its own, "undated, read 2026-12-23" (`data/how_to/words.json` `source_undated`).
+- **Held by**: the tests of BUG-741 and BUG-738.
+
+## BUG-743: the Files page's report still said "Country" over a list with Hong Kong, Macao and Taiwan in it (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok (issue 108), after 504dc282d changed the chat's report to "Place".
+- **Cause**: the Files page had a word of its own for the same box.
+- **Fix**: it uses the chat's (`chat.report_web.country`), in every language, and its own is gone.
+- **Held by**: `scripts/tests/files-web-round2.test.js` L.
+
+## BUG-744: the privacy policy's short version said room messages are kept until you erase them (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by Grok, on the live site (issue 115).
+- **What a person met**: the box above it and the table below it said one year, the short version between them the old
+  rule, from before room messages went after a year.
+- **Fix**: the short version says it too: name, profile and files until you erase them, room messages for one year, pinned
+  ones and #announcements until someone deletes them (`docs/outreach/privacy_policy.md`).
+
+## BUG-745: the ship map's From list had 22 names twice with nothing to tell them apart (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by Grok, on the live site (issue 116). The website's only: the app walks from where you stand.
+- **Fix**: a name two places share says where each stands ("First-aid room, The Commons"), and a station's pair of lifts,
+  2.5 m apart, is listed once (`startNames` in `web/shared/ship-find.js`).
+- **Held by**: `scripts/tests/ship-find-web.test.js`, "no two places to start from read the same".
+
+## BUG-746: a vehicle's recipe asked for a skill and offered a Craft button, though only the dock's printer makes one (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: every recipe of the dock's printer (36: cars, trucks, boats, aircraft, spacecraft) showed a Craft button that
+  could never be pressed, the reason under it asked for a dock printer in the home, the skill it named is one nobody needs, and the time
+  was not the printer's. The list below it, which does build the vehicle, looked like a second way.
+- **Cause**: `src/gui/loaders.rs` `follow_recipes` took over only what goes in from the game's own recipes, and the printers take
+  these recipes on (`PrintBook::take_on`) after recipes.csv is read. The website read the same table and had it right.
+- **Fix**: the page's rows take who makes a thing, its time and its skill from the game's recipe too. With no world open the card says
+  whose machine makes it, where it said "your home has none yet".
+- **Held by**: `engine::crossing_tests::workshop::every_recipe_says_what_the_game_does_with_it`, which compares every recipe the page
+  lists with the game's.
+
+## BUG-747: a printed thing's materials showed as enough while the printer waited for them (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: with the steel in the backpack, a print's card showed it in green, and the printer it was put on the list of
+  went on waiting for steel.
+- **Cause**: the card counted the backpack and home storage together, as a hand craft does; a machine takes from home storage alone
+  (BUG-150).
+- **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
+  backpack holds some.
+- **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers, where a message between two people who followed each
+  other never arrived.
+- **What a person met**: each followed the other, each was told that a contact request had gone, and each found the other's under
+  Requests. Until one of them pressed Accept a message was refused, with "Not sent: this person takes messages only from people they
+  chose."
+- **Cause**: the desktop app takes a request from somebody I follow as their answer (`Arrival::Completes`); the website never asked
+  whether I follow them (`ingestContactRequest` in `web/chat/chat-privacy.js`, since 2026-10-09). The other way round, neither app
+  took Follow or Add on somebody whose request was already listed as the Accept it is, so their pass stayed in the list unused.
+- **Fix**: both, in both apps, and whoever was left like this is settled on their next connection. A request from somebody my pass is
+  held back from, by the protected setup or because my other device withdrew it, is still listed, so nobody ends up half a friend. A
+  pass is its giver's follow too: whoever is settled this way may never have got the follow notice itself, and was told they had not been
+  followed back. A block is never got round.
+- **Held by**: six tests in `scripts/tests/reach-web.test.js` (from "a contact request from somebody I follow makes us friends, with
+  nothing to accept"; each rule taken out and its test seen red),
+  `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
+  sealed and signed by each, in `contact-request-pair-v1.json`.
+
+## BUG-749: on the website a message could go to somebody else, or into a public room, if another conversation was opened just after Send (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while looking for why a message was drawn twice.
+- **What a person met**: nothing told them. They wrote to one person, pressed Send and opened another conversation while the page was
+  still waiting for the first person's key, which can take 8 seconds the first time: the message was sealed to the second person and sent
+  to them. In the shorter wait before it, while the text is checked for the recovery phrase, opening a room posted it there for everybody.
+- **Cause**: `sendComposedContent` (web/chat/chat-ui.js) asked which conversation was on screen again after each wait. So did a group's,
+  an organisation's, a room's and a thread's own send, and a picture uploaded for a room.
+- **Fix**: where it goes is settled as Send is pressed and handed on through every wait. It is drawn only if that conversation is still
+  open, and the box is emptied only of what was sent. A picture for a room is not sent if the room was left, and says so, as a private
+  file already did.
+- **The desktop app** reads the conversation once, as Send is pressed, and never had this.
+- **Held by**: `scripts/tests/send-target-web.test.js`, which holds each wait open while another conversation is opened; each test seen
+  red on the website as it was.
+
+## BUG-750: on the website a message written just as the connection came back never went, and read as sent (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the block list's automatic check, with real pages on a throwaway server, in one run of three: the page sent
+  nothing and showed the tick. Nobody has reported it. Brought about on purpose there, with a message written 0 to 230 ms after each
+  reconnect: 5 of 80 lost on the website as it was, 5 of 80 with BUG-749 fixed, every one with the tick; none of 80 with this fix.
+- **What a person met**: the tick, on a message the other person never got.
+- **Cause**: every connection loads the page's store again, and `init` (web/chat/chat-dm-store.js) emptied the state before it had
+  read the stored one. What was put in between was wiped with it: a message left the list of those waiting to go, and one on no list
+  reads as sent. A follow, a block or a read mark made in that moment could go the same way.
+- **Fix**: the stored state is read to the side and put in at once. If something was changed here meanwhile, what the page holds stays,
+  since that is the newest.
+- **Held by**: "the store: a message written while it loads is still sent" (scripts/tests/choice-web.test.js).
+
+## BUG-751: a wall screen went blank for a frame when its page asked to be laid out again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: a page on a screen in the world (the chat in the screens den) flashed empty for one frame whenever a page
+  read back in, a window grew to fit, or a short conversation settled at the bottom.
+- **Cause**: egui draws a frame a second time when the page asks (`request_discard`), and `src/gui/screen_surface.rs`
+  `ScreenCore::run_with` handed its content over once: the second drawing, the one shown, was empty.
+- **Fix**: every pass draws the content. A press still counts once, since the events belong to the first pass.
+- **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
+  `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.
+
+## BUG-752: on the website a direct message could be drawn twice (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers.
+- **What a person met**: a message sent just as the connection came back stood twice in their own conversation until it was opened
+  again. It had gone once. One arriving just as they opened the conversation could do the same.
+- **Cause**: a message is kept first and drawn a moment later. When the conversation was drawn again from the store in between, as the
+  mailbox was read or the conversation opened, it was there already and came a second time.
+- **Fix**: `web/chat/chat-dms.js` `addDmMessage` leaves a message that is on the screen already (`dmDrawn`: who, when and what).
+- **Held by**: "a message is drawn once, though its conversation is drawn again while it is kept" in
+  `scripts/tests/send-target-web.test.js`, seen red with two rows, as the real check had it.
+
+## BUG-754: on the website, opening the chat box and closing it at once could mark notices seen that nobody saw (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: a message that came just as they opened and closed the chat box put no number on the bell.
+- **Cause**: the page around the box tells the chat inside that the box is open, or that the bell was pressed, by a message that comes a
+  moment later. The chat marked everything seen on that word, though the box could be closed again by then (BUG-723's fix asked only as
+  a notice arrives).
+- **Fix**: `web/chat/chat-notify.js` `markSeen` does nothing while the Notices are not on the screen; opening the box tells it again.
+- **Held by**: `scripts/tests/notify-list-web.test.js`, test 11, seen red for each of the two words. The bell's browser test
+  (`scripts/tests/top-bar-web.test.js`), which failed now and then on GitHub, failed for this: on a busy machine 14 times of 75 before the
+  fix and 0 of 75 after it.
+
+## BUG-753: a follow or a friendship pass that came over a server you were not looking at was filed as a message and lost (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: reading how a block reaches the servers the desktop app is parked on (BUG-437).
+- **What a person met**: with two servers saved in the desktop app and the other one open, somebody following them, giving
+  them a pass or unfollowing them there changed nothing. The conversation in the sidebar showed `[[hum:follow]]` as if
+  the person had written it, and the read position had moved on, so opening that server never made it good. Their own
+  follows and unfollows made on another device went the same way: a pass that device had withdrawn still counted as given.
+- **Cause**: the parked path (`src/engine/bg_connections.rs` `bg_screen`) asked for every other kind of note, and not for
+  these three.
+- **Fix**: both paths take them in with one function (`src/engine/dm.rs` `apply_control`). What is left to send, a pass
+  owed or a withdrawal, waits in that server's store until the app is on it (`ingest_control_parked`).
+- **The website** has one server open at a time and is not touched by it.
+- **Held by**: `a_parked_server_takes_in_follows_and_passes` (src/engine/crossing_tests/put_answer_parity.rs).
+
+## BUG-755: a profile's bio was cut at a "<" (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: "I <3 cats" was saved as "I ", and nothing said so.
+- **Cause**: the server took tags out of a bio by dropping everything from a "<" to the next ">", also where no tag was and where no
+  ">" came (`src/relay/handlers/profile.rs`).
+- **Fix**: every word is kept. A "<" that could start a tag, one with a letter, "/", "!" or "?" right after it, gets a space after it, so
+  no page can take it for one (`no_tags`).
+- **Held by**: `a_bio_keeps_every_word_and_holds_no_tag` (src/relay/handlers/profile_tests.rs).
+
+## BUG-756: the server kept a record of who streamed and when, from a screen sharing no app uses any more (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading what still asks for the Stream switches after BUG-702. The operator, asked whether the
+  old messages and the stream history should be permanently deleted from the server: "Yes, delete them".
+- **What it was**: the first screen sharing (one stream at a time for a whole server) left eleven messages in the server's code,
+  and two tables: `streams` (whose key, the title, when it started and ended) and `stream_chat` (what was said beside it,
+  under a name). Neither app had sent the messages for a long time, but the server still answered anyone who did, and
+  whoever had streamed that way stayed on record.
+- **And in the log**: today's live streams keep nothing in the database, but the server wrote "live: '<name>' went live" and
+  "ended after" in its log, which nothing deletes. The check that keeps names out of that log knew the
+  word `streamer_name`, not that a stream's id is its streamer's name.
+- **Fix**: the messages, their code and the two tables are gone. A server that still has the tables drops them when it
+  starts, and the rows leave its file too (docs/ai/storage.md, "Removed tables"). A stream's start and end are logged
+  without a name. Go Live, Watch and `/api/live` never read any of it; the one function they shared with it, whether a role
+  may stream (`stream_refusal`), lives in `src/relay/live.rs` now. A muted person still cannot go live (`kept_off`).
+- **Tests**: `a_server_sheds_the_old_screen_sharings_tables` (the database of an older server with a stream and its chat in
+  it), `organisations_leave_no_trace_on_the_relay` (a fresh one never makes them), `the_scanner_finds_what_it_looks_for` and
+  `the_relay_log_names_nobody_at_routine_events` for the log.
+
+## BUG-757: somebody followed while you were offline was never told (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading how a block and a follow wait for a connection (BUG-437).
+- **What a person met**: following somebody with no connection showed them as followed, in both apps, and that was all.
+  The notice was dropped: the other person never saw "follows you", so they could not follow back, the two never became
+  friends, and a phone or a second computer with the same recovery phrase did not follow them either. It came right only
+  by unfollowing and following again while connected.
+- **Cause**: an Unfollow that cannot go out waits for the next connection (section 10n of
+  docs/design/blocking-and-safe-mode.md); a follow was sent or lost.
+- **Fix**: a follow waits the same way, on the website and in the desktop app, and is signed with when it was made. One of
+  the two waits for each person, the last word. It is dropped when they were unfollowed or blocked before it went.
+- **Beside it**: an older follow or Unfollow of yours, made on another device and read in the mailbox at the next
+  connection, undid the newer one still waiting here. The later word stands now.
+- **Tests**: "a follow made offline waits, both copies, and goes on the next connection; an Unfollow after it replaces it"
+  and "a follow or an Unfollow still waiting is not undone by an older one of mine read in the mailbox"
+  (scripts/tests/choice-web.test.js), each seen red with its half taken out; `sequence_a_follow_made_offline`
+  (src/engine/choice_tests.rs).
+
+## BUG-758: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
+  street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
+  stood where it should and faced the other way.
+- **Cause**: `Storage::unpack_pieces` wrote a piece's place back and not its turn. Found while moving house was joined with it.
+- **Fix**: one statement writes both (`src/relay/storage/world_pieces.rs` `stand_at`), and moving house uses the same.
+- **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
+  unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
+  there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").
+
+## BUG-759: with the text at 200%, Classifieds, Music and the title screen ran off the page or over themselves (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in pictures of forty pages at 2560 by 1440 with Font Size 200% and the four corners, taken to introduce the app.
+- **What a person met**: in the Market's Classifieds the right-hand cards ran under the right side, the price cut and View out of reach.
+  On the Music page the piano roll's room took half the page while nothing played, and on Now playing the sliders and texts were drawn
+  over each other. On the title screen Play and Society were cut off at the bottom.
+- **Cause**: each was laid out for a set size. Classifieds put three cards in a row whatever the width; the Music page docked the piano
+  roll and the parts row whatever the height; the title kept its spacing whatever the height.
+- **Fix**: Classifieds stand in as many columns as fit, a card 320 points wide at least (`src/gui/pages/market.rs`, `cards::Grid`). The roll
+  and the parts row are docked only where the page keeps a readable height above them, the roll only while a piece plays
+  (`src/gui/pages/music/mod.rs` `docks`). The title draws the same words closer together where they do not fit
+  (`src/gui/pages/title.rs` `corners_height`).
+- **Held by**: `src/gui/pages/large_text_tests.rs`, which draws the pages at that size with the corners and reads back what was painted.
+
+## BUG-760: at large text, buttons in one row stood at two heights, and a title and a tile's name were cut (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the same pictures at 2560 by 1440 with Font Size 200%.
+- **What a person met**: the Calendar's "<" stood higher than its ">"; Governance's "Open" and "All" stood lower than the filters before
+  them; the last letter of a note's title was cut in its box; the last tile of Your home read "How your home closes its lo...".
+- **Cause**: egui places an item in the middle of the row as tall as the row is by then, so what comes before the tall thing stands higher,
+  and a row inside a row starts one line tall and grows downward. The title's box was 300 points wide whatever the page's width. A tile's
+  name had one line.
+- **Fix**: the Calendar's row is as tall as the month's name from the start; a bar of tabs inside a page's own row draws its tabs as that
+  row's items (`widgets::tab_bar`); the note's title takes the page's width; a tile's long name takes two lines a size down
+  (`src/gui/widgets/stat_tile.rs`).
+- **Held by**: `what_is_in_one_row_stands_level` and `a_notes_title_and_a_tiles_name_are_whole` in `src/gui/pages/large_text_tests.rs`.
+
+## BUG-761: the Maps page's night sky had long lines across the whole sky, and most constellations were missing (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: in Maps, Night Sky, a few straight lines crossed the map from edge to edge. 48 constellations had no lines at
+  all and 37 only some of theirs: 97 of 602 lines were drawn. The level lines of the grid were missing too.
+- **Cause**: the map is the whole sky unrolled, so its left and right edges are the same place. A line between a star near one edge and
+  one near the other (in Pegasus and Grus) was drawn from end to end across the map. The missing ones: the lines name 451 stars that
+  the short list the map read (`data/stars-catalog.json`) does not have. The grid: 24 hours was folded back to 0, so each level line
+  ran from the left edge to the left edge.
+- **Fix**: `src/gui/pages/maps/night_figures.rs` looks the stars up in the catalog the 3D sky draws, with its own lookup, and draws each
+  line in short steps along the sky; a step over the edge goes on from the other one. The map now also shows every star to magnitude 5.5.
+- **Held by**: `gui::pages::maps::night_figures::tests`.
+
+## BUG-762: on the Solar System map "Open where I left it" ran over the buttons under it at large text (FIXED 2026-12-25, found 2026-12-25)
+
+- **Cause**: the map's top row left 300 points free on its right for a readout that is no longer there, so at Font Size 200% its words
+  went to two lines, over Orbits and Names.
+- **Fix**: the row has the map's whole width, and says how much taller than usual it came out; what lies under it moves down by that
+  (`src/gui/pages/maps/follow_row.rs`). The Find box, which stood on the edge of the Orbits button there, is as wide as the buttons
+  leave room for, or stands under them (`search::place`).
+- **Held by**: `the_maps_rows_stand_clear_of_each_other` in `src/gui/pages/large_text_tests.rs` and
+  `the_find_box_stands_clear_of_the_layers_buttons` in `src/gui/pages/maps/search_tests.rs`.
+
+## BUG-763: the app's guides lost every ">" sign (FIXED 2026-12-25, found 2026-12-24)
+
+- **What a person met**: a guide that says where a button is, such as "Settings > Export / Import > Export JSON", read "Settings  Export /
+  Import  Export JSON" in the app: in the page guides, the Menu page and the help panel. The website showed it right.
+- **Cause**: `strip_html` (`src/gui/widgets/help_modal.rs`) took every ">" for the end of a tag, inside one or not. A "<" would have taken
+  the rest of the paragraph with it.
+- **Fix**: it takes out `<strong>` and nothing else, the one tag the topics have (`scripts/tests/help-topics.test.js` holds them to it).
+- **Held by**: `gui::widgets::help_modal::tests::a_topic_keeps_its_arrows_and_loses_its_bold`.
+
+## BUG-764: Developer mode off did not shorten the menu (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: Settings > Basics > Developer mode says "turn it off for a shorter menu", and the four corners, the title
+  screen, the Menu page and the one row listed the Dev pages all the same.
+- **Cause**: the switch was asked where the old Dev row was drawn. The menus drawn since read their pages from `navigation::menu()`, which
+  did not know it.
+- **Fix**: the menu file marks the developer's pages and `navigation::menu()` leaves them out while the switch is off
+  (`src/gui/navigation/developer.rs`). Bugs and Cheats stay, and every page still opens by its address.
+- **Held by**: `gui::navigation::developer::tests`.
+
+## BUG-765: a quick reconnect could leave a person signed in and on nobody's list (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: GitHub's check of main failed once in the test of two linked servers, "B never had Ann's public location"
+  (tests/federation_two_relays.rs), on a commit that had passed the same test an hour before. In the server's log the
+  person's first connection ends 45 ms after their second one signed in, and what they signed on the second was never kept.
+- **What a person met**: seldom, after loading a page again or a short loss of the connection, they were connected and
+  could read, but others saw them as gone, their messages carried the name "Anonymous", and a status or a profile they
+  saved was not kept: without a word, or with "You must have a registered name to set a profile", which was not the
+  reason. It lasted until they reconnected.
+- **Cause**: when a person's last connection closes, the server takes them off the list of who is here
+  (`RelayState::peers`). It looked whether a newer connection had taken over, then read the person's role from the
+  database, and then took the entry off, whosever it was by then. A sign-in that landed in between was undone.
+- **Fix**: `live_conns::take_off_the_list` looks and takes off under one lock. The same clean-up ended the person's game and
+  voice places without asking whether their next connection held them already; it asks now.
+- **Since**: 2026-10-02, when the server learned that one person can have several connections (BUG-112).
+- **Tests**: `a_person_who_is_back_before_the_old_sockets_teardown_ends_stays_on_the_list` (src/relay/features.rs) holds
+  that moment open; seen red with the old order put back ("back, and taken off the list by the old socket's
+  teardown"). `the_next_sockets_place_in_voice_is_kept` (src/relay/handlers/live_conns.rs), seen red without its question.
+- **That this was the cause**: the moment is under a tenth of a millisecond long, and the two-server test did not fail in
+  600 runs of the old code. With the server made to wait 90 ms in that moment, the old code failed five times of five with
+  the words above at the same line, and its log shows the first connection taking the second one's entry off. The fixed code passes
+  with the same waits (35 runs), and with waits before and after it (70 runs).
+
+## BUG-766: the server's owner had a grey "?" beside their name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Desktop pages session, in its picture of the app's Chat page.
+- **What a person met**: in the app's member list the owner's badge was a grey "?", and so was that of anyone whose role
+  the server had made itself, or who was muted. On the website the owner had no badge, and the menu on their name said
+  USER. In the app no letter said what it stood for. The same admin was orange in the member list and red on their card.
+- **Cause**: four lists of letters, one in each place that draws a badge, each knowing admin, moderator, verified and donor
+  and none the owner; two of them took the server's own colours and names (docs/design/roles-system.md, "Badges"), two
+  did not.
+- **Fix**: one badge in the app (src/gui/widgets/role_badge.rs) and one on the website (`roleBadgeOf`, web/chat/chat-ui.js),
+  the same rule in both: the first letter of the role's name in the server's colour for it, and what the role is under the
+  pointer. The owner has an O in a colour of its own (`badge_owner`, on the Theme page too). Whoever has no role has no
+  badge. The website's Chat asks for the server's roles when it signs in, as the app does.
+- **Tests**: `every_role_says_what_it_is`, `the_owner_and_a_role_of_the_servers_own_have_a_badge` (the member list and the
+  card, drawn), and "the owner and a role the server made itself have a badge that says what it is"
+  (scripts/tests/member-list-web.test.js).
+
+## BUG-767: the tick on your own message lay over the last letter of your name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the bug lane, in the same picture: "Robin" with a tick through the n.
+- **What a person met**: in the app's chat, the tick that says the server has your message was drawn on top of the end of
+  your name.
+- **Cause**: it was drawn to the left of the message's time, where the line keeps two spaces after the name; it needs more.
+- **Fix**: the line keeps the room it needs (`mark_room`, src/gui/pages/chat/outbox.rs), also while the message is still on
+  its way, so the words do not move when the server answers.
+- **Test**: `the_sent_mark_has_room_of_its_own` (src/gui/pages/chat/outbox_tests.rs).
+
+## BUG-768: `just verify-changed` failed after any change to the app (FIXED 2026-12-25, found 2026-12-25)
+
+- **What happened**: the check before a push ended with "humanity-big-part is not a member of the workspace" and ran no lib tests, so it
+  was red whatever the change was.
+- **Cause**: `crates/humanity-big-part` (the whole program as one file for Windows, 2026-12-24) depends on the engine and has no tests.
+  `scripts/verify-changed.js` counted every crate of the workspace, and `scripts/lib-tests.js` only those with tests.
+- **Fix**: both read the one list (`membersOf`, `scripts/lib/lib-test-programs.js`).
+- **Held by**: `scripts/tests/verify-changed.test.js`, whose workspace has the crate now.
+
+## BUG-769: an arm or a leg held perfectly straight could be sent half a metre from where it should reach (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the poses' own test, on a made-up skeleton whose arms are quite straight. The bodies the game has bend
+  theirs by a few degrees even at rest, so nobody has met it; a body made from its bones could.
+- **Cause**: `two_bone` (`crates/humanity-animation/src/feet.rs`) turns a nearly straight limb about its own line until the
+  elbow is on the side it bends to. On a straight one the elbow is off the line by rounding alone, and that speck was taken
+  for a direction. It is not square to the line, so the turn carried the hand away.
+- **Fix**: an elbow or a knee less than a tenth of a millimetre off the line says nothing; the limb then bends the way it is
+  told to.
+- **Held by**: `a_perfectly_straight_limb_reaches_its_target` and `a_hand_reaches_the_place_its_row_says` in
+  humanity-animation.
+
+## BUG-770: the OpenStreetMap credit stayed on the screen aboard the ship (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: after a visit to a place on Earth, "Map data (c) OpenStreetMap contributors (ODbL)" stayed at the bottom right
+  back aboard the ship, with no map in view, until you were near Earth's ground again.
+- **Cause**: the list of map packs drawn is written where Earth's ground is drawn (`src/engine/frame_sky_body.rs`), which only happens near
+  Earth. Going from the ground straight to the ship left the last list standing.
+- **Fix**: every frame starts with no pack drawn (`src/engine/frame_sky.rs`), and the ground names its packs when it is drawn. The credit
+  still shows wherever the map does.
+- **Held by**: `engine::frame_sky::tests::the_map_credit_goes_when_the_ground_is_out_of_view`.
+
+## BUG-771: everybody on a server without an owner read how to claim it, in the channel they had open (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Your home lane, on its own test server.
+- **What a person met**: at each connect a long line in the chat, "This server has no owner yet. If it is YOUR server, read
+  the claim code from the server's log ...". It looked like a message in that channel, about something they could not do. On the
+  website a second, shorter line with a Claim ownership button stood under it.
+- **Cause**: the server sent the line to every connection while nobody owned it (since v0.936), from before the apps had a place
+  for the claim. They have had one since 2026-11-20, and the website wrote its own line into everybody's chat for want of one.
+- **Fix**: neither line. The apps are told whether there is an owner (`owner_state`), and Claim ownership is offered in Server
+  settings: in the app as before, on the website on the card somebody who is no admin meets there, whose button opens the window in
+  the chat (`/chat#owner=claim`). `/api/server-info` says `has_owner` for it, which anybody who signed in was told already. The
+  server's log, the code's file and the guide say where to go.
+- **Held by**: `a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat` (src/relay/features.rs),
+  `scripts/tests/owner-chat-web.test.js` and `scripts/tests/server-settings-look-web.test.js`, each seen red first.
+
+## BUG-772: the website's Roadmap had empty boxes where its planets belong (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: on united-humanity.us/roadmap every world, the band of gas behind them and the ship were empty boxes. The two
+  drawings of a flood day on Your home's map were missing the same way, and a score's Download on the Music page answered "not found".
+- **Found**: by looking at the live page after its deploy. Every test and every picture before it read the repo's own files.
+- **Cause**: `scripts/sync-web-root.sh` names the files of `data/` the website gets, and neither `data/gui/pictures` nor the scores were
+  among them.
+- **Fix**: they are.
+- **Held by**: `scripts/tests/web-root-retired.test.js`, which reads every address under `/data/` out of the website's code and asks
+  whether the site gets the file.
+
+## BUG-773: a server's name in the chat's list was cut to one letter (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: the server you are on stood in the left list as "U..." with "(current)" beside it, at the usual text size too.
+- **Found**: on a picture of the Chat page made for sharing.
+- **Cause**: the row kept room for its longest tag, "(all shared)", before it gave the name any, and the list starts 220 points wide.
+- **Fix**: the name comes first; the tag stands beside it only where the whole name leaves it room. The server you are on is still told
+  by its name's colour, and shared rooms by the row's sign.
+- **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
+
+## BUG-774: "Drop" on the backpack's page did nothing (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane, reading what the button does before building the key that puts a thing down.
+- **What a person met**: they chose a stack, pressed Drop, and it stayed in the backpack.
+- **Cause**: the button emptied the page's own copy of the slot, which is filled again from the real backpack every frame
+  (`src/engine/frame_mirrors.rs`). There was no such thing as a dropped thing for it to make.
+- **Fix**: the stack is put down in the world in front of the person, where anybody can pick it up (`src/engine/giving.rs`).
+- **Held by**: `only_what_is_free_leaves_the_backpack` (`src/engine/giving_tests.rs`). The press on the page itself is not in a test.
+
+## BUG-775: a worn tool was new again once it had been in the hand (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane, asking what a tool that is put down would be like for whoever picks it up.
+- **What a person met**: take a hammer with a few blows left into the hand and put it back: it was as good as new, and a well-made
+  one had lost its grade.
+- **Cause**: what is worn and held was kept by its name alone, so its wear and its grade were gone the moment it left the backpack.
+- **Fix**: `Outfit` keeps both for each slot (`crates/humanity-core/src/ecs/components.rs`), and they go back with it
+  (`put_away` in `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `a_thing_is_as_it_was_when_it_is_picked_up` and `what_has_no_room_stays_where_it_is`
+  (`crates/humanity-systems/src/giving_tests.rs`).
+- **Not covered**: a tool that is in the hand does not wear by being used, as before; only the one in the backpack does.
+
+## BUG-776: what one held or wore at home was there on every server too (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by a review of putting things down, asking how a changed or an unchanged game could make one thing into two.
+- **What a person met**: a tool in the hand at home was also in the hand in a server's world, a copy of it, and whatever they had
+  held there was gone. Looking at a character on the Characters page while on a server did the same.
+- **Cause**: the look that crosses into every world (`Look`, `src/engine/save_slot.rs`) carried the whole outfit, and an outfit
+  holds looks from the Wardrobe and real things alike.
+- **Fix**: only looks cross, and every real thing stays in the world it is in (`change_looks`,
+  `crates/humanity-core/src/cosmetics.rs`). The Wardrobe says when a thing is worn where a look would go.
+- **Held by**: `a_look_goes_along_and_a_thing_stays`, `a_fresh_server_save_carries_only_the_look`, `the_look_crosses_at_every_entry`.
+- **Not covered**: that Enter on the Characters page keeps what is worn is not in a test.
+
+## BUG-777: taking a fresh tool in the hand could give back the worn one (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the same review.
+- **What a person met**: with a worn hammer in the hand and a fresh one in the backpack, Equip could put the worn one straight back.
+- **Cause**: the worn one went into the backpack first, and the one to hold was then looked for from the end of it.
+- **Fix**: the new one leaves the backpack before the old one goes in, and nothing moves unless all of it can (`put_on`,
+  `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `one_tool_is_swapped_for_another` (`crates/humanity-systems/src/giving_tests.rs`).
+
+## BUG-778: the name of whoever stands there was written across a card opened a second time (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the look with two players at giving by hand.
+- **What a person met**: the card with what you can give somebody opened well the first time. After a visit to a page, their name stood in
+  the middle of its list. The card for talking to the crew is drawn the same way.
+- **Cause**: of two layers of one kind, `plan` (`src/gui/layers.rs`) raised both when one of them opened again, in their old order, so
+  the HUD, which draws the names, stayed in front. For the same reason a pressed window did not come in front of another of its kind.
+- **Fix**: of one kind, the one that opens or is pressed goes in front.
+- **Held by**: `it_lies_over_the_names_in_the_world` (`src/gui/pages/person_card_tests.rs`), `the_plan_settles_any_order_in_one_frame_or_two`.
+
+## BUG-779: the list of what you can give somebody seemed to end after nine things (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the same look, with 24 things in the backpack.
+- **What a person met**: nine rows, the last one whole, and no sign that more follow. What was picked up last stands at the end, out of sight.
+- **Cause**: the list was 300 points high in every window, and its scroll bar was a thin line on the edges of the Give buttons.
+- **Fix**: the list takes up to half of the window's height, and the bar has a place of its own beside the buttons (`src/gui/pages/person_card.rs`).
+- **Held by**: `a_long_list_shows_that_it_goes_on` (`src/gui/pages/person_card_tests.rs`).
+
+## BUG-780: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the walls and the middle of the ceiling of the mess hall were near black, the ceiling's edges white, and tables
+and people lit as they should be. By the homes' rooms, with the same numbers, all was right.
+
+**Cause:** the hall has no wall over 6.8 m of its south side. `HomeStructure::detect_rooms` walks from a spot until it meets walls, so
+it took hall and court for one room, over half of it without a roof. Such a room is under the open air to the room light: no probe
+light of its own is asked, and the ring's light is counted by the open air within 4 m of a spot, which deep in a hall is none.
+
+**Fix:** `crates/humanity-ship/src/open_halls.rs` finds a hall by its roof, and `engine::room_gi::hall_boxes` gives the room light a
+closed box for it with an opening where no wall stands (docs/design/room-gi.md, "Windows and doorways"). Tests:
+`a_hall_open_on_one_side_is_found_by_its_roof`, `the_commons_mess_hall_is_one`,
+`a_hall_open_to_its_court_is_a_room_with_a_side_missing`.
+
+## BUG-781: the town square at noon was a white sheet under a black roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the square's ground was one even, glaring white with no joint or mark on it, and the roof over it, its columns and
+ribs, a black shape.
+
+**Cause:** two things. The square's garden plan said it "stays paved" and laid nothing, so what was seen was the bare steel of the deck, which sends
+back 0.55 of the light where the streets' concrete sends back 0.37. And one exposure and one curve for the whole picture showed the roof's
+steel, a twelfth as bright as what the eye is used to, at a hundredth of white.
+
+**Fix:** the plan lays the square in the streets' slabs (`floor` in `data/homes/gardens/town_square.ron`; what a plan lays now stands open where
+the place's floor does, over the station's stair), and by day the eye opens for what is much darker than the rest (`own.dark` in
+`data/lighting/exposure.ron`, docs/design/lighting.md section 2.8b). Tests: `a_dark_roof_over_a_sunlit_square_is_no_black_shape`,
+`by_day_the_dark_is_opened_for_and_at_night_it_is_not`, and the square's part of the ground's test in `plot_gardens.rs`.
+
+## BUG-782: seen from outside, the ring's day ran on another clock than inside (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** with the camera outside the ship the ring stood in full daylight at the ship's midnight and brown as in the evening at its
+noon; inside, the hours were right. From v0.1599.0, the first in which a ring seen from outside has its own light (BUG-726).
+
+**Cause:** the ring's light was read at the hour of the clock on the screen. That clock is the home's only while the player is aboard;
+outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale. Two views photographed just this and passed: nothing
+but an eye judged them, and the eye that did passed them too.
+
+**Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
+(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
+Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
+and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
+Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
+
+## BUG-783: the streets had no paving, and at noon were plain white (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon every street near by, the front walks and the paths of the Commons were one even white with no joint, stain or grain
+on it (231, 231, 235 out of 255, the same to within one step from two meters to forty), beside a stone wall and a lawn that looked right in
+the same light. Far along the ring the same streets had their slabs.
+
+**Cause:** nothing was laid on them. A zone's floor is drawn in its shell's material, and a street has no file that says another, so it was
+the deck's bare steel, which sends back 0.55 of the light where the streets' slabs send back 0.37. Only the picture of the far floor, and what
+goes on past the last drawn home, was ever paved. The town square had the same fault (BUG-781) and was mended on its own.
+
+**Fix:** what people walk on out of doors is laid in one look: every street, the front walks, and what no room of an open shared place
+covers (`crates/humanity-ship/src/paved_ways.rs`, laid by `plot_gardens::ground_meshes` with the gardens' ground). The look is the `floor` of the
+zone type "street" in `data/blueprints/zone_types.ron`, and the far streets read the same line. Tests:
+`nobody_walks_on_the_bare_deck_out_of_doors`, and the ways' part of `every_planted_plot_stands_on_its_ground`.
+
+## BUG-784: a dark roof over a sunlit street opened the eye for the roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** by day on Main Street and the town square everything pale on the ground came out near white, where the same light on a forest
+floor or a garden looked right.
+
+**Cause:** the eye goes by the middle of the picture in stops. Half a view of dark roof pulls that middle down although it sends an eye next to
+nothing. Worked back from two finished pictures, the eye read 1,195 and 1,272 nits where the light in view, shared out over it, was 1,563 and
+1,840, so the ground was shown 1.4 and 1.6 times as bright as that light asks for.
+
+**Fix:** by day out of doors all the light in view decides where that is more than the middle (`by_light` in `data/lighting/exposure.ron`,
+`exposure_curve::meter`). At night and in rooms nothing changes. Test: `a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it`.
+
+## BUG-785: from the street, part of a wide roof was black at noon, up to a straight line (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** from over Main Street at noon the town hall's two planted roofs were black for the first 7.5 and 11 m, and right beyond. Nothing
+stood over them. Found by Homesteads.
+
+**Cause:** a ring's floor is laid in flat plates, each turned a little to the next, and what stands on another plate than the eye's is drawn
+turned with it. The solid floors and roofs the light is tested against (`OccluderSlab`) were only moved, not turned. From the cross street the town
+hall's roof leans 0.8 degrees, two thirds of a metre over its length, so one side of it lay under the level plane that stood for it and was taken
+for the room below. Rooms were wrong the same way at night: at the other end their lamps lay over that plane, so they did not light their own floor.
+
+**Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
+`85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
+
+## BUG-786: from a room by day everything outside the window was one white sheet (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon on the ship a room's window showed the street and the garden outside nearly white all over, with thin pale lines where
+the planks and beds are.
+
+**Cause:** from a dim room the light straight down on what is outside was held back (`sun_shown`), so that a white wall there is shown at 4 and
+no brighter. The light in the shade, which comes of the same light by way of the ground and the far side, was not. For an eye used to a room it was
+drawn several times as bright as the sunlit ground beside it, all of it past white.
+
+**Fix:** both are held back by the same share (`RingShade::rows`), so the picture outside keeps its own light and dark; and for an eye used to
+a lit room the limit is 2 instead of 4 (`sunlit` in `data/lighting/exposure.ron`). Test:
+`from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
+
+## BUG-787: at night yellow walls were green and coral ones purple (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** on the ship's town square at midnight the yellow town hall was green, the coral mall purple and the red parasols
+magenta, beside paving and white frames that looked right; in the evening lawns were teal and a lamp had a blue ring. Rooms
+seen from a dark street had pink wood. By day every paint was right.
+
+**Cause:** the step that gets an eye used to a lamp's light (docs/design/lighting.md, 2.9), in three places. The light it goes by was
+taken where the eye is, and between two street lamps next to nothing of either falls there, so the eye was used to the ring's
+quarter of a lux of amber. Along the streets it stayed so after the first mend: their 55,000 lamps stand in no list, the shader works
+them out from the spot itself, and the list was all that was asked, so the square was right and round its corner the same wall was olive. It turned the three cones' answers instead of red, green and blue, which gives a strong paint blue it does
+not have. And what has a lamp of its own was known by its blue, of which a strong paint holds next to none, so the paints were
+whitened for the amber while the paving beside them was left alone.
+
+**Fix:** in the open the lamps are counted over the ground before the eye too (`light_before` in `renderer/exposure.rs`), the
+streets' among them (`renderer/street_light.rs`, the shader's own sum again), the gains go
+on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than anything the eye's light could light keeps its colour
+(`as_used_to` in `present.wgsl`). Tests: `a_street_at_night_is_seen_by_its_lamps`,
+`a_spot_on_a_street_has_the_light_of_the_lamps_beside_it`, `a_paint_is_its_own_colour_beside_the_page`,
+`a_painted_room_across_a_dark_street_keeps_its_paints`.

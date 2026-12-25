@@ -15,6 +15,8 @@
 //!   `invite_to_group`), sent sealed in your conversation with them as an invitation they open
 //!   with Join (people/group_invite.rs), so nobody copies and pastes a ticket; a room's is its
 //!   link, which the app opens in place (chat/channel_link.rs).
+//! - **Bring into the shared world**, for a friend while you are in it, on a server whose owner lets friends go ahead of
+//!   the line (engine/world_line.rs, 2026-12-24).
 //!
 //! Where the request's answer is shown (sent, or why not) lives in egui's memory per person, as
 //! does whether the invite list is open. Every word is by key, every control has its hint.
@@ -179,6 +181,18 @@ pub(crate) fn draw_invite(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState
     }
     ui.ctx().data_mut(|d| d.insert_temp(id, open));
     sent
+}
+
+/// A friend goes ahead of the line for the shared world you are in, where the server allows it. What came of it is a
+/// notice, which never says whether they are waiting.
+pub(crate) fn draw_bring(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str) {
+    if !state.world_people.line.friends_ahead || !friends(state, key) {
+        return;
+    }
+    ui.add_space(theme.spacing_sm);
+    if widgets::Button::secondary(t("chat.card.bring")).hint("chat.card.bring_hint").full_width().show(ui, theme) {
+        state.world_people.line.bring = Some(key.to_string());
+    }
 }
 
 /// Open the conversation with `key` (listing it if it is new), as the card's Message does.

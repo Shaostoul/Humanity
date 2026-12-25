@@ -51,7 +51,7 @@ pub const FLEET_LEDGER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT
 pub const GLOSSARY_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/glossary.json"));
 // The How-to page's own words (2026-10-23, pages/how_to/words.rs), so a bare exe's page never
 // shows a bare key. The how-tos themselves are read from data/how_to/ (an index arrives with
-// increment 4, which is when the Crafting page needs one without a data folder).
+// increment 4, which is when the Workshop page needs one without a data folder).
 pub const HOW_TO_WORDS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/how_to/words.json"));
 // v0.199.0: Sol moved to the multi-system shape under data/star_systems/.
 // SOLAR_SYSTEM_JSON now points at the new file. See
@@ -155,6 +155,13 @@ pub const SOCIAL_SITES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// The gameplay settings' levels (2026-11-11; src/gui/gameplay_levels.rs), so a data folder without
 /// the file still offers every level. Ungated though only the desktop app reads it, as NAVIGATION_JSON is.
 pub const GAMEPLAY_LEVELS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gameplay/levels.json"));
+/// How many people a server's shared world takes and how the rest wait (2026-12-23; src/relay/world_line.rs), so a
+/// server without the file still has its limit.
+pub const WORLD_LINE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/world_line.ron"));
+/// How much a server may send in a month and how it makes that last (2026-12-23; src/relay/traffic.rs).
+pub const TRAFFIC_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/traffic.ron"));
+/// How long a home on the ship is kept for somebody who stays away (2026-12-24; src/relay/handlers/homes_away.rs).
+pub const HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/homes.ron"));
 /// The Wallet's coin checker (humanity-protocol, coin_facts.rs): the launch sites and trading pools it
 /// knows by name, who here earns from a coin, and the coin it opens on.
 pub const COINS_KNOWN_PROGRAMS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coins/known_programs.json"));
@@ -177,6 +184,7 @@ pub const WORLD_SOLAR_SYSTEM_RON: &str = include_str!(concat!(env!("HUMANITY_REP
 pub const WORLD_SPAWN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/spawn.ron"));
 pub const WORLD_PLAYER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/player.ron"));
 /// What dying costs in each Death mode (2026-10-04, systems::death_pack).
+pub const WORLD_GIVING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/giving.ron"));
 pub const WORLD_DEATH_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/world/death.ron"));
 
 // ── Ship data (RON) ────────────────────────────────────────────────
@@ -309,12 +317,21 @@ pub const SHIP_GENE_VAULT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_R
 pub const SHIP_PARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/parts.ron"));
 /// The refuge's own air: its valve, canisters and oxygen (2026-12-22, systems::sealing::refuge).
 pub const SHIP_REFUGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/refuge.ron"));
+/// The barracks: bunks for good, and how many more in an emergency (humanity_ship::barracks).
+pub const SHIP_BARRACKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/barracks.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
 /// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
+/// The folding board at the gate of an open house (src/engine/home_sign.rs, 2026-12-25).
+pub const SHIP_OPEN_HOUSE_SIGN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/open_house_sign.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
 pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/home_pod.ron"));
+
+/// Which cells of the ring people can live on, and how many homes stand as themselves
+/// (humanity-ship `home_cells::Homes`). Loader: `Homes::load` (disk first).
+pub const SHIP_HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/homes.ron"));
+pub const SHIP_SHELVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/stores.ron"));
 /// How much glow round bright things (renderer/bloom.rs) and how the eye gets used to the light
 /// (renderer/exposure.rs), 2026-12-22.
 pub const LIGHTING_BLOOM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/bloom.ron"));
@@ -362,7 +379,13 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 /// parts, what the home's beds grow and how well it feeds, the plants set round it, its trim and pipe
 /// lanes, fire and smoke, the drives and what their thrust does to people, and the pages' own lists.
 /// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
+/// What grows in the example home of the home showcase (docs/design/home-showcase.md).
+pub const HOMES_EXAMPLE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/example.ron"));
 pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
+pub const HOMES_STONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/stones.ron"));
+pub const HOMES_CLEAR_VESSELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/clear_vessels.ron"));
+pub const HOMES_JOINED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/joined.ron"));
+pub const SHIP_LAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/lawns.ron"));
 pub const GARDEN_COMMONS_COURT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_court.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
 pub const GARDEN_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/courtyard.ron"));
@@ -415,8 +438,6 @@ pub const AEROPONIC_CONFIGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO
 pub const PLACES_SEED_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/places/seed.json"));
 pub const HOME_OUTLINE_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/home_outline.json"));
 pub const FIBONACCI_HOMESTEAD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/fibonacci_homestead.ron"));
-pub const TRADE_GOODS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/trade_goods.ron"));
-pub const ECONOMY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/economy.ron"));
 pub const EQUIPMENT_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/equipment.csv"));
 pub const CREATURES_CSV: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/creatures.csv"));
 /// The Library's catalog of things (2026-12-08, docs/design/library-catalog.md): which lists it
@@ -447,6 +468,8 @@ pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 /// The ship's guard guns (rung 4a, 2026-12-23).
 pub const ATTACK_GUNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/guns.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
+/// The sea's waves by size (humanity-terrain sea_waves.rs).
+pub const WATER_SEA_WAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/sea_waves.ron"));
 pub const WEATHER_GROUND_COVER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/ground_cover.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
 /// Lightning and thunder (engine/lightning.rs, 2026-12-23).
@@ -583,6 +606,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/air.ron" => Some(SHIP_AIR_RON),
         "ship/parts.ron" => Some(SHIP_PARTS_RON),
         "ship/refuge.ron" => Some(SHIP_REFUGE_RON),
+        "ship/barracks.ron" => Some(SHIP_BARRACKS_RON),
         "ship/gene_vault.ron" => Some(SHIP_GENE_VAULT_RON),
         "creatures.csv" => Some(CREATURES_CSV),
         "entities/livestock.ron" => Some(LIVESTOCK_RON),
@@ -638,6 +662,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/avatar.ron" => Some(AVATAR_RON),
         "social/sites.json" => Some(SOCIAL_SITES_JSON),
         "gameplay/levels.json" => Some(GAMEPLAY_LEVELS_JSON),
+        "server/world_line.ron" => Some(WORLD_LINE_RON),
+        "server/traffic.ron" => Some(TRAFFIC_RON),
+        "server/homes.ron" => Some(HOMES_RON),
         "coins/known_programs.json" => Some(COINS_KNOWN_PROGRAMS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
         "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
@@ -678,6 +705,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "world/spawn.ron" => Some(WORLD_SPAWN_RON),
         "world/player.ron" => Some(WORLD_PLAYER_RON),
         "world/death.ron" => Some(WORLD_DEATH_RON),
+        "world/giving.ron" => Some(WORLD_GIVING_RON),
 
         // RON — Ships
         "ships/bridge.ron" => Some(SHIP_BRIDGE_RON),
@@ -763,6 +791,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
+        "ship/open_house_sign.ron" => Some(SHIP_OPEN_HOUSE_SIGN_RON),
+        "ship/homes.ron" => Some(SHIP_HOMES_RON),
+        "ship/stores.ron" => Some(SHIP_SHELVES_RON),
         "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
         "lighting/exposure.ron" => Some(LIGHTING_EXPOSURE_RON),
         "lighting/held_lights.ron" => Some(LIGHTING_HELD_LIGHTS_RON),
@@ -783,6 +814,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "marks/feet.ron" => Some(MARKS_FEET_RON),
         "marks/placed.ron" => Some(MARKS_PLACED_RON),
         "marks/levels.ron" => Some(MARKS_LEVELS_RON),
+        "lighting/near_shade.ron" => Some(LIGHTING_NEAR_SHADE_RON),
+        "weather/ground_cover.ron" => Some(WEATHER_GROUND_COVER_RON),
+        "water/sea_waves.ron" => Some(WATER_SEA_WAVES_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),
@@ -796,8 +830,6 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "places/seed.json" => Some(PLACES_SEED_JSON),
         "home_outline.json" => Some(HOME_OUTLINE_JSON),
         "blueprints/fibonacci_homestead.ron" => Some(FIBONACCI_HOMESTEAD_RON),
-        "trade_goods.ron" => Some(TRADE_GOODS_RON),
-        "economy.ron" => Some(ECONOMY_RON),
         "equipment.csv" => Some(EQUIPMENT_CSV),
         "things/categories.csv" => Some(THINGS_CATEGORIES_CSV),
         "things/columns.csv" => Some(THINGS_COLUMNS_CSV),
@@ -810,7 +842,12 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "safety/outside_help.json" => Some(OUTSIDE_HELP_JSON),
         "gui/safety_presets.json" => Some(SAFETY_PRESETS_JSON),
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
+        "homes/example.ron" => Some(HOMES_EXAMPLE_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
+        "homes/stones.ron" => Some(HOMES_STONES_RON),
+        "homes/clear_vessels.ron" => Some(HOMES_CLEAR_VESSELS_RON),
+        "homes/joined.ron" => Some(HOMES_JOINED_RON),
+        "ship/lawns.ron" => Some(SHIP_LAWNS_RON),
         "homes/gardens/commons_court.ron" => Some(GARDEN_COMMONS_COURT_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
         "homes/gardens/courtyard.ron" => Some(GARDEN_COURTYARD_RON),
@@ -1394,6 +1431,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "world/spawn.ron",
     "world/player.ron",
     "world/death.ron",
+    "world/giving.ron",
     "ships/bridge.ron",
     "ships/layout_medium.ron",
     "ships/reactor.ron",
@@ -1453,7 +1491,13 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/zone_kinds.ron",
     "ship/space_program.toml",
     "ship/shared_places.ron",
+    "ship/homes.ron",
+    "ship/stores.ron",
     "ship/tram_stop.ron",
+    "ship/open_house_sign.ron",
+    "lighting/near_shade.ron",
+    "weather/ground_cover.ron",
+    "water/sea_waves.ron",
     "lighting/bloom.ron",
     "lighting/exposure.ron",
     "ship/looks.ron",
@@ -1469,8 +1513,6 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "places/seed.json",
     "home_outline.json",
     "blueprints/fibonacci_homestead.ron",
-    "trade_goods.ron",
-    "economy.ron",
     "equipment.csv",
     "creatures.csv",
     "things/categories.csv",
@@ -1485,6 +1527,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/air.ron",
     "ship/parts.ron",
     "ship/refuge.ron",
+    "ship/barracks.ron",
     "ship/gene_vault.ron",
     "crowd/creatures.ron",
     "attacks/schedule.ron",
@@ -1502,7 +1545,12 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "abilities.csv",
     "governance/proposal_types.ron",
     "ship/household.ron",
+    "homes/example.ron",
     "homes/finishes.ron",
+    "homes/stones.ron",
+    "homes/clear_vessels.ron",
+    "homes/joined.ron",
+    "ship/lawns.ron",
     "homes/gardens/commons_court.ron",
     "homes/gardens/commons_green.ron",
     "homes/gardens/courtyard.ron",
@@ -1552,6 +1600,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "calendar/event_form.json",
     "gameplay/levels.json",
     "coins/known_programs.json",
+    "server/world_line.ron",
+    "server/traffic.ron",
+    "server/homes.ron",
 ];
 
 #[cfg(test)]

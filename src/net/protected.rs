@@ -52,7 +52,7 @@ pub struct PresetReach {
     pub message: String,
     pub voice_message: String,
     pub call: String,
-    pub trade: String,
+    pub give: String,
 }
 
 /// The preset's short labels: the buttons, field hints and prompt lines (the file's `labels`,
@@ -153,7 +153,7 @@ impl Preset {
             message: Audience::from_wire(&self.reach.message)?,
             voice_message: Audience::from_wire(&self.reach.voice_message)?,
             call: Audience::from_wire(&self.reach.call)?,
-            trade: Audience::from_wire(&self.reach.trade)?,
+            give: Audience::from_wire(&self.reach.give)?,
         })
     }
 
@@ -465,6 +465,12 @@ impl ProtectedSetup {
     /// locked row the PIN lets through (engine/protected.rs `perform`). Taking a permit back only
     /// shuts a way in, so it is never refused (engine/household.rs `give`, `renew`, `take_back`).
     pub fn permit_allowed(&self) -> bool {
+        !self.on
+    }
+
+    /// May a copy of a home leave this device (gui/home_look.rs)? Never while the setup is on, and refused outright, for the
+    /// reason a permit is: whoever opens a copy walks through this person's home.
+    pub fn home_copy_allowed(&self) -> bool {
         !self.on
     }
 

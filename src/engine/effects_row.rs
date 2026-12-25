@@ -526,7 +526,7 @@ pub(crate) fn frame(state: &mut EngineState, dt: f32) {
             Err(_) => return,
         }
     }
-    let eye = state.home_frame().to_home(state.camera.position);
+    let eye = state.eye_home();
     let near = {
         let plan = state.effects_row.plan.as_ref().expect("read above");
         // To the nearest of the stretches, not to its middle: the row can be long.
@@ -704,7 +704,6 @@ fn go_there(state: &mut EngineState, n: usize) {
     let way = plan.stretches.iter().find(|s| along[n] >= s.from.min(s.to) - 0.01 && along[n] <= s.from.max(s.to) + 0.01).map_or(1.0, |s| (s.to - s.from).signum());
     let middle = plan.rows[plan.rows.len() / 2].out_m;
     let eye = street.at(along[n] - way * 2.4, middle) + Vec3::Y * 1.7;
-    let eye = state.home_frame().to_render(eye);
     crate::engine::home_plot::put_player_at(state, eye);
     state.effects_row.seen = None;
     state.camera.yaw = if way > 0.0 { std::f32::consts::PI } else { 0.0 };
@@ -866,12 +865,13 @@ fn measure(state: &mut EngineState) {
 
 /// The stand in reach in front of the player; one past the last is the one that shows the next part.
 fn target(state: &EngineState) -> Option<usize> {
-    if crate::engine::death_pack::e_is_taken(state) || !state.gui_state.world.death_pack.prompt.is_empty() {
+    if crate::engine::death_pack::e_is_taken(state) || !state.gui_state.world.death_pack.prompt.is_empty() || !state.gui_state.world.giving.prompt.is_empty() {
         return None;
     }
     let plan = state.effects_row.plan.as_ref()?;
     let home = state.home_frame();
-    let (eye, look) = (home.to_home(state.camera.position), home.rot.inverse() * state.camera.forward());
+    let eye = state.eye_home();
+    let look = home.turn_at(eye.z).inverse() * state.camera.forward();
     // Where people look: at the effect, just over its stand.
     let middle = Vec3::Y * (plan.stand.height + 0.3);
     let reach = f64::from(plan.reach_m);
@@ -891,7 +891,7 @@ fn prompt(state: &mut EngineState) {
             (s, _) => i18n::tf("effects_row.prompt", &[("key", &key), ("effect", &s.map_or(String::new(), |s| effect_name(&s.effect)))]),
         }
     });
-    let eye = state.home_frame().to_home(state.camera.position);
+    let eye = state.eye_home();
     let left = state.gui_state.world_dev.effects_row.open.as_ref().is_some_and(|o| {
         let foot = state.effects_row.stands.iter().find(|s| s.effect == o.stand && s.row == o.row).map(|s| s.foot);
         foot.is_none_or(|f| f.distance(eye) > 12.0)
@@ -1157,6 +1157,11 @@ fn build(state: &mut EngineState) {
             let (blocks, faces) = (r.add_mesh(blocks), r.add_mesh(faces));
             state.effects_row.drawn = Some(Drawn { signs, blocks, faces, sign_material, words: Vec::new(), feet, stand });
         }
+    }
+    if let Some(d) = &state.effects_row.drawn {
+        // The row is as long as its street, over several plates of the floor.
+        state.plate_parts.filled(r, d.blocks, &b.0, &b.1);
+        state.plate_parts.filled(r, d.faces, &f.0, &f.1);
     }
     if state.effects_row.block_material.is_none() {
         // theme-exempt: the stands' dark painted metal, a thing in the world and not the interface.

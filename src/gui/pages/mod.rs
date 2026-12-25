@@ -21,7 +21,7 @@ pub mod inventory;
 pub mod chat;
 pub mod chat_text;
 pub mod hud;
-pub mod vendor;
+pub mod ship_stores;
 pub mod showroom;
 pub mod construction;
 /// A placed in-world screen's settings panel, opened by its cog in the build editor (2026-11-06).
@@ -82,17 +82,17 @@ pub mod household;
 /// Choose where you live: the start and household of the live save, in Settings > Gameplay, on
 /// the Home page and in Characters (ship homes increment 6, 2026-10-12).
 pub mod where_you_live;
+/// The map of the ship's homes on Your home, where a person picks theirs (2026-12-23).
+pub mod home_map;
 /// Home > Animals: each farm animal, how it is and what it needs (2026-10-12, first-hour audit S6).
 pub mod herd;
 pub mod market;
+#[cfg(test)]
+mod large_text_tests;
 pub mod market_directory;
 pub mod market_publish;
-/// The Market's trades (the Trade page until 2026-11-27, when it joined the Market): the band at the
-/// Market's top, the open trade, an offer on a listing, and the relay flow that runs page open or not.
-pub mod market_trades;
-pub mod game_market;
-#[cfg(test)]
-mod market_trades_tests;
+/// The card of another person in the world: hold something out to them.
+pub mod person_card;
 pub mod calculator;
 pub mod calendar;
 pub mod notes;
@@ -105,9 +105,11 @@ pub mod coin_check;
 #[cfg(test)]
 mod coin_check_tests;
 pub mod crafting;
-/// The cooking card on the Crafting page: heat, time and doneness (cooking rung 1, 2026-11-21).
+/// The Workshop (2026-12-24): your home's benches and the colony's laboratory, one place to make things.
+pub mod workshop;
+/// The cooking card on the Workshop page: heat, time and doneness (cooking rung 1, 2026-11-21).
 pub mod cooking_panel;
-/// The preserving card on the Crafting page: drying and canning procedures (preserving rung 1, 2026-11-21).
+/// The preserving card on the Workshop page: drying and canning procedures (preserving rung 1, 2026-11-21).
 pub mod preserving_panel;
 /// The medbay's "Get treated" in the Avatar page's Status section (2026-11-21, botulism).
 pub mod medbay;

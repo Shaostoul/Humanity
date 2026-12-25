@@ -346,7 +346,7 @@ person's game runs none of it (`AttackGround.runs` is `Told`) and shows what it 
 | Whom somebody struck, with what and when (`Strike`) | `game_attack_strike` | `attack_strikes::Judge` |
 | Which other person somebody struck, and with what (`people_blows::Strike`) | `game_strike_person` | `people_blows::People`; what landed comes back as `game_struck` to whoever is near (`src/engine/people_blows.rs`) |
 | How somebody aims a gun | `game_attack_aim`, ten times a second while they are at it | `ShipAttacks::aim` |
-| Whether somebody has died | `game_attack_down` | `ShipAttacks::down` |
+| Whether somebody has died, and what they had in their hands | `game_attack_down` | `ShipAttacks::down`; the hands are lent meanwhile, on a Combat server (`handlers/lending.rs`, game-modes.md 7.7) |
 
 - **What they walk on:** `ai::ShipGround`, from the ship the server already loads: its walls, floors, furniture and doors,
   with the doors opening for people by the game's own rule. Built once; each step asks for what is near the attackers.
@@ -556,6 +556,6 @@ wolves come back.
 - `src/engine/creature_ground.rs`: the walls, shut doors, furniture and floors handed to it each frame.
 - `crates/humanity-systems/src/livestock.rs`: `CreatureDef`, `loot_entries`, `behavior_type_for`, `spawn_creature_at`, `WildSpawnList`.
 - `crates/humanity-systems/src/abilities.rs`: offensive casts, `combat_damage_type`.
-- `crates/humanity-systems/src/economy/mod.rs`: `EquipmentRegistry::armor_from_worn`.
+- `crates/humanity-systems/src/equipment.rs`: `EquipmentRegistry::armor_from_worn`.
 - `src/engine/frame_settles.rs`: the swing, loot and armour bridges. `src/engine/frame_look_env.rs`: the target. `src/engine/world_sim.rs`: `spawn_wilds`. `src/engine/frame_bridges_npc.rs`: the creature editor.
 - `src/engine/sim_boot.rs:417-435`: registration and the channels. `tests/engine_wiring_lint.rs`: `DEFERRED_SYSTEMS`.

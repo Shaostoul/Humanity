@@ -315,7 +315,7 @@ pub const REPLACED_PREFIX: &str = "replaced-";
 pub const REPLACED_NAME: &str = "replaced.json";
 /// In a desktop's updates folder: the release whose files go back, written when a held version is
 /// rolled back (desktop.rs `roll_back`), applied at a start of the version before it ([`put_back_marked`]).
-pub const PUT_BACK_NAME: &str = "data-put-back.txt";
+pub use humanity_first::way_back::PUT_BACK_NAME;
 /// In a desktop's updates folder: the lock every start's move takes ([`MoveLock`]).
 pub const MOVE_LOCK_NAME: &str = "data-move.lock";
 
@@ -381,12 +381,12 @@ impl StageLock {
     }
 }
 
-/// Mark the files of the held `version` to go back (a roll back: desktop.rs `roll_back`). Written whole
+/// Mark the files of the held `version` to go back (a hold on the version running). Written whole
 /// and synced, and as JSON, so a mark cut short reads as unreadable, never as another version (the
 /// critic's eighth look: a mark emptied by a power cut read as version "", found nothing to put back,
 /// and was removed, the held version's files left in place).
 pub fn mark_put_back(updates: &Path, version: &str) {
-    let mark = serde_json::json!({ "version": version.trim_start_matches('v') }).to_string();
+    let mark = humanity_first::way_back::put_back_mark(version);
     if let Err(e) = std::fs::create_dir_all(updates).map_err(|e| e.to_string()).and_then(|()| write_whole(&updates.join(PUT_BACK_NAME), mark.as_bytes())) {
         log::warn!("Updater: could not mark the files of v{version} to go back ({e}); they stay");
     }

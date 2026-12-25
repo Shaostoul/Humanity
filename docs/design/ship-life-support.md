@@ -565,7 +565,7 @@ years."
 **The reactor** (`data/ship_power.ron`): *since 2026-12-23* a helium-cooled reactor that turns its own gas
 turbine, 302 MW net (Japan's GTHTR300 design at 950 C, 50.4% of its heat), after the operator's "Let's make sure
 we go for the best reactors possible." How it was chosen, and that nobody has built one yet:
-[mothership-master-plan.md](mothership-master-plan.md) 1.25. Still one for every 500 homes, 70 on the steel ship.
+[mothership-master-plan.md](mothership-master-plan.md) 1.25. Still one for every 500 homes, 68 on the steel ship.
 
 **Before that, 2026-09-27:** one KLT-40S-class plant, 35 MWe. The
 class is a game choice: the only ship-mounted reactor plant that supplies a
@@ -578,7 +578,7 @@ through a mirror, during the closed-loop review) gives "Power plant output, net
 carried the net 30 MWe from 2026-10-23 to 2026-12-23. At the family home's 61.8 kWh a day
 (2.6 kW) one reactor carries about 11,500 such homes, which is what
 "effectively unlimited" means: no home comes near it. *Since 2026-12-22* the ship
-has one for every 500 homes, the operator's rule of 2026-12-15, so 70 on the steel
+has one for every 500 homes, the operator's rule of 2026-12-15, so 68 on the steel
 ship, counted from the homes its generator gives it (`homes_a_reactor`,
 `ship_power::ShipPlant`; [mothership-master-plan.md](mothership-master-plan.md) 1.24
 has their weight, fuel and heat). Colony's Power card says how many.
@@ -883,8 +883,9 @@ the plan and never written down a second time.
 |---|---|
 | Floor | 38.35 km2, radius 2,286 m, 2,670 m long |
 | Air | 2.09 billion m3, 54.5 m deep on average under the roof's vaults |
-| Homes, one person each | 17,055, with 1,089 shared cells |
-| A home's share of the air | 122,000 m3, about 150 t, of it 34 t of oxygen |
+| Homes, one person each | 16,577, with 1,071 shared cells (17,055 and 1,089 until the pasture belt, 2026-12-23) |
+| The herds' pasture | 92.8 ha, where 478 homes, 12 parks and 6 commons stood |
+| A home's share of the air | 126,000 m3, about 150 t, of it 35 t of oxygen |
 
 Four stocks are kept, in grams a cubic metre: **carbon dioxide, oxygen, methane and water vapour.**
 Nitrogen is the rest, as in the home's air.
@@ -912,6 +913,9 @@ For one home's share of the ring, kg of CO2 a day, at 400 ppm:
 | Three hens | 3 | | 0.34 |
 | **Total** | | **40.9** | **40.9** |
 
+- **The herds' pasture is no home's share,** so it is not in the table: 92.8 ha a ring catch 22.6 t of CO2 a day, beside the
+  678 t the homes' share does, and burn or rot the same shares of it as the homes' grass (`pasture` in
+  `data/ship/air.ron`; its size is the ship generator's).
 - **Areas** come from the garden plans (`data/homes/gardens/`) by their weights (kitchen garden 2,
   market garden 2, orchard 1, lawn and beds 1, wild garden 1 since 2026-12-22, the same bed area a home as
   before), plus the parks and commons shared among the homes. A test holds the
@@ -969,8 +973,8 @@ Seen in the game the same day: three hens walking about inside the run, none thr
 still the small four-legged block every farm animal is drawn as, until [character-animation.md](character-animation.md)
 rung 5 gives each kind its own body.
 
-**What animals do to the ring's air: almost nothing.** The ring's 51,165 hens breathe out 5.7 t a day
-against the 700 t the plants catch. (The card on Colony says 281 t for the plants: what is left once they
+**What animals do to the ring's air: almost nothing.** The ring's 49,731 hens breathe out 5.6 t a day
+against the 700 t the plants catch. (The card on Colony says 282 t for the plants: what is left once they
 have burned some of it again themselves, 16.5 of the 40.9 kg a home in 12.3.) Methane is duller still:
 
 | Herd on one ring | Methane | After ten years with none removed | Explosive at 5% after |
@@ -1173,6 +1177,11 @@ calls the same thing:
 | An attack ([alien-invasions.md](alien-invasions.md)), which can take a ring's lamps, its condensers or a herd | with that plan's own rungs |
 | A hole in the hull (section 13): `air.hole` and `air.patch` in the same list | **built 2026-12-22** (13.9 rung 3) |
 
+*Since 2026-12-23 a drill damages nothing* (the operator: "Nothing actually damaged but, it's simulated", master plan 1.25). What the
+owner's list calls an air drill is not one in that sense: the shared air really changes until it is mended. So these
+actions need another name, such as "Make the air fail", when the drills people practise in are built
+([alien-invasions.md](alien-invasions.md) section 5). Such a drill puts no event in this list.
+
 **Every game works out the same answer.** The ring's air is a sum of the clock and the list of events:
 
 - Each quarter hour reads what is working at that moment from the list.
@@ -1245,7 +1254,7 @@ the ship does when something makes a hole. Every sum is in
 
 ### 13.2 How long each space lasts
 
-Time to three pressures, with nobody patching. The same three numbers work for any space:
+Time to three pressures, with nobody patching **and no air coming in from beside it**. The same three numbers work for any space:
 
 | Pressure | Like standing at | What it does to a person |
 |---|---|---|
@@ -1260,6 +1269,10 @@ Time to three pressures, with nobody patching. The same three numbers work for a
 | One 228 m block of a hall, shut | 14 hours | 8.4 minutes | 32 s | 5 s |
 | One 55 x 55 m hangar, shut | 3.4 hours | 2 minutes | 8 s | 1 s |
 | A home's pod, shut, 192 m3 | 60 s | under 1 s | at once | at once |
+
+**Our own halls never do this.** The ring feeds them (13.3), so the two rows for a hall and its block say what would happen if one were cut off,
+as on a derelict. A real 1 m2 hole in a hall leaves its pressure 5 Pa under the ring's, which no gauge a person carries
+would show. What tells you is the air going out: 517 t an hour, taken from the ring's 25,000 t of spare air.
 
 **These numbers live here.** [alien-invasions.md](alien-invasions.md) 3.3 quotes them and agrees; a change is
 made in this table first, from `sealing.js`.
@@ -1315,6 +1328,8 @@ flaps". Our deck is that floor, 55 m wide between its columns, with homes on it.
   and opens downward only, so smoke below never comes up;
 - together 118 m2 a hall, which holds the difference under 5 kPa for a hole of up to 54 m2. With the
   hall's three helix ramps open too it is 187 m2, and a 100 m2 hole costs 7 kPa;
+- **the deck under the herds' pasture has as many** (2026-12-23), in the streets beside it, though no home stands there: it
+  carries the same air;
 - **the works strips need them too** (found building it, 2026-12-22): the strips between two halls also lie under
   the homes, and no ramp opens into them;
 - 5 kPa is 16% more than the deck carries, and 1.4 t on a lift door. The deck and the lift doors are
@@ -1349,6 +1364,9 @@ shipyard's bulkhead.
 **The disc is the place where doors matter most.** Its rooms are small and nothing feeds them. Any part
 that a 1 m2 hole would empty to 37.6 kPa inside a minute (under about 7,200 m3) keeps its doors shut,
 because no door wins that race.
+
+**The glass observatory on the mast is the other way round** (2026-12-24, master plan 1.26). It holds up to 500 people and 65,000 m3, so its two
+wide doorways stand open and the mast's air feeds it, as the ring feeds a holed hall. Someone in the mast shuts them once nobody is left in the ball.
 
 ### 13.5 Rules every airtight door keeps
 
@@ -1530,7 +1548,8 @@ is found there is the raid plan's (alien-invasions.md section 13).
   and how long until the oxygen is too thin to work in: 15.7 kPa of it in the lungs, where 12.6 has a person short of
   breath, with the ring down to 81 kPa. Percent would never say so: 21% of what is left is oxygen to the end.
 - **The first cause is a drill,** as with 12.11: the world's owner makes a square hole of 0.1, 0.5, 1 or 4 m in one
-  hall or strip (`air.hole`) and patches it (`air.patch`). An attacker's comes with that plan, through the same call.
+  hall or strip (`air.hole`) and patches it (`air.patch`). A Peaceful server refuses the
+  hole, and closes any that are open when it is set to Peaceful or starts up so ([game-modes.md](game-modes.md); on main 2026-12-23). An attacker's comes with that plan, through the same call.
 - **The card knows at once.** The air is worked out on the quarter hours, and what is holed, patched, failed or
   mended counts from its own moment. A patched ring that is short of air stays on Watch until it is full again.
 - **Not yet:** a game played alone does not save a hole, or follow a change of its clock's speed, because nothing makes
@@ -1568,7 +1587,7 @@ in `data/ship/refuge.ron`; the door, the valve and the cards in `src/engine/refu
   days one person has left.
 - **A person is told, once each,** when their ring has a hole under it, when the place they stand in has one, and when
   it is patched, with where their refuge is.
-- **Only the refuge of the home your own game keeps is worked out,** never the ship's 34,110. Each game counts for
+- **Only the refuge of the home your own game keeps is worked out,** never the ship's 33,154. Each game counts for
   itself, and nothing is sent. The save keeps its air and what is used up.
 - **Not yet:** a neighbour's refuge holds the strip's air for you. Two people of one household see each other
   in it, but each game has its own door, valve and count. A wind through the doorway pushes on nobody, and never on

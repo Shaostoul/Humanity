@@ -48,7 +48,7 @@ breathing."
 - **What dies with you:** everything in your backpack. It stays behind, as one pack, where you
   fell.
 - **What is kept:** what you wear (the outfit, worn clothing and equipped gear, the large
-  backpack included, so its carrying capacity is still yours), your credits, skills, quests,
+  backpack included, so its carrying capacity is still yours), your skills, quests,
   home storage, and anything given to a fleet and still waiting for its answer (it had already
   left the backpack).
 - **Where it lies:** on the floor under your feet aboard (the floor the walk had, a stair top

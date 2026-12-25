@@ -44,6 +44,9 @@
     { "id": "backups", "label": "Backups", "description": "Copies of this server's database: the ones kept beside it, the continuous copy sent somewhere else, proving a copy restores, and other servers' copies kept here." },
     { "id": "system", "label": "System", "description": "The server's health, and its data folder." },
     { "id": "flood", "label": "Flood defense", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
+    { "id": "line", "label": "The line for the shared world", "description": "How many people may be in the shared world at once, and how the rest wait their turn (docs/design/flood-defense.md, section 15). The chat and the website never have a line. Measured on a server with 4 processor cores: 200 people in one crowd cost about 120 megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, and what they see of each other comes seconds late." },
+    { "id": "traffic", "label": "Traffic this month", "description": "What this server's host lets it send in a month, what is used, and how long it lasts at this rate (docs/design/flood-defense.md, section 17). When it would run out before the month ends the shared world takes fewer people at once; near the end it takes nobody new, and the chat and the website keep the rest." },
+    { "id": "homes", "label": "Homes on the ship", "description": "Whether people may have a home on this server's ship yet, whether the map of them is shown, and how long one is kept for somebody who does not sign in (docs/design/ship-homes-and-logistics.md, questions 19 and 20). Nobody loses a home while any is free: only when somebody asks and every home is taken does the one of the person away longest go to them, with what stood on it packed and kept for its owner." },
     { "id": "log", "label": "Admin log", "description": "What admins changed here, when, and who did it." },
     { "id": "operator", "label": "Who runs this server", "description": "Who is responsible for this server and how to reach them, shown on its privacy page and rules page (GET /api/server-operator). The law in many countries asks a server's operator to say this before collecting anything (docs/reference/findings/2026-11-30-philippines-data-privacy-act.md). Only the owner can change it." },
     { "id": "orgs", "label": "Organisations", "description": "Organisations people run on HumanityOS (docs/design/organisations.md). These run on the person's own device (\"run\": \"device\"): their app signs the change with their key, and every member's app checks it against the organisation's own roles (org_permission names the permission needed). No server runs, stores or sees them, so the run endpoint refuses them." }
@@ -473,11 +476,92 @@
         { "name": "known_after_days", "label": "An account counts as known after (days; 0 = roles only)", "kind": "number", "required": false, "min": 0, "max": 3650, "hint": "30" },
         { "name": "attack_sign_ins_per_minute", "label": "Newcomer sign-ins a minute that start the defense", "kind": "number", "required": false, "min": 1, "max": 1000000, "hint": "300" },
         { "name": "puzzle_bits", "label": "Puzzle size at first (bits)", "kind": "number", "required": false, "min": 1, "max": 16, "hint": "12" },
-        { "name": "puzzle_max_bits", "label": "Largest puzzle (bits, at most 16)", "kind": "number", "required": false, "min": 1, "max": 16, "hint": "16" }
+        { "name": "puzzle_max_bits", "label": "Largest puzzle (bits, at most 16)", "kind": "number", "required": false, "min": 1, "max": 16, "hint": "16" },
+        { "name": "new_accounts_per_hour", "label": "New accounts an hour per address before the puzzle", "kind": "number", "required": false, "min": 0, "max": 1000, "hint": "5" },
+        { "name": "new_accounts_most_per_hour", "label": "New accounts an hour per address at the most", "kind": "number", "required": false, "min": 1, "max": 1000, "hint": "100" }
       ],
       "run": "here"
     },
 
+    {
+      "id": "line.status",
+      "label": "See the line for the shared world",
+      "description": "The numbers in force, how many people are in the shared world and how many wait.",
+      "category": "line",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "line.set",
+      "label": "Set the line for the shared world",
+      "description": "How many people may be in the shared world at once and how the rest wait. A field left empty keeps what it has. Nobody who is in the world is put out by a smaller number: places that come free are not given again until it fits. The rest of the numbers are in data/server/world_line.ron.",
+      "category": "line",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "people", "label": "People in the shared world at once (0 = no limit)", "kind": "number", "required": false, "min": 0, "max": 100000, "hint": "200" },
+        { "name": "address_share_percent", "label": "The most of those from one internet address (%, never fewer than 5 people)", "kind": "number", "required": false, "min": 1, "max": 100, "hint": "10" },
+        { "name": "friends_share_percent", "label": "Places for friends who are brought ahead of the line (%, 0 = nobody goes ahead)", "kind": "number", "required": false, "min": 0, "max": 100, "hint": "0" },
+        { "name": "turn_seconds", "label": "How long a turn is held for a yes (seconds)", "kind": "number", "required": false, "min": 20, "max": 900, "hint": "120" },
+        { "name": "kept_minutes", "label": "How long a place is kept for somebody who dropped out (minutes)", "kind": "number", "required": false, "min": 1, "max": 60, "hint": "5" },
+        { "name": "idle_minutes_in_line", "label": "Ask whoever does nothing for this long, while others wait (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "15" },
+        { "name": "idle_minutes_always", "label": "Ask whoever does nothing for this long, always (minutes, 0 = never)", "kind": "number", "required": false, "min": 0, "max": 1440, "hint": "0" },
+        { "name": "staff_go_ahead", "label": "Moderators and admins go in without waiting", "kind": "bool", "required": false },
+        { "name": "members_go_ahead", "label": "Members stand before newcomers", "kind": "bool", "required": false }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "traffic.status",
+      "label": "See this month's traffic",
+      "description": "What is used of the month's traffic, how long the rest lasts at the pace of the last day, what one person in the shared world costs, and how many people the shared world takes because of it.",
+      "category": "traffic",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "traffic.set",
+      "label": "Set this month's traffic",
+      "description": "What the host allows in a month and how it counts. A field left empty keeps what it has. The rest of the numbers are in data/server/traffic.ron.",
+      "category": "traffic",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "allowance_gb", "label": "Allowed in a month (GB, 0 = no limit)", "kind": "number", "required": false, "min": 0, "max": 100000000, "hint": "3000" },
+        { "name": "begins_on", "label": "The day of the month the host counts from zero again", "kind": "number", "required": false, "min": 1, "max": 28, "hint": "1" },
+        { "name": "used_gb", "label": "Used so far, by the host's own page (GB)", "kind": "number", "required": false, "min": 0, "max": 100000000 },
+        { "name": "count_incoming", "label": "The host counts what comes in too", "kind": "bool", "required": false }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "homes.status",
+      "label": "See whether homes are open and how long one is kept",
+      "description": "How many days a home on the ship is kept for somebody who does not sign in, once every home is taken.",
+      "category": "homes",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "homes.set",
+      "label": "Open homes, show the map, set how long a home is kept",
+      "description": "Whether people may have a home on this server's ship yet (while they may not, nobody is given one, whether they choose it, move house or join the world; whoever has one keeps it), whether the map of which homes are free is shown in the app and on the website, and how many days somebody may stay away before their home may go to somebody who asks for one while every home is taken. Any signed sign-in to this server counts as being here. A field left empty keeps what it has. The same settings are in data/server/homes.ron.",
+      "category": "homes",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "open", "label": "Homes are open: people can choose one", "kind": "bool", "required": false },
+        { "name": "map", "label": "Show the map of which homes are free", "kind": "bool", "required": false },
+        { "name": "away_days", "label": "Days a home is kept (0 = for good)", "kind": "number", "required": false, "min": 0, "max": 3650, "hint": "30" }
+      ],
+      "run": "here"
+    },
     {
       "id": "flood.allowance",
       "label": "Flood defense: one tier's allowance",
@@ -824,6 +908,32 @@
       "run": "here"
     },
     {
+      "id": "channels.pinned_text",
+      "label": "Write the text pinned at the top of a channel",
+      "description": "What everybody sees first in a channel: what it is for and how to use it. It stays above the messages, and each person can fold it. Empty takes it away. At most 1,000 characters.",
+      "category": "channels",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "channel", "label": "The channel (its id, as in the list)", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "text", "label": "The text (empty: none)", "kind": "text", "required": false, "max_len": 1000 }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "channels.keep",
+      "label": "Choose how long a channel keeps its messages",
+      "description": "In minutes: 60 is an hour, 1440 a day, 525600 a year, 0 forever, and -1 as long as the server. Leave the channel empty to set the server's own time, which every channel without one follows. Older messages are deleted at once and cannot be brought back; pinned ones stay.",
+      "category": "channels",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        { "name": "channel", "label": "The channel (its id, as in the list; empty: the whole server)", "kind": "text", "required": false, "max_len": 64 },
+        { "name": "minutes", "label": "Keep messages for, in minutes", "kind": "number", "required": true, "min": -1, "max": 5256000 }
+      ],
+      "run": "here"
+    },
+    {
       "id": "channels.readonly",
       "label": "Let only moderators and admins post in a channel, or members again",
       "description": "A shortcut for Who can post: switches a channel between Moderators and admins and Members. Who can read stays as it is.",
@@ -847,50 +957,17 @@
       "chat": "/channel-reorder {name} {position}"
     },
     {
-      "id": "channels.category",
-      "label": "Put a channel in a category",
-      "description": "Group a channel under a category heading.",
+      "id": "channels.heading",
+      "label": "Put a channel under a heading",
+      "description": "Rooms under the same heading stand together in the list, below the rooms without one. Empty: no heading.",
       "category": "channels",
       "role": "admin",
       "danger": "safe",
       "inputs": [
-        { "name": "channel", "label": "The channel", "kind": "text", "required": true, "max_len": 24 },
-        { "name": "category", "label": "The category", "kind": "text", "required": true, "max_len": 40 }
+        { "name": "channel", "label": "The channel (its id, as in the list)", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "heading", "label": "The heading (empty: none)", "kind": "text", "required": false, "max_len": 40 }
       ],
-      "chat": "/channel-category {channel} {category}"
-    },
-    {
-      "id": "channels.category_create",
-      "label": "Create a category",
-      "description": "A heading channels can be grouped under.",
-      "category": "channels",
-      "role": "admin",
-      "danger": "safe",
-      "inputs": [ { "name": "name", "label": "Name", "kind": "text", "required": true, "max_len": 40 } ],
-      "chat": "/category-create {name}"
-    },
-    {
-      "id": "channels.category_rename",
-      "label": "Rename a category",
-      "description": "Give a category heading a new name.",
-      "category": "channels",
-      "role": "admin",
-      "danger": "safe",
-      "inputs": [
-        { "name": "old", "label": "Its name now", "kind": "text", "required": true, "max_len": 40 },
-        { "name": "new", "label": "Its new name", "kind": "text", "required": true, "max_len": 40 }
-      ],
-      "chat": "/category-rename {old} {new}"
-    },
-    {
-      "id": "channels.category_delete",
-      "label": "Delete a category",
-      "description": "Remove a category heading. Its channels stay, ungrouped.",
-      "category": "channels",
-      "role": "admin",
-      "danger": "caution",
-      "inputs": [ { "name": "name", "label": "Name", "kind": "text", "required": true, "max_len": 40 } ],
-      "chat": "/category-delete {name}"
+      "run": "here"
     },
 
     {

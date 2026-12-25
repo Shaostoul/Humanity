@@ -44,6 +44,12 @@ pub fn view_tip(size: &str) -> String {
 /// slow line takes as long as it needs while bytes keep coming: only a connection that will not
 /// open, or a minute of silence, ends it.
 pub fn fetch(url: &str, header: Option<(&str, &str)>) -> Result<Vec<u8>, String> {
+    fetch_at_most(url, header, load::MAX_MODEL_BYTES, load::too_large_words, |why| fetch_failed(why))
+}
+
+/// [`fetch`] for a file of any kind: at most `max` bytes, with the words for a larger one (told its size) and for a fetch
+/// that did not work (told why).
+pub fn fetch_at_most(url: &str, header: Option<(&str, &str)>, max: usize, too_large: impl Fn(i64) -> String, failed: impl Fn(String) -> String) -> Result<Vec<u8>, String> {
     let agent = crate::net::http::config()
         .timeout_connect(Some(std::time::Duration::from_secs(30)))
         .timeout_per_read(Some(std::time::Duration::from_secs(60)))
@@ -56,17 +62,16 @@ pub fn fetch(url: &str, header: Option<(&str, &str)>) -> Result<Vec<u8>, String>
         // A members-only room's file answers its readers alone (BUG-282).
         req = req.header(crate::net::upload_auth::HEADER, &token);
     }
-    let resp = req.call().map_err(|e| fetch_failed(e))?;
-    let max = load::MAX_MODEL_BYTES;
+    let resp = req.call().map_err(|e| failed(e.to_string()))?;
     if let Some(declared) = crate::net::http::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
         if declared > max {
-            return Err(load::too_large_words(declared as i64));
+            return Err(too_large(declared as i64));
         }
     }
     let mut bytes = Vec::new();
-    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), max as u64 + 1), &mut bytes).map_err(|e| fetch_failed(e))?;
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), max as u64 + 1), &mut bytes).map_err(|e| failed(e.to_string()))?;
     if bytes.len() > max {
-        return Err(load::too_large_words(bytes.len() as i64));
+        return Err(too_large(bytes.len() as i64));
     }
     Ok(bytes)
 }
@@ -309,6 +314,27 @@ impl Viewer {
         }
     }
 
+    /// The view alone, `size` points, for a page that puts the model beside words of its own (a spec sheet): no line under
+    /// it and no Inspect. While it is being made `waiting` stands in its place, or why it cannot be shown.
+    pub fn picture(&mut self, ui: &mut Ui, theme: &Theme, size: egui::Vec2, waiting: &str) {
+        self.poll();
+        let (words, colour) = match &self.stage {
+            Stage::Ready { model, key, .. } => {
+                let (model, key) = (model.clone(), *key);
+                self.canvas(ui, theme, &model, key, None, size);
+                return;
+            }
+            Stage::Failed(words) => (words.as_str(), theme.warning()),
+            Stage::Fetching(_) | Stage::Reading(_) => {
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(100));
+                (waiting, theme.text_muted())
+            }
+        };
+        let (rect, _) = ui.allocate_exact_size(size, egui::Sense::hover());
+        let words = ui.painter().layout(words.to_string(), egui::FontId::proportional(theme.font_size_body), colour, rect.width() * 0.8);
+        ui.painter().galley(rect.center() - words.size() / 2.0, words, colour);
+    }
+
     /// The inspection of the model shown, once it is read.
     pub fn inspection(&self) -> Option<&Inspection> {
         match &self.stage {
@@ -317,8 +343,8 @@ impl Viewer {
         }
     }
 
-    /// The view itself, `size` points: the person's hands on it (drag turns, right-drag or
-    /// Shift-drag moves, scroll zooms, double-click starts over), and the GPU's picture of it.
+    /// The view itself, `size` points: the person's hands on it (drag or the arrow keys turn, right-drag
+    /// or Shift-drag moves, scroll zooms, double-click starts over), and the GPU's picture of it.
     fn canvas(&mut self, ui: &mut Ui, theme: &Theme, model: &Arc<Model>, key: u64, inspection: Option<&Inspection>, size: egui::Vec2) {
         let viewer = self.id;
         let Some(orbit) = self.orbit.as_mut() else { return };
@@ -342,6 +368,22 @@ impl Viewer {
         }
         if resp.double_clicked() {
             orbit.reset();
+        }
+        // The arrow keys turn it as well: under the pointer while nothing else has the keyboard, or once reached with Tab.
+        let focused = resp.has_focus();
+        if focused {
+            let arrows = egui::EventFilter { horizontal_arrows: true, vertical_arrows: true, ..Default::default() };
+            ui.memory_mut(|m| m.set_focus_lock_filter(resp.id, arrows));
+        }
+        if focused || (resp.hovered() && ui.memory(|m| m.focused().is_none())) {
+            let (dx, dy) = ui.input(|i| {
+                let way = |less, more| (i.key_down(more) as i32 - i.key_down(less) as i32) as f32 * i.stable_dt.min(0.1) * KEY_TURN;
+                (way(egui::Key::ArrowLeft, egui::Key::ArrowRight), way(egui::Key::ArrowUp, egui::Key::ArrowDown))
+            });
+            if dx != 0.0 || dy != 0.0 {
+                orbit.turn(dx, dy);
+                ui.ctx().request_repaint();
+            }
         }
 
         // The words show only where nothing draws over them.
@@ -369,6 +411,9 @@ impl Viewer {
         }
     }
 }
+
+/// How fast a held arrow key turns the model, in points of drag a second: a quarter turn a second.
+const KEY_TURN: f32 = std::f32::consts::FRAC_PI_2 / camera::TURN_PER_POINT;
 
 /// The shortest view worth turning, in points: below it [`Viewer::show_fit`] leaves out the line
 /// under the view rather than squeeze the view to nothing.

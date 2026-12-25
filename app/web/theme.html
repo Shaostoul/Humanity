@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="theme_page.web.page_title">Theme, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.theme" content="Make HumanityOS look the way you want: its colors, sizes and movement, with every icon shown.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="theme_page.web.page_title" content="Theme, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.theme" content="Make HumanityOS look the way you want: its colors, sizes and movement, with every icon shown.">
+  <meta property="og:url" content="https://united-humanity.us/theme">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/sections.css?v=1">
+  <style>
+    /* The app's Theme page (src/gui/pages/theme_page/): the parts at the side, a strip of samples that stays
+       in view, then the open part. Its rows are Settings' (shared/sections.css). */
+    body { min-height: 100vh; display: flex; flex-direction: column; }
+    /* As tall as the room between the bars, so the open part scrolls under the strip. */
+    #theme-app { --section: var(--accent); flex: none; height: calc(100vh - var(--hos-nav-h, 48px) - var(--hos-bottom-h, 0px)); max-width: none; }
+    #theme-app .s-main { padding: 0 16px 4rem; }
+    /* The app's own list and plain page (widgets::section_nav, theme_page/mod.rs): quiet names, the open one lit,
+       and no coloured band round a part, so nothing but what was chosen colours the samples. */
+    #theme-app .s-nav { color: var(--text-muted); }
+    #theme-app .s-nav.active { background: color-mix(in srgb-linear, var(--section) 11.8%, var(--bg-sidebar)); box-shadow: inset 0 0 0 1px color-mix(in srgb-linear, var(--section) 39.2%, var(--bg-sidebar)); color: var(--text-strong); animation: none; }
+    #theme-app .settings-section.active { padding: 0; border: 0; background: none; }
+    #theme-app .settings-section h1 { color: var(--text); margin-bottom: var(--space-xs); }
+    #theme-app .settings-group-title { color: var(--text); }
+    #theme-app .settings-group-title::before { content: none; }
+    #theme-strip { position: sticky; top: 0; z-index: calc(var(--z-page) + 2); margin: 0 -16px 16px; padding: 12px 16px; background: var(--bg-sidebar); border-bottom: var(--line); }
+    .theme-samples, .theme-keep { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); color: var(--text); }
+    .theme-samples { margin-bottom: var(--space-md); }
+    .theme-samples .hos-slider { width: 160px; }
+    .theme-samples .hos-text { width: 160px; }
+    .theme-quiet, .theme-keep span { font-size: var(--text-sm); color: var(--text-muted); }
+    #theme-hard, #theme-hard-icons { margin: 0 0 var(--space-sm); color: var(--text); }
+    .theme-set { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); }
+    .theme-accent { width: 32px; height: 32px; padding: 0; border: 2px solid var(--border); border-radius: 50%; cursor: pointer; }
+    .theme-accent[aria-pressed="true"] { border-color: var(--text-strong); }
+    /* A theme's tile, in its own colours (themes.rs tile): its name on its panel, a box on it with its button,
+       its quiet words and its colours for done, careful and danger. */
+    .theme-tiles { display: flex; flex-wrap: wrap; gap: var(--space-md); }
+    .theme-tile { display: flex; flex-direction: column; gap: 8px; width: 176px; min-height: 104px; padding: 8px 10px 10px; border: var(--line); border-radius: var(--radius); font: inherit; text-align: left; cursor: pointer; }
+    .theme-tile strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    .theme-tile:hover { outline: var(--hover-outline-width) solid var(--hover-outline); }
+    .theme-tile[aria-pressed="true"] { outline: 3px solid var(--accent); }
+    .theme-tile-box { flex: 1; display: flex; align-items: center; gap: 4px; padding: 8px; }
+    .theme-tile-button { padding: 6px 14px; margin-right: 6px; }
+    .theme-tile-box > i { width: 9px; height: 9px; border-radius: 50%; }
+    .theme-tile-box > span + i { margin-left: auto; }
+    #themes-own:not(:empty) { margin-top: var(--space-md); }
+    .theme-own { width: 176px; }
+    .theme-own-row { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }
+    .theme-own-row .hos-hold { min-width: 0; border: 0; background: none; font-family: inherit; }
+    #theme-pasted { display: block; width: 100%; max-width: 560px; margin: var(--space-md) 0; font-family: var(--font-mono); }
+    #part-themes .theme-keep .hos-text { flex: 0 1 200px; width: auto; }
+    #part-themes [role="status"] { margin: var(--space-md) 0 0; }
+    #part-themes .theme-warn { color: var(--warning); }
+    /* What may lie behind the pages, each in small with its name under it (panels.rs tile). */
+    .theme-grounds { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-bottom: var(--space-md); }
+    .theme-ground { width: 152px; padding: 0; border: 0; background: none; font: inherit; color: var(--text-secondary); text-align: left; cursor: pointer; }
+    .theme-ground > span { display: block; height: 92px; border: var(--line); border-radius: var(--radius); background: var(--bg-panel); }
+    .theme-ground > small { display: block; overflow: hidden; line-height: 22px; font-size: var(--text-sm); white-space: nowrap; text-overflow: ellipsis; }
+    .theme-ground:hover > span { outline: var(--hover-outline-width) solid var(--hover-outline); }
+    .theme-ground[aria-pressed="true"] { color: var(--text); }
+    .theme-ground[aria-pressed="true"] > span { outline: 3px solid var(--accent); }
+    .theme-ground > .theme-ground-own { background: linear-gradient(color-mix(in srgb, var(--bg) 66%, transparent) 0 0), url(/shared/bg/galaxy-core-640.jpg) center / cover; }
+    #ground-remove { border: 0; background: none; font-family: inherit; }
+    #part-panels [hidden] { display: none; }
+    #part-panels .hos-card > .theme-small:last-child { margin: var(--space-md) 0 0; }
+    #seen-by { margin-bottom: var(--space-md); }
+    #eyes-sample svg { display: block; width: 100%; max-width: 640px; }
+    #eyes-sample p { display: flex; flex-wrap: wrap; gap: var(--space-xl); margin: var(--space-md) 0 0; }
+    /* An icon's tile: the icon, its name under it (icons.rs tile). */
+    .theme-find { width: 100%; max-width: 420px; margin: 0 0 var(--space-md); }
+    .theme-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--space-sm); }
+    .theme-icon { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: var(--space-xs); min-height: 88px; padding: 14px 2px 7px; border: var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; overflow-wrap: anywhere; }
+    .theme-icon:hover { background-image: linear-gradient(var(--bg-hover), var(--bg-hover)); }
+    .theme-icon[aria-pressed="true"] { border: 2px solid var(--accent); }
+    .theme-icon[hidden] { display: none; }
+    .theme-icon span { color: var(--text-secondary); }
+    .theme-small { margin: 0 0 var(--space-md); font-size: var(--text-sm); color: var(--text-muted); overflow-wrap: anywhere; }
+    #theme-app .settings-section > .hos-button { margin-top: var(--space-md); }
+    #icon-one { margin-bottom: var(--space-md); }
+    #icon-one .theme-small { margin-bottom: var(--space-md); }
+    #icon-one h2 { margin: 0 0 var(--space-sm); }
+    /* How the icons are drawn (icon_rows.rs): four small groups side by side, a name, its control and the value. */
+    #theme-app .settings-section > .hos-card { margin-bottom: var(--space-md); }
+    #theme-app .hos-card > h2 { margin: 0 0 var(--space-sm); }
+    #theme-app .hos-card > .theme-small { margin-bottom: var(--space-md); }
+    #ready-icons, #ready-text, #ready-lines, #theme-pointed { margin-bottom: var(--space-md); }
+    .theme-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: var(--space-md) var(--space-xl); }
+    .theme-groups[data-rows] { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--space-sm) var(--space-xl); }
+    .theme-groups[data-rows] + .theme-groups[data-rows] { margin-top: var(--space-sm); }
+    .theme-group { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .theme-group legend { padding: 0; margin-bottom: var(--space-sm); font-weight: 700; color: var(--text); }
+    .theme-row { display: flex; align-items: center; gap: var(--space-md); min-height: 28px; font-size: var(--text-sm); color: var(--text-secondary); }
+    .theme-row > span:first-child { flex: 0 1 130px; }
+    .theme-row > .hos-slider { flex: 1; min-width: 60px; }
+    .theme-row > .setting-value { flex: 0 0 4.4em; text-align: right; }
+    .theme-sizes { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-lg); margin-bottom: var(--space-md); color: var(--text); }
+    .theme-sizes > span { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); font-size: var(--text-sm); }
+    .theme-sizes small { font-size: var(--text-sm); color: var(--text-muted); }
+    .theme-row > .hos-text, .theme-row > .hos-select { flex: 1; min-width: 60px; width: auto; }
+    .theme-warn { color: var(--warning); }
+    .theme-box { max-width: 560px; border: var(--line); border-radius: var(--radius); padding: var(--space-lg); background: var(--bg-panel, var(--bg-secondary)); }
+    .theme-box .theme-box { background: var(--bg-card); }
+    .theme-box p { margin: 0 0 var(--space-md); }
+    .theme-box hr { border: 0; border-top: var(--line); margin: var(--space-md) 0; }
+    /* Back to the start is drawn as the website comes, whatever was chosen (theme-app.js gives it its own
+       colours): its words, its edge and the way both are drawn. */
+    #theme-app #theme-start { --font: var(--font-own); --text-weight: 400; font-family: var(--font-own); font-weight: var(--text-weight); letter-spacing: normal !important; word-spacing: normal !important; -webkit-text-stroke: 0; text-shadow: none; outline: none; box-shadow: inset 0 0 0 1px var(--text-muted) !important; }
+    #theme-app #theme-start:is(:hover, :focus-visible) { outline: 2px solid var(--text); outline-offset: 0; }
+    /* Low or narrow windows: the samples scroll away with the page, the ways back with them. */
+    @media (max-width: 700px), (max-height: 560px) { #theme-app { height: auto; } #theme-strip { position: static; } .theme-samples { display: none; } }
+    @media (pointer: coarse) { .theme-row { min-height: var(--touch-target); } .theme-accent { width: var(--touch-target); height: var(--touch-target); } }
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/shell.js" data-active="theme"></script>
+<script src="/shared/bar-choices.js"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
+<script src="/shared/ground.js"></script>
+<script src="/shared/settings.js"></script>
+<main id="theme-app" class="s-page">
+  <nav class="s-list" id="theme-parts" data-i18n-aria-label="theme_page.title" aria-label="Theme">
+    <h2 data-i18n="theme_page.title">Theme</h2>
+    <button type="button" class="s-nav" data-part="charts" data-i18n="theme_page.parts.charts" data-i18n-tip="theme_page.web.charts.hint" data-tip-desc="The colors of the maps and of the messages, with ready-made sets for color-blind eyes.">Maps and charts</button>
+    <button type="button" class="s-nav" data-part="colors" data-i18n="theme_page.parts.colors" data-i18n-tip="theme_page.web.colors_hint" data-tip-desc="Every color the pages are drawn in, for dark pages and for light ones.">Colors</button>
+    <button type="button" class="s-nav" data-part="controls" data-i18n="theme_page.parts.controls" data-i18n-tip="theme_page.web.controls_hint" data-tip-desc="How large each control is, how much space is between things, and how wide a page runs.">Buttons and sizes</button>
+    <button type="button" class="s-nav" data-part="corners" data-i18n="theme_page.parts.corners" data-i18n-tip="theme_page.web.corners_hint" data-tip-desc="Which top bar you have, whether its buttons show icons, words or both, and the colors of the four corners.">Menu and corners</button>
+    <button type="button" class="s-nav" data-part="icons" data-i18n="theme_page.parts.icons" data-i18n-tip="theme_page.parts.icons_hint" data-tip-desc="Every icon in the app, by name, with a search.">Icons</button>
+    <button type="button" class="s-nav" data-part="lines" data-i18n="theme_page.parts.lines" data-i18n-tip="theme_page.parts.lines_hint" data-tip-desc="The lines around boxes and buttons: how thick they are, their color, dashes, a fade, a glow, and how round the corners are.">Lines and borders</button>
+    <button type="button" class="s-nav" data-part="movement" data-i18n="theme_page.parts.movement" data-i18n-tip="theme_page.web.movement_hint" data-tip-desc="What moves on the pages, and how to hold it still.">Movement</button>
+    <button type="button" class="s-nav" data-part="panels" data-i18n="theme_page.parts.panels" data-i18n-tip="theme_page.parts.panels_hint" data-tip-desc="A pattern or a picture behind every page, a tint over it, and how solid the boxes on it are.">Panels and backgrounds</button>
+    <button type="button" class="s-nav" data-part="text" data-i18n="theme_page.parts.text" data-i18n-tip="theme_page.parts.text_hint" data-tip-desc="How the words look: their font, their size, the space between letters and lines, a border and a shadow.">Text</button>
+    <button type="button" class="s-nav" data-part="themes" data-i18n="theme_page.parts.themes" data-i18n-tip="theme_page.parts.themes_hint" data-tip-desc="A whole look in one press: the ready-made ones, your own, and any that someone sends you.">Themes</button>
+  </nav>
+  <div class="s-main">
+    <div id="theme-strip">
+      <!-- A sample of each everyday control, to see a change on. None of them does anything. -->
+      <div class="theme-samples" id="theme-samples">
+        <span id="sample-icons" aria-hidden="true"></span>
+        <button type="button" class="hos-button primary" data-i18n="theme_page.controls.bench_primary" data-i18n-tip="theme_page.controls.bench_primary_hint" data-tip-desc="A sample of the button for the main action on a page. Pressing it does nothing.">Primary</button>
+        <button type="button" class="hos-button secondary" data-i18n="theme_page.controls.bench_secondary" data-i18n-tip="theme_page.controls.bench_secondary_hint" data-tip-desc="A sample of the everyday button. Pressing it does nothing.">Secondary</button>
+        <button type="button" class="hos-button danger" data-i18n="theme_page.controls.bench_danger" data-i18n-tip="theme_page.controls.bench_danger_hint" data-tip-desc="A sample of the red button that warns of an action that cannot be undone. Pressing it does nothing.">Danger</button>
+        <input type="checkbox" class="hos-check" checked data-i18n-aria-label="theme_page.controls.bench_sample_toggle" aria-label="Sample toggle (inert)" data-i18n-tip="theme_page.controls.bench_sample_toggle_hint" data-tip-desc="A sample switch: click it to see it turn on and off. It changes nothing.">
+        <input type="range" class="hos-slider" min="0" max="100" value="60" data-i18n-aria-label="theme_page.controls.preview" aria-label="Sample" data-i18n-tip="theme_page.sample_hint" data-tip-desc="A sample, to see your changes on. It does nothing.">
+        <input type="text" class="hos-text" data-i18n-aria-label="theme_page.controls.preview" aria-label="Sample" data-i18n-placeholder="theme_page.sample_words" placeholder="Type here" data-i18n-tip="theme_page.sample_hint" data-tip-desc="A sample, to see your changes on. It does nothing.">
+        <span class="theme-quiet" data-i18n="theme_page.sample_quiet">quiet words</span>
+      </div>
+      <p id="theme-hard" role="status" data-i18n="theme_page.hard_to_read" hidden>Some words are now hard to read: their color is too close to the color behind them.</p>
+      <p id="theme-hard-icons" role="status" data-i18n="theme_page.icons.look.hard_to_see" hidden>The icons are hard to see in this color. Choose another, or a border that stands out.</p>
+      <div class="theme-keep">
+        <button type="button" class="hos-button secondary" id="theme-undo" data-i18n="theme_page.undo" data-i18n-tip="theme_page.web.undo_hint" data-tip-desc="Drops every change since you opened this page and goes back to that look.">Undo</button>
+        <button type="button" class="hos-button secondary" id="theme-start" data-i18n="theme_page.start" data-i18n-tip="theme_page.web.start_hint" data-tip-desc="Puts the whole look back to how the website comes. This button is always drawn in that look, so you can find it whatever you chose.">Back to the start</button>
+        <span data-i18n="theme_page.web.kept">Your changes are kept in this browser as you make them.</span>
+      </div>
+    </div>
+
+    <section class="settings-section" id="part-charts">
+      <h1 data-i18n="theme_page.parts.charts">Maps and charts</h1>
+      <p class="section-desc" data-i18n="theme_page.web.charts.hint">The colors of the maps and of the messages, with ready-made sets for color-blind eyes.</p>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.charts.title">Colors that stay apart</h2>
+        <p class="theme-small" data-i18n="theme_page.web.charts.note">About one man in twelve sees some colors as nearly the same, most often red and green. A set changes the colors that say something by themselves: the maps, and the words for good, careful, wrong and note. It stays on when you put on another theme.</p>
+        <div class="theme-keep" id="color-sets" role="group" data-i18n-aria-label="theme_page.charts.title" aria-label="Colors that stay apart"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.charts.sample">Sample</h2>
+        <p class="theme-small" data-i18n="theme_page.web.charts.sample_note">A made-up map and the four kinds of message, in the colors you have now.</p>
+        <!-- The colours as other eyes see them: Machado, Oliveira and Fernandes (2009), laid on the amounts of light (the app's eyes.rs). -->
+        <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+          <filter id="eyes-protan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.152286 1.052583 -0.204868 0 0  0.114503 0.786281 0.099216 0 0  -0.003882 -0.048116 1.051998 0 0  0 0 0 1 0"/></filter>
+          <filter id="eyes-deutan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.367322 0.860646 -0.227968 0 0  0.280085 0.672501 0.047413 0 0  -0.01182 0.04294 0.968881 0 0  0 0 0 1 0"/></filter>
+          <filter id="eyes-tritan" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="1.255528 -0.076749 -0.178779 0 0  -0.078411 0.930809 0.147602 0 0  0.004733 0.691367 0.3039 0 0  0 0 0 1 0"/></filter>
+          <filter id="eyes-none" color-interpolation-filters="linearRGB"><feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"/></filter>
+        </svg>
+        <div class="theme-keep" id="seen-by" role="group" data-i18n-aria-label="theme_page.charts.see_as" aria-label="Seen by"><span data-i18n="theme_page.charts.see_as">Seen by</span></div>
+        <div id="eyes-sample">
+          <!-- A star with an orbit, two belts and their names, and two rooms, as the Maps page draws them. -->
+          <svg viewBox="0 0 440 250" role="img" data-i18n-aria-label="theme_page.charts.map_sample" aria-label="A sample map">
+            <rect width="440" height="250" rx="8" style="fill:var(--map-space)"/>
+            <circle cx="16" cy="125" r="60" fill="none" stroke-width="1.5" style="stroke:var(--map-orbit-planet)"/>
+            <circle cx="16" cy="125" r="205" fill="none" stroke-width="1.5" style="stroke:var(--map-orbit-minor)"/>
+            <circle cx="16" cy="125" r="128" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 5" style="stroke:var(--map-belt)"/><circle cx="16" cy="125" r="133" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 6" style="stroke:var(--map-belt)"/><circle cx="16" cy="125" r="138" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 7" style="stroke:var(--map-belt)"/><circle cx="16" cy="125" r="143" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 8" style="stroke:var(--map-belt)"/>
+            <circle cx="16" cy="125" r="268" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 5" style="stroke:var(--map-belt-outer)"/><circle cx="16" cy="125" r="273" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 6" style="stroke:var(--map-belt-outer)"/><circle cx="16" cy="125" r="278" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 7" style="stroke:var(--map-belt-outer)"/><circle cx="16" cy="125" r="283" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="0 8" style="stroke:var(--map-belt-outer)"/>
+            <circle cx="66" cy="92" r="4.5" style="fill:var(--text-strong)"/>
+            <text x="76" y="88" style="fill:var(--map-label);stroke:var(--map-label-halo);stroke-width:3px;paint-order:stroke;font-size:var(--map-label-size)" data-i18n="theme_page.charts.a_planet">A planet</text>
+            <text x="150" y="74" style="fill:var(--map-label-minor);stroke:var(--map-label-halo);stroke-width:3px;paint-order:stroke;font-size:calc(var(--map-label-size) * 0.85)" data-i18n="theme_page.charts.rock">Rock belt</text>
+            <text x="288" y="160" style="fill:var(--map-label-minor);stroke:var(--map-label-halo);stroke-width:3px;paint-order:stroke;font-size:calc(var(--map-label-size) * 0.85)" data-i18n="theme_page.charts.ice">Ice belt</text>
+            <path d="M336 186h48v48h-48zM384 200h40v34h-40z" stroke-width="1.5" style="fill:var(--map-room-fill);fill-opacity:var(--map-room-fill-alpha);stroke:var(--map-room-edge)"/>
+          </svg>
+          <p><strong style="color:var(--success)" data-i18n="theme_page.charts.good">Good</strong><strong style="color:var(--warning)" data-i18n="theme_page.charts.careful">Careful</strong><strong style="color:var(--danger)" data-i18n="theme_page.charts.wrong">Wrong</strong><strong style="color:var(--info)" data-i18n="theme_page.charts.a_note">Note</strong></p>
+        </div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.charts.maps">Map colors</h2>
+        <p class="theme-small" data-i18n="theme_page.charts.maps_note">The space, orbit lines, names, belts and rooms on the maps. Planets and moons keep their own real colors.</p>
+        <div class="theme-groups" data-rows="color:maps"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.charts.map_sizes">Map sizes</h2>
+        <div class="theme-groups" data-rows="size:charts"></div>
+      </div>
+      <button type="button" class="hos-button secondary" data-start-part="charts" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-colors">
+      <h1 data-i18n="theme_page.parts.colors">Colors</h1>
+      <p class="section-desc" data-i18n="theme_page.web.colors_hint">Every color the pages are drawn in, for dark pages and for light ones.</p>
+      <h2 class="settings-group-title" data-i18n="theme_page.web.base">The whole page</h2>
+        <div class="settings-group hos-card">
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-look-theme" data-i18n="theme_page.web.scheme">Color Scheme</strong>
+            <span data-i18n="theme_page.web.scheme_hint">Whether pages are dark or light. Dark pages and light ones keep colors of their own, so changing one leaves the other as it was</span>
+          </div>
+          <select class="hos-select" id="look-theme" data-look="theme" aria-labelledby="lbl-look-theme" data-i18n-tip="theme_page.web.scheme_hint" data-tip-desc="Whether pages are dark or light. Dark pages and light ones keep colors of their own, so changing one leaves the other as it was">
+            <option value="dark" data-i18n="theme_page.web.theme_dark">Dark</option>
+            <option value="light" data-i18n="theme_page.web.theme_light">Light</option>
+            <option value="system" data-i18n="theme_page.web.theme_system">As this device is set</option>
+          </select>
+        </div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.accents.title">Ready-made accents</h2>
+        <p class="theme-small" data-i18n="theme_page.accents.note">The accent is the color of buttons, links and whatever is chosen. Press one, or pick any color you like below.</p>
+        <div class="theme-set" id="accents" role="group" data-i18n-aria-label="theme_page.accents.title" aria-label="Ready-made accents"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.colors.main">Main colors</h2>
+        <p class="theme-small" data-i18n="theme_page.colors.main_note">Click a square to pick its color. The change shows at once on every page.</p>
+        <div class="theme-groups" data-rows="color:main"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.colors.inspector">Model inspector</h2>
+        <p class="theme-small" data-i18n="theme_page.colors.inspector_note">The lines the model inspector draws on a 3D model: its axes, its size and its collision shapes.</p>
+        <div class="theme-groups" data-rows="color:inspector"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.colors.emoji_outline_title">Emoji outline</h2>
+        <p class="theme-small" data-i18n="theme_page.colors.emoji_outline_desc">A faint light edge drawn around each emoji picture, so its black lines still show on a dark background. Pick its color and how wide it is; a width of 0 turns it off.</p>
+        <div class="theme-groups" data-rows="color:emoji"></div>
+        <div class="theme-groups" data-rows="size:colors"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.colors.panels">Panels and chat</h2>
+        <p class="theme-small" data-i18n="theme_page.colors.panels_note">The side panels, and the messages, groups and servers in the chat list.</p>
+        <div class="theme-groups" data-rows="color:panels"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.colors.groups">Group colors</h2>
+        <p class="theme-small" data-i18n="theme_page.colors.groups_note">The accents that tell the parts of a long page apart.</p>
+        <div class="theme-groups" data-rows="color:groups"></div>
+      </div>
+      <button type="button" class="hos-button secondary" data-start-part="colors" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-controls">
+      <h1 data-i18n="theme_page.parts.controls">Buttons and sizes</h1>
+      <p class="section-desc" data-i18n="theme_page.web.controls_hint">How large each control is, how much space is between things, and how wide a page runs.</p>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.controls.card_pointed">Pointed at, pressed and off</h2>
+        <p class="theme-small" data-i18n="theme_page.controls.card_pointed_note">How a button answers when you point at it or hold it down, and how one you cannot use now looks. The samples stay as they are, so you can watch them while you drag.</p>
+        <div class="theme-keep" id="theme-pointed">
+          <button type="button" class="hos-button secondary" data-i18n="theme_page.controls.at_rest" data-i18n-tip="theme_page.controls.pointed_sample_hint" data-tip-desc="A sample button. Pressing it does nothing.">At rest</button>
+          <button type="button" class="hos-button primary" data-i18n="theme_page.controls.at_rest" data-i18n-tip="theme_page.controls.pointed_sample_hint" data-tip-desc="A sample button. Pressing it does nothing.">At rest</button>
+          <button type="button" class="hos-button secondary as-pointed" data-i18n="theme_page.controls.pointed_at" data-i18n-tip="theme_page.controls.pointed_sample_hint" data-tip-desc="A sample button. Pressing it does nothing.">Pointed at</button>
+          <button type="button" class="hos-button primary as-pointed" data-i18n="theme_page.controls.pointed_at" data-i18n-tip="theme_page.controls.pointed_sample_hint" data-tip-desc="A sample button. Pressing it does nothing.">Pointed at</button>
+          <button type="button" class="hos-button secondary as-pressed" data-i18n="theme_page.controls.pressed" data-i18n-tip="theme_page.controls.pointed_sample_hint" data-tip-desc="A sample button. Pressing it does nothing.">Pressed</button>
+          <button type="button" class="hos-button primary as-pressed" data-i18n="theme_page.controls.pressed" data-i18n-tip="theme_page.controls.pointed_sample_hint" data-tip-desc="A sample button. Pressing it does nothing.">Pressed</button>
+          <button type="button" class="hos-button secondary" disabled data-i18n="theme_page.controls.off" data-i18n-tip="theme_page.controls.pointed_sample_hint" data-tip-desc="A sample button. Pressing it does nothing.">Off</button>
+          <button type="button" class="hos-button primary" disabled data-i18n="theme_page.controls.off" data-i18n-tip="theme_page.controls.pointed_sample_hint" data-tip-desc="A sample button. Pressing it does nothing.">Off</button>
+        </div>
+        <div class="theme-groups" data-rows="color:pointed"></div>
+        <div class="theme-groups" data-rows="size:pointed"></div>
+      </div>
+      <h2 class="settings-group-title" data-i18n="theme_page.web.layout">Layout</h2>
+        <div class="settings-group hos-card">
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-look-spacingScale" data-i18n="theme_page.web.spacing">Space between things</strong>
+            <span data-i18n="theme_page.web.spacing_hint">Makes every gap and margin larger or smaller, from 50% to 200%</span>
+          </div>
+          <div class="theme-set">
+            <input type="range" class="hos-slider" id="look-spacingScale" data-look="spacingScale" data-unit="%" aria-labelledby="lbl-look-spacingScale" min="50" max="200" step="5" data-i18n-tip="theme_page.web.spacing_hint" data-tip-desc="Makes every gap and margin larger or smaller, from 50% to 200%">
+            <span class="setting-value"></span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-look-contentWidth" data-i18n="theme_page.web.width">Content Width</strong>
+            <span data-i18n="theme_page.web.width_hint">The widest a page's words and boxes run, in pixels. 0 lets them fill the window</span>
+          </div>
+          <div class="theme-set">
+            <input type="range" class="hos-slider" id="look-contentWidth" data-look="contentWidth" data-unit="px" aria-labelledby="lbl-look-contentWidth" min="0" max="1600" step="50" data-i18n-tip="theme_page.web.width_hint" data-tip-desc="The widest a page's words and boxes run, in pixels. 0 lets them fill the window">
+            <span class="setting-value"></span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="look-compact" data-i18n="theme_page.web.compact">Compact Mode</label>
+            <span data-i18n="theme_page.web.compact_hint">Less empty space, so more fits on the screen</span>
+          </div>
+          <input type="checkbox" class="hos-check" id="look-compact" data-look="compact" data-i18n-tip="theme_page.web.compact_hint" data-tip-desc="Less empty space, so more fits on the screen">
+        </div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.controls.card_sizing">Sizes</h2>
+        <div class="theme-groups" data-rows="size:sizes"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.controls.card_spacing">Space</h2>
+        <div class="theme-groups" data-rows="size:space"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.controls.card_controls">Sliders</h2>
+        <div class="theme-groups" data-rows="size:sliders"></div>
+      </div>
+      <button type="button" class="hos-button secondary" data-start-part="controls" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-corners">
+      <h1 data-i18n="theme_page.parts.corners">Menu and corners</h1>
+      <p class="section-desc" data-i18n="theme_page.web.corners_hint">Which top bar you have, whether its buttons show icons, words or both, and the colors of the four corners.</p>
+        <div class="settings-group hos-card" data-hos-bar-choices></div>
+        <div class="settings-group hos-card">
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-look-menuIconSize" data-i18n="theme_page.web.icon_size">Size in the top menu</strong>
+            <span data-i18n="theme_page.web.icon_size_hint">How large the top menu's icons are, in pixels</span>
+          </div>
+          <div class="theme-set">
+            <input type="range" class="hos-slider" id="look-menuIconSize" data-look="menuIconSize" data-unit="px" aria-labelledby="lbl-look-menuIconSize" min="14" max="32" step="2" data-i18n-tip="theme_page.web.icon_size_hint" data-tip-desc="How large the top menu's icons are, in pixels">
+            <span class="setting-value"></span>
+          </div>
+        </div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.corners.realm_heading">The four corners</h2>
+        <p class="theme-small" data-i18n="theme_page.corners.realm_note">Each corner has three shades, from bright to dark: the corner itself with its main icon, the piece beside it (the clock, the door into the world, the chat button), and its name. Its column of icons is a step darker than its name. The one in the middle is also the color of its edges, of the tint round the page while you are in it, and of its headings, and the arrows and the tabs along the top fade from it toward black. Whatever you choose, each shade is kept darker than the one before, and icons and words turn black or white where yours could not be read. Shown when the top bar is Four corners.</p>
+        <div class="theme-groups" data-rows="color:corners"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.corners.nav_cat_heading">Top menu categories</h2>
+        <p class="theme-small" data-i18n="theme_page.corners.nav_cat_note">Each category's color in the top menu: its button, the bar under it, and the row of its pages.</p>
+        <div class="theme-groups" data-rows="color:categories"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.corners.sizes">Sizes and the page's tint</h2>
+        <p class="theme-small" data-i18n="theme_page.corners.realm_area_note">The page tint: how strongly the edges of the page take the color of the part of the app you are in (0 turns it off), and how far in it fades. Only with Four corners. It costs almost nothing: one shape a frame, no video memory.</p>
+        <div class="theme-groups" data-rows="size:corners"></div>
+      </div>
+      <button type="button" class="hos-button secondary" data-start-part="corners" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-icons">
+      <h1 data-i18n="theme_page.parts.icons">Icons</h1>
+      <p class="section-desc" data-i18n="theme_page.icons.intro">Every icon in the app, and how they are drawn. The desktop app and the website draw them from the same files, one file each. Click one to see it at every size, or to give it a look of its own.</p>
+      <div class="hos-card" id="icon-one" hidden></div>
+      <div class="hos-card" id="icon-look">
+        <h2 id="icon-look-title"></h2>
+        <p class="theme-small" id="icon-look-note"></p>
+        <div class="theme-keep" id="ready-icons"></div>
+        <div class="theme-groups">
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.icons.look.lines">Lines</legend>
+          <label class="theme-row" for="look-icon_line"><span data-i18n="theme_page.icons.look.line">Thickness</span>
+            <input type="range" class="hos-slider" id="look-icon_line" data-look="icon_line" step="0.5" data-i18n-tip="theme_page.icons.look.line_hint" data-tip-desc="How thick the icons' lines are. Thicker is easier to see."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_size"><span data-i18n="theme_page.icons.look.size">Size</span>
+            <input type="range" class="hos-slider" id="look-icon_size" data-look="icon_size" data-unit="%" step="1" data-i18n-tip="theme_page.icons.look.size_hint" data-tip-desc="How large the icons are, compared with the size each place gives them."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_fill"><span data-i18n="theme_page.icons.look.fill">Fill</span>
+            <input type="range" class="hos-slider" id="look-icon_fill" data-look="icon_fill" data-unit="%" step="1" data-i18n-tip="theme_page.icons.look.fill_hint" data-tip-desc="Fills closed shapes with the icon's color. 0% shows the outline alone."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_sharp"><span data-i18n="theme_page.icons.look.sharp">Sharp ends and corners</span>
+            <input type="checkbox" class="hos-check" id="look-icon_sharp" data-look="icon_sharp" data-i18n-tip="theme_page.icons.look.sharp_hint" data-tip-desc="Square line ends and pointed corners in place of round ones."></label>
+          <label class="theme-row" for="look-icon_one_color"><span data-i18n="theme_page.icons.look.one_color">All one color</span>
+            <input type="checkbox" class="hos-check" id="look-icon_one_color" data-look="icon_one_color" data-i18n-tip="theme_page.icons.look.one_color_hint" data-tip-desc="Draws the icons in the color below everywhere. Red for danger and green for done no longer show on icons."></label>
+          <label class="theme-row" for="look-icon_color"><span data-i18n="theme_page.icons.look.color">Icon color</span>
+            <input type="color" class="setting-color" id="look-icon_color" data-look="icon_color" data-i18n-tip="theme_page.icons.look.color_hint" data-tip-desc="The color for All one color. Picking one turns that on."></label>
+        </fieldset>
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.icons.look.border">Border</legend>
+          <label class="theme-row" for="look-icon_border"><span data-i18n="theme_page.icons.look.border_width">Border width</span>
+            <input type="range" class="hos-slider" id="look-icon_border" data-look="icon_border" data-unit="px" step="1" data-i18n-tip="theme_page.icons.look.border_width_hint" data-tip-desc="How wide the border round the lines is, in pixels. 0 is none."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_border_fade"><span data-i18n="theme_page.icons.look.border_fade">Fade</span>
+            <input type="range" class="hos-slider" id="look-icon_border_fade" data-look="icon_border_fade" data-unit="%" step="1" data-i18n-tip="theme_page.icons.look.border_fade_hint" data-tip-desc="How much of the border fades away. 0% is a hard edge. 100% fades smoothly to nothing. Moving this starts a border if there is none."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_border_color"><span data-i18n="theme_page.icons.look.border_color">Border color</span>
+            <input type="color" class="setting-color" id="look-icon_border_color" data-look="icon_border_color" data-i18n-tip="theme_page.icons.look.border_color_hint" data-tip-desc="The color of the border round the lines. Picking one starts a border if there is none."></label>
+        </fieldset>
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.icons.look.glow">Glow</legend>
+          <label class="theme-row" for="look-icon_glow"><span data-i18n="theme_page.icons.look.glow_width">Glow width</span>
+            <input type="range" class="hos-slider" id="look-icon_glow" data-look="icon_glow" data-unit="px" step="1" data-i18n-tip="theme_page.icons.look.glow_width_hint" data-tip-desc="How far light shines out round the icon, in pixels. 0 is none."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_glow_color"><span data-i18n="theme_page.icons.look.glow_color">Glow color</span>
+            <input type="color" class="setting-color" id="look-icon_glow_color" data-look="icon_glow_color" data-i18n-tip="theme_page.icons.look.glow_color_hint" data-tip-desc="The color of the light round the icon. Picking one starts a glow if there is none."></label>
+        </fieldset>
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.icons.look.shadow">Shadow</legend>
+          <label class="theme-row" for="look-icon_shadow_x"><span data-i18n="theme_page.icons.look.shadow_x">Right or left</span>
+            <input type="range" class="hos-slider" id="look-icon_shadow_x" data-look="icon_shadow_x" data-unit="px" step="1" data-i18n-tip="theme_page.icons.look.shadow_x_hint" data-tip-desc="How far to the right the shadow falls, in pixels. Less than 0 is to the left."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_shadow_y"><span data-i18n="theme_page.icons.look.shadow_y">Down or up</span>
+            <input type="range" class="hos-slider" id="look-icon_shadow_y" data-look="icon_shadow_y" data-unit="px" step="1" data-i18n-tip="theme_page.icons.look.shadow_y_hint" data-tip-desc="How far down the shadow falls, in pixels. Less than 0 is up."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_shadow_blur"><span data-i18n="theme_page.icons.look.shadow_blur">Softness</span>
+            <input type="range" class="hos-slider" id="look-icon_shadow_blur" data-look="icon_shadow_blur" data-unit="px" step="1" data-i18n-tip="theme_page.icons.look.shadow_blur_hint" data-tip-desc="How soft the shadow's edge is, in pixels. 0 is a hard edge."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_shadow_color"><span data-i18n="theme_page.icons.look.shadow_color">Shadow color</span>
+            <input type="color" class="setting-color" id="look-icon_shadow_color" data-look="icon_shadow_color" data-i18n-tip="theme_page.icons.look.shadow_color_hint" data-tip-desc="The color of the shadow. Picking one starts a shadow if there is none."></label>
+        </fieldset>
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.icons.look.pointed">Pointed at or chosen</legend>
+          <label class="theme-row" for="look-icon_hover_size"><span data-i18n="theme_page.icons.look.hover_size">Size when pointed at</span>
+            <input type="range" class="hos-slider" id="look-icon_hover_size" data-look="icon_hover_size" data-unit="%" step="1" data-i18n-tip="theme_page.icons.look.hover_size_hint" data-tip-desc="How large an icon gets while you point at its button. 100% stays the same."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-icon_hover_colored"><span data-i18n="theme_page.icons.look.hover_colored">Color when pointed at</span>
+            <input type="checkbox" class="hos-check" id="look-icon_hover_colored" data-look="icon_hover_colored" data-i18n-tip="theme_page.icons.look.hover_colored_hint" data-tip-desc="Gives an icon another color while you point at its button."></label>
+          <label class="theme-row" for="look-icon_hover_color"><span data-i18n="theme_page.icons.look.hover_color">Pointed-at color</span>
+            <input type="color" class="setting-color" id="look-icon_hover_color" data-look="icon_hover_color" data-i18n-tip="theme_page.icons.look.hover_color_hint" data-tip-desc="The color for Color when pointed at. Picking one turns that on."></label>
+          <label class="theme-row" for="look-icon_chosen_colored"><span data-i18n="theme_page.icons.look.chosen_colored">Color when chosen</span>
+            <input type="checkbox" class="hos-check" id="look-icon_chosen_colored" data-look="icon_chosen_colored" data-i18n-tip="theme_page.icons.look.chosen_colored_hint" data-tip-desc="Gives the icon of the page you are on, or of the one you picked, another color."></label>
+          <label class="theme-row" for="look-icon_chosen_color"><span data-i18n="theme_page.icons.look.chosen_color">Chosen color</span>
+            <input type="color" class="setting-color" id="look-icon_chosen_color" data-look="icon_chosen_color" data-i18n-tip="theme_page.icons.look.chosen_color_hint" data-tip-desc="The color for Color when chosen. Picking one turns that on."></label>
+        </fieldset>
+        </div>
+      </div>
+      <input type="search" class="hos-text theme-find" id="icon-search" data-i18n-placeholder="theme_page.icons.search" placeholder="Search the icons" data-i18n-aria-label="theme_page.icons.search" aria-label="Search the icons" data-i18n-tip="theme_page.parts.icons_hint" data-tip-desc="Every icon in the app, by name, with a search.">
+      <p class="theme-small" id="icon-count" role="status"></p>
+      <div class="theme-icons" id="icon-list"></div>
+      <button type="button" class="hos-button secondary" data-start-part="icons" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-lines">
+      <h1 data-i18n="theme_page.parts.lines">Lines and borders</h1>
+      <p class="section-desc" data-i18n="theme_page.parts.lines_hint">The lines around boxes and buttons: how thick they are, their color, dashes, a fade, a glow, and how round the corners are.</p>
+      <div class="hos-card" id="line-look">
+        <h2 data-i18n="theme_page.lines.title">How the lines look</h2>
+        <p class="theme-small" data-i18n="theme_page.web.lines_note">Press a ready-made look, then change what you like. It changes the lines around every box and button, and the ones between things.</p>
+        <div class="theme-keep" id="ready-lines"></div>
+        <div class="theme-groups">
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.lines.line">Line</legend>
+          <label class="theme-row" for="look-line_width"><span data-i18n="theme_page.icons.look.line">Thickness</span>
+            <input type="range" class="hos-slider" id="look-line_width" data-look="line_width" data-unit="px" step="0.5" data-i18n-tip="theme_page.lines.width_hint" data-tip-desc="How thick the lines are, in pixels. 0 leaves only the ones around buttons and fields, so you can still find them."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-line_pattern"><span data-i18n="theme_page.lines.pattern">Pattern</span>
+            <select class="hos-select" id="look-line_pattern" data-look="line_pattern" data-i18n-tip="theme_page.web.pattern_hint" data-tip-desc="Solid lines, dashes or dots.">
+              <option value="solid" data-i18n="theme_page.lines.solid">Solid</option>
+              <option value="dashed" data-i18n="theme_page.lines.dashed">Dashed</option>
+              <option value="dotted" data-i18n="theme_page.lines.dotted">Dotted</option>
+            </select></label>
+          <label class="theme-row" for="look-line_fade"><span data-i18n="theme_page.icons.look.border_fade">Fade</span>
+            <input type="range" class="hos-slider" id="look-line_fade" data-look="line_fade" data-unit="%" step="5" data-i18n-tip="theme_page.web.line_fade_hint" data-tip-desc="How much of the line fades away toward the inside. 0% is a hard edge. It shows on lines thicker than 1 pixel, and a line that fades is never dashed."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-color_border"><span data-i18n="theme_page.lines.border">Line color</span>
+            <input type="color" class="setting-color" id="look-color_border" data-look="color_border" data-i18n-tip="theme_page.lines.border_hint" data-tip-desc="The color of the lines around boxes and between things."></label>
+          <label class="theme-row" for="look-color_border_focus"><span data-i18n="theme_page.lines.border_focus">Chosen line color</span>
+            <input type="color" class="setting-color" id="look-color_border_focus" data-look="color_border_focus" data-i18n-tip="theme_page.lines.border_focus_hint" data-tip-desc="The color of the line around what you are typing in or have chosen."></label>
+        </fieldset>
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.icons.look.glow">Glow</legend>
+          <label class="theme-row" for="look-line_glow"><span data-i18n="theme_page.icons.look.glow_width">Glow width</span>
+            <input type="range" class="hos-slider" id="look-line_glow" data-look="line_glow" data-unit="px" step="1" data-i18n-tip="theme_page.lines.glow_hint" data-tip-desc="How far light shines out around boxes and buttons, in pixels. 0 is none."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-line_glow_color"><span data-i18n="theme_page.icons.look.glow_color">Glow color</span>
+            <input type="color" class="setting-color" id="look-line_glow_color" data-look="line_glow_color" data-i18n-tip="theme_page.lines.glow_color_hint" data-tip-desc="The color of the light around boxes and buttons. Picking one starts a glow if there is none."></label>
+        </fieldset>
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.lines.corners">How round corners are</legend>
+          <div data-rows="size:lines"></div>
+        </fieldset>
+        </div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.text.sample">Sample</h2>
+        <div class="theme-box">
+          <p data-i18n="theme_page.lines.sample_panel">A panel, with a line under these words.</p>
+          <hr>
+          <div class="theme-box">
+            <p data-i18n="theme_page.lines.sample_card">A box inside it, with two buttons and a field to type in.</p>
+          <div class="theme-keep">
+            <button type="button" class="hos-button primary" data-i18n="theme_page.controls.bench_primary" data-i18n-tip="theme_page.controls.bench_primary_hint" data-tip-desc="A sample of the button for the main action on a page. Pressing it does nothing.">Primary</button>
+            <button type="button" class="hos-button secondary" data-i18n="theme_page.controls.bench_secondary" data-i18n-tip="theme_page.controls.bench_secondary_hint" data-tip-desc="A sample of the everyday button. Pressing it does nothing.">Secondary</button>
+              <input type="text" class="hos-text" data-i18n-aria-label="theme_page.controls.preview" aria-label="Sample" data-i18n-placeholder="theme_page.sample_words" placeholder="Type here" data-i18n-tip="theme_page.sample_hint" data-tip-desc="A sample, to see your changes on. It does nothing.">
+            </div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="hos-button secondary" data-start-part="lines" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-movement">
+      <h1 data-i18n="theme_page.parts.movement">Movement</h1>
+      <p class="section-desc" data-i18n="theme_page.web.movement_hint">What moves on the pages, and how to hold it still.</p>
+        <div class="settings-group hos-card">
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="look-reduce-motion" data-i18n="settings.web.access.reduce_motion">Reduce Motion</label>
+            <span data-i18n="settings.web.access.reduce_motion_hint">Turn off animations and transitions throughout the app</span>
+          </div>
+          <input type="checkbox" class="hos-check" id="look-reduce-motion" data-look="reduce-motion" data-i18n-tip="settings.web.access.reduce_motion_hint" data-tip-desc="Turn off animations and transitions throughout the app">
+        </div>
+        <div class="setting-row">
+          <div class="setting-label">
+            <label for="look-no-rgb" data-i18n="theme_page.web.no_rgb">Hold the changing colors still</label>
+            <span data-i18n="theme_page.web.no_rgb_hint">Stops every edge that runs through the rainbow, and every glow that brightens and dims</span>
+          </div>
+          <input type="checkbox" class="hos-check" id="look-no-rgb" data-look="no-rgb" data-i18n-tip="theme_page.web.no_rgb_hint" data-tip-desc="Stops every edge that runs through the rainbow, and every glow that brightens and dims">
+        </div>
+      </div>
+      <button type="button" class="hos-button secondary" data-start-part="movement" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-panels">
+      <h1 data-i18n="theme_page.parts.panels">Panels and backgrounds</h1>
+      <p class="section-desc" data-i18n="theme_page.parts.panels_hint">A pattern or a picture behind every page, a tint over it, and how solid the boxes on it are.</p>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.panels.title">Behind every page</h2>
+        <p class="theme-small" data-i18n="theme_page.panels.note">A pattern or a picture on the panels of every page. This page shows it too. Windows, menus and hints stay plain, so they are always easy to read.</p>
+        <div class="theme-grounds" id="grounds" role="group" data-i18n-aria-label="theme_page.panels.title" aria-label="Behind every page"></div>
+        <div class="theme-keep">
+          <button type="button" class="hos-button secondary" id="ground-add" data-i18n="theme_page.panels.add" data-i18n-tip="theme_page.web.panels.add_hint" data-tip-desc="Puts a picture of yours behind every page: a photo (JPEG, PNG or WebP), or a pattern (SVG). A copy of it is kept in this browser, and it is never sent.">Add a picture</button>
+          <button type="button" class="hos-hold" id="ground-remove" data-i18n-tip="theme_page.web.panels.remove_hint" data-tip-desc="Takes this picture out of this browser. Hold it down for a second, so a slip cannot do it." hidden><span class="hold-ring"></span><span data-i18n="theme_page.web.panels.remove">Remove this picture</span></button>
+        </div>
+        <p class="theme-small theme-warn" id="ground-said" role="status" hidden></p>
+        <p class="theme-small theme-warn" id="ground-hard" role="status" data-i18n="theme_page.panels.hard_to_read" hidden>Some words are hard to read over this. Make it weaker, or put a tint over it.</p>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.panels.how">How it looks</h2>
+        <div class="theme-groups">
+        <div class="theme-group">
+          <label class="theme-row" for="look-ground_strength" data-needs="file"><span data-i18n="theme_page.panels.strength">Strength</span>
+            <input type="range" class="hos-slider" id="look-ground_strength" data-look="ground_strength" data-unit="%" step="1" data-i18n-tip="theme_page.panels.strength_hint" data-tip-desc="How much of the pattern or picture shows."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-ground_size" data-needs="pattern"><span data-i18n="theme_page.panels.size">Pattern size</span>
+            <input type="range" class="hos-slider" id="look-ground_size" data-look="ground_size" data-unit="%" step="5" data-i18n-tip="theme_page.panels.size_hint" data-tip-desc="How large the pattern is. 100% is the size it was drawn at."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-ground_color" data-needs="pattern"><span data-i18n="theme_page.panels.color">Pattern color</span>
+            <input type="color" class="setting-color" id="look-ground_color" data-look="ground_color" data-i18n-tip="theme_page.panels.color_hint" data-tip-desc="The color the pattern is drawn in."></label>
+          <label class="theme-row" for="look-ground_tint"><span data-i18n="theme_page.panels.tint">Tint</span>
+            <input type="color" class="setting-color" id="look-ground_tint" data-look="ground_tint" data-i18n-tip="theme_page.web.panels.tint_hint" data-tip-desc="A color over all of it. The slider beside it sets how strong it is. All the way down, there is none.">
+            <input type="range" class="hos-slider" id="look-ground_tint-solid" data-look="ground_tint" data-solid min="0" max="100" data-i18n-aria-label="theme_page.panels.tint" aria-label="Tint" data-i18n-tip="theme_page.web.panels.tint_hint" data-tip-desc="A color over all of it. The slider beside it sets how strong it is. All the way down, there is none."></label>
+          <label class="theme-row" for="look-ground_boxes"><span data-i18n="theme_page.panels.boxes">How solid boxes are</span>
+            <input type="range" class="hos-slider" id="look-ground_boxes" data-look="ground_boxes" data-unit="%" step="1" data-i18n-tip="theme_page.panels.boxes_hint" data-tip-desc="Under 100%, what is behind the page shows through the boxes on it. The words in them stay solid."><span class="setting-value"></span></label>
+        </div>
+        </div>
+        <p class="theme-small" data-i18n="theme_page.panels.own_colors">The panels' own colors are under Colors.</p>
+      </div>
+      <button type="button" class="hos-button secondary" data-start-part="panels" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-text">
+      <h1 data-i18n="theme_page.parts.text">Text</h1>
+      <p class="section-desc" data-i18n="theme_page.parts.text_hint">How the words look: their font, their size, the space between letters and lines, a border and a shadow.</p>
+      <div class="hos-card" id="text-look">
+        <h2 data-i18n="theme_page.text.title">How the words look</h2>
+        <p class="theme-small" data-i18n="theme_page.web.text_note">Press a ready-made look, then change what you like. It changes the words on every page.</p>
+        <div class="theme-keep" id="ready-text"></div>
+        <div class="theme-groups">
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.text.font_and_room">Font and space</legend>
+          <label class="theme-row" for="look-text_font"><span data-i18n="theme_page.text.font">Font</span>
+            <input type="text" class="hos-text" id="look-text_font" data-look="text_font" list="fonts-here" autocomplete="off" spellcheck="false" data-i18n-placeholder="theme_page.web.font_own" placeholder="The website's own" data-i18n-tip="theme_page.web.font_hint" data-tip-desc="Type the name of any font installed on this device, or pick one from the list. Empty uses the website's own."></label>
+          <datalist id="fonts-here"></datalist>
+          <p class="theme-small theme-warn" id="font-not-here" role="status" hidden></p>
+          <label class="theme-row" for="look-text_weight"><span data-i18n="theme_page.text.weight">Weight</span>
+            <input type="range" class="hos-slider" id="look-text_weight" data-look="text_weight" step="100" data-i18n-tip="theme_page.text.weight_hint" data-tip-desc="How heavy the letters are. Heavier letters are thicker and easier to see."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-text_letters"><span data-i18n="theme_page.text.letters">Between letters</span>
+            <input type="range" class="hos-slider" id="look-text_letters" data-look="text_letters" data-unit="%" step="1" data-i18n-tip="theme_page.text.letters_hint" data-tip-desc="Extra space between letters, and between words along with it. Many readers find a little more space easier to read."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-text_lines"><span data-i18n="theme_page.text.lines">Between lines</span>
+            <input type="range" class="hos-slider" id="look-text_lines" data-look="text_lines" data-unit="%" step="5" data-i18n-tip="theme_page.text.lines_hint" data-tip-desc="Extra space between the lines of a text. Many readers find a little more space easier to read."><span class="setting-value"></span></label>
+        </fieldset>
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.icons.look.border">Border</legend>
+          <label class="theme-row" for="look-text_border"><span data-i18n="theme_page.icons.look.border_width">Border width</span>
+            <input type="range" class="hos-slider" id="look-text_border" data-look="text_border" data-unit="px" step="0.5" data-i18n-tip="theme_page.text.border_hint" data-tip-desc="How wide the border around every letter is, in pixels. 0 is none. A wide one makes the computer draw more."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-text_border_color"><span data-i18n="theme_page.icons.look.border_color">Border color</span>
+            <input type="color" class="setting-color" id="look-text_border_color" data-look="text_border_color" data-i18n-tip="theme_page.text.border_color_hint" data-tip-desc="The color of the border around the letters. Picking one starts a border if there is none. Words of nearly the same color get none, because it would only blur them."></label>
+        </fieldset>
+        <fieldset class="theme-group">
+          <legend data-i18n="theme_page.icons.look.shadow">Shadow</legend>
+          <label class="theme-row" for="look-text_shadow_x"><span data-i18n="theme_page.icons.look.shadow_x">Right or left</span>
+            <input type="range" class="hos-slider" id="look-text_shadow_x" data-look="text_shadow_x" data-unit="px" step="1" data-i18n-tip="theme_page.icons.look.shadow_x_hint" data-tip-desc="How far to the right the shadow falls, in pixels. Less than 0 is to the left."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-text_shadow_y"><span data-i18n="theme_page.icons.look.shadow_y">Down or up</span>
+            <input type="range" class="hos-slider" id="look-text_shadow_y" data-look="text_shadow_y" data-unit="px" step="1" data-i18n-tip="theme_page.icons.look.shadow_y_hint" data-tip-desc="How far down the shadow falls, in pixels. Less than 0 is up."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-text_shadow_blur"><span data-i18n="theme_page.icons.look.shadow_blur">Softness</span>
+            <input type="range" class="hos-slider" id="look-text_shadow_blur" data-look="text_shadow_blur" data-unit="px" step="1" data-i18n-tip="theme_page.text.shadow_blur_hint" data-tip-desc="How soft the shadow's edge is, in pixels. 0 is a hard edge. A soft shadow right behind the words is a glow. A soft one makes the computer draw more."><span class="setting-value"></span></label>
+          <label class="theme-row" for="look-text_shadow_color"><span data-i18n="theme_page.icons.look.shadow_color">Shadow color</span>
+            <input type="color" class="setting-color" id="look-text_shadow_color" data-look="text_shadow_color" data-i18n-tip="theme_page.icons.look.shadow_color_hint" data-tip-desc="The color of the shadow. Picking one starts a shadow if there is none."></label>
+        </fieldset>
+        </div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.text.sample">Sample</h2>
+        <div id="text-sample">
+          <h1 data-i18n="theme_page.text.sample_title">A title</h1>
+          <h2 data-i18n="theme_page.text.sample_heading">The heading of a part</h2>
+          <p data-i18n="theme_page.text.sample_words">These words show the look you chose. They run on for a few lines, so you can see how much space there is between one line and the next, and whether a longer text is still easy to read. Most of what you read in the app is this size.</p>
+          <p class="theme-small" data-i18n="theme_page.text.sample_small">Small words: a time, a note under a picture, a count.</p>
+          <p><code>0O 1lI 5S 8B  a3f9 77c2 e01d</code></p>
+          <div class="theme-keep">
+            <button type="button" class="hos-button primary" data-i18n="theme_page.controls.bench_primary" data-i18n-tip="theme_page.controls.bench_primary_hint" data-tip-desc="A sample of the button for the main action on a page. Pressing it does nothing.">Primary</button>
+            <button type="button" class="hos-button secondary" data-i18n="theme_page.controls.bench_secondary" data-i18n-tip="theme_page.controls.bench_secondary_hint" data-tip-desc="A sample of the everyday button. Pressing it does nothing.">Secondary</button>
+          </div>
+        </div>
+      </div>
+      <h2 class="settings-group-title" data-i18n="theme_page.text.sizes">Sizes</h2>
+        <div class="settings-group hos-card">
+        <div class="setting-row">
+          <div class="setting-label">
+            <strong id="lbl-look-fontSizePx" data-i18n="settings.font_size">Font Size</strong>
+            <span data-i18n="theme_page.web.font_size_hint">How large the words are, from 10 to 55 pixels</span>
+          </div>
+          <div class="theme-set">
+            <input type="range" class="hos-slider" id="look-fontSizePx" data-look="fontSizePx" data-unit="px" aria-labelledby="lbl-look-fontSizePx" min="10" max="55" step="1" data-i18n-tip="theme_page.web.font_size_hint" data-tip-desc="How large the words are, from 10 to 55 pixels">
+            <span class="setting-value"></span>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="hos-button secondary" data-start-part="text" data-i18n="theme_page.start_part" data-i18n-tip="theme_page.web.start_part_hint" data-tip-desc="Puts everything on this part of the page back to how the website comes, and leaves the other parts as you set them.">Put this part back to the start</button>
+    </section>
+
+    <section class="settings-section" id="part-themes">
+      <h1 data-i18n="theme_page.parts.themes">Themes</h1>
+      <p class="section-desc" data-i18n="theme_page.parts.themes_hint">A whole look in one press: the ready-made ones, your own, and any that someone sends you.</p>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.themes.ready">Ready-made themes</h2>
+        <p class="theme-small" data-i18n="theme_page.themes.ready_note">Press one and the whole look changes. A theme never changes the size of your words, the space between them, or whether things move: those stay as you set them.</p>
+        <div class="theme-tiles" id="themes-ready"></div>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.themes.yours">Your own themes</h2>
+        <p class="theme-small" data-i18n="theme_page.web.themes.yours_note">Keep the look you see now under a name, and switch between your own whenever you like. They are kept in this browser. A theme's file works in the desktop app too.</p>
+        <div class="theme-keep">
+          <input type="text" class="hos-text" id="theme-name" maxlength="60" autocomplete="off" data-i18n-aria-label="theme_page.themes.name" aria-label="Name" data-i18n-placeholder="theme_page.themes.name" placeholder="Name" data-i18n-tip="theme_page.themes.name_hint" data-tip-desc="What to call the look you see now.">
+          <input type="text" class="hos-text" id="theme-by" maxlength="60" autocomplete="off" data-i18n-aria-label="theme_page.themes.by" aria-label="Made by (if you want)" data-i18n-placeholder="theme_page.themes.by" placeholder="Made by (if you want)" data-i18n-tip="theme_page.themes.by_hint" data-tip-desc="Your name, shown to anyone you send this theme to. Leave it empty and nobody is named.">
+          <button type="button" class="hos-button primary" id="theme-keep" data-i18n="theme_page.themes.keep" data-i18n-tip="theme_page.themes.keep_hint" data-tip-desc="Keeps the look you see now as a theme of your own, under this name." disabled>Keep this look</button>
+        </div>
+        <p class="theme-small" id="themes-none" data-i18n="theme_page.themes.none_yet">You have none yet.</p>
+        <div class="theme-tiles" id="themes-own"></div>
+        <p class="theme-small" id="own-said" role="status"></p>
+      </div>
+      <div class="hos-card">
+        <h2 data-i18n="theme_page.themes.theirs">A theme from someone else</h2>
+        <p class="theme-small" data-i18n="theme_page.themes.theirs_note">A theme is colors, sizes and how things are drawn, and never a program. Every value is checked before it is used.</p>
+        <button type="button" class="hos-button secondary" id="theme-open" data-i18n="theme_page.themes.open" data-i18n-tip="theme_page.themes.open_hint" data-tip-desc="Lets you choose a theme's file on this device, and puts it on.">Open a theme file</button>
+        <textarea class="hos-text" id="theme-pasted" rows="3" spellcheck="false" data-i18n-aria-label="theme_page.themes.paste" aria-label="Or paste a theme here" data-i18n-placeholder="theme_page.themes.paste" placeholder="Or paste a theme here" data-i18n-tip="theme_page.themes.paste_hint" data-tip-desc="The text of a theme someone sent you goes here."></textarea>
+        <button type="button" class="hos-button secondary" id="theme-use" data-i18n="theme_page.themes.use_pasted" data-i18n-tip="theme_page.themes.use_pasted_hint" data-tip-desc="Checks the text, and puts the theme on." disabled>Use what I pasted</button>
+        <p class="theme-small" id="theirs-said" role="status"></p>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="/shared/widgets.js?v=1"></script>
+<script src="/shared/hold-confirm.js?v=2026122301"></script>
+<script src="/pages/theme-share.js?v=3"></script>
+<script src="/pages/theme-panels.js"></script>
+<script src="/pages/theme-app.js?v=18"></script>
+</body>
+</html>

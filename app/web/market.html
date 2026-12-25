@@ -26,10 +26,10 @@
     body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; }
     #page-app { flex:1; display:flex; align-items:flex-start; gap:var(--space-md); font-size:var(--text-base); }
     #page-app [hidden] { display:none !important; }
-    .market-rail { flex:0 0 160px; box-sizing:border-box; padding-right:10px; border-right:1px solid var(--border); align-self:stretch; }
-    .market-rail h2 { margin:0 0 var(--space-sm); padding-bottom:var(--space-sm); border-bottom:1px solid var(--border); font-size:var(--text-xl); }
+    .market-rail { flex:0 0 160px; box-sizing:border-box; padding-right:10px; border-right:var(--line); align-self:stretch; }
+    .market-rail h2 { margin:0 0 var(--space-sm); padding-bottom:var(--space-sm); border-bottom:var(--line); font-size:var(--text-xl); }
     .market-main { flex:1; min-width:0; }
-    .market-moved, .market-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin:0 0 var(--space-sm); padding-bottom:var(--space-sm); border-bottom:1px solid var(--border); }
+    .market-moved, .market-tabs { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-sm); margin:0 0 var(--space-sm); padding-bottom:var(--space-sm); border-bottom:var(--line); }
     .market-moved { font-size:var(--text-sm); color:var(--text-secondary); }
 
     /* A line of the page: its words, then what stands at its right edge. */
@@ -70,7 +70,7 @@
     .market-fact { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-xs) var(--space-sm); margin-bottom:var(--space-xs); overflow-wrap:anywhere; }
     .market-fact > span:first-child:not(:only-child) { color:var(--text-muted); }
     /* A shop's key is 3904 letters: shown only where the browser would not copy it. */
-    .market-key { box-sizing:border-box; width:100%; max-height:5.5em; overflow-y:auto; padding:var(--space-sm); border:1px solid var(--border); border-radius:var(--radius); font-family:monospace; font-size:var(--text-sm); color:var(--text-muted); word-break:break-all; }
+    .market-key { box-sizing:border-box; width:100%; max-height:5.5em; overflow-y:auto; padding:var(--space-sm); border:var(--line); border-radius:var(--radius); font-family:monospace; font-size:var(--text-sm); color:var(--text-muted); word-break:break-all; }
 
     .market-form { max-width:640px; margin-bottom:var(--space-sm); }
     .market-form h2 { margin:0 0 var(--space-sm); font-size:var(--text-xl); }
@@ -89,7 +89,7 @@
     @media (max-width:768px) {
       #page-app { flex-direction:column; }
       .market-main { width:100%; }
-      .market-rail { flex:none; width:100%; padding:0 0 var(--space-sm); border-right:0; border-bottom:1px solid var(--border); align-self:auto; }
+      .market-rail { flex:none; width:100%; padding:0 0 var(--space-sm); border-right:0; border-bottom:var(--line); align-self:auto; }
       .market-rail h2 { display:none; }
     }
     /* A finger's size on a touch screen: the page's own controls take the theme's touch token. */
@@ -104,6 +104,7 @@
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=market></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <div id="page-app" class="hos-page dense">
  <nav class="market-rail" aria-labelledby="market-rail-title">
@@ -240,19 +241,19 @@
  </div>
 </div>
 <script src="/shared/roles.js?v=1"></script>
-<script src="/shared/hold-confirm.js?v=2026122247"></script>
+<script src="/shared/hold-confirm.js?v=2026122301"></script>
 <!-- The page's one signed-in socket (market-app.js marketConnect): `pq.js` installs
      window.pqSignMessage and pqSignRequest; `pq-relay-auth.js` installs window.getPqIdentity and
      getPqDmStoreKey, which read the seed from the localStorage backup Chat writes;
      `relay-session.js` signs the relay's identify challenge with it. -->
 <script src="/chat/pq.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
-<script src="/shared/relay-session.js?v=2026122201"></script>
+<script src="/shared/relay-session.js?v=2026122401"></script>
 <script src="/shared/market-session.js?v=1"></script>
 <script src="/pages/market-app.js?v=2026122230"></script>
 </body>

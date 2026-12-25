@@ -79,11 +79,6 @@ pub mod desktop;
 #[path = "updater/trial.rs"]
 pub mod trial;
 
-/// "Go back to the version before", for a version that does not stay up (2026-12-23).
-#[cfg(feature = "native")]
-#[path = "updater/way_back.rs"]
-pub mod way_back;
-
 /// A loopback web server that answers ranges, and misbehaves on purpose, for the updater's tests (and the
 /// map packs', crate::map_packs).
 #[cfg(all(test, feature = "native"))]
@@ -91,6 +86,10 @@ pub(crate) mod test_server;
 
 #[cfg(feature = "native")]
 use serde::{Deserialize, Deserializer, Serialize};
+
+/// Where the program is and which version of it runs, and "Go back to the version before" (2026-12-23).
+#[cfg(feature = "native")]
+use humanity_first::{way_back, Place, Record};
 
 #[cfg(feature = "native")]
 use std::path::PathBuf;
@@ -572,7 +571,7 @@ pub struct Updater {
     away: Option<Away>,
     /// The version the person went back from to this one (way_back.rs): not installed by itself again
     /// ([`Self::evaluate_update`]), and Settings > Updates says so, with where the copy of their things is.
-    pub went_back: Option<way_back::Record>,
+    pub went_back: Option<Record>,
     /// When this run has gone on long enough to say that this version works (way_back.rs `works`), once.
     works_at: Option<std::time::Instant>,
     /// The version this start was updated to by the last hand-off to Android
@@ -620,9 +619,9 @@ pub struct Updater {
     pub files_unfinished: Option<String>,
     /// What the updater asks of Android ([`phone::Android`]); a test hands in its own.
     android: phone::Android,
-    /// Path to the exe captured at startup (before any renames).
-    /// Used for restart after update.
-    pub exe_path: PathBuf,
+    /// Where the program is that runs, found at the start: its exe, and the folder of its big parts when it is in two
+    /// (crates/humanity-first).
+    pub place: Place,
     /// This instance was launched behind the window in front (a script's launch, not a person's:
     /// engine/launch_focus.rs `launch_in_background`), so the restart script brings the new exe
     /// back behind too (`create_restart_script`). The engine fills it in at startup (lib.rs): the
@@ -641,7 +640,7 @@ pub struct Updater {
 impl Updater {
     pub fn new(current_version: &str) -> Self {
         let (tx, rx) = std::sync::mpsc::channel();
-        let exe_path = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("HumanityOS.exe"));
+        let place = Place::here();
         Self {
             channel: UpdateChannel::AlwaysLatest,
             state: UpdateState::Idle,
@@ -656,7 +655,7 @@ impl Updater {
             waker: Waker::default(),
             offer_hidden: None,
             held: None,
-            went_back: way_back::went_back_from(&exe_path, current_version),
+            went_back: way_back::went_back_from(&place, current_version),
             works_at: Some(std::time::Instant::now() + way_back::RAN_A_WHILE),
             tx,
             rx,
@@ -713,7 +712,7 @@ impl Updater {
             restart_at_start: false,
             files_unfinished: None,
             android: phone::ANDROID,
-            exe_path,
+            place,
             relaunch_behind: false,
             relaunch_quiet: false,
         }
@@ -744,12 +743,12 @@ impl Updater {
     }
 
     /// Choose how often the app looks while it runs (Settings > Updates "How often"; config.rs on
-    /// start): the choice `id` names in data/updater/check_every.json, or the default's for an id it
-    /// does not list.
+    /// start): the choice `id` names in data/updater/check_every.json. For an id it does not list the
+    /// app looks as often as the default says, and the id is kept, as the graphics levels are
+    /// (config.rs `kept_level`).
     pub fn set_check_every(&mut self, id: &str) {
-        let choice = choices::every(id);
-        self.check_every = choice.id.clone();
-        self.check_interval = interval_of(&choice.id);
+        self.check_every = if id.is_empty() { choices::check_every().default.clone() } else { id.to_string() };
+        self.check_interval = interval_of(id);
     }
 
     /// The check at start (engine_boot.rs): only while "Look for updates" is on. Turned off, the
@@ -843,7 +842,7 @@ impl Updater {
             manifest_url,
             sig_url,
             keys: humanity_protocol::release_signature::embedded_pubkeys(),
-            exe_path: self.exe_path.clone(),
+            place: self.place.clone(),
             in_place: self.in_place.clone(),
             charging: (by_itself && self.charging_only).then_some(self.power),
             files_must_come: by_itself && desktop_updates_folder().is_some_and(|dir| desktop::files_tries(&dir, version) < FILES_TRIES),
@@ -1535,9 +1534,9 @@ impl Updater {
     }
 
     /// A desktop's swap to `version`, which a hold came after (it has not run): the exe before it goes
-    /// back (desktop.rs `undo_swap`), and the files and notes kept for it go.
+    /// back (way_back.rs `hold`), and the files and notes kept for it go.
     fn undo_desktop_swap(&mut self, version: &str) {
-        match desktop::undo_swap(&self.exe_path) {
+        match way_back::hold(&self.place, false) {
             Ok(()) => {
                 log::warn!("Updater: {version} was held back after it was put in place; the version you had is back in its place");
                 self.in_place.set(None);
@@ -1677,7 +1676,7 @@ impl Updater {
         if self.target != UpdateTarget::Desktop || self.rolled_back.is_some() || self.in_place.get().is_some() {
             return;
         }
-        match desktop::roll_back(&self.exe_path) {
+        match way_back::hold(&self.place, true) {
             Ok(()) => {
                 log::warn!("Updater: v{} was held back by the project while it ran; the version before it is back in its place", self.current_version);
                 self.rolled_back = Some(self.current_version.clone());
@@ -1795,9 +1794,21 @@ impl Updater {
     /// A desktop's Restart to apply (Settings > Updates and the update line): start the swapped-in
     /// exe once this one has closed; the caller then asks the app to quit.
     pub fn restart_into_update(&self) {
+        // In two parts the exe stays, and what it starts with waits until this program has ended (unless the exe was
+        // just replaced by a version from before there were two, which knows of no waiting: the way below).
+        #[cfg(windows)]
+        if self.place.parts().is_some() && matches!(humanity_first::pack::of(&self.place.exe), Ok(Some(_))) {
+            let mut next = std::process::Command::new(&self.place.exe);
+            next.env(humanity_first::AFTER_ENV, std::process::id().to_string());
+            next.envs(restart_focus(self.relaunch_behind, self.relaunch_quiet).map(|name| (name, "1")));
+            if let Err(e) = next.spawn() {
+                log::error!("Updater: the new version could not be started ({e}); it starts the next time HumanityOS opens");
+            }
+            return;
+        }
         // Read the restart target from restart_target.txt (written
         // before the binary swap) to get the correct exe path.
-        let target = read_restart_target(&self.exe_path);
+        let target = read_restart_target(&self.place.exe);
         humanity_core::debug::push_debug(format!("Updater: restart target = {}", target.display()));
         log::info!("Restarting from: {}", target.display());
 
@@ -2099,7 +2110,7 @@ impl Updater {
 
         if self.works_at.is_some_and(|at| std::time::Instant::now() >= at) {
             self.works_at = None;
-            way_back::works(&self.exe_path, &self.current_version, false);
+            way_back::works(&self.place, &self.current_version, false);
         }
 
         // Auto-check on the interval "How often" names (an hour by default; none when it looks only at
@@ -2436,29 +2447,29 @@ impl Updater {
             phone::clean_up(env!("CARGO_PKG_VERSION"));
             return;
         }
-        if let Ok(exe_path) = std::env::current_exe() {
-            Self::cleanup_desktop_leftovers(&exe_path);
-        }
+        Self::cleanup_desktop_leftovers(&Place::here());
     }
 
-    /// [`Self::cleanup_old_versions`] beside the desktop's exe `exe_path`.
-    fn cleanup_desktop_leftovers(exe_path: &std::path::Path) {
+    /// [`Self::cleanup_old_versions`] of the desktop's program at `place`.
+    fn cleanup_desktop_leftovers(place: &Place) {
         // A download's part of a version not newer than this one (2026-11-28, fetch.rs): it was
         // installed, or it is older. A newer one stays, so its download continues where it stopped.
-        if let Some(dir) = exe_path.parent() {
-            let prefix = desktop_part_prefix(exe_path);
-            for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        // In two parts the exe's own folder is looked in as well: an update from before there were two
+        // left its part there.
+        for of in [place, &Place::whole(&place.exe)] {
+            let prefix = desktop_part_prefix(of);
+            for entry in std::fs::read_dir(downloads(of)).into_iter().flatten().flatten() {
                 let name = entry.file_name().to_string_lossy().to_string();
                 if fetch::part_version(&name, &prefix, "").is_some_and(|v| !is_newer(v, env!("CARGO_PKG_VERSION"))) {
                     let _ = std::fs::remove_file(entry.path());
                 }
             }
         }
-        // The exe the last swap replaced (desktop.rs `old_exe`) is KEPT until the next swap replaces it
+        // The exe the last swap replaced (crates/humanity-first, whole.rs `old_exe`) is KEPT until the next swap replaces it
         // (the critic's third and fourth looks, 2026-11-29: deleted here, and then once the new version's
         // first hold read came back clear, a hold published later had nothing to go back to). A held
-        // version put aside at an earlier start (desktop.rs `roll_back`) goes.
-        let held = desktop::held_exe(exe_path);
+        // version put aside at an earlier start (`roll_back` there) goes.
+        let held = desktop::held_exe(&place.exe);
         if held.exists() {
             match std::fs::remove_file(&held) {
                 Ok(()) => log::info!("Cleaned up a held version: {}", held.display()),
@@ -2739,7 +2750,7 @@ impl From<String> for Fail {
 
 /// Try a program once, and say why it does not run here (trial.rs `trial`; a test's own).
 #[cfg(feature = "native")]
-type Trial = fn(&std::path::Path, &str) -> Result<(), String>;
+type Trial = fn(&std::path::Path, Option<&str>, &str) -> Result<(), String>;
 
 /// What a desktop's download needs on its own thread ([`download_and_apply`]).
 #[cfg(feature = "native")]
@@ -2757,7 +2768,7 @@ struct DesktopDownload {
     /// The release keys the manifest is checked with (the compiled-in ones; a test's own).
     keys: humanity_protocol::release_signature::SigningPubkeys,
     /// The program to replace.
-    exe_path: PathBuf,
+    place: Place,
     /// The version put in place earlier in this run, if any: it waits there, so the exe kept beside it is
     /// the program now running (BUG-714). Set here as this one goes in.
     in_place: InPlace,
@@ -2794,14 +2805,13 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
         hold::Gate::Wait(why) => return Err(humanity_core::i18n::tf("app_update.why.hold_unread", &[("why", &why)]).into()),
     }
     humanity_core::debug::push_debug(format!("Updater: starting download of {} from {:?}", d.asset_name, d.urls));
-    let exe_path = d.exe_path.as_path();
-    let parent = exe_path.parent().unwrap_or(std::path::Path::new("."));
+    let folder = downloads(&d.place);
     // The bytes arrive in a part file named for the version, which is the file that goes in place once it
     // is whole and checked: each version has a file of its own (2026-11-28, fetch.rs). A download that
     // stopped (a dropped connection, the app closed) continues where it stopped on the next try, also
     // after a restart, and a part of another version is never continued into this one. A start
     // deletes the parts of versions not newer than the one running (cleanup_old_versions).
-    let part_path = parent.join(format!("{}{}.part", desktop_part_prefix(exe_path), version.trim_start_matches('v')));
+    let part_path = folder.join(format!("{}{}.part", desktop_part_prefix(&d.place), version.trim_start_matches('v')));
 
     // ── SIGNATURE VERIFICATION (audit 2026-06-12, the CRITICAL fix). ──
     // With the release keys embedded in this build, the release MUST carry a valid hybrid-signed
@@ -2841,8 +2851,8 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
 
     // One download at a time from here until its program is in (BUG-715). One that waited for its turn
     // finds the same version in place already when that is what the one before it did.
-    let (_turn, waited) = fetch::turn(exe_path)?;
-    if waited && artifact.is_some_and(|a| is_file_of(exe_path, a)) {
+    let (_turn, waited) = fetch::turn(&folder.join(d.place.exe.file_name().unwrap_or_default()))?;
+    if waited && artifact.is_some_and(|a| is_in_place(&d.place, version, a)) {
         log::info!("Updater: another download put {version} in place meanwhile");
         d.in_place.set(Some(version.to_string()));
         return Ok(());
@@ -2943,11 +2953,20 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
         return Err(Fail::new("app_update.not_signed_release", humanity_core::i18n::tf("app_update.why.verify_failed", &[("why", &e)])));
     }
 
+    // In two parts, only the big part of the download goes in (crates/humanity-first): it is taken out of the
+    // finished file just read back, its own SHA-256 checked. A version from before there were two has none, and
+    // goes in as the whole file it is.
+    let new = match d.place.parts() {
+        Some(parts) => big_part(&part_path, version, parts).map_err(|e| Fail::new("app_update.swap_failed", e))?,
+        None => None,
+    };
+
     // Started once, to say its name and end (trial.rs): one that cannot run on this computer never takes the
     // place of one that does. What starts is the finished file just read back. Final, its checked download
     // kept, so Try again costs no download.
     if let Some(trial) = d.trial {
-        trial(&part_path, version).map_err(|why| Fail::new("app_update.does_not_run", why))?;
+        let program = if new.is_some() { &d.place.exe } else { &part_path };
+        trial(program, new.as_ref().map(|part| part.file.as_str()), version).map_err(|why| Fail::new("app_update.does_not_run", why))?;
         log::info!("Updater: {version} runs on this computer");
     }
 
@@ -2964,12 +2983,15 @@ fn download_and_apply(d: &DesktopDownload, reply: &Reply) -> Result<(), Fail> {
     // Apply the update by replacing the running executable. A swap that fails (a folder this account
     // may not write in) is not a dropped connection: final, with its checked download kept as the
     // part, so Try again costs no download.
-    if let Err(e) = apply_update(exe_path, &part_path, d.in_place.get().is_some()) {
-        return Err(Fail::new("app_update.swap_failed", e));
-    }
+    let updates = d.files.as_ref().map(|job| job.updates.clone());
+    let went_in = match new {
+        Some(part) => way_back::put_in_place(&d.place, version, &d.current, Some(part), updates).map(|()| {
+            let _ = std::fs::remove_file(&part_path);
+        }),
+        None => whole_goes_in(&d.place, &part_path, version, d, updates),
+    };
+    went_in.map_err(|e| Fail::new("app_update.swap_failed", e))?;
     d.in_place.set(Some(version.to_string()));
-    // What it replaced, for the way back from it (way_back.rs).
-    way_back::put_in_place(exe_path, version, &d.current, d.files.as_ref().map(|job| job.updates.clone()));
     // Its notes, for What's new at the start of the new version (whats_new.rs): the signed ones when
     // the release's checked manifest lists them.
     keep_notes(&d.notes, version, signed.as_ref().and_then(whats_new::notes_sha256));
@@ -3035,6 +3057,58 @@ pub fn updates_folder_for(data: &std::path::Path) -> Option<PathBuf> {
         return None;
     }
     Some(above.join("updates"))
+}
+
+/// Where a desktop's download is kept until it goes in: with the big parts when the program is in two, else beside
+/// the exe.
+#[cfg(feature = "native")]
+fn downloads(place: &Place) -> &std::path::Path {
+    place.parts().or(place.exe.parent()).unwrap_or(std::path::Path::new("."))
+}
+
+/// The big part of `version` packed in the download at `file`, taken out into `parts`; `None` for a version that is one
+/// whole file.
+#[cfg(feature = "native")]
+fn big_part(file: &std::path::Path, version: &str, parts: &std::path::Path) -> Result<Option<humanity_first::Part>, String> {
+    let Some(pack) = humanity_first::pack::of(file).map_err(|e| format!("{}: {e}", file.display()))? else { return Ok(None) };
+    if pack.version != version.trim_start_matches('v') {
+        return Err(humanity_core::i18n::tf("app_update.why.manifest_other", &[("listed", &pack.version), ("version", &version)]));
+    }
+    humanity_first::pack::take_out(file, &pack, parts).map(Some)
+}
+
+/// The whole program at `file` takes the exe's place, and what it replaced is written down for the way back from it.
+/// In two parts that is a version from before there were two, picked by hand: the exe becomes that one file, and the
+/// big parts go.
+#[cfg(feature = "native")]
+fn whole_goes_in(place: &Place, file: &std::path::Path, version: &str, d: &DesktopDownload, updates: Option<PathBuf>) -> Result<(), String> {
+    let whole = Place::whole(&place.exe);
+    if place.parts().is_some() {
+        // The big parts may be on another disk than the exe, where a rename does not reach.
+        let beside = place.exe.with_extension("exe.new");
+        std::fs::copy(file, &beside).map_err(|e| format!("{}: {e}", beside.display()))?;
+        apply_update(&place.exe, &beside, false)?;
+        let _ = std::fs::remove_file(file);
+        place.gone_whole();
+    } else {
+        apply_update(&place.exe, file, d.in_place.get().is_some())?;
+    }
+    if let Err(e) = way_back::put_in_place(&whole, version, &d.current, None, updates) {
+        log::warn!("Updater: the record of this update was not kept ({e}); going back from it will not be offered");
+    }
+    Ok(())
+}
+
+/// Whether `version`, `artifact` in its signed record, is the one in place.
+#[cfg(feature = "native")]
+fn is_in_place(place: &Place, version: &str, artifact: &humanity_protocol::release_signature::ManifestArtifact) -> bool {
+    if place.parts().is_none() {
+        return is_file_of(&place.exe, artifact);
+    }
+    place.read().is_some_and(|r| {
+        let (runs, part) = r.runs();
+        runs == version.trim_start_matches('v') && part.is_some_and(|part| place.check(part, true).is_ok())
+    })
 }
 
 /// Whether the file at `path` is `artifact`, the signed record's: its size and its SHA-256, read from the
@@ -3105,8 +3179,9 @@ const HELD_BACK: &str = "held back by the HumanityOS project";
 /// The start of a desktop's part-file name for a version's download: `HumanityOS.exe.update-`, then
 /// the version and `.part` ([`download_and_apply`], [`Updater::cleanup_old_versions`]).
 #[cfg(feature = "native")]
-fn desktop_part_prefix(exe_path: &std::path::Path) -> String {
-    format!("{}.update-", exe_path.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_else(|| "HumanityOS".into()))
+fn desktop_part_prefix(place: &Place) -> String {
+    let name = place.exe.file_name().filter(|_| place.parts().is_none()).map(|n| n.to_string_lossy().to_string());
+    format!("{}.update-", name.unwrap_or_else(|| "HumanityOS".into()))
 }
 
 /// Replace the running executable with the downloaded update. `in_place`: an update put in place earlier
@@ -3230,8 +3305,8 @@ pub fn create_restart_script(exe_path: &std::path::Path, behind: bool, quiet: bo
     // The relaunched exe's parent is cmd.exe, which the focus policy
     // (engine/launch_focus.rs) reads as a script launch -> background. So
     // the restart script must carry this instance's OWN focus state
-    // forward (restart_focus_line).
-    let focus_line = restart_focus_line(behind, quiet).map(|l| format!("{l}\r\n")).unwrap_or_default();
+    // forward (restart_focus).
+    let focus_line = restart_focus(behind, quiet).map(|name| format!("set {name}=1\r\n")).unwrap_or_default();
     let script = format!(
         "@echo off\r\ntimeout /t 2 /nobreak >nul\r\n{}start \"\" \"{}\"\r\ndel \"%~f0\"\r\n",
         focus_line, exe_str
@@ -3242,31 +3317,19 @@ pub fn create_restart_script(exe_path: &std::path::Path, behind: bool, quiet: bo
     Ok(bat_path)
 }
 
-/// The line the restart script sets before it starts the new exe, carrying this instance's focus
-/// state forward (its parent will be cmd.exe, which engine/launch_focus.rs reads as a script
+/// The variable a restart sets to 1 for the new program, carrying this instance's focus
+/// state forward (its parent will be cmd.exe, or this program, gone by then, which engine/launch_focus.rs reads as a script
 /// launch): a foreground app comes back foreground; a quiet developer boot (a rig, `just
 /// launch-bg`) comes back quiet and hidden; and a background launch nobody asked to be quiet (a
 /// terminal, a .bat, Steam) sets nothing, so it comes back behind the other windows and VISIBLE, as
 /// it started (the batch critic, 2026-11-14: NO_FOCUS also hides the window since 8278f84f7).
 #[cfg(all(feature = "native", target_os = "windows"))]
-pub fn restart_focus_line(behind: bool, quiet: bool) -> Option<&'static str> {
+pub fn restart_focus(behind: bool, quiet: bool) -> Option<&'static str> {
     match (behind, quiet) {
-        (false, _) => Some("set HUMANITY_TAKE_FOCUS=1"),
-        (true, true) => Some("set HUMANITY_NO_FOCUS=1"),
+        (false, _) => Some("HUMANITY_TAKE_FOCUS"),
+        (true, true) => Some("HUMANITY_NO_FOCUS"),
         (true, false) => None,
     }
-}
-
-/// Start `exe` in front, for the person who just pressed Yes to going back to it (way_back.rs), as a restart from
-/// a game in front comes back in front ([`restart_focus_line`]). A boot that was asked to stay quiet passes
-/// that on instead.
-#[cfg(feature = "native")]
-fn start_in_front(exe: &std::path::Path) -> Result<(), String> {
-    let mut command = std::process::Command::new(exe);
-    if std::env::var_os("HUMANITY_NO_FOCUS").is_none() {
-        command.env("HUMANITY_TAKE_FOCUS", "1");
-    }
-    command.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Read the restart target path from restart_target.txt (written before the
@@ -3417,11 +3480,11 @@ mod tests {
     #[cfg(all(feature = "native", target_os = "windows"))]
     #[test]
     fn an_update_never_hides_a_persons_game() {
-        let l = restart_focus_line(true, false);
+        let l = restart_focus(true, false);
         assert_eq!(l, None, "a person's background launch comes back hidden: {l:?}");
-        assert_eq!(restart_focus_line(true, true), Some("set HUMANITY_NO_FOCUS=1"), "a quiet developer boot stays quiet");
-        assert_eq!(restart_focus_line(false, false), Some("set HUMANITY_TAKE_FOCUS=1"), "a foreground game comes back foreground");
-        assert_eq!(restart_focus_line(false, true), Some("set HUMANITY_TAKE_FOCUS=1"), "foreground wins over quiet, as launch_in_background reads it");
+        assert_eq!(restart_focus(true, true), Some("HUMANITY_NO_FOCUS"), "a quiet developer boot stays quiet");
+        assert_eq!(restart_focus(false, false), Some("HUMANITY_TAKE_FOCUS"), "a foreground game comes back foreground");
+        assert_eq!(restart_focus(false, true), Some("HUMANITY_TAKE_FOCUS"), "foreground wins over quiet, as launch_in_background reads it");
     }
 
     /// A feed with nothing in it, so a check a test starts never reaches the network.

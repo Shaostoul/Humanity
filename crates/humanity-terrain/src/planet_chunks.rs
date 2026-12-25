@@ -193,9 +193,8 @@ pub const PATCH_CACHE_MAX_BYTES: usize = 1400 * 1024 * 1024;
 pub const PATCH_CACHE_WARM_BYTES: usize = 64 * 1024 * 1024;
 
 /// GPU byte estimate for one built patch (see PATCH_CACHE_MAX_BYTES).
-/// Exact for WATER-shell patches (still 3 unique verts per face); an
-/// upper bound for terrain patches since the shared-vertex layout
-/// (draw-batching increment 3) - terrain cache inserts use REAL bytes.
+/// An upper bound for terrain patches since the shared-vertex layout
+/// (draw-batching increment 3) - terrain cache inserts use REAL bytes. The sea's: `WATER_PATCH_BYTES`.
 pub const PATCH_MESH_BYTES: usize = 1056 * 32 + 1056 * 4;
 
 /// Skirt depth = patch edge arc * this fraction, clamped to the min/max
@@ -3499,122 +3498,25 @@ pub(crate) mod tests {
         );
     }
 
-    /// v0.1043 THE SEAM ITSELF, measured: a fine patch's edge vertex sits
-    /// ON the sea sphere, but the coarser neighbor draws that span as a
-    /// straight triangle EDGE (a chord) whose midpoint lies inside the
-    /// sphere. That difference IS the operator's dusk seam ("the vertices
-    /// seem welded but I keep seeing gaps along the edges"). This test
-    /// asserts (a) the crack equals the chord sagitta |delta|^2/(2r), and
-    /// (b) the shader's morph - drop the vert radially by exactly that -
-    /// closes it to under 1% of its size. The shader lockstep test
-    /// (ocean_waves) proves the shader really contains this formula.
+    /// A patch of the sea has each of its points once, marked with where it is, and tells how far apart they are as
+    /// its level does: a patch of the next level has exactly half (sea_borders.rs builds on both).
     #[test]
-    fn geomorph_chord_sag_is_the_seam_and_the_morph_closes_it() {
+    fn a_sea_patch_has_each_point_once_with_its_mark() {
         let def = earth_like();
-        let radius = def.radius + crate::ocean_waves::SURFACE_LIFT_M as f64;
-        let n = PATCH_TESS;
-        // Sample several depths: the crack grows with the SQUARE of tile
-        // size, which is why the operator fingered "the slightly larger
-        // tiles". Depth 6 is a coarse far patch; 14 is near-field.
-        for depth_extra in [8u32, 10, 12, 14] {
-            let mut id = PatchId::root(3);
-            for _ in 0..depth_extra {
-                id = id.child(1);
-            }
-            let corners = patch_corners(&id);
-            let vpos = |r: u32, c: u32| -> DVec3 {
-                let (w0, w1, w2) = ((n - r) as f64, (r - c) as f64, c as f64);
-                (corners[0] * w0 + corners[1] * w1 + corners[2] * w2).normalize() * radius
-            };
-            let (mut worst_before, mut worst_after, mut worst_sag) = (0.0f64, 0.0f64, 0.0f64);
-            for r in 0..=n {
-                for c in 0..=r {
-                    let Some(((r1, c1), (r2, c2))) = water_geomorph_parents(r, c) else {
-                        continue;
-                    };
-                    let (p1, p2, v) = (vpos(r1, c1), vpos(r2, c2), vpos(r, c));
-                    let delta = (p1 - p2) * 0.5;
-                    let mid = (p1 + p2) * 0.5;
-                    // The shader's chord-sag term, verbatim.
-                    let sag = delta.length() * delta.length() / (2.0 * radius);
-                    let morphed = v - v.normalize() * sag;
-                    worst_before = worst_before.max((v - mid).length());
-                    worst_after = worst_after.max((morphed - mid).length());
-                    worst_sag = worst_sag.max(sag);
-                }
-            }
-            // (a) The unmorphed crack IS the sagitta (within 2%).
-            assert!(
-                (worst_before - worst_sag).abs() < worst_sag * 0.02,
-                "depth+{depth_extra}: crack {worst_before:.4} m should equal sagitta {worst_sag:.4} m"
-            );
-            // (b) The morph closes it to under 1% of the crack.
-            assert!(
-                worst_after < worst_sag * 0.01,
-                "depth+{depth_extra}: morph left {worst_after:.6} m of a {worst_sag:.4} m crack"
-            );
-            println!(
-                "depth+{depth_extra}: cell {:.1} m, crack {:.4} m -> {:.6} m after morph",
-                (vpos(1, 0) - vpos(0, 0)).length(),
-                worst_before,
-                worst_after
-            );
-        }
-    }
-
-    /// v0.1041 geomorph weld: the parent map obeys the parity contract,
-    /// and built water verts carry parent half-offsets in the normal slot
-    /// (zero on even verts, ~one lattice step on odd verts).
-    #[test]
-    fn water_geomorph_deltas_follow_the_parity_contract() {
-        // Parity map: even verts have no parents; odd verts' parents are
-        // 2 lattice steps apart along the axis of oddness, all in-bounds.
+        let id = PatchId::root(3).child(2).child(1).child(3).child(0).child(2);
+        let build = |id: &PatchId| build_water_patch_mesh(&def, &synth_mask(true), None, id).expect("ocean patch builds").mesh;
+        let mesh = build(&id);
+        assert_eq!(mesh.vertices.len(), crate::sea_borders::POINTS);
+        assert_eq!(mesh.vertices.len() * std::mem::size_of::<humanity_core::vertex::Vertex>(), WATER_PATCH_BYTES);
         for r in 0..=PATCH_TESS {
             for c in 0..=r {
-                match water_geomorph_parents(r, c) {
-                    None => assert!(r % 2 == 0 && c % 2 == 0, "({r},{c}) parity"),
-                    Some(((r1, c1), (r2, c2))) => {
-                        assert!(r % 2 == 1 || c % 2 == 1, "({r},{c}) should be even");
-                        // Parents are even-parity, straddle the vert, and
-                        // stay inside the triangular lattice.
-                        for (pr, pc) in [(r1, c1), (r2, c2)] {
-                            assert!(pr % 2 == 0 && pc % 2 == 0, "parent parity");
-                            assert!(pc <= pr && pr <= PATCH_TESS, "parent bounds ({pr},{pc})");
-                        }
-                        assert_eq!(r1 + r2, 2 * r, "row midpoint");
-                        assert_eq!(c1 + c2, 2 * c, "col midpoint");
-                    }
-                }
+                assert_eq!(mesh.vertices[grid_idx(r, c)].normal, [f32::from(crate::sea_borders::mark(r, c)), 0.0, 0.0], "({r}, {c})");
             }
         }
-        // Built mesh: deltas ride the normal slot; even verts zero, odd
-        // verts about one lattice step long (the patch cell size).
-        let def = earth_like();
-        let id = PatchId::root(3).child(2).child(1);
-        let pm = build_water_patch_mesh(&def, &synth_mask(true), None, &id)
-            .expect("ocean patch builds");
-        let (mut zeros, mut steps) = (0usize, 0usize);
-        let mut step_len = 0.0f32;
-        for v in &pm.mesh.vertices {
-            let d = glam::Vec3::from_array(v.normal).length();
-            if d < 1.0e-3 {
-                zeros += 1;
-            } else {
-                steps += 1;
-                step_len = step_len.max(d);
-            }
-        }
-        assert!(zeros > 0, "no even verts");
-        assert!(steps > 0, "no odd verts carrying deltas");
-        // The lattice step at depth 5-ish is hundreds of metres; sanity
-        // band rather than exact (spherical cells vary slightly).
-        for v in &pm.mesh.vertices {
-            let d = glam::Vec3::from_array(v.normal).length();
-            assert!(
-                d < 1.0e-3 || (d > step_len * 0.4 && d <= step_len * 1.001),
-                "delta {d} outside the lattice-step band (max {step_len})"
-            );
-        }
+        let cell = |m: &SurfaceMeshData| m.vertices[0].color[2];
+        assert!(cell(&mesh) > 0.0);
+        assert_eq!(cell(&mesh), 2.0 * cell(&build(&id.child(1))));
+        assert!(mesh.vertices.iter().all(|v| v.color[2] == cell(&mesh)));
     }
 
     #[test]

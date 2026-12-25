@@ -53,8 +53,8 @@ pub struct RoomOpening {
     /// Share of the light that gets through, 0 to 1.
     pub passes: f32,
     pub beyond: Beyond,
-    /// Its place in the home's list of doors and windows, whose doors open and shut.
-    pub panel: usize,
+    /// Its place in the home's list of doors and windows, whose doors open and shut. None: a side no wall stands on.
+    pub panel: Option<usize>,
 }
 
 /// How far off an opening's rectangle a point on the wall may be and still count, metres: rounding.
@@ -167,10 +167,10 @@ pub fn faces_with_openings(room: &RoomBox, openings: &[RoomOpening], outside: &O
     (entering, wall)
 }
 
-/// The openings as the shader reads them, in render space: a row per room by its own index (its first
+/// The openings as the shader reads them, each moved by what `off` says of its room into render space: a row per room by its own index (its first
 /// opening's row and how many), then two rows an opening (its corners; how much it passes; what is
 /// beyond it, -1 the open air). `openings` in any order; one of a room that is not there is left out.
-pub fn pack_openings(openings: &[RoomOpening], rooms: usize, off: Vec3) -> Vec<[f32; 4]> {
+pub fn pack_openings(openings: &[RoomOpening], rooms: usize, off: impl Fn(usize) -> Vec3) -> Vec<[f32; 4]> {
     let mut rows = vec![[0.0f32; 4]; rooms.max(1)];
     let mut sorted: Vec<&RoomOpening> = openings.iter().filter(|o| o.room < rooms && o.passes > 0.0).collect();
     sorted.sort_by_key(|o| o.room);
@@ -181,6 +181,7 @@ pub fn pack_openings(openings: &[RoomOpening], rooms: usize, off: Vec3) -> Vec<[
             run[0] = at;
         }
         run[1] += 1.0;
+        let off = off(o.room);
         let (a, b) = (o.min + off, o.max + off);
         let beyond = match o.beyond {
             Beyond::OpenAir => -1.0,
@@ -203,7 +204,7 @@ mod tests {
 
     /// A window 1.5 by 1.2 m in the -x wall, its sill 0.9 m up.
     fn window(passes: f32, beyond: Beyond) -> RoomOpening {
-        RoomOpening { room: 0, min: Vec3::new(0.0, 0.9, 1.5), max: Vec3::new(0.0, 2.1, 3.0), face: FACE_NEG_X, passes, beyond, panel: 0 }
+        RoomOpening { room: 0, min: Vec3::new(0.0, 0.9, 1.5), max: Vec3::new(0.0, 2.1, 3.0), face: FACE_NEG_X, passes, beyond, panel: Some(0) }
     }
 
     const DARK: DirectSource = DirectSource::Scene { lights: Vec::new(), sun: None };
@@ -262,7 +263,7 @@ mod tests {
     #[test]
     fn an_open_door_shares_the_light() {
         let room = kitchen();
-        let door = |passes| RoomOpening { room: 0, min: Vec3::new(1.0, 0.0, 0.0), max: Vec3::new(1.9, 2.1, 0.0), face: FACE_NEG_Z, passes, beyond: Beyond::Room(1), panel: 0 };
+        let door = |passes| RoomOpening { room: 0, min: Vec3::new(1.0, 0.0, 0.0), max: Vec3::new(1.9, 2.1, 0.0), face: FACE_NEG_Z, passes, beyond: Beyond::Room(1), panel: Some(0) };
         let lit = Vec3::splat(0.01);
         let by = |o: RoomOpening| room_ambient_open(&room, &[o], &Outside::default(), &[Vec3::ZERO, lit], &DARK, &[], |_| Vec3::ZERO);
         let open = by(door(1.0));
@@ -282,11 +283,11 @@ mod tests {
         let mut far = window(1.0, Beyond::Room(0));
         (far.room, far.face) = (2, FACE_POS_X);
         let shut = RoomOpening { passes: 0.0, ..window(0.0, Beyond::OpenAir) };
-        let rows = pack_openings(&[far, window(0.65, Beyond::OpenAir), shut, RoomOpening { room: 9, ..far }], 3, Vec3::new(10.0, 0.0, 0.0));
+        let rows = pack_openings(&[far, window(0.65, Beyond::OpenAir), shut, RoomOpening { room: 9, ..far }], 3, |_| Vec3::new(10.0, 0.0, 0.0));
         assert_eq!(rows.len(), 3 + 2 * 2);
         assert_eq!((rows[0], rows[1], rows[2]), ([3.0, 1.0, 0.0, 0.0], [0.0; 4], [5.0, 1.0, 0.0, 0.0]));
         assert_eq!((rows[3], rows[4]), ([10.0, 0.9, 1.5, 0.65], [10.0, 2.1, 3.0, -1.0]));
         assert_eq!(rows[6][3], 0.0);
-        assert_eq!(pack_openings(&[], 0, Vec3::ZERO), vec![[0.0; 4]]);
+        assert_eq!(pack_openings(&[], 0, |_| Vec3::ZERO), vec![[0.0; 4]]);
     }
 }

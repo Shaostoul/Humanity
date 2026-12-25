@@ -51,7 +51,7 @@ pub(crate) enum ActKind {
     /// Opening a guide, as the page notes it: `what` "library:<file stem>" (the Library page)
     /// or "how_to:<id>" (the How-to page's open).
     Read,
-    /// The Crafting page's Craft on recipe `what`.
+    /// The Workshop page's Craft on recipe `what`.
     Craft,
     /// The backpack's Plant on seed `what` (it sows into a grow machine within reach).
     Plant,

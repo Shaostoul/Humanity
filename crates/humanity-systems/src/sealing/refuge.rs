@@ -7,7 +7,7 @@
 //!
 //! THE DOOR opens by hand only while its two sides are nearly even (`hand`): the valve evens them first.
 //!
-//! WHOSE. Only the refuge of the home this game keeps is followed (`here`), never the ship's 34,110: about a
+//! WHOSE. Only the refuge of the home this game keeps is followed (`here`), never the ship's 33,154: about a
 //! microsecond a tick while it is shut and still. Two people of one household each see their own count of it.
 //!
 //! CLOCKS. Air goes through the door and the valve in real seconds, as through a hole; people breathe on the game's

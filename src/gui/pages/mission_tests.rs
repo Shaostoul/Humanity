@@ -10,7 +10,7 @@ fn answer() -> GuiCivStats {
     GuiCivStats::from_relay_json(&serde_json::json!({
         "population": {"total_members": 1234, "online_now": 17, "new_this_week": 3},
         "infrastructure": {"channels": 12, "voice_channels": 2, "projects": 7, "total_messages": 98765, "messages_today": 41},
-        "economy": {"active_listings": 5, "total_trades": 9, "total_reviews": 4},
+        "economy": {"active_listings": 5, "total_reviews": 4},
         "resources": {"total_tasks": 20, "tasks_completed": 15, "tasks_in_progress": 3, "tasks_open": 2},
         "social": {"total_dms": 6},
         "activity": {"most_active_channel": "welcome", "peak_online": 31}
@@ -39,9 +39,9 @@ fn the_numbers_are_the_answers() {
     assert_eq!(shown[0], (t("civilization.members"), "1234", tf("civilization.new_this_week", &[("n", &3)]).as_str()));
     assert_eq!(shown[2], (t("civilization.messages"), "98765", tf("civilization.new_today", &[("n", &41)]).as_str()));
     assert_eq!(shown[3].1, tf("civilization.channels_value", &[("n", &12), ("voice", &2)]));
-    assert_eq!(shown[7].1, tf("civilization.tasks_done_value", &[("done", &15), ("total", &20)]));
-    assert!((tiles[7].3 - 0.75).abs() < 1e-6, "tasks done fills three quarters of its bar");
-    assert_eq!(tiles.len(), 8, "eight tiles (Follows went: the server keeps no follow graph, so it was always 0)");
+    assert_eq!(shown[6].1, tf("civilization.tasks_done_value", &[("done", &15), ("total", &20)]));
+    assert!((tiles[6].3 - 0.75).abs() < 1e-6, "tasks done fills three quarters of its bar");
+    assert_eq!(tiles.len(), 7, "seven tiles (Follows went: the server keeps no follow graph; Trades completed went with the game's money)");
     let act = activity(&s);
     assert_eq!(act[0], (t("civilization.most_active_channel"), "#welcome".to_string()));
     assert_eq!(act[1].1, "31");

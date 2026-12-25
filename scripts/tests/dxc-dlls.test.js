@@ -359,6 +359,7 @@ const RIGS = {
   "verify-falls.js": "EXE",
   "verify-storeys.js": "EXE",
   "verify-tray.js": "EXE",
+  "verify-start-folder.js": "EXE",
   "measure-footprint.js": "EXE",
   "ai-talk-rig.js": "EXE",
   "verify-phone-start.js": "EXE",
@@ -380,7 +381,7 @@ test("every rig uses the shared lookup and carries no private one", () => {
   for (const [rig, exeVar] of Object.entries(RIGS)) {
     const src = fs.readFileSync(path.join(SCRIPTS, rig), "utf8");
     assert.match(src, /require\("\.\/lib\/dxc-dlls\.js"\)/, `${rig} must require scripts/lib/dxc-dlls.js`);
-    const call = new RegExp(`DXC\\.copyDxcDlls\\(\\{ exe: ${exeVar}, repo: REPO, dest: RIG, log \\}\\)`);
+    const call = new RegExp(`DXC\\.copyDxcDlls\\(\\{ exe: ${exeVar}, repo: REPO, dest: (RIG|path\\.dirname\\(pc\\.exe\\)), log \\}\\)`);
     assert.match(src, call, `${rig} must call DXC.copyDxcDlls`);
     assert.doesNotMatch(src, /"dxcompiler\.dll",\s*"dxil\.dll"/, `${rig} keeps its own dll list`);
   }

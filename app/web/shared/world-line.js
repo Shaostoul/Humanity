@@ -1,0 +1,159 @@
+// The line for the shared world, on the website's Avatar page (2026-12-23, docs/design/flood-defense.md section 15;
+// the desktop app's: src/gui/world_line.rs, whose words and rules these are). The game runs in the desktop app, so
+// here a person can take a place in line, watch it move while the app downloads, and be told when it is their turn:
+// the place belongs to their account, and the app they open then goes in with it.
+//
+// Asked of the server that serves this page: POST /api/world-line once, signed with the account's key, then
+// GET /api/world-line?ticket= as often as the server says (src/relay/world_line_api.rs). The ticket is kept for this
+// browser tab, so a reload keeps the place.
+(function () {
+  'use strict';
+
+  const KEPT = 'humanity_world_line';
+
+  /** What the server says of a place: { kind: 'line' | 'turn' | 'in' | 'full' | 'closed', ... }, or null for words this page
+   *  does not know. */
+  function read(v) {
+    if (!v) return null;
+    if (v.in === true) return { kind: 'in' };
+    if (v.full === true) return { kind: 'full' };
+    if (v.closed === true) return { kind: 'closed', until: String(v.until || '') };
+    if (v.turn === true) return { kind: 'turn', seconds: Number(v.seconds) || 0, again: Math.min(Number(v.seconds) || 0, 10) + 1 };
+    if (!Number.isInteger(v.place) || !Number.isInteger(v.of)) return null;
+    const m = Array.isArray(v.minutes) && v.minutes.length === 2 ? v.minutes : null;
+    return { kind: 'line', place: v.place, of: v.of, minutes: m, address: v.why === 'address', friend: typeof v.friend === 'boolean' ? v.friend : null, again: Math.min(Math.max(Number(v.again_s) || 10, 2), 600) };
+  }
+
+  /** "You are number 1,356 of 4,210 in line". */
+  function placeWords(i18n, p) {
+    return i18n.t('line.number', { place: p.place.toLocaleString('en-US'), of: p.of.toLocaleString('en-US') });
+  }
+
+  /** "About 25 minutes", "20 to 45 minutes", "3 to 5 hours", or that nobody can tell. */
+  function timeWords(i18n, minutes) {
+    if (!minutes) return i18n.t('line.time_unknown');
+    const hours = minutes[1] >= 180;
+    const of = function (m) { return hours ? Math.max(Math.floor((m + 30) / 60), 1) : m; };
+    const least = of(minutes[0]), most = of(minutes[1]), unit = hours ? 'hours' : 'minutes';
+    return least === most ? i18n.tn('line.about_' + unit, most) : i18n.t('line.range_' + unit, { least: least, most: most });
+  }
+
+  /** "2027-01-01" as a person writes it: "1 January 2027". */
+  function dateWords(i18n, day) {
+    const p = String(day).split('-').map(Number);
+    return i18n.t('files.item_view.day', { day: p[2], month: i18n.t('calendar.month_' + p[1]), year: p[0] });
+  }
+
+  /** The card, in `box`. */
+  function start(box) {
+    const i18n = window.i18n, t = function (k, v) { return i18n.t(k, v); };
+    let ticket = '', now = null, until = 0, timer = 0, said = '';
+
+    function el(tag, cls, words) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (words) n.textContent = words;
+      return n;
+    }
+    function button(key, act) {
+      const b = el('button', 'game-btn', t(key));
+      b.type = 'button';
+      b.dataset.tipDesc = t(key + '_hint');
+      b.addEventListener('click', act);
+      return b;
+    }
+    function keep(id) {
+      ticket = id || '';
+      if (ticket) sessionStorage.setItem(KEPT, ticket); else sessionStorage.removeItem(KEPT);
+    }
+    function draw() {
+      const kind = now ? now.kind : '';
+      const parts = [];
+      if (kind === 'line') {
+        parts.push(el('strong', '', placeWords(i18n, now)), el('p', '', timeWords(i18n, now.minutes)));
+        if (now.address) parts.push(el('p', '', t('line.address')));
+        // On a server where friends go ahead: that one did bring them, or that one can (from the app: the game runs there).
+        if (now.friend !== null) parts.push(el('p', '', t(now.friend ? 'line.friend_ahead' : 'line.friend_may')));
+        parts.push(el('p', '', t('line.web_meanwhile')), button('line.leave', leave));
+      } else if (kind === 'turn') {
+        const s = Math.max(Math.round((until - Date.now()) / 1000), 0);
+        parts.push(el('strong', '', t('line.turn_title')), el('p', '', t('line.turn_left', { time: Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') })), el('p', '', t('line.web_turn')), button('line.leave', leave));
+      } else {
+        parts.push(el('p', '', t(kind === 'in' ? 'line.web_in' : 'line.web_intro')));
+        if (said) parts.push(el('p', '', said));
+        if (kind !== 'in') parts.push(button('line.stand', stand));
+      }
+      box.replaceChildren.apply(box, parts);
+      box.setAttribute('aria-live', kind === 'turn' ? 'assertive' : 'polite');
+    }
+    function hear(v) {
+      const was = now && now.kind;
+      now = read(v);
+      if (v && v.ticket) keep(v.ticket);
+      if (!now || now.kind === 'full' || now.kind === 'closed') {
+        keep('');
+        said = !now ? '' : now.kind === 'full' ? t('line.out_full') : t('line.out_closed', { date: dateWords(i18n, now.until) });
+        now = null;
+      } else if (now.kind === 'turn') {
+        until = Date.now() + now.seconds * 1000;
+        if (was !== 'turn') ring();
+      }
+      plan(now && now.again);
+      draw();
+    }
+    function plan(seconds) {
+      clearTimeout(timer);
+      if (ticket && seconds) timer = setTimeout(ask, seconds * 1000);
+    }
+    /** Their turn: a sound, and the browser's own notice when the person allowed those. */
+    function ring() {
+      const a = new Audio('/assets/audio/ui/notification.ogg');
+      const p = a.play();
+      if (p && p.catch) p.catch(function () { /* the browser allows no sound before a click on the page */ });
+      if (window.Notification && Notification.permission === 'granted') {
+        new Notification(t('line.turn_title'), { body: t('line.web_turn'), icon: '/favicon.png', tag: 'world-line' });
+      }
+    }
+    async function ask() {
+      try {
+        const r = await fetch('/api/world-line?ticket=' + ticket);
+        if (r.status === 404) {
+          said = t(now && now.kind === 'turn' ? 'line.out_missed' : 'line.web_gone');
+          keep('');
+          now = null;
+          draw();
+        } else if (r.ok) hear(await r.json());
+        else plan(20);
+      } catch (e) { plan(20); }
+    }
+    async function stand() {
+      said = '';
+      const auth = window.getPqSignedAuth ? await window.getPqSignedAuth('world_line') : null;
+      if (!auth) { said = t('line.web_no_account'); draw(); return; }
+      // Asked for here, on a click, and only from somebody who wants to be told.
+      if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+      try {
+        const r = await fetch('/api/world-line', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(auth) });
+        if (r.ok) { hear(await r.json()); return; }
+        said = r.status === 503 ? t('line.out_full') : t('line.web_no_answer');
+      } catch (e) { said = t('line.web_no_answer'); }
+      draw();
+    }
+    function leave() {
+      if (ticket) fetch('/api/world-line?ticket=' + ticket, { method: 'DELETE' }).catch(function () { /* it goes by itself */ });
+      keep('');
+      clearTimeout(timer);
+      now = null;
+      said = t('line.out_left');
+      draw();
+    }
+
+    draw();
+    ticket = sessionStorage.getItem(KEPT) || '';
+    if (/^[0-9a-f]{32}$/.test(ticket)) ask(); else ticket = '';
+    // The seconds left of a turn.
+    setInterval(function () { if (now && now.kind === 'turn') draw(); }, 1000);
+  }
+
+  window.HosWorldLine = { read: read, placeWords: placeWords, timeWords: timeWords, dateWords: dateWords, start: start };
+})();

@@ -30,7 +30,7 @@ fn home() -> MachineHome {
 }
 
 fn placed(home: &MachineHome) -> PlacedMachine {
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (20.0, 20.0, 4.0), frame: (0.0, 0.0, 0.0) }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (20.0, 20.0, 4.0), frame: (0.0, 0.0, 0.0), half_turn: false }];
     home.placements(&std::collections::HashMap::new(), Some(&zones)).into_iter().find(|p| p.id == "tv").expect("the tv is placed")
 }
 
@@ -51,6 +51,7 @@ fn grab(home: &MachineHome, handle: Handle, x: f32, y: f32) -> ScreenGrab {
         frame,
         start_hit: Vec2::new(x, y),
         start_offset: inst.offset,
+        half_turn: false,
         def_size: (1.2, 0.7, 0.05),
         face: "front".into(),
         bezel: 0.02,

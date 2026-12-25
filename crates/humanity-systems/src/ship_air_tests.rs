@@ -67,13 +67,13 @@ fn the_shipped_file_parses_and_a_bad_one_says_why() {
     assert!(ShipAirData::parse(&SHIP_AIR_RON.replace("rot_years: 15.0", "rot_years: 0.0")).is_err());
 }
 
-/// The ring is the generator's: the design's table 12.2.
+/// The ring is the generator's: the design's table 12.2, less the homes that gave way to the pasture belt.
 #[test]
 fn a_ring_holds_the_air_the_generator_gives_it() {
     let m = model();
-    assert_eq!((m.rings, m.size.homes), (2, 17_055.0));
+    assert_eq!((m.rings, m.size.homes), (2, 16_577.0));
     assert!((m.size.volume_m3 / 2.089e9 - 1.0).abs() < 0.01, "{:.4e} m3", m.size.volume_m3);
-    assert!((m.m3_per_home() / 122_487.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
+    assert!((m.m3_per_home() / 126_019.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
 }
 
 /// air.ron's garden areas are the garden plans': each house design with each home garden by their
@@ -87,7 +87,7 @@ fn the_planted_areas_are_the_garden_plans() {
     const BED_M2: f64 = 2.0; // data/machines/catalog.ron "grow_bed", 2 x 1 m
     // Whether a look of data/ship/looks.ron laid as a garden's ground is green.
     let grows = |look: &str| match look {
-        "soil_on_steel_deck" | "mown_lawn" => true,
+        "soil_on_steel_deck" | "mown_lawn" | "meadow" | "flower_bed" => true,
         "straw_and_earth" | "greenhouse_floor" | "paving" => false,
         other => panic!("a garden's ground is {other}, and this test does not know whether it grows"),
     };
@@ -124,14 +124,12 @@ fn the_planted_areas_are_the_garden_plans() {
     }
     let data = humanity_ship::ship_gen::GenData::load(&dir).expect("the generator's data");
     let m = model();
-    let weights: f64 = data.rules.shared_cells.iter().map(|c| f64::from(c.weight)).sum();
     let order = &data.orders.iter().find(|(id, _)| id == "steel_ship").expect("the steel ship's order").1;
     let f = humanity_ship::ship_gen::generate("steel_ship", order, &data.rules, &data.bow).figures;
     let grid = humanity_ship::ship_gen::sizing::RingGrid::new(&data.rules, f.radius_m, f.length_m);
-    let shared_per_home = grid.shared as f64 / m.size.homes;
     for (design, plan) in [("commons", "commons_green"), ("park", "park_orchard")] {
-        let cell = data.rules.shared_cells.iter().find(|c| c.design.as_deref() == Some(design)).unwrap_or_else(|| panic!("no {design} cell"));
-        let share = f64::from(cell.weight) / weights * shared_per_home;
+        let cell = data.rules.shared_cells.iter().position(|c| c.design.as_deref() == Some(design)).unwrap_or_else(|| panic!("no {design} cell"));
+        let share = grid.how_many(&data.rules, cell) as f64 / m.size.homes;
         let (b, g) = areas(design, design, plan);
         beds += b * share;
         ground += g * share;
@@ -144,6 +142,29 @@ fn the_planted_areas_are_the_garden_plans() {
         row("grass_and_trees"),
         ground - beds
     );
+}
+
+/// THE HERDS' GRASS IS IN THE AIR'S SUMS (2026-12-23). The homes that gave way to it took their gardens with them,
+/// so without it a ring would have lost the work of 4% of its grass and said nothing. Its size is the ship generator's,
+/// 496 plots, and it does what as much of the homes' grass does, no more.
+#[test]
+fn the_pasture_catches_what_its_grass_does() {
+    let m = model();
+    assert_eq!(m.size.pasture_m2, 496.0 * 34.0 * 55.0);
+    let without = ShipAirModel { size: RingSize { pasture_m2: 0.0, ..m.size }, ..m.clone() };
+    let day = |m: &ShipAirModel| -> f64 { m.data.plants.iter().map(|p| m.kg(m.catch_g_m3_day(p, 400.0))).sum() };
+    let more = day(&m) - day(&without);
+    println!("a ring's plants catch {:.0} kg a day, the pasture {more:.0} of it", day(&m));
+    assert!((more - 927_520.0 * 0.0244).abs() < 1.0, "{more} kg a day");
+    let water = |m: &ShipAirModel| {
+        let mut air = m.settled();
+        m.step(&mut air, 0.0, 1.0);
+        m.kg(air.yesterday.water_in)
+    };
+    let more = water(&m) - water(&without);
+    assert!((more / (927_520.0 * 2.34) - 1.0).abs() < 1e-6, "{more} kg of water a day");
+    let bad = ShipAirData::parse(&SHIP_AIR_RON.replace("pasture: \"grass_and_trees\"", "pasture: \"hay\"")).unwrap_err();
+    assert!(bad.contains("'hay'"), "{bad}");
 }
 
 /// Nothing is made or lost: the carbon in the air, the plants, the soil and the scrubbers' store
@@ -698,7 +719,7 @@ fn the_status_says_how_the_ring_stands_and_what_comes_next() {
     assert!((taken / given - 1.0).abs() < 0.05, "{taken:.0} kg taken in and {given:.0} given back");
     // A person a home breathes out about 0.78 kg a day (air.ron).
     let people = s.gives_back.iter().find(|f| f.key == words::BY_PEOPLE).expect("people breathe").kg_day;
-    assert!((people / 17_055.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 17,055 people");
+    assert!((people / 16_577.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 16,577 people");
 
     let mut r = Run::new(dark());
     let t = std::time::Instant::now();
@@ -780,7 +801,7 @@ fn a_step_is_cheap() {
 fn the_ring_counts_its_animals_by_the_head() {
     let m = model();
     let hens = m.herds.iter().find(|h| h.creature == "chicken").expect("hens");
-    assert_eq!(hens.heads, 51_165.0);
+    assert_eq!(hens.heads, 49_731.0);
     assert!((hens.co2_g_day / 112.0 - 1.0).abs() < 0.02, "a hen breathes out {:.1} g a day", hens.co2_g_day);
     let herds: Vec<(&str, f64)> = m.herds.iter().filter(|h| h.creature != "chicken").map(|h| (h.creature.as_str(), h.heads)).collect();
     assert_eq!(herds, [("sheep", 440.0), ("goat", 60.0), ("cow", 40.0)]);

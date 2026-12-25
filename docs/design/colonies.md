@@ -49,12 +49,10 @@ build it in rungs").
    kind, each with its price in words a person reads ("$1.07 a liter"), what the world makes in a
    year ("1.9 billion tonnes"), the year, and where the number came from in its hint. The website's
    example mirrors it.
-6. **The mothership's market is the game's** (a later rung): the trading post's base values
-   (`data/trade_goods.ron`, credits) and what its homes make (drone mining, gardens), beside Earth's
-   real prices for the same goods.
+6. **The mothership has no market:** nothing aboard is bought or sold (2026-12-24, [ship-stores.md](ship-stores.md)).
+   What its homes make (drone mining, gardens) can stand here one day as amounts, never as prices.
 7. **The drone question stays his.** Rung 4 puts the real world's yearly production next to what the
-   game's drones mine today, as numbers in a short note (section 5); whether drone yields, or the
-   game's prices, should follow real ones is his call.
+   game's drones mine today, as numbers in a short note (section 5); whether drone yields should follow real ones is his call.
 
 ## 3. The data
 

@@ -413,7 +413,7 @@ and machines leave most of optics out.
   you anything: there is no zoom, no magnifier and no way to light a
   fire with a lens. Under the default settings, the Normal play mode
   (Settings > Gameplay > Play mode) uses up their materials (Creative,
-  and Dev if you choose it, use up nothing, though the Avatar page's Crafting section
+  and Dev if you choose it, use up nothing, though the Workshop page
   still wants the materials on hand), and "Start every session from the
   default home" is off, so anything you made is kept between launches.
   With that setting on, only your character carries between launches,

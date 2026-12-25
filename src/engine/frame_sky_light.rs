@@ -114,7 +114,9 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // Not under the construction editor's own sun (operator: a bad real sun angle can leave a build hard to
     // see with no way to fix it): that lights the scene alone, below, and the Sun's disc stays where it is.
     let construction_sun = state.gui_state.build.construction_active && state.gui_state.build.construction_sun_override;
-    let moon = stand.filter(|_| gi && !construction_sun).and_then(|s| {
+    // Between two stars neither the Sun nor the Moon lights the hull, the hubs or the discs; the build editor's own sun still does.
+    let at_a_stop = crate::engine::zone_view::at_a_stop(state);
+    let moon = stand.filter(|_| gi && !construction_sun && !at_a_stop).and_then(|s| {
         let to_moon = humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, moon_rel_earth_m - state.ship_world_pos);
         crate::renderer::key_lights::leading_moon(&s, to_moon, sun_dir)
     });
@@ -122,6 +124,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     // The light of the planets' own pass: seen from inside a ring too, whose sunline is the ring's alone.
     let sky_light = match moon {
         Some(m) => (m.dir, m.rgb, m.intensity),
+        None if at_a_stop => (sun_dir.as_vec3(), sun_colour, 0.0),
         None => (sun_dir.as_vec3(), sun_colour, crate::renderer::key_lights::CELESTIAL_SUN_I * sun_day),
     };
     gpu!(state).renderer.celestial_light = sky_light;
@@ -147,40 +150,43 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     }
     // ── THE SUNLINE (ship generator rung 3, 2026-12-19) ──
     // Inside a ring of the world ship the floor faces the axis all the way round, so lit by the
-    // Sun's one direction the far side overhead faced away and drew black. So there the key light is the ship's own: data/ship/sunline.ron at the hour
-    // a person reads aboard (on a 24-hour dial, as the HUD's day and night are), from the ring's
-    // axis. Its direction at the camera (the ring's up there) is the one the shadows and every
-    // single-direction user take; the shader points it at each fragment's own up from the axis
+    // Sun's one direction the far side overhead faced away and drew black. So there the key light is the ship's own: data/ship/sunline.ron at the
+    // ship's own hour (`time::ship_hour`: the one a person reads aboard, wherever the camera is), from the ring's
+    // axis, whichever side of the glass the camera is on (ring_shade::RingLights): each place takes the light of
+    // where it stands. Its direction at the camera (the ring's up there) is the one the shadows and every
+    // single-direction user take inside; the shader points it at each fragment's own up from the axis
     // rows (zone_view::ring_light). The construction editor's own sun still wins while it is on.
-    let hour = state
-        .gui_state
-        .world
-        .game_time
-        .as_ref()
-        .map(|t| t.local_hour.unwrap_or(t.hour) * 24.0 / t.hours_per_day.max(1) as f32)
-        .unwrap_or(12.0);
-    let ring = if construction_sun { None } else { crate::engine::zone_view::ring_light(state, hour) };
-    gpu!(state).renderer.ring_light = ring.map(|r| r.rows).unwrap_or([[0.0; 4]; 2]);
+    let ring = if construction_sun { None } else { crate::engine::zone_view::ring_light(state) };
+    let lit = |strength: f32| if gi { strength } else { 0.0 };
+    let own = ring.map(|r| (r.up_at_camera.to_array(), r.down.0, lit(r.down.1)));
+    gpu!(state).renderer.ring_light = ring.zip(own).map_or_else(Default::default, |(r, own)| {
+        crate::renderer::ring_shade::RingLights::new(&r.place, own, (sky_light.0.to_array(), sky_light.1, lit(sky_light.2)))
+    });
+    // Its bars too far off to be drawn, from inside a ring or out (rung 3h).
+    let lines = crate::engine::zone_view::ship_lines(state);
+    gpu!(state).renderer.ship_lines = lines;
     // The shade on its deck, lit by the ground and the far side (rung 3f, renderer/ring_shade.rs),
     // with the lighting switched off as the sunline is.
     let eye = state.camera.effective_position();
-    // From outside a ring only that light is its own; the Sun stays the key light, and nothing is
-    // measured round an eye that stands on no deck.
+    // Nothing of the ground is measured round an eye that stands on no deck.
     let inside = ring.filter(|r| r.inside);
     let ground = inside.filter(|_| gi).and_then(|r| crate::engine::far_plots::ground_squares(&mut state.zone_view.far, r.at, eye));
     gpu!(state).renderer.ring_shade = ring.filter(|_| gi).map(|r| r.shade);
     gpu!(state).renderer.ring_ground = ground;
+    gpu!(state).renderer.street_lamps = ring.filter(|_| gi).map_or([[0.0; 4]; 6], |r| r.lamps);
+    state.zone_view.lamps_lit = ring.map_or(0.0, |r| r.lamps_lit);
     // On a world's ground: which way is up there and how high the camera is, for how much of the sky each
     // place sees (renderer/open_sky.rs).
-    let height = state.gui_state.world.surface_altitude_m.filter(|_| gi && ring.is_none() && state.frame_lock_body.is_some());
+    let height = state.gui_state.world.surface_altitude_m.filter(|_| gi && inside.is_none() && state.frame_lock_body.is_some());
     gpu!(state).renderer.open_ground = height.map(|eye_m| crate::renderer::open_sky::OpenGround {
         up: humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, up_world).normalize_or_zero().as_vec3(),
         eye_m,
     });
     crate::engine::frame_ground_cover::run(state, mu_sun);
     state.zone_view.sunline_now = inside.map(|r| r.light);
+    state.zone_view.ring_now = ring.map(|r| (r.inside, r.hour, r.light));
     let (light_dir, light_color, strength) = match inside {
-        Some(r) => (r.up_at_camera, r.light.colour, crate::renderer::light::units(r.light.lux, r.light.colour)),
+        Some(r) => (r.up_at_camera, r.down.0, r.down.1),
         None if construction_sun => {
             let hour = state.gui_state.build.construction_sun_override_hour;
             let day = humanity_systems::time::TimeSystem::sun_direction(hour);

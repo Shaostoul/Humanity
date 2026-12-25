@@ -17,6 +17,56 @@ use crate::sunline::{Light, Sunline};
 /// Where the file lives under the data folder.
 pub const SHIP_LAMPS_FILE: &str = "ship/lamps.ron";
 
+/// WHERE THE SHIP STANDS: by a star, or at a stop between two (docs/design/ship-lamps.md, sections 6 and 7). One
+/// word a save keeps; until the ship can jump, only the Dev page and the rigs change it. Between the stars there is no sun, planet
+/// or moon to draw or be lit by, and the lamps under the roof's bars make the day in a ring.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Stands {
+    #[default]
+    ByAStar,
+    BetweenTheStars,
+}
+
+impl Stands {
+    pub const ALL: [Stands; 2] = [Stands::ByAStar, Stands::BetweenTheStars];
+
+    /// The word a save, a rig and the words file know it by.
+    pub fn id(self) -> &'static str {
+        match self {
+            Stands::ByAStar => "by_a_star",
+            Stands::BetweenTheStars => "between_the_stars",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|s| s.id() == id)
+    }
+
+    /// Serde's: a save says nothing while the ship stands where every ship starts.
+    pub fn is_by_a_star(&self) -> bool {
+        *self == Stands::ByAStar
+    }
+}
+
+/// A strip of lamps as the shader draws it on the roof's bars (90-fragment-main.wgsl, `ship_strip`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Strip {
+    /// How bright it looks in its beam, times the light it puts on level ground (irradiance).
+    pub gain: f32,
+    /// The cosine of its beam's half angle.
+    pub cos_beam: f32,
+}
+
+impl Strip {
+    /// How much of its brightness an eye sees, 0 to 1, where the line from the strip to the eye makes an angle of cosine
+    /// `cos_down` with straight down. All of it inside the beam, none outside, and a soft edge over the beam's
+    /// outer tenth. LOCKSTEP with `ship_strip` in the shader.
+    pub fn seen(&self, cos_down: f32) -> f32 {
+        ((cos_down - self.cos_beam) / (0.2 * (1.0 - self.cos_beam)).max(1.0e-6)).clamp(0.0, 1.0)
+    }
+}
+
 /// One kind of ground and the lamps over it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -75,6 +125,14 @@ impl ShipLamps {
             }
         }
         Ok(())
+    }
+
+    /// The strips as they look from below, where they cover `cover` of the roof (0 to 1). What they give the ground
+    /// comes out of that share of the sky and out of the beam's cone alone, so the narrower the beam and the thinner the
+    /// strip, the brighter it looks: at 4 degrees and a fifth of the roof, 11 million cd/m2 for 32,000 lux.
+    pub fn strip(&self, cover: f64) -> Strip {
+        let (sin, cos) = (crate::det_math::sin(self.beam_deg.to_radians()), crate::det_math::cos(self.beam_deg.to_radians()));
+        Strip { gain: (1.0 / (std::f64::consts::PI * sin * sin * cover.clamp(1.0e-3, 1.0))) as f32, cos_beam: cos as f32 }
     }
 
     /// Watts of lamp a square metre of floor for this much light.
@@ -142,7 +200,7 @@ pub fn light_at(sunline: &Sunline, hour: f32, lux: f64) -> Light {
 mod tests {
     use super::*;
 
-    const FLOOR_M2: f64 = 2249.0;
+    const FLOOR_M2: f64 = 2313.0;
     const DAY: f64 = 32_000.0;
 
     fn data_dir() -> std::path::PathBuf {
@@ -157,15 +215,15 @@ mod tests {
         ShipLamps::load(&data_dir()).expect("data/ship/lamps.ron parses")
     }
 
-    /// The shipped order, and an ordinary day everywhere while there is power: about 476 kW a home (cooling.js:
-    /// 8,116 MW a ring of 17,055 homes). Its day is the sunline's.
+    /// The shipped order, and an ordinary day everywhere while there is power: about 490 kW a home (cooling.js:
+    /// 8,116 MW a ring of 16,577 homes). Its day is the sunline's.
     #[test]
     fn the_shipped_lamps_make_an_ordinary_day_everywhere() {
         let l = shipped();
         assert_eq!(l.ground.iter().map(|g| g.id.as_str()).collect::<Vec<_>>(), ["lawns_and_streets", "trees", "beds"]);
         assert_eq!(f64::from(Sunline::load(&data_dir()).unwrap().day.lux), DAY);
         let whole = l.whole_day_watts(FLOOR_M2, DAY);
-        assert!((475_000.0..477_000.0).contains(&whole), "{whole} W a home");
+        assert!((488_500.0..490_500.0).contains(&whole), "{whole} W a home");
         assert!(l.levels(whole, FLOOR_M2, DAY).iter().all(|lux| (lux - DAY).abs() < 1e-3), "power for all of it is the day everywhere");
         assert_eq!(l.levels(whole * 5.0, FLOOR_M2, DAY), [DAY; 3], "more power than it wants makes no brighter day");
         assert!((1.0..10.0).contains(&l.beam_deg), "a narrow beam keeps the view out clear (ship-lamps.md)");
@@ -211,7 +269,7 @@ mod tests {
         assert_eq!(bare.levels(whole * 0.1, FLOOR_M2, DAY)[1], 400.0, "no trees, and none lit");
     }
 
-    /// The operator's answer changes the file and no code: another order, or streets that are always dark.
+    /// Playing it another way changes the file and no code: another order, or streets that are always dark.
     #[test]
     fn another_answer_is_another_file() {
         let line = "        (id: \"lawns_and_streets\", lamps_m2_a_home: None, day: 1.0, least_lux: 400.0),";
@@ -254,6 +312,61 @@ mod tests {
         }
     }
 
+    /// The strips look as bright as the design says (ship-lamps.md, section 3): 32,000 lux of day out of bars 38 cm wide
+    /// every 2 m is 11 million cd/m2 in a beam of 4 degrees, 1.8 million at 10 and 0.2 million at 30.
+    #[test]
+    fn a_strip_is_as_bright_as_its_beam_is_narrow() {
+        for (beam, cd_m2) in [(4.0, 11.0e6), (10.0, 1.8e6), (30.0, 0.2e6)] {
+            let l = ShipLamps { beam_deg: beam, ..shipped() };
+            let got = f64::from(l.strip(0.38 / 2.0).gain) * DAY;
+            assert!((got / cd_m2 - 1.0).abs() < 0.08, "a beam of {beam} degrees looks {got:.0} cd/m2, not {cd_m2:.0}");
+        }
+    }
+
+    /// Only the bars right overhead shine: a strip is whole from under it, gone just past its beam, and dark to
+    /// anyone looking along the street at the roof. A beam of 90 degrees, a bare strip, shows everywhere (the way this
+    /// check goes red).
+    #[test]
+    fn the_bars_along_the_street_stay_dark() {
+        let at = |s: &Strip, deg_from_down: f64| s.seen(crate::det_math::cos(deg_from_down.to_radians()) as f32);
+        let ours = shipped().strip(0.19);
+        assert_eq!(at(&ours, 0.0), 1.0);
+        assert_eq!(at(&ours, 3.5), 1.0, "whole to nine tenths of the beam");
+        assert!(at(&ours, 3.8) > 0.0 && at(&ours, 3.8) < 1.0, "with a soft edge");
+        for deg in [4.1, 10.0, 45.0, 70.0, 89.0, 120.0, 180.0] {
+            assert_eq!(at(&ours, deg), 0.0, "{deg} degrees off straight down");
+        }
+        // 20 degrees up along the street is 70 degrees off straight down.
+        let bare = ShipLamps { beam_deg: 90.0, ..shipped() }.strip(0.19);
+        assert_eq!(at(&bare, 70.0), 1.0, "a bare strip shines in your eyes all along the street");
+    }
+
+    /// The shader draws the strips by the same sum.
+    #[test]
+    fn the_shader_draws_the_same_strips() {
+        let main = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+        let body = main.split("fn ship_strip(").nth(1).and_then(|t| t.split("\n}").next()).expect("ship_strip is in the shader");
+        for line in [
+            "let cos_down = -dot(to_eye, key_light_dir(p));",
+            "let seen = clamp((cos_down - cos_beam) / max(0.2 * (1.0 - cos_beam), 1.0e-6), 0.0, 1.0);",
+            "let own = key_light(p);",
+            "return own.rgb * own.w * (gain * seen);",
+        ] {
+            assert!(body.contains(line), "ship_strip no longer has: {line}");
+        }
+    }
+
+    /// The words a save and a rig use are the ones serde writes, and a save from before has the ship by a star.
+    #[test]
+    fn where_the_ship_stands_has_one_word() {
+        for s in Stands::ALL {
+            assert_eq!(Stands::from_id(s.id()), Some(s));
+            assert_eq!(ron::to_string(&s).unwrap(), s.id());
+        }
+        assert_eq!(Stands::from_id("somewhere"), None);
+        assert!(Stands::default().is_by_a_star());
+    }
+
     /// A file that makes no sense is refused with its reason.
     #[test]
     fn a_broken_file_is_refused() {
@@ -266,6 +379,6 @@ mod tests {
         assert!(bad("id: \"trees\"", "id: \"beds\"").contains("twice"));
         assert!(bad("umol_a_joule: 2.8", "umol_a_joule: 0.0").contains("above 0"));
         assert!(bad("beam_deg: 4.0", "beam_deg: 120.0").contains("at most 90"));
-        assert!(bad("lamps_m2_a_home: Some(370.0), day: 1.0", "lamps_m2_a_home: Some(370.0), day: 1.5").contains("trees"));
+        assert!(bad("lamps_m2_a_home: Some(371.0), day: 1.0", "lamps_m2_a_home: Some(371.0), day: 1.5").contains("trees"));
     }
 }

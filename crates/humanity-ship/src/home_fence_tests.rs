@@ -31,7 +31,7 @@ fn area(v: &[Vertex], i: &[u32]) -> f32 {
 /// both shapes, near and far: every corner is within half the thickness (and a leaf or a cope stone's
 /// width) of the line of an edge fence and no taller than it; along each fence something stands every
 /// half metre at most of its height; every face looks out, so none is see-through; and it keeps to its
-/// triangles.
+/// triangles. A wall near by is its core, which its stones (stone_wall_tests.rs) are laid over.
 ///
 /// Seen red 2026-12-23 with the sides turned inward: "homestead, dry_stone, near false: its faces close in
 /// 6.0 m3 of 30.6".
@@ -80,11 +80,11 @@ fn a_thick_fence_stands_on_every_edge_fence_and_nowhere_else() {
                     assert!(low > r.height * 0.85, "{what}: {low:.2} m tall somewhere along a fence of {} m", r.height);
                 }
                 // What its faces close in, counted by the side they are drawn from: a face turned inward takes
-                // away. (Its foot, on the ground, adds nothing.) Leaves and stones lie over a body of their own.
+                // away. (Its foot, on the ground, adds nothing.) Leaves lie over a body of their own.
                 let within: f32 = triangles(&g.vertices, &g.indices).map(|[a, b, c]| a.dot(b.cross(c)) / 6.0).sum();
                 let solid: f32 = runs.iter().map(|r| r.len * r.height * shape.thick_m).sum();
-                let most = if near { 2.6 } else { 1.05 };
-                assert!(within > solid * 0.7 && within < solid * most, "{what}: its faces close in {within:.1} m3 of {solid:.1}");
+                let (least, most) = if !near { (0.7, 1.05) } else if shape.stones.is_some() { (0.45, 0.8) } else { (0.7, 2.6) };
+                assert!(within > solid * least && within < solid * most, "{what}: its faces close in {within:.1} m3 of {solid:.1}");
                 let count = g.indices.len() / 3;
                 eprintln!("{what}: {count} triangles, {:.2} MB", (g.vertices.len() * 32 + g.indices.len() * 4) as f32 / 1e6);
                 assert!(count < if near { 60_000 } else { 200 }, "{what}: {count} triangles");
@@ -110,8 +110,8 @@ fn a_cut_leaves_a_gap_in_a_hedge() {
 }
 
 /// A HOME WITH A HEDGE HAS IT ON ITS EDGES IN PLACE OF THE BOARDS, AND BOARDS WITHIN. The shipped
-/// homestead and tower house with each fence picked: a hedge's or a wall's leaves and stones are drawn, no
-/// board of the design's edge fence is left inside them, and the fence inside the plot (the hens'
+/// homestead and tower house with each fence picked: a hedge with its leaves or a wall's core is drawn, no
+/// board of the design's edge fence is left inside it, and the fence inside the plot (the hens'
 /// run, the balcony's rail) is the row its finish names.
 ///
 /// Seen red 2026-12-23 with the shell's boards drawn as well: "homestead: 419 m2 in the look of hedge, whose

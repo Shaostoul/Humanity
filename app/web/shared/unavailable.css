@@ -20,7 +20,7 @@
   padding: var(--space-sm) var(--space-md);
   background: var(--bg-secondary);
   color: var(--text-muted);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   font: inherit;
   text-align: center;
@@ -53,7 +53,7 @@
   display: none;
   margin-top: var(--space-sm);
   padding-top: var(--space-sm);
-  border-top: 1px solid var(--border);
+  border-top: var(--line);
   color: var(--text-secondary);
   text-align: left;
 }
@@ -71,4 +71,3 @@
 .btn-unavailable-row:hover,
 .btn-unavailable-row:focus,
 .btn-unavailable-row[aria-expanded="true"] { border-color: var(--border); }
-@media (prefers-reduced-motion: reduce) { .btn-unavailable-arrow { transition: none; } }

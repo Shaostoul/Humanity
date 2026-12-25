@@ -278,10 +278,10 @@ window.openSceneManager = function() {
 
   if (scenes.length) {
     html += scenes.map((s, i) => `
-      <div style="display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) 0;border-bottom:1px solid var(--border);font-size:0.78rem;">
+      <div style="display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) 0;border-bottom:var(--line);font-size:0.78rem;">
         <span style="flex:1;color:var(--text);">${s.name}</span>
-        <button ${hosOn.attr('click', `loadScene(${hosNum(i)})`)} style="background:var(--accent-dim);border:1px solid var(--accent);color:var(--accent);padding:var(--space-xs) var(--space-md);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">${i18n.html('chat.picture_load')}</button>
-        <button ${hosOn.attr('click', `deleteScene(${hosNum(i)})`)} aria-label="${i18n.html('common.delete')}" data-tip-desc="${i18n.html('chat.stream_web.delete_scene_hint')}" style="background:transparent;border:1px solid var(--danger);color:var(--danger);padding:var(--space-xs) var(--space-sm);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">✕</button>
+        <button ${hosOn.attr('click', `loadScene(${hosNum(i)})`)} style="background:var(--accent-dim);border:var(--line-edge) var(--line-style) var(--accent);color:var(--accent);padding:var(--space-xs) var(--space-md);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">${i18n.html('chat.picture_load')}</button>
+        <button ${hosOn.attr('click', `deleteScene(${hosNum(i)})`)} aria-label="${i18n.html('common.delete')}" data-tip-desc="${i18n.html('chat.stream_web.delete_scene_hint')}" style="background:transparent;border:var(--line-edge) var(--line-style) var(--danger);color:var(--danger);padding:var(--space-xs) var(--space-sm);border-radius:var(--radius-sm);cursor:pointer;font-size:0.72rem;">✕</button>
       </div>
     `).join('');
   } else {
@@ -289,7 +289,7 @@ window.openSceneManager = function() {
   }
 
   html += '<div style="display:flex;gap:var(--space-md);margin-top:var(--space-md);">';
-  html += '<input type="text" id="scene-name-input" placeholder="' + i18n.html('chat.stream_web.scene_name') + '" style="flex:1;padding:var(--space-sm) var(--space-md);background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-size:0.78rem;">';
+  html += '<input type="text" id="scene-name-input" placeholder="' + i18n.html('chat.stream_web.scene_name') + '" style="flex:1;padding:var(--space-sm) var(--space-md);background:var(--bg-input);border:var(--line);border-radius:var(--radius-sm);color:var(--text);font-size:0.78rem;">';
   html += '<button ' + hosOn.attr('click', 'saveCurrentScene()') + ' style="background:var(--accent);border:none;color:#fff;padding:var(--space-sm) var(--space-lg);border-radius:var(--radius-sm);cursor:pointer;font-size:0.78rem;">' + i18n.html('chat.stream_web.save_scene') + '</button>';
   html += '</div></div>';
 
@@ -310,7 +310,7 @@ window.openSceneManager = function() {
 window.saveCurrentScene = function() {
   const nameInput = document.getElementById('scene-name-input');
   const name = nameInput ? nameInput.value.trim() : '';
-  if (!name) { alert(i18n.t('chat.stream_web.scene_needs_name')); return; }
+  if (!name) { hosNotice(i18n.t('chat.stream_web.scene_needs_name'), 'error'); return; }
   const scene = {
     name,
     micDevice: document.getElementById('studio-mic-select')?.value || '',

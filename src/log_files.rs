@@ -189,6 +189,9 @@ fn init_now(names: &LogNames) {
     log::info!("log file:  {}", run_path.display());
     log::info!("crash log: {}", crash_path.display());
     log::info!("last run:  {}", dir.join(names.previous).display());
+    // Where this start began and where it works, settled before there was a log.
+    #[cfg(not(target_os = "android"))]
+    crate::start_folder::say();
     log::info!("os: {} arch: {}", std::env::consts::OS, std::env::consts::ARCH);
 }
 

@@ -189,7 +189,7 @@ pub(crate) fn spawn_home_machine_entity(
     def: &humanity_ship::machines::MachineDef,
     power_islands: &std::collections::HashMap<String, u32>,
     water_islands: &std::collections::HashMap<String, u32>,
-    // The machine's RESOLVED world position where the caller has one
+    // The machine's RESOLVED world position, and its turn there in degrees, where the caller has them
     // (load_world's placement pass); None falls back to the instance's raw
     // offset. That offset is ZONE-LOCAL since increment 1a
     // (docs/design/ship-homes-and-logistics.md), and in the home's zone it is
@@ -198,7 +198,7 @@ pub(crate) fn spawn_home_machine_entity(
     // resolve pass and nothing there reads the position (no room bounds are
     // published before world load); Enter World despawns + respawns every
     // machine with its resolved position.
-    world_pos: Option<Vec3>,
+    stands: Option<(Vec3, f32)>,
     // Typed-container archetypes (v0.728). None in MENU mode (the DataStore
     // isn't threaded there and those entities are despawned + respawned by
     // load_world before the walk-up cards can ever render them).
@@ -241,9 +241,8 @@ pub(crate) fn spawn_home_machine_entity(
     let _ = world.insert_one(
         e,
         humanity_core::ecs::components::Transform {
-            position: world_pos
-                .unwrap_or_else(|| Vec3::new(inst.offset.0, inst.offset.1, inst.offset.2)),
-            rotation: Quat::from_rotation_y(inst.rotation.to_radians()),
+            position: stands.map_or_else(|| Vec3::new(inst.offset.0, inst.offset.1, inst.offset.2), |(at, _)| at),
+            rotation: Quat::from_rotation_y(stands.map_or(inst.rotation, |(_, yaw)| yaw).to_radians()),
             scale: Vec3::ONE,
         },
     );

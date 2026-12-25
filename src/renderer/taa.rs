@@ -318,7 +318,7 @@ pub struct Taa {
     body_now: Option<(DVec3, DQuat)>,
     body_last: Option<(DVec3, DQuat)>,
     /// Last frame's home transform, home to render (`taa_begin_frame`).
-    home_last: Option<Mat4>,
+    home_last: Option<DMat4>,
     reset_asked: bool,
     was_on: bool,
     pub(super) now: Cell<FrameNow>,
@@ -508,16 +508,16 @@ impl Renderer {
     }
 
     /// Start a frame: this frame's jitter, last frame's matrices in this frame's render space, and
-    /// whether the history survives. `home` is where the home frame stands in render space this
-    /// frame, home to render (the engine's state::HomeFrame: its offset and, off the ship's frame,
-    /// its turn; the scene list is the home's contents put there), so the scene pass's last frame
+    /// whether the history survives. `home` is where the ship stands in render space this
+    /// frame, ship to render (the engine's `HomeFrame::ship`: the scene list is the home's contents put
+    /// there), so the scene pass's last frame
     /// is re-expressed by how the home moved and turned; the people in the scene list who
     /// stand in the planet's render space ride the motion book (their last model, carried the same
     /// way), not this matrix. Measured 2026-11-13: taking the planet's frame delta for the whole
     /// scene list (whenever the player was frame-locked and not riding) gave the parked crowd
     /// vantage's walls 4 pixels of motion they did not have.
     /// render space (the player on the ground, not aboard): it moves with the body frame too.
-    pub fn taa_begin_frame(&mut self, camera: &Camera, home: Mat4) {
+    pub fn taa_begin_frame(&mut self, camera: &Camera, home: DMat4) {
         let on = self.taa_on();
         let moves = on || self.camera_blur.wants_motion();
         let size = self.world_size();
@@ -532,7 +532,8 @@ impl Renderer {
         // The home: render = home_then * p last frame and home * p now, so last frame's render
         // space is this one's taken back into the home and out again by last frame's transform.
         let scene_old_from_new = match self.taa.home_last {
-            Some(h) => h * home.inverse(),
+            // In 64 bits: the plates of the ring's floor turn about its axis, kilometres off.
+            Some(h) => (h * home.inverse()).as_mat4(),
             None => Mat4::IDENTITY,
         };
         self.taa.home_last = Some(home);

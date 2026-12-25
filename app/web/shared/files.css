@@ -16,9 +16,9 @@
    (2026-10-20, /shared/how-it-works.css; the desktop's heading row and files/how.rs). */
 .files-head { margin-bottom: var(--space-sm); }
 .files-title-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-lg); }
-.files-head h1 { margin: 0; font-size: var(--text-3xl); font-weight: 400; color: var(--text); }
+.files-head h1 { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text); }
 .files-status-text, .files-notice-text, .files-members-line, .files-picks-note-text {
-  background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  background: var(--bg-card); border: var(--line); border-left: 3px solid var(--accent);
   border-radius: var(--radius); padding: var(--space-md) var(--space-lg); margin-bottom: var(--space-md);
   font-size: var(--text-sm); color: var(--text-secondary);
 }
@@ -31,7 +31,7 @@
 .files-search { flex: 0 1 180px; min-width: 120px; }
 .files-check { display: inline-flex; align-items: center; gap: 4px; margin-right: var(--space-sm); font-size: var(--text-sm); color: var(--text); cursor: pointer; }
 .files-panel { margin-bottom: var(--space-md); }
-.files-form h2, .files-featured h2, .files-panel h2 { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; }
+.files-form h2, .files-featured h2, .files-panel h2 { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); }
 .files-field { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-xs); margin: 0 0 var(--space-md); padding: 0; border: 0; font-size: var(--text-sm); color: var(--text-secondary); }
 .files-field legend { font-size: var(--text-sm); margin-bottom: var(--space-xs); }
 .files-hint { color: var(--text-muted); font-size: var(--text-sm); margin: 0 0 var(--space-sm); }
@@ -50,13 +50,12 @@
    greyed out (disabled) while the tick is off, as the desktop's add_enabled_ui does. */
 .files-post-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
 .files-post-row .files-check { margin-right: 0; }
-.files-post-row .files-select:disabled { opacity: 0.5; cursor: not-allowed; }
+.files-post-row .files-select:disabled { opacity: var(--off-solid); cursor: not-allowed; }
 /* The Upload button wears the nav bar's current-page border (/shared/shell.js .hub-nav .tab.active:
    its `channeling` RGB cycle), and stops moving under reduced motion as the nav's does
-   ([data-reduced-motion] in theme.css, and the system's own setting here). Still, it keeps a ring
+   ([data-reduced-motion] in theme.css, the device's own setting included). Still, it keeps a ring
    in the accent colour, as the desktop's rgb_border holds one when animations are off. */
 .files-btn-rgb { animation: channeling 3s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .files-btn-rgb { animation: none; outline: 2px solid var(--accent); outline-offset: 2px; } }
 [data-reduced-motion] .files-btn-rgb { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The upload window (/files?window=upload, in a frame over the chat): Add to Files alone. */
 .files-window { padding-top: var(--space-md); }
@@ -64,7 +63,7 @@
 .files-featured-row { display: flex; align-items: flex-start; gap: var(--space-md); overflow-x: auto; padding-bottom: var(--space-sm); }
 .files-featured-row .files-tile { flex: 0 0 220px; }
 .files-grid { display: grid; grid-template-columns: repeat(auto-fill, 220px); align-items: start; gap: var(--space-md); }
-.files-tile { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; padding: var(--space-sm); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+.files-tile { box-sizing: border-box; display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; padding: var(--space-sm); background: var(--bg-card); border: var(--line); border-radius: var(--radius); }
 .files-tile-featured { border-color: var(--accent); }
 .files-thumb {
   width: 100%; height: 150px; border-radius: var(--radius); border: 0;
@@ -113,7 +112,7 @@
 .files-takedown-check { display: flex; align-items: flex-start; margin: var(--space-sm) 0; }
 .files-foot { margin-top: var(--space-xl); }
 .files-report-reason-help { border-left: 3px solid var(--warning); background: var(--bg-secondary); padding: var(--space-sm) var(--space-md); font-size: var(--text-sm); margin: var(--space-sm) 0; }
-.files-report-help { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); margin: var(--space-sm) 0; font-size: var(--text-sm); }
+.files-report-help { border: var(--line); border-radius: var(--radius); padding: var(--space-sm) var(--space-md); margin: var(--space-sm) 0; font-size: var(--text-sm); }
 .files-report-emergency { font-size: var(--text-lg); margin: var(--space-xs) 0; }
 .files-report-child { margin-top: var(--space-sm); }
 .files-tile-title { font-size: var(--text-base); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -125,17 +124,17 @@
   position: fixed; inset: 0; z-index: var(--z-shade); background: var(--bg-modal);
   display: flex; align-items: center; justify-content: center; padding: var(--space-xl);
 }
-.files-viewer-box { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-lg); max-width: min(1000px, 100%); max-height: 100%; overflow: auto; }
+.files-viewer-box { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--space-lg); max-width: min(1000px, 100%); max-height: 100%; overflow: auto; }
 .files-viewer-close { float: right; margin-bottom: var(--space-md); }
 .files-viewer-img, .files-viewer-video { display: block; max-width: 100%; max-height: 70vh; margin: 0 auto var(--space-md); clear: both; }
 .files-viewer-file { clear: both; display: flex; flex-direction: column; gap: var(--space-sm); align-items: flex-start; margin-bottom: var(--space-md); }
 .files-viewer-name { word-break: break-all; }
-.files-viewer-title { margin: 0; font-size: var(--text-xl); font-weight: 400; }
+.files-viewer-title { margin: 0; font-size: var(--text-xl); font-weight: var(--text-weight); }
 .files-viewer-desc { white-space: pre-wrap; margin: var(--space-sm) 0; }
 .files-viewer-meta { margin: 0 0 var(--space-xs); color: var(--text-secondary); font-size: var(--text-sm); } #files-item-counts, #files-item-since { color: var(--text-muted); }
 .files-list { margin-left: var(--space-xl); font-size: var(--text-sm); }
 /* The Media and Admin tabs, for admins (round 5). */
-.files-tabs { display: flex; gap: var(--space-xs); border-bottom: 1px solid var(--border); margin-bottom: var(--space-lg); }
+.files-tabs { display: flex; gap: var(--space-xs); border-bottom: var(--line); margin-bottom: var(--space-lg); }
 .files-tab {
   font-family: inherit; cursor: pointer; background: none; color: var(--text-secondary); font-size: var(--text-sm);
   border: none; border-bottom: 2px solid transparent; padding: var(--space-sm) var(--space-lg); margin-bottom: -1px;
@@ -148,8 +147,8 @@
 .files-sentinel { height: 1px; }
 .files-select-small { padding: var(--space-xs) var(--space-sm); font-size: var(--text-sm); }
 .files-admin-block { margin-top: var(--space-lg); }
-.files-admin-block h3 { margin: 0 0 var(--space-sm); font-size: var(--text-base); font-weight: 400; }
-.files-admin-block h4 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-sm); font-weight: 400; color: var(--text-secondary); }
+.files-admin-block h3 { margin: 0 0 var(--space-sm); font-size: var(--text-base); font-weight: var(--text-weight); }
+.files-admin-block h4 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-sm); font-weight: var(--text-weight); color: var(--text-secondary); }
 .files-admin-rows { display: flex; flex-direction: column; gap: var(--space-sm); }
 .files-admin-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
 .files-admin-row-text { flex: 1; min-width: 180px; font-size: var(--text-sm); word-break: break-word; }
@@ -169,7 +168,7 @@ textarea.files-input { width: 480px; }
 .files-licence-line { font-size: var(--text-sm); margin-top: var(--space-sm); }
 .files-item-game { color: var(--success); }
 .files-item-files { margin: var(--space-md) 0; display: flex; flex-direction: column; gap: var(--space-xs); }
-.files-item-files h3, .files-item-files h4 { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: 400; }
+.files-item-files h3, .files-item-files h4 { margin: 0 0 var(--space-xs); font-size: var(--text-base); font-weight: var(--text-weight); }
 .files-item-file-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
 .files-item-file-name { min-width: 0; font-size: var(--text-sm); word-break: break-all; }
 /* What kind of file it is, under its row (2026-10-17, /shared/file-risk.js): the warning colour, and
@@ -181,7 +180,7 @@ textarea.files-input { width: 480px; }
 .files-item-buttons { align-items: center; }
 .files-item-buttons .files-tile-actions { margin-top: 0; }
 .files-item-edit .files-edit { margin-top: var(--space-md); margin-bottom: 0; }
-.files-edit h3 { margin-bottom: var(--space-md); font-size: var(--text-base); font-weight: 400; }
+.files-edit h3 { margin-bottom: var(--space-md); font-size: var(--text-base); font-weight: var(--text-weight); }
 .files-licence-row { display: flex; flex-wrap: wrap; gap: var(--space-sm); align-items: center; }
 .files-licence-name { }
 .files-licence-more { display: flex; flex-direction: column; gap: var(--space-xs); align-items: flex-start; }
@@ -207,7 +206,7 @@ textarea.files-input { width: 480px; }
 .files-panes-down { height: max(560px, calc(100vh - var(--hos-nav-h, 48px) - var(--space-xl) - var(--hos-bottom-h, 0px))); }
 .files-viewer-panes, .files-item-panes { display: contents; }
 .files-pane {
-  background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--bg-card); border: var(--line); border-radius: var(--radius);
   padding: var(--card-padding); overflow: auto; min-width: 0; min-height: 0; position: relative;
 }
 /* The handle between two panes: a short grip in the middle of the gap, the accent while held or pointed at. */
@@ -225,7 +224,7 @@ textarea.files-input { width: 480px; }
 /* The Gallery and the Admin section beside the places, each in a card (the desktop's show_place with
    two panes); one above the other on a phone. In the panes the places are in the left pane. */
 .files-columns:has(> #files-tabs-wrap > .files-places) { display: grid; grid-template-columns: minmax(0, 0.28fr) minmax(0, 0.72fr); gap: var(--space-md); }
-.files-columns:has(> #files-tabs-wrap > .files-places) > div { box-sizing: border-box; min-width: 0; padding: var(--card-padding); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+.files-columns:has(> #files-tabs-wrap > .files-places) > div { box-sizing: border-box; min-width: 0; padding: var(--card-padding); background: var(--bg-card); border: var(--line); border-radius: var(--radius); }
 .files-columns > .files-admin-wrap > .files-panel { padding: 0; border: 0; }
 .files-filters { margin-bottom: var(--space-md); }
 @media (max-width: 700px) { .files-columns:has(> #files-tabs-wrap > .files-places) { grid-template-columns: minmax(0, 1fr); } }
@@ -271,7 +270,7 @@ textarea.files-input { width: 480px; }
 .files-face-pane .files-viewer-video.files-face-fit { background: var(--bg-tertiary); border-radius: var(--radius); }
 .files-face-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); justify-content: center; margin-top: 0; }
 .files-face-file { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: var(--space-sm); width: 100%; height: 100%; min-height: 0; }
-.files-face-file .files-viewer-name { word-break: break-word; font-weight: 400; color: var(--text-secondary); font-size: var(--text-sm); }
+.files-face-file .files-viewer-name { word-break: break-word; font-weight: var(--text-weight); color: var(--text-secondary); font-size: var(--text-sm); }
 .files-face-kind { font-size: var(--text-lg); color: var(--text); }
 .files-face-mark { display: flex; align-items: center; justify-content: center; flex: 1 1 auto; min-height: 0; }
 .files-face-mark .file-badge { transform: scale(2); transform-origin: center; }
@@ -291,14 +290,13 @@ textarea.files-input { width: 480px; }
 .files-details-pane .files-edit { border: 0; border-radius: 0; background: transparent; padding: 0; margin: 0; }
 .files-edit-heading { font-size: var(--text-lg); }
 /* Save and Cancel stay in view at the pane's foot while the parts scroll above them. */
-.files-edit-foot { position: sticky; bottom: calc(-1 * var(--space-md)); z-index: calc(var(--z-page) + 1); background: var(--bg-card); border-top: 1px solid var(--border); padding: var(--space-sm) 0; margin-top: var(--space-sm); }
+.files-edit-foot { position: sticky; bottom: calc(-1 * var(--space-md)); z-index: calc(var(--z-page) + 1); background: var(--bg-card); border-top: var(--line); padding: var(--space-sm) 0; margin-top: var(--space-sm); }
 .files-edit-foot .files-form-buttons { margin-top: 0; }
 .files-edit-foot .files-warn:empty { display: none; }
 /* Edit mode stands out: the pane edged with the nav bar's active border in its moving colours (the
    `channeling` cycle /shared/shell.js defines), still under reduced motion or with RGB effects off,
    where it keeps a ring in the accent colour (the desktop's rgb_border does the same). */
 .files-pane-editing { animation: channeling 3s linear infinite; border-color: transparent; }
-@media (prefers-reduced-motion: reduce) { .files-pane-editing { animation: none; outline: 2px solid var(--accent); outline-offset: -2px; } }
 [data-reduced-motion] .files-pane-editing, [data-no-rgb] .files-pane-editing { animation: none !important; outline: 2px solid var(--accent); outline-offset: -2px; }
 /* The question before an edit's changes are let go. */
 .files-ask-box { max-width: min(480px, 100%); }

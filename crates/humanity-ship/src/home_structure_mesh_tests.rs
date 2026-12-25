@@ -197,7 +197,7 @@ fn bare(width: f32, depth: f32, height: f32) -> HomeStructure {
 
 /// A solid 0.25 m slab over the rectangle a-b with its top at `top`.
 fn slab(a: (f32, f32), b: (f32, f32), top: f32) -> FloorSlab {
-    FloorSlab { a, b, top, thickness: 0.25, material: SlabMaterial::Solid, label: None, roof_eaves: None, greenhouse: None }
+    FloorSlab { a, b, top, thickness: 0.25, material: SlabMaterial::Solid, label: None, roof_eaves: None, climbs: None, greenhouse: None }
 }
 
 /// A wall from `a` to `b`, standing on `base`, `height` tall, of `material`.

@@ -67,7 +67,7 @@ fn close(a: (f32, f32, f32), b: (f32, f32, f32)) -> bool {
 fn a_screen_wall_expands_to_one_placed_screen_per_page_with_the_right_ids_and_sizes() {
     let pages = ["inventory", "crafting", "quests", "maps", "ship", "homes"];
     let home = home_with(vec![wall(&pages)], Vec::new());
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 6.0), frame: (0.0, 0.0, 0.0) }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 6.0), frame: (0.0, 0.0, 0.0), half_turn: false }];
     let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
     let cells: Vec<_> = placed.iter().filter(|p| p.id.starts_with("bedroom_")).collect();
     assert_eq!(cells.len(), pages.len(), "one placed screen per page");

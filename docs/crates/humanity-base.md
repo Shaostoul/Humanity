@@ -23,8 +23,8 @@ game's crates may not use it, so nothing running inside the game can reach the k
   - `all(feature = "native", not(target_os = "android"))`: `base/`
 - **Size:** 3,949 lines in 10 files, 281 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
-- **May use** (the plan): core, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 75, core 19, net 12, protocol 7, renderer 2.
-- **May be used by** (the plan): app. **Used today by:** app 2.
+- **May use** (the plan): core, first, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 74, core 19, net 12, protocol 7, first 5, renderer 2.
+- **May be used by** (the plan): app, big-part. **Used today by:** nothing.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 17 tests, and this runs exactly them, checked against every test's name:
 
@@ -32,14 +32,7 @@ game's crates may not use it, so nothing running inside the game can reach the k
 just test-lib --crate humanity-engine base::
 ```
 
-**Interface: the items other crates reference, most first** (non-test code; a `use a::{x, y}` group counts once, as `a`; an item is a path up to its first capitalised name):
-
-| Item | References | From |
-|---|---:|---|
-| `base` | 1 | app 1 |
-| `base::cli::play` | 1 | app 1 |
-
-All 2 items shown.
+**Interface:** no other crate references anything in it.
 <!-- end generated -->
 
 ## Rules

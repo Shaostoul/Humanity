@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::ship_gen::shell::{Cutaway, Face, Shell};
 use crate::ship_gen::ShipPlan;
 use crate::ship_looks::{Pattern, ShipLooks};
+use crate::ship_model::SmallModel;
 
 /// Where the file lives under the data folder.
 pub const DRUMS_FILE: &str = "ship/drums.ron";
@@ -79,6 +80,15 @@ pub struct FarPlots {
     pub trees_m: f64,
 }
 
+/// A part drawn as members, and from when (the file's `members`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DrawnMember {
+    pub role: String,
+    /// Drawn while they are at least this many pixels wide, fading out over the last fifth of that way.
+    pub from_px: f64,
+}
+
 /// Where every size stands side by side (the file's `lineup`).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -112,15 +122,16 @@ pub struct RoleMaterial {
 #[serde(deny_unknown_fields)]
 pub struct Drums {
     pub world_ship: String,
-    pub home_at: (f64, f64, f64),
     pub lineup: Lineup,
     pub patches: PatchSettings,
     pub far_plots: FarPlots,
     /// The roles drawn as members (`ship_gen::shell`'s MEMBERS): a band roof's ribs, gutters and
-    /// columns.
-    pub members: Vec<String>,
+    /// columns, each from how many pixels wide.
+    pub members: Vec<DrawnMember>,
     pub materials: Vec<RoleMaterial>,
     pub other_material: String,
+    /// The whole ship as one small model, for its spec sheet's picture.
+    pub small_model: SmallModel,
 }
 
 impl Drums {
@@ -129,6 +140,9 @@ impl Drums {
         if d.patches.grid < 2 || d.patches.grid > 64 {
             return Err(format!("{DRUMS_FILE}: patches.grid {} is not 2 to 64", d.patches.grid));
         }
+        if let Some(m) = d.members.iter().find(|m| !(0.1..=20.0).contains(&m.from_px)) {
+            return Err(format!("{DRUMS_FILE}: members' {} needs a from_px of 0.1 to 20", m.role));
+        }
         let f = &d.far_plots;
         if !f.px.is_power_of_two() || !(64..=2048).contains(&f.px) || !(f.from_m >= 0.0 && f.full_m > f.from_m) || !(f.bars_m >= 0.0 && f.whole_m > f.bars_m && f.plain_m > f.whole_m && f.trees_m >= 0.0) {
             return Err(format!("{DRUMS_FILE}: far_plots needs a px that is a power of two, 64 to 2048, a full_m above its from_m, a whole_m above its bars_m and a plain_m above its whole_m"));
@@ -136,6 +150,7 @@ impl Drums {
         if d.patches.max_leaves == 0 || d.patches.split_px <= 0.0 || d.patches.max_angle_deg <= 0.0 || d.patches.member_side_per_width < 1.0 {
             return Err(format!("{DRUMS_FILE}: patches needs max_leaves, split_px and max_angle_deg above 0, and member_side_per_width of 1 or more"));
         }
+        d.small_model.check().map_err(|e| format!("{DRUMS_FILE}: {e}"))?;
         if d.lineup.gap_m < 0.0 {
             return Err(format!("{DRUMS_FILE}: lineup.gap_m must not be below 0"));
         }
@@ -200,9 +215,9 @@ impl Drums {
     }
 
     /// The ship frame's offset of a plan's ring frame (`ship_gen::shell`) that puts the first
-    /// ring's floor lowest at the world's origin, halfway along the ring: ship = ring + offset. A
-    /// ship that stands in the world moves on from here so its first plot's corner is at `home_at`
-    /// (`crate::ring_plots::frame`).
+    /// ring's floor lowest at the world's origin, halfway along the ring: ship = ring + offset. It is
+    /// where a ship with no plots stands when it is asked for alone; the world ship stands with its
+    /// first plot at the origin (`crate::ring_plots::floor_of`).
     pub fn ring_at_origin(plan: &ShipPlan) -> DVec3 {
         match plan.rings.first() {
             Some(rp) => DVec3::new(-(rp.x0 + rp.x1) / 2.0, rp.radius_m, 0.0),
@@ -216,7 +231,8 @@ impl Drums {
     /// own hull material.
     pub fn shell_of(&self, plan: &ShipPlan, cut: Cutaway, hull: &str, looks: &ShipLooks, materials_look: bool, at: DVec3) -> Shell {
         let void = |role: &str| materials_look && looks.of(&self.material_of(role, 1.0, hull).0).pattern == Pattern::Void;
-        let members = |role: &str| self.members.iter().any(|m| m == role);
+        // How much sooner or later than `split_px` each is drawn.
+        let members = |role: &str| self.members.iter().find(|m| m.role == role).map(|m| self.patches.split_px / m.from_px);
         let mut one = Shell::of_drawn(plan, cut, self.patches.grid, &void, &members, self.patches.member_side_per_width);
         if materials_look {
             // The floor that shows its homes must know where on it each spot is (`plot_floor`).
@@ -371,14 +387,12 @@ mod tests {
             last_edge = at.z + r;
             last_r = r;
         }
-        // The world ship stands where its first plot meets home_at, drawn always (the home stands
-        // on it): the row starts a gap clear of its hull.
+        // The world ship stands with its first plot at the origin, drawn always (the home stands on
+        // it), its axis over the lowest of its floor: the row starts a gap clear of its hull.
         let (wid, wo) = d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship has an order");
         let world = generate(wid, wo, &d.rules, &d.bow);
         let (_, _, world_r) = world.extent();
-        let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
-        let world_at = crate::ring_plots::frame(&world, &drums, &d.rules, &shared).expect("the world ship's frame");
-        assert!(sz - world_at.z - world_r >= drums.lineup.gap_m, "the row starts at z {sz}, within a gap of the world ship's hull (radius {world_r})");
+        assert!(sz - world_r >= drums.lineup.gap_m, "the row starts at z {sz}, within a gap of the world ship's hull (radius {world_r})");
         // One tree draws the whole row: its roots, all in view at once from far off, leave most of
         // the leaf budget for splitting near the eye.
         use crate::ship_gen::shell::{Cutaway, Shell};
@@ -417,8 +431,8 @@ mod tests {
         let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-        let at = crate::ring_plots::frame(&plan, &drums, &d.rules, &shared).expect("the world ship stands at home_at");
-        let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, at);
+        let floor = crate::ring_plots::floor_of(&plan, &d.rules, &shared, &crate::home_cells::Homes::load(&data_dir()).expect("homes.ron")).expect("the world ship has a floor");
+        let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, DVec3::ZERO);
         // His screen: 1440 pixels high under a 70 degree view, 16:9.
         let fov = 70f64.to_radians();
         let params = drums.patches.select_params(1440.0 / fov);
@@ -437,15 +451,14 @@ mod tests {
             // from a few to its 48 requests).
             cache.step(&shell, cam, &visible, &params, keep, &mut |_| true, &mut |_, _| Some(()), &mut |_| {})
         };
-        // The ring's axis runs along x through (at.y, at.z); his home is at the bottom, so up is +y.
+        // In the plan's metres, the ring's axis along x at zero; his home is at the bottom, so up is +y.
         let rp = &plan.rings[0];
-        let home = DVec3::new(drums.home_at.0, drums.home_at.1, drums.home_at.2);
         // Flying round: along the ring and up toward the axis, a few frames at each of twelve places.
         for k in 0..12 {
             let turn = k as f64 * 0.5;
             let (s, c) = sin_cos(turn);
             let lift = 0.15 + 0.06 * (k % 12) as f64;
-            let cam = DVec3::new(home.x + ((k * 5 % 12) as f64 - 6.0) * (rp.x1 - rp.x0) / 14.0, at.y - rp.radius_m * (1.0 - lift) * c, at.z + rp.radius_m * (1.0 - lift) * s);
+            let cam = DVec3::new(floor.origin_x + ((k * 5 % 12) as f64 - 6.0) * (rp.x1 - rp.x0) / 14.0, -rp.radius_m * (1.0 - lift) * c, rp.radius_m * (1.0 - lift) * s);
             for _ in 0..20 {
                 run(&mut cache, &keep, cam, DVec3::new(0.3, c, -s) + DVec3::new(0.0, s, c));
             }
@@ -457,7 +470,7 @@ mod tests {
         let keep = CacheParams { cap: full / 2, ..keep };
         assert!(full > 1000, "the flight built the ship ({full} patches)");
         // Sitting still 60 m over his home, looking along the ring and a little up at the far side.
-        let cam = home + DVec3::new(17.0, 60.0, 27.0);
+        let cam = floor.to_plan(DVec3::new(17.0, 60.0, 27.0));
         let look = DVec3::new(0.0, 0.35, 1.0);
         let frames: Vec<_> = (0..(3 * keep.idle_frames as usize)).map(|_| run(&mut cache, &keep, cam, look)).collect();
         let whole = frames.iter().position(|f| f.builds == 0).expect("the still camera's view is built");
@@ -490,14 +503,14 @@ mod tests {
         let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
         let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
         let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-        let at = crate::ring_plots::frame(&plan, &drums, &d.rules, &shared).expect("the world ship stands at home_at");
-        let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, at);
+        let floor = crate::ring_plots::floor_of(&plan, &d.rules, &shared, &crate::home_cells::Homes::load(&data_dir()).expect("homes.ron")).expect("the world ship has a floor");
+        let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, DVec3::ZERO);
         let fov = 90f64.to_radians();
         let params = drums.patches.select_params(1440.0 / fov);
         let keep = drums.patches.cache_params(true);
         let half = atan(tan(fov / 2.0).hypot(tan(fov / 2.0) * 16.0 / 9.0));
         // On Main Street, looking round the ring and 20 degrees up (the rig's roof-across-ring).
-        let (cam, look) = (DVec3::new(-310.0, 1.8, 0.0), DVec3::new(0.0, 0.343, -0.939).normalize());
+        let (cam, look) = (floor.to_plan(DVec3::new(-310.0, 1.8, -4.0)), DVec3::new(0.0, 0.343, -0.939).normalize());
         let visible = |c: DVec3, r: f64| {
             let to = c - cam;
             let dist = to.length();

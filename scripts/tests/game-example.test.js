@@ -31,7 +31,7 @@ test("data/game_example.json is what the game's data gives now (run node scripts
 });
 
 // The sections web/shared/game-example.js draws, by their ids in the desktop's layout files.
-const DRAWN = ["status", "equipment", "pack", "skills", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet", "crafting"];
+const DRAWN = ["status", "equipment", "pack", "skills", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet"];
 
 // The skill sheet (2026-12-20, Avatar's Skills section): every row of data/skills/skills.csv, once,
 // under its family, the families in data/skills/families.json's order, and each has its name's words.

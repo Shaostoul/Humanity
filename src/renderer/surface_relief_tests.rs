@@ -65,7 +65,7 @@ fn ask(body: &str, answers: usize) -> Option<Vec<[f32; 4]>> {
          @group(0) @binding(4) var albedo_texture: texture_2d<f32>;\n@group(0) @binding(5) var albedo_sampler: sampler;\n\
          var<private> GROUND_TILE_M: array<f32, 2> = array<f32, 2>(1.0, 1.0);\nvar<private> GROUND_COLOR_LAYER: array<i32, 2> = array<i32, 2>(0, 0);\n\
          fn taa_hashed() -> bool {{ return false; }}\nfn taa_hash_threshold(p: vec2<f32>) -> f32 {{ return 0.5; }}\n\
-         fn key_light_dir(p: vec3<f32>) -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\nfn true_sun() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\n\
+         fn body_sun_dir() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\nfn true_sun() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\n\
          fn is_sky_body() -> bool {{ return false; }}\n{constants}\n{}\n{}\n{SHADER}\n\
          // An eye 1 m off, `slant` metres sideways for every metre up; the light the same way round.\n\
          fn from_side(slant: f32, light: f32) -> Sight {{\n\

@@ -1,0 +1,17 @@
+// "Download new packs as they come" (Settings > Graphics > Presets, src/gui/new_packs.rs). Edit and save: the
+// next start reads it. What a pack is and where it comes from stands in the packs' own lists:
+// data/characters/garment_packs.ron, data/models/packs.ron, data/music/packs.ron, data/maps/packs.json.
+(
+    // The room, in gigabytes, that is always left on the disk. A pack is counted twice against it, since it
+    // is unpacked beside its own archive.
+    keep_free_gb: 20.0,
+    // Look again for what is missing after this many seconds.
+    look_every_s: 20.0,
+    // While one arrives by itself, ask this often whether the connection is paid by the amount now.
+    watch_every_s: 5.0,
+    // After a download that broke off, wait this many minutes before the next try; twice as many after each
+    // further one, and never more than an hour.
+    wait_min: 1.0,
+    // And after this many tries in a row, wait for the next start of the app.
+    most_tries: 10,
+)

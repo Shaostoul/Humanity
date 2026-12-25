@@ -24,8 +24,8 @@
     //              between two halls, under the homes' backs.
     //   openings   what lets air through between it and the ring over it ("ring"):
     //     area_m2  one opening's size, square metres
-    //     each     how many there are: One in the part, one for each Home over it, or one for each Ramp
-    //              that comes down into it from the homes
+    //     each     how many there are: One in the part, one for each Plot over it (a home's, or
+    //              the herds' grass where homes gave way to it), or one for each Ramp that comes down into it
     //     kind     Open: nothing shuts it.
     //              Flap(opens_at_kpa, wide_at_kpa): held shut by a spring, and pushed open by the ring's air
     //              from the first difference in pressure to the second. It never opens upward, so smoke
@@ -36,8 +36,9 @@
             size: Halls,
             openings: [
                 // Under a street grating by each home's lift, 0.5 x 0.5 m. It starts at 2 kPa, a fifth of a
-                // tonne on each square metre, and is taken to stand wide a kilopascal later.
-                (to: "ring", area_m2: 0.25, each: Home, kind: Flap(opens_at_kpa: 2.0, wide_at_kpa: 3.0)),
+                // tonne on each square metre, and is taken to stand wide a kilopascal later. The deck under the
+                // herds' grass has as many, in the streets beside it.
+                (to: "ring", area_m2: 0.25, each: Plot, kind: Flap(opens_at_kpa: 2.0, wide_at_kpa: 3.0)),
                 // A ramp's two lanes, 4.57 m wide and 2.5 m clear each (home-grid.md 12.3).
                 (to: "ring", area_m2: 22.85, each: Ramp, kind: Open),
             ],
@@ -47,7 +48,7 @@
             id: "strip",
             size: Strips,
             openings: [
-                (to: "ring", area_m2: 0.25, each: Home, kind: Flap(opens_at_kpa: 2.0, wide_at_kpa: 3.0)),
+                (to: "ring", area_m2: 0.25, each: Plot, kind: Flap(opens_at_kpa: 2.0, wide_at_kpa: 3.0)),
             ],
         ),
     ],

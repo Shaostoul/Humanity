@@ -227,8 +227,9 @@ game.**
 - `name`: the name players see. Required.
 - `purpose`: a sentence saying what the room is for. Required.
 - `actions`: ids from `data/rooms/room_actions.ron`, in square brackets.
-- `access`: who may use the room, such as `"private"` or `"shared"`
-  (`"private"` if left out).
+- `access`: `"private"` for a room visitors find closed until its owner opens
+  it, such as a bathroom; `"shared"` or `"public"` for any other (`"shared"` if
+  left out).
 - `default_color`: four numbers, red, green, blue and opacity, each from
   0.0 to 1.0, such as `(0.6, 0.5, 0.25, 1.0)`.
 - `equipment`, `tags`: lists of words in square brackets.

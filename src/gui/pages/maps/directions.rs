@@ -7,7 +7,7 @@ use glam::Vec3;
 use humanity_core::i18n::tf;
 use humanity_ship::finds::{self, Find};
 use humanity_ship::levels::ShipLevel;
-use humanity_ship::route::{By, Goal, Leg, Ways};
+use humanity_ship::route::{By, Goal, Leg, Rides, Ways};
 use humanity_ship::ship_structure::ShipStructure;
 
 use crate::gui::state_types::{InTram, MapDirections};
@@ -36,15 +36,16 @@ pub fn distance_words(m: f32) -> String {
     }
 }
 
-/// A way's metres on foot and its time, rounded up to the minute, saying so when some of it is by
-/// lift or by tram (`rides`, `Route::rides`).
-pub fn walk_words(length_m: f32, time_s: f32, rides: Option<By>) -> String {
+/// A way's metres on foot and its time, rounded up to the minute, naming what it rides and nothing it
+/// does not: a lift, a tram or both (`Route::rides`).
+pub fn walk_words(length_m: f32, time_s: f32, rides: Rides) -> String {
     let distance = distance_words(length_m);
     let minutes = (time_s / 60.0).ceil() as i64;
-    if rides == Some(By::Tram) {
-        return tf("maps.find.walk_tram", &[("distance", &distance), ("minutes", &minutes)]);
+    if rides.tram {
+        let key = if rides.lift { "maps.find.walk_tram" } else { "maps.find.walk_tram_only" };
+        return tf(key, &[("distance", &distance), ("minutes", &minutes)]);
     }
-    match (minutes <= 1, rides.is_some()) {
+    match (minutes <= 1, rides.lift) {
         (true, false) => tf("maps.find.walk_short", &[("distance", &distance)]),
         (false, false) => tf("maps.find.walk", &[("distance", &distance), ("minutes", &minutes)]),
         (true, true) => tf("maps.find.walk_lift_short", &[("distance", &distance)]),
@@ -96,15 +97,15 @@ pub(crate) fn way_from(ship: &ShipStructure, ways: &mut Ways, feet: Vec3, tram: 
     let Some(tram) = tram else { return way_to(ship, ways, feet, place, at, whole_place) };
     if let Some(here) = tram.here {
         let out = way_to(ship, ways, here, place.clone(), at, whole_place);
-        if !matches!(out, MapDirections::Walk { rides: Some(By::Tram), .. }) {
+        if !matches!(out, MapDirections::Walk { rides: Rides { tram: true, .. }, .. }) {
             return out;
         }
     }
     match way_to(ship, ways, tram.next, place, at, whole_place) {
-        MapDirections::Walk { line, length_m, time_s, mut legs, .. } => {
+        MapDirections::Walk { line, length_m, time_s, mut legs, rides, .. } => {
             let stop = ways.place_at(tram.next).map(|i| finds::place_words(ship, &ways.places[i].id)).unwrap_or_default();
             legs.insert(0, tf("maps.find.tram_on", &[("place", &stop), ("minutes", &tram.minutes)]));
-            MapDirections::Walk { line, length_m, time_s: time_s + tram.minutes as f32 * 60.0, rides: Some(By::Tram), legs, next: Some(0) }
+            MapDirections::Walk { line, length_m, time_s: time_s + tram.minutes as f32 * 60.0, rides: Rides { tram: true, ..rides }, legs, next: Some(0) }
         }
         MapDirections::Not(ARRIVED) => MapDirections::Not("maps.find.tram_stay"),
         not => not,
@@ -129,7 +130,7 @@ fn way_to(ship: &ShipStructure, ways: &mut Ways, from: Vec3, place: Option<Strin
     let route = ways.route(you, goal);
     ways.rewind(mark);
     match route {
-        Some(r) if !whole_place && r.length_m < ARRIVED_M && r.rides().is_none() => MapDirections::Not(ARRIVED),
+        Some(r) if !whole_place && r.length_m < ARRIVED_M && r.rides().none() => MapDirections::Not(ARRIVED),
         Some(r) => {
             let levels = humanity_ship::levels::ship_levels(ship);
             let level = |p: &Vec3| humanity_ship::levels::level_at(&levels, p.y + ON_FLOOR_M).map_or(0, |i| levels[i].ordinal);

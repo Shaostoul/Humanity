@@ -6,7 +6,7 @@
 // ("commons", "street") or a labelled volume's zone type ("mess_hall"). The game does not draw
 // these; AI agents see them, and the survey_storage quest counts the lockers, cabinets and bins
 // among them (game_state.rs `is_storage_equipment`). Add a room type or a fixture by adding a
-// line here. Disk-first with an embedded fallback.
+// line here. Disk-first with an embedded fallback. A room in several parts, as a street is, is furnished once, in its first.
 [
     (
         room_type: "commons",

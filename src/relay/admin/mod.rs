@@ -47,8 +47,11 @@ pub mod attacks;
 pub mod channels;
 pub mod federation;
 pub mod flood;
+pub mod homes;
 pub mod members;
 pub mod operator;
+pub mod traffic;
+pub mod world_line;
 #[cfg(test)]
 mod tests;
 
@@ -371,6 +374,9 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("channels.list", |s, c, i| boxed(channels::list(s, c, i))),
     ("channels.access", |s, c, i| boxed(channels::access(s, c, i))),
     ("channels.length", |s, c, i| boxed(channels::length(s, c, i))),
+    ("channels.pinned_text", |s, c, i| boxed(channels::pinned_text(s, c, i))),
+    ("channels.keep", |s, c, i| boxed(channels::keep(s, c, i))),
+    ("channels.heading", |s, c, i| boxed(channels::heading(s, c, i))),
     ("federation.list", |s, c, i| boxed(federation::list(s, c, i))),
     ("federation.add", |s, c, i| boxed(federation::add(s, c, i))),
     ("federation.add_key", |s, c, i| boxed(federation::add_key(s, c, i))),
@@ -385,7 +391,13 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("flood.attack", |s, c, i| boxed(flood::attack(s, c, i))),
     ("flood.limits", |s, c, i| boxed(flood::limits(s, c, i))),
     ("flood.allowance", |s, c, i| boxed(flood::allowance(s, c, i))),
+    ("homes.status", |s, c, i| boxed(homes::status(s, c, i))),
+    ("homes.set", |s, c, i| boxed(homes::set(s, c, i))),
+    ("line.status", |s, c, i| boxed(world_line::status(s, c, i))),
+    ("line.set", |s, c, i| boxed(world_line::set(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),
+    ("traffic.status", |s, c, i| boxed(traffic::status(s, c, i))),
+    ("traffic.set", |s, c, i| boxed(traffic::set(s, c, i))),
     ("members.kick", |s, c, i| boxed(members::moderate(s, c, i, "/kick"))),
     ("members.mute", |s, c, i| boxed(members::moderate(s, c, i, "/mute"))),
     ("members.unmute", |s, c, i| boxed(members::moderate(s, c, i, "/unmute"))),

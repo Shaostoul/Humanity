@@ -41,10 +41,10 @@ const BARREL_FLATS: usize = 12;
 
 /// How wide a frame round an outside door or window is, and how far it stands proud of the wall on
 /// each side, metres.
-const FRAME_M: (f32, f32) = (0.09, 0.02);
+pub(crate) const FRAME_M: (f32, f32) = (0.09, 0.02);
 
 /// How far a frame laps into its opening, metres, so that it covers the wall's cut edge.
-const FRAME_LAP_M: f32 = 0.01;
+pub(crate) const FRAME_LAP_M: f32 = 0.01;
 
 type Mesh = (Vec<Vertex>, Vec<u32>);
 
@@ -109,9 +109,14 @@ fn outline(shape: &RoofShape, across: f32, low: f32, high: f32) -> Vec<(f32, f32
     }
 }
 
-/// One slab's roof in `shape`, or nothing for a slab that is no roof.
+/// One slab's roof in `shape`, or nothing for a slab that is no roof. A slab that carries half of a wider
+/// roof (`FloorSlab::climbs`) wears that half, one slope up to the line, in place of `shape`.
 fn roof_on(slab: &FloorSlab, shape: &RoofShape, colour: [f32; 3]) -> Vec<ShellGroup> {
     let Some((ex0, ez0, ex1, ez1)) = slab.roof_eaves else { return Vec::new() };
+    let half = slab.climbs.map(|up| RoofShape { id: shape.id.clone(), form: RoofForm::Shed, rise_m: up.abs() });
+    let shape = half.as_ref().unwrap_or(shape);
+    // Its high side is the low x one: counted across from there.
+    let from_high = slab.climbs.is_some_and(|up| up < 0.0);
     let (x0, z0, x1, z1) = slab.rect();
     let base = slab.top;
     let (mut cover, mut trim, mut walls): (Mesh, Mesh, Mesh) = Default::default();
@@ -135,11 +140,20 @@ fn roof_on(slab: &FloorSlab, shape: &RoofShape, colour: [f32; 3]) -> Vec<ShellGr
         let under = [Vec3::new(x0, base, z0), Vec3::new(x1, base, z0), Vec3::new(x1, base, z1), Vec3::new(x0, base, z1)];
         plain_face(&mut trim, under, Vec3::NEG_Y);
     } else {
-        // Along the slab's longer side (the ridge) and across it, in the body's metres.
-        let along_z = z1 - z0 >= x1 - x0;
-        let at = |s: f32, c: f32, y: f32| if along_z { Vec3::new(x0 + c, base + y, z0 + s) } else { Vec3::new(x0 + s, base + y, z0 + c) };
+        // Along the slab's longer side (the ridge; a half's is its line, which runs along z) and across it, in
+        // the body's metres.
+        let along_z = half.is_some() || z1 - z0 >= x1 - x0;
+        let at = |s: f32, c: f32, y: f32| match (along_z, from_high) {
+            (true, true) => Vec3::new(x1 - c, base + y, z0 + s),
+            (true, false) => Vec3::new(x0 + c, base + y, z0 + s),
+            (false, _) => Vec3::new(x0 + s, base + y, z0 + c),
+        };
         let (length, across) = if along_z { (z1 - z0, x1 - x0) } else { (x1 - x0, z1 - z0) };
-        let (low, high, near, far) = if along_z { (ex0, ex1, ez0, ez1) } else { (ez0, ez1, ex0, ex1) };
+        let (low, high, near, far) = match (along_z, from_high) {
+            (true, true) => (ex1, ex0, ez0, ez1),
+            (true, false) => (ex0, ex1, ez0, ez1),
+            (false, _) => (ez0, ez1, ex0, ex1),
+        };
         let dir = |s: f32, c: f32, y: f32| at(s, c, y) - at(0.0, 0.0, 0.0);
         let top = outline(shape, across, low, high);
         let (s0, s1) = (-near, length + far);
@@ -177,6 +191,10 @@ fn roof_on(slab: &FloorSlab, shape: &RoofShape, colour: [f32; 3]) -> Vec<ShellGr
         }
         // The two eaves' edges, and the wall under a high side (a shed roof's).
         for ((c, y), side, out) in [(top[0], 0.0, dir(0.0, -1.0, 0.0)), (top[last + 1], across, dir(0.0, 1.0, 0.0))] {
+            // A half's high side is no edge: the other half goes on from there.
+            if half.is_some() && side > 0.0 {
+                continue;
+            }
             plain_face(&mut trim, [at(s0, c, y - COVER_M), at(s0, c, y), at(s1, c, y), at(s1, c, y - COVER_M)], out);
             let up = if shape.form == RoofForm::Shed && side > 0.0 { shape.rise_m - COVER_M } else { 0.0 };
             if up > 1e-3 {
@@ -193,7 +211,7 @@ fn roof_on(slab: &FloorSlab, shape: &RoofShape, colour: [f32; 3]) -> Vec<ShellGr
 
 /// A solid piece of timber along `a` to `b`, its texture coordinates in metres: its six faces, each
 /// looking out (`wall_box` draws each from both sides, for a room behind it).
-fn metre_box(a: Vec3, b: Vec3, base: f32, height: f32, thickness: f32) -> Mesh {
+pub(crate) fn metre_box(a: Vec3, b: Vec3, base: f32, height: f32, thickness: f32) -> Mesh {
     let mut m = Mesh::default();
     let u = (b - a).normalize_or_zero();
     let side = Vec3::new(-u.z, 0.0, u.x) * (thickness * 0.5);
@@ -295,11 +313,12 @@ impl HomeStructure {
                 }
                 // A balcony's floor and posts, and its rail.
                 ShellPart::Fixed | ShellPart::Screen => add(&mesh, rgb(part, own), balcony),
-                ShellPart::Fence | ShellPart::Trim | ShellPart::Roof => {}
+                ShellPart::Fence | ShellPart::Trim | ShellPart::Roof | ShellPart::Flowers => {}
             }
         }
         // The house's own frames: the shell's painted pieces hold the greenhouses' posts beside it as well.
-        for g in self.outside_frames() {
+        let flowers = finish.as_ref().and_then(|f| finishing.flowers(f)).map_or_else(Vec::new, |row| self.bake_flowers(row, true));
+        for g in self.outside_frames().into_iter().chain(flowers) {
             add(&(g.vertices, g.indices), rgb(g.part, g.colour), all);
         }
         // Its floor, so that no window shows the grass it stands on.
@@ -393,6 +412,26 @@ pub(crate) fn outside_faces(g: &Mesh, roofs: &[&FloorSlab]) -> (Mesh, Mesh) {
         to.1.extend([base, base + 1, base + 2]);
     }
     (out, inside)
+}
+
+/// The pieces of `body`'s shell with its walls parted as `outside_faces` parts them: a face that looks into the house
+/// is drawn in the design's own colour, whatever its plot finishes the walls in.
+pub(crate) fn finished_outside(groups: Vec<ShellGroup>, body: &HomeStructure) -> Vec<ShellGroup> {
+    let roofs: Vec<&FloorSlab> = body.floors.iter().filter(|s| s.roof_eaves.is_some()).collect();
+    let mut out = Vec::new();
+    for g in groups {
+        if g.part != ShellPart::Walls {
+            out.push(g);
+            continue;
+        }
+        let (outside, inside) = outside_faces(&(g.vertices, g.indices), &roofs);
+        for (part, (vertices, indices)) in [(ShellPart::Walls, outside), (ShellPart::Fixed, inside)] {
+            if !indices.is_empty() {
+                out.push(ShellGroup { part, vertices, indices, colour: g.colour });
+            }
+        }
+    }
+    out
 }
 
 #[cfg(test)]

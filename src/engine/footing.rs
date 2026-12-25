@@ -29,7 +29,9 @@ use humanity_ship::room_types::RoomBounds;
 use crate::renderer::camera::{Underfoot, HEAD_ABOVE_EYE_M};
 use humanity_ship::home_structure::STOREY_EPS;
 use humanity_ship::lifts::{lifts, ways_up, LiftKey, WayUp};
+#[cfg(test)]
 use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::zone_finder::Zones;
 use humanity_ship::structure::{self, StructureKind};
 use humanity_ship::wall_collision::{self, WallSegment, EYE_HEIGHT_M};
 
@@ -101,7 +103,7 @@ pub fn car_of<'c>(cars: &'c ElevatorCars, zone: &str, piece: &str) -> Option<&'c
 #[derive(Clone, Copy)]
 pub struct Footing<'a> {
     pub rooms: &'a [RoomBounds],
-    pub ship: Option<&'a ShipStructure>,
+    pub ship: Option<Zones<'a>>,
     pub cars: &'a ElevatorCars,
     pub built: &'a [(Vec3, Vec3)],
 }
@@ -111,6 +113,9 @@ impl<'a> Footing<'a> {
     /// `step_from` (`CameraController::step_up_from`; its feet, for a body just placed somewhere,
     /// `reseat`). None when there is nothing to stand on at `at`: the walk then keeps the floor it
     /// has. Found by height, in two parts:
+    ///
+    /// Where no zone and no room is, it is the ring's own ground (`Floor::ground_y`), which has no end: the
+    /// streets past the last near one, and the lawns.
     ///
     /// 1. THE ROOM'S FLOOR. Of the rooms over the point, the highest floor no higher than the feet
     ///    plus [`STEP_UP_M`] (a body below every room floor there stands on the lowest, as before
@@ -148,7 +153,7 @@ impl<'a> Footing<'a> {
         let mut lowest: Option<f32> = None;
         let ways = self.ways_over(at);
         let open = |floor: f32| ways.iter().any(|w| w.opens(floor));
-        for r in self.rooms.iter().filter(|r| at.x >= r.min.x && at.x <= r.max.x && at.z >= r.min.z && at.z <= r.max.z) {
+        for r in self.rooms_over(at) {
             if self.is_upper_room(r) {
                 continue;
             }
@@ -173,9 +178,9 @@ impl<'a> Footing<'a> {
         // dropped onto the pod's ceiling. The deck counts as a room's floor does, open only where a
         // way up comes through it, as for the rooms above.
         if let Some(ship) = self.ship {
-            for (zi, zone) in ship.zones.iter().enumerate() {
+            for (_, zone) in ship.over(at.x, at.z) {
                 let (ox, f, oz) = zone.origin;
-                if ship.is_away_home(zi) || at.x < ox || at.x > ox + zone.body.width || at.z < oz || at.z > oz + zone.body.depth {
+                if at.x < ox || at.x > ox + zone.body.width || at.z < oz || at.z > oz + zone.body.depth {
                     continue;
                 }
                 if open(f) {
@@ -196,6 +201,10 @@ impl<'a> Footing<'a> {
             self.built.iter().filter(over).map(|b| b.1.y).reduce(f32::max)
         };
         let mut floor = highest.or_else(built_under).or(lowest);
+        if floor.is_none() && ways.is_empty() {
+            let ground = self.ship.and_then(|s| s.ship.floor).and_then(|f| f.ground_y(f64::from(at.x), f64::from(at.z)));
+            floor = ground.map(|y| y as f32).filter(|y| *y <= feet + rise);
+        }
         let reach = step_from + rise;
         let mut raise = |top: f32| {
             if top <= reach && floor.is_none_or(|f| top > f) {
@@ -203,10 +212,7 @@ impl<'a> Footing<'a> {
             }
         };
         if let Some(ship) = self.ship {
-            for (zi, zone) in ship.zones.iter().enumerate() {
-                if ship.is_away_home(zi) {
-                    continue; // a home put away is walked on nowhere
-                }
+            for (_, zone) in ship.fitted() {
                 let o = zone.origin;
                 for slab in &zone.body.floors {
                     if slab.contains(at.x - o.0, at.z - o.2) {
@@ -242,11 +248,7 @@ impl<'a> Footing<'a> {
     /// piece's own size and riser count (character animation rung 2a, 2026-11-09: a footstep is put
     /// on the tread's middle, docs/design/character-animation.md section 4). None anywhere else.
     pub fn tread_at(&self, at: Vec3, floor: f32) -> Option<(Vec3, f32, f32)> {
-        let ship = self.ship?;
-        for (zi, zone) in ship.zones.iter().enumerate() {
-            if ship.is_away_home(zi) {
-                continue;
-            }
+        for (_, zone) in self.ship?.fitted() {
             let o = zone.origin;
             for ps in &zone.body.structures {
                 let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
@@ -281,6 +283,15 @@ impl<'a> Footing<'a> {
         self.ship.map_or_else(Vec::new, |ship| ways_up(ship).filter(|w| w.over(at.x, at.z)).collect())
     }
 
+    /// The rooms over the floor point under `at`.
+    fn rooms_over(&self, at: Vec3) -> Vec<&'a RoomBounds> {
+        let over = |r: &&RoomBounds| at.x >= r.min.x && at.x <= r.max.x && at.z >= r.min.z && at.z <= r.max.z;
+        match self.ship {
+            Some(ship) => ship.rooms_over(self.rooms, at.x, at.z).filter(over).collect(),
+            None => self.rooms.iter().filter(over).collect(),
+        }
+    }
+
     /// True when `r` is a room UPSTAIRS in a body of the ship: its floor is the top of a slab of
     /// the zone it stands in, above that zone's own floor. Its box is the bounding box of the
     /// cells it was flooded over (`HomeStructure::detect_rooms`), so it takes in any hole in its
@@ -288,7 +299,7 @@ impl<'a> Footing<'a> {
     fn is_upper_room(&self, r: &RoomBounds) -> bool {
         let Some(ship) = self.ship else { return false };
         let (cx, cz) = ((r.min.x + r.max.x) * 0.5, (r.min.z + r.max.z) * 0.5);
-        ship.zones.iter().any(|z| {
+        ship.over(cx, cz).any(|(_, z)| {
             let (ox, oy, oz) = z.origin;
             let b = &z.body;
             cx >= ox
@@ -330,10 +341,7 @@ impl<'a> Footing<'a> {
                 best = Some(under);
             }
         };
-        for (zi, zone) in ship.zones.iter().enumerate() {
-            if ship.is_away_home(zi) {
-                continue;
-            }
+        for (_, zone) in ship.fitted() {
             let o = zone.origin;
             for slab in &zone.body.floors {
                 if slab.contains(at.x - o.0, at.z - o.2) {
@@ -408,7 +416,7 @@ fn to_world(pos: Vec3, yaw: f32, lx: f32, lz: f32) -> (f32, f32) {
 ///
 /// Returns whether the body rides a car that has somewhere to go (more than one stop). Cars of
 /// elevators no longer aboard are dropped.
-pub fn elevator_tick(ship: &ShipStructure, cars: &mut ElevatorCars, feet: Vec3, press: i8, dt: f32) -> bool {
+pub fn elevator_tick<'a>(ship: impl Into<Zones<'a>>, cars: &mut ElevatorCars, feet: Vec3, press: i8, dt: f32) -> bool {
     let lifts = lifts(ship);
     cars.retain(|k, _| lifts.iter().any(|l| l.key == *k));
     let mut rides = false;
@@ -472,7 +480,7 @@ fn footprint_sides(pos: Vec3, yaw: f32, w: f32, d: f32, y0: f32) -> [WallSegment
 /// sides, so nobody walks into a shaft whose car is on another floor (a 3 m drop) and a rider is
 /// held in the car between floors. With the car at a landing its door there is open. For the
 /// sweep (lib.rs) and the walk's substeps (`Footing::along`).
-pub fn elevator_gates(ship: &ShipStructure, cars: &ElevatorCars) -> Vec<WallSegment> {
+pub fn elevator_gates<'a>(ship: impl Into<Zones<'a>>, cars: &ElevatorCars) -> Vec<WallSegment> {
     let mut out = Vec::new();
     for lift in lifts(ship) {
         let y = cars.get(&lift.key).map_or(0.0, |e| e.0);
@@ -489,7 +497,7 @@ pub fn elevator_gates(ship: &ShipStructure, cars: &ElevatorCars) -> Vec<WallSegm
 /// the footprint's edge and within [`LANDING_M`] of a stop's floor) and the car is at that stop; Some(false) there with the
 /// car elsewhere; None for a door at no landing. The collision is shut by `elevator_gates`
 /// whatever the door does; this is so the door is not seen to open onto an empty shaft.
-pub fn lift_landing_open(ship: &ShipStructure, cars: &ElevatorCars, at: Vec3) -> Option<bool> {
+pub fn lift_landing_open<'a>(ship: impl Into<Zones<'a>>, cars: &ElevatorCars, at: Vec3) -> Option<bool> {
     for lift in lifts(ship) {
         if !lift.reaches(at.x, at.z, humanity_ship::lifts::LANDING_DOOR_REACH_M) {
             continue;
@@ -516,12 +524,9 @@ pub fn lift_landing_open(ship: &ShipStructure, cars: &ElevatorCars, at: Vec3) ->
 /// Walking into the hatch from the floor, which used to be a 3 m drop, is a gate that stops you.
 /// The gate spans the whole gap the hatch's guards leave: the ladder's width and
 /// [`HATCH_SIDE_CLEAR_M`] each side.
-pub fn ladder_gates(ship: &ShipStructure) -> Vec<WallSegment> {
+pub fn ladder_gates<'a>(ship: impl Into<Zones<'a>>) -> Vec<WallSegment> {
     let mut out = Vec::new();
-    for (zi, zone) in ship.zones.iter().enumerate() {
-        if ship.is_away_home(zi) {
-            continue;
-        }
+    for (_, zone) in ship.into().fitted() {
         let o = zone.origin_vec();
         for ps in &zone.body.structures {
             let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
@@ -553,8 +558,8 @@ pub fn ladder_gates(ship: &ShipStructure) -> Vec<WallSegment> {
 /// (`ladder_gates`) unless the body is `on_ladder` (`CameraController::on_ladder`), which they let
 /// through, and the floor slabs' edges (`slab_edges`), which stop only a body whose head has
 /// risen past a slab beside it. Nothing without a ship.
-pub fn shut_gates(ship: Option<&ShipStructure>, cars: &ElevatorCars, on_ladder: bool) -> Vec<WallSegment> {
-    let Some(ship) = ship else { return Vec::new() };
+pub fn shut_gates<'a>(ship: Option<impl Into<Zones<'a>>>, cars: &ElevatorCars, on_ladder: bool) -> Vec<WallSegment> {
+    let Some(ship): Option<Zones> = ship.map(Into::into) else { return Vec::new() };
     let mut gates = elevator_gates(ship, cars);
     if !on_ladder {
         gates.extend(ladder_gates(ship));
@@ -587,13 +592,10 @@ pub fn shut_gates(ship: Option<&ShipStructure>, cars: &ElevatorCars, on_ladder: 
 /// top beside it is let by here and is not stood on the slab by `Footing::floor_under`. In the
 /// homestead that takes a jump from the stair's seventh step or higher, beside a stairwell side
 /// the upper hall's north wall and guard G1 already close.
-pub fn slab_edges(ship: &ShipStructure) -> Vec<WallSegment> {
+pub fn slab_edges<'a>(ship: impl Into<Zones<'a>>) -> Vec<WallSegment> {
     const EPS: f32 = 1e-3;
     let mut out = Vec::new();
-    for (zi, zone) in ship.zones.iter().enumerate() {
-        if ship.is_away_home(zi) {
-            continue;
-        }
+    for (_, zone) in ship.into().fitted() {
         let o = zone.origin_vec();
         let floors = &zone.body.floors;
         for (si, s) in floors.iter().enumerate() {
@@ -651,13 +653,10 @@ pub fn slab_edges(ship: &ShipStructure) -> Vec<WallSegment> {
 /// `LADDER_SPAN_MARGIN_M` (ship homes increment 7): a ladder on another storey at the same x and z
 /// is not the one you are at. A placed piece of a type the game does not know is passed over (it
 /// used to end the whole search). Not a home put away.
-pub fn ladder_at(ship: &ShipStructure, at: Vec3) -> Option<(f32, f32)> {
+pub fn ladder_at<'a>(ship: impl Into<Zones<'a>>, at: Vec3) -> Option<(f32, f32)> {
     let feet = at.y - EYE_HEIGHT_M;
     let mut best: Option<((f32, f32), f32)> = None;
-    for (zi, zone) in ship.zones.iter().enumerate() {
-        if ship.is_away_home(zi) {
-            continue;
-        }
+    for (_, zone) in ship.into().fitted() {
         let o = zone.origin;
         for ps in &zone.body.structures {
             let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
@@ -705,7 +704,7 @@ mod tests {
 
     impl Room {
         fn footing(&self) -> Footing<'_> {
-            Footing { rooms: &self.rooms, ship: Some(&self.ship), cars: &self.cars, built: &self.built }
+            Footing { rooms: &self.rooms, ship: Some((&self.ship).into()), cars: &self.cars, built: &self.built }
         }
     }
 
@@ -1205,7 +1204,7 @@ pub(crate) mod test_aboard {
         }
 
         pub(crate) fn footing(&self) -> Footing<'_> {
-            Footing { rooms: &self.rooms, ship: Some(&self.ship), cars: &self.cars, built: &self.built }
+            Footing { rooms: &self.rooms, ship: Some((&self.ship).into()), cars: &self.cars, built: &self.built }
         }
 
         /// elevator-1's car's height over its base, metres.
@@ -1449,7 +1448,7 @@ mod storey_tests {
     }
 
     /// THE HOME'S LIFT RIDES FROM THE HOUSE DOWN TO ITS POD AND BACK (2026-12-18, home-grid.md
-    /// sections 3 and 4), on the shipped ship with the home on p1. The lift stands in the home pod
+    /// sections 3 and 4), on the shipped ship with the home on r0-32-0. The lift stands in the home pod
     /// under the plot, a zone of its own 18 m down, and stops at the pod's floor and the house's
     /// (`lifts::stops_through`). Called from in front of the house's shaft door with its car at the
     /// bottom, the car comes up at 1 m/s; the body walks onto it, Shift takes it down to the pod, it
@@ -1463,12 +1462,12 @@ mod storey_tests {
     #[test]
     fn the_home_lift_rides_from_the_house_down_to_its_pod_and_back() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
         let mut w = Aboard::of(ship);
-        let lift = lifts(&w.ship).into_iter().find(|l| l.key == ("pod-p1".to_string(), "lift".to_string())).expect("p1's pod has its lift");
+        let lift = lifts(&w.ship).into_iter().find(|l| l.key == ("pod-r0-32-0".to_string(), "lift".to_string())).expect("r0-32-0's pod has its lift");
         assert_eq!(lift.stops, vec![0.0, 18.0], "the lift stops at the pod's floor and the house's");
         let (base, house) = (lift.base, lift.base.y + 18.0);
-        let car = |w: &Aboard| car_of(&w.cars, "pod-p1", "lift").map_or(0.0, |e| e.0);
+        let car = |w: &Aboard| car_of(&w.cars, "pod-r0-32-0", "lift").map_or(0.0, |e| e.0);
         let on_car = |cam: &Camera| structure::in_footprint(lift.ty, (base.x, base.y, base.z), lift.yaw, cam.position.x, cam.position.z);
         let ride = 18 * 60 + 60; // 18 m at 1 m/s, and a second over
         // The shaft's door is on its own -z side, so every point and heading here is in the shaft's
@@ -1516,6 +1515,35 @@ mod storey_tests {
         assert!((feet(&ctl, &cam) - house).abs() < 1e-3, "Space on the car left the feet at {}", feet(&ctl, &cam) - house);
     }
 
+    /// A WALK RIGHT ROUND THE SHIP COMES HOME (F2 of ship-generator.md section 11, 2026-12-23). Out of r0-32-0's
+    /// door and along its street, 14.4 km, half a metre at a time through the walls and over the floor the game
+    /// uses: there is always a floor, never a step over the paving's centimetre, nothing in the way, and the walk
+    /// ends where it began. Then Main Street, from one end of the ring to the other.
+    #[test]
+    fn a_walk_right_round_the_ring_comes_home() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
+        let floor = ship.floor.expect("the ship has a floor");
+        let w = Aboard::of(ship);
+        let mut at = Vec3::new(-3.0, EYE, 20.0);
+        let step = |at: Vec3, by: Vec3| {
+            let to = wall_collision::resolve(at, at + by, wall_collision::PLAYER_RADIUS, &w.walls, &[]);
+            assert!((to - at - by).length() < 1e-2, "something is in the way at {at}");
+            let under = w.footing().floor_under(to, to.y - EYE).unwrap_or_else(|| panic!("no floor at {to}"));
+            assert!(under.abs() < 0.0101, "the floor at {to} is {under}");
+            Vec3::new(to.x, under + EYE, to.z)
+        };
+        for _ in 0..(floor.round_m() * 2.0) as usize {
+            at = step(at, Vec3::new(0.0, 0.0, 0.5));
+            at.z = floor.nearest_z(f64::from(at.z)) as f32;
+        }
+        assert!((at - Vec3::new(-3.0, EYE, 20.0)).length() < 0.5, "the walk ends at {at}");
+        at = Vec3::new(floor.ends_x[0] as f32 + 1.0, EYE, -4.0);
+        while f64::from(at.x) < floor.ends_x[1] - 1.0 {
+            at = step(at, Vec3::new(0.5, 0.0, 0.0));
+        }
+    }
+
     /// THE PUBLIC WAY BETWEEN THE DECKS IS WALKED AND RIDDEN (2026-12-22, home-grid.md section 12.3).
     /// From the central station's hall, through the stair's door, up its six flights, on every landing
     /// at its height, out of the glass head onto the square 18 m up, and all the way back down, with
@@ -1524,7 +1552,7 @@ mod storey_tests {
     #[test]
     fn the_public_stair_is_walked_from_the_station_to_the_square_and_back() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
         let o = Vec3::from(ship.zones.iter().find(|z| z.id == "town-station").expect("the central station").origin);
         let square = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre").origin.1;
         assert!((square - o.y - 18.0).abs() < 1e-3, "the station's floor is {} m under the square", square - o.y);
@@ -1567,7 +1595,7 @@ mod storey_tests {
     /// A BODY STANDING IN A DOORWAY STANDS ON ITS OWN DECK, NOT ON THE POD UNDER IT (2026-12-18).
     /// A doorway's cells belong to no room, so the rooms over the point there are the ones under
     /// it: in the house over the home pod, the pod's own rooms 18 m down and its ceiling slabs at
-    /// -15. Every door in the house and in p1's pod, on the shipped ship with the home on p1: a
+    /// -15. Every door in the house and in r0-32-0's pod, on the shipped ship with the home on r0-32-0: a
     /// body put in the middle of its opening and left standing four seconds keeps its feet on the
     /// floor of the zone the door is in. A zone's own deck floors its whole footprint but for a
     /// lift's shaft (`Footing::floor_rising`).
@@ -1578,9 +1606,9 @@ mod storey_tests {
     #[test]
     fn a_body_standing_in_a_doorway_stays_on_its_own_deck() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1");
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0");
         let mut doors = Vec::new();
-        for zone in ship.zones.iter().filter(|z| z.id == "home" || z.id == "pod-p1") {
+        for zone in ship.zones.iter().filter(|z| z.id == "home" || z.id == "pod-r0-32-0") {
             let o = zone.origin;
             for w in &zone.body.walls {
                 let (dx, dz) = (w.b.0 - w.a.0, w.b.1 - w.a.1);
@@ -1592,9 +1620,9 @@ mod storey_tests {
             }
         }
         assert!(doors.iter().filter(|(z, _)| z == "home").count() >= 5, "found only {} doors in the house", doors.len());
-        assert!(doors.iter().any(|(z, _)| z == "pod-p1"), "found no door in p1's pod");
+        assert!(doors.iter().any(|(z, _)| z == "pod-r0-32-0"), "found no door in r0-32-0's pod");
         for (zone, at) in doors {
-            let mut w = Aboard::of(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles on p1"));
+            let mut w = Aboard::of(ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0"));
             let (mut ctl, mut cam) = body_at(Vec3::new(at.x, at.y + EYE, at.z));
             for _ in 0..240 {
                 live_frame(&mut ctl, &mut cam, DT, &mut w);

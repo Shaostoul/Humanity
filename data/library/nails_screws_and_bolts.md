@@ -532,7 +532,7 @@ The game has fasteners as materials you make and use up.
   three boxes of screws, and Forge Bolts turns about 1.7 kg of steel into
   two boxes of bolts (`data/recipes.csv`). Making them trains Smithing.
 - **Or your home's metal printer makes them.** Pick Print Nail Box, Print
-  Screw Box or Print Bolt Box on the Avatar page's Crafting section and
+  Screw Box or Print Bolt Box on the Workshop page and
   press Print. It makes each box from the box's own weight of Steel
   Beads and trains nothing (`data/printing/printers.ron`). Real nails are
   drawn and headed from wire, not printed.

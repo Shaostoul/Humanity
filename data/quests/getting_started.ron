@@ -80,7 +80,7 @@
             (
                 // A fishing rod: the one tool a new home can make before it has
                 // metal (a plank and a wire from the Barn, at the workbench).
-                description: "Craft a tool: I > Crafting > Carve Fishing Rod > Craft",
+                description: "Craft a tool: I > Workshop > Carve Fishing Rod > Craft",
                 objective: Make(item_id: "fishing_rod_0", quantity: 1),
             ),
             (
@@ -92,13 +92,13 @@
             (
                 // The refinery below deck takes the rock by itself, 5 kg at a time, and so does
                 // the recipe by hand: 4.5 kg of iron, some nickel and a trace of platinum.
-                description: "Get iron: Crafting > Refine Metallic Rock, or just wait",
+                description: "Get iron: Workshop > Refine Metallic Rock, or just wait",
                 objective: Make(item_id: "iron_beads_g", quantity: 1000), // grams: one batch is 4.5 kg
             ),
             (
                 // The Storage Chest, the one chest in the Structures list: eight
                 // planks from the Barn, and it holds things once built (E opens it).
-                description: "Build a chest: Crafting > Structures > Build, aim, then E",
+                description: "Build a chest: Workshop > Structures > Build, aim, then E",
                 objective: Build(blueprint_id: "storage_chest"),
             ),
             (
@@ -121,7 +121,7 @@
         steps: [
             (
                 // The opening's reward is 6 kg of iron; a hammer takes 840 g.
-                description: "Forge a hammer: I > Crafting > Craft Hammer > Craft",
+                description: "Forge a hammer: I > Workshop > Craft Hammer > Craft",
                 objective: Craft(recipe_id: "craft_hammer", quantity: 1),
             ),
         ],

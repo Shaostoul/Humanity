@@ -29,13 +29,23 @@ pub struct CopyInstance {
     pub pos_fade: [f32; 4],
     /// How it is turned: a unit quaternion.
     pub turn: [f32; 4],
-    /// rgb = what its colours are multiplied by (each over 0), w = 1, which marks a copy.
+    /// rgb = what its colours are multiplied by (each over 0). w marks a copy: 1, or for one that is
+    /// stretched its three stretches (`stretched`).
     pub tint: [f32; 4],
 }
 
 impl CopyInstance {
     pub fn new(position: Vec3, turn: Quat, tint: [f32; 3], fade: f32) -> Self {
         CopyInstance { pos_fade: position.extend(fade).to_array(), turn: turn.to_array(), tint: [tint[0], tint[1], tint[2], 1.0] }
+    }
+
+    /// The same copy, stretched along its mesh's own axes before it is turned: each from 0.01 to 2.55, to
+    /// the hundredth. The three go in the mark as the digits of one whole number, in base 256, which an f32
+    /// holds exactly.
+    pub fn stretched(mut self, by: Vec3) -> Self {
+        let digit = |s: f32| (s * 100.0).round().clamp(1.0, 255.0) as u32;
+        self.tint[3] = (digit(by.x) | digit(by.y) << 8 | digit(by.z) << 16) as f32;
+        self
     }
 }
 
@@ -153,6 +163,24 @@ mod tests {
         let last = grass[at..].split("grass: [").nth(1).and_then(|t| t.split(']').next()).expect("its last four numbers");
         let w = last.split(',').map(str::trim).filter(|s| !s.is_empty()).next_back();
         assert_eq!(w, Some("0.0"), "a blade of grass must not be marked as a copy");
+    }
+
+    /// A STRETCHED COPY IS STILL MARKED, AND ITS STRETCHES COME OUT AS THEY WENT IN (2026-12-24), read as the
+    /// shader reads them, from the least to the most; and an unstretched one has none.
+    #[test]
+    fn copies_carry_their_stretch_in_the_mark() {
+        let read = |c: &CopyInstance| {
+            let n = c.tint[3] as u32;
+            if c.tint[3] > 1.5 { Vec3::new((n & 255) as f32, (n >> 8 & 255) as f32, (n >> 16) as f32) * 0.01 } else { Vec3::ONE }
+        };
+        let plain = CopyInstance::new(Vec3::ZERO, Quat::IDENTITY, [1.0; 3], 0.0);
+        assert_eq!(read(&plain), Vec3::ONE);
+        for by in [Vec3::ONE, Vec3::new(0.01, 0.01, 0.01), Vec3::splat(2.55), Vec3::new(0.2, 1.37, 2.55), Vec3::new(2.55, 0.01, 0.99)] {
+            let c = plain.stretched(by);
+            assert!(c.tint[3] > 0.5 && read(&c).abs_diff_eq(by, 0.0051), "{by:?} came out as {:?}", read(&c));
+        }
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
+        assert!(shader.contains("vec3<f32>(f32(n & 255u), f32((n >> 8u) & 255u), f32(n >> 16u)) * 0.01"), "the shader reads them so");
     }
 
     /// THE SHADER TURNS A COPY AS THE ENGINE MEANS (2026-12-22): the matrix `vs_main` builds from the

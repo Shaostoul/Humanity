@@ -208,7 +208,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
     let mut ws_dropped = false;
     if let Some(ref mut ws) = state.gui_state.chat.ws_client {
         let messages = ws.poll_messages();
-        let pictures = ws.take_bytes();
+        let bytes = ws.take_bytes();
         // is_dropped, NOT !is_connected: a fresh spawn is
         // CONNECTING (neither), and tearing it down here used
         // to be impossible only because is_connected lied
@@ -225,7 +225,7 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
             state.gui_state.active_socket_up();
         }
         // Where the attackers on the ship are: before the words, which were said after.
-        crate::engine::attack_events::on_pictures(state, &pictures);
+        crate::engine::attack_events::on_pictures(state, &bytes);
         for raw in messages {
             // Network overlay (v0.482): count every received frame.
             state.gui_state.chat.ws_msgs_in = state.gui_state.chat.ws_msgs_in.saturating_add(1);
@@ -242,16 +242,13 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
                 // carries it (gui/pages/own_profile.rs `socket_name`, BUG-193).
                 let socket_name = crate::gui::pages::own_profile::socket_name(&state.gui_state);
                 let mut out = Vec::new();
-                {
-                    let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
-                    let known = |id: &str| reg.map_or(true, |r| r.items.contains_key(id));
-                    crate::engine::frame_ws_poll::on_frame(&mut state.gui_state, &mut state.game_world.world, &known, &val, &socket_name, now_time, &mut out);
-                }
+                crate::engine::frame_ws_poll::on_frame(&mut state.gui_state, &val, &socket_name, now_time, &mut out);
                 for work in out {
                     run_deferred(state, work);
                 }
             }
         }
+        crate::engine::net_route::on_moves(state, &bytes);
     }
 
     // ── Drop dead WebSocket client and start reconnect timer ──
@@ -280,13 +277,6 @@ pub(crate) fn poll_relay_messages(state: &mut EngineState) {
             }
         }
     }
-
-    // Trades with the Trade page closed (2026-10-02): the list on every
-    // connect, confirmations the backpack no longer covers withdrawn, and a
-    // completed trade a save load undid settled again into the loaded home.
-    let reg = state.data_store.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
-    let known = |id: &str| reg.map_or(true, |r| r.items.contains_key(id));
-    crate::gui::pages::market_trades::tick(&mut state.gui_state, &mut state.game_world.world, known);
 }
 
 /// Do what a frame asked of the engine beyond the GUI state ([`crate::engine::frame_ws_poll::Deferred`]),

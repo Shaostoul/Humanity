@@ -86,7 +86,7 @@ Most domain systems are documented in `docs/design/` AND implemented as modules 
     deleted 2026-06-30
   - `docs/network/server_federation.md`
 - Implementation now:
-  - `src/relay/{relay,api,mod}.rs` + `src/relay/storage/*.rs` + `src/relay/handlers/*.rs` (entry point `src/main.rs --headless`)
+  - `src/relay/{relay,api,mod}.rs` + `src/relay/storage/*.rs` + `src/relay/handlers/*.rs` (entry point `src/program.rs`, `--headless`)
 - Status:
   - **Documented: strong**
   - **Implemented: strong (MVP and beyond)**

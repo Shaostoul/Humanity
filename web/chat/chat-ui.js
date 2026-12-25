@@ -254,6 +254,8 @@ function notifyNewMessage(author, content, isDm, where) {
   if (!window.HosChatNotify || !window.HosNotifyRules) return;
   let kind = where.kind || (isDm ? 'dm' : '');
   if (!kind) {
+    // Somebody else's longer name that begins with mine is not me: one this page does not know is asked about.
+    if (window.hosMembers) hosMembers.askNames(content);
     if (HosNotifyRules.isMention(content, myName, goesByHere)) kind = 'mention';
     else if (where.reply_from && where.reply_from === myKey) kind = 'reply';
     else kind = 'room_line';
@@ -590,14 +592,63 @@ function closeHelpModal(e) {
 }
 
 // ── Role badge helper ──
+// The letter beside the name of whoever has a role, and what it means under the pointer. The app's twin
+// is src/gui/widgets/role_badge.rs (docs/design/roles-system.md, "Badges").
+/** The roles every server has, with the name a fresh server gives each. The owner is no row of its list. */
+const ROLES_KNOWN = new Map([['owner', 'Owner'], ['admin', 'Admin'], ['mod', 'Moderator'], ['verified', 'Verified'], ['donor', 'Donor']]);
+/** The server's own list of roles (`role_list`): the name and the colour an admin gave each. */
+let serverRoles = new Map();
+
+/** What `role`'s badge is: its letter, its words and its colour ('' for the theme's); null for whoever has none. */
+function roleBadgeOf(role) {
+  const name = String(role == null ? '' : role).trim().toLowerCase();
+  const id = name === 'moderator' ? 'mod' : name;
+  if (['', 'member', 'user', 'unverified', 'muted'].includes(id)) return null;
+  const listed = serverRoles.get(id);
+  const label = (listed && listed.label) || ROLES_KNOWN.get(id);
+  if (!label) return null;
+  const words = ROLES_KNOWN.get(id) === label ? i18n.t('chat.role_badge.' + id) : i18n.t('chat.role_badge.own', { role: label });
+  return { id, letter: Array.from(label)[0].toUpperCase(), words, color: (listed && listed.color) || '' };
+}
+
+/** Black or white, whichever reads better on "#rrggbb" (the app's Theme::ink_on). */
+function inkOnHex(hex) {
+  const part = (at) => { const c = parseInt(hex.slice(at, at + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const l = 0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5);
+  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 ? '#fff' : '#000';
+}
+
+/** That badge as an element, for a line already drawn; null for whoever has none. */
+function roleBadgeElement(role) {
+  const badge = roleBadgeOf(role);
+  if (!badge) return null;
+  const el = document.createElement('span');
+  el.className = 'role-badge' + (ROLES_KNOWN.has(badge.id) ? ' role-' + badge.id : '');
+  el.title = badge.words;
+  el.textContent = badge.letter;
+  if (badge.color) { el.style.background = badge.color; el.style.color = inkOnHex(badge.color); }
+  return el;
+}
+
+/** The same as markup, '' for whoever has none. */
 function roleBadge(role) {
-  switch (role) {
-    case 'admin': return '<span class="role-badge role-admin" title="' + esc(i18n.t('chat.modals.admin')) + '">A</span>';
-    case 'mod': return '<span class="role-badge role-mod" title="' + esc(i18n.t('chat.modals.help_moderator')) + '">M</span>';
-    case 'verified': return '<span class="role-badge role-verified" title="' + esc(i18n.t('chat.level_verified')) + '">V</span>';
-    case 'donor': return '<span class="role-badge role-donor" title="' + esc(i18n.t('chat.user_menu.donor')) + '">D</span>';
-    default: return '';
-  }
+  const badge = roleBadgeOf(role);
+  if (!badge) return '';
+  const known = ROLES_KNOWN.has(badge.id) ? ' role-' + badge.id : '';
+  const painted = badge.color ? ` style="background:${badge.color};color:${inkOnHex(badge.color)}"` : '';
+  return `<span class="role-badge${known}" title="${esc(badge.words)}"${painted}>${esc(badge.letter)}</span>`;
+}
+
+/** `role_list`: the server's roles, asked for at the sign-in and sent again when an admin changes one. */
+function onRoleList(msg) {
+  const rows = (Array.isArray(msg.roles) ? msg.roles : []).filter((r) => r && typeof r.id === 'string');
+  serverRoles = new Map(rows.map((r) => [r.id, {
+    label: typeof r.label === 'string' ? r.label.trim() : '',
+    // Six hex digits or nothing: it goes into a style.
+    color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '',
+  }]));
+  if (typeof roleBadgesChanged === 'function') roleBadgesChanged();
+  if (typeof renderPresenceSidebarForActiveContext === 'function') renderPresenceSidebarForActiveContext();
 }
 
 /** Returns a LIVE badge if the user is streaming live now (they said so under 12 hours ago, 2026-11-29). */
@@ -651,7 +702,8 @@ function showUserContextMenu(e, name, publicKey, message) {
   // Role badge for target user header.
   // Badge text stays #fff (white on a saturated colored badge, legible in both
   // light and dark themes); theme.css has no "always-white" token, so it is kept.
-  const roleBadge = {
+  const roleWord = {
+    owner: '<span style="font-size:0.68rem;background:var(--badge-owner);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_owner')) + '</span>',
     admin: '<span style="font-size:0.68rem;background:var(--info);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_admin')) + '</span>',
     mod:   '<span style="font-size:0.68rem;background:var(--success);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_mod')) + '</span>',
   }[targetRole] || '<span style="font-size:0.68rem;background:var(--border);color:var(--text-muted);padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_user')) + '</span>';
@@ -668,7 +720,7 @@ function showUserContextMenu(e, name, publicKey, message) {
     html += ci("botCommand('help')", '\u2753 ' + esc(i18n.t('menu.help')), 'user');
   } else {
     // Header with name + role badge
-    html += '<div class="ctx-item" style="font-weight:600;pointer-events:none;padding-bottom:var(--space-xs);">' + esc(name) + roleBadge + '</div>';
+    html += '<div class="ctx-item" style="font-weight:600;pointer-events:none;padding-bottom:var(--space-xs);">' + esc(name) + roleWord + '</div>';
     html += '<div class="ctx-sep"></div>';
     html += ci("viewProfileFromCtx()", '\uD83D\uDC64 ' + esc(i18n.t('chat.left_panel.view_profile')), 'user');
     html += ci("copyPublicKey()", '\uD83D\uDCCB ' + esc(i18n.t('chat.user_menu.copy_key')), 'user');
@@ -1042,26 +1094,33 @@ document.addEventListener('click', (e) => {
   if (!ctxMenu.contains(e.target)) hideContextMenu();
 });
 
-// Event delegation for peer list context menu clicks.
-document.getElementById('peer-list').addEventListener('click', function(e) {
-  const peerEl = e.target.closest('.peer[data-username]');
-  if (peerEl) {
-    showUserContextMenu(e, peerEl.dataset.username, peerEl.dataset.pubkey);
-  }
-});
+/** The menu of the member `person` ({id, name, public_key}): the list has no whole keys, so for somebody this page has
+ *  not come across it opens once the server has said theirs (chat-members.js). */
+function openMemberMenu(e, person) {
+  e.preventDefault();
+  e.stopPropagation();
+  if (person.public_key) { showUserContextMenu(e, person.name, person.public_key); return; }
+  hosMembers.keyOf(person.id).then((key) => { if (key) showUserContextMenu(e, person.name, key); });
+}
+
+/** Follow, or stop following, whoever goes by `name` on this server. */
+async function followByName(name, on) {
+  const key = await hosMembers.keyOfName(name);
+  if (key) setFollowLocal(key, on);
+  else addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
+}
+
+// Event delegation for peer list context menu clicks. The native browser/Tauri right-click menu
+// stays out of the list, so the custom action menu works on right-click too.
+for (const press of ['click', 'contextmenu']) {
+  document.getElementById('peer-list').addEventListener(press, function(e) {
+    const peerEl = e.target.closest('.peer[data-username]');
+    if (peerEl) openMemberMenu(e, { id: peerEl.dataset.id, name: peerEl.dataset.username, public_key: peerEl.dataset.pubkey });
+  });
+}
 
 // Store peer data (with roles) for context menu lookups.
 peerData = peerData || {};
-
-// Prevent the native browser/Tauri right-click menu inside the peer list so
-// the custom action menu works on right-click too (left-click already works).
-document.getElementById('peer-list').addEventListener('contextmenu', function(e) {
-  const peerEl = e.target.closest('.peer[data-username]');
-  if (peerEl) {
-    e.preventDefault();
-    showUserContextMenu(e, peerEl.dataset.username, peerEl.dataset.pubkey);
-  }
-});
 
 // Profile system -> see chat-profile.js; the block list -> chat-privacy.js (step C)
 
@@ -1678,13 +1737,7 @@ function takeWebsiteCommand(val) {
     const name = val.substring(8).trim();
     if (name) {
       input.value = '';
-      // Resolve name to key from peer list
-      const targetKey = resolveNameToKey(name);
-      if (targetKey) {
-        setFollowLocal(targetKey, true);
-      } else {
-        addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
-      }
+      followByName(name, true);
       return true;
     }
   }
@@ -1692,12 +1745,7 @@ function takeWebsiteCommand(val) {
     const name = val.substring(10).trim();
     if (name) {
       input.value = '';
-      const targetKey = resolveNameToKey(name);
-      if (targetKey) {
-        setFollowLocal(targetKey, false);
-      } else {
-        addSystemMessage(i18n.t('chat.composer_note.user_not_found', { name }));
-      }
+      followByName(name, false);
       return true;
     }
   }
@@ -1727,7 +1775,8 @@ sendMessage = async function() {
   if (activeGroupId || activeDmPartner) {
     if (val && !stopPrivateCommand(val)) {
       const ok = await sendComposedContent(val);
-      if (ok) { input.value = ''; input.style.height = 'auto'; }
+      // Sent: out of the box, unless something else has been typed there since.
+      if (ok && input.value.trim() === val) { input.value = ''; input.style.height = 'auto'; }
     }
     return;
   }
@@ -1764,6 +1813,9 @@ sendMessage = async function() {
 const knockNoticeShown = new Set();
 async function sendComposedContent(content) {
   if (!content) return false;
+  // Where it goes is settled here, before anything is waited for: whatever is opened meanwhile, it goes
+  // where it was written, or nowhere (BUG-749), and it is drawn there alone.
+  const group = window.activeP2pGroup, peer = activeDmPartner, peerName = activeDmPartnerName, room = activeChannel;
   // A /claim line never goes to a person or group, whoever asked to send it (finding 6).
   if (takeTypedClaim(content)) return true;
   // An organisation's chat (rung 3g, chat/chat-orgs.js), FAIL CLOSED: its own sealed lines, never the
@@ -1775,7 +1827,7 @@ async function sendComposedContent(content) {
   // A P2P group's messages are posted over the web API, not this socket; a DM written while it is
   // closed waits in the outbox (chat-outbox.js, below).
   const socketOpen = !!ws && ws.readyState === WebSocket.OPEN;
-  if (!window.activeP2pGroup && !activeDmPartner && !socketOpen) return false;
+  if (!group && !peer && !socketOpen) return false;
   // Never my recovery phrase (step F, chat-warnings.js): a DM or a post is
   // stopped before anything is built, and the text stays in the composer.
   if (typeof recoveryPhraseGuardStops === 'function' && await recoveryPhraseGuardStops(content)) return false;
@@ -1785,23 +1837,28 @@ async function sendComposedContent(content) {
   // chat-groups-p2p.js's composer patch; this is for what the attachment
   // paths send (a file's [[hum:file:v1]] marker, 10k), which used to fall
   // through to the public post below.
-  if (window.activeP2pGroup) {
+  if (group) {
     if (typeof window.sendToActiveP2pGroup !== 'function') return false;
-    return !!(await window.sendToActiveP2pGroup(content));
+    return !!(await window.sendToActiveP2pGroup(content, group));
   }
-  if (!activeDmPartner && (!ws || ws.readyState !== WebSocket.OPEN)) return false;
+  if (!peer && (!ws || ws.readyState !== WebSocket.OPEN)) return false;
 
   // DM view -> Kyber E2EE, FAIL CLOSED. Never transmit plaintext to the
   // relay and never fall back to a public channel. Mirrors the text-DM path.
-  if (activeDmPartner) {
+  if (peer) {
+    // Nothing goes to somebody I blocked: writing to them starts with Unblock (the desktop's build_dm_puts).
+    if (typeof isBlockedKey === 'function' && isBlockedKey(peer)) {
+      addSystemMessage(i18n.t('chat.safety.blocked_first'));
+      return false;
+    }
     // Writing to someone who has not befriended you depends on THEIR "who
     // can reach me" setting (step B, 2026-10-09), which is theirs to know:
     // if they take messages from anyone, it is a "knock", capped per day by
     // the relay; if not, the relay refuses it and chat-privacy.js offers a
     // contact request. We say so once per partner, then get out of the way.
-    if (typeof isFriend === 'function' && !isFriend(activeDmPartner)
-        && !knockNoticeShown.has(activeDmPartner)) {
-      knockNoticeShown.add(activeDmPartner);
+    if (typeof isFriend === 'function' && !isFriend(peer)
+        && !knockNoticeShown.has(peer)) {
+      knockNoticeShown.add(peer);
       addSystemMessage(i18n.t('chat.composer_note.not_friend_yet'));
     }
     const DM_PLAINTEXT_MAX = 2000;
@@ -1812,10 +1869,10 @@ async function sendComposedContent(content) {
     // Their Kyber768 key, only from a key card checked here (2026-10-22): when
     // none is pinned yet their card is asked for and waited on; when there is
     // still none, say which of the three it is (chat-key-cards.js).
-    let peerKyber = getPeerEcdhPublic(activeDmPartner);
-    if (!peerKyber && typeof hosKeyCards !== 'undefined') peerKyber = await hosKeyCards.ensure(activeDmPartner);
+    let peerKyber = getPeerEcdhPublic(peer);
+    if (!peerKyber && typeof hosKeyCards !== 'undefined') peerKyber = await hosKeyCards.ensure(peer);
     if (!peerKyber) {
-      if (typeof hosKeyCards !== 'undefined') hosKeyCards.say(activeDmPartner);
+      if (typeof hosKeyCards !== 'undefined') hosKeyCards.say(peer);
       else addSystemMessage(i18n.t('chat.dm_not_sent_no_checked_key'));
       return false;
     }
@@ -1824,7 +1881,7 @@ async function sendComposedContent(content) {
     // self-copy (so our other devices can fetch sent history). The relay
     // stores neither with a sender.
     const sentTs = Date.now();
-    const built = await pqBuildDmPuts(content, activeDmPartner, sentTs);
+    const built = await pqBuildDmPuts(content, peer, sentTs);
     if (!built) {
       addSystemMessage(i18n.t('chat.composer_note.sealing_not_ready'));
       return false;
@@ -1833,7 +1890,6 @@ async function sendComposedContent(content) {
     // goes now when the socket is open, after any written before, or waits ("Waiting to send")
     // and goes when the connection returns. The relay echo of the self-copy dedupes against the
     // stored copy via the inner signature.
-    const peer = activeDmPartner;
     const kept = !!window.hosOutbox && await hosOutbox.keepDm(peer, built);
     if (!kept) {
       // No store to keep it in yet: sent as before (signed in), or not at all.
@@ -1844,12 +1900,12 @@ async function sendComposedContent(content) {
     // A DM carries no reply: the reply bar, if one was open, has done its job
     // here and never goes on to a post anywhere else (app.js).
     if (typeof clearReplyTarget === 'function') clearReplyTarget();
-    addDmMessage(myName, content, sentTs, myKey, peer, true);
+    if (activeDmPartner === peer) addDmMessage(myName, content, sentTs, myKey, peer, true);
     if (kept) {
       hosOutbox.flush(null, { pressed: true }); // once signed in, at the relay's pace (chat-outbox.js)
       hosOutbox.showDm(peer, sentTs);
     }
-    upsertDmConversation(activeDmPartner, activeDmPartnerName || (peerData[activeDmPartner]?.display_name || shortKey(activeDmPartner)), content, sentTs, false);
+    upsertDmConversation(peer, peerName || (peerData[peer]?.display_name || shortKey(peer)), content, sentTs, false);
     return true;
   }
 
@@ -1862,12 +1918,12 @@ async function sendComposedContent(content) {
 
   // Channel view -> public Dilithium-signed chat with local echo.
   const timestamp = Date.now();
-  const msg = { type: 'chat', from: myKey, from_name: myName, content, timestamp, channel: activeChannel };
+  const msg = { type: 'chat', from: myKey, from_name: myName, content, timestamp, channel: room };
   const pqSig = await pqSignChatMessage(content, timestamp);
   if (pqSig) msg.pq_signature = pqSig;
   ws.send(JSON.stringify(msg));
   seenTimestamps.add(myKey + ':' + timestamp);
-  addChatMessage(myName, content, timestamp, myKey, false, !!pqSig);
+  if (activeChannel === room && roomViewOpen()) addChatMessage(myName, content, timestamp, myKey, false, !!pqSig);
   return true;
 }
 window.sendComposedContent = sendComposedContent;
@@ -2272,7 +2328,9 @@ var federatedRetryMs = 30000;
       ? protectedChannelsShown(channelList, protectedCurrent())
       : { shown: channelList, hidden: 0 };
     const roomsHiddenHtml = rooms.hidden && typeof protectedRoomsHiddenHtml === 'function' ? protectedRoomsHiddenHtml() : '';
-    const channelsHtml = rooms.shown.map(ch => {
+    const channelsHtml = HosRoomHeadings.grouped(rooms.shown).map(({ room: ch, heading }) => {
+      // The heading this room is the first under (/shared/room-headings.js; the desktop's chat/headings.rs).
+      const headingHtml = heading ? `<div class="room-heading">${esc(HosRoomHeadings.words(heading))}</div>` : '';
       const isActive = ch.id === activeChannel && !activeDmPartner && !activeGroupId;
       const title = ch.description ? ` title="${esc(ch.description)}"` : '';
       // The read level's badge first (chat-access.md 6.1, app.js chatLevelBadgeHtml), then eye and node-graph.
@@ -2309,7 +2367,7 @@ var federatedRetryMs = 30000;
       // The room's bell (notifications rung 2, chat-notify.js): Mute room and its level, as the
       // desktop's right-click; a right-click on the row opens the same menu.
       const roomBell = window.HosChatNotify ? HosChatNotify.roomBellHtml(ch.id) : '';
-      return `<div class="channel-item srv-chan${isActive ? ' active' : ''}${voiceJoined ? ' in-voice' : ''}"${title} data-channel-id="${esc(ch.id)}">${micHtml}${cogHtml}<span class="ch-label"># ${esc(ch.name)}</span>${badges}${roomBell}</div>${vpHtml}`;
+      return `${headingHtml}<div class="channel-item srv-chan${isActive ? ' active' : ''}${voiceJoined ? ' in-voice' : ''}"${title} data-channel-id="${esc(ch.id)}">${micHtml}${cogHtml}<span class="ch-label"># ${esc(ch.name)}</span>${badges}${roomBell}</div>${vpHtml}`;
     }).join('');
 
     // Text channel create button (admin/mod only)

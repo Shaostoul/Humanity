@@ -1,7 +1,7 @@
 //! Placing a built piece in the world (2026-09-27): the ghost, the keys, the
 //! hint.
 //!
-//! Build on the Crafting page used to drop the piece 4 m ahead on the floor,
+//! Build on the Workshop page used to drop the piece 4 m ahead on the floor,
 //! unturned, with no preview, so walls only ran east-west and a roof could
 //! never go overhead. Now Build puts the blueprint IN HAND: the page closes,
 //! a see-through scaffold (the ghost) follows the crosshair, the Toggle roof
@@ -42,7 +42,7 @@ use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::i18n;
 use humanity_core::input::bindings::{pretty_key_name, GameAction};
 use humanity_core::ecs::components::Transform;
-use humanity_ship::build_frames::{plot_frame_id, BuildFrames};
+use humanity_ship::build_frames::{self, plot_frame_id};
 use humanity_ship::wall_collision::WallSegment;
 use humanity_systems::construction::shared::{self as contract, Action, Reason, SharedPiece};
 use humanity_systems::construction::{doorway, placement, BlueprintRegistry, BuildRequest, DoorOpen, PlanetSite, Structure};
@@ -133,7 +133,7 @@ pub(crate) fn press_build(state: &mut EngineState) -> bool {
 /// 2. never twice in one spot: a piece or scaffold with its box stands there, or one is on its way
 ///    to the server (`SharedBuild::waiting_at`, Wave 1B's note on a quick double press);
 /// 3. too few materials: said where the player is looking, naming what is missing, instead of
-///    sending a build the ConstructionSystem refuses where only the Crafting page shows it
+///    sending a build the ConstructionSystem refuses where only the Workshop page shows it
 ///    (first-hour audit Friction 8, 2026-10-04);
 /// 4. the build request, kept by the server in the gate's frame or the player's own. Either way
 ///    the ConstructionSystem checks the spot and takes the materials; a shared one then waits in
@@ -186,7 +186,7 @@ pub(crate) fn place_at(state: &mut EngineState, blueprint_id: &str, x: f32, z: f
         return "not aboard: the place verb builds on the ship".to_string();
     }
     let turns = turns % 4;
-    let deck = state.gui_state.build.ship_structure.as_ref().and_then(|s| BuildFrames::of_ship(s).frame_at(Vec3::new(x, 0.0, z)).map(|f| f.origin.y));
+    let deck = state.gui_state.build.ship_structure.as_ref().and_then(|s| build_frames::frame_at(s, Vec3::new(x, 0.0, z)).map(|f| f.origin.y));
     let at = Vec3::new(x, deck.unwrap_or_else(|| state.controller.ground_floor()), z);
     let pose = planet_build::aboard_pose(state, &bp, at, turns);
     let occupied = placement::occupied(&state.game_world.world, &pose, None);
@@ -441,8 +441,7 @@ pub(crate) fn refused_off_plot_here(gui: &GuiState, placed: &Result<planet_build
 pub(crate) fn outside_own_plot(ship: Option<&humanity_ship::ship_structure::ShipStructure>, pose: &Transform) -> bool {
     let Some(s) = ship else { return false };
     let Some(plot) = s.home_plot() else { return s.home_is_away() };
-    let frames = BuildFrames::of_ship(s);
-    let Some(frame) = frames.get(&plot_frame_id(&plot.id)) else { return true };
+    let Some(frame) = build_frames::frame_of(s, &plot_frame_id(&plot.id)) else { return true };
     !frame.footprint_inside(&frame.to_local(pose))
 }
 
@@ -663,7 +662,7 @@ pub(crate) fn take_down_entity_on(
     let Some(kept) = kept else { return Some(apply_take_down(world, data, e, name, materials)) };
     // A plot this game holds a working household permit for lets it take down its own pieces
     // there (ship homes 5b).
-    match shared_build::take_down_gate(&kept, gui.build.ship_structure.as_ref(), sb.ranks, &gui.homes.household.usable) {
+    match shared_build::take_down_gate(&kept, gui.build.ship_structure.as_ref(), sb.ranks, &gui.homes.household) {
         Err(why) => Some(contract::refusal_message(Action::Unbuild, name, Reason::NotAllowed, Some(why))),
         Ok(()) => {
             sb.ask_take_down(shared_build::Unbuild { piece_id: kept.piece_id, name: name.to_string(), materials: materials.to_vec() });
@@ -822,14 +821,14 @@ mod tests {
     use super::*;
 
     /// Increment 1a: aboard, a piece in hand is buildable only inside your own plot, ALL of it,
-    /// not just its centre. On the shipped ship assembled at p1 (0..21 x 0..34 on the generated
+    /// not just its centre. On the shipped ship assembled at r0-32-0 (0..21 x 0..34 on the generated
     /// ship since 2026-12-18; 0..55 x 0..89 on the seed ship, where the critic's foundation stood
     /// at (54, 40) and the wall at x 55), with real blueprints placed the way the ghost places
     /// them: a foundation in the yard and one flush in the far corner are yours; a 4 x 4 m
     /// foundation centred a metre inside the home's door is refused, because it spans across the
     /// door and into the corridor (the critic's case, which the centre-only check let through); so
     /// is a 4 m wall centred on the east edge, running north-south it fits and running east-west it
-    /// reaches 2 m past it; the Commons and p2 are refused. Assembled at p2, the rule follows the plot. Without a ship there is no bound.
+    /// reaches 2 m past it; the Commons and r0-30-0 are refused. Assembled at r0-30-0, the rule follows the plot. Without a ship there is no bound.
     /// Then the whole decision `frame` uses (`refused_off_plot`): the Dev mode builds anywhere,
     /// a planet ghost is never bounded by a plot, and a ghost that could not be placed is not
     /// "off plot". Red checks, run: testing `pose.position` alone again fails the (54, 40)
@@ -843,9 +842,9 @@ mod tests {
         let pose = |id: &str, x: f32, z: f32, turns: u8| {
             placement::placement_pose(reg.get(id).unwrap(), Vec3::new(x, 0.0, z), turns, &world, &reg, None)
         };
-        let p1 = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles at p1");
+        let p1 = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("assembles at r0-32-0");
         let out = |s: &ShipStructure, id: &str, x: f32, z: f32, turns: u8| outside_own_plot(Some(s), &pose(id, x, z, turns));
-        let plot = p1.home_plot().expect("the home stands on p1").clone();
+        let plot = p1.home_plot().expect("the home stands on r0-32-0").clone();
         let (o, size) = (plot.origin, plot.size);
         let at = |x: f32, z: f32| (o.0 + x, o.2 + z);
         // The home's door, and a metre inside it, off the plot's edge nearest it.
@@ -861,10 +860,10 @@ mod tests {
         assert!(!out(&p1, "wood_wall", east(10.0).0, east(10.0).1, 1), "a wall on the east edge, running north-south, is on the line: it fits");
         assert!(out(&p1, "wood_wall", east(10.0).0, east(10.0).1, 0), "running east-west from the edge it reaches 2 m past it");
         assert!(out(&p1, "wood_foundation", commons.0, commons.1, 0), "the Commons is not your plot");
-        assert!(out(&p1, "wood_foundation", theirs.0, theirs.1, 0), "p2 is someone else's plot");
-        let p2 = ShipStructure::load_and_assemble_shipped(&data, Some("p2")).expect("assembles at p2");
-        assert!(!out(&p2, "wood_foundation", theirs.0, theirs.1, 0), "assembled at p2, p2 is yours");
-        assert!(out(&p2, "wood_foundation", yard.0, yard.1, 0), "and p1 is not");
+        assert!(out(&p1, "wood_foundation", theirs.0, theirs.1, 0), "r0-30-0 is someone else's plot");
+        let p2 = ShipStructure::load_and_assemble_shipped(&data, Some("r0-30-0")).expect("assembles at r0-30-0");
+        assert!(!out(&p2, "wood_foundation", theirs.0, theirs.1, 0), "assembled at r0-30-0, r0-30-0 is yours");
+        assert!(out(&p2, "wood_foundation", yard.0, yard.1, 0), "and r0-32-0 is not");
         assert!(!outside_own_plot(None, &pose("wood_foundation", 1000.0, 1000.0, 0)), "no ship, no bound");
         assert!(off_plot_hint("Wall", false).contains("only inside your own plot"));
         // A guest (ship homes increment 2, the home put away) has no plot of this ship: nothing
@@ -902,19 +901,19 @@ mod tests {
     /// ship's (80, 40) until 2026-12-18.)
     fn commons_xz() -> (f32, f32) {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let at = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1"))
-            .expect("assembles at p1")
+        let at = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0"))
+            .expect("assembles at r0-32-0")
             .guest_spawn()
             .expect("the ship has a Commons");
         (at.x, at.z)
     }
 
-    /// A spot of the yard of p2 of the shipped ship, someone else's plot when the home is on p1
+    /// A spot of the yard of r0-30-0 of the shipped ship, someone else's plot when the home is on r0-32-0
     /// (x, z). (The seed ship's (30, 140) until 2026-12-18.)
     fn p2_xz() -> (f32, f32) {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let ship = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).expect("the ship loads");
-        let p2 = ship.plots.iter().find(|p| p.id == "p2").expect("the ship has p2");
+        let p2 = ship.plots.iter().find(|p| p.id == "r0-30-0").expect("the ship has r0-30-0");
         (p2.origin.0 + 10.0, p2.origin.2 + 17.0)
     }
 
@@ -927,7 +926,7 @@ mod tests {
     }
 
     /// AN OUTDOORS-ONLY PIECE HEARS ITS OUTDOORS REFUSAL FIRST, ABOARD OR ANYWHERE (the BUG-153
-    /// review, 2026-10-05, A2). On the shipped ship assembled at p1, a Campfire in hand in the
+    /// review, 2026-10-05, A2). On the shipped ship assembled at r0-32-0, a Campfire in hand in the
     /// Commons, outside the player's own plot: the line under the crosshair says it is never built
     /// aboard, not that it goes only in their own plot (which sent them home, to be refused there
     /// as "never aboard"); a guest, whose home is put away, hears the same. A Wood Wall in the
@@ -941,7 +940,7 @@ mod tests {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let data = catalog();
         let reg = data.get::<BlueprintRegistry>("blueprint_registry").unwrap();
-        let p1 = ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("assembles at p1");
+        let p1 = ShipStructure::load_and_assemble_shipped(&dir, Some("r0-32-0")).expect("assembles at r0-32-0");
         let off_plot = refused_off_plot(Some(&p1), false, &in_the_commons(reg, "campfire"));
         assert!(off_plot, "the Commons is outside the player's own plot");
         let pose = in_the_commons(reg, "campfire").map(|g| g.pose).unwrap();
@@ -1004,7 +1003,7 @@ mod tests {
     /// THE DEV MODE IN A SHARED WORLD BUILDS ONLY ON ITS OWN PLOT (ship homes increment 5,
     /// 2026-10-05). Offline the Dev mode builds anywhere aboard, the Commons and other plots
     /// included. Joined to a shared world it has no exemption, because the ship is the server's
-    /// (`config::ship_editing_for`): on the shipped ship assembled at p1, the Commons and p2
+    /// (`config::ship_editing_for`): on the shipped ship assembled at r0-32-0, the Commons and r0-30-0
     /// (someone else's plot) are refused and its own yard is not, as for a Normal player. The
     /// decision is the one `frame` and a building ability's cast use (`refused_off_plot_here`).
     ///
@@ -1026,12 +1025,12 @@ mod tests {
         let (commons, theirs, yard) = (at(c.0, c.1), at(p2.0, p2.1), at(10.0, 10.0));
         let mut gui = GuiState::default();
         gui.prefs.settings.play_mode = crate::config::PlayMode::Dev;
-        gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&dir, Some("p1")).expect("assembles at p1"));
+        gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&dir, Some("r0-32-0")).expect("assembles at r0-32-0"));
         assert!(!refused_off_plot_here(&gui, &commons), "offline, the Dev mode builds in the Commons");
         assert!(!refused_off_plot_here(&gui, &theirs), "offline, the Dev mode builds on any plot");
         gui.world_people.copresence_active = true;
         assert!(refused_off_plot_here(&gui, &commons), "in a shared world the Dev mode was let build in the Commons");
-        assert!(refused_off_plot_here(&gui, &theirs), "in a shared world the Dev mode was let build on p2, someone else's plot");
+        assert!(refused_off_plot_here(&gui, &theirs), "in a shared world the Dev mode was let build on r0-30-0, someone else's plot");
         assert!(!refused_off_plot_here(&gui, &yard), "in a shared world the Dev mode still builds in its own yard");
         gui.prefs.settings.play_mode = crate::config::PlayMode::Normal;
         assert!(refused_off_plot_here(&gui, &commons), "a Normal player is refused in the Commons, as before");
@@ -1115,7 +1114,7 @@ mod tests {
     /// A BUILD SHORT OF MATERIALS IS REFUSED AT THE CROSSHAIR, BY NAME
     /// (first-hour audit 2026-10-04, Friction 8). Aboard, Interact with too
     /// few planks sent the build, the ConstructionSystem refused it, and the
-    /// reason showed only on the Crafting page, with raw item ids ("need 3x
+    /// reason showed only on the Workshop page, with raw item ids ("need 3x
     /// wood_plank_0 to build Wood Wall"): in the world nothing happened. Now
     /// the press is answered where the player looks, counted the way the build
     /// counts: 2 planks carried and 1 in storage are 3 short of a wall's 6
@@ -1413,11 +1412,11 @@ mod shared_world_tests {
         data
     }
 
-    /// The home on p1, in a shared world.
+    /// The home on r0-32-0, in a shared world.
     fn joined_at_p1() -> GuiState {
         let mut gui = GuiState::default();
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("assembles at p1"));
+        gui.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("assembles at r0-32-0"));
         gui.world_people.copresence_active = true;
         gui
     }
@@ -1434,10 +1433,10 @@ mod shared_world_tests {
         sb.outbox.drain(..).map(|m| serde_json::from_str(&m).unwrap()).collect()
     }
 
-    /// E ON A SHAREABLE PIECE IN THE SHARED WORLD SENDS IT AND PUTS UP NOTHING. The home on p1, a
-    /// Wood Wall in hand in p1's yard, 10 planks in the pack: E asks for it kept by the server in
-    /// `plot:p1`; the ConstructionSystem takes its 6 planks and puts up nothing of its own; the tick
-    /// sends one `game_build`, measured from p1's corner; a second E on the same spot spends nothing
+    /// E ON A SHAREABLE PIECE IN THE SHARED WORLD SENDS IT AND PUTS UP NOTHING. The home on r0-32-0, a
+    /// Wood Wall in hand in r0-32-0's yard, 10 planks in the pack: E asks for it kept by the server in
+    /// `plot:r0-32-0`; the ConstructionSystem takes its 6 planks and puts up nothing of its own; the tick
+    /// sends one `game_build`, measured from r0-32-0's corner; a second E on the same spot spends nothing
     /// (it is on its way); and only the relay's answer puts the piece up, a scaffold that is ours.
     ///
     /// Seen red 2026-10-05 with E asking for a private build (the request without
@@ -1454,9 +1453,9 @@ mod shared_world_tests {
         let mut gui = joined_at_p1();
         let mut sb = SharedBuild::default();
         welcome(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, &serde_json::json!({ "type": "game_welcome" }));
-        hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Pieces { frame: "plot:p1".into(), seq: 0, server_time: T, part: 1, parts: 1, pieces: Vec::new() });
+        hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Pieces { frame: "plot:r0-32-0".into(), seq: 0, server_time: T, part: 1, parts: 1, pieces: Vec::new() });
         let bp = reg.get("wood_wall").unwrap();
-        // In p1's yard (x 30 was on the seed ship's 55 m wide plots until 2026-12-18).
+        // In r0-32-0's yard (x 30 was on the seed ship's 55 m wide plots until 2026-12-18).
         let pose = placement::placement_pose(bp, Vec3::new(10.0, 0.0, 20.0), 0, &world, &reg, None);
         gui.build.build_placing = Some(BuildPlacing {
             blueprint_id: "wood_wall".into(),
@@ -1469,7 +1468,7 @@ mod shared_world_tests {
             hint: String::new(),
         });
 
-        assert_eq!(press_build_on(&mut gui, &world, &data, &sb), Press::Asked(Some("plot:p1".into())));
+        assert_eq!(press_build_on(&mut gui, &world, &data, &sb), Press::Asked(Some("plot:r0-32-0".into())));
         ConstructionSystem::new().tick(&mut world, 0.016, &data);
         assert_eq!(pieces_in(&world), 0, "E in the shared world put up a scaffold of its own: left: {}, right: 0", pieces_in(&world));
         assert_eq!(world.get::<&Inventory>(player).unwrap().count_item("wood_plank_0"), 4, "the wall's 6 planks, spent once");
@@ -1477,15 +1476,15 @@ mod shared_world_tests {
         tick_core(&mut Ctx { sb: &mut sb, world: &mut world, data: &data, gui: &mut gui }, 0.3, true, true);
         let out = sent(&mut sb);
         assert_eq!(out.len(), 1, "{out:?}");
-        assert_eq!((out[0]["type"].as_str(), out[0]["frame"].as_str(), out[0]["blueprint_id"].as_str()), (Some("game_build"), Some("plot:p1"), Some("wood_wall")));
-        assert_eq!(out[0]["position"], serde_json::json!([10.0, 0.0, 20.0]), "measured from p1's corner, the ship's origin");
+        assert_eq!((out[0]["type"].as_str(), out[0]["frame"].as_str(), out[0]["blueprint_id"].as_str()), (Some("game_build"), Some("plot:r0-32-0"), Some("wood_wall")));
+        assert_eq!(out[0]["position"], serde_json::json!([10.0, 0.0, 20.0]), "measured from r0-32-0's corner, the ship's origin");
         let req = out[0]["req_id"].as_u64().unwrap() as u32;
 
         assert_eq!(press_build_on(&mut gui, &world, &data, &sb), Press::Nothing, "on its way: a second E spends nothing");
         assert!(data.get::<Mutex<Vec<BuildRequest>>>("build_request").unwrap().lock().unwrap().is_empty());
 
         let kept = Piece { piece_id: 40, blueprint_id: "wood_wall".into(), position: [10.0, 0.0, 20.0], rotation: [0.0, 0.0, 0.0, 1.0], scale: bp.size, placed_at: T, mine: true };
-        hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Built { frame: "plot:p1".into(), seq: 1, server_time: T, piece: kept, req_id: Some(req) });
+        hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Built { frame: "plot:r0-32-0".into(), seq: 1, server_time: T, piece: kept, req_id: Some(req) });
         let mut q = world.query::<(hecs::Entity, (&Construction, &SharedPiece))>();
         let up: Vec<(u64, bool)> = q.iter().map(|(_e, (_c, k))| (k.piece_id, k.mine)).collect();
         assert_eq!(up, vec![(40, true)], "the relay's answer puts it up, a scaffold, ours");
@@ -1493,11 +1492,11 @@ mod shared_world_tests {
         assert_eq!(sb.counts(), (0, 0, 0), "settled");
     }
 
-    /// F ON A PIECE THE SERVER KEEPS SENDS `game_unbuild` AND WAITS. The home on p1: F at the wall
-    /// the server keeps on p1 asks the relay and changes nothing (the wall stands, nothing comes
+    /// F ON A PIECE THE SERVER KEEPS SENDS `game_unbuild` AND WAITS. The home on r0-32-0: F at the wall
+    /// the server keeps on r0-32-0 asks the relay and changes nothing (the wall stands, nothing comes
     /// back); the tick sends `game_unbuild` with the piece's id; when the relay says it came down
     /// with our req_id, it goes and its 6 planks come back, and the player is told. F at a wall on
-    /// p2 (someone else's plot) is refused in the take-down sentence, sends nothing, and the wall
+    /// r0-30-0 (someone else's plot) is refused in the take-down sentence, sends nothing, and the wall
     /// stands.
     ///
     /// Seen red 2026-10-05 with F taking every piece down at once (`apply_take_down`, as F did
@@ -1515,8 +1514,8 @@ mod shared_world_tests {
         let size = reg.get("wood_wall").unwrap().size;
         let wall = |id: u64, x: f32| Piece { piece_id: id, blueprint_id: "wood_wall".into(), position: [x, 0.0, 20.0], rotation: [0.0, 0.0, 0.0, 1.0], scale: size, placed_at: T - 100.0, mine: true };
         let list = |frame: &str, seq: u64, pieces: Vec<Piece>| FromRelay::Pieces { frame: frame.into(), seq, server_time: T, part: 1, parts: 1, pieces };
-        hear(&mut sb, &mut world, &data, &mut gui, &list("plot:p1", 1, vec![wall(7, 20.0)]));
-        hear(&mut sb, &mut world, &data, &mut gui, &list("plot:p2", 3, vec![wall(9, 20.0)]));
+        hear(&mut sb, &mut world, &data, &mut gui, &list("plot:r0-32-0", 1, vec![wall(7, 20.0)]));
+        hear(&mut sb, &mut world, &data, &mut gui, &list("plot:r0-30-0", 3, vec![wall(9, 20.0)]));
         let seven = shared_build::entity_of(&world, 7).expect("piece 7 stands");
         let nine = shared_build::entity_of(&world, 9).expect("piece 9 stands");
         let materials = vec![("wood_plank_0".to_string(), 6)];
@@ -1533,7 +1532,7 @@ mod shared_world_tests {
         assert!(world.contains(seven), "still standing until the relay says so");
         let req = out[0]["req_id"].as_u64().map(|r| r as u32);
 
-        hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Unbuilt { frame: "plot:p1".into(), seq: 2, piece_id: 7, req_id: req });
+        hear(&mut sb, &mut world, &data, &mut gui, &FromRelay::Unbuilt { frame: "plot:r0-32-0".into(), seq: 2, piece_id: 7, req_id: req });
         assert!(!world.contains(seven), "the relay said it came down");
         assert_eq!(ops(&data), vec![TransferOp { item_id: "wood_plank_0".into(), qty: 6, add: true, ..Default::default() }], "its planks back, once");
         assert_eq!(gui.shell.pending_notices, vec!["Took down the Wood Wall: 6 Wood Plank back".to_string()]);

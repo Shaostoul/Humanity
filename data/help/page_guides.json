@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "HOW EACH PAGE'S GUIDE STANDS ON THE PAGE (docs/design/page-guides.md, 2026-12-24). The words are in topics.json beside this file; this says how much room they take. Both the app and the website read it. Edit it in any text editor.",
+    "width: how wide the guide is, in points.",
+    "gap: the empty space between the page and its guide, in points.",
+    "least_page: a page with things side by side keeps at least this width beside an open guide; in a smaller window the guide folds to its tab.",
+    "tab: how wide a folded guide's tab at the page's right edge is, in points. The page gives it that much room, so it covers nothing.",
+    "start_folded: the pages (by website address, as in topics.json) whose guide starts folded, because their own things need the whole width. Every other page's guide starts open. What a person chooses on a page is kept and wins over this."
+  ],
+  "width": 340,
+  "gap": 24,
+  "least_page": 1100,
+  "tab": 24,
+  "start_folded": ["/chat", "/maps", "/roadmap", "/studio", "/watch"]
+}

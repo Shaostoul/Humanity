@@ -113,8 +113,8 @@
   <div class="hos-side-nav" id="market-categories"></div>
  </nav>
  <div class="market-main">
-  <!-- Game items are traded on Play's Market since 2026-12-20 (two realities: the game's things are Play's). -->
-  <p class="market-moved"><span data-i18n="market.game_moved">Trading game items with other players is on Play's Market.</span> <a class="hos-button secondary" href="/game-market" data-i18n="market.game_moved_open" data-i18n-tip="market.game_moved_hint" data-tip-desc="Opens Play's Market: your trades of game items with other players, and sell orders for game items.">Open Play's Market</a></p>
+  <!-- Nothing in the game is bought (docs/design/ship-stores.md): where its things come from, one press away. -->
+  <p class="market-moved"><span data-i18n="market.in_the_game">Everything here is real. In the game nothing is bought or sold: things there are printed, shared and recycled.</span> <a class="hos-button secondary" href="/workshop" data-i18n="market.in_the_game_open" data-i18n-tip="market.in_the_game_hint" data-tip-desc="Opens the Workshop, where things in the game are made.">Open Workshop</a></p>
   <div class="market-tabs hos-tabs" role="tablist" data-i18n-aria-label="nav.market" aria-label="Market">
    <button type="button" class="hos-button ghost" role="tab" id="market-nav-directory" aria-selected="true" aria-controls="market-section-directory" data-on-click="showMarketSection('directory')" data-i18n="market.tab_directory" data-i18n-tip="market.tab_directory_hint" data-tip-desc="Shows the shops and helpers on this server and what each one offers.">Directory</button>
    <button type="button" class="hos-button ghost" role="tab" id="market-nav-marketplace" aria-selected="false" aria-controls="market-section-marketplace" data-on-click="showMarketSection('marketplace')" data-i18n="market.tab_classifieds" data-i18n-tip="market.tab_classifieds_hint" data-tip-desc="Shows simple listings people put up to give, trade or sell something.">Classifieds</button>
@@ -155,7 +155,7 @@
      <button type="button" class="hos-button primary" id="market-create-btn" data-on-click="toggleListingForm()" data-i18n="market.create_listing_button" data-i18n-tip="market.create_listing_hint" hidden data-tip-desc="Opens a form to put up something you want to give, trade or sell.">+ Create Listing</button>
     </div>
     <!-- Where the page stands with the server: signing in, not signed in (and the way to Chat), refused. -->
-    <p class="market-small market-line" id="market-signin" role="status"><span id="market-signin-words"></span> <a class="hos-button secondary" id="market-signin-chat" href="/chat" data-i18n="market.open_chat" data-i18n-tip="market.open_chat_hint" hidden data-tip-desc="Opens the Chat page, where you make an account or bring yours back.">Open Chat</a> <button type="button" class="hos-button secondary" id="market-signin-again" data-on-click="marketRetry()" data-i18n="market.trades.try_again" data-i18n-tip="market.trades.try_again_hint" hidden data-tip-desc="Signs this page in to the server again.">Try again</button></p>
+    <p class="market-small market-line" id="market-signin" role="status"><span id="market-signin-words"></span> <a class="hos-button secondary" id="market-signin-chat" href="/chat" data-i18n="market.open_chat" data-i18n-tip="market.open_chat_hint" hidden data-tip-desc="Opens the Chat page, where you make an account or bring yours back.">Open Chat</a> <button type="button" class="hos-button secondary" id="market-signin-again" data-on-click="marketRetry()" data-i18n="signin.try_again" data-i18n-tip="signin.try_again_hint" hidden data-tip-desc="Signs this page in to the server again.">Try again</button></p>
     <p class="market-small" id="market-said" role="status" hidden></p>
     <div class="market-line market-tools">
      <label for="market-search" data-i18n="common.search_label">Search:</label>
@@ -241,20 +241,20 @@
  </div>
 </div>
 <script src="/shared/roles.js?v=1"></script>
-<script src="/shared/hold-confirm.js?v=2026122301"></script>
+<script src="/shared/hold-confirm.js?v=2026122451"></script>
 <!-- The page's one signed-in socket (market-app.js marketConnect): `pq.js` installs
      window.pqSignMessage and pqSignRequest; `pq-relay-auth.js` installs window.getPqIdentity and
      getPqDmStoreKey, which read the seed from the localStorage backup Chat writes;
      `relay-session.js` signs the relay's identify challenge with it. -->
-<script src="/chat/pq.js?v=2026121301"></script>
+<script src="/chat/pq.js?v=2026122506"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=9"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
 <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
-<script src="/shared/relay-session.js?v=2026122201"></script>
-<script src="/shared/market-session.js?v=1"></script>
-<script src="/pages/market-app.js?v=2026122230"></script>
+<script src="/shared/relay-session.js?v=2026122401"></script>
+<script src="/shared/market-session.js?v=2026122410"></script>
+<script src="/pages/market-app.js?v=2026122410"></script>
 </body>
 </html>

@@ -31,9 +31,9 @@ const WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/sha
 pub struct Level {
     /// Its name is `graphics.near_shade_choice.<id>`.
     pub id: String,
-    lines: u32,
-    steps: u32,
-    contact_steps: u32,
+    pub lines: u32,
+    pub steps: u32,
+    pub contact_steps: u32,
 }
 
 impl Level {

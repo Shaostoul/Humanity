@@ -3,6 +3,7 @@
     "THE TOP MENU, for both apps (docs/design/navigation.md, sections 3 and 13; rung 1 built 2026-11-03, rung 2, the desktop's two rows, the same day). Infinite-of-X: a category or a page in it is a row here, never code.",
     "Read by the desktop app (src/gui/navigation.rs: once at start and again when this file is saved, never each frame; a copy is built into the exe for a data folder without it) and by the website through scripts/gen-navigation.js, which writes the website's part into web/shared/shell.js (a test fails while that is out of date: run `node scripts/gen-navigation.js` after editing this file or a word it names).",
     "categories: the design's ten, in order (the operator's order of 2026-12-11: Life, Stuff, Chat, Humanity, Apps, Library, Play, Dev, Cheats, Settings), each a page of its own; `items` are the category's other pages (none is fine: Cheats has no row). A category may say `desktop_only` (no website page by nature, `web` null): the website's Menu page lists it dimmed with \"In the desktop app\", opening /download, and never in a path. THE DESKTOP DRAWS THEM AS TWO ROWS (rung 2): the categories in the primary row, and under it the items of the category of the page on screen (or of another category while the pointer rests on its button: `timings`). Every entry has an `id` (unique in this file), `label` and `hint` (keys in data/i18n/en.json), `icon` (a name in web/shared/icons.js; `humanity` is the brand H; the desktop draws its own picture for each name, src/gui/widgets/icons.rs `named`), `page` (the desktop page: an id src/gui/dispatch.rs `page_id` gives, `none` for the world, or null when the desktop has no page for it yet), an optional `section` (the part of that page it opens: one of the Dev page's parts, such as `claude`; on the world, `picker` is the character picker), and `web` (the website address, or null when the website has no page for it). A category also has `colour`, a theme token (data/gui/theme.ron, `nav_cat_<its id>`). An item may say `desktop_only` (no website page by nature; the website will show it dimmed and open /download), `web_only`, and `new` (a page this design adds and has not built yet).",
+    "developer (docs/design/navigation-redesign.md 13.31, 2026-12-25): a category or an item that says `developer` is the developer's page, listed only while Settings > Basics > Developer mode is on (it is unless a person turns it off), in the rows, the corners, the Menu page and the title screen alike; it opens by its address all the same. Bugs is not one: people report problems there. A category whose own page is one shows the first page it keeps in its place. The website has no such switch and lists them all.",
     "A ROW SHOWS ONLY PAGES THAT EXIST (rung 2): an item with no desktop `page` is not drawn on the desktop, and a page that does not exist yet never borrows another page's name (\"The nav button label is the page's name\"). Waiting for rung 7, the pages the design adds (`new`): People (the Directory stands in its place under its own name until People takes it in), Worlds, and Servers (the Relay Control page, the servers you run, is opened from the chat's sidebar until it becomes Servers' Yours part).",
     "THE OWN-LIFE CATEGORY'S NAME IS OPEN (section 16.1, question 1: \"Home\" clashes with the player homes). Its id is the neutral `own_life` and its words are the key `nav.own_life`, \"Life\" since rung 2 as a working name the operator may change: renaming it is one word in data/i18n/en.json.",
     "outside: what a person can reach that the design's two rows leave out, each with `why` (the world itself, the title screen, the website's own pages). A test holds every desktop page and every website page to exactly one place in this file (categories, items or outside): none lost, none twice.",
@@ -31,7 +32,7 @@
         { "id": "files", "label": "nav.files", "hint": "nav.files_hint", "icon": "image", "page": "files", "web": "/files" },
         { "id": "wallet", "label": "nav.wallet", "hint": "nav.wallet_hint", "icon": "coin", "page": "wallet", "web": "/wallet" },
         { "id": "market", "label": "nav.market", "hint": "nav.market_hint", "icon": "market", "page": "market", "web": "/market",
-          "_note": "Life's Market: the real listings. The Trade page joined it on 2026-11-27 (its address went with no redirect); on 2026-12-20 the game's trading left it for Play's Market (game_market), under the two-realities rule." }
+          "_note": "Life's Market: the real listings. The Trade page joined it on 2026-11-27 (its address went with no redirect); on 2026-12-20 the game's trading left it, under the two-realities rule, and on 2026-12-24 it left the game: nothing in the game is bought or sold." }
       ]
     },
     {
@@ -87,9 +88,8 @@
       "_note": "Section 16.1, question 2 (rung 2): a tap opened Play's page and a press and hold went straight into the world. Since 2026-11-11 (the operator: \"Let's remove clicking play immediately starting the game\") a press of any length opened Play's page. Since 2026-12-19 (the operator: \"How about instead of just a menu we actually move all of the data onto the play page?\") that page holds the game itself: the world you will enter, the characters and Enter the world, then the columns of You, Your home, Quests and the fleet, and Crafting (pages/avatar.rs); the Characters, Quests and Inventory items went with their pages. Since 2026-12-20 (the operator: \"What if we do play, avatar, and home at the play area?\") Play names the realm and its button, and the page it opens is Avatar (pages/avatar.rs; the website's /avatar, a read-only example since no game runs in a browser): you, what you wear and carry, your quests and crafting. The game's other pages are this row's items (docs/design/top-menu-and-game-pages.md section 10).",
       "items": [
         { "id": "your_home", "label": "nav.your_home", "hint": "nav.your_home_hint", "icon": "home", "page": "your_home", "web": "/your-home", "_note": "Companion play rung 1 (docs/design/companion-play.md): first, so tending is one tap from Play. Native on the desktop and the phone (where it says the 3D world is not there yet). Since 2026-12-20 the second of Play's pages (top-menu-and-game-pages.md section 10): it holds Your things, the home's storage, garden, mining and vehicles, which left Avatar; the website's /your-home is a read-only example of it." },
-        { "id": "colony", "label": "nav.colony", "hint": "nav.colony_hint", "icon": "mappin", "page": "colony", "web": "/colony", "_note": "The third of Play's pages (2026-12-20, top-menu-and-game-pages.md section 10): the place your home stands in, the mothership today." },
-        { "id": "game_market", "label": "nav.game_market", "hint": "nav.game_market_hint", "icon": "market", "page": "game_market", "web": "/game-market",
-          "_note": "Play's Market (2026-12-20, docs/design/top-menu-and-game-pages.md section 10, the fourth of Play's pages): trading game items with other players and sell orders for them; Life's Market keeps the real listings." },
+        { "id": "workshop", "label": "nav.workshop", "hint": "nav.workshop_hint", "icon": "crafting", "page": "workshop", "web": "/workshop", "_note": "The third of Play's pages (2026-12-24, top-menu-and-game-pages.md section 11): one place to make things, Avatar's Crafting column until then; the website's /workshop is a read-only example of it." },
+        { "id": "colony", "label": "nav.colony", "hint": "nav.colony_hint", "icon": "mappin", "page": "colony", "web": "/colony", "_note": "The fourth of Play's pages (2026-12-20, top-menu-and-game-pages.md section 10): the place your home stands in, the mothership today." },
         { "id": "worlds", "label": "nav.worlds", "hint": "nav.worlds_hint", "icon": "globe", "page": null, "web": null, "desktop_only": true, "new": true,
           "_note": "New on the desktop (section 8, rung 7)." },
         { "id": "servers", "label": "nav.servers", "hint": "nav.servers_hint", "icon": "server", "page": null, "web": null, "new": true,
@@ -97,17 +97,17 @@
       ]
     },
     {
-      "id": "dev", "label": "nav.dev", "hint": "nav.dev_hint", "icon": "wrench", "colour": "nav_cat_dev",
+      "id": "dev", "developer": true, "label": "nav.dev", "hint": "nav.dev_hint", "icon": "wrench", "colour": "nav_cat_dev",
       "page": "dev", "web": "/dev",
       "_note": "The Dev page opens on its developer's tools (the creature spawner and friends, src/gui/pages/dev.rs); its other parts are this row's items. Its side list became this row in rung 2 (section 16.1, question 9).",
       "items": [
         { "id": "bugs", "label": "nav.bugs", "hint": "nav.bugs_hint", "icon": "bug", "page": "bugs", "web": "/bugs" },
-        { "id": "testing", "label": "nav.testing", "hint": "nav.testing_hint", "icon": "clipboard", "page": "testing", "web": null, "desktop_only": true },
-        { "id": "performance", "label": "nav.performance", "hint": "nav.performance_hint", "icon": "search", "page": "dev", "section": "performance", "web": null, "desktop_only": true },
-        { "id": "planet_tuner", "label": "nav.planet_tuner", "hint": "nav.planet_tuner_hint", "icon": "weather", "page": "dev", "section": "planet_tuner", "web": null, "desktop_only": true },
-        { "id": "claude", "label": "nav.claude", "hint": "nav.claude_hint", "icon": "robot", "page": "dev", "section": "claude", "web": "/dev#claude" },
-        { "id": "journal", "label": "nav.journal", "hint": "nav.journal_hint", "icon": "journal", "page": "dev", "section": "journal", "web": null, "desktop_only": true },
-        { "id": "ai", "label": "nav.ai", "hint": "nav.ai_hint", "icon": "robot", "page": "dev", "section": "ai", "web": null, "desktop_only": true },
+        { "id": "testing", "developer": true, "label": "nav.testing", "hint": "nav.testing_hint", "icon": "clipboard", "page": "testing", "web": null, "desktop_only": true },
+        { "id": "performance", "developer": true, "label": "nav.performance", "hint": "nav.performance_hint", "icon": "search", "page": "dev", "section": "performance", "web": null, "desktop_only": true },
+        { "id": "planet_tuner", "developer": true, "label": "nav.planet_tuner", "hint": "nav.planet_tuner_hint", "icon": "weather", "page": "dev", "section": "planet_tuner", "web": null, "desktop_only": true },
+        { "id": "claude", "developer": true, "label": "nav.claude", "hint": "nav.claude_hint", "icon": "robot", "page": "dev", "section": "claude", "web": "/dev#claude" },
+        { "id": "journal", "developer": true, "label": "nav.journal", "hint": "nav.journal_hint", "icon": "journal", "page": "dev", "section": "journal", "web": null, "desktop_only": true },
+        { "id": "ai", "developer": true, "label": "nav.ai", "hint": "nav.ai_hint", "icon": "robot", "page": "dev", "section": "ai", "web": null, "desktop_only": true },
         { "id": "ops", "label": "nav.ops", "hint": "nav.ops_hint", "icon": "ops", "page": null, "web": "/ops", "web_only": true,
           "_note": "Its desktop twin is the Servers page's Yours part (section 9)." },
         { "id": "widgets", "label": "nav.widgets", "hint": "nav.widgets_hint", "icon": "cube", "page": null, "web": "/widgets", "web_only": true,
@@ -195,8 +195,7 @@
         "id": "play", "label": "realm.play", "hint": "realm.play_hint", "icon": "games", "colour": "realm_play", "corner": "bottom_left", "page": "play", "corner_hint": "realm.play_corner_hint",
         "groups": [
           { "id": "start", "label": "realm.group_start", "items": [{ "id": "play", "label": "nav.avatar", "hint": "nav.avatar_hint" }, "servers", "worlds"] },
-          { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home", "colony"] },
-          { "id": "trading", "label": "realm.group_trading", "items": ["game_market"] }
+          { "id": "your_place", "label": "realm.group_your_place", "items": ["your_home", "workshop", "colony"] }
         ]
       },
       {

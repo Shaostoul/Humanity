@@ -53,8 +53,9 @@ pub fn show(ui: &mut Ui, theme: &Theme, id_salt: impl std::hash::Hash + std::fmt
                     let icon = theme.font_size_heading * 1.5;
                     let (r, _) = ui.allocate_exact_size(Vec2::splat(icon), Sense::hover());
                     crate::gui::widgets::emoji::inline::text(ui.painter(), r.center(), egui::Align2::CENTER_CENTER, stat.icon, egui::FontId::proportional(icon * 0.86), theme.text_primary());
+                    // A long name takes two rows a size down: one row read "How your home closes its lo...".
                     let size = fit(ui, stat.name, theme.font_size_heading, theme.font_size_body);
-                    ui.add(egui::Label::new(RichText::new(stat.name).size(size).strong().color(theme.text_primary())).truncate());
+                    crate::gui::widgets::cards::clamped(ui, theme, stat.name, size, theme.text_primary(), 2);
                 });
                 let size = fit(ui, &stat.headline, theme.font_size_title, theme.font_size_heading);
                 ui.add(egui::Label::new(RichText::new(&stat.headline).size(size).strong().color(theme.text_strong())).truncate());

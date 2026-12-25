@@ -167,10 +167,10 @@ an unchanged lint is not compiled again (`--no-cache` compiles fresh). The lint 
 files every run. It runs every lint even after a red one and prints `LINT FAILED: <name>` with the
 lint's own output.
 
-**Where else it runs is a separate choice.** CI runs only 11 of the lints, a loop in
-`.github/workflows/verify.yml` (about line 76), and the pre-commit hook runs seven
-(`scripts/install-git-hooks.js`, about line 77). A lint that must guard every push to the live
-servers needs adding to the CI loop as well; that is an edit to the workflow file, made on purpose.
+**Where else it runs.** GitHub runs every lint on each push and pull request, by the same discovery (since
+2026-12-24), so a new one needs nothing added there, and it must work on Linux: join paths with `/` and read
+text with line endings made the same. The pre-commit hook runs seven (`scripts/install-git-hooks.js`, about
+line 77); adding one there is a choice, made on purpose.
 
 ## Step 7. See it fail before you trust it
 

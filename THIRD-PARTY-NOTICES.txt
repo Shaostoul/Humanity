@@ -14,10 +14,10 @@ package; do not edit it by hand. Each package's licence files are reproduced as 
 carries them (line endings and trailing spaces aside). A text many packages share is printed once
 and named by its number.
 
-Fingerprint: d117d1ebbcd8d4a5239b6d284afd64c670dfe9509897079223adc11a2b0b8385
-Body checksum: bdbdb9caa64daef5bbe17c9aaeef948b1fd01e1c3d21916a3668a8ef9d0306df
+Fingerprint: 7178437ab8bcda1ab9e7e12de2976ace8273838bab94ff96b9ccb4a0842ee008
+Body checksum: d35caf403c44cbe5e65ed1919bc74bd6dd144ea28ba7c47eee080bbce1a7c4bd
 ================================================================================
-PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (721)
+PART 1. RUST PACKAGES BUILT INTO THE PROGRAMS (722)
 ================================================================================
 
 Which program each package is in, by the release download it comes in:
@@ -2948,6 +2948,12 @@ rustversion 1.0.23
     Built into: linux-x64, android-arm64
     Texts: 16 LICENSE-APACHE; 6 LICENSE-MIT
 
+ruzstd 0.9.1
+    Licence: MIT
+    Repository: https://github.com/KillingSpark/zstd-rs
+    Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
+    Texts: 315 LICENSE
+
 ryu 1.0.23
     Licence: Apache-2.0 OR BSL-1.0
     Repository: https://github.com/dtolnay/ryu
@@ -2958,19 +2964,19 @@ safe_arch 0.7.4
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/safe_arch
     Built into: every program (7)
-    Texts: 70 LICENSE-APACHE.md; 315 LICENSE-MIT.md; 316 LICENSE-ZLIB.md
+    Texts: 70 LICENSE-APACHE.md; 316 LICENSE-MIT.md; 317 LICENSE-ZLIB.md
 
 same-file 1.0.6
     Licence: Unlicense/MIT
     Repository: https://github.com/BurntSushi/same-file
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 13 COPYING; 317 LICENSE-MIT; 15 UNLICENSE
+    Texts: 13 COPYING; 318 LICENSE-MIT; 15 UNLICENSE
 
 scheduled-thread-pool 0.2.8
     Licence: MIT/Apache-2.0
     Repository: https://github.com/sfackler/scheduled-thread-pool
     Built into: every program (7)
-    Texts: 26 LICENSE-APACHE; 318 LICENSE-MIT
+    Texts: 26 LICENSE-APACHE; 319 LICENSE-MIT
 
 scoped-tls 1.0.1
     Licence: MIT/Apache-2.0
@@ -2982,19 +2988,19 @@ scopeguard 1.2.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/bluss/scopeguard
     Built into: every program (7)
-    Texts: 11 LICENSE-APACHE; 319 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 320 LICENSE-MIT
 
 sctk-adwaita 0.10.1
     Licence: MIT
     Repository: https://github.com/PolyMeilex/sctk-adwaita
     Built into: linux-x64
-    Texts: 320 LICENSE
+    Texts: 321 LICENSE
 
 sctp-proto 0.10.9
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/algesten/sctp-proto
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 321 LICENSE-APACHE; 322 LICENSE-MIT
+    Texts: 322 LICENSE-APACHE; 323 LICENSE-MIT
 
 sec1 0.8.1
     Licence: Apache-2.0 OR MIT
@@ -3006,25 +3012,25 @@ secret-service 5.2.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/hwchen/secret-service-rs.git
     Built into: linux-x64
-    Texts: 11 LICENSE-APACHE; 323 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 324 LICENSE-MIT
 
 security-framework 3.7.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/kornelski/rust-security-framework
     Built into: macos-arm64, macos-x64
-    Texts: 11 LICENSE-APACHE; 324 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 325 LICENSE-MIT
 
 security-framework-sys 2.17.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/kornelski/rust-security-framework
     Built into: macos-arm64, macos-x64
-    Texts: 11 LICENSE-APACHE; 324 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 325 LICENSE-MIT
 
 self_cell 1.3.0
     Licence: Apache-2.0 OR GPL-2.0-only
     Repository: https://github.com/Voultapher/self_cell
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 2 LICENSE-APACHE; 325 LICENSE-GPLv2
+    Texts: 2 LICENSE-APACHE; 326 LICENSE-GPLv2
 
 serde 1.0.229
     Licence: MIT OR Apache-2.0
@@ -3072,13 +3078,13 @@ serde_urlencoded 0.7.1
     Licence: MIT/Apache-2.0
     Repository: https://github.com/nox/serde_urlencoded
     Built into: every program (7)
-    Texts: 16 LICENSE-APACHE; 326 LICENSE-MIT
+    Texts: 16 LICENSE-APACHE; 327 LICENSE-MIT
 
 sha1 0.10.7
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hashes
     Built into: every program (7)
-    Texts: 7 LICENSE-APACHE; 327 LICENSE-MIT
+    Texts: 7 LICENSE-APACHE; 328 LICENSE-MIT
 
 sha1 0.11.0
     Licence: MIT OR Apache-2.0
@@ -3096,25 +3102,25 @@ sha3 0.12.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/hashes
     Built into: every program (7)
-    Texts: 7 LICENSE-APACHE; 328 LICENSE-MIT
+    Texts: 7 LICENSE-APACHE; 329 LICENSE-MIT
 
 shake 0.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/XOFs
     Built into: every program (7)
-    Texts: 7 LICENSE-APACHE; 329 LICENSE-MIT
+    Texts: 7 LICENSE-APACHE; 330 LICENSE-MIT
 
 sharded-slab 0.1.7
     Licence: MIT
     Repository: https://github.com/hawkw/sharded-slab
     Built into: every program (7)
-    Texts: 330 LICENSE
+    Texts: 331 LICENSE
 
 signal-hook-registry 1.4.9
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/vorner/signal-hook
     Built into: linux-x64, macos-arm64, macos-x64, android-arm64, server-linux-x64, server-linux-arm64
-    Texts: 11 LICENSE-APACHE; 331 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 332 LICENSE-MIT
 
 signature 3.0.0
     Licence: Apache-2.0 OR MIT
@@ -3132,7 +3138,7 @@ simd-adler32 0.3.10
     Licence: MIT
     Repository: https://github.com/mcountryman/simd-adler32
     Built into: every program (7)
-    Texts: 332 LICENSE.md
+    Texts: 333 LICENSE.md
 
 simd_cesu8 1.2.1
     Licence: Apache-2.0 OR MIT
@@ -3150,13 +3156,13 @@ simplecss 0.2.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/linebender/simplecss
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 11 LICENSE-APACHE; 333 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 334 LICENSE-MIT
 
 siphasher 1.0.4
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/jedisct1/rust-siphash
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 334 COPYING; 2 LICENSE-APACHE; 297 LICENSE-MIT
+    Texts: 335 COPYING; 2 LICENSE-APACHE; 297 LICENSE-MIT
 
 skrifa 0.49.0
     Licence: MIT OR Apache-2.0
@@ -3168,13 +3174,13 @@ slab 0.4.12
     Licence: MIT
     Repository: https://github.com/tokio-rs/slab
     Built into: every program (7)
-    Texts: 335 LICENSE
+    Texts: 336 LICENSE
 
 smallvec 1.16.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/smallvec/smallvec
     Built into: every program (7)
-    Texts: 11 LICENSE-APACHE; 336 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 337 LICENSE-MIT
 
 smithay-client-toolkit 0.19.2
     Licence: MIT
@@ -3192,7 +3198,7 @@ smithay-clipboard 0.7.3
     Licence: MIT
     Repository: https://github.com/smithay/smithay-clipboard
     Built into: linux-x64
-    Texts: 337 LICENSE
+    Texts: 338 LICENSE
 
 smol_str 0.2.2
     Licence: MIT OR Apache-2.0
@@ -3210,62 +3216,62 @@ sonora 0.3.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dignifiedquire/sonora
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 338 LICENSE
+    Texts: 339 LICENSE
 
 sonora-aec3 0.3.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dignifiedquire/sonora
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 339 the standard BSD-3-Clause text
+    Texts: 340 the standard BSD-3-Clause text
     Note: The published package carries no licence file at its top level, so the standard BSD-3-Clause text follows; its Cargo.toml names no authors.
 
 sonora-agc2 0.3.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dignifiedquire/sonora
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 338 LICENSE
+    Texts: 339 LICENSE
 
 sonora-common-audio 0.3.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dignifiedquire/sonora
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 338 LICENSE
+    Texts: 339 LICENSE
 
 sonora-fft 0.3.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dignifiedquire/sonora
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 338 LICENSE
+    Texts: 339 LICENSE
 
 sonora-ns 0.3.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dignifiedquire/sonora
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 338 LICENSE
+    Texts: 339 LICENSE
 
 sonora-simd 0.3.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dignifiedquire/sonora
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 338 LICENSE
+    Texts: 339 LICENSE
 
 spade 2.15.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/Stoeoef/spade
     Built into: every program (7)
-    Texts: 2 LICENSE-APACHE; 340 LICENSE-MIT
+    Texts: 2 LICENSE-APACHE; 341 LICENSE-MIT
 
 spin 0.12.3
     Licence: MIT
     Repository: https://codeberg.org/zesterer/spin
     Built into: every program (7)
-    Texts: 341 LICENSE
+    Texts: 342 LICENSE
 
 spin 0.9.9
     Licence: MIT
     Repository: https://github.com/mvdnes/spin-rs.git
     Built into: every program (7)
-    Texts: 341 LICENSE
+    Texts: 342 LICENSE
 
 spirv 0.4.0+sdk-1.4.341.0
     Licence: Apache-2.0
@@ -3284,19 +3290,19 @@ sponge-cursor 0.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/utils
     Built into: every program (7)
-    Texts: 7 LICENSE-APACHE; 329 LICENSE-MIT
+    Texts: 7 LICENSE-APACHE; 330 LICENSE-MIT
 
 stable_deref_trait 1.2.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/storyyeller/stable_deref_trait
     Built into: every program (7)
-    Texts: 11 LICENSE-APACHE; 342 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 343 LICENSE-MIT
 
 static_assertions 1.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/nvzqz/static-assertions-rs
     Built into: every program (7)
-    Texts: 2 LICENSE-APACHE; 343 LICENSE-MIT
+    Texts: 2 LICENSE-APACHE; 344 LICENSE-MIT
 
 str0m 0.26.0
     Licence: MIT OR Apache-2.0
@@ -3328,7 +3334,7 @@ strict-num 0.1.1
     Licence: MIT
     Repository: https://github.com/RazrFalcon/strict-num
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 344 LICENSE
+    Texts: 345 LICENSE
 
 string_cache 0.11.0
     Licence: MIT OR Apache-2.0
@@ -3340,85 +3346,85 @@ strum 0.26.3
     Licence: MIT
     Repository: https://github.com/Peternator7/strum
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 345 LICENSE
+    Texts: 346 LICENSE
 
 strum_macros 0.26.4
     Licence: MIT
     Repository: https://github.com/Peternator7/strum
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 345 LICENSE
+    Texts: 346 LICENSE
 
 subtle 2.6.1
     Licence: BSD-3-Clause
     Repository: https://github.com/dalek-cryptography/subtle
     Built into: every program (7)
-    Texts: 346 LICENSE
+    Texts: 347 LICENSE
 
 svgtypes 0.16.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/linebender/svgtypes
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 11 LICENSE-APACHE; 347 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 348 LICENSE-MIT
 
 symphonia 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-bundle-flac 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-bundle-mp3 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-codec-pcm 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-codec-vorbis 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-common 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-core 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-format-ogg 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-format-riff 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 symphonia-metadata 0.6.1
     Licence: MPL-2.0
     Repository: https://github.com/pdeljanov/Symphonia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 syn 3.0.10
     Licence: MIT OR Apache-2.0
@@ -3436,19 +3442,19 @@ target-features 0.1.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/calebzulawski/target-features
     Built into: windows-x64, linux-x64, macos-x64, server-linux-x64
-    Texts: 2 LICENSE-APACHE; 349 LICENSE-MIT
+    Texts: 2 LICENSE-APACHE; 350 LICENSE-MIT
 
 task-local 0.1.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/BugenZhao/task-local
     Built into: linux-x64
-    Texts: 350 LICENSE; 351 LICENSE-APACHE; 352 LICENSE-MIT
+    Texts: 351 LICENSE; 352 LICENSE-APACHE; 353 LICENSE-MIT
 
 tendril 0.5.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/servo/html5ever
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 11 LICENSE-APACHE; 353 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 354 LICENSE-MIT
 
 termcolor 1.4.1
     Licence: Unlicense OR MIT
@@ -3490,49 +3496,49 @@ tiff 0.11.3
     Licence: MIT
     Repository: https://github.com/image-rs/image-tiff
     Built into: every program (7)
-    Texts: 354 LICENSE; 355 tests/COPYRIGHT
+    Texts: 355 LICENSE; 356 tests/COPYRIGHT
 
 time 0.3.55
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/time-rs/time
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 1 LICENSE-Apache; 356 LICENSE-MIT
+    Texts: 1 LICENSE-Apache; 357 LICENSE-MIT
 
 time-core 0.1.9
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/time-rs/time
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 1 LICENSE-Apache; 356 LICENSE-MIT
+    Texts: 1 LICENSE-Apache; 357 LICENSE-MIT
 
 time-macros 0.2.32
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/time-rs/time
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 1 LICENSE-Apache; 356 LICENSE-MIT
+    Texts: 1 LICENSE-Apache; 357 LICENSE-MIT
 
 tiny-skia 0.11.4
     Licence: BSD-3-Clause
     Repository: https://github.com/RazrFalcon/tiny-skia
     Built into: linux-x64
-    Texts: 357 LICENSE
+    Texts: 358 LICENSE
 
 tiny-skia 0.12.0
     Licence: BSD-3-Clause
     Repository: https://github.com/linebender/tiny-skia
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 357 LICENSE
+    Texts: 358 LICENSE
 
 tiny-skia-path 0.11.4
     Licence: BSD-3-Clause
     Repository: https://github.com/RazrFalcon/tiny-skia/tree/master/path
     Built into: linux-x64
-    Texts: 357 LICENSE
+    Texts: 358 LICENSE
 
 tiny-skia-path 0.12.0
     Licence: BSD-3-Clause
     Repository: https://github.com/linebender/tiny-skia/tree/master/path
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 357 LICENSE
+    Texts: 358 LICENSE
 
 tinystr 0.8.5
     Licence: Unicode-3.0
@@ -3544,7 +3550,7 @@ tinyvec 1.13.3
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/tinyvec
     Built into: every program (7)
-    Texts: 2 LICENSE-APACHE.md; 358 LICENSE-MIT.md; 72 LICENSE-ZLIB.md
+    Texts: 2 LICENSE-APACHE.md; 359 LICENSE-MIT.md; 72 LICENSE-ZLIB.md
 
 to_method 1.1.0
     Licence: CC0-1.0
@@ -3556,31 +3562,31 @@ tokio 1.54.1
     Licence: MIT
     Repository: https://github.com/tokio-rs/tokio
     Built into: every program (7)
-    Texts: 359 LICENSE
+    Texts: 360 LICENSE
 
 tokio-macros 2.7.2
     Licence: MIT
     Repository: https://github.com/tokio-rs/tokio
     Built into: every program (7)
-    Texts: 360 LICENSE
+    Texts: 361 LICENSE
 
 tokio-rustls 0.26.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/rustls/tokio-rustls
     Built into: every program (7)
-    Texts: 361 LICENSE-APACHE; 362 LICENSE-MIT
+    Texts: 362 LICENSE-APACHE; 363 LICENSE-MIT
 
 tokio-tungstenite 0.29.0
     Licence: MIT
     Repository: https://github.com/snapview/tokio-tungstenite
     Built into: every program (7)
-    Texts: 363 LICENSE
+    Texts: 364 LICENSE
 
 tokio-util 0.7.20
     Licence: MIT
     Repository: https://github.com/tokio-rs/tokio
     Built into: every program (7)
-    Texts: 359 LICENSE
+    Texts: 360 LICENSE
 
 toml 1.2.3+spec-1.1.0
     Licence: MIT OR Apache-2.0
@@ -3610,109 +3616,109 @@ tower 0.5.3
     Licence: MIT
     Repository: https://github.com/tower-rs/tower
     Built into: every program (7)
-    Texts: 364 LICENSE
+    Texts: 365 LICENSE
 
 tower-http 0.6.11
     Licence: MIT
     Repository: https://github.com/tower-rs/tower-http
     Built into: every program (7)
-    Texts: 365 LICENSE
+    Texts: 366 LICENSE
 
 tower-http 0.7.1
     Licence: MIT
     Repository: https://github.com/tower-rs/tower-http
     Built into: every program (7)
-    Texts: 365 LICENSE
+    Texts: 366 LICENSE
 
 tower-layer 0.3.3
     Licence: MIT
     Repository: https://github.com/tower-rs/tower
     Built into: every program (7)
-    Texts: 364 LICENSE
+    Texts: 365 LICENSE
 
 tower-service 0.3.3
     Licence: MIT
     Repository: https://github.com/tower-rs/tower
     Built into: every program (7)
-    Texts: 364 LICENSE
+    Texts: 365 LICENSE
 
 tracing 0.1.44
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
     Built into: every program (7)
-    Texts: 366 LICENSE
+    Texts: 367 LICENSE
 
 tracing-attributes 0.1.31
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
     Built into: every program (7)
-    Texts: 366 LICENSE
+    Texts: 367 LICENSE
 
 tracing-core 0.1.36
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
     Built into: every program (7)
-    Texts: 366 LICENSE; 341 src/spin/LICENSE
+    Texts: 367 LICENSE; 342 src/spin/LICENSE
 
 tracing-log 0.2.0
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
     Built into: every program (7)
-    Texts: 366 LICENSE
+    Texts: 367 LICENSE
 
 tracing-subscriber 0.3.23
     Licence: MIT
     Repository: https://github.com/tokio-rs/tracing
     Built into: every program (7)
-    Texts: 366 LICENSE
+    Texts: 367 LICENSE
 
 transpose 0.2.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/ejmahler/transpose
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 367 LICENSE-APACHE; 368 LICENSE-MIT
+    Texts: 368 LICENSE-APACHE; 369 LICENSE-MIT
 
 tray-icon 0.28.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/tauri-apps/tray-icon
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64
-    Texts: 11 LICENSE-APACHE; 241 LICENSE-MIT; 369 LICENSE.spdx
+    Texts: 11 LICENSE-APACHE; 241 LICENSE-MIT; 370 LICENSE.spdx
 
 tree_magic_mini 3.2.2
     Licence: MIT
     Repository: https://github.com/mbrubeck/tree_magic/
     Built into: linux-x64
-    Texts: 370 LICENSE
+    Texts: 371 LICENSE
 
 triple_buffer 9.0.1
     Licence: MPL-2.0
     Repository: https://github.com/HadrienG2/triple-buffer
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 348 LICENSE
+    Texts: 349 LICENSE
 
 try-lock 0.2.5
     Licence: MIT
     Repository: https://github.com/seanmonstar/try-lock
     Built into: every program (7)
-    Texts: 371 LICENSE
+    Texts: 372 LICENSE
 
 ttf-parser 0.25.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/harfbuzz/ttf-parser
     Built into: linux-x64
-    Texts: 11 LICENSE-APACHE; 347 LICENSE-MIT; 2 tests/fonts/colr_1_LICENSE
+    Texts: 11 LICENSE-APACHE; 348 LICENSE-MIT; 2 tests/fonts/colr_1_LICENSE
 
 tungstenite 0.29.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/snapview/tungstenite-rs
     Built into: every program (7)
-    Texts: 11 LICENSE-APACHE; 372 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 373 LICENSE-MIT
 
 type-map 0.5.1
     Licence: MIT/Apache-2.0
     Repository: https://github.com/kardeiz/type-map
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 373 LICENSE-APACHE; 374 LICENSE-MIT
+    Texts: 374 LICENSE-APACHE; 375 LICENSE-MIT
 
 typeid 1.0.3
     Licence: MIT OR Apache-2.0
@@ -3724,7 +3730,7 @@ typenum 1.20.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/paholg/typenum
     Built into: every program (7)
-    Texts: 375 LICENSE; 376 LICENSE-APACHE; 377 LICENSE-MIT
+    Texts: 376 LICENSE; 377 LICENSE-APACHE; 378 LICENSE-MIT
 
 unicase 2.10.0
     Licence: MIT OR Apache-2.0
@@ -3736,7 +3742,7 @@ unicode-bidi 0.3.18
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/servo/unicode-bidi
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 378 COPYRIGHT; 11 LICENSE-APACHE; 379 LICENSE-MIT
+    Texts: 379 COPYRIGHT; 11 LICENSE-APACHE; 380 LICENSE-MIT
 
 unicode-general-category 1.1.0
     Licence: Apache-2.0
@@ -3748,73 +3754,73 @@ unicode-ident 1.0.27
     Licence: (MIT OR Apache-2.0) AND Unicode-3.0
     Repository: https://github.com/dtolnay/unicode-ident
     Built into: every program (7)
-    Texts: 16 LICENSE-APACHE; 6 LICENSE-MIT; 380 LICENSE-UNICODE
+    Texts: 16 LICENSE-APACHE; 6 LICENSE-MIT; 381 LICENSE-UNICODE
 
 unicode-normalization 0.1.26
     Licence: (MIT OR Apache-2.0) AND Unicode-3.0
     Repository: https://github.com/unicode-rs/unicode-normalization
     Built into: every program (7)
-    Texts: 381 COPYRIGHT; 11 LICENSE-APACHE; 379 LICENSE-MIT; 380 LICENSE-UNICODE
+    Texts: 382 COPYRIGHT; 11 LICENSE-APACHE; 380 LICENSE-MIT; 381 LICENSE-UNICODE
 
 unicode-properties 0.1.5
     Licence: (MIT OR Apache-2.0) AND Unicode-3.0
     Repository: https://github.com/unicode-rs/unicode-properties
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 381 COPYRIGHT; 11 LICENSE-APACHE; 379 LICENSE-MIT; 382 LICENSE-UNICODE
+    Texts: 382 COPYRIGHT; 11 LICENSE-APACHE; 380 LICENSE-MIT; 383 LICENSE-UNICODE
 
 unicode-script 0.5.9
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/unicode-rs/unicode-script
     Built into: every program (7)
-    Texts: 383 LICENSE-APACHE; 384 LICENSE-MIT
+    Texts: 384 LICENSE-APACHE; 385 LICENSE-MIT
 
 unicode-security 0.1.3
     Licence: MIT/Apache-2.0
     Repository: https://github.com/unicode-rs/unicode-security
     Built into: every program (7)
-    Texts: 381 COPYRIGHT; 11 LICENSE-APACHE; 379 LICENSE-MIT
+    Texts: 382 COPYRIGHT; 11 LICENSE-APACHE; 380 LICENSE-MIT
 
 unicode-segmentation 1.13.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/unicode-rs/unicode-segmentation
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 381 COPYRIGHT; 11 LICENSE-APACHE; 379 LICENSE-MIT
+    Texts: 382 COPYRIGHT; 11 LICENSE-APACHE; 380 LICENSE-MIT
 
 unicode-width 0.2.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/unicode-rs/unicode-width
     Built into: every program (7)
-    Texts: 381 COPYRIGHT; 11 LICENSE-APACHE; 379 LICENSE-MIT
+    Texts: 382 COPYRIGHT; 11 LICENSE-APACHE; 380 LICENSE-MIT
 
 universal-hash 0.6.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/RustCrypto/traits
     Built into: every program (7)
-    Texts: 7 LICENSE-APACHE; 385 LICENSE-MIT
+    Texts: 7 LICENSE-APACHE; 386 LICENSE-MIT
 
 unsafe-libopus 0.2.0
     Licence: BSD-3-Clause
     Repository: https://github.com/DCNick3/unsafe-libopus
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 386 LICENSE
+    Texts: 387 LICENSE
 
 untrusted 0.7.1
     Licence: ISC
     Repository: https://github.com/briansmith/untrusted
     Built into: every program (7)
-    Texts: 387 LICENSE.txt
+    Texts: 388 LICENSE.txt
 
 untrusted 0.9.0
     Licence: ISC
     Repository: https://github.com/briansmith/untrusted
     Built into: every program (7)
-    Texts: 387 LICENSE.txt
+    Texts: 388 LICENSE.txt
 
 ureq 3.6.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/algesten/ureq
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 2 LICENSE-APACHE; 388 LICENSE-MIT
+    Texts: 2 LICENSE-APACHE; 389 LICENSE-MIT
 
 ureq-proto 0.7.2
     Licence: MIT OR Apache-2.0
@@ -3832,7 +3838,7 @@ urlencoding 2.1.3
     Licence: MIT
     Repository: https://github.com/kornelski/rust_urlencoding
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 389 LICENSE
+    Texts: 390 LICENSE
 
 usvg 0.51.0
     Licence: Apache-2.0 OR MIT
@@ -3850,37 +3856,37 @@ utf8_iter 1.1.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/hsivonen/utf8_iter
     Built into: every program (7)
-    Texts: 390 COPYRIGHT; 2 LICENSE-APACHE; 126 LICENSE-MIT
+    Texts: 391 COPYRIGHT; 2 LICENSE-APACHE; 126 LICENSE-MIT
 
 utf8parse 0.2.2
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/alacritty/vte
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 16 LICENSE-APACHE; 391 LICENSE-MIT
+    Texts: 16 LICENSE-APACHE; 392 LICENSE-MIT
 
 utf_types 1.0.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/hsivonen/utf_types
     Built into: every program (7)
-    Texts: 392 COPYRIGHT; 2 LICENSE-APACHE; 126 LICENSE-MIT
+    Texts: 393 COPYRIGHT; 2 LICENSE-APACHE; 126 LICENSE-MIT
 
 uuid 1.29.3
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/uuid-rs/uuid
     Built into: every program (7)
-    Texts: 11 LICENSE-APACHE; 393 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 394 LICENSE-MIT
 
 vello_common 0.4.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/linebender/vello
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 1 LICENSE-APACHE; 394 LICENSE-MIT
+    Texts: 1 LICENSE-APACHE; 395 LICENSE-MIT
 
 vello_cpu 0.4.0
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/linebender/vello
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 1 LICENSE-APACHE; 394 LICENSE-MIT
+    Texts: 1 LICENSE-APACHE; 395 LICENSE-MIT
 
 walkdir 2.5.1
     Licence: Unlicense/MIT
@@ -3892,19 +3898,19 @@ want 0.3.2
     Licence: MIT
     Repository: https://github.com/seanmonstar/want
     Built into: every program (7)
-    Texts: 395 LICENSE
+    Texts: 396 LICENSE
 
 wayland-backend 0.3.17
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt
+    Texts: 397 LICENSE.txt
 
 wayland-client 0.31.15
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt
+    Texts: 397 LICENSE.txt
 
 wayland-csd-frame 0.3.0
     Licence: MIT
@@ -3916,55 +3922,55 @@ wayland-cursor 0.31.14
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt
+    Texts: 397 LICENSE.txt
 
 wayland-protocols 0.32.13
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt; 397 protocols/COPYING
+    Texts: 397 LICENSE.txt; 398 protocols/COPYING
 
 wayland-protocols-experimental 20250721.0.1
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt
+    Texts: 397 LICENSE.txt
 
 wayland-protocols-misc 0.3.12
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt
+    Texts: 397 LICENSE.txt
 
 wayland-protocols-plasma 0.3.12
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt; 398 plasma-wayland-protocols/COPYING.LIB
+    Texts: 397 LICENSE.txt; 399 plasma-wayland-protocols/COPYING.LIB
 
 wayland-protocols-wlr 0.3.12
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt
+    Texts: 397 LICENSE.txt
 
 wayland-scanner 0.31.11
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64
-    Texts: 396 LICENSE.txt
+    Texts: 397 LICENSE.txt
 
 wayland-sys 0.31.11
     Licence: MIT
     Repository: https://github.com/smithay/wayland-rs
     Built into: linux-x64, macos-arm64, macos-x64, android-arm64, server-linux-x64, server-linux-arm64
-    Texts: 396 LICENSE.txt
+    Texts: 397 LICENSE.txt
 
 web-time 1.1.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/daxpedda/web-time
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 399 LICENSE-APACHE; 400 LICENSE-MIT
+    Texts: 400 LICENSE-APACHE; 401 LICENSE-MIT
 
 web_atoms 0.3.0
     Licence: MIT OR Apache-2.0
@@ -3976,25 +3982,25 @@ webbrowser 1.2.8
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/amodm/webbrowser-rs
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 401 LICENSE-APACHE; 402 LICENSE-MIT
+    Texts: 402 LICENSE-APACHE; 403 LICENSE-MIT
 
 webpki-roots 0.26.11
     Licence: CDLA-Permissive-2.0
     Repository: https://github.com/rustls/webpki-roots
     Built into: every program (7)
-    Texts: 403 LICENSE
+    Texts: 404 LICENSE
 
 webpki-roots 1.0.12
     Licence: CDLA-Permissive-2.0
     Repository: https://github.com/rustls/webpki-roots
     Built into: every program (7)
-    Texts: 403 LICENSE
+    Texts: 404 LICENSE
 
 weezl 0.1.12
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/image-rs/weezl
     Built into: every program (7)
-    Texts: 11 LICENSE-APACHE; 404 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 405 LICENSE-MIT
 
 wgpu 30.0.2
     Licence: MIT OR Apache-2.0
@@ -4042,61 +4048,61 @@ wide 0.7.33
     Licence: Zlib OR Apache-2.0 OR MIT
     Repository: https://github.com/Lokathor/wide
     Built into: every program (7)
-    Texts: 316 LICENSE-ZLIB.md
+    Texts: 317 LICENSE-ZLIB.md
 
 winapi-util 0.1.11
     Licence: Unlicense OR MIT
     Repository: https://github.com/BurntSushi/winapi-util
     Built into: windows-x64
-    Texts: 13 COPYING; 317 LICENSE-MIT; 15 UNLICENSE
+    Texts: 13 COPYING; 318 LICENSE-MIT; 15 UNLICENSE
 
 windows 0.62.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-collections 0.3.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-core 0.62.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-future 0.3.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-implement 0.60.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-interface 0.59.3
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-link 0.101.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-link 0.2.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-native-keyring-store 1.1.0
     Licence: MIT OR Apache-2.0
@@ -4108,55 +4114,55 @@ windows-numerics 0.3.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-result 0.4.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-strings 0.5.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-sys 0.101.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-sys 0.52.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-sys 0.61.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-targets 0.52.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows-threading 0.2.1
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 windows_x86_64_msvc 0.52.6
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/microsoft/windows-rs
     Built into: windows-x64
-    Texts: 405 license-apache-2.0; 406 license-mit
+    Texts: 406 license-apache-2.0; 407 license-mit
 
 winit 0.30.13
     Licence: Apache-2.0
@@ -4168,19 +4174,19 @@ winnow 1.0.5
     Licence: MIT
     Repository: https://github.com/winnow-rs/winnow
     Built into: every program (7)
-    Texts: 407 LICENSE-MIT
+    Texts: 408 LICENSE-MIT
 
 wl-clipboard-rs 0.9.5
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/YaLTeR/wl-clipboard-rs
     Built into: linux-x64
-    Texts: 11 LICENSE-APACHE; 408 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 409 LICENSE-MIT
 
 wnaf 0.14.1
     Licence: Apache-2.0 OR MIT
     Repository: https://github.com/RustCrypto/elliptic-curves
     Built into: every program (7)
-    Texts: 7 LICENSE-APACHE; 409 LICENSE-MIT
+    Texts: 7 LICENSE-APACHE; 410 LICENSE-MIT
 
 writeable 0.6.4
     Licence: Unicode-3.0
@@ -4198,19 +4204,19 @@ x11rb 0.13.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/psychon/x11rb
     Built into: linux-x64
-    Texts: 2 LICENSE-APACHE; 410 LICENSE-MIT
+    Texts: 2 LICENSE-APACHE; 411 LICENSE-MIT
 
 x11rb-protocol 0.13.2
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/psychon/x11rb
     Built into: linux-x64
-    Texts: 2 LICENSE-APACHE; 410 LICENSE-MIT
+    Texts: 2 LICENSE-APACHE; 411 LICENSE-MIT
 
 x25519-dalek 3.0.0
     Licence: BSD-3-Clause
     Repository: https://github.com/dalek-cryptography/curve25519-dalek/tree/main/x25519-dalek
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 411 LICENSE
+    Texts: 412 LICENSE
 
 x509-cert 0.3.1
     Licence: Apache-2.0 OR MIT
@@ -4222,19 +4228,19 @@ xcursor 0.3.12
     Licence: MIT
     Repository: https://github.com/esposm03/xcursor-rs
     Built into: linux-x64
-    Texts: 412 LICENSE
+    Texts: 413 LICENSE
 
 xkbcommon-dl 0.4.2
     Licence: MIT
     Repository: https://github.com/rust-windowing/xkbcommon-dl
     Built into: linux-x64
-    Texts: 413 LICENSE
+    Texts: 414 LICENSE
 
 xkeysym 0.2.1
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/notgull/xkeysym
     Built into: linux-x64
-    Texts: 414 LICENSE-APACHE; 415 LICENSE-MIT; 416 LICENSE-ZLIB
+    Texts: 415 LICENSE-APACHE; 416 LICENSE-MIT; 417 LICENSE-ZLIB
 
 xxhash-rust 0.8.21
     Licence: BSL-1.0
@@ -4246,13 +4252,13 @@ yasna 0.6.0
     Licence: MIT OR Apache-2.0
     Repository: https://github.com/qnighy/yasna.rs
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 11 LICENSE-APACHE; 417 LICENSE-MIT
+    Texts: 11 LICENSE-APACHE; 418 LICENSE-MIT
 
 yeslogic-fontconfig-sys 6.0.2
     Licence: MIT
     Repository: https://github.com/yeslogic/fontconfig-rs
     Built into: linux-x64
-    Texts: 418 LICENSE
+    Texts: 419 LICENSE
 
 yoke 0.8.4
     Licence: Unicode-3.0
@@ -4270,7 +4276,7 @@ zbus 5.19.0
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
-    Texts: 419 LICENSE
+    Texts: 420 LICENSE
 
 zbus-secret-service-keyring-store 1.0.1
     Licence: MIT OR Apache-2.0
@@ -4282,43 +4288,43 @@ zbus_macros 5.19.0
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
-    Texts: 419 LICENSE
+    Texts: 420 LICENSE
 
 zbus_names 4.3.5
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
-    Texts: 419 LICENSE
+    Texts: 420 LICENSE
 
 zcheapstr 1.4.0
     Licence: MIT
     Repository: https://github.com/z-galaxy/zcheapstr/
     Built into: linux-x64
-    Texts: 420 LICENSE
+    Texts: 421 LICENSE
 
 zerocopy 0.7.35
     Licence: BSD-2-Clause OR Apache-2.0 OR MIT
     Repository: https://github.com/google/zerocopy
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 421 LICENSE-APACHE; 422 LICENSE-BSD; 423 LICENSE-MIT; 16 src/third_party/rust/LICENSE-APACHE; 6 src/third_party/rust/LICENSE-MIT
+    Texts: 422 LICENSE-APACHE; 423 LICENSE-BSD; 424 LICENSE-MIT; 16 src/third_party/rust/LICENSE-APACHE; 6 src/third_party/rust/LICENSE-MIT
 
 zerocopy 0.8.66
     Licence: BSD-2-Clause OR Apache-2.0 OR MIT
     Repository: https://github.com/google/zerocopy
     Built into: every program (7)
-    Texts: 421 LICENSE-APACHE; 422 LICENSE-BSD; 423 LICENSE-MIT
+    Texts: 422 LICENSE-APACHE; 423 LICENSE-BSD; 424 LICENSE-MIT
 
 zerocopy-derive 0.7.35
     Licence: BSD-2-Clause OR Apache-2.0 OR MIT
     Repository: https://github.com/google/zerocopy
     Built into: windows-x64, linux-x64, macos-arm64, macos-x64, android-arm64
-    Texts: 421 LICENSE-APACHE; 422 LICENSE-BSD; 423 LICENSE-MIT
+    Texts: 422 LICENSE-APACHE; 423 LICENSE-BSD; 424 LICENSE-MIT
 
 zerocopy-derive 0.8.66
     Licence: BSD-2-Clause OR Apache-2.0 OR MIT
     Repository: https://github.com/google/zerocopy
     Built into: every program (7)
-    Texts: 421 LICENSE-APACHE; 422 LICENSE-BSD; 423 LICENSE-MIT
+    Texts: 422 LICENSE-APACHE; 423 LICENSE-BSD; 424 LICENSE-MIT
 
 zerofrom 0.1.8
     Licence: Unicode-3.0
@@ -4372,7 +4378,7 @@ zune-core 0.5.4
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/etemesi254/zune-image
     Built into: every program (7)
-    Texts: 2 LICENSE-APACHE; 424 LICENSE-MIT; 425 LICENSE-ZLIB
+    Texts: 2 LICENSE-APACHE; 425 LICENSE-MIT; 426 LICENSE-ZLIB
 
 zune-inflate 0.2.54
     Licence: MIT OR Apache-2.0 OR Zlib
@@ -4385,19 +4391,19 @@ zune-jpeg 0.5.15
     Licence: MIT OR Apache-2.0 OR Zlib
     Repository: https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg
     Built into: every program (7)
-    Texts: 2 LICENSE-APACHE; 424 LICENSE-MIT; 425 LICENSE-ZLIB
+    Texts: 2 LICENSE-APACHE; 425 LICENSE-MIT; 426 LICENSE-ZLIB
 
 zvariant 5.15.1
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
-    Texts: 419 LICENSE
+    Texts: 420 LICENSE
 
 zvariant_derive 5.15.1
     Licence: MIT
     Repository: https://github.com/z-galaxy/zbus/
     Built into: linux-x64
-    Texts: 419 LICENSE
+    Texts: 420 LICENSE
 
 zvariant_utils 4.2.0
     Licence: MIT
@@ -4414,25 +4420,25 @@ PART 2. WEB LIBRARIES THE WEBSITE SERVES (3)
     Repository: https://github.com/paulmillr/noble-post-quantum
     Served as: web/shared/vendor/noble-pq.bundle.js
     Used for: the website's post-quantum signatures and key exchange (ML-DSA-65, ML-KEM-768)
-    Texts: 426 web/shared/vendor/noble-post-quantum-LICENSE.txt
+    Texts: 427 web/shared/vendor/noble-post-quantum-LICENSE.txt
 
 @noble/hashes 2.2.0
     Licence: MIT
     Repository: https://github.com/paulmillr/noble-hashes
     Served as: web/shared/vendor/noble-pq.bundle.js
     Used for: the website's BLAKE3 hashing, in the same bundle
-    Texts: 427 web/shared/vendor/noble-hashes-LICENSE.txt
+    Texts: 428 web/shared/vendor/noble-hashes-LICENSE.txt
 
 QR Code Generator for JavaScript (version not recorded in the file)
     Licence: MIT
     Repository: https://github.com/kazuhikoarase/qrcode-generator
     Served as: web/shared/qrcode.js
     Used for: drawing QR codes on the website
-    Texts: 428 web/shared/qrcode.js lines 1 to 16; 3 the standard MIT text
+    Texts: 429 web/shared/qrcode.js lines 1 to 16; 3 the standard MIT text
     Note: The file carries its copyright notice and names its licence without its full text, so the standard text follows.
 
 ================================================================================
-PART 3. THE LICENCE AND NOTICE TEXTS (428)
+PART 3. THE LICENCE AND NOTICE TEXTS (429)
 ================================================================================
 
 -------------------------------------------------------------------------------- 1
@@ -22039,7 +22045,32 @@ The files under third-party/chromium are licensed as described in
 third-party/chromium/LICENSE.
 
 -------------------------------------------------------------------------------- 315
-Text 315: LICENSE-MIT.md, from safe_arch 0.7.4
+Text 315: LICENSE, from ruzstd 0.9.1
+
+MIT License
+
+Copyright (c) 2019 Moritz Borcherding
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------- 316
+Text 316: LICENSE-MIT.md, from safe_arch 0.7.4
 
 MIT License
 
@@ -22051,8 +22082,8 @@ The above copyright notice and this permission notice (including the next paragr
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 316
-Text 316: LICENSE-ZLIB.md, from safe_arch 0.7.4 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 317
+Text 317: LICENSE-ZLIB.md, from safe_arch 0.7.4 (and 1 more package; Parts 1 and 2 name them)
 
 Copyright (c) 2020 Daniel "Lokathor" Gee.
 
@@ -22066,8 +22097,8 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 3. This notice may not be removed or altered from any source distribution.
 
--------------------------------------------------------------------------------- 317
-Text 317: LICENSE-MIT, from same-file 1.0.6 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 318
+Text 318: LICENSE-MIT, from same-file 1.0.6 (and 1 more package; Parts 1 and 2 name them)
 
 The MIT License (MIT)
 
@@ -22091,8 +22122,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 318
-Text 318: LICENSE-MIT, from scheduled-thread-pool 0.2.8
+-------------------------------------------------------------------------------- 319
+Text 319: LICENSE-MIT, from scheduled-thread-pool 0.2.8
 
 The MIT License (MIT)
 
@@ -22116,8 +22147,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 319
-Text 319: LICENSE-MIT, from scopeguard 1.2.0
+-------------------------------------------------------------------------------- 320
+Text 320: LICENSE-MIT, from scopeguard 1.2.0
 
 Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
 
@@ -22145,8 +22176,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 320
-Text 320: LICENSE, from sctk-adwaita 0.10.1
+-------------------------------------------------------------------------------- 321
+Text 321: LICENSE, from sctk-adwaita 0.10.1
 
 MIT License
 
@@ -22170,8 +22201,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 321
-Text 321: LICENSE-APACHE, from sctp-proto 0.10.9
+-------------------------------------------------------------------------------- 322
+Text 322: LICENSE-APACHE, from sctp-proto 0.10.9
 
                               Apache License
                         Version 2.0, January 2004
@@ -22376,8 +22407,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
--------------------------------------------------------------------------------- 322
-Text 322: LICENSE-MIT, from sctp-proto 0.10.9
+-------------------------------------------------------------------------------- 323
+Text 323: LICENSE-MIT, from sctp-proto 0.10.9
 
 MIT License
 
@@ -22402,8 +22433,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 323
-Text 323: LICENSE-MIT, from secret-service 5.2.0
+-------------------------------------------------------------------------------- 324
+Text 324: LICENSE-MIT, from secret-service 5.2.0
 
 Copyright (c) 2025 secret-service Developers
 
@@ -22431,8 +22462,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 324
-Text 324: LICENSE-MIT, from security-framework 3.7.0 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 325
+Text 325: LICENSE-MIT, from security-framework 3.7.0 (and 1 more package; Parts 1 and 2 name them)
 
 The MIT License (MIT)
 
@@ -22455,8 +22486,8 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 325
-Text 325: LICENSE-GPLv2, from self_cell 1.3.0
+-------------------------------------------------------------------------------- 326
+Text 326: LICENSE-GPLv2, from self_cell 1.3.0
 
                     GNU GENERAL PUBLIC LICENSE
                        Version 2, June 1991
@@ -22798,8 +22829,8 @@ consider it more useful to permit linking proprietary applications with the
 library.  If this is what you want to do, use the GNU Lesser General
 Public License instead of this License.
 
--------------------------------------------------------------------------------- 326
-Text 326: LICENSE-MIT, from serde_urlencoded 0.7.1
+-------------------------------------------------------------------------------- 327
+Text 327: LICENSE-MIT, from serde_urlencoded 0.7.1
 
 Copyright (c) 2016 Anthony Ramine
 
@@ -22827,8 +22858,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 327
-Text 327: LICENSE-MIT, from sha1 0.10.7
+-------------------------------------------------------------------------------- 328
+Text 328: LICENSE-MIT, from sha1 0.10.7
 
 Copyright (c) 2006-2009 Graydon Hoare
 Copyright (c) 2009-2013 Mozilla Foundation
@@ -22858,8 +22889,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 328
-Text 328: LICENSE-MIT, from sha3 0.12.0
+-------------------------------------------------------------------------------- 329
+Text 329: LICENSE-MIT, from sha3 0.12.0
 
 Copyright (c) 2020-2026 The RustCrypto Project Developers
 Copyright (c) 2016-2023 Artyom Pavlov, Marek Kotewicz
@@ -22891,8 +22922,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 329
-Text 329: LICENSE-MIT, from shake 0.1.0 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 330
+Text 330: LICENSE-MIT, from shake 0.1.0 (and 1 more package; Parts 1 and 2 name them)
 
 Copyright (c) 2026 The RustCrypto Project Developers
 
@@ -22920,8 +22951,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 330
-Text 330: LICENSE, from sharded-slab 0.1.7
+-------------------------------------------------------------------------------- 331
+Text 331: LICENSE, from sharded-slab 0.1.7
 
 Copyright (c) 2019 Eliza Weisman
 
@@ -22943,8 +22974,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 331
-Text 331: LICENSE-MIT, from signal-hook-registry 1.4.9
+-------------------------------------------------------------------------------- 332
+Text 332: LICENSE-MIT, from signal-hook-registry 1.4.9
 
 Copyright (c) 2017 tokio-jsonrpc developers
 
@@ -22972,8 +23003,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 332
-Text 332: LICENSE.md, from simd-adler32 0.3.10
+-------------------------------------------------------------------------------- 333
+Text 333: LICENSE.md, from simd-adler32 0.3.10
 
 MIT License
 
@@ -22997,8 +23028,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 333
-Text 333: LICENSE-MIT, from simplecss 0.2.2
+-------------------------------------------------------------------------------- 334
+Text 334: LICENSE-MIT, from simplecss 0.2.2
 
 The MIT License (MIT)
 
@@ -23022,8 +23053,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 334
-Text 334: COPYING, from siphasher 1.0.4
+-------------------------------------------------------------------------------- 335
+Text 335: COPYING, from siphasher 1.0.4
 
 Copyright 2012-2016 The Rust Project Developers.
 Copyright 2016-2026 Frank Denis.
@@ -23033,8 +23064,8 @@ http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 <LICENSE-MIT or http://opensource.org/licenses/MIT>, at your
 option.
 
--------------------------------------------------------------------------------- 335
-Text 335: LICENSE, from slab 0.4.12
+-------------------------------------------------------------------------------- 336
+Text 336: LICENSE, from slab 0.4.12
 
 Copyright (c) 2019 Carl Lerche
 
@@ -23062,8 +23093,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 336
-Text 336: LICENSE-MIT, from smallvec 1.16.6
+-------------------------------------------------------------------------------- 337
+Text 337: LICENSE-MIT, from smallvec 1.16.6
 
 Copyright (c) 2018 The Servo Project Developers
 
@@ -23091,8 +23122,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 337
-Text 337: LICENSE, from smithay-clipboard 0.7.3
+-------------------------------------------------------------------------------- 338
+Text 338: LICENSE, from smithay-clipboard 0.7.3
 
 Copyright (c) 2018 Lucas Timmins & Victor Berger
 
@@ -23114,8 +23145,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 338
-Text 338: LICENSE, from sonora 0.3.0 (and 5 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 339
+Text 339: LICENSE, from sonora 0.3.0 (and 5 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2011, The WebRTC Project Authors. All rights reserved.
 Copyright (c) 2016, Arun Raghavan and contributors. All rights reserved.
@@ -23149,8 +23180,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
--------------------------------------------------------------------------------- 339
-Text 339: the standard BSD-3-Clause text
+-------------------------------------------------------------------------------- 340
+Text 340: the standard BSD-3-Clause text
 
 BSD 3-Clause License
 
@@ -23181,8 +23212,8 @@ CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
--------------------------------------------------------------------------------- 340
-Text 340: LICENSE-MIT, from spade 2.15.1
+-------------------------------------------------------------------------------- 341
+Text 341: LICENSE-MIT, from spade 2.15.1
 
 Copyright (c) 2017 The Spade Developers
 
@@ -23210,8 +23241,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 341
-Text 341: LICENSE, from spin 0.12.3 (and 2 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 342
+Text 342: LICENSE, from spin 0.12.3 (and 2 more packages; Parts 1 and 2 name them)
 
 The MIT License (MIT)
 
@@ -23235,8 +23266,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 342
-Text 342: LICENSE-MIT, from stable_deref_trait 1.2.1
+-------------------------------------------------------------------------------- 343
+Text 343: LICENSE-MIT, from stable_deref_trait 1.2.1
 
 Copyright (c) 2017 Robert Grosse
 
@@ -23264,8 +23295,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 343
-Text 343: LICENSE-MIT, from static_assertions 1.1.0
+-------------------------------------------------------------------------------- 344
+Text 344: LICENSE-MIT, from static_assertions 1.1.0
 
 MIT License
 
@@ -23289,8 +23320,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 344
-Text 344: LICENSE, from strict-num 0.1.1
+-------------------------------------------------------------------------------- 345
+Text 345: LICENSE, from strict-num 0.1.1
 
 Copyright (c) 2022 Yevhenii Reizner
 
@@ -23312,8 +23343,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 345
-Text 345: LICENSE, from strum 0.26.3 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 346
+Text 346: LICENSE, from strum 0.26.3 (and 1 more package; Parts 1 and 2 name them)
 
 MIT License
 
@@ -23337,8 +23368,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 346
-Text 346: LICENSE, from subtle 2.6.1
+-------------------------------------------------------------------------------- 347
+Text 347: LICENSE, from subtle 2.6.1
 
 Copyright (c) 2016-2017 Isis Agora Lovecruft, Henry de Valence. All rights reserved.
 Copyright (c) 2016-2024 Isis Agora Lovecruft. All rights reserved.
@@ -23370,8 +23401,8 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
--------------------------------------------------------------------------------- 347
-Text 347: LICENSE-MIT, from svgtypes 0.16.2 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 348
+Text 348: LICENSE-MIT, from svgtypes 0.16.2 (and 1 more package; Parts 1 and 2 name them)
 
 Copyright (c) 2018 Yevhenii Reizner
 
@@ -23393,8 +23424,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 348
-Text 348: LICENSE, from symphonia 0.6.1 (and 10 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 349
+Text 349: LICENSE, from symphonia 0.6.1 (and 10 more packages; Parts 1 and 2 name them)
 
 Mozilla Public License Version 2.0
 ==================================
@@ -23770,8 +23801,8 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
   This Source Code Form is "Incompatible With Secondary Licenses", as
   defined by the Mozilla Public License, v. 2.0.
 
--------------------------------------------------------------------------------- 349
-Text 349: LICENSE-MIT, from target-features 0.1.6
+-------------------------------------------------------------------------------- 350
+Text 350: LICENSE-MIT, from target-features 0.1.6
 
 Copyright 2022 Caleb Zulawski
 
@@ -23781,8 +23812,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 350
-Text 350: LICENSE, from task-local 0.1.1
+-------------------------------------------------------------------------------- 351
+Text 351: LICENSE, from task-local 0.1.1
 
 This project is licensed under either of
 
@@ -23791,8 +23822,8 @@ This project is licensed under either of
 
 at your option.
 
--------------------------------------------------------------------------------- 351
-Text 351: LICENSE-APACHE, from task-local 0.1.1
+-------------------------------------------------------------------------------- 352
+Text 352: LICENSE-APACHE, from task-local 0.1.1
 
 Apache License
                         Version 2.0, January 2004
@@ -23812,8 +23843,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
--------------------------------------------------------------------------------- 352
-Text 352: LICENSE-MIT, from task-local 0.1.1
+-------------------------------------------------------------------------------- 353
+Text 353: LICENSE-MIT, from task-local 0.1.1
 
 MIT License
 
@@ -23837,8 +23868,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 353
-Text 353: LICENSE-MIT, from tendril 0.5.1
+-------------------------------------------------------------------------------- 354
+Text 354: LICENSE-MIT, from tendril 0.5.1
 
 Copyright (c) 2015 Keegan McAllister
 
@@ -23866,8 +23897,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 354
-Text 354: LICENSE, from tiff 0.11.3
+-------------------------------------------------------------------------------- 355
+Text 355: LICENSE, from tiff 0.11.3
 
 MIT License
 
@@ -23891,8 +23922,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 355
-Text 355: tests/COPYRIGHT, from tiff 0.11.3
+-------------------------------------------------------------------------------- 356
+Text 356: tests/COPYRIGHT, from tiff 0.11.3
 
 subsubifd.tif:
   url: https://data.kitware.com/api/v1/file/hashsum/sha512/372ca32735c8a8fdbe2286dabead9e779da63f10ba81eda84625e5273f76d74ca1a47a978f67e9c00c12f7f72009c7b2c07a641e643bb0c463812f4ae7f15d6e/download
@@ -23903,8 +23934,8 @@ usda/*.tif
   credit: NAIP on AWS was accessed on 2026-01-28 from https://registry.opendata.aws/naip.
   license: Public Domain
 
--------------------------------------------------------------------------------- 356
-Text 356: LICENSE-MIT, from time 0.3.55 (and 2 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 357
+Text 357: LICENSE-MIT, from time 0.3.55 (and 2 more packages; Parts 1 and 2 name them)
 
 Copyright (c) Jacob Pratt et al.
 
@@ -23926,8 +23957,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 357
-Text 357: LICENSE, from tiny-skia 0.11.4 (and 3 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 358
+Text 358: LICENSE, from tiny-skia 0.11.4 (and 3 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2011 Google Inc. All rights reserved.
 Copyright (c) 2020 Yevhenii Reizner All rights reserved.
@@ -23960,8 +23991,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
--------------------------------------------------------------------------------- 358
-Text 358: LICENSE-MIT.md, from tinyvec 1.13.3
+-------------------------------------------------------------------------------- 359
+Text 359: LICENSE-MIT.md, from tinyvec 1.13.3
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
@@ -23969,8 +24000,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 359
-Text 359: LICENSE, from tokio 1.54.1 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 360
+Text 360: LICENSE, from tokio 1.54.1 (and 1 more package; Parts 1 and 2 name them)
 
 MIT License
 
@@ -23994,8 +24025,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 360
-Text 360: LICENSE, from tokio-macros 2.7.2
+-------------------------------------------------------------------------------- 361
+Text 361: LICENSE, from tokio-macros 2.7.2
 
 MIT License
 
@@ -24020,8 +24051,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 361
-Text 361: LICENSE-APACHE, from tokio-rustls 0.26.6
+-------------------------------------------------------------------------------- 362
+Text 362: LICENSE-APACHE, from tokio-rustls 0.26.6
 
                               Apache License
                         Version 2.0, January 2004
@@ -24225,8 +24256,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
--------------------------------------------------------------------------------- 362
-Text 362: LICENSE-MIT, from tokio-rustls 0.26.6
+-------------------------------------------------------------------------------- 363
+Text 363: LICENSE-MIT, from tokio-rustls 0.26.6
 
 Copyright (c) 2017 quininer kel
 
@@ -24254,8 +24285,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 363
-Text 363: LICENSE, from tokio-tungstenite 0.29.0
+-------------------------------------------------------------------------------- 364
+Text 364: LICENSE, from tokio-tungstenite 0.29.0
 
 Copyright (c) 2017 Daniel Abramov
 Copyright (c) 2017 Alexey Galakhov
@@ -24278,8 +24309,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 364
-Text 364: LICENSE, from tower 0.5.3 (and 2 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 365
+Text 365: LICENSE, from tower 0.5.3 (and 2 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2019 Tower Contributors
 
@@ -24307,8 +24338,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 365
-Text 365: LICENSE, from tower-http 0.6.11 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 366
+Text 366: LICENSE, from tower-http 0.6.11 (and 1 more package; Parts 1 and 2 name them)
 
 Copyright (c) 2019-2021 Tower Contributors
 
@@ -24336,8 +24367,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 366
-Text 366: LICENSE, from tracing 0.1.44 (and 4 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 367
+Text 367: LICENSE, from tracing 0.1.44 (and 4 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2019 Tokio Contributors
 
@@ -24365,8 +24396,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 367
-Text 367: LICENSE-APACHE, from transpose 0.2.3
+-------------------------------------------------------------------------------- 368
+Text 368: LICENSE-APACHE, from transpose 0.2.3
 
                               Apache License
                         Version 2.0, January 2004
@@ -24570,8 +24601,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
--------------------------------------------------------------------------------- 368
-Text 368: LICENSE-MIT, from transpose 0.2.3
+-------------------------------------------------------------------------------- 369
+Text 369: LICENSE-MIT, from transpose 0.2.3
 
 Copyright (c) 2022 The transpose Developers
 
@@ -24599,8 +24630,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 369
-Text 369: LICENSE.spdx, from tray-icon 0.28.0
+-------------------------------------------------------------------------------- 370
+Text 370: LICENSE.spdx, from tray-icon 0.28.0
 
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
@@ -24622,8 +24653,8 @@ PackageDownloadLocation: git+https://github.com/tauri-apps/tray-icon.git
 PackageDownloadLocation: git+ssh://github.com/tauri-apps/tray-icon.git
 Creator: Person: Daniel Thompson-Yvetot
 
--------------------------------------------------------------------------------- 370
-Text 370: LICENSE, from tree_magic_mini 3.2.2
+-------------------------------------------------------------------------------- 371
+Text 371: LICENSE, from tree_magic_mini 3.2.2
 
 MIT License
 
@@ -24647,8 +24678,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 371
-Text 371: LICENSE, from try-lock 0.2.5
+-------------------------------------------------------------------------------- 372
+Text 372: LICENSE, from try-lock 0.2.5
 
 Copyright (c) 2018-2023 Sean McArthur
 Copyright (c) 2016 Alex Crichton
@@ -24671,8 +24702,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 372
-Text 372: LICENSE-MIT, from tungstenite 0.29.0
+-------------------------------------------------------------------------------- 373
+Text 373: LICENSE-MIT, from tungstenite 0.29.0
 
 Copyright (c) 2017 Alexey Galakhov
 Copyright (c) 2016 Jason Housley
@@ -24695,8 +24726,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 373
-Text 373: LICENSE-APACHE, from type-map 0.5.1
+-------------------------------------------------------------------------------- 374
+Text 374: LICENSE-APACHE, from type-map 0.5.1
 
                               Apache License
                         Version 2.0, January 2004
@@ -25104,8 +25135,8 @@ limitations under the License.
    See the License for the specific language governing permissions and
    limitations under the License.
 
--------------------------------------------------------------------------------- 374
-Text 374: LICENSE-MIT, from type-map 0.5.1
+-------------------------------------------------------------------------------- 375
+Text 375: LICENSE-MIT, from type-map 0.5.1
 
 Copyright (c) 2022 Jacob Brown
 
@@ -25187,13 +25218,13 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 375
-Text 375: LICENSE, from typenum 1.20.1
+-------------------------------------------------------------------------------- 376
+Text 376: LICENSE, from typenum 1.20.1
 
 MIT OR Apache-2.0
 
--------------------------------------------------------------------------------- 376
-Text 376: LICENSE-APACHE, from typenum 1.20.1
+-------------------------------------------------------------------------------- 377
+Text 377: LICENSE-APACHE, from typenum 1.20.1
 
                               Apache License
                         Version 2.0, January 2004
@@ -25397,8 +25428,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
--------------------------------------------------------------------------------- 377
-Text 377: LICENSE-MIT, from typenum 1.20.1
+-------------------------------------------------------------------------------- 378
+Text 378: LICENSE-MIT, from typenum 1.20.1
 
 The MIT License (MIT)
 
@@ -25422,8 +25453,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 378
-Text 378: COPYRIGHT, from unicode-bidi 0.3.18
+-------------------------------------------------------------------------------- 379
+Text 379: COPYRIGHT, from unicode-bidi 0.3.18
 
 This project is copyright 2015, The Servo Project Developers (given in the
 file AUTHORS).
@@ -25434,8 +25465,8 @@ http://opensource.org/licenses/MIT>, at your option. All files in the project
 carrying such notice may not be copied, modified, or distributed except
 according to those terms.
 
--------------------------------------------------------------------------------- 379
-Text 379: LICENSE-MIT, from unicode-bidi 0.3.18 (and 5 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 380
+Text 380: LICENSE-MIT, from unicode-bidi 0.3.18 (and 5 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2015 The Rust Project Developers
 
@@ -25463,8 +25494,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 380
-Text 380: LICENSE-UNICODE, from unicode-ident 1.0.27 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 381
+Text 381: LICENSE-UNICODE, from unicode-ident 1.0.27 (and 1 more package; Parts 1 and 2 name them)
 
 UNICODE LICENSE V3
 
@@ -25506,8 +25537,8 @@ not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
--------------------------------------------------------------------------------- 381
-Text 381: COPYRIGHT, from unicode-normalization 0.1.26 (and 4 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 382
+Text 382: COPYRIGHT, from unicode-normalization 0.1.26 (and 4 more packages; Parts 1 and 2 name them)
 
 Licensed under the Apache License, Version 2.0
 <LICENSE-APACHE or
@@ -25517,8 +25548,8 @@ at your option. All files in the project carrying such
 notice may not be copied, modified, or distributed except
 according to those terms.
 
--------------------------------------------------------------------------------- 382
-Text 382: LICENSE-UNICODE, from unicode-properties 0.1.5
+-------------------------------------------------------------------------------- 383
+Text 383: LICENSE-UNICODE, from unicode-properties 0.1.5
 
 UNICODE LICENSE V3
 
@@ -25560,8 +25591,8 @@ not be used in advertising or otherwise to promote the sale, use or other
 dealings in these Data Files or Software without prior written
 authorization of the copyright holder.
 
--------------------------------------------------------------------------------- 383
-Text 383: LICENSE-APACHE, from unicode-script 0.5.9
+-------------------------------------------------------------------------------- 384
+Text 384: LICENSE-APACHE, from unicode-script 0.5.9
 
                               Apache License
                         Version 2.0, January 2004
@@ -25765,8 +25796,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
--------------------------------------------------------------------------------- 384
-Text 384: LICENSE-MIT, from unicode-script 0.5.9
+-------------------------------------------------------------------------------- 385
+Text 385: LICENSE-MIT, from unicode-script 0.5.9
 
 MIT License
 
@@ -25796,8 +25827,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 385
-Text 385: LICENSE-MIT, from universal-hash 0.6.1
+-------------------------------------------------------------------------------- 386
+Text 386: LICENSE-MIT, from universal-hash 0.6.1
 
 Copyright (c) 2019-2025 RustCrypto Developers
 
@@ -25825,8 +25856,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 386
-Text 386: LICENSE, from unsafe-libopus 0.2.0
+-------------------------------------------------------------------------------- 387
+Text 387: LICENSE, from unsafe-libopus 0.2.0
 
 Copyright 2001-2011 Xiph.Org, Skype Limited, Octasic,
                     Jean-Marc Valin, Timothy B. Terriberry,
@@ -25873,8 +25904,8 @@ https://datatracker.ietf.org/ipr/1914/
 Broadcom Corporation:
 https://datatracker.ietf.org/ipr/1526/
 
--------------------------------------------------------------------------------- 387
-Text 387: LICENSE.txt, from untrusted 0.7.1 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 388
+Text 388: LICENSE.txt, from untrusted 0.7.1 (and 1 more package; Parts 1 and 2 name them)
 
 // Copyright 2015-2016 Brian Smith.
 //
@@ -25890,8 +25921,8 @@ Text 387: LICENSE.txt, from untrusted 0.7.1 (and 1 more package; Parts 1 and 2 n
 // ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 // OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
--------------------------------------------------------------------------------- 388
-Text 388: LICENSE-MIT, from ureq 3.6.0
+-------------------------------------------------------------------------------- 389
+Text 389: LICENSE-MIT, from ureq 3.6.0
 
 MIT License
 
@@ -25915,8 +25946,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 389
-Text 389: LICENSE, from urlencoding 2.1.3
+-------------------------------------------------------------------------------- 390
+Text 390: LICENSE, from urlencoding 2.1.3
 
 © 2016 Bertram Truong
 © 2021 Kornel Lesiński
@@ -25939,8 +25970,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 390
-Text 390: COPYRIGHT, from utf8_iter 1.1.0
+-------------------------------------------------------------------------------- 391
+Text 391: COPYRIGHT, from utf8_iter 1.1.0
 
 Copyright Mozilla Foundation
 
@@ -25985,8 +26016,8 @@ licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
 <http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
 <LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
 
--------------------------------------------------------------------------------- 391
-Text 391: LICENSE-MIT, from utf8parse 0.2.2
+-------------------------------------------------------------------------------- 392
+Text 392: LICENSE-MIT, from utf8parse 0.2.2
 
 Copyright (c) 2016 Joe Wilm
 
@@ -26014,8 +26045,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 392
-Text 392: COPYRIGHT, from utf_types 1.0.0
+-------------------------------------------------------------------------------- 393
+Text 393: COPYRIGHT, from utf_types 1.0.0
 
 Copyright Mozilla Foundation
 
@@ -26038,8 +26069,8 @@ limitations under the Licenses.
 Test code is dedicated to the Public Domain when so designated (see
 the individual files for PD/CC0-dedicated sections).
 
--------------------------------------------------------------------------------- 393
-Text 393: LICENSE-MIT, from uuid 1.29.3
+-------------------------------------------------------------------------------- 394
+Text 394: LICENSE-MIT, from uuid 1.29.3
 
 Copyright (c) 2014 The Rust Project Developers
 Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
@@ -26068,8 +26099,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 394
-Text 394: LICENSE-MIT, from vello_common 0.4.0 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 395
+Text 395: LICENSE-MIT, from vello_common 0.4.0 (and 1 more package; Parts 1 and 2 name them)
 
 Copyright 2020 the Vello Authors
 
@@ -26097,8 +26128,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 395
-Text 395: LICENSE, from want 0.3.2
+-------------------------------------------------------------------------------- 396
+Text 396: LICENSE, from want 0.3.2
 
 Copyright (c) 2018-2019 Sean McArthur
 
@@ -26120,8 +26151,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 396
-Text 396: LICENSE.txt, from wayland-backend 0.3.17 (and 9 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 397
+Text 397: LICENSE.txt, from wayland-backend 0.3.17 (and 9 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2015 Elinor Berger
 
@@ -26143,8 +26174,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 397
-Text 397: protocols/COPYING, from wayland-protocols 0.32.13
+-------------------------------------------------------------------------------- 398
+Text 398: protocols/COPYING, from wayland-protocols 0.32.13
 
 Copyright © 2008-2013 Kristian Høgsberg
 Copyright © 2010-2013 Intel Corporation
@@ -26180,8 +26211,8 @@ The above is the version of the MIT "Expat" License used by X.org:
 
     http://cgit.freedesktop.org/xorg/xserver/tree/COPYING
 
--------------------------------------------------------------------------------- 398
-Text 398: plasma-wayland-protocols/COPYING.LIB, from wayland-protocols-plasma 0.3.12
+-------------------------------------------------------------------------------- 399
+Text 399: plasma-wayland-protocols/COPYING.LIB, from wayland-protocols-plasma 0.3.12
 
                   GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
@@ -26691,8 +26722,8 @@ if necessary.  Here is a sample; alter the names:
 
 That's all there is to it!
 
--------------------------------------------------------------------------------- 399
-Text 399: LICENSE-APACHE, from web-time 1.1.0
+-------------------------------------------------------------------------------- 400
+Text 400: LICENSE-APACHE, from web-time 1.1.0
 
                                  Apache License
                            Version 2.0, January 2004
@@ -26896,8 +26927,8 @@ Text 399: LICENSE-APACHE, from web-time 1.1.0
    See the License for the specific language governing permissions and
    limitations under the License.
 
--------------------------------------------------------------------------------- 400
-Text 400: LICENSE-MIT, from web-time 1.1.0
+-------------------------------------------------------------------------------- 401
+Text 401: LICENSE-MIT, from web-time 1.1.0
 
 MIT License
 
@@ -26921,8 +26952,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 401
-Text 401: LICENSE-APACHE, from webbrowser 1.2.8
+-------------------------------------------------------------------------------- 402
+Text 402: LICENSE-APACHE, from webbrowser 1.2.8
 
                               Apache License
                         Version 2.0, January 2004
@@ -27115,8 +27146,8 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 
--------------------------------------------------------------------------------- 402
-Text 402: LICENSE-MIT, from webbrowser 1.2.8
+-------------------------------------------------------------------------------- 403
+Text 403: LICENSE-MIT, from webbrowser 1.2.8
 
 The MIT License (MIT)
 
@@ -27146,8 +27177,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 403
-Text 403: LICENSE, from webpki-roots 0.26.11 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 404
+Text 404: LICENSE, from webpki-roots 0.26.11 (and 1 more package; Parts 1 and 2 name them)
 
 # Community Data License Agreement - Permissive - Version 2.0
 
@@ -27211,8 +27242,8 @@ agreement.
 of Data, including for example machine learning models and models'
 insights.
 
--------------------------------------------------------------------------------- 404
-Text 404: LICENSE-MIT, from weezl 0.1.12
+-------------------------------------------------------------------------------- 405
+Text 405: LICENSE-MIT, from weezl 0.1.12
 
 The MIT License (MIT)
 
@@ -27236,8 +27267,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 405
-Text 405: license-apache-2.0, from windows 0.62.2 (and 16 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 406
+Text 406: license-apache-2.0, from windows 0.62.2 (and 16 more packages; Parts 1 and 2 name them)
 
                                  Apache License
                            Version 2.0, January 2004
@@ -27441,8 +27472,8 @@ Text 405: license-apache-2.0, from windows 0.62.2 (and 16 more packages; Parts 1
    See the License for the specific language governing permissions and
    limitations under the License.
 
--------------------------------------------------------------------------------- 406
-Text 406: license-mit, from windows 0.62.2 (and 16 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 407
+Text 407: license-mit, from windows 0.62.2 (and 16 more packages; Parts 1 and 2 name them)
 
     MIT License
 
@@ -27466,8 +27497,8 @@ Text 406: license-mit, from windows 0.62.2 (and 16 more packages; Parts 1 and 2 
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
 
--------------------------------------------------------------------------------- 407
-Text 407: LICENSE-MIT, from winnow 1.0.5
+-------------------------------------------------------------------------------- 408
+Text 408: LICENSE-MIT, from winnow 1.0.5
 
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
@@ -27488,8 +27519,8 @@ LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 408
-Text 408: LICENSE-MIT, from wl-clipboard-rs 0.9.5
+-------------------------------------------------------------------------------- 409
+Text 409: LICENSE-MIT, from wl-clipboard-rs 0.9.5
 
 Copyright (c) 2019 Ivan Molodetskikh
 
@@ -27517,8 +27548,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 409
-Text 409: LICENSE-MIT, from wnaf 0.14.1
+-------------------------------------------------------------------------------- 410
+Text 410: LICENSE-MIT, from wnaf 0.14.1
 
 Copyright (c) 2026 RustCrypto Developers
 Copyright (c) 2018-2025 `group` crate developers
@@ -27547,8 +27578,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 410
-Text 410: LICENSE-MIT, from x11rb 0.13.2 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 411
+Text 411: LICENSE-MIT, from x11rb 0.13.2 (and 1 more package; Parts 1 and 2 name them)
 
 Copyright 2019 x11rb Contributers
 
@@ -27576,8 +27607,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 411
-Text 411: LICENSE, from x25519-dalek 3.0.0
+-------------------------------------------------------------------------------- 412
+Text 412: LICENSE, from x25519-dalek 3.0.0
 
 Copyright (c) 2017-2021 isis agora lovecruft. All rights reserved.
 Copyright (c) 2019-2021 DebugSteven. All rights reserved.
@@ -27609,8 +27640,8 @@ LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
 NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
--------------------------------------------------------------------------------- 412
-Text 412: LICENSE, from xcursor 0.3.12
+-------------------------------------------------------------------------------- 413
+Text 413: LICENSE, from xcursor 0.3.12
 
 MIT License
 
@@ -27634,8 +27665,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 413
-Text 413: LICENSE, from xkbcommon-dl 0.4.2
+-------------------------------------------------------------------------------- 414
+Text 414: LICENSE, from xkbcommon-dl 0.4.2
 
 The MIT License (MIT)
 
@@ -27659,8 +27690,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 414
-Text 414: LICENSE-APACHE, from xkeysym 0.2.1
+-------------------------------------------------------------------------------- 415
+Text 415: LICENSE-APACHE, from xkeysym 0.2.1
 
                                  Apache License
                            Version 2.0, January 2004
@@ -27864,8 +27895,8 @@ Text 414: LICENSE-APACHE, from xkeysym 0.2.1
    See the License for the specific language governing permissions and
    limitations under the License.
 
--------------------------------------------------------------------------------- 415
-Text 415: LICENSE-MIT, from xkeysym 0.2.1
+-------------------------------------------------------------------------------- 416
+Text 416: LICENSE-MIT, from xkeysym 0.2.1
 
 Copyright (c) 2022-2023 John Nunley
 
@@ -27887,8 +27918,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 416
-Text 416: LICENSE-ZLIB, from xkeysym 0.2.1
+-------------------------------------------------------------------------------- 417
+Text 417: LICENSE-ZLIB, from xkeysym 0.2.1
 
 Copyright (c) 2022-2023 John Nunley
 
@@ -27902,8 +27933,8 @@ Permission is granted to anyone to use this software for any purpose, including 
 
 3. This notice may not be removed or altered from any source distribution.
 
--------------------------------------------------------------------------------- 417
-Text 417: LICENSE-MIT, from yasna 0.6.0
+-------------------------------------------------------------------------------- 418
+Text 418: LICENSE-MIT, from yasna 0.6.0
 
 Copyright (c) 2016 Masaki Hara
 
@@ -27913,8 +27944,8 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 418
-Text 418: LICENSE, from yeslogic-fontconfig-sys 6.0.2
+-------------------------------------------------------------------------------- 419
+Text 419: LICENSE, from yeslogic-fontconfig-sys 6.0.2
 
 The MIT License (MIT)
 
@@ -27941,8 +27972,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 419
-Text 419: LICENSE, from zbus 5.19.0 (and 4 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 420
+Text 420: LICENSE, from zbus 5.19.0 (and 4 more packages; Parts 1 and 2 name them)
 
 Copyright (c) 2024 Zeeshan Ali Khan & zbus contributors
 
@@ -27970,8 +28001,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 420
-Text 420: LICENSE, from zcheapstr 1.4.0
+-------------------------------------------------------------------------------- 421
+Text 421: LICENSE, from zcheapstr 1.4.0
 
 Copyright (c) 2026 Zeeshan Ali Khan & zcheapstr contributors
 
@@ -27999,8 +28030,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 421
-Text 421: LICENSE-APACHE, from zerocopy 0.7.35 (and 3 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 422
+Text 422: LICENSE-APACHE, from zerocopy 0.7.35 (and 3 more packages; Parts 1 and 2 name them)
 
                                  Apache License
                            Version 2.0, January 2004
@@ -28204,8 +28235,8 @@ Text 421: LICENSE-APACHE, from zerocopy 0.7.35 (and 3 more packages; Parts 1 and
    See the License for the specific language governing permissions and
    limitations under the License.
 
--------------------------------------------------------------------------------- 422
-Text 422: LICENSE-BSD, from zerocopy 0.7.35 (and 3 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 423
+Text 423: LICENSE-BSD, from zerocopy 0.7.35 (and 3 more packages; Parts 1 and 2 name them)
 
 Copyright 2019 The Fuchsia Authors.
 
@@ -28232,8 +28263,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
--------------------------------------------------------------------------------- 423
-Text 423: LICENSE-MIT, from zerocopy 0.7.35 (and 3 more packages; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 424
+Text 424: LICENSE-MIT, from zerocopy 0.7.35 (and 3 more packages; Parts 1 and 2 name them)
 
 Copyright 2023 The Fuchsia Authors
 
@@ -28261,8 +28292,8 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
--------------------------------------------------------------------------------- 424
-Text 424: LICENSE-MIT, from zune-core 0.5.4 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 425
+Text 425: LICENSE-MIT, from zune-core 0.5.4 (and 1 more package; Parts 1 and 2 name them)
 
 MIT License
 
@@ -28286,8 +28317,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
--------------------------------------------------------------------------------- 425
-Text 425: LICENSE-ZLIB, from zune-core 0.5.4 (and 1 more package; Parts 1 and 2 name them)
+-------------------------------------------------------------------------------- 426
+Text 426: LICENSE-ZLIB, from zune-core 0.5.4 (and 1 more package; Parts 1 and 2 name them)
 
 zlib License
 
@@ -28309,8 +28340,8 @@ freely, subject to the following restrictions:
    misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
 
--------------------------------------------------------------------------------- 426
-Text 426: web/shared/vendor/noble-post-quantum-LICENSE.txt, for @noble/post-quantum 0.6.1
+-------------------------------------------------------------------------------- 427
+Text 427: web/shared/vendor/noble-post-quantum-LICENSE.txt, for @noble/post-quantum 0.6.1
 
 The MIT License (MIT)
 
@@ -28334,8 +28365,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 427
-Text 427: web/shared/vendor/noble-hashes-LICENSE.txt, for @noble/hashes 2.2.0
+-------------------------------------------------------------------------------- 428
+Text 428: web/shared/vendor/noble-hashes-LICENSE.txt, for @noble/hashes 2.2.0
 
 The MIT License (MIT)
 
@@ -28359,8 +28390,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
--------------------------------------------------------------------------------- 428
-Text 428: web/shared/qrcode.js lines 1 to 16, its own notice
+-------------------------------------------------------------------------------- 429
+Text 429: web/shared/qrcode.js lines 1 to 16, its own notice
 
 //---------------------------------------------------------------------
 //

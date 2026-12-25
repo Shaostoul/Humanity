@@ -1,0 +1,225 @@
+//! A FULL SHIP AND THE HOMES OF PEOPLE WHO STAY AWAY (2026-12-24, question 19 of
+//! docs/design/ship-homes-and-logistics.md). The operator: "Each home must be tied to a user key. If the key doesn't
+//! respond on the chat server within a month the home slot is freed if/when the server(s) is full."
+//!
+//! - Nobody loses a home while any is free. Only when somebody without one asks ([`make_room`]: a join of the shared
+//!   world, or a choice in "Where you live") and no home of any kind on offer is free does the server look for homes
+//!   of the kind they ask for whose holder has been away longer than `away_days`; the one away longest goes to them,
+//!   one for each person who asks.
+//! - A holder is here on any signed sign-in to this server ([`holder_here`]), and all the while they stay connected
+//!   ([`run`]). Nobody who stands in the shared world loses a home.
+//! - What stood on the plot is packed for them, whoever built it, and put back when they have a home of that kind again
+//!   ([`settle`]); what does not fit there stays packed until it does. An admin's release and an erased account take it down for good, as before.
+//! - Whoever comes back is told in one sentence ([`HomeWent`], in the welcome and in `game_home`); their own game
+//!   says it in their language. Each server judges for itself: no other server is asked or told.
+//!
+//! WHETHER HOMES ARE OPEN AT ALL (2026-12-24, question 20): while they are not, nobody is given one on any way there is
+//! ([`may_have_one`]), and nobody's is freed for somebody else.
+//!
+//! The settings: data/server/homes.ron and Server Settings (`Rules`). What is kept, and for how long: storage/homes_away.rs.
+//! Every function here that takes `world` is called with the game world's write lock held, as every claim is.
+
+use std::collections::HashSet;
+use std::sync::Arc;
+use std::time::Duration;
+
+use humanity_ship::ship_structure::ShipPlots;
+use humanity_ship::starts::HomeWent;
+use serde::{Deserialize, Serialize};
+
+use crate::relay::handlers::game_state::{is_this_ship, start_of_kind, GameWorld, JoinHome};
+use crate::relay::handlers::shared_build;
+use crate::relay::owner_rules::OwnerRules;
+use crate::relay::relay::RelayState;
+use crate::relay::storage::homes_away::today;
+use crate::relay::storage::{plot_owner_id, Storage, StoredPiece};
+
+/// Whether people may have a home yet, whether the map of them is shown, and how long the homes of people who stay away
+/// are kept (data/server/homes.ron).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rules {
+    pub open: bool,
+    pub map: bool,
+    pub away_days: u32,
+}
+
+impl OwnerRules for Rules {
+    const REL: &'static str = "server/homes.ron";
+    const KEY: &'static str = "homes";
+
+    fn in_range(self) -> Rules {
+        Rules { away_days: self.away_days.min(3650), ..self }
+    }
+}
+
+/// Whether the person with a key may be given a home, or move house, now. Every way to a home asks this: a join
+/// (`GameWorld::assign_home`), a choice and a move (home_plots.rs), and a home freed for them ([`make_room`]). It takes the key
+/// for the homes held for somebody.
+pub fn may_have_one(db: &Storage, _key: &str) -> bool {
+    Rules::load(db).open
+}
+
+/// How often it looks at who is connected.
+const LOOK_EVERY: Duration = Duration::from_secs(3600);
+
+/// The person with `key` signed in, or a connection of theirs closed: they are here today.
+pub fn holder_here(state: &RelayState, key: &str) {
+    if let Err(e) = state.db.home_holder_here(&plot_owner_id(key), today()) {
+        tracing::warn!("Game: could not note that a home's holder is here: {e}");
+    }
+}
+
+/// The days go by (`Storage::home_days_pass`), and whoever is connected is here. Once before this server takes
+/// connections, then every hour.
+pub async fn days_pass(state: &RelayState) {
+    let here: Vec<String> = state.live_conns.read().await.sockets.keys().map(|key| plot_owner_id(key)).collect();
+    if let Err(e) = state.db.home_days_pass(today(), &here) {
+        tracing::warn!("Game: could not count the day for the homes on the ship: {e}");
+    }
+}
+
+pub async fn run(state: Arc<RelayState>) {
+    loop {
+        tokio::time::sleep(LOOK_EVERY).await;
+        days_pass(&state).await;
+    }
+}
+
+/// How many homes of each kind on offer somebody without one can have now, as (start id, how many), in the starts
+/// file's order: the free ones, and, when there is none of any kind, the ones that would go to whoever asks. None while
+/// homes are not open. Counts, never whose.
+pub fn to_be_had(world: &GameWorld, db: &Storage) -> Vec<(String, u32)> {
+    let kinds: Vec<(&str, &str)> = world.starts.offered().map(|s| (s.id.as_str(), s.plot_kind.as_str())).collect();
+    let rules = Rules::load(db);
+    if !rules.open {
+        return kinds.iter().map(|(id, _)| (id.to_string(), 0)).collect();
+    }
+    let count = || -> Result<Vec<(String, u32)>, rusqlite::Error> {
+        let free = kinds.iter().map(|(id, kind)| Ok((id.to_string(), free_of(world, db, kind)?))).collect::<Result<Vec<_>, rusqlite::Error>>()?;
+        if free.iter().any(|(_, n)| *n > 0) {
+            return Ok(free);
+        }
+        kinds.iter().map(|(id, kind)| Ok((id.to_string(), away(world, db, kind, rules.away_days)?.len() as u32))).collect()
+    };
+    count().unwrap_or_else(|e| {
+        tracing::warn!("Game: could not count the free homes: {e}");
+        kinds.iter().map(|(id, _)| (id.to_string(), 0)).collect()
+    })
+}
+
+fn free_of(world: &GameWorld, db: &Storage, kind: &str) -> Result<u32, rusqlite::Error> {
+    db.free_of(&world.ship_plots.ship_id, &world.plot_ids_of_kind(kind))
+}
+
+/// The homes of `kind` whose holders have been away longer than `days` and are not in the world, the longest away
+/// first, each with its holder.
+fn away(world: &GameWorld, db: &Storage, kind: &str, days: u32) -> Result<Vec<(String, String)>, rusqlite::Error> {
+    if days == 0 {
+        return Ok(Vec::new());
+    }
+    let mut away = db.homes_away(&world.ship_plots.ship_id, &world.plot_ids_of_kind(kind), today() - i64::from(days))?;
+    if !away.is_empty() {
+        let here: HashSet<String> = world.entities.values().filter(|e| e.entity_type == "player").filter_map(|e| e.owner.as_deref()).map(plot_owner_id).collect();
+        away.retain(|(_, holder)| !here.contains(holder));
+    }
+    Ok(away)
+}
+
+/// Somebody (`key`) asks for a home on a plot of `kind`. When they hold none and no home is free, the one of that kind
+/// whose holder has been away longest is freed for them. A database that cannot say who holds what frees nothing.
+pub fn make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &str) {
+    if let Err(e) = try_make_room(state, world, key, kind) {
+        tracing::warn!("Game: could not look for a home to give: {e}; none was freed");
+    }
+}
+
+fn try_make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &str) -> Result<(), rusqlite::Error> {
+    let (db, ship) = (&state.db, world.ship_plots.ship_id.clone());
+    if world.ship_plots.ship_hash.is_empty() || !may_have_one(db, key) || db.held_by(&ship, &plot_owner_id(key))?.is_some_and(|plot| world.ship_plots.plot(&plot).is_some()) {
+        return Ok(());
+    }
+    for start in world.starts.offered() {
+        if free_of(world, db, &start.plot_kind)? > 0 {
+            return Ok(());
+        }
+    }
+    let days = Rules::load(db).away_days;
+    for (plot, holder) in away(world, db, kind, days)? {
+        let frame = shared_build::plot_frame_id(&plot);
+        // None: they signed in this very moment, so the next one goes.
+        if let Some(packed) = db.let_home_go(&ship, &plot, &frame, &holder, kind, days, today() - i64::from(days))? {
+            shared_build::forget_frame(state, world, &frame);
+            world.lived_in.read_again();
+            // No key beside a plot id: the log would say who lives where (increment 6 plan 3.11).
+            tracing::info!("Game: the ship is full, and the holder of plot {plot} has been away more than {days} days: it goes to somebody who asks, {packed} piece(s) packed");
+            return Ok(());
+        }
+    }
+    Ok(())
+}
+
+/// Before a join is given a home (`GameWorld::assign_home`): somebody whose home went while they were away asks for
+/// one of the kind they had, and there is room on a full ship when a home there stands empty.
+pub fn before_join(state: &RelayState, world: &mut GameWorld, key: &str, join: &mut JoinHome) {
+    if !is_this_ship(&world.ship_plots, join) {
+        return;
+    }
+    if let Some(gone) = let_go(&state.db, &world.ship_plots, key) {
+        join.start = Some(start_of_kind(&world.starts, &gone.kind));
+    }
+    let kind = world.start_asked(join).plot_kind.clone();
+    make_room(state, world, key, &kind);
+}
+
+fn let_go(db: &Storage, ship: &ShipPlots, key: &str) -> Option<crate::relay::storage::homes_away::LetGo> {
+    db.home_let_go(&ship.ship_id, &plot_owner_id(key)).unwrap_or_else(|e| {
+        tracing::warn!("Game: could not read whether a home went to somebody else: {e}");
+        None
+    })
+}
+
+/// What the person with `key` is told of a home that went while they were away, None when none did.
+pub fn went(db: &Storage, ship: &ShipPlots, key: &str) -> Option<HomeWent> {
+    let gone = let_go(db, ship, key)?;
+    let kept = db.packed_pieces(&ship.ship_id, &plot_owner_id(key)).map_or(0, |p| p.len() as u32);
+    Some(HomeWent { days: gone.days, kept })
+}
+
+/// The person with `key` has `plot` now, or is a guest: what is packed for them goes back up on a home of the kind it
+/// stood on. What to tell them of the home that went, None when none did; told once a home is theirs, and every time
+/// until then.
+pub fn settle(state: &RelayState, world: &mut GameWorld, key: &str, plot: Option<&str>) -> Option<HomeWent> {
+    if let Some(plot) = plot {
+        if let Err(e) = put_back(state, world, key, plot) {
+            tracing::error!("Game: what was packed for the holder of plot {plot} could not be put back: {e}; it stays packed");
+        }
+    }
+    let told = went(&state.db, &world.ship_plots, key)?;
+    if plot.is_some() {
+        if let Err(e) = state.db.home_found(&world.ship_plots.ship_id, &plot_owner_id(key)) {
+            tracing::warn!("Game: could not note that somebody has a home again: {e}");
+        }
+    }
+    Some(told)
+}
+
+fn put_back(state: &RelayState, world: &mut GameWorld, key: &str, plot: &str) -> Result<(), rusqlite::Error> {
+    let ship = world.ship_plots.ship_id.clone();
+    let packed = state.db.packed_pieces(&ship, &plot_owner_id(key))?;
+    let Some(kind) = world.ship_plots.plot(plot).map(|p| p.kind.clone()).filter(|_| !packed.is_empty()) else { return Ok(()) };
+    let stood_on_one: HashSet<String> = world.plot_ids_of_kind(&kind).into_iter().map(shared_build::plot_frame_id).collect();
+    let frame = shared_build::plot_frame_id(plot);
+    let fitting: Vec<StoredPiece> = packed.into_iter().filter(|p| stood_on_one.contains(&p.frame)).collect();
+    let fitting = shared_build::that_fit(world, &frame, &fitting);
+    state.db.unpack_pieces(&fitting)?;
+    if !fitting.is_empty() {
+        tracing::info!("Game: {} piece(s) packed for the holder of plot {plot} stand on it again", fitting.len());
+    }
+    shared_build::put_up(state, world, &frame, fitting);
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "homes_away_tests.rs"]
+mod tests;

@@ -20,10 +20,18 @@
   'use strict';
   var NODE = typeof module === 'object' && module && module.exports;
 
+  /** The pages a go step opens on the website, by the desktop's page id. A page the website has no
+      twin of is done in the desktop app, and the step says so. */
+  var WEB_PAGES = {
+    settings: '/settings', library: '/library', apps: '/apps', tasks: '/tasks', maps: '/maps', market: '/market', files: '/files', how_to: '/how-to', play: '/avatar', chat: '/chat',
+    bugs: '/bugs', colony: '/colony', orgs: '/orgs', server_settings: '/server-settings'
+  };
+
   /**
    * The page. `env`: document, root (the element it is built in), announce (the live region),
    * fetch, storage (localStorage, or null), runs ({ load() -> Promise<runs>, save(run) -> Promise }),
-   * now() (ms), location ({ hash }), history (or null), setInterval, logic (how-to-logic.js), pw (plain-words.js), i18n (or null),
+   * now() (ms), location ({ hash }), history (or null), setInterval, logic (how-to-logic.js), pw (plain-words.js),
+   * fd (front-door.js: finds the Library's guides as the homepage does), i18n (or null),
    * panes (files-panes.js, or null: the panes then stack as plain blocks), how (how-it-works.js, or
    * null), win (the window, for the panes' height; or null), icon(el, name) (draws a picture of
    * /shared/icons.js in el, or null). Returns { start, state, render, open }.
@@ -57,10 +65,6 @@
   var storage = env.storage || null;
   function getKept(k) { try { return storage ? storage.getItem(k) : null; } catch (e) { return null; } }
   function keep(k, v) { try { if (storage) storage.setItem(k, v); } catch (e) { /* this visit only */ } }
-
-  /** The pages a go step opens on the website, by the desktop's page id. A page the website has no
-      twin of is done in the desktop app, and the step says so. */
-  var WEB_PAGES = { settings: '/settings', library: '/library', apps: '/apps', tasks: '/tasks', maps: '/maps', market: '/market', files: '/files', how_to: '/how-to', play: '/avatar', chat: '/chat' };
 
   var st = {
     categories: [], planned: [], index: [], names: {}, locale: null, bodies: {}, runs: [],
@@ -214,13 +218,16 @@
   function loadWords() {
     if (st.plainAsked) return;
     st.plainAsked = true;
+    // The Library's list of guides beside them; without it a search still finds the how-tos.
+    var library = getJson('/data/library/index.json').catch(function () { return null; });
     PW.load({
       json: getJson, spaced: st.plain.spaced, table: env.i18n && env.i18n.table ? function (file) { return env.i18n.table(file); } : null,
       text: function (url) { return env.fetch(url, { cache: 'no-cache' }).then(function (r) { if (!r.ok) throw new Error(url + ' (' + r.status + ')'); return r.text(); }); }
     }).then(function (plain) {
-      st.plain = plain;
+      return library.then(function (l) { st.plain = plain; st.guides = env.fd.buildIndex(null, null, l, plain); });
+    }).then(function () {
       if (doc.activeElement === rootEl.querySelector('.howto-search')) renderTyping(); else render();
-    }).catch(function () { st.plainAsked = false; });
+    }).catch(function () { st.plainAsked = false; render(); });
   }
   /** Draw again with the cursor still in the search. */
   function renderTyping() {
@@ -232,7 +239,7 @@
   /* ── The rail ── */
   function drawRail() {
     var box = h('div', { className: 'howto-rail' });
-    var search = h('input', { type: 'search', className: 'hos-text howto-search', value: st.search, placeholder: W('search_hint'), attrs: { 'aria-label': W('search_hint') } });
+    var search = h('input', { type: 'search', className: 'hos-text howto-search', value: st.search, placeholder: W('search_hint'), attrs: { 'aria-label': W('search_hint'), 'data-tip-desc': say('front_door.search_hint', null, null) } });
     search.addEventListener('input', function () { st.search = search.value; if (st.search.trim()) st.branch = null; loadWords(); renderTyping(); });
     box.appendChild(search);
 
@@ -293,7 +300,7 @@
     var answers = function (hay) { return !typed.length || PW.found(hay, typed); };
     var written = st.index.filter(function (e) {
       if (ids && !ids[e.category]) return false;
-      if (!answers(e.search + ' ' + e.title.toLowerCase())) return false;
+      if (!answers(PW.plain(e.search + ' ' + e.title))) return false;
       if (st.easy && e.difficulty > 1) return false;
       if (st.quick && e.time.active_min + e.time.waiting_min >= 30) return false;
       return true;
@@ -305,7 +312,7 @@
     if (!st.easy && !st.quick) {
       st.planned.filter(function (p) {
         if (ids && !ids[p.category]) return false;
-        return answers((p.title + ' ' + p.summary).toLowerCase());
+        return answers(PW.plain(p.title + ' ' + p.summary));
       }).sort(function (a, b) { return cmpOrder(a.category, b.category) || a.title.localeCompare(b.title); }).forEach(function (p) { out.push({ planned: p }); });
     }
     return out;
@@ -323,8 +330,22 @@
     tabs.appendChild(button('ghost', W('chip_quick'), function () { st.quick = !st.quick; render(); }, st.quick));
     box.appendChild(tabs);
     var list = entries();
-    if (!list.length) { box.appendChild(h('p', { className: 'howto-muted', text: W('list_empty') })); return box; }
+    // Someone may be in danger ("I want to die"), or the answer is a guide ("my basil is dying"): the
+    // Library's guides stand after the how-tos that are written and before the planned, in the homepage's
+    // order, and "nothing" is said only when there is none of either (BUG-738).
+    var guides = q && st.guides ? env.fd.search(st.guides, q).docs : [];
+    var guidesDrawn = false;
+    function drawGuides() {
+      if (guidesDrawn) return;
+      guidesDrawn = true;
+      if (guides.length) box.appendChild(h('h3', { text: say('front_door.search_library', null, 'In the Library') }));
+      guides.forEach(function (d) {
+        box.appendChild(h('a', { className: 'howto-guide', href: '/library#' + d.slug, attrs: { 'data-tip-desc': say('front_door.result_hint', null, null) } }, [h('span', { className: 'howto-name', text: d.title }), h('span', { className: 'howto-second', text: d.where })]));
+      });
+    }
+    if (!list.length && !guides.length) box.appendChild(h('p', { className: 'howto-muted', text: q && st.plainAsked && !st.guides ? say('front_door.search_loading', null, 'Looking...') : W('list_empty') }));
     list.forEach(function (x) {
+      if (!x.written) drawGuides();
       if (x.written) {
         var e = x.written;
         box.appendChild(h('button', { type: 'button', className: 'howto-card', attrs: { 'aria-current': String(st.open === e.id) }, on: { click: function () { open(e.id); } } }, [
@@ -337,6 +358,9 @@
         box.appendChild(h('button', { type: 'button', className: 'howto-card howto-planned', attrs: { 'aria-current': String(st.open === p.id) }, on: { click: function () { open(p.id); } } }, [h('span', { className: 'howto-name', text: p.title }), h('em', { text: W('not_written') })]));
       }
     });
+    drawGuides();
+    // The full text may answer what a title does not: the same link the homepage's search ends with.
+    if (q) box.appendChild(h('a', { className: 'hos-button ghost howto-library', href: '/library?q=' + encodeURIComponent(q), attrs: { 'data-tip-desc': say('front_door.search_more_hint', null, null) }, text: say('front_door.search_more', { q: q }, 'Search the whole Library for "' + q + '"') }));
     return box;
   }
 
@@ -573,8 +597,8 @@
     box.appendChild(h('h3', { text: W('sources_title') }));
     (body.sources || []).forEach(function (s) {
       var src = h('div', { className: 'howto-source' }, [h('div', { text: s.title })]);
-      var dated = s.dated === 'undated' ? W('undated') : s.dated;
-      src.appendChild(h('div', { className: 'howto-muted', text: (s.source ? s.source + ' · ' : '') + WF('source_dates', { dated: dated, read: s.read }) }));
+      var dates = s.dated === 'undated' ? WF('source_undated', { read: s.read }) : WF('source_dates', { dated: s.dated, read: s.read });
+      src.appendChild(h('div', { className: 'howto-muted', text: (s.source ? s.source + ' · ' : '') + dates }));
       if (s.where) src.appendChild(h('a', { href: s.where, text: s.where, rel: 'noopener', target: '_blank' }));
       if (s.in_project) src.appendChild(h('div', { className: 'howto-muted', text: s.in_project }));
       if (s.quote) src.appendChild(h('div', {}, [h('q', { text: s.quote })]));
@@ -781,7 +805,7 @@
         document: doc, root: host, announce: doc.getElementById('howto-announce'),
         fetch: function (u, i) { return win.fetch(u, i); }, storage: storage, runs: idbRuns(win),
         now: function () { return Date.now(); }, location: win.location, history: win.history,
-        setInterval: function (f, ms) { return win.setInterval(f, ms); }, logic: win.HowToLogic, pw: win.HosPlainWords,
+        setInterval: function (f, ms) { return win.setInterval(f, ms); }, logic: win.HowToLogic, pw: win.HosPlainWords, fd: win.HosFrontDoor,
         panes: win.FilesPanes, how: win.HosHowItWorks, win: win, i18n: win.i18n,
         copy: function (text) { return win.navigator.clipboard.writeText(text); },
         icon: win.hosIcon ? function (el, name) { var hosIcon = win.hosIcon; el.insertAdjacentHTML('beforeend', hosIcon(name, 16)); } : null
@@ -794,7 +818,7 @@
     else go();
   }
 
-  var api = { createHowToPage: createHowToPage };
+  var api = { createHowToPage: createHowToPage, WEB_PAGES: WEB_PAGES };
   if (NODE) module.exports = api;
   else bootInBrowser(root);
 })(typeof window !== 'undefined' ? window : globalThis);

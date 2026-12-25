@@ -9,7 +9,9 @@ data/characters/body_maps/ -->
 > only.** The body's regions and layers are rows in `data/characters/body_regions.csv` and
 > `data/characters/body_layers.csv` (schemas `schemas/body_region.toml` and
 > `schemas/body_layer.toml`), and `schemas/equipment_slot.toml` now describes the real slot file.
-> Nothing reads the new files yet. Companions: [progression-skills-gear.md](progression-skills-gear.md)
+> Nothing reads the new files yet. Since 2026-12-24 worn things are DRAWN as a list of layers with these layers'
+> names, `data/characters/layers.ron` ([bodies-from-bones.md](bodies-from-bones.md), "Layers"): the suit and six
+> armor plates on its mounts, looks only. The rungs below give them their protection and read the same rows. Companions: [progression-skills-gear.md](progression-skills-gear.md)
 > (gear in the design bible), [two-realities.md](two-realities.md), [character-animation.md](character-animation.md)
 > (the bodies, grips and sockets), and the item research of the same day,
 > [attachments.md](../reference/research/2026-12-08-items/attachments.md) and
@@ -48,7 +50,7 @@ Build on these; never a second system.
 | Eight equipment slots: head, chest, legs, feet, hands (gloves), grip_r and grip_l (what each hand holds), back | `data/inventory/equipment_slots.json`, read by `load_equipment_slots` (`src/gui/loaders.rs`) | Live. One item per slot. No waist, shoulder, arm, neck or face place |
 | Worn state: slot id to item id | `Outfit` in `crates/humanity-core/src/ecs/components.rs`, saved in the WorldSave | Live. Holds an item id only, so a worn item's wear and quality are dropped (below) |
 | The equip bridge | `src/engine/frame_settles.rs` ("Equip/unequip bridge") | Live. Moves one item from the pack to its slot and back; a grip that takes a second hand (`data/characters/grips.ron`) clears grip_l |
-| Wearable stats | `data/equipment.csv` and `EquipmentRegistry` (`crates/humanity-systems/src/economy/mod.rs`): armor per channel, clo, damage, range, grip, skill, stat modifiers | Live. `armor_from_worn` sums every worn item per channel and caps at 0.85, for the whole body |
+| Wearable stats | `data/equipment.csv` and `EquipmentRegistry` (`crates/humanity-systems/src/equipment.rs`): armor per channel, clo, damage, range, grip, skill, stat modifiers | Live. `armor_from_worn` sums every worn item per channel and caps at 0.85, for the whole body |
 | Mounts between items | `data/attachments.csv` (310 rows) over `data/mount_kinds.csv` (107 kinds); the fitted rule | Data only, merged today; no code reads it |
 | The one mount concept in code | `HardpointSlot` and `Hardpoints` (components.rs) | No consumer |
 | The pack | `Inventory` (`crates/humanity-systems/src/inventory/mod.rs`): flat slots of `ItemStack` (item id, quantity, wear, quality, food age), 65 L and 50 kg by default | Live. Volume is a hard gate since v0.727; items have no dimensions |
@@ -359,8 +361,8 @@ an older save does on load and that nothing else is lost by accident:
 | 4 | `On` places for mounts | No mounts to lose |
 | 5 | `charge_wh`, rounds as stacks on feed points, vessel contents | Loads full and empty as the item type says |
 
-Trades, vendors and fleet gives refuse a container that is not empty ("Empty it first"), as a
-shop would, so a pouch can never carry its contents through a trade twice or not at all.
+The ship's stores and the fleet's storage refuse a container that is not empty ("Empty it first"),
+so a pouch can never carry its contents through a gift twice or not at all.
 
 ## 6. Supporting gear: power, connections, mounts
 
@@ -588,7 +590,7 @@ receive only the visible list (section 11). Whether a server may force weapons t
 | From | How |
 |---|---|
 | The game | A key (rebindable in Settings > Controls, `crates/humanity-core/src/input/bindings.rs`, and listed in `data/keymaps.ron`); the Avatar page's Equipment section ("Open the loadout designer"); a home's wardrobe or armory (walk up and use, as the wardrobe opens the showroom today); the respawn screen (choose the kit you come back with, `respawn-and-revival.md`) |
-| The app | A **Loadouts** page in the Play row with its Play hub card. It designs from every item the game knows without entering the world; applying a loadout happens in the world. On a phone it works fully as a designer (no 3D needed) and says that applying needs the world |
+| The app | The **Gear** part of the Workshop, one of Play's pages ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 11; a page of its own until 2026-12-24). It designs from every item the game knows without entering the world; applying a loadout happens in the world. On a phone it works fully as a designer (no 3D needed) and says that applying needs the world |
 | Real life (later) | The same screen over your real possessions and your real body (Life, beside the possessions list that `two-realities.md` plans): a hiking kit's real weight as a share of your real body mass. Same components, different data, separate place |
 
 ### 9.2 Layout
@@ -814,7 +816,7 @@ Each rung is a real piece of the final design, shippable and tested on its own.
 |---|---|---|---|
 | **0** (done) | The body's regions and layers as data; `equipment_slot.toml` true to the real file; this plan | A checker made to fail on 16 planted faults first, then 0 errors on the real files | none |
 | 1 | `BodyPlan` loader; `ItemStack` gains `id` and `place`; `Outfit` and `equipment_slots.json` retire; equipment.csv `slot` becomes `regions` and `layer` (script plus review); the equip bridge places by regions, layer and counts; worn stacks keep wear and quality; worn mass counts toward the carry limit; the Avatar page's Equipment section shows zones and regions | Equip a jacket over a shirt, restart, both still worn in order; a potato refuses the head; an axe keeps its wear through equip and unequip; a worn 3 kg soft armor vest shows in the carried mass | yes (5.8) |
-| 2 | The Loadouts page, first cut: the body map, zones and regions, drag and Put on, compatibility with reasons, mass, warmth and whole-body protection totals, Simple and Exact, saved files and presets, Apply with the missing list | Snapshots at desktop and phone widths; an interaction test drags a helmet onto the head; a file edited in Notepad reloads | no (files) |
+| 2 | The Workshop's Gear part, first cut: the body map, zones and regions, drag and Put on, compatibility with reasons, mass, warmth and whole-body protection totals, Simple and Exact, saved files and presets, Apply with the missing list | Snapshots at desktop and phone widths; an interaction test drags a helmet onto the head; a file edited in Notepad reloads | no (files) |
 | 3 | Item sizes; compartments; the fit test; the starting pack as an item; nested places; the Avatar page's tree from the body down | A knife refuses an 18 cm pocket; a pouch in a pouch on a vest moves as one; an old save's pack contents land in the worn pack | yes |
 | 4 | Mounts wired: attachments.csv read, `HardpointSlot` as parsed points, the fitted rule, positions along belts and webbing, armor of mounted pieces | Plates in a carrier raise its armor; removing an aventail lowers the bascinet to 0.37 | yes |
 | 5 | Power and feed: cell and connector kinds, capacities, draws, cables, run times, rounds as ordered stacks, loaders, vessel contents; the shoulder lamp and night vision end to end | The lamp lights only when powered and dies on time; a magazine loaded 25 ball over 5 tracer fires in that order | yes |

@@ -3,6 +3,11 @@
 // Windows) and refresh the stable copy beside it, the one the operator launches.
 // Keeps last 5 versioned exes, purges oldest when a 6th is created.
 //
+// On Windows the stable copy is in two parts, as a release's program is (2026-12-24, lib/two-parts.js;
+// docs/design/updater.md): the small program that starts first, with the rest packed behind it. A build's
+// archive stays the plain program: in two parts an older one, started by hand, would run the version that
+// is already on this computer.
+//
 // Usage:
 //   node archive-build.js             — archive only (kill running, copy exe)
 //   node archive-build.js --launch    — archive then launch
@@ -28,6 +33,7 @@ const path = require("path");
 const { execSync, execFileSync, spawn, spawnSync } = require("child_process");
 const PLAT = require("./lib/platform.js");
 const PICKUP = require("./lib/release-pickup.js");
+const TWO = require("./lib/two-parts.js");
 
 const IS_WINDOWS = process.platform === "win32";
 // Repo root — exe lives next to data/ so no duplication
@@ -71,9 +77,12 @@ function listExes() {
     .sort(compareSemverDesc); // newest first by semver, not lexicographic
 }
 
+// What a launch starts: the operator's own copy, unless a newer archive stands beside it.
 function getLatestExe() {
-  const exes = listExes();
-  return exes.length ? path.join(BINDIR, exes[0]) : null;
+  const [newest] = listExes();
+  const have = fs.existsSync(STABLE_EXE) ? stableVersion() : null;
+  if (have && (!newest || compareSemverDesc(`v${have}_${EXE}`, newest) <= 0)) return STABLE_EXE;
+  return newest ? path.join(BINDIR, newest) : null;
 }
 
 function killRunning() {
@@ -125,7 +134,7 @@ function writeStamp(ver, head = null) {
 }
 // Refresh the stable, unversioned HumanityOS.exe (+ its signature sidecar) so
 // the operator's pinned taskbar shortcut always points at the latest build.
-// Best-effort: a lock (exe still running) is warned, not fatal.
+// Best-effort: a lock (exe still running) is warned, not fatal. Whether it is refreshed.
 function refreshStable(dest, ver, head = null) {
   if (!IS_WINDOWS) {
     // A new file beside it, renamed over it: atomic, and a running copy keeps its old file.
@@ -136,10 +145,11 @@ function refreshStable(dest, ver, head = null) {
       fs.renameSync(fresh, STABLE_EXE);
       writeStamp(ver, head);
       console.log(`  Stable: ${EXE} refreshed to v${ver}`);
+      return true;
     } catch (e) {
       console.warn(`  Could not refresh ${EXE}: ${e.message}`);
+      return false;
     }
-    return;
   }
   try {
     // killRunning() above already stopped a running stable copy, so the fast
@@ -147,17 +157,24 @@ function refreshStable(dest, ver, head = null) {
     // Windows can be RENAMED even while locked, so move it aside to
     // HumanityOS.old.exe (gitignored: *.old.exe) and copy the new one in. The
     // old instance keeps running off the renamed file until the user closes it.
-    try {
-      fs.copyFileSync(dest, STABLE_EXE);
-    } catch (lockErr) {
-      const old = STABLE_EXE.replace(/\.exe$/, ".old.exe");
+    if (fs.existsSync(STABLE_EXE) && TWO.inTwoParts(dest) && !TWO.inTwoParts(STABLE_EXE)) {
+      // The first copy in two parts: the one it replaces stays, as the version to go back to.
+      const before = stableVersion();
+      TWO.changeOver(STABLE_EXE, dest, { version: ver, before });
+      console.log(`  Kept: ${before ? "v" + before : "the copy before"} as ${EXE}.old, to go back to`);
+    } else {
       try {
-        fs.unlinkSync(old);
-      } catch (e) {
-        /* none */
+        fs.copyFileSync(dest, STABLE_EXE);
+      } catch (lockErr) {
+        const old = STABLE_EXE.replace(/\.exe$/, ".old.exe");
+        try {
+          fs.unlinkSync(old);
+        } catch (e) {
+          /* none */
+        }
+        fs.renameSync(STABLE_EXE, old);
+        fs.copyFileSync(dest, STABLE_EXE);
       }
-      fs.renameSync(STABLE_EXE, old);
-      fs.copyFileSync(dest, STABLE_EXE);
     }
     // Carry the signature sidecar so the stable copy is trusted by the updater
     // too (the sig is over file content, which the copy preserves byte-for-byte).
@@ -175,10 +192,12 @@ function refreshStable(dest, ver, head = null) {
     }
     writeStamp(ver, head);
     console.log(`  Stable: HumanityOS.exe refreshed to v${ver} (pin this to your taskbar)`);
+    return true;
   } catch (e) {
     console.warn(
       `  Could not refresh HumanityOS.exe (is it still running?): ${e.message}`
     );
+    return false;
   }
 }
 
@@ -208,7 +227,7 @@ function purgeOld() {
 // encrypted signing key is present AND HUMANITY_SIGNING_PASSPHRASE is set in
 // the environment. Unsigned builds still launch directly via `just launch`;
 // they just won't be auto-delegated-to from an older running build.
-function signArchive(dest) {
+function signArchive(dest, program = dest) {
   const keyFile = path.join(BINDIR, "release-signing-key.enc");
   if (!fs.existsSync(keyFile)) return; // signing not provisioned; nothing to do
   if (!process.env.HUMANITY_SIGNING_PASSPHRASE) {
@@ -216,7 +235,7 @@ function signArchive(dest) {
     return;
   }
   try {
-    execSync(`"${dest}" --sign-file "${dest}" "${keyFile}"`, { stdio: "ignore" });
+    execSync(`"${program}" --sign-file "${dest}" "${keyFile}"`, { stdio: "ignore" });
     if (fs.existsSync(dest + ".sig.json")) {
       console.log(`  Signed: ${path.basename(dest)}.sig.json`);
     } else {
@@ -231,14 +250,28 @@ function signArchive(dest) {
 // file, and refreshStable renames a stable copy that is in use aside, so a base service running
 // from it keeps going on the old file until it next starts. killRunning's Stop-Process -Force would
 // end a running program without letting it save.
-function archive({ src = path.join(BINDIR, "target", "release", EXE), ver = getVersion(), head = null, keepRunning = false } = {}) {
+// Answers the program to launch: the stable copy, or the archive when that could not be refreshed.
+function archive({ src = null, ver = getVersion(), head = null, keepRunning = false } = {}) {
   const dest = path.join(BINDIR, `v${ver}_${EXE}`);
+  const built = !src;
+  if (built) src = path.join(BINDIR, "target", "release", EXE);
 
   if (!fs.existsSync(src)) {
     console.error(
       `ERROR: ${src} not found. Run 'cargo build --features native --release' first.`
     );
     process.exit(1);
+  }
+
+  // Before anything is stopped or replaced: a build that fails leaves the operator's copy as it is.
+  let joined = null;
+  if (built && IS_WINDOWS) {
+    try {
+      joined = TWO.build(BINDIR, ver);
+    } catch (e) {
+      console.error(`ERROR: ${e.message}\n  Nothing was archived or delivered.`);
+      process.exit(1);
+    }
   }
 
   if (!keepRunning) killRunning();
@@ -265,9 +298,10 @@ function archive({ src = path.join(BINDIR, "target", "release", EXE), ver = getV
   console.log(`Archived: ${dest} (${mb} MB)`);
 
   signArchive(dest);
-  refreshStable(dest, ver, head);
+  if (joined) signArchive(joined, dest);
+  const refreshed = refreshStable(joined || dest, ver, head);
   purgeOld();
-  return dest;
+  return refreshed ? STABLE_EXE : dest;
 }
 
 // The release asset holding this platform's program, as .github/workflows/build-desktop.yml
@@ -345,7 +379,7 @@ async function fromRelease(tagArg, whenIdle = false) {
     }
   } else if (have === ver) {
     console.log(`Already delivered: ${EXE} is ${tag}.`);
-    return path.join(BINDIR, `v${ver}_${EXE}`);
+    return STABLE_EXE;
   }
   // Ten minutes at most: a network that hangs must not hold the hourly task (or a person) forever.
   const pull = spawnSync("git", ["pull", "--ff-only"], { cwd: BINDIR, encoding: "utf8", timeout: 10 * 60 * 1000 });
@@ -401,7 +435,8 @@ function launch(exePath) {
   }
   console.log(`Launching ${path.basename(exePath)}`);
   if (IS_WINDOWS) {
-    execSync(`start "" "${exePath}"`, { shell: true });
+    // No pipe of ours: the base service it starts would keep one open, and this would wait for its end.
+    execSync(`start "" "${exePath}"`, { shell: true, stdio: "ignore" });
   } else {
     spawn(exePath, [], { cwd: BINDIR, detached: true, stdio: "ignore" }).unref();
   }
@@ -422,11 +457,11 @@ if (unknown.length) {
   console.error(`archive-build: unknown argument(s): ${unknown.join(" ")}`);
   console.error("");
   console.error("usage: node scripts/archive-build.js [--launch | --launch-only | --from-release [vX.Y.Z] [--when-idle]]");
-  console.error("  (no flag)      archive target/release -> v<version>_HumanityOS.exe, refresh HumanityOS.exe");
+  console.error("  (no flag)      archive target/release -> v<version>_HumanityOS.exe, refresh HumanityOS.exe (on Windows both parts are linked first)");
   console.error("  --from-release fast-forward, then archive a release's own build (the newest without a tag); no compile");
   console.error("  --when-idle    with --from-release: only if newer than the operator's copy and no game runs; closes nothing");
   console.error("  --launch       archive, then launch the build just archived");
-  console.error("  --launch-only  launch the newest archive, building and archiving nothing");
+  console.error("  --launch-only  launch the newest delivered build, building and archiving nothing");
   process.exit(2);
 }
 if (args.includes("--when-idle") && fromAt < 0) {
@@ -441,8 +476,7 @@ if (fromAt >= 0) {
 } else if (args.includes("--launch-only")) {
   launch();
 } else if (args.includes("--launch")) {
-  const dest = archive();
-  launch(dest);
+  launch(archive());
 } else {
   archive();
 }

@@ -165,9 +165,9 @@ pub struct CameraUniforms {
     /// stamps it.
     pub taa_hash: [f32; 4],
     /// THE SUNLINE (ship generator rung 3, 2026-12-19): row 0 = the point of a ring's axis nearest
-    /// the camera, the render frame, w = 1 while the camera is inside a ring of the world ship (0:
-    /// the Sun lights as everywhere else); row 1 = the axis's direction. The shader points the key
-    /// light at each fragment's own up from it (80-fragment-shared.wgsl `key_light_dir`). The camera
+    /// the camera, the render frame, w = 1 while the camera is inside a ring of the world ship; row 1 =
+    /// the axis's direction, w = 1 while the shadow views look along the ring's light. The shader points the key
+    /// light at each fragment's own up from it (80-fragment-shared.wgsl `ring_up`). The camera
     /// fills zeros; `Renderer::lit_uniform` stamps `Renderer::ring_light`.
     pub ring_light: [[f32; 4]; 2],
     /// THE LAMPS' REACH (2026-12-22): one box round every scene light's range (`light::reach_rows`):
@@ -177,9 +177,18 @@ pub struct CameraUniforms {
     pub lamp_reach: [[f32; 4]; 2],
     /// THE LIGHT IN THE SHADE on a ring's open deck (ship generator rung 3f, 2026-12-22;
     /// renderer/ring_shade.rs `RingShade::rows`): row 0 = from overhead, w = the deck's radius from
-    /// the axis (0 while there is none); row 1 = from the ground; row 2 = the ring's two ends along
+    /// the axis (0 while there is none); row 1 = from the ground, w = the panes' part of row 0, packed; row 2 = the ring's two ends along
     /// the axis from `ring_light`'s point. The camera fills zeros; `Renderer::lit_uniform` stamps it.
     pub ring_shade: [[f32; 4]; 3],
+    /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and
+    /// engine/zone_view.rs `lamp_rows`): row 0 = colour times strength, w = the reach (0 by day and off
+    /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
+    /// lamps. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
+    pub street_lamps: [[f32; 4]; 6],
+    /// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): what the glass needs to paint the
+    /// world ship's bars where they are too far off to be drawn: engine/zone_view.rs `ship_lines` says
+    /// what each row holds. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::ship_lines`.
+    pub ship_lines: [[f32; 4]; 4],
     /// THE EXPOSURE (2026-12-22, renderer/exposure.rs), from `Camera::exposure`: x = what this frame's
     /// light is multiplied by before it is written, y = one over it (a colour chosen for the screen
     /// times this lands as it was chosen), z = the light a glowing material of strength 1 gives, w = the
@@ -202,6 +211,11 @@ pub struct CameraUniforms {
     /// squares of water, the sheet they lie on (row 4's w: 1 while there are waves to read; row 5's: which half of the
     /// movement layers is this frame's), and how much of the sea's steepness is in waves of each length.
     pub waves: [[f32; 4]; 8],
+    /// WHOSE LIGHT A PLACE HAS near the world ship (2026-12-23, `ring_shade::RingLights`): row 0 = the key light on
+    /// the other side of a ring's glass from the camera, rgb and how strong; row 1 = the deck's radius (0: no ring
+    /// near), from where to where along the axis its own light is, the hull's radius. The camera fills zeros;
+    /// `Renderer::lit_uniform` stamps it.
+    pub ring_key: [[f32; 4]; 2],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -398,6 +412,11 @@ pub struct Camera {
     /// `effective_position` and every way of looking stay as they are, so nothing that aims, reaches or
     /// walks ever hears of it.
     pub hit_shift: Vec3,
+    /// How the picture still leans from the last change of the floor's slope under the eye (2026-12-23,
+    /// engine/eye_plate.rs): the ring's floor is flat plates, and stepping onto the next one turns the view by
+    /// a degree over half a second, not in one frame. The look goes with it (`forward`), so what you aim at is
+    /// what you see. The identity but for that half second.
+    pub tilt: Quat,
     /// An OFF-AXIS view (2026-11-21, a mirror's reflection camera, renderer/mirror.rs): when set,
     /// the view and projection matrices and the eye are these, whatever the angles and the field
     /// of view say. None for every other camera.
@@ -468,6 +487,7 @@ impl Camera {
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
             hit_shift: Vec3::ZERO,
+            tilt: Quat::IDENTITY,
             off_axis: None,
             photo: None,
 
@@ -511,7 +531,7 @@ impl Camera {
         if self.surface_mode {
             return humanity_core::camera_angles::surface_forward(self.surface_up, yaw, pitch);
         }
-        Vec3::new(yaw.sin() * pitch.cos(), pitch.sin(), -yaw.cos() * pitch.cos()).normalize()
+        self.tilt * Vec3::new(yaw.sin() * pitch.cos(), pitch.sin(), -yaw.cos() * pitch.cos()).normalize()
     }
 
     /// Give the photograph's view the angles that look along `dir` in the active basis: called with where it
@@ -522,8 +542,16 @@ impl Camera {
             (view.yaw, view.pitch) = if self.surface_mode {
                 humanity_core::camera_angles::surface_look_angles(self.up, dir)
             } else {
-                humanity_core::camera_angles::world_look_angles(dir)
+                humanity_core::camera_angles::world_look_angles(self.tilt.inverse() * dir)
             };
+        }
+    }
+
+    /// Lean the picture by `tilt` (`Camera::tilt`). A planet's ground has its own up.
+    pub fn set_tilt(&mut self, tilt: Quat) {
+        self.tilt = tilt;
+        if !self.surface_mode {
+            self.up = tilt * Vec3::Y;
         }
     }
 
@@ -808,11 +836,14 @@ impl Camera {
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
+            street_lamps: [[0.0; 4]; 6],
+            ship_lines: [[0.0; 4]; 4],
             exposure: exposure_row(self.exposure, self.sunlit),
             cover: self.cover,
             relief: self.relief,
             sea: self.sea.map(|s| s.rows(self.drawn_from().as_dvec3())).unwrap_or_default(),
             waves: self.waves,
+            ring_key: [[0.0; 4]; 2],
         }
     }
 
@@ -2061,10 +2092,11 @@ mod uniform_layout_tests {
         assert_eq!(std::mem::offset_of!(CameraUniforms, ocean_event), 672);
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
-        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the exposure (16,
-        // 2026-12-22); + the wet ground and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23);
-        // + the sea (32, 2026-12-23) and its waves (128, 2026-12-23).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 16 + 48 + 48 + 32 + 128);
+        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
+        // (96, 2026-12-23); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
+        // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
+        // (128, 2026-12-23); + whose light a place has (32, 2026-12-23).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 96 + 64 + 16 + 48 + 48 + 32 + 128 + 32);
     }
 }
 

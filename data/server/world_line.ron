@@ -1,0 +1,60 @@
+// THE LINE FOR THE SHARED WORLD: how many people may be in it at once, and how the rest wait their turn.
+//
+// Read by the server (src/relay/world_line.rs), again within ten seconds of a change, no restart needed. The numbers most
+// owners want are also in Server Settings > The line for the shared world: one changed there is kept in the server's
+// database and wins over this file until it is set back. Design: docs/design/flood-defense.md, section 15.
+//
+// Chat, the website and playing in your own world are never in this line: it is only for the world everybody shares.
+(
+    // How many people may be in the shared world at once. 0: no limit.
+    // Measured on a server with 4 processor cores (2026-12-23), everybody in one crowd: 200 people cost about 120
+    // megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, with movement arriving
+    // seconds late. The chat costs next to nothing beside it.
+    people: 200,
+
+    // The most of those places that people at ONE internet address may hold, percent (never fewer than 5 people).
+    // Many people can share an address (a school, a phone company), so whoever is past it waits for one of their own
+    // to leave, and is told so. Without it one computer with many accounts could fill the world.
+    address_share_percent: 10,
+
+    // Who does not wait their turn. Staff (moderators, admins, the owner) go in at once, over the limit if need be.
+    // Members (verified people, and accounts this server has known for a while) stand before everybody else in line.
+    staff_go_ahead: true,
+    members_go_ahead: false,
+
+    // Somebody in the shared world can bring a friend ahead of everybody who waits, if you allow it: the most of the
+    // places, percent, that people who came in this way may hold at one time. 0: nobody goes ahead for a friend. The
+    // rest of the places always go to the line in its order, so a group of friends cannot keep the world to itself.
+    friends_share_percent: 0,
+    // How many friends one person may bring ahead in an hour. A friend has that hour to come.
+    friends_an_hour: 2,
+
+    // How long a turn is held for somebody to say yes, seconds; then the next one gets it. After this many turns missed
+    // their place in line is gone.
+    turn_seconds: 120,
+    turns: 2,
+
+    // How long a place is kept for somebody who is away (the connection dropped, the app restarted), minutes. The
+    // others pass them by meanwhile.
+    kept_minutes: 5,
+
+    // Whoever does nothing in the shared world for this many minutes is asked whether they are still there, and steps
+    // out of it if they do not answer. The first counts only while others wait, the second always. 0: never.
+    idle_minutes_in_line: 15,
+    idle_minutes_always: 0,
+    // How long they have to answer, seconds.
+    idle_warning_seconds: 60,
+
+    // How far back "about 25 minutes" looks: the places that came free in this many minutes.
+    rate_minutes: 15,
+
+    // The most who may wait. When it is full, the address with the most waiting loses its last one to somebody from
+    // an address with fewer.
+    most_waiting: 5000,
+
+    // How often an app asks for its place, seconds: at the front, at the longest, and how far apart the people of one
+    // address ask. One question is a few hundred bytes. With 5,000 waiting these come to about 100 a second.
+    ask_first_seconds: 5,
+    ask_last_seconds: 60,
+    ask_apart_seconds: 2,
+)

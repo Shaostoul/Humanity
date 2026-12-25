@@ -70,7 +70,7 @@ function lightPalette(dark) {
     text_primary: '--text', text_secondary: '--text-secondary', text_muted: '--text-muted',
     text_on_accent: '--text-on-accent', text_strong: '--text-strong', accent: '--accent', success: '--success',
     warning: '--warning', warning_bg: '--warning-bg', danger: '--danger', info: '--info', border: '--border', border_focus: '--border-focus',
-    badge_admin: '--badge-admin', badge_mod: '--badge-mod', badge_verified: '--badge-verified', badge_donor: '--badge-donor',
+    badge_owner: '--badge-owner', badge_admin: '--badge-admin', badge_mod: '--badge-mod', badge_verified: '--badge-verified', badge_donor: '--badge-donor',
     badge_live: '--badge-live', slider_track: '--slider-track',
   };
   const out = {};
@@ -96,7 +96,7 @@ const PAIRS = [
   ['secondary button label', 'text_primary', ['bg_tertiary'], 4.5],
   ['danger button label', 'ink', ['danger'], 4.5],
   ['success button label', 'ink', ['success'], 4.5],
-  ['role badge letter', 'ink', ['badge_admin', 'badge_mod', 'badge_verified', 'badge_donor', 'badge_live'], 4.5],
+  ['role badge letter', 'ink', ['badge_owner', 'badge_admin', 'badge_mod', 'badge_verified', 'badge_donor', 'badge_live'], 4.5],
   ['status badge word', 'ink', ['success', 'warning', 'danger', 'info', 'accent'], 4.5],
   ['a control\'s outline (checkbox, text box)', 'text_muted', ['bg_card', 'bg_primary', 'bg_tertiary'], 3],
   ['a slider\'s rail', 'slider_track', ['bg_card', 'bg_primary', 'bg_secondary'], 3],
@@ -179,7 +179,11 @@ test('filled controls paint their words with the ink rule, not a fixed white', (
   for (const m of button.matchAll(/ButtonVariant::(Danger|Success)\s*=>\s*\(\s*([^,]+),/g)) {
     if (!/ink_on\(/.test(m[2])) bad.push('button.rs ' + m[1] + ' arm paints its words with ' + m[2].trim());
   }
-  for (const fn of ['role_badge', 'badge', 'badge_sm']) {
+  // A role's badge (2026-12-25: until then this read a function nothing drew, while the member list's and
+  // the card's own copies painted their letters white).
+  const role = src('src/gui/widgets/role_badge.rs');
+  if (!/ink_on\(/.test(role) || /Color32::WHITE|Color32::BLACK/.test(role)) bad.push('widgets::role_badge paints its letter a fixed colour');
+  for (const fn of ['badge', 'badge_sm']) {
     const at = widgets.indexOf('pub fn ' + fn + '(');
     assert.ok(at >= 0, 'widgets::' + fn + ' exists');
     const body = widgets.slice(at, widgets.indexOf('\n}\n', at));

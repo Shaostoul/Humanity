@@ -59,7 +59,7 @@ changed paths triggered each check, then runs it:
 
 | Runs | When | Why that trigger |
 |---|---|---|
-| unreferenced-pub ratchet, doc paths, doc links, the page list, the website's example of the game, the BIP39 lists, the headless walk's route, `just lints` | always | seconds of node; CI's check + lints job runs them |
+| unreferenced-pub ratchet, doc paths, doc links, the page list, the website's example of the game, the BIP39 lists, the headless walk's route, `just lints` | always | seconds of node; GitHub's check + lints job runs them too |
 | warnings ratchet `relay` | a `.rs` file, a manifest, `Cargo.lock`, the toolchain, `.cargo/`, `vendor/` or the ratchet changed, or any path is gone | nothing else can add a warning, and a deleted file may be one a source embeds; CI deploys the relay build. The `native` count is GitHub's (below) |
 | `scripts/lib-tests.js --crate <m>...` | a member's files changed: that member and every member depending on it (normal, build or dev), from `cargo metadata` | `src/` alone runs the engine's; `crates/humanity-ship/` runs the ship's, the simulation's and the engine's |
 | `scripts/lib-tests.js --crate <m>...` | a `data/` file changed (not `data/library/`) that a member's source names, or whose folder it reads whole: that member and its dependents, as above | a data file is code for every test that reads it (below) |
@@ -131,10 +131,7 @@ the line:
 2. `git push origin HEAD:refs/heads/claude/<your lane>-check`
 3. `gh workflow run verify.yml --ref claude/<your lane>-check`, then
    `gh run watch <id> -i 120` in the background.
-4. Run `just lints` here, seconds long and outside the build line: GitHub runs only 11 of them (the
-   list is in `.github/workflows/verify.yml`). Two landings of 2026-12-22 went by GitHub's green alone,
-   and main's file size check was red from the first.
-5. Green on that exact commit stands in for the local compiled tests. Push the same commit to main, then delete the check branch (`git push origin --delete claude/<your lane>-check`).
+4. Green on that exact commit stands in for the local compiled tests. Push the same commit to main, then delete the check branch (`git push origin --delete claude/<your lane>-check`).
 
 If main moved meanwhile in code or data you also touch, merge and check again; if not, merge, run the
 quick node checks and push. Docs never count here, the ones every landing edits least of all
@@ -157,6 +154,10 @@ the tests whose names hold one of those pieces, in one job instead of five (the 
 about 10 minutes); `-f tests="--crate humanity-ship recipe"` builds one member only. Break every guarded
 thing at once in ONE throwaway commit and expect every named test red: never a run a test. Use a branch
 of its own, since a newer run on a branch cancels the older one's tests. It is no landing check.
+
+**`just verify-changed` there, in three parts side by side (2026-12-25):** push your branch joined to main, then
+`gh workflow run changed.yml --ref <branch>`; three green parts are one green check, in about half an hour, and nothing
+runs on the PC.
 
 **Pictures of the app's pages, the same way (2026-12-23).** When the line here is long and you need to
 see a page: `gh workflow run pictures.yml --ref <your branch> -f names="corners menu_page"` draws what
@@ -190,8 +191,8 @@ the same numbers two and three times in one afternoon. The full rules are at the
 - **The guards**: a `git push` by hand from a Claude session gets a warning first when its commits
   still hold a placeholder (`scripts/hook-push-guard.js`). `node scripts/bug-numbers.js --check` (in
   `just lints` and GitHub's Verify) fails when main holds a placeholder or when `docs/BUGS.md` heads
-  two entries with one number; your own unpushed placeholders never fail it, and a pull request may
-  carry them. Tests: `scripts/tests/bug-numbers.test.js`.
+  two entries with one number; your own unpushed placeholders never fail it, and a pull request, or a
+  branch whose Verify you start by hand before it lands, may carry them. Tests: `scripts/tests/bug-numbers.test.js`.
 <!-- bug-numbers:on -->
 
 ## The build slot: compiles of our crate take turns for memory
@@ -488,6 +489,13 @@ There is no hand-kept list: `--all` discovers every `tests/*.rs`, minus the excl
 `scripts/test-discovery.json` (each with its reason), and `node scripts/run-lints.js --all --list`
 prints the set. Each lint, one line apiece: `docs/contributor/checks-and-lints.md`.
 
+**GitHub runs them all too** (since 2026-12-24): the job "check + lints" of `.github/workflows/verify.yml`
+runs the same `node scripts/run-lints.js --all` and every node check of the `lints` recipe, so a red lint on
+main turns the check red and a branch checked on GitHub needs no lint run here. Until then a list in the
+workflow named 11 of the 52: two landings of 2026-12-22 went by GitHub's green alone, and main's file size
+check was red from the first. `scripts/tests/verify-workflow.test.js` fails when a check is added to the recipe
+and not to the workflow.
+
 ## The warnings ratchet (2026-11-01)
 
 Our crates have **zero** rustc warnings, natively and in the relay build, and a change that adds one
@@ -591,7 +599,7 @@ says when it last ran. `scripts/pc-disk-guard.js` has the detail in its header.
 
 Since cargo 1.100 each build of a unit is one folder, `target/<profile>/build/<package>/<16 hex>/`
 (`out/` with the library or program, `fingerprint/` beside it). The profile folder's own files
-(`HumanityOS.exe`, its `.pdb`, `libhumanity_engine.rlib`) are never touched: `scripts/archive-build.js`
+(`HumanityOS.exe`, its `.pdb`, `libhumanity_engine.rlib`, `humanity_big_part.dll`) are never touched: `scripts/archive-build.js`
 and `scripts/check-delivery.js` read `target\release\HumanityOS.exe`. A profile holding only the old
 layout is one an older cargo builds in, and is left alone.
 

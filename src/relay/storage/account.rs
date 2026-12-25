@@ -108,10 +108,17 @@ impl Storage {
             grab("dm_mailbox_cleared", "SELECT received_day AS cleared_day, id AS last_number FROM dm_mailbox WHERE to_key = ?1 AND content = ''", &[&key]);
             // The plot their home stands on (ship homes 1b; the third review: it was neither
             // exported nor erased).
-            grab("ship_plots", "SELECT world_id, plot_id, assigned_at FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
+            grab("ship_plots", "SELECT world_id, plot_id, assigned_at, last_here_day FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
+            // A home of theirs that went to somebody else while they were away (2026-12-24, storage/homes_away.rs).
+            grab("homes_let_go", "SELECT world_id, kind, days FROM homes_let_go WHERE owner_did = ?1", &[&plot_owner]);
+            // Who may come into their home (storage/home_guests.rs).
+            grab("home_guests", "SELECT world_id, plot_id, who FROM game_home_guests WHERE owner_did = ?1", &[&plot_owner]);
+            // Their bunk, or their place on the emergency transport list (storage/plots.rs).
+            grab("ship_waiting", "SELECT world_id, bunk, since FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // The pieces they built in the shared world, on every ship (ship homes increment 5,
             // storage/world_pieces.rs), held under the same DID as the plot. placed_at is Unix ms.
-            grab("world_pieces", "SELECT piece_id, world_id, frame, blueprint_id, pos_x, pos_y, pos_z, rot_x, rot_y, rot_z, rot_w, scale_x, scale_y, scale_z, placed_at, state_json FROM world_pieces WHERE owner_did = ?1 ORDER BY piece_id ASC", &[&plot_owner]);
+            // "packed": it waits for its home to have a place again (never for whom).
+            grab("world_pieces", "SELECT piece_id, world_id, frame, blueprint_id, pos_x, pos_y, pos_z, rot_x, rot_y, rot_z, rot_w, scale_x, scale_y, scale_z, placed_at, state_json, packed_for IS NOT NULL AS packed FROM world_pieces WHERE owner_did = ?1 ORDER BY piece_id ASC", &[&plot_owner]);
             // Their progress in the shared world (their quest, completed quests, XP and
             // reputation there), kept so a returning player resumes (ship homes 1b, round 4 of
             // the review: it was neither exported nor erased).
@@ -120,7 +127,12 @@ impl Storage {
             // storage/fleet_ledger.rs), oldest first. Without the row number: it counts every
             // player's lines, so the gaps in one player's numbers would say how much everyone
             // else did in between (the review's finding 8).
-            grab("fleet_ledger", "SELECT kind, direction, item_id, quantity, value, game_time, real_day, give_id, home, adjusted FROM fleet_ledger WHERE public_key = ?1 ORDER BY id ASC", &[&key]);
+            grab("fleet_ledger", "SELECT kind, direction, item_id, quantity, game_time, real_day, give_id, home, adjusted FROM fleet_ledger WHERE public_key = ?1 ORDER BY id ASC", &[&key]);
+            // What they put down in the shared world and nobody has yet, and their own list of what they put down and
+            // picked up (2026-12-23, storage/lying.rs). It does not say who had it before or after, only to whom one is held
+            // out now.
+            grab("lying_things", "SELECT item, qty, wear, quality, age_s, x, y, z, since_s, to_key FROM lying_things WHERE owner_key = ?1 ORDER BY since_s ASC", &[&key]);
+            grab("thing_moves", "SELECT way, item, qty, wear, quality, age_s, real_day FROM thing_moves WHERE public_key = ?1 ORDER BY real_day ASC", &[&key]);
             // The friendship passes they took back (2026-10-09, storage/friend_passes.rs): the
             // random serials and the day of each, held under a keyed fingerprint of their key,
             // which is computed here to find them. Who a pass was given to is not here, because
@@ -135,6 +147,9 @@ impl Storage {
             // Who can reach them (2026-10-09, storage/reach.rs): the audience they chose for each
             // kind of contact. A kind with no row is at its default, which is not stored.
             grab("reach_settings", "SELECT kind, audience FROM reach_settings WHERE public_key = ?1 ORDER BY kind ASC", &[&key]);
+            // Their block list (2026-12-24, storage/block_lists.rs), sealed as it is held: only
+            // their own app can read it.
+            grab("block_list", "SELECT data, version FROM block_lists WHERE public_key = ?1", &[&key]);
             // The server's books, when they are its owner and published some (2026-12-22,
             // storage/server_books.rs): the signed version anyone may read.
             grab("server_books", "SELECT published_at, object FROM server_books WHERE author_key = ?1", &[&key]);
@@ -200,11 +215,6 @@ impl Storage {
             grab("ai_status", "SELECT subject_class, last_updated FROM ai_status WHERE did = ?1", &[&plot_owner]);
             grab("issuer_trust", "SELECT observer_server, trust, good_count, bad_count FROM issuer_trust WHERE issuer_did = ?1", &[&plot_owner]);
             grab("reputation_events_i_caused", "SELECT id, event_type, points, created_at FROM reputation_events WHERE source_key = ?1 ORDER BY id ASC", &[&key]);
-            grab("trades", "SELECT id, status, initiator_items, recipient_items, created_at, completed_at FROM trades WHERE initiator_key = ?1 OR recipient_key = ?1", &[&key]);
-            grab("trade_orders", "SELECT id, item_type, item_id, quantity, remaining_qty, price_per_unit, currency, status, created_at FROM trade_orders WHERE seller_key = ?1", &[&key]);
-            grab("trade_history", "SELECT id, item_type, item_id, quantity, price_per_unit, total_price, timestamp FROM trade_history WHERE buyer_key = ?1 OR seller_key = ?1", &[&key]);
-            grab("streams", "SELECT id, title, category, started_at, ended_at FROM streams WHERE streamer_key = ?1", &[&key]);
-            grab("stream_chat", "SELECT id, stream_id, content, timestamp FROM stream_chat WHERE from_name = ?1 COLLATE NOCASE", &[&name]);
             grab("assets", "SELECT id, filename, file_type, category, size_bytes, url, uploaded_at FROM assets WHERE owner_key = ?1", &[&key]);
             grab("projects_owned", "SELECT id, name, created_at FROM projects WHERE owner_key = ?1", &[&key]);
             grab("skills", "SELECT skill_id, reality_xp, fantasy_xp, level, updated_at FROM user_skills WHERE user_key = ?1", &[&key]);
@@ -410,16 +420,25 @@ impl Storage {
             // review: an erased account held its plot for good, and nothing in the app could
             // free it, because the key an admin would name was erased with everything else).
             del("ship_plots", "DELETE FROM game_plots WHERE owner_did = ?1", &[&plot_owner]);
+            del("home_guests", "DELETE FROM game_home_guests WHERE owner_did = ?1", &[&plot_owner]);
+            del("homes_let_go", "DELETE FROM homes_let_go WHERE owner_did = ?1", &[&plot_owner]);
+            del("ship_waiting", "DELETE FROM game_waiting WHERE owner_did = ?1", &[&plot_owner]);
             // Every piece they built in the shared world, on every ship (ship homes increment 5).
             // Pieces OTHER people built on their plot are not theirs and are not found here: they
-            // come down with the plot when the relay gives it back (increment 5 plan, 3.3).
-            del("world_pieces", "DELETE FROM world_pieces WHERE owner_did = ?1", &[&plot_owner]);
+            // come down with the plot when the relay gives it back (increment 5 plan, 3.3), and those
+            // packed for them (homes_away.rs) go here, whoever built them.
+            del("world_pieces", "DELETE FROM world_pieces WHERE owner_did = ?1 OR packed_for = ?1", &[&plot_owner]);
             // Their progress in the shared world (round 4 of the 1b review).
             del("game_progress", "DELETE FROM player_progress WHERE public_key = ?1", &[&key]);
             // Their fleet ledger (2026-10-04).
             del("fleet_ledger", "DELETE FROM fleet_ledger WHERE public_key = ?1", &[&key]);
+            // What they put down and nobody has yet, and their own list of it (2026-12-23).
+            del("lying_things", "DELETE FROM lying_things WHERE owner_key = ?1", &[&key]);
+            del("thing_moves", "DELETE FROM thing_moves WHERE public_key = ?1", &[&key]);
             // Who can reach them (2026-10-09, storage/reach.rs).
             del("reach_settings", "DELETE FROM reach_settings WHERE public_key = ?1", &[&key]);
+            // Their sealed block list (2026-12-24, storage/block_lists.rs).
+            del("block_lists", "DELETE FROM block_lists WHERE public_key = ?1", &[&key]);
             // The books of a server they ran (2026-12-22, storage/server_books.rs).
             del("server_books", "DELETE FROM server_books WHERE author_key = ?1", &[&key]);
             // Recovery through trusted people (2026-10-21): the answers the requests naming them
@@ -487,14 +506,6 @@ impl Storage {
             // Their votes on bug reports, each report's count with them.
             let _ = conn.execute("UPDATE bug_reports SET votes = MAX(votes - 1, 0) WHERE id IN (SELECT bug_id FROM bug_votes WHERE voter_key = ?1)", params![key]);
             del("bug_votes", "DELETE FROM bug_votes WHERE voter_key = ?1", &[&key]);
-            // Trades and market orders with their key; another person's record of a finished trade
-            // keeps the trade with their key taken out.
-            del("trades", "DELETE FROM trades WHERE initiator_key = ?1 OR recipient_key = ?1", &[&key]);
-            del("trade_orders", "DELETE FROM trade_orders WHERE seller_key = ?1", &[&key]);
-            // Their streams with what was said in them, and what they said in anyone's.
-            del("streams_chat", "DELETE FROM stream_chat WHERE stream_id IN (SELECT id FROM streams WHERE streamer_key = ?1)", &[&key]);
-            del("streams", "DELETE FROM streams WHERE streamer_key = ?1", &[&key]);
-            del("stream_chat", "DELETE FROM stream_chat WHERE from_name = ?1 COLLATE NOCASE", &[&name]);
             del("assets", "DELETE FROM assets WHERE owner_key = ?1", &[&key]);
             del("skills", "DELETE FROM user_skills WHERE user_key = ?1", &[&key]);
             del("skill_verifications", "DELETE FROM skill_verifications WHERE to_key = ?1 OR from_key = ?1", &[&key]);
@@ -505,14 +516,12 @@ impl Storage {
             del("key_rotations", "DELETE FROM key_rotations WHERE old_key = ?1 OR new_key = ?1", &[&key]);
             // What stays for other people, with their key and name taken out: a pin they made of
             // someone else's message, a bug report they sent (for the admins to fix), the events
-            // they caused in someone else's reputation, the other side of a finished trade, an
+            // they caused in someone else's reputation, an
             // invite of someone else's they used, a project and a room they made.
             for (label, sql) in [
                 ("pins_i_made_unnamed", "UPDATE pinned_messages SET pinned_by = '' WHERE pinned_by = ?1"),
                 ("bug_reports_unnamed", "UPDATE bug_reports SET reporter_key = '', reporter_name = '', browser_info = '', page_url = '' WHERE reporter_key = ?1"),
                 ("reputation_events_i_caused_unnamed", "UPDATE reputation_events SET source_key = '' WHERE source_key = ?1"),
-                ("trade_history_bought_unnamed", "UPDATE trade_history SET buyer_key = '' WHERE buyer_key = ?1"),
-                ("trade_history_sold_unnamed", "UPDATE trade_history SET seller_key = '' WHERE seller_key = ?1"),
                 ("invite_codes_used_unnamed", "UPDATE invite_codes SET used_by = NULL WHERE used_by = ?1"),
                 ("projects_owned_unnamed", "UPDATE projects SET owner_key = '' WHERE owner_key = ?1"),
                 ("rooms_created_unnamed", "UPDATE channels SET created_by = '' WHERE created_by = ?1"),
@@ -603,10 +612,16 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM registered_names WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM name_release_holds WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM game_plots WHERE owner_did = ?2)
-            OR EXISTS(SELECT 1 FROM world_pieces WHERE owner_did = ?2)
+            OR EXISTS(SELECT 1 FROM game_home_guests WHERE owner_did = ?2)
+            OR EXISTS(SELECT 1 FROM homes_let_go WHERE owner_did = ?2)
+            OR EXISTS(SELECT 1 FROM world_pieces WHERE owner_did = ?2 OR packed_for = ?2)
+            OR EXISTS(SELECT 1 FROM game_waiting WHERE owner_did = ?2)
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM lying_things WHERE owner_key = ?1)
+            OR EXISTS(SELECT 1 FROM thing_moves WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM reach_settings WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM block_lists WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM server_books WHERE author_key = ?1)
             OR EXISTS(SELECT 1 FROM key_cards WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM media_items WHERE uploader_key = ?1)
@@ -635,9 +650,6 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM reputation_events WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM bug_votes WHERE voter_key = ?1)
             OR EXISTS(SELECT 1 FROM bug_reports WHERE reporter_key = ?1)
-            OR EXISTS(SELECT 1 FROM trades WHERE initiator_key = ?1 OR recipient_key = ?1)
-            OR EXISTS(SELECT 1 FROM trade_orders WHERE seller_key = ?1)
-            OR EXISTS(SELECT 1 FROM streams WHERE streamer_key = ?1)
             OR EXISTS(SELECT 1 FROM assets WHERE owner_key = ?1)
             OR EXISTS(SELECT 1 FROM user_skills WHERE user_key = ?1)
             OR EXISTS(SELECT 1 FROM skill_verifications WHERE to_key = ?1 OR from_key = ?1)
@@ -840,23 +852,23 @@ mod tests {
         let db = test_storage();
         let (cara, dev) = ("c0ffee01", "c0ffee02"); // hex keys, held under their DIDs
         db.register_name("Cara", cara).unwrap();
-        let plots = ["p1", "p2"];
-        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id(cara), &plots, &plots).unwrap().as_deref(), Some("p1"));
-        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id(dev), &plots, &plots).unwrap().as_deref(), Some("p2"));
+        let plots = ["r0-32-0", "r0-30-0"];
+        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id(cara), &plots, &plots).unwrap().as_deref(), Some("r0-32-0"));
+        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id(dev), &plots, &plots).unwrap().as_deref(), Some("r0-30-0"));
 
         let export = db.export_account(cara, "Cara");
         let listed = export["ship_plots"].as_array().cloned().unwrap_or_default();
         assert!(
-            listed.len() == 1 && listed[0]["plot_id"] == "p1" && listed[0]["world_id"] == "mothership-1",
+            listed.len() == 1 && listed[0]["plot_id"] == "r0-32-0" && listed[0]["world_id"] == "mothership-1",
             "the export lists the plot their home stands on: {listed:?}"
         );
 
         let receipt = db.delete_account(cara, "Cara");
         assert!(receipt.iter().any(|(l, n)| l == "ship_plots" && *n == 1), "the erase gives the plot back: {receipt:?}");
-        assert_eq!(db.plot_holder("mothership-1", "p1").unwrap(), None, "p1 is free");
-        assert_eq!(db.plot_holder("mothership-1", "p2").unwrap(), Some(plot_owner_id(dev)), "the other player keeps theirs");
+        assert_eq!(db.plot_holder("mothership-1", "r0-32-0").unwrap(), None, "r0-32-0 is free");
+        assert_eq!(db.plot_holder("mothership-1", "r0-30-0").unwrap(), Some(plot_owner_id(dev)), "the other player keeps theirs");
         // The next player gets the freed plot.
-        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id("c0ffee03"), &plots, &plots).unwrap().as_deref(), Some("p1"));
+        assert_eq!(db.claim_plot("mothership-1", &plot_owner_id("c0ffee03"), &plots, &plots).unwrap().as_deref(), Some("r0-32-0"));
     }
 
     /// Ship homes increment 5: the pieces an account built in the shared world (held under its
@@ -887,9 +899,9 @@ mod tests {
             owner_did: plot_owner_id(key),
             placed_at_ms: 1_791_000_000_000,
         };
-        let kai_home = db.insert_world_piece(&piece("mothership-1", "plot:p1", kai)).unwrap();
+        let kai_home = db.insert_world_piece(&piece("mothership-1", "plot:r0-32-0", kai)).unwrap();
         db.insert_world_piece(&piece("mothership-2", "zone:commons", kai)).unwrap();
-        let lea_on_kai = db.insert_world_piece(&piece("mothership-1", "plot:p1", lea)).unwrap();
+        let lea_on_kai = db.insert_world_piece(&piece("mothership-1", "plot:r0-32-0", lea)).unwrap();
 
         let export = db.export_account(kai, "Kai");
         let listed = export["world_pieces"].as_array().cloned().unwrap_or_default();
@@ -909,7 +921,7 @@ mod tests {
         assert_eq!(left, vec![lea_on_kai], "another player's piece stays");
         assert!(!db.erase_left_rows(kai), "nothing of the account is left");
         // A piece of theirs the erase did not take (put back here by hand) is seen.
-        db.insert_world_piece(&piece("mothership-1", "plot:p2", kai)).unwrap();
+        db.insert_world_piece(&piece("mothership-1", "plot:r0-30-0", kai)).unwrap();
         assert!(db.erase_left_rows(kai), "a piece of the account left behind was not seen");
     }
 

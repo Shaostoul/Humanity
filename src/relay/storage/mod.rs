@@ -790,8 +790,8 @@ impl Storage {
         )?;
 
         // Who holds which plot of the ship (increment 1b, storage/plots.rs).
-        // Ownership only: plot geometry stays in the ship file. Its own batch,
-        // every column in the CREATE (no ALTER, so BUG-046 cannot apply).
+        // Ownership only: plot geometry stays in the ship file. Its own batch;
+        // `last_here_day` comes with the ALTER below.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS game_plots (
                 world_id    TEXT NOT NULL,
@@ -803,11 +803,44 @@ impl Storage {
             );"
         )?;
 
+        // Whose home is open to friends or to everybody (storage/home_guests.rs); no row: to nobody.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS game_home_guests (
+                world_id  TEXT NOT NULL,
+                plot_id   TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                who       TEXT NOT NULL,
+                PRIMARY KEY (world_id, owner_did)
+            );"
+        )?;
+
+        // Who has a bunk in the barracks, and who is on the emergency transport list in the order they came
+        // (storage/plots.rs `Waiting`). A row goes when its person gets a home.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS game_waiting (
+                place     INTEGER PRIMARY KEY AUTOINCREMENT,
+                world_id  TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                bunk      INTEGER NOT NULL DEFAULT 0,
+                since     INTEGER NOT NULL DEFAULT 0,
+                UNIQUE (world_id, owner_did)
+            );
+            -- How many homes and bunks were taken and how many people waited at the end of each day (days since
+            -- 1970, UTC): totals for everybody to see, nothing of any person.
+            CREATE TABLE IF NOT EXISTS game_homes_by_day (
+                world_id  TEXT NOT NULL,
+                day       INTEGER NOT NULL,
+                homes     INTEGER NOT NULL,
+                bunks     INTEGER NOT NULL,
+                waiting   INTEGER NOT NULL,
+                PRIMARY KEY (world_id, day)
+            );"
+        )?;
+
         // The building pieces the server keeps in its shared world (ship homes increment 5,
-        // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:p3`, `zone:commons`),
+        // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-38-0`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
-        // never sent anywhere. Its own batch, every column in the CREATE (no ALTER, so BUG-046
-        // cannot apply). AUTOINCREMENT, so a piece's number is never given to another piece,
+        // never sent anywhere. Its own batch; `packed_for` comes with the ALTER below. AUTOINCREMENT, so a piece's number is never given to another piece,
         // even after it is taken down or the relay restarts. No index: a ship holds at most
         // 4,096 pieces, read whole when the relay starts.
         conn.execute_batch(
@@ -830,6 +863,28 @@ impl Storage {
                 placed_at    INTEGER NOT NULL,
                 state_json   TEXT NOT NULL DEFAULT '{}'
             );"
+        )?;
+
+        // The homes of people who stay away (2026-12-24, homes_away.rs). 0: nobody wrote the day down, and the home
+        // counts from the day the server next starts (`home_days_pass`).
+        if conn.prepare("SELECT last_here_day FROM game_plots LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE game_plots ADD COLUMN last_here_day INTEGER NOT NULL DEFAULT 0;")?;
+            info!("Migration: added last_here_day (game_plots)");
+        }
+        if conn.prepare("SELECT packed_for FROM world_pieces LIMIT 0").is_err() {
+            conn.execute_batch("ALTER TABLE world_pieces ADD COLUMN packed_for TEXT;")?;
+            info!("Migration: added packed_for (world_pieces)");
+        }
+        conn.execute_batch(
+            "CREATE INDEX IF NOT EXISTS idx_game_plots_owner ON game_plots(owner_did);
+             CREATE INDEX IF NOT EXISTS idx_world_pieces_packed ON world_pieces(packed_for) WHERE packed_for IS NOT NULL;
+             CREATE TABLE IF NOT EXISTS homes_let_go (
+                world_id  TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                kind      TEXT NOT NULL,
+                days      INTEGER NOT NULL,
+                PRIMARY KEY (world_id, owner_did)
+             ) WITHOUT ROWID;"
         )?;
 
         // Federation: federated server registry.
@@ -877,25 +932,28 @@ impl Storage {
             ) WITHOUT ROWID;
             -- A linked server's post whose copy was removed here (BUG-580, 2026-12-20): filling in a
             -- shared room's history (handlers/federation_history.rs) never copies it again, so a
-            -- removal here stays one. Written by the trigger below on every delete of a copy (a
-            -- moderator, an admin's clear, a hold), so no delete path can forget it; the origin's
-            -- own delete or erase takes its trace away again, and the expiry of old messages takes
-            -- the traces older than it keeps (storage/federation_log.rs, channels.rs).
+            -- removal here stays one. Written by the trigger `fed_copy_removed` on every delete of a
+            -- copy (a moderator, an admin's clear, a hold), so no delete path can forget it; the
+            -- origin's own delete or erase takes its trace away again, and the expiry of old messages
+            -- takes the traces older than their room keeps (storage/federation_log.rs, keep_time.rs).
             CREATE TABLE IF NOT EXISTS fed_removed (
                 origin TEXT NOT NULL,
                 author TEXT NOT NULL DEFAULT '',
                 stamp INTEGER NOT NULL,
+                channel TEXT NOT NULL DEFAULT '',
                 PRIMARY KEY (origin, author, stamp)
-            ) WITHOUT ROWID;
-            CREATE TRIGGER IF NOT EXISTS fed_copy_removed AFTER DELETE ON messages
-            WHEN OLD.msg_type = 'federated_chat' BEGIN
-                INSERT OR IGNORE INTO fed_removed (origin, author, stamp) VALUES (
-                    COALESCE(OLD.from_key, ''),
-                    COALESCE(CASE WHEN json_valid(OLD.raw_json) THEN json_extract(OLD.raw_json, '$.from_key') END, ''),
-                    OLD.timestamp
-                );
-            END;"
+            ) WITHOUT ROWID;"
         )?;
+        // The room a trace is about (2026-12-24), so that it goes by that room's own time
+        // (keep_time.rs). A database from before writes them without one: the trigger is made anew
+        // below, once `messages` has its channel too.
+        if conn.prepare("SELECT channel FROM fed_removed LIMIT 0").is_err() {
+            conn.execute_batch(
+                "ALTER TABLE fed_removed ADD COLUMN channel TEXT NOT NULL DEFAULT '';
+                 DROP TRIGGER IF EXISTS fed_copy_removed;"
+            )?;
+            info!("Migration: added channel (fed_removed)");
+        }
 
         // DM mailbox — sealed-sender store-and-forward (v2, 2026-08-23).
         // Deliberately NO sender column and only day-granularity arrival:
@@ -930,6 +988,18 @@ impl Storage {
             )?;
             info!("Migration: added channel_id column to messages");
         }
+        // The trace of a linked server's post whose copy is deleted here (`fed_removed`, above).
+        conn.execute_batch(
+            "CREATE TRIGGER IF NOT EXISTS fed_copy_removed AFTER DELETE ON messages
+            WHEN OLD.msg_type = 'federated_chat' BEGIN
+                INSERT OR IGNORE INTO fed_removed (origin, author, stamp, channel) VALUES (
+                    COALESCE(OLD.from_key, ''),
+                    COALESCE(CASE WHEN json_valid(OLD.raw_json) THEN json_extract(OLD.raw_json, '$.from_key') END, ''),
+                    OLD.timestamp,
+                    COALESCE(OLD.channel_id, '')
+                );
+            END;"
+        )?;
 
         // Create index on channel_id for efficient per-channel queries: by row (a poll for what
         // arrived) and by time (a channel's pages of history, read by time since BUG-580,
@@ -1027,16 +1097,6 @@ impl Storage {
                  ON user_uploads(filename);"
         )?;
 
-        // Channel categories for Discord-like grouping.
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS channel_categories (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                position INTEGER NOT NULL DEFAULT 0,
-                collapsed INTEGER NOT NULL DEFAULT 0
-            );"
-        )?;
-
         // Persistent voice channels.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS voice_channels (
@@ -1120,17 +1180,6 @@ impl Storage {
             info!("Migration: added position column to channels");
         }
 
-        // Migration: add category_id column to channels if missing.
-        let has_category_id: bool = conn
-            .prepare("SELECT category_id FROM channels LIMIT 0")
-            .is_ok();
-        if !has_category_id {
-            conn.execute_batch(
-                "ALTER TABLE channels ADD COLUMN category_id INTEGER DEFAULT NULL;"
-            )?;
-            info!("Migration: added category_id column to channels");
-        }
-
         // Full-PQ cutover (v0.262.33): the ecdh_public + dilithium_public
         // dual-stack ALTERs are GONE. `public_key` is the Dilithium
         // identity; `kyber_public` is in the CREATE TABLE above. This
@@ -1171,6 +1220,24 @@ impl Storage {
             conn.execute_batch("DROP TABLE direct_messages;")?;
             scrub_wal = true;
             info!("Migration: dropped legacy direct_messages table (sealed-sender DM cutover — the server-side DM graph is gone)");
+        }
+
+        // Player trades and sell orders in the game, gone 2026-12-24: there is no money in the game, and
+        // nobody trades in it (docs/design/ship-stores.md). They said who traded with whom, so the rows go
+        // out of the file too. Do not add them again.
+        if conn.prepare("SELECT 1 FROM trades LIMIT 0").is_ok() {
+            conn.execute_batch("DROP TABLE trades; DROP TABLE IF EXISTS trade_orders; DROP TABLE IF EXISTS trade_history;")?;
+            scrub_wal = true;
+            info!("Migration: dropped the game's trades, sell orders and sales");
+        }
+
+        // The old screen sharing's tables, gone 2026-12-25 on the operator's word: who streamed and when, and
+        // what was said beside it. No app had sent its messages for a long time, and today's streams (live.rs)
+        // keep nothing. The rows go out of the file too. Do not add them again.
+        if ["stream_chat", "streams"].iter().any(|t| conn.prepare(&format!("SELECT 1 FROM {t} LIMIT 0")).is_ok()) {
+            conn.execute_batch("DROP TABLE IF EXISTS stream_chat; DROP TABLE IF EXISTS streams;")?;
+            scrub_wal = true;
+            info!("Migration: dropped the old screen sharing's tables (who streamed and when, and its chat)");
         }
 
         // Migration (the mailbox kept by mailbox, 2026-11-06, BUG-259): a `dm_mailbox` that is
@@ -1434,6 +1501,34 @@ impl Storage {
                 steps.push(format!("UPDATE channels SET max_chars = {n} WHERE id = '{}';", ch.id.replace('\'', "''")));
             }
         }
+        // The text pinned at a channel's top (2026-12-24, docs/design/chat-channels.md section 8).
+        // Empty as it comes: relay/default_channels.rs writes the default channels' at the start.
+        if lacks("pinned_text") {
+            steps.push("ALTER TABLE channels ADD COLUMN pinned_text TEXT NOT NULL DEFAULT '';".to_string());
+        }
+        // How long a room keeps its messages, in minutes (2026-12-24, keep_time.rs): 0 forever, NULL
+        // as the server. A default channel already made here takes the file's as the column comes:
+        // #announcements, whose posts the front page and the Devlog show, is kept forever, and must
+        // say so before the first clean-up runs.
+        if lacks("keep_minutes") {
+            steps.push("ALTER TABLE channels ADD COLUMN keep_minutes INTEGER;".to_string());
+            for ch in crate::relay::default_channels::all() {
+                if let Some(n) = ch.keep_minutes.and_then(humanity_protocol::keep_time::room_time) {
+                    steps.push(format!("UPDATE channels SET keep_minutes = {n} WHERE id = '{}';", ch.id.replace('\'', "''")));
+                }
+            }
+        }
+        // The heading a room stands under (2026-12-24, docs/design/chat-channels.md section 10): the
+        // room's own words. Before, a table of categories only a chat command could fill, which no app
+        // ever showed: a category somebody made becomes its rooms' heading.
+        if lacks("heading") {
+            steps.push("ALTER TABLE channels ADD COLUMN heading TEXT NOT NULL DEFAULT '';".to_string());
+            if !lacks("category_id") {
+                steps.push("UPDATE channels SET heading = COALESCE((SELECT name FROM channel_categories c WHERE c.id = category_id), '');".to_string());
+                steps.push("ALTER TABLE channels DROP COLUMN category_id;".to_string());
+                steps.push("DROP TABLE channel_categories;".to_string());
+            }
+        }
         if !lacks("read_only") {
             steps.push("UPDATE channels SET post_level = 'mods' WHERE COALESCE(read_only, 0) = 1;".to_string());
             steps.push("ALTER TABLE channels DROP COLUMN read_only;".to_string());
@@ -1495,7 +1590,7 @@ impl Storage {
                 server_description        TEXT    NOT NULL DEFAULT '',
                 server_name               TEXT    NOT NULL DEFAULT '',
                 dm_mailbox_ttl_days       INTEGER NOT NULL DEFAULT 30,
-                message_retention_days    INTEGER NOT NULL DEFAULT 0,
+                message_keep_minutes      INTEGER NOT NULL DEFAULT 525600,
                 erased_accounts_ttl_days  INTEGER NOT NULL DEFAULT 30,
                 erased_accounts_cap       INTEGER NOT NULL DEFAULT 100000,
                 world_time_scale          REAL    NOT NULL DEFAULT 1,
@@ -1587,14 +1682,27 @@ impl Storage {
             info!("Migration: added dm_mailbox_ttl_days (server_settings)");
         }
 
-        // Guarded ALTER (message retention, 2026-08-24). 0 = keep forever
-        // (default preserves the current behavior).
-        if conn.prepare("SELECT message_retention_days FROM server_settings LIMIT 0").is_err() {
+        // Guarded ALTER (how long rooms keep their messages, in minutes, 2026-12-24): one year unless
+        // the owner says otherwise (BUG-469). 0 = keep forever. A server from before kept it in days
+        // (`message_retention_days`, 2026-08-24): its owner's number carries over, and the days go.
+        let days = conn.prepare("SELECT message_retention_days FROM server_settings LIMIT 0").is_ok();
+        if conn.prepare("SELECT message_keep_minutes FROM server_settings LIMIT 0").is_err() {
             conn.execute_batch(
-                "ALTER TABLE server_settings ADD COLUMN message_retention_days INTEGER NOT NULL DEFAULT 0;"
+                "ALTER TABLE server_settings ADD COLUMN message_keep_minutes INTEGER NOT NULL DEFAULT 525600;"
             )?;
-            info!("Migration: added message_retention_days (server_settings)");
+            if days {
+                conn.execute_batch("UPDATE server_settings SET message_keep_minutes = message_retention_days * 1440;")?;
+            }
+            info!("Migration: added message_keep_minutes (server_settings)");
         }
+        // Also when both are there: a release from before ran on this database in between and put its
+        // own back at one year, which is nobody's choice.
+        if days {
+            conn.execute_batch("ALTER TABLE server_settings DROP COLUMN message_retention_days;")?;
+        }
+        // After the ALTER, so the column is there on a table of any age (BUG-046): a server that
+        // still kept its room messages for ever keeps them one year from now on, once (BUG-469).
+        let rooms_moved = server_settings::move_rooms_to_a_year(conn)?;
 
         // Guarded ALTERs (erased accounts remembered for a while, 2026-10-04, BUG-135): how
         // many days this relay remembers that an account was erased here, and the most such
@@ -1692,7 +1800,6 @@ impl Storage {
                 direction   TEXT    NOT NULL,
                 item_id     TEXT    NOT NULL DEFAULT '',
                 quantity    REAL    NOT NULL,
-                value       REAL    NOT NULL,
                 game_time   REAL    NOT NULL,
                 real_day    INTEGER NOT NULL,
                 give_id     TEXT,
@@ -1701,6 +1808,50 @@ impl Storage {
             );
             CREATE INDEX IF NOT EXISTS idx_fleet_ledger_key ON fleet_ledger(public_key, id);
             CREATE UNIQUE INDEX IF NOT EXISTS idx_fleet_ledger_give ON fleet_ledger(public_key, give_id) WHERE give_id IS NOT NULL;"
+        )?;
+        // What a line was worth in credits, gone with the game's money (2026-12-24): a line says what and
+        // how many, which the old lines said too.
+        if conn.prepare("SELECT value FROM fleet_ledger LIMIT 0").is_ok() {
+            conn.execute_batch("ALTER TABLE fleet_ledger DROP COLUMN value;")?;
+        }
+
+        // What people put down in the shared world, and each person's own list of what they put down and picked up
+        // (2026-12-23, storage/lying.rs). New tables in a batch of their own (BUG-046).
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS lying_things (
+                id            TEXT    NOT NULL PRIMARY KEY,
+                owner_key     TEXT    NOT NULL,
+                by_name       TEXT    NOT NULL,
+                home          TEXT    NOT NULL,
+                item          TEXT    NOT NULL,
+                qty           INTEGER NOT NULL,
+                wear          INTEGER NOT NULL,
+                quality       INTEGER NOT NULL,
+                age_s         REAL    NOT NULL,
+                x             REAL    NOT NULL,
+                y             REAL    NOT NULL,
+                z             REAL    NOT NULL,
+                since_s       INTEGER NOT NULL,
+                since_world_s REAL    NOT NULL,
+                to_key        TEXT
+            ) WITHOUT ROWID;
+            CREATE INDEX IF NOT EXISTS idx_lying_things_owner ON lying_things(owner_key);
+            CREATE TABLE IF NOT EXISTS thing_moves (
+                n          INTEGER PRIMARY KEY,
+                public_key TEXT    NOT NULL,
+                id         TEXT    NOT NULL,
+                home       TEXT    NOT NULL,
+                way        TEXT    NOT NULL,
+                item       TEXT    NOT NULL,
+                qty        INTEGER NOT NULL,
+                wear       INTEGER NOT NULL,
+                quality    INTEGER NOT NULL,
+                age_s      REAL    NOT NULL,
+                real_day   INTEGER NOT NULL,
+                had        INTEGER NOT NULL DEFAULT 0,
+                UNIQUE (public_key, id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_thing_moves_day ON thing_moves(real_day);"
         )?;
 
         // The keys an admin's /name-release took a name from, and until when they cannot take it back
@@ -1779,6 +1930,16 @@ impl Storage {
                 audience   TEXT NOT NULL,
                 PRIMARY KEY (public_key, kind)
             ) WITHOUT ROWID;"
+        )?;
+
+        // Each person's block list as their app sealed it, for all their devices (2026-12-24,
+        // storage/block_lists.rs, BUG-437). A new table in a batch of its own.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS block_lists (
+                public_key TEXT PRIMARY KEY,
+                data       TEXT NOT NULL,
+                version    INTEGER NOT NULL
+            );"
         )?;
 
         // Reports the admins can check (2026-10-09, storage/reports.rs; blocking-and-safe-mode.md
@@ -2580,35 +2741,6 @@ impl Storage {
             CREATE INDEX IF NOT EXISTS idx_assets_file_type ON assets(file_type);"
         )?;
 
-        // Streams tables for live streaming history and chat.
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS streams (
-                id           INTEGER PRIMARY KEY AUTOINCREMENT,
-                streamer_key TEXT NOT NULL,
-                title        TEXT NOT NULL DEFAULT '',
-                category     TEXT NOT NULL DEFAULT '',
-                started_at   INTEGER NOT NULL,
-                ended_at     INTEGER,
-                viewer_peak  INTEGER NOT NULL DEFAULT 0
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_streams_started
-                ON streams(started_at);
-
-            CREATE TABLE IF NOT EXISTS stream_chat (
-                id         INTEGER PRIMARY KEY AUTOINCREMENT,
-                stream_id  INTEGER NOT NULL,
-                content    TEXT NOT NULL,
-                from_name  TEXT NOT NULL DEFAULT '',
-                source     TEXT NOT NULL DEFAULT 'humanity',
-                timestamp  INTEGER NOT NULL,
-                FOREIGN KEY (stream_id) REFERENCES streams(id) ON DELETE CASCADE
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_stream_chat_stream
-                ON stream_chat(stream_id, timestamp);"
-        )?;
-
         // Skill DNA tables
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS user_skills (
@@ -2680,65 +2812,6 @@ impl Storage {
                 info!("Migration: added {column} (notification_prefs)");
             }
         }
-
-        // Peer-to-peer trades: the record of each, both people confirm (not escrow: trading.rs).
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS trades (
-                id                TEXT PRIMARY KEY,
-                initiator_key     TEXT NOT NULL,
-                recipient_key     TEXT NOT NULL,
-                status            TEXT NOT NULL DEFAULT 'pending',
-                initiator_items   TEXT NOT NULL DEFAULT '[]',
-                recipient_items   TEXT NOT NULL DEFAULT '[]',
-                initiator_confirmed INTEGER DEFAULT 0,
-                recipient_confirmed INTEGER DEFAULT 0,
-                created_at        INTEGER NOT NULL,
-                completed_at      INTEGER,
-                message           TEXT
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_trades_initiator ON trades(initiator_key);
-            CREATE INDEX IF NOT EXISTS idx_trades_recipient ON trades(recipient_key);
-            CREATE INDEX IF NOT EXISTS idx_trades_status ON trades(status);"
-        )?;
-
-        // Order-book trading (sell orders with partial fills).
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS trade_orders (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                seller_key      TEXT NOT NULL,
-                item_type       TEXT NOT NULL,
-                item_id         TEXT NOT NULL DEFAULT '',
-                quantity         INTEGER NOT NULL,
-                remaining_qty   INTEGER NOT NULL,
-                price_per_unit  REAL NOT NULL,
-                currency        TEXT NOT NULL DEFAULT 'credits',
-                status          TEXT NOT NULL DEFAULT 'open',
-                created_at      INTEGER NOT NULL,
-                filled_at       INTEGER
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_trade_orders_item ON trade_orders(item_type, status);
-            CREATE INDEX IF NOT EXISTS idx_trade_orders_seller ON trade_orders(seller_key, status);
-
-            CREATE TABLE IF NOT EXISTS trade_history (
-                id              INTEGER PRIMARY KEY AUTOINCREMENT,
-                order_id        INTEGER NOT NULL,
-                buyer_key       TEXT NOT NULL,
-                seller_key      TEXT NOT NULL,
-                item_type       TEXT NOT NULL,
-                item_id         TEXT NOT NULL DEFAULT '',
-                quantity         INTEGER NOT NULL,
-                price_per_unit  REAL NOT NULL,
-                total_price     REAL NOT NULL,
-                timestamp       INTEGER NOT NULL
-            );
-
-            CREATE INDEX IF NOT EXISTS idx_trade_history_buyer ON trade_history(buyer_key);
-            CREATE INDEX IF NOT EXISTS idx_trade_history_seller ON trade_history(seller_key);
-            CREATE INDEX IF NOT EXISTS idx_trade_history_item ON trade_history(item_type);
-            CREATE INDEX IF NOT EXISTS idx_trade_history_order ON trade_history(order_id);"
-        )?;
 
         // (listing_messages removed 2026-08-23: buyer-seller marketplace
         // conversations were stored plaintext with sender identity AND
@@ -3348,7 +3421,7 @@ impl Storage {
 
         info!("Database opened: {}", path.display());
         let (erase_secret, erase_secret_kept) = erased_accounts::load_secret(path);
-        Ok(Self {
+        let db = Self {
             conn: Mutex::new(conn),
             read_pool,
             erase_secret,
@@ -3357,7 +3430,14 @@ impl Storage {
             held_swap: Mutex::new(()),
             #[cfg(test)]
             temp: None,
-        })
+        };
+        // Told to the owner where they look: the admin log, beside the log line above (BUG-469).
+        if rooms_moved {
+            if let Err(e) = db.admin_log_append(admin_log::THE_SERVER, server_settings::ROOMS_MOVED_ACTION, server_settings::ROOMS_MOVED_SAID, true) {
+                tracing::error!("admin log: could not record the move of room messages to one year: {e}");
+            }
+        }
+        Ok(db)
     }
 
     /// Tests only (BUG-159): a fresh database in the temp folder
@@ -3378,7 +3458,17 @@ impl Storage {
         let dir = humanity_core::test_temp::dir(tag);
         let mut storage = Self::open(&dir.join("relay.db")).expect("open test db");
         storage.temp = Some(std::sync::Arc::new(dir));
-        storage
+        storage.homes_open()
+    }
+
+    /// Tests only: on a test's server homes are open and the map of them is shown, whatever data/server/homes.ron says a
+    /// new server starts with. What a test set itself stays.
+    #[cfg(test)]
+    fn homes_open(self) -> Self {
+        if self.get_state("homes").expect("the test db reads").is_none() {
+            self.set_state("homes", r#"{"open":true,"map":true}"#).expect("the test db writes");
+        }
+        self
     }
 
     /// Tests only (BUG-159): open the database at `guard`'s path and keep a share of the
@@ -3390,7 +3480,7 @@ impl Storage {
     pub(crate) fn open_sharing(guard: &std::sync::Arc<humanity_core::test_temp::TempPath>) -> Self {
         let mut storage = Self::open(guard).expect("open test db");
         storage.temp = Some(guard.clone());
-        storage
+        storage.homes_open()
     }
 }
 
@@ -3416,8 +3506,13 @@ pub mod backup_crypto;
 pub mod backups;
 pub mod erased_accounts;
 mod expiry;
+/// How long each room keeps its messages, and the clean-up that goes by it (2026-12-24).
+mod keep_time;
+pub use keep_time::Expired;
 /// Federation's numbered outbox, places in linked servers' outboxes, and their bans (2026-10-22).
 pub mod federation_log;
+/// Each person's block list, sealed by their own app (2026-12-24, BUG-437).
+mod block_lists;
 mod board;
 mod channels;
 pub use channels::{ChannelPage, Page, Revoked, RELEASE_HOLD_MS, REVOKE_PREFIX_MIN};
@@ -3439,7 +3534,6 @@ mod push;
 mod reactions;
 mod skill_dna;
 mod social;
-mod streams;
 mod system;
 mod uploads;
 mod reviews;
@@ -3479,7 +3573,6 @@ pub mod key_cards;
 pub mod front_door;
 mod trust_score;
 mod notification_prefs;
-mod trading;
 mod vault_sync;
 mod civilization;
 /// The data/ folder's text files for the data-file routes (/api/data-files: called /api/files and
@@ -3490,12 +3583,17 @@ mod reputation;
 mod game_persistence;
 mod game_bans;
 mod plots;
-pub use plots::plot_owner_id;
+pub use plots::{plot_owner_id, wait_left_ms, PlotMove, WaitFor, Waiting};
+pub mod homes_away;
+/// Who may come into each home (2026-12-25).
+pub mod home_guests;
 // The building pieces the server keeps in its shared world (ship homes increment 5).
 mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};
 pub mod fleet_ledger;
-pub use fleet_ledger::{Adjusted, FleetBalance, FleetEntry, FleetGiveRecord, FleetKindTotal, FleetTotals, NewFleetEntry, Recorded};
+pub mod lying;
+pub use fleet_ledger::real_day_now;
+pub use fleet_ledger::{Adjusted, FleetEntry, FleetGiveRecord, FleetSum, FleetTotals, NewFleetEntry, Recorded};
 // Withdrawn friendship passes (2026-10-09, blocking-and-safe-mode.md 10b).
 mod friend_passes;
 pub use friend_passes::{FriendCertWithdrawal, FRIEND_CERT_WITHDRAWALS_MAX};
@@ -3528,7 +3626,6 @@ pub use civilization::CivilizationStats;
 pub use notification_prefs::{sent_or_null, NotifPrefs, NotifPrefsChange, PushKind};
 pub use bugs::BugReport;
 pub use reputation::{ReputationRecord, ReputationEventRecord};
-pub use trading::{Confirmed, TradeRecord};
 // Durable game-world snapshot + per-player progress (relay game-state
 // persistence). See game_persistence.rs for the rationale + schema.
 pub use game_persistence::{GameWorldSnapshot, PlayerProgress};

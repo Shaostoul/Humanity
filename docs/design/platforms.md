@@ -821,7 +821,8 @@ says, and every choice is kept with the settings (config.json) and drawn from da
 - *The desktop, hardened.* The rules the desktop's update keeps, most of them learned from eight reviews of
   the first version; the record has each review, what it broke and the test that holds the fix:
   - **A hold read after the swap still wins.** The exe a swap replaced is kept beside the new one
-    (`HumanityOS.exe.old`), and the copies the new version's files replaced (`updates/replaced-<version>/`),
+    (`HumanityOS.exe.old`; on Windows, since the program is in two parts, the big part before in `program/` and
+    `place.rs`'s record of which one runs: updater.md), and the copies the new version's files replaced (`updates/replaced-<version>/`),
     until the next update replaces them. A hold that arrives while the swapped version waits to start puts
     the old exe back (`desktop::undo_swap`) and drops the files staged for it. A hold found on the version
     already running puts the version before it back in its place (`desktop::roll_back`), its files at the

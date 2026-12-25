@@ -3,14 +3,15 @@
 // Read by crates/humanity-ship/src/ship_lamps.rs. The day itself (its hours, its colour, how bright) is
 // data/ship/sunline.ron's, the same between the stars as near one.
 //
-// NOT YET THE OPERATOR'S ANSWER (question 41 of docs/design/mothership-master-plan.md). Until he answers, the plan is an
-// ordinary day everywhere, with the lawns and streets going dim first and the beds last. His answer changes this
-// file and no code:
+// THE OPERATOR DECIDED IT on 2026-12-23 (question 41 of docs/design/mothership-master-plan.md): an ordinary day everywhere
+// between the stars. The light fails only when reactors or cooling panels are damaged or switched off, and then the lawns and
+// streets go dim first, the trees next and the beds last. To play it another way, change this file and no code:
 //   another order            move the lines of `ground`: the first goes dim first, the last goes dim last
 //   dark streets always      set `day` of the lawns and streets to 0.0125 (400 lux, a bright room)
 //   everything dims alike    give every kind of ground the day's 32000 as its `least_lux`
 //
-// Nothing in the running game reads this yet: the ship stands by a star (ship-lamps.md, rung 1).
+// The running game reads `beam_deg` when the ship stands between the stars (the Dev page's card, ship-lamps.md rung 1),
+// and nothing goes dim yet (rung 2).
 (
     // WHAT GOES DIM, the first line first. For each kind of ground:
     //   id               its name
@@ -23,8 +24,8 @@
     //                    walk and work by, and too little for a plant to grow
     ground: [
         (id: "lawns_and_streets", lamps_m2_a_home: None, day: 1.0, least_lux: 400.0),
-        (id: "trees", lamps_m2_a_home: Some(370.0), day: 1.0, least_lux: 400.0),
-        (id: "beds", lamps_m2_a_home: Some(643.0), day: 1.0, least_lux: 400.0),
+        (id: "trees", lamps_m2_a_home: Some(371.0), day: 1.0, least_lux: 400.0),
+        (id: "beds", lamps_m2_a_home: Some(646.0), day: 1.0, least_lux: 400.0),
     ],
 
     // The light a lamp makes for its electricity: 2.8 micromoles of light a joule (master plan 3.18.1), and how many lux

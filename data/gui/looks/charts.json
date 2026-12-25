@@ -1,5 +1,5 @@
 {
-  "_note": "Colors that stay apart for color-blind eyes, offered on the Theme page's Maps and charts in the desktop app and on the website. A set lays its colors over the theme that is on: those of the charts and the music parts, of the four messages (good, careful, wrong, note) and of the maps' lines; \"dark\" on a dark page, \"light\" on a light one. \"eyes\" are the ones it is made for: protan and deutan (red and green look alike), tritan (blue and yellow look alike) and none (no color seen). Each was found by calculation: the closest two of its eight are 17 or more apart to those eyes, and 7 for the one without color, on the OKLab scale of 100, with eyes simulated as Machado, Oliveira and Fernandes describe them (2009); src/gui/theme/eyes.rs checks it again. The names are data/gui/theme.ron's. Its name on the page is theme_page.charts.sets.<id> in data/i18n/en.json; without one there, the id is shown. Save the file and the app's page has it at once.",
+  "_note": "Colors that stay apart for color-blind eyes, offered on the Theme page's Maps and charts in the desktop app and on the website. A set lays its colors over the theme that is on: those of the charts and the music parts, of the four messages (good, careful, wrong, note) and of the maps' lines and homes; \"dark\" on a dark page, \"light\" on a light one. \"eyes\" are the ones it is made for: protan and deutan (red and green look alike), tritan (blue and yellow look alike) and none (no color seen). Each was found by calculation: the closest two of its eight are 17 or more apart to those eyes, and 7 for the one without color, on the OKLab scale of 100, with eyes simulated as Machado, Oliveira and Fernandes describe them (2009); src/gui/theme/eyes.rs checks it again. The names are data/gui/theme.ron's. Its name on the page is theme_page.charts.sets.<id> in data/i18n/en.json; without one there, the id is shown. Save the file and the app's page has it at once.",
   "sets": [
     {
       "id": "red_green", "eyes": ["protan", "deutan"],
@@ -7,13 +7,17 @@
         "chart_1": "#8692ff", "chart_2": "#eaa600", "chart_3": "#ffff00", "chart_4": "#114ae5", "chart_5": "#7eccc7", "chart_6": "#d71b0e", "chart_7": "#feffff", "chart_8": "#357b8f",
         "music_role_pad": "#8692ff", "music_role_bass": "#eaa600", "music_role_drone": "#ffff00", "music_role_choir": "#114ae5", "music_role_bells": "#7eccc7", "music_role_melody": "#d71b0e", "music_role_percussion": "#feffff", "music_role_texture": "#357b8f",
         "success": "#4281f9", "warning": "#f4ff00", "danger": "#e55900", "info": "#dad1ff",
-        "map_orbit_planet": "#8692ffe0", "map_orbit_moon": "#7eccc7c0", "map_orbit_minor": "#eaa600c0", "map_belt": "#ffff00c0", "map_belt_outer": "#357b8fc0", "map_reference": "#feffffe0"
+        "map_orbit_planet": "#8692ffe0", "map_orbit_moon": "#7eccc7c0", "map_orbit_minor": "#eaa600c0", "map_belt": "#ffff00c0", "map_belt_outer": "#357b8fc0", "map_reference": "#feffffe0",
+        "map_home_free": "#7eccc7", "map_home_taken": "#eaa600", "map_home_yours": "#ffff00", "map_home_park": "#357b8f", "map_home_shared": "#8692ff",
+        "map_road_done": "#357b8f", "map_road_now": "#eaa600", "map_road_next": "#7eccc7", "map_road_later": "#ffff00"
       },
       "light": {
         "chart_1": "#0041ff", "chart_2": "#ae0e00", "chart_3": "#000000", "chart_4": "#8e90c9", "chart_5": "#ee6c3f", "chart_6": "#040966", "chart_7": "#505486", "chart_8": "#450000",
         "music_role_pad": "#0041ff", "music_role_bass": "#ae0e00", "music_role_drone": "#000000", "music_role_choir": "#8e90c9", "music_role_bells": "#ee6c3f", "music_role_melody": "#040966", "music_role_percussion": "#505486", "music_role_texture": "#450000",
         "success": "#164df2", "warning": "#987000", "danger": "#7c2a00", "info": "#13041e",
-        "map_orbit_planet": "#8692ffe0", "map_orbit_moon": "#7eccc7c0", "map_orbit_minor": "#eaa600c0", "map_belt": "#ffff00c0", "map_belt_outer": "#357b8fc0", "map_reference": "#feffffe0"
+        "map_orbit_planet": "#8692ffe0", "map_orbit_moon": "#7eccc7c0", "map_orbit_minor": "#eaa600c0", "map_belt": "#ffff00c0", "map_belt_outer": "#357b8fc0", "map_reference": "#feffffe0",
+        "map_home_free": "#7eccc7", "map_home_taken": "#eaa600", "map_home_yours": "#ffff00", "map_home_park": "#357b8f", "map_home_shared": "#8692ff",
+        "map_road_done": "#357b8f", "map_road_now": "#eaa600", "map_road_next": "#7eccc7", "map_road_later": "#ffff00"
       }
     },
     {
@@ -22,13 +26,17 @@
         "chart_1": "#fd2700", "chart_2": "#3ca5ff", "chart_3": "#ffffff", "chart_4": "#933d63", "chart_5": "#ffa8ff", "chart_6": "#1c6a3f", "chart_7": "#a69042", "chart_8": "#28ffba",
         "music_role_pad": "#fd2700", "music_role_bass": "#3ca5ff", "music_role_drone": "#ffffff", "music_role_choir": "#933d63", "music_role_bells": "#ffa8ff", "music_role_melody": "#1c6a3f", "music_role_percussion": "#a69042", "music_role_texture": "#28ffba",
         "success": "#19a8b7", "warning": "#ff99ef", "danger": "#d6401c", "info": "#adffdc",
-        "map_orbit_planet": "#3ca5ffe0", "map_orbit_moon": "#ffffffc0", "map_orbit_minor": "#fd2700c0", "map_belt": "#a69042c0", "map_belt_outer": "#ffa8ffc0", "map_reference": "#28ffbae0"
+        "map_orbit_planet": "#3ca5ffe0", "map_orbit_moon": "#ffffffc0", "map_orbit_minor": "#fd2700c0", "map_belt": "#a69042c0", "map_belt_outer": "#ffa8ffc0", "map_reference": "#28ffbae0",
+        "map_home_free": "#ffffff", "map_home_taken": "#fd2700", "map_home_yours": "#ffa8ff", "map_home_park": "#a69042", "map_home_shared": "#3ca5ff",
+        "map_road_done": "#a69042", "map_road_now": "#fd2700", "map_road_next": "#ffffff", "map_road_later": "#ffa8ff"
       },
       "light": {
         "chart_1": "#af1100", "chart_2": "#025b70", "chart_3": "#000000", "chart_4": "#f15bb5", "chart_5": "#009bf3", "chart_6": "#60004a", "chart_7": "#8c7f35", "chart_8": "#062800",
         "music_role_pad": "#af1100", "music_role_bass": "#025b70", "music_role_drone": "#000000", "music_role_choir": "#f15bb5", "music_role_bells": "#009bf3", "music_role_melody": "#60004a", "music_role_percussion": "#8c7f35", "music_role_texture": "#062800",
         "success": "#008763", "warning": "#712e69", "danger": "#ea0800", "info": "#001b07",
-        "map_orbit_planet": "#3ca5ffe0", "map_orbit_moon": "#ffffffc0", "map_orbit_minor": "#fd2700c0", "map_belt": "#a69042c0", "map_belt_outer": "#ffa8ffc0", "map_reference": "#28ffbae0"
+        "map_orbit_planet": "#3ca5ffe0", "map_orbit_moon": "#ffffffc0", "map_orbit_minor": "#fd2700c0", "map_belt": "#a69042c0", "map_belt_outer": "#ffa8ffc0", "map_reference": "#28ffbae0",
+        "map_home_free": "#ffffff", "map_home_taken": "#fd2700", "map_home_yours": "#ffa8ff", "map_home_park": "#a69042", "map_home_shared": "#3ca5ff",
+        "map_road_done": "#a69042", "map_road_now": "#fd2700", "map_road_next": "#ffffff", "map_road_later": "#ffa8ff"
       }
     },
     {
@@ -37,13 +45,17 @@
         "chart_1": "#6a5082", "chart_2": "#6d62d0", "chart_3": "#f800cc", "chart_4": "#4fa2f5", "chart_5": "#ff999a", "chart_6": "#99ff47", "chart_7": "#ffbfa2", "chart_8": "#fffffd",
         "music_role_pad": "#6a5082", "music_role_bass": "#6d62d0", "music_role_drone": "#f800cc", "music_role_choir": "#4fa2f5", "music_role_bells": "#ff999a", "music_role_melody": "#99ff47", "music_role_percussion": "#ffbfa2", "music_role_texture": "#fffffd",
         "success": "#5d8038", "warning": "#f7ca49", "danger": "#ffffff", "info": "#13aced",
-        "map_orbit_planet": "#4fa2f5e0", "map_orbit_moon": "#ff999ac0", "map_orbit_minor": "#6d62d0c0", "map_belt": "#f800ccc0", "map_belt_outer": "#99ff47c0", "map_reference": "#fffffde0"
+        "map_orbit_planet": "#4fa2f5e0", "map_orbit_moon": "#ff999ac0", "map_orbit_minor": "#6d62d0c0", "map_belt": "#f800ccc0", "map_belt_outer": "#99ff47c0", "map_reference": "#fffffde0",
+        "map_home_free": "#99ff47", "map_home_taken": "#ff999a", "map_home_yours": "#f800cc", "map_home_park": "#6d62d0", "map_home_shared": "#4fa2f5",
+        "map_road_done": "#6d62d0", "map_road_now": "#ff999a", "map_road_next": "#99ff47", "map_road_later": "#f800cc"
       },
       "light": {
         "chart_1": "#050000", "chart_2": "#000044", "chart_3": "#0f0677", "chart_4": "#b42f68", "chart_5": "#003c54", "chart_6": "#902718", "chart_7": "#62a544", "chart_8": "#e04509",
         "music_role_pad": "#050000", "music_role_bass": "#000044", "music_role_drone": "#0f0677", "music_role_choir": "#b42f68", "music_role_bells": "#003c54", "music_role_melody": "#902718", "music_role_percussion": "#62a544", "music_role_texture": "#e04509",
         "success": "#0b8a0c", "warning": "#884514", "danger": "#46000a", "info": "#133775",
-        "map_orbit_planet": "#4fa2f5e0", "map_orbit_moon": "#ff999ac0", "map_orbit_minor": "#6d62d0c0", "map_belt": "#f800ccc0", "map_belt_outer": "#99ff47c0", "map_reference": "#fffffde0"
+        "map_orbit_planet": "#4fa2f5e0", "map_orbit_moon": "#ff999ac0", "map_orbit_minor": "#6d62d0c0", "map_belt": "#f800ccc0", "map_belt_outer": "#99ff47c0", "map_reference": "#fffffde0",
+        "map_home_free": "#99ff47", "map_home_taken": "#ff999a", "map_home_yours": "#f800cc", "map_home_park": "#6d62d0", "map_home_shared": "#4fa2f5",
+        "map_road_done": "#6d62d0", "map_road_now": "#ff999a", "map_road_next": "#99ff47", "map_road_later": "#f800cc"
       }
     }
   ]

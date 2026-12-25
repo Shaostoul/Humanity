@@ -11,7 +11,7 @@ use rusqlite::params;
 /// whole server does not load every message's words under the writer lock. Both columns are
 /// nullable and a System message (an admin's /lockdown) has no author: read as Option, a missing
 /// one as empty, which owns no file. Reading NULL as text failed the whole sweep, for ever.
-fn departing<P: rusqlite::Params>(conn: &rusqlite::Connection, select: &str, p: P) -> Result<Vec<(String, String)>, rusqlite::Error> {
+pub(super) fn departing<P: rusqlite::Params>(conn: &rusqlite::Connection, select: &str, p: P) -> Result<Vec<(String, String)>, rusqlite::Error> {
     let mut stmt = conn.prepare(select)?;
     let rows = stmt.query_map(p, |r| {
         Ok((r.get::<_, Option<String>>(0)?.unwrap_or_default(), r.get::<_, Option<String>>(1)?.unwrap_or_default()))
@@ -81,7 +81,7 @@ pub struct ChannelPage {
 /// Move channel `old` and everything filed under it to `new`, on a connection whose transaction
 /// the caller holds: the channel's row (its read and post levels, its `anyone_since` stamp, its
 /// Federated tick and its place in the list go with it), its lines, replies and lines from linked
-/// servers, the reactions and the pins. Each line's stored copy (`raw_json`, which the history is
+/// servers, the reactions, the pins and the traces of copies removed here. Each line's stored copy (`raw_json`, which the history is
 /// served from) names its channel too and is rewritten with it: left as it was, the apps would
 /// file the whole history under a channel that no longer exists and show none of it (found
 /// 2026-11-02 renaming #general to #global; `/channel-edit`'s rename had the same gap). The search
@@ -99,6 +99,7 @@ pub(super) fn move_channel_on(conn: &rusqlite::Connection, old: &str, new: &str)
     )?;
     conn.execute("UPDATE reactions SET channel = ?1 WHERE channel = ?2", params![new, old])?;
     conn.execute("UPDATE pinned_messages SET channel = ?1 WHERE channel = ?2", params![new, old])?;
+    conn.execute("UPDATE fed_removed SET channel = ?1 WHERE channel = ?2", params![new, old])?;
     Ok(true)
 }
 
@@ -143,8 +144,10 @@ impl Storage {
                 .unwrap_or_default()
                 .as_millis() as i64;
             let rows = conn.execute(
-                "INSERT OR IGNORE INTO channels (id, name, description, created_by, created_at, read_level, post_level) VALUES (?1, ?2, ?3, ?4, ?5, 'members', ?6)",
-                params![id, name, description, created_by, now, post.as_str()],
+                "INSERT OR IGNORE INTO channels (id, name, description, created_by, created_at, read_level, post_level, keep_minutes) VALUES (?1, ?2, ?3, ?4, ?5, 'members', ?6, ?7)",
+                // A default channel comes with its keep time whoever makes it: #announcements made
+                // again by hand still keeps its posts.
+                params![id, name, description, created_by, now, post.as_str(), crate::relay::default_channels::get(id).and_then(|c| c.keep_minutes).and_then(humanity_protocol::keep_time::room_time)],
             )?;
             Ok(rows > 0)
         })
@@ -203,6 +206,35 @@ impl Storage {
         self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET max_chars = ?1 WHERE id = ?2", params![n, id])? > 0))
     }
 
+    /// The text pinned at the top of a channel (2026-12-24, docs/design/chat-channels.md section 8);
+    /// empty when it has none or there is no such channel. Not a pinned message: those are lines
+    /// people wrote, kept in `pinned_messages`.
+    pub fn channel_pinned_text(&self, id: &str) -> String {
+        self.with_read_conn(|conn| conn.query_row("SELECT pinned_text FROM channels WHERE id = ?1", params![id], |row| row.get::<_, String>(0))).unwrap_or_default()
+    }
+
+    /// Set the text pinned at the top of a channel (empty: none), trimmed and kept at most
+    /// `PINNED_TEXT_CEILING` characters. Returns false when there is no such channel.
+    pub fn set_channel_pinned_text(&self, id: &str, text: &str) -> Result<bool, rusqlite::Error> {
+        let text: String = text.trim().chars().take(humanity_protocol::chat_access::PINNED_TEXT_CEILING).collect();
+        self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET pinned_text = ?1 WHERE id = ?2", params![text.trim_end(), id])? > 0))
+    }
+
+    /// The heading a channel stands under in the list of rooms (2026-12-24, docs/design/
+    /// chat-channels.md section 10); empty: none, or no such channel.
+    pub fn channel_heading(&self, id: &str) -> String {
+        self.with_read_conn(|conn| conn.query_row("SELECT heading FROM channels WHERE id = ?1", params![id], |row| row.get::<_, String>(0))).unwrap_or_default()
+    }
+
+    /// Put a channel under a heading (empty: none), on one line and at most `HEADING_CEILING`
+    /// characters. A heading is nothing by itself: it is there while a room stands under it.
+    /// Returns false when there is no such channel.
+    pub fn set_channel_heading(&self, id: &str, heading: &str) -> Result<bool, rusqlite::Error> {
+        let line = heading.split_whitespace().collect::<Vec<_>>().join(" ");
+        let heading: String = line.chars().take(humanity_protocol::chat_access::HEADING_CEILING).collect();
+        self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET heading = ?1 WHERE id = ?2", params![heading.trim_end(), id])? > 0))
+    }
+
     /// Delete a channel.
     pub fn delete_channel(&self, id: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
@@ -235,7 +267,7 @@ impl Storage {
         })
     }
 
-    /// List all channels (id, name, description, read_only, category_id).
+    /// List all channels (id, name, description, read level).
     pub fn list_channels(&self) -> Result<Vec<(String, String, Option<String>, ReadLevel)>, rusqlite::Error> {
         // Read-only: SELECT + query_map. Read pool.
         self.with_read_conn(|conn| {
@@ -248,15 +280,15 @@ impl Storage {
         })
     }
 
-    /// List all channels with category info, their read and post levels AND the voice_enabled flag.
-    /// Used by `build_channel_list` so the broadcasted channel_list includes
+    /// List all channels with their read and post levels, the heading they stand under AND the
+    /// voice_enabled flag. Used by `build_channel_list` so the broadcasted channel_list includes
     /// the persisted voice toggle. Tuple shape is
-    /// `(id, name, description, (read_level, post_level), category_id, voice_enabled)`.
-    pub fn list_channels_with_categories_and_voice(&self) -> Result<Vec<(String, String, Option<String>, (ReadLevel, PostLevel), Option<i64>, bool)>, rusqlite::Error> {
+    /// `(id, name, description, (read_level, post_level), heading, voice_enabled)`.
+    pub fn list_channels_whole(&self) -> Result<Vec<(String, String, Option<String>, (ReadLevel, PostLevel), String, bool)>, rusqlite::Error> {
         // Read-only: SELECT + query_map (drives build_channel_list). Read pool.
         self.with_read_conn(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT id, name, description, read_level, post_level, category_id, COALESCE(voice_enabled, 1)
+                "SELECT id, name, description, read_level, post_level, heading, COALESCE(voice_enabled, 1)
                  FROM channels
                  ORDER BY COALESCE(position, 100) ASC, created_at ASC"
             )?;
@@ -1016,40 +1048,6 @@ impl Storage {
         })
     }
 
-    /// Expire public channel messages older than `days` (privacy
-    /// maximization, 2026-08-24). 0 = keep forever. Preserves pinned
-    /// messages (a pin is an explicit "keep this"). secure_delete zeroes
-    /// the freed pages; the caller/loop truncates the WAL. Returns rows
-    /// deleted. The chat files only they linked go too, with their poster
-    /// pictures, from `folders` (BUG-256, 2026-11-06), in one batch.
-    pub fn expire_messages_in(&self, days: i64, folders: super::files::Folders) -> Result<usize, rusqlite::Error> {
-        if days <= 0 {
-            return Ok(0);
-        }
-        let cutoff_ms = super::now_millis().saturating_sub((days as u64) * 86_400 * 1000) as i64;
-        // Preserve pinned messages: a pin is an explicit "keep this".
-        // Pins are keyed (from_key, original_timestamp), not id.
-        const EXPIRED: &str = "timestamp < ?1
-                   AND NOT EXISTS (
-                     SELECT 1 FROM pinned_messages p
-                     WHERE p.from_key = messages.from_key
-                       AND p.original_timestamp = messages.timestamp
-                   )";
-        let departed = self.with_conn(|conn| {
-            let departed = departing(conn, &format!("SELECT from_key, content FROM messages WHERE {EXPIRED} AND instr(content, '/uploads/') > 0"), rusqlite::params![cutoff_ms])?;
-            let n = conn.execute(&format!("DELETE FROM messages WHERE {EXPIRED}"), rusqlite::params![cutoff_ms])?;
-            // The traces of copies removed here (storage/federation_log.rs `fed_stamps_known`) go
-            // once they are older than this server keeps: filling in never copies what is older.
-            conn.execute("DELETE FROM fed_removed WHERE stamp < ?1", rusqlite::params![cutoff_ms])?;
-            if n > 0 {
-                self.wal_truncate(conn);
-            }
-            Ok::<_, rusqlite::Error>((n, departed))
-        })?;
-        self.delete_files_of_deleted_messages_in(&departed.1, folders); // the expired messages' files
-        Ok(departed.0)
-    }
-
     /// Get total message count.
     pub fn message_count(&self) -> Result<i64, rusqlite::Error> {
         // Read-only COUNT (stats). Read pool.
@@ -1309,11 +1307,6 @@ mod channel_message_tests {
         Storage::open_temp("chanmsg")
     }
 
-    /// A folder of the test's own, deleted when it drops.
-    fn temp(tag: &str) -> humanity_core::test_temp::TempPath {
-        humanity_core::test_temp::dir(tag)
-    }
-
     /// Build a minimal valid Chat message for a channel.
     fn chat(from: &str, content: &str, timestamp: u64, channel: &str) -> RelayMessage {
         RelayMessage::Chat {
@@ -1340,55 +1333,6 @@ mod channel_message_tests {
     /// Store a chat message in a channel and read it back, ordered oldest→newest.
     /// `load_channel_messages` must also inject the DB row id as `message_id`
     /// (clients rely on it to correlate `message_deleted` events).
-    /// A System message (an admin's /lockdown, `broadcast_and_store`) is stored with no author
-    /// (`from_key` NULL). The sweep and both clears read each departing message's author and words
-    /// for its files (BUG-256); reading NULL as text made every one of them fail on that row, for
-    /// ever, since the row that stopped the sweep could never be swept. Both survive it now: the
-    /// sweep removes a backdated System row, and a clear of the main channel goes through one.
-    ///
-    /// Seen red 2026-11-06 against `departing` as it was (both columns read as String, and every
-    /// departing message read): "the sweep removes it" failed (it returned Err on the System row).
-    #[test]
-    fn expiry_and_wipes_survive_a_message_with_no_author() {
-        let db = fresh_db();
-        // The test's own folders, never the relay's real data/uploads (deleted when they drop).
-        let (up, mem, res, wait) = (temp("sysrow_up"), temp("sysrow_mem"), temp("sysrow_res"), temp("sysrow_wait"));
-        let folders = super::super::files::Folders { uploads: &up, members: &mem, resume: &res, waiting: &wait };
-        db.store_message(&RelayMessage::System { message: "Lockdown is on.".into() }).unwrap();
-        let old = super::super::now_millis() as i64 - 40 * 86_400_000;
-        db.with_conn(|c| c.execute("UPDATE messages SET timestamp = ?1 WHERE msg_type = 'system'", rusqlite::params![old])).unwrap();
-        assert_eq!(db.expire_messages_in(30, folders).expect("the sweep removes it"), 1, "the old System row is swept");
-        db.store_message(&RelayMessage::System { message: "Lockdown is off.".into() }).unwrap();
-        let cleared = db.wipe_channel_messages_in(humanity_protocol::chat_access::MAIN_CHANNEL, folders).expect("the clear goes through");
-        assert_eq!(cleared, 1);
-        db.store_message(&RelayMessage::System { message: "Again.".into() }).unwrap();
-        assert_eq!(db.wipe_messages_in(folders).expect("so does clearing everything"), 1);
-    }
-
-    /// Message retention (2026-08-24): expire_messages drops public
-    /// messages older than the window but PRESERVES pinned ones, and
-    /// 0 = keep forever.
-    #[test]
-    fn expire_messages_respects_window_and_pins() {
-        let db = fresh_db();
-        let now = super::super::now_millis();
-        let old_ts = now - 40 * 86_400 * 1000; // 40 days ago
-        let fresh_ts = now - 1 * 86_400 * 1000; // yesterday
-        db.store_message_in_channel(&chat("alice", "ancient", old_ts, "global"), "global").unwrap();
-        db.store_message_in_channel(&chat("bob", "ancient-but-pinned", old_ts + 1, "global"), "global").unwrap();
-        db.store_message_in_channel(&chat("carol", "recent", fresh_ts, "global"), "global").unwrap();
-        db.pin_message("global", "bob", "bob", "ancient-but-pinned", old_ts + 1, "admin").unwrap();
-        // 0 = keep forever: nothing expires.
-        let (up, mem, res, wait) = (temp("window_up"), temp("window_mem"), temp("window_res"), temp("window_wait"));
-        let folders = super::super::files::Folders { uploads: &up, members: &mem, resume: &res, waiting: &wait };
-        assert_eq!(db.expire_messages_in(0, folders).unwrap(), 0);
-        assert_eq!(db.message_count().unwrap(), 3);
-        // 30-day window: the un-pinned ancient message goes; pinned + recent stay.
-        let removed = db.expire_messages_in(30, folders).unwrap();
-        assert_eq!(removed, 1, "only the un-pinned 40-day-old message expires");
-        assert_eq!(db.message_count().unwrap(), 2);
-    }
-
     #[test]
     fn store_and_load_channel_messages_roundtrip() {
         let db = fresh_db();

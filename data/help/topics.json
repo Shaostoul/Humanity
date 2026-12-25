@@ -204,7 +204,7 @@
       "body": [
         "Life's Market is like a flea market everyone can use: people offer real things and services, and you find what you need.",
         "Pick a category, search or sort the listings, and open one to see it. <strong>Message Seller</strong> starts a conversation; <strong>Create Listing</strong> offers something of your own.",
-        "Trading game items with other players is on Play's Market, under Play.",
+        "Nothing in the game is bought or sold: things aboard are printed, shared and recycled. The Workshop, under Play, shows what you can make.",
         "HumanityOS never handles payment: it lists and introduces, and the two of you settle directly."
       ]
     },
@@ -307,11 +307,13 @@
         "The Library is what you read; the How-to page is what you do, step by step."
       ]
     },
-    "crafting": {
-      "title": "Crafting",
+    "workshop": {
+      "title": "Workshop",
       "body": [
-        "Every recipe in the game, in Avatar's Crafting column (on the website too): what it takes, what it makes and where to make it. Pick a kind, then a recipe to see its details.",
-        "In the desktop app, you can make what you have the parts for: it joins the queue, which shows how far along each item is.",
+        "The Workshop is where you make things in the game. Two buttons at the top choose what it shows. <strong>Your workshop</strong> has what you make by hand and what the benches and printers in your home make. <strong>The colony's laboratory</strong> has the big machines everyone shares, for what no home can make, such as vehicles.",
+        "<strong>Benches</strong> lists the places where things are made, with how many recipes each has and what it is doing now. Press one to see only what it makes. <strong>Recipes</strong> is the list: pick a kind or type a word to find one, then press it. <strong>Making</strong> shows the recipe you pressed: what it takes, how much of that you have, and what comes out.",
+        "Press <strong>Craft</strong> to make it by hand. What only a machine can make goes on that machine's list instead. Both show below, with how far along each is. What a machine makes by itself to keep in stock is set on the Your home page.",
+        "The game runs in the desktop app only. On the website this page is an example, with every recipe to look up.",
         "<strong>A campfire</strong> takes 6 Raw Stone and 3 Wood Logs. In the desktop app, pick it under Structures and press <strong>Build</strong>, or use the Campfire ability. The game lets you build one only on a planet's open ground, never aboard the ship or under a roof. In the Normal play mode you never leave the ship; in the Dev play mode, with cheats switched on, Travel on the Cheats page takes you to a planet. While its logs burn it has flames, smoke, a few sparks and a warm light, hot air over it makes what is behind it waver, and it warms you more the closer you stand. When the logs are gone it goes out. Press the Use key (E) at it to put on a Wood Log from your pack; that lights it again too."
       ]
     },
@@ -326,9 +328,9 @@
       "title": "Avatar",
       "body": [
         "Avatar is you in the game, the first of Play's pages. Across the top: the world you will go into and who goes in, the characters saved on this computer (pick one for <strong>Enter the world</strong>), <strong>Choose who and where</strong> for the full character picker, and <strong>Enter the world</strong>. Pressing Play in the menu opens this page: it never starts the game by itself.",
-        "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs, then your skills: each one's stage in words, what it lets you do and what the next stage asks, and the abilities they unlock), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Crafting</strong>. Pick an item to see its details and what you can do with it. Your home's storage, garden, mining and vehicles are on the Your home page, under Your things.",
+        "Below, in columns: <strong>You</strong> (how you are, what you wear and what you carry, and how much it weighs), <strong>Quests and the fleet</strong> (your quests step by step, then what the fleet has and what you used of it and gave it) and <strong>Skills</strong> (each one's stage in words, what it lets you do and what the next stage asks, and the abilities they unlock). Making things is on the Workshop page. Pick an item to see its details and what you can do with it. Your home's storage, garden, mining and vehicles are on the Your home page, under Your things.",
         "Arrange moves a section to another column or hides it; the same choice is written in data/gui/avatar.ron, which Notepad can change. Collapse all, Expand all and Start collapsed open and close every section at once. A narrower window shows as many columns as fit, the rest under the first ones; a phone held upright shows one at a time, with a button per column.",
-        "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Avatar page filled in from the game's own files, with the recipe book to look things up in."
+        "This is the game. The things you own in real life go on the Stuff page. The game runs in the desktop app only; on the website this page is an example of it, a new character's Avatar page filled in from the game's own files."
       ]
     },
     "your-home": {
@@ -379,8 +381,8 @@
     "theme": {
       "title": "Theme",
       "body": [
-        "How the whole app looks, in one place. The parts are listed down the side: Buttons and sizes, Colors, Icons, In the game, Lines and borders, Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, and Themes (whole looks, ready-made or your own).",
-        "A change shows at once on every page. <strong>Save theme</strong> keeps it for the next time you open the app, <strong>Undo</strong> goes back to the look you last saved, and <strong>Back to the start</strong> to the look the app comes with. That button is always drawn in the app's own look, so you can find it even if you made everything one color.",
+        "How the whole app looks, in one place. The parts are listed down the side: Buttons and sizes, Colors, Icons, In the game (in the desktop app only), Lines and borders, Maps and charts, Menu and corners, Movement, Panels and backgrounds, Text, and Themes (whole looks, ready-made or your own).",
+        "A change shows at once on every page. In the desktop app, <strong>Save theme</strong> keeps it for the next time you open the app, and <strong>Undo</strong> goes back to the look you last saved. On the website there is no Save button: your changes are kept in this browser as you make them, and <strong>Undo</strong> goes back to the look you had when you opened this page. In both, <strong>Back to the start</strong> goes to the look HumanityOS comes with. That button is always drawn in the app's own look, so you can find it even if you made everything one color.",
         "The strip at the top is a sample of the everyday buttons and boxes: watch it while you move a slider.",
         "In the desktop app, everything here is one text file, data/gui/theme.ron; each ready-made theme is a file in data/gui/looks and each icon a file in data/gui/icons. Edit any of them in a text editor and the app shows it."
       ]
@@ -440,8 +442,9 @@
     "roadmap": {
       "title": "Roadmap",
       "body": [
-        "Where HumanityOS is going, by theme: what is done, what is being built and what is planned next. It is the same list the people building HumanityOS work from.",
-        "At the top: Right now (what is being worked on next) and the newest three updates, with Every update to open the Devlog. The filters show only what is done, being built, next, planned or for the future, and each theme folds away."
+        "Where HumanityOS is going, as a path to fly along. Every world on it is one thing the people building HumanityOS work on: a finished one is alive, one being built is half done, and a planned one is only lines.",
+        "Press a world to read what it is, and Read more for all of it. Turn the mouse wheel, drag, or press the arrow keys to fly along. Done, Now, Next and Later jump there.",
+        "As a list shows the same things by theme, with a filter and the newest three updates at the top."
       ]
     },
     "devlog": {
@@ -490,6 +493,7 @@
       "title": "Colony",
       "body": [
         "The places people live. The buttons at the top name every colony: yours first, marked (your home), then the others, today Earth. Press one to see it. <strong>Where you live</strong> says whether your home is in the colony shown and, in the mothership, gives its address, the one the Map's Find knows it by.",
+        "<strong>Spec sheet</strong> (with the mothership chosen) opens the ship's own sheet: a small model of it, which you turn by dragging or with the arrow keys, and its numbers beside it. Point at a number to read what it means, and press More numbers for the rest. The game works every one of them out from the ship's files; the list of rows is the file data/sheets/ship.ron.",
         "<strong>The planet</strong> (on a planet, such as Earth) says how big it is, how strongly it pulls and how long its day is, read from the same file the game draws the planet from.",
         "<strong>What things really cost</strong> (on Earth) lists real prices in US dollars for food, metals, fuels, building materials and vehicles, and how much of each the world and the United States produce in a year. Press a row to see what each number counts, the day it was read, and a button that opens the source it came from.",
         "<strong>The colony's power</strong> shows its power plant, whether your home is tied to it, what your home draws from it and gives back now, and the totals of its meter. The mothership's plant is a row of reactors, one for every 500 homes. Your home's own power (what it makes, uses and stores) is on the Your home page.",
@@ -497,15 +501,6 @@
         "<strong>The yard</strong> shows how far the ship's next ring of homes has come, built out of asteroids, and what sets its pace. Your home can give it iron, steel or nickel from its storage, one tonne or ten at a press. What you give does not come back.",
         "<strong>Find your way</strong> opens the Map, which finds anything in the colony (places, streets, homes, rooms, lifts and hangars) and shows the way there, on foot and by lift. <strong>The captain</strong>, <strong>The crew</strong> and <strong>The hangars</strong> will show who leads the colony, who lives and works in it, and what comes and goes; nothing is there yet.",
         "Each colony is a file in data/colonies/, and which widgets show, and in what order, is the file data/gui/colony.json: edit them in any text editor and the page follows when they are saved. On the website this page is an example of it."
-      ]
-    },
-    "game-market": {
-      "title": "Play's Market",
-      "body": [
-        "Play's Market is where players trade game items: what you carry in the game for what someone else carries. Real things are on Life's Market.",
-        "To trade, you both need the desktop app (items move only in the game), the same server, and to be online. A request reaches someone if they gave you their friendship pass (become friends in Chat) or set Trades to Anyone under Safety in Chat.",
-        "<strong>Trade with someone</strong> asks a person by their public key. Once they accept, each of you adds what you give from your backpack, then both press <strong>Confirm</strong>: what you offered leaves your backpack and what they offered arrives.",
-        "<strong>Sell orders</strong> list game items at a price: find them by item type, buy from one, or post your own. The server only records a sale; to get the items, trade with the seller."
       ]
     }
   },
@@ -579,9 +574,6 @@
     "/market": [
       "market"
     ],
-    "/game-market": [
-      "game-market"
-    ],
     "/menu": [
       "menu"
     ],
@@ -604,11 +596,8 @@
       "people",
       "identity"
     ],
-    "/avatar": [
-      "avatar",
-      "crafting",
-      "quests"
-    ],
+    "/avatar": ["avatar", "quests"],
+    "/workshop": ["workshop"],
     "/profile": [
       "profile",
       "identity"
@@ -684,7 +673,6 @@
     "Homes": "/home",
     "BugReport": "/bugs",
     "YourHome": "/your-home",
-    "Colony": "/colony",
-    "GameMarket": "/game-market"
+    "Colony": "/colony"
   }
 }

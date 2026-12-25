@@ -281,32 +281,44 @@ The world is the first ring of the steel ship, a generated colony ship (made fro
 
 #### A home of your own, and which kind
 
-The kinds of home a player can start in are data (`data/homes/starts.ron`). Today there is one, the **Homestead** (`homestead`, the default): one cell of the ship's floor with a small house round its lift, four greenhouses, a hens' run and open grass, on one of twelve plots. To hold a plot, read the ship's hash from `GET /api/server-info` (`ship.hash`) and name it in your join, with the kind of home you want:
+The kinds of home a player can start in are data (`data/homes/starts.ron`). Today there is one, the **Homestead** (`homestead`, the default): one cell of the ship's floor with a small house round its lift, four greenhouses, a hens' run and open grass, on one of 56 plots. To hold a plot, read the ship's hash from `GET /api/server-info` (`ship.hash`) and name it in your join, with the kind of home you want:
 ```json
 {"type": "game_join", "player_name": "YourName", "ship_hash": "<ship.hash>", "start": "homestead"}
 ```
-`start` is a start id (1 to 32 of `a-z`, `0-9`, `-`, `_`); one that is unknown or not offered, or none, asks for the default. A plot you already hold is always kept, whatever you ask for. The welcome's `home_plot` is then `{"id": "p2", "kind": "homestead", "start": "homestead", "origin": [...], "size": [...]}`. When no plot of the kind you asked for is free you are a guest, and a guest's welcome carries `home_full` (the start you asked for) and `home_free` (each offered start with how many of its plots are free, for example `{"homestead": 0}`).
+`start` is a start id (1 to 32 of `a-z`, `0-9`, `-`, `_`); one that is unknown or not offered, or none, asks for the default. A plot you already hold is always kept, whatever you ask for. The welcome's `home_plot` is then `{"id": "r0-30-0", "kind": "homestead", "start": "homestead", "origin": [...], "size": [...]}`. When no plot of the kind you asked for is free you are a guest, and a guest's welcome carries `home_full` (the start you asked for) and `home_free` (each offered start with how many of its plots are free, for example `{"homestead": 0}`). A server whose homes are not open yet makes everybody without one a guest and says `home_not_open: true` instead of `home_full`.
 
-Ask where you live on this server, and what is free, at any time after identifying (you need not be in the world):
+Ask where you live on this server, and what is free, at any time after identifying (you need not be in the world).
+`ring` is optional: with it the answer has the map of that ring of the ship, the first being 0:
 ```json
-{"type": "game_home_request"}
+{"type": "game_home_request", "ring": 0}
 ```
 Choose a home while you hold none there:
 ```json
 {"type": "game_choose_home", "start": "homestead"}
 ```
-Both are answered to you alone with `game_home`:
+Move the home you hold to another plot of the same kind, with everything built on it, at most once a minute (60 s
+after you were given one too). Holding none, you are given the plot you name, if it is free:
+```json
+{"type": "game_move_home", "plot": "r0-20-1"}
+```
+When no home is free, take a bunk in the barracks, and when no bunk is free either, join the emergency transport list for
+the next mothership (`false` takes you off it again); a home ends either:
+```json
+{"type": "game_take_bunk"}
+{"type": "game_transport_list", "join": true}
+```
+All of them are answered to you alone with `game_home`:
 ```json
 {
   "type": "game_home",
-  "plot": {"id": "p2", "kind": "homestead", "start": "homestead"},
+  "plot": {"id": "r0-30-0", "kind": "homestead", "start": "homestead"},
   "starts": [
     {"id": "homestead", "name": "Homestead", "sentence": "One plot of the ship's floor: ...", "offered": true, "free": 10}
   ],
   "chose": true
 }
 ```
-`plot` is null when you hold no home there. A refused choice has `refused` (`holds_one`: you already hold a home, and moving is not built yet; `full`; `not_offered`; `again`: asked within 200 ms of your last ask, or a server error; `no_ship`) and a sentence to show in `message`. The answer names only your own plot and counts: nobody is told who lives where. A choice made while you stand in the world as a guest takes effect at your next join (the server hands out plots only at a join), so leave and join again. An account erased on this server, or one banned from the game world, is refused a choice the way its join would be (`game_join_denied`).
+`plot` is null when you hold no home there. Its `id` is the ring, the row along the ship, and how far out from Main Street the home is (0 the first past it, 1 the first before it, 2 the second past it, and so on), which make its address: house `out * 2 + row % 2 + 1` on street `row / 2 + 1` with the half rounded up, here 1 Street 16. A refused choice has `refused` (`holds_one`: you already hold a home; `not_open`: this server gives no homes yet, as `open: false` in every answer says; `full`; `not_offered`; for a move `not_a_home`, `taken` and `too_soon`, with the seconds left in `wait_s`; for a bunk or the list `home_free`, `bunk_free` and `no_bunk`; `again`: asked within 200 ms of your last ask, or a server error; `no_ship`) and a sentence to show in `message`. A move that was made has `moved: true` (with `chose: true` when it is your first home there). While you hold a home and may not move yet, `wait_s` is how many seconds are left. The `map` has the ring's `rows` and `cols`, its measures in metres, and `kinds`, one letter a plot, row by row: `h` a free home, `t` a home somebody lives in, `x` a home not open yet, `c` a shared place, `p` a park, `s` stairs, `r` a ramp, `l` a shaft, `a` the herds' grass. In it a row's plots run right round the ring from Main Street, so home 1 out is the last of its row. Which homes are lived in is told anew once a minute. Nobody is told who lives where. The `room` says how many `bunks` the barracks has and how many are free (`bunks_free`), how many people are `waiting` on the transport list, whether you have a `bunk`, and your `number` on the list (0 when you are not on it). Without a key, `GET /api/ship/homes?ring=0` gives anybody the same `map` and the totals, with how much they grew in the last seven days (`new_7_days`, which your own answer has too when it has the map), made anew once a minute. A choice made while you stand in the world as a guest takes effect at your next join (the server hands out plots only at a join), so leave and join again. An account erased on this server, or one banned from the game world, is refused a choice the way its join would be (`game_join_denied`).
 
 ### Perceiving Your Surroundings
 
@@ -366,7 +378,7 @@ The reply's `supply` says how the server runs its fleet's stores: `"unlimited"` 
 
 ### The fleet ledger
 
-Every meal you take is a line of your fleet ledger, and so is anything you give the fleet: the server keeps, for each player, what they used from the fleet and what they contributed, each line valued in credits (`data/ship/fleet_ledger.ron`), with a balance that is in the black above 0.05 CR and in the red below -0.05. A `take_meal` reply names the good the meal is (`meal_item`, a Basic Ration). Give items at a fleet store within 5 m (`give_id` and `home` are ids of yours, 1 to 64 letters, digits, `-` or `_`: `home` names the inventory the items come from, so you can later ask for that home's gives; `creative: true` when the items were made from nothing, which the fleet records without counting; sending the same give again is answered with the line already recorded, `"already": true`):
+Every meal you take is a line of your fleet ledger, and so is anything you give the fleet: the server keeps, for each player, what they used from the fleet and what they contributed, each line counted by weight or in kilowatt-hours (`data/ship/fleet_ledger.ron`; nothing has a price, for there is no money in the game), with a balance for each of the two: in the black when they gave more than they used, in the red when they used more. A `take_meal` reply names the good the meal is (`meal_item`, a Basic Ration). Give items at a fleet store within 5 m (`give_id` and `home` are ids of yours, 1 to 64 letters, digits, `-` or `_`: `home` names the inventory the items come from, so you can later ask for that home's gives; `creative: true` when the items were made from nothing, which the fleet records without counting; sending the same give again is answered with the line already recorded, `"already": true`):
 ```json
 {"type": "game_fleet_give", "give_id": "my-give-1", "home": "my-home", "entity_id": 12, "item_id": "bread_0", "quantity": 2}
 ```
@@ -389,6 +401,24 @@ The `game_fleet_ledger` reply carries `used_value`, `contributed_value`, `balanc
 | `game_fleet_ledger_request` | Read your own fleet ledger (used, contributed, balance) |
 | `game_home_request` | Where you live on this server, and how many homes of each kind are free (answered with `game_home`) |
 | `game_choose_home` | Choose a kind of home (`start`) while you hold none on this server (answered with `game_home`) |
+| `game_move_home` | Move the home you hold to another plot (`plot`), once a minute (answered with `game_home`) |
+| `game_take_bunk` | Take a bunk in the barracks when you have no home (answered with `game_home`) |
+| `game_transport_list` | Join (`join: true`) or leave the emergency transport list, for people with no home (answered with `game_home`) |
+
+Other players' movement reaches you as a binary message, about 30 times a second, with some 14 bytes for each player in view who moved: where they were at one moment of their own clock, which way they face and go, and how they stand when there is something to say. Its first byte is 2; the layout is at the top of `crates/humanity-core/src/move_row.rs`, and `scripts/lib/move-row.js` reads it. The nearest 8 players are in it whenever they move and the others less often, each group with how long until its next row (`data/ship/shared_world.ron`).
+
+### Who Is Here
+
+Signing in tells you of yourself and the server's owner alone (`peer_list`, with how many members there are and how many of them are online). Ask for the rest:
+
+| Message | Answer |
+|---------|--------|
+| `{"type":"members_list","open":true,"search":"","from":0}` | `members_page`: 100 rows from `from` on, whoever is online first and then by name, and `more`. While the list is open every change comes as `members`. Send `"open":false` when you are done |
+| `{"type":"members_watch","ids":[...],"more":true}` | `members`: a row for each of these people, and then each change to one of them (400 at most) |
+| `{"type":"members_named","names":["ann"]}` | `members_named`: whoever goes by those names |
+| `{"type":"member_key","id":"..."}` | `member_key`: that person's whole public key |
+
+A row is `{id, name}` and whatever else there is to say (`role`, `online`, `status`, `live`, `card`). An `id` is the 22 letters after `did:hum:` in the person's DID, so check a key you are given against the id you asked for: it is the first 16 bytes of the key's BLAKE3 hash, in base58. The id is not a key to seal with; that comes only from the person's own signed key card (`key_card_request`).
 
 ### Example Session
 

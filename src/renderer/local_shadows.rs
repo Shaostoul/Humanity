@@ -20,7 +20,7 @@
 //!    rank and packed largest first in Morton order (`pack_tiles`). Line lights (strips) are not
 //!    shadowed in rung 1 (their emitter is a segment; rung 3 of the plan).
 //! 3. Adds the NEAR SUN view: an orthographic tile around the eye along the sun that lights the
-//!    scene (`Renderer::cur_sun`, the hull-frame sun aboard), so the homes, furniture and bodies
+//!    scene (`Renderer::near_light`, the hull-frame sun aboard), so the homes, furniture and bodies
 //!    shade the sunlight that reaches them, which the 0.73 m far map never could. The shader
 //!    multiplies it into every sun term (`sun_shadow_offset`), so the terrain under you, a shelf
 //!    under a shelf and the floor under a chair all get it.
@@ -691,7 +691,8 @@ pub struct AtlasView {
 
 /// The Sun's radius over its distance: 0.267 degrees (the Moon's is within a tenth of it).
 pub const SUN_SLOPE: f32 = 0.00465;
-/// The widest a shadow is blurred, texels either way, and as a share of its tile. LOCKSTEP with `shadow_soft` in
+/// The widest a shadow is blurred, texels either way, and as a share of its tile (the share alone under a ring's strip of light,
+/// which is wide: `RingShade::strip_slope`). LOCKSTEP with `shadow_soft` in
 /// 00-bindings-vertex.wgsl.
 pub const SOFT_MOST: f32 = 16.0;
 pub const SOFT_SHARE: f32 = 32.0;
@@ -1423,11 +1424,12 @@ impl Renderer {
         let sun_on = self.local_shadows.near_pin.unwrap_or(true)
             && self.sun_cascades.shadows_on(self.sun_shadows)
             && level.sun_tile > 0
-            && self.cur_sun.2 > 0.0;
-        let toward_sun = Vec3::from(self.cur_sun.0);
+            && self.near_light().2 > 0.0;
+        // A ring's own light while the eye is in one or about to be, else the Sun's or the Moon's.
+        let toward_sun = Vec3::from(self.near_light().0);
         // On a ring's deck both views from above look from under the roof (renderer/ring_shade.rs).
         // An eye outside the ring has no deck under it.
-        let deck = self.ring_shade_now().filter(|_| self.ring_light[0][3] > 0.5);
+        let deck = self.ring_shade_now().filter(|_| self.ring_light.near.is_some());
         let sun_reach = deck.map_or(SUN_REACH_M, |d| (d.view_top_m() - d.eye_m).clamp(4.0, SUN_REACH_M));
         let sun_view = (sun_on && toward_sun.length_squared() > 1e-8)
             .then(|| view_from_above(eye, toward_sun, level.sun_extent_m, level.sun_tile, sun_reach, level.sun_extent_m * 1.5));
@@ -1727,7 +1729,7 @@ impl Renderer {
                 near_sun = Some(views.len());
             }
             let carried = Some(views.len() + 1).filter(|&next| next < handed_on);
-            views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m, light: if soft && is_near { SUN_SLOPE } else { 0.0 } });
+            views.push(AtlasView { view_proj: seen.view_proj, tile: (0, 0, seen.tile), origin: seen.toward, ortho: true, texel_m: seen.texel_m, range: f32::INFINITY, partial, beyond: carried, deep_m: seen.deep_m, light: if soft && (is_near || deck.is_some()) { deck.map_or(SUN_SLOPE, |d| d.strip_slope()) } else { 0.0 } });
             view_casters.push(list);
             view_gpu.push(mask);
             view_light.push(None);
@@ -2723,7 +2725,7 @@ mod tests {
     /// already, wherever the eye is.
     #[test]
     fn the_wide_view_holds_the_deck_and_not_the_roof() {
-        let deck = super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], eye_m: 0.0, roof_m: 30.0 };
+        let deck = super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 0.0, roof_m: 30.0 };
         for eye_m in [1.7f32, 24.0, 60.0] {
             let d = super::super::ring_shade::RingShade { eye_m, ..deck };
             let eye = Vec3::new(3.0, 1.0, -2.0);

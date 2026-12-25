@@ -792,8 +792,10 @@ impl StarRenderer {
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
+            street_lamps: [[0.0; 4]; 6],
+            ship_lines: [[0.0; 4]; 4],
             exposure: super::camera::exposure_row(camera.exposure, camera.sunlit),
-            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8],
+            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniforms));
     }
@@ -876,6 +878,11 @@ pub const GALAXY_GLOW_ULTRA_URL: &str =
 /// The ultra bake's download size in bytes, shown on its button: the release asset's own size, read
 /// from GitHub's release record of `assets-glow-1` on 2026-11-10.
 pub const GALAXY_GLOW_ULTRA_BYTES: u64 = 103_902_016;
+/// The published file's SHA-256, as GitHub's release record gives it (2026-12-23): what is downloaded is
+/// used only when it is this file.
+pub const GALAXY_GLOW_ULTRA_SHA256: &str = "f5ab431787a8712ee53f46c331d0b6e714c94aeb2df3d457840bcc6553ffd3ac";
+/// The size of the picture that ships with the app (`data/galaxy_glow.png`).
+pub const GALAXY_GLOW_DIMS: (u32, u32) = (8192, 4096);
 /// Exact dimensions of the published ultra bake. The download verifier
 /// rejects anything else (wrong asset / truncation tripwire); update this
 /// alongside the URL if a new bake is ever published.
@@ -1536,6 +1543,15 @@ impl StarCatalogTier {
         }
     }
 
+    /// The published file's SHA-256, as GitHub's release record gives it (2026-12-23): what is downloaded
+    /// is used only when it is this file.
+    pub fn sha256(self) -> &'static str {
+        match self {
+            Self::Extended => "0beb5431fab210785507ca6eb5ea65867ea2e02336dfa2124b916cd893a0c0a8",
+            Self::Ultra => "5ad59e9076e41bb7f58fb98407b2868005e8a39b3a482a1bd370a74cef8febd1",
+        }
+    }
+
     /// Short tier name for UI labels and logs.
     pub fn label(self) -> &'static str {
         match self {
@@ -2010,11 +2026,20 @@ impl StarCatalog {
         picked
     }
 
+    /// Every star of magnitude `limit` or brighter: its unit direction, magnitude and colour index
+    /// ([`ci_to_rgb`]). The Maps page's night sky asks it; the server has no pages.
+    #[cfg(feature = "native")]
+    pub(crate) fn brighter_than(&self, limit: f32) -> impl Iterator<Item = ([f32; 3], f32, f32)> + '_ {
+        self.stars.iter().filter(move |s| s.mag <= limit).map(|s| (s.direction, s.mag, s.ci))
+    }
+
     /// Resolve a constellations.json endpoint name to a unit direction:
     /// proper name, then alias, then a direct "alp ori" Bayer key, then a
     /// "<Greek> <Genitive>" translation to a Bayer key (two-word genitives
     /// like "Canis Majoris" supported, v0.783).
-    fn resolve_endpoint(&self, raw: &str) -> Option<[f32; 3]> {
+    ///
+    /// The Maps page's night sky asks it too, so the map and the sky draw the same figures.
+    pub(crate) fn resolve_endpoint(&self, raw: &str) -> Option<[f32; 3]> {
         let lc = raw.to_ascii_lowercase();
         if let Some(d) = self.by_name.get(&lc) {
             return Some(*d);

@@ -287,9 +287,26 @@ test('every kind of recipe in the recipe book has words', () => {
   assert.deepStrictEqual(categories.filter((c) => !kinds[c]), []);
 });
 
+// Red, 2026-12-25: walnut and cherry the woods were called by the fruit's name in Spanish, and the
+// blueprint's furnace that melts ore by the name of the one that heats a home.
+test('one English name for two things is asked for twice when another language tells them apart', () => {
+  const key = (file, s) => file + '#name/' + s;
+  const files = ['items.csv', 'plants.csv', 'materials.csv'];
+  const en = new Map(files.flatMap((f) => ['Walnut', 'Bamboo'].map((s) => [key(f, s), s])));
+  const made = (code, words) => ({ meta: { code }, words: new Map(words), made: new Map(words.map(([k]) => [k, i18n.fingerprint(en.get(k))])), keepsMade: true });
+  const zh = made('zh', files.flatMap((f) => [[key(f, 'Walnut'), f === 'materials.csv' ? '胡桃木' : '核桃'], [key(f, 'Bamboo'), '竹子']]));
+  const es = made('es', [[key('items.csv', 'Walnut'), 'Nuez'], [key('items.csv', 'Bamboo'), 'Bambú']]);
+  const missing = [...en.keys()].filter((k) => !es.words.has(k));
+  assert.deepStrictEqual(tool.sameEnglish(missing, en, es, [zh]).left, [key('materials.csv', 'Walnut')]);
+  assert.strictEqual(es.words.get(key('plants.csv', 'Walnut')), 'Nuez');
+  assert.strictEqual(es.words.get(key('materials.csv', 'Bamboo')), 'Bambú');
+  // Nothing translated yet: both senses are asked for, each once.
+  assert.deepStrictEqual(tool.sameEnglish([...en.keys()], en, made('fr', []), [zh]).left, [key('items.csv', 'Walnut'), key('items.csv', 'Bamboo'), key('materials.csv', 'Walnut')]);
+});
+
 test('one English name in the tables is translated once', () => {
   const key = (file, field, s) => file + '#' + field + '/' + s;
-  const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['trade_goods.ron', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));
+  const en = new Map([['items.csv', 'Bread'], ['recipes.csv', 'Bread'], ['items.csv', 'Rope'], ['creatures.csv', 'Rope']].map(([f, s]) => [key(f, 'name', s), s]));
   const lang = { meta: { code: 'zh' }, words: new Map([[key('items.csv', 'name', 'Bread'), '面包']]), made: new Map([[key('items.csv', 'name', 'Bread'), i18n.fingerprint('Bread')]]), keepsMade: true };
   const missing = [...en.keys()].filter((k) => !lang.words.has(k));
   assert.deepStrictEqual(tool.sameEnglish(missing, en, lang), { left: [key('items.csv', 'name', 'Rope')], filled: [key('recipes.csv', 'name', 'Bread')] });

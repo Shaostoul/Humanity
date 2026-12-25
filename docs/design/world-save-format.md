@@ -18,7 +18,7 @@ data folder), [characters-and-servers.md](characters-and-servers.md),
 [character-and-save-custody.md](character-and-save-custody.md),
 [homes-as-profiles.md](homes-as-profiles.md), [offline-progression.md](offline-progression.md),
 [farm-clock.md](farm-clock.md), [home-machines.md](home-machines.md) (section 2.10),
-[crafting.md](crafting.md), [game-economy.md](game-economy.md),
+[crafting.md](crafting.md), [ship-stores.md](ship-stores.md),
 [ship-homes-increment-6-plan.md](ship-homes-increment-6-plan.md), the How-to
 [restore a save snapshot](../../data/how_to/humanityos/restore_save_snapshot.json).
 
@@ -60,6 +60,8 @@ A **save slot** (`SaveSlot`, `persistence.rs:358`) is which file is live:
   hex digits of your identity's public key, so a file list never names where you play. A server
   world starts you fresh from the start you choose there; only your name, look and outfit cross
   over (`src/engine/save_slot.rs`, the operator's rule of 2026-10-04).
+- **Shown**: a copy of a home being looked around (2026-12-25, [home-showcase.md](home-showcase.md)). It has no file:
+  `save_load::save_active_home` writes nothing while it is live, and your own world waits in memory and on disk.
 
 Which slot is live comes from the pairing the character picker made (`live_save::slot_for`,
 `live_save.rs:241`): a home pairing, no identity, no server, or an account erased on that server all
@@ -81,7 +83,7 @@ names are `WorldSave`'s):
 |---|---|
 | The file | `name`, `timestamp` (the wall-clock second the world is current to, below), `kind` (`"offline"` or `"server"`), `start` and `household` (which home design and machine file, `data/homes/starts.ron`), `server`, `ship_place` (ship id, ship file hash and plot), `home_plot_box`, `progress_saved` |
 | The character | `character_name`, `appearance`, `outfit`, `body` (health, vitals, running effects, a death, the day's intake; 2026-10-04), `wake_at` (which respawner), `urine_tank_person_days` |
-| What they carry | `inventory` (id and count per slot), `inventory_state` (wear and grade per slot, 2026-09-26), `inventory_age` (food age, 2026-10-04), `harvest_basket`, `credits` (-1 = none saved), `settled_trades`, `home_id`, `fleet_held`, `left_packs` |
+| What they carry | `inventory` (id and count per slot), `inventory_state` (wear and grade per slot, 2026-09-26), `inventory_age` (food age, 2026-10-04), `harvest_basket`, `home_id`, `fleet_held`, `left_packs` |
 | What they know | `skills` (level and XP per skill), `practice`, `quests` |
 | The home | `home` (the character's own design and machines, when built outside the Dev mode), `placed_items` (home storage's contents), `constructions` (builds, with progress, doors and fires), `deployed_vehicles`, `machine_settings` (recipes, keep targets, switches, thermostats), `machine_levels` (battery charge, tank litres, vessel contents), `machine_day_energy`, `ship_supply`, `ship_meals` |
 | Making things | `crafts` (batches in flight, from `active_crafts_export`: [crafting.md](crafting.md)), `machine_parts_kept` (the parts of a gram the machines hold until they make a whole one, 2026-12-22) |
@@ -160,14 +162,14 @@ progress or when your own home loads with "Start every session from the default 
 (`applies_progress`, `:828`). The save is **authoritative**: the backpack, vehicles, crops, soil
 memory, builds, the drone and (when recorded) the asteroids are cleared and rebuilt from the file, so
 loading one save over another never leaks anything across. Machines go back to their spawn level first
-and then take the saved levels by instance id. Credits apply only when saved (not -1). In-flight
+and then take the saved levels by instance id. In-flight
 crafts from the world it replaced are dropped (`abort_active_crafts`).
 
 **Rebuilt from the data files, not saved:** the ship and the home's structure (from the start's
 design, or the character's own `home`), the home's machines (from the household's machine file, with
 the saved settings and levels put back on them), the animals (respawned from
 `data/entities/livestock.ron`, then given their saved timers and care; the dead stay dead), and every
-registry (recipes, items, prices). **Not saved at all:** the player's position (a load stands you at
+registry (recipes, items). **Not saved at all:** the player's position (a load stands you at
 the home's front door, because a position means nothing without the frame and plot it was taken in,
 `save_load.rs:18-21`), the weather, the passive-income timer, the settings (config.json) and the
 identity (identity.json). Pieces a server keeps (`SharedPiece`) are never in a save.

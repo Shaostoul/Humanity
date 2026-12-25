@@ -108,7 +108,7 @@ pack). Rather than carry them, the canning station holds its canner: `data/craft
 `at_home` names the tools a craft takes from the home's storage wherever that storage counts for a
 craft (BUG-147's reach, as the craft's ingredients), and from the backpack anywhere. The homestead's
 canners start in the Barn (`data/places/seed.json`). A canner used from storage is not worn yet
-(rung 2). The Avatar page's Crafting section says where each tool is ("in home storage (it stays at home)"), and the
+(rung 2). The Workshop page says where each tool is ("in home storage (it stays at home)"), and the
 website says "(kept at home)".
 
 ## 2. Budget
@@ -142,7 +142,7 @@ clock per batch stepped with the crafts, still never networked.
   homestead's Barn and at the trading post). New recipes: Dry Apples, Dry Carrots (oven), Can Applesauce, Can Carrots, Can
   Potatoes (stove). `cook_dried_fruit` became Dry Apples (the no-legacy-names rule) and
   `cook_canned_food` (potatoes and carrots at a bare stove) became the two pressure-canned recipes.
-- The Avatar page's Crafting section's preserving card (`src/gui/pages/preserving_panel.rs`); the website's recipe book
+- The Workshop page's preserving card (`src/gui/pages/preserving_panel.rs`); the website's recipe book
   shows each procedure's method and its tested process from the same data.
 - The `Preserve` objective (`quests/objectives.rs`): a preserved food that came out safe reports
   `preserved_<item>`.

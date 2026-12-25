@@ -17,7 +17,8 @@
     {"id": "pdf", "name": "a PDF document", "label": "PDF", "icon": "document", "level": "view", "extensions": ["pdf"], "disguised_if": ["program", "script", "archive"]},
     {"id": "document", "name": "a document", "label": "Document", "icon": "document", "level": "view", "extensions": ["docx", "odt", "rtf", "xlsx", "ods", "pptx", "odp", "epub"], "disguised_if": ["program", "script"]},
     {"id": "text", "name": "a text file", "label": "Text", "icon": "text", "level": "view", "extensions": ["txt", "md", "json", "csv"], "disguised_if": ["program", "archive"]},
-    {"id": "model", "name": "a 3D model", "label": "3D model", "icon": "model", "level": "view", "extensions": ["stl", "obj", "glb", "gltf"], "disguised_if": ["program", "script", "archive"]}
+    {"id": "model", "name": "a 3D model", "label": "3D model", "icon": "model", "level": "view", "extensions": ["stl", "obj", "glb", "gltf"], "disguised_if": ["program", "script", "archive"]},
+    {"id": "home", "name": "a home", "label": "Home", "icon": "home", "level": "view", "extensions": ["home"], "disguised_if": ["program", "script", "archive"]}
   ],
   "disguised": "This file is named like {claimed} ({ext}), but what is inside is {actual}. Do not open it. This is a trick: people who want to steal your passwords or money, or harm your computer, give harmful files the names of pictures, videos or documents so you will open them.",
   "unknown": {
@@ -64,6 +65,11 @@
       {"poly": [24, 6, 40, 15, 40, 33, 24, 42, 8, 33, 8, 15], "closed": true},
       {"poly": [8, 15, 24, 24, 40, 15]},
       {"line": [24, 24, 24, 42]}
+    ],
+    "home": [
+      {"poly": [6, 24, 24, 8, 42, 24]},
+      {"poly": [11, 20, 11, 41, 37, 41, 37, 20]},
+      {"poly": [20, 41, 20, 28, 28, 28, 28, 41]}
     ],
     "archive": [
       {"rect": [6, 10, 36, 7]},

@@ -55,6 +55,8 @@ struct LevelsFile {
     auto_full_min_card_bytes: u64,
     /// The share of the card's own memory past which a level is warned about.
     warn_share: f64,
+    /// What the home's models take at Full, (textures, meshes), until this run has built one and measured it.
+    home_full_bytes: (u64, u64),
     levels: Vec<DetailLevel>,
 }
 
@@ -62,6 +64,7 @@ fn built_in() -> LevelsFile {
     LevelsFile {
         auto_full_min_card_bytes: 3 << 30,
         warn_share: 0.125,
+        home_full_bytes: (0, 0),
         levels: vec![DetailLevel {
             id: "full".into(),
             words: "furniture_detail.level.full".into(),
@@ -148,6 +151,12 @@ pub fn measured_full_bytes() -> Option<(u64, u64)> {
         2 if textures + meshes > 0 => Some((textures * 4, meshes)),
         _ => None,
     }
+}
+
+/// What the home's models take at Full, (textures, meshes): as measured in this run, and before a home was
+/// built the file's figure for the one a new game starts with (the settings are read before the world is).
+pub fn full_bytes() -> (u64, u64) {
+    measured_full_bytes().unwrap_or(file().home_full_bytes)
 }
 
 /// The memory a level's models take, from Full's measured figures: the meshes, and the textures

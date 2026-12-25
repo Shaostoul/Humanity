@@ -174,8 +174,8 @@ driving, building, harvesting, trading and the rest already in the file). Two ki
 3. Enter the world, open the **Avatar** page and its **Skills** section, and open the "Materials
    and making" group (a group starts closed until you have practised one of its skills). Basketry
    is there, marked "Not practised yet".
-4. Gather 200 g of fibre and make a Proofing Basket in the same page's Crafting section. Back in
-   the Skills section, Basketry has reached Novice, with your first "I can" sentence.
+4. Gather 200 g of fibre and make a Proofing Basket on the Workshop page. Back in
+   Avatar's Skills section, Basketry has reached Novice, with your first "I can" sentence.
 
 To look at every stage at once without the practice, the Cheats page has an **Every skill to
 Master** button, usable when Settings > Gameplay **Play mode** is **Dev** and the Cheats page's

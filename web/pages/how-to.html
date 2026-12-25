@@ -67,14 +67,17 @@
     .howto-list h2, .howto-view h2 { margin: 0 0 var(--space-xs); }
     .howto-list p { margin: 0; }
     .howto-tabs { margin: var(--space-sm) 0; }
-    .howto-card {
+    .howto-card, .howto-guide {
       display: block; width: 100%; box-sizing: border-box; margin-bottom: var(--space-sm); padding: var(--space-sm);
-      background: var(--bg-card); border: var(--line); border-radius: var(--radius);
+      background: var(--card-ground); border: var(--line); border-radius: var(--radius);
       color: var(--text); font: inherit; line-height: inherit; text-align: left; cursor: pointer;
     }
-    .howto-card:hover { border-color: var(--accent); }
+    .howto-card:hover, .howto-guide:hover { border-color: var(--accent); }
     .howto-card[aria-current="true"] { border-color: var(--accent); background: var(--bg-secondary); }
-    .howto-card > span { display: block; }
+    .howto-guide { text-decoration: none; }
+    /* It repeats what was typed, which may be long: it wraps, as the app's does. */
+    .howto-library { white-space: normal; text-align: left; }
+    .howto-card > span, .howto-guide > span { display: block; }
     .howto-planned .howto-name { color: var(--text-muted); }
     .howto-planned em { color: var(--text-muted); font-size: var(--text-sm); }
     .howto-card .howto-meta, .howto-meta { color: var(--text-muted); font-size: var(--text-sm); display: flex; gap: var(--space-xs) var(--space-sm); flex-wrap: wrap; align-items: center; }
@@ -143,11 +146,12 @@
 <script src="/shared/how-it-works.js"></script>
 <script src="/pages/files-panes.js"></script>
 <script src="/shared/plain-words.js"></script>
+<script src="/shared/front-door.js"></script>
 <script src="/shared/how-to-logic.js"></script>
 <main id="howto-root" class="hos-page" aria-live="off">
   <noscript><p data-i18n="how_to.web.no_script">The How-to page needs JavaScript. The same how-tos are in the desktop app, and as data in data/how_to/.</p></noscript>
 </main>
 <div id="howto-announce" class="howto-sr" aria-live="polite"></div>
-<script src="/pages/how-to-app.js?v=2026122231"></script>
+<script src="/pages/how-to-app.js?v=2026122501"></script>
 </body>
 </html>

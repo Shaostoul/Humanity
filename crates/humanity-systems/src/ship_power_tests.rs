@@ -33,13 +33,13 @@ fn the_shipped_reactor_is_the_helium_turbine_design() {
 }
 
 /// ONE REACTOR FOR EVERY 500 HOMES (master plan 1.8 and 1.24), counted ring by ring, so the ship's
-/// 17,055 homes a ring have 35 there and not 34.1. Seen red with the count rounded down (34).
+/// 16,577 homes a ring have 34 there and not 33.2. Seen red with the count rounded down.
 #[test]
 fn a_ship_has_a_reactor_for_every_500_homes_ring_by_ring() {
     let d = ShipPowerData::parse(SHIP_POWER_RON).expect("parses");
-    let p = ShipPlant::new(&d, 17_055.0, 2);
-    assert_eq!((p.reactors, p.homes), (70, 34_110.0));
-    assert_eq!(p.watts(), 21.14e9);
+    let p = ShipPlant::new(&d, 16_577.0, 2);
+    assert_eq!((p.reactors, p.homes), (68, 33_154.0));
+    assert_eq!(p.watts(), 20.536e9);
     assert_eq!(ShipPlant::new(&d, 500.0, 1).reactors, 1, "a whole section needs one, not two");
     assert!(ShipPowerData::parse(&SHIP_POWER_RON.replace("homes_a_reactor: 500.0", "homes_a_reactor: 0.0")).is_err(), "no homes to a reactor is refused");
 }
@@ -60,13 +60,13 @@ fn the_ships_reactors_carry_every_home_at_full_power_and_a_floor_in_daylight() {
     let home_w: f64 = home.instances.iter().filter_map(|m| home.catalog.get(&m.machine)).map(|t| f64::from(t.electrical_load_watts())).sum();
     assert!((25_000.0..70_000.0).contains(&home_w), "a homestead with everything on draws {home_w} W, within its own 69 kW line");
     // Drying the ring's air by day, its scrubbers and its workshops, a home's share (power.js, master plan 1.24).
-    let ship_w = 8_000.0;
+    let ship_w = 8_100.0;
     let every_home = (plant.homes * (home_w + ship_w) / plant.watts_each).ceil();
     // Lamps for the day over a home's share of the floor (data/ship/lamps.ron; cooling.js, master plan 1.25), on
-    // 38.35 km2 a ring of 17,055 homes, beside an ordinary day's kilowatt at home.
+    // 38.35 km2 a ring, the herds' grass among it, beside an ordinary day's kilowatt at home.
     let lamps = humanity_ship::ship_lamps::ShipLamps::load(&dir).expect("the lamps parse");
     let day_lux = f64::from(humanity_ship::sunline::Sunline::load(&dir).expect("the sunline parses").day.lux);
-    let lamps_w = lamps.whole_day_watts(38.35e6 / 17_055.0, day_lux);
+    let lamps_w = lamps.whole_day_watts(38.35e6 / ring.homes, day_lux);
     let daylight = (plant.homes * (lamps_w + 1_000.0 + ship_w) / plant.watts_each).ceil();
     println!("a homestead with everything on: {home_w:.0} W; every home at once takes {every_home} reactors and daylight by lamps {daylight}, of {}", plant.reactors);
     assert!(plant.reactors as f64 >= every_home * 1.1, "{} reactors for {every_home} at full power", plant.reactors);

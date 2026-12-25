@@ -86,7 +86,7 @@
     "history_open": "Started {date}, still open",
     "sources_title": "Sources",
     "source_dates": "dated {dated}, read {read}",
-    "undated": "undated",
+    "source_undated": "undated, read {read}",
     "planned_line": "Planned, not written yet. When it is written it will say:",
     "runs_kept": "Your runs are kept on this computer only, in {folder}.",
     "save_failed": "Could not save your progress: {why}",

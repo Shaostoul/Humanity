@@ -181,7 +181,7 @@
   // ── Flood defense (2026-11-27, docs/design/flood-defense.md; the desktop's twin is
   // src/gui/pages/server_settings/flood.rs, the same fields in the same order) ──
 
-  const FLOOD_LIMITS = ['reserved_percent', 'opening_per_address', 'sign_ins_per_minute_per_address', 'known_after_days', 'attack_sign_ins_per_minute', 'puzzle_bits', 'puzzle_max_bits'];
+  const FLOOD_LIMITS = ['reserved_percent', 'opening_per_address', 'sign_ins_per_minute_per_address', 'known_after_days', 'attack_sign_ins_per_minute', 'puzzle_bits', 'puzzle_max_bits', 'new_accounts_per_hour', 'new_accounts_most_per_hour'];
   // The owner's allowance is no limit, always, and has no row (flood.rs Tier::SETTABLE).
   const FLOOD_TIERS = ['new', 'member', 'verified', 'mod', 'admin'];
 
@@ -251,6 +251,100 @@
 
   function loadFlood() {
     run('flood.status', {}, 'flood-status', function (r) { status('flood-status', '', true); renderFlood(r.data); });
+  }
+
+  // ── The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15; the desktop's
+  // twin is src/gui/pages/server_settings/world_line.rs, the same fields in the same order) ──
+
+  const LINE_NUMBERS = ['people', 'address_share_percent', 'friends_share_percent', 'turn_seconds', 'kept_minutes', 'idle_minutes_in_line', 'idle_minutes_always'];
+  const LINE_SWITCHES = ['staff_go_ahead', 'members_go_ahead'];
+
+  function renderLine(view) {
+    const box = document.getElementById('line-view');
+    if (!box || !view || !view.rules) return;
+    const drawn = function (r) { renderLine(r.data); };
+    const boxes = {};
+    const numbers = el('div', { cls: 'srv-fields' }, LINE_NUMBERS.map(function (name) {
+      boxes[name] = floodBox(view.rules[name], 'line_admin.' + name + '_hint');
+      return el('label', {}, [el('span', { text: t('line_admin.' + name) }), boxes[name]]);
+    }));
+    const switches = LINE_SWITCHES.map(function (name) {
+      const on = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'line_admin.' + name + '_hint');
+      on.checked = view.rules[name] === true;
+      on.addEventListener('change', function () { run('line.set', { [name]: on.checked }, 'line-status', drawn); });
+      return el('label', { cls: 'srv-row' }, [on, el('span', { text: t('line_admin.' + name) })]);
+    });
+    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('line.set', floodTyped(boxes), 'line-status', drawn); });
+    const fewer = Number.isInteger(view.people_now) ? [small(t('line_admin.traffic_fewer', { people: view.people_now }))] : [];
+    box.replaceChildren(el('p', { text: t('line_admin.now', { inside: view.in_world || 0, waiting: view.waiting || 0 }) }), ...fewer, small(t('line_admin.cost')),
+      numbers, ...switches, small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
+  }
+
+  function loadLine() {
+    run('line.status', {}, 'line-status', function (r) { status('line-status', '', true); renderLine(r.data); });
+  }
+
+  // ── Traffic this month (2026-12-23, docs/design/flood-defense.md section 17; the desktop's twin is
+  // src/gui/pages/server_settings/traffic.rs, the same sentences and fields in the same order) ──
+
+  const TRAFFIC_NUMBERS = ['allowance_gb', 'begins_on', 'used_gb'];
+
+  /** What the server says of its month, in sentences: how much is used, how long it lasts, what it does about it. */
+  function trafficSentences(view) {
+    const date = window.HosWorldLine.dateWords.bind(null, window.i18n), ends = date(view.ends);
+    const says = [];
+    if (typeof view.percent === 'number') {
+      says.push(t('traffic_admin.used_of', { used: view.used_gb, allowed: view.rules.allowance_gb, percent: view.percent, date: ends }));
+      says.push(view.lasts === 'until' ? t('traffic_admin.lasts_until', { date: date(view.until) }) : t(view.lasts ? 'traffic_admin.lasts_month' : 'traffic_admin.lasts_unknown'));
+    } else says.push(t('traffic_admin.used', { used: view.used_gb, date: ends }));
+    if (view.people === 0) says.push(t('traffic_admin.closed', { date: ends }));
+    else if (view.people) says.push(t('traffic_admin.fewer', { people: view.people }));
+    if (typeof view.person_kb_s === 'number') says.push(t('traffic_admin.person', { kb: view.person_kb_s }));
+    says.push(t(view.counts === 'machine' ? 'traffic_admin.counts_machine' : 'traffic_admin.counts_server'));
+    return says;
+  }
+
+  function renderTraffic(view) {
+    const box = document.getElementById('traffic-view');
+    if (!box || !view || !view.rules) return;
+    const drawn = function (r) { renderTraffic(r.data); };
+    const boxes = {};
+    const numbers = el('div', { cls: 'srv-fields' }, TRAFFIC_NUMBERS.map(function (name) {
+      boxes[name] = floodBox(name === 'used_gb' ? Math.round(view.used_gb) : view.rules[name], 'traffic_admin.' + name + '_hint');
+      return el('label', {}, [el('span', { text: t('traffic_admin.' + name) }), boxes[name]]);
+    }));
+    const incoming = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'traffic_admin.count_incoming_hint');
+    incoming.checked = view.rules.count_incoming === true;
+    incoming.addEventListener('change', function () { run('traffic.set', { count_incoming: incoming.checked }, 'traffic-status', drawn); });
+    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('traffic.set', floodTyped(boxes), 'traffic-status', drawn); });
+    box.replaceChildren(...trafficSentences(view).map(function (words, n) { return n ? small(words) : el('p', { text: words }); }),
+      numbers, el('label', { cls: 'srv-row' }, [incoming, el('span', { text: t('traffic_admin.count_incoming') })]), small(t('line_admin.empty_keeps')), el('div', { cls: 'srv-row' }, [save]));
+  }
+
+  function loadTraffic() {
+    run('traffic.status', {}, 'traffic-status', function (r) { status('traffic-status', '', true); renderTraffic(r.data); });
+  }
+
+  // ── Homes: open or not, the map of them, and how long one is kept (2026-12-24, docs/design/ship-homes-and-logistics.md
+  // questions 19 and 20; the desktop's twin is src/gui/pages/server_settings/homes.rs, the same fields) ──
+
+  function renderHomes(view) {
+    const box = document.getElementById('homes-view');
+    if (!box || !view || !view.rules) return;
+    const drawn = function (r) { renderHomes(r.data); };
+    const switches = ['open', 'map'].map(function (name) {
+      const on = hint(el('input', { type: 'checkbox', cls: 'hos-check' }), 'homes_admin.' + name + '_hint');
+      on.checked = view.rules[name] === true;
+      on.addEventListener('change', function () { run('homes.set', { [name]: on.checked }, 'homes-status', drawn); });
+      return el('label', { cls: 'srv-row' }, [on, el('span', { text: t('homes_admin.' + name) })]);
+    });
+    const boxes = { away_days: floodBox(view.rules.away_days, 'homes_admin.away_days_hint') };
+    const save = btn('primary', 'line_admin.save', 'line_admin.save_hint', function () { run('homes.set', floodTyped(boxes), 'homes-status', drawn); });
+    box.replaceChildren(...switches, small(t('homes_admin.away_rule')), el('div', { cls: 'srv-fields' }, [el('label', {}, [el('span', { text: t('homes_admin.away_days') }), boxes.away_days])]), el('div', { cls: 'srv-row' }, [save]));
+  }
+
+  function loadHomes() {
+    run('homes.status', {}, 'homes-status', function (r) { status('homes-status', '', true); renderHomes(r.data); });
   }
 
   // ── Federation ──
@@ -449,6 +543,23 @@
    * Draw the table from the server's `view`. `kept` maps a channel id to the levels picked for it
    * that a Save could not set ({ read, post }), shown again so nothing picked is lost.
    */
+  /**
+   * The "Keep messages" line under a room's row, or under the table for the server's own time:
+   * the picker, and before Save what a shorter time deletes. `then(minutes)` is how long messages
+   * would be kept, `warn(minutes)` the words when that is less than `now`.
+   */
+  function keepLine(label, name, own, server, hintKey, now, warn, changed) {
+    const K = window.HosKeepTime;
+    const said = el('span', { cls: 'channel-keep-warn' });
+    const pick = K.picker(own, server, name, hintKey, function () { say(); changed(); });
+    const say = function () {
+      const then = K.kept(pick.value(), server === null ? 0 : server);
+      said.textContent = K.shortens(now, then) ? warn(K.words(then)) : '';
+    };
+    say();
+    return { value: pick.value, el: el('div', { cls: 'channel-keep' }, [el('span', { cls: 'srv-small', text: label }), pick.el, said]) };
+  }
+
   function renderChannels(view, kept) {
     const list = document.getElementById('channels-list');
     if (!list || !window.i18n) return;
@@ -478,6 +589,7 @@
     ]);
     const rows = [];
     const refresh = function () { save.disabled = !rows.some(function (r) { return r.changed(); }); };
+    const serverKeeps = Number(view && view.server_keep_minutes) || 0;
     channels.forEach(function (c) {
       const read = levelPicker(reads, c.read_level, 'admin.channels_read_hint');
       const post = levelPicker(posts, c.post_level, 'admin.channels_post_hint');
@@ -488,18 +600,38 @@
       window.i18n.hint(length, 'server_settings.page.channel_max_chars_box_hint');
       length.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.col_max_chars'));
       length.value = String(own);
+      // The text pinned at the channel's top (2026-12-24): a line of its own under the row, as the
+      // desktop app's, the whole table wide.
+      const pinned = el('textarea', { cls: 'hos-text channel-pinned-text', rows: '2', maxlength: String((view && view.pinned_text_ceiling) || 1000), placeholder: t('server_settings.page.pinned_text') });
+      window.i18n.hint(pinned, 'server_settings.page.pinned_text_hint');
+      pinned.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.pinned_text'));
+      const text = String(c.pinned_text || '');
+      pinned.value = text;
+      // The heading it stands under in the list of rooms (2026-12-24, /shared/room-headings.js).
+      const heading = el('input', { type: 'text', cls: 'hos-text channel-heading', maxlength: String((view && view.heading_ceiling) || 40) });
+      window.i18n.hint(heading, 'server_settings.page.heading_hint');
+      heading.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.heading'));
+      const under = String(c.heading || '');
+      heading.value = under;
       const k = kept && kept[c.id];
-      if (k) { read.value = k.read; post.value = k.post; if (k.max != null) length.value = String(k.max); }
+      if (k) { read.value = k.read; post.value = k.post; pinned.value = k.pinned; heading.value = k.heading; if (k.max != null) length.value = String(k.max); }
       const maxChars = function () { return Math.max(0, Math.min(ceiling, Math.floor(Number(length.value) || 0))); };
+      // How long it keeps its messages (2026-12-24): a time of its own, forever, or the server's.
+      const keeps = typeof c.keep_minutes === 'number' ? c.keep_minutes : null;
+      const keep = keepLine(t('keep_time.label'), '#' + c.name + ': ' + t('keep_time.label'), k ? k.keep : keeps, serverKeeps, 'keep_time.room_hint',
+        window.HosKeepTime.kept(keeps, serverKeeps), function (time) { return t('keep_time.shorter_room', { name: c.name, time: time }); }, refresh);
       const row = {
-        c: c, read: read, post: post, maxChars: maxChars,
-        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own; },
+        c: c, read: read, post: post, maxChars: maxChars, keep: keep.value,
+        pinned: function () { return pinned.value.trim(); }, heading: function () { return heading.value.trim(); },
+        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own || pinned.value.trim() !== text || keep.value() !== keeps || heading.value.trim() !== under; },
       };
       rows.push(row);
       read.addEventListener('change', refresh);
       post.addEventListener('change', refresh);
       length.addEventListener('input', refresh);
       length.addEventListener('change', refresh);
+      pinned.addEventListener('input', refresh);
+      heading.addEventListener('input', refresh);
       grid.appendChild(el('div', { cls: 'channel-access-row', role: 'row', 'data-channel': c.id }, [
         el('span', { cls: 'srv-name', role: 'cell', text: '#' + c.name }),
         el('span', { role: 'cell' }, [read]),
@@ -507,7 +639,15 @@
         el('span', { role: 'cell' }, [length]),
         el('span', { role: 'cell' }),
       ]));
+      grid.appendChild(el('div', { cls: 'channel-pinned-row', role: 'row' }, [el('span', { role: 'cell' }, [
+        pinned, keep.el, el('div', { cls: 'channel-under' }, [el('span', { cls: 'srv-small', text: t('server_settings.page.heading') }), heading]),
+      ])]));
     });
+    // The server's own time, for every room without one: `c` is null for it.
+    const all = keepLine(t('keep_time.server_label'), t('keep_time.server_label'), kept && '' in kept ? kept[''].keep : serverKeeps, null, 'keep_time.server_hint',
+      serverKeeps, function (time) { return t('keep_time.shorter_server', { time: time }); }, refresh);
+    rows.push({ c: null, keep: all.value, changed: function () { return all.value() !== serverKeeps; } });
+    grid.appendChild(el('div', { cls: 'channel-pinned-row', role: 'row' }, [el('span', { role: 'cell' }, [all.el])]));
     save.addEventListener('click', function () { saveChannels(rows); });
     refresh();
     list.appendChild(grid);
@@ -523,6 +663,18 @@
     const kept = {};
     let latest = null;
     for (const r of changed) {
+      const keep = r.keep();
+      if (!r.c) {
+        try {
+          const res = await A.adminRun('channels.keep', { minutes: keep });
+          if (res && res.data) latest = res.data;
+          lines.push({ ok: true, text: t('keep_time.server_saved', { time: window.HosKeepTime.words(keep) }) });
+        } catch (e) {
+          kept[''] = { keep: keep };
+          lines.push({ ok: false, text: t('keep_time.server_not_saved', { why: e && e.message ? e.message : String(e) }) });
+        }
+        continue;
+      }
       const read = r.read.value;
       const post = r.post.value;
       const max = r.maxChars();
@@ -532,6 +684,14 @@
       if (read !== r.c.read_level) what.push(t('chat.level_read_label'));
       if (post !== r.c.post_level) what.push(t('chat.level_post_label'));
       if (length) what.push(t('server_settings.page.col_max_chars'));
+      const text = r.pinned();
+      const pinned = text !== String(r.c.pinned_text || '');
+      if (pinned) what.push(t('server_settings.page.pinned_text'));
+      const keeps = keep !== (typeof r.c.keep_minutes === 'number' ? r.c.keep_minutes : null);
+      if (keeps) what.push(t('keep_time.label'));
+      const heading = r.heading();
+      const moved = heading !== String(r.c.heading || '');
+      if (moved) what.push(t('server_settings.page.heading'));
       try {
         if (levels) {
           const res = await A.adminRun('channels.access', { channel: r.c.id, read: read, post: post });
@@ -541,9 +701,21 @@
           const res = await A.adminRun('channels.length', { channel: r.c.id, max_chars: max });
           if (res && res.data) latest = res.data;
         }
+        if (pinned) {
+          const res = await A.adminRun('channels.pinned_text', { channel: r.c.id, text: text });
+          if (res && res.data) latest = res.data;
+        }
+        if (keeps) {
+          const res = await A.adminRun('channels.keep', { channel: r.c.id, minutes: keep === null ? window.HosKeepTime.AS_SERVER : keep });
+          if (res && res.data) latest = res.data;
+        }
+        if (moved) {
+          const res = await A.adminRun('channels.heading', { channel: r.c.id, heading: heading });
+          if (res && res.data) latest = res.data;
+        }
         lines.push({ ok: true, text: t('server_settings.page.channels_saved_row', { name: r.c.name, what: what.join(t('common.list_separator')) }) });
       } catch (e) {
-        kept[r.c.id] = { read: read, post: post, max: max };
+        kept[r.c.id] = { read: read, post: post, max: max, pinned: text, keep: keep, heading: heading };
         lines.push({ ok: false, text: t('server_settings.page.channels_not_saved_row', { name: r.c.name, why: e && e.message ? e.message : String(e) }) });
       }
     }
@@ -726,6 +898,13 @@
     loadFlood();
     const floodRefresh = document.getElementById('flood-refresh');
     if (floodRefresh) floodRefresh.addEventListener('click', loadFlood);
+    loadLine();
+    const lineRefresh = document.getElementById('line-refresh');
+    if (lineRefresh) lineRefresh.addEventListener('click', loadLine);
+    loadTraffic();
+    const trafficRefresh = document.getElementById('traffic-refresh');
+    if (trafficRefresh) trafficRefresh.addEventListener('click', loadTraffic);
+    loadHomes();
     loadFederation();
     loadChannels();
     loadRegistry();

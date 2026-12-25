@@ -246,6 +246,10 @@ pub fn cloud_seed(terrain_seed: u64) -> f32 {
     (terrain_seed % 1024) as f32
 }
 
+/// The levels of Settings > Graphics > Cloud quality, the plainest first (words:
+/// `graphics.cloud_quality_choice.<id>`): the page, the saved settings and the presets all read them here.
+pub const QUALITIES: &[&str] = &["low", "medium", "high", "ultra"];
+
 /// Settings string -> the material params.y quality selector the shader
 /// dispatches on (clouds increment 3): 0 = Low (increment-1 painted deck),
 /// 1 = Medium (increment-2 field march), 2 = High (the volumetric system),

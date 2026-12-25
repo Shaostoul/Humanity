@@ -42,7 +42,7 @@ fn room(body: &HomeStructure) -> Zone {
 fn pieces(body: &HomeStructure) -> Vec<(String, PlacedMachine)> {
     let home = MachineHome::load(&data().join("machines/home_cell.ron")).expect("home_cell.ron parses");
     let types: HashMap<String, String> = home.all_instances().into_iter().filter(|i| i.zone == HOME_POD_ZONE_ID).map(|i| (i.id, i.machine)).collect();
-    let zones = vec![ZoneRect { id: HOME_POD_ZONE_ID.into(), origin: (0.0, 0.0, 0.0), size: (body.width, body.depth, body.height), frame: Default::default() }];
+    let zones = vec![ZoneRect { id: HOME_POD_ZONE_ID.into(), origin: (0.0, 0.0, 0.0), size: (body.width, body.depth, body.height), frame: Default::default(), half_turn: false }];
     home.placements(&HashMap::new(), Some(&zones)).into_iter().filter_map(|p| Some((types.get(&p.id)?.clone(), p))).collect()
 }
 

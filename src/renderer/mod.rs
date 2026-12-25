@@ -103,11 +103,13 @@ pub mod camera_blur;
 pub mod picture_look;
 pub mod see_through;
 pub mod clear_water;
+pub mod clear_vessels;
 mod scene_copy;
 pub mod surface_relief;
 pub mod open_sky;
 /// The light in the shade on a ring's open deck (ship generator rung 3f).
 pub mod ring_shade;
+mod street_light;
 pub mod line;
 pub mod material_bind_groups;
 /// A model's own colour, metal, gloss and relief on the GPU: material type 30 (2026-12-22).
@@ -145,6 +147,7 @@ pub mod lit_air;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
 pub mod near_shade;
 pub mod screen_light;
+pub mod sea_borders;
 pub mod sea_waves;
 /// How far off the thing in each pixel is, for the two above.
 pub mod view_distance;
@@ -265,6 +268,9 @@ pub struct RenderObject {
     /// screen per-pixel: no holes, no double-write, opaque depth intact.
     /// Rides row 3 of the model matrix (model[0].w - the vertex shader
     /// rebuilds the homogeneous w, so the slot is free metadata).
+    /// Past 1.5 it is a DISTANCE in metres (2026-12-22): each pixel is drawn to that far from the
+    /// eye, fading out over the last fifth of the way, so a run of bars built patch by patch ends in a
+    /// soft circle round you, never along a patch's edge. It casts its whole shadow.
     pub fade: f32,
 }
 
@@ -452,6 +458,8 @@ pub struct Renderer {
     pub surface_relief: surface_relief::SurfaceRelief,
     /// The sea near the eye, drawn over a picture of what it bends and mirrors (renderer/clear_water.rs).
     pub clear_water: clear_water::ClearWater,
+    /// The liquids in clear tanks and pipes (renderer/clear_vessels.rs).
+    pub clear_vessels: clear_vessels::ClearVessels,
     /// What is out of focus and what moved (renderer/camera_blur.rs); off until a person turns it on.
     pub camera_blur: camera_blur::CameraBlur,
     /// How the finished picture is shown (renderer/picture_look.rs); as it is until a person picks a look.
@@ -903,16 +911,24 @@ pub struct Renderer {
     /// frame by lib.rs from the live event pin/lifecycle; poked wholesale
     /// after the full uniform write, like every other pad.
     pub ocean_event_rows: [[f32; 4]; 14],
-    /// The sunline's two camera rows (ship generator rung 3, 2026-12-19; `CameraUniforms::
-    /// ring_light`): set each frame by engine/frame_sky_light.rs from `zone_view::ring_light`, all
-    /// zeros outside a ring of the world ship; stamped by `lit_uniform` into every pass it fills.
-    pub ring_light: [[f32; 4]; 2],
+    /// The sunline's camera rows, and whose light each place has (ship generator rung 3, 2026-12-19;
+    /// ring_shade.rs `RingLights`): set each frame by engine/frame_sky_light.rs from `zone_view::ring_light`, all
+    /// zeros far from the world ship; stamped by `lit_uniform` into every pass it fills.
+    pub ring_light: ring_shade::RingLights,
     /// The light in the shade on that ring's deck (renderer/ring_shade.rs, rung 3f), set beside
     /// `ring_light`; None far from every ring (from near outside one, the light of the ring you look into).
     pub ring_shade: Option<ring_shade::RingShade>,
+    /// The camera uniform's rows for the world ship's far bars (engine/zone_view.rs `ship_lines`), set
+    /// each frame, inside a ring or not; all zero with no ship.
+    pub ship_lines: [[f32; 4]; 4],
     /// What the ground round the eye sends up, set beside it (`far_plots::ground_squares`); None
     /// while there is no picture of the ground.
     pub ring_ground: Option<ring_shade::GroundSquares>,
+    /// The streets' lamps' rows (`CameraUniforms::street_lamps`), set beside `ring_light`; all zeros by day
+    /// and off the ring.
+    pub street_lamps: [[f32; 4]; 6],
+    /// Showcase pin `street_lamps` "0": the streets without their lamps' light (the red twin).
+    pub street_lamps_off: bool,
     /// Showcase pin `ring_env` "0": the deck's shade on the old fixed floor, and the sunline's shadows
     /// ending 16 m away, as before 2026-12-22 (the red twin).
     pub ring_shade_off: bool,
@@ -962,6 +978,10 @@ pub struct Renderer {
     /// is what turns underwater extinction from a whole-screen switch into a
     /// per-ray path integral - the over-under waterline.
     pub sea_sphere: [f32; 4],
+    /// The sea's lists of triangles (renderer/sea_borders.rs).
+    pub(crate) sea_lists: sea_borders::SeaLists,
+    /// The showcase pin `sea_gaps`: the calm layer under the waves is painted magenta, so that a gap shows.
+    pub sea_gaps: bool,
     /// Foliage wind for the type-20 vertex branch (v0.1080): xyz = world wind
     /// direction (unit), w = speed m/s. lib.rs sets it each frame from the live
     /// weather; poked into BOTH camera buffers (colour + shadow) at offset 576,
@@ -1401,8 +1421,10 @@ impl Renderer {
                 ring_light: [[0.0; 4]; 2],
                 lamp_reach: [[0.0; 4]; 2],
                 ring_shade: [[0.0; 4]; 3],
+                street_lamps: [[0.0; 4]; 6],
+                ship_lines: [[0.0; 4]; 4],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8],
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1950,7 +1972,7 @@ impl Renderer {
             emission,
             room_gi,
             sun_cascades: Default::default(),
-            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
+            local_shadows, film_blur, copies: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
             tile_px: (0.0, 0.0),
@@ -2060,9 +2082,12 @@ impl Renderer {
             sea_state: 0.35,
             sea_crest_m: humanity_terrain::ocean_waves::MAX_WAVE_HEIGHT_M,
             ocean_event_rows: [[0.0; 4]; 14],
-            ring_light: [[0.0; 4]; 2],
+            ring_light: ring_shade::RingLights::default(),
             ring_shade: None,
+            ship_lines: [[0.0; 4]; 4],
             ring_ground: None,
+            street_lamps: [[0.0; 4]; 6],
+            street_lamps_off: false,
             ring_shade_off: false,
             ring_wide_off: false,
             open_ground: None,
@@ -2076,6 +2101,8 @@ impl Renderer {
             cloud_temporal_mat: None,
             water_depth_write: false,
             sea_sphere: [0.0, 0.0, 0.0, 0.0],
+            sea_lists: Default::default(),
+            sea_gaps: false,
             // Matches the shader's own fallback direction; speed 0 means the
             // shader uses its 4 m/s default until lib.rs stamps live weather.
             foliage_wind: [0.86, 0.0, 0.32, 0.0],
@@ -2538,9 +2565,13 @@ impl Renderer {
         u.sun_direction = [sd[0], sd[1], sd[2], si];
         u.sun_color = [sc[0], sc[1], sc[2], 0.0];
         [u.true_sun, u.moonlight] = self.true_sun_rows();
-        u.ring_light = self.ring_light;
-        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows());
+        [u.ring_light, u.ring_key] = self.ring_light.rows;
+        u.ring_shade = self.ring_shade_now().map_or([[0.0; 4]; 3], |s| s.rows(u.exposure));
         u.lamp_reach = self.lamp_reach;
+        if !self.street_lamps_off {
+            u.street_lamps = self.street_lamps;
+        }
+        u.ship_lines = self.ship_lines;
         u
     }
 
@@ -2632,3 +2663,6 @@ impl Renderer {
 // split, 2026-10-31, docs/design/crate-split.md): src/renderer/crossing_tests.rs.
 #[cfg(test)]
 mod crossing_tests;
+// Every shader the game builds, through every step before a graphics driver sees it.
+#[cfg(all(test, feature = "native"))]
+mod all_shaders_tests;

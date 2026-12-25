@@ -64,7 +64,7 @@ The whole frame is one match arm, `WindowEvent::RedrawRequested` (lib.rs 3258 to
 | 6882-6945 | Refunds, autosave (wall clock) | sim |
 | 6946-7384 | Showroom, construction editor (edits sim state, rebuilds GPU meshes) | tool, mixed |
 | 7390-11800 | Draw-list assembly; door simulation lives here (`render_door_panels` advances every door's open fraction; the next frame's walk collides against it), only when the home is drawn | sim inside view |
-| 11951-14264 | ECS-to-GUI mirror with game-rule settles inside (livestock collect, melee, loot, `build_place::frame`, vendor, abilities, equip, respawn) | sim inside view |
+| 11951-14264 | ECS-to-GUI mirror with game-rule settles inside (livestock collect, melee, loot, `build_place::frame`, ship's stores, abilities, equip, respawn) | sim inside view |
 | 14266-14320 | Dev IPC polls | rig input |
 | 14409-14700 | Networking | networking |
 | 14708-14710 | `load_world` from the GUI page state | sim and GPU |
@@ -105,7 +105,7 @@ frame_sim::step(state, &FrameClock, &mut Inputs)  // the ONLY simulation entry p
   buttons set; the E-press logic moves into `engine::input` so the key and the verb share it.
 - **Outputs**: the recorder's JSON builders (`storey_probe::frame_json`, `body_probe::falls_json`,
   `home_session_json`); the JS judges stay; `lib/sim-transport.js` sends a verb and gets frames back.
-- **Same binary**: `HumanityOS --sim [script|-]`, dispatched in `main.rs` before the hand-off and
+- **Same binary**: `HumanityOS --sim [script|-]`, dispatched in `src/program.rs` before the hand-off and
   before winit, like `--headless`; the freshness gate applies; always the release build.
 - **Safety**: refuses outside a scratch portable storage root (never `%APPDATA%` saves); updater,
   live weather, host-node autostart and audio off; Weather, Disasters, AI, Combat and Fire take a
@@ -267,7 +267,7 @@ it, and the fall site is read before the tick instead of after; nothing between 
   opening quest's tower planted as the Plant button plants it, and every system's quantities read
   by name (`OBSERVABLES`: clock, body, crops, batteries, tanks, air, storage, herd).
 - `src/engine/sim_soak.rs`: `HumanityOS --sim soak [--days N] [--step S] [--force]` and `--sim
-  ladder` (`just sim-soak`, `just sim-ladder`; main.rs dispatches before any window, relay or
+  ladder` (`just sim-soak`, `just sim-ladder`; program.rs dispatches before any window, relay or
   hand-off). Each run is a fresh homestead on its own thread, scratch saves, the run's seed
   (`humanity_systems::sim_seed`: the weather's and the disasters' streams, and since 2026-11-20,
   BUG-333, a `sim_seed::Stream` for every other system that draws: food, harvest, crafting,
@@ -579,7 +579,7 @@ judged by `falls-judge.js` as the storeys rig is.
    until increment 6.
 
 Critical files: `src/lib.rs`, `src/engine/state.rs`, `src/engine/ipc.rs`,
-`src/engine/world_load.rs`, `src/engine/home_meshes.rs`; also `src/main.rs`, `crates/humanity-core/src/ecs/systems.rs`,
+`src/engine/world_load.rs`, `src/engine/home_meshes.rs`; also `src/program.rs`, `crates/humanity-core/src/ecs/systems.rs`,
 `src/engine/rig_walk.rs`, `crates/humanity-systems/src/time.rs`, `src/save_load.rs`, `tests/engine_wiring_lint.rs`,
 `scripts/lib/machine-guard.js`.
 

@@ -22,13 +22,13 @@
     /* The Websites page's web mirror (src/gui/pages/websites.rs): the title, a line, the topics as
        buttons, then each topic's cards under its title in the topic's colour. Its own beside the app's:
        the search box and Add a website, kept in this browser. Theme tokens only. */
-    #page-app > h1 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); font-weight: 400; color: var(--text); }
+    #page-app > h1 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text); }
     #page-app p { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--text-secondary); }
     #page-app [hidden] { display: none; }
     .sites-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); }
     #site-search { box-sizing: border-box; width: 20rem; max-width: 100%; }
     /* A topic's title (widgets::subsection_header): a 4 px tick and the title, in the topic's colour. */
-    .sites-title { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-lg) 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; color: var(--topic, var(--accent)); }
+    .sites-title { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-lg) 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--topic, var(--accent)); }
     .sites-title::before { content: ''; flex: none; width: 4px; height: 1.1em; border-radius: 2px; background: currentColor; }
     /* The cards 240 across at least, as many as fit, 130 high as the app's. */
     .sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
@@ -57,6 +57,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="websites"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <main id="page-app" class="hos-page">
   <h1 data-i18n="nav.websites">Websites</h1>

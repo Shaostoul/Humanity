@@ -23,6 +23,13 @@ use crate::renderer::camera::{Camera, CameraController};
 use std::path::PathBuf;
 use std::time::Instant;
 
+/// Work from beside the data folder, whoever started this program (src/start_folder.rs): program.rs calls it
+/// first, for the game, a plain launch, the base service and "Go back to the version before".
+#[cfg(not(target_os = "android"))]
+pub fn work_beside_the_data() {
+    crate::start_folder::settle(&crate::native_app::find_data_dir());
+}
+
 /// What the engine is booted with besides the GPU.
 pub(crate) struct BootOptions {
     /// The game's data folder (lib.rs `find_data_dir`).
@@ -152,7 +159,7 @@ impl EngineState {
         // ids, no recipes, empty skills + the quest shown by id. (load_world
         // re-loads them; idempotent.)
         // Since 2026-12-11 through the reload's own load (engine/registry_reload.rs), which also
-        // builds the Crafting page's recipe list from the same files and reports every file it
+        // builds the Workshop page's recipe list from the same files and reports every file it
         // read, so a save to any of them reads them again while the game runs.
         let t_boot = std::time::Instant::now();
         let (game_data, data_report) = crate::engine::registry_reload::load(&data_dir);
@@ -202,6 +209,11 @@ impl EngineState {
         // program holding a frozen copy of the just-loaded source arrangement
         // so the Program pane renders sensibly before the first manual Cut.
         gui_state.world_dev.studio.cut_to_program();
+        // The clothes' own sizes, before the settings: Everything at its best weighs each level of them
+        // against the graphics card (gui/graphics_presets.rs), and the first frame's read comes too late.
+        if crate::gui::garment_textures::garments_due() {
+            crate::gui::garment_textures::note_garments(crate::engine::animation::read_garment_arts(&data_dir));
+        }
         // Load persistent config and apply to GUI state. Fresh installs
         // (no config.json yet) SKIP the apply so GuiState keeps its
         // designed defaults -- AppConfig's derived Default is all-zeroes
@@ -246,14 +258,12 @@ impl EngineState {
         // downloads/removals update the fields themselves.
         for tier in crate::renderer::stars::StarCatalogTier::ALL {
             gui_state.world.star_catalog_installed[tier.index()] =
-                std::fs::metadata(data_dir.join(tier.filename())).ok().map(|m| m.len());
+                crate::engine::sky_downloads::installed(&data_dir, tier.filename());
         }
         // Ultra Milky Way glow texture installed? (2026-07-11) Same
         // one-stat-at-boot pattern as the catalog tiers above.
         gui_state.world.galaxy_glow_installed =
-            std::fs::metadata(data_dir.join(crate::renderer::stars::GALAXY_GLOW_ULTRA_FILE))
-                .ok()
-                .map(|m| m.len());
+            crate::engine::sky_downloads::installed(&data_dir, crate::renderer::stars::GALAXY_GLOW_ULTRA_FILE);
 
         // Clean up .old files from previous updates
         if opts.services { crate::updater::Updater::cleanup_old_versions(); }
@@ -374,6 +384,8 @@ impl EngineState {
             station_spawn_snap: false,
             station_off: Vec3::ZERO,
             home_rot: glam::Quat::IDENTITY,
+            eye_plate: Default::default(),
+            plate_parts: Default::default(),
             aboard_station: false,
             planet_body_frame: None,
             flight_data: humanity_systems::flight::FlightData::load(&data_dir),
@@ -397,7 +409,9 @@ impl EngineState {
             solar_body_materials: [0; 8],
             solar_orbit_paths: Vec::new(),
             solar_orbit_paths_at: None,
-            homestead_floors: Vec::new(),
+            shells: Default::default(),
+            surroundings: Default::default(),
+            quest_places: None,
             avatar_objects: Vec::new(),
             machine_objects: Vec::new(),
             decoration_objects: Vec::new(),
@@ -481,6 +495,7 @@ impl EngineState {
             marks: Default::default(),
             air: Default::default(),
             lightning: Default::default(),
+            clear_vessels: Default::default(),
             klaxon_s: 0.0,
             hit_feel: Default::default(),
             pending_hit_sfx: Vec::new(),
@@ -497,16 +512,6 @@ impl EngineState {
             showroom_return_pos: Vec3::new(0.0, 1.7, 0.0),
             cursor_free: false,
             ui_ipc: None,
-            homestead_walls: None,
-            homestead_material_walls: Vec::new(),
-            homestead_trim: Vec::new(),
-            homestead_windows: None,
-            homestead_mirrors: None,
-            homestead_ceiling: None,
-            homestead_ceiling_opaque: None,
-            homestead_ceiling_glass: false,
-            homestead_roof_frame: None,
-
             homestead_layout: None,
             construction_cam_active: false,
             construction_return_pos: Vec3::new(0.0, 1.7, 0.0),
@@ -518,6 +523,7 @@ impl EngineState {
             teleport_cooldown: 0.0,
             elevator_state: std::collections::HashMap::new(),
             trams: Default::default(),
+            town_life: Default::default(),
             closed_rooms_off: false,
             elevator_car_mesh: None,
             elevator_car_mat: None,
@@ -558,6 +564,7 @@ impl EngineState {
             net_sync: crate::net::sync::NetSyncSystem::new(),
             game_joined: false,
             game_welcomed: false,
+            view_again_at: None,
             copresence_refused: None,
             home_arrived_on: None,
             copresence_server: String::new(),
@@ -574,6 +581,7 @@ impl EngineState {
             targeted_planet: None,
             hologram_room_center: Vec3::new(-0.5, 1.0, 2.5),
             room_lights: Vec::new(),
+            ship_rooms: Default::default(),
             homestead_bounds: None,
             ship_air: Default::default(),
             aboard_bounds: None,
@@ -583,6 +591,8 @@ impl EngineState {
             map_view: Default::default(),
             shared_build: Default::default(),
             death_packs: Default::default(),
+            giving: Default::default(),
+            home_signs: Default::default(),
             screenshot_counter: 0,
             ship_world_pos: glam::DVec3::ZERO,
             cheat_travel_home: None,
@@ -653,6 +663,8 @@ impl EngineState {
             live_publisher: None,
             movie: None,
             photo: None,
+            photo_things: Default::default(),
+            pictures: Default::default(),
             stream_capture: crate::renderer::stream_capture::StreamCapture::new(),
         };
         // Interior (ship / homestead) gravity from data/game.csv, the

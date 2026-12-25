@@ -61,6 +61,10 @@
         // row above would. Their water stays behind their glass, where their own coils return it.
         (id: "greenhouses", m2_per_home: 77.4, co2_g_m2_day: 56.5, at_ppm: 1100.0, burned: 0.5, water_l_m2_day: 0.0),
     ],
+    // THE HERDS' PASTURE (data/ship/animal_sections.ron) stands where no home does, so it is no home's share: the
+    // ship generator says how much of it a ring has, 92.8 ha. It grows, burns and breathes out water like the row
+    // above named here.
+    pasture: "grass_and_trees",
 
     // THE ANIMALS AT THE HOMES, one row a kind of data/livestock/care.ron (its `breath` says what one breathes, for
     // its weight in data/creatures.csv).
@@ -88,8 +92,8 @@
 
     // THE CO2 SCRUBBERS, the backup: off while the plants keep up.
     //   rated_kg_day     what a ring's take out a day at data/life_support.ron's rated level (more in
-    //                    thicker air, in proportion). 19,000: every person's and every hen's breath
-    //                    on the ring, about 3.4 MW at the home scrubber's 4.35 kWh a kilogram.
+    //                    thicker air, in proportion). 19,000: every person's and every animal's breath
+    //                    on the ring and 2% over, about 3.4 MW at the home scrubber's 4.35 kWh a kilogram.
     //   on_above_ppm     where they switch on.
     //   give_back_below_ppm  under this they let what they caught out again, so the crops never go
     //                    short and no carbon is thrown away.

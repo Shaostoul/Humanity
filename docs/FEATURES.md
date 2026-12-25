@@ -168,6 +168,23 @@ Real-time text chat with channels, threads, and message history.
   `src/relay/default_channels.rs`). #local is an ordinary row under its server in both apps; a
   server's name folds its rooms; a room that is gone lands the app in #global. `just feedback`
   prints the newest #feedback lines from united-humanity.us (`scripts/feedback.js`).
+- **A text pinned at the top of every room (2026-12-24, docs/design/chat-channels.md section 8):** what
+  the room is for, above its messages, in both apps and the visitors' view; a press folds it to one
+  line. Written in Server Settings > Channels; the default channels come with theirs, in the reader's
+  language while an admin has not rewritten it (`src/relay/default_channels.rs`,
+  `src/gui/pages/chat/pinned_text.rs`, `web/chat/pinned-text.js`). A room without one shows its newest
+  pinned message there. A short conversation stands at the bottom, next to the text box.
+- **How long each room keeps its messages (2026-12-24, docs/design/chat-channels.md section 9):** a time
+  for the whole server (one year unless changed) and one for any room, from a minute to ten years, or
+  forever, set in Server Settings in both apps (or `channels.keep`), which say what a shorter time
+  deletes before you save. Expired lines leave every screen as they leave the server; pinned ones stay
+  (`crates/humanity-protocol/src/keep_time.rs`, `src/relay/storage/keep_time.rs`,
+  `src/gui/widgets/keep_time.rs`, `web/shared/keep-time.js`).
+- **The ship's rooms, under a heading (2026-12-24, docs/design/chat-channels.md section 10):** #ship,
+  #ring-1, #ring-2 and #town-1 stand under "The ship" in the list, each server's own; #help and
+  #showcase on every server, and #ama where an admin makes it. A heading is a room's own setting, in
+  Server Settings > Channels in both apps (or `channels.heading`)
+  (`src/gui/pages/chat/headings.rs`, `web/shared/room-headings.js`).
 - **One room row for every server (2026-11-03, BUG-242, docs/design/chat-channels.md section 6):**
   the desktop draws a room under the active server and under every other one with one drawer,
   `src/gui/pages/chat/channel_row.rs` `draw_room_row`: the voice column (mic or speaker, or empty),
@@ -368,24 +385,14 @@ the P2P data mesh is unchanged. The voice-room JOIN registers with the relay
   or anything under it. Test: `src/gui/crossing_tests/webrtc_browser.rs`; browser: `scripts/browser-webrtc.js`,
   `scripts/browser-webrtc/`; how-to: `docs/ai/builds.md`, "The check against a real browser".
 
-### Screen Sharing / Streaming
-Share your screen or stream to a channel. Go Live (the Studio) and these older messages ask the
-same two settings, both on until an admin turns one off: the server-wide switch
-(`video_streaming_enabled`) and each role's `can_stream` (2026-12-23, BUG-702). No app sends
-the older messages any more. Verified end-to-end
-live against a local relay (2026-07-01 overnight-loop priority #2 sweep):
-start/stop, viewer join/leave, and stream chat send + persistence all work
-correctly. Found and fixed a real bug in the process (v0.645.0): the
-persisted `viewer_peak` was fed the LIVE viewer count at leave/stop time,
-which is only ever highest right at a join and decreases from there -- by
-the time a stream actually ends (viewers have often already left), the
-recorded peak was frequently 0 or far below the true maximum. `ActiveStream`
-now tracks a `peak_viewers` high-water mark, updated on every join, used
-instead of the live count when persisting. 4 regression tests
-(`src/relay/handlers/msg_handlers.rs::stream_tests`), proven to actually
-catch the bug via a revert-and-retest.
-- Web: `web/chat/chat-voice-streaming.js`
-- Server: `src/relay/storage/streams.rs`, `src/relay/handlers/msg_handlers.rs` (`handle_stream_start/stop/viewer_join/viewer_leave/chat`)
+### Live streaming (Go Live, Watch)
+Stream your screen or camera from the Studio, and anyone opens it on the Watch page. Two settings decide who
+may, both on until an admin turns one off: the server-wide switch (`video_streaming_enabled`) and each role's
+`can_stream` (2026-12-23, BUG-702). The server passes the picture on and keeps nothing: no record of who
+streamed or when. The first screen sharing, whose messages no app had sent for a long time, left the server on
+2026-12-25 with its two tables (docs/ai/storage.md, "Removed tables").
+- Web: `web/chat/chat-voice-streaming.js` (the picture inside a voice room)
+- Server: `src/relay/live.rs`
 
 ### Video Player Core (native, in-world screens rung 5, 2026-09-16)
 A purpose-built player core, no VLC and no ffmpeg at runtime: opens a
@@ -1437,6 +1444,15 @@ Encrypted cloud backup of settings/keys (AES-256-GCM + PBKDF2-SHA-256 at 600,000
 Fibonacci backoff per public key to prevent spam.
 - Server: `src/relay/relay.rs`, `src/relay/handlers/chat_rate.rs`
 - Flood defense (2026-11-27, docs/design/flood-defense.md): doors by role on the socket. Before sign-in a per-address allowance every claim pays (30 a minute, then a puzzle; a known member's verified sign-in gives its token back) and 8 sockets opening at once (past it the address's own oldest is closed, never a refusal: an address can be a whole onion service, Tor exit or school, revised 2026-11-28 after the review's third round); after the proof allowances by tier (new, member = an account here 30+ days, verified, mod, admin; the owner always no limit) counted by KEY (sign-ins and messages a minute); 20% of the slots kept for known members: past the open share a socket may open into a small proving pool (25 of 500, its oldest closed to make room without a word, two per address past which the address's own oldest goes, a mark adding only a puzzle) with 10 s to prove a known key (60 once asked a puzzle), and a member's verified sign-in at capacity closes the oldest socket that has not signed in (which then cannot sign in), so no unsigned socket can take a member's place; sockets in all at most max_connections + pool + door + peers, LimitNOFILE=65536 in the relay's unit (scripts/systemd-dropins/humanity-relay-open-files.conf); before sign-in every reply and close has a 3 s limit (a socket closed to make room really ends) and a backstop on the live socket count refuses new sockets past the counted ceiling plus half max_connections, never the owner's door; a puzzle never keeps a socket past 90 s; a poisoned lock is recovered, so the owner's door always gets through; under attack (auto at 300 sign-in claims a minute or the open share 90% full, or held on/off) newcomers' challenges carry a BLAKE3 puzzle in 8 parts (1 to 16 bits as set, bound to the challenge's nonce, 60 s; one cap the apps read too, solvers that give up), checked before the Dilithium3 signature; a spent address allowance asks for the puzzle instead of refusing; a failed signature for a known key puts the address under watch (puzzle, never lockout); a key's shape is checked before any state and the tables keep 16-byte digests. Every limit and the attack switch in Server Settings > ADMIN > Flood defense (native) and the Server settings page (web), on the registry's `flood.status`/`flood.attack`/`flood.limits`/`flood.allowance`. Clients solve off the UI thread with a plain notice and Cancel. `src/relay/flood.rs`, `src/relay/admin/flood.rs`, `crates/humanity-protocol/src/puzzle.rs`, `src/net/puzzle_solve.rs`, `src/gui/puzzle_card.rs`, `src/gui/pages/server_settings/flood.rs`, `web/shared/puzzle.js`, `web/shared/puzzle-worker.js`, `web/shared/puzzle.css`, `web/pages/server-settings-console.js` (renderFlood). Replaced `RelayState::identify_rate`; the never-built per-message stamp design (docs/reference/proof_of_work_stamps.md) removed. Algorithm scan: docs/reference/research/2026-11-27-proof-of-work/
+- Who is here (2026-12-24, docs/design/flood-defense.md section 19). An app is told of itself, the owner and the people in front of it (whoever it writes with or follows, a group's members, whoever wrote what is on the screen), and is sent the list of members a hundred at a time while it is on the screen, searched on the server. A row has a short id (the code of the person's DID and add link) and no key; the whole key is asked for when somebody is opened and checked against the id. A name in a private message is never asked about. `src/relay/handlers/member_list.rs`; the app `src/engine/member_rows.rs`, the website `web/chat/chat-members.js`
+- Movement for a crowd (2026-12-23, docs/design/flood-defense.md sections 14 and 16). The shared world's movement goes to each player as one message of bytes a beat, some 14 bytes for each mover: the 8 nearest whenever they move, the next about seven times a second and the rest twice, nothing about somebody who stands still, and the game draws whoever comes less often later and on a curve, so nobody is seen to stop and start (`src/relay/handlers/game_moves.rs`, `crates/humanity-core/src/move_row.rs`, `src/net/sync.rs`, the numbers in `data/ship/shared_world.ron`). What goes to many players at once is one entry in the relay's queue (`game_interest.rs` `send_all`)
+- The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15). The world takes 200 people at once (Server Settings, Line for the shared world; `data/server/world_line.ron`), apart from the chat. Whoever comes after them stands in a line with a place number and an estimated wait, and goes on using everything else; a turn is held for them, a dropped connection keeps its place, one address has a bounded share of the world and of the line, and a restart keeps the line. `src/relay/world_line.rs`, `src/relay/world_line_api.rs`; the app `src/engine/world_line.rs`, the website `web/shared/world-line.js` Where the owner allows it (a share of the places, 0 as shipped), somebody in the world brings a friend ahead from the friend's card (2026-12-24).
+- Homes open or not (2026-12-24, docs/design/ship-homes-and-logistics.md question 20). A server gives nobody a home, whether they join, choose one or move house, until its owner opens them (Server Settings, Homes on the ship; `open` in `data/server/homes.ron`, off on a new server); whoever has one keeps it, and people who join are guests who can take a bunk. `map` beside it shows or hides the map of which homes are free. `src/relay/handlers/homes_away.rs` (`Rules`, `may_have_one`)
+- Homes of people who stay away (2026-12-24, docs/design/ship-homes-and-logistics.md question 19). When every home on the ship is taken and somebody asks for one, the home whose holder has been away longest goes to them, once that is more than 30 days (Server Settings, Homes on the ship; `data/server/homes.ron`; 0 keeps every home for good). What stood on it is packed and put back when its holder has a home again, and they are told in one sentence. `src/relay/handlers/homes_away.rs`, `src/relay/storage/homes_away.rs`, `src/relay/admin/homes.rs`
+- New accounts from one address (2026-12-24, docs/design/flood-defense.md section 3). Five in an hour come in freely; each further one answers the sign-in puzzle, a bit harder at each doubling, up to 100 an hour, so a school or a phone company's customers behind one address are not refused at the sixth. Both numbers are in Server Settings, Flood defense; code: `src/relay/handlers/sign_ups.rs`.
+- This month's traffic (2026-12-24, docs/design/flood-defense.md section 17). The owner types the host's allowance and the day its month begins (Server Settings, Traffic this month; `data/server/traffic.ron`); the server counts what its network cards send, says how long that lasts at the present rate, tells staff at half, three quarters and nine tenths, and when it would run out early the shared world takes fewer people at once; the chat and the website keep the rest. `src/relay/traffic.rs`, `src/relay/admin/traffic.rs`
+- After a slow moment (2026-12-24, docs/design/flood-defense.md section 20). When somebody's connection falls so far behind that messages are skipped, the app tells the server whom it draws in the shared world and is sent only what is not so, so nobody stays invisible or stands there after they left (relay `game_view_again`, `handlers/game_interest.rs`; app `engine/net_route.rs`). A server's owner sees how far behind the slowest connection is and how many times in the last hour one missed messages (Server Settings, System health; Servers you run, Health; relay `queue_watch.rs`).
+- The load test (2026-12-23): `just load-test` (`scripts/load-test.js`) starts a relay of its own on 127.0.0.1, brings in 25 to 600 scripted people who sign in, read, write and walk in the town square, and reports who got in, waits, position age, bytes, processor, memory and database growth. It takes no server address. On GitHub: Actions, "Load test" (`.github/workflows/load-test.yml`)
 - The onion door (2026-11-29, docs/design/flood-defense.md section 5, docs/admin/tor-onion-service.md): with `ONION_PORT` set the relay also listens on 127.0.0.1 (only) for Tor's onion service, taking only connections that begin with the PROXY protocol v1 line Tor writes under `HiddenServiceExportCircuitID haproxy` (read strictly: 107 bytes, exact format, 5 s, TCP6 from fc00:dead:beef:4dad::/96, at most 256 waiting); each Tor circuit then counts as its own address in every per-address limit (the edge, the flood defense, new accounts an hour) at an ordinary address's allowance, never the trusted proxy's tenfold, never "this computer" for reach, no header believed; the main port never reads a PROXY line and an address in Tor's range there counts as none; Files views and downloads and the copyright form's three a day count the whole onion as one person; the new-account table holds at most 50,000 addresses as 16-byte key digests and, full, drops its least recently active address (never a shared count that would lock newcomers out), the drops shown in `flood.status` (`new_accounts`). `src/relay/onion.rs`, `src/relay/client_addr.rs` (`decide`, `bucket`), `scripts/tor-onion-setup.sh` (refuses a port the relay uses before changing anything, backs up the torrc, rewrites only its own three lines in place, checks it, sets ONION_PORT; `scripts/tests/tor-onion-setup.test.js`).
 - Per-address limits on every HTTP route (2026-10-22): one edge layer decides the client's address (headers believed only from a trusted proxy, `TRUSTED_PROXIES`, loopback by default) and takes each request from that address's allowance for the route's class (bot, costly, write, upload, read, socket, static); 429 with `Retry-After`, Fibonacci holds for an address that keeps asking; a bounded table. `src/relay/client_addr.rs`, `src/relay/ip_limit.rs`; summary in the admin stats (`ip_limits`)
 
@@ -1754,7 +1770,7 @@ shared list (these entries). The Tasks page shows them side by side, one at a ti
 A person's own tasks, kept on each of their devices encrypted with a key from the recovery phrase
 (desktop: `<data>/tasks/<hash>.mine`, AES-256-GCM, written crash-safely; website: one record in
 the chat's own IndexedDB, AES-256-GCM), and carried between their devices as sealed notes to
-themselves in their own mailbox (`[[hum:task:v1]]`, the block list's own way): a server sees
+themselves in their own mailbox (`[[hum:task:v1]]`): a server sees
 padded sealed self-mail by day, never that it is a task. The merge is per task, the later change
 winning in any order. New task, Add to my tasks (one click on a suggested card), move, priority
 and Delete; the board's list never replaces them. A task note from anyone else is dropped, and
@@ -1841,24 +1857,11 @@ the listing_messages table is dropped by migration). The relay stores no
 marketplace correspondence.
 - Native: `src/gui/pages/market.rs` (Contact card -> `chat::open_dm_conversation`)
 
-### P2P Trading: both people confirm (on Play's Market since 2026-12-20)
-Direct player-to-player item exchange with dual confirmation. Not escrow: the server holds nobody's
-items (each player's backpack lives in their own game). What guards a trade is that it happens only
-when both people confirm, a changed offer clears both confirmations (`update_trade_items`), and the
-desktop game will not let you confirm items you no longer carry, withdrawing a confirmation whose
-items have left the backpack (`market_trades::tick`). It is on Play's Market (see Play's Market
-below), a page of its own until 2026-11-27 and part of Life's Market until 2026-12-20: your trades in
-progress, Trade with someone, the trade box, and the finished trades in your trade history, with the
-sell orders (`/api/trade/*`) beneath, in both apps. A listing on Life's Market has no Make an offer
-any more: its buyer messages the seller. Buying from a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
-the items, a trade with the seller (`market.orders.sale_recorded`; 2026-11-28, BUG-421). The web
-page now signs in through `/shared/relay-session.js` for listings and trades alike (BUG-411).
-- Native: `src/gui/pages/market_trades.rs` (the band, the open trade, and the relay flow: `tick`,
-  `route_trade_frame`, `settle_completed`), `src/gui/pages/game_market.rs`, `game_market/orders.rs`
-- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`, `web/shared/market-session.js`
-- Server: `src/relay/storage/trading.rs`, `src/relay/relay.rs`
-- Tests: `scripts/tests/market-trades-web.test.js`, `src/gui/pages/market_trades_tests.rs`,
-  `tests/market_merge_lint.rs` (nothing routes to a Trade page again)
+### Giving by hand (a trade window until 2026-12-24)
+There is no money and no trading in the game (the operator, 2026-12-24), so the trade box, the trades in progress and the
+sell orders are gone from both apps and the server. What stays is giving (docs/design/game-modes.md 7.6), and who may hold
+something out to you is the Give choice under Who can reach me. What you need comes from "The ship's stores", below.
+- Checks: `tests/no_game_money_lint.rs`, `tests/market_merge_lint.rs`
 
 ---
 
@@ -1996,8 +1999,10 @@ the notice in the conversation, with no button, says so and that the message sta
 Not sent (`src/engine/reach.rs` `ask_by_itself`, web `chat-privacy.js` `reachAskIfWanted`; 10c
 "Changed 2026-12-20"). **People I choose** (v0.1472): a Message, Call and Trade tick
 per friend, carried in the friendship pass (v2, never expires, withdrawn on Unfollow or Block).
-**Block** (v0.1468): hides everything from that person, withdraws the pass, they are not told,
-synced to your own devices. **Reports the admins can check** (v0.1469): signed reports with the
+**Block** (v0.1468): hides everything from that person, withdraws the pass, they are not told. Since
+2026-12-24 (BUG-437) every device with the same recovery phrase has the same block list, a new one
+included: each server keeps it sealed and cannot read it (a device added with a link code has a key
+of its own and is not reached). **Reports the admins can check** (v0.1469): signed reports with the
 reported person's own signed DMs as evidence, never a file; Reports page for admins and
 moderators; kept 90 days. **Help outside this server** (v0.1472): for a child or someone in
 danger, the report dialog shows the emergency number and child-report body for a country the
@@ -2100,12 +2105,12 @@ own recovery phrase's words in a row is stopped. **An admin erases another perso
 - Native: `src/gui/pages/safety.rs`, `src/net/reach.rs`, `src/engine/reach.rs`,
   `src/engine/block.rs`, `src/engine/report.rs`, `src/net/report.rs`,
   `src/gui/pages/chat/report_dialog.rs`, `src/net/outside_help.rs`, `src/net/warnings.rs`,
-  `src/gui/pages/chat/warnings.rs`, `src/net/dm_store.rs` (passes, ticks, block list)
+  `src/gui/pages/chat/warnings.rs`, `src/net/dm_store.rs` (passes, ticks), `src/net/block_list.rs`
 - Web: `web/shared/reach.js`, `web/shared/block.js`, `web/shared/report.js`,
   `web/shared/warnings.js`, `web/shared/friend-pass.js`, `web/chat/chat-privacy.js` (Safety),
   `web/chat/chat-social.js`, `web/chat/chat-reports.js`, `web/chat/chat-warnings.js`
 - Server: `src/relay/handlers/reach.rs`, `src/relay/handlers/friend_passes.rs`,
-  `src/relay/handlers/reports.rs`, `src/relay/call_forwarder.rs`, `src/relay/call_credentials.rs`, `src/relay/call_stream.rs`
+  `src/relay/handlers/reports.rs`, `src/relay/handlers/block_lists.rs`, `src/relay/call_forwarder.rs`, `src/relay/call_credentials.rs`, `src/relay/call_stream.rs`
 - Data: `data/safety/` (warnings, report reasons, outside help), `data/gui/safety_presets.json`
   (the protected setup, step G, v0.1473: a PIN lock on this device's safety settings, a review of who can already reach it, public rooms and non-friends' pictures hidden, never synced; native `src/net/protected.rs`, `src/engine/protected.rs`, `src/gui/pages/safety_protected.rs`; web `web/shared/protected.js`, `web/chat/chat-protected.js`)
 
@@ -2204,7 +2209,8 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
   page: `web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`; the examples both must find:
   `tests/fixtures/plain-search-cases.json`; a guide's own words for what it answers: `search` in
   `data/library/catalog.json` (2026-12-22). Chinese has its own rows for a sick plant and its own examples
-  (`plain-search-cases.zh.json`), and words that a person is in danger decide the answer alone in both languages (`alone`)
+  (`plain-search-cases.zh.json`), and words that a person is in danger decide the answer alone (`alone`). Spanish has its
+  own since 2026-12-25; accents do not count, and a danger is understood as it sounds (`sounds`: "corason" is "corazón")
 - Server: `GET /api/front-door`, `GET /api/releases` (the Devlog), `POST /api/release-signature`
   (`src/relay/front_door.rs`, table `release_signatures` in `src/relay/storage/front_door.rs`); the check
   is `crates/humanity-protocol/src/release_signature.rs`, the desktop updater's own; `just sign-release`
@@ -2225,16 +2231,21 @@ connected server, and both read the Follow line from one file.
 - Data: `data/devlog/follow.json` (where to follow the releases; `tests/page_parity_lint.rs` holds both apps to it)
 - Tests: `src/gui/pages/devlog_tests.rs`, `src/gui/widgets/update_card.rs` (its tests), `scripts/tests/front-door-web.test.js` (11, 11b)
 
-### Roadmap (where HumanityOS is going, by theme)
+### Roadmap (where HumanityOS is going)
+A path to fly along (2026-12-25, docs/design/roadmap-flight.md): every item of the roadmap is a world, alive
+when it is finished, half finished while it is built, a globe of lines while it is to come. Press one for its
+plain line, Read more for the whole text; the wheel, a drag, the arrow keys, the buttons and Done, Now, Next,
+Later move along it. As a list (kept) shows the same as plain text, and so does a window too small for the path.
+
 `data/roadmap.json`, written from docs/ROADMAP.md by `scripts/roadmap-to-json.js` (the list the maintainers
-build from): the newest three update cards at the top with Every update (the Devlog), how much is done, a
+build from), each item with an icon, a short name and one plain line by key. The list: the newest three update cards at the top with Every update (the Devlog), how much is done, a
 filter by status, the Right now queue, each theme with its progress (its header folds it) and Recently
 shipped. On both apps since 2026-12-17: the desktop's Roadmap page reads the same file, re-read when it
 changes on disk, and the website's page took its words from en.json (`roadmap.*`), which it had written in
 English in its script until then.
-- Desktop: `src/gui/pages/roadmap.rs` (in the Humanity row)
+- Desktop: `src/gui/pages/roadmap.rs` and `src/gui/pages/roadmap/`, the shared look in `src/gui/widgets/space.rs` and `cut_box.rs`
 - Web: `web/pages/roadmap.html`, `web/pages/roadmap-app.js`
-- Data: `data/roadmap.json` (`tests/page_parity_lint.rs` holds both apps to it)
+- Data: `data/roadmap.json` (`tests/page_parity_lint.rs` holds both apps to it), `data/gui/worlds.json` and `data/gui/pictures/` (drawn by `scripts/gen-space-pictures.js`)
 - Tests: `src/gui/pages/roadmap_tests.rs`, `scripts/tests/front-door-web.test.js` (11c)
 
 ### Mission (why HumanityOS exists, and where the work stands)
@@ -2726,17 +2737,29 @@ system"; the website's side: `docs/design/ui-system.md`, "Every writing system o
 
 ### Localization (i18n)
 5 languages (one file each in `data/i18n/`): English complete, Simplified Chinese (简体中文) translated
-by AI since 2026-12-21, Spanish, French and Japanese only started. Every word of a page (both apps)
+by AI since 2026-12-21, Spanish (Español) by AI since 2026-12-25 with its whole starter set (the front page, the first start,
+account and recovery phrase, menus, chat, people, market, voting, organisations, safety and privacy, settings,
+download, help, the home and its garden, the names of items, recipes, plants and creatures, first aid and safe
+water; 12,400 of 41,700 lines), French and Japanese only started. Every word of a page (both apps)
 comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the pages that still held
 words in the code have them there too, and since 2026-12-22 the menu, the first run, the sentences the
 simulation makes and the kinds, units and stages in the Library's Things lists), a missing word falls back to English then to the key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
 `scripts/tests/i18n-web.test.js`). The language picker is in Settings.
+- A translation that costs less (2026-12-25, words-i18n.md section 11): a starter set that every new
+  language gets first (`data/i18n/translating/starter.json`, 73,000 of 530,000 words; its smallest part,
+  chat, groups, voting and the market, 15,400), one page to read for each batch, translations that
+  exist already offered again, a script that names what looks odd (`doubts`), and English changed
+  without a change of meaning keeps its translations (`i18n-add.js --replace --same-meaning`). A name that
+  is two things (walnut the nut and the wood) is asked for twice when another language tells them apart.
+- A first aid guide says at its top that no person who speaks the language has checked it yet (Spanish and
+  Chinese, 2026-12-25), and opens with the emergency numbers of 22 places, Spain and 15 countries of Spanish-speaking
+  America among them.
 - Translations that stay true (2026-12-21, docs/design/words-i18n.md section 9): each line of
   `data/i18n/zh.json` remembers the English it was made from (`made_from`), both apps show the
   English where that English has changed since, and `node scripts/i18n-translate.js status` counts
   what is outdated or missing. The same script writes batches to translate, checks and merges the
   answers (placeholders, glossary marks, tags, plural pairs), and lists lines that stray from the
-  terms list (`data/i18n/translating/zh-terms.json`). Tests `scripts/tests/i18n-translate.test.js`,
+  terms list (`data/i18n/translating/zh-terms.json`, `es-terms.json`). Tests `scripts/tests/i18n-translate.test.js`,
   `i18n.rs`, `tests/i18n_lint.rs`.
 - A translator is told what each line is, which file shows it, who reads it and in what mood (2026-12-22):
   read off the code (`scripts/lib/word-places.js`) and `data/i18n/translating/areas.json`; `voice` in a
@@ -2954,7 +2977,8 @@ Server-side game world with entity management, position validation, player sync.
 ### Moving aboard: the speed check, transit links, delivery by view (ship homes increment 4, 2026-10-04)
 The relay checks every position update against how far anyone can go in the time since (`data/ship/shared_world.ron`: 25 m/s on foot with a margin, 1.5 s banked) and answers a move past it with `game_position_correction`, which the game applies by standing the player back where the relay holds them: corrected, never frozen. The real fast moves are told apart: spawning, a reconnect (as far as the time away allows, at most 90 m), a teleporter by its link ids, shutting the build editor onto one's own plot, driving a vehicle at its own speed. Placed structures have stable ids and pairs name ids (the shipped homestead's west teleporter used to be paired with its ladder by list index). Game news reaches only the players who have the mover in view (250 m, out at 300), never a socket that is only chatting. "Aboard" is inside the ship's bounds, and each home breathes its own air, sized from its design. Nobody is told which plot another player lives on. Declared jumps come at most one a second; the teleporter pads re-arm only once you have stepped off them. The rig walks the game (showcase `walk_to`) the way a person walks with the mouse and W: it turns to face the way it goes, walks, and turns to the facing asked for at the end, at most 150 degrees a second, easing in and out (BUG-165, `crates/humanity-core/src/turning.rs`); it judges one deliberate oversized jump, and walks onto the home's own teleporter and shuts the build editor away from the build spot, each a jump only its declaration explains (the increment 4 review, 2026-10-04).
 - Shared: `crates/humanity-ship/src/moves.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/ship_space.rs`
-- Server: `src/relay/handlers/move_check.rs`, `src/relay/handlers/game_interest.rs`
+Since 2026-12-25 a step into somebody else's home is refused the same way unless the relay has checked a permit that lets its sender in, and whoever is inside when their permit stops is stood on the street a minute later (docs/design/who-may-come-in.md, rung 1).
+- Server: `src/relay/handlers/move_check.rs`, `src/relay/handlers/home_doors.rs`, `src/relay/handlers/game_interest.rs`
 - Game: `src/engine/move_check.rs`
 
 ### Ship's food stores (ship homes increment 3, 2026-10-04)
@@ -3295,14 +3319,28 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
 Computers only. A downloaded version is started once before it goes in, and stays out when it does not run
 here; one that keeps stopping can be left for the version before, always after a question in the system's own
 window, and with a copy of the person's files, saves and messages made first.
-- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/main.rs`); each
+- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/program.rs`); each
   release's programs are asked the same as they are built (`.github/workflows/build-desktop.yml`).
-- The way back: `src/updater/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
+- The way back: `crates/humanity-first/src/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
   two crashes in a row, and by the game at its third start in a row without a good end; the copy goes into
   `backups/before-going-back-from-<version>/`; Settings > Updates names the version left.
 - Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
   `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
   `way_back_tests.rs`, `desktop_tests.rs`.
+
+### On Windows a small program starts first, and an update fetches a quarter of the size (2026-12-23)
+`HumanityOS.exe` is a small program with all the rest of HumanityOS packed behind it, in one file under the same
+name. It takes the rest out once, checks it, loads it and hands over. When the rest is missing, damaged, refused by
+Windows or keeps stopping, the small program still runs: it asks, copies the person's files, and goes back to the
+version before. An update of about 45 MB instead of 175 brings only the new big part and never touches the exe, which
+can be moved or renamed and keeps its version.
+- The small program: `crates/humanity-first/` ([its card](crates/humanity-first.md)); the big part:
+  `crates/humanity-big-part/`, the whole program as a library; joined by `scripts/join-program.js` in
+  `.github/workflows/build-desktop.yml`, and by `just deliver` for the operator's own copy. Its files: the `program` folder beside the person's settings.
+- Linux, macOS, a developer's build and the servers stay one plain program.
+- Design: `docs/design/updater.md`, "Two parts on Windows". Checks: the crate's tests,
+  `scripts/first-program-check.js` (the real small program, every way a start can go, in every release),
+  `scripts/tests/join-program.test.js`, `src/updater/desktop_tests.rs` `in_two_parts_*`.
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the
@@ -3385,6 +3423,24 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 ### Universal Widgets (v0.90.0)
 13 widgets: badge, detail_row, search_bar, sidebar_nav, category_filter, stat_card, button, data_table, icons, item_list, modal, row, toolbar.
 - Native: `src/gui/widgets/` (button.rs, data_table.rs, icons.rs, item_list.rs, modal.rs, row.rs, search_bar.rs, stat_display.rs, toolbar.rs, mod.rs)
+
+### Every page's guide, on the page (2026-12-24)
+
+A page's guide stands beside it: in the empty strip right of a one-column page, or down the right side of a page
+with things side by side. Where there is no room it starts folded. A folded guide leaves a "Guide" tab at the
+page's right edge, in a strip of its own, which opens it again; each page remembers which. The words are
+`data/help/topics.json`, the sizes `data/help/page_guides.json`. Code: `src/gui/widgets/page_guide.rs`,
+`web/shared/page-guide.js`. Design: `docs/design/page-guides.md`.
+
+### Spec sheets (rung 1, 2026-12-24)
+
+A thing's own sheet: a model of it you can turn, by dragging or with the arrow keys, and its numbers beside it, with "More numbers"
+for the rest. The first is the mothership's, from "Spec sheet" on the Colony page, read only. No number is typed: the rows are
+`data/sheets/ship.ron` (Notepad, read again when saved), and each says where its number comes from in what the ship generator
+worked out, so another order is another sheet. The model is made from the same plan, with the ring's real floor on it. Code:
+`src/gui/widgets/spec_sheet.rs`, `crates/humanity-core/src/spec_sheet.rs`, `crates/humanity-systems/src/ship_sheet.rs`,
+`crates/humanity-ship/src/ship_model.rs`; web: `web/shared/spec-sheet.js` with `web/shared/sheets/`, which the app writes.
+Design: `docs/design/spec-sheets.md`.
 
 ### The Theme page (2026-12-23)
 How the whole app looks, in one place (docs/design/theme-page.md, src/gui/pages/theme_page/), in the
@@ -3648,7 +3704,7 @@ The operator: "Let's do a fresh linux install to full HOS gameplay and dev envir
 - Tests: `scripts/tests/install-linux.test.js` (the pieces, and the one line identical in the script, the guide and the page), `.github/workflows/install-linux.yml` (the whole run in a fresh Ubuntu 24.04 container, run again, then uninstalled)
 
 ### Every key in a text file: data/keybinds.toml and your own keybinds.toml, hot-reloaded (2026-12-08)
-The operator: "Can we not make all bindings rebindable in a human readable format editable with a text editor like notepad++?" Every key the game reads is a line of `data/keybinds.toml` (TOML: `jump = ["Space"]`; several keys, `Ctrl+`/`Shift+`/`Alt+` chords, `[]` for none; W3C key codes with letters and digits bare), grouped as Settings > Controls shows them: movement, interaction, camera, world, hotbar, the construction editor, every screen (Back/Escape, the F1 key list, Back and Forward, the text size, the chat footer, paste a picture, push to talk) and the developer keys (F2 to F12). Nothing is fixed but what the operating system keeps (the Windows key, Print Screen, Alt+Tab, Alt+F4, Alt+Space, Alt+Escape, Ctrl+Escape, Ctrl+Shift+Escape, Ctrl+Alt+Delete), which the file and the page list with why. The defaults are built into the exe too and read from the data folder first (a mod is an edit there). The PERSON'S OWN changes go in `keybinds.toml` beside config.json (only the changed actions; the rest are listed as `#` notes); Settings > Controls writes only that file (config.json holds no key, and its old `keybind_overrides` and `voice_ptt_key` are gone). Both files are watched by the one data watcher (`FileWatcher::watch_file` for the one outside data/): a save changes what a key does on the next press; a file that does not read (a key name or action the game does not know, a key given to two actions, an action written twice, broken TOML) is refused whole, the keys stay as they were, and the page and a toast say which line and why. A person's file refused at START runs on every line of it that read, with the default for each line to fix, and the Controls page never writes over a file that does not read without first keeping it whole as `keybinds.kept-<n>.toml` beside it, saying where (BUG-479). The watch follows the file when the first-boot chooser's Portable moves it beside the exe. On a phone the card offers no text editor and says so. Settings > Controls lists every action by group with its words and hint from en.json, a primary and second key cell (chords captured with Ctrl/Shift/Alt held; a modifier alone binds itself; a key another action holds asks before moving), Open my key file (Notepad on Windows; the file is made first), Show the folder, Open the defaults, and the keys the system keeps. Settings > Audio's push key is the same binding. The F1 key list (`data/keymaps.ron`) writes `{action_id}` where a key goes, so it names the keys that work for this person. A key bound alone works with any modifier held; a chord needs exactly its modifiers and wins over the same key alone. The website does not run the 3D game, so it has no copy of this keymap (its page shortcuts are `data/keybindings/web.json`).
+The operator: "Can we not make all bindings rebindable in a human readable format editable with a text editor like notepad++?" Every key the game reads is a line of `data/keybinds.toml` (TOML: `jump = ["Space"]`; several keys, `Ctrl+`/`Shift+`/`Alt+` chords, `[]` for none; W3C key codes with letters and digits bare), grouped as Settings > Controls shows them: movement, interaction, camera, world, hotbar, the construction editor, every screen (Back/Escape, the F1 key list, Back and Forward, the text size, the chat footer, paste a picture, push to talk) and the developer keys (F2 to F11). Nothing is fixed but what the operating system keeps (the Windows key, Print Screen, Alt+Tab, Alt+F4, Alt+Space, Alt+Escape, Ctrl+Escape, Ctrl+Shift+Escape, Ctrl+Alt+Delete), which the file and the page list with why. The defaults are built into the exe too and read from the data folder first (a mod is an edit there). The PERSON'S OWN changes go in `keybinds.toml` beside config.json (only the changed actions; the rest are listed as `#` notes); Settings > Controls writes only that file (config.json holds no key, and its old `keybind_overrides` and `voice_ptt_key` are gone). Both files are watched by the one data watcher (`FileWatcher::watch_file` for the one outside data/): a save changes what a key does on the next press; a file that does not read (a key name or action the game does not know, a key given to two actions, an action written twice, broken TOML) is refused whole, the keys stay as they were, and the page and a toast say which line and why. A person's file refused at START runs on every line of it that read, with the default for each line to fix, and the Controls page never writes over a file that does not read without first keeping it whole as `keybinds.kept-<n>.toml` beside it, saying where (BUG-479). The watch follows the file when the first-boot chooser's Portable moves it beside the exe. On a phone the card offers no text editor and says so. Settings > Controls lists every action by group with its words and hint from en.json, a primary and second key cell (chords captured with Ctrl/Shift/Alt held; a modifier alone binds itself; a key another action holds asks before moving), Open my key file (Notepad on Windows; the file is made first), Show the folder, Open the defaults, and the keys the system keeps. Settings > Audio's push key is the same binding. The F1 key list (`data/keymaps.ron`) writes `{action_id}` where a key goes, so it names the keys that work for this person. A key bound alone works with any modifier held; a chord needs exactly its modifiers and wins over the same key alone. The website does not run the 3D game, so it has no copy of this keymap (its page shortcuts are `data/keybindings/web.json`).
 - Core: `crates/humanity-core/src/input/bindings.rs` (`GameAction` with stable ids, `Keymap`, `Keybinds`, `Mods`, `parse_chord`, `actions_for`, `egui_pressed`), `input/keymap_file.rs` (`parse_defaults`, `parse_person`, `person_file_text`, `Problem`), `input/key_names.rs` (`KEY_CODES`, `OS_RESERVED`), `hot_reload/watcher.rs` (`watch_file`), `embedded_data.rs` (`KEYBINDS_TOML`)
 - Native: `src/config/keybinds_file.rs` (`load_at_boot`, `reload`, `apply_changes`, `save_if_changed`, `open_person_file`), `src/gui/pages/settings_controls.rs`, `src/engine/frame_keys.rs` (every key through the keymap), `src/engine/keybind_capture.rs`, `src/engine/hot_reload_gates.rs`, `src/gui/font_size.rs`, `src/gui/history.rs`, `src/gui/chat_box.rs`, `src/gui/pages/keymap.rs` (`live_keys`)
 - Data: `data/keybinds.toml`, `data/keymaps.ron`, `data/i18n/en.json` (`controls.*`, `keys.*`)
@@ -3657,7 +3713,7 @@ The operator: "Can we not make all bindings rebindable in a human readable forma
 ### Avatar: you in the game, the page Play opens (2026-12-20; Play's one page from 2026-12-19; the game's hub since 2026-11-11)
 The operator, 2026-12-20: "What if we do play, avatar, and home at the play area? I want a few buttons, maybe 1 or 2 more but, I feel like we could do better." Play names the realm and its button, and the page it opens is Avatar (`GuiPage::Avatar`, page id `avatar`, the website's `/avatar`; `GuiPage::Play`, `pages/play.rs` (renamed), `data/gui/play.ron` (renamed) and `/play` went with no alias, the names rule). Everything below is the same page under its new name (docs/design/top-menu-and-game-pages.md section 10), except that the same day its Your home column (the home's standing and what needs you, its storage, garden, mining and vehicles) went to the Your home page's Your things (the next entry): Avatar is you, with three columns, You, Quests and the fleet, and Crafting.
 The operator, 2026-12-19: "How about instead of just a menu we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how much optimizing we're doing. I have such a big TV that I use." Play in the top menu only ever opens this page (no press and hold, since 2026-11-11). On it: a title row (Collapse all, Expand all, Start collapsed, Arrange, Creative mode where the play mode allows it); a magenta banner with the world Enter the world goes into and who goes in, a button per character saved on this computer (which chooses them), Choose who and where (the full character picker) and Enter the world; then the columns of `data/gui/avatar.ron` (Notepad or Arrange): You (status, equipment, pack), Your home (how it stands and what needs you, the same drawing as the Your home page, a press opening that page at the part; then storage, the garden, mining, vehicles), Quests and the fleet (the quest cards, Available and Completed, the chain window; the fleet's stock), and Crafting (the recipe book). The Characters, Quests, Inventory and Crafting pages folded in and are gone; whatever opened one opens Play at its section (`GuiState::go_avatar_at`: I at Status, a chest's Store at storage, the Map's asteroid at mining, Get oriented at the quests), and where only one column fits, that column shows. Your home keeps its own page for what needs the whole width (docs/design/top-menu-and-game-pages.md section 9). The website's Play is `/avatar` (`web/pages/avatar.html`, `avatar-app.js`; `/inventory` until 2026-12-19), since 2026-12-19 a read-only example of this page (the operator: "We can do an example version on the web since people can't really play through the web."): the same columns and sections in the same tints, filled with what a new character of the default start sees (its needs, its kit weighed, its home's furniture and machines room by room, the home's storage, the garden, the asteroids, the Nova, the opening quest, the fleet's ledger) from `data/game_example.json`, which `scripts/gen-game-example.js` writes from the game's data (CI checks it is fresh), with Get the desktop app in the banner and the recipe book searchable. As many columns as fit, one at a time with a button each on a phone. The website's editable on-device items and equipment lists are gone: a person's real things are the Stuff page's. The home's storage was filled out the same day in the game's data, so every new character has it: dishes, cutlery, pots and pans, linens and a pantry in the kitchen, a Bedroom (the bed's linens, a wardrobe of spare clothes, the nightstand), the workshop's garden tools and cleaning cupboard, the bathroom's towels and toiletries (new items' masses: docs/reference/research/2026-12-19-home-items/README.md).
-- Native: `src/gui/pages/avatar.rs` (`draw`, `title_row`, `banner`, `column`, `section`, `next_pairing`, `choose`, `enter_world`), `src/gui/pages/avatar/layout.rs`, the sections in `inventory.rs` (`section`, `before`, `after`), `quests.rs` (`section`), `crafting.rs` (`draw_column`), `src/gui/history.rs` (`go_avatar_at`)
+- Native: `src/gui/pages/avatar.rs` (`draw`, `title_row`, `banner`, `column`, `section`, `next_pairing`, `choose`, `enter_world`), `src/gui/pages/avatar/layout.rs`, the sections in `inventory.rs` (`section`, `before`, `after`), `quests.rs` (`section`), `src/gui/history.rs` (`go_avatar_at`)
 - Data: `data/gui/avatar.ron`
 - Tests: `avatar_tests.rs` (`the_banner_and_every_section_draw_at_his_tv`, `opening_play_at_a_section_shows_its_column_where_one_fits`, `a_character_chosen_in_the_banner_is_who_goes_in`, `the_homes_things_are_on_your_home_not_avatar`, `a_window_shows_as_many_columns_as_fit`), `escape_menu_tests.rs` `play_only_opens_its_hub_and_the_hubs_button_enters`; snapshots `avatar`, `avatar_page`, `phone_avatar`
 
@@ -3745,6 +3801,14 @@ docs/reference/findings/2026-12-21-real-market-data.md.
 - Tests: `scripts/tests/market-data.test.js` (the readers on the sources' own text, the units, the
   refusals, and that every number has a registered source, an address, a day and its words).
 
+### Where you live: a map of the ship's homes, to pick yours (2026-12-23)
+The operator, 2026-12-23: "we could still add an interface to the website (maybe the new floor map without players suns?)" The first thing on Your home, in the app and on the website's `/your-home`: the ring laid flat, drawn as the town square's floor map is (points of light on dark stone, clouds behind them). Three stops, with everything between them: the whole ring, the streets, one home. Free homes are pale, taken ones amber, yours pink, parks green; homes that cannot be lived in yet are dim. **It never says who lives in a home** (docs/design/ship-homes-and-logistics.md, rule P7). Under it three cards: the home picked, with its address, its walk to the nearest town square (each of the ring's town squares is marked on the map) and **Live here**, which asks to move there and counts down the minute before the next move; **Find a home**, by street and house number, by the previous or next free one, and as a list of the free homes on that street, so nobody needs the map; and what the colours mean. By keyboard the arrows go from home to home, N to the next free one, + and - closer and further, Enter closer and Escape back; a screen reader hears what the map is, how many homes are free and each home as it is picked. On a phone the ring stands upright and every control is a finger's size; one finger moves the page until the map is close, then the map. On the website it needs no world and no app: the key Chat keeps in the browser is enough; without one the map still shows, from what the server tells anybody, and the page says how to get a key. **There is always a next step** (the operator the same evening: "we could have a barracks. Then we could have the emergency transport list of people that need a new server for a mothership so they can have a home, even a barracks."): with every home taken the page offers a bunk in the barracks, and with the bunks taken, or none built, a place on the emergency transport list for the next mothership, with the person's own number and a way off it; it says so when a bunk or a home comes free. The totals over the map say how many homes and bunks there are and are free, and how many people wait, and under them how many homes and bunks were taken and how many people joined the list in the last seven days; numbers only, never a name. The page says how long a home is kept, where one is picked (2026-12-24, the operator: "If the key doesn't respond on the chat server within a month the home slot is freed if/when the server(s) is full"), as the rule alone: the map never shows that somebody is away. The website reads `GET /api/ship/homes?ring=0` for anybody, and signed in asks `game_home_request` with the ring, again once a minute while somebody looks; the ring comes as one letter a plot (free, lived in, not ready, or what shared place it is), and Live here sends `game_move_home` with the plot's id. The map shows itself only once a server or the ship has given one.
+- **Until Flood Day** (2026-12-24) no home can be chosen: the map is there to look at, and the hens' sign stands on it (`src/gui/pages/home_map/sign.rs`, `sign` in `web/pages/your-home-map.js`; words `flood_day.*`; drawings `data/gui/pictures/flood_day_*.svg`, drawn by `src/gui/widgets/drawing.rs`). The server's `open` decides; without it the homes are closed.
+- Native: `src/gui/pages/home_map.rs` (`HomeMap`, `Ask`, `draw`, `place`, `growth`), `src/gui/pages/home_map/plan.rs` (the ring's sums: addresses, walks, the view; `offer`: a home, a bunk or the list; `Told`: what the ship says beside the ring), `src/gui/pages/home_map/paint.rs`, `src/gui/pages/your_home.rs` (`where_you_live`), `src/gui/pages/your_home/layout.rs` (the `where` widget)
+- Web: `web/shared/home-map.js` (the same sums and drawing), `web/shared/home-map.css`, `web/pages/your-home-map.js`, `web/pages/your-home.html`
+- Data: `data/gui/your_home.ron` (`where`), `data/gui/theme.ron` (`map_home_*`), `data/i18n/en.json` (`home_map.*`)
+- Tests: `scripts/tests/home-map.test.js` and `home_map/plan_tests.rs` hold the website and the app to one set of answers (`scripts/tests/fixtures/home-map.json`); `scripts/tests/home-map-page.test.js` (the website's page against the server's messages, signed in and without a key); `home_map/tests.rs` (keyboard, screen reader, the list and Live here, once a minute, the bunk, the transport list, how long a home is kept, the last seven days, clicks, a narrow phone); before Flood Day; snapshots `home_map`, `home_map_before`, `home_map_phone_before`, `home_map_streets`, `home_map_one`, `home_map_first_day`, `home_map_bunk`, `home_map_list`, `home_map_phone`, `home_map_phone_streets`, `home_map_phone_bunk`, `home_map_phone_list`
+
 ### Your things: what your home keeps, on Your home (2026-12-20)
 The brief of 2026-12-20, Play's second page: "Home is where you wake and keep your things." The home's storage (every room and container with what is in it, Stash to and Take to backpack), the garden (its grow areas and towers, with its sow, harvest and hoe buttons), the asteroids the mining drone can reach and the vehicles moved from the Avatar page's Your home column to a **Your things** widget on the Your home page, under its own heading, side by side as many as fit at the layout's card width (all four on his TV, two in a 1280 window). Which sections it holds, in what order, is `data/gui/your_home.ron`'s `things` (Notepad); the widget itself shows, hides and moves with the others in Arrange. It is drawn even before the home's view is built, since the places come from the save. What opened Avatar at one of these (a chest's Open storage, an asteroid on the Maps page) opens Your home there, scrolled to it and outlined (`GuiState::go_your_home_at`); the inventory wall screen (`wall_screen_1`) shows Your home, and the Garden data is built only while Your home is drawn. The website's `/your-home` (new) is a read-only example: the home as the default start gives it (who lives there, what stands in each room) and Your things, from `data/game_example.json`, drawn by `web/shared/game-example.js` and `.css`, which the website's Avatar now shares. Open for the operator: the garden's own hand-job buttons beside the dashboard's crops view, which only lists them (docs/design/top-menu-and-game-pages.md section 10).
 - Native: `src/gui/pages/your_home.rs` (`draw`, `draw_page`, `dashboard`, `things`), `src/gui/pages/your_home/layout.rs` (`THINGS`, `Layout::things`), `src/gui/pages/inventory.rs` (`section`, `before`, `after`), `src/gui/history.rs` (`go_your_home_at`), `src/engine/built_uses.rs`, `src/gui/pages/maps/system_view.rs`, `src/engine/home_view.rs` (`read_this_frame`), `src/engine/frame_ui_run.rs` and `src/engine/screens.rs` (the Garden data)
@@ -3812,17 +3876,16 @@ ones in order (`play::across`: three on a 1280 wall, Crafting under You), and on
 two fit does the page show one at a time with a button per column (`widgets::one_pane::chosen_keys`).
 The fleet column opens on a stock table: each kind the fleet's ledger counts
 (`data/ship/fleet_ledger.ron`), what the fleet has of it (∞ while the server's supply is unlimited)
-and what you used of it or gave, with its worth. The Crafting column is the recipe book, the Crafting
+and what you used of it or gave, with its worth. The Crafting column was the recipe book, the Crafting
 page folded in (its kind picker, the recipe list in two lines when narrow, the chosen recipe's card,
 the queue). The same day these columns became the Play page's, with Your home's and the quests'
 sections (the Play entry above).
 - Native: `src/gui/pages/inventory.rs` (`section`), `src/gui/pages/avatar/layout.rs`,
-  `src/gui/pages/crafting.rs` (`draw_column`), `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
+  `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
   data `data/gui/avatar.ron`
-- Website: the recipe book is the Avatar page's Crafting tab (`/crafting` until 2026-12-19, then a
-  tab of `/inventory`, which became `/play` the same day and `/avatar` on 2026-12-20), `web/pages/avatar.html`, `web/pages/crafting-app.js`
+- The recipe book left this page for the Workshop on 2026-12-24, in the app and on the website (its entry below).
 
-Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (80 points, a 40-point picture). Words by key.
+Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (86 points, a 40-point picture). Words by key. An item's tile shows its whole name on up to three lines (2026-12-25; one line had cut 1,082 of the 1,592 names in Spanish).
 - Native: `src/gui/pages/inventory.rs`, `src/gui/widgets/tint_section.rs` (`frame`, the section without a title of its own)
 
 ### Chat Page (3-Panel, v0.89.0)
@@ -4034,18 +4097,20 @@ Wallet management in native UI: balance, address, history and tokens; no send ye
 
 ### Market Page
 Life's Market: the listings, the Directory (default) and free-form Classifieds. Trading game items
-was part of it from 2026-11-27 (when the Trade page joined it) until 2026-12-20, when it became
-Play's Market (below).
+was part of it from 2026-11-27 (when the Trade page joined it) until 2026-12-20; it is on Colony now
+(below).
 - Native: `src/gui/pages/market.rs`
 
-### Play's Market: trading game items between players (2026-12-20)
-The fourth of Play's pages (docs/design/top-menu-and-game-pages.md section 10), named Market under Play:
-how a trade works, your trades (in progress, Trade with someone, the history), and the sell orders,
-in both apps for the first time (find, buy, post, take down, what you bought and sold; the server keeps
-only the record of a sale). Currencies: `data/market/order_currencies.json`. The website's
-`/game-market` signs in on the socket it shares with Life's Market (`web/shared/market-session.js`).
-- Native: `src/gui/pages/game_market.rs`, `src/gui/pages/game_market/orders.rs`, `src/gui/pages/market_trades.rs`
-- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`
+### The ship's stores
+Take what you need, give back anything, with no prices: nothing aboard is bought or sold (the operator, 2026-12-24: "Let's
+keep anything involving money to the real world only."). A stores hatch in every home and the crew who hand things out open
+one window, Take and Give back. The stores never run out for now; what your pack cannot take goes home by the freight door,
+and materials go back from home storage by the tonne. Vehicles are built, not on the shelves. The old trading post, credits,
+pay for helping in an attack, player trades and sell orders are gone, from the save too. docs/design/ship-stores.md.
+- Native: `crates/humanity-systems/src/stores.rs`, `src/gui/pages/ship_stores.rs`, `src/engine/frame_settles.rs`,
+  `src/engine/stock_piles.rs` (`give_to_the_stores`)
+- Data: `data/ship/stores.ron` (the shelves)
+- Tests: `tests/no_game_money_lint.rs`, the tests in `stores.rs`
 
 ### Market Directory (v0.1141)
 The read side of the signed catalog: background REST fetch of
@@ -4155,7 +4220,7 @@ zone_view_ship showcase verbs.
 
 ### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
 You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,286 m
-in radius and 2,670 m long, turning once every 96 seconds for 1 g, 34,110 homes in all. A home's
+in radius and 2,670 m long, turning once every 96 seconds for 1 g, 33,154 homes in all. A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
 "bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
@@ -4254,8 +4319,14 @@ sized for its 225 m end vaults.
   of the ship always looks out at the stars, a planet or the Sun). Dry by master plan 1.16 (no
   shield water anywhere on the train): its steel frame alone, with no skirt and no collar
   (`tail: Disc` in the order; sizes in `gen_rules.ron`'s `discs`). The ship is 5,455 m long and
-  0.89 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
-  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.10 Gt). Compare ships has a "Tail" row: open or the disc.
+  0.91 Gt (0.74 until question 39's heavier roof, 2026-12-21). Raising `water_m` to 10 m gives the
+  disc 3.22.5's water face, skirt and collar back (5,465 m, 1.11 Gt). Compare ships has a "Tail" row: open or the disc.
+- **The spine and the bow mast** (2026-12-23, master plan 1.26): a still tube 300 m across down the
+  whole axis, with the hub, the bearings, the spokes and the lifts round it; and on its bow end a mast
+  785 m long through the middle of the mirror that will turn sunlight down the ship, the jump field's
+  dark far pole, and a glass observatory 50 m across on the tip (`head: Mast` in the order; sizes in
+  `gen_rules.ron`'s `spine` and `mast`). With the mast the ship is 6,275 m long. Compare ships has a
+  "Head" row: none, a mast or a locomotive. The mirror sends no light yet, and nobody can walk out there.
 - **The colony orders removed** (2026-12-19): the 10,000, 100,000 and 1,000,000 colony modules'
   order files are gone; the row of every size (Z, F9) shows the sector car, Drum 1 train and the
   steel ship. The generator's tests build the three colony sizes in code, so the master plan's
@@ -4312,10 +4383,15 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   people. Find it on the map as "Refuge". The valve, the gauge and the air bottles do nothing yet: they wait for the
   ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
   Rules held by crates/humanity-ship/src/refuge_tests.rs.
-- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): twelve homestead plots on the
-  row pairs nearest halfway along the ring, each with its street (the path round the ring) and
-  front walk; the spine (the cross path at the floor's lowest point) joining every street; and the
-  seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
+- **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
+  one beside Main Street on both its sides (112 on the steel ship since 2026-12-23, twelve until then; the odd
+  rows' homes are the same home turned half round, facing the even rows' across their street;
+  data/ship/homes.ron says how many columns), each with its street (the path round the ring) and
+  front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"
+  (crates/humanity-ship/src/home_cells.rs). The dozen nearest to where you are stand whole, and change as you walk
+  (src/engine/surroundings.rs); the rest are copies that look the same from outside, for every homestead is one of fourteen
+  model homes (data/homes/variety/homestead.ron); the spine (the cross path at the floor's lowest point) joining every street, and with more columns open the other cross
+  paths doing the same ("Avenue 2" and on); and the seed ship's shared places (the Commons with its mess hall, General Services, since 2026-12-22 the
   town centre round it, the mall, the South Commons) on cells of their own, from data/ship/shared_places.ron. Made again from
   the files at every load, the same on the game and the relay. Since 2026-12-20 a park or commons
   cell that the grid puts across Main Street from the homes stands as a plot of its design's kind
@@ -4372,10 +4448,14 @@ before bedtime, and an 8-hour night (the crew health rules of master plan 3.13).
 drawn as an eye adapted to it sees it (the renderer has no eye adaptation yet): the day like
 daylight under glass, the night as dark as the planet's moonless night. The hours, the
 change times, each level's strength, colour and lux are data/ship/sunline.ron, so a different day
-is a Notepad edit, seen within a second. Outside the rings (flying round the ship, the other sizes
+is a Notepad edit, seen within a second. Since 2026-12-24 the strip has a length: a house front, a wall or the
+disc's face that looks along the ship gets its share of the same white day (`along` in that file; 0 aims all
+of it at the floors). Since 2026-12-25 the roof, clear as shipped, can be a pale blue sky or milk glass by day (`roofs` in that file; Settings > Graphics > Light and sky > The ship's roof by day), the strip's light
+is a noon's warm white, shade is soft and lit, and the streets and squares are paved in slabs that differ in tone, with bands
+of a darker stone in the town square. Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
 - Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
-- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` in assets/shaders/pbr/80-fragment-shared.wgsl
+- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` and `ring_along` in assets/shaders/pbr/80-fragment-shared.wgsl
 - Vantage: `far-side-up` (tests/visual/vantages.json)
 - Design: docs/design/ship-generator.md section 9, rung 3
 
@@ -4762,9 +4842,23 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
-### Crafting (the recipe book; a page of its own until 2026-12-19)
-Recipe browsing and crafting UI, the Avatar page's Crafting column since 2026-12-19 (see
-Inventory Page). A hand craft takes its inputs from the
+### The Workshop: one place to make things (2026-12-24)
+The operator, 2026-12-24: "For play, let's change the market to the laboratory. That'll make it less confusing.
+Or even the workshop that's in ever player home. We could have a communal lab for bigger projects too." A page of
+Play's in two parts. Your workshop: what a person makes by hand and what a home's benches and printers make. The
+colony's laboratory: the machines the ship shares (`shared` in the machines' file), today the dock's printer with
+the vehicles. Its columns: the benches, each with how many recipes it has and what it is doing (working, stopped and
+why, no power, not in your home); the recipes, narrowed by bench, by kind or by a word typed; and the recipe chosen,
+over what is under way. A phone shows one column at a time. The website's `/workshop` is an example of it, every
+recipe by bench.
+- Native: `src/gui/pages/workshop.rs` (`benches`, `standing`, `draw`), over `src/gui/pages/crafting.rs`
+- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`
+- Website: `web/pages/workshop.html`, `web/pages/workshop-app.js`
+- Tests: `workshop_tests.rs`; `src/engine/crossing_tests/workshop.rs` (in a real home with every recipe of the game: the same benches as the website, nothing out of its column); snapshots `workshop` (which draws `workshop_recipe`, `workshop_colony` and `workshop_phone` too)
+
+### Crafting (the recipe book, on the Workshop page)
+Recipe browsing and crafting UI (a page of its own until 2026-12-19, then Avatar's Crafting column until
+2026-12-24). A hand craft takes its inputs from the
 backpack first, then home storage, then the tanks for tap water, wherever the
 player is aboard with their own home on the ship (BUG-147, 2026-10-04): the
 Ingredients card shows each input's split ("3 in backpack + 40 in home
@@ -4774,14 +4868,6 @@ Nova still roll out as vehicles. On a planet, in open space and as a guest on
 a shared ship, only the backpack counts, and the column says why.
 - Native: `src/gui/pages/crafting.rs`, `crates/humanity-systems/src/crafting/home_store.rs`
   (`HomeStore`, `Draw`), `src/engine/built_uses.rs` (`home_storage_here`)
-
-### Trades on Play's Market (the Trade page until 2026-11-27, the Market's until 2026-12-20)
-P2P trading, on Play's Market since 2026-12-20 (see P2P Trading: both people confirm). Since v0.1433.0
-a trade moves real items: an offer line names an item you carry (by name or id), Confirm waits until
-you carry the whole offer, and when the trade completes each player's game hands over its side, with
-the item's wear and grade (`market_trades::settle_completed`). The web page's offers are text and do
-not move.
-- Native: `src/gui/pages/market_trades.rs`, types in `src/gui/trade_types.rs`
 
 ### Studio Page
 Content creation / streaming rehearsal tools: scenes, sources, resolution/bitrate/FPS,
@@ -5122,6 +5208,13 @@ Two more things a wall screen can show, both chosen from the data file alone. `w
 - Web: none by design (the screens live in the 3D world the native renderer draws).
 - Data: `data/machines/home.ron`, `data/machines/home_solo.ron` (`camera_post`)
 
+### The ship's cameras (2026-12-23)
+Three cameras stand in the ship's public places: `camera_square`, a 14 m mast over the town square's floor map, `camera_fountain` at eye height by the town hall's main door, and `camera_mess_hall` over the Commons' kitchen, each with a small red lamp that says it films. A 100-inch screen on the town hall's wall shows the square from the mast, and any screen can show any of them: its cog's "A camera" lists the ship's by name, then the household's own posts. A test holds every one of them to public places, with nobody in a garden more than 12 of the picture's 360 lines tall. From more than about 250 m away the picture still lacks people and more ("What a camera far away needs" in the design). The square's fountain (its basin, nozzle and measuring rod; `docs/design/home-grid.md` 11.9) stands where that camera sees its water lean to spinward. Not seen in the game yet when written.
+- Native: `src/gui/pages/screen_settings.rs` (`cameras`, `camera_name`), `src/engine/screens/camera.rs`
+- Web: none by design (the screens live in the 3D world the native renderer draws).
+- Data: `data/machines/ship.ron` ("THE SHIP'S CAMERAS"), `data/machines/catalog.ron` (`camera_mast`, `camera_small`, `camera_post`), `data/lighting/light_types.ron` (`camera_lamp`), `data/ship/shared_places.ron`, `data/i18n/en.json` (`ship_cameras.*`)
+- Docs: `docs/design/in-world-screens.md` ("The ship's cameras")
+
 ### A live screen names its own wall, and a test publisher to prove it (2026-09-18)
 `live::live_status(server, stream, last_error)` is one pure decision returning both the words and whether to connect, so a `watch:` screen with no server set says "No server set" and where to set one and opens NO socket (it used to compose a host-less URL and retry "No host name in the URL" forever, which the operator photographed in the screens den), a name nobody is publishing says "Stream offline / No one is streaming as ... Trying again shortly.", and a real socket failure keeps its reason; the case is chosen on `net::live_viewer::EndReason` rather than by matching English. Two defects the new rig caught and fixed: a stopped publisher left every viewer hanging on a dead broadcast channel (teardown now sends a zero-length sentinel frame and `viewer_loop` closes on it), and a memoized status page could not be searched by the dev IPC's `find` (it now runs when `core.find_pending()`). `scripts/live-publish.js` publishes a moving test pattern to a LOCAL relay (it refuses a non-loopback server without `--allow-remote`), authenticating exactly as the native publisher does and claiming its stream name through the ordinary identify challenge; `scripts/verify-live-screen.js` starts its own relay, publishes, and proves the wall live (99.4% of pixels changed in a second against a 0.00% static control), then proves both messages, with the no-socket claim read out of the log rather than taken on trust.
 - Native: `src/engine/screens/live.rs` (`live_status`, `LiveStatus`, `LastError`, `server_has_host`), `src/net/live_viewer.rs` (`EndReason`), `src/relay/live.rs` (`END_OF_STREAM`)
@@ -5155,7 +5248,7 @@ Since 2026-09-05 the panel is a LEFT SIDEBAR (resizable egui SidePanel, default 
 - Data: `data/gui/dev_tests.json`
 
 ### Main-UI dev IPC: `debug/ui_request.json` (2026-09-18)
-Permanent dev tooling, the sibling of the in-world screens' `debug/screen_request.json` for the MAIN egui context: a rig can press the F10 sidebar's keys and click its widgets without a human at the keyboard, and read back what the cursor authority and egui think happened. Drop `{"action": "f10" | "escape" | "state" | "pointer_move" | "click" | "find", "pos": [x, y], "text": "...", "flag": "<name>"}` while the game runs. `find` answers where a drawn text is on the main frame (`found`, `text`, `matches`, `rect_px`, `pos_px` = the centre, ready to be a `click`'s `pos`) through the same `find_text_in_shapes` rule the screens use (exact, then prefix, then substring; clipped text skipped), scanned from that frame's shapes in lib.rs before tessellation, so a rig clicks a named toggle instead of guessing a pixel. `f10` and `escape` call the SAME functions the keys run (`engine::input`), so what they prove is the rule, not the winit layer between the key and the rule (that layer is covered by the headless harness and the operator's own key). `pointer_move` and `click` push `egui::Event::PointerMoved` / `PointerButton` into the main context's pending input, so egui's own hit-testing runs on the real panel; a click is move, press, release on three consecutive frames. `pos` is in window pixels (screenshot coordinates), converted with the live pixels-per-point. `flag` names any `GuiState` `cloud_dev_*` field (or `show_cloud_dev_panel` / `cloud_dev_collapsed`) and is reported before and after; an unknown name or a missing `pos` fails at once. Every request is consumed, and `debug/ui_request_done.json` answers after the frame the last event landed in, with: `ok`, `action`, `cursor_free` (winit side), `gui_cursor_free` (the GuiState mirror), `cursor_want_free` (what `reconcile_cursor` wants; the one to read in a background rig, where the window is never touched and `background_no_cursor` is true), `cloud_dev_sidebar_expanded`, `show_cloud_dev_panel`, `cloud_dev_collapsed`, `active_page`, `world_loaded`, egui's `wants_pointer_input` and `is_pointer_over_area`, `flag` / `flag_before` / `flag_after`, `pos_px` / `pos_points` / `pixels_per_point`, and `closed` for `escape`.
+Permanent dev tooling, the sibling of the in-world screens' `debug/screen_request.json` for the MAIN egui context: a rig can press the F10 sidebar's keys and click its widgets without a human at the keyboard, and read back what the cursor authority and egui think happened. Drop `{"action": "f10" | "escape" | "photo" | "state" | "pointer_move" | "click" | "find", "pos": [x, y], "text": "...", "flag": "<name>"}` while the game runs. `find` answers where a drawn text is on the main frame (`found`, `text`, `matches`, `rect_px`, `pos_px` = the centre, ready to be a `click`'s `pos`) through the same `find_text_in_shapes` rule the screens use (exact, then prefix, then substring; clipped text skipped), scanned from that frame's shapes in lib.rs before tessellation, so a rig clicks a named toggle instead of guessing a pixel. `photo` opens photo mode, or closes it, as its key does (`photo_mode::turn`). `f10` and `escape` call the SAME functions the keys run (`engine::input`), so what they prove is the rule, not the winit layer between the key and the rule (that layer is covered by the headless harness and the operator's own key). `pointer_move` and `click` push `egui::Event::PointerMoved` / `PointerButton` into the main context's pending input, so egui's own hit-testing runs on the real panel; a click is move, press, release on three consecutive frames. `pos` is in window pixels (screenshot coordinates), converted with the live pixels-per-point. `flag` names any `GuiState` `cloud_dev_*` field (or `show_cloud_dev_panel` / `cloud_dev_collapsed`) and is reported before and after; an unknown name or a missing `pos` fails at once. Every request is consumed, and `debug/ui_request_done.json` answers after the frame the last event landed in, with: `ok`, `action`, `cursor_free` (winit side), `gui_cursor_free` (the GuiState mirror), `cursor_want_free` (what `reconcile_cursor` wants; the one to read in a background rig, where the window is never touched and `background_no_cursor` is true), `cloud_dev_sidebar_expanded`, `show_cloud_dev_panel`, `cloud_dev_collapsed`, `active_page`, `world_loaded`, egui's `wants_pointer_input` and `is_pointer_over_area`, `flag` / `flag_before` / `flag_after`, `pos_px` / `pos_points` / `pixels_per_point`, and `closed` for `escape`.
 - Native: `src/engine/ipc.rs` (`UiIpc`, `poll_ui_request`, `ui_request_scan_shapes`, `complete_ui_request`), `src/engine/input.rs` (the rules and `cloud_dev_flag`), `src/lib.rs` (the update-phase poll beside `poll_screen_request`; the shape scan between `egui_ctx.run` and tessellation; the completion after the post-present `reconcile_cursor`)
 - Web: none (a native dev rig).
 - Docs: `docs/dev/performance-profiling.md` (the debug file protocol table), `docs/design/in-world-screens.md` (cross-reference from the screens IPC)
@@ -5215,9 +5308,15 @@ A far tree card was the whole square of its picture while the tree fills only a 
 - Measured (same boot, medians of four against the square, RTX 4070 at 2560 x 1387, default 1,500 m, the eight-vertex arm; six is cheaper still): the world surface pass 0.4 to 0.8 ms faster and the sun shadow pass 0.1 to 0.2 ms faster at the four forest vantages; the outlines cover 30 to 38% of the square. Pictures equal within capture noise except the near-tree shadow correction.
 - Engine rules: `docs/ai/renderer.md` (the outline and sun-hide bullets under the tree card stage).
 
+### Everything at its best, and new packs by themselves (2026-12-23)
+The operator, 2026-12-23: "I want everything on my PC. If we add new instrument set for the procedural music, I want. If we add higher res textures, I want them." Settings > Graphics > Presets has a third button that stays chosen: each start draws every setting at the highest level of its own list that the graphics card can hold, so a level an update adds is taken by itself. It lies over the person's own settings and never replaces them; a row changed while it is on is held back and listed, with one press to give it back; a level that alone would take more than a quarter of the card's memory is passed over and named. Anything that blurs with depth or movement stays off until it is turned on by hand. Beside it, off for everybody until turned on, "Download new packs as they come": clothes, furniture, instruments, the largest star catalogue, the Milky Way picture and the maps, one at a time and the smallest first, never on a connection paid by the amount (Windows and Android can say; Linux and Mac cannot, and the page says so), always leaving room on the disk, never again what a person removed, never an AI model. Its list says what is missing and how large it is before anything is turned on, and a button brings it once without the switch. The star catalogues and the Milky Way picture go on where they stopped and are used only when their SHA-256 is the published one.
+- Native: `src/gui/graphics_presets.rs` (the choice), `src/gui/pages/settings/best.rs`, `src/gui/new_packs.rs` (the switch), `src/gui/pages/settings/new_packs.rs`, `src/engine/sky_downloads.rs`, `src/config.rs` (`graphics_best`, `graphics_held`, `new_packs`, `new_packs_left_out`)
+- Data: `data/gui/graphics_presets.json` (the preset `best`: `"highest"` in place of a value, `most_share`), `data/gui/new_packs.ron` (the room left on the disk, how often it looks)
+- Design: `docs/design/graphics-settings.md`, "Everything at its best"
+
 ### Graphics presets: Ultra (reference) and Extreme (v0.1289)
 Settings > Graphics > Presets applies a named preset from data. "Ultra (reference)" is what the probe rig measures and what every performance number in PRIORITIES means by Ultra (cloud march at half resolution, constructed bodies, every surface and lighting feature at its physical strength); "Extreme" is every slider at its limit (full-resolution cloud march, 4x the reference). Unknown keys are logged and skipped so the file can grow ahead of the code.
-- Native: `src/gui/pages/settings.rs` (`graphics_presets`, `apply_graphics_preset`)
+- Native: `src/gui/graphics_presets.rs` (`listed`, `choose`)
 - Data: `data/gui/graphics_presets.json`
 
 ### Graphics settings say what they change and what they cost (2026-11-10)
@@ -5310,7 +5409,9 @@ A few parts in a hundred of every pixel's light lands round it, as in a lens and
 ### Light in Real Units, and Eyes That Adapt (2026-12-22)
 Every light has a measured strength: lamps in lumens (the number on the box), the Sun 128,000 lux above the air, a full Moon a quarter of a lux, the sky from its own model. The picture's exposure follows from the picture: a compute pass counts its light, and a curve says how bright a view of that much light is shown, so a night stays darker than a day. Step from a sunlit street into a dim room and it is dark for a moment, then clears. Settings > Graphics > Image: "Brightness", and "Eyes get used to the light gradually" (off: the right brightness at once).
 - Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- From a room by day the street outside keeps its light and its shade (2026-12-25): both are held back alike, as the few cells of an eye that look out of the window adapt by themselves (`sunlit` in `data/lighting/exposure.ron`).
 - Colours fade in the dark (2026-12-23): by starlight reds are nearly black and everything is a little blue, while a lit window keeps its colours (`src/renderer/eye_night.rs`, `night` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself, going by the bright things round each spot, so the room keeps its light and dark (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
 - Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
 - Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
@@ -5342,11 +5443,17 @@ Finish the picture the way a photographer does: Warm, Cool, Soft, Vivid or Old p
 - Data: `data/lighting/picture_looks.ron` (reloads live)
 - Design: docs/design/picture-looks.md
 
+### Pictures of the Game: a Key, a Folder, a Name (2026-12-24)
+Press F12 anywhere in the game and what is on the screen is saved as a picture named by the date, the time and the place: "2026-12-24 18-05-33 Kitchen.png". Pictures never replace one another, and all of them (the key's, photo mode's and the Testing page's) go to one folder: a HumanityOS folder in your Pictures, or any folder you choose on Settings > Graphics > Image. A switch there leaves the bars and buttons out of pictures of the world. The key is changed like every other, on Settings > Controls.
+- Native: `src/engine/pictures.rs`, `src/gui/pages/settings/pictures.rs`. Native only: a browser has its own ways to take a picture of a page.
+- Data: `data/keybinds.toml` (`screenshot`)
+- Design: docs/design/camera-blur.md section 5
+
 ### Photo Mode, and a Camera's Blur (2026-12-23)
-Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a PNG in your Pictures folder without the interface on it. Your body stays where it was. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
-- Native: `src/engine/photo_mode.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`. Native only: it photographs the 3D world, which the website does not have.
+Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a picture without the interface on it. Your body stays where it was. Add made-up people to the picture and pose them: waving, dancing, carrying a crate, asleep on a bench, in a handstand, two in a high five (2026-12-24); they are gone when you close it, and new poses are written in Notepad. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
+- Native: `src/engine/photo_mode.rs`, `src/engine/photo_people.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`, `crates/humanity-animation/src/poses.rs`. Native only: it photographs the 3D world, which the website does not have.
 - Shaders: `assets/shaders/camera_blur.wgsl`
-- Data: `data/lighting/camera_blur.ron` (reloads live), `data/gui/photo_mode.ron`
+- Data: `data/lighting/camera_blur.ron` and `data/characters/poses.ron` (reload live), `data/gui/photo_mode.ron`
 - Design: docs/design/camera-blur.md
 
 ### Lakes and Rivers That Are Water (2026-12-23)
@@ -6094,7 +6201,7 @@ File watcher (notify) invalidates asset cache per frame.
 ### The registries live: save a data file, the running game reads it (hot reload rung 1, 2026-12-11)
 Every file the game's registries are read from (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest: whatever `load_data_registries` and `load_crafting_recipes` read, reported by the load itself) is read again about 300 ms after a save, on a worker thread (the load costs about 200 ms in a debug build, so the frame never waits; the first frame that finds it finished swaps it in). A saved file that does not read is refused: nothing is swapped, the game keeps what it had, and one toast and Settings > Data name the file, the line and why (BUG-675: one message a save, however many readers met it, `src/gui/unread_files.rs`). Settings > Data, "Live data files": how many files are watched, what the last reload did, "Reload data files now". The dev verb `{"reload_data":"1"}` and the MCP tool `game_reload_data` reload and answer. Design: `docs/design/hot-reload.md` section 2.
 - Native: `src/engine/registry_reload.rs` (+ `_tests.rs`), `crates/humanity-core/src/embedded_data.rs` (`reporting`, `LoadReport`, `settle_builtin_copies`), `crates/humanity-core/src/hot_reload/data_store.rs` (`absorb`), `src/engine/registries.rs` (`seed_registry_state`), `src/gui/pages/settings/data_reload.rs`, `src/engine/verbs.rs` (`ReloadData`), `src/engine/mcp/tools.rs` (`game_reload_data`)
-- Copies that follow: the Crafting page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
+- Copies that follow: the Workshop page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
 
 ### The home live, and AI watch: build the home by editing its files while you stand in it (hot reload rung 3, 2026-12-12)
 Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared places (`data/ship/shared_places.ron`; until 2026-12-18 the seed ship's file, deleted with it) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
@@ -6102,7 +6209,7 @@ Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared 
 - Dev: `scripts/mcp-server.js` (never closes a watched game), the MCP tool `game_reload_data` (the home's sentence beside the registries')
 
 ### Homes on the ship: plots (increment 1a of docs/design/ship-homes-and-logistics.md, v0.1442.0)
-**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12, on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
+**Since 2026-12-18** (ship generator goal 3, on the operator's "Yes, delete them") the plots are the generated colony module's: twelve homestead plots, p1 to p12 (112 since 2026-12-23, each named by its cell: "The ship's places" above), on its first ring beside the shared places (`crates/humanity-ship/src/ring_plots.rs`, `data/ship/shared_places.ron`, docs/design/home-grid.md). The seed ship file below is deleted with its Commons, First Street, districts and cabin plots; this entry records the increment as it was built.
 The ship and the home are separate files: `data/blueprints/ship_structure.ron` (removed)
 holds the Commons, street-1, the corridors, 13 districts and a `plots` list
 (twelve homesteads since 2026-10-04: p1 on the Commons and p2 to p12 down the
@@ -6135,9 +6242,50 @@ each server keeps its own save for you on this computer (`saves/servers/`), made
 start you choose there: only your name, look and outfit cross. A server's home is the shipped
 design on your plot; a cabin breathes the ship's air and has none of the homestead's herd, wilds
 or garden; an erased account's server save is set aside, never deleted. Choose it in Settings >
-Gameplay "Where you live" (the household, for the live save), on the Home page (read only), and
+Gameplay "Where you live" (the household, for the live save), on the Home page, and
 in Characters (Play): "A new home" while your own home has no save yet, and the connected
 server's card. The website's chat has a "Where you live" window (command palette).
+**Moving house (2026-12-23, docs/design/ship-homes-and-logistics.md 10.3):** your home goes to another address
+on the ship with everything in it: machines, beds and what grows, built pieces, vehicles. On a server `game_move_home` asks the server, which holds the minute
+between two moves (`data/ship/shared_world.ron` `homes.move_wait_s`) and moves the pieces standing on the
+plot in the same step; each household permit still running is given again for the new address. Someone
+in the house is stood on the street by its old door. Which homes are lived in is told to everyone anew once
+a minute, all changes together, as a map of the ring in one letter a plot (`RingMap`), and never who lives
+there. A server's owner frees a home by its address ("3 Street 17"). Offline there is no server and no wait.
+- Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
+- Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
+**Who may come into your home (2026-12-25, docs/design/who-may-come-in.md, rungs 1 and 2):** on the Home page, in the Household card:
+nobody (as every home starts), friends, or everybody, who is asked about once more. Visitors look round, and take, move and
+build nothing. A household permit by name lets a friend come in, and build there too, or live there with you, only if you choose that. The server stops
+whoever may not come in at the gate, whatever their game does, gives those inside a minute when a home shuts, and tells
+everybody which homes are open to all, never whose they are; a friend's game finds out with the friendship pass it holds.
+Only the nearest open home is built in full. At any other gate the use key knocks: the person who lives there reads who it is and
+lets them in for an hour or says "Not now", and whoever knocked reads "Nobody answers" after half a minute, the same whether the person is
+away, busy or said no. Whoever is in your home is named on the card, and "Show out" stands them on the street at once and keeps them out for a
+day, whatever else would let them in; somebody you blocked is shown out when your game sees them there. A folding board at the gate of every open house says so, and never whose it is. The website's "Where you live" window offers the
+same three choices by the same words (`web/chat/chat-home.js`). Not yet: the furniture of the real home, and the mark on the map.
+- App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`); knocking: `src/engine/home_door.rs`, `src/gui/home_door.rs`
+- Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_watch.rs` (its own round every two seconds), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/handlers/home_knocks.rs`, `src/relay/handlers/home_show_out.rs`, `src/engine/home_sign.rs`, `data/ship/open_house_sign.ron`, `src/relay/storage/home_guests.rs`
+**Two people share a house (2026-12-25, docs/design/joined-homes.md, section 5):** the household permit's third kind, "Live here with me", asked
+about before it is given. Whoever holds one can press "Wake up here": after a death and when they come into the world they stand inside that
+home's front door, and their own home stays theirs. When it ends, or at "Take my things home", what they built there comes down and what
+it was made of goes into their own home's storage. The server keeps nothing of who lives with whom.
+- App: `src/engine/household.rs` (`live_permit`, `bring_things_home`, `move_out`), `src/engine/wake.rs` (`shared_home`), `src/engine/shared_build.rs` (`things_came_home`), `src/gui/pages/household.rs` (`draw_shared`)
+- Relay: `src/relay/handlers/home_shared.rs` (`lives_there`, `things_home`), `src/relay/storage/world_pieces.rs` (`pack_things_of`)
+**A room shared with the home behind (2026-12-25, docs/design/joined-homes.md, rung 2):** in a game of your own, the Home page builds a living
+room and kitchen of 13 x 10 m between your house and the one behind it, with a table for eight, and takes it down again. Both front doors
+open into it and the home behind stands open to you. It is not built over something of yours, nor taken down with a full cupboard.
+- App: `crates/humanity-ship/src/joined.rs` (`Half`, `build`, `take_down`, `behind`), `src/engine/shared_room.rs`, `src/gui/pages/home_outside.rs` (`shared_room`); the rig's verb `{"shared_room":"build"}` or `"down"` (`engine/ipc.rs`)
+- Data: `data/homes/joined.ron`
+- Tests: `joined::tests`, `furniture_fit_tests::what_two_homes_share_stands_flush_too`, `doorway_tests::the_room_two_homes_share_keeps_its_four_doors_free`
+**Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
+/api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
+grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is
+either, a number on the emergency transport list for the next mothership.
+- Relay: `src/relay/handlers/home_plots.rs` (`get_ship_homes`, `wait_aboard`), `src/relay/storage/plots.rs` (`count_homes`, `wait_for`); app: `src/engine/home_address.rs` (`ask_for_a_place`)
+**Press once instead of holding (2026-12-23):** Settings > Basics (the website: Settings > Accessibility)
+turns every press-and-hold control in the app into one press that runs by itself and a second that stops it.
+- Native: `src/gui/widgets/mod.rs` (`held_on`, `set_press_once`); web: `web/shared/hold-confirm.js`; tests `hold_tests.rs`, `scripts/tests/hold-confirm.test.js`
 **Characters relaid out (2026-11-02, docs/design/top-menu-and-game-pages.md section 5):** the
 WHO and WHERE columns are shares of the window, the character stands in the middle of the stage
 between them (a camera lens shift), the characters, homes and servers are small cards side by
@@ -6175,21 +6323,41 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Tests: `gardens::tests::every_homestead_garden_is_planted`, `gardens::tests::a_plan_s_beds_are_sown_in_turn`, `gardens::tests::a_trained_row_has_posts_and_wires`, `gardens::tests::every_garden_plan_fits_its_designs`, `open_shell_tests::a_fence_on_an_open_line_is_not_walked_through`, `plot_gardens::tests::a_design_s_garden_plan_is_its_garden`, `plot_gardens::tests::a_lone_plant_is_one_plant`, `plot_gardens::tests::the_own_plot_shows_its_plan_until_gardened`, `plot_gardens::tests::a_plot_s_garden_draws`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
-**The gardens stand on soil and grass, not the deck (2026-12-20, docs/design/home-grid.md rung 9's ground).** In the first rig picture of the planted gardens the orchard and beds stood on a white-grey floor, the design's own floor in its shell's steel, so a garden read as a pavement. A garden plan now names its `ground`: areas of the design's floor, each drawn in a look of `data/ship/looks.ron` (mostly `soil_on_steel_deck`, grass and soil in patches up to 30 m; the hens' run is `straw_and_earth`, straw over scratched earth, since 2026-12-22), so a person changes the colours in the ship's one looks file. An area may cover only an open garden of its design, an animals' run (room types `garden` and `ranch`) or the greenhouse its plan is for, never a house's rooms; on the player's own home, a room built where the garden was keeps its own floor. Every planted plot's ground, the player's own included whether or not they garden it, is one quad an area a centimetre over the floor, merged into one mesh a look and drawn at every distance (the floor under it is), its texture coordinates its ship metres so the patches run on from plot to plot instead of repeating at each. The homestead's ground covers its garden, the open grass beside the house and the hens' run; the park's its whole green; the commons' its green before the hall.
+**The gardens stand on soil and grass, not the deck (2026-12-20, docs/design/home-grid.md rung 9's ground).** In the first rig picture of the planted gardens the orchard and beds stood on a white-grey floor, the design's own floor in its shell's steel, so a garden read as a pavement. A garden plan now names its `ground`: areas of the design's floor, each drawn in a look of `data/ship/looks.ron` (`mown_lawn`, `meadow`, `flower_bed` or `soil_on_steel_deck`, grass and soil in patches up to 30 m; the hens' run is `straw_and_earth`, straw over scratched earth, since 2026-12-22), so a person changes the colours in the ship's one looks file. An area may cover only an open garden of its design, an animals' run (room types `garden` and `ranch`) or the greenhouse its plan is for, never a house's rooms; on the player's own home, a room built where the garden was keeps its own floor. Every planted plot's ground, the player's own included whether or not they garden it, is one quad an area a centimetre over the floor, merged into one mesh a look and drawn at every distance (the floor under it is), its texture coordinates its ship metres so the patches run on from plot to plot instead of repeating at each. The homestead's ground covers its garden, the open grass beside the house and the hens' run; the park's its whole green; the commons' its green before the hall.
 - Native: `crates/humanity-ship/src/gardens.rs` (`GroundArea`, `GardenPlan::ground_on`, `problems`), `src/engine/plot_gardens.rs` (`ground_meshes`, `prepare_planted`, `push_draws`)
 - Data: `ground` in every plan in `data/homes/gardens/`
 - Tests: `gardens::tests::a_garden_s_ground_stands_only_in_an_open_garden`, `gardens::tests::every_garden_plan_fits_its_designs`, `plot_gardens::tests::every_planted_plot_stands_on_its_ground`
 - Vantage: `home-garden-noon` (tests/visual/vantages.json)
 
-**Every neighbour's house has walls, a roof and colours of its own, and its greenhouses are planted (2026-12-22, docs/design/home-grid.md 13.1 and 13.6 rung 4).** The operator, 2026-12-22: "how difficult would it be to clone to all the other plots with a bit of variation so it's not all exactly the same? They just kind of look like cement slabs for houses." Each homestead but the player's own is dealt walls (timber, painted boards, lime render, brick, steel sheet or cob), a roof (green, solar on a gable or a shed, shingles or a steel barrel), a fence and one of twelve paints for its frames, edges and painted boards, by the same deal as its garden; a cob house never gets a steel roof, and no wall or fence is painted darker than brick, so none reads as black in the shade (2026-12-23). The roofs are real shapes standing on the house's flat ceiling, and every outside door and window has a frame. The finished pieces of all the neighbours are one mesh a look. The slabs seen from outside the ring were mostly the greenhouses' bare floors, 361 m2 a plot, so each greenhouse now has a floor and planted beds from a garden plan of its own, near, far and in the far pictures. Saving a finishes or recipe file draws the neighbours again at once.
+**Every neighbour's house has walls, a roof and colours of its own, and its greenhouses are planted (2026-12-22, docs/design/home-grid.md 13.1 and 13.6 rung 4).** The operator, 2026-12-22: "how difficult would it be to clone to all the other plots with a bit of variation so it's not all exactly the same? They just kind of look like cement slabs for houses." Each homestead but the player's own is dealt walls (timber, painted boards, painted render, lime render, brick, steel sheet or cob), a roof (green, solar on a gable or a shed, shingles or a steel barrel), a fence and one of eighteen paints for its frames, edges, painted boards and render (six of them bright, and dealt more often, since 2026-12-25), by the same deal as its garden; a cob house never gets a steel roof, and no wall or fence is painted darker than brick, so none reads as black in the shade (2026-12-23). The roofs are real shapes standing on the house's flat ceiling, and every outside door and window has a frame. The finished pieces of all the neighbours are one mesh a look. The slabs seen from outside the ring were mostly the greenhouses' bare floors, 361 m2 a plot, so each greenhouse now has a floor and planted beds from a garden plan of its own, near, far and in the far pictures. Saving a finishes or recipe file draws the neighbours again at once. The shared halls have an outside of their own too (2026-12-25): the town hall is sunflower yellow, the mall coral, the Commons sky blue, the South Commons brick and the neighbourhoods' commons barn red, with painted frames.
 - Data: `data/homes/finishes.ron`, `data/homes/variety/homestead.ron` (`walls`, `roof`, `fence`, `tint`, `unless`), `data/homes/gardens/under_glass_*.ron`, 15 rows in `data/ship/looks.ron`, and `part` and `roof_eaves` in `data/homes/homestead.ron`
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Finishes`, `Finishing`, `plot_finish`, `note_edit`), `crates/humanity-ship/src/home_exterior.rs` (`bake_roof`, `outside_frames`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart`, `ShellGroup`), `crates/humanity-ship/src/neighbours.rs` (`bake`), `crates/humanity-ship/src/ship_looks.rs` (`painted`, `as_group`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::for_plot`), `src/engine/plot_gardens.rs` (`plot_plans`), `src/engine/home_reload.rs` (`poll`)
 - Tests: `neighbours::tests::every_neighbours_home_wears_its_own_plots_finish`, `home_variety::tests::homes_side_by_side_seldom_share_walls_and_roof`, `home_variety::tests::what_never_goes_together_is_swapped_and_every_option_keeps_its_share`, `home_exterior::tests::every_roof_covers_its_house_and_stays_under_the_glass`, `gardens::tests::every_greenhouse_is_planted_and_its_doors_are_clear`
 
-**Hedges and dry-stone walls between the homes (2026-12-23, docs/design/home-grid.md 13.1).** The gardens lie side by side, and what parted them was the same low boards everywhere. A plot can now be dealt, and you can pick for your own on the Home page, a clipped hedge or a dry-stone wall, half a metre thick, on the plot's edges; the fences inside the plot stay boards or wattle. Near you a hedge has leaves and a wall has its stones, each a shade of its own; far off each is its outline.
-- Data: `fences` and `fence_shapes` in `data/homes/finishes.ron`, the `fence` choice in `data/homes/variety/homestead.ron`, `clipped_hedge` and `field_stone` in `data/ship/looks.ron`
-- Native: `crates/humanity-ship/src/home_fence.rs` (`FenceShape`, `HomeStructure::bake_fence`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart::Screen`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::fence`), `crates/humanity-ship/src/plot_copies.rs` (`fence_pieces`), `src/engine/far_plots.rs` (`Worn::over`)
-- Tests: `home_fence::tests::a_thick_fence_stands_on_every_edge_fence_and_nowhere_else`, `home_fence::tests::a_cut_leaves_a_gap_in_a_hedge`, `home_fence::tests::a_home_with_a_hedge_keeps_its_boards_inside_the_plot`, `home_fence::tests::no_bed_or_plant_stands_in_a_thick_fence`
+**Real grass and flowers on the ship's lawns (2026-12-24, docs/design/home-grid.md 13.7).** The lawns of the commons, the parks, the towns' greens and the homesteads were one flat sheet of colour. Near you they are now blades of grass that bend in the wind, short on a mown lawn and long in a meadow, with daisies, clover, poppies, cornflowers and more in drifts, thicker along the edges; the planters of the town square and the mall are flower beds. Farther off the ground has tufts of the same greens. What grows where, how thick and in which colours is one text file, read again when it is saved. Settings > Graphics' four grass settings are the planet's and the ship's alike, and a meadow aboard is the planet's: as high, as thick, as dry and in the same clumps (2026-12-25).
+- Data: `data/ship/lawns.ron` (the lawns and the flowers), `mown_lawn`, `meadow` and `flower_bed` in `data/ship/looks.ron`, `ground` and `floor` in `data/homes/gardens/`
+- Native: `crates/humanity-ship/src/lawns.rs` (`Lawns`, `Lawn::patch`, `Flower::mesh`), `src/engine/lawns.rs` (`growing`, `prepare`, `place`), `crates/humanity-ship/src/ship_looks.rs` (`Pattern::Lawn`), `assets/shaders/pbr/00-bindings-vertex.wgsl` (`is_lawn`, `lawn_sway`), `assets/shaders/pbr/90-fragment-main.wgsl` (`lawn_tufts`)
+- Tests: `lawns::tests::every_green_ground_has_its_grass`, `lawns::tests::a_patch_is_blades_that_stand`, `lawns::tests::a_flower_has_its_head_on_top`, `lawns::tests::a_slip_in_the_file_is_said`, `engine::lawns::tests::a_lawn_keeps_to_its_budget`, `engine::lawns::tests::a_meadow_aboard_is_the_planets`, `engine::lawns::tests::the_lawns_follow_the_planets_grass_settings`, `engine::lawns::tests::a_lawns_patches_cover_it_and_end_where_it_does`, `engine::lawns::tests::flowers_stand_where_they_stood_and_in_drifts`
+
+**Flowers at the windows (2026-12-25, docs/design/home-grid.md 13.7).** A box of flowers hangs under every window that looks out, and a tub stands on each side of every outside door: on the homes, the town hall, the mall, the commons' halls and the neighbourhoods' commons. The lamp posts of the shared places carry a ring of them over your head. Each home is dealt daisies, geraniums, lobelias, marigolds, petunias, all kinds together or none, and you pick your own on the Home page. Where they stand is worked out from the house's walls, never under a roof, among the hens or over the next plot's line. They need no care and nobody bumps into them.
+- Data: `flowers` in `data/homes/finishes.ron` (colours, sizes, how many, how far they hang), the `flowers` choice in `data/homes/variety/homestead.ron`, `finishes` of a hall in `data/ship/shared_places.ron`
+- Native: `crates/humanity-ship/src/window_flowers.rs` (`HomeStructure::planters`, `bake_flowers`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::flowers`), `crates/humanity-ship/src/plot_copies.rs` (`flower_pieces`)
+- Tests: `window_flowers::tests::flowers_stand_out_of_doors_and_in_nobodys_way`, `window_flowers::tests::a_box_holds_its_flowers_near_and_far`, `window_flowers::tests::every_lamp_post_has_a_ring_of_flowers`
+
+**Garden trees with full crowns (2026-12-25, docs/design/home-grid.md 13.7).** The fruit trees of the homes, the commons, the parks and the towns' greens were five sticks with a dozen leaves, or low-polygon models. Apple, orange, lemon, fig and olive now grow branch by branch as the planet's trees do, two to three metres tall, each with its own leaves by the thousand and its fruit. The cherry in blossom, two of which stand on the town square, is the planet's own tree, 6.5 m and tall enough to walk under, with its bark and the pictures of its twigs; so are the birches of the Fore Green and the maples of the parks, and none of them reaches over a street, a lamp or a window. Near you each tree is drawn by itself; farther off it is part of its garden's one mesh, and then a picture. In a tower's net cup a tree is still the little plant it was.
+- Data: `crown` in `data/plants_visual.ron` (one leaf's size, how many leaves, how much flowers, how many fruits), or `planet_tree`, a species of `data/vegetation/trees.ron`; `data/homes/gardens/town_square.ron`
+- Native: `src/renderer/tree_garden.rs` (`grown_tree`, `planet_tree_to_picture`, `Detail`), `src/engine/home_meshes.rs` (`PlantPass::tree_looks`), `src/engine/plant_pass.rs` (`GroupLayout::Alone`, `CropDraw::apart`), `src/engine/plot_gardens.rs` (`tree_draws`, `tree_jobs`, `TREE_NEAR_M`)
+- Tests: `tree_garden::tests::a_garden_tree_has_a_full_crown`, `tree_garden::tests::a_garden_tree_flowers_and_then_bears`, `plant_pass::tests::plant_pass_draws_trees_with_full_crowns`, `plot_gardens::tests::a_tree_near_by_stands_where_the_far_mesh_has_it`, `tree_garden::tests::a_planets_tree_fits_its_recipe`, `plot_gardens::tests::a_planets_tree_is_the_same_near_and_far`, `plot_gardens::tests::the_planets_trees_stand_clear`
+
+**Hedges and dry-stone walls between the homes (2026-12-23, docs/design/home-grid.md 13.1).** The gardens lie side by side, and what parted them was the same low boards everywhere. A plot can now be dealt, and you can pick for your own on the Home page, a clipped hedge or a dry-stone wall, half a metre thick, on the plot's edges; the fences inside the plot stay boards or wattle. Near you a hedge has leaves and a wall has its stones; far off each is its outline. Since 2026-12-24 a wall's stones are real shapes: round edges, flat breaks, corners off, and dents within dents down to chips of a centimetre, laid as a waller lays them, with wedges, long stones through the wall and a row on edge along the top. Within a few steps a hedge is leaf over leaf with the dark between them.
+- Data: `fences` and `fence_shapes` in `data/homes/finishes.ron`, the `fence` choice in `data/homes/variety/homestead.ron`, the stones in `data/homes/stones.ron`, `clipped_hedge`, `hedge_inside`, `field_stone` and `stone_inside` in `data/ship/looks.ron`
+- Native: `crates/humanity-ship/src/home_fence.rs` (`FenceShape`, `HomeStructure::bake_fence`, `each_once`), `crates/humanity-ship/src/stones.rs` (`Stone::mesh`), `crates/humanity-ship/src/stone_wall.rs` (`lay`, `inside`), `src/engine/stones.rs` (`prepare`, `place`), `crates/humanity-ship/src/hedge_leaves.rs` (`piece`, `laid_near`), `src/engine/hedges.rs`, `src/renderer/copies.rs` (`CopyInstance::stretched`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart::Screen`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::fence`), `crates/humanity-ship/src/plot_copies.rs` (`fence_pieces`), `src/engine/far_plots.rs` (`Worn::over`)
+- Tests: `home_fence::tests::a_thick_fence_stands_on_every_edge_fence_and_nowhere_else`, `home_fence::tests::a_cut_leaves_a_gap_in_a_hedge`, `home_fence::tests::a_home_with_a_hedge_keeps_its_boards_inside_the_plot`, `home_fence::tests::no_bed_or_plant_stands_in_a_thick_fence`, `stones::tests::every_stone_is_whole_at_every_detail`, `stones::tests::a_stone_has_soft_edges_and_a_dented_face`, `stone_wall::tests::a_walls_face_is_filled_with_stones`, `stone_wall::tests::a_walls_joints_are_broken`, `stone_wall::tests::a_wall_is_laid_on_its_line`, `engine::stones::tests::a_wall_near_by_keeps_to_its_budget`, `hedge_leaves::tests::a_hedges_leaves_hide_its_side_and_let_the_dark_through`, `hedge_leaves::tests::leaves_are_laid_near_the_eye_and_once_on_a_shared_line`
+
+**You can look into the home's water tank and pipes (2026-12-24, docs/design/clear-pipes-and-tanks.md).** The operator, 2026-12-24: "could we make the pipes and stuff mostly transparent so we can see liquids and stuff sloshing around for fun?" The water tank below in the pod has a clear wall: the water stands as high as the tank is full, bends what is behind it, and sways when you walk into it. The ship's water line, the purifier's two pipes and the bead pipe are clear too, with solid joints, hangers and marker bands. Bubbles go along in the water as fast as the liters a minute make it go, and stop when it stops; beads run to a printer while it prints and the pipe is empty when nothing does. Settings > Graphics > Clear pipes and tanks makes the walls solid again. No tap draws from the tank yet, so its level only rises.
+- Data: `data/homes/clear_vessels.ron`, the water connections and ports in `data/machines/home_cell.ron`, `assets/models/machines/water_tank_clear/` (`scripts/blender/models/water_tank_clear.py`)
+- Native: `crates/humanity-ship/src/clear_vessels.rs` (`ClearVessels`, `ClearPipe`, `Shows`), `crates/humanity-ship/src/pipe_flow.rs` (`flows`), `crates/humanity-ship/src/machines.rs` (`MachineDef::circulates_lpm`), `src/engine/clear_vessels.rs` (`clear_models`, `frame`), `src/engine/clear_pipes.rs` (`lay`, `frame`), `src/engine/slosh.rs` (`Slosh`), `src/renderer/clear_vessels.rs` with `assets/shaders/clear_vessels.wgsl`, `src/engine/home_meshes.rs` (`conduit_runs`)
+- Tests: `clear_vessels::tests::clear_pipes_carry_what_the_home_has`, `pipe_flow::tests::the_ships_main_fills_the_tank_and_then_rests`, `pipe_flow::tests::beads_go_only_to_the_printer_that_prints`, `clear_pipes::tests::the_purifiers_water_goes_round_whether_the_tank_fills_or_not`, `clear_pipes::tests::grains_run_in_and_out`, `engine::clear_vessels::tests::walking_into_a_tank_knocks_it`
 
 **The homesteads' greenhouses are greenhouses (2026-12-22, docs/design/home-grid.md 13.1).** The operator, 2026-12-22: "Are those supposed to be the green houses? Should we have real green houses instead of cubes?" The four glass boxes of every homestead now stand on low solid walls, with walls of panes between bars and posts, glazed doors that slide on a rail, and pitched glass roofs with gutters, girders and ridge vents. How one is built is a data file (pane, bar, post and gutter sizes, bays, pitch), and a glass slab in Build Mode has a Roof choice, flat or greenhouse, with the way its ridge runs. Each greenhouse's room holds the air under its own roof.
 - Data: `data/homes/greenhouses.ron`, `greenhouse` on a floor slab in `data/homes/homestead.ron`, material 11 in `data/blueprints/wall_materials.ron`
@@ -6218,7 +6386,7 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - In-app: Settings > Graphics > View distances > Far gardens (on by default; its picture memory worked out beside it); showcase pin `impostors` ("0" the red twin)
 - Tests: `plant_impostors::tests::the_copies_are_the_megashaders`, `plant_impostors::tests::the_shaders_validate`, `plant_impostors::tests::the_views_cover_the_upper_half_of_the_sphere`, `plant_impostors::tests::a_pictures_mips_keep_each_view_to_itself`, `plant_impostors::tests::a_views_transform_frames_the_sphere`, `plot_gardens::tests::a_garden_dissolves_between_its_levels`, `plot_gardens::tests::the_far_gardens_want_few_pictures`, `plot_gardens::tests::a_tree_s_picture_stands_as_its_far_mesh`
 
-**The town centre: a town hall, a library room and a square with trees (2026-12-22, docs/design/home-grid.md section 11 and its rung 6).** The operator, 2026-12-20: "We also need to come up with a centralized gathering zone like a mall and town hall." Its first cell stands halfway along the ring's homes, on Main Street: 68 m along the ship and 55 m round. The fore half is the town hall, one storey of rooms under a roof: a foyer with the public counter, a council chamber with 60 public seats, a meeting room, a quiet room, the offices, a reading room, and General Services (the public respawner's hall, the barracks and the medbay) where it stood before. The aft half is the square, paved and open its whole length onto Main Street and the next street, with nine lamps and six orange and apple trees, each in a planter whose wall is a seat. Its trees are a garden plan like a plot's, so they are drawn near, far and as pictures out to 600 m. The death screen still offers "General Services": a place to wake is named for the room its pod stands in.
+**The town centre: a town hall, a library room and a square with trees (2026-12-22, docs/design/home-grid.md section 11 and its rung 6).** The operator, 2026-12-20: "We also need to come up with a centralized gathering zone like a mall and town hall." Its first cell stands halfway along the ring's homes, on Main Street: 68 m along the ship and 55 m round. The fore half is the town hall, one storey of rooms under a roof: a foyer with the public counter, a council chamber with 60 public seats, a meeting room, a quiet room, the offices, a reading room, and General Services (the public respawner's hall, the barracks and the medbay) where it stood before. The aft half is the square, paved and open its whole length onto Main Street and the next street, with nine lamps and six trees, oranges, apples and two cherries in blossom, each in a planter whose wall is a seat. Its trees are a garden plan like a plot's, so they are drawn near, far and as pictures out to 600 m. The death screen still offers "General Services": a place to wake is named for the room its pod stands in.
 - Data: `data/ship/shared_places.ron` (`town-centre`), `data/homes/gardens/town_square.ron` (`place`, and `height` on its ground), `data/machines/ship.ron` (its furniture), `data/rooms.ron` (`town_hall`, `library`, `quiet_room`, `square`), `data/blueprints/zone_types.ron`, `data/ships/room_equipment.ron`; its rooms' names in `data/i18n/en.json` (`ship_zones.town_centre`, `ship_rooms.town_centre.*`)
 - Native: `crates/humanity-ship/src/gardens.rs` (`GardenPlan::place`, `for_place`, `height_at`, `GroundArea::height`), `src/engine/plot_gardens.rs` (`PLACE`, `Site`, `sites`, `zones_of`), `crates/humanity-ship/src/respawners.rs` (`Respawner::place_name`)
 - Tests: `gardens::tests::every_place_s_garden_fits_it`, `gardens::tests::a_raised_area_raises_what_stands_on_it`, `plot_gardens::tests::the_square_has_its_trees`, `respawners::tests` (the hall's pod, its place's name), `room_types::tests::every_room_of_the_shipped_ship_reads_as_a_place_never_an_id`
@@ -6438,6 +6606,21 @@ player. On a Combat server it takes health, friend or not; on a Peaceful one it 
 server judges reach, speed and walls. Nobody can be hurt at a home, whosever it is, nor for ten seconds after they come in,
 come back or wake up; and whoever cannot be hurt hurts nobody. Nothing comes through from somebody you have blocked. Data: `data/combat/people.ron`; code: `crates/humanity-systems/src/people_blows.rs`,
 `src/engine/people_blows.rs`, `src/relay/handlers/attacks.rs`.
+**Put a thing down for somebody (2026-12-23, game-modes.md 7.6):** hold T to put down what is in your hand, or press Drop at a stack on
+the backpack's page. Anybody who comes up to it can pick it up with E, and reads first how worn and how good it is and who
+put it down. A tap on T within a minute takes it back. What nobody picks up is in your home storage after ten minutes, and nothing is
+lost if the line is cut or the game stops. On a server everybody sees it, and one person gets it. Data: `data/world/giving.ron`; code:
+`crates/humanity-systems/src/giving.rs`, `src/engine/giving.rs`, `src/relay/handlers/lying.rs`, `src/relay/storage/lying.rs`.
+**Hold a thing out to somebody (2026-12-23, game-modes.md 7.6):** in a shared world, face a person and press E. Their card lists what you
+carry, with Give at each thing. They read on their screen what it is, how worn and from whom, and take it with E or
+tap T for no thanks. Not taken within a minute, it is back in your backpack. Only the two of you hear of it, and it follows who may
+hold something out to them (friends, until they choose otherwise). Code: `src/gui/pages/person_card.rs` and the files above.
+**Borrow what a downed player held (2026-12-23, game-modes.md 7.7):** on a Combat server, what somebody had in their hands when they went down
+lies where they fell, and anybody can press E and use it: a weapon, a tool, a shield. It is never theirs to keep. It is back in its owner's hand
+when the attack is over, after ten minutes when none is on, or as soon as the borrower goes down, leaves or lets go of it. Both are
+told. Data: `data/world/giving.ron`; code: `src/engine/lending.rs`, `src/relay/handlers/lending.rs`.
+**A tool stays as worn as it is (2026-12-23):** taking a tool into the hand and putting it back no longer makes it new, and keeps its
+grade.
 **Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >
 Gameplay for your own world, and one setting for everybody on a server (Server Settings, Gameplay rules, above the presets),
 which its card says before anybody joins. In Peaceful, the one to start with, blows are felt and take nothing: too many and
@@ -6445,10 +6628,8 @@ you rest for half a minute, attackers go home when they have had enough, and the
 and kills, holes leak, and the word COMBAT stays on the screen in a server's world. Code: `crates/humanity-systems/src/harm.rs`,
 `src/relay/handlers/gameplay_rules.rs`, `src/relay/storage/gameplay_rules.rs`; data: `data/gameplay/levels.json` (`harm`),
 `data/gameplay/presets.json` (`apart`), `data/attacks/schedule.ron` (`peaceful`).
-**Nobody steals (2026-12-23, the same section):** a trade's offers hold only items the game knows, shown with their wear, grade
-and state, and a confirmation counts only for the two offers the person was looking at. Offers are made and confirmed in the
-game. Every message a player can send has to say whose things it can change. Code: `src/relay/handlers/trade_offers.rs`,
-`tests/whose_things_lint.rs`.
+**Nobody steals (2026-12-23, the same section):** what is yours leaves your hands only when you give it. Every message a
+player can send has to say whose things it can change. Code: `tests/whose_things_lint.rs`.
 **The crew who are hurt (2026-12-22, alien invasions rung 3b):** when the door gives, up to three of the crew
 are hurt and sit in the mall's food hall. Stand by one and press the Use key: one go of first aid
 (Forgiving), or the steps for bleeding, a bite or a broken arm with the reason for each (Realistic). 5 CR a
@@ -6604,6 +6785,32 @@ newcomer takes the room of a person out of the near tier (one whose room alone f
 longest out), and when the free room is in
 pieces the people near are packed down one a frame; a mesh past the plan is drawn with the shared
 body and logged. Its memory shows under the garment textures in Settings > Graphics.
+**Muscles and photographed skin (2026-12-24; `docs/design/bodies-from-bones.md`)**: the character page's Muscles
+group has a slider for each of thirteen muscle groups (neck, neck to shoulders, shoulders, chest, back, belly, front
+and back of the upper arms, forearms, bottom, front and back of the thighs, calves), both sides together or each side
+on its own, from a text file of bones and muscles (`data/characters/recipes/person.ron`, read again when saved); and
+Skin's age gives a near person's skin the lines, freckles, stubble and lips of a photograph (young, middle-aged, old or
+plain) in the skin colour they chose. Code: `crates/humanity-animation/src/muscles.rs`,
+`crates/humanity-core/src/body_recipe.rs`, `scripts/gen-makehuman-skins.js`.
+**The space suit everybody wears (2026-12-24; `docs/design/bodies-from-bones.md`)**: a skin-tight suit of cloth, always on under
+the clothes and in the colours of the person's own, so nobody is ever drawn bare; it follows every body and slider, and spans
+the hollows as cloth does. Its bare hands and, without shoes, bare feet with toes are the person's skin. Chest and body-shape
+sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/characters/suit/`; made by `scripts/gen-suit.js`
+(`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`).
+**Hair from a recipe (2026-12-25; `docs/design/bodies-from-bones.md`)**: eight hairstyles grown on the wearer's own head, over their
+collar and shoulders, from a text file (`data/characters/hair.ron`): long and straight, long waves, ringlets, afro, short coils, side
+parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. Code:
+`crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
+**A wall of faces to start from (2026-12-25; `docs/design/bodies-from-bones.md`)**: the look editor offers 63 made-up people from 18
+parts of the world, in a new order each time; one click starts from somebody, up to four are mixed like a family ("Another mix"
+gives a sibling), and face, skin, hair and body are taken each on its own. A new character starts as anybody of them. From a text
+file with pictures (`data/characters/faces.ron`, `data/characters/faces/`). Code: `crates/humanity-core/src/faces.rs`,
+`src/gui/pages/showroom/faces.rs`.
+**People stand at ease, each in a way of their own (2026-12-25; `docs/design/character-animation.md` section 19)**: the weight on one
+leg, the hands open, breathing: at ease, arms folded, a hand on the hip, hands behind the back or in front, looking around, and
+talking with small gestures when somebody faces them. The fighter's stance is for fights. From a text file
+(`data/characters/standing.ron`). Code: `crates/humanity-animation/src/standing.rs`, `stands` in `src/engine/animation.rs`,
+`Animator::stand_as`. They walk with open hands too (`hands` in `clips.ron`, `ease.rs`).
 - Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
   `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),
@@ -6679,6 +6886,26 @@ clamping reader at the relay and the app, left out when idle.
   `anim-lie-bed`, `anim-ladder-climb`, `anim-workbench`, `anim-door-hand`, `anim-fp-legs`, their
   red twins, `anim-fp-legs-no-body`, `anim-crowd-{near,middle}-2b-off`; the rig's judge
   `scripts/lib/anchor-probe-check.js`
+
+### A town square's people, living a day (town life rung 1, 2026-12-24)
+The town square has people on it all day: up from the trams and out of the mall, shopping, eating,
+meeting friends, taking a break and going home, about 120 at the evening's busiest, and the crew
+sweeping, watering and seeing to the lamps at three in the morning
+(`docs/design/crowd-simulation.md`, "One town's day", where the figures and their sources are). Every
+computer works out the same people at the same places from a text file, the ship's walls and the
+clock, so nothing is sent and the relay does nothing. Each person's whole visit is planned round
+everybody already planned: nobody walks through a wall, a door that stands open or another person. They step round a player who
+is in their way (worked out on each computer too). Near by each shows a name and what brings them, and
+doors open for them.
+- Settings > Graphics > Townspeople: Nobody, A few, As in life, Busy (the start: three times what a
+  town of this size would show, and it says so)
+- Data: `data/crowd/town_day.ron` (who comes for what at which hour, by which door, where they stop,
+  the shifts, the levels) and `data/crowd/townspeople.ron` (their names), both read again
+  when saved; how they look is the bodies' (`data/characters/characters.ron`)
+- Native: `crates/humanity-ship/src/town_life/` (the planner), `src/engine/town_life.rs` (whose eye or
+  camera sees the square, the thread, the clock; its cost is the stage `cpu.town_life` inside
+  `cpu.animation`). The website has no square to show
+- Dev: the showcase key `townspeople` (a level's id); tests `town_life::tests::*` in both
 
 ### Crowd navigation: people who walk somewhere (rung 1, 2026-11-13)
 People walk to destinations through doors, round furniture and round each other
@@ -6783,7 +7010,7 @@ blueprint builds that piece where a piece in hand would go (the engine's spot,
 `abilities::BUILD_SPOT_SLOT`), through `construction::begin_build`, spending its
 energy only when the build starts. The Campfire ability builds a campfire
 (`construction::fires`: lit with its own logs, burns down, E adds a log, radiates
-heat the body heat model feels; outdoors only).
+heat the body heat model feels, lights the ground and what stands round it; outdoors only).
 - Native: `crates/humanity-systems/src/abilities.rs`, `src/gui/pages/profile.rs` (panel),
   lib.rs bridge (`pending_cast`, `ability_status`, `ability_cooldowns`),
   `src/engine/build_place.rs` (`publish_cast_spot`), `crates/humanity-systems/src/construction/fires.rs`
@@ -7059,11 +7286,9 @@ material (`data/containers/materials.csv`) refuses what it reacts with.
 ### Quality Grades for Crafted Goods
 Hand-made durable goods are graded (defective to masterwork, from
 data/manufacturing.ron) by the crafter's skill level; the grade scales a
-tool's uses and its sale price, never merges across stacks, and survives
-storage. Machines make standard goods (v0.1353.0). Above standard the
-trading post pays the grade's multiple only up to a ceiling set by what
-the good's parts cost there, so no grade loops money (BUG-146, v0.1463.0).
-- Native: `crates/humanity-systems/src/crafting/quality.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`ItemStack::quality`, `add_item_q`, `TransferOp`), `crates/humanity-systems/src/economy/mod.rs` (`vendor_sell`), `crates/humanity-systems/src/economy/parts.rs` (`graded_pay`, `parts_prices`)
+tool's uses, never merges across stacks, and survives
+storage. Machines make standard goods (v0.1353.0).
+- Native: `crates/humanity-systems/src/crafting/quality.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`ItemStack::quality`, `add_item_q`, `TransferOp`)
 - Data: `data/manufacturing.ron` (`quality_levels`)
 
 ### Cooking: heat, time and doneness (cooking rung 1, 2026-11-21)
@@ -7081,7 +7306,7 @@ page's cooking card; the inventory card says how a dish came out; the `Cook` que
 Cook It Through. Design: docs/design/cooking.md; sources: docs/reference/findings/2026-11-21-cooking-safety-facts.md.
 - Native: `crates/humanity-systems/src/cooking.rs`, `crates/humanity-systems/src/food.rs` (`consume`), `crates/humanity-systems/src/crafting/mod.rs` (`deliver_goods`), `src/gui/pages/cooking_panel.rs`
 - Data: `data/food_system.ron` (`cooking_methods`, `food_classes`, `dishes`, `not_dishes`, `meal_quality_levels`), `data/gameplay/levels.json` (`cooking`), `data/quests/survival.ron` (`food_cook`), `data/how_to/food/cook_meat_to_a_safe_temperature.json`
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`dish`), `web/pages/crafting-app.js`
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`dish`), `web/pages/workshop-app.js`
 
 ### Preserving: drying and canning against spoilage (preserving rung 1, 2026-11-21)
 Drying and canning are procedures with right and wrong ways (food_system.ron `preserving`).
@@ -7099,12 +7324,12 @@ them from storage. A dried or canned food keeps on its own USDA
 profile's longer clock (dried apples six months, a jar a year); an eaten jar hands back its empty
 jar. Settings > Gameplay > Preserving: Simplified (the station picks the tested process; always
 safe), Guided (choose; told before the start how it will come out), Realistic (choose; the tested
-table only). The Crafting page's preserving card; the inventory card says how a preserved food came
+table only). The recipe book's preserving card; the inventory card says how a preserved food came
 out (never a safe-looking botulism jar); the `Preserve` quest objective; Dry It and Can It after Keep
 It. Design: docs/design/preserving.md; sources: docs/reference/findings/2026-11-21-preserving-safety-facts.md.
 - Native: `crates/humanity-systems/src/preserving.rs`, `crates/humanity-systems/src/food.rs` (`consume`, `freshness_of`), `crates/humanity-systems/src/crafting/mod.rs` (`deliver_goods`, tools kept at home), `src/gui/pages/preserving_panel.rs`, `crates/humanity-systems/src/illness.rs` (`harm`, by mode), `crates/humanity-systems/src/medbay.rs`, `src/engine/medbay.rs`, `src/gui/pages/medbay.rs`
 - Data: `data/food_system.ron` (`preserving`, five preserved profiles), `data/items.csv` (dried apples and carrots, three pint jars, the two canners), `data/medical/illnesses.ron` and `data/status_effects.csv` (`botulism`), `data/gameplay/levels.json` (`preserving`), `data/quests/survival.ron` (`food_keep_dry`, `food_keep_can`)
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`preserve`), `web/pages/crafting-app.js`
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`preserve`), `web/pages/workshop-app.js`
 
 ### Byproducts and Machine Output to Storage
 Recipes leave real byproducts at sourced ratios (slag, sawdust, bran, press
@@ -7121,7 +7346,7 @@ product is on hand (v0.1351.0).
 A work station's power role can carry `idle_watts` (data/machines/*.ron): it
 draws that until a craft runs at it and its full `watts` while one does. A
 manual craft at an electric station with no powered machine of its type is
-refused (notice, nothing spent) and the Crafting page says the station has no
+refused (notice, nothing spent) and the Workshop page says the station has no
 power (v0.1349.0).
 - Native: `crates/humanity-systems/src/crafting/mod.rs` (`station_unpowered`, the draw pass at the end of the tick), `src/engine/home_spawn.rs` (`MachineType`, `StationLoad`), `crates/humanity-ship/src/machines.rs`
 - Data: `data/machines/home.ron` (stove, oven, electronics bench, sewing machine)
@@ -7131,14 +7356,14 @@ A manual craft needs its hand tools in the backpack (data/crafting/tools.ron:
 rules by station and category, plus per-recipe lists); tools are not consumed
 but each craft wears one use off them, and they break at their items.csv
 durability. The inventory card shows "Uses left". Automated machines need no
-tools. The web Crafting page lists the same tools (v0.1348.0).
+tools. The website's recipe book lists the same tools (v0.1348.0).
 - Native: `crates/humanity-systems/src/crafting/tools.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`wear_item`), `src/gui/pages/crafting.rs`
 - Data: `data/crafting/tools.ron`, `data/items.csv` (durability)
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/crafting-app.js` (the Crafting tab of `web/pages/avatar.html` since 2026-12-19)
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/workshop-app.js` (the website's Workshop since 2026-12-24)
 
 ### Tap Water and Water Vessels (fluids as litres)
 A recipe that needs a measure of tap water draws it from the home tanks when
-the backpack has none (the Crafting page counts the tanks too); a water
+the backpack has none (the Workshop page counts the tanks too); a water
 tank's walk-up card fills the empty bottles and jerrycans you carry and
 pours full ones back; drinking a bottle hands the empty back (v0.1347.0).
 - Native: `crates/humanity-systems/src/fluids.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `crates/humanity-systems/src/food.rs`
@@ -7180,7 +7405,7 @@ Blueprint placement, snap-to-grid, timed building, material consumption. **Regis
 2026-09-25). Materials are real item ids (BUG-082, 2026-09-25: the catalog had named items that did not exist,
 so nothing could be built). Finished structures and scaffolds persist in the save. **A built structure is a
 workstation** when its blueprint lists `stations` (a Furnace works as a smelter and a kiln, a Crafting Table as
-a workbench), feeding the same recipe station gate the home's machines do; the Crafting page says "or build a
+a workbench), feeding the same recipe station gate the home's machines do; the Workshop page says "or build a
 Furnace" when a station is missing.
 
 **A built bed and chest do something (2026-09-27).** Looking at a finished structure within 5 m shows an
@@ -7255,7 +7480,7 @@ its parts, so it goes through an open doorway, and a scaffold in front hides wha
 aboard it stops at the home's own walls (`uses::ray_crosses_walls` against `wall_colliders`), so a chest in the next room
 cannot be opened or taken down through one.
 
-**Placing a built piece (2026-09-27).** Build on the Crafting page's Structures now puts the piece IN HAND
+**Placing a built piece (2026-09-27).** Build on the Workshop page's Structures now puts the piece IN HAND
 (`engine/build_place.rs`): the page closes and a half-dithered scaffold ghost follows the crosshair, on the floor
 point the look ray meets (1.5 to 8 m ahead, 4 m when looking level). The Toggle roof key (R) turns it a quarter,
 Interact (E) builds it where the ghost stands and keeps it in hand for the next one, Esc puts it down; the hint
@@ -7282,7 +7507,7 @@ casting the sun's shadow, and behind whatever stands in front of them); the cele
 (`engine/planet_build.rs`). The piece in hand on a planet is drawn in the scene pass, on top and without a
 shadow, as a preview. On a planet a piece is built from what the player CARRIES (the home's storage is in
 orbit; the hint under the crosshair says what is missing), a station built there is on no power grid until
-its own site makes power (the home's grid is in orbit; the Crafting page says so), and the stations that
+its own site makes power (the home's grid is in orbit; the Workshop page says so), and the stations that
 count for crafting are the ones where the player is: aboard, the home's machines and pieces built in the
 home; at a planet site, that site's built stations; elsewhere, none (`engine/built_uses.rs`
 `publish_stations`, `CraftingSystem::station_unpowered_at`). Building refuses, with a plain hint, in open
@@ -7409,7 +7634,7 @@ What dying costs, in two modes (the operator's decision on the first-hour audit:
 fell for a while, to go back for."). Either way you wake in the respawner with full health.
 - **Two modes** (Settings > Gameplay > Death): **Simplified** (the default: nothing is lost, the death screen's old
   words) and **Realistic**: everything in the backpack stays behind as one pack where you fell; what you wear and what
-  you have equipped stay on you, and so do credits, skills, quests and home storage. Aboard it lies on the floor under
+  you have equipped stay on you, and so do skills, quests and home storage. Aboard it lies on the floor under
   you; on a planet on the ground under you; from open space (outside every room) on the nearest room's floor; from deep
   water on the nearest dry ground (a ring search, then back to the shore); from the air on the ground below; on a body
   with no ground to walk to near you, on the ship's nearest floor. The death screen says what stayed, where, and why
@@ -7533,7 +7758,7 @@ carry their stages. The headless soak's routine report lists each try at a skill
 `scripts/tests/skills-practice-web.test.js`.
 
 Before rung 1: 20 skills across 5 categories, XP curves, level-up notifications. **Registered, ticks live** (`SkillSystem` is NOT in `DEFERRED_SYSTEMS` -- this "NOT registered" note was stale, corrected 2026-07-01). A separate, unused `Skill`/`add_practice` in `crates/humanity-systems/src/skills/learning.rs` (removed) had zero callers and is gone (checked against the code 2026-12-16: `crates/humanity-systems/src/skills/` holds `mod.rs` and `quality.rs`).
-- Native: `crates/humanity-systems/src/skills/mod.rs`, `crates/humanity-systems/src/skills/quality.rs`, `src/engine/practice_view.rs`, `src/engine/skills_mirror.rs` (the rows the Skills section and the Crafting page read, built only on a frame that draws one of them and kept while the player's skills, the skill data and the language hold, 2026-11-21)
+- Native: `crates/humanity-systems/src/skills/mod.rs`, `crates/humanity-systems/src/skills/quality.rs`, `src/engine/practice_view.rs`, `src/engine/skills_mirror.rs` (the rows the Skills section and the Workshop page read, built only on a frame that draws one of them and kept while the player's skills, the skill data and the language hold, 2026-11-21)
 - Data: `data/skills/skills.csv`, `data/skills/families.json`, `data/skills/stages.json`, `data/skills/practice.json`, `data/skills/xp_curve.json`, `data/skills/practice_quality.json`, `data/skills/guides.json`
 
 ### AI Behaviors
@@ -7574,10 +7799,6 @@ Data-driven quest progression from RON files. 10 objective kinds: Gather, Craft,
 ### Combat
 Damage calculation, status effects. **⚠️ `CombatSystem` NOT registered, never ticks (see the lint).**
 - Native: `crates/humanity-systems/src/combat/`
-
-### Economy
-Fleet resource management. **⚠️ `EconomySystem` NOT registered, never ticks (see the lint).**
-- Native: `crates/humanity-systems/src/economy/`
 
 ### Economy Automation Phase 1: the living production chain (v0.663)
 The operator's living-ecosystem loop, running with ZERO player interaction after one
@@ -7624,7 +7845,6 @@ The operator: "We'll have really advanced 3D printers in the future so let's mak
 - **A print needs no recipe**: it takes the part's own weight of its own material and 3% more. The game works out one for everything `data/printing/made_how.ron` calls printed: 128 tools, pots, knives, buckets and parts. `data/printing/printers.ron` says what each printer melts, how fast and how big a part.
 - **A list for every machine that works by itself**: put things on it from Crafting (On your machine), the machine's own card or Your home; it works through them in order, at home and while you are away, and then goes back to what it keeps in stock.
 - **Every item's card says how it is made**: printed, put together, forged, grown, found and so on.
-- **The trading post pays for skill again** (BUG-643): a hand-made thing is worth its material and its maker's time.
 - Native: `crates/humanity-systems/src/printing.rs`, `crates/humanity-systems/src/home_actions/` (the lists), `src/gui/home_acts.rs`, `src/gui/pages/crafting.rs`; web: the recipe book lists the prints (`scripts/lib/print.js`)
 - Tests: `crates/humanity-systems/src/printing_tests.rs` (`a_hammer_a_pot_and_a_chair_leg_from_a_days_rock_at_home`, and the same while away)
 
@@ -7660,16 +7880,16 @@ Rung 4 of docs/design/ore-to-parts.md.
 ### The bead pipe, the freight door and the district's plant (2026-12-22)
 Rung 5 of docs/design/ore-to-parts.md.
 - **The bead pipe** is a line like water and power: draw it on the Construction page from the refinery or the recycler to the printers and the rolling mill. The homes come with it. With Machine speed on Realistic a printer no pipe reaches waits and says so; in Simplified it needs none.
-- **The freight door at the trading post**: what your pack cannot take of a purchase goes home, and the Sell tab lists the materials in your home's storage, sold by the kilogram or all at once. Aboard your ship only.
+- **The freight door at the ship's stores**: what your pack cannot take goes home, and Give back lists the materials in your home's storage, by the kilogram or all at once. Aboard your ship only.
 - **Leftover slag** (Settings > Gameplay): a home keeps 500 kg, and the district's plant takes the rest and, at the real speed, sends back the aluminium, titanium and chromium in it. Or keep it all.
 - **The refinery's oxygen** joins the ring's air.
-- Native: `crates/humanity-ship/src/machines.rs` (`off_the_bead_pipe`), `crates/humanity-systems/src/refining.rs` (`SlagKept`), `crates/humanity-systems/src/economy/mod.rs` (`vendor_sell_from_home`), `src/engine/stock_piles.rs` (`sell_from_storage`), `src/gui/pages/vendor.rs`
+- Native: `crates/humanity-ship/src/machines.rs` (`off_the_bead_pipe`), `crates/humanity-systems/src/refining.rs` (`SlagKept`), `crates/humanity-systems/src/stores.rs` (`give_back_from_home`), `src/engine/stock_piles.rs` (`give_to_the_stores`), `src/gui/pages/ship_stores.rs`
 - Tests: `at_the_real_speed_a_printer_waits_for_its_bead_pipe`, `what_a_pack_cannot_take_goes_home_by_the_freight_door`, `a_tonne_sold_from_home_storage_leaves_the_containers`, `slag_over_what_the_home_keeps_comes_back_as_light_metals`
 
 ### The tug, the dock's printer and the ship's hauler (2026-12-22)
 Rung 6 of docs/design/ore-to-parts.md: tonnes instead of kilograms.
 - **The mining tug**: a 300 kg craft printed at the dock that brings home about 8 t of rock a trip, less from further out, where the drone brings 85 kg. The Mining panel chooses which one flies. Its propellant is your home's own water, on Realistic. `data/mining/drones.ron`.
-- **The dock's printer** makes whole vehicles from their materials, 5 t an hour, asked for on the Crafting page. It is the ship's, so it takes no room at home, and what it finishes parks by your home or waits for a free place there.
+- **The dock's printer** makes whole vehicles from their materials, 5 t an hour, asked for in the Workshop's colony's laboratory. It is the ship's, so it takes no room at home, and what it finishes parks by your home or waits for a free place there.
 - **Your share of the ship's hauler**: choose a kind of rock on the Mining panel, and what was in 10 t of it comes to your home storage by the freight door with every load, while you are away too, until you hold 1,000 t. `data/mining/hauler.ron`.
 - Native: `crates/humanity-systems/src/mining.rs`, `crates/humanity-systems/src/hauler.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `src/engine/sim_boot.rs` (`park_arrivals`), `src/engine/home_spawn.rs` (`spawn_shared_machines`), `src/gui/pages/inventory.rs`
 - Tests: `mining_costs_tests.rs`, `hauler_tests.rs`, `the_docks_printer_builds_vehicles_by_itself_by_their_weight`, `what_the_docks_printer_finished_parks_beside_what_stands_there`
@@ -8360,12 +8580,15 @@ docs/design/ship-life-support.md section 13.9.
 A table of all 55 pairs of eleven kinds says who may live in one house, stand on one field, or follow each other on
 the same ground, each with its reason; a pair nobody has written is kept apart, so a modder's animal is safe from the
 start. A home's starting animals obey it: ducks written into the hens' run are left out and the game says why. The
-ring's own herds, 440 sheep, 60 goats and 40 cows with their young, are counts: the grass they have, the block each
+ring's own herds, 440 sheep, 60 goats and 40 cows with their young, live on a belt of grass round the end of each ring,
+where 478 homes stood (2026-12-23): the ship generator lays the grass, and the ring's air, reactors and home count go by
+it. The herds are counts: the grass they have, the block each
 flock stands on by the world's clock, about 900 L of milk a day and 3.5 t of wool a year, and their breath in the ring's
 air. A herd that stays longer than its worms allow, or whose worms come back too soon with it or another herd, is refused
-and the game says why. **Nobody can see the herds yet,
+and the game says why. A ring under 2,270 m in radius has no belt, because the ground could not
+rest long enough there. **Nobody can see the herds yet,
 and nobody receives the milk or wool.** docs/design/ship-animals.md.
-- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
+- Native: `crates/humanity-systems/src/animal_sharing.rs` (`Sharing`), `crates/humanity-systems/src/ship_herds.rs` (`ShipHerds`), `crates/humanity-ship/src/ship_gen/sizing.rs` (`RingGrid::gives_way`), `src/engine/world_sim.rs` (`spawn_herd`), `crates/humanity-systems/src/ship_air.rs` (`herds`)
 - Data: `data/livestock/sharing.ron`, `data/ship/animal_sections.ron`; the reasons are `animals.share.*` in `data/i18n/en.json`
 - Tests: in the first two files, and `src/engine/world_load_tests.rs` (`a_kind_that_may_not_share_the_coop_is_left_out`)
 
@@ -8385,6 +8608,14 @@ each kind of ground gets. **Data only: the ship stands by a star, and nothing dr
 - Native: `crates/humanity-ship/src/ship_lamps.rs` (`ShipLamps`, `light_at`)
 - Data: `data/ship/lamps.ron`
 - Tests: in the same file (`the_ground_goes_dim_in_the_file_s_order`)
+
+### How Many the Barracks Hold (2026-12-23)
+For when every home is taken: 144 bunks to live in for good in one barracks, and 676 more people in an emergency. Bunks count only where a barracks
+stands, and never beyond the people the ship can feed. **Numbers only: no barracks stands yet, and no server hands out a bunk.**
+docs/design/home-grid.md section 11.7.
+- Native: `crates/humanity-ship/src/barracks.rs` (`Barracks`)
+- Data: `data/ship/barracks.ron`
+- Tests: in the same file
 
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
@@ -8493,7 +8724,7 @@ The first is written to the game's data files, so its houses are only shown on t
 your save, and is yours to move and finish as in any mode. The home left standing is the one the next start
 shows; leaving the Dev mode puts your own back on your plot, when you have one; and what is in the machines of the one put away waits for them (`SettingsState::dev_own_home`,
 `engine/own_home.rs` `stand_asked_home`; the rig's verb `{"dev_home":"own"}` or `"shared"`).
-Your own house's roof, walls, fence and paint, picked by name from `data/homes/finishes.ron` (the list
+Your own house's roof, walls, fence, paint and flowers, picked by name from `data/homes/finishes.ron` (the list
 the neighbours' homes are dealt from), each with its colour beside it; "As it was built" takes one back
 and a button under them takes back all. A pick is worn in the world at once and saved with the home.
 Beside the choices, a drawing of your own house as picked, turned by dragging it, made from the same
@@ -8518,7 +8749,7 @@ old craft_antibiotics cultured them from water, flour and sugar), and the tradin
 them. Intro + footer carry the non-defeatist framing: these gaps ARE why
 civilization exists. Data-driven (infinite-of-X): categories live in the RON, not code.
 Since ship homes increment 6 (2026-10-12) the Home page shows "Where you live" (the live save's
-start and household, read only) under the Household card, and draws the homestead's
+start and household, your address and moving house) beside the Household card, and draws the homestead's
 section (its design, its loops and this panel) only when the loaded household file has loops,
 so a Cabin's Home page has none.
 - Native: `src/gui/pages/homes.rs` (`CannotCloseEntry`, `CannotCloseData`, `load_cannot_close`, the panel in `draw_design`, `home_has_loops`), `src/gui/pages/where_you_live.rs` (`draw_home_line`)
@@ -8797,10 +9028,6 @@ holds on there (it used to drop you); stepping away from it is a fall.
 91 enchantments for equipment with tier scaling and compatibility rules, each tagged magic or tech, each reaching only the items it can physically apply to (2026-12-08: the file now matches `schemas/enchantment.toml` and every reagent is a real item; no code reads it yet, by design: `docs/reference/research/2026-12-08-items/enchantments.md`).
 - Data: `data/enchantments.csv`
 
-### Trade Goods (v0.90.0)
-185 trade goods with balanced pricing, weight, categories, and regional availability.
-- Data: `data/trade_goods.ron`
-
 ### Factions (v0.90.0)
 Faction definitions with relations, territories, and reputation thresholds.
 - Data: `data/factions.ron`
@@ -8843,7 +9070,7 @@ Wiring" above. The old `plumbing.ron`/`WaterFixture` scaffold was removed when P
 
 ### Real-World Systems (v0.90.0)
 Data definitions for social and biological simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**
-- Data: `data/governance.ron`, `data/psychology.ron`, `data/food_system.ron`, `data/economy.ron`, `data/creative_arts.ron`, `data/aging_fitness.ron` (`data/medical.ron` (deleted) was deleted 2026-10-12: see "Wounds and healing")
+- Data: `data/governance.ron`, `data/psychology.ron`, `data/food_system.ron`, `data/creative_arts.ron`, `data/aging_fitness.ron` (`data/medical.ron` (deleted) was deleted 2026-10-12: see "Wounds and healing")
 
 ### Science Systems (v0.90.0)
 Data definitions for natural science simulation. **⚠️ The consuming systems are scaffolds, NOT registered, they never tick (see the lint); data exists but isn't consumed at runtime.**
@@ -9253,7 +9480,8 @@ Convenience recipes for the pre-push gate. `just verify` runs both feature build
   (unit tests in `just rig-tests`). The recorder is a dev request,
   `debug/remote_players_request.json` (`src/engine/ipc.rs`): each frame's drawn remote
   players, the frame clock, the computer's clock and the camera. `--dry-verdict
-  <manifest.json>` re-judges a saved run.
+  <manifest.json>` re-judges a saved run. `just verify-open-house` (2026-12-25) is the same rig at a neighbour's gate: shut, open to
+  everybody, and shut again with the game inside (`scripts/lib/open-house-judge.js`).
 
 ### Crash-Safe Logging (v0.601)
 A file logger that tees every log line to disk (flushed per line) plus a panic hook, so a windowed exe
@@ -9314,6 +9542,8 @@ and a cap of hair wear them, sized by their height (`net_route::remote_figure_pa
 - Server: `src/relay/handlers/msg_handlers.rs` (`handle_game_join` resync + 48-char
   name clamp + name stamp), `src/relay/handlers/game_state.rs` (ghost reap in
   `restore_from_db`)
+- The stored world is read entry by entry, with a copy to go back to, and the owner is told when something could not be
+  read (2026-12-24): `src/relay/handlers/stored_world.rs`
 
 ### Server Join Surface (launcher + public counts)
 The character-select launcher lists the server you are connected to (virtual row,

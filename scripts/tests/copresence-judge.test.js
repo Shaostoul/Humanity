@@ -13,12 +13,13 @@
 // at walking speed, drawn 150 ms behind (INTERP_DELAY_S), sampled on frames
 // whose times vary the way a background game's do.
 //
-// PARKED (2026-12-18). The rig's stage and plots were the seed ship's (scripts/lib/copresence-judge.js,
-// its note), which went on the operator's yes of 2026-12-18 ("Yes, delete them"), so every mode of
-// `verify-copresence` refuses as parked. The samples here are made up and keep running; the two
-// tests that read the seed ship's files are now a visible skip (the ship file's plots: its reader is
-// tested on made-up text instead) and the seed acre frozen in scripts/tests/fixtures/seed-world.json
-// (the furniture round the --household walk's end).
+// TWO SHIPS. The walk and --plots are staged on the generated ring (scripts/lib/copresence-stage.js, tested
+// in copresence-stage.test.js on what the game reports of it). The samples here are made up, and the
+// routing tests walk a ship on one level whose every number was worked out by hand: the seed ship's
+// own report, kept as fixtures/door-points-seed-ship.json when that ship went on the operator's yes of
+// 2026-12-18 ("Yes, delete them"). What only the ring has (levels under the deck, a tube a body barely
+// fits, a wide opening with a wall in its middle) is tested on the ring's report, at the end. The seed
+// acre itself is frozen in fixtures/seed-world.json (the furniture round the parked --household walk).
 
 const { test } = require("node:test");
 const assert = require("node:assert");
@@ -446,6 +447,12 @@ test("plots: each holds its own by the join order, the camera and the walker ins
   const r = plotsRun();
   assert.ok(r.pass, explain(r));
   assert.deepEqual(r.checks.map((c) => c.id), ["plot_ids_differ", "plots_by_join_order", "camera_in_p2", "home_things_on_its_plot", "walker_drawn_in_its_plot"]);
+  // The ring's report has its parks among its plots, and they are nobody's home: who holds which is
+  // counted among the kind a newcomer is given, whatever stands before or between them.
+  const parks = [{ id: "park-r23", kind: "park", origin: [-400, 0, 0], size: [70, 6, 27] }, PLOTS[0], { id: "park-r31", kind: "park", origin: [-300, 0, 0], size: [70, 6, 27] }, PLOTS[1]];
+  assert.ok(plotsRun({ plots: parks, homeKind: "homestead" }).pass, explain(plotsRun({ plots: parks, homeKind: "homestead" })));
+  const none = plotsRun({ plots: parks, homeKind: "cabin" });
+  assert.deepEqual(none.checks.map((c) => [c.id, c.ok]), [["plots_known", false]], "no plot of the kind a newcomer is given: nothing to judge by, a failure");
   // The other order swaps who should hold what.
   const g = judgePlots({ order: "game-first", plots: PLOTS, gamePlot: "p1", walkerPlot: "p2", camera: P1_SPAWN, homeThings: thingsAt(0), frames: walkInPlot(P2_SPAWN), walker: WALKER });
   assert.ok(g.pass, explain(g));
@@ -481,6 +488,23 @@ test("plots: the home's own things left on p1 while the home moved to p2 FAIL ho
   assert.equal(plotsRun({ homeThings: { ...thingsAt(99), animals: [], plants: [] } }).pass, false);
 });
 
+// What the home comes with must be there to judge (starts.ron `home_content`): the ring's homestead
+// comes with its hens and decorates with no plants (2026-12-18), so its plants are not asked for and
+// its hens are. Seen red 2026-12-23 with the clause gone (`without = []`): "a home that comes with
+// animals and reports none fails".
+test("plots: a home is asked for what it comes with, and for nothing it does not", () => {
+  const ring = { animals: true, plants: false };
+  const of = (homeThings, carries) => plotsRun({ homeThings, carries }).checks.find((x) => x.id === "home_things_on_its_plot");
+  assert.equal(of({ ...thingsAt(99), plants: [] }, ring).ok, true, "no plants, in a home that comes with none");
+  const c = of({ ...thingsAt(99), animals: [] }, ring);
+  assert.equal(c.ok, false, "a home that comes with animals and reports none fails");
+  assert.match(c.detail, /comes with animals: they are not there to be judged/);
+  // The bug this rig's re-staging found: the hens left on the default plot when the server gave another.
+  assert.equal(of({ ...thingsAt(99), plants: [], animals: thingsAt(0).animals }, ring).ok, false, "hens left on somebody else's plot fail");
+  // A run that recorded nothing of it is asked for both, as every run was.
+  assert.equal(of({ ...thingsAt(99), plants: [] }, null).ok, false);
+});
+
 test("plots: two players handed the same plot FAIL plot_ids_differ", () => {
   const r = plotsRun({ gamePlot: "p1", walkerPlot: "p1" });
   assert.equal(r.checks.find((c) => c.id === "plot_ids_differ").ok, false, explain(r));
@@ -501,7 +525,7 @@ test("plots: unknown plots fail rather than pass unchecked", () => {
   assert.equal(plotsRun({ plots: [] }).pass, false);
 });
 
-// The reader on made-up text in the ship file's shape: each plot's id, kind, box, in order, the door
+// The reader the parked --starts judge still uses, on made-up text in the ship file's shape: each plot's id, kind, box, in order, the door
 // block between them skipped, nothing past default_plot.
 test("plots: readShipPlots reads each plot's id, kind and box from text in the ship file's shape", () => {
   const text = `(
@@ -523,30 +547,6 @@ test("plots: readShipPlots reads each plot's id, kind and box from text in the s
     { id: "c1", kind: "cabin", origin: [80.5, 0, 88], size: [3.15, 3, 2.5] },
   ]);
   assert.deepEqual(readShipPlots("(zones: [])"), [], "no plots block: no plots");
-});
-
-// What re-staging must make pass again, against wherever the ring's plots are then read from: the
-// seed ship's file (data/blueprints/ship_structure.ron) went on 2026-12-18.
-test.skip("plots: the ship file's plots read the way the game has them (PARKED 2026-12-18: the ship file went with the seed ship, and --plots waits to read the plots of the generated ring)", () => {
-  const fs = require("fs");
-  const path = require("path");
-  const text = fs.readFileSync(path.join(__dirname, "..", "..", "data", "blueprints", "ship_structure.ron"), "utf8");
-  const all = readShipPlots(text);
-  assert.deepEqual(all.slice(0, 2), PLOTS, "p1 and p2 where they always were");
-  // The twelve plots along First Street (2026-10-04): p3 to p12 down its west side, 99 m apart.
-  const read = all.filter((p) => p.kind === "homestead");
-  assert.deepEqual(read.map((p) => p.id), Array.from({ length: 12 }, (_, k) => `p${k + 1}`));
-  // 6 m tall since ship homes increment 7: two 3 m storeys (the cabins below stay one).
-  for (const [k, p] of read.entries()) assert.deepEqual([p.kind, p.origin, p.size], ["homestead", [0, 0, 99 * k], [55, 6, 89]], p.id);
-  // And since ship homes increment 6, after them, sixteen cabins along the cabin block's hall east
-  // of First Street, 2.5 m apart.
-  const cabins = all.slice(12, 28);
-  assert.deepEqual(cabins.map((p) => p.id), Array.from({ length: 16 }, (_, k) => `c${k + 1}`));
-  for (const [k, p] of cabins.entries()) assert.deepEqual([p.kind, p.origin, p.size], ["cabin", [80.5, 0, 88 + 2.5 * k], [3.15, 3, 2.5]], p.id);
-  // And nothing after them: the room program's plots h1, o1 and r1 to r20 (2026-11-13) went with
-  // the draft homes on 2026-12-11.
-  assert.equal(all.length, 28, "the twelve homesteads and the sixteen cabins");
-  assert.ok(inPlot(P2_SPAWN, PLOTS[1]) && !inPlot(P2_SPAWN, PLOTS[0]));
 });
 
 // A walk that goes back and forth: the judged pass is one FORWARD leg,
@@ -706,13 +706,13 @@ test("respawn: judged like a rejoin, under its own check ids", () => {
 // ── Routes through the ship's doors (increment 2, "Meet in the Commons") ─────
 //
 // The rig walks the game and the walker on the door points the game reports
-// (crates/humanity-ship/src/door_points.rs). These tests route on a copy of that report for the
-// seed ship, seen from p1 (fixtures/door-points-p1.json), frozen when the seed ship was deleted
-// (2026-12-18): the judge's routing is tested on it while the copresence rig is parked. Staging the
-// rig on the ring rewrites it (door_points::write_the_rigs_fixture) and these tests' points, and
-// unparks door_points::the_rigs_fixture_is_what_the_game_reports, which keeps the copy true.
+// (crates/humanity-ship/src/door_points.rs). These tests route on the seed ship's report, seen from
+// p1, as the game made it before that ship was deleted (2026-12-18): one level, straight halls, every
+// number below worked out by hand. The ring's own report, which a Rust test holds to what the game
+// reports today (door_points::the_rigs_fixture_is_what_the_game_reports), is fixtures/door-points-r0-32-0.json:
+// copresence-stage.test.js plans every stage on it, and the tests at the end of this file route on it.
 const { doorRoute, routeClear, routeWalls, groundWalls, farPlaces, farthestFrom, placeAt, judgeMeet, judgeReboot, inViewM, FAR_VIEW_MARGIN_M, farPlacesAlong, farPlaceInView } = require("../lib/copresence-judge.js");
-const DOORS = require("./fixtures/door-points-p1.json");
+const DOORS = require("./fixtures/door-points-seed-ship.json");
 /** The ground storey's walls of that report: every route here walks the deck. */
 const GROUND = groundWalls(DOORS);
 /** A report like `DOORS` whose ground storey's walls are `walls` (the door points carry the walls
@@ -839,7 +839,7 @@ const SERVICES_WAKE = [183.6, 1.7, 133];
 const P2_DOOR_ROW = DOORS.doors.find((d) => d.from === "plot:p2");
 const P2_TUBE = { min: P2_DOOR_ROW.tube[0], max: P2_DOOR_ROW.tube[1] };
 const MEET_OK = {
-  commons: COMMONS_BOX,
+  place: COMMONS_BOX,
   gameFrom: P1_SPAWN,
   // Round the Commons' room block by its west side (doorRoute's detour), as the rig plans it.
   gameSteps: [[54, 1.7, 40], [66, 1.7, 40], [66, 1.7, 64], MEET_CAM, MEET_CAM],
@@ -857,18 +857,18 @@ const MEET_OK = {
   walkerDrawn: [P2_DOOR, [54, 1.7, 139], [60, 1.7, 139], [66, 1.7, 139], [70, 1.7, 100], [70, 1.7, 80], [70, 1.7, 74], [72, 1.7, 70]],
   walkerSawGame: [MEET_CAM],
 };
-test("meet: a meeting in the Commons passes", () => {
+test("meet: a meeting in a shared place passes", () => {
   const r = judgeMeet(MEET_OK);
   assert.ok(r.pass, explain(r));
   assert.deepEqual(r.checks.map((c) => c.id), [
     "meet_game_steps_planned_short",
     "meet_game_steps_relayed",
-    "meet_game_in_commons",
+    "meet_game_in_place",
     "meet_relay_holds_game_there",
     "meet_routes_clear_of_walls",
     "meet_walker_from_its_door",
     "meet_walker_through_its_corridor",
-    "meet_walker_into_commons",
+    "meet_walker_into_place",
     "meet_walker_sees_game",
   ]);
 });
@@ -893,10 +893,10 @@ test("meet: each broken meeting FAILS its own check", () => {
     ["a wall moved across the walker's way out", { walls: [...GROUND, [60, 135, 60, 143]] }, "meet_routes_clear_of_walls"],
     ["a wall between the camera and the line", { walls: [...GROUND, [70, 67, 82, 67]] }, "meet_routes_clear_of_walls"],
     ["no record of the walls", { walls: undefined }, "meet_routes_clear_of_walls"],
-    ["the game left in First Street", { gameCamera: [70, 1.7, 120], gameHeld: [70, 1.7, 120], walkerSawGame: [[70, 1.7, 120]] }, "meet_game_in_commons"],
+    ["the game left in First Street", { gameCamera: [70, 1.7, 120], gameHeld: [70, 1.7, 120], walkerSawGame: [[70, 1.7, 120]] }, "meet_game_in_place"],
     ["the relay refused the last move", { gameHeld: [66, 1.7, 40] }, "meet_relay_holds_game_there"],
     ["the walker drawn walking through the wall, never in its corridor", { walkerDrawn: [P2_DOOR, [60, 1.7, 120], [70, 1.7, 74], [72, 1.7, 70]] }, "meet_walker_through_its_corridor"],
-    ["the walker never drawn in the Commons", { walkerDrawn: MEET_OK.walkerDrawn.slice(0, 5) }, "meet_walker_into_commons"],
+    ["the walker never drawn in the Commons", { walkerDrawn: MEET_OK.walkerDrawn.slice(0, 5) }, "meet_walker_into_place"],
     ["the walker never saw the game", { walkerSawGame: [] }, "meet_walker_sees_game"],
     ["the walker saw the game somewhere else", { walkerSawGame: [P1_SPAWN] }, "meet_walker_sees_game"],
   ]) {
@@ -1340,6 +1340,18 @@ test("crew: each broken crew run FAILS its own check and no other", () => {
       "crew_back_after_rejoin",
     ],
     ["nothing recorded after the step back in or Respawn", w({ recordings: CREW_OK.recordings.filter((r) => !r.after) }), "crew_back_after_rejoin"],
+    // From one end of the ship the relay tells of the crew at work within its view (2026-12-23): five
+    // are asked for and five drawn, but one of them is not one of the five.
+    [
+      "a crew member in view never drawn again after the step back in, another in its place",
+      w({ recordings: CREW_OK.recordings.map((r) => (r.after === "the step back in" ? { ...r, frames: crewFrames(20, CREW_AT.slice(1)), expect: CREW_AT.slice(0, 5).map((c) => c[1]) } : r)) }),
+      "crew_back_after_rejoin",
+    ],
+    [
+      "nobody in view after the step back in, so nothing was asked for",
+      w({ recordings: CREW_OK.recordings.map((r) => (r.after === "the step back in" ? { ...r, frames: crewFrames(20, []), expect: [] } : r)) }),
+      "crew_back_after_rejoin",
+    ],
   ]) {
     const r = judgeCrew(bad);
     const failed = r.checks.filter((c) => !c.ok).map((c) => c.id);
@@ -1347,6 +1359,15 @@ test("crew: each broken crew run FAILS its own check and no other", () => {
     assert.deepEqual(failed, ids, `${what} should fail ${ids.join(" and ")} (only); failed: ${failed.join(", ") || "nothing"}`);
   }
   assert.equal(judgeCrew({ recordings: [], plots: CREW_PLOTS, commons: CREW_COMMONS, expectCrew: 6, look: null }).pass, false, "a run that recorded nothing fails");
+});
+
+// The far end of the mess hall is past the relay's view from the first home on the ring, so the crew
+// drawn there are the ones within it: five of the six, by name, is a pass where the relay tells of five.
+test("crew: after the step back in, the crew asked for are the ones in the relay's view of there", () => {
+  const five = { frames: crewFrames(20, CREW_AT.slice(0, 5)), expect: CREW_AT.slice(0, 5).map((c) => c[1]) };
+  const r = judgeCrew({ ...CREW_OK, recordings: CREW_OK.recordings.map((x) => (x.after ? { ...x, ...five } : x)) });
+  assert.ok(r.pass, explain(r));
+  assert.match(r.checks.find((c) => c.id === "crew_back_after_rejoin").detail, /5 crew drawn over 20 frames, 5 at work within the relay's view of there/);
 });
 
 // The review of increment 3, finding 13: guards of judgeCrew that survived every case above (a
@@ -2017,4 +2038,21 @@ test("RED: furniture where a walk ends refuses before the boot; the seed acre's 
   assert.deepStrictEqual(furnitureNearTargets([{ ...spot, floor: 3 }], [...furniture, crate], body).filter((p) => p.includes("crate_test")), [], "upstairs, the ground crate is under the knees");
   assert.match(furnitureNearTargets([spot], [], body)[0], /read no furniture/);
   assert.match(furnitureNearTargets([spot], furniture, {})[0], /could not read PLAYER_RADIUS/);
+});
+
+// ── Somebody far away is told of less often (2026-12-24, the first run on the ring) ────────────
+// Two homes stand 110 m apart there, and the relay sends a row about somebody that far off every
+// 0.6 s. The plain rule called the drawing late and backwards at each turn; near by it still holds.
+test("near by the plain rule holds; far off the walker may be drawn as much later as the relay is slower", () => {
+  const judge = require("../lib/copresence-judge.js");
+  const ron = "// within_m: 1.0, every_s: 9.0\npaces: [\n (nearest: 8, within_m: 25.0, every_s: 0.0),\n (nearest: 24, within_m: 80.0, every_s: 0.133),\n],\nothers_every_s: 0.6,";
+  assert.deepEqual([5, 25, 26, 80, 81].map((m) => judge.toldEveryS(m, ron)), [0, 0, 0.133, 0.133, 0.6]);
+  assert.throws(() => judge.toldEveryS(5, "paces: []"), /no paces/);
+  const near = judge.farWalk(6, 1.4);
+  assert.equal(near.waitMs, 0);
+  assert.equal(near.limits.MAX_LAG_S, judge.LIMITS.MAX_LAG_S);
+  assert.equal(near.limits.END_MARGIN_M, judge.LIMITS.END_MARGIN_M);
+  const far = judge.farWalk(110, 1.4);
+  assert.ok(far.lateS > 0 && far.limits.MAX_LAG_S === judge.LIMITS.MAX_LAG_S + far.lateS, "later by the relay's own pace, no more");
+  assert.equal(judge.offTheWay([1, 0, 1], [0, 0, 0], [2, 0, 0]), 1);
 });

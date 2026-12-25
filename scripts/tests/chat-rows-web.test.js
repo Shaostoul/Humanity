@@ -38,6 +38,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { showHandlers } = require("./handlers-web.js"); // a token shown as its handler text (BUG-331)
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 
 const ROOT = path.join(__dirname, "..", "..");
 const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, "web");
@@ -590,6 +591,7 @@ function loadChat() {
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   run("shared/key-store.js");
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   run("chat/chat-messages.js");
@@ -624,6 +626,21 @@ test("a drawn row: the reactions inside the pill, a Þ button, sender groups str
   assert.ok(html.includes('datetime="2026-10-22T20:55:03.000Z"'), "the time carries its moment");
   const stripe = (el) => (/msg-stripe-([ab])/.exec(el.className) || [])[1];
   assert.deepEqual(c.drawn.map(stripe), ["b", "b", "a", "b"], "one ground per sender group, alternating");
+});
+
+// 2026-12-24 (chat-members.js): the page has no list of everybody any more, so a room's line asks the server who
+// goes by an @name in it. A name in a group's line, a note or an organisation's room is a word of a private
+// message, and the server must learn nothing of it.
+test("a room's line asks the server about an @name it does not know, and a private row asks nothing", async () => {
+  const c = loadChat();
+  // Whoever signs in has an identity, and what the page does once it is confirmed is not this test's.
+  vm.runInContext("myIdentity = { canSign: true }; onIdentityConfirmed = () => { identityConfirmed = true; }", c.ctx);
+  await c.fn("handleMessage")({ type: "peer_list", peers: [], total: 9, online: 1 });
+  const asked = () => { c.sent.length = 0; c.ctx.hosMembers.pump(); return c.sent.filter((m) => m.type === "members_named").flatMap((m) => m.names); };
+  c.add("Ann", ANN, "ask @the-secret", T0, { privateRow: true });
+  assert.deepEqual(asked(), [], "a private row's names stay here");
+  c.add("Ann", ANN, "ask @Bob", T0 + 1000);
+  assert.deepEqual(asked(), ["bob"], "a room's line, which the server has");
 });
 
 test("each row hooks its expanded pill and its menu with what it may offer", () => {
@@ -767,10 +784,10 @@ test("the composer is native's one box: text, Search, Pins, ?, Attach, Send; its
   c.fn("updateInputForChannel")();
   assert.equal(c.keep("#msg-input").placeholder, "Message #global", "native's hint");
   vm.runInContext("currentPins = [{ from_name: 'Ada', content: 'x', original_timestamp: 1, pinned_by: 'Me' }];", c.ctx);
-  c.fn("renderPinBar")();
+  c.fn("renderPins")();
   assert.equal(c.keep("#composer-pin-count").textContent, "1", "the pin button carries the count, as native's");
   vm.runInContext("currentPins = [];", c.ctx);
-  c.fn("renderPinBar")();
+  c.fn("renderPins")();
   assert.equal(c.keep("#composer-pin-count").textContent, "", "and none when nothing is pinned");
   assert.equal(c.keep("#pins-empty").style.display, "block", "the list then says so");
   const css = read("chat/inputs.css");

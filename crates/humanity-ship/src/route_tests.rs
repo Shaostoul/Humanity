@@ -7,12 +7,12 @@ use crate::wall_collision::EYE_HEIGHT_M;
 
 fn shipped() -> ShipStructure {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1")
+    ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0")
 }
 
-/// Where you arrive in your home on p1: its front door (the design's spawn, on the plot).
+/// Where you arrive in your home on r0-32-0: its front door (the design's spawn, on the plot).
 fn front_door(ship: &ShipStructure) -> Vec3 {
-    let plot = ship.home_plot().expect("p1 is the home's plot");
+    let plot = ship.home_plot().expect("r0-32-0 is the home's plot");
     let design = HomeDesign::built_in(&plot.kind).expect("its design is built in");
     let at = ShipStructure::plot_spawn(plot, &design);
     Vec3::new(at.x, plot.origin.1, at.z)
@@ -43,8 +43,8 @@ fn walls_crossed(ship: &ShipStructure, line: &[Vec3], floor: f32) -> Vec<String>
 }
 
 /// A WALK FROM YOUR FRONT DOOR REACHES THE COMMONS ALONG THE STREETS, THROUGH NO WALL: out of your
-/// home through its gate onto Street 17, along it to Main Street, along Main Street to Street 15 and
-/// up it into the Commons (Street 14, on its far side, until 2026-12-23, when it came to fill its cell), the places in that order; every leg's metres add up to the route's
+/// home through its gate onto Street 17, along it to Main Street, and along Main Street to Street 15, which the Commons lies
+/// open to beside it (the Commons' middle on Main Street is 9 m further), the places in that order; every leg's metres add up to the route's
 /// length, which is the line's; it is longer than the straight line and shorter than going round
 /// every box; and no piece of the line crosses a wall that stops a body on the deck.
 ///
@@ -54,12 +54,12 @@ fn walls_crossed(ship: &ShipStructure, line: &[Vec3], floor: f32) -> Vec<String>
 fn a_walk_from_your_front_door_reaches_the_commons_along_the_streets_through_no_wall() {
     let ship = shipped();
     let door = front_door(&ship);
-    let (ways, nodes) = Ways::build(&ship, &[], &[("plot:p1".to_string(), door)]);
+    let (ways, nodes) = Ways::build(&ship, &[], &[("plot:r0-32-0".to_string(), door)]);
     let start = nodes[0].expect("the front door is a node of the ways");
     let commons = ways.place_index("zone:commons").expect("the Commons is a place");
     let r = ways.route(start, Goal::Place(commons)).expect("a walk reaches the Commons");
     let places: Vec<&str> = r.legs.iter().map(|l| ways.places[l.place].id.as_str()).collect();
-    assert_eq!(places, ["plot:p1", "zone:street-16", "zone:spine", "zone:street-14", "zone:commons"], "the places walked through, in order");
+    assert_eq!(places, ["plot:r0-32-0", "zone:street-16", "zone:spine", "zone:street-14", "zone:commons"], "the places walked through, in order");
     let legs: f32 = r.legs.iter().map(|l| l.length_m).sum();
     assert!((legs - r.length_m).abs() < 0.01 && (line_length(&r.line) - r.length_m).abs() < 0.01, "legs {legs}, line {}, route {}", line_length(&r.line), r.length_m);
     let end = *r.line.last().unwrap();
@@ -68,6 +68,31 @@ fn a_walk_from_your_front_door_reaches_the_commons_along_the_streets_through_no_
     assert!(r.length_m > straight && r.length_m < straight * 1.6, "{} m against {straight} m straight", r.length_m);
     let crossed = walls_crossed(&ship, &r.line, door.y);
     assert!(crossed.is_empty(), "the walk crosses no wall: {crossed:?}");
+}
+
+/// HALF WAY ROUND THE RING IS NO END OF A STREET: with the two columns of homes on each side of the line where the floor's numbers
+/// start again open, a walk from the street before the one to the home past it is as long as the ground between them, in both
+/// directions, and its line goes on without a leap.
+#[test]
+fn a_walk_goes_on_past_half_way_round_the_ring() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let file = crate::home_cells::Homes::load(&data).expect("homes.ron");
+    // Five plates a block, four of them columns of homes.
+    let half = shipped().floor.expect("the shipped ship has a floor").plates() / 5 * 2;
+    let ship = crate::ring_plots::world_ship_of(&data, &crate::home_cells::Homes { columns: vec![0, -1, half - 1, -half], ..file }).expect("the world ship");
+    let home = |col: i64| crate::home_cells::PlotKey::at(0, 32, col as u64, 2 * half as u64).to_string();
+    let (before, past) = (home(half - 1), home(half));
+    let street_by = |id: &str| {
+        let door = &ship.plots.iter().find(|p| p.id == id).unwrap_or_else(|| panic!("no plot {id}")).door;
+        let z = ship.zones.iter().find(|z| z.id == door.zone).expect("its street");
+        (format!("zone:{}", z.id), Vec3::new(z.origin.0 + z.body.width / 2.0, z.origin.1, z.origin.2 + z.body.depth / 2.0))
+    };
+    let (ways, nodes) = Ways::build(&ship, &[], &[street_by(&before), street_by(&past)]);
+    assert!(ways.round_m.is_some_and(|r| r > 10_000.0), "{:?}", ways.round_m);
+    for (from, to) in [(0, &past), (1, &before)] {
+        let r = ways.route(nodes[from].expect("a street is a place"), Goal::Place(ways.place_index(&format!("plot:{to}")).expect("a home is a place"))).expect("a walk past half way round");
+        assert!((20.0..150.0).contains(&r.length_m) && (line_length(&r.line) - r.length_m).abs() < 0.1, "to {to}: {} m, its line {} m: {:?}", r.length_m, line_length(&r.line), r.line);
+    }
 }
 
 /// A WALK INTO A WALLED PLACE GOES ROUND WHAT STANDS IN IT: a table standing square across the
@@ -108,14 +133,14 @@ fn a_walk_into_a_walled_place_goes_round_what_stands_in_it() {
 /// node.
 ///
 /// Seen red 2026-12-22 with a neighbour's lifts let in: "the ways keep out of a neighbour's pod:
-/// ["zone:pod-p2", "zone:pod-p3", ...]".
+/// ["zone:pod-r0-30-0", "zone:pod-r0-38-0", ...]".
 #[test]
 fn your_homes_lift_takes_a_route_down_to_your_pod() {
     let ship = shipped();
     let pod_of = |id: &str| ship.zones.iter().find(|z| z.id == id).unwrap_or_else(|| panic!("no zone {id}")).origin_vec() + Vec3::new(6.0, 0.0, 4.5);
     let points = [
-        ("plot:p1".to_string(), front_door(&ship)),
-        ("zone:pod-p1".to_string(), pod_of("pod-p1")),
+        ("plot:r0-32-0".to_string(), front_door(&ship)),
+        ("zone:pod-r0-32-0".to_string(), pod_of("pod-r0-32-0")),
         ("zone:nowhere".to_string(), Vec3::ZERO),
     ];
     let (ways, nodes) = Ways::build(&ship, &[], &points);
@@ -123,7 +148,7 @@ fn your_homes_lift_takes_a_route_down_to_your_pod() {
     assert!(nodes[2].is_none(), "a point in no place is no node");
     let r = ways.route(start, Goal::Node(nodes[1].unwrap())).expect("a way reaches your pod");
     let legs: Vec<(By, &str)> = r.legs.iter().map(|l| (l.by, ways.places[l.place].id.as_str())).collect();
-    assert_eq!(legs, [(By::Across, "plot:p1"), (By::Lift, "zone:pod-p1"), (By::Across, "zone:pod-p1")], "the legs, in order");
+    assert_eq!(legs, [(By::Across, "plot:r0-32-0"), (By::Lift, "zone:pod-r0-32-0"), (By::Across, "zone:pod-r0-32-0")], "the legs, in order");
     let ride = &r.legs[1];
     assert!(!ride.up && ride.length_m == 0.0 && (ride.time_s - 18.0).abs() < 0.1, "an 18 s ride down: {ride:?}");
     let seconds: f32 = r.legs.iter().map(|l| l.time_s).sum();
@@ -136,7 +161,7 @@ fn your_homes_lift_takes_a_route_down_to_your_pod() {
         let crossed = walls_crossed(&ship, &on, floor);
         assert!(crossed.is_empty(), "the walk at {floor} m crosses no wall: {crossed:?}");
     }
-    let theirs: Vec<&str> = ways.nodes.iter().map(|n| ways.places[n.place].id.as_str()).filter(|id| id.starts_with("zone:pod-") && *id != "zone:pod-p1").collect();
+    let theirs: Vec<&str> = ways.nodes.iter().map(|n| ways.places[n.place].id.as_str()).filter(|id| id.starts_with("zone:pod-") && *id != "zone:pod-r0-32-0").collect();
     assert!(theirs.is_empty(), "the ways keep out of a neighbour's pod: {theirs:?}");
 }
 
@@ -206,7 +231,7 @@ fn the_tram_is_the_way_to_the_far_end() {
     let r = way(0, "hub-green");
     let by: Vec<By> = r.legs.iter().map(|l| l.by).filter(|b| *b != By::Across).collect();
     assert_eq!(by, [By::Lift, By::Tram, By::Lift], "down, along and up: {:?}", r.legs);
-    assert_eq!(r.rides(), Some(By::Tram));
+    assert_eq!(r.rides(), Rides { lift: true, tram: true });
     let ride = r.legs.iter().find(|l| l.by == By::Tram).unwrap();
     assert_eq!((ride.place, ride.up, ride.length_m), (place("hub-platform"), false, 0.0));
     let walk = points[0].1.distance(ship.zones.iter().find(|z| z.id == "hub-green").unwrap().origin_vec()) / WALK_MPS;
@@ -219,7 +244,7 @@ fn the_tram_is_the_way_to_the_far_end() {
     }
     let whole = way(1, "hub-green");
     assert_eq!(whole.legs.iter().filter(|l| l.by == By::Tram).count(), 1, "one ride from end to end: {:?}", whole.legs);
-    assert_eq!(way(0, "mall").rides(), None, "next door is a walk");
+    assert!(way(0, "mall").rides().none(), "next door is a walk");
     // Before either door of a car, that is the door you go in by.
     let track = &ship.tram_tracks()[0];
     let town = track.line.calls_at.iter().position(|s| s == "town").unwrap();
@@ -247,7 +272,7 @@ fn the_tram_is_the_way_to_the_far_end() {
 #[test]
 fn where_you_stand_joins_the_ways() {
     let ship = shipped();
-    let (mut ways, nodes) = Ways::build(&ship, &[], &[("plot:p1".to_string(), front_door(&ship))]);
+    let (mut ways, nodes) = Ways::build(&ship, &[], &[("plot:r0-32-0".to_string(), front_door(&ship))]);
     let street = ways.place_index("zone:street-16").unwrap();
     let p = &ways.places[street];
     let here = Vec3::new((p.min.x + p.max.x) / 2.0, p.min.y, p.min.z + 3.0);
@@ -264,10 +289,10 @@ fn where_you_stand_joins_the_ways() {
     let gate = Vec3::new(plot.origin.0 - 0.5, plot.origin.1, plot.origin.2 + 31.0);
     assert_eq!(ways.place_at(gate), None, "the door corridor is no place");
     let near = ways.place_near(gate, 2.0).map(|i| ways.places[i].id.as_str());
-    assert!(matches!(near, Some("plot:p1") | Some("zone:street-16")), "in the doorway you are at your plot or your street: {near:?}");
+    assert!(matches!(near, Some("plot:r0-32-0") | Some("zone:street-16")), "in the doorway you are at your plot or your street: {near:?}");
     // From there the way goes straight on, out to the street and in to your home, never back to the
     // step on the other side first.
-    let home = ways.place_index("plot:p1").unwrap();
+    let home = ways.place_index("plot:r0-32-0").unwrap();
     for (place, to, x) in [(home, commons, -1.0), (street, home, 1.0)] {
         let at = gate + Vec3::X * x * -0.9;
         let you = ways.add_point(place, at);
@@ -309,7 +334,7 @@ fn heading_only_for_the_next_turn_gets_you_there() {
                 let r = ways.route(you, Goal::Node(goal));
                 ways.rewind(mark);
                 let r = r.ok_or(format!("no way from {feet:?}"))?;
-                if r.length_m < 2.0 && r.rides().is_none() {
+                if r.length_m < 2.0 && r.rides().none() {
                     return Ok(gone);
                 }
                 (line, asked) = (r.line, Some(feet));
@@ -334,15 +359,15 @@ fn heading_only_for_the_next_turn_gets_you_there() {
     let mut goals: Vec<(String, String, Vec3, Vec3)> = things
         .iter()
         .filter_map(|t| match t.zone.as_str() {
-            "home" => Some((t.id.clone(), "plot:p1".to_string(), door, t.at)),
-            "pod-p1" => Some((t.id.clone(), "zone:pod-p1".to_string(), door, t.at)),
+            "home" => Some((t.id.clone(), "plot:r0-32-0".to_string(), door, t.at)),
+            "pod-r0-32-0" => Some((t.id.clone(), "zone:pod-r0-32-0".to_string(), door, t.at)),
             _ => None,
         })
         .collect();
     let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the Commons");
     goals.push(("the Commons".to_string(), "zone:commons".to_string(), door, commons.origin_vec() + Vec3::new(5.0, 0.0, 5.0)));
     let bench = things.iter().find(|t| t.id == "pod_workbench").expect("the pod's workbench").at;
-    goals.push(("your door from the pod".to_string(), "plot:p1".to_string(), bench, door));
+    goals.push(("your door from the pod".to_string(), "plot:r0-32-0".to_string(), bench, door));
     assert!(goals.len() > 20, "{} places to go", goals.len());
     let lost: Vec<String> = goals.iter().filter_map(|(what, place, from, at)| follow(*from, place, *at).err().map(|e| format!("{what}: {e}"))).collect();
     assert!(lost.is_empty(), "{} of {} not reached:\n{}", lost.len(), goals.len(), lost.join("\n"));
@@ -362,7 +387,7 @@ fn every_machine_in_a_shared_place_is_walked_to() {
     let door = front_door(&ship);
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let (things, prints) = crate::finds::ship_things(&data, &ship);
-    let mut points = vec![("plot:p1".to_string(), door)];
+    let mut points = vec![("plot:r0-32-0".to_string(), door)];
     let (ways0, _) = Ways::build(&ship, &prints, &[]);
     let shared: Vec<&crate::finds::Thing> = things.iter().filter(|t| {
         let id = format!("zone:{}", t.zone);
@@ -428,7 +453,7 @@ fn between_two_floors_a_person_goes_on_along_the_way_they_had() {
 
     let ship = shipped();
     let (ways, _) = Ways::build(&ship, &[], &[]);
-    let lift = lifts(&ship).into_iter().find(|l| l.key.0 == "pod-p1").expect("your pod's lift");
+    let lift = lifts(&ship).into_iter().find(|l| l.key.0 == "pod-r0-32-0").expect("your pod's lift");
     let (foot, door) = (lift.base, front_door(&ship));
     assert!(ways.stands_on_a_floor(door) && ways.stands_on_a_floor(foot), "in the house and in the pod");
     assert!(!ways.stands_on_a_floor(foot + Vec3::Y * 5.0) && !ways.stands_on_a_floor(door + Vec3::Y * 0.17), "in the shaft, and a tread up");
@@ -453,12 +478,12 @@ fn what_a_request_costs() {
     let (_, prints) = crate::finds::things_of(&household, &ship);
     let walk = |ways: &mut Ways, to: &str| {
         let mark = ways.mark();
-        let (home, there) = (ways.place_index("plot:p1").unwrap(), ways.place_index(to).unwrap());
+        let (home, there) = (ways.place_index("plot:r0-32-0").unwrap(), ways.place_index(to).unwrap());
         let you = ways.add_point(home, door);
         assert!(ways.route(you, Goal::Place(there)).is_some());
         ways.rewind(mark);
     };
-    for to in ["zone:commons", "zone:pod-p1"] {
+    for to in ["zone:commons", "zone:pod-r0-32-0"] {
         let (mut first, mut later) = (Vec::new(), Vec::new());
         for _ in 0..5 {
             let t = std::time::Instant::now();
@@ -497,7 +522,7 @@ fn what_a_request_costs() {
             drop(crate::crowd_nav::floor::floor_rects(&ship, p.min[1]));
         }
     });
-    let (ways, _) = Ways::build(&ship, &prints, &[("plot:p1".to_string(), door)]);
+    let (ways, _) = Ways::build(&ship, &prints, &[("plot:r0-32-0".to_string(), door)]);
     let mut built: Vec<String> = Vec::new();
     let mut meshes = 0.0;
     for (i, p) in ways.places.iter().enumerate() {

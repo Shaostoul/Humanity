@@ -24,8 +24,8 @@
        server holds in cards. The frame, buttons, boxes, cards, badges and notices are the shared
        widgets (theme.css). */
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
-    #page-app h1 { flex: 1; min-width: min(240px, 100%); margin: 0; font-size: var(--text-3xl); font-weight: 400; }
-    #page-app h2 { margin: var(--space-md) 0 var(--space-xs); color: var(--text-secondary); font-size: var(--text-base); font-weight: 400; }
+    #page-app h1 { flex: 1; min-width: min(240px, 100%); margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); }
+    #page-app h2 { margin: var(--space-md) 0 var(--space-xs); color: var(--text-secondary); font-size: var(--text-base); font-weight: var(--text-weight); }
     .bug-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); }
     .bug-pair { white-space: nowrap; }
     .bug-small { margin: 0 0 var(--space-sm); color: var(--text-muted); font-size: var(--text-sm); }
@@ -52,6 +52,9 @@
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="dev"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
+<script src="/shared/settings.js"></script>
 <main id="page-app" class="hos-page column">
   <div class="bug-line">
     <h1 data-i18n="bugs.report_a_bug">Report a Bug</h1>
@@ -98,8 +101,8 @@
 <!-- from the localStorage backup Chat writes (no WebCrypto Ed25519 needed). -->
 <script src="/chat/pq.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <script src="/pages/bugs-app.js?v=2026122230"></script>
 </body>
 </html>

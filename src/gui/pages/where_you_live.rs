@@ -48,7 +48,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Button, Hint};
 use crate::gui::{GuiState, HintDisplay};
 use humanity_systems::persistence::SaveSlot;
-use humanity_ship::starts::{Engagement, EngagementDefaults, HomeAnswer, HomeRefusal, Start, Starts};
+use humanity_ship::starts::{Engagement, EngagementDefaults, HomeAnswer, HomeRefusal, HomeWent, Start, Starts};
 
 /// The narrowest a kind of home's card is laid out at before its row loses a column: three across
 /// in the operator's WHERE column (about 850 points), two on the app's restored window.
@@ -60,7 +60,7 @@ pub const KIND_CARD_MIN: f32 = 220.0;
 fn food_words(e: Engagement) -> &'static str {
     match e {
         Engagement::Direct => t("where_you_live.food_direct"),
-        Engagement::Trade => t("where_you_live.food_trade"),
+        Engagement::Stores => t("where_you_live.food_stores"),
         Engagement::Automation => t("where_you_live.food_automation"),
         Engagement::Cooperative => t("where_you_live.food_cooperative"),
         Engagement::Background => t("where_you_live.food_background"),
@@ -71,7 +71,7 @@ fn food_words(e: Engagement) -> &'static str {
 fn water_and_power_words(e: Engagement) -> &'static str {
     match e {
         Engagement::Direct => t("where_you_live.water_power_direct"),
-        Engagement::Trade => t("where_you_live.water_power_trade"),
+        Engagement::Stores => t("where_you_live.water_power_stores"),
         Engagement::Automation => t("where_you_live.water_power_automation"),
         Engagement::Cooperative => t("where_you_live.water_power_cooperative"),
         Engagement::Background => t("where_you_live.water_power_background"),
@@ -82,7 +82,7 @@ fn water_and_power_words(e: Engagement) -> &'static str {
 fn water_words(e: Engagement) -> &'static str {
     match e {
         Engagement::Direct => t("where_you_live.water_direct"),
-        Engagement::Trade => t("where_you_live.water_trade"),
+        Engagement::Stores => t("where_you_live.water_stores"),
         Engagement::Automation => t("where_you_live.water_automation"),
         Engagement::Cooperative => t("where_you_live.water_cooperative"),
         Engagement::Background => t("where_you_live.water_background"),
@@ -93,7 +93,7 @@ fn water_words(e: Engagement) -> &'static str {
 fn power_words(e: Engagement) -> &'static str {
     match e {
         Engagement::Direct => t("where_you_live.power_direct"),
-        Engagement::Trade => t("where_you_live.power_trade"),
+        Engagement::Stores => t("where_you_live.power_stores"),
         Engagement::Automation => t("where_you_live.power_automation"),
         Engagement::Cooperative => t("where_you_live.power_cooperative"),
         Engagement::Background => t("where_you_live.power_background"),
@@ -130,20 +130,40 @@ fn in_this_language(answer: &HomeAnswer) -> HomeAnswer {
         o.why_not = said(&o.why_not);
     }
     if let Some(why) = a.refused {
-        a.message = t(refused_key(why)).to_string();
+        a.message = refused_words(why, a.wait_s);
     }
     a
 }
 
-/// The app's own words for why a server gave no home.
-fn refused_key(why: HomeRefusal) -> &'static str {
-    match why {
+/// The app's own words for why a server gave no home or moved none; `wait_s`: the answer's.
+pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
+    t(match why {
+        HomeRefusal::TooSoon => return tn("where_you_live.refused_too_soon", i64::from(wait_s.unwrap_or(1)), &[]),
         HomeRefusal::HoldsOne => "where_you_live.refused_holds_one",
         HomeRefusal::Full => "where_you_live.refused_full",
         HomeRefusal::NotOffered => "where_you_live.refused_not_offered",
         HomeRefusal::NoShip => "where_you_live.refused_no_ship",
         HomeRefusal::Again => "where_you_live.refused_again",
-    }
+        HomeRefusal::NotAHome => "where_you_live.refused_not_a_home",
+        HomeRefusal::Taken => "where_you_live.refused_taken",
+        HomeRefusal::HomeFree => "where_you_live.refused_home_free",
+        HomeRefusal::BunkFree => "where_you_live.refused_bunk_free",
+        HomeRefusal::NoBunk => "where_you_live.refused_no_bunk",
+        HomeRefusal::NotOpen => "where_you_live.refused_not_open",
+    })
+    .to_string()
+}
+
+/// What a person who comes back is told of a home that went to somebody else while they were away and the ship was full
+/// (2026-12-24, the server's src/relay/handlers/homes_away.rs): with a home again (`has_home`), all of their things on
+/// it or some kept still; or none yet.
+pub(crate) fn went_words(went: &HomeWent, has_home: bool) -> String {
+    let key = match (has_home, went.kept) {
+        (true, 0) => "where_you_live.went_new",
+        (true, _) => "where_you_live.went_new_kept",
+        (false, _) => "where_you_live.went_none",
+    };
+    tf(key, &[("days", &went.days)])
 }
 
 /// "Just you" -> "just you": a name from the data as it reads mid-sentence.
@@ -232,7 +252,7 @@ pub fn held_line(starts: &Starts, answer: &HomeAnswer) -> Option<String> {
         .map(|o| o.name.clone())
         .or_else(|| starts.get(&held.start).map(|s| s.name.clone()))
         .unwrap_or_else(|| held.kind.replace(['_', '-'], " "));
-    Some(tf("where_you_live.held", &[("home", &a_or_an(&name)), ("plot", &held.id)]))
+    Some(tf("where_you_live.held", &[("home", &a_or_an(&name)), ("plot", &humanity_ship::home_cells::address_words(&held.id))]))
 }
 
 /// "12 free", "1 free", "none free".
@@ -306,8 +326,8 @@ pub fn set_household(household: &str) {
 /// server.
 pub fn server_slot(gui: &GuiState) -> Option<SaveSlot> {
     match humanity_systems::persistence::live_save::slot_for("", &gui.profile.profile_public_key, &gui.active_server_key(), false) {
-        SaveSlot::Offline => None,
-        slot => Some(slot),
+        slot @ SaveSlot::Server { .. } => Some(slot),
+        _ => None,
     }
 }
 
@@ -518,7 +538,8 @@ pub fn draw_choice(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, dev: bool)
 /// A server's card (Characters, lane 2B), from that server's last `game_home` answer: where the
 /// person lives there ("Where you live here: a Cabin, c2."), or, holding none, the kinds of home
 /// as cards with each one's free count and a Choose button; the server's refusal sentence, or that
-/// the choice was made; and the note that a server starts you fresh. `asking`: a request or a
+/// the choice was made; the note that a server starts you fresh; and, to whoever lives there, how long a home
+/// is kept for somebody who stays away, with what became of theirs (`went_words`). `asking`: a request or a
 /// choice is on its way (Choose waits for it). Returns the start and household whose Choose was
 /// pressed.
 ///
@@ -531,6 +552,10 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
     match &answer {
         None => say(ui, theme, if asking { t("where_you_live.asking") } else { t("where_you_live.no_answer") }, theme.text_secondary()),
         Some(a) => {
+            if let Some(went) = &a.went {
+                say(ui, theme, &went_words(went, a.plot.is_some()), theme.text_primary());
+                ui.add_space(theme.spacing_xs);
+            }
             if let Some(line) = held_line(starts, a) {
                 ui.label(RichText::new(line).strong().color(theme.text_primary()));
                 let start = a.plot.as_ref().map(|p| p.start.as_str()).unwrap_or("");
@@ -541,6 +566,10 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
             } else {
                 ui.label(RichText::new(t("where_you_live.no_home_here")).strong().color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);
+                if a.open == Some(false) {
+                    say(ui, theme, t("where_you_live.refused_not_open"), theme.warning());
+                    ui.add_space(theme.spacing_xs);
+                }
                 heading(ui, theme);
                 if a.starts.is_empty() && a.refused.is_none() {
                     say(ui, theme, t("where_you_live.none_offered"), theme.text_secondary());
@@ -564,7 +593,7 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                         ui.horizontal_wrapped(|ui| {
                             let ink = if kind.offered { theme.text_primary() } else { theme.text_muted() };
                             ui.label(RichText::new(name).strong().color(ink));
-                            if kind.offered {
+                            if kind.offered && a.open != Some(false) {
                                 let free_color = if free > 0 { theme.success() } else { theme.warning() };
                                 ui.label(RichText::new(free_text(free)).size(theme.font_size_small).color(free_color));
                             }
@@ -590,10 +619,10 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
                     card_fold(ui, theme, Place::Server, kind)
                 });
             }
-            if let Some(why) = a.refused {
+            if let Some(why) = a.refused.filter(|_| a.plot.is_some() || a.open != Some(false)) {
                 ui.add_space(theme.spacing_xs);
-                let line = if a.message.is_empty() { t(refused_key(why)) } else { a.message.as_str() };
-                say(ui, theme, line, theme.warning());
+                let line = if a.message.is_empty() { refused_words(why, a.wait_s) } else { a.message.clone() };
+                say(ui, theme, &line, theme.warning());
             } else if a.chose && a.plot.is_some() {
                 ui.add_space(theme.spacing_xs);
                 say(ui, theme, t("where_you_live.chosen"), theme.success());
@@ -605,6 +634,11 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
     }
     ui.add_space(theme.spacing_xs);
     say(ui, theme, t("where_you_live.server_note"), theme.text_muted());
+    // To whoever lives here, whom it is about: under the kinds of home to choose from it made the picker's column scroll at
+    // 1707 x 960 (showroom_tests.rs `the_picker_reads_evenly_at_the_operators_size`, 2026-12-24).
+    if let Some(days) = answer.as_ref().filter(|a| a.plot.is_some()).map(|a| a.away_days).filter(|d| *d > 0) {
+        say(ui, theme, &tf("where_you_live.away_rule", &[("days", &days)]), theme.text_muted());
+    }
     chosen
 }
 

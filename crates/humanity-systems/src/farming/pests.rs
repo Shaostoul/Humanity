@@ -1345,7 +1345,7 @@ mod tests {
     }
 
     /// Every host is a real plants.csv id, every control's item a real
-    /// items.csv id that the player can get (sold by the vendor or made by a
+    /// items.csv id that the player can get (kept by the ship's stores or made by a
     /// recipe), every control names real pests, and every pest has at least
     /// one control. Seen red by misspelling "potato" as "potatoe" in the
     /// data (the host test named it), and again for the diseases (2026-09-26)
@@ -1370,7 +1370,7 @@ mod tests {
             &std::fs::read(root.join("data/items.csv")).unwrap(),
         )
         .unwrap();
-        let goods = std::fs::read_to_string(root.join("data/trade_goods.ron")).unwrap();
+        let stores = crate::stores::Stores::load(&root.join("data")).unwrap();
         let recipes = std::fs::read_to_string(root.join("data/recipes.csv")).unwrap();
         let made = |item: &str| {
             recipes.lines().filter(|l| !l.starts_with('#')).any(|l| {
@@ -1443,8 +1443,8 @@ mod tests {
             }
             if !c.item.is_empty() {
                 assert!(items.items.contains_key(&c.item), "{}: item {} not in items.csv", c.id, c.item);
-                let sold = goods.contains(&format!("id: \"{}\"", c.item));
-                assert!(sold || made(&c.item), "{}: nothing sells or makes {}", c.id, c.item);
+                let kept = stores.keep(&c.item);
+                assert!(kept || made(&c.item), "{}: nothing keeps or makes {}", c.id, c.item);
                 assert!(
                     c.plants_per_item > 0 || c.m2_per_item > 0.0,
                     "{} says how many plants or square metres an item treats",

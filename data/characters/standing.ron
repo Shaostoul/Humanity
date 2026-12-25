@@ -1,0 +1,134 @@
+// HOW PEOPLE STAND when they do nothing (2026-12-25; docs/design/character-animation.md section 19; read by
+// crates/humanity-animation/src/standing.rs). Everybody you meet stands in one of the ways below, picked by their own
+// number, and in another a while later, so no two beside each other stand alike. Whoever fights stands on guard
+// instead (the clip "guard" of clips.ron). Change a number, or add a row, and save. A mistake here is named in the
+// game's log, and until it is mended everybody stands like a fighter.
+//
+// EVERYTHING IS SAID THE WAY THE PERSON WOULD SAY IT, as in poses.ron. A direction is (to their left, up, ahead); only
+// the direction counts, not how long it is. A bend is (forward, to their left, turned left), in degrees. The numbers
+// are for somebody whose weight is on the right leg; half of the people stand the other way round, as in a mirror.
+//
+//   feet       the ankles apart_m side to side, the left one ahead_m before the right, each foot turned out_deg out
+//              (left, right). People like to stand with about 17 cm between the heels and 14 degrees between the feet
+//              (McIlroy and Maki 1997, the stance 262 adults chose)
+//   hips       weight_left is how much of their weight the left leg carries (0 none of it, 1 all of it) and over how
+//              far they lean over that foot (0 not at all, 1 right above it); the hip of the other leg hangs drop_deg
+//              lower; the leg that carries them is bent knee_deg at the knee, and the other as much as it must
+//   breath     one breath takes every_s seconds, in_share of it breathing in; the chest turns back chest_deg and the
+//              shoulders rise shoulders_deg
+//   sway_m     how far they sway, very slowly, in metres
+//   keep_s     how long somebody keeps one way of standing, in seconds: between these two, by who they are
+//   change_s   how long they take to change to another
+//   guard_s    how long somebody who has struck or been hit stays on guard
+//   company_m  how near somebody must be, and face to face with them, to be talked with, in metres
+//   points, bends, left_hand, right_hand   what the arms, the back and the hands do unless a way says otherwise, as in
+//              poses.ron. A hand with `on` lies on a part of the body: `at` is counted from the middle of that part, in
+//              metres, and turns with it
+//   ways       the first one is for everybody at any time. Each has
+//              id        its own name
+//              often     how often it is picked, against the others
+//              when      WithSomebody only when somebody is there to talk with, LookingAtNothing only when nobody has
+//                        caught their eye; without it, at any time
+//              bends, points, left_hand, right_hand   what is different from the above
+//              lasts_s   how long it goes on before it begins again, made to fit a whole number of breaths
+//              moves     small movements on the way, one after another: at_s when each begins, takes_s how long it
+//                        takes, and what it changes; the rest stays as the one before left it. A move that changes
+//                        nothing goes back to the way's own pose
+#![enable(implicit_some)]
+(
+    feet: (apart_m: 0.18, ahead_m: 0.06, out_deg: (16.0, 8.0)),
+    hips: (weight_left: 0.08, over: 0.7, drop_deg: 4.0, knee_deg: 3.0, turned_deg: 4.0, ahead_m: 0.01),
+    breath: (every_s: 4.5, in_share: 0.4, chest_deg: 1.5, shoulders_deg: 1.2),
+    sway_m: 0.006,
+    keep_s: (25.0, 70.0),
+    change_s: 0.9,
+    guard_s: 8.0,
+    company_m: 1.8,
+    bends: { "spine": (-2.0, 3.0, 0.0), "chest": (3.0, 2.5, -3.0), "upperChest": (2.0, 0.0, 0.0), "neck": (3.0, -1.0, 0.0), "head": (-5.0, -1.0, 0.0) },
+    points: {
+        "leftUpperArm": (0.1, -1.0, -0.03), "leftLowerArm": (0.02, -1.0, 0.22),
+        "rightUpperArm": (-0.24, -1.0, -0.03), "rightLowerArm": (-0.08, -1.0, 0.22),
+    },
+    left_hand: (palm: (-1.0, 0.0, -0.15), fingers: (-0.05, -1.0, 0.14), grip: "relaxed"),
+    right_hand: (palm: (1.0, 0.0, -0.15), fingers: (0.02, -1.0, 0.14), grip: "relaxed"),
+    ways: [
+        // The arms hanging, the hands open.
+        (id: "at_ease", often: 3.0, lasts_s: 9.0),
+
+        (id: "arms_folded", often: 1.5, lasts_s: 9.0,
+            bends: { "spine": (-3.0, 3.0, 0.0), "chest": (2.0, 2.5, -2.0) },
+            points: {
+                "leftUpperArm": (0.1, -1.0, 0.5), "leftLowerArm": (-1.0, 0.1, 0.16),
+                "rightUpperArm": (-0.1, -1.0, 0.66), "rightLowerArm": (1.0, 0.2, 0.2),
+            },
+            left_hand: (palm: (-0.1, -0.3, -1.0), fingers: (-1.0, 0.1, 0.1), grip: "relaxed"),
+            right_hand: (palm: (-0.3, -0.1, -1.0), fingers: (1.0, 0.35, -0.45), grip: "relaxed")),
+
+        (id: "hand_on_hip", often: 1.5, lasts_s: 9.0,
+            bends: { "spine": (-2.0, 4.0, 0.0) },
+            points: { "rightUpperArm": (-0.95, -1.0, -0.6), "rightLowerArm": (0.45, -1.0, 0.75) },
+            right_hand: (on: "hips", at: (-0.172, 0.1, 0.085), palm: (1.0, -0.1, -0.35), fingers: (0.4, -0.55, 1.0), grip: "relaxed")),
+
+        (id: "hands_behind", often: 1.5, lasts_s: 9.0,
+            bends: { "chest": (0.0, 2.0, 0.0) },
+            points: {
+                "leftUpperArm": (0.4, -1.0, -0.5), "leftLowerArm": (-0.75, -1.0, -0.3),
+                "rightUpperArm": (-0.4, -1.0, -0.5), "rightLowerArm": (0.75, -1.0, -0.3),
+            },
+            left_hand: (on: "hips", at: (-0.02, 0.065, -0.115), palm: (0.0, 0.1, 1.0), fingers: (-1.0, -0.45, 0.0), grip: "relaxed"),
+            right_hand: (on: "hips", at: (0.02, 0.06, -0.085), palm: (0.1, 0.1, -1.0), fingers: (1.0, -0.35, 0.0), grip: "relaxed")),
+
+        (id: "hands_in_front", often: 1.5, lasts_s: 9.0,
+            points: {
+                "leftUpperArm": (0.3, -1.0, 0.05), "leftLowerArm": (-0.6, -1.0, 0.65),
+                "rightUpperArm": (-0.3, -1.0, 0.05), "rightLowerArm": (0.6, -1.0, 0.65),
+            },
+            left_hand: (on: "hips", at: (-0.02, 0.07, 0.265), palm: (0.0, 0.2, -1.0), fingers: (-1.0, -0.6, -0.15), grip: "relaxed"),
+            right_hand: (on: "hips", at: (0.015, 0.06, 0.235), palm: (0.2, 0.3, -1.0), fingers: (1.0, -0.6, -0.15), grip: "relaxed")),
+
+        // To the left, up at something there, over to the right, down at the ground, and ahead again.
+        (id: "looking_around", often: 1.5, when: LookingAtNothing, lasts_s: 22.5, moves: [
+            (at_s: 2.0, takes_s: 0.9, bends: { "upperChest": (2.0, 0.0, 4.0), "neck": (3.0, -1.0, 14.0), "head": (-5.0, -2.0, 24.0) }),
+            (at_s: 6.5, takes_s: 0.7, bends: { "upperChest": (2.0, 0.0, 4.0), "neck": (0.0, -1.0, 17.0), "head": (-13.0, -2.0, 25.0) }),
+            (at_s: 9.8, takes_s: 1.3, bends: { "upperChest": (2.0, 0.0, -5.0), "neck": (3.0, 1.0, -15.0), "head": (-4.0, 1.0, -26.0) }),
+            (at_s: 14.0, takes_s: 0.8, bends: { "upperChest": (2.0, 0.0, -3.0), "neck": (8.0, 0.0, -10.0), "head": (5.0, 0.0, -15.0) }),
+            (at_s: 17.5, takes_s: 1.0),
+        ]),
+
+        // Small movements of the hands while they speak; then the arms down, listening, and two nods.
+        (id: "talking", often: 6.0, when: WithSomebody, lasts_s: 22.5,
+            points: {
+                "leftUpperArm": (0.16, -1.0, 0.05), "leftLowerArm": (-0.1, -0.1, 1.0),
+                "rightUpperArm": (-0.2, -1.0, 0.08), "rightLowerArm": (0.12, 0.2, 1.0),
+            },
+            left_hand: (palm: (-0.6, 0.8, 0.0), fingers: (-0.25, 0.05, 1.0), grip: "relaxed"),
+            right_hand: (palm: (0.5, 0.9, 0.0), fingers: (0.1, 0.35, 1.0), grip: "relaxed"),
+            moves: [
+                (at_s: 1.2, takes_s: 0.5, bends: { "head": (-4.0, 3.0, 4.0) },
+                    points: { "rightUpperArm": (-0.28, -1.0, 0.12), "rightLowerArm": (-0.22, 0.1, 1.0) },
+                    right_hand: (palm: (0.25, 1.0, -0.1), fingers: (-0.15, 0.1, 1.0), grip: "relaxed")),
+                (at_s: 2.8, takes_s: 0.6),
+                (at_s: 4.0, takes_s: 0.5, bends: { "head": (-7.0, -2.0, -3.0) },
+                    points: { "leftLowerArm": (-0.34, 0.12, 1.0), "rightLowerArm": (0.3, 0.38, 1.0) }),
+                (at_s: 5.1, takes_s: 0.45, bends: { "head": (-3.0, -1.0, 0.0) },
+                    points: { "leftLowerArm": (0.14, 0.02, 1.0), "rightLowerArm": (-0.12, 0.1, 1.0) },
+                    left_hand: (palm: (-0.35, 1.0, 0.0), fingers: (0.05, 0.05, 1.0), grip: "relaxed"),
+                    right_hand: (palm: (0.3, 1.0, 0.0), fingers: (-0.05, 0.2, 1.0), grip: "relaxed")),
+                (at_s: 6.8, takes_s: 1.0, bends: { "head": (-4.0, 3.0, 2.0) },
+                    points: { "leftUpperArm": (0.1, -1.0, -0.03), "leftLowerArm": (0.02, -1.0, 0.22), "rightUpperArm": (-0.24, -1.0, -0.03), "rightLowerArm": (-0.08, -1.0, 0.22) },
+                    left_hand: (palm: (-1.0, 0.0, -0.15), fingers: (-0.05, -1.0, 0.14), grip: "relaxed"),
+                    right_hand: (palm: (1.0, 0.0, -0.15), fingers: (0.02, -1.0, 0.14), grip: "relaxed")),
+                (at_s: 9.4, takes_s: 0.35, bends: { "neck": (7.0, 0.0, 0.0), "head": (2.0, 2.0, 2.0) }),
+                (at_s: 9.8, takes_s: 0.4, bends: { "neck": (2.0, 0.0, 0.0), "head": (-6.0, 2.0, 2.0) }),
+                (at_s: 10.3, takes_s: 0.35, bends: { "neck": (6.0, 0.0, 0.0), "head": (0.0, 2.0, 2.0) }),
+                (at_s: 10.8, takes_s: 0.5, bends: { "neck": (3.0, -1.0, 0.0), "head": (-4.0, 3.0, 2.0) }),
+                (at_s: 14.0, takes_s: 0.7, bends: { "head": (-5.0, -3.0, -4.0) },
+                    points: { "leftUpperArm": (0.18, -1.0, 0.1), "leftLowerArm": (0.16, 0.22, 1.0) },
+                    left_hand: (palm: (-0.4, 1.0, 0.0), fingers: (0.1, 0.3, 1.0), grip: "relaxed")),
+                (at_s: 15.8, takes_s: 0.5, bends: { "head": (-3.0, -1.0, 0.0) },
+                    points: { "leftUpperArm": (0.16, -1.0, 0.05), "leftLowerArm": (-0.2, 0.05, 1.0) },
+                    left_hand: (palm: (-0.6, 0.8, 0.0), fingers: (-0.3, 0.05, 1.0), grip: "relaxed")),
+                (at_s: 18.0, takes_s: 0.8),
+            ]),
+    ],
+)

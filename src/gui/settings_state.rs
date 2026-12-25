@@ -186,6 +186,8 @@ pub struct SettingsState {
     pub open_sky: bool,
     /// Skin, cloth and paint (2026-12-23, renderer/surface_finishes.rs).
     pub surface_finishes: bool,
+    /// Clear pipes and tanks (2026-12-24, renderer/clear_vessels.rs).
+    pub clear_vessels: bool,
     pub local_shadows: String,
     pub anti_aliasing: String, pub sharpening: f32, pub film_blur: bool, pub mirror_reflections: String,
     /// Glow around bright lights (2026-12-22, renderer/bloom.rs), 0 (off) to 2.
@@ -196,6 +198,8 @@ pub struct SettingsState {
     pub far_gardens: bool,
     /// Surface reflections' level id (2026-12-22, data/gui/reflection_levels.json): what glossy surfaces mirror.
     pub surface_reflections: String,
+    /// How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs): times data/ship/drums.ron's distances.
+    pub ship_detail: f32,
     /// Surface marks' level id (2026-12-23, data/marks/levels.ron).
     pub surface_marks: String,
     /// Light in the air's level id (2026-12-23, data/air/levels.ron).
@@ -262,6 +266,8 @@ pub struct SettingsState {
     pub hdr_white_nits: f32,
     /// How large the world is drawn: a level id of data/lighting/render_scale.ron (renderer/render_scale.rs).
     pub render_scale: String,
+    /// How the glass roof over the ship's rings is by day: the id of a row of `roofs` in data/ship/sunline.ron.
+    pub ship_roof: String,
     /// The look of the picture, by id, and how much of it (renderer/picture_look.rs).
     pub picture_look: String,
     pub picture_look_strength: f32,
@@ -269,6 +275,10 @@ pub struct SettingsState {
     pub depth_of_field: String,
     pub motion_blur: String,
     pub motion_blur_strength: f32,
+    /// Where pictures a person takes go, empty for a HumanityOS folder in their Pictures, and whether the screenshot
+    /// key leaves the game's interface out of them (engine/pictures.rs).
+    pub picture_folder: String,
+    pub picture_without_interface: bool,
     /// How the sea near the eye is drawn: a level id of data/water/clear_water.ron (renderer/clear_water.rs).
     pub clear_water: String,
     /// Max icosphere subdivision level for sky planets (0-9; level 6 is
@@ -362,6 +372,8 @@ pub struct SettingsState {
     pub fog_density: f32,
     /// How much of every effect is drawn: a level's id (data/gui/effect_levels.json).
     pub effects: String,
+    /// How many people a town square holds: a level's id (data/crowd/town_day.ron).
+    pub townspeople: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     pub look: String,
     /// A line round the thing the use key would work on.
@@ -377,6 +389,10 @@ pub struct SettingsState {
     /// cached per (body, quality) and rebuilt on the next frame the deck
     /// draws. See pbr_simple.wgsl cloud_layer + renderer::clouds.
     pub cloud_quality: String,
+    /// Everything at its best (2026-12-23, gui/graphics_presets.rs): the graphics choice that stays chosen.
+    pub best: crate::gui::graphics_presets::Kept,
+    /// Download new packs as they come (2026-12-23, src/gui/new_packs.rs): off until the person turns it on.
+    pub new_packs: crate::gui::new_packs::Choice,
     // Audio
     /// Tiled light lists (clustering L1b): bounds per-pixel light cost by
     /// screen tile, lifting the light cap 256 -> 2048. Off = classic loop.
@@ -447,6 +463,11 @@ pub struct SettingsState {
     pub reduce_motion: bool,
     /// Camera shake, 0 to 1 (default 1; 2026-12-23): how much a hit moves the picture. AppConfig::camera_shake.
     pub camera_shake: f32,
+    /// Press once instead of holding (2026-12-23): one press starts a hold control and another stops it
+    /// (default false). AppConfig::press_once.
+    pub press_once: bool,
+    /// Knocks at the door of my home are heard (default true). AppConfig::hear_knocks.
+    pub hear_knocks: bool,
     /// Crouch (2026-11-09): false holds the key (default), true toggles it. AppConfig::crouch_toggle.
     pub crouch_toggle: bool,
     /// Pipe markings (2026-10-04, engine::pipe_markers): false is Simplified (one band of the
@@ -500,10 +521,14 @@ pub struct SettingsState {
     pub apps_how_open: bool,
     /// Whether the Files page's "How this page works" is open (2026-10-20, closed until opened).
     pub files_how_open: bool,
+    /// The Roadmap as a plain list instead of a path of worlds (2026-12-25, pages/roadmap.rs).
+    pub roadmap_list: bool,
     /// The How-to page (2026-10-23, pages/how_to.rs): Short or Full, whether its "How this page
     /// works" is open, and the split of its three panes.
     pub how_to_view: crate::how_to::view::View,
     pub how_to_how_open: bool,
+    /// Each page whose guide the person opened or folded (2026-12-24, widgets/page_guide.rs), by page id.
+    pub page_guides: std::collections::BTreeMap<String, bool>,
     pub how_to_layout: Vec<f32>,
     // Data
     pub seed_phrase_visible: bool,
@@ -557,7 +582,7 @@ impl Default for SettingsState {
             water_detail_depth: 20.0,
             surface_marks: crate::renderer::surface_marks::DEFAULT_LEVEL.to_string(),
             lit_air: crate::renderer::lit_air::DEFAULT_LEVEL.to_string(),
-            sun_shadows: true, open_sky: true, surface_finishes: true, local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, surface_reflections: crate::renderer::reflect::DEFAULT_LEVEL.to_string(), mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true,
+            sun_shadows: true, open_sky: true, surface_finishes: true, clear_vessels: true, surface_reflections: crate::renderer::reflect::DEFAULT_LEVEL.to_string(), local_shadows: crate::renderer::local_shadows::DEFAULT_LEVEL.to_string(), anti_aliasing: crate::renderer::taa::DEFAULT_MODE.to_string(), sharpening: crate::renderer::taa::DEFAULT_SHARPENING, film_blur: true, mirror_reflections: crate::renderer::mirror::DEFAULT_LEVEL.to_string(), far_gardens: true, ship_detail: 1.0,
             bloom_strength: crate::renderer::bloom::DEFAULT_STRENGTH, eyes_adapt_gradually: true, brightness_stops: 0.0,
             shadow_strength: 1.0,
             sun_aperture_mm: crate::renderer::sun_disc::DEFAULT_APERTURE_MM,
@@ -582,11 +607,14 @@ impl Default for SettingsState {
             hdr_peak_nits: crate::renderer::scene_target::hdr_display::limits().unknown_peak,
             hdr_white_nits: crate::renderer::scene_target::hdr_display::limits().unknown_white,
             render_scale: crate::renderer::taa::render_scale::NATIVE.to_string(),
+            ship_roof: humanity_ship::sunline::CLEAR_ROOF.to_string(),
             picture_look: crate::renderer::picture_look::NATURAL.to_string(),
             picture_look_strength: crate::renderer::picture_look::DEFAULT_STRENGTH,
             depth_of_field: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
             motion_blur: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
             motion_blur_strength: crate::renderer::camera_blur::DEFAULT_STRENGTH,
+            picture_folder: String::new(),
+            picture_without_interface: false,
             planet_max_subdiv: 6.0,
             planet_chunked: true,
             terrain_lod_fade: true,
@@ -614,11 +642,14 @@ impl Default for SettingsState {
             precip_density: default_precip_density(),
             fog_density: default_fog_density(),
             effects: crate::renderer::effect_levels::DEFAULT_LEVEL.to_string(),
+            townspeople: humanity_ship::town_life::DEFAULT_LEVEL.to_string(),
             look: String::new(),
             outlines: true,
             label_reach: LabelReach::default(),
             far_tree_sheet: false,
             cloud_quality: "high".to_string(),
+            best: Default::default(),
+            new_packs: Default::default(),
             lights_tiled: false,
             bounced_light_detail: crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string(),
             furniture_detail: crate::gui::furniture_detail::DEFAULT_LEVEL.to_string(),
@@ -642,6 +673,8 @@ impl Default for SettingsState {
             gameplay: Default::default(), server_rules: None,
             vitals_drain: 1.0,
             fp_body: true, reduce_motion: false, camera_shake: 1.0,
+            press_once: false,
+            hear_knocks: true,
             crouch_toggle: false,
             pipe_marking_full: false,
             hud_vitals: crate::config::HudVitals::default(),
@@ -662,8 +695,10 @@ impl Default for SettingsState {
             apps_epic_covers: false,
             apps_how_open: false,
             files_how_open: false,
+            roadmap_list: false,
             how_to_view: Default::default(),
             how_to_how_open: false,
+            page_guides: Default::default(),
             how_to_layout: crate::gui::pages::how_to::SHARES.to_vec(),
             seed_phrase_visible: false,
             seed_phrase_input: String::new(),

@@ -57,12 +57,14 @@ pub struct PacksUi {
     pub memory_job: Option<std::thread::JoinHandle<BTreeMap<String, super::memory::SetMemory>>>,
     /// The section drew last frame (so `tick` knows when it opens again).
     pub was_shown: bool,
-    /// The first read, on its own thread (`tick`).
+    /// The first read, and the one after a download, on its own thread (`tick`).
     pub read_job: Option<std::thread::JoinHandle<PacksRead>>,
+    /// The read under way began after the download that is `Done`, so it finds the pack.
+    pub reading_new: bool,
 }
 
-/// What the section shows, read from the data folder in one go: on the frame after an install or a
-/// removal ([`PacksUi::reload`]), on its own thread the first time ([`tick`]).
+/// What the section shows, read from the data folder in one go: on the frame after a removal
+/// ([`PacksUi::reload`]), on its own thread the first time and after an install ([`tick`]).
 #[derive(Debug)]
 pub struct PacksRead {
     catalog: Result<PackCatalog, String>,
@@ -104,6 +106,18 @@ impl PacksUi {
         }
         self.used_parts = read.used_parts;
         self.loaded = true;
+    }
+
+    /// [`Self::reload`] on a thread of its own; `tick` takes what it read.
+    fn read_beside(&mut self, data_dir: &Path) {
+        let dir = data_dir.to_path_buf();
+        match std::thread::Builder::new().name("instrument-packs-read".into()).spawn(move || PacksRead::from_disk(&dir)) {
+            Ok(j) => self.read_job = Some(j),
+            Err(e) => {
+                log::warn!("[Instruments] could not read the instruments on their own thread ({e}); reading them now");
+                self.reload(data_dir);
+            }
+        }
     }
 
     /// Is a download moving now (not finished, not failed)?
@@ -169,14 +183,7 @@ pub fn tick(state: &mut PacksUi, data_dir: &Path) {
         }
     }
     if !state.loaded && state.read_job.is_none() {
-        let dir = data_dir.to_path_buf();
-        match std::thread::Builder::new().name("instrument-packs-read".into()).spawn(move || PacksRead::from_disk(&dir)) {
-            Ok(j) => state.read_job = Some(j),
-            Err(e) => {
-                log::warn!("[Instruments] could not read the instruments on their own thread ({e}); reading them now");
-                state.reload(data_dir);
-            }
-        }
+        state.read_beside(data_dir);
     } else if state.loaded && shown && !humanity_core::reuse::enabled() {
         state.reload(data_dir);
     }
@@ -222,12 +229,22 @@ pub fn tick(state: &mut PacksUi, data_dir: &Path) {
             Err(e) => state.remove_error = Some((id, e)),
         }
         installed_changed();
+        // A read begun before the removal would bring the pack back to the list.
+        state.read_job = None;
         state.reload(data_dir);
     }
+    // A download that is in place: what is installed is read again on its own thread (2026-12-23: packs come by
+    // themselves while somebody plays, and the read holds a frame 85 to 92 ms), and the download counts as
+    // under way until that read has landed.
     let finished = state.download.as_ref().is_some_and(|(_, p)| p.lock().map(|g| g.stage == Stage::Done).unwrap_or(false));
-    if finished {
-        state.download = None;
-        installed_changed();
-        state.reload(data_dir);
+    if finished && state.read_job.is_none() {
+        if !std::mem::replace(&mut state.reading_new, true) {
+            installed_changed();
+            state.read_beside(data_dir);
+        }
+        if state.read_job.is_none() {
+            state.reading_new = false;
+            state.download = None;
+        }
     }
 }

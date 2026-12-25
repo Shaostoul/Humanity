@@ -93,6 +93,19 @@ pub(crate) fn read(path: &Path, texture_px: u32, max_px: u32, compressed: bool) 
 mod tests {
     use super::*;
 
+    /// THE CLOTHES' SIZES ARE KNOWN BEFORE THE SETTINGS ARE READ: Everything at its best weighs each level against the
+    /// graphics card's memory at the start (gui/graphics_presets.rs), and with no sizes it would take the highest on
+    /// any card. They were read on the first frame, after the settings (the critic, 2026-12-23).
+    #[test]
+    fn the_clothes_sizes_come_before_the_settings() {
+        let boot = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/engine/engine_boot.rs"));
+        let at = |what: &str| boot.find(what).unwrap_or_else(|| panic!("{what} is not in the boot"));
+        assert!(at("note_garments(") < at("config.apply_to_gui_state(&mut gui_state)"), "the clothes' sizes come first");
+        crate::gui::garment_textures::note_garments(crate::engine::animation::read_garment_arts(&humanity_core::storage::data_dir()));
+        let levels = crate::gui::graphics_presets::levels_of("garment_textures");
+        assert!(levels.len() > 1 && levels.windows(2).all(|l| 0 < l[0].bytes && l[0].bytes < l[1].bytes), "{levels:?}");
+    }
+
     /// A GARMENT'S FILE READS FOR EITHER SIZE AND EITHER GPU: a shipped garment (shoes01, 1024 a
     /// half) reads at Full as its whole BC7 chain (2048 by 1024, nine levels), at Low memory from its
     /// second level (1024 by 512, eight: the same pool shape as a 512 brow at Full), and on a GPU

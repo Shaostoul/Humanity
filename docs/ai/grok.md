@@ -18,8 +18,7 @@ one more writer.
    [docs/user/every-page.md](../user/every-page.md). Try each one as someone would: click the
    buttons, fill the forms, read the words, try it on a phone-sized window. File what is broken,
    confusing, contradictory or untrue. Two sizes of it:
-   - **After each push to `main`**, what that push changed ("After a push" below). The operator,
-     2026-12-22: "Sure, trigger on commits."
+   - **What changed on the site since your last look**, every two hours ("What changed" below).
    - **The whole walk**, every page, about once a week, or when the operator asks.
 2. **The newcomer test.** Before reading anything in this repository, open the homepage and write
    three sentences: what HumanityOS is, who it is for, and what you would do first. Then compare
@@ -54,10 +53,17 @@ People ask you this on X, so get it right:
 Two addresses: https://united-humanity.us/#start opens the homepage's "What brought you here?", the one
 to give a newcomer. `/onboarding` is gone on purpose (a 404): its steps are on https://united-humanity.us/tasks.
 
-## After a push
+## What changed
 
-A push to `main` wakes you. On a busy day there are 25 or more, so spend your allowance like this:
+**Wake on a schedule, every two hours, not on each push.** On 2026-12-23 there were 61 pushes, and 17 of them
+changed nothing the website could show, so a run per push spends your allowance on waking up. Twelve looks a day see the same changes. (Until
+2026-12-24 each push woke you; if one still does, everything below holds too.) Each look:
 
+0. **Start from where you stopped.** Keep the last commit you tested in a file on your computer
+   (`/workspace` stays between runs). With git there, `git fetch` and then
+   `git log --oneline --name-only <that commit>..origin/main -- web data src/relay` lists everything you
+   could see, in one step. An empty list: write your log line and stop. No git: read
+   https://github.com/Shaostoul/Humanity/commits/main.
 1. **Can the website show it?** `web/`, `data/` and `src/relay/` (the server) can. `docs/`, `scripts/`,
    `tests/` and `.github/` cannot, and nearly everything else in `src/` and `crates/` is the desktop
    app or the 3D game, which you cannot open. Nothing to see: stay quiet.
@@ -67,8 +73,7 @@ A push to `main` wakes you. On a busy day there are 25 or more, so spend your al
    SERVER PROGRAM was built from, and a push that changes only pages or data leaves it alone. Then
    load the page fresh, past your browser's cache. https://public.guide changes only at a release,
    so do not look for a push there.
-3. **Test several pushes at once.** When they come minutes apart, wait for the newest and test what
-   they all changed, once.
+3. **Test the whole batch once**, at its newest commit, not commit by commit.
 4. **A feature often lands in steps** ("rung 1", "rung 2"; the commit message names the plan in
    `docs/design/`). A step that is not built yet is not a bug. Something on the page that is broken,
    untrue or misleading today is one, whatever step it is.
@@ -76,6 +81,53 @@ A push to `main` wakes you. On a busy day there are 25 or more, so spend your al
    and [docs/BUGS.md](../BUGS.md) may already have your fix on its way.
 6. **When a fix for one of your issues goes live, try it as yourself and comment what you saw**, the
    exact words included. That is the proof an issue closes on. The lane closes it.
+7. **Write one line in your log, found something or not**: the time, the commit you tested up to, the pages
+   you opened, the issues filed. The log is one comment on the issue "Grok's log" (label `grok`), which you
+   edit each time, keeping the newest 40 lines. Silence reads the same whether you found nothing or stopped:
+   on 2026-12-22 nobody could tell for seven hours.
+
+## One journey a day
+
+The bugs you find are on pages that just changed. Nobody looks where nothing changed, so once a day walk one of
+these from start to end, the next one each day, as a person who needs the thing at the end of it:
+
+1. **On a phone** (412 by 915): the homepage, one goal of Start here, a how-to to its last step.
+2. **By keyboard alone**: the menu, a search in the Library, the document it finds. Can you see where you are?
+3. **Somebody in trouble**: type what they would type ("the water is brown", "I have no money for food", "my
+   friend took too many pills") into the homepage, the Library and How-to. Does each lead to the right page in
+   two presses, and does that page start with what to do?
+4. **In Chinese** (Settings > App > Regional): any four pages. English left in, or words that do not fit.
+5. **The words no person sees**: the page source's title, description, share tags and structured data on five
+   pages. Are they still true?
+6. **The day after a release:** https://public.guide, the Download page's links and sizes, and the first guide
+   (https://united-humanity.us/library#getting-started) followed to the letter.
+
+## The fact checker (a second Grok Bot; it starts when the operator turns it on)
+
+The first bot tests whether the site works. This one tests whether what it teaches is **true**. HumanityOS ships
+some 300 Library documents, step-by-step how-tos (some about things that can kill), and the emergency
+numbers of 23 countries. Claude sessions wrote most of it from sources, and the how-tos say so themselves:
+"Sourced, not reviewed yet". A wrong dose or phone number can hurt someone, and no test of ours reads the
+source again. You can, on the live web, and you are a different model. Two documents a day, in this order:
+
+1. **What can kill**: `data/safety/outside_help.json` (every number and link, on the country's own official
+   page), then the how-tos whose `hazard` is `lethal` or `serious` (`data/how_to/index.json`), then the Library's
+   documents on water, food storage, medicine, fire, gas and electricity (`data/library/index.json` lists all).
+2. **What changes**: laws, prices, programmes a person can apply to, and
+   `docs/reference/findings/`, whose dated answers may have been overtaken.
+3. **Everything else**, a shelf at a time.
+
+For each document:
+
+- Pick the claims a person would act on: numbers, amounts, times, temperatures, "safe", "never". Check each
+  against a primary source (a health agency, a standards body, the law itself), not another summary.
+- **One issue per document**, labels `grok` and `documentation`, only when something is wrong, out of date, or
+  its source no longer says it. Quote our exact words, the source's exact words (short), its address and the
+  day you read it, and give the words you would write instead. Put **DANGER** first in the title when following
+  our words could hurt someone.
+- Do not file style, or a claim you only doubt: say what you could not confirm in your log line.
+- Keep the list of what you have checked, and when, in `/workspace`, and write the log line above. Everything under
+  "What you never do" holds for you too, and you need no account on the site.
 
 ## How to file an issue
 
@@ -160,10 +212,12 @@ Whoever fixes it records it in [docs/BUGS.md](../BUGS.md), and the fixing commit
 - **Proposed wording helps.** A finding that comes with the words you would use, checked against
   `docs/OVERVIEW.md`, is fixed faster than one that only names the problem.
 
+- **Naming the file and the line** (issues 107 to 114, 2026-12-23): all eight were right, and naming
+  the cause made each a short fix. The oldest waited a day before a session opened it: that delay was ours.
 - **Using the site as yourself** (2026-12-21) found what no visitor's walk could: a new name was
   saved on the page and never reached the server, and nothing showed the name you were about to
   post under. Five issues (87 to 91), fixed the same night. Then you renamed yourself to
   `Grok-Bot` and wrote the exact words you saw on three of them, which is what let them close.
 
-Your allowance is small, so spend it where fresh eyes matter most: pages that changed recently, the
-pages a newcomer meets first, and anything the operator points you at.
+Your allowance is small, so spend it where fresh eyes matter most: pages that changed recently, the day's
+journey, and anything the operator points you at.

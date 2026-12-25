@@ -174,20 +174,6 @@ pub(crate) fn ground_anchor(state: &EngineState) -> [f32; 4] {
     [0.0, a.x.rem_euclid(64.0) as f32, a.y.rem_euclid(64.0) as f32, a.z.rem_euclid(64.0) as f32]
 }
 
-/// The water weld's LOD constant (v0.1041): K = px_per_rad / split_px, the SELECTION's own
-/// pixel-error scale. The vertex shader's geomorph weld must reach
-/// full morph exactly where the LOD handoff really happens
-/// (dist ~ 1.74 * cell * K, from screen_error_px + the 1.15/0.7
-/// hysteresis) - the v0.1041 first attempt GUESSED this scale, every
-/// patch collapsed a level too early, and the sea turned into giant
-/// plates. Poked into light4_cone_inner.w.
-pub(crate) fn water_weld(state: &EngineState) -> f32 {
-    let split_px = state.gui_state.prefs.settings.terrain_split_px.clamp(2.0, 24.0);
-    let viewport_h = gpu_ref!(state).renderer.surface_size().1 as f32;
-    let px_per_rad = viewport_h / state.camera.fov_degrees.max(1.0).to_radians();
-    px_per_rad / split_px.max(0.1)
-}
-
 /// Cloud-ground-shadow params for the celestial pass (v0.898): the
 /// frame-locked planet's cloud seed + deck coverage + on/off. Zeroes
 /// (shadows off) away from any cloudy body or with clouds disabled.
@@ -230,6 +216,9 @@ pub(crate) fn cloud_ground_params(state: &EngineState) -> (f32, f32, bool) {
 /// unchanged. The limb's own glow toward the Sun is the atmosphere shell's Mie
 /// forward scattering, which is physical and stays.
 pub(crate) fn godray_scale(state: &EngineState) -> f32 {
+    if crate::engine::zone_view::at_a_stop(state) {
+        return 0.0; // no Sun between two stars, whatever the pin says
+    }
     let occ = sun_occlusion_factor(state);
     if occ <= 0.001 {
         return 0.0;
@@ -680,9 +669,11 @@ pub(crate) fn save_location_bookmark(state: &mut EngineState) {
         .as_deref()
         .and_then(humanity_core::cosmos::find_body);
     let (body_json, anchor, fwd_store) = if state.station_ride {
-        // In the ship's frame render space IS ship metres (hull axes): the camera's own numbers,
-        // and its look as the camera points it.
-        (serde_json::json!(SHIP_BOOKMARK), cam_local, fwd_world)
+        // In ship metres, the ring's floor laid flat, with the look as it is to the floor there: the camera's own
+        // numbers, but for somebody flying across the ring.
+        let home = state.home_frame();
+        let at = state.eye_home();
+        (serde_json::json!(SHIP_BOOKMARK), at.as_dvec3(), (home.turn_at(at.z).inverse() * f).as_dvec3())
     } else if let Some(body) = locked_body {
         let body_rel_earth = (humanity_core::cosmos::body_world_position_3d_au(body, sim_t)
             - earth_helio_au)
@@ -807,7 +798,7 @@ pub(crate) fn restore_location_bookmark(state: &mut EngineState, v: &serde_json:
         state.station_ride = true;
         state.frame_lock_body = None;
         state.frame_lock_anchor = glam::DVec3::ZERO;
-        state.camera.position = anchor.as_vec3();
+        state.put_eye(anchor.as_vec3());
         state.camera.clear_surface();
         state.camera.roll = 0.0;
         let (yaw, pitch) = humanity_core::dev_travel::look_angles(fwd_store);

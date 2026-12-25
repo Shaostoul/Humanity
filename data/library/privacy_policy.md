@@ -1,6 +1,6 @@
 # Privacy: what this server keeps about you
 
-*Last changed 9 December 2026. This page covers the server at united-humanity.us and its website.*
+*Last changed 24 December 2026. This page covers the server at united-humanity.us and its website.*
 
 HumanityOS is free, open-source software. Anyone can run a server of their own, and each server's
 operator decides for that server; this page is about the one at **united-humanity.us**, run by the
@@ -9,7 +9,8 @@ company. There are no ads, nothing is sold, nobody is paid for your data, and th
 analytics or tracking scripts.
 
 What you read here was checked against the server's code and its settings on 7 November 2026, and
-the fixes since against the code on 8 November, 1 December and 8 December, not written from memory.
+the fixes since against the code on 8 November, 1 December, 8 December and 24 December, not written
+from memory.
 Where the server does something we would rather it did not, this page says so
 (see "What is not right yet").
 
@@ -23,8 +24,9 @@ not filled this in says so in those words.
 
 - **You do not sign up.** Your identity is a key made on your own device from your recovery phrase.
   We never ask for your name, email, phone number, birth date or a password.
-- **The server keeps what you publish** (your chosen name, your profile, messages in rooms, files
-  you share) so that others can see it, **until you erase it.**
+- **The server keeps what you publish** so that others can see it: your chosen name, your profile
+  and files you share **until you erase them**, messages in rooms **for one year**, or until you
+  delete them. Pinned messages, and everything in #announcements, stay until someone deletes them.
 - **Private messages are sealed** on your device before they leave it. The server holds them for at
   most 30 days and cannot open them.
 - **Like every website, the server sees your internet address** (IP address) when you visit. The
@@ -42,10 +44,11 @@ not filled this in says so in those words.
 | **The chat server's log**: what happened and when (someone signed in, a limit refused someone), never who: since 8 December 2026 it writes no key, name or IP address. When a limit refuses many attempts from one place, it writes a short code for that address that changes every day and cannot be turned back into it. One exception: if your game app makes a move nobody could make, the line names the start of your key | To find and fix faults and abuse | 14 days; lines from before 8 December 2026, which name keys and names, are gone by 23 December 2026 |
 | **Your key and chosen name, your role, when you joined** | So people know who wrote what, and so the server knows your role | Until you erase your account |
 | **Your profile** (what you choose to fill in) | So others can see it; fields you mark for friends only are kept back from everyone else | Until you change it or erase your account |
-| **Messages in rooms**, reactions | So the room can read them. Rooms open to anyone are public | Kept until you delete them or erase your account |
+| **Messages in rooms**, reactions | So the room can read them. Rooms open to anyone are public | One year, then deleted by themselves; sooner if you delete them or erase your account. Pinned messages, and everything in #announcements, stay until someone deletes them |
 | **Private messages** | To deliver them when the other person comes online | Sealed; deleted after 30 days |
 | **Files you upload** | To share them. A picture's or a video's hidden details (where and when it was taken or filmed, the camera, its colour profile, anything added after it) are removed on your device and again on the server, keeping only what is needed to show or play it; a picture sent in chat goes at phone size, made new from its pixels, unless you choose to send the original. If a file's details cannot be removed, the app asks before sending it as it is | Until you delete them or erase your account; files sent in private messages, 30 days |
 | **Your settings sync** (notes, to-dos, garden, settings, sealed with a key from your recovery phrase) | So your settings follow you | Until you erase your account |
+| **Your block list**: whom you have blocked, sealed with a key from your recovery phrase. The server can see that you have one, when it changes and roughly how long it is, not who is on it | So that all your devices, a new one included, block the same people | Until you erase your account |
 | **Notifications** you turned on: your browser's push address | To send you a notification | Until you turn them off or your browser drops them |
 | **Reports** you make or that name you | So moderators can act on them | 90 days after a decision |
 | **Bans** | So a ban holds | Kept, even after an erase |
@@ -69,7 +72,7 @@ None of it is sent to the server. Please do not post health details in public ro
   fields), messages in rooms open to anyone, files you share publicly, and your public key.
 - **Members of this server:** what is posted in members-only rooms.
 - **The operator and the admins:** what the server holds, except what is sealed (private messages,
-  private files, your settings sync, your vault backup). They use it only to run the server and
+  private files, your settings sync, your block list, your vault backup). They use it only to run the server and
   keep it safe.
 - **Linked servers:** HumanityOS servers can link up and share rooms. A server linked to this one
   (on 7 November 2026, public.guide, run by the same maintainer) gets copies of the public parts:

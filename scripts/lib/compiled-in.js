@@ -97,6 +97,9 @@ const ALLOWLIST = {
   // is saved. The look in use is read from disk (src/gui/theme/file.rs), and a rig's data/ is the tree's,
   // so a rig shows the built-in one only by pressing that button.
   "data/gui/theme.ron": "the look in use is disk first (src/gui/theme/file.rs); the built-in copy is what Theme > Back to the start puts back",
+  // The small program's few questions (crates/humanity-first/build.rs cuts them out of data/i18n, 2026-12-23): built in
+  // alone, since it must speak when no data folder can be read. A rig starts no small program and is never asked.
+  "OUT_DIR/words.json": "the questions of the small program that starts first; asked in the system's own window, never of a rig",
   // The default keys (2026-12-08, data/keybinds.toml). src/config/keybinds_file.rs `read` and
   // `load_at_boot` read the data folder's copy first and note the built-in one when it is missing or
   // does not read; Keymap::shipped's other readers are Keybinds::default (the keys until boot reads
@@ -126,6 +129,16 @@ const FALLBACK_SITES = {
   "crates/humanity-systems/src/farming/weeds.rs::shipped": "called by WeedData::load after the disk copy is missing or does not parse, and by tests",
   "crates/humanity-systems/src/farming/picking.rs::shipped":
     "called by HarvestWindows::load after the disk copy is missing or does not parse, and by DataStore readers when nothing registered the data; picking::register puts load() (disk first) there at boot; the no-DataStore model (self_sufficiency) uses current(), which is load()",
+};
+
+// Shipped fns that read the built-in copy ON PURPOSE, whatever the disk says, and change nothing a rig judges.
+// Keyed "file::fn", with the reason; other reads of the same files are still held to the rules above. No note is
+// asked of them: nothing was missing on the disk.
+const BUILT_IN_ONLY = {
+  // The words a copy of a home may hold (2026-12-25). What is not among them was typed by a person or came with a
+  // mod, and stays out of the copy; a person's own data folder is theirs to write in, so it cannot say. The game
+  // itself builds, grows and draws by the files on disk: a row added since the build is only left out of a copy.
+  "crates/humanity-systems/src/home_copy/words.rs::words": "which of the names in a copy of a home are the game's own; never what the world is made from",
 };
 
 // ── A small Rust lexer ───────────────────────────────────────────────────────
@@ -515,6 +528,7 @@ const ED = "crates/humanity-core/src/embedded_data.rs";
 function analyse(root = REPO, opts = {}) {
   const allow = opts.allowlist || ALLOWLIST;
   const fallbackSites = opts.fallbackSites || FALLBACK_SITES;
+  const builtInOnly = opts.builtInOnly || BUILT_IN_ONLY;
   const inputs = opts.inputs || FP.readInputs(root);
   const files = new Map(rustFiles(root).map((rel) => [rel, parseFile(root, rel)]));
   const problems = [];
@@ -583,7 +597,7 @@ function analyse(root = REPO, opts = {}) {
       disk_read_line: disk,
       noted,
       disk_first: !!disk && noted,
-      reviewed: fallbackSites[key] || null,
+      reviewed: fallbackSites[key] || builtInOnly[key] || null,
       key,
       why: why.join("; "),
     };
@@ -764,8 +778,8 @@ function analyse(root = REPO, opts = {}) {
     const embeddedOnly = e.reads.filter((r) => !r.disk_first && !r.reviewed);
     for (const r of e.reads) if (r.reviewed && !r.disk_first) reviewUsed.add(r.key);
     if (target.startsWith("OUT_DIR/")) {
-      cls = target === "OUT_DIR/hos_src_stamp.txt" ? "stamp" : "UNCLASSIFIED";
-      reason = cls === "stamp" ? "the source stamp itself, written by build.rs from the fingerprinted inputs" : "an OUT_DIR file that is not the stamp";
+      cls = target === "OUT_DIR/hos_src_stamp.txt" ? "stamp" : allow[target] ? "allowlisted" : "UNCLASSIFIED";
+      reason = cls === "stamp" ? "the source stamp itself, written by build.rs from the fingerprinted inputs" : allow[target] || "an OUT_DIR file that is not the stamp";
     } else if (underInputs(target)) {
       cls = "fingerprinted";
       reason = `under ${underInputs(target)}`;
@@ -784,7 +798,7 @@ function analyse(root = REPO, opts = {}) {
       reason = e.reads
         .map((r) =>
           r.reviewed && !r.disk_first
-            ? `${r.file}:${r.line} fn ${r.fn} (reviewed fallback: ${r.reviewed})`
+            ? `${r.file}:${r.line} fn ${r.fn} (reviewed: ${r.reviewed})`
             : r.disk_read_line === true
               ? r.via
               : `${r.file}:${r.line} fn ${r.fn} reads the disk first (line ${r.disk_read_line}) and notes the fallback`
@@ -835,6 +849,9 @@ function analyse(root = REPO, opts = {}) {
     const t = out.find((x) => x.target === k);
     if (!t) problems.push(`ALLOWLIST names ${k}, which nothing in src/ includes any more: remove it`);
     else if (t.class !== "allowlisted") problems.push(`ALLOWLIST names ${k}, which is ${t.class} without it: remove it`);
+  }
+  for (const k of Object.keys(builtInOnly)) {
+    if (!reviewUsed.has(k)) problems.push(`BUILT_IN_ONLY names ${k}, which no read relies on any more: remove it`);
   }
   for (const k of Object.keys(fallbackSites)) {
     if (!reviewUsed.has(k)) {

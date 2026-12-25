@@ -1,0 +1,125 @@
+# The mothership: spec sheet
+
+Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.
+
+The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). This page is written by that study's `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand.
+
+Its parts have sheets of their own: [a ring](ring-spec-sheet.md), [a town](town-spec-sheet.md), [the disc](disc-spec-sheet.md) and, as an idea, [the ship with its flower open](open-flower-spec-sheet.md).
+
+**Checked 2026-12-24** against the ship generator on main (`data/ship/orders/steel_ship.ron`, `gen_rules.ron`, and the tests that pin them), against the generator's ring of 64 blocks (branch `claude/ring-centres`), and against the sums of the study.
+
+## The mothership
+
+A home that travels between the stars: two rings that turn, one still spine through the middle, a disc behind and a mast in front.
+
+|  | In the game | Planned, with eight towns a ring |
+|---|---|---|
+| Length, tip to tip | 6.3 km, without the docks | 6.8 km |
+| Across | 4.7 km | 5.1 km, with everything on the disc |
+| Homes | 33,154, of which 112 can be lived in | 33,498 |
+| People, if every plot grows food | about 125,000 | about 126,000 |
+| Weight | 0.91 billion tonnes | 0.95 billion tonnes, its tanks full |
+| Built of | S690QL, a strong structural steel | the same |
+| Towns | one town center | 16, eight on each ring, evenly spaced |
+| Travel | not yet | hops of 1 light-year, with about a week's stop between them: five hops to the nearest star |
+| Controls | not yet | every system of the ship is wired and shielded, so that nobody outside can take it over; wireless only sparingly |
+
+## What it weighs
+
+| Million tonnes | In the game | Planned |
+|---|---|---|
+| The two rings | 866 | 890 |
+| The spine | 14 | 18 |
+| The disc | 26 | 30 |
+| Water and liquid air in the disc's tanks | none yet | 12 |
+| **All of it** | **906** | **951** |
+
+## Its ring
+
+Two of them, turning opposite ways, 80 m apart.
+
+|  | In the game | Planned |
+|---|---|---|
+| Across, floor to floor | 4,572 m | 4,645 m |
+| Across, over the hull | 4,612 m | 4,685 m |
+| Along the ship | 2,670 m | 2,670 m |
+| Blocks around it | 63 | 64 |
+| One turn | 96 seconds | 97 seconds |
+| Weight you feel on the floor | the same as on Earth | the same |
+| Speed of the floor | about 150 m a second (540 km an hour) | about 151 m a second |
+| Walking with the spin | makes you 1.9% heavier | the same |
+| Hull | 722 mm of steel | 745 mm of steel |
+| Homes | 16,577 | 16,749 |
+| Plot for one person | 34 x 55 m | the same, with a 55 x 55 m hangar below that it shares with the home across the street |
+| Power | every home draws on the ship's reactors | 34 helium reactors of 302 MW on each ring; 28 of them give the whole ring an ordinary day between the stars, gardens, lawns and streets |
+
+## Ring sizes
+
+All of them give full Earth weight at the floor. Each ring has a twin turning the other way.
+
+| Blocks around | Across, over the hull | One turn | Walking with the spin adds | Hull | Used by |
+|---|---|---|---|---|---|
+| 8 | 621 m | 34 s | 5.2% | 72 mm | the factory ship |
+| 16 | 1,201 m | 48 s | 3.7% | 125 mm | nothing yet |
+| 24 | 1,782 m | 59 s | 3.0% | 188 mm | the growing ship, the nested ship |
+| 40 | 2,943 m | 76 s | 2.3% | 349 mm | the port, the growing ship, the nested ship |
+| 64 | 4,685 m | 97 s | 1.9% | 745 mm | our ship, the growing ship, the nested ship |
+
+## The disc
+
+It stands still behind the rings. It carries the docks, the yard, the main engines and the jump, and it can leave the rings and jump alone. In the game it is a plain disc so far.
+
+|  | Planned | Idea: a stronger disc |
+|---|---|---|
+| Across | 4.75 km | the same |
+| Deep | 60 m | 620 m in the middle, then 260, then 80 at the rim |
+| Weight | 30 million tonnes, and 12 in its tanks | 113 million tonnes |
+| Berths for ships 400 m long | 16, outside on 8 piers of 530 m | 16, inside |
+| Cranes | 16, each reaching 75 m | not drawn |
+| Repair bay | 480 x 110 m and 100 m high, with air | not drawn |
+| Reactors | 3 | 8 |
+| Main engines | 8 banks of electric engines, 110 m across | 8 banks |
+| Water | 8 tanks, 130 m across: 8.9 million tonnes | a skin of it 7 m thick |
+| Air | 8 tanks, 100 m across: enough to fill one ring again | not drawn |
+| Yard | 64 folding arms at the rim, which build the next ring | not drawn |
+| People | a crew, in homes without weight | up to 1,357, in two small rings with full weight |
+| One jump of 1 light-year | about 330 million kWh for the whole ship | about 360 million for the whole ship, 40 million for the disc alone |
+
+## The spine and the mast
+
+Both stand still. Both are in the game.
+
+|  | Size |
+|---|---|
+| Spine | 300 m across, through both rings; its wall is 350 mm of steel in the game and 460 mm in the plan |
+| Mast | 785 m long and 40 m across, ahead of the open bow |
+| Mirror | 600 x 849 m at 45 degrees, with a hole for the mast. It is there to send sunlight down the middle of the ship; in the game it sends none yet |
+| Observatory | a glass ball 50 m across on the tip; planned for 300 people at once, 500 at an event |
+
+## Ideas for our ship
+
+From the study. Not decided yet.
+
+|  | What it is |
+|---|---|
+| No spokes and no cables | a still hoop between the two rings holds them with magnets, without touching them; eight still towers with lifts run from it to the spine. It weighs 17 million tonnes, and the spine can then lose about as much |
+| The lotus | round the disc's rim, two crowns of towers that turn, so that people in them have weight, and long still petals that make 7.1 GW near a star like the Sun, enough to rest every reactor while the homes have sunlight. Chosen as the look to go for |
+| A flower behind the disc | 39 stiff leaves of stained glass, 28 km across, that slide out of the disc's still collar and sweep back toward the star: a landmark, and later a power station for the yard. See [its own sheet](open-flower-spec-sheet.md) |
+| Armor at the bow | 12 petals of steel on a still ring, open in peace, that shut over the open end of the ship in about 45 minutes |
+| Two spiral roads | one up and one down, from a ring's end to the still middle: 12 miles and 2.4 times round, in a car that gives you your full weight all the way |
+
+## The other motherships (ideas)
+
+Made from the same rings as ours.
+
+|  | Growing ship | Port | Factory ship | Nested ship |
+|---|---|---|---|---|
+| For | a yard that never stops | loading, trading, repairs | turning an asteroid into ring parts | rings within rings |
+| Rings | 2 of 24, 2 of 40, 2 of 64 blocks | 2 of 40, short | 2 of 8 | 2 of 64, 4 of 40, 4 of 24 |
+| Long | 6.4 km | 3.3 km | 3.0 km | 6.9 km |
+| Across | 5.1 km | 2.9 km | 4.3 km with its wings | 8.5 km with its cooling ring |
+| Homes | 21,048 | 7,220 | 360 | 64,002 |
+| People, if every plot grows food | 79,000 | 27,000 | 1,400 | 241,000 |
+| Its rings weigh | 518 million t | 136 million t | 5 million t | 1,432 million t |
+
+Nothing like this has ever been built. The steel, the reactors and the magnets are real or designed today. The jump is made up for the story.

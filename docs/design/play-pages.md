@@ -6,7 +6,7 @@ rung below is one increment, checked and committed on its own.
 
 **Checked against the code 2026-12-20:** Play's page is Avatar, the first of Play's four pages
 ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 10); Your home, Colony and
-Play's Market follow as pages of their own. Rung P4's Characters section is Avatar's banner.
+the Workshop follow as pages of their own. Rung P4's Characters section is Avatar's banner.
 **Checked against the code 2026-12-19:** Play's page now holds all of Play
 ([top-menu-and-game-pages.md](top-menu-and-game-pages.md) section 9): the Characters, Quests,
 Inventory and Crafting pages folded into it, and its banner has a button per saved character, the
@@ -92,7 +92,7 @@ Worlds entry Play's groups already hold (`"new": true` until then).
 
 ### 3.2 The save editor, on the Worlds page (rung P2)
 
-A card's **Edit the save** opens its save as a form: credits, what you carry (each thing and how
+A card's **Edit the save** opens its save as a form: what you carry (each thing and how
 many), skills (level and practice), quests, the game time and the weather, the household. It is a
 cheat, so it sits behind the Cheats page's gate (the Dev mode and the cheats switch), greyed with the
 reason otherwise, as every cheat is. Before the first change a snapshot is taken (the save's own

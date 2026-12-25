@@ -24,7 +24,7 @@
     body { background: var(--bg); color: var(--text); min-height: 100vh; display: flex; flex-direction: column; }
     #page-app { flex: 1; }
     #page-app h1 { font-size: var(--text-xl); }
-    #page-app h2 { margin: var(--space-lg) 0 var(--space-sm); padding-top: var(--space-md); border-top: 1px solid var(--border); font-size: var(--text-xl); }
+    #page-app h2 { margin: var(--space-lg) 0 var(--space-sm); padding-top: var(--space-md); border-top: var(--line); font-size: var(--text-xl); }
     #page-app h3 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-base); }
     #page-app p, #page-app li { margin: 0 0 var(--space-sm); font-size: var(--text-base); color: var(--text); }
     #page-app ul { margin: 0 0 var(--space-sm); padding-left: 1em; }
@@ -41,7 +41,7 @@
     #page-app .callout > :last-child { margin-bottom: 0; }
     .powers { width: 100%; margin: var(--space-sm) 0 var(--space-md); border-collapse: collapse; font-size: var(--text-sm); }
     .powers th, .powers td { padding: 4px var(--space-md) 4px 4px; text-align: left; vertical-align: top; }
-    .powers th { color: var(--text-muted); font-weight: 400; text-transform: uppercase; }
+    .powers th { color: var(--text-muted); font-weight: var(--text-weight); text-transform: uppercase; }
     .powers tbody tr:nth-child(odd) { background: var(--row-stripe); }
     .powers-action { min-width: 110px; }
     .powers-head { display: none; color: var(--text-muted); }
@@ -49,7 +49,7 @@
       .powers thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .powers, .powers tbody, .powers tr, .powers td { display: block; }
       .powers td { padding: 0; }
-      #page-app .powers tr { margin-bottom: var(--space-xs); padding: var(--card-padding); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
+      #page-app .powers tr { margin-bottom: var(--space-xs); padding: var(--card-padding); border: var(--line); border-radius: var(--radius); background: var(--bg-card); }
       .powers-action { font-size: var(--text-base); }
       .powers-who { color: var(--text-muted); }
       .powers-head { display: inline; }
@@ -57,7 +57,7 @@
     /* The public takedown log (2026-10-13), drawn by /pages/files-takedown.js. The app opens it on
        its Files page; the website's page holds it, so a person who is banned can read it too. */
     #page-app .takedown-log-list { list-style: none; padding-left: 0; }
-    #page-app .takedown-log-row { margin-bottom: var(--space-sm); padding: var(--card-padding); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); }
+    #page-app .takedown-log-row { margin-bottom: var(--space-sm); padding: var(--card-padding); border: var(--line); border-radius: var(--radius); background: var(--bg-card); }
     .takedown-log-removed { color: var(--danger); }
     .takedown-log-kept { color: var(--accent); }
     .takedown-log-when, #page-app .takedown-log-empty { color: var(--text-muted); }
@@ -72,6 +72,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="rules"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 
 <!-- rules:begin: written by scripts/gen-rules-html.js from data/rules/page.json and data/i18n/en.json; edit those, then run it -->

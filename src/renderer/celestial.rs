@@ -85,9 +85,6 @@ impl Renderer {
         // precision anchor for sub-8 m micro detail. Poked into
         // light0_cone_inner.xyzw.
         ground_anchor: [f32; 4],
-        // The water weld's scale (v0.1041): the selection's own
-        // px_per_rad/split_px. Poked into light4_cone_inner.w.
-        water_weld: f32,
         view: &wgpu::TextureView,
     ) {
         let _cost = frame_costs::stage("cpu.celestial");
@@ -134,10 +131,6 @@ impl Renderer {
         // live wind between MODIS refreshes.
         self.queue
             .write_buffer(&self.camera_buffer, 480, bytemuck::bytes_of(&self.cloud_advect));
-        // The weld's K in light4_cone_inner.w (offset 540; the light4 pads are
-        // unused - aerial data stops at light3, v0.1041).
-        self.queue
-            .write_buffer(&self.camera_buffer, 540, bytemuck::bytes_of(&water_weld));
         // Detail-distance factor in the view_pos.w pad (offset 64 + 12).
         self.queue
             .write_buffer(&self.camera_buffer, 76, bytemuck::bytes_of(&self.detail_distance));
@@ -575,7 +568,7 @@ impl Renderer {
             // and overwrite only view_proj, instead of starting from zeroed.
             // Same class of bug as the hardcoded sun and the discarded fill
             // above: a zeroed uniform means the type-16 water vertex branch sees
-            // no real waves, a zero anchor, weld K 0, the wave clock 0 and
+            // no real waves, a zero anchor, the wave clock 0 and
             // view_pos 0 - so if water ever casts into this map it rasterises a
             // DIFFERENT sea than the colour pass draws, and the shadows land on
             // the wrong water. Everything the water VS reads has to be re-poked
@@ -592,8 +585,6 @@ impl Renderer {
                 464,
                 bytemuck::cast_slice(&ground_anchor),
             );
-            // 540 = the water weld K.
-            self.queue.write_buffer(&self.light_camera_buffer, 540, bytemuck::bytes_of(&water_weld));
             // 544 = live sea crest, which the VS shoal fade reads.
             self.queue.write_buffer(
                 &self.light_camera_buffer,
@@ -767,7 +758,7 @@ impl Renderer {
                     // cards discard on the atlas alpha.
                     pass.set_pipeline(
                         self.pipeline
-                            .shadow_for(obj.fade != 0.0 || material.casts_cutout_shadow()),
+                            .shadow_for((obj.fade != 0.0 && obj.fade <= 1.0) || material.casts_cutout_shadow()),
                     );
                     let dynamic_offset = (uniform_align as u32) * (i as u32);
                     pass.set_bind_group(1, &self.object_bind_group, &[dynamic_offset]);

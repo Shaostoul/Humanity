@@ -126,6 +126,10 @@ pub mod links;
 #[cfg(feature = "native")]
 pub(crate) mod log_files;
 
+// The folder the app works in, whoever started it (BUG-725). A phone's entry point (android.rs) does this itself.
+#[cfg(all(feature = "native", not(target_os = "android")))]
+pub(crate) mod start_folder;
+
 // The Apps page's game readers (2026-10-18): the stores' install records, read only, and the one
 // launcher. Native-only: the relay never reads a computer's games. See
 // docs/reference/findings/2026-10-13-game-stores-and-a-games-library.md.
@@ -140,6 +144,9 @@ pub mod software;
 
 #[cfg(feature = "native")]
 pub mod updater;
+/// The command line and what each mode starts (2026-12-23): src/main.rs is only its call, so the Windows release
+/// can load the same code as a library.
+pub mod program;
 
 // Signed-release verification + the operator-side signing/keygen tooling (the
 // supply-chain root of trust; audit 2026-06-12 CRITICAL fix). Self-gated with
@@ -569,9 +576,7 @@ mod native_app {
     /// The machine under the cursor for a port DROP (v0.625): the nearest `machine_pick` hit that isn't
     /// the drag's own source machine. Used to wire a dragged port to a target machine on release.
     pub(crate) fn port_drop_target(state: &EngineState, exclude: &str) -> Option<String> {
-        let sz = gpu_ref!(state).window.inner_size();
-        let (origin, dir) =
-            state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+        let (origin, dir) = crate::engine::editor::cursor_ray(state);
         let mut best: Option<(String, f32)> = None;
         for (id, center, radius) in &state.machine_pick {
             if id == exclude {
@@ -592,9 +597,7 @@ mod native_app {
     /// Lets a dragged machine port land on a "main line" node, branching the machine onto the pipe graph.
     pub(crate) fn port_drop_node_target(state: &EngineState) -> Option<String> {
         let home = state.gui_state.homes.home_machines.as_ref()?;
-        let sz = gpu_ref!(state).window.inner_size();
-        let (origin, dir) =
-            state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+        let (origin, dir) = crate::engine::editor::cursor_ray(state);
         let mut best: Option<(String, f32)> = None;
         for cn in &home.conduit_nodes {
             let p = Vec3::new(cn.pos.0, cn.pos.1, cn.pos.2);
@@ -674,8 +677,7 @@ mod native_app {
         if gizmos.is_empty() {
             return false;
         }
-        let sz = gpu!(state).window.inner_size();
-        let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+        let (origin, dir) = crate::engine::editor::cursor_ray(state);
         let mut best: Option<((usize, usize), f32)> = None;
         for (id, p) in &gizmos {
             let t = (*p - origin).dot(dir);
@@ -711,8 +713,7 @@ mod native_app {
         if handles.is_empty() {
             return false;
         }
-        let sz = gpu!(state).window.inner_size();
-        let (origin, dir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+        let (origin, dir) = crate::engine::editor::cursor_ray(state);
         let mut best: Option<((usize, usize, u8), f32)> = None;
         for (id, p) in &handles {
             let t = (*p - origin).dot(dir);
@@ -770,8 +771,7 @@ mod native_app {
             }
             along
         } else {
-            let sz = gpu!(state).window.inner_size();
-            let (origin, ddir) = state.camera.pick_ray(state.cursor_pos, (sz.width as f32, sz.height as f32));
+            let (origin, ddir) = crate::engine::editor::cursor_ray(state);
             let normal = Vec3::new(-uz, 0.0, ux);
             let denom = ddir.dot(normal);
             if denom.abs() < 1e-6 {
@@ -1029,19 +1029,19 @@ mod native_app {
                 r.consumed
             };
 
+            crate::engine::world_line::note_input(state, &event); // the person is there
+            crate::renderer::scene_target::hdr_display::note_event(&event); // perhaps on another display now
             match event {
                 WindowEvent::Focused(focused) => {
                     // Drives the foreground/background FPS cap (v0.1016).
                     state.window_focused = focused;
-                    crate::renderer::scene_target::hdr_display::ask_again(); // back from Windows' display settings, perhaps
-                    // NOTE (v0.1072): this arm no longer clears
-                    // background_no_cursor. Windows delivers Focused(true)
-                    // during creation with no user action, which disarmed the
-                    // background guard before the boot frame and let
-                    // apply_window_mode's maximize steal focus anyway. The
-                    // deliberate click-in path lives in MouseInput now: the
-                    // launch flag still only means "don't steal focus", never
-                    // "stay half-dead".
+                    if !focused {
+                        state.giving.lose_key();
+                    }
+                    // NOTE (v0.1072): this arm no longer clears background_no_cursor. Windows delivers Focused(true)
+                    // during creation with no user action, which disarmed the background guard before the boot frame
+                    // and let apply_window_mode's maximize steal focus anyway. The deliberate click-in path lives in
+                    // MouseInput now: the launch flag still only means "don't steal focus", never "stay half-dead".
                 }
                 WindowEvent::CloseRequested => {
                     // Closing the window quits the game (base service piece 1e): HumanityOS itself
@@ -1058,9 +1058,7 @@ mod native_app {
                 WindowEvent::Resized(size) => {
                     gpu!(state).renderer.resize(size.width, size.height);
                     state.camera.aspect = gpu!(state).renderer.aspect_ratio();
-                    crate::renderer::scene_target::hdr_display::ask_again();
                 }
-                WindowEvent::Moved(_) => crate::renderer::scene_target::hdr_display::ask_again(), // onto another display
                 WindowEvent::KeyboardInput { event, .. } => {
                     crate::engine::frame_keys::run(state, event, egui_consumed);
                 }
@@ -1114,6 +1112,7 @@ mod native_app {
                     crate::engine::frame_env_publish::run(state);
                     crate::engine::frame_cards::run(state);
                     crate::engine::frame_dev_ipc::run(state);
+                    crate::engine::frame_floor::run(state, &mut f);
                     crate::engine::frame_load_screens::run(state, &mut f);
                     let page_active = f.page_active;
                     // Somebody aiming a guard gun sees through its camera, and their own eye is back before
@@ -1128,7 +1127,7 @@ mod native_app {
                     }
                     match scene_result {
                         Ok((surface_texture, view)) => {
-                            crate::engine::photo_mode::save_if_asked(state, &surface_texture); // before the interface is over it
+                            crate::engine::pictures::before_interface(state, &surface_texture); // a picture without it
                             let full_output = crate::engine::frame_ui_run::run(state, event_loop);
                             crate::engine::attack_guns::look_back(state);
                             crate::engine::redraw::after_ui(state, &full_output); // the next frame egui wants, the count

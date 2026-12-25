@@ -138,7 +138,7 @@
       var a = el('a', 'menu-realm-btn' + (lit === r ? ' menu-realm-lit' : ''));
       a.href = '#' + r.id;
       a.setAttribute('data-corner', corner);
-      a.style.setProperty('--realm', 'var(' + r.colour + ')');
+      nav.paintRealm(a, r);
       a.setAttribute('data-tip-desc', nav.hint(r));
       if (lit === r) a.setAttribute('aria-current', 'true');
       var icon = el('span', 'menu-realm-icon');

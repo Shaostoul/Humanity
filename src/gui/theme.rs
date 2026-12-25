@@ -110,6 +110,43 @@ pub struct Theme {
     pub map_belt_outer: C,
     #[serde(default = "default_map_reference")]
     pub map_reference: C,
+    // The map of the ship's homes (Your home, pages/home_map.rs), 2026-12-23.
+    /// A free home.
+    #[serde(default = "default_map_home_free")]
+    pub map_home_free: C,
+    /// A home somebody lives in.
+    #[serde(default = "default_map_home_taken")]
+    pub map_home_taken: C,
+    /// Your own home.
+    #[serde(default = "default_map_home_yours")]
+    pub map_home_yours: C,
+    /// Parks, gardens and trees.
+    #[serde(default = "default_map_home_park")]
+    pub map_home_park: C,
+    /// The shared places.
+    #[serde(default = "default_map_home_shared")]
+    pub map_home_shared: C,
+    /// Main Street, the main paths and the streets' names.
+    #[serde(default = "default_map_home_street")]
+    pub map_home_street: C,
+    /// The clouds behind the homes.
+    #[serde(default = "default_map_home_cloud")]
+    pub map_home_cloud: C,
+    /// The clouds' second colour.
+    #[serde(default = "default_map_home_cloud_2")]
+    pub map_home_cloud_2: C,
+    /// The Roadmap's path. Finished: a living world, and its stretch of the path.
+    #[serde(default = "default_map_road_done")]
+    pub map_road_done: C,
+    /// The Roadmap's path. Being built: half a world.
+    #[serde(default = "default_map_road_now")]
+    pub map_road_now: C,
+    /// The Roadmap's path. Next: a world of lines.
+    #[serde(default = "default_map_road_next")]
+    pub map_road_next: C,
+    /// The Roadmap's path. Later: a world of lines further on.
+    #[serde(default = "default_map_road_later")]
+    pub map_road_later: C,
     /// A planet's orbit line width on the Maps page, points (moons draw at 80%,
     /// minor bodies at 65%).
     #[serde(default = "default_map_orbit_width")]
@@ -212,6 +249,7 @@ pub struct Theme {
     /// the press has landed, before anything happens.
     #[serde(default = "default_pressed_fill")]
     pub pressed_fill: C,
+    pub badge_owner: C,
     pub badge_admin: C,
     pub badge_mod: C,
     pub badge_verified: C,
@@ -794,6 +832,18 @@ impl Theme {
     pub fn map_belt(&self) -> Color32 { Self::c32(&self.map_belt) }
     pub fn map_belt_outer(&self) -> Color32 { Self::c32(&self.map_belt_outer) }
     pub fn map_reference(&self) -> Color32 { Self::c32(&self.map_reference) }
+    pub fn map_home_free(&self) -> Color32 { Self::c32(&self.map_home_free) }
+    pub fn map_home_taken(&self) -> Color32 { Self::c32(&self.map_home_taken) }
+    pub fn map_home_yours(&self) -> Color32 { Self::c32(&self.map_home_yours) }
+    pub fn map_home_park(&self) -> Color32 { Self::c32(&self.map_home_park) }
+    pub fn map_home_shared(&self) -> Color32 { Self::c32(&self.map_home_shared) }
+    pub fn map_home_street(&self) -> Color32 { Self::c32(&self.map_home_street) }
+    pub fn map_home_cloud(&self) -> Color32 { Self::c32(&self.map_home_cloud) }
+    pub fn map_home_cloud_2(&self) -> Color32 { Self::c32(&self.map_home_cloud_2) }
+    pub fn map_road_done(&self) -> Color32 { Self::c32(&self.map_road_done) }
+    pub fn map_road_now(&self) -> Color32 { Self::c32(&self.map_road_now) }
+    pub fn map_road_next(&self) -> Color32 { Self::c32(&self.map_road_next) }
+    pub fn map_road_later(&self) -> Color32 { Self::c32(&self.map_road_later) }
     pub fn map_room_fill(&self) -> Color32 { Self::c32(&self.map_room_fill) }
     pub fn map_room_edge(&self) -> Color32 { Self::c32(&self.map_room_edge) }
     pub fn emoji_outline(&self) -> Color32 { Self::c32(&self.emoji_outline) }
@@ -918,6 +968,7 @@ impl Theme {
     // Badge palette accessors. The badge_* tokens were previously only reachable
     // through `Theme::c32(&theme.badge_x)`; these give call sites the same shape
     // as every other token so a role badge never needs a literal.
+    pub fn badge_owner(&self) -> Color32 { Self::c32(&self.badge_owner) }
     pub fn badge_admin(&self) -> Color32 { Self::c32(&self.badge_admin) }
     pub fn badge_mod(&self) -> Color32 { Self::c32(&self.badge_mod) }
     pub fn badge_verified(&self) -> Color32 { Self::c32(&self.badge_verified) }
@@ -1150,6 +1201,18 @@ fn default_map_label_halo() -> C { (0.0, 0.0, 0.0, 0.80) }
 fn default_map_belt() -> C { (0.82, 0.74, 0.62, 0.7) } // rock dust
 fn default_map_belt_outer() -> C { (0.62, 0.74, 0.88, 0.7) } // ice dust
 fn default_map_reference() -> C { (0.35, 0.62, 0.95, 0.85) }
+fn default_map_home_free() -> C { (0.75, 0.89, 1.0, 1.0) }
+fn default_map_home_taken() -> C { (1.0, 0.70, 0.28, 1.0) }
+fn default_map_home_yours() -> C { (1.0, 0.42, 0.86, 1.0) }
+fn default_map_home_park() -> C { (0.29, 0.80, 0.48, 1.0) }
+fn default_map_home_shared() -> C { (1.0, 0.50, 0.38, 1.0) }
+fn default_map_home_street() -> C { (0.93, 0.74, 0.40, 1.0) }
+fn default_map_home_cloud() -> C { (0.34, 0.30, 0.68, 1.0) }
+fn default_map_home_cloud_2() -> C { (0.62, 0.27, 0.62, 1.0) }
+fn default_map_road_done() -> C { (0.20, 0.84, 0.48, 1.0) }
+fn default_map_road_now() -> C { (1.0, 0.67, 0.27, 1.0) }
+fn default_map_road_next() -> C { (0.35, 0.71, 1.0, 1.0) }
+fn default_map_road_later() -> C { (0.71, 0.55, 1.0, 1.0) }
 fn default_map_orbit_width() -> f32 { 1.2 }
 fn default_map_label_size() -> f32 { 12.5 }
 fn default_map_room_fill() -> C { (0.55, 0.58, 0.64, 1.0) } // a neutral grey-blue floor
@@ -1343,6 +1406,18 @@ pub(crate) fn default_theme() -> Theme {
         map_belt: default_map_belt(),
         map_belt_outer: default_map_belt_outer(),
         map_reference: default_map_reference(),
+        map_home_free: default_map_home_free(),
+        map_home_taken: default_map_home_taken(),
+        map_home_yours: default_map_home_yours(),
+        map_home_park: default_map_home_park(),
+        map_home_shared: default_map_home_shared(),
+        map_home_street: default_map_home_street(),
+        map_home_cloud: default_map_home_cloud(),
+        map_home_cloud_2: default_map_home_cloud_2(),
+        map_road_done: default_map_road_done(),
+        map_road_now: default_map_road_now(),
+        map_road_next: default_map_road_next(),
+        map_road_later: default_map_road_later(),
         map_orbit_width: default_map_orbit_width(),
         map_label_size: default_map_label_size(),
         map_room_fill: default_map_room_fill(),
@@ -1376,6 +1451,7 @@ pub(crate) fn default_theme() -> Theme {
         hover_outline: default_hover_outline(),
         hover_glow_color: default_hover_glow_color(),
         pressed_fill: default_pressed_fill(),
+        badge_owner: (0.43, 0.353, 0.9, 1.0),
         badge_admin: (0.9, 0.5, 0.13, 1.0),
         badge_mod: (0.15, 0.68, 0.38, 1.0),
         badge_verified: (0.2, 0.58, 0.85, 1.0),

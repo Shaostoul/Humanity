@@ -1140,15 +1140,15 @@ pub fn load_bug_taxonomy(data_dir: &std::path::Path) -> (Vec<String>, Vec<String
         .unwrap_or_default()
 }
 
-/// Load crafting recipes from `data/recipes.csv` into the Crafting page's recipe
+/// Load crafting recipes from `data/recipes.csv` into the Workshop page's recipe
 /// browser (`GuiState.craft_recipes`).
 #[cfg(feature = "native")]
 pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
     // Mirrors the runtime RecipeRegistry load (Wiring-1) but builds the GUI-facing
-    // GuiRecipe rows the Crafting page browses. Reuses the shared CSV loader (skips
+    // GuiRecipe rows the Workshop page browses. Reuses the shared CSV loader (skips
     // # comments) + Recipe::parse_ingredients for the pipe-separated
     // item:qty inputs/outputs. Before this the page's craft_recipes Vec was never
-    // populated, so the Crafting page always showed "No recipes match your filter"
+    // populated, so the Workshop page always showed "No recipes match your filter"
     // even after the recipe registry loaded into the runtime.
     #[derive(serde::Deserialize)]
     struct Row {
@@ -1179,7 +1179,7 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
         match humanity_core::embedded_data::load_data_or_embedded(data_dir, "recipes.csv", humanity_core::data_parse::parse_csv::<Row>) {
             Ok(rows) => rows,
             Err(e) => {
-                log::warn!("{e}; the Crafting page lists no recipes");
+                log::warn!("{e}; the Workshop page lists no recipes");
                 return Vec::new();
             }
         };
@@ -1248,9 +1248,9 @@ pub fn load_crafting_recipes(data_dir: &std::path::Path) -> Vec<GuiRecipe> {
         .collect()
 }
 
-/// The Crafting page's rows as the store's recipes are now: recipes.csv's keep their places and ask for
-/// what the pace has them ask for (`RecipeRegistry::ask_for`), and what the machines' tables work out
-/// comes after them; each with the lines its card shows.
+/// The Workshop page's rows as the store's recipes are now: recipes.csv's keep their places and say what the game
+/// does with them (what the pace has them ask for, `RecipeRegistry::ask_for`; what a machine has taken on,
+/// `PrintBook::take_on`), and what the machines' tables work out comes after them; each with the lines its card shows.
 #[cfg(feature = "native")]
 pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reload::data_store::DataStore) {
     use humanity_systems::{crafting::losses, feedstock::{self, Forms}};
@@ -1258,7 +1258,12 @@ pub fn follow_recipes(rows: &mut Vec<GuiRecipe>, data: &humanity_core::hot_reloa
     let worked_out: std::collections::HashSet<&String> = recipes.worked_out.iter().collect();
     rows.retain(|r| recipes.recipes.contains_key(&r.id) && !worked_out.contains(&r.id));
     for row in rows.iter_mut() {
-        row.inputs.clone_from(&recipes.recipes[&row.id].inputs);
+        let now = &recipes.recipes[&row.id];
+        row.inputs.clone_from(&now.inputs);
+        row.by_machine = now.by_machine;
+        row.craft_time_sec = now.craft_time;
+        row.skill_required.clone_from(&now.skill_required);
+        row.graded &= !now.by_machine;
     }
     rows.extend(worked_out_rows(data));
     let losses = data.get::<losses::Losses>(losses::KEY);
@@ -1328,7 +1333,7 @@ fn find_words(row: &GuiRecipe, items: &humanity_systems::inventory::ItemRegistry
 }
 
 /// Load the hierarchical crafting category tree from `data/crafting/categories.json`
-/// (top-level groups -> leaf categories). The Crafting page renders these as
+/// (top-level groups -> leaf categories). The Workshop page renders these as
 /// collapsible groups; leaf categories are matched case-insensitively against
 /// `recipe.category`. Fully data-driven (infinite-of-X) — add groups/categories
 /// freely; for very large categories, split a recipe's category into finer values
@@ -1360,7 +1365,7 @@ mod crafting_recipes_load_tests {
         let recipes = load_crafting_recipes(&data_dir);
         assert!(
             recipes.len() > 50,
-            "Crafting page should load the real recipes.csv (got {})",
+            "Workshop page should load the real recipes.csv (got {})",
             recipes.len()
         );
         let smelt = recipes

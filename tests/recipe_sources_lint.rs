@@ -41,8 +41,8 @@
 //!     data/entities/livestock.ron (a creatures.csv row nobody spawns drops
 //!     nothing); loot ids resolve the way `CreatureDef::loot_entries` does:
 //!     the exact id, else `<id>_0`;
-//!   * an item the vendor sells: a data/trade_goods.ron id that is also in
-//!     items.csv (the vendor catalog in src/lib.rs filters to exactly that);
+//!   * an item the ship's stores keep: a data/ship/stores.ron id that is also in
+//!     items.csv;
 //!   * the rock of an asteroid a new world starts with (data/asteroids/belt.ron), and what the refinery
 //!     makes of it (data/asteroids/rock.ron);
 //!   * what the home's printers print (data/printing/, as data/recipes.json lists it);
@@ -376,12 +376,10 @@ fn load() -> Data {
         }
     }
 
-    // The vendor: trade goods that are also items (the catalog filter in src/lib.rs).
-    let goods = strip_line_comments(&read("data/trade_goods.ron"));
-    for g in quoted_after_key(&goods, "id") {
-        if items.contains(&g) {
-            add(&g, "sold by the vendor (trade_goods.ron)".to_string());
-        }
+    // The ship's stores.
+    let stores = strip_line_comments(&read("data/ship/stores.ron"));
+    for g in quoted_in_every_list_after(&stores, "items:") {
+        add(&g, "kept by the ship's stores (ship/stores.ron)".to_string());
     }
 
     for item in asteroid_items() {
@@ -408,8 +406,8 @@ fn load() -> Data {
         spawned.len()
     );
     assert!(
-        base_sources.values().flatten().any(|w| w.starts_with("sold by the vendor")),
-        "no vendor goods matched items.csv: trade_goods.ron parse is broken"
+        base_sources.values().flatten().any(|w| w.starts_with("kept by the ship's stores")),
+        "nothing in the ship's stores matched items.csv: the parse of ship/stores.ron is broken"
     );
 
     Data {
@@ -588,23 +586,23 @@ fn every_quest_gather_item_has_a_source() {
     );
 }
 
-/// Item ids NPC shops sell are real items (2026-09-26): the Farming Elder
-/// sold `seed_bag_0`, and a dozen other shop lines named items that did not
+/// Item ids NPCs hand out are real items (2026-09-26): the Farming Elder
+/// sold `seed_bag_0` then, and a dozen other lines named items that did not
 /// exist. data/tech_tree.ron is left out on purpose: the game does not read it
 /// yet and it names future items (antimatter cells, stone tools) that are
 /// design intent, not stale references.
 #[test]
-fn npc_shops_sell_real_items() {
+fn npcs_hand_out_real_items() {
     let d = load();
     let mut missing = Vec::new();
     let npcs = strip_line_comments(&read("data/npcs.ron"));
     let mut rest = npcs.as_str();
-    while let Some(k) = rest.find("shop_items:") {
-        rest = &rest[k + "shop_items:".len()..];
+    while let Some(k) = rest.find("hands_out:") {
+        rest = &rest[k + "hands_out:".len()..];
         let Some(close) = rest.find(']') else { break };
         for (i, part) in rest[..close].split('"').enumerate() {
             if i % 2 == 1 && !d.items.contains(part) {
-                missing.push(format!("npcs.ron shop item {part}"));
+                missing.push(format!("npcs.ron hands out {part}"));
             }
         }
     }
@@ -666,7 +664,7 @@ fn recipe_ids_are_unique() {
     );
 }
 
-/// The Crafting page sidebar (src/gui/pages/crafting.rs `category_matches`)
+/// The Workshop page sidebar (src/gui/pages/crafting.rs `category_matches`)
 /// selects recipes whose `category` equals a sidebar entry, ignoring ASCII
 /// case. A category with no entry is reachable only under "All"; an entry that
 /// matches nothing is an empty list.

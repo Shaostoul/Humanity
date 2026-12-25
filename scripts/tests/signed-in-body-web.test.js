@@ -8,12 +8,12 @@
 // `sig=` or `signature=` in an address, by string or through URLSearchParams.
 //
 // HOW A PAGE COMPLIES: send the signed fields as JSON in the body of a POST, PUT or DELETE, as
-// `vault_syncToCloud` (web/pages/settings-app.js) and `cancelOrder` (web/pages/market-trades.js) do.
+// `vault_syncToCloud` (web/pages/settings-app.js) does.
 //
 // RED EVIDENCE (2026-12-11): run against web/ before the fix, it failed at "no page puts a signature
 // in an address", naming web/pages/settings-app.js (the vault restore's
 // `/api/vault/sync?key=...&sig=...`), web/chat/chat-profile.js (URLSearchParams with `sig`) and
-// web/pages/market-trades.js (`'&sig=' + ...`).
+// web/pages/trading.js (`'&sig=' + ...`).
 //
 // Run alone: node --test scripts/tests/signed-in-body-web.test.js (HOS_WEB_DIR=<a copy of web/>
 // checks another tree).
@@ -56,7 +56,7 @@ test('the scanner sees each way a signature lands in an address', () => {
   assert.ok(offences("'&signature=' + encodeURIComponent(s)").length, 'a written-out &signature=');
   assert.ok(offences('new URLSearchParams({\n  key: k,\n  timestamp: String(t),\n  sig,\n})').length, 'URLSearchParams holding sig');
   assert.equal(offences("body: JSON.stringify({ key, timestamp, sig })").length, 0, 'a body is fine');
-  assert.equal(offences("fetch('/api/trade/history?key=' + k + '&limit=20')").length, 0, 'an unsigned key alone is not a signature');
+  assert.equal(offences("fetch('/api/listings?key=' + k + '&limit=20')").length, 0, 'an unsigned key alone is not a signature');
 });
 
 test('no page puts a signature in an address', () => {

@@ -37,6 +37,12 @@ pub(crate) mod own_fingerprint;
 pub(crate) mod instruments;
 #[cfg(test)]
 mod instruments_tests;
+/// Settings > Graphics > Presets, while everything at its best is chosen (2026-12-23).
+mod best;
+/// Settings > Graphics > Presets: the switch for new packs, and what is not here yet (2026-12-23).
+mod new_packs;
+/// Where the pictures a person takes go (Settings > Graphics > Image).
+pub(crate) mod pictures;
 /// Settings > Graphics > Furniture (2026-11-09, docs/design/simready-props.md): Furniture detail
 /// with its measured memory and the hardware notice, and the furniture model packs.
 mod furniture;
@@ -751,8 +757,11 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             use crate::gui::widgets::Hint;
             let menu = crate::gui::navigation::menu();
             let choices = menu.boot_pages();
-            // A page written into config.json by hand that is not a choice shows its id.
-            let current = choices
+            // A page written into config.json by hand that is not a choice shows its id. A developer's
+            // page chosen before Developer mode was turned off still has its name.
+            let current = menu
+                .whole()
+                .boot_pages()
                 .iter()
                 .find(|b| b.page == state.shell.default_page)
                 .map(|b| humanity_core::i18n::t_dyn(&b.label).to_string())
@@ -1445,6 +1454,9 @@ pub(crate) fn draw_basics_content(ui: &mut egui::Ui, theme: &mut Theme, state: &
             state.prefs.settings_dirty = true;
         }
         widgets::setting_hint(ui, theme, hint, t("settings.reduce_motion_note"));
+        if with_hint(ui, "settings.press_once_hint", |ui| widgets::toggle(ui, theme, t("settings.press_once"), &mut state.prefs.settings.press_once)) {
+            state.prefs.settings_dirty = true;
+        }
 
         // The hint-display mode itself (Full / Hover / Off): how every
         // description on this page, and every control's hover hint, is shown.
@@ -1970,118 +1982,6 @@ pub(crate) fn draw_audio_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     });
 }
 
-/// One graphics preset from data/gui/graphics_presets.json.
-#[derive(Clone, Debug, Default, serde::Deserialize)]
-pub struct GraphicsPreset {
-    pub id: String,
-    pub name: String,
-    #[serde(default)]
-    pub note: String,
-    #[serde(default)]
-    pub values: serde_json::Map<String, serde_json::Value>,
-    /// A preset never listed in Settings: the rigs' "minimum" (2026-10-22, engine::low_impact, which a
-    /// rig asks for while the operator uses his PC) and "simplest" (the tray's Start with the simplest
-    /// settings, base service piece 1e, 2026-12-15).
-    #[serde(default)]
-    pub unlisted: bool,
-}
-
-#[derive(Debug, Default, serde::Deserialize)]
-struct GraphicsPresetsFile {
-    #[serde(default)]
-    presets: Vec<GraphicsPreset>,
-}
-
-/// The presets Settings lists, read from disk each call (a click, not a frame). An `unlisted`
-/// preset (engine::low_impact's two) is never among them.
-pub fn graphics_presets() -> Vec<GraphicsPreset> {
-    std::fs::read_to_string("data/gui/graphics_presets.json")
-        .ok()
-        .and_then(|t| serde_json::from_str::<GraphicsPresetsFile>(&humanity_core::data_words::text("gui/graphics_presets.json", t)).ok())
-        .map(|f| f.presets.into_iter().filter(|p| !p.unlisted).collect())
-        .unwrap_or_default()
-}
-
-/// Apply a preset's values to the live settings. Keys are SettingsState
-/// field names; an unknown key is logged and skipped so the data file can
-/// name a setting before the code learns it. Marks the settings dirty so
-/// the usual save path persists them (cloud_res_div rides GuiState).
-pub fn apply_graphics_preset(state: &mut GuiState, p: &GraphicsPreset) {
-    let f = |v: &serde_json::Value| v.as_f64().map(|x| x as f32);
-    let b = |v: &serde_json::Value| v.as_bool();
-    for (k, v) in &p.values {
-        let s = &mut state.prefs.settings;
-        let ok = match k.as_str() {
-            "cloud_quality" => { if let Some(x) = v.as_str() { s.cloud_quality = x.to_string(); true } else { false } }
-            "bounced_light_detail" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::bounced_light_detail::is_detail_level(x)) { s.bounced_light_detail = x.to_string(); true } else { false } }
-            "cloud_res_div" => { if let Some(x) = v.as_u64() { state.world_dev.cloud_dev_res_div = (x as u32).clamp(1, 4); true } else { false } }
-            "planet_detail" => { if let Some(x) = b(v) { s.planet_detail = x; true } else { false } }
-            "planet_chunked" => { if let Some(x) = b(v) { s.planet_chunked = x; true } else { false } }
-            "planet_surface_detail" => { if let Some(x) = b(v) { s.planet_surface_detail = x; true } else { false } }
-            "terrain_lod_fade" => { if let Some(x) = b(v) { s.terrain_lod_fade = x; true } else { false } }
-            "planet_atmo_scatter" => { if let Some(x) = b(v) { s.planet_atmo_scatter = x; true } else { false } }
-            "planet_clouds" => { if let Some(x) = b(v) { s.planet_clouds = x; true } else { false } }
-            "live_weather" => { if let Some(x) = b(v) { s.live_weather = x; true } else { false } }
-            "lightning" => { if let Some(x) = b(v) { s.lightning = x; true } else { false } }
-            "sun_shadows" => { if let Some(x) = b(v) { s.sun_shadows = x; true } else { false } }
-            "open_sky" => { if let Some(x) = b(v) { s.open_sky = x; true } else { false } }
-            "surface_finishes" => { if let Some(x) = b(v) { s.surface_finishes = x; true } else { false } }
-            "film_blur" => { if let Some(x) = b(v) { s.film_blur = x; true } else { false } }
-            "far_gardens" => { if let Some(x) = b(v) { s.far_gardens = x; true } else { false } }
-            "surface_reflections" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::reflect::is_level(x)) { s.surface_reflections = x.to_string(); true } else { false } }
-            "local_shadows" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::local_shadows::is_level(x)) { s.local_shadows = x.to_string(); true } else { false } }
-            "real_waves" => { if let Some(x) = b(v) { s.real_waves = x; true } else { false } }
-            "effects" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::effect_levels::levels().iter().any(|l| l.id == **x)) { s.effects = x.to_string(); true } else { false } }
-            "sky_constellations" => { if let Some(x) = b(v) { s.sky_constellations = x; true } else { false } }
-            "sky_milkyway_glow" => { if let Some(x) = b(v) { s.sky_milkyway_glow = x; true } else { false } }
-            "sky_star_halos" => { if let Some(x) = b(v) { s.sky_star_halos = x; true } else { false } }
-            "planet_lod_px" => { if let Some(x) = f(v) { s.planet_lod_px = x; true } else { false } }
-            "terrain_split_px" => { if let Some(x) = f(v) { s.terrain_split_px = x; true } else { false } }
-            "terrain_patch_budget" => { if let Some(x) = f(v) { s.terrain_patch_budget = x; true } else { false } }
-            "terrain_detail_distance" => { if let Some(x) = f(v) { s.terrain_detail_distance = x; true } else { false } }
-            "terrain_builds_per_frame" => { if let Some(x) = f(v) { s.terrain_builds_per_frame = x; true } else { false } }
-            "tree_model_distance" => { if let Some(x) = f(v) { s.tree_model_distance = x; true } else { false } }
-            "near_tree_budget" => { if let Some(x) = f(v) { s.near_tree_budget = x; true } else { false } }
-            "grass_far_m" => { if let Some(x) = f(v) { s.grass_far_m = x; true } else { false } }
-            "grass_harvest_cap" => { if let Some(x) = f(v) { s.grass_harvest_cap = x; true } else { false } }
-            "tree_density" => { if let Some(x) = f(v) { s.tree_density = x; true } else { false } }
-            "grass_density" => { if let Some(x) = f(v) { s.grass_density = x; true } else { false } }
-            "grass_detail" => { if let Some(x) = f(v) { s.grass_detail = x; true } else { false } }
-            "veg_tree_card_m" => { if let Some(x) = f(v) { s.veg_tree_card_m = x; true } else { false } }
-            "water_detail_depth" => { if let Some(x) = f(v) { s.water_detail_depth = x; true } else { false } }
-            "shadow_strength" => { if let Some(x) = f(v) { s.shadow_strength = x; true } else { false } }
-            "aerial_strength" => { if let Some(x) = f(v) { s.aerial_strength = x; true } else { false } }
-            "godray_intensity" => { if let Some(x) = f(v) { s.godray_intensity = x; true } else { false } }
-            "near_shade" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::near_shade::levels().iter().any(|l| l.id == *x)) { s.near_shade = x.to_string(); true } else { false } }
-            "surface_relief" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::surface_relief::levels().iter().any(|l| l.id == *x)) { s.surface_relief = x.to_string(); true } else { false } }
-            "clear_water" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::clear_water::levels().iter().any(|l| l.id == *x)) { s.clear_water = x.to_string(); true } else { false } }
-            "screens_light" => { if let Some(x) = b(v) { s.screens_light = x; true } else { false } }
-            "hdr_display" => { if let Some(x) = b(v) { s.hdr_display = x; true } else { false } }
-            "render_scale" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::taa::render_scale::levels().iter().any(|l| l.id == *x)) { s.render_scale = x.to_string(); true } else { false } }
-            "picture_look" => { if let Some(x) = v.as_str() { s.picture_look = x.to_string(); true } else { false } }
-            "picture_look_strength" => { if let Some(x) = f(v) { s.picture_look_strength = x; true } else { false } }
-            "depth_of_field" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::camera_blur::FOCUS_CHOICES.contains(x)) { s.depth_of_field = x.to_string(); true } else { false } }
-            "motion_blur" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::camera_blur::MOTION_CHOICES.contains(x)) { s.motion_blur = x.to_string(); true } else { false } }
-            "motion_blur_strength" => { if let Some(x) = f(v) { s.motion_blur_strength = x; true } else { false } }
-            "lit_air" => { if let Some(x) = v.as_str().filter(|x| crate::renderer::lit_air::levels().iter().any(|l| l.id == *x)) { s.lit_air = x.to_string(); true } else { false } }
-            "bloom_strength" => { if let Some(x) = f(v) { s.bloom_strength = x; true } else { false } }
-            "eyes_adapt_gradually" => { if let Some(x) = b(v) { s.eyes_adapt_gradually = x; true } else { false } }
-            "eyes_adapt_colour" => { if let Some(x) = b(v) { s.eyes_adapt_colour = x; true } else { false } }
-            "night_sight" => { if let Some(x) = b(v) { s.night_sight = x; true } else { false } }
-            "brightness_stops" => { if let Some(x) = f(v) { s.brightness_stops = x; true } else { false } }
-            "planet_max_subdiv" => { if let Some(x) = f(v) { s.planet_max_subdiv = x; true } else { false } }
-            "sky_milkyway_intensity" => { if let Some(x) = f(v) { s.sky_milkyway_intensity = x; true } else { false } }
-            "render_distance" => { if let Some(x) = f(v) { s.render_distance = x; true } else { false } }
-            _ => false,
-        };
-        if !ok {
-            log::warn!("[GraphicsPreset] {}: key {} not applied (unknown or wrong type)", p.id, k);
-        }
-    }
-    state.prefs.settings_dirty = true;
-    log::info!("[GraphicsPreset] applied {}", p.id);
-}
-
 /// Settings > Gameplay (v0.791): survival tuning + which home design loads.
 /// Born from an operator field report ("disable the wolves... extend the
 /// dehydration time. I keep getting killed and its annoying").
@@ -2325,7 +2225,8 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     use crate::gui::widgets::Hint;
     let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| {
+        // The buttons go on under the box where the row is too narrow for all three (Spanish at 200%).
+        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| { ui.horizontal_wrapped(|ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut state.prefs.settings.ffmpeg_path).touch(ui)
                     .desired_width(320.0)
@@ -2354,7 +2255,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             if enter || save {
                 state.save_settings();
             }
-        });
+        }); });
         // What the setting resolves to right now, so a wrong path is
         // visible here and not only on a wall screen's error page.
         let status = media_status_line(&state.prefs.settings.ffmpeg_path);

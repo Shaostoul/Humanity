@@ -14,7 +14,7 @@
 
 use glam::Vec3;
 use humanity_ship::lifts::ways_up;
-use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::zone_finder::Zones;
 use humanity_ship::tram::{platform_id, station_id};
 
 use crate::engine::state::EngineState;
@@ -29,17 +29,20 @@ pub(crate) struct ClosedRooms(Vec<(Vec3, Vec3)>);
 
 impl ClosedRooms {
     /// The closed space the point `eye` is in; None in the open, and in a well that comes up in the open.
-    pub fn around(ship: &ShipStructure, eye: Vec3) -> Option<Self> {
+    pub fn around<'a>(ship: impl Into<Zones<'a>>, eye: Vec3) -> Option<Self> {
+        let zones: Zones = ship.into();
+        let ship = zones.ship;
         let within = |(lo, hi): &(Vec3, Vec3)| eye.cmpge(*lo).all() && eye.cmple(*hi).all();
         ship.tram_tracks().iter().find_map(|t| {
             let ids: Vec<String> = t.line.calls_at.iter().flat_map(|s| [platform_id(s), station_id(s)]).collect();
-            let rooms = ship.zones.iter().filter(|z| ids.contains(&z.id)).map(|z| {
+            let rooms = ids.iter().filter_map(|id| zones.index_of(id)).map(|zi| {
+                let z = &ship.zones[zi];
                 let lo = z.origin_vec();
                 (lo, lo + Vec3::new(z.body.width, z.body.height, z.body.depth))
             });
             let (lo, hi) = t.bounds();
             let boxes: Vec<(Vec3, Vec3)> = std::iter::once((lo - TUNNEL_ROUND_M, hi + TUNNEL_ROUND_M * Vec3::new(1.0, 1.0, 0.0))).chain(rooms).collect();
-            let in_a_well = || ways_up(ship).any(|w| ids.contains(&ship.zones[w.zone].id) && w.over(eye.x, eye.z));
+            let in_a_well = || ways_up(zones).any(|w| ids.contains(&ship.zones[w.zone].id) && w.over(eye.x, eye.z));
             (boxes.iter().any(within) && !in_a_well()).then_some(Self(boxes))
         })
     }
@@ -52,7 +55,7 @@ impl ClosedRooms {
 
 /// The closed space the camera is in, aboard.
 pub(crate) fn around_the_eye(state: &EngineState) -> Option<ClosedRooms> {
-    let ship = state.gui_state.build.ship_structure.as_ref().filter(|_| state.aboard_station && !state.closed_rooms_off)?;
+    let ship = state.gui_state.build.ship_zones().filter(|_| state.aboard_station && !state.closed_rooms_off)?;
     ClosedRooms::around(ship, state.camera.effective_position())
 }
 
@@ -81,7 +84,7 @@ mod tests {
     /// home's pod everything is drawn.
     #[test]
     fn a_closed_room_hides_what_is_outside_it() {
-        let ship = humanity_ship::ring_plots::world_ship(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"), None).expect("the ship with your home on it");
         let zone = |id: &str| ship.zones.iter().find(|z| z.id == id).unwrap_or_else(|| panic!("no zone {id}"));
         let eye = Vec3::Y * 1.7;
         let hall = zone("town-station").origin_vec();
@@ -98,7 +101,7 @@ mod tests {
             assert!(rooms.reached(ship.tram_tracks()[0].car_pos(0, 200.0).0, 1.0), "from {what}, the car along the tunnel");
         }
         let well = ways_up(&ship).find(|w| ship.zones[w.zone].id == "town-station").expect("the station has a way up").base;
-        for (what, at) in [("the square", zone("town-centre").origin_vec() + Vec3::new(50.0, 0.0, 25.0)), ("a lift's shaft", well), ("a home's pod", zone("pod-p1").origin_vec() + Vec3::new(5.0, 0.0, 5.0))] {
+        for (what, at) in [("the square", zone("town-centre").origin_vec() + Vec3::new(50.0, 0.0, 25.0)), ("a lift's shaft", well), ("a home's pod", zone("pod-r0-32-0").origin_vec() + Vec3::new(5.0, 0.0, 5.0))] {
             assert_eq!(ClosedRooms::around(&ship, at + eye), None, "{what}");
         }
     }

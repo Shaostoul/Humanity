@@ -398,10 +398,10 @@ function outsideHelpHtml(v, checkedOn) {
   const t = (key, vars) => repEsc(i18n.t(key, vars));
   const childName = v.child && v.child.name === OUTSIDE_HELP_FIND_HOTLINE ? i18n.t('outside_help.find_hotline') : (v.child ? v.child.name : '');
   const muted = 'color:var(--text-muted);font-size:var(--text-xs);line-height:1.4;margin:var(--space-xs) 0 0;';
-  let html = `<div class="report-outside-help" data-outside-help="${repEsc(v.code)}" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);margin:var(--space-sm) 0;color:var(--text);">`
+  let html = `<div class="report-outside-help" data-outside-help="${repEsc(v.code)}" style="border:var(--line);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);margin:var(--space-sm) 0;color:var(--text);">`
     + `<div style="font-weight:600;font-size:0.9rem;">${t('outside_help.title')}</div>`
     + `<label style="display:flex;align-items:center;gap:var(--space-sm);margin:var(--space-xs) 0;color:var(--text);font-size:0.85rem;">${t('chat.report_dialog.country')}`
-    + `<select data-report-country aria-label="${t('chat.report_web.country')}" style="background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:2px var(--space-xs);">`
+    + `<select data-report-country aria-label="${t('chat.report_web.country')}" style="background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius-sm);padding:2px var(--space-xs);">`
     + v.choices.map((c) => `<option value="${repEsc(c.code)}"${c.code === v.code ? ' selected' : ''}>${c.code === OUTSIDE_HELP_OTHER ? t('outside_help.other') : repEsc(c.name)}</option>`).join('')
     + '</select></label>';
   html += v.emergency
@@ -489,7 +489,7 @@ function reportDialogHtml(st) {
       html += `<p class="report-no-evidence" style="${muted}">${t('chat.report_web.include_none')}</p>`;
     } else {
       html += st.picks.map((p, i) =>
-        `<label class="report-evidence" style="display:flex;align-items:flex-start;gap:var(--space-sm);margin:0;padding:var(--space-xs) 0;border-top:1px solid var(--border);cursor:pointer;font-size:0.9rem;">`
+        `<label class="report-evidence" style="display:flex;align-items:flex-start;gap:var(--space-sm);margin:0;padding:var(--space-xs) 0;border-top:var(--line);cursor:pointer;font-size:0.9rem;">`
         + `<input type="checkbox" data-report-evidence="${i}"${p.picked ? ' checked' : ''} style="margin-top:3px;">`
         + '<span style="flex:1;min-width:0;">'
         + `<span style="display:block;color:var(--text-muted);font-size:var(--text-xs);">${repEsc(repWhen(p.item.ts))}</span>`
@@ -499,7 +499,7 @@ function reportDialogHtml(st) {
     }
   } else if (st.fixed) {
     html += `<h3 style="${h3}">${t(st.context === 'post' ? 'chat.report_dialog.the_post' : 'chat.report_web.the_group_message')}</h3>`
-      + `<div class="report-fixed" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;">${repEsc(repTextLabel(st.fixed.text))}</div>`;
+      + `<div class="report-fixed" style="border:var(--line);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;">${repEsc(repTextLabel(st.fixed.text))}</div>`;
     if (st.context === 'post') {
       html += `<p style="${muted}margin-top:var(--space-xs);">${t('chat.report_web.post_found')}</p>`;
     } else {
@@ -515,7 +515,7 @@ function reportDialogHtml(st) {
   const noteFor = { creator: ['chat.report_web.note_creator_label', 'chat.report_web.note_creator'], both: ['chat.report_web.note_both_label', 'chat.report_web.note_both'] }[dest]
     || ['chat.report_web.note_admins_label', 'chat.report_web.note_admins'];
   html += `<h3 style="${h3}">${t('chat.report_web.note_title')}</h3>`
-    + `<textarea data-report-note maxlength="${REPORT_NOTE_MAX}" rows="3" aria-label="${t(noteFor[0])}" placeholder="${t(noteFor[1])}" style="width:100%;box-sizing:border-box;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm);">${repEsc(st.note)}</textarea>`;
+    + `<textarea data-report-note maxlength="${REPORT_NOTE_MAX}" rows="3" aria-label="${t(noteFor[0])}" placeholder="${t(noteFor[1])}" style="width:100%;box-sizing:border-box;background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius-sm);padding:var(--space-sm);">${repEsc(st.note)}</textarea>`;
 
   if (st.alreadyBlocked) {
     html += `<p style="${muted}margin-top:var(--space-sm);">${t('group_report.blocked')}</p>`;
@@ -869,13 +869,13 @@ function reportsViewHtml(model) {
   if (!model.items.length) return html + `<p style="${muted}">${t(model.tab === 'open' ? 'server_settings.reports.no_open' : 'server_settings.reports.no_decided')}</p>`;
   for (const it of model.items) {
     const id = repEsc(String(it.id));
-    html += `<div class="report-item" data-report-id="${id}" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-md);margin-bottom:var(--space-md);">`
+    html += `<div class="report-item" data-report-id="${id}" style="border:var(--line);border-radius:var(--radius-sm);padding:var(--space-md);margin-bottom:var(--space-md);">`
       + `<div style="font-weight:600;color:var(--text);">${t('chat.report_web.about_line', { name: it.targetLabel, reason: it.reasonLabel })}</div>`
       + `<div style="${muted}margin:var(--space-xs) 0;">${t(it.createdLabel ? 'chat.report_web.by_line_when' : 'chat.report_web.by_line', { context: it.contextLabel, name: it.reporterLabel, when: it.createdLabel })}</div>`;
     if (it.note) html += `<div style="color:var(--text);margin:var(--space-xs) 0;white-space:pre-wrap;overflow-wrap:anywhere;"><span style="color:var(--text-muted);">${t('group_report.their_note')} </span>${repEsc(it.note)}</div>`;
     if (it.evidence.length) {
       html += it.evidence.map((ev) =>
-        `<div class="report-evidence-item" data-checked="${ev.badge.checked}" style="border-top:1px solid var(--border);padding:var(--space-xs) 0;">`
+        `<div class="report-evidence-item" data-checked="${ev.badge.checked}" style="border-top:var(--line);padding:var(--space-xs) 0;">`
         + `<span class="report-badge ${ev.badge.checked ? 'report-badge-checked' : 'report-badge-unproven'}" style="display:inline-block;font-size:var(--text-xs);padding:1px var(--space-sm);border-radius:var(--radius-sm);border:1px solid ${ev.badge.checked ? 'var(--success)' : 'var(--warning)'};color:${ev.badge.checked ? 'var(--success)' : 'var(--warning)'};">${repEsc(ev.badge.text)}</span>`
         + (ev.timeLabel ? ` <span style="color:var(--text-muted);font-size:var(--text-xs);">${repEsc(ev.timeLabel)}</span>` : '')
         + (ev.kind === 'media'
@@ -901,7 +901,7 @@ function reportsViewHtml(model) {
         + '</div>';
     }
     if (model.tab === 'open') {
-      html += `<input type="text" data-report-decide-note="${id}" maxlength="${REPORT_NOTE_MAX}" placeholder="${t('chat.report_web.decide_note')}" aria-label="${t('chat.report_web.decide_note_label')}" style="width:100%;box-sizing:border-box;margin:var(--space-sm) 0;background:var(--bg-input);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-xs) var(--space-sm);">`
+      html += `<input type="text" data-report-decide-note="${id}" maxlength="${REPORT_NOTE_MAX}" placeholder="${t('chat.report_web.decide_note')}" aria-label="${t('chat.report_web.decide_note_label')}" style="width:100%;box-sizing:border-box;margin:var(--space-sm) 0;background:var(--bg-input);color:var(--text);border:var(--line);border-radius:var(--radius-sm);padding:var(--space-xs) var(--space-sm);">`
         + '<div style="display:flex;flex-wrap:wrap;gap:var(--space-xs);">'
         + it.decisions.map((d) => `<button class="vr-btn" data-report-decide="${id}" data-decision="${d}" style="font-size:0.75rem;${d === 'dismiss' ? '' : 'color:var(--danger);'}">${repEsc(repKeyed(REPORT_DECISION_KEYS, d))}</button>`).join('')
         + '</div>'
@@ -1111,13 +1111,13 @@ function groupReportsSafetyHtml(model) {
   if (!model.items.length) return html + `<p class="group-reports-none" style="${muted}">${t('group_report.none')}</p>`;
   for (const it of model.items) {
     const id = repEsc(it.id);
-    html += `<div class="group-report" data-group-report-id="${id}" style="border:1px solid var(--border);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);margin-bottom:var(--space-sm);">`
+    html += `<div class="group-report" data-group-report-id="${id}" style="border:var(--line);border-radius:var(--radius-sm);padding:var(--space-sm) var(--space-md);margin-bottom:var(--space-sm);">`
       + `<div style="font-weight:600;color:var(--text);overflow-wrap:anywhere;">${t('chat.report_web.about_line', { name: it.targetName, reason: it.reasonLabel })}</div>`
       + `<div style="${muted}margin:var(--space-xs) 0;overflow-wrap:anywhere;">${t(it.when ? 'group_report.report_line' : 'chat.report_web.group_line', { group: it.groupName, name: it.reporterName, when: it.when })}</div>`;
     if (it.note) html += `<div style="color:var(--text);margin:var(--space-xs) 0;white-space:pre-wrap;overflow-wrap:anywhere;"><span style="color:var(--text-muted);">${t('group_report.their_note')} </span>${repEsc(it.note)}</div>`;
     if (it.items.length) {
       html += it.items.map((ev) =>
-        `<div class="group-report-item" data-found="${ev.badge.found}" style="border-top:1px solid var(--border);padding:var(--space-xs) 0;">`
+        `<div class="group-report-item" data-found="${ev.badge.found}" style="border-top:var(--line);padding:var(--space-xs) 0;">`
         + `<span class="report-badge ${ev.badge.found ? 'report-badge-checked' : 'report-badge-unproven'}" style="display:inline-block;font-size:var(--text-xs);padding:1px var(--space-sm);border-radius:var(--radius-sm);border:1px solid ${ev.badge.found ? 'var(--success)' : 'var(--warning)'};color:${ev.badge.found ? 'var(--success)' : 'var(--warning)'};">${repEsc(ev.badge.text)}</span>`
         + (ev.timeLabel ? ` <span style="color:var(--text-muted);font-size:var(--text-xs);">${repEsc(ev.timeLabel)}</span>` : '')
         + `<div style="color:var(--text);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px;">${repEsc(ev.textLabel)}</div></div>`).join('');

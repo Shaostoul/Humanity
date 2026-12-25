@@ -16,8 +16,9 @@ use crate::relay::storage::Storage;
 use crate::relay::handlers::*;
 use crate::relay::handlers::game_state::GameWorld;
 use crate::relay::handlers::chat_rate::RateLimitState;
+use crate::relay::handlers::member_list::MemberRow;
 use crate::relay::handlers::msg_handlers::{is_admin_role, is_staff_role};
-// Re-export start_federation_connections so main.rs can call relay::start_federation_connections.
+// Re-export start_federation_connections so program.rs can call relay::start_federation_connections.
 pub use crate::relay::handlers::start_federation_connections;
 // The Web Push send (`RelayState::send_push_notification`), a child so it reaches the state's fields.
 #[path = "push_send.rs"]
@@ -226,6 +227,8 @@ pub struct RelayState {
     pub voice_rooms: RwLock<HashMap<String, VoiceRoom>>,
     /// User status cache (name → (status, status_text)).
     pub user_statuses: RwLock<HashMap<String, (String, String)>>,
+    /// What everyone was last told about the members (handlers/member_list.rs).
+    pub member_list: crate::relay::handlers::member_list::MemberList,
     /// Per-key last search time (rate limiting: 1 search per 2 seconds).
     /// reuse: the search rate limit's clock: bookkeeping, not built data.
     pub last_search_times: std::sync::Mutex<HashMap<String, std::time::Instant>>,
@@ -240,8 +243,6 @@ pub struct RelayState {
     /// Never set in the product (`perception_now`).
     #[cfg(test)]
     pub(crate) perception_clock: std::sync::OnceLock<Arc<humanity_core::test_clock::ManualClock>>,
-    /// Active stream (only one at a time for MVP).
-    pub active_stream: RwLock<Option<ActiveStream>>,
     /// Active federation connections (server_id → FederatedConnection).
     pub federation_connections: RwLock<HashMap<String, FederatedConnection>>,
     /// When this server last asked each key to sign its profile's copy for other servers (BUG-191,
@@ -258,6 +259,13 @@ pub struct RelayState {
     /// allowance (v0.279's identify limit, now with the puzzle past it), the allowances by role,
     /// the reserved room for known members and the attack state.
     pub flood: crate::relay::flood::Flood,
+    /// Who may be in the shared world and the line for the rest (world_line.rs). Taken after the world's lock,
+    /// never before it.
+    pub world_line: std::sync::Mutex<crate::relay::world_line::WorldLine>,
+    /// What this server sends in a month (traffic.rs).
+    pub traffic: crate::relay::traffic::Traffic,
+    /// Who fell too far behind the queue above (queue_watch.rs).
+    pub queue_watch: crate::relay::queue_watch::QueueWatch,
     /// v0.280.0 anti-spam: per-source-IP tally of DISTINCT NEW pubkeys
     /// registered in the last hour. Returning identities (any pubkey
     /// that already has a `registered_names` row) don't count — this is
@@ -316,6 +324,8 @@ pub struct RelayState {
     /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
     /// world's lock while holding this one.
     pub attacks: tokio::sync::Mutex<Option<super::handlers::attacks::ShipAttacks>>,
+    /// What people who are down had in their hands, and who has it now (handlers/lending.rs).
+    pub lending: std::sync::Mutex<super::handlers::lending::Lending>,
     /// Where its attackers are after the last step, as each connection that is near them is sent it, by its number. Each
     /// takes the newest when it can: one that is behind misses the ones between, and holds nobody up.
     pub attack_pictures: tokio::sync::watch::Sender<Arc<HashMap<u64, Vec<u8>>>>,
@@ -448,6 +458,8 @@ impl RelayState {
         }
         super::handlers::shared_build::load_pieces(&mut game_world, &db); // the pieces built in its shared world (increment 5)
         let flood = crate::relay::flood::Flood::load(&db); // the owner's flood defense settings (flood.rs)
+        let world_line = std::sync::Mutex::new(crate::relay::world_line::WorldLine::load(&db, Instant::now()));
+        let traffic = crate::relay::traffic::Traffic::load(&db);
         Self {
             peers: RwLock::new(HashMap::new()),
             live_conns: RwLock::new(Default::default()),
@@ -478,17 +490,20 @@ impl RelayState {
             upload_clock: std::sync::OnceLock::new(),
             voice_rooms: RwLock::new(HashMap::new()),
             user_statuses: RwLock::new(HashMap::new()),
+            member_list: Default::default(),
             last_search_times: std::sync::Mutex::new(HashMap::new()),
             last_perception_times: std::sync::Mutex::new(HashMap::new()),
             #[cfg(test)]
             perception_clock: std::sync::OnceLock::new(),
-            active_stream: RwLock::new(None),
             federation_connections: RwLock::new(HashMap::new()),
             profile_sign_asks: std::sync::Mutex::new(HashMap::new()),
             federation_rate: std::sync::Mutex::new(HashMap::new()),
             ip_limits: Default::default(),
             fed: Default::default(),
             flood,
+            world_line,
+            traffic,
+            queue_watch: crate::relay::queue_watch::QueueWatch::new(broadcast_capacity),
             new_identity_per_ip: std::sync::Mutex::new(Default::default()),
             object_submit_rate: std::sync::Mutex::new(HashMap::new()),
             announce_rate: std::sync::Mutex::new(Vec::new()),
@@ -506,6 +521,7 @@ impl RelayState {
             game_world: RwLock::new(game_world),
             attacks: Default::default(),
             attack_pictures: Default::default(),
+            lending: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
@@ -578,10 +594,9 @@ pub struct ChannelInfo {
     /// `read_only` flag meant before 2026-11-02).
     pub read_level: String,
     pub post_level: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub category_id: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub category_name: Option<String>,
+    /// The heading it stands under in the list of rooms (chat-channels.md section 10); empty: none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub heading: String,
     #[serde(default)]
     pub federated: bool,
     /// Whether voice chat is enabled for this channel. Default `true` for
@@ -601,14 +616,14 @@ pub struct ChannelInfo {
     /// line against it as they type.
     #[serde(default)]
     pub max_chars: u32,
-}
-
-/// Category info sent to clients.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CategoryInfo {
-    pub id: i64,
-    pub name: String,
-    pub position: i32,
+    /// The text pinned at the channel's top (2026-12-24, docs/design/chat-channels.md section 8);
+    /// empty: none. Everyone who is sent the channel list is sent it, as they are its description.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pinned_text: String,
+    /// How long the channel keeps its messages, in minutes (2026-12-24, chat-channels.md section 9);
+    /// 0: forever; none: as the server (`message_keep_minutes` in its settings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_minutes: Option<i64>,
 }
 
 /// Link preview data sent with messages.
@@ -698,7 +713,7 @@ pub enum RelayMessage {
         /// This server's own did:hum. Since 2026-11-21 no pass names it: a pass names the address
         /// the issuer's app opened (pq_crypto.rs `friend_cert_preimage`).
         #[serde(default, skip_serializing_if = "String::is_empty")] server_did: String,
-        /// Under heavy load, a newcomer's puzzle (flood.rs, docs/design/flood-defense.md): its seed
+        /// Under heavy load or past its address's new accounts, a newcomer's puzzle (flood.rs, docs/design/flood-defense.md): its seed
         /// is `nonce`; the answer comes back in `identify_response.puzzle`. Absent for known members.
         #[serde(default, skip_serializing_if = "Option::is_none")] puzzle: Option<crate::relay::flood::PuzzleAsk>,
     },
@@ -743,37 +758,17 @@ pub enum RelayMessage {
         message_id: Option<i64>,
     },
 
-    /// Server announces a peer joined.
-    #[serde(rename = "peer_joined")]
-    PeerJoined {
-        public_key: String,
-        display_name: Option<String>,
-        #[serde(default)]
-        role: String,
-        /// The time on the key card this server holds for them (core/key_card.rs), None when it
-        /// holds none: an app fetches the card itself (`key_card_request`) when it has none
-        /// pinned for them or this is newer. The card is never in the lists: each is 6 KB.
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        key_card_at: Option<u64>,
-    },
-
-    /// Server announces a peer left.
-    #[serde(rename = "peer_left")]
-    PeerLeft {
-        public_key: String,
-    },
-
-    /// Server sends the current peer list.
+    /// Who is signed in on this socket: their own row, and the owner's (handlers/live_conns.rs
+    /// `peer_list_for`). The first one on a socket is the server's word that the sign-in held. Everybody
+    /// else is asked for (handlers/member_list.rs `Ask`).
     #[serde(rename = "peer_list")]
     PeerList {
         peers: Vec<PeerInfo>,
         #[serde(skip_serializing_if = "Option::is_none")]
         server_version: Option<String>,
-        /// The presence-hidden keys among `peers` in a list broadcast to every socket, never on the
-        /// wire: the send loop takes them out of each copy but their own (BUG-278,
-        /// handlers/live_conns.rs `for_socket`).
-        #[serde(skip)]
-        hidden_keys: Vec<String>,
+        /// How many members the server has, and how many of them are here.
+        total: usize,
+        online: usize,
     },
 
     /// Server error or info.
@@ -858,12 +853,15 @@ pub enum RelayMessage {
         message: String,
     },
 
+    /// Many players' game messages, each person's own (handlers/game_interest.rs `send_all`; a beat of
+    /// movement, game_moves.rs). Made by the relay, never read from a client or written as is.
+    #[serde(skip)]
+    GameEach(crate::relay::handlers::game_interest::Each),
+
     /// Server sends the list of available channels.
     #[serde(rename = "channel_list")]
     ChannelList {
         channels: Vec<ChannelInfo>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        categories: Option<Vec<CategoryInfo>>,
     },
 
     /// Admin updates a channel's metadata (name / description), who can read and post in it
@@ -889,6 +887,15 @@ pub enum RelayMessage {
         /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
         #[serde(default)]
         max_chars: Option<u32>,
+        /// The text pinned at the channel's top (chat-channels.md section 8); empty: none.
+        #[serde(default)]
+        pinned_text: Option<String>,
+        /// How long it keeps its messages, in minutes; 0: forever; below 0: as the server again.
+        #[serde(default)]
+        keep_minutes: Option<i64>,
+        /// The heading it stands under (chat-channels.md section 10); empty: none.
+        #[serde(default)]
+        heading: Option<String>,
     },
 
     /// Client requests the current server-wide settings (v0.200.0).
@@ -1116,10 +1123,9 @@ pub enum RelayMessage {
         dm_mailbox_ttl_days: Option<i64>,
         /// The organisation door (rung 0): door notes' days in a mailbox, MiB one sender may put a day.
         #[serde(default)] org_mail_ttl_days: Option<i64>, #[serde(default)] door_day_mib: Option<i64>,
-        /// Days to keep public messages (0 = forever). Privacy
-        /// maximization, 2026-08-24.
+        /// Minutes the rooms without a time of their own keep their messages (0 = forever).
         #[serde(default)]
-        message_retention_days: Option<i64>,
+        message_keep_minutes: Option<i64>,
         /// Days an erase is remembered, and the most remembered at once (BUG-135, 2026-10-04).
         #[serde(default)]
         erased_accounts_ttl_days: Option<i64>,
@@ -1171,11 +1177,43 @@ pub enum RelayMessage {
         channel: String,
     },
 
-    /// Full user list (online + offline) for sidebar.
-    #[serde(rename = "full_user_list")]
-    FullUserList {
-        users: Vec<UserInfo>,
+    /// Members an app asked about (`members_watch`), and from then on whatever changes about them
+    /// (handlers/member_list.rs `View`): rows that are new or differ, and the ids of people who are no
+    /// longer members.
+    #[serde(rename = "members")]
+    Members {
+        rows: Vec<MemberRow>,
+        gone: Vec<String>,
+        total: usize,
+        online: usize,
     },
+
+    /// A page of the member list, to the socket that has it open (`members_list {open, search, from}`):
+    /// rows `from` on, and whether there are more after them.
+    #[serde(rename = "members_page")]
+    MembersPage {
+        search: String,
+        from: usize,
+        rows: Vec<MemberRow>,
+        more: bool,
+        total: usize,
+        online: usize,
+    },
+
+    /// Whoever goes by the names asked for (`members_named {names, start}`), and the first few whose
+    /// name begins with `start`.
+    #[serde(rename = "members_named")]
+    MembersNamed { rows: Vec<MemberRow>, start: String },
+
+    /// The whole key of the member whose short id is `id`, None when there is no such member. The app
+    /// checks that the key has that id.
+    #[serde(rename = "member_key")]
+    MemberKey { id: String, public_key: Option<String> },
+
+    /// What changed about members, for each socket to take its part of. Made by the relay, never read from
+    /// a client or written as is.
+    #[serde(skip)]
+    MembersMoved(crate::relay::handlers::member_list::Moved),
 
     /// Client sends a profile update (all fields; new fields are optional for backward compat).
     #[serde(rename = "profile_update")]
@@ -1516,8 +1554,14 @@ pub enum RelayMessage {
     #[serde(rename = "reach_settings")]
     ReachSettings { #[serde(skip)] to: String, settings: crate::relay::handlers::reach::ReachSettings },
 
+    /// The sealed block list held for `to` changed: each of their sockets is told what is held now,
+    /// read as it is sent (handlers/block_lists.rs `frame`), or that the change could not be kept
+    /// (`failed`), so this is never sent itself.
+    #[serde(rename = "block_list")]
+    BlockList { #[serde(skip)] to: String, #[serde(skip)] failed: bool },
+
     /// Server -> a sender refused by "who can reach me": `to` is the person they tried to reach,
-    /// `kind` "message" or "trade"; the same for everyone refused. `sender` routes it, unsent.
+    /// `kind` "message"; the same for everyone refused. `sender` routes it, unsent.
     /// `request` is true (and only then sent) when what was refused was a contact request, which
     /// only "Nobody" refuses: the sender already knows they asked, so it tells them nothing new,
     /// and lets their app say the person is not taking requests instead of offering one again.
@@ -1598,6 +1642,15 @@ pub enum RelayMessage {
     PinsSync {
         channel: String,
         pins: Vec<PinData>,
+    },
+
+    /// Messages past their room's time were deleted (handlers/keep_time.rs): the apps take the lines
+    /// sent before `before` (milliseconds) off the screen, pinned ones aside. `channel` is the room;
+    /// empty: every room without a time of its own.
+    #[serde(rename = "messages_expired")]
+    MessagesExpired {
+        channel: String,
+        before: u64,
     },
 
     /// Server broadcasts when a message is pinned.
@@ -2356,245 +2409,6 @@ pub enum RelayMessage {
         /// Base64-encoded 3309-byte Dilithium3 signature.
         signature_b64: String,
     },
-
-    // ── Streaming messages ──
-
-    /// Admin starts a stream session.
-    #[serde(rename = "stream_start")]
-    StreamStart {
-        title: String,
-        #[serde(default)]
-        category: String,
-    },
-
-    /// Stop the active stream.
-    #[serde(rename = "stream_stop")]
-    StreamStop {},
-
-    /// WebRTC signaling: streamer sends offer to relay/viewer.
-    #[serde(rename = "stream_offer")]
-    StreamOffer {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// WebRTC signaling: viewer sends answer back.
-    #[serde(rename = "stream_answer")]
-    StreamAnswer {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// WebRTC signaling: ICE candidate exchange.
-    #[serde(rename = "stream_ice")]
-    StreamIce {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// Viewer joins a stream.
-    #[serde(rename = "stream_viewer_join")]
-    StreamViewerJoin {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        stream_id: Option<String>,
-    },
-
-    /// Viewer leaves a stream.
-    #[serde(rename = "stream_viewer_leave")]
-    StreamViewerLeave {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        stream_id: Option<String>,
-    },
-
-    /// Stream chat message (unified: Humanity + external platforms).
-    #[serde(rename = "stream_chat")]
-    StreamChat {
-        content: String,
-        #[serde(default = "default_stream_source")]
-        source: String,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        source_user: Option<String>,
-        /// Populated server-side.
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        from: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        from_name: Option<String>,
-        #[serde(default)]
-        timestamp: u64,
-    },
-
-    /// Server broadcasts current stream info to all clients.
-    #[serde(rename = "stream_info")]
-    StreamInfo {
-        active: bool,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        streamer_name: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        streamer_key: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        title: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        category: Option<String>,
-        #[serde(default)]
-        viewer_count: u32,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        started_at: Option<u64>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        external_urls: Option<Vec<StreamExternalUrl>>,
-    },
-
-    /// Client requests current stream info.
-    #[serde(rename = "stream_info_request")]
-    StreamInfoRequest {},
-
-    /// Set external stream URLs (admin can add Twitch/YouTube/Rumble links).
-    #[serde(rename = "stream_set_external")]
-    StreamSetExternal {
-        urls: Vec<StreamExternalUrl>,
-    },
-
-    // ── Peer-to-Peer Trading ──
-
-    /// Client requests a trade with another user.
-    #[serde(rename = "trade_request")]
-    TradeRequest {
-        target_key: String,
-        #[serde(default)]
-        message: String,
-        /// The target's friendship pass for the sender, when the sender holds
-        /// one: the same v2 JSON `dm_put` carries. With a valid one
-        /// the request is unlimited; without it, it spends a knock and its note
-        /// is cut short (`handle_trade_request`, 2026-10-09). Optional so that
-        /// clients which do not send it yet keep working. The relay reads this
-        /// frame as raw JSON (`handle_trade_request`), so this variant only
-        /// documents the wire shape.
-        #[serde(default)]
-        friend_cert: Option<String>,
-    },
-
-    /// Client responds to a trade request (accept/reject).
-    #[serde(rename = "trade_response")]
-    TradeResponse {
-        trade_id: String,
-        accepted: bool,
-    },
-
-    /// Client updates items on their side of a trade.
-    #[serde(rename = "trade_update_items")]
-    TradeUpdateItems {
-        trade_id: String,
-        items: Vec<TradeItem>,
-    },
-
-    /// Client confirms a trade (both must confirm to complete).
-    #[serde(rename = "trade_confirm")]
-    TradeConfirm {
-        trade_id: String,
-        /// `TradeDataPayload::offers` as the person was shown it.
-        seen: String,
-    },
-
-    /// Client cancels a trade.
-    #[serde(rename = "trade_cancel")]
-    TradeCancel {
-        trade_id: String,
-    },
-
-    /// Server sends trade data to both parties.
-    #[serde(rename = "trade_data")]
-    TradeData {
-        trade: TradeDataPayload,
-    },
-
-    /// Server notifies that a trade was completed.
-    #[serde(rename = "trade_complete")]
-    TradeComplete {
-        trade_id: String,
-    },
-
-    /// Client requests list of their trades.
-    #[serde(rename = "trade_list_request")]
-    TradeListRequest {},
-
-    /// Server responds with trade list.
-    #[serde(rename = "trade_list")]
-    TradeList {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        target: Option<String>,
-        trades: Vec<TradeDataPayload>,
-    },
-}
-
-/// One line of a trade offer: an item of items.csv (handlers/trade_offers.rs holds it to that).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TradeItem {
-    pub item_type: String,
-    pub name: String,
-    #[serde(default)]
-    pub quantity: u32,
-    #[serde(default)]
-    pub description: String,
-    /// The item's id in items.csv, which is what a finished trade moves between backpacks
-    /// (2026-09-29). An offer without one is refused (handlers/trade_offers.rs).
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub reference_id: Option<String>,
-    /// Wear and grade of the offered stack, carried so a worn tool arrives
-    /// worn (2026-09-29), and shown to the other person before they confirm.
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub wear: Option<u32>,
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub quality: Option<u8>,
-}
-
-/// Trade data sent to clients.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct TradeDataPayload {
-    pub id: String,
-    pub initiator_key: String,
-    pub recipient_key: String,
-    pub status: String,
-    pub initiator_items: Vec<TradeItem>,
-    pub recipient_items: Vec<TradeItem>,
-    /// A number for the two offers as they stand; a confirmation says it back (2026-12-23).
-    pub offers: String,
-    pub initiator_confirmed: bool,
-    pub recipient_confirmed: bool,
-    pub created_at: i64,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub completed_at: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub message: Option<String>,
-}
-
-fn default_stream_source() -> String { "humanity".to_string() }
-
-/// External stream URL (e.g. Twitch/YouTube/Rumble embed links).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StreamExternalUrl {
-    pub platform: String,
-    pub url: String,
-}
-
-/// Active stream state tracked in memory.
-pub struct ActiveStream {
-    pub streamer_key: String,
-    pub streamer_name: String,
-    pub title: String,
-    pub category: String,
-    pub started_at: u64,
-    pub viewer_keys: HashSet<String>,
-    /// High-water mark of `viewer_keys.len()` across the stream's lifetime so
-    /// far (v0.645). `viewer_keys.len()` alone is only ever the CURRENT count
-    /// -- it's highest right at a join and only ever decreases from there, so
-    /// reading it at "leave" or "stop" time (as the persisted `viewer_peak`
-    /// column wants) systematically undercounts the real peak. Updated on
-    /// every join in `handle_stream_viewer_join`.
-    pub peak_viewers: usize,
-    pub external_urls: Vec<StreamExternalUrl>,
-    pub db_id: Option<i64>,
 }
 
 /// Federation server connection status (sent to clients).
@@ -2769,8 +2583,9 @@ pub struct PeerInfo {
     /// Custom status text.
     #[serde(default)]
     pub status_text: String,
-    /// The time on the key card this server holds for them, None for none (`PeerJoined`'s
-    /// `key_card_at`; the card itself is fetched with `key_card_request`).
+    /// The time on the key card this server holds for them, None for none: an app fetches the card itself
+    /// (`key_card_request`) when it has none pinned for them or this is newer. The card is never in a list:
+    /// each is 6 KB.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub key_card_at: Option<u64>,
     /// The most this person may upload in one file on this server, in MB (their role's
@@ -2866,29 +2681,6 @@ pub fn listing_from_db(l: &crate::relay::storage::MarketplaceListing) -> Listing
     }
 }
 
-/// Info about a registered user (online or offline) for the full user list.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UserInfo {
-    pub name: String,
-    pub public_key: String,
-    pub role: String,
-    pub online: bool,
-    pub key_count: usize,
-    #[serde(default = "default_online")]
-    pub status: String,
-    #[serde(default)]
-    pub status_text: String,
-    /// The time on the key card this server holds for them, None for none (`PeerJoined`'s
-    /// `key_card_at`).
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub key_card_at: Option<u64>,
-    /// When they said "I'm live" in their PUBLIC links (Unix ms; 2026-11-29,
-    /// storage/profile.rs `live_times`), None for not: the member list's "live" badge, shown
-    /// while `humanity_protocol::profile_links::live_shown` holds.
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub live: Option<u64>,
-}
-
 /// RAII guard that decrements the connection counter when dropped.
 /// Ensures accurate tracking regardless of how the connection handler exits.
 struct ConnectionGuard {
@@ -2903,7 +2695,21 @@ impl Drop for ConnectionGuard {
 
 /// A relay notice (`system`) as a socket frame.
 fn system_frame(words: String) -> Message {
-    Message::Text(serde_json::to_string(&RelayMessage::System { message: words }).unwrap().into())
+    Message::Text(notice_text(words))
+}
+
+/// A relay notice's text, for a frame that several sockets may be sent (handlers/game_moves.rs).
+pub fn notice_text(words: String) -> axum::extract::ws::Utf8Bytes {
+    serde_json::to_string(&RelayMessage::System { message: words }).unwrap().into()
+}
+
+/// How many bytes of its own a frame has.
+fn frame_len(frame: &Message) -> usize {
+    match frame {
+        Message::Text(t) => t.len(),
+        Message::Binary(b) => b.len(),
+        _ => 0,
+    }
 }
 
 /// Say `words` to a socket that has not signed in and close it, each within flood.rs
@@ -2976,6 +2782,22 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         tier: crate::relay::flood::Tier,
         /// The puzzle asked with the challenge, as (bits, when asked).
         puzzle: Option<(u8, Instant)>,
+    }
+    /// Ask `pending` to prove its key, with a puzzle of `bits` when Some. The nonce is fresh each time and is the puzzle's
+    /// seed, so it cannot be solved ahead or answered twice. The client signs the canonical preimage
+    ///   "hum/identify/v2\n" + audience + "\n" + nonce_hex + "\n" + public_key_hex
+    /// and returns it via IdentifyResponse. False: the socket is to be closed.
+    async fn ask_for_proof<S: futures::Sink<Message> + Unpin>(ws_tx: &mut S, state: &RelayState, pending: &mut PendingIdentify, bits: Option<u8>) -> bool {
+        let mut nonce = [0u8; 32];
+        if getrandom::fill(&mut nonce).is_err() {
+            tracing::error!("RNG failed for identify nonce");
+            return false;
+        }
+        pending.nonce = hex::encode(nonce);
+        pending.puzzle = bits.map(|bits| (bits, Instant::now()));
+        let puzzle = bits.map(crate::relay::flood::PuzzleAsk::of_bits);
+        let challenge = RelayMessage::IdentifyChallenge { nonce: pending.nonce.clone(), server_did: state.db.server_did().unwrap_or_default(), puzzle };
+        crate::relay::flood::send_within(ws_tx, Message::Text(serde_json::to_string(&challenge).unwrap().into())).await
     }
     let mut pending_identify: Option<PendingIdentify> = None;
     // The tier the socket signs in as (a bot's is decided at the gate too); set by each way in.
@@ -3057,7 +2879,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     identify_tries += 1;
                     let gate = state.flood.at_identify(&state.db, &client_ip, &public_key, slot.lane(), identify_tries, state.max_connections, Instant::now());
                     let (tier, puzzle_bits) = match gate {
-                        crate::relay::flood::Gate::Go { tier, puzzle } => (tier, puzzle),
+                        // A new account from an address that made its share in the hour is asked too (sign_ups.rs).
+                        crate::relay::flood::Gate::Go { tier, puzzle } => (tier, state.flood.harder(puzzle, crate::relay::handlers::sign_ups::puzzle_for_new(&state, &client_ip, &public_key))),
                         crate::relay::flood::Gate::Refuse { words, close } => {
                             tracing::warn!("Sign-in refused for address {}: {words}", crate::relay::client_addr::tag_for_log(&client_ip));
                             if close {
@@ -3091,44 +2914,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         signed_tier = crate::relay::flood::BOT_TIER;
                         (public_key, display_name, link_code, invite_code, None)
                     } else {
-                        // Human identity: issue the Dilithium nonce challenge.
-                        // Client must sign the canonical preimage
-                        //   "hum/identify/v2\n" + audience + "\n" + nonce_hex + "\n" + public_key_hex
-                        // and return it via IdentifyResponse before we bind.
-                        let mut nonce_bytes = [0u8; 32];
-                        if getrandom::fill(&mut nonce_bytes).is_err() {
-                            tracing::error!("RNG failed for identify nonce");
-                            continue;
-                        }
-                        let nonce = hex::encode(nonce_bytes);
-                        pending_identify = Some(PendingIdentify {
-                            public_key: public_key.clone(),
-                            display_name: display_name.clone(),
-                            link_code: link_code.clone(),
-                            invite_code: invite_code.clone(),
-                            key_card: key_card.clone(),
-                            nonce: nonce.clone(),
-                            sign_up_again,
-                            tier,
-                            puzzle: puzzle_bits.map(|bits| (bits, Instant::now())),
-                        });
-                        // The puzzle, when the gate asked for one, rides on the challenge: its seed is
-                        // this fresh nonce, so it cannot be solved ahead or answered twice. A socket
-                        // asked one has the puzzle's whole budget from now (the third review, finding
-                        // 5: a slow phone's solve outlasted the proving pool's ten seconds).
+                        // Human identity: the Dilithium nonce challenge before we bind, and the puzzle when
+                        // the gate asked for one. A socket asked one has the puzzle's whole budget from now
+                        // (the third review, finding 5: a slow phone's solve outlasted the proving pool's ten
+                        // seconds).
                         if puzzle_bits.is_some() {
                             identify_deadline = crate::relay::flood::deadline_with_puzzle(opened_at, identify_deadline, tokio::time::Instant::now());
                         }
-                        let puzzle = puzzle_bits.map(crate::relay::flood::PuzzleAsk::of_bits);
-                        let challenge = RelayMessage::IdentifyChallenge { nonce, server_did: state.db.server_did().unwrap_or_default(), puzzle };
-                        if !crate::relay::flood::send_within(&mut ws_tx, Message::Text(serde_json::to_string(&challenge).unwrap().into())).await {
+                        let mut pending = PendingIdentify { public_key, display_name, link_code, invite_code, key_card, nonce: String::new(), sign_up_again, tier, puzzle: None };
+                        if !ask_for_proof(&mut ws_tx, &state, &mut pending, puzzle_bits).await {
                             return;
                         }
+                        pending_identify = Some(pending);
                         continue;
                     }
                 }
                 Ok(RelayMessage::IdentifyResponse { sig_b64, audience, puzzle: answer }) => {
-                    let Some(pending) = pending_identify.take() else {
+                    let Some(mut pending) = pending_identify.take() else {
                         // Counted as a sign-in attempt (the final look of 2026-11-28): a reply to each,
                         // uncounted, let a socket that never reads fill the relay's send buffer.
                         identify_tries += 1;
@@ -3171,16 +2973,36 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                     // Who becomes a new account here (handlers/sign_ups.rs). A key this relay
                     // remembers erasing its account is told so and bound to nothing, unless the
-                    // person pressed Connect or Enter (BUG-135). Then the per-IP cap on NEW
-                    // identities (v0.280.0 anti-spam), which a key told it was erased never uses.
+                    // person pressed Connect or Enter (BUG-135). Then the per-address limit on NEW
+                    // accounts (v0.280.0 anti-spam), which a key told it was erased never uses.
                     if crate::relay::handlers::sign_ups::erased_at_identify(&state, &pending.public_key, pending.sign_up_again) {
                         // Its one send and its close, each within the limit (still before sign-in).
                         let _ = tokio::time::timeout(crate::relay::flood::SEND_WITHIN * 2, crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &pending.public_key)).await;
                         return;
                     }
-                    if crate::relay::handlers::sign_ups::new_identity_capped(&state, &client_ip, &pending.public_key) {
-                        refuse_unsigned(&mut ws_tx, crate::relay::handlers::sign_ups::NEW_IDENTITY_CAP_SENTENCE.to_string()).await;
-                        return;
+                    use crate::relay::handlers::sign_ups::NewAccount;
+                    match crate::relay::handlers::sign_ups::new_account(&state, &client_ip, &pending.public_key, pending.puzzle.is_some()) {
+                        NewAccount::In => {}
+                        NewAccount::TooMany => {
+                            refuse_unsigned(&mut ws_tx, crate::relay::handlers::sign_ups::TOO_MANY_NEW_ACCOUNTS.to_string()).await;
+                            return;
+                        }
+                        // Others of its address came in since it was asked for its proof: now with the puzzle, on
+                        // this same socket. It counts as a sign-in attempt, so a socket cannot ask for ever.
+                        NewAccount::Puzzle(bits) => {
+                            identify_tries += 1;
+                            if identify_tries > crate::relay::flood::TRIES_PER_SOCKET {
+                                refuse_unsigned(&mut ws_tx, crate::relay::flood::TOO_MANY_TRIES.to_string()).await;
+                                return;
+                            }
+                            identify_deadline = crate::relay::flood::deadline_with_puzzle(opened_at, identify_deadline, tokio::time::Instant::now());
+                            let bits = state.flood.harder(None, Some(bits));
+                            if !ask_for_proof(&mut ws_tx, &state, &mut pending, bits).await {
+                                return;
+                            }
+                            pending_identify = Some(pending);
+                            continue;
+                        }
                     }
                     // Verified — proceed to bind with the stashed fields.
                     (pending.public_key, pending.display_name, pending.link_code, pending.invite_code, pending.key_card)
@@ -3379,9 +3201,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     crate::relay::handlers::key_cards::keep_from_sign_in(&state, &public_key, card).await;
                 }
 
-                // A second socket for someone already here is the same person,
-                // not a new arrival (no "came online" below). BUG-112.
-                let already_here = crate::relay::handlers::live_conns::note_signed_in(&state, &public_key, my_conn_id).await;
+                // Counted among the person's sockets: a second one is no new arrival (BUG-112).
+                crate::relay::handlers::live_conns::note_signed_in(&state, &public_key, my_conn_id).await;
 
                 // Register peer and upload token mapping.
                 state.peers.write().await.insert(public_key.clone(), peer);
@@ -3416,66 +3237,25 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 info!("Peer connected");
 
-                // Whether the server has an owner goes to every socket ("Claim ownership" shows while not).
-                let unclaimed = state.claim_code.read().await.is_some();
-                let owner_state = RelayMessage::OwnerState { has_owner: !unclaimed };
+                // Whether the server has an owner goes to every socket: while not, the apps offer Claim
+                // ownership in Server settings, and nothing is written in the chat (BUG-771).
+                let owner_state = RelayMessage::OwnerState { has_owner: crate::relay::handlers::owner::has_owner(&state).await };
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&owner_state).unwrap().into())).await;
                 crate::relay::handlers::owner::accept::on_connect(&state, &public_key); // an owner change waiting on this key's check
 
-                // Send current peer list to the new peer, with THIS socket's own upload token
-                // on its own entry (R3-2: handlers/live_conns.rs `peer_list_for`).
+                // They are signed in: their own row, with THIS socket's own upload token (R3-2), and the
+                // owner's (handlers/live_conns.rs `peer_list_for`). Everybody else, their app asks for
+                // (handlers/member_list.rs).
                 let peers = crate::relay::handlers::live_conns::peer_list_for(&state, &public_key, &upload_token).await;
-
-                let list_msg = serde_json::to_string(&RelayMessage::PeerList {
-                    peers,
-                    server_version: Some(env!("BUILD_VERSION").to_string()),
-                    hidden_keys: Vec::new(), // peer_list_for already left them out
-                }).unwrap();
-                let _ = ws_tx.send(Message::Text(list_msg.into())).await;
+                let (total, online) = crate::relay::handlers::member_list::counts(&state).await;
+                let list = RelayMessage::PeerList { peers, server_version: Some(env!("BUILD_VERSION").to_string()), total, online };
+                let _ = ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await;
+                // Whom they blocked, sealed (handlers/block_lists.rs), before the channel list: an app
+                // fetches its mail on that, so it knows whom to turn away before it reads any.
+                let _ = ws_tx.send(Message::Text(crate::relay::handlers::block_lists::frame(&state, &public_key).into())).await;
 
                 // The name they go by here, which their app shows and keeps (handlers/names.rs).
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
-
-                // Unclaimed-server notice (v0.936): while no admin exists, tell
-                // each connecting (non-bot) user how the owner claims it. Tells
-                // a stranger nothing useful - the code itself only exists on
-                // the host's console/disk. Said on THIS socket only (W9, 2026-10-11): a Private
-                // reaches every socket of the key, so the Chat tab repeated it each time a
-                // standalone page signed in or a socket reconnected.
-                // After the peer list: a System line before it is a refused sign-in to a page
-                // (web/shared/relay-session.js), so Files, Market and Settings read it as one (BUG-611).
-                if !public_key.starts_with("bot_") && unclaimed {
-                    let notice = RelayMessage::System { message: crate::relay::handlers::owner::UNCLAIMED_NOTICE.to_string() };
-                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&notice).unwrap().into())).await;
-                }
-
-                // Send full user list (online + offline) to the new peer.
-                if let Ok(all_users) = state.db.list_all_users_with_keys() {
-                    let online_names: std::collections::HashSet<String> = state
-                        .peers
-                        .read()
-                        .await
-                        .values()
-                        .filter_map(|p| p.display_name.clone())
-                        .map(|n| n.to_lowercase())
-                        .collect();
-                    let statuses_snap2 = state.user_statuses.read().await;
-                    let lives = state.db.live_times().unwrap_or_default(); // the "live" badges (2026-11-29)
-                    let users: Vec<UserInfo> = all_users
-                        .into_iter()
-                        .map(|(name, first_key, role, key_count)| {
-                            // Bot accounts (bot_ prefix keys) are always shown as online.
-                            let online = first_key.starts_with("bot_") || online_names.contains(&name.to_lowercase());
-                            let (us, ust) = statuses_snap2.get(&name.to_lowercase()).cloned().unwrap_or(("online".to_string(), String::new()));
-                            let key_card_at = state.db.key_card_at(&first_key);
-                            let live = lives.get(&name.to_lowercase()).copied();
-                            UserInfo { name, public_key: first_key, role, online, key_count, status: us, status_text: ust, key_card_at, live }
-                        })
-                        .collect();
-                    drop(statuses_snap2);
-                    let ful_msg = serde_json::to_string(&RelayMessage::FullUserList { users }).unwrap();
-                    let _ = ws_tx.send(Message::Text(ful_msg.into())).await;
-                }
 
                 // The user's own full profile on connect, so the client can pre-fill its editor: only
                 // for a name registered to this key (handlers/profile.rs `own_copy_on_connect`).
@@ -3483,12 +3263,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     let _ = ws_tx.send(Message::Text(serde_json::to_string(&frame).unwrap().into())).await;
                 }
 
-                // Send channel list with category info.
+                // Send the channel list.
                 {
-                    let channel_infos = build_channel_list(&state.db);
-                    let categories: Vec<CategoryInfo> = state.db.list_categories().unwrap_or_default().into_iter()
-                        .map(|(id, name, pos)| CategoryInfo { id, name, position: pos }).collect();
-                    let ch_msg = serde_json::to_string(&RelayMessage::ChannelList { channels: channel_infos, categories: Some(categories) }).unwrap();
+                    let ch_msg = serde_json::to_string(&RelayMessage::ChannelList { channels: build_channel_list(&state.db) }).unwrap();
                     let _ = ws_tx.send(Message::Text(ch_msg.into())).await;
                 }
 
@@ -3548,24 +3325,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // against a guessed 2,000 and showed nothing past the real limit before sending.
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::broadcast::line_limit_message(&state, &public_key)).unwrap().into())).await;
 
-                // Announce to everyone — unless this member hides their
-                // presence (privacy tiers, 2026-08-23). Their key card's
-                // time still reaches peers via the masked full-user-list
-                // row, so DMs keep working; only the live "came online"
-                // signal is withheld.
+                // Whoever has the list open or knows them hears of it within the second; for a member who
+                // hides their presence, nothing in their row changes (handlers/member_list.rs).
                 let peer_role = state.db.get_role(&public_key).unwrap_or_default();
-                if !state.db.presence_hidden(&public_key) && !already_here {
-                    let key_card_at = state.db.key_card_at(&public_key);
-                    let _ = state.broadcast_tx.send(RelayMessage::PeerJoined {
-                        public_key,
-                        display_name: final_name,
-                        role: peer_role.clone(),
-                        key_card_at,
-                    });
-                }
-
-                // Broadcast updated full user list to all clients.
-                broadcast_full_user_list(&state).await;
+                if let Some(name) = &final_name { crate::relay::handlers::member_list::came_or_went(&state, name); }
 
                 // Auto-unlock: if an admin/mod connects and lockdown was auto-set, lift it.
                 if is_staff_role(&peer_role) {
@@ -3593,9 +3356,19 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
     // Spawn a task to forward broadcast messages to this client.
     let my_key_for_broadcast = my_key.clone();
+    let my_id = crate::relay::flood::key_id(&my_key);
     let state_for_broadcast = state.clone();
     let mut attack_pictures = state.attack_pictures.subscribe();
+    let (ask_tx, mut asks) = tokio::sync::mpsc::channel(16);
     let mut send_task = tokio::spawn(async move {
+        // Which members this socket is looking at (handlers/member_list.rs).
+        let mut members = crate::relay::handlers::member_list::View::of(my_id);
+        // What goes out is counted for the month (traffic.rs).
+        let counted = state_for_broadcast.clone();
+        let mut ws_tx = ws_tx.with(move |frame: Message| {
+            counted.traffic.sent(frame_len(&frame));
+            futures::future::ready(Ok::<_, axum::Error>(frame))
+        });
         loop {
             let next = tokio::select! {
                 biased;
@@ -3607,6 +3380,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         if ws_tx.send(Message::Binary(bytes.into())).await.is_err() {
                             break;
                         }
+                    }
+                    continue;
+                }
+                // What this person's app asks about who is here (handlers/member_list.rs).
+                Some(ask) = asks.recv() => {
+                    let Some(answer) = members.answer(&state_for_broadcast, ask).await else { continue };
+                    if ws_tx.send(Message::Text(serde_json::to_string(&answer).unwrap().into())).await.is_err() {
+                        break;
                     }
                     continue;
                 }
@@ -3626,6 +3407,17 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 break;
             }
 
+            // This person's part of what the crowd is sent, some 30 times a second: before the rest.
+            if let RelayMessage::GameEach(each) = &msg {
+                let mut open = true;
+                for frame in each.for_key(&my_id) {
+                    state_for_broadcast.traffic.sent_of_the_world(frame_len(frame));
+                    open = open && ws_tx.send(frame.clone()).await.is_ok();
+                }
+                if !open { break; }
+                continue;
+            }
+
             // Don't echo typing indicators back to the sender.
             // Chat messages ARE echoed to support multi-device (web + native same key).
             // Each client deduplicates by timestamp if needed.
@@ -3636,8 +3428,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if should_skip {
                 continue;
             }
-            // A broadcast peer list without the presence-hidden people, but for this socket's own (BUG-278).
-            let msg = crate::relay::handlers::live_conns::for_socket(msg, &my_key_for_broadcast);
+            // What changed about members: this socket's part of it, or nothing (handlers/member_list.rs).
+            let msg = match msg {
+                RelayMessage::MembersMoved(moved) => match members.part(&moved) { Some(part) => part, None => continue },
+                other => other,
+            };
             // The voice list without the channels this person may not read (voice_access.rs).
             let msg = crate::relay::handlers::voice_access::for_socket(&state_for_broadcast.db, msg, &my_key_for_broadcast);
             // A channel's lines, reactions and pins only to a socket that may read it (chat_access.rs).
@@ -3659,6 +3454,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 if to != &my_key_for_broadcast {
                     continue;
                 }
+            }
+            // Their block list changed: this socket reads what is held now, or skips another person's.
+            if let RelayMessage::BlockList { to: ref who, failed } = msg {
+                if who != &my_key_for_broadcast { continue; }
+                use crate::relay::handlers::block_lists;
+                let blocks = if failed { block_lists::failed_frame() } else { block_lists::frame(&state_for_broadcast, who) };
+                if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
+                continue;
             }
             // "Who can reach me": the settings to the person's own sockets, a refusal to its sender.
             if let RelayMessage::ReachSettings { to: ref who, .. } | RelayMessage::ReachRefused { sender: ref who, .. } = msg {
@@ -3806,19 +3609,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 }
             }
 
-            // Stream signaling: only deliver to the target peer.
-            if let RelayMessage::StreamOffer { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-            if let RelayMessage::StreamAnswer { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-            if let RelayMessage::StreamIce { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-
-
-
             // FriendCodeResponse: only deliver to the target client.
             if let RelayMessage::FriendCodeResponse { ref target, .. } = msg {
                 match target {
@@ -3909,6 +3699,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // Convert to a regular system message before sending.
                 let sys = RelayMessage::System { message: message.clone() };
                 let json = serde_json::to_string(&sys).unwrap();
+                if message.starts_with("__game__") {
+                    state_for_broadcast.traffic.sent_of_the_world(json.len());
+                }
                 if ws_tx.send(Message::Text(json.into())).await.is_err() {
                     break;
                 }
@@ -3919,12 +3712,15 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if ws_tx.send(Message::Text(json.into())).await.is_err() {
                 break;
             }
-            // What this socket skipped may have been a voice list: who is in voice now (voice_access.rs).
+            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs) or a
+            // change of their block list, sent afresh at once, or a change about a member: the app asks
+            // about those again itself.
             if matches!(msg, RelayMessage::Resync) {
-                let list = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
-                if ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await.is_err() {
-                    break;
-                }
+                state_for_broadcast.queue_watch.skipped(Instant::now());
+                let voices = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
+                if ws_tx.send(Message::Text(serde_json::to_string(&voices).unwrap().into())).await.is_err() { break; }
+                let blocks = crate::relay::handlers::block_lists::frame(&state_for_broadcast, &my_key_for_broadcast);
+                if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
             }
         }
     });
@@ -4029,7 +3825,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             Some("cert_revoke") => { crate::relay::handlers::friend_passes::handle_cert_revoke(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("cert_list") => { crate::relay::handlers::door::handle_cert_list(&state_clone, &my_key_for_recv); continue; }
                             Some("cert_restore") => { crate::relay::handlers::door::handle_cert_restore(&state_clone, &my_key_for_recv, &raw); continue; }
+                            // Who is here (handlers/member_list.rs): answered by the send loop above. More than 16
+                            // questions waiting are dropped.
+                            Some(kind) if crate::relay::handlers::member_list::Ask::KINDS.contains(&kind) => {
+                                if let Some(ask) = crate::relay::handlers::member_list::Ask::read(&raw) { let _ = ask_tx.try_send(ask); }
+                                continue;
+                            }
                             Some("key_card_request") => { crate::relay::handlers::key_cards::handle_request(&state_clone, &my_key_for_recv, &raw); continue; }
+                            Some("block_list_put") => { crate::relay::handlers::block_lists::handle_put(&state_clone, &my_key_for_recv, &raw); continue; }
                             Some("reach_set") => { crate::relay::handlers::reach::handle_reach_set(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("call_credentials") => { crate::relay::call_credentials::handle(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some(kind @ ("report_v2" | "reports_list" | "report_decide")) => { crate::relay::handlers::reports::handle(&state_clone, &my_key_for_recv, kind, &raw, &text).await; continue; }
@@ -4038,34 +3841,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 crate::relay::handlers::owner::handle(&state_clone, &my_key_for_recv, kind, &raw, &mut owner_claim_misses).await;
                                 continue;
                             }
-                            // ── Trade messages ──
-                            Some("trade_request") => {
-                                handle_trade_request(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_response") => {
-                                handle_trade_response(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_update_items") => {
-                                handle_trade_update_items(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_confirm") => {
-                                handle_trade_confirm(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_cancel") => {
-                                handle_trade_cancel(&state_clone, &my_key_for_recv, &raw).await;
-                                continue;
-                            }
-                            Some("trade_list_request") => {
-                                handle_trade_list_request(&state_clone, &my_key_for_recv).await;
-                                continue;
-                            }
                             // ── Game state messages ──
                             Some("game_join") => {
-                                handle_game_join(&state_clone, &my_key_for_recv, my_conn_id, &raw).await;
+                                handle_game_join(&state_clone, &my_key_for_recv, my_conn_id, &raw, (&client_ip, my_tier)).await;
+                                continue;
+                            }
+                            // "Are you still there?" answered (world_line.rs).
+                            Some("game_here") => {
+                                state_clone.line().here(&my_key_for_recv, Instant::now());
+                                continue;
+                            }
+                            // Their connection missed messages: who is in their view now, against whom they draw.
+                            Some("game_view_again") => {
+                                crate::relay::handlers::game_interest::view_again(&state_clone, &my_key_for_recv, &raw).await;
+                                continue;
+                            }
+                            Some("game_bring") => {
+                                crate::relay::world_line::bring(&state_clone, &my_key_for_recv, &raw);
                                 continue;
                             }
                             Some("game_leave") => {
@@ -4128,8 +3920,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 super::handlers::attacks::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
-                            // Where you live on the ship, and choosing a home while you hold none (ship homes increment 6, home_plots.rs).
-                            Some(kind @ ("game_home_request" | "game_choose_home")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            // Putting a thing down, picking one up, holding one out, and one's own list of them (2026-12-23).
+                            Some(kind @ ("game_put_down" | "game_pick_up" | "game_offer_off" | "game_lend_back" | "game_moves_request" | "game_moves_had")) => {
+                                super::handlers::lying::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
+                                continue;
+                            }
+                            // Where you live on the ship, choosing a home while you hold none, and moving it (home_plots.rs).
+                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list" | "game_home_guests")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            // Which of my friends' homes may I come into? (home_guests.rs)
+                            Some("game_friends_homes") => { super::handlers::home_guests::friends_homes(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // A knock at somebody's door, and what they say to it (home_knocks.rs).
+                            Some("game_knock") => { super::handlers::home_knocks::knock(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("game_let_in") => { super::handlers::home_knocks::let_in(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // Who is in my home, and showing one of them out (home_show_out.rs).
+                            Some("game_in_my_home") => { super::handlers::home_show_out::in_my_home(&state_clone, &my_key_for_recv).await; continue; }
+                            // What I built at a home I shared goes home with me (home_shared.rs).
+                            Some("game_things_home") => { super::handlers::home_shared::things_home(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("game_show_out") => { super::handlers::home_show_out::show_out(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             _ => {} // Fall through to normal RelayMessage handling
                         }
                     }
@@ -4200,6 +4007,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                     let post = if read_only { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members };
                                                     match state_clone.db.create_channel(&ch_name, &ch_name, desc_opt, &my_key_for_recv, post) {
                                                         Ok(true) => {
+                                                            crate::relay::default_channels::settle_if_default(&state_clone.db, &ch_name);
                                                             // Broadcast updated channel list to everyone.
                                                             broadcast_channel_list(&state_clone);
                                                             let ro_label = if read_only { " (read-only)" } else { "" };
@@ -4475,7 +4283,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         }
                                         "/users" => {
                                             {
-                                                match state_clone.db.list_all_users_with_keys() {
+                                                match state_clone.db.members_with_keys() {
                                                     Ok(users) => {
                                                         let online_names: std::collections::HashSet<String> = state_clone.peers.read().await.values()
                                                             .filter_map(|p| p.display_name.clone())
@@ -4483,7 +4291,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                             .collect();
 
                                                         let mut lines = vec![format!("👥 Registered users ({}):", users.len())];
-                                                        for (name, _, role, key_count) in &users {
+                                                        for (name, keys, role) in &users {
                                                             let is_online = online_names.contains(&name.to_lowercase());
                                                             let status = if is_online { "🟢" } else { "⚫" };
                                                             let role_badge = match role.as_str() {
@@ -4494,7 +4302,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                                 "muted" => " 🔇",
                                                                 _ => "",
                                                             };
-                                                            let devices = if *key_count > 1 { format!(" ({} devices)", key_count) } else { String::new() };
+                                                            let devices = if keys.len() > 1 { format!(" ({} devices)", keys.len()) } else { String::new() };
                                                             lines.push(format!("  {} {}{}{}", status, name, role_badge, devices));
                                                         }
                                                         let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: lines.join("\n") };
@@ -4959,92 +4767,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 });
                                             }
                                         }
-                                        "/category-create" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can create categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let cat_name = trimmed.split_whitespace().nth(1).unwrap_or("").to_string();
-                                                if cat_name.is_empty() {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-create <name>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    match state_clone.db.create_category(&cat_name, 100) {
-                                                        Ok(_id) => {
-                                                            broadcast_channel_list(&state_clone);
-                                                            let sys = RelayMessage::System { message: format!("📁 Category '{}' created.", cat_name) };
-                                                            let _ = state_clone.broadcast_tx.send(sys);
-                                                        }
-                                                        Err(e) => {
-                                                            tracing::error!("Category create error: {e}");
-                                                            let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Error: {e}") };
-                                                            let _ = state_clone.broadcast_tx.send(private);
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        "/category-delete" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can delete categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let cat_name = trimmed.split_whitespace().nth(1).unwrap_or("").to_string();
-                                                if cat_name.is_empty() {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-delete <name>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.delete_category(&cat_name).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let sys = RelayMessage::System { message: format!("📁 Category '{}' deleted.", cat_name) };
-                                                    let _ = state_clone.broadcast_tx.send(sys);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Category '{}' not found.", cat_name) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
-                                        "/category-rename" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can rename categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                                                if parts.len() < 3 {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-rename <old> <new>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.rename_category(parts[1], parts[2]).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Renamed category '{}' to '{}'.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Category '{}' not found.", parts[1]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
-                                        "/channel-category" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can set channel categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                                                if parts.len() < 3 {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /channel-category <channel> <category>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.set_channel_category(parts[1], parts[2]).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Moved #{} to category '{}'.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Channel '{}' or category '{}' not found.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
                                         _ => {
                                             let private = RelayMessage::Private {
                                                 to: my_key_for_recv.clone(),
@@ -5367,7 +5089,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // spreadsheet (v0.192.0). Voice toggle persists
                             // across server restarts because all four flags
                             // live in the SQLite `channels` table.
-                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars } => {
+                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars, pinned_text, keep_minutes, heading } => {
                                 let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
                                 if !is_admin_role(&role) {
                                     let private = RelayMessage::Private {
@@ -5406,10 +5128,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     if let Some(n) = max_chars {
                                         let _ = state_clone.db.set_channel_max_chars(&channel_id, n);
                                     }
+                                    if let Some(text) = pinned_text.as_ref() {
+                                        let _ = state_clone.db.set_channel_pinned_text(&channel_id, text);
+                                    }
+                                    if let Some(heading) = heading.as_ref() {
+                                        let _ = state_clone.db.set_channel_heading(&channel_id, heading);
+                                    }
+                                    if let Some(minutes) = keep_minutes {
+                                        let _ = state_clone.db.set_channel_keep_minutes(&channel_id, minutes);
+                                    }
                                     // Rebroadcast — every connected client
                                     // gets a fresh channel_list and updates
                                     // its local chat_channels accordingly.
                                     broadcast_channel_list(&state_clone);
+                                    if keep_minutes.is_some() {
+                                        // A shorter time holds at once.
+                                        crate::relay::handlers::keep_time::sweep_rooms(&state_clone).await;
+                                    }
                                 }
                             }
                             // Server settings — request current state (v0.200.0).
@@ -5882,9 +5617,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     if let Some(ref name) = p.display_name {
                                         let _ = state_clone.db.save_user_status(name, &status, &status_text);
                                         state_clone.user_statuses.write().await.insert(name.to_lowercase(), (status.clone(), status_text.clone()));
-                                        // Broadcast updated peer/user lists so everyone sees the status change.
-                                        broadcast_peer_list(&state_clone).await;
-                                        broadcast_full_user_list(&state_clone).await;
+                                        crate::relay::handlers::member_list::tell_of(&state_clone, &[name]).await;
                                     }
                                 }
                             }
@@ -6021,38 +5754,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // fake federated chat could be injected. Removed
                             // 2026-08-13 (federation repair); the variants
                             // fall through to the unhandled-type log below.
-                            // ── Streaming ──
-                            RelayMessage::StreamStart { title, category } => {
-                                handle_stream_start(&state_clone, &my_key_for_recv, title, category).await;
-                            }
-                            RelayMessage::StreamStop {} => {
-                                handle_stream_stop(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamOffer { to, data, .. } => {
-                                handle_stream_offer(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamAnswer { to, data, .. } => {
-                                handle_stream_answer(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamIce { to, data, .. } => {
-                                handle_stream_ice(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamViewerJoin { .. } => {
-                                handle_stream_viewer_join(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamViewerLeave { .. } => {
-                                handle_stream_viewer_leave(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamChat { content, source, source_user, .. } => {
-                                handle_stream_chat(&state_clone, &my_key_for_recv, content, source, source_user).await;
-                            }
-                            RelayMessage::StreamInfoRequest {} => {
-                                handle_stream_info_request(&state_clone).await;
-                            }
-                            RelayMessage::StreamSetExternal { urls } => {
-                                handle_stream_set_external(&state_clone, &my_key_for_recv, urls).await;
-                            }
-
                             _ => {
                                 // Ignore other message types from clients.
                             }
@@ -6103,43 +5804,32 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     // Running the cleanup then would remove that live session's peer entry,
     // despawn its player, and drop it from voice. So: if the registration no
     // longer carries our id, this connection has been superseded and there is
-    // nothing of ours left to tidy.
-    let superseded = state
-        .peers
-        .read()
-        .await
-        .get(&my_key)
-        .is_some_and(|p| p.conn_id != my_conn_id);
-    if superseded {
-        tracing::debug!(
-            "socket {my_conn_id} was superseded by a newer connection; \
-             skipping teardown"
-        );
+    // nothing of ours left to tidy. Looked at and taken off in one step (BUG-765).
+    let Ok(left) = crate::relay::handlers::live_conns::take_off_the_list(&state, &my_key, my_conn_id).await else {
+        tracing::debug!("socket {my_conn_id} was superseded by a newer connection; skipping teardown");
         return;
-    }
+    };
 
-    // Clean up: remove peer, clear kicked status, remove upload token, and announce departure.
+    // Clean up: clear kicked status, remove upload token, and announce departure.
     let disconnected_role = state.db.get_role(&my_key).unwrap_or_default();
     let mut departed_name: Option<String> = None;
-    {
-        let mut peers = state.peers.write().await;
-        if let Some(peer) = peers.remove(&my_key) {
-            if let Some(ref token) = peer.upload_token {
-                state.upload_tokens.write().await.remove(token);
-            }
-            departed_name = peer.display_name;
+    if let Some(peer) = left {
+        if let Some(ref token) = peer.upload_token {
+            state.upload_tokens.write().await.remove(token);
         }
+        departed_name = peer.display_name;
     }
     state.kicked_keys.write().await.remove(&my_key);
 
     // Give the player their grace period in the world rather than despawning
     // them outright; `sweep_link_dead` collects them if they never come back.
     // Skipped when this socket's own game seat already did (a second run
-    // would restart the grace clock), and likewise for voice.
-    if !seats_left.game { handle_game_disconnect(&state, &my_key).await; }
+    // would restart the grace clock), and likewise for voice; and for a seat
+    // the person's next socket has taken by now, which is not this one's to give up.
+    if !seats_left.game { crate::relay::handlers::live_conns::depart_game_seat(&state, &my_key).await; }
 
     // Remove from voice rooms and clear status text on disconnect.
-    if !seats_left.voice { leave_voice_room(&state, &my_key).await; }
+    if !seats_left.voice { crate::relay::handlers::live_conns::leave_voice_unless_rejoined(&state, &my_key).await; }
     // Clear status text on disconnect (keep status preference), under the name
     // this session used: status is saved under the live registration's name,
     // so no database guess is needed (review, 2026-10-02).
@@ -6148,19 +5838,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         if let Some(entry) = state.user_statuses.write().await.get_mut(&name.to_lowercase()) {
             entry.1 = String::new(); // clear status text
         }
+        // Whoever has the list open or knows them hears of it, with whoever else leaves within the second.
+        crate::relay::handlers::member_list::came_or_went(&state, &name);
     }
 
     info!("Peer disconnected");
-    // Presence-hidden members leave as silently as they arrived.
-    if !state.db.presence_hidden(&my_key) {
-        let _ = state.broadcast_tx.send(RelayMessage::PeerLeft {
-            public_key: my_key.clone(),
-        });
-    }
-
-    // Broadcast updated full user list to all clients.
-    broadcast_full_user_list(&state).await;
-
     // Auto-lockdown with grace period: if no admins/mods remain, wait 30s
     // before locking down. Prevents false lockdowns during deploy restarts.
     // Disabled when REGISTRATION_DEFAULT_OPEN=true (default behavior).

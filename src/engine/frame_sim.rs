@@ -121,15 +121,34 @@ pub(crate) fn bridges_slice(parts: SimParts<'_>, place: &BodyPlace<'_>) {
     // The mining drone: its Settings mode, the Mining panel's Repair/Cancel, its battery and wear
     // on the panel (first-hour audit S5).
     crate::engine::drone::bridge_gui(gui, data);
-    // The rooms the farm keeps air for, and which of them stand open to the ring's.
-    humanity_systems::farming::humidity::publish_room_bounds(data, &gui.world.room_bounds, place.air.as_ref());
-    // The refinery's recipes at the Machine speed level in play, and their rows on the Crafting page.
+    // The rooms the farm keeps air for, and which of them stand open to the ring's: once the ship has changed, since that goes
+    // through every room there is.
+    // reuse: site: the farm's rooms, tagged with the ship's revision, how many there are and which lids are open; found again every
+    // frame with the switch off.
+    let now = FarmRooms { ship_rev: gui.build.ship_rev, rooms: gui.world.room_bounds.len(), lids: place.air.as_ref().map(|a| (a.home_open, a.home.len())) };
+    if !humanity_core::reuse::keeps(data.get::<FarmRooms>(FarmRooms::KEY).copied(), now, humanity_core::reuse::enabled()) {
+        humanity_systems::farming::humidity::publish_room_bounds(data, &gui.world.room_bounds, place.air.as_ref());
+        data.insert(FarmRooms::KEY, now);
+    }
+    // The refinery's recipes at the Machine speed level in play, and their rows on the Workshop page.
     crate::engine::machine_speed::bridge_gui(gui, data);
     // The GUI's requests into the systems' channels (engine/frame_sim_requests.rs).
     crate::engine::frame_sim_requests::carry(gui, data, world);
     // The quests' glue: views that came on screen and guides opened, as quest events
     // (engine/quest_hooks.rs; on the step so the soak's routine counts them too, 2026-11-20).
     crate::engine::quest_hooks::report(gui, data);
+}
+
+/// What the farm's rooms were last published from (`bridges_slice`).
+#[derive(Clone, Copy, PartialEq)]
+struct FarmRooms {
+    ship_rev: u64,
+    rooms: usize,
+    lids: Option<(bool, usize)>,
+}
+
+impl FarmRooms {
+    const KEY: &'static str = "farm_rooms_of";
 }
 
 /// What one step reads and writes: the simulation's own parts.
@@ -174,6 +193,8 @@ pub(crate) fn systems_slice(parts: SimParts<'_>, clock: &FrameClock, site: &Fall
     // A death the tick recorded, and the packs Realistic deaths leave (before the
     // periodic save below, so no save holds a death with a full backpack).
     crate::engine::death_pack::after_tick(world, data, gui, world_loaded, world_dt, site);
+    // What was put down and has lain about too long comes home (2026-12-23).
+    crate::engine::giving::after_tick(world, data, gui, world_loaded, world_dt);
     // Backpack overflow from "Take to backpack" goes back to the
     // container it came from (2026-09-25; it used to vanish).
     let returned: Vec<(String, u32)> = data

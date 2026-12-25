@@ -8,7 +8,7 @@
    the narrowest card, none of the last 100 real headlines is cut), Release notes. */
 .update-card {
   display: flex; flex-direction: column; gap: 6px; padding: 12px 14px;
-  background: var(--bg-card); border: 1px solid var(--border); border-top: 3px solid var(--accent);
+  background: var(--bg-card); border: var(--line); border-top: 3px solid var(--accent);
   border-radius: var(--radius-lg); min-width: 0;
 }
 .update-card-head { display: flex; justify-content: space-between; gap: 8px; font-size: var(--text-sm); }

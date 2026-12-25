@@ -519,7 +519,7 @@ These are past this guide:
 The game's walls and roofs are not framed, and nothing in this guide is
 practised in it.
 
-- **Walls are single pieces.** A Wood Wall from the Avatar page's Crafting section is one
+- **Walls are single pieces.** A Wood Wall from the Workshop page is one
   piece 4 metres long, 3 metres high and 0.2 m thick, made from 6 Wood
   Planks and nothing else: no studs, plates, headers, braces or nails.
   A Wood Wall with Door takes 9 planks and has a 1 by 2.1 metre doorway,
@@ -549,9 +549,9 @@ practised in it.
   Gameplay > Play mode), where crafting uses up its materials, so sawing
   planks takes logs. In Creative, or in Dev if you choose it, crafting
   uses up no materials while the Avatar page's Creative mode switch
-  is on, so sawing planks uses up no logs, though the Avatar page's Crafting section
+  is on, so sawing planks uses up no logs, though the Workshop page
   still wants them on hand. In every mode, building a wall from
-  the Avatar page's Crafting section takes its planks from your pack or the home's
+  the Workshop page takes its planks from your pack or the home's
   storage, and on a planet only from what you carry.
 - **Starting from the default home.** Settings > Gameplay > "Start every
   session from the default home" is off by default, so what you built

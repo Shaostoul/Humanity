@@ -45,9 +45,11 @@ how the role moves while the owner is alive (the handover), and what happens if 
 3. The code is in no message to any client and no answer of any route: the data-file routes refuse
    that file even to admins (`storage/data_files.rs` `SERVER_ONLY`, BUG-346). Only someone with access
    to the server machine can read it. That is the whole proof of being the operator.
-4. While there is no owner, everyone who signs in is told so (`UNCLAIMED_NOTICE`) and both apps show
-   **Claim ownership** (`owner_state {has_owner: false}`): desktop Server Settings > Overview; website a
-   line in the chat with a button, `/claim` alone, or the command palette. The person pastes the code
+4. While there is no owner, both apps offer **Claim ownership** in Server settings: the desktop app on
+   Overview (`owner_state {has_owner: false}`), the website on the card somebody who is no admin meets
+   there (`has_owner` of `/api/server-info`), whose button opens the window in the chat
+   (`/chat#owner=claim`); `/claim` alone and the command palette open it too. Nothing about it is written
+   in the chat (BUG-771): only one person can act on it, and the log says where to paste the code. The person pastes the code
    (`owner_claim {code}`) or types `/claim <code>` in the chat; both apps keep every line starting with
    `/claim` out of every message and send it to the server alone.
 5. `handlers::owner::claim` compares the code in constant time, every time. Wrong codes are counted per
@@ -146,6 +148,7 @@ Nothing here is meant to be modded: every limit protects the role.
 | Frame or route | Direction | Purpose |
 |---|---|---|
 | `owner_state {has_owner}` | relay to everyone | show or hide Claim ownership |
+| `GET /api/server-info`, `has_owner` | relay to anyone | the same, for the website's Server settings page |
 | `owner_claim {code, typed?}`, `/claim <code>` | app to relay | the claim |
 | `owner_reply {kind, ok, message}` | relay to the one who acted | the answer, in words |
 | `owner_change_begin {action}`, `owner_change_ready`, `owner_change_finish {grant}`, `owner_change_cancel` | owner and relay | a handover or successor change, phase 1 |
@@ -208,7 +211,7 @@ from a checkout writes it there.
 ## 8. Where to look
 
 - `src/relay/handlers/owner.rs`: the claim (`mint_claim_code`, `claim`, `CLAIM_CODE_FILE`,
-  `UNCLAIMED_NOTICE`), the change flow and its slot, the minute's checks.
+  `has_owner`), the change flow and its slot, the minute's checks.
 - `src/relay/handlers/owner_accept.rs`: a recipient's check and acceptance.
 - `src/relay/storage/owner.rs`: `OWNER_ROLE`, `write_role_in`, `claim_owner`, `successor`, `owner_log`.
 - `src/relay/storage/owner_handover.rs`: re-wrapping, the two phases, carrying a change out.

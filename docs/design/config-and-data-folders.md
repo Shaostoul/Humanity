@@ -40,7 +40,7 @@ their user profile.
 
 | Mode | How it is recognised | Game data | The person's files |
 |---|---|---|---|
-| **Portable** | a `portable.txt` file beside the exe | `data/` beside the exe | beside the exe: `config.json`, `saves/`, `logs/`, `ai/` |
+| **Portable** | a `portable.txt` file beside the exe | `data/` beside the exe | beside the exe: `config.json`, `saves/`, `logs/`, `ai/`, `program/` |
 | **LegacyBesideExe** | a `data/` folder beside the exe, no marker | `data/` beside the exe | the OS folder |
 | **Installed** | the OS folder holds `config.json`, `data/` or `saves/` | the OS folder's `data/` | the OS folder |
 | **Undecided** | none of the above | nothing written yet | nothing written yet |
@@ -80,6 +80,7 @@ the exe has no `data/` beside it and the OS folder holds nothing.
 | `backups/saves/` | beside `saves/` | `persistence::backups_dir` |
 | `logs/` (`game.log`, `game.prev.log`, `game-crash.log`) | beside the exe when Portable, else `%APPDATA%\HumanityOS\logs`, else `~/.local/share/HumanityOS/logs` | `log_files::log_dir` (`src/log_files.rs:32`) |
 | `ai/` (the AI engine and models the person chose) | beside the exe when Portable, else the OS folder | `src/ai/paths.rs` `ai_root` |
+| `program/` (Windows: the versions of HumanityOS's big part, and which one runs; [updater.md](updater.md)) | beside the exe when Portable, else the OS folder | `humanity_first::place::parts_folder` |
 | `updates/`, `kept-edits/` | beside the data folder | `updater::updates_folder_for`, `data_sync::KEPT_EDITS_DIR` |
 
 What every file in the person's folder holds, and how the private stores are sealed, is written up in
@@ -97,6 +98,20 @@ whose parent holds `Cargo.toml`), so a build run from a checkout always reads th
 data folder with `world/solar_system.ron`; then the first candidate. The answer is published once as
 `storage::DATA_DIR` (`src/engine/engine_boot.rs:50`) and read through `storage::data_dir()` by about
 fifty files. The `assets/` folder is the one beside it (`storage::assets_dir`).
+
+### The folder the app works in
+
+About 280 files open `data/...` relative to the working folder, which is whatever folder started the
+program: the exe's for a double-click, Windows' system folder for the start at sign-in. So the base
+service and the game take **the data folder's parent** as their working folder as soon as they run,
+before anything reads a file (`src/start_folder.rs` `settle`, called first thing in `src/program.rs`; BUG-725,
+2026-12-23), as the phone's app does (`src/android.rs` `use_app_folder`). Each log says where the program
+was started and where it works. Three cases stay where they are: a start in a folder whose `data` is
+that same data folder, a link to it included (every rig, whose requests and pictures go in its own
+folder); a new computer with no data folder yet, which settles once the first-boot choice has made one;
+and the server (`--headless`), the simulation runs and the command-line tools, which keep the folder they
+were started in. Checked by `just verify-start-folder`, which starts the real exe in an empty folder and with its data in the
+OS folder.
 
 ### The copies built into the exe
 
@@ -121,7 +136,7 @@ Settings > Data > Storage switches between portable and per-user storage
 (`src/gui/pages/settings/storage_switch.rs`): `storage::migrate_to_portable` and
 `migrate_to_per_user` (`storage.rs:673`, `:716`) copy the person's files (`PERSON_FILES`,
 `PERSON_FILE_PREFIXES`, `PERSON_DIRS`) and the folders `data`, `saves`, `logs`, `backups`, `cache`,
-`ai` (`MIGRATE_DIRS`; from LegacyBesideExe, all but `data`, which is already beside the exe) on a
+`ai`, `program` (`MIGRATE_DIRS`; from LegacyBesideExe, all but `data`, which is already beside the exe) on a
 worker thread: copy first, commit last (the marker written or removed), delete never. A file already
 at the destination is renamed `<name>-backup` first, and going back to per-user renames the exe-side
 `data/` aside rather than deleting it. The app restarts into the new place.
@@ -183,6 +198,10 @@ developer's checkout is never rewritten by the game (BUG-151).
   `PERSON_FILES` to the stores' own paths; `storage::tests::a_switch_carries_the_identity_and_every_file_of_the_persons_beside_config`).
 - **A settings save cannot write the identity** (the identity fields are `skip_serializing`;
   `identity_file_tests.rs`).
+- **Every start reads the same files**, whoever made it and from whatever folder
+  (`src/start_folder/tests.rs`; `just verify-start-folder`).
+- **A saved choice is only ever changed by the person.** A level its list does not hold draws as the default and
+  is kept (`src/config.rs` `kept_level`; `a_choice_outlives_a_list_that_did_not_read`).
 - **An edit is never overwritten without a copy**, by the refresh or by the updater
   (`storage/refresh_tests.rs`, `src/updater/data_sync_tests.rs`, `desktop_tests.rs`).
 - **A source tree or a linked folder is left alone byte for byte**

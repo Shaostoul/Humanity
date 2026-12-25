@@ -70,6 +70,14 @@
       "uses": []
     },
     {
+      "name": "humanity-first",
+      "why": "The small program that starts first on Windows and loads all the rest (docs/design/updater.md, Two parts on Windows, 2026-12-23), and what it shares with the rest: where the program's files are, the record of the last update, and going back to the version before. It must work when nothing else does, so it uses the core alone.",
+      "dir": "crates/humanity-first",
+      "uses": [
+        "humanity-core"
+      ]
+    },
+    {
       "name": "humanity-ai-engine",
       "why": "The AI engine, humanity-ai.exe (docs/design/embeddable-ai.md, section 7.1; rung 1, 2026-11-09: the skeleton and the --fake mode): the one separate program that will run every AI model a person chooses. NOT a member of the app's workspace (\"workspace\": \"own\": its own [workspace] and Cargo.lock, listed in the root Cargo.toml's exclude, built only by `just ai-engine`), so no build of HumanityOS.exe can pull a model runtime in, and the C++ runtimes it will link never slow the app's build. Nothing may use it.",
       "dir": "crates/humanity-ai-engine",
@@ -118,13 +126,14 @@
     },
     {
       "name": "humanity-gui",
-      "why": "Every page and widget, the settings that save them, the page backends (games, tools, media, the web reader, the instrument packs that Settings > Audio > Instruments installs and GuiState holds (2026-11-06), the model packs that Settings > Graphics > Furniture models installs (2026-11-09), the AI client that Settings > AI and Dev > AI drive (2026-11-09: it starts the separate AI engine, and holds no model), the updater that Settings > Updates drives and GuiState holds, and release_update, the binary's release-signing commands and the launcher's check of a local exe: the GUI's since 2026-10-31; the pure signature check both use moved down to humanity-protocol's release_signature on 2026-11-02, so the server can check a signed release too), low impact (a rig's overlay on those settings: laid over config.json as it is read, taken out as it is saved), log_files (2026-12-05: the logs folder and the names of game.log, game.prev.log and game-crash.log, which Send my log reads and the engine's init_logging writes), and the chat-safety code that lived in engine's folder and works on the GUI's state (protected mode, warnings, DMs, blocking, reports and (2026-11-20) their held copies (engine/held: the hide and keep decision, the Held copies list and the owner's Export and Restore jobs, on the reports' state; engine/owner: the claim, the handover and the successor with their re-seal job, on the same state), reach, key cards, group reports, file transfer, friend codes; and since rung 0 part B the friend choices, the server's answers to the passes, and the household permits, and (2026-11-15) the organisations' delivery as sealed DMs and (2026-12-09) their door (engine/org_door: the passes, the gate on door mail and the rows) and (2026-12-14) their chat (engine/org_chat: the lines and announcements as they arrive, kept and rung), which work on the same state: their engine half is engine/household_world), and (2026-12-15, base service rung 1 piece 1d) the chat connections' code on the page state alone, so the base service keeps the same connections: the active server's router (engine/frame_ws_poll: every frame's arm, its per-frame wrapper staying the engine's in frame_net), the background links (engine/bg_connections), the mailbox (engine/mailbox), calls through the server (engine/call_relay), the member rows (engine/member_rows) and the notices' candidates (engine/notify: what the game does with a notice is engine/notify_act); at piece 1f, when the game stops connecting by itself, they move to the base service's crate. With it in net instead, 205 references pointed the wrong way; here, 155.",
+      "why": "Every page and widget, the settings that save them, the page backends (games, tools, media, the web reader, the instrument packs that Settings > Audio > Instruments installs and GuiState holds (2026-11-06), the model packs that Settings > Graphics > Furniture models installs (2026-11-09), new packs by themselves (2026-12-23: the switch that presses those packs' own buttons), the AI client that Settings > AI and Dev > AI drive (2026-11-09: it starts the separate AI engine, and holds no model), the updater that Settings > Updates drives and GuiState holds, and release_update, the binary's release-signing commands and the launcher's check of a local exe: the GUI's since 2026-10-31; the pure signature check both use moved down to humanity-protocol's release_signature on 2026-11-02, so the server can check a signed release too), low impact (a rig's overlay on those settings: laid over config.json as it is read, taken out as it is saved), log_files (2026-12-05: the logs folder and the names of game.log, game.prev.log and game-crash.log, which Send my log reads and the engine's init_logging writes), and the chat-safety code that lived in engine's folder and works on the GUI's state (protected mode, warnings, DMs, blocking, reports and (2026-11-20) their held copies (engine/held: the hide and keep decision, the Held copies list and the owner's Export and Restore jobs, on the reports' state; engine/owner: the claim, the handover and the successor with their re-seal job, on the same state), reach, key cards, group reports, file transfer, friend codes; and since rung 0 part B the friend choices, the server's answers to the passes, and the household permits, and (2026-11-15) the organisations' delivery as sealed DMs and (2026-12-09) their door (engine/org_door: the passes, the gate on door mail and the rows) and (2026-12-14) their chat (engine/org_chat: the lines and announcements as they arrive, kept and rung), which work on the same state: their engine half is engine/household_world), and (2026-12-15, base service rung 1 piece 1d) the chat connections' code on the page state alone, so the base service keeps the same connections: the active server's router (engine/frame_ws_poll: every frame's arm, its per-frame wrapper staying the engine's in frame_net), the background links (engine/bg_connections), the mailbox (engine/mailbox), calls through the server (engine/call_relay), the member rows (engine/member_rows) and the notices' candidates (engine/notify: what the game does with a notice is engine/notify_act); at piece 1f, when the game stops connecting by itself, they move to the base service's crate. With it in net instead, 205 references pointed the wrong way; here, 155.",
       "paths": [
         "gui",
         "config",
         "notifications",
         "links",
         "log_files",
+        "start_folder",
         "games",
         "software",
         "media",
@@ -169,6 +178,7 @@
       ],
       "uses": [
         "humanity-core",
+        "humanity-first",
         "humanity-protocol",
         "humanity-ship",
         "humanity-terrain",
@@ -215,6 +225,7 @@
       ],
       "uses": [
         "humanity-core",
+        "humanity-first",
         "humanity-protocol",
         "humanity-net",
         "humanity-gui",
@@ -223,12 +234,14 @@
     },
     {
       "name": "humanity-app",
-      "why": "The program file, main.rs: reads the command line and starts the base service, the game or the server (docs/design/base-service.md, section 8, code homes, 2026-12-15). The thin top: it may use every crate, and none uses it.",
+      "why": "The program file, main.rs, and program.rs behind it: reads the command line and starts the base service, the game or the server (docs/design/base-service.md, section 8, code homes, 2026-12-15). The thin top: it may use every crate, and none uses it.",
       "paths": [
-        "main.rs"
+        "main.rs",
+        "program.rs"
       ],
       "uses": [
         "humanity-core",
+        "humanity-first",
         "humanity-protocol",
         "humanity-ship",
         "humanity-terrain",
@@ -243,6 +256,15 @@
         "humanity-gui",
         "humanity-engine",
         "humanity-base"
+      ]
+    },
+    {
+      "name": "humanity-big-part",
+      "why": "All of HumanityOS as one library for Windows, which the small program that starts first loads (docs/design/updater.md, Two parts on Windows, 2026-12-24): one function and nothing else. A crate of its own so the engine is compiled once and linked twice, as a plain program and as this library.",
+      "dir": "crates/humanity-big-part",
+      "uses": [
+        "humanity-engine",
+        "humanity-app"
       ]
     }
   ],

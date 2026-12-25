@@ -609,7 +609,7 @@ buoyancy and no boating.
   planks and 10 ropes: enough for a canoe's or a rowboat's planks and
   rope, short of the sailboat's 72 and 12, and no logs, glue, nails,
   paint, bolts, cloth or steel. In Normal the rest comes from what you
-  craft and from the trading post, and the skill levels from doing the
+  craft and from the ship's stores, and the skill levels from doing the
   work. In the Dev play mode, if you choose it, the Cheats page's buttons "Stock
   all materials" and "Every skill to Master" supply the parts and the
   skill levels, but not the tools.
@@ -846,14 +846,14 @@ where each piece lives now.*
   printer, `dock_printer_0` (checked 2026-12-23;
   `data/items.csv`, `data/recipes.csv`); the Adjustable Wrench and Flat Screwdriver that
   assembly at the workbench needs (`data/crafting/tools.ron`), carried by
-  a new character (`data/world/player.ron`); the Crafting section's check
+  a new character (`data/world/player.ron`); the Workshop page's check
   for parts, tools and skill, with tools counted only in the backpack,
   which no play mode lifts (`src/gui/pages/crafting.rs`); the Cheats
   page's "Stock all materials" button (`src/gui/pages/cheats.rs`), which
   stocks one stack of every recipe input and no tools; the craft itself, which uses up its parts and
   wears its tools in the Normal play mode and neither in Creative or Dev
-  (`crates/humanity-systems/src/crafting/mod.rs`); the trading post's goods
-  (`data/trade_goods.ron`); the home's sawmill, which runs Saw
+  (`crates/humanity-systems/src/crafting/mod.rs`); what the ship's stores give out
+  (`data/ship/stores.ron`); the home's sawmill, which runs Saw
   Planks by itself (`data/machines/home.ron`, `data/recipes.csv`), and
   automated machines taking their inputs from home storage only, never
   the backpack, in every play mode (`crates/humanity-systems/src/crafting/mod.rs`); "Every

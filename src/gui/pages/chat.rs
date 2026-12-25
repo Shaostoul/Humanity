@@ -59,6 +59,7 @@ pub(crate) mod people;
 // The page's tools around the box: beside it on a desktop, in a row under it on a phone.
 mod composer_tools;
 use right_panel::draw_right_panel;
+pub(crate) use right_panel::end_of_list; // the members of Server Settings end with it too
 
 /// The overlays drawn on top of the panels: pins, search, the user profile,
 /// add-server, edit-channel, create/join group, the Commons explainer, the
@@ -197,6 +198,9 @@ pub(crate) mod notices;
 // What is open under the header, the conversation or the Notices: one drawer for the Chat page, a
 // phone and the chat box (gui/chat_box.rs, 2026-12-18).
 mod conversation;
+mod pinned_text; // the text pinned at the top of a room (2026-12-24)
+mod headings; // the headings rooms stand under in the list (2026-12-24)
+pub(crate) mod keep_time; // how long a room keeps its messages, and lines whose time is up (2026-12-24)
 pub(crate) use conversation::draw_open;
 #[cfg(test)]
 mod composer_tests; // the composer grows upward and stays on screen (2026-10-10)
@@ -737,6 +741,7 @@ pub(crate) fn hold_to_confirm_button(
     if holding {
         ui.ctx().request_repaint();
     }
+    let tooltip = crate::gui::widgets::hold_tooltip(ui.ctx(), tooltip);
     resp.on_hover_text(tooltip);
     fired
 }
@@ -1800,67 +1805,6 @@ fn section_header(ui: &mut egui::Ui, theme: &Theme, label: &str, collapsed: bool
     response.clicked()
 }
 
-/// Draw colored role badge pills (A=admin red, M=mod orange, V=verified blue).
-fn draw_role_badges(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    role: &str,
-    roles: &[crate::relay::storage::RoleDef],
-) {
-    if role.is_empty() || role == "member" || role == "unverified" {
-        return;
-    }
-
-    // Prefer the data-driven RoleDef (so CUSTOM roles get a badge too,
-    // in their own color). Fall back to the legacy hardcoded theme-token
-    // badges when the role_list hasn't arrived yet OR the role isn't in
-    // it (keeps behavior identical pre-role_list / for legacy ids).
-    // Roles Phase R2, v0.241; see docs/design/roles-system.md.
-    let (badge_char, badge_color): (String, Color32) =
-        if let Some(rd) = roles.iter().find(|r| r.id == role) {
-            // Built-ins keep their familiar single letter (A/M/V/D) for
-            // continuity; custom roles use the first letter of the label.
-            let ch = match rd.id.as_str() {
-                "admin" => "A".to_string(),
-                "mod" => "M".to_string(),
-                "verified" => "V".to_string(),
-                "donor" => "D".to_string(),
-                _ => rd.label.chars().next()
-                        .map(|c| c.to_uppercase().to_string())
-                        .unwrap_or_else(|| "?".to_string()),
-            };
-            (ch, parse_role_color(&rd.color, theme))
-        } else {
-            match role {
-                "admin" => ("A".to_string(), Theme::c32(&theme.badge_admin)),
-                "moderator" | "mod" => ("M".to_string(), Theme::c32(&theme.badge_mod)),
-                "verified" => ("V".to_string(), Theme::c32(&theme.badge_verified)),
-                "donor" => ("D".to_string(), Theme::c32(&theme.badge_donor)),
-                _ => return,
-            }
-        };
-
-    let text = RichText::new(&badge_char)
-        .size(theme.font_size_small - 2.0)
-        .color(Color32::WHITE)
-        .strong();
-
-    let galley = ui.fonts_mut(|f| f.layout_no_wrap(badge_char.clone(), egui::FontId::proportional(theme.font_size_small - 2.0), Color32::WHITE));
-    let badge_width = galley.size().x + 8.0;
-    let badge_height = 16.0;
-
-    let (rect, _) = ui.allocate_exact_size(Vec2::new(badge_width, badge_height), egui::Sense::hover());
-    ui.painter().rect_filled(rect, 3.0, badge_color);
-    ui.painter().text(
-        rect.center(),
-        egui::Align2::CENTER_CENTER,
-        badge_char,
-        egui::FontId::proportional(theme.font_size_small - 2.0),
-        Color32::WHITE,
-    );
-    let _ = text; // suppress unused warning
-}
-
 /// The placeholder drawn in place of a picture from another website, under a
 /// message (2026-10-09). Nothing is fetched until it is clicked, and it says
 /// why in plain words: loading the picture shows that website the reader's
@@ -2463,17 +2407,6 @@ pub fn generate_random_hex_key() -> String {
 /// the theme's primary text color if the string isn't a valid 6-digit
 /// hex (so a malformed custom-role color can't make the label invisible).
 /// v0.241 (roles Phase R2).
-fn parse_role_color(hex: &str, theme: &Theme) -> Color32 {
-    let h = hex.trim().trim_start_matches('#');
-    // Six hex digits, read whole: the colour comes from the server, and cutting other text two
-    // bytes at a time could fall inside a character and panic (BUG-340).
-    if h.len() == 6 && h.bytes().all(|c| c.is_ascii_hexdigit()) {
-        let [_, r, g, b] = u32::from_str_radix(h, 16).unwrap_or(0).to_be_bytes();
-        return Color32::from_rgb(r, g, b); // theme-exempt: data-driven role color from server
-    }
-    theme.text_primary()
-}
-
 pub(crate) fn name_color(name: &str) -> Color32 {
     let hash: u32 = name.bytes().fold(0u32, |acc, b| acc.wrapping_mul(31).wrapping_add(b as u32));
     let hue = (hash % 360) as f32;
@@ -2551,12 +2484,16 @@ pub(crate) fn send_slash_command(state: &mut GuiState, command: &str) {
 ///   - `"missing_peer_key"`  — no key for them from a key card checked here (engine/key_cards.rs)
 ///   - `"bad_own_key"`       — keypair derivation failed
 ///   - `"encryption_failed"` — signing or sealing errored
+///   - `"blocked"`           — I blocked them: nothing is ever sent to them until Unblock
 fn build_dm_puts(
     state: &GuiState,
     partner_key: &str,
     content: &str,
     ts: u64,
 ) -> Result<(String, String, crate::net::dm_pq::DmInner), &'static str> {
+    if crate::engine::block::is_blocked(state, partner_key) {
+        return Err("blocked");
+    }
     let keys = state.identity.identity_keys.as_ref().ok_or("no_own_key")?;
     let my_kp = keys.dm_keypair()
         .map_err(|_| "bad_own_key")?;

@@ -14,7 +14,7 @@ units (lamps in lumens, the Sun in lux), eyes that adapt, and a glow round brigh
 **Code:** `assets/shaders/pbr/80-fragment-shared.wgsl` (`frag_tail`, the shared lighting ending),
 `50-brdf.wgsl` (`evaluate_light`), `90-fragment-main.wgsl` (`sky_ambient`), `85-room-gi.wgsl`;
 `src/renderer/key_lights.rs`, `sky_ambient.rs`, `light.rs`, `light_tiles.rs`, `lamp_slabs.rs`, `local_shadows.rs`,
-`room_gi.rs`, `near_shade.rs`, `view_distance.rs`, `exposure.rs`, `exposure_curve.rs`, `eye_white.rs`, `eye_night.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
+`room_gi.rs`, `near_shade.rs`, `view_distance.rs`, `exposure.rs`, `street_light.rs`, `exposure_curve.rs`, `eye_white.rs`, `eye_night.rs`, `eye_own.rs`, `bloom.rs`; `src/engine/frame_sky_light.rs`, `home_meshes.rs` (`home_lights`),
 `frame_world_passes.rs` (the light list). **Data:** `data/lighting/light_types.ron`, `data/lighting/exposure.ron`, `data/lighting/bloom.ron`,
 `data/gui/shadow_levels.json`, `data/gui/bounced_light_detail.json`, `data/gui/graphics_settings.ron`.
 **Related:** [atmosphere-and-sky.md](atmosphere-and-sky.md), [room-gi.md](room-gi.md),
@@ -219,6 +219,10 @@ exposure: how much light is multiplied by before the tone curve (`exposure.rs`, 
    the view: the scene target's alpha says how much of a pixel is something other than stars. Over that comes
    `scatter`, 8 parts in 100 of all the light in view, which spreads inside the eye: beside lit windows an eye
    cannot open for the dark. Without it a house front at midnight looked like day between its windows.
+   By day out of doors (`own.dark.by_day`) all the light in view, shared out over it, decides where that is more (`by_light`,
+   2026-12-24, BUG-784). The middle is an average in stops, so the ship's dark roof filling half the view opened the eye
+   by a third to two thirds of a stop, and the street under it came out near white. A forest, a hut, a garden and the sea read as before:
+   there the two agree.
 3. **Showing.** `shown` in `data/lighting/exposure.ron` says how bright a view of that many nits is shown. A
    night is shown darker than a day: eyes that adapted fully would make every place look the same.
 4. **Walking there**, in 0.6 seconds toward bright and 3 toward dark; at once after a jump, with "Eyes get
@@ -232,12 +236,42 @@ goes through `tone_curve_inverse` instead and is not multiplied. What is kept fr
 **What the Sun lights keeps its face.** The Moon's ground is in full sun, so at an exposure that shows our
 ground by moonlight it would be a white hole, and so would the garden seen from a dim room. The sunlight on
 what is drawn is held to where a white surface is shown at `sunlit` (`sun_shown`, `80-fragment-shared.wgsl`),
-as an eye's few cells that look at something bright adapt by themselves. By day nothing is held back.
+as an eye's few cells that look at something bright adapt by themselves. Out of doors by day nothing is held back.
+At night that is 4 (7.24 is full white); for an eye used to a lit room, 30 nits or more, it is 2, or a pale street outside the
+window would be all but white (`Look::sunlit_at`, 2026-12-25). In a ring of the world ship the light in the shade,
+from the panes, the far side and the ground, comes from the same strip, so it is held back by as much (`RingShade::rows`):
+what is outside a window keeps the light and dark it has to somebody standing there. Test:
+`from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
 
 The present pass then mixes in **the glow** (`bloom.rs`, `bloom.wgsl`): 4 parts in 100 of every pixel's light
 lands round it, as in a lens and an eye (`data/lighting/bloom.ron`), with no threshold, so an evenly lit wall
 is unchanged and a lamp glows. Last, the Sun's glare is added and the one tone curve
 ([hdr-scene-target.md](hdr-scene-target.md)) turns light into the screen's colours.
+
+### 2.8b What is much brighter than the rest
+
+One exposure cannot show a midnight street and the room behind a window in it: the room is two hundred times brighter, so it was a white
+hole. An eye there sees the lamp, the furniture and who is home, because the few cells that look at the window close down
+by themselves (that is what `sunlit` above already did for the Sun's light on things). So the present pass holds back what is more than `own.beyond`
+times as bright as what the eye is used to (8; in a street under its lamps 4.5, or the brown wood in a lit room is shown so bright that it is pink), and leaves `own.keeps` (0.1) of every doubling past that
+(`eye_own.rs`, `own_share`). By day nothing on the ground is that bright. An HDR display shows a
+lit window really brighter than the street, so there only half as much is held back.
+
+How far it closes down goes by the bright things round a spot, not by the spot alone: twelve looks over a disc a twentieth of the
+picture's height wide, in doublings, at what is itself bright. What is up to three times brighter or darker than that keeps all of
+its difference, so the chair stays dark in front of the lamp. This is what games call local exposure, without its fault: a blurred
+picture of the brightness puts a dark or a bright rim round a window's edge, and here the dark wall beside the window does not
+count, and nothing dimmer than a third of where it begins is touched. It costs nothing for the pixels that are not bright. (Until 2026-12-24 it went by
+the pixel alone, which left a quarter of the contrast too: seen from the street, rooms were flat bright panels.) Showcase
+`{"eye_own":"0"}` shows bright things as a camera does.
+
+**And what is much darker, by day** (2026-12-24). At noon on the town square the roof's dark steel gets five to nine hundredths of the
+light the ground does. That is right, but a screen shows it as black, where a person there sees ribs and bolts: the cells that look at the
+roof have opened. So by day what is under `own.dark.below` (0.25) times what the eye is used to is lifted by half of what it lacks
+(`keeps` 0.5 of every halving is left), at most 2.5 times (`most`). It goes by the dark things round a spot, as above, so the sky beside a
+beam puts no rim on it and a rib stays darker than its plate. It begins where the eye is used to 300 nits and is in full from 1,500
+(`by_day`): out of doors by day. In rooms and at night nothing is lifted, nor are the stars. Showcase `{"eye_own":"bright"}` leaves only the
+first half on.
 
 ### 2.9 What an eye takes for white
 
@@ -246,25 +280,37 @@ camera set for daylight, wrong for anybody standing there. Each kind of cone in 
 light it gets, so paper looks white by the Sun and nearly white under a lamp with a third as much blue. The
 present pass now does the same to the picture (`eye_white.rs`), just before the tone curve:
 
-- **Von Kries' rule**: the picture's light is turned into the three cones' answers (CAT16's matrix), each is multiplied so
-  that the light's own white comes out as the screen's, and it is turned back. A white thing keeps its brightness.
-- **Part of the way** (`share`, 0.64): real eyes never quite get there. The white settled on lies between the
-  lamp's and the screen's, on their geometric mean weighted by that share: the method and the number are from Shen
-  and Fairchild (2023, PLoS ONE 18(8) e0290017), fitted to people's own answers.
+- **Von Kries' rule**: red, green and blue are each multiplied so that the light's own white comes out as the screen's. A white
+  thing keeps its brightness. Until 2026-12-25 it was done to the three cones' answers (CAT16's matrix) instead. The renderer lights a
+  paint channel by channel, so only the first gives every paint its own colour back: by calculation, the town hall's yellow under a
+  deep amber lamp came out grey and the red of its parasols purple.
+- **Part of the way** (`share`, 0.85): real eyes never quite get there. The white settled on lies between the
+  lamp's and the screen's, on their geometric mean weighted by that share (Shen and Fairchild, 2023, PLoS ONE 18(8)
+  e0290017). The number is CIECAM02's degree of adaptation: 0.83 in a street of one nit, 0.87 in a room of thirty, 0.99 on a
+  dull day. Until 2026-12-24 it was those authors' own fit, 0.64, and rooms lit by day from a lawn were green.
 - **Most of it at once, the rest slowly** (`at_once` 0.6, `half_life_s` 20): Rinner and Gegenfurtner (2000, Vision
   Research 40) found about 60% of it there within 25 thousandths of a second and the rest coming with a half-life of 15
   to 20 seconds. After a jump all of it is there.
 
 **The light, not the view.** It goes by the light that falls where you stand, so a forest stays green and a desert red. In
 a room that is its lamps and what its walls send back (one texel of the probes' picture); in the open the lamps
-near, the Sun, a ring's own light and the sky's; in a yard or a street with no roof, both. The compute pass that counts the brightness reads the sky's and the room's
+near, the Sun, a ring's own light and the sky's; in a yard or a street with no roof, both. In the open the lamps are counted over the
+ground before you as well, at fifteen places as far as 60 m ahead (`light_before` in `exposure.rs`): between two street lamps
+next to nothing of either falls on you, so until 2026-12-25 the ship's town square at midnight was seen by the ring's quarter of a lux of amber,
+and its yellow and red walls, which stand in the lamps' much whiter light, came out green and purple. A ring's 55,000 street lamps
+stand in no list, so the processor does the shader's own sum for them (`street_light.rs`, the copy of `pbr/87-street-lamps.wgsl`); and on a
+ring's deck the places are half a metre over the deck however high the eye is, so from a balcony the street's lamps still count. The compute pass that counts the brightness reads the sky's and the room's
 colour on its way, and the processor reads them with the counts. In next to no light it drifts back to white.
 
 **Only what that light lights** (`White::shown`, `as_used_to` in `present.wgsl`). Each part of an eye gets used to what it looks at, so a lit
 window across an amber street is the colour it is; while the whole picture was whitened for the amber, every such window and glasshouse at night
 was bright blue. Under amber light not even white paper sends back more than a little blue, so the test is how much a pixel holds of what the light
-lacks: up to a white page's share it is seen by that light and whitened in full, from four times that it has a lamp of its own and is
-left as it is, and between them it is part of the way.
+lacks: up to twice a white page's share it is seen by that light and whitened in full, from eight times that it has a lamp of its own and is
+left as it is, and between them it is part of the way. A strong paint holds little blue in any light, so what is 128 times as bright
+as the page is taken to have a lamp of its own whatever its colour (from 32 times part of the way): the walls of a lit room
+seen from a dark street were pink (2026-12-25). It must also lean from the page's colour toward white, but a little is
+enough: what a warm street lamp lights is only a third of the way from the ring's amber night, and while that made it a third a lamp's
+own and two thirds the night's, every pool of lamplight was grey.
 
 A camera screen in the world keeps its light's full colour: a camera has no such habit unless it is given one.
 Showcase `{"eye_white":"0"}` and `"1"` compare in one running game.
@@ -278,10 +324,13 @@ black, blues are the bright ones and everything leans a little to blue. The pres
 - **How much colour is left** is `m` of CIE 191:2010, the standard for lighting that dim: 0.7670 + 0.3334 times the
   logarithm of the brightness, which is all of it at 5 nits and none at 0.005. A street lamp's pool is 1 to 3 nits, a full Moon's
   ground 0.02, a starlit field 0.0005. The brightness is the middle (by the logarithm) between the pixel's own and what the
-  eye is used to, so a dark coat in a lit room keeps its colour and so does a lit window in a dark street. The half and half is ours.
+  eye is used to, so a dark coat in a lit room keeps its colour, and the pixel's own where that is more, so a lit window in a dark
+  street does too. The half and half is ours.
+- **Some always is** (`colour_left`, 0.35). By the standard a starlit field has none, and on a screen that reads as an old film
+  and not as a night; painters and film makers keep some. A choice, not a measurement.
 - **What is left without it** is the rods' answer: 0.018, 0.597 and 0.386 of a screen's red, green and blue, the row Google's
   Filament (Apache-2.0, `ColorGrading.cpp`) works out from the rods' measured curve, so white keeps its brightness.
-- **The tint** (`night` in `exposure.ron`) is an estimate. Rods feed the cones' own paths, blue the most (Cao and others, 2008), but
+- **The tint** (`night.tint` in `exposure.ron`) is an estimate. Rods feed the cones' own paths, blue the most (Cao and others, 2008), but
   how blue a night looks has no agreed number.
 
 A screen shows even a starlit field at tens of nits, where the person's own eye sees every colour: that is why the picture has to do it.

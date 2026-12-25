@@ -268,10 +268,52 @@ pub fn choose_portable() {
     log::info!("Storage mode chosen: Portable ({})", exe_dir().display());
 }
 
-/// Where the encrypted-identity config.json lives for the current mode.
-/// `None` = caller should use its OS-dir logic (Installed/Legacy/Undecided).
-pub fn portable_config_path() -> Option<PathBuf> {
-    (mode() == StorageMode::Portable).then(|| exe_dir().join("config.json"))
+/// The folder config.json and identity.json are in, with the person's own files beside them ([`PERSON_FILES`]):
+/// `AppConfig::config_path` puts them there, and the small program that starts first reads the language and makes its
+/// copy from there without the engine.
+pub fn settings_dir() -> PathBuf {
+    // HUMANITY_DATA_DIR first (a second profile), then a test build's own stand-in folder, never the person's real
+    // settings (BUG-443), then beside a portable exe (v0.707), identity included, so its folder travels as one.
+    if let Some(dir) = data_dir_override().or_else(test_stand_in_root) {
+        return dir;
+    }
+    if mode() == StorageMode::Portable {
+        return exe_dir();
+    }
+    per_user_settings_dir()
+}
+
+/// [`settings_dir`] when the install is not portable: a place that does not change when the exe moves.
+pub fn per_user_settings_dir() -> PathBuf {
+    if let Some(dir) = data_dir_override().or_else(test_stand_in_root) {
+        return dir;
+    }
+    let own = if cfg!(target_os = "windows") {
+        std::env::var("APPDATA").ok().map(|a| PathBuf::from(a).join("HumanityOS"))
+    } else {
+        std::env::var("HOME").ok().map(|h| PathBuf::from(h).join(".config").join("HumanityOS"))
+    };
+    own.unwrap_or_else(exe_dir)
+}
+
+/// The folder of the person's saves: beside a portable exe, else in the OS folder ([`os_root`]).
+pub fn saves_dir() -> PathBuf {
+    portable_saves_dir().or_else(|| os_root().map(|r| r.join("saves"))).unwrap_or_else(|| PathBuf::from("saves"))
+}
+
+/// The folder of the person's messages. On Linux and macOS it is `~/.humanityos/dms`, where the first phones put it too:
+/// moving it would hide every saved conversation (caught at merge, 2026-12-01).
+pub fn messages_dir() -> PathBuf {
+    if let Some(root) = test_stand_in_root().or_else(data_dir_override) {
+        return root.join("dms");
+    }
+    if let Ok(appdata) = std::env::var("APPDATA") {
+        PathBuf::from(appdata).join("HumanityOS").join("dms")
+    } else if let Some(home) = std::env::var_os("HOME") {
+        PathBuf::from(home).join(".humanityos").join("dms")
+    } else {
+        PathBuf::from("dms")
+    }
 }
 
 /// Saves dir override for Portable mode (else caller uses the OS dir).
@@ -407,7 +449,7 @@ fn is_sqlite(path: &Path) -> bool {
 const SQLITE_SIDE_FILES: &[&str] = &["-wal", "-shm", "-journal"];
 
 /// Is `name` in `dir` one of those side files of a database beside it? The database's copy
-/// ([`copy_database`]) already holds what they hold. Copied as files they are read mid-write, and
+/// ([`copy_database`]) sees to them. Copied as files from a database in use they are read mid-write, and
 /// beside the copy SQLite would replay a log from another moment onto it.
 fn is_sqlite_side_file(dir: &Path, name: &str) -> bool {
     SQLITE_SIDE_FILES
@@ -476,11 +518,19 @@ fn copy_database(src: &Path, dst: &Path) -> Result<(), String> {
     Err(format!("{name}: the database stayed busy for ten seconds; try the switch again"))
 }
 
-/// The server build has no SQLite in this crate and never switches storage (it has no Settings
-/// page): a plain copy.
+/// Without SQLite in this crate: for the small program that starts first (crates/humanity-first), which copies the
+/// person's files only once every program that could write them has ended. A database nobody has open is its file and
+/// the side files a crash left, which hold what was written last, so all of them are copied and SQLite puts them
+/// together when the copy is opened. (The server is built this way too, and never copies one.)
 #[cfg(not(feature = "native"))]
 fn copy_database(src: &Path, dst: &Path) -> Result<(), String> {
-    std::fs::copy(src, dst).map(|_| ()).map_err(|e| format!("{}: {e}", src.display()))
+    for side in std::iter::once("").chain(SQLITE_SIDE_FILES.iter().copied()) {
+        let (from, to) = (format!("{}{side}", src.display()), format!("{}{side}", dst.display()));
+        if side.is_empty() || Path::new(&from).exists() {
+            std::fs::copy(&from, to).map_err(|e| format!("{from}: {e}"))?;
+        }
+    }
+    Ok(())
 }
 
 /// Recursively copy a directory tree (regular files only), counting each in `progress`
@@ -536,8 +586,9 @@ fn unique_backup_name(base: &Path) -> PathBuf {
 
 /// The per-user subtrees a migration carries between the OS folder and the exe's (the files
 /// beside config.json are [`carry_person_files`]'s). `ai` (the models a person chose to download,
-/// src/ai/paths.rs) follows the mode the same way.
-const MIGRATE_DIRS: &[&str] = &["data", "saves", "logs", "backups", "cache", "ai"];
+/// src/ai/paths.rs) follows the mode the same way, and so does `program` (the versions of HumanityOS's big part,
+/// crates/humanity-first): without it a moved install would start the version its exe was downloaded with.
+const MIGRATE_DIRS: &[&str] = &["data", "saves", "logs", "backups", "cache", "ai", "program"];
 
 /// THE PERSON'S OWN FILES BESIDE CONFIG.JSON, which a storage switch carries to the new settings
 /// folder ([`carry_person_files`]; BUG-480, 2026-12-09). Each is written by a store that finds its
@@ -607,8 +658,8 @@ fn carry_person_files(from: &Path, to: &Path, progress: &SwitchProgress) -> Resu
 
 /// Keep a copy of the person's own things in the folder `to`, which is new: their files beside config.json in
 /// `settings` ([`PERSON_FILES`], [`PERSON_FILE_PREFIXES`], [`PERSON_DIRS`]) and each of `folders`, under the name
-/// given with it (their saves, their messages). For going back to an older version (the engine's
-/// src/updater/way_back.rs), which may not read all a newer one wrote. How many files were copied; an error
+/// given with it (their saves, their messages). For going back to an older version (crates/humanity-first,
+/// way_back.rs), which may not read all a newer one wrote. How many files were copied; an error
 /// leaves what was copied so far, and the person's own as they were.
 pub fn keep_person_files(settings: &Path, folders: &[(&str, PathBuf)], to: &Path) -> Result<u32, String> {
     let progress = SwitchProgress::default();
@@ -935,6 +986,23 @@ pub(crate) mod tests {
         }
         assert_eq!(std::fs::read_to_string(to.join("identity.json-backup")).unwrap(), "an-older-identity", "the older identity is kept");
         assert_eq!(std::fs::read_to_string(to.join("profile-backup/private.json")).unwrap(), "an-older-profile", "the older folder is kept whole");
+    }
+
+    /// Going back to the version before copies the person's things after a crash, in the small program, which has no
+    /// SQLite: what a database held last is still in the file beside it, and that comes along.
+    #[cfg(not(feature = "native"))]
+    #[test]
+    fn a_database_a_crash_left_is_copied_with_what_was_written_last() {
+        let (from, to) = (tmp("crashed_db_from"), tmp("crashed_db_to"));
+        let saves = from.join("saves");
+        std::fs::create_dir_all(&saves).unwrap();
+        let files: [(&str, &[u8]); 3] = [("a.db", b"SQLite format 3\0pages"), ("a.db-wal", b"written last"), ("home.ron", b"a save")];
+        files.iter().for_each(|(name, bytes)| std::fs::write(saves.join(name), bytes).unwrap());
+        let copied = keep_person_files(&from.join("no settings"), &[("saves", saves)], &to.join("copy"));
+        assert!(copied.is_ok(), "{copied:?}");
+        for (name, bytes) in files {
+            assert_eq!(std::fs::read(to.join("copy").join("saves").join(name)).ok().as_deref(), Some(bytes), "{name}");
+        }
     }
 
     /// A DATABASE BEING WRITTEN WHILE THE SWITCH COPIES IT (BUG-488, 2026-12-09): the desktop's own

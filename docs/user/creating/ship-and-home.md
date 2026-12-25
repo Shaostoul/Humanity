@@ -22,14 +22,14 @@ to see every number.
 Everyone in HumanityOS lives aboard one big ship. The game keeps the two apart:
 
 - **The ship** is the shared part, and it is generated: the steel ship, two steel rings 4.6 km
-  across holding 17,055 homes each, whose first ring's floor is a grid of **plots** (34 metres
+  across holding 16,577 homes each and a belt of grass for the ring's animals, whose first ring's floor is a grid of **plots** (34 metres
   along the ship by 55 round it) with numbered streets between
   them ("Street N") and **Main Street**, the cross path at the floor's lowest point. Across Main
   Street from the homes stand four **parks**, each a plot with an orchard round an open lawn: nobody
   lives in one or can claim it. Which ship stands
   in the world is `world_ship` in `data/ship/drums.ron` (one of the order files in
-  `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`), and `home_at` there puts
-  your home's corner at the world's origin. The ship's shared places (the Commons with its mess hall,
+  `data/ship/orders/`, built by the rules in `data/ship/gen_rules.ron`). The corner of the first plot is
+  the world's origin. The ship's shared places (the Commons with its mess hall,
   the town centre with its square, its town hall and General Services' public respawner, the mall,
   and the South Commons) are
   `data/ship/shared_places.ron`: each place's row pair, its door and its rooms, explained in the
@@ -217,7 +217,8 @@ and the courtyard house's court has one of its own (`courtyard.ron`).
 
 Which homestead gets which garden is `data/homes/variety/homestead.ron`: its `garden` choice lists
 the plans with a `weight` each, how often it is dealt against the others (2 is twice as often as
-1, 0 never). Every computer deals the same plots the same plans. To plant another garden of your
+1, 0 never). They are dealt to `models` different homes (14), and every plot on the ring is one of those,
+the same one on every computer. To plant another garden of your
 own on the ring, copy a plan file, change it, and add a line with its file name to that list.
 
 - `name`: the name a person reads.
@@ -226,7 +227,8 @@ own on the ring, copy a plan file, change it, and add a line with its file name 
   every plot of the kind.
 - `zone`: the room the garden fills; every bed and plant stands inside it.
 - `floor`: what that whole room is laid in, whatever its shape: a row of `data/ship/looks.ron`, such
-  as `soil_on_steel_deck`, grass and soil. To see the garden in another look, name another row.
+  as `mown_lawn`, `meadow`, `flower_bed`, or `soil_on_steel_deck` for bare earth and grass. To see the garden in
+  another look, name another row. What grows on it is `data/ship/lawns.ron` (below).
 - `beds`: blocks of soil beds, one line each: `machine` (a soil bed type, such as `grow_bed`),
   `crops` (bed by bed in turn, along x first), `origin` (the first bed's centre), `rows`,
   `cols`, `spacing` (from one bed's centre to the next) and, if you like, `rotation` in degrees.
@@ -253,7 +255,7 @@ storeys, a long house, a courtyard house and a barn house. The `design` choice o
 `data/homes/variety/homestead.ron` says how often each is dealt (the houses themselves are
 `data/homes/shipped/homestead_*.ron`, built into the game, so a change to one shows after the game is
 built again). Each is finished differently on each plot: the walls, the
-roof and its shape, the fences and the paint. Your own home keeps its design's materials until you
+roof and its shape, the fences, the paint and the flowers at its windows. Your own home keeps its design's materials until you
 pick others: on the Home page, under **How your house looks**. There you can also look at each of the five
 houses and move into one; your things come with you. (In the Dev play mode the card only shows the
 houses: Dev builds the home everyone on this computer starts with. Pick yours in Creative or Normal.)
@@ -261,15 +263,37 @@ Two text files decide the rest, and the
 homes around you are drawn again when you save either one:
 
 - `data/homes/variety/homestead.ron` says how often each finish is dealt. It has a `walls`, a
-  `roof`, a `fence` and a `tint` choice beside the garden's, and a `weight` on each option (2 is
+  `roof`, a `fence`, a `tint` and a `flowers` choice beside the garden's, and a `weight` on each option (2 is
   twice as often as 1, 0 never). `unless` names what an option never goes with: a cob house never
   gets a steel roof.
 - `data/homes/finishes.ron` says what each finish looks like. `name` is what the Home page calls it.
   `look` is a row of
   `data/ship/looks.ron`, `painted: true` draws it in the plot's paint, `shape` picks a roof's shape, or makes a fence a
-  hedge or a dry-stone wall (`fence_shapes` says how thick; `within` says what the fences inside the plot are then),
-  and `tints` are the twelve paints, each red, green and blue from 0 to 255. `houses` holds the name and
+  hedge or a dry-stone wall (`fence_shapes` says how thick, how long, how wide and how many a hedge's leaves are, and how a wall's stones are laid; `within` says what the fences inside the plot are then),
+  and `tints` are the eighteen paints, each red, green and blue from 0 to 255. `flowers` are what grows in the boxes under
+  the windows and the tubs beside the doors: the colours, how wide a flower is and how many a metre of box has. `houses` holds the name and
   the line you read about each house on the Home page.
+- `data/homes/example.ron` says what grows in the example home you can walk through from the Your home page: which bed or
+  tower, which plants, and how far along each is.
+- `data/homes/stones.ron` says what a wall's stones are like: how round their edges are, how many breaks and
+  how deep the dents, how many different ones there are, and their colours. Set every `deep_mm` to 0 for smooth
+  stones, or `round_mm` to 30 for river stones. Save it while the game runs and the walls near you are
+  laid again.
+- `data/ship/open_house_sign.ron` says what the folding board at the gate of an open house looks like: its size, its colours,
+  how far it stands from the gate, and how many of them are drawn. It changes only what you see. Its words are
+  `home_door.sign_title` and `home_door.sign_line` in `data/i18n/en.json`. Save it while the game runs and the boards change.
+
+`data/ship/lawns.ron` says what grows on the ground, in the gardens, the parks and the town centre. Save it while the
+game runs and the grass near you grows again.
+
+- `lawns` has a row for each ground, by its name in `data/ship/looks.ron`: how tall its blades are, how many there
+  are and how wide at each distance from you, and its `flowers`, each with how many to a square metre and how wide
+  its drifts are.
+- `flowers` says what each flower looks like: how tall, how wide its head, how many petals and in which colours.
+
+To have a lawn of nothing but poppies, leave one line in `mown_lawn`'s `flowers`:
+`(flower: "poppy", per_m2: 6, drift_m: 5)`. For a new flower, copy a line at the end of the file, change its `id` and its
+numbers, and name it in a lawn. More blades cost more of each frame: twice as many, twice the time.
 
 A design can name its own finish, for the buildings nobody deals one: `finishes: {"roof": "green_roof",
 "tint": "bone"}` in its `body`. What it leaves out stays as the design draws it. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall
@@ -328,8 +352,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   change here changes every ship that uses the rule.
 - **`data/ship/zone_kinds.ron`**: every kind of part a ship is made of and the colour the zone view
   paints it (a colour set chosen to read for colour-blind eyes too).
-- **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), where your
-  home stands (`home_at`), the row of other ships (`lineup`), how finely the surfaces are drawn
+- **`data/ship/drums.ron`**: which order stands in the world as your ship (`world_ship`), the row of other ships (`lineup`), how finely the surfaces are drawn
   (`patches`), which parts are drawn as steel members at their real sizes (`members`: the glass
   roof's ribs, gutters and columns), how the homes past the nearest dozen are shown (`far_plots`)
   and what each part is made of (`materials`, with `skin` and
@@ -339,7 +362,7 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   size, the seam width, roughness and metallic. The roof's steel is `dark_bronze_steel`. The
   running game reads it again when you save.
 
-The world ship's order, `gen_rules.ron`, and `world_ship` and `home_at` in `drums.ron` make the ship
+The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
 different. How the ship is drawn (`looks.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
 `members` and `materials`) is not part of that check.
@@ -526,7 +549,7 @@ where each number comes from.
   in one flat colour) and the materials look, which is what you see unless you change it (also in
   Settings > Graphics > Ship look).
 - Where the plots, homes and streets stand is worked out when the game builds your world, so a
-  change that moves them (the floor's `grid`, `world_ship`, `home_at`) shows there the next time the
+  change that moves them (the floor's `grid`, `world_ship`) shows there the next time the
   world is built: restart the game, or switch to another save.
 - If a file has a mistake (a missing bracket, a misspelt field, a number out of range), the ship is
   not drawn until you fix it and save again. The log, `game.log` (where it is: "If something goes
@@ -647,8 +670,6 @@ dark lines in the glass no longer sit under the ribs.
 
 - `world_ship`: the order whose ship stands in the world, the one you live in (`"steel_ship"`, the
   name of a file in `data/ship/orders/` without `.ron`). Your home stands on its first ring.
-- `home_at`: where the corner of the first plot, your home's, stands in the world, in metres.
-  (0, 0, 0) keeps your home at the middle of the world; leave it.
 - `lineup`: where the row of every size starts (`start`) and the space between two ships (`gap_m`).
 - `patches`: how finely the ship's surfaces are drawn, in patches, small near you and large far
   away. `split_px` (1.5) is how far a patch may stray from the true curve, in pixels on your screen,
@@ -658,7 +679,8 @@ dark lines in the glass no longer sit under the ribs.
   deep arches once each of its sides is at most this many times their width (a 0.38 m rib's patches
   are 97 m).
   Most people leave `patches` alone.
-- `far_plots`: every home past the nearest dozen, which are drawn as themselves. A ring has 18,144
+- `far_plots`: every home past the nearest dozen, which are drawn as themselves (the dozen change as you walk; how many
+  is `stand` in `data/ship/homes.ron`). A ring has 18,144
   plots; the ground under every other one shows its home and garden as a picture taken from straight
   above, so looking up at the ring's far side you see a town, and the ones near enough to you stand
   on that picture. A greenhouse's bars are drawn one by one to `bars_m` (120) metres from you, and past
@@ -691,7 +713,8 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
 
 - `pattern`, written without quote marks: `Plates` (rows of plates, each row moved half a plate
   along, with seams between), `Grid` (panels in a straight grid with lines between, like glass in
-  frames), `Mottle` (two colours in soft patches, like grass and soil), `Homes` (a `Mottle` with the
+  frames), `Mottle` (two colours in soft patches, like grass and soil), `Lawn` (a `Mottle` with tufts of grass
+  over it, for a ground that `data/ship/lawns.ron` has a row for), `Homes` (a `Mottle` with the
   far homes' pictures over it, for the ring's ground: `drums.ron`'s `far_plots`), `Smooth` (one
   colour, like water or painted steel) or `Void` (not drawn at all, like air). The `fallback` cannot be `Void`.
 - `colour`: red, green and blue, each 0 to 255, for example `(226, 228, 226)`. `second`: the lines'
@@ -727,5 +750,5 @@ under the ribs. Two rows
 for one material are refused like any other mistake.
 
 The gardens on the ring stand on these looks too. A garden plan's `ground` (Part 2b above) names a
-row by its `material`, `soil_on_steel_deck` today, so a row you add here is also a ground you can give
+row by its `material`, such as `mown_lawn`, so a row you add here is also a ground you can give
 a garden.

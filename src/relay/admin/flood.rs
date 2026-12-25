@@ -39,7 +39,7 @@ fn save(state: &RelayState, s: &FloodSettings, said: String) -> Result<Ran, Refu
 pub async fn show(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
     let data = status(&state);
     let on = data["attack"]["on"].as_bool().unwrap_or(false);
-    Ok(Ran::said(if on { "The server is defending itself: newcomers are asked for the puzzle." } else { "No attack seen: nobody is asked for a puzzle." }).with_data(data))
+    Ok(Ran::said(if on { "The server is defending itself: newcomers are asked for the puzzle." } else { "No attack seen: only an address past its allowance is asked for the puzzle." }).with_data(data))
 }
 
 /// `flood.attack`: auto, on or off.
@@ -67,10 +67,12 @@ pub async fn limits(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> 
     if let Some(n) = num(&inputs, "attack_sign_ins_per_minute") { s.attack_sign_ins_per_minute = n; }
     if let Some(n) = num(&inputs, "puzzle_bits") { s.puzzle_bits = n.min(255) as u8; }
     if let Some(n) = num(&inputs, "puzzle_max_bits") { s.puzzle_max_bits = n.min(255) as u8; }
+    if let Some(n) = num(&inputs, "new_accounts_per_hour") { s.new_accounts_per_hour = n; }
+    if let Some(n) = num(&inputs, "new_accounts_most_per_hour") { s.new_accounts_most_per_hour = n; }
     let s = s.in_range();
     let said = format!(
-        "Flood defense: {}% kept for known members, {} sockets opening per address, {} sign-ins a minute per address, known after {} days, attack at {} newcomer sign-ins a minute, puzzle {} to {} bits.",
-        s.reserved_percent, s.opening_per_address, s.sign_ins_per_minute_per_address, s.known_after_days, s.attack_sign_ins_per_minute, s.puzzle_bits, s.puzzle_max_bits
+        "Flood defense: {}% kept for known members, {} sockets opening per address, {} sign-ins a minute per address, known after {} days, attack at {} newcomer sign-ins a minute, puzzle {} to {} bits, {} new accounts an hour per address and {} with the puzzle.",
+        s.reserved_percent, s.opening_per_address, s.sign_ins_per_minute_per_address, s.known_after_days, s.attack_sign_ins_per_minute, s.puzzle_bits, s.puzzle_max_bits, s.new_accounts_per_hour, s.new_accounts_most_per_hour
     );
     save(&state, &s, said)
 }
@@ -106,7 +108,7 @@ mod tests {
     #[test]
     fn the_status_shows_the_new_accounts_table() {
         let state = crate::relay::relay::RelayState::new(crate::relay::storage::Storage::open_temp("flood_status_new_accounts"));
-        assert!(!crate::relay::handlers::sign_ups::new_identity_capped(&state, "203.0.113.7", "a_new_key"));
+        crate::relay::handlers::sign_ups::new_account(&state, "203.0.113.7", "a_new_key", false);
         let shown = super::status(&state)["new_accounts"].clone();
         assert_eq!(shown, serde_json::json!({ "tracked": 1, "cap": 50_000, "evicted": 0 }), "the new-accounts table in the admin view");
     }

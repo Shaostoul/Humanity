@@ -654,7 +654,7 @@ lets you collect from them.
   Gameplay > Play mode), where cooking uses up the milk it calls for. In
   Creative, or in Dev if you choose it, materials are free while the
   Creative mode switch on the Avatar page is on, which it is unless
-  you turn it off, so cooking uses up no milk, though the Avatar page's Crafting section
+  you turn it off, so cooking uses up no milk, though the Workshop page
   still wants it on hand. Collecting, spoiling and the risk of raw milk
   work the same in every mode.
 - **Starting from the default home.** Settings > Gameplay > "Start every

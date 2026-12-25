@@ -121,6 +121,8 @@ Fibonacci per sender) still applies to chat lines on top of this.
 | Sockets opening at once (not signed in yet); past it, the address's own oldest is closed to make room | 8 | yes |
 | Of those, in the proving pool at once; past it, the address's own oldest there is closed | 2 | no |
 | Sign-in attempts on one socket before it is closed | 5 | no |
+| New accounts an hour before each further one is asked for a puzzle (since 2026-12-24; the sixth was refused before) | 5 | yes |
+| New accounts an hour at the most, puzzle or not | 100 | yes |
 
 **Time a socket has to sign in** (fixed): 30 seconds; 10 in the proving pool; 5 for a socket that
 opened while its address already had 8 opening (it closed the oldest of them, so it is given only a
@@ -165,6 +167,21 @@ times a part's average tries and after 60 seconds, so a hostile server can never
 busy. For a spent address allowance: the first level plus one bit per doubling of the address's
 attempts past its allowance, the same cap. The answer must come within **60 seconds** of the
 challenge.
+
+**New accounts, an address's hour** (2026-12-24, `handlers/sign_ups.rs`). A phone company, a school or a village
+can put hundreds of people behind one address, and the sixth of them in an hour used to be refused. Now that one, and
+each after them, answers the puzzle and is in: the first level up to twice the five, one more bit each time the count
+doubles, the same cap. Somebody with an account here is never asked for this, whoever else is at their address. An
+account counts once its key is proven, never when it is claimed, or a neighbour could spend the hour with names alone;
+and the count is read again after the proof, because a hundred sockets asked for theirs at the same moment would all
+have been too early for the puzzle. Whoever loses that race is asked once more, on the same socket.
+
+What it costs to know: the puzzle is cheap, about a second on a slow phone at its hardest, so it slows a program and
+stops none. **What limits accounts made in bulk from one address is the hundred**, twenty times what it was. That was
+weighed: what an account can take is limited by its address as well (its share of the world's places and of the line,
+section 15), an account counts as known only after 30 days, and whoever has many addresses was never held by the five.
+Nothing is told by the asking that is not public: a puzzle asked of a key says that it has no account here, which the
+member list says too.
 
 ## 4. What is per address and what is per key
 
@@ -326,7 +343,7 @@ Honestly, and so nobody mistakes this for more than it is:
   onion door) keeps the old weakness, 20 sockets a second through the onion, until it moves to it.
 - **Be many addresses through the onion door.** A circuit is cheap to make, and each is a fresh
   address: a fresh sign-in allowance (30 a minute), 8 sockets opening, 2 in the proving pool, the
-  edge's allowances, five new accounts an hour. So one Tor client can do through the onion what a
+  edge's allowances, a hundred new accounts an hour (five of them without a puzzle). So one Tor client can do through the onion what a
   flood from many addresses does (the bullets above), bounded by how fast it makes circuits rather
   than by how many addresses it holds, and it can make accounts in bulk: under the attack state's
   threshold (300 claims a minute) no puzzle is asked at all, so some 18,000 new accounts an hour
@@ -355,6 +372,14 @@ Honestly, and so nobody mistakes this for more than it is:
   more".
 - **Network-level floods** (SYN floods, bandwidth) never reach this code.
 
+Floods too big for the server itself (a full line, a host cutting the server off), and the choices
+for an outer defense, are compared in the
+[DDoS shield research scan](../reference/research/2026-12-23-ddos-shield/README.md).
+
+**Checked 2026-12-23:** the repo's nginx files limit API reads and uploads only (no limit on `/ws`),
+and `scripts/provision-vps.sh` turns on fail2ban for SSH only; what the live servers carry was not
+looked at.
+
 ## 7. Server Settings (GUI-first, both apps)
 
 Every number in section 3 and the attack switch are set by an admin or the owner in Server Settings
@@ -376,8 +401,8 @@ in range when saved, and take effect at once. With nothing set, the defaults abo
 
 Someone asked for the puzzle sees, in place of the usual "connecting" line:
 
-> This server is under heavy load. Your device is doing a short calculation to show it is a
-> person's device. About N seconds.
+> To keep out floods of fake accounts, this server asks your device for a short calculation. About
+> N seconds.
 
 with a progress bar and a **Cancel** button (which closes the connection; trying again later is
 always possible). N is measured on the device itself: the website times its own solver for 40 ms
@@ -439,7 +464,7 @@ Later, when needed:
   setup script); showing whether the door is open and the onion address in the app is GUI-first
   debt, logged in docs/design/in-app-ops.md.
 - If bulk accounts through the onion are ever seen (section 6): a ceiling on new accounts an hour
-  for the onion door as a whole, well above one circuit's five, or Tor's own proof of work
+  for the onion door as a whole, above one circuit's hundred, or Tor's own proof of work
   (`HiddenServicePoWDefensesEnabled`) turned on by the setup script.
 - Signed HTTP requests counted by key as well as address (section 6).
 - A real measurement on a low-end phone, to confirm or lower the 16-bit cap.
@@ -635,3 +660,489 @@ PROXY reader and its 256 places hold. Around it, five defects, each fixed with a
 And the two notes: the 256 places now have a test; the test that run_relay opens the door still
 reads its source, because a socket test would boot run_relay whole (a real database, a Ctrl+C
 handler).
+
+## 14. A real crowd at once: what one server holds, measured 2026-12-23
+
+The operator wants to post an invitation to join: "There could be a huge flood, so we need to aim
+for a potential maxxing out of the server day one." Sections 1 to 13 keep attackers from using a
+server up. This one is about people who are welcome, all arriving in the same minutes and in the
+same town square.
+
+**How it was measured.** `just load-test` (`scripts/load-test.js`) starts a relay of its own on
+127.0.0.1 with an empty database and brings in scripted people, 10 a second, each with an identity
+and an address of their own. They sign in, read a channel, one in twenty writes, and in the walking
+crowd all of them join the world and walk in the town square. It then holds them for 65 seconds. It
+takes no server address and refuses one, because aimed at a live server it would be an attack. The
+runs were on GitHub's 4-core machines (Actions, "Load test"): one run before the fixes, two or three after. "Position age" is how
+long after somebody moved another person's app was told.
+
+**What gave way first, and what holds now.** Everybody walking in the town square:
+
+| People | Position age, before | now | From the server, before | now | Processor cores, before | now | Memory, before | now |
+|---|---|---|---|---|---|---|---|---|
+| 25 | 7 ms | 21 ms | 23 Mbit/s | 5 Mbit/s | 0.11 | 0.04 to 0.06 | 58 MB | 58 MB |
+| 50 | 11 ms | 23 ms | 93 Mbit/s | 15 Mbit/s | 0.34 | 0.07 to 0.12 | 81 MB | 76 MB |
+| 100 | 6 ms | 26 ms | 376 Mbit/s | 40 Mbit/s | 1.25 | 0.15 to 0.24 | 144 MB | 123 MB |
+| 200 | 22.6 s | 32 ms | 730 Mbit/s | 119 Mbit/s | 2.33 | 0.37 to 0.54 | 490 MB | 263 MB |
+| 400 | 54 s | 75 ms in one run, 4.1 s in the next | 714 Mbit/s | 319 and 247 Mbit/s | 2.30 | 1.21 and 1.16 | 1,350 MB | 727 MB |
+
+**In one line: 200 people in one square hold, every time it was run; 400 are past the edge.** 400 who only
+chat hold easily.
+
+Of 600, 400 get in, and since the fixes the other 200 are all told "This server has no room for
+newcomers right now": `max_connections` (500) less the 20% kept for known members (section 3).
+
+1. **The member list, at about 100 people.** Every sign-in and sign-out sent the whole list, about
+   4 KB a member, to everyone: 1.4 GB while 100 people arrived who only used the chat, 97 GB for 400.
+   **Now** the list is sent whole once to each person, and then only what changed, gathered for a
+   second (`handlers/member_list.rs`): 42 MB and 652 MB.
+2. **Movement, between 100 and 200 people.** Each step of each person was a message of its own, 311
+   bytes, to everyone within 250 m, so the traffic grew with the square of the crowd. At 200 everyone
+   was drawn where they had been 23 seconds before. **Now** each person is sent one message about 30
+   times a second with a row of about 67 bytes for each mover: the 30 nearest whenever they moved, the
+   others at most four times a second (`handlers/game_moves.rs`; the numbers are in
+   `data/ship/shared_world.ron`). The price is the 12 to 20 ms more that a move waits for the next message.
+3. **The relay's queue, past 256 people in the world.** Every socket reads one queue of 256 messages.
+   The building check every 5 seconds put in a message a player, so past 256 players everybody skipped
+   messages, private ones and chat lines perhaps among them. **Now** what goes to many players at once
+   is one entry in the queue (`handlers/game_interest.rs` `send_all`), a wave of attackers' news with the rest. The first build of fix 1
+   made this worse, which only the run with 400 showed: it answered each skip with the whole list, and
+   that made the socket skip again. It comes ten to twenty seconds after a skip now, and once.
+
+**What gives way next: one thing at a time in the relay, between 200 and 400 people in one square.** At 400
+it sent 23 of its 30 messages a second to each person in the better run and 15 in the other, where the
+chat was 4 seconds late too, with only 1.2 of the 4 cores busy. So it is not short of processor: something
+that only one task may do at once is full. Most likely it is what is done while the world is locked (400
+people's moves, and the building of everyone's message), which is read from the code and not measured. The
+two runs differ in the processor (the slower one lagged) and in what main had added meanwhile (attacks on a
+ship, trading), and nothing here tells those apart.
+
+**And the server's line.** 400 people in one square need about 320 Mbit/s without a break, and 376 while
+they arrive. Nobody has measured what the live server's line carries,
+and it has to be known before an invitation. By these figures 100 Mbit/s holds about 175 people in
+the square and 200 Mbit/s about 280. People who only chat cost almost nothing: 400 of them took
+4 Mbit/s and a hundredth of a core.
+
+**How far to trust it.** Up to 200 people the bytes came out the same, to 1%, in three runs (two for 50 and
+100), and the position ages within a millisecond or two. The processor figures are for GitHub's
+machine, which also ran the crowd, and one of its processor types took half as much again as another;
+the live server's cores were not compared. Fix 3's cause was read from the code and held by a test; it went
+in together with the correction to fix 1, so no run shows what each did alone. There is no real network
+in any of it: nobody had a slow phone line, there was no TLS and no nginx in front, and nobody was in a
+call.
+
+**Settings that help on the day** (no new build): `others_every_s` up to 0.35 and `nearest` down to
+15 in `data/ship/shared_world.ron` lower the traffic of a crowd; `max_connections` in
+`data/server-config.json` sets how many get in at all. Both are read when the relay starts.
+
+**Two limits that are not the machine.** One address could make five new identities an hour
+(`handlers/sign_ups.rs`), and a phone company or a school can put hundreds of people behind one
+address: the sixth newcomer from it was refused. **Since 2026-12-24 they answer a puzzle and are in**, up to 100 an
+hour (section 3). The crowd here had an address each, so the runs do not show it. And the ship has 12 homes, so most newcomers are guests in the town square, where the
+crowd costs the most.
+
+**Where people download the app** (checked 2026-12-23): from GitHub, not from our server. The website's
+buttons point at GitHub's release files (the Windows zip is 646 MB). The app updates itself from GitHub
+too, and turns to our own server (`data/updater/mirrors.json`) only when GitHub fails. What our line
+does carry is the website: about 0.7 MB for a first look at the home page and 1.6 MB for the chat, by
+the size of the files after compression. A thousand visitors who open both are about 2.3 GB.
+
+**Proposed that day, the most useful first**, and what became of it by 2026-12-24:
+
+1. Measure the live server's line, and choose `max_connections` from it. *The month's traffic is counted and kept
+   within what the host allows (section 17); the line's speed is not measured.*
+2. *Built, section 15.* A limit of about 200 on people in the shared world, apart from the one on connections, with the chat open
+   to the rest: a person walking in a crowd of 400 is sent eighty times what one who chats is, and past 200
+   nobody has seen it hold twice.
+3. *Not done; section 16 took most of the messages away, and 400 walked with 0 skipped after it.* Find what fills up between 200 and 400 (a profile of the relay with 400 walking) and do less of it while
+   the world is locked. The cheapest thing to try is `batch_every_s` at 0.066, half as many messages.
+4. *Built, section 15.* A queue with a place number instead of "no room for newcomers", so that nobody has to guess when to
+   try again.
+5. *Built, section 3.* The new-identity limit made a server setting, or replaced past five by the puzzle (section 3), so
+   people who share an address can join.
+6. *Built, section 19.* The member list without each member's whole key (3,904 of a row's 4,100 bytes): it holds every account
+   ever made here, so with 2,000 members each sign-in is sent 8 MB.
+7. *Built, section 16.* Movement rows in binary, about half the size.
+
+## 15. The line for the shared world (planned 2026-12-23, built in rungs)
+
+The operator, 2026-12-23: "Can we add a join queue where people can sit and wait for their spot in line to
+join? So they could see like I'm spot 1,356 in line and it might take X minutes to join." Section 14 says
+why there has to be one: past about 200 people in one crowd the server falls behind. Files:
+`data/server/world_line.ron` (every number and time), `src/relay/world_line.rs` (the line),
+`src/relay/world_line_api.rs` (its requests), `src/relay/admin/world_line.rs` (the owner's settings).
+
+**What it is for.** The shared world alone: 200 people at once as shipped. The chat, the website and the map
+of the ship never have a line, and playing in your own world goes on meanwhile.
+
+**The order.** One place a person, by the key they prove. Fair by address: each address's first person
+stands by when they came, its second one round later, and so on, so a thousand people behind one address
+move up as one person does, and somebody who came first is never overtaken by a later newcomer from an
+address of their own. An address holds at most a tenth of the world (never fewer than 5 people); its next
+ones wait for one of their own to leave, and are told that is why. The line takes 5,000; when it is full the
+address with the most waiting loses its last one to somebody from an address with fewer. Moderators, admins
+and the owner go in at once (a setting). Members go before newcomers only if the owner says so.
+
+**A friend goes ahead** (2026-12-24) only where the owner allows it (`friends_share_percent`, 0 as shipped). Somebody
+in the world presses "Bring into the shared world" on a friend's card, and that friend goes before everybody nobody
+brought, now or when they come within the hour; two an hour each (`friends_an_hour`). People brought in this way never
+hold more of the places at one time than that share, so the rest always go to the line, and friends of friends cannot
+keep the world to themselves; the limit for one address holds for them too. The server is told by whom and for whom,
+keeps it in memory for the hour and nowhere else, and gives the same answer whether or not the friend is waiting, so
+nobody learns that somebody who hides their presence is there. The website shows whoever waits that a friend can do
+this, or did; it brings nobody itself, because the game does not run there.
+
+**Waiting costs next to nothing.** Nobody holds a connection to wait. The app asks with a small request:
+first a signed one that gives a ticket, then `?ticket=` every five seconds at the front and once a minute far
+back. People at one address ask further apart the more of them there are, so an address stays under its
+allowance (`ip_limit.rs`). 5,000 waiting are about 100 small questions a second.
+
+**What a person sees.** "You are number 1,356 in line" and "about 25 minutes", or a range, worked out from
+the places that really came free in the last quarter of an hour: the count n and what chance alone does to
+it (its square root). When none came free: "we can't tell yet". Never a made-up number.
+
+**Their turn.** A sound and a notice, and two minutes to say yes; then the next one gets it. A missed turn
+keeps the place once, the second one loses it. Whoever is away (the connection dropped, the app restarted)
+is passed by and keeps the place five minutes. The line itself is kept over a restart of the server.
+
+**So that places come free.** Somebody who does nothing in the world for 15 minutes while others wait is
+asked whether they are still there, and a minute later steps out of it; the game goes on in their own world.
+With nobody waiting nobody is asked (a second setting asks always, off as shipped). Staff are not asked.
+
+**When the server has no connection left** (500 as shipped). Everybody in line may have the app open and sit in
+the chat, so the chat fills first, and an app that gets no connection asks for its place by the signed request
+(ten seconds without one, then every half minute). While anybody waits, the open share of connections (section 2)
+keeps one free for each free place in the world, but never more than half the share. Whoever holds a place or a
+turn gets in where a newcomer is refused, and may use up to half the room kept for members (`flood.rs`
+`world_has`).
+
+| Rung | What | State |
+|---|---|---|
+| 1 | The line, its requests, turns, idling, the settings' actions, the tests | built 2026-12-23 |
+| 2 | The app and the website: the place, the time, "Go in", leaving; Server Settings in both | built 2026-12-23 |
+| 3 | The connection at your turn; the load test with 2,000 waiting (`--waiting`, `--world-people`) | built and measured 2026-12-23 |
+| 4 | Sending less for each player (section 16) | built 2026-12-24 |
+| 5 | The month's traffic (section 17) | built 2026-12-24 |
+| 6 | New accounts an hour as a setting, with a puzzle past it instead of a refusal (section 3) | built 2026-12-24 |
+| 7 | A friend in the world brings one ahead, if the owner's setting says so | built 2026-12-24 |
+
+**Measured (2026-12-23, GitHub's 4 cores, run 51533870320).** With 200 people in the world and 2,000 in line, all 2,000
+had a place; their 6,335 questions in 90 s were answered in 0 ms (the slowest twentieth in 3), and the server used
+0.30 of a core and 346 MB. Five people left the world, and five were told that it was their turn and went in. With 400
+connected, the chat full and 300 in line: 300 of 300 a place, 1,960 questions in 0 ms (2), and again five turns and
+five in, some 3 seconds from "it is your turn" to standing in the world.
+
+**The tests were seen red** the same day (run 51533794115): nineteen breaks put in on purpose, one at a time for each
+test, and every one was caught by the test that names it.
+
+## 16. Sending less for each player (built 2026-12-24)
+
+Why: united-humanity.us may send 3,000 GB a month (read from the host's panel, 2026-12-23), and 200 people
+walking in one square send about 53 GB an hour, so a month's allowance is gone in some 56 hours. Everybody
+hears of everybody, so it grows with the square of a crowd: 50 people together around the clock would be some
+2,400 GB a month. **The goal: a tenth of today's bytes at 200 people, and nobody sees a difference.**
+
+What there is to try, each step measured with the load test at 50, 200 and 400 (bytes a person a second,
+before and after) and kept only if it is worth its code:
+
+1. Compression of the connection as it is, the smallest change, if its processor time is small.
+2. Fewer messages by distance: people near you at the full rate, further off fewer times a second, very far,
+   on another deck or in another town centre once every few seconds.
+3. Only what changed, and nothing for somebody who stands still.
+4. Small numbers instead of text: places to the centimetre from a corner, angles in one byte.
+5. The app fills the gaps between messages smoothly, so that a lower rate does not show.
+
+How "no difference" is checked: the path the app draws for a walking person, computed by the app's own code
+from what it is sent, against the path they really walked: the largest distance off and the largest jump
+between two pictures, before and after, no worse than today.
+
+### What was built, and what it gave
+
+| Step | KB a second for each person, 200 in one square |
+|---|---|
+| Before (one message a move, text) | could not be sent: people were 23 s behind (section 14) |
+| One message a beat, the 30 nearest at the full rate (section 14) | 74.7 |
+| Fewer rows by distance, nothing about somebody who stands still, packed rows (steps 2, 3, 4) | 10.8, a seventh |
+
+The same run (51536184565) at 50, 200 and 400 people, all in one crowd:
+
+| People | KB/s for each | The server sends | Processor | Memory | How old a position is (middle, slowest twentieth) |
+|---|---|---|---|---|---|
+| 50 | 6.8 | 2.7 Mbit/s | 0.08 of a core | 98 MB | 28 ms, 66 ms |
+| 200 | 10.8 | 17.2 Mbit/s | 0.36 of a core | 309 MB | 33 ms, 71 ms |
+| 400 | 16.4 | 52.4 Mbit/s | 1.03 cores | 793 MB | 45 ms, 86 ms |
+
+A tenth would have been 7.5 KB a second. The step from a seventh to a tenth means drawing the people in the middle
+distance twice a second instead of seven times, and that is the part one can see, so it was left (coordinator, 2026-12-24:
+"a seventh with walks that look right is better than a tenth that stutters").
+
+**Compression of the connection (step 1) was not built.** The rows are packed already, and what is left is numbers that
+differ in every row; a compressor would keep a window of memory for each connection and save next to nothing.
+
+**How the smoothness was checked** (`src/net/sync_pace_tests.rs`): a person who walks, turns, stops and runs is drawn by
+the app's own code from the updates it would be sent, and compared with where they really were. The old code gave the
+numbers in the middle column (run 51536252019; it never sent at the second pace, so that row is what it would have
+drawn); the new code is held to the ones on the right, at every pace, and never waits in place for news of somebody who
+walks. Ten walks of a minute each, with 20 to 50 ms of internet on either side.
+
+| How often a row comes | Before: farthest off; largest change of speed in one picture | Now, at the most |
+|---|---|---|
+| Every move | 0.03 m; 5.4 m/s | 0.05 m; 5.4 m/s |
+| 7.5 a second (the middle distance) | (0.15 m; 7.7 m/s) | 0.20 m; 5.4 m/s |
+| The rest: 4 a second before, 1.7 now | 0.95 m; 15.3 m/s | 0.90 m; 5.4 m/s |
+
+**What an arrival still costs.** Whoever comes into the world is sent everybody in view with their whole key, and all of
+them are sent the newcomer's: with 200 in view that is about 950 KB for the newcomer (`game_welcome`: 85 KB and 4.35 KB for
+each person, worked out from the runs at 50 and 200) and 850 KB for the others together (`game_player_joined`, 4.27 KB each).
+The key is 3.9 KB of each. The short id of section 19 in its place, and the whole key asked for when somebody is opened,
+would make 1,800 KB about 260. **Next**, once this work is on main, as main has changed the same messages meanwhile.
+
+**On the ring** the floor's numbers run half way round each way and then start again (`humanity_core::round_the_ring`), some
+14,364 m on the shipped ship. A packed place says only where in a stretch of 1,024 m it is, so every message of movement
+begins with how far it is right round, and places are packed counting on from it: two people a step apart over that line are read a
+step apart, and are as near as they are when the relay chooses whom to send how often.
+
+One thing changes that nobody sees: people farther off are drawn a little later (0.13 s in the middle distance, 0.6 s
+beyond), so that there is always a next place to go to. The server judges hits by where people really are.
+
+### Does it all have to go through the server? (operator, 2026-12-23)
+
+The question: "Could we do something like P2P based on radius or something for some of it or does it all have to
+go through the server? Is there anything we could handle off server via P2P or some other way the reduces
+bandwidth?" The answer, in the order it is worth building:
+
+| | What | What it gives | Where it stands |
+|---|---|---|---|
+| 1 | Smaller rows (67 bytes of text to about 14 packed) and a lower rate, with the app filling in smoothly | A seventh by itself | Built 2026-12-24: the steps above |
+| 2 | What follows a rule is worked out on each computer from the same clock and seed, and never sent | Little more: most of it is done | The list below |
+| 3 | Movement sent straight between players who are near each other | The server's part of those two people's movement, no more | Not planned. Possible (the app has WebRTC data channels), but off for strangers |
+| 4 | Several servers, each carrying a town centre of its own | The only way past what one server holds | A plan of its own, later |
+
+**2, checked against the code 2026-12-23.** Worked out on each computer already: the trams (from the relay's
+wall clock), the time of day, and flames, smoke and particles. The relay sends no weather at all. Still sent:
+
+| Message | What it is | Follows a rule? |
+|---|---|---|
+| `game_time_sync` | The world's clock and the wall clock, to everybody, every 5 s | It is the clock the rules run by. Every 5 s is more than a steady clock needs |
+| `game_npc_update` | Each crew member's walk and chore, to everyone with them in view | Yes, but for one thing: which chore comes next is decided as the relay runs. Sending "sets off for X at time T" once instead of every few steps would do |
+| `game_ambient_chatter` | A crew member's remark, drawn by chance | It could be drawn from the clock and a seed. Rare and small |
+| the building check | What each player should have in view, every 5 s | No: it is how a lost message is noticed |
+| `game_attack` | An attack's steps | No: people change how it goes |
+
+**3, why not for strangers.** Each of the two would learn the other's internet address. Some networks refuse
+direct links, and those would fall back to this server. And the server must see every move anyway, to judge hits,
+giving and building. So at most a choice for people who trust each other, such as friends who already call each
+other directly.
+
+**4, what it asks of what we build now.** A town centre must be able to live on another server without a person
+noticing more than a moment at the edge. So: a player, their home and their name are known by their key and never
+by a number of this one server's (the numbers in movement rows are only ever good for one connection); places are
+counted from a town centre's own corner, which the packed rows need anyway; a message is about one square and
+never about "everybody in the world"; the line, its places and the limit of people are each server's own; and
+what a person carries over an edge (what they hold, what they are doing) can be put in one signed message.
+Nothing in sections 15 to 17 may assume that there is one world on one server.
+
+## 17. The month's traffic (built 2026-12-24)
+
+Some hosts switch a server off for the rest of the month when its traffic allowance is used up. So the owner types in the allowance ("Traffic this month", in GB;
+empty: no limit) and the day the month begins, and the server spends it so that it lasts.
+
+**What is counted.** On Linux the network cards' own counters (`/sys/class/net/*/statistics`; where there are real
+cards, only those, as a bridge or a tunnel counts the same bytes again), which hold everything the machine sends: this server, nginx, the website and downloads. Elsewhere only
+what this server sends over its connections. The page says which one the number is. Kept over a restart of the
+server and of the machine (a card's counter that went back to zero counts on from there). It starts when it is
+first switched on, so the owner can type in what the host says was already used. Hosts differ in whether they
+count what comes in too, so that is a setting of its own.
+
+**What it shows.** Used, allowed, and "at this rate it lasts until the 23rd", from the last day's pace (from
+the hours there are while there is less than a day, and "we can't tell yet" in the first hour).
+
+**What it does.** The numbers are data (`data/server/traffic.ron`):
+
+1. Staff get a notice at half, three quarters and nine tenths, once each a month.
+2. When the pace would use it up before the month ends, the shared world takes fewer people at once: as many
+   as the days that are left can carry, from what a person in the world really cost over the last day. Nobody
+   inside is put out; places that come free are not given again until the number fits, so the line grows
+   instead of the server going dark. Never fewer than a floor (20) until step 3.
+3. Near the end (95%) the shared world takes nobody new but staff, and people are told why and until when.
+   The chat and the website keep the rest.
+
+## 18. The shared world on another server than the chat (planned 2026-12-23, not decided)
+
+Why: our second server, public.guide, has by its host's own pages no monthly traffic limit, protection against
+floods that is always on, and game servers allowed. The world is nearly all of the traffic, so the world could run
+there while the website, the chat and the accounts stay on united-humanity.us.
+
+**What stands in the way today.** The app has one connection it plays and chats on: a join, every move and
+everything else in the world go over the chat's connection (some 15 places in `src/engine/`). Every other saved
+server already has a signed-in connection beside it, for messages only (`src/engine/bg_connections.rs`).
+
+**Who holds what, and none of it moves by itself:**
+
+| | Held by | With the world on public.guide |
+|---|---|---|
+| Your account | Your own key, on your device | The same on both. The first sign-in makes you a member there. No new sign-up, but your name must be free there |
+| Your character and what they carry | A save on your device, one for each server, starting fresh | A fresh one for public.guide. There is nothing to move |
+| Home plots, what is built, crew, the fleet's ledger | The server the world runs on | public.guide's. What stands in united-humanity.us's world stays there |
+| The line and the limit of people | Each server its own (section 15) | public.guide's |
+| Moderators, admins and the ban from the world | Each server its own; only a ban from the shared chat rooms counts on both | Given again on public.guide. A ban from the world has to be made there |
+| The owner | Each server its own | One person here, but the app must never assume so |
+
+**The smallest honest version: the app plays on public.guide, and says so.** Nothing is hidden behind one name.
+
+1. A setting for the owner, "Our shared world is on another server", with its address, told to everybody by
+   `/api/server-info`. The game is switched off on united-humanity.us, so that there are not two half-empty worlds.
+2. Play in the app reads it: "The shared world of HumanityOS is on public.guide", with one button, "Go there". It
+   adds that server and makes it the one the app is on, which the app can do already. united-humanity.us stays
+   connected beside it: its messages and private messages keep coming, and #announcements, #global and #feedback
+   are the same conversation on both.
+3. The website's Avatar page links to `https://public.guide/avatar`, where the line is. (Standing in line from
+   united-humanity.us itself would need a signature made for the other address and that server's leave to ask it
+   from another site. That can come later.)
+4. The staff are named on public.guide by hand.
+
+What a person notices: Chat opens at public.guide's rooms first. What gets simpler: public.guide runs the release,
+as people's apps do, while united-humanity.us runs every push, and a world refuses an app whose ship is another
+one. What gets worse: calls that need forwarding over TLS have that only on united-humanity.us so far.
+
+**The whole version, later:** a connection of its own for the world beside the chat's, so the server you chat on
+and the one you play on are two choices. The world's messages then need a sender of their own instead of the
+chat's, with its own sign-in, reconnect, rules and roles; the people list and "who is staff" must say which server
+they mean. It is also the first step to several servers with a town centre each (section 16, row 4).
+
+**Do its 2 cores and 4 GB carry 200?** By the measurements of section 14 (all 200 walking in one square):
+
+| | 200 people need | public.guide has |
+|---|---|---|
+| Processor | 0.4 to 0.5 of a core of GitHub's test machine | 2 cores; how fast they are was not compared |
+| Memory | about 260 MB | 4 GB |
+| The line | 119 Mbit/s, all the time they walk | **Not known.** On a 100 Mbit/s line about 180 people would fill it |
+| A month | about 38 TB if it never stopped | "Unmetered" by the host's page. Its terms on fair use have not been read |
+
+So the processor and the memory carry 200, and by the same table 400 (1.2 cores, 727 MB). The line decides, and
+nobody has measured it: one ordinary download from public.guide answers it. After section 16, at a tenth of the bytes,
+200 people need about 12 Mbit/s and the question is gone.
+
+**The proposal:** section 16 first, since it helps on either server. Then the smallest version above, if the invitation
+is to bring more than united-humanity.us's allowance carries: it is small, the setting, the button, the link and their
+tests.
+
+## 19. Who is here: short rows, and only the people you look at (built 2026-12-24)
+
+**Why.** Every sign-in was sent a row for every account ever made here, and a row was some 4,100 bytes because
+it held the member's whole key (3,904 letters). Then everybody was told of every person who came or went, with
+the whole key again, twice. For invite day, thought of as 10,000 accounts, 500 people online and 500 sign-ins an
+hour, that is:
+
+| For one sign-in | Before | Now |
+|---|---|---|
+| The list of everybody | 41,000 KB | a page of 100 short rows, about 10 KB, and only when the list is on the screen |
+| The people who are online, again, as devices | 2,000 KB | your own row, and the owner's: 1 to 8 KB |
+| Telling the others that you came, and later that you left | 8 KB to each of the 500: 4,000 KB, twice | one short row (about 0.1 KB) to those who have the list open or know you: at most 60 KB, twice |
+| **Together** | **about 51,000 KB** | **about 140 KB**, a three-hundred-and-fiftieth |
+
+At 500 sign-ins an hour that is 25 GB an hour before, of the 3,000 GB a month, and 70 MB after.
+
+**A person's short id** is what stands after `did:hum:` in their DID, about 22 letters: 16 bytes of their key's hash
+(`flood.rs` `key_id`, which the relay counts people by already, and the code in their add link). Whoever has the whole key can work it out, and whoever is given a whole key for an
+id can check that it is the right one, so the id is never something to take the server's word for.
+
+**What is said.**
+
+| Message | From | What |
+|---|---|---|
+| `peer_list` | server, at sign-in | You are signed in: your own row (with your upload token and limits) and the owner's |
+| `members_list` | app | I have the list open (or closed it): `{open, search, from}`. The answer is `members_page`: 100 rows, how many members there are, how many are online, and whether there are more |
+| `members_watch` | app | The people I am looking at: `{ids, more}`. Their friends, the people they write with, a group's members, whoever wrote what is on the screen. The answer is `members`, and from then on so is every change to one of them |
+| `members_named` | app | Who goes by these names (a mention), or whose name starts like this (writing one) |
+| `member_key` | app | This id's whole key, when it is needed: to open a person's card, to write to them, to give them a role |
+| `members` | server | Rows that are new or changed, the ids of people who are no longer members, and the two counts |
+
+A row is `{id, name}` and whatever else is not as usual: `role`, `online`, `status`, `status_text`, `live`, `card` (the
+time on their key card), `devices`.
+
+**Rules.**
+
+1. *A key to seal with still comes only from the person's own signed key card*, checked by the app that seals
+   (`docs/design/key-cards.md`). `member_key` gives an identity key, which is a person's public name, and the app
+   refuses one that is not the id's.
+2. *Who hides their presence stays hidden*: one builder makes every row, in the list, in an answer and in a change.
+   Their coming and going is told to nobody.
+3. *Nobody can make the server send much by asking little*: a page is 100 rows, a socket watches 400 people at
+   most, one question holds 60 names, and each counts as a message of the person's allowance (section 2).
+4. *What is true of one person is said once*: the database is read for the one who came or left, and never the whole
+   list of 10,000.
+5. *An app that asks for nothing is sent nothing*: the Files, Market, Settings and Tasks pages sign in too, and were
+   each sent the whole list.
+
+**What a person sees** is the same list, sorted the same way, with the next hundred coming as they scroll; a
+search looks through everybody, on the server. A mention finds people who are not on the page.
+
+**What the server learns by it.** An app names the people it looks at: friends, the people it writes with, the
+members of a group on the screen. The server knew most of that from what it carries (it is asked for their key cards
+and handed their letters), and since a friend is watched before anything is written, it can now see a friendship that
+has been silent. It holds the names in the connection's own memory while it lasts; they are never stored, never logged
+and never told to anyone. A name inside a private message, a group's line or a note is not asked about: the app says
+only what the list on this device says. Whoever wants no server to know their friends at all is served by none of it:
+that needs the friends asked for among a crowd of others, which nothing here does.
+
+**How it is checked.** `just load-test` prints what an arrival costs, by message; a relay test
+(`what_one_sign_in_costs`) holds 10,000 accounts and 500 sockets and fails outside 60 to 150 KB a sign-in. The red
+run of 2026-12-24 (51548917872) broke the member list, the packed movement and the month's traffic in 39 places; 38
+were caught. The one that was not (a relay telling of each arrival at once) was a test that could not fail, and is
+mended.
+
+## 20. One queue for everybody, and a phone with a slow line (built 2026-12-24, not yet measured)
+
+Everything the relay sends goes into one queue of 256 messages (`broadcast_capacity` in
+`data/server-config.json`), and every connection reads all of it and picks out its own. A connection that
+is more than 256 messages behind skips to the newest and is told so (`resync`).
+
+**How fast that queue fills.** Read from the code, with 15 moves a second from everyone who walks; the crew's
+share is from the load test. The run in section 16 with 200 and with 400 people skipped nothing, but every
+reader in it was a fast one, on the same machine.
+
+| Messages a second in the queue | main, before | With sections 14 and 16 |
+|---|---|---|
+| Moves, 200 walking | 3,000 (each move one message) | 30 (each beat one message, with everybody's rows in it) |
+| Moves, 400 walking | 6,000 | 30 |
+| Crew | 5 | at most 2 |
+| The building check, 200 / 400 | 40 / 80, all in the same instant every 5 s | 0.2 |
+| Somebody comes into view of 200 others | 200 | 1 |
+| Your own buildings coming into view as you walk | up to 100 a move with 12 columns of homes open | 1 a move (`game_view`, Colony, 2026-12-24) |
+| **Together, 200 / 400** | **about 3,050 / 6,100** | **about 33, whatever the crowd** |
+| **256 messages are** | **0.08 s / 0.04 s** | **about 8 s** |
+
+So a crowd no longer overruns it. What is left is one connection whose own line stops for longer than that:
+its frames wait in the system's buffers first (tens of KB, some seconds of a crowd), then in the queue for 8
+seconds, and then it skips.
+
+**What a phone on a slow line loses then.**
+
+- *Moves*: nothing worth having. A beat older than a second is dropped and never sent (`TOO_OLD`), so people
+  stand still and then go on from where they are, not through the last ten seconds.
+- *Private messages, the open room, the server's board, who is here*: the app reads them again when it is told it
+  skipped.
+- *What came into view and went out of view meanwhile*: until 2026-12-24 this was lost and nothing repaired it.
+  Somebody who walked up during the gap was not drawn; somebody who left stood there until they came and went again.
+  **Now the app names whom it draws, five seconds after it was told that it skipped, and is sent only what is not
+  so** (`game_view_again`, `handlers/game_interest.rs` `view_again`): for 200 people a question of 1 KB, where their whole
+  view would be 800 KB, the last thing a slow line needs. When the welcome itself was among what it missed, the app
+  joins again after 20 seconds.
+- *A crew member's walk that was missed* is drawn right from the next one on, some seconds to a minute later. Buildings are
+  compared every 5 seconds and mend themselves.
+
+**In order.**
+
+1. *Seen by the owner (built)*: how many messages the slowest connection is behind, of how many, and how many times in the last
+   hour one missed some, in Server Settings, System health (the website) and Servers you run, Health (the app). It is the
+   first figure to look at when a crowd says the server is slow (`queue_watch.rs`).
+2. *Measurable (built, not run yet)*: `scripts/load-test.js --slow N` gives N of the walkers a line that stops for 5, 10 and
+   20 seconds, as a phone's does in a lift, and says how long after it they are told of the present again, how often the
+   relay skipped, and how many comings and goings that had cost them.
+3. *Not built: a queue for each connection, holding only what is meant for that person*. It waits for the
+   measurement: it is worth its code if there are skips at 400 or slow readers holding the rest up. One task then reads the shared queue, decides once for whom
+   a message is (the conditions that now stand in every connection's loop, some thirty of them), writes it out
+   as text once instead of once a reader, and puts it in those queues. Two things come with it: 400 connections are
+   no longer woken 33 times a second each for what is not theirs, and a full queue is that person's alone. It goes in
+   the place of "what the one busy task does at 400" and before invite day.

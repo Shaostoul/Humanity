@@ -34,7 +34,7 @@ impl Storage {
                     )?;
                 }
                 _ => {
-                    // Don't persist peer_joined, peer_left, peer_list, identify.
+                    // Don't persist members, peer_list, identify.
                     return Ok(0);
                 }
             }

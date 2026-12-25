@@ -1109,7 +1109,7 @@
             rotation: 0.0,
             zone: "home",
         ),
-        // The first quests' stations and the trading post (2026-10-04, see the catalog), at
+        // The first quests' stations and the ship's stores' hatch (2026-10-04, see the catalog), at
         // the spots home.ron gives its refinery_1, printers, workbench_1 and trading_1.
         (
             id: "refinery_1",
@@ -1168,8 +1168,8 @@
             zone: "home",
         ),
         (
-            id: "trading_1",
-            machine: "trading_post",
+            id: "stores_hatch_1",
+            machine: "stores_hatch",
             room: "room-vehicle",
             offset: (47.5, 0.0, -17.4),
             rotation: 180.0,

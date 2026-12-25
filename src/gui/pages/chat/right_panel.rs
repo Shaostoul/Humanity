@@ -18,6 +18,7 @@
 //! arrive without any of them being widened.
 
 use super::*;
+use crate::engine::member_rows::{self, Row};
 
 // `pub(super)` only because its caller (`draw`, the page frame) stayed in
 // `chat.rs`; it was private when the two lived in one file.
@@ -47,17 +48,12 @@ pub(super) fn draw_right_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut Gui
 
 /// Shared user row renderer for both friends and members lists.
 /// Ensures consistent spacing, hover, click handling, and layout.
-fn draw_user_row(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    name: &str,
-    public_key: &str,
-    role: &str,
-    status: &str,
-    state: &mut GuiState,
-    ctx_time: f64,
-) {
+fn draw_user_row(ui: &mut egui::Ui, theme: &Theme, row: &Row, state: &mut GuiState, ctx_time: f64) {
+    // Somebody of the list whose whole key this app has not needed yet has none here
+    // (engine/member_rows.rs): their row is as anyone's, and a click asks for it first.
+    let (name, public_key, role, status) = (row.name.as_str(), row.key.as_str(), row.role.as_str(), row.status.as_str());
     let is_modal_target = state.chat.chat_user_modal_open
+        && !public_key.is_empty()
         && state.chat.chat_user_modal_key == public_key;
 
     // A line of the body text tall, as every sidebar row (chat/channel_row.rs, BUG-243).
@@ -115,35 +111,15 @@ fn draw_user_row(
         );
         cx += name_rect.width() + 4.0;
 
-        // Role badge (single letter pill)
-        if !role.is_empty() && role != "member" {
-            // Same role -> token mapping as widgets::role_badge, so the single
-            // badge palette in theme.ron drives every role pill in the app.
-            let (badge_color, badge_letter) = match role {
-                "admin" => (theme.badge_admin(), "A"),
-                "mod" | "moderator" => (theme.badge_mod(), "M"),
-                "verified" => (theme.badge_verified(), "V"),
-                "donor" => (theme.badge_donor(), "D"),
-                _ => (theme.text_muted(), "?"),
-            };
-            let badge_rect = egui::Rect::from_min_size(
-                egui::pos2(cx, cy - 7.0),
-                Vec2::new(14.0, 14.0),
-            );
-            ui.painter().rect_filled(badge_rect, CornerRadius::same(3), badge_color);
-            ui.painter().text(
-                badge_rect.center(),
-                egui::Align2::CENTER_CENTER,
-                badge_letter,
-                egui::FontId::proportional(9.0),
-                Color32::WHITE,
-            );
-            cx += 18.0;
+        // What their role here is: the one badge of the app (widgets/role_badge.rs).
+        if let Some(badge) = widgets::role_badge::of(theme, &state.chat.chat_roles, role) {
+            cx = badge.draw(ui, theme, cx, cy, response.id.with("role")).right() + 4.0;
         }
 
         // "LIVE" when they said "I'm live" in their links (2026-11-29, pages/profile_links.rs): the
         // member list's twin of the profile card's "Streaming live now".
-        if crate::gui::pages::profile_links::live_now(state, public_key, crate::gui::pages::profile_links::now_ms()) {
+        let now = crate::gui::pages::profile_links::now_ms();
+        if humanity_protocol::profile_links::live_shown(row.live, now) || crate::gui::pages::profile_links::live_now(state, public_key, now) {
             let words = humanity_core::i18n::t("profile_links.badge");
             let galley = ui.painter().layout_no_wrap(words.to_string(), egui::FontId::proportional(9.0), theme.text_on_accent());
             let pill = egui::Rect::from_min_size(egui::pos2(cx, cy - 7.0), Vec2::new(galley.size().x + 8.0, 14.0));
@@ -195,11 +171,16 @@ fn draw_user_row(
         }
     }
     if response.clicked() {
-        super::modals::open_profile(state, public_key, name);
+        member_rows::open(state, row, member_rows::For::Card);
     }
     // Right-click: Report (step D) and Block or Unblock (step C) this person; their profile has
     // both too.
-    if !public_key.is_empty() && public_key != state.profile.profile_public_key {
+    if public_key.is_empty() {
+        response.context_menu(|ui| {
+            member_rows::ask_key(state, &row.id);
+            ui.label(humanity_core::i18n::t("common.loading"));
+        });
+    } else if public_key != state.profile.profile_public_key {
         response.context_menu(|ui| {
             super::report_dialog::member_menu(ui, state, public_key);
             super::blocking::member_menu(ui, state, public_key);
@@ -238,14 +219,23 @@ fn draw_friends_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             // admin/mod is server-scoped truth -- a mod of one server is not
             // a mod of your friends list. Pass an empty role so the shared
             // row renders name + status only.
-            draw_user_row(ui, theme, &friend.name, &friend.public_key, "", &friend.status, state, ctx_time);
+            let row = Row { key: friend.public_key.clone(), name: friend.name.clone(), status: friend.status.clone(), ..Default::default() };
+            draw_user_row(ui, theme, &row, state, ctx_time);
         }
+    }
+}
+
+/// Below the last row of the members' list: the next hundred are asked for once it comes near.
+pub(crate) fn end_of_list(ui: &mut egui::Ui, state: &mut GuiState) {
+    let near = ui.clip_rect().expand(600.0);
+    if member_rows::more(state) && near.contains(ui.cursor().left_top()) {
+        member_rows::end_shown(state);
     }
 }
 
 fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let collapsed = state.chat.chat_members_collapsed;
-    let member_count = state.chat.chat_users.len();
+    let (member_count, _) = member_rows::counts(state);
     let server_name = server_display_name(&state.servers.server_url);
 
     if section_header(ui, theme, &humanity_core::i18n::aside(&server_name, member_count), collapsed, theme.bg_tertiary()) {
@@ -256,7 +246,11 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     if !collapsed {
         ui.spacing_mut().item_spacing.y = theme.row_gap;
 
-        if state.chat.chat_users.is_empty() {
+        // Whoever is here first, then by name; the server keeps it true while it is drawn, and gives the
+        // next hundred as the end of it comes near (engine/member_rows.rs).
+        member_rows::shows(state, "");
+        let users = member_rows::listed(state, "");
+        if users.is_empty() {
             ui.horizontal(|ui| {
                 ui.add_space(12.0);
                 ui.label(
@@ -268,18 +262,11 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
             ui.add_space(4.0);
         }
 
-        // Sort: online first, then alphabetical
-        let mut users = state.chat.chat_users.clone();
-        users.sort_by(|a, b| {
-            let a_online = a.status != "offline";
-            let b_online = b.status != "offline";
-            b_online.cmp(&a_online).then(a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-        });
-
         let ctx_time = ui.ctx().input(|i| i.time);
         for user in &users {
-            draw_user_row(ui, theme, &user.name, &user.public_key, &user.role, &user.status, state, ctx_time);
+            draw_user_row(ui, theme, user, state, ctx_time);
         }
+        end_of_list(ui, state);
 
         // ── DEV: native WebRTC P2P transport self-test (increment 1) ──
         // Minimal proof button: pick a target peer (the user whose profile
@@ -291,7 +278,7 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         #[cfg(feature = "native")]
         {
             // Resolve a target: prefer the modal-open user, else first online
-            // non-self user from the sorted list.
+            // non-self user this app knows the key of.
             let me = state.profile.profile_public_key.clone();
             let target: Option<(String, String)> = {
                 let modal_key = if state.chat.chat_user_modal_open {
@@ -302,11 +289,11 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                 modal_key
                     .filter(|k| !k.is_empty() && *k != me)
                     .and_then(|k| {
-                        users.iter().find(|u| u.public_key == k)
+                        state.chat.chat_users.iter().find(|u| u.public_key == k)
                             .map(|u| (u.public_key.clone(), u.name.clone()))
                     })
                     .or_else(|| {
-                        users.iter()
+                        state.chat.chat_users.iter()
                             .find(|u| u.status != "offline" && u.public_key != me && !u.public_key.is_empty())
                             .map(|u| (u.public_key.clone(), u.name.clone()))
                     })
@@ -352,3 +339,6 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     }
 }
 
+#[cfg(test)]
+#[path = "right_panel_tests.rs"]
+mod tests;

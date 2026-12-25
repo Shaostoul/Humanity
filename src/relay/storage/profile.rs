@@ -420,8 +420,14 @@ impl Storage {
         })
     }
 
+    /// One person's "I'm live" time (see [`Self::live_times`]).
+    pub fn live_time_of(&self, name: &str) -> Option<u64> {
+        let socials = self.with_read_conn(|conn| conn.query_row("SELECT socials FROM profiles WHERE name = ?1 COLLATE NOCASE", params![name], |row| row.get::<_, Option<String>>(0)));
+        profile_links::parse(&socials.ok().flatten()?).live
+    }
+
     /// Each person's "I'm live" time from their PUBLIC link set (2026-11-29), by name in lower case,
-    /// for the member list (`UserInfo::live`): only rows whose public set says live, read in one
+    /// for the member list (`MemberRow::live`): only rows whose public set says live, read in one
     /// query. The apps decide whether it still shows (`profile_links::live_shown`); a friends-only
     /// live time never reaches the list.
     pub fn live_times(&self) -> Result<std::collections::HashMap<String, u64>, rusqlite::Error> {

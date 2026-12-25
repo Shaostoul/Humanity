@@ -48,6 +48,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        # About a minute as a rule. On 2026-12-25 one hung for an hour and kept every newer push waiting.
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |
@@ -70,24 +72,16 @@ jobs:
       - name: Relay build, warnings counted (the feature set the VPS deploys with -- the #1 gate)
         run: node scripts/warnings-ratchet.js relay
 
-      # A SUBSET of `just lints` (the Justfile's loop is the full list). The last two
-      # guard startup: an index over a column before its ALTER (BUG-046) and a bind group
-      # whose entries differ from its layout (v0.1029-1038). admin_action_coverage (2026-10-22)
-      # holds every admin route and chat command to the action registry; it only reads text
-      # files with line endings normalised, so it runs the same on Linux, and so does
-      # gpu_test_gate_lint (2026-11-01: every test that opens a GPU device asks crates/humanity-core/src/test_gpu.rs
-      # first, so a run beside the operator's game cannot hang on it). settings_used_lint
-      # (2026-11-03, BUG-235): every setting the Settings page binds is read by something other
-      # than its control, its save and its load; it reads text with line endings normalised and
-      # paths joined with `/`. The others in the Justfile have not been run on Linux yet; add each
-      # here once it has.
-      - name: GUI + engine + startup lints (standalone -- no native link)
-        run: |
-          export CARGO_MANIFEST_DIR="$(pwd)"
-          for t in emdash_lint theme_token_lint theme_editor_coverage icon_glyph_lint engine_wiring_lint schema_alter_order_lint bind_group_entry_lint admin_action_coverage gpu_test_gate_lint repo_root_lint settings_used_lint; do
-            echo ">> lint: $t"
-            rustc --test --edition 2021 -A warnings "tests/$t.rs" -o "/tmp/$t.test" && "/tmp/$t.test"
-          done
+      # Every lint `just lints` runs: each tests/*.rs, compiled alone with rustc, minus
+      # scripts/test-discovery.json's excludes, each with its reason. Until 2026-12-24 a list here named 11
+      # of the 52, and on 2026-12-22 main stood red with one it did not name while this job was green.
+      # The recipe's node checks are steps below; scripts/tests/verify-workflow.test.js fails when one of
+      # them is not in this job.
+      - name: Every lint (std-only programs, no native link)
+        run: node scripts/run-lints.js --all --timing
+
+      - name: The how-to data, the crate cards, and no new public item that nothing uses
+        run: node scripts/build-how-to.js --check && node scripts/crate-cards.js --check && node scripts/check-unreferenced.js
 
       - name: No text garbled by a PowerShell round trip (byte-order mark, UTF-16, mojibake)
         run: node scripts/check-encoding.js --all
@@ -195,6 +189,7 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |
@@ -270,6 +265,7 @@ jobs:
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |
@@ -336,6 +332,7 @@ jobs:
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         shell: bash
@@ -372,6 +369,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |

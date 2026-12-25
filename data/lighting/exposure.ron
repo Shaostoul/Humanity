@@ -5,13 +5,14 @@
 (
     // (how much light the view holds, in nits; how bright it is shown). A nit is how bright a surface
     // looks: a white page under a desk lamp is about 50, a phone screen 500, a sunlit street 8,000.
-    // 0.18 is an ordinary bright day. The smaller the second number, the darker the place feels.
+    // 0.18 is what a camera aims at. The smaller the second number, the darker the place feels.
+    // A lit room is shown brighter than noon: its walls and ceiling are paler than a street and a lawn are.
     shown: [
         (0.0005, 0.012), // starlight
         (0.02, 0.03),    // a full Moon
         (1.0, 0.07),     // a street under its lamps
-        (30.0, 0.16),    // a lit room
-        (800.0, 0.175),  // a dull day, or a room with the Sun coming in
+        (30.0, 0.235),   // a lit room
+        (800.0, 0.215),  // a dull day, or a room with the Sun coming in
         (7300.0, 0.19),  // noon
         (16000.0, 0.35), // a beach
         (40000.0, 0.52), // snow or cloud tops in full sun: past noon the eye has little left to close
@@ -20,6 +21,10 @@
     // window and the Sun itself are left out.
     from: 0.40,
     to: 0.88,
+    // By day out of doors all the light in view decides instead, where that is more: half a view of dark roof does not halve
+    // what a sunlit street throws into the eye. 1 in full, 0 never (then the street under the ship's roof is near white).
+    // Out of doors is where `by_day` below says so.
+    by_light: 1.0,
     // How much the edge of the picture counts beside its middle.
     edge: 0.35,
     // How much empty sky (space, or a starry night) counts beside something seen. At 0.001 the sunlit
@@ -30,10 +35,20 @@
     // while something bright is in view. 0.08 is what the usual equation of glare (Stiles and Holladay: ten
     // times the light over the angle squared, in degrees) adds up to from one degree out to sixty.
     scatter: 0.08,
-    // How bright a white surface in full sun is shown at most (7.24 is full white). Wide open at night,
-    // an eye still sees the Moon's face, and from a dim room the garden through the window: the small part
-    // that looks at something bright adapts by itself.
-    sunlit: 4.0,
+    // How bright a white surface in full sun is shown at most (7.24 is full white), for what the eye is used to in nits. Wide open at
+    // night, an eye still sees the Moon's face, and from a room the garden through the window: the small part that looks at
+    // something bright adapts by itself. From a lit room on it is held lower (2026-12-25): at 4 a paved street outside the window was
+    // all but white. Even steps between the two rows, in doublings.
+    sunlit: ((1.0, 4.0), (30.0, 2.0)),
+    // A thing much brighter than the rest of the view closes down the part of the eye that looks at it, so from a dark street
+    // you see into a lit room instead of at a white window. `beyond`: (what the eye is used to, in nits; from how many times that on):
+    // in a street under its lamps the least, or a room's brown wood is so bright that it is pink. `keeps`: how
+    // much of each doubling past that is still seen (1 holds nothing back, 0 all of it). It goes by how bright the things round a
+    // spot are, so what stands in the room keeps its light and dark.
+    // `dark`: by day the same for a thing much darker, so the steel of a roof over a sunlit square is steel and not a black shape. Under
+    // `below` times what the eye is used to it is lifted; `keeps` is how much of each halving under that is still seen, `most` the
+    // most it is lifted, times, and `by_day` the nits the eye is used to where that begins and where it is in full: by day out of doors.
+    own: (beyond: ((0.02, 8.0), (1.0, 4.5), (30.0, 8.0)), keeps: 0.1, dark: (below: 0.25, keeps: 0.5, most: 2.5, by_day: (300.0, 1500.0))),
     // How bright a strong aurora is, in nits. An eye used to a moonless night sees it as its colours were
     // chosen; beside a full Moon it is faint, and by day it is not there, as in life.
     aurora: 0.04,
@@ -43,13 +58,13 @@
     to_dark_s: 3.0,
     // How an eye gets used to the COLOUR of the light where you stand: paper looks nearly white under a warm lamp.
     white: (
-        // How far: at 0 a lamp-lit street stays orange, at 1 it is as white as noon.
-        share: 0.64,
+        // How far: at 0 a lamp-lit street stays orange and a room by a lawn green, at 1 both are as white as noon.
+        share: 0.85,
         // How much of that happens at once; half of the rest comes in this many seconds.
         at_once: 0.6,
         half_life_s: 20.0,
     ),
-    // Colours fade in the dark: under 5 nits a little, under 0.005 (a starry night in the open) all of them. This is the
-    // colour a white thing has there: red, green, blue. Only the colour counts, not how bright it is.
-    night: (tint: (0.85, 1.0, 1.3)),
+    // Colours fade in the dark: under 5 nits a little, under 0.005 (a starry night in the open) all but `colour_left` of them.
+    // `tint` is the colour a white thing has there: red, green, blue. Only the colour counts, not how bright it is.
+    night: (tint: (0.93, 1.0, 1.12), colour_left: 0.35),
 )

@@ -77,7 +77,7 @@ use crate::engine::state::EngineState;
 use crate::gui::GuiState;
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::i18n;
-use humanity_ship::build_frames::{parse_frame_id, BuildFrame, BuildFrames, FrameKind};
+use humanity_ship::build_frames::{self, parse_frame_id, BuildFrame, FrameKind};
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::construction::shared::{self, msg, Action, FromRelay, OutQueue, Piece, Ranks, Reason, SharedBuildIntent, SharedPiece, Spent, ToRelay};
 use humanity_core::build_permission::Why;
@@ -92,7 +92,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
 pub(crate) enum Gate {
     /// The player's own piece, kept in their home and their save, as every build was before.
     Private,
-    /// Kept by the server in this frame (`plot:p1`, `zone:commons`): sent, and drawn only when the
+    /// Kept by the server in this frame (`plot:r0-32-0`, `zone:commons`): sent, and drawn only when the
     /// relay says it is kept.
     Shared(String),
     /// Not built, and nothing spent: the words that follow "Placing Wood Wall: " under the
@@ -156,7 +156,7 @@ pub(crate) fn kept_with_your_permit() -> &'static str {
 /// `shared::kept_by_the_server`.
 pub(crate) fn kept_words(frame: &str, household: &crate::net::household::Household) -> &'static str {
     match parse_frame_id(frame) {
-        Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => kept_with_your_permit(),
+        Some((FrameKind::Plot, plot)) if household.building.contains(plot) => kept_with_your_permit(),
         _ => shared::kept_by_the_server(),
     }
 }
@@ -195,8 +195,7 @@ pub(crate) fn gate(g: &GateInput) -> Gate {
     // No ship, no plot and no frames (the legacy layout): nothing to bound, as offline. A join
     // never goes out without a ship, so this is only a frame on the way in.
     let Some(ship) = g.ship else { return Gate::Private };
-    let frames = BuildFrames::of_ship(ship);
-    let Some(frame) = frames.frame_at(g.pose.position) else {
+    let Some(frame) = &build_frames::frame_at(ship, g.pose.position) else {
         return Gate::Refused(if g.ranks.can_edit_ship { not_in_a_corridor().to_string() } else { build_place::off_plot_reason(guest).to_string() });
     };
     let local = frame.to_local(g.pose);
@@ -279,11 +278,11 @@ pub(crate) fn will_be_shared(gui: &GuiState, data: &DataStore, ranks: Ranks, bp:
 /// THE TAKE-DOWN GATE (F on a piece the server keeps): whether the relay would let this player take
 /// `kept` down, the relay's `may_remove` mirrored: the server's admins and its owner anything
 /// anywhere (`take_down_any`); a plot's holder anything on their own plot; the holder of a household
-/// permit the relay said works this session (`usable`, ship homes 5b) only the pieces they put up
-/// on that plot (`kept.mine`), anything else there being someone else's piece; the ship's shared
+/// permit to build that the relay said works this session (`building`, ship homes 5b) only the pieces they
+/// put up on that plot (`kept.mine`), anything else there being someone else's piece; one to come in, nothing; the ship's shared
 /// spaces only with the `can_edit_ship` rank; anyone else nothing, as someone else's plot. Err is
 /// the `why` its words come from. Pure.
-pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, ranks: Ranks, usable: &BTreeSet<String>) -> Result<(), Why> {
+pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, ranks: Ranks, household: &crate::net::household::Household) -> Result<(), Why> {
     if ranks.take_down_any {
         return Ok(());
     }
@@ -292,13 +291,14 @@ pub(crate) fn take_down_gate(kept: &SharedPiece, ship: Option<&ShipStructure>, r
         Some((FrameKind::Zone, _)) if ranks.can_edit_ship => Ok(()),
         Some((FrameKind::Zone, _)) => Err(Why::ShipRank),
         Some((FrameKind::Plot, plot)) if own == Some(plot) => Ok(()),
-        Some((FrameKind::Plot, plot)) if usable.contains(plot) => {
+        Some((FrameKind::Plot, plot)) if household.building.contains(plot) => {
             if kept.mine {
                 Ok(())
             } else {
                 Err(Why::NotYourPiece)
             }
         }
+        Some((FrameKind::Plot, plot)) if household.usable.contains(plot) => Err(Why::PermitOnlyToComeIn),
         _ => Err(Why::NotYourPlot),
     }
 }
@@ -382,8 +382,8 @@ pub(crate) struct SharedBuild {
     pub(crate) server: String,
     /// Real seconds since the game started (every timer here runs on it).
     now: f64,
-    /// Each frame whose list this game holds, with its `seq`. A frame not here has no list:
-    /// news about it waits for one.
+    /// Each frame whose list this game holds, with its `seq`. A frame not here has no list: nobody has
+    /// built in it (shared.rs `FromRelay`), and its first news is at 1; any later news of it waits for a list.
     seqs: BTreeMap<String, u64>,
     staging: HashMap<String, Staging>,
     /// Each piece's entity, by the relay's id.
@@ -458,7 +458,7 @@ impl SharedBuild {
 
     /// Whether a `game_built` or `game_unbuilt` with `seq` in `frame` is applied, moving the frame's
     /// seq on: never outside a session, never for a frame with no list (the list will hold it,
-    /// and it is asked for), never at or below the frame's seq (a duplicate, or news the list
+    /// and it is asked for) unless it is the frame's very first, never at or below the frame's seq (a duplicate, or news the list
     /// already holds); after a gap (more than one ahead) it is applied, and the frame's whole list
     /// asked for again.
     fn step(&mut self, frame: &str, seq: u64) -> bool {
@@ -466,6 +466,12 @@ impl SharedBuild {
             return false;
         }
         let Some(have) = self.seqs.get_mut(frame) else {
+            // The first piece anybody built there. The relay had nothing to say of the frame until now.
+            if seq == 1 {
+                self.staging.remove(frame);
+                self.seqs.insert(frame.to_string(), seq);
+                return true;
+            }
             // News about a frame this game holds no whole list of: the list, or a part of it,
             // was lost (the relay sends a frame's list before any news of it), or this is our own
             // answer from a frame out of view. The list holds this news too, so it is asked for
@@ -574,15 +580,26 @@ fn flush(state: &mut EngineState) {
 /// Is `ty` one of the relay's messages about the pieces it keeps, or the answer to a household
 /// permit check (ship homes 5b, handed on to engine/household.rs)?
 pub(crate) fn is_ours(ty: &str) -> bool {
-    [msg::BUILT, msg::UNBUILT, msg::PIECES, msg::FRAME_OUT_OF_VIEW, msg::BUILD_REFUSED, msg::PIECES_CHECK, msg::PERMIT_STATUS].contains(&ty)
+    [msg::BUILT, msg::UNBUILT, msg::PIECES, msg::VIEW, msg::BUILD_REFUSED, msg::PIECES_CHECK, msg::PERMIT_STATUS].contains(&ty)
 }
 
 /// A relay message: true when it is about the pieces the server keeps (then it is applied here,
 /// or logged when it cannot be read).
 pub(crate) fn on_message(cx: &mut Ctx, v: &serde_json::Value) -> bool {
     let ty = v.get("type").and_then(|t| t.as_str()).unwrap_or("");
-    if !is_ours(ty) {
+    let things_home = ty == humanity_ship::starts::THINGS_HOME;
+    if !things_home && !is_ours(ty) {
         return false;
+    }
+    if cx.gui.homes.look.away() {
+        // A copy of a home stands in the world (engine/home_look.rs), and what this would give back would go with it. It is let
+        // go like an answer that was lost: the next session's lists settle what it was about, and what the server packed it
+        // keeps until it is told that it was put away.
+        return true;
+    }
+    if things_home {
+        things_came_home(cx, v);
+        return true;
     }
     match serde_json::from_value::<FromRelay>(v.clone()) {
         Ok(m) => receive(cx, m),
@@ -631,9 +648,12 @@ fn receive(cx: &mut Ctx, m: FromRelay) {
                 replace_frame(cx, &frame, seq, server_time, &all);
             }
         }
-        FromRelay::FrameOutOfView { frame } => {
-            if cx.sb.active {
-                forget_frame(cx, &frame);
+        FromRelay::View { gone } => {
+            if !cx.sb.active {
+                return;
+            }
+            for frame in &gone {
+                forget_frame(cx, frame);
             }
         }
         FromRelay::Refused { req_id, action, reason, why, message } => refused(cx, req_id, action, reason, why, &message),
@@ -659,7 +679,7 @@ fn receive(cx: &mut Ctx, m: FromRelay) {
 /// list is asked for. A frame whose list is arriving in parts at that very `seq` is left to its
 /// parts (a list the player asked for can go out beside a check; [`parts_overdue`] looks after
 /// them). A frame this game holds and the check does not name has left the player's view, and the
-/// word of it was lost: it is forgotten, as `game_frame_out_of_view` would have.
+/// word of it was lost: it is forgotten, as a `game_view` naming it would have had it.
 fn check(cx: &mut Ctx, frames: &BTreeMap<String, u64>) {
     for (frame, seq) in frames {
         let held = cx.sb.seqs.get(frame) == Some(seq);
@@ -677,7 +697,7 @@ fn check(cx: &mut Ctx, frames: &BTreeMap<String, u64>) {
 /// The frame `id` of the ship this game runs, or None (a frame this ship does not have: another
 /// version of the ship file, which the relay's join check should have refused).
 fn frame_of(gui: &GuiState, id: &str) -> Option<BuildFrame> {
-    gui.build.ship_structure.as_ref().and_then(|s| BuildFrames::of_ship(s).get(id).cloned())
+    gui.build.ship_structure.as_ref().and_then(|s| build_frames::frame_of(s, id))
 }
 
 /// The entity drawing `piece_id`, from the index, when it really is that piece.
@@ -845,6 +865,34 @@ fn give_back_taken_down(cx: &mut Ctx, u: &Unbuild) {
     let back = Spent { pack: u.materials.clone(), storage: Vec::new() };
     let got = give_back(cx, &back);
     cx.gui.shell.pending_notices.push(if got.is_empty() { i18n::tf("building.took_down", &[("name", &u.name)]) } else { i18n::tf("building.took_down_back", &[("name", &u.name), ("items", &got)]) });
+}
+
+/// What I built at a home I shared (engine/household.rs `bring_things_home`): the server has packed it, and what it was made
+/// of goes into the storage of my own home. It is told which I have put away; a piece this game cannot price stays
+/// packed there, and stands up on my own plot when I come back.
+fn things_came_home(cx: &mut Ctx, v: &serde_json::Value) {
+    let plot = humanity_ship::home_cells::address_words(v.get("plot").and_then(|p| p.as_str()).unwrap_or_default());
+    let registry = cx.data.get::<BlueprintRegistry>("blueprint_registry");
+    let (mut got, mut storage) = (Vec::new(), Vec::new());
+    for piece in v.get("pieces").and_then(|p| p.as_array()).into_iter().flatten() {
+        let blueprint = piece.get("blueprint_id").and_then(|b| b.as_str()).and_then(|id| registry?.get(id));
+        if let (Some(id), Some(b)) = (piece.get("piece_id").and_then(|i| i.as_u64()), blueprint) {
+            got.push(id);
+            storage.extend(humanity_systems::construction::fires::materials_back(b, None));
+        }
+    }
+    if got.is_empty() {
+        // Said only to somebody who pressed the button: the game asks by itself too, once a session.
+        let line = &mut cx.gui.homes.household.line;
+        if *line == i18n::tf("household.things_coming", &[("plot", &plot)]) {
+            *line = i18n::tf("household.nothing_there", &[("plot", &plot)]);
+        }
+        return;
+    }
+    let items = give_back(cx, &Spent { pack: Vec::new(), storage });
+    cx.gui.homes.household.line = i18n::tf("household.things_came", &[("plot", &plot), ("items", &items)]);
+    cx.gui.shell.pending_notices.push(cx.gui.homes.household.line.clone());
+    cx.sb.outbox.push(serde_json::json!({ "type": humanity_ship::starts::THINGS_HOME, "got": got }).to_string());
 }
 
 /// Someone else took piece `piece_id` down (a `game_unbuilt` carrying no req_id of ours): a
@@ -1050,6 +1098,10 @@ pub(crate) fn tick_core(cx: &mut Ctx, real_dt: f32, joined: bool, welcomed: bool
     if cx.sb.active && !(joined && welcomed) {
         leave(cx);
     }
+    if cx.gui.homes.look.away() {
+        // Nothing is given back into a copy of a home: a paid-for build that never went comes back once your own stands again.
+        return;
+    }
     if !joined {
         // Out of the shared world nothing can be sent: a paid-for build that never went comes
         // back now, in the words of the relay's own refusal, and a take-down that never went is
@@ -1074,6 +1126,8 @@ pub(crate) fn tick_core(cx: &mut Ctx, real_dt: f32, joined: bool, welcomed: bool
     // The household permits held, asked about (ship homes 5b): their own pace, one check at a
     // time, beside the builds (the relay counts them apart).
     crate::engine::household::tick(cx.gui, cx.sb.now, &mut cx.sb.permit_check_sent, &mut cx.sb.outbox);
+    crate::engine::household::ask_friends(cx.gui, cx.sb.now, &mut cx.sb.outbox);
+    crate::engine::household::bring_things_home(cx.gui, cx.sb.now, &mut cx.sb.outbox);
 }
 
 /// A build or take-down sent to this session's server with no answer after
@@ -1248,23 +1302,23 @@ fn send_next(cx: &mut Ctx) {
 // ── What the dev IPC reports (engine/ipc.rs) ──────────────────────────────
 
 /// Where a piece's box falls on the screen: this frame's camera, the window's size in physical
-/// pixels (the screenshot's space), and the offset the scene pass draws home-frame content at
-/// (`EngineState::station_off`).
+/// pixels (the screenshot's space), and where the scene pass draws the home's contents.
 pub(crate) struct ScreenView {
     pub view_proj: Mat4,
     pub size: [f32; 2],
-    pub offset: Vec3,
+    pub home: crate::engine::state::HomeFrame,
 }
 
 /// The box of `pose` (ship metres, the bottom centre) on the screen, [x0, y0, x1, y1] in the
 /// window's pixels, or None when any corner is behind the camera.
 pub(crate) fn screen_rect(pose: &Transform, view: &ScreenView) -> Option<[f32; 4]> {
     let half = pose.scale * 0.5;
-    let centre = pose.position + view.offset + pose.rotation * Vec3::new(0.0, half.y, 0.0);
+    let turn = view.home.turn_at(pose.position.z) * pose.rotation;
+    let centre = view.home.to_render(pose.position) + turn * Vec3::new(0.0, half.y, 0.0);
     let (mut lo, mut hi) = (Vec2::splat(f32::INFINITY), Vec2::splat(f32::NEG_INFINITY));
     for i in 0..8u8 {
         let sign = |bit: u8| if i & bit == 0 { -1.0 } else { 1.0 };
-        let corner = centre + pose.rotation * (half * Vec3::new(sign(1), sign(2), sign(4)));
+        let corner = centre + turn * (half * Vec3::new(sign(1), sign(2), sign(4)));
         let clip = view.view_proj * corner.extend(1.0);
         if clip.w <= 1.0e-4 {
             return None;
@@ -1339,7 +1393,7 @@ pub(crate) fn storage_counts(world: &hecs::World, placed: &[humanity_systems::in
 /// This frame's pieces with their screen boxes, for each recorded frame (engine/ipc.rs).
 pub(crate) fn recorder_rows(state: &EngineState) -> Vec<serde_json::Value> {
     let (w, h) = gpu_ref!(state).renderer.viewport_size();
-    let view = ScreenView { view_proj: state.camera.view_projection_matrix(), size: [w as f32, h as f32], offset: state.station_off };
+    let view = ScreenView { view_proj: state.camera.view_projection_matrix(), size: [w as f32, h as f32], home: state.home_frame() };
     piece_rows(&state.game_world.world, state.data_store.get::<BlueprintRegistry>("blueprint_registry"), Some(&view))
 }
 

@@ -5,7 +5,7 @@
 //
 //   Talk about   one written line on a topic, cycling through that topic's lines on each ask
 //   Work         the tasks they offer (quest ids of data/quests/*.ron), each with its state
-//   Trade        only for someone who trades: the trading post's window
+//   Stores       only for someone who hands out the ship's stores: their window
 //   Show me the way   a place (an id of data/entities/destinations.ron): they say where, and the
 //                HUD marks it with a ring, its name and how far, until you get there
 //   Goodbye
@@ -13,12 +13,12 @@
 // EVERY CHOICE IS WRITTEN, so the whole card works with no AI installed (CLAUDE.md: "AI is
 // optional, never required"). With an AI model installed (Settings > AI), a "Say anything" box joins
 // them; the character answers in its persona (data/npc/crew.ron `persona`, and the project's prompt,
-// data/ai/prompts/character.txt), and may OFFER one of these same choices (a task, trade, the way),
+// data/ai/prompts/character.txt), and may OFFER one of these same choices (a task, the stores, the way),
 // which the player still clicks: AI suggests, the person clicks (8.5).
 //
 // Who says what: `everyone` first, then the character's `roles` entry (crew.ron `role`), then their
 // own `people` entry (crew.ron `name`), each later one winning: a topic's lines are the most specific
-// that has any; `work`, `trades` and `ways` are the most specific one that names them. So a new crew
+// that has any; `work`, `stores` and `ways` are the most specific one that names them. So a new crew
 // member of an existing role talks at once, and one line in `people` makes them their own.
 //
 // `topics` is the order of Talk about; each topic's words on the card are the key talk.topic.<id> in
@@ -48,7 +48,7 @@ TalkBook(
             ],
         },
         work: [],
-        trades: false,
+        stores: false,
         ways: ["mess_hall", "recreation", "front_door"],
         way_lines: [
             "That way: {place}. I've marked it for you.",
@@ -100,14 +100,14 @@ TalkBook(
         "maintenance": (
             lines: {
                 "job": [
-                    "I KEEP THE MESS HALL STOCKED. I ALSO TRADE GOODS FOR THE SHIP'S STORES.",
-                    "TABLES WIPED. SHELVES COUNTED. TRADE OPEN.",
+                    "I KEEP THE MESS HALL STOCKED. I ALSO HAND OUT WHAT THE SHIP'S STORES KEEP.",
+                    "TABLES WIPED. SHELVES COUNTED. STORES OPEN.",
                 ],
                 "cause": [
                     "I AM A MAINTENANCE BOT. THE CAUSE IS CLEAN TABLES AND FULL SHELVES.",
                 ],
             },
-            trades: true,
+            stores: true,
         ),
         "botanist": (
             lines: {

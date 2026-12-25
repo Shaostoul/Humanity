@@ -39,7 +39,12 @@ const HELPERS: [(&str, &str); 4] = [
 ];
 
 /// A role's own NAME compared, not who counts as an admin or a moderator: (file, the code, why).
-const NAMES: [(&str, &str, &str); 3] = [
+const NAMES: [(&str, &str, &str); 4] = [
+    (
+        "src/relay/handlers/member_list.rs",
+        r#"row.role == "owner""#,
+        "the owner's own ROW, told to everybody as each app takes the owner's word from them alone; an admin's is not that",
+    ),
     (
         "src/relay/handlers/msg_handlers.rs",
         r#"matches!(action, "ban" | "mod""#,

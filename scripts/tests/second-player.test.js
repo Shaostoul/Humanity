@@ -27,6 +27,8 @@ const assert = require("node:assert");
 
 const sp = require("../second-player.js");
 const NAMES = require("../../web/shared/names.js");
+const BLAKE3 = require("../../web/shared/blake3.js");
+const ADD_LINK = require("../../web/shared/add-link.js");
 const { bankedAllowanceM } = require("../lib/copresence-judge.js");
 const fs = require("fs");
 const path = require("path");
@@ -294,10 +296,10 @@ test("other players' joins and moves are logged for the rig, never our own, neve
   const stop = sp.logOthers(client, 9, (s) => lines.push(s));
   const emit = (g) => listeners.forEach((fn) => fn(g));
   emit({ type: "game_player_joined", player_id: 4, name: "Rig", position: [53.5, 1.7, 40.5] });
-  emit({ type: "game_position_update", player_id: 4, position: [53.5, 1.7, 40.5] });
-  emit({ type: "game_position_update", player_id: 4, position: [53.6, 1.7, 40.5] }); // 0.1 m: not logged
-  emit({ type: "game_position_update", player_id: 4, position: [53.5, 1.7, 41.5] }); // 1 m: logged
-  emit({ type: "game_position_update", player_id: 9, position: [1, 2, 3] }); // our own: never
+  const moves = (...rows) => emit({ type: "game_moves", moves: rows.map(([player_id, ...position]) => ({ player_id, position })) });
+  moves([4, 53.5, 1.7, 40.5]);
+  moves([4, 53.6, 1.7, 40.5]); // 0.1 m: not logged
+  moves([9, 1, 2, 3], [4, 53.5, 1.7, 41.5]); // our own: never; 1 m: logged
   emit({ type: "game_player_joined", player_id: 9, name: "Me", position: [1, 2, 3] });
   emit({ type: "game_player_left", player_id: 4 });
   stop();
@@ -468,6 +470,23 @@ test("--forwarded-for takes an address and only an address", () => {
   }
 });
 
+// Since 2026-11-21 the relay takes 127.0.0.1 as its own name only from this computer, and a
+// connection with X-Forwarded-For is not that: the guest order's extra players were all refused
+// (first real run, 2026-12-24). They sign for a name in the relay's PUBLIC_HOSTS, and the rig's
+// every use of --forwarded-for gives one, to a relay that has it.
+test("--as-host names the server a player signs for, and the rig gives one beside every address", () => {
+  assert.equal(sp.parseOptions(["--as-host", "Crowd.Example"]).asHost, "crowd.example");
+  assert.equal(sp.parseOptions([]).asHost, null, "none given: the address opened");
+  for (const bad of ["https://crowd.example", "crowd.example/ws", "a b", ""]) {
+    assert.throws(() => sp.parseOptions(["--as-host", bad]), /--as-host must be a host/, JSON.stringify(bad));
+  }
+  const rig = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "verify-copresence.js"), "utf8").split(/\r?\n/).filter((l) => !/^\s*(\/\/|\*)/.test(l)).join("\n");
+  const addresses = rig.match(/"--forwarded-for", [^,\]]+,?\s*[^,\]]*/g);
+  assert.equal(addresses.length, 3, "the uses this test knows");
+  for (const use of addresses) assert.match(use, /"--as-host"/, use);
+  assert.equal(rig.match(/PUBLIC_HOSTS: OUTSIDE_HOST/g).length, 2, "the plots relay and the starts relay");
+});
+
 // ── Building in the shared world (ship homes increment 5, 2026-10-05) ──────────────────────────
 // verify-copresence --build has scripted players build and take down pieces through the relay, so
 // the walker sends `game_build` / `game_unbuild` exactly as the contract has them
@@ -505,9 +524,10 @@ test("build and unbuild commands parse", () => {
   assert.deepEqual(sp.parseCommand("unbuild 12"), { kind: "unbuild", pieceId: 12, permit: null });
   assert.deepEqual(sp.parseCommand("stop"), { kind: "stop" });
   assert.equal(sp.parseCommand("   "), null, "an empty line is no command");
-  assert.deepEqual(sp.parseCommand("permit p1 did:hum:4dQe1bVHyiHm1Vh8rWbx2F 30"), { kind: "permit", plot: "p1", grantee: "did:hum:4dQe1bVHyiHm1Vh8rWbx2F", days: 30 });
+  assert.deepEqual(sp.parseCommand("permit p1 did:hum:4dQe1bVHyiHm1Vh8rWbx2F 30"), { kind: "permit", plot: "p1", grantee: "did:hum:4dQe1bVHyiHm1Vh8rWbx2F", days: 30, may: "build" });
+  assert.equal(sp.parseCommand("permit p1 did:hum:4dQe1bVHyiHm1Vh8rWbx2F 30 come_in").may, "come_in", "to walk in and build nothing");
   // A permit rides along as the JSON the walker that minted it logged.
-  const permit = { issuer: "ab12", aud: "relay.example", plot: "p1", grantee: "did:hum:x", serial: "00112233445566778899aabbccddeeff", expiry: 1900000000, sig: "c2ln" };
+  const permit = { issuer: "ab12", aud: "relay.example", plot: "p1", grantee: "did:hum:x", may: "build", serial: "00112233445566778899aabbccddeeff", expiry: 1900000000, sig: "c2ln" };
   assert.deepEqual(sp.parseCommand(`build wood_wall@plot:p1:46,0.2,36,1 permit ${JSON.stringify(permit)}`).permit, permit);
   assert.deepEqual(sp.parseCommand(`unbuild 7 permit ${JSON.stringify(permit)}`), { kind: "unbuild", pieceId: 7, permit });
   for (const [bad, why] of [
@@ -525,6 +545,10 @@ test("build and unbuild commands parse", () => {
     [`unbuild 7 permit ${JSON.stringify({ ...permit, aud: undefined })}`, /permit must be/],
     // Nor one that names no serial (v1, before ship homes 5b).
     [`unbuild 7 permit ${JSON.stringify({ ...permit, serial: undefined })}`, /permit must be/],
+    // Nor one that does not say what it allows, or says something no app knows (v4).
+    [`unbuild 7 permit ${JSON.stringify({ ...permit, may: undefined })}`, /permit must be/],
+    [`unbuild 7 permit ${JSON.stringify({ ...permit, may: "move_in" })}`, /permit must be/],
+    ["permit p1 did:hum:x 30 move_in", /permit wants/],
     ["permit plot:p1 did:hum:x 30", /permit wants/],
     ["permit p1 did:hum:x 91", /at most 90 days/],
     ["dance", /unknown command/],
@@ -654,13 +678,19 @@ test("permitPreimage equals the Rust KAT string", async () => {
   assert.equal(permit.issuer, issuer.publicKeyHex);
   assert.equal(permit.aud, aud);
   assert.match(permit.serial, /^[0-9a-f]{32}$/, "a fresh serial: 16 bytes in lowercase hex");
-  const words = (srv, plot, serial = permit.serial) => new TextEncoder().encode(sp.permitPreimage(srv, plot, permit.grantee, serial, expiry));
+  assert.equal(permit.may, "build", "to build, when nothing else is said");
+  const words = (srv, plot, serial = permit.serial, may = "build") => new TextEncoder().encode(sp.permitPreimage(srv, plot, permit.grantee, may, serial, expiry));
   const pk = new Uint8Array(Buffer.from(issuer.publicKeyHex, "hex"));
   const sig = new Uint8Array(Buffer.from(permit.sig, "base64"));
   assert.ok(noble.ml_dsa65.verify(sig, words(aud, "p1"), pk), "the issuer's signature over the permit's words");
   assert.ok(!noble.ml_dsa65.verify(sig, words(aud, "p2"), pk), "and not over another plot's");
   assert.ok(!noble.ml_dsa65.verify(sig, words("another.example", "p1"), pk), "nor over the same plot on another server");
   assert.ok(!noble.ml_dsa65.verify(sig, words(aud, "p1", "ffeeddccbbaa99887766554433221100"), pk), "nor under another serial");
+  const enter = sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, may: "come_in", expiry, serial: permit.serial });
+  const enterSig = new Uint8Array(Buffer.from(enter.sig, "base64"));
+  assert.ok(noble.ml_dsa65.verify(enterSig, words(aud, "p1", permit.serial, "come_in"), pk), "leave to come in is signed as that");
+  assert.ok(!noble.ml_dsa65.verify(enterSig, words(aud, "p1"), pk), "and never good for building");
+  assert.throws(() => sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, may: "move_in", expiry }), /lets its holder come_in or build or live/, "no permit for what no app knows");
   const again = sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, expiry });
   assert.notEqual(again.serial, permit.serial, "each permit gets a serial of its own");
   const named = sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, expiry, serial: "00112233445566778899aabbccddeeff" });
@@ -719,7 +749,7 @@ test("the build lines are logged in the patterns the rig reads", () => {
   emit({ type: "game_build_refused", req_id: 4, action: "build", reason: "not_allowed", why: "not_your_plot", message: "Wood Wall not built: this is someone else's plot." });
   emit({ type: "game_build_refused", req_id: 5, action: "unbuild", reason: "no_such_piece", message: "Piece not taken down: it is already gone." });
   emit({ type: "game_pieces", frame: "zone:commons", seq: 6, server_time: 1759680002, part: 1, parts: 1, pieces: [piece(11, { mine: true })] });
-  emit({ type: "game_frame_out_of_view", frame: "plot:p4" });
+  emit({ type: "game_view", gone: ["plot:p4"] });
   stop();
   emit({ type: "game_unbuilt", frame: "plot:p1", seq: 5, piece_id: 8 });
   const find = (re) => lines.map((l) => l.match(re)).filter(Boolean);
@@ -972,12 +1002,13 @@ test("befriend and give-permit parse", () => {
   assert.deepEqual(sp.parseCommand(`befriend ${key}`), { kind: "befriend", key });
   assert.deepEqual(sp.parseCommand(`  befriend ${key.toUpperCase()}  `), { kind: "befriend", key }, "kept in lowercase, as every app writes keys");
   assert.deepEqual(sp.parseCommand("befriend @FootprintRig"), { kind: "befriend", name: "FootprintRig" }, "by display name, looked up when it runs");
-  assert.deepEqual(sp.parseCommand(`give-permit ${key} p1 30`), { kind: "give-permit", key, plot: "p1", days: 30 });
-  assert.deepEqual(sp.parseCommand(`give-permit ${key} p12 0.5`), { kind: "give-permit", key, plot: "p12", days: 0.5 });
+  assert.deepEqual(sp.parseCommand(`give-permit ${key} p1 30`), { kind: "give-permit", key, plot: "p1", days: 30, may: "build" });
+  assert.deepEqual(sp.parseCommand(`give-permit ${key} p1 30 come_in`), { kind: "give-permit", key, plot: "p1", days: 30, may: "come_in" });
+  assert.deepEqual(sp.parseCommand(`give-permit ${key} p12 0.5`), { kind: "give-permit", key, plot: "p12", days: 0.5, may: "build" });
   for (const bad of ["befriend", "befriend abc", "befriend @", "befriend @Ann @Bo", `befriend ${key}0`, `befriend ${key} ${key}`, `befriend did:hum:EyQ6f83mX2rGSTAXfKF6AN`, `befriend ${key.slice(0, 62)}`]) {
     assert.throws(() => sp.parseCommand(bad), /befriend wants/, bad.slice(0, 40));
   }
-  for (const bad of [`give-permit ${key} plot:p1 30`, `give-permit ${key} p1`, `give-permit ${key} p1 thirty`, `give-permit p1 30`, `give-permit ${key.slice(1)} p1 30`]) {
+  for (const bad of [`give-permit ${key} p1 30 move_in`, `give-permit ${key} plot:p1 30`, `give-permit ${key} p1`, `give-permit ${key} p1 thirty`, `give-permit p1 30`, `give-permit ${key.slice(1)} p1 30`]) {
     assert.throws(() => sp.parseCommand(bad), /give-permit wants/, bad.slice(0, 40));
   }
   for (const days of ["0", "91", "-3"]) {
@@ -1031,6 +1062,8 @@ test("the walker's permit note is the game's", async (t) => {
     "a server named by a did:hum, not an address": variant((v) => (v.aud = SERVER_DID)),
     "a body over 16,384 bytes": variant((v) => (v.sig = "A".repeat(16400))),
     "no expiry": variant((v) => delete v.expiry),
+    "no word of what it allows": variant((v) => delete v.may),
+    "a word for what it allows that no app knows": variant((v) => (v.may = "move_in")),
   };
   for (const [what, text] of Object.entries(bad)) {
     assert.equal(sp.parsePermitNote(text), null, what);
@@ -1053,7 +1086,7 @@ test("the walker's permit note is the game's", async (t) => {
 });
 
 // Each member's DM key comes only from their key card, checked here (key cards, 2026-10-22):
-// the member lists carry the card's time, the walker asks for the card, and keeps the key only
+// the member list carries the card's time, the walker asks for the card, and keeps the key only
 // from a card signed by that very member. Red check run 2026-10-22, restored afterwards: the
 // `KEY_CARD.cardFor` check in noteKeyCards replaced by `KEY_CARD.shapeOk`. FAILED at "a card
 // whose key the server swapped gives no key": actual: the swapped key, expected: undefined.
@@ -1074,8 +1107,24 @@ test("each member's DM key comes only from a key card checked here", async () =>
   assert.equal(client.kyber.get(game.publicKeyHex), undefined, "a card whose key the server swapped gives no key");
   await deliver({ type: "key_cards", to: "me", cards: [sp.keyCardOf(game, 5)], missing: [] });
   assert.equal(client.kyber.get(game.publicKeyHex), game.kyberPublicB64, "the member's own card gives their key");
-  await deliver({ type: "peer_joined", public_key: game.publicKeyHex, display_name: "Game", key_card_at: 5 });
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "members_list"), [{ type: "members_list", open: true, search: "", from: 0 }], "the list is opened as it signs in");
+  // The list names people by an id: their whole key is asked for, and taken only when it has that id.
+  const id = (who) => ADD_LINK.idOfKey(who.publicKeyHex, BLAKE3.hash);
+  await deliver({ type: "members_page", search: "", from: 0, more: true, total: 3, online: 2, rows: [{ id: id(game), name: "Game", online: true, card: 5 }, { id: id(cy), name: "Cy", online: true, card: 7 }] });
+  assert.deepEqual(fakeWs.sent.at(-1), { type: "members_list", open: true, search: "", from: 2 }, "and its next page");
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "member_key").map((f) => f.id), [id(game), id(cy)], "each one's whole key is asked for");
+  await deliver({ type: "member_key", id: id(game), public_key: game.publicKeyHex });
   assert.equal(fakeWs.sent.filter((f) => f.type === "key_card_request").length, 1, "a key once kept is not asked for again");
+  await deliver({ type: "member_key", id: id(cy), public_key: game.publicKeyHex });
+  assert.equal(client.named.get("cy"), cy.publicKeyHex, "from the sign-in: somebody else's key under Cy's id is not taken");
+  assert.equal(client.members.get(id(cy)).key, undefined);
+  await deliver({ type: "member_key", id: id(cy), public_key: cy.publicKeyHex });
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "key_card_request").at(-1).keys, [cy.publicKeyHex], "Cy has a card since: it is asked for");
+  // Somebody who comes later.
+  const dee = sp.deriveIdentity(noble, sp.masterSeedFrom(noble, "cards dee", "Dee"));
+  await deliver({ type: "members", rows: [{ id: id(dee), name: "Dee", online: true }], gone: [], total: 4, online: 3 });
+  await deliver({ type: "member_key", id: id(dee), public_key: dee.publicKeyHex });
+  assert.equal(client.named.get("dee"), dee.publicKeyHex, "a newcomer is known by name");
 });
 
 /** A whole cast for the DM tests: the walker Ada (makeDms, as main() makes her), and the game and
@@ -1129,7 +1178,7 @@ test("befriended, a pass and a follow arrive, and permits go both ways as the ap
   assert.equal(req.text, REACH.contactRequestText("TestBotAda", asked.cert), "the text /shared/reach.js writes");
   const parsed = REACH.contactRequestParse(req.text);
   const pass = FRIEND_PASS.friendPassParse(parsed.pass);
-  assert.equal(pass.may, "invite,message,trade,voice_message", "the default pass: everything but calls");
+  assert.equal(pass.may, "give,invite,message,voice_message", "the default pass: everything but calls");
   assert.equal(pass.aud, AUD, "her pass names the address her walker opened");
   const words = new TextEncoder().encode(FRIEND_PASS.friendPassPreimage(AUD, c.ada.publicKeyHex, c.game.publicKeyHex, pass.serial, pass.may));
   assert.ok(c.noble.ml_dsa65.verify(new Uint8Array(Buffer.from(pass.sig, "base64")), words, new Uint8Array(Buffer.from(c.ada.publicKeyHex, "hex"))), "her pass for the game checks out on this server");
@@ -1150,7 +1199,7 @@ test("befriended, a pass and a follow arrive, and permits go both ways as the ap
   c.dms.received(c.dmFrom(c.game, DM.CTL_FOLLOW));
   const passLine = c.lines.find((l) => sp.DM_PASS_RE.test(l));
   assert.ok(passLine, "dm: friend pass from <key12> is logged");
-  assert.deepEqual(passLine.match(sp.DM_PASS_RE).slice(1), [k12(c.game), "invite,message,trade,voice_message"]);
+  assert.deepEqual(passLine.match(sp.DM_PASS_RE).slice(1), [k12(c.game), "give,invite,message,voice_message"]);
   assert.equal(c.lines.find((l) => sp.DM_FOLLOW_RE.test(l)).match(sp.DM_FOLLOW_RE)[1], k12(c.game), "dm: follow from <key12> is logged");
   assert.equal(c.dms.passFrom(c.game.publicKeyHex), gamePass, "the game's pass is kept");
   assert.ok(c.dms.isFollower(c.game.publicKeyHex));
@@ -1214,6 +1263,7 @@ test("a permit that does not check out is refused, saying why, and never held", 
     ["one that ran out", c.game, { ...good, expiry: c.nowS - 1 }, "ran_out"],
     ["one 92 days long", c.game, { ...good, expiry: c.nowS + 92 * 86400 }, "too_long"],
     ["one whose signature is not its words'", c.game, { ...good, plot: "p3" }, "does_not_check_out"],
+    ["one to come in, made into one to build", c.game, { ...mint(c.game, { may: "come_in" }), may: "build" }, "does_not_check_out"],
   ];
   for (const [what, sender, permit, why] of rows) {
     assert.equal(sp.judgePermit(c.noble, permit, { sender: sender.publicKeyHex, myDid: adaDid, nowS: c.nowS }), why, what);
@@ -1343,14 +1393,20 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
   // The commands.
   assert.deepEqual(sp.parseCommand("home"), { kind: "home" });
   assert.deepEqual(sp.parseCommand("  choose-home cabin  "), { kind: "choose-home", start: "cabin" });
+  assert.deepEqual(sp.parseCommand("move-home r0-20-1"), { kind: "move-home", plot: "r0-20-1" });
+  assert.deepEqual(sp.parseCommand("open-home everybody"), { kind: "open-home", who: "everybody" });
   assert.deepEqual(sp.parseCommand("take-meal"), { kind: "take-meal" });
   for (const [bad, why] of [
     ["home now", /home takes nothing/],
     ["choose-home", /choose-home wants/],
     ["choose-home Cabin", /choose-home wants/],
     ["choose-home cabin homestead", /choose-home wants/],
+    ["move-home", /move-home wants/],
+    ["move-home 3 Street 10", /move-home wants/],
+    ["open-home", /open-home wants/],
+    ["open-home anybody", /open-home wants "open-home <nobody\|friends\|everybody>"/],
     ["take-meal 2", /take-meal takes nothing/],
-    ["eat", /unknown command .*home, choose-home, take-meal or stop/],
+    ["eat", /unknown command .*home, choose-home, move-home, open-home, take-meal or stop/],
   ]) {
     assert.throws(() => sp.parseCommand(bad), why, bad);
   }
@@ -1358,8 +1414,14 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
   // The messages are the contract's (starts.rs HOME_REQUEST, CHOOSE_HOME; the answer HOME_ANSWER).
   assert.deepEqual(sp.homeRequestMessage(), { type: startsConst("HOME_REQUEST") });
   assert.deepEqual(sp.chooseHomeMessage("cabin"), { type: startsConst("CHOOSE_HOME"), start: "cabin" });
+  assert.deepEqual(sp.moveHomeMessage("r0-20-1"), { type: startsConst("MOVE_HOME"), plot: "r0-20-1" });
+  assert.deepEqual(sp.homeGuestsMessage("friends"), { type: startsConst("HOME_GUESTS"), who: "friends" });
+  const guests = fs.readFileSync(path.join(REPO, "crates", "humanity-core", "src", "build_permission.rs"), "utf8");
+  assert.deepEqual([...guests.matchAll(/HomeGuests::\w+ => "(\w+)"/g)].map((x) => x[1]), sp.GUESTS);
+  const said = sp.homeAnswerLines({ type: sp.HOME_ANSWER, plot: { id: "r0-32-0", kind: "homestead" }, starts: [], guests: "everybody" });
+  assert.equal(said[said.length - 1].match(sp.HOME_GUESTS_RE)[1], "everybody");
   assert.equal(sp.HOME_ANSWER, startsConst("HOME_ANSWER"));
-  assert.match(sp.HELP, /--start ID[\s\S]*\n  home {2,}[\s\S]*choose-home <start>[\s\S]*take-meal/, "--help names the option and the three commands");
+  assert.match(sp.HELP, /--start ID[\s\S]*\n  home {2,}[\s\S]*choose-home <start>[\s\S]*move-home <plot>[\s\S]*open-home <who>[\s\S]*take-meal/, "--help names the option and the commands");
 });
 
 // Each answer one line a rig can read. Red check run 2026-10-12, restored afterwards: freeList
@@ -1390,6 +1452,11 @@ test("a game_home answer is logged in the lines a rig reads", () => {
   ]);
   assert.deepEqual(sp.homeAnswerLines({ type: "game_welcome", home_plot: null }), [], "another message is not an answer");
   assert.equal(sp.homeAnswerLines(answer({ starts: offers(1, 1) })).filter((l) => sp.HOME_CHOSEN_RE.test(l) || sp.HOME_REFUSED_RE.test(l)).length, 0, "a plain answer is neither chosen nor refused");
+
+  // A move made.
+  const moved = sp.homeAnswerLines(answer({ plot: { id: "r0-20-1", kind: "homestead", start: "homestead" }, starts: offers(14, 12), moved: true }));
+  assert.equal(moved[0], "home moved: r0-20-1 homestead");
+  assert.deepEqual(moved[0].match(sp.HOME_MOVED_RE).slice(1), ["r0-20-1", "homestead"]);
 
   // A guest's welcome: why it is a guest, and what is free.
   const guest = { type: "game_welcome", home_plot: null, home_full: "homestead", home_free: { cabin: 16, homestead: 0 } };

@@ -18,8 +18,8 @@ const ALLOWED: &[&str] = &[
     "Justfile",                      // just play / just launch (operator recipes)
     "src/engine/launch_focus.rs",    // the policy itself
     "src/lib.rs",                    // call-site comment
-    "src/updater.rs",                // restart script propagates current state; the version before starts in
-                                     // front after the person's own Yes (2026-12-23)
+    "src/updater.rs",                // restart script propagates current state
+    "crates/humanity-first/src/way_back.rs", // the version before starts in front after the person's own Yes (2026-12-23)
     "src/base/mod.rs",               // REMOVES it from the game it starts (rung 1 piece 1a, 2026-12-15):
                                      // the launch's choice goes as HUMANITY_LAUNCH_SHOW instead
     "CLAUDE.md",                     // documents the rule

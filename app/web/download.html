@@ -25,7 +25,7 @@
        app has no such page (you have it already; its updates are in Settings, Updates). Nothing is bold. */
     #page-app { font-size: var(--text-base); }
     #page-app p { margin: 0; }
-    #page-app h3 { margin: 0; font-size: var(--text-base); font-weight: 400; color: var(--text); }
+    #page-app h3 { margin: 0; font-size: var(--text-base); font-weight: var(--text-weight); color: var(--text); }
     #page-app a:not(.hos-button) { color: var(--accent); }
     #page-app .dl-lead { max-width: 80ch; margin-bottom: var(--space-md); color: var(--text-secondary); }
     #page-app [hidden] { display: none !important; } /* over the touch rule at the end */
@@ -39,7 +39,7 @@
     /* The cards, and this device's own on top of them: its name and button larger, its steps open. */
     .dl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-sm); }
     .dl-card, #dl-this { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-sm); }
-    #dl-this h2 { margin: 0; font-size: var(--text-xl); font-weight: 400; color: var(--text); }
+    #dl-this h2 { margin: 0; font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); }
     .dl-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
     .dl-steps { width: 100%; }
     .dl-steps li, .dl-steps p { font-size: var(--text-sm); color: var(--text-secondary); }
@@ -50,7 +50,7 @@
     .dl-read { max-width: 80ch; }
     #android-install { margin-top: var(--space-sm); }
     #android-install h3 { margin-top: var(--space-md); }
-    .dl-foot { margin-top: var(--section-gap); padding-top: var(--space-md); border-top: 1px solid var(--border); }
+    .dl-foot { margin-top: var(--section-gap); padding-top: var(--space-md); border-top: var(--line); }
     /* AlternativeTo's badge: our own copy of their image (LICENSES.md), linking to the listing. */
     .listing-badge { display: block; width: 244px; max-width: 100%; margin-top: var(--space-md); }
     .listing-badge img { display: block; width: 100%; height: auto; }
@@ -65,6 +65,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="download"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <main class="hos-page column" id="page-app">
   <h1 data-i18n="download.title">Download HumanityOS</h1>

@@ -162,6 +162,7 @@ const reach = require(path.join(WEB, "shared", "reach.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
 const W = require(path.join(WEB, "shared", "warnings.js"));
 const report = require(path.join(WEB, "shared", "report.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
 const SHIPPED_PRESETS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "gui", "safety_presets.json"), "utf8"));
 const SHIPPED_WARNINGS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "safety", "warnings.json"), "utf8"));
@@ -308,7 +309,7 @@ const SERVER = "did:hum:4dQe1bVHyiHm1Vh8rWbx2F";
 const MY_KYBER = "my-kyber";
 const kyberOf = (k) => "kyber-" + k.slice(0, 4);
 const GROUP = "g1";
-const MAY = "invite,message,trade,voice_message";
+const MAY = "give,invite,message,voice_message";
 const S1 = "11".repeat(16);
 const S2 = "22".repeat(16);
 const PIN = "90817263";
@@ -479,6 +480,7 @@ async function loadChat(opts = {}) {
   run("chat/bip39-english.js");
   run("shared/friend-pass.js");
   run("shared/reach.js");
+  run("shared/blake3.js");
   run("shared/block.js");
   run("shared/report.js");
   run("shared/warnings.js");
@@ -501,9 +503,11 @@ async function loadChat(opts = {}) {
   run("chat/view/timestampPill.js");
   run("chat/view/messageRow.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/room-headings.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -557,9 +561,9 @@ async function loadChat(opts = {}) {
   assert.ok(await store.init(me, "localhost"), "the store loads");
   store.setPassServer(SERVER);
   const users = [[me, "Me_1"], [ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"], [DAN, "Dan"]].map(([k, name]) => ({ public_key: k, name, role: "", kyber_public: kyberOf(k), online: true }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   // The relay's word on "Who can reach me": the safe defaults.
-  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "friends", call: "chosen", give: "friends" } });
   vm.runInContext("updateChannelList", ctx)(clone(opts.channels || CHANNELS));
   await settle();
   sock.sent.length = 0;
@@ -671,13 +675,13 @@ function deepValues(v, out = []) {
 test("the preset is read from the real data file, and every word on screen comes from it", async () => {
   assert.ok(PRESET, "data/gui/safety_presets.json holds a valid `protected` preset");
   // Voice messages are the fourth row since 2026-12-08 (the desktop's src/net/protected_tests.rs).
-  assert.deepEqual(PRESET.reach, { message: "friends", voice_message: "friends", call: "chosen", trade: "friends" }, "10h's reach values");
+  assert.deepEqual(PRESET.reach, { message: "friends", voice_message: "friends", call: "chosen", give: "friends" }, "10h's reach values");
   assert.equal(PRESET.warnings_on_friends, true);
   assert.equal(PRESET.pictures_from_non_friends, "never");
   assert.equal(PRESET.public_rooms, "read_only_only");
   assert.deepEqual([PRESET.pin_digits_min, PRESET.pin_digits_max, PRESET.pin_wrong_tries_before_wait, PRESET.pin_wait_seconds], [4, 12, 3, 60]);
   assert.equal(PRESET.sentences.length, 7, "the reading step's seven sentences");
-  assert.deepEqual(P.protectedReachFrame(PRESET), reach.reachSetFrame({ message: "friends", voice_message: "friends", call: "chosen", trade: "friends" }), "the frame is reach.js's own reach_set");
+  assert.deepEqual(P.protectedReachFrame(PRESET), reach.reachSetFrame({ message: "friends", voice_message: "friends", call: "chosen", give: "friends" }), "the frame is reach.js's own reach_set");
   // A file missing a word, or with a word the relay does not know, is not used at all.
   const bad = clone(SHIPPED_PRESETS);
   delete bad.presets[0].status_line;
@@ -756,12 +760,12 @@ test("the PIN verifier: PBKDF2-SHA-256 at 600,000 rounds with a 16-byte salt; ri
   assert.equal(kept.pin.hash, nodeCrypto.pbkdf2Sync(PIN, Buffer.from(kept.pin.salt, "base64"), 600000, 32, "sha256").toString("base64"), "only its verifier");
   for (const [k, val] of chat.storage._map) assert.ok(!String(val).includes(PIN), `nor anywhere else in storage (${k})`);
   // The right PIN opens a locked action; a wrong one does not.
-  assert.equal(chat.fn("chooseReachAudience")("trade", "nobody"), false);
+  assert.equal(chat.fn("chooseReachAudience")("give", "nobody"), false);
   await answerPin(chat, OTHER_PIN);
   assert.equal(chat.sock.sent.length, 0, "a wrong PIN sends nothing");
   assert.ok(chat.el("protected-pin-card").innerHTML.includes(escHtml(P.PROTECTED_LABELS.pin_wrong)), "and says so");
   await answerPin(chat, PIN);
-  assert.deepEqual(chat.sock.sent, [{ type: "reach_set", settings: { trade: "nobody" } }], "the right PIN opens");
+  assert.deepEqual(chat.sock.sent, [{ type: "reach_set", settings: { give: "nobody" } }], "the right PIN opens");
 });
 
 // ── 3. The wait ──────────────────────────────────────────────────────────
@@ -780,7 +784,7 @@ test("three wrong PINs in a row wait 60 seconds, kept across a reload", async ()
   const storage = fakeStorage();
   const chat = await loadChat({ localStorage: storage });
   await turnOn(chat, PIN);
-  chat.fn("chooseReachAudience")("trade", "nobody");
+  chat.fn("chooseReachAudience")("give", "nobody");
   for (let i = 0; i < 3; i++) await answerPin(chat, OTHER_PIN);
   const prompt = () => chat.el("protected-pin-card").innerHTML;
   assert.ok(prompt().includes("60 seconds"), "after three wrong PINs the prompt says to wait 60 seconds");
@@ -793,14 +797,14 @@ test("three wrong PINs in a row wait 60 seconds, kept across a reload", async ()
 
   // A reload does not skip the wait.
   const again = await loadChat({ localStorage: storage });
-  again.fn("chooseReachAudience")("trade", "nobody");
+  again.fn("chooseReachAudience")("give", "nobody");
   await answerPin(again, PIN);
   assert.equal(again.sock.sent.length, 0, "after a reload the wait still holds");
   // Sixty seconds later the right PIN opens.
   const later = Date.now() + 61000;
   again.set("(t) => { protectedNow = () => t; }", later);
   await answerPin(again, PIN);
-  assert.deepEqual(again.sock.sent, [{ type: "reach_set", settings: { trade: "nobody" } }], "after the wait the right PIN opens");
+  assert.deepEqual(again.sock.sent, [{ type: "reach_set", settings: { give: "nobody" } }], "after the wait the right PIN opens");
   assert.equal(again.saved().wrong, 0, "and the count starts again");
 });
 
@@ -1107,7 +1111,7 @@ test("turning it on sends exactly one reach_set with the preset's values, and no
   chat.el("protected-setup-card").querySelector("[data-protected-setup-apply]").onclick();
   await settle();
   assert.ok(chat.saved(), "it is on");
-  assert.deepEqual(chat.sock.sent, [{ type: "reach_set", settings: { message: "friends", voice_message: "friends", call: "chosen", trade: "friends" } }],
+  assert.deepEqual(chat.sock.sent, [{ type: "reach_set", settings: { message: "friends", voice_message: "friends", call: "chosen", give: "friends" } }],
     "exactly one frame: an ordinary reach_set with the preset's values");
   assert.deepEqual(chat.sock.sent[0], P.protectedReachFrame(PRESET));
   const wire = JSON.stringify(chat.sock.sent);
@@ -1337,7 +1341,7 @@ test("every string the setup shows is held to the preset's avoid_words", async (
   shown.push(chat.el("dm-list").innerHTML);
   chat.fn("renderServerList")();
   shown.push(chat.el("server-list").innerHTML);
-  chat.fn("chooseReachAudience")("trade", "nobody");
+  chat.fn("chooseReachAudience")("give", "nobody");
   await settle();
   shown.push(chat.el("protected-pin-card").innerHTML);
   for (let i = 0; i < 3; i++) { await answerPin(chat, OTHER_PIN); shown.push(chat.el("protected-pin-card").innerHTML); }
@@ -1365,7 +1369,7 @@ test("forgot the PIN: the right recovery phrase lets a new PIN be chosen, a wron
   await turnOn(chat, PIN);
   const list = chat.ctx.BIP39_ENGLISH;
   const words = phraseOf(SEED, list);
-  assert.equal(chat.fn("chooseReachAudience")("trade", "nobody"), false);
+  assert.equal(chat.fn("chooseReachAudience")("give", "nobody"), false);
   await settle();
   chat.el("protected-pin-card").querySelector("[data-protected-pin-forgot]").onclick();
   assert.equal(chat.pinMode(), "forgot", "Forgot the PIN? asks for the recovery phrase");
@@ -1396,26 +1400,31 @@ test("forgot the PIN: the right recovery phrase lets a new PIN be chosen, a wron
   await answerPin(chat, PIN);
   assert.equal(chat.sock.sent.length, 0, "the old PIN no longer opens");
   await answerPin(chat, OTHER_PIN);
-  assert.deepEqual(chat.sock.sent, [{ type: "reach_set", settings: { trade: "nobody" } }], "the new one does");
+  assert.deepEqual(chat.sock.sent, [{ type: "reach_set", settings: { give: "nobody" } }], "the new one does");
   assert.ok(chat.saved(), "and the setup is still on");
   assert.equal(P.protectedPhraseMatches(words.join(" "), null), false, "with no phrase to compare (a locked identity), nothing matches");
 });
 
 // ── 15. Per device ───────────────────────────────────────────────────────
 
-test("the setup's state stays on this device: not in the self notes, the account export, the local store or the settings backup", async () => {
+test("the setup's state stays on this device: not in what a block sends, the account export, the local store or the settings backup", async () => {
   const chat = await loadChat();
   befriend(chat, ANN, S1);
   await turnOn(chat);
   const kept = chat.saved();
   const secrets = [kept.pin.salt, kept.pin.hash, P.PROTECTED_STORAGE_KEY];
 
-  // The self notes Block sends.
+  // What Block sends for my other devices: the text it seals, read as it is sealed.
+  const sealed = [];
+  chat.ctx.identitySeed = async () => new Uint8Array(32);
+  chat.ctx.pqBlockListKey = async () => ({});
+  chat.ctx.HosBlockList.seal = async (_key, text) => { sealed.push(text); return "AAAA"; };
+  await chat.handle({ type: "block_list", data: null, version: 0 });
   await chat.fn("blockKey")(ANN);
   await settle();
-  const notes = chat.sock.sent.filter((m) => m.type === "dm_put" && opened(m).sealedTo === MY_KYBER);
-  assert.equal(notes.length, 1, "Block sends one note to my own devices");
-  assert.equal(opened(notes[0]).inner.text, "[[hum:block:v1]]" + ANN, "which is the block note and nothing else");
+  assert.equal(chat.sock.sent.filter((m) => m.type === "block_list_put").length, 1, "Block sends the list for my other devices");
+  const { id, ts } = chat.store.blockedList()[0];
+  assert.deepEqual(sealed.map((s) => JSON.parse(s)), [{ [id]: [ts, 0, "Ann"] }], "which is the person, the date and the name, and nothing else");
   const wire = JSON.stringify(chat.sock.sent);
   for (const s of secrets) assert.ok(!wire.includes(s), "no frame carries the setup");
   assert.ok(!/protect/i.test(wire));
@@ -1785,7 +1794,7 @@ test("forgot the PIN takes only the phrase of the identity the setup was turned 
   }
 
   const forgot = async (c, typed) => {
-    if (!c.pinOpen()) { c.fn("chooseReachAudience")("trade", "nobody"); await settle(); }
+    if (!c.pinOpen()) { c.fn("chooseReachAudience")("give", "nobody"); await settle(); }
     if (c.pinMode() === "pin") c.el("protected-pin-card").querySelector("[data-protected-pin-forgot]").onclick();
     assert.equal(c.pinMode(), "forgot");
     const card = c.el("protected-pin-card");

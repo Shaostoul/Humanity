@@ -5,7 +5,7 @@
  * An item id that ends in `_g` is a material counted in grams (`steel_beads_g`); every other item is
  * counted each. So `badge('steel_beads_g', 850)` is "850 g" and `badge('hammer_0', 3)` is "x3".
  *
- * Loaded by the pages that draw the game's items: Avatar, Your home, Colony and Play's Market.
+ * Loaded by the pages that draw the game's items: Avatar, Your home and Colony.
  * Held to the desktop's own words by scripts/tests/amount-web.test.js, which reads the examples out of
  * amount.rs's tests.
  */

@@ -61,9 +61,16 @@ by the same wave and glint code (`fs_terrain`, 2.6).
 - **The wave shell**: material type 16, built at the sea radius by `water_patches.rs` only where the
   mask says water, refined toward the camera to `WATER_MAX_PATCH_DEPTH = 20` (about 0.6 m between
   vertices at the eye; Settings "Water: wave detail (14 to 20)" lowers it). The vertex shader lifts
-  each vertex by the wave height. Patches at different detail levels are welded by a geomorph
-  (v0.1042.1, `water_geomorph_parents`): odd vertices morph onto their parents' mean, so seams close
-  by construction.
+  each vertex by the wave height.
+- **Where patches meet** (2026-12-23, BUG-727; `crates/humanity-terrain/src/sea_borders.rs`,
+  `renderer/sea_borders.rs`): each frame every drawn patch, of both shells, is told how many levels coarser
+  the patch past each of its edges is, and the coarsest at each corner. It is drawn with the list of
+  triangles for that (125 lists, made once and shared), which uses only the points of an edge that the
+  coarser neighbour has too. A point on a border carries the waves the coarsest patch there carries
+  (`sea_cell_m` in `00-bindings-vertex.wgsl`). So neighbours share every point at one height, and there is
+  no gap to hide. Until then odd points moved onto the coarser patch's edge at the distance where the
+  levels were expected to change (a geomorph, v0.1042), which was wrong as soon as the view held more
+  sea than the limit of 1,024 patches.
 
 Each vertex carries the sea depth under it (baked in `uv.x`, decimetres) and its cell size, which
 the fragment shader uses for shore colour and for fading waves the mesh is too coarse to draw.
@@ -248,8 +255,7 @@ LAKES_MEASURED
   the swimmer ride the same function the vertex shader draws.
 - `Renderer::sea_crest_m` carries the live crest (the simple sea's 3.1 m, or three times the real waves' root mean square) to
   the shader's shoal fade and the backstop's drop.
-- The camera uniform carries the 64 m anchor in `light0_cone_inner` and the weld scale in
-  `light4_cone_inner` (poked in `celestial.rs`), the real waves in `camera.waves`, and the event rows in
+- The camera uniform carries the 64 m anchor in `light0_cone_inner` (poked in `celestial.rs`), the real waves in `camera.waves`, and the event rows in
   `camera.ocean_event`.
 
 ## 5. Rules that must stay true
@@ -297,8 +303,9 @@ modding rule.
 
 - Waves wrong height or out of step with swimming: `ocean_waves.rs` and the train constants at
   `00-bindings-vertex.wgsl:968-1009`.
-- Seams or holes in the sea: `water_patches.rs`, the geomorph weld in `00-bindings-vertex.wgsl`
-  (search "GEOMORPH WELD"), and the backstop in `frame_water.rs`.
+- Gaps in the sea: `sea_borders.rs` (the terrain crate's and the renderer's), and the backstop in
+  `frame_water.rs`. The rig's `{"sea_gaps":"1"}` paints the calm layer under the waves magenta, so a gap shows;
+  the log's `[WaterDiag] neighbours at most N levels apart` says whether N passed 4, the most the triangles can bridge.
 - Wrong colour, glint or foam: `ocean_shell` and `water_parts`; near the eye also `sea_surface`.
 - The real waves: [sea-waves.md](sea-waves.md).
 - The sea looks wrong from orbit: `fs_terrain`'s water branch (`90-fragment-main.wgsl`, search

@@ -10,7 +10,7 @@
 
 use humanity_core::words;
 use humanity_core::utilities::{
-    check_cable, check_data_link, cheapest_cable_for, cheapest_data_link_for, conduit_type, data_medium,
+    check_cable, check_data_link, lightest_cable_for, plainest_link_for, conduit_type, data_medium,
     CableVerdict, DataVerdict, Port, PortDir, Utility,
 };
 use serde::{Deserialize, Serialize};
@@ -164,6 +164,11 @@ pub struct MachineDef {
     /// specifically than the machine it leaves says it is (`MachineHome::line_content`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub outlet_media: BTreeMap<String, String>,
+    /// Water it takes in and gives back while it runs, liters a minute (2026-12-24): a purifier that cleans the tank
+    /// beside it, round and round. None of it is used and none made, so the plumbing leaves it out; it is what is
+    /// seen going through its pipes (`crate::pipe_flow`).
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub circulates_lpm: f32,
     /// Economy automation (v0.663): a recipe id from `data/recipes.csv` this machine runs
     /// CONTINUOUSLY against the home inventory whenever the inputs are in stock (the smelter
     /// auto-runs `smelt_iron`, the workbench `craft_hammer`). Spawns an `AutoRefine` ECS
@@ -508,6 +513,13 @@ impl PlacedMachine {
         self.rotation + self.model_yaw
     }
 
+    /// Where its floating label hangs, which is also what E looks for: a little over its top, or in reach of
+    /// somebody who stands at the foot of one that goes on up over them (the 14 m mast of the town square's
+    /// camera, 2026-12-24).
+    pub fn label_at(&self) -> glam::Vec3 {
+        glam::Vec3::new(self.pos.0, (self.top_y + 0.4).min(self.pos.1 + LABEL_AT_MOST_M), self.pos.2)
+    }
+
     /// Where this machine's camera looks from, when it has one. `None` for
     /// a machine whose def has no `camera`.
     pub fn camera_pose(&self) -> Option<CameraPose> {
@@ -661,7 +673,7 @@ impl MachineDef {
     }
 
     /// Whether beads, pellets or powder pour in (`PortDir::In`) or out (`Out`) of it by pipe.
-    fn beads(&self, dir: PortDir) -> bool {
+    pub fn beads(&self, dir: PortDir) -> bool {
         self.ports.iter().any(|p| p.utility == Utility::Beads && p.dir == dir)
     }
 
@@ -948,10 +960,14 @@ pub struct MachineConnection {
     /// "power" | "water" | "nutrient" | "fuel": what the line carries, which picks its conduit
     /// (ship::conduits) and its marker bands (ship::pipe_marking).
     pub kind: String,
-    /// The chosen conduit/cable type id (v0.605, e.g. "cu_awg12"), or None to auto-pick the cheapest
+    /// The chosen conduit/cable type id (v0.605, e.g. "cu_awg12"), or None to auto-pick the lightest
     /// copper that carries the load. `#[serde(default)]` so every existing connection parses unchanged.
     #[serde(default)]
     pub spec: Option<String>,
+    /// It runs under the floor from one's foot to the other's, not over the room under the ceiling: what
+    /// joins two things standing in the open, where there is no ceiling (2026-12-24, the ship's cameras).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub under_floor: bool,
 }
 
 /// One self-sufficiency loop (energy / water / food / nutrients): whether it closes and
@@ -1480,7 +1496,7 @@ pub struct RoomGeom {
 /// increment A): the zone id, its world origin (box min corner; y = deck height), its box size
 /// (width, depth, height), and the point its machines are measured from. Built from
 /// `ShipStructure::zone_rects`; plain tuples so this module stays renderer-free + testable.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct ZoneRect {
     pub id: String,
     pub origin: (f32, f32, f32),
@@ -1490,6 +1506,34 @@ pub struct ZoneRect {
     /// ship's lines enter, so a home's machines are laid out around the one point every line
     /// comes from; (0, 0, 0), the corner, for every other zone and for a home with no trunk.
     pub frame: (f32, f32, f32),
+    /// The home stands turned half round (half_turn.rs), and its rows with it: an offset is measured the other
+    /// way along both x and z, and a machine's own turn is half round from its row's.
+    pub half_turn: bool,
+}
+
+impl ZoneRect {
+    /// A row's turn, degrees, as its machine stands in this zone.
+    pub fn yaw(&self, row: f32) -> f32 {
+        if self.half_turn { crate::half_turn::yaw(row) } else { row }
+    }
+
+    /// An offset or a step written in this zone's rows as it is in ship metres, and back again: a half turn undoes
+    /// itself.
+    pub fn laid(&self, (x, y, z): (f32, f32, f32)) -> (f32, f32, f32) {
+        if self.half_turn { (0.0 - x, y, 0.0 - z) } else { (x, y, z) }
+    }
+
+    /// Where a row's offset is, ship metres, wherever that comes out (`zone_world_pos` keeps a machine inside).
+    pub fn to_ship(&self, offset: (f32, f32, f32)) -> (f32, f32, f32) {
+        let (o, f, l) = (self.origin, self.frame, self.laid(offset));
+        (o.0 + f.0 + l.0, o.1 + f.1 + l.1, o.2 + f.2 + l.2)
+    }
+
+    /// The offset a row has for a machine at `at`, ship metres: `to_ship`'s way back.
+    pub fn offset_of(&self, at: (f32, f32, f32)) -> (f32, f32, f32) {
+        let (o, f) = (self.origin, self.frame);
+        self.laid((at.0 - o.0 - f.0, at.1 - o.1 - f.1, at.2 - o.2 - f.2))
+    }
 }
 
 /// The zone a machine clamps into: its named zone, else "home", else the first zone -- a
@@ -1501,6 +1545,28 @@ pub fn resolve_zone_rect<'a>(zones: &'a [ZoneRect], id: &str) -> Option<&'a Zone
         .find(|z| z.id == id)
         .or_else(|| zones.iter().find(|z| z.id == "home"))
         .or_else(|| zones.first())
+}
+
+/// The zones of a ship to place many rows in: [`ZoneRects::resolve`] answers as [`resolve_zone_rect`] does without going past every
+/// zone for each row (a ship with every column of homes open has 9,000).
+pub struct ZoneRects<'a> {
+    by_id: std::collections::HashMap<&'a str, &'a ZoneRect>,
+    or_else: Option<&'a ZoneRect>,
+}
+
+impl<'a> ZoneRects<'a> {
+    pub fn of(zones: &'a [ZoneRect]) -> Self {
+        let mut by_id = std::collections::HashMap::with_capacity(zones.len());
+        for z in zones {
+            by_id.entry(z.id.as_str()).or_insert(z);
+        }
+        let or_else = by_id.get("home").copied().or(zones.first());
+        Self { by_id, or_else }
+    }
+
+    pub fn resolve(&self, id: &str) -> Option<&'a ZoneRect> {
+        self.by_id.get(id).copied().or(self.or_else)
+    }
 }
 
 /// Where a machine stands in SHIP metres: its offset from the zone's `frame` (a home's trunk,
@@ -1520,6 +1586,7 @@ pub fn zone_world_pos(zr: &ZoneRect, offset: (f32, f32, f32), half: (f32, f32)) 
     let (ox, oy, oz) = zr.origin;
     let (fx, fy, fz) = zr.frame;
     let (w, d, _h) = zr.size;
+    let offset = zr.laid(offset);
     let x = (fx + offset.0).clamp(half.0, (w - half.0).max(half.0));
     let z = (fz + offset.2).clamp(half.1, (d - half.1).max(half.1));
     (ox + x, oy + fy + offset.1, oz + z)
@@ -1559,6 +1626,10 @@ pub struct GizmoColours {
     pub outline: [f32; 4],
 }
 
+/// The highest a machine's label hangs over its foot, metres (`PlacedMachine::label_at`): 3 m over a standing
+/// eye, of the 5 m that E reaches (`moves::INTERACT_REACH_M`).
+pub const LABEL_AT_MOST_M: f32 = 4.7;
+
 /// A placed machine resolved to its world draw position + appearance, ready for the renderer. The
 /// construction editor rebuilds these live on an edit so a move/add/remove shows instantly. (v0.525)
 #[derive(Debug, Clone)]
@@ -1567,7 +1638,7 @@ pub struct PlacedMachine {
     pub room: String,
     /// World draw position. A sphere is already lifted so it rests on the floor.
     pub pos: (f32, f32, f32),
-    /// Y of the machine's top, for the floating label anchor.
+    /// Y of the machine's top (its floating label: `label_at`).
     pub top_y: f32,
     /// Room floor + ceiling heights, for the connection-pipe anchor + run sizing.
     pub floor_y: f32,
@@ -2335,6 +2406,7 @@ impl MachineHome {
             to: to.to_string(),
             kind: kind.to_string(),
             spec: None,
+            under_floor: false,
         });
         true
     }
@@ -2683,9 +2755,9 @@ impl MachineHome {
     /// (`zone_world_pos` in its zone) when the ship's zones are known, else its offset as written.
     /// Since increment 1a offsets are zone-local, so subtracting two offsets in different zones
     /// measured the home's battery to the Commons at 10 m instead of the real 75 m.
-    fn run_pos(inst: &MachineInstance, zones: Option<&[ZoneRect]>) -> (f32, f32, f32) {
+    fn run_pos(inst: &MachineInstance, zones: Option<&ZoneRects>) -> (f32, f32, f32) {
         // Its centre kept inside the zone: a run's length needs no footprint (`zone_world_pos`).
-        match zones.and_then(|z| resolve_zone_rect(z, &inst.zone)) {
+        match zones.and_then(|z| z.resolve(&inst.zone)) {
             Some(zr) => zone_world_pos(zr, inst.offset, (0.0, 0.0)),
             None => inst.offset,
         }
@@ -2698,13 +2770,15 @@ impl MachineHome {
         let all = self.all_instances();
         let a = all.iter().find(|i| i.id == from)?;
         let b = all.iter().find(|i| i.id == to)?;
-        let (p, q) = (Self::run_pos(a, zones), Self::run_pos(b, zones));
+        let zones = zones.map(ZoneRects::of);
+        let (p, q) = (Self::run_pos(a, zones.as_ref()), Self::run_pos(b, zones.as_ref()));
         Some((crate::det_math::powi(p.0 - q.0, 2) + crate::det_math::powi(p.1 - q.1, 2) + crate::det_math::powi(p.2 - q.2, 2)).sqrt().max(1.0))
     }
 
     /// `buildability_report` with the ship's zones (`ShipStructure::zone_rects`), so the run
     /// lengths it sizes cables and data links by are measured in ship metres (`run_pos`).
     pub fn buildability_report_in(&self, sun_hours: f32, basis: MeterBasis, zones: Option<&[ZoneRect]>) -> BuildabilityReport {
+        let zones = zones.map(ZoneRects::of);
         // The HOUSEHOLD'S design (2026-11-21, `owner`): its own machines and its own wires. The
         // ship's rows merged in are the ship's, on the ship's supply, so the power circuit no
         // longer asks the Commons' loads to reach this household's panels (merging the ship's
@@ -2854,7 +2928,7 @@ impl MachineHome {
         }
 
         // 4. Conduits (v0.605): every POWER run needs a real copper cable that carries the load it
-        //    serves over the run length, within ampacity + <=5% voltage drop. Auto-picks the cheapest
+        //    serves over the run length, within ampacity + <=5% voltage drop. Auto-picks the lightest
         //    copper that passes (the teaching moment: a lamp run takes thin 14 AWG; an industrial feeder
         //    needs 6 AWG). Run length is the straight line between the two machines in ship metres
         //    (`run_pos`, given the zones). A connection may pin a cable via `spec`; otherwise it's
@@ -2886,7 +2960,7 @@ impl MachineHome {
                 if load <= 0.0 {
                     continue; // no real electrical load on this run -- nothing to size
                 }
-                let len = dist(Self::run_pos(from, zones), Self::run_pos(to, zones)).max(1.0);
+                let len = dist(Self::run_pos(from, zones.as_ref()), Self::run_pos(to, zones.as_ref())).max(1.0);
                 match &c.spec {
                     // An explicitly pinned cable: validate it against the load.
                     Some(id) => match conduit_type(id) {
@@ -2909,8 +2983,8 @@ impl MachineHome {
                             failing.push(run_line(c, words::tf("construction.checks.cable_unknown", &[("id", id)])));
                         }
                     },
-                    // Auto-pick the cheapest copper that carries it.
-                    None => match cheapest_cable_for(load, VOLTS, len) {
+                    // Auto-pick the lightest copper that carries it.
+                    None => match lightest_cable_for(load, VOLTS, len) {
                         Some(_) => sized += 1,
                         None => {
                             worst = CheckStatus::Fail;
@@ -2939,7 +3013,7 @@ impl MachineHome {
         }
 
         // 6. Data links (v0.621): every DATA run needs a medium (ethernet/fibre/WiFi) that carries the
-        //    destination's bandwidth demand over the run length. Auto-pick the cheapest, or validate a
+        //    destination's bandwidth demand over the run length. Auto-pick the plainest, or validate a
         //    pinned medium. A wireless medium is judged like a wired one, on bandwidth and range (its
         //    RF-harms-a-grow caution was removed 2026-09-27 with the crop harm). Length as the
         //    Conduits check measures it (`run_pos`).
@@ -2961,10 +3035,10 @@ impl MachineHome {
                 if demand <= 0.0 {
                     continue; // nothing demands data on this run
                 }
-                let len = dist(Self::run_pos(from, zones), Self::run_pos(to, zones)).max(1.0);
+                let len = dist(Self::run_pos(from, zones.as_ref()), Self::run_pos(to, zones.as_ref())).max(1.0);
                 let medium = match &c.spec {
                     Some(id) => data_medium(id),
-                    None => cheapest_data_link_for(demand, len),
+                    None => plainest_link_for(demand, len),
                 };
                 match medium {
                     Some(m) => {
@@ -3212,74 +3286,82 @@ impl MachineHome {
         rooms: &std::collections::HashMap<String, RoomGeom>,
         zones: Option<&[ZoneRect]>,
     ) -> Vec<PlacedMachine> {
-        let mut out = Vec::new();
-        for inst in self.all_instances() {
-            let Some(def) = self.catalog.get(&inst.machine) else { continue };
-            let (x, y, z, floor_y, ceiling_y) = if let Some(zones) = zones {
-                // Zone-local x/z, its footprint kept inside the machine's zone, placed at that
-                // zone's origin; y from that zone's floor (`zone_world_pos`).
-                let Some(zr) = resolve_zone_rect(zones, &inst.zone) else { continue };
-                let half = plan_half_extents(&def.shape, drawn_size(def, &inst), inst.rotation);
-                let (x, y, z) = zone_world_pos(zr, inst.offset, half);
-                let (_, oy, _) = zr.origin;
-                (x, y, z, oy, oy + zr.size.2)
-            } else {
-                let Some(g) = rooms.get(&inst.room) else { continue };
-                (
-                    g.center_x + inst.offset.0,
-                    g.floor_y + inst.offset.1,
-                    g.center_z + inst.offset.2,
-                    g.floor_y,
-                    g.ceiling_y,
-                )
-            };
-            // A screen resized in the build editor (in-world screens, any size, 2026-11-06): its
-            // body follows its picture and its surface's pixels follow the picture's shape, so
-            // everything downstream (the body mesh, the pick volume, the quad, the surface) reads
-            // one size from here.
-            let (size, screen_def) = match (&def.screen, inst.screen_size_m) {
-                (Some(sd), Some(display)) => {
-                    let mut s = sd.clone();
-                    s.px = screen_px_for_shape(sd.px, display);
-                    (body_size_for_display(def.size, &sd.face, sd.bezel_m, display), Some(s))
+        let zones = zones.map(ZoneRects::of);
+        let place = |inst: MachineInstance| match &zones {
+            Some(z) => self.place(&inst, None, Some(z.resolve(&inst.zone)?)),
+            None => self.place(&inst, Some(rooms.get(&inst.room)?), None),
+        };
+        self.all_instances().into_iter().filter_map(place).collect()
+    }
+
+    /// The one machine `inst`, placed as [`placements`](Self::placements) places it: in the zone `zone`, or without one in the room
+    /// `room` of a layout of rooms. None for a machine the catalog does not have.
+    pub fn place(&self, inst: &MachineInstance, room: Option<&RoomGeom>, zone: Option<&ZoneRect>) -> Option<PlacedMachine> {
+        let def = self.catalog.get(&inst.machine)?;
+        let mut rotation = inst.rotation;
+        let (x, y, z, floor_y, ceiling_y) = if let Some(zr) = zone {
+            // Zone-local x/z, its footprint kept inside the machine's zone, placed at that
+            // zone's origin; y from that zone's floor (`zone_world_pos`).
+            let half = plan_half_extents(&def.shape, drawn_size(def, inst), inst.rotation);
+            let (x, y, z) = zone_world_pos(zr, inst.offset, half);
+            let (_, oy, _) = zr.origin;
+            rotation = zr.yaw(rotation);
+            (x, y, z, oy, oy + zr.size.2)
+        } else {
+            let g = room?;
+            (
+                g.center_x + inst.offset.0,
+                g.floor_y + inst.offset.1,
+                g.center_z + inst.offset.2,
+                g.floor_y,
+                g.ceiling_y,
+            )
+        };
+        // A screen resized in the build editor (in-world screens, any size, 2026-11-06): its
+        // body follows its picture and its surface's pixels follow the picture's shape, so
+        // everything downstream (the body mesh, the pick volume, the quad, the surface) reads
+        // one size from here.
+        let (size, screen_def) = match (&def.screen, inst.screen_size_m) {
+            (Some(sd), Some(display)) => {
+                let mut s = sd.clone();
+                s.px = screen_px_for_shape(sd.px, display);
+                (body_size_for_display(def.size, &sd.face, sd.bezel_m, display), Some(s))
+            }
+            _ => (def.size, def.screen.clone()),
+        };
+        // A sphere is center-origin; lift it by its radius so it rests on the floor.
+        let (pos, top_y) = if def.shape == "sphere" {
+            ((x, y + size.0, z), y + 2.0 * size.0)
+        } else {
+            ((x, y, z), y + size.1)
+        };
+        Some(PlacedMachine {
+            id: inst.id.clone(),
+            room: inst.room.clone(),
+            pos,
+            top_y,
+            floor_y,
+            ceiling_y,
+            shape: def.shape.clone(),
+            size,
+            color: def.color,
+            label: if def.label.is_empty() { inst.machine.clone() } else { def.label.clone() },
+            stats: self.stats_for(&inst.machine),
+            rotation,
+            model: def.model.clone(),
+            model_yaw: def.model_yaw,
+            // The instance's own page wins over the def's default, so two
+            // wall screens of one catalog type can show different pages.
+            screen: screen_def.map(|mut s| {
+                if let Some(source) = &inst.screen_source {
+                    s.source = source.clone();
                 }
-                _ => (def.size, def.screen.clone()),
-            };
-            // A sphere is center-origin; lift it by its radius so it rests on the floor.
-            let (pos, top_y) = if def.shape == "sphere" {
-                ((x, y + size.0, z), y + 2.0 * size.0)
-            } else {
-                ((x, y, z), y + size.1)
-            };
-            out.push(PlacedMachine {
-                id: inst.id.clone(),
-                room: inst.room.clone(),
-                pos,
-                top_y,
-                floor_y,
-                ceiling_y,
-                shape: def.shape.clone(),
-                size,
-                color: def.color,
-                label: if def.label.is_empty() { inst.machine.clone() } else { def.label.clone() },
-                stats: self.stats_for(&inst.machine),
-                rotation: inst.rotation,
-                model: def.model.clone(),
-                model_yaw: def.model_yaw,
-                // The instance's own page wins over the def's default, so two
-                // wall screens of one catalog type can show different pages.
-                screen: screen_def.map(|mut s| {
-                    if let Some(source) = &inst.screen_source {
-                        s.source = source.clone();
-                    }
-                    s
-                }),
-                camera: def.camera,
-                camera_px: def.camera_px,
-                mirror: def.mirror.clone(),
-            });
-        }
-        out
+                s
+            }),
+            camera: def.camera,
+            camera_px: def.camera_px,
+            mirror: def.mirror.clone(),
+        })
     }
 
     /// All placed machines: the explicit `instances` plus every `arrays` grid expanded
@@ -3696,6 +3778,7 @@ mod tests {
             ports: Vec::new(),
             storage: Vec::new(),
             outlet_media: BTreeMap::new(),
+            circulates_lpm: 0.0,
             auto_recipe: None,
             irrigates: false,
             household_use: false,
@@ -3789,6 +3872,7 @@ mod tests {
             to: to.to_string(),
             kind: "water".to_string(),
             spec: None,
+            under_floor: false,
         };
         let mut home = MachineHome {
             ship_machines: None,
@@ -3851,6 +3935,7 @@ mod tests {
                 to: "k1".to_string(),
                 kind: "power".to_string(),
                 spec: None,
+                under_floor: false,
             }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -4112,7 +4197,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -4158,7 +4243,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("a1", "air_handler"), inst("s1", "stove"), inst("g1", "grow_light"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("a1", "air_handler"), inst("s1", "stove"), inst("g1", "grow_light"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -4454,7 +4539,7 @@ mod tests {
         catalog.insert("grow_light".to_string(), def_with_power(Some(MachinePower::Consumer { watts: 100.0, priority: 5, idle_watts: None, average_watts: None })));
         let inst = |id: &str, m: &str| MachineInstance { id: id.into(), machine: m.into(), room: "g".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None };
         let home = |loads: Vec<MachineInstance>| {
-            let mut instances = vec![inst("p1", "panel"), inst("w1", "wind"), inst("g1", "genset"), inst("b1", "batt")];
+            let mut instances = vec![inst("r0-32-0", "panel"), inst("w1", "wind"), inst("g1", "genset"), inst("b1", "batt")];
             instances.extend(loads);
             MachineHome {
                 ship_machines: None,
@@ -4570,7 +4655,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -4605,7 +4690,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -4914,12 +4999,12 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             // Wired panel -> battery -> load so the Power circuit check sees a complete circuit.
             connections: vec![
-                MachineConnection { from: "p1".into(), to: "b1".into(), kind: "power".into(), spec: None },
-                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None },
+                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false },
+                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false },
             ],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -4947,12 +5032,12 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("b1", "batt"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             // Wired panel -> battery -> load so the Power circuit check sees a complete circuit.
             connections: vec![
-                MachineConnection { from: "p1".into(), to: "b1".into(), kind: "power".into(), spec: None },
-                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None },
+                MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false },
+                MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false },
             ],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -4977,7 +5062,7 @@ mod tests {
             catalog,
             instances: vec![MachineInstance { id: "a".into(), machine: "box".into(), room: "garage".into(), offset: (0.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None }],
             arrays: Vec::new(),
-            connections: vec![MachineConnection { from: "a".into(), to: "ghost".into(), kind: "power".into(), spec: None }],
+            connections: vec![MachineConnection { from: "a".into(), to: "ghost".into(), kind: "power".into(), spec: None, under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -5038,7 +5123,7 @@ mod tests {
     /// A single "home" zone at the world origin -- the pre-v0.754 single-box world, expressed in
     /// the new per-zone form, so the legacy box-mode tests keep asserting the same behavior.
     fn one_zone(w: f32, d: f32, h: f32) -> Vec<ZoneRect> {
-        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0) }]
+        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0), half_turn: false }]
     }
 
     /// v0.754 (ship-superstructure increment A): a machine whose `zone` names a second zone stays
@@ -5057,8 +5142,8 @@ mod tests {
             MachineInstance { id: "lost".into(), machine: "box".into(), room: "g".into(), offset: (75.0, 0.0, 10.0), rotation: 0.0, zone: "deleted_zone".into(), screen_source: None, screen_size_m: None },
         ];
         let zones = vec![
-            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame: (0.0, 0.0, 0.0) },
-            ZoneRect { id: "commons".into(), origin: (70.0, 2.0, 5.0), size: (20.0, 30.0, 6.0), frame: (0.0, 0.0, 0.0) },
+            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (55.0, 89.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
+            ZoneRect { id: "commons".into(), origin: (70.0, 2.0, 5.0), size: (20.0, 30.0, 6.0), frame: (0.0, 0.0, 0.0), half_turn: false },
         ];
         let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
         let shop = placed.iter().find(|p| p.id == "shop").unwrap();
@@ -5088,7 +5173,7 @@ mod tests {
             MachineInstance { id: "past".into(), machine: "box".into(), room: "g".into(), offset: (-10.0, 0.0, 0.0), rotation: 0.0, zone: "home".into(), screen_source: None, screen_size_m: None },
         ];
         let at = |frame: (f32, f32, f32)| {
-            let zones = vec![ZoneRect { id: "home".into(), origin: (100.0, 0.0, 200.0), size: (20.0, 30.0, 3.0), frame }];
+            let zones = vec![ZoneRect { id: "home".into(), origin: (100.0, 0.0, 200.0), size: (20.0, 30.0, 3.0), frame, half_turn: false }];
             home.placements(&std::collections::HashMap::new(), Some(&zones))
         };
         let placed = at((3.0, 0.0, 6.0));
@@ -5151,7 +5236,7 @@ mod tests {
 
     /// Increment 1a (docs/design/ship-homes-and-logistics.md): the Commons' 11 rows live in
     /// data/machines/ship.ron, Commons-local. home.ron links it, so loading home.ron gives the
-    /// same machines as before the split, and on the ship assembled at p1 every Commons machine
+    /// same machines as before the split, and on the ship assembled at r0-32-0 every Commons machine
     /// stands exactly where it stood (its old absolute position). home_solo.ron links it too since
     /// 2026-11-21 (`owner`: a household's figures count only its own machines). Saving writes the household's part to the home file and the ship's part only through
     /// `save_ship_part`. Red check, run: dropping `merge_ship_machines` from `load` fails the
@@ -5172,7 +5257,8 @@ mod tests {
         let ship_only = MachineHome::load_file(&machines.join("ship.ron")).expect("parses");
         // The 11 Commons rows of increment 1a (its garden and market stalls), and since increment
         // 6 the mess halls' and the recreation room's furniture beside them, in the Commons and
-        // the South Commons. The connections are the 2 between the ship's own rows: the family
+        // the South Commons. The connections are those between the ship's own rows: the 2 to the
+        // nutrition towers, and since 2026-12-24 the 4 cables of the ship's cameras. The family
         // home's 3 power wires to the Commons were ship.ron's until increment 6 lane 1A and are
         // home.ron's now (`split_for_save`: a household's wire is the household's).
         let ship_ids: Vec<String> = ship_only.all_instances().into_iter().map(|i| i.id).collect();
@@ -5180,7 +5266,7 @@ mod tests {
             assert!(ship_ids.iter().any(|i| i == id), "{id} is in ship.ron");
         }
         assert!(ship_only.arrays.iter().any(|a| a.zone == "commons" && a.id_prefix == "ctower"), "the Commons' nutrition towers");
-        assert_eq!(ship_only.connections.len(), 2, "the 2 connections between the ship's own rows");
+        assert_eq!(ship_only.connections.len(), 6, "the 6 connections between the ship's own rows");
         // Since 2026-11-21 (game-setting-and-intro.md rung 2) also General Services' respawner and
         // bunks, and since 2026-12-22 the rest of the town centre's furniture round them (and Cabin Block A's shared respawner, until the cabins went, 2026-12-18).
         // The shared places are the file's own, and what lies under one (the station).
@@ -5328,8 +5414,8 @@ mod tests {
         );
         let conduits = |r: BuildabilityReport| r.checks.into_iter().find(|c| c.name == "Conduits").expect("a Conduits check");
         let near = vec![
-            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0) },
-            ZoneRect { id: "far".into(), origin: (500.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0) },
+            ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
+            ZoneRect { id: "far".into(), origin: (500.0, 0.0, 0.0), size: (10.0, 10.0, 3.0), frame: (0.0, 0.0, 0.0), half_turn: false },
         ];
         assert_eq!(conduits(home.buildability_report_in(4.5, MeterBasis::default(), Some(&near))).status, CheckStatus::Pass, "2 m apart in one zone");
         home.instances[1].zone = "far".into();
@@ -5821,6 +5907,7 @@ mod tests {
                 to: "l1".into(),
                 kind: "power".into(),
                 spec: spec.map(|s| s.to_string()),
+                under_floor: false,
             }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
@@ -5885,7 +5972,7 @@ mod tests {
         }
     }
 
-    /// A modest load over a short run auto-sizes to the cheapest copper and PASSES the Conduits check.
+    /// A modest load over a short run auto-sizes to the lightest copper and PASSES the Conduits check.
     #[test]
     fn buildability_conduits_autosize_passes() {
         let home = wired_pair(
@@ -5949,7 +6036,7 @@ mod tests {
             catalog,
             instances: vec![inst("u", "uplink"), inst("s", "server")],
             arrays: Vec::new(),
-            connections: vec![MachineConnection { from: "u".into(), to: "s".into(), kind: "data".into(), spec: Some("eth_cat6".into()) }],
+            connections: vec![MachineConnection { from: "u".into(), to: "s".into(), kind: "data".into(), spec: Some("eth_cat6".into()), under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -6002,7 +6089,7 @@ mod tests {
             instances: vec![inst("b1", "batt"), inst("l1", "load")],
             arrays: Vec::new(),
             // load wired to a battery that itself reaches NO generator -> the load can't run.
-            connections: vec![MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None }],
+            connections: vec![MachineConnection { from: "b1".into(), to: "l1".into(), kind: "power".into(), spec: None, under_floor: false }],
             loops: Vec::new(),
             conduit_nodes: Vec::new(),
             conduit_edges: Vec::new(),
@@ -6014,8 +6101,8 @@ mod tests {
         assert_eq!(circuit.status, CheckStatus::Fail, "battery-only load fails: {}", circuit.detail);
         // Now wire a panel onto the same bus -> the load traces to generation -> Pass.
         home.catalog.insert("panel".to_string(), def_with_power(Some(MachinePower::Solar { peak_watts: 800.0, average_watts: None })));
-        home.instances.push(inst("p1", "panel"));
-        home.connections.push(MachineConnection { from: "p1".into(), to: "b1".into(), kind: "power".into(), spec: None });
+        home.instances.push(inst("r0-32-0", "panel"));
+        home.connections.push(MachineConnection { from: "r0-32-0".into(), to: "b1".into(), kind: "power".into(), spec: None, under_floor: false });
         let circuit = home.power_circuit_check(&home.all_instances()).expect("a circuit check");
         assert_eq!(circuit.status, CheckStatus::Pass, "panel->battery->load now traces: {}", circuit.detail);
     }
@@ -6033,7 +6120,7 @@ mod tests {
             ship_part: Default::default(),
             overrides: Default::default(),
             catalog,
-            instances: vec![inst("p1", "panel"), inst("l1", "load")],
+            instances: vec![inst("r0-32-0", "panel"), inst("l1", "load")],
             arrays: Vec::new(),
             connections: Vec::new(),
             loops: Vec::new(),
@@ -6044,7 +6131,7 @@ mod tests {
             paid: Default::default(),
 };
         let nid = home.add_conduit_node((1.0, 1.0, 1.0), "power");
-        assert!(home.add_conduit_edge(ConduitEnd::Machine("p1".into()), ConduitEnd::Node(nid.clone()), "power"));
+        assert!(home.add_conduit_edge(ConduitEnd::Machine("r0-32-0".into()), ConduitEnd::Node(nid.clone()), "power"));
         assert!(home.add_conduit_edge(ConduitEnd::Node(nid), ConduitEnd::Machine("l1".into()), "power"));
         let circuit = home.power_circuit_check(&home.all_instances()).expect("a circuit check");
         assert_eq!(circuit.status, CheckStatus::Pass, "panel->node->load is wired: {}", circuit.detail);
@@ -6251,7 +6338,7 @@ mod screen_size_tests {
     use super::*;
 
     fn one_zone(w: f32, d: f32, h: f32) -> Vec<ZoneRect> {
-        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0) }]
+        vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (w, d, h), frame: (0.0, 0.0, 0.0), half_turn: false }]
     }
 
     /// A screen resized in the build editor saves its picture size in the home file and loads it

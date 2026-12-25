@@ -21,7 +21,7 @@ fn crew_walk(legs: &[(Vec3, f32)]) -> Vec<(f32, Vec3)> {
     let data = humanity_core::hot_reload::data_store::DataStore::new();
     let mut sys = NetSyncSystem::new();
     let mut world = hecs::World::new();
-    let update = |p: Vec3| NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [p.x, p.y, p.z], activity: "Walking".to_string(), working: false };
+    let update = |p: Vec3| NetMessage::NpcUpdate { entity_id: 9, name: "Cook Ana".to_string(), position: [p.x, p.y, p.z], activity: "Walking".to_string(), working: false, walks: None };
     let dt = 1.0 / 60.0;
     let mut at = Vec3::new(80.0, NPC_LOCAL_STANDING_Y, 30.0);
     sys.queue_messages(vec![update(at)]);
@@ -44,6 +44,33 @@ fn crew_walk(legs: &[(Vec3, f32)]) -> Vec<(f32, Vec3)> {
         }
     }
     out
+}
+
+/// A CREW MEMBER WALKS A WHOLE WAY FROM ONE MESSAGE (2026-12-23, flood-defense.md section 16): told where they set off
+/// to and how fast, they are drawn there at that even pace, facing it, and stand there; the relay says nothing more until
+/// they are there. The same from what somebody who comes near is sent of them, half way.
+#[test]
+fn a_crew_member_walks_a_whole_way_from_one_message() {
+    let data = humanity_core::hot_reload::data_store::DataStore::new();
+    let set_off = serde_json::json!({ "type": "game_npc_update", "entity_id": 9, "name": "Cook Ana", "position": [80.0, 1.7, 30.0], "chore_label": "Cooking", "chore_state": "traveling", "to": [80.0, 1.7, 41.0], "speed": 1.1 });
+    let half_way = serde_json::json!({ "type": "game_in_view", "entity": { "entity_id": 9, "entity_type": "npc", "position": [80.0, 1.7, 35.5], "components": {
+        "name": "Cook Ana", "chore_agent": true, "dialog": ["Mind the pot."], "chore": { "label": "Cooking", "state": "traveling", "target": [80.0, 1.7, 41.0], "speed": 1.1 } } } });
+    for (told, from, secs) in [(set_off, 30.0_f32, 10.0_f32), (half_way, 35.5, 5.0)] {
+        let mut sys = NetSyncSystem::new();
+        let mut world = hecs::World::new();
+        sys.queue_messages(crate::engine::net_route::crew_messages(&told));
+        let dt = 1.0 / 60.0;
+        for n in 1..=(60.0 * (secs + 2.0)) as usize {
+            sys.tick(&mut world, dt, &data);
+            let (pos, rot) = world.query_mut::<(&Transform, &RemoteNpc)>().into_iter().map(|(tr, _)| (tr.position, tr.rotation)).next().expect("the crew member is drawn");
+            let t = n as f32 * dt;
+            assert!((pos.z - (from + 1.1 * t).min(41.0)).abs() < 0.03, "from {from}: at {pos} after {t} s");
+            if t > 1.0 {
+                assert!((crate::engine::net_route::crew_figure_parts(pos, rot)[0].rotation * Vec3::Z).z > 0.99, "facing the way they go");
+            }
+        }
+        assert!(world.query_mut::<&RemoteNpc>().into_iter().all(|n| n.activity == "Cooking" && !n.working));
+    }
 }
 
 /// A CREW FIGURE FACES THE WAY IT WALKS (BUG-166): walking east (+x) it is drawn facing east,

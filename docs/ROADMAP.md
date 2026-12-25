@@ -48,7 +48,7 @@ app side of things for now. Since this will be the most appealing to most people
 outranks the game items under it, which are paused where they stand until the operator changes
 the order (PRIORITIES TIER 0, "NOW"). Synced from PRIORITIES on 2026-12-18.
 
-1. `[building]` **The communication app first: calls, phones, then organizing.** Calls that
+1. `[building]` <!-- now_talk chat --> **The communication app first: calls, phones, then organizing.** Calls that
    stopped after one or two, the website's mute, lost-audio repair and Send my log, and the fixes
    that would stop real people on phones (whole-app updates, the hang on reopening, swipe typing and
    emoji, notifications after a restart) all shipped in v0.1588.0; calls over TCP and TLS on port 443
@@ -59,7 +59,7 @@ the order (PRIORITIES TIER 0, "NOW"). Synced from PRIORITIES on 2026-12-18.
    the village server (federation between servers run by different people, private messages across
    servers), marketplace polish, money. Detail: `docs/PRIORITIES.md` TIER 0,
    `docs/design/organisations.md` and `docs/design/mobile-pilot.md`.
-2. `[building]` **Planet-scale rendering realism**, the arc the project has been built
+2. `[building]` <!-- now_worlds globe --> **Planet-scale rendering realism**, the arc the project has been built
    around since v0.85x. SHIPPED: chunked-LOD Earth at true 1 m scale, live NASA weather
    and seven cloud families, Gerstner oceans, a real sun shadow map, SSAO, god rays and
    triplanar ground; then the realism pass (physical atmosphere, the ocean rework with
@@ -80,7 +80,7 @@ the order (PRIORITIES TIER 0, "NOW"). Synced from PRIORITIES on 2026-12-18.
    light, and the home casting sun shadows); then the far-rung gates, the deeper cloud
    work that is merged but not yet switched on. After those, from the frame-cost arc: a
    pipeline cache, a near-tree level-of-detail ladder, and light clustering.
-3. `[building]` **In-world screens: the app's pages as touchscreens in the 3D world.**
+3. `[building]` <!-- now_screens monitor --> **In-world screens: the app's pages as touchscreens in the 3D world.**
    SHIPPED (v0.1313 to v0.1325): a wall screen draws the real inventory or tasks page
    (the same page, the same data, not a picture of it) and takes look-and-click, scroll
    and typing; a screens den with six live walls (the great room's east end since
@@ -91,7 +91,7 @@ the order (PRIORITIES TIER 0, "NOW"). Synced from PRIORITIES on 2026-12-18.
    whose terms forbid it is never shown, an unreviewed one says so). NEXT: playback
    synchronised between players, and subtitles. Design in
    `docs/design/in-world-screens.md`, `readable-web.md`, `media-player.md`.
-4. `[building]` **Make the game legible and durable.** An honest assessment against the
+4. `[building]` <!-- now_playable games --> **Make the game legible and durable.** An honest assessment against the
    code (`docs/design/playable-assessment-2026-09-19.md`) found eleven loops that close
    end to end, and that what was missing is the layer between the simulation and the
    person. Done since: what you build is saved, and crops, crafts, machines, the mining
@@ -105,20 +105,20 @@ the order (PRIORITIES TIER 0, "NOW"). Synced from PRIORITIES on 2026-12-18.
    walls on uneven ground meet the roof; and a roof on three walls keeps the wind off only
    with its open side away from the wind. Remaining: a scripted first run; a second storey,
    which needs standing on what you built; and a fire to keep warm by.
-5. `[planned]` **Populate the ship, and seat a dozen players.** Simple AI inhabitants who
+5. `[planned]` <!-- now_people person --> **Populate the ship, and seat a dozen players.** Simple AI inhabitants who
    live their lives in a mothership sector (aggregate population, a derived roster, an
    embodied set only for what you can see, so cost scales with what is visible rather
    than with who lives there), and co-op that seats at least a dozen. Honest gap first:
    nothing in the engine can path an agent around a wall yet, and there is no skeletal
    animation, so a crowd today would be sliding markers. Design in
    `docs/design/crowd-simulation.md` and `docs/design/game-modes.md`.
-6. `[planned]` **Multiplayer co-presence + the character selector**, paused behind the
+6. `[planned]` <!-- now_together users --> **Multiplayer co-presence + the character selector**, paused behind the
    graphics arc. Client wiring shipped (v0.472): two players share the VPS world, stream
    position, and see each other as avatars; pending a two-player live test. Remaining:
    nameplates, the world-snapshot prefill, and the CHARACTER LAUNCHER (self-custodial
    LOCAL vs server-authoritative SERVER characters, open / closed / hybrid). Design in
    `docs/design/characters-and-servers.md`.
-7. `[next]` **Operator-held:** sign the published releases (the desktop updater only
+7. `[next]` <!-- now_by_hand key --> **Operator-held:** sign the published releases (the desktop updater only
    offers signed builds, and v0.1313 onward are unsigned), **GitHub branch + tag
    protection on `main`** (deploy auto-pushes to the live relay with no approval gate),
    and the backup-restore drill.
@@ -131,65 +131,62 @@ The heart of the mission: in-game systems that map to real-world systems a perso
 actually build, then a parts list to build them, then (last) the app monitoring and
 automating the real thing.
 
-- `[done]` Crafting loop, mine to refine to craft, with a 2-tier ore to ingot to
+- `[done]` <!-- crafting crafting --> Crafting loop, mine to refine to craft, with a 2-tier ore to ingot to
   alloy chain (v0.329 to v0.333).
-- `[done]` Cooking, nutrition, and vitals: eat, decay, conditions, well-fed (v0.330).
-- `[done]` Gardening: plant, water, harvest, with a Garden panel (v0.331).
-- `[done]` Drone and asteroid mining: commission, trip, mine a finite asteroid,
+- `[done]` <!-- cooking flame --> Cooking, nutrition, and vitals: eat, decay, conditions, well-fed (v0.330).
+- `[done]` <!-- gardening leaf --> Gardening: plant, water, harvest, with a Garden panel (v0.331).
+- `[done]` <!-- asteroid_mining rocket --> Drone and asteroid mining: commission, trip, mine a finite asteroid,
   deliver (v0.332).
-- `[done]` Real amounts of material: metal, plastic and glass by weight, asteroid rock
+- `[done]` <!-- real_materials box --> Real amounts of material: metal, plastic and glass by weight, asteroid rock
   taken apart by a refinery, 3D printers, a recycler and a rolling mill at home, a
   mining tug, and the yard that builds the ship's next ring (2026-12-22).
-- `[done]` Skills and XP, with tech-unlock gating and a quest chain (v0.340 to v0.342).
-- `[done]` Aeroponic towers end to end: curated configs, a compatibility check, a 3D
+- `[done]` <!-- skills star --> Skills and XP, with tech-unlock gating and a quest chain (v0.340 to v0.342).
+- `[done]` <!-- grow_towers leaf --> Aeroponic towers end to end: curated configs, a compatibility check, a 3D
   placeholder, the inventory tree, plant to grow to harvest, and a real-world parts
   list (v0.382 to v0.394).
-- `[done]` Seed economy: survival mode consumes seeds, a starter grant, and a harvest
+- `[done]` <!-- seeds seed --> Seed economy: survival mode consumes seeds, a starter grant, and a harvest
   that returns seeds so the loop sustains itself (v0.398 to v0.399).
-- `[done]` Homestead designs: the Fibonacci self-sufficient blueprint as a browsable
+- `[done]` <!-- home_designs blueprint --> Homestead designs: the Fibonacci self-sufficient blueprint as a browsable
   design, plus a self-sufficiency model (coupled energy / water / food / waste loops)
   (v0.379 to v0.380).
-- `[done]` Save and load: offline progress (inventory and skills) now persists between
+- `[done]` <!-- saving save --> Save and load: offline progress (inventory and skills) now persists between
   sessions (v0.381).
-- `[done]` Garden plot-types registry: each way of growing is a data entry
+- `[done]` <!-- ways_to_grow grid --> Garden plot-types registry: each way of growing is a data entry
   (`data/garden/grow_media.ron`: aeroponic towers, grain trays, soil and oilseed beds,
   mushroom racks, aquaponic tanks, and legume, tuber and oilseed fields), moddable with
   no code change (v0.508, extended through v0.1367).
-- `[done]` Gardening depth: yield follows season health, light and grow lights, N-P-K
+- `[done]` <!-- deep_gardening droplet --> Gardening depth: yield follows season health, light and grow lights, N-P-K
   and a nitrogen loop, pests with integrated pest management, per-crop nutrient
   removal, soil pH, pollination, weeds, humidity and fungal disease, and plants drawn
   at their real spacing, from cited extension and USDA sources (v0.1350 to v0.1378).
-- `[building]` Ship life support: air handlers return the water the crops breathe out
-  to the tanks, carbon dioxide and oxygen are a mass balance with a scrubber modelled
-  on the ISS's, the mushroom tents' own carbon dioxide counts, and there are two modes
-  (Station-supplied and Realistic). The energy meter is honest (solar and wind counted
-  at the home's real site, the generator shown apart as a backstop) and batteries carry
-  the night. Not closed yet: neither home's energy budget balances in either mode and
-  neither grows all its food; how to close them is the operator's call (v0.1377 to
-  v0.1384).
-- `[done]` Beds, chests and time away: a built bed sleeps the night, a built chest
+- `[building]` <!-- ship_air weather --> Each ring of the ship keeps its own air. The plants make
+  oxygen, people and animals breathe it, and machines clean out the rest, as on a real space station.
+  Water is caught and used again. The ship helps your home along, so stuffy air is only a warning.
+  Choose Realistic in Settings and it makes you tired, and your power has to come from your own panels
+  and batteries. Still to do: a home cannot yet grow all the food its people eat.
+- `[done]` <!-- time_away moon --> Beds, chests and time away: a built bed sleeps the night, a built chest
   holds items across restarts, and the Barn's automated machines, the mining drone and
   livestock catch up by the time you were away, in single player; the multiplayer
   server clock is still to come (v0.1387).
-- `[done]` Body heat: the Gagge two-node heat balance (body heat, clothing, wind,
+- `[done]` <!-- body_heat heart --> Body heat: the Gagge two-node heat balance (body heat, clothing, wind,
   humidity, wet clothes, sweating and shivering), in a Forgiving default mode and a
   Realistic one. Rest is a short nap; only a bed restores energy (v0.1388).
-- `[building]` The Library curriculum: plain-language guides to real skills, tied to
-  their sources. The newest, Growing Mushrooms and Testing and Correcting Soil, were
-  also checked claim by claim by an independent pass; more are being written. About
-  90 of 143 topics still have no guide.
-- `[planned]` First Playable arc: persistence depth, a 3D vitals HUD, walk-up
+- `[building]` <!-- library_guides journal --> The Library teaches real skills in plain words: clean
+  water, growing and keeping food, first aid, power, repairs and more. Each guide says where its facts
+  come from. Nearly every topic we planned has something to read by now. Still to do: the last few,
+  mostly about finding wild food, and a second careful check of most of the others.
+- `[planned]` <!-- first_day steps --> First Playable arc: persistence depth, a 3D vitals HUD, walk-up
   stations, death and respawn, and a guided first day.
-- `[future]` Real-hardware control layer: bind a home to real monitoring and
+- `[future]` <!-- real_home home --> Real-hardware control layer: bind a home to real monitoring and
   automation hardware (for example real aeroponics, solar, water), the north star
   where the game becomes the control panel for your actual homestead.
-- `[future]` Open sensor protocol: a simple JSON-over-HTTP spec so a 5-dollar ESP32
+- `[future]` <!-- home_sensors network --> Open sensor protocol: a simple JSON-over-HTTP spec so a 5-dollar ESP32
   feeds your real pH / EC / temperature / water readings into the live home sim, the
   exact moment the game becomes the control panel for your actual homestead.
-- `[future]` Disaster Mode: aim the disaster / weather / hydrology / atmosphere systems
+- `[future]` <!-- disasters warning --> Disaster Mode: aim the disaster / weather / hydrology / atmosphere systems
   at real preparedness, a location-personalized prep plan computed from the codex and
   your battery days-of-autonomy.
-- `[future]` Parts-list-to-real: for every buildable system, a refined bill of
+- `[future]` <!-- parts_lists clipboard --> Parts-list-to-real: for every buildable system, a refined bill of
   materials you can 3D-print, buy, or trade for.
 
 ## Identity and privacy
@@ -197,38 +194,38 @@ automating the real thing.
 You own your identity and your data. No sign-up, no passwords stored on any server, no tracking. Even the
 server operator cannot read your private messages.
 
-- `[done]` Post-quantum identity: a Dilithium3 / ML-DSA-65 key derived from a BIP39
+- `[done]` <!-- your_key key --> Post-quantum identity: a Dilithium3 / ML-DSA-65 key derived from a BIP39
   24-word seed (which is also your Solana wallet). The canonical crypto details live
   in `docs/reference/cryptography.md`.
-- `[done]` End-to-end encrypted DMs: pure Kyber768 / ML-KEM-768 to BLAKE3-KDF to
+- `[done]` <!-- private_messages lock --> End-to-end encrypted DMs: pure Kyber768 / ML-KEM-768 to BLAKE3-KDF to
   AES-256-GCM. The relay stores only ciphertext.
-- `[done]` Encrypted vault (PBKDF2 600k both clients) with three auto-unlock modes.
-- `[done]` BIP39 24-word recovery, so losing a device never locks you out forever.
-- `[done]` Recovery through trusted people (v0.1541.0): a few friends you chose earlier each
+- `[done]` <!-- locked_keys shield --> Encrypted vault (PBKDF2 600k both clients) with three auto-unlock modes.
+- `[done]` <!-- recovery_phrase lifebuoy --> BIP39 24-word recovery, so losing a device never locks you out forever.
+- `[done]` <!-- trusted_people users --> Recovery through trusted people (v0.1541.0): a few friends you chose earlier each
   keep one locked piece of your recovery phrase and send it back after checking by phone or in
   person that it is really you. No one piece is any use alone, and the server cannot read them or
   learn who your trusted people are. In Settings > Account and at /recovery on the website.
-- `[done]` Proof-of-possession at connect: a signed challenge-response before the
+- `[done]` <!-- proof check --> Proof-of-possession at connect: a signed challenge-response before the
   relay binds your identity (closes identity spoofing).
-- `[done]` Release signing: a hybrid Ed25519 + Dilithium3 signature on every release
+- `[done]` <!-- signed_updates download --> Release signing: a hybrid Ed25519 + Dilithium3 signature on every release
   (both must verify), so a compromised GitHub or a stray tag can never push code to
   your machine (v0.418 to v0.421).
-- `[done]` Member-directory opt-out, plus the rest of the 2026-08 privacy arc:
+- `[done]` <!-- less_kept eye-off --> Member-directory opt-out, plus the rest of the 2026-08 privacy arc:
   sealed-sender DMs (the relay stores no sender and no DM social graph), removal
   of the server-side follows graph, client-held friendship certificates, DM size
   padding, encrypted backups, EXIF stripping on upload, and an opt-in Tor onion
   service. A privacy setting so you can join a server
   without appearing in its public member list, with a user-facing toggle.
-- `[planned]` Self-custodial vs server-authoritative characters: your identity and look
+- `[planned]` <!-- characters user --> Self-custodial vs server-authoritative characters: your identity and look
   are always yours; a server holds your in-world progression only when you choose its
   closed realm (open vs closed Battle.net). Designed in
   `docs/design/characters-and-servers.md`.
-- `[future]` Multi-device key sync: authorize a second device by QR or short code over
+- `[future]` <!-- second_device phone --> Multi-device key sync: authorize a second device by QR or short code over
   an encrypted channel (part of the device mesh).
-- `[future]` Skill Passport: a portable, offline-verifiable, post-quantum proof of
+- `[future]` <!-- skill_passport profile --> Skill Passport: a portable, offline-verifiable, post-quantum proof of
   competence (W3C-style credential, but federated and PQ), direct infrastructure for
   the unbanked and undocumented.
-- `[future]` STARK selective disclosure: prove a fact about yourself without revealing
+- `[future]` <!-- prove_part eye --> STARK selective disclosure: prove a fact about yourself without revealing
   the underlying data.
 
 ## Communication and federation
@@ -236,15 +233,15 @@ server operator cannot read your private messages.
 Talk, meet, and organize without a gatekeeper. Servers are meeting places, not owners
 of your identity, and your identity is portable across all of them.
 
-- `[done]` Chat: channels, threaded replies, reactions, pins, search, and direct
+- `[done]` <!-- chat chat --> Chat: channels, threaded replies, reactions, pins, search, and direct
   messages.
-- `[done]` Voice and video calling on the web (WebRTC with screen share). Since v0.1470 calls and
+- `[done]` <!-- web_calls phone-call --> Voice and video calling on the web (WebRTC with screen share). Since v0.1470 calls and
   voice rooms go through the server's own call forwarder, so nobody in a call sees another
   person's network address, and Google is no longer asked for anything (calls work once the
   server's call port is opened). Since 2026-10-22 each person chooses how their own calls
   connect, on both apps: Private (the default), Direct (device to device where possible, the
   people in the call see your address), or Direct also asking a public address service you pick.
-- `[done]` Safety tools, on both clients (v0.1465 to v0.1473, design
+- `[done]` <!-- staying_safe shield --> Safety tools, on both clients (v0.1465 to v0.1473, design
   `docs/design/blocking-and-safe-mode.md`): safe by default, with "who can reach me" for
   messages, calls and trades and a Message, Call and Trade tick per friend; Block (they are not
   told); reports the admins can check against the sender's own signature; help outside the
@@ -252,95 +249,101 @@ of your identity, and your identity is portable across all of them.
   your recovery phrase stopped before it is sent; and a protected setup, a PIN lock a parent can
   put on a device's safety settings. Never described as making anyone safe, and it checks no
   one's age (dated findings in `docs/reference/findings/`).
-- `[done]` Safety follow-ups (v0.1475.0): a report about a group reaches the group's creator,
+- `[done]` <!-- group_reports block --> Safety follow-ups (v0.1475.0): a report about a group reaches the group's creator,
   whose app checks it against its own copy of the group and can remove the person; and a server's
   admins can erase everything it stores about a member (v0.1474.0).
-- `[planned]` Camera-safe sign-in: unlocking without typing a PIN or passphrase where a
+- `[planned]` <!-- hidden_unlock eye-off --> Camera-safe sign-in: unlocking without typing a PIN or passphrase where a
   camera or a stream could see it (options in PRIORITIES, waiting on the operator's pick).
-- `[done]` Peer-to-peer groups: signed objects, end-to-end encryption, and a group
+- `[done]` <!-- groups users --> Peer-to-peer groups: signed objects, end-to-end encryption, and a group
   that behaves like a channel, on both web and native (Phases 1 and 2).
-- `[done]` Signed profile replication: your profile reaches the servers linked with yours,
+- `[done]` <!-- profile_copies copy --> Signed profile replication: your profile reaches the servers linked with yours,
   so there is no single home server to lose. Your own app signs the copy they keep, and it
   holds only what anyone may see: a field you keep for friends is left blank. A linked
   server that was down catches up when its link returns, and going unlisted or erasing
   your own account takes your profile off them (BUG-191, fixed 2026-10-12) (v0.1490.0).
-- `[building]` Web-to-native parity: rebuilding the web chat view to mirror the native
-  app one-to-one (Track W).
-- `[building]` Federation activation: the admin panel to add, trust, pause and remove peer
-  servers is built (desktop and website), and a second operator-run relay, public.guide,
-  federates with united-humanity.us both ways (checked by hand on 2026-10-24). Next: vetted
-  third-party peers.
-- `[planned]` Peer-to-peer groups Phases 3 to 5: relay-independent transport (a group
+- `[building]` <!-- same_website website --> The website does much of what the app does, and it looks
+  and works the same way, so you only learn it once. The menus and most of the pages match by now. Still
+  to do: some small things in Chat. The game itself runs only in the app.
+- `[building]` <!-- linked_servers federation --> Anyone can run a server of their own, and servers can
+  be linked, so that people on both talk in the same room. Two are linked today, united-humanity.us and
+  public.guide, and we run both. Whoever runs a server can add another, trust it, pause it or remove it
+  with a few presses. Still to do: links with servers that other people run, once we have a careful way
+  to check them.
+- `[planned]` <!-- groups_alone network --> Peer-to-peer groups Phases 3 to 5: relay-independent transport (a group
   survives even if its home relay dies) and serverless discovery.
-- `[planned]` Everyone on Earth (`docs/design/eight-billion.md`, 2026-10-11): every feature
+- `[planned]` <!-- everyone globe --> Everyone on Earth (`docs/design/eight-billion.md`, 2026-10-11): every feature
   works with no server, with one small one, and across many; sealed mailboxes delivered
   between servers, a signed "where to reach me" record and a directory spread across
   servers to find anyone by their key, live streams carried by a fan-out tree of servers,
   and big calls through a forwarding unit. The desktop app already is a server, so anyone
   can host their household, club or town.
-- `[done]` Native voice: mic capture, Opus over WebRTC, and per-channel voice rooms
+- `[done]` <!-- voice_rooms mic --> Native voice: mic capture, Opus over WebRTC, and per-channel voice rooms
   that interoperate with the web client for live two-way audio, with RNNoise noise
   suppression and selectable transmit modes (open mic, push-to-talk, voice-activated,
   push-to-mute).
-- `[next]` Native voice polish: per-peer volume and mute controls, web transmit-mode UI
-  parity, an in-process WebRTC test harness for CI, and graceful relay restart so
-  deploys do not drop active calls.
-- `[planned]` Native streaming and video: the screen-share and video transport native
+- `[next]` <!-- better_voice speaker --> Step into a voice room and talk with whoever is there. You can
+  mute yourself, or speak only while you hold a key. On the website you can also turn one person up or
+  down, or mute only them. A call between two people carries on when the server restarts. Still to do:
+  choosing how loud each person is in the app too.
+- `[planned]` <!-- app_video video --> Native streaming and video: the screen-share and video transport native
   still lacks (web users have video today).
-- `[future]` Regular self-hosted livestreaming from the relay via the Studio (OBS-like)
+- `[future]` <!-- live_shows film --> Regular self-hosted livestreaming from the relay via the Studio (OBS-like)
   page, once the daily-release cadence settles down enough to make a stream worth
   watching (operator intent, 2026-06-30).
-- `[future]` Mobile clients for Android and iOS.
+- `[done]` <!-- android phone --> The app on Android: the same pages, chat, calls and Settings as the desktop's, as an APK
+  you install yourself (no store lists it yet).
+- `[future]` <!-- iphone phone --> The app on iPhone and iPad.
 
 ## Everyday life suite
 
 What a person gets from one big provider (mail, files, documents, calls, a calendar, sign-in codes,
-forms, photos), built into the app you already use, private by default and with no sign-up. The gap
-analysis behind this list, service by service with the evidence and the open alternatives, is
+forms, photos), built into the app you already use, private by default and with no sign-up.
+
+The gap analysis behind this list, service by service with the evidence and the open alternatives, is
 `docs/design/everyday-suite.md` (2026-11-14). The operator: "I guess we need to separate things
 between what we can do with the cheap hardware today and what would need millions in funding to
 actually work." So everything runnable on today's small servers and people's own computers comes
 first, and the last item is what needs real funding.
 
-- `[planned]` Organisation tools (the operator: "This definitely sounds high priority"): one place
+- `[planned]` <!-- run_a_group building --> Organisation tools (the operator: "This definitely sounds high priority"): one place
   where a group (a volunteer group, a club, a cooperative, a class, a small business) runs itself:
   members and roles, a shared calendar with RSVP, sign-up forms, a booking page, shared folders and
   shared tables, the task board, announcements, signed decisions, and printable flyers.
-- `[planned]` A calendar that follows you: kept in step across your own devices (sealed, like
+- `[planned]` <!-- shared_calendar calendar --> A calendar that follows you: kept in step across your own devices (sealed, like
   Tasks of my own), shared calendars for groups, invitations with RSVP, reminders, recurring
   events, and `.ics` files in and out so a school's or employer's calendar opens.
-- `[planned]` Files grown into everything a file explorer should be: version history in every
+- `[planned]` <!-- better_files storage --> Files grown into everything a file explorer should be: version history in every
   place, folders shared with people you choose (sealed), your own devices kept in step, and a
   photo view (by date, albums) over the same files, never a second store.
-- `[planned]` Office documents, rung 1: open .docx, .xlsx, .pptx, OpenDocument and PDF on the
+- `[planned]` <!-- open_documents image --> Office documents, rung 1: open .docx, .xlsx, .pptx, OpenDocument and PDF on the
   Files page, drawn by our own code so the same view shows on the website and on in-world screens.
   On the sources read, Microsoft's and OASIS's terms ask no licence or royalty to implement these
   formats; other companies' patents stay a question for a lawyer (dated finding
   `docs/reference/findings/2026-11-14-office-file-formats.md`).
-- `[planned]` Office documents, rung 2: edit spreadsheets and documents on both apps, save as
+- `[planned]` <!-- edit_documents edit --> Office documents, rung 2: edit spreadsheets and documents on both apps, save as
   .xlsx, .ods and .docx, and print or export through Typst.
-- `[planned]` Editing together: a shared document merges everyone's edits on their own devices
+- `[planned]` <!-- write_together link --> Editing together: a shared document merges everyone's edits on their own devices
   (a CRDT), each batch sealed under the document's key and signed by its author, carried by any
   federated server without it reading them, and still working offline.
-- `[planned]` Forms and surveys, built beside the signed voting: many question kinds, answers
+- `[planned]` <!-- forms tasklist --> Forms and surveys, built beside the signed voting: many question kinds, answers
   sealed to whoever asked, an anonymous option, sign-up sheets joined to the calendar, summaries.
-- `[planned]` Notes that sync between your devices and can be shared with a group, and a shared
+- `[planned]` <!-- shared_notes palette --> Notes that sync between your devices and can be shared with a group, and a shared
   whiteboard that reads and writes the open Excalidraw format.
-- `[planned]` Family safety on the Safety page: a family group under the protected setup, time
+- `[planned]` <!-- family heart --> Family safety on the Safety page: a family group under the protected setup, time
   limits inside HumanityOS, and location shared only within the family, sealed between its own
   devices.
-- `[future]` Sign-in codes and a password vault (the operator: "This sounds like a big difficult
+- `[future]` <!-- passwords lock --> Sign-in codes and a password vault (the operator: "This sounds like a big difficult
   task too"): codes to the published standards, passwords in the KeePass format so people can
   always leave, secrets sealed under the vault that exists, a written threat model, and an
   independent audit before it is offered to everyone.
-- `[future]` A bridge to standard email, later (the operator: "I'm fine letting email be third
+- `[future]` <!-- email chat --> A bridge to standard email, later (the operator: "I'm fine letting email be third
   party for a long time"). First an in-app mail client for the mailbox you already have, so no
   server holds anyone's mail; then receive-only and forwarding addresses per server, sealed on
   arrival; then your own domain. The rules and the law are in two dated findings of 2026-11-14.
-- `[future]` An optional AI helper that uses the models a person chose to download, never
+- `[future]` <!-- ai_helper robot --> An optional AI helper that uses the models a person chose to download, never
   required; then translation of messages and documents and captions on calls, on the person's
   own computer, last in this list.
-- `[future]` Needs real funding, not today's servers: keeping everyone's mail and sending mail at
+- `[future]` <!-- needs_money coin --> Needs real funding, not today's servers: keeping everyone's mail and sending mail at
   scale (people to handle abuse and delivery), server backup of everyone's files and photos
   (storage), calling ordinary phone numbers (telephone networks), a web search index of our own,
   and games or PCs run in a data centre (compute).
@@ -350,33 +353,31 @@ first, and the last item is what needs real funding.
 Turn groups into cooperatives. Coordinate work, trade fairly, and govern by a
 constitution rather than a promise.
 
-- `[done]` The Humanity Accord: a CC0 constitution that binds the platform, readable
+- `[done]` <!-- accord journal --> The Humanity Accord: a CC0 constitution that binds the platform, readable
   in-app.
-- `[done]` Tasks and mission control: a Fibonacci-scoped board for coordinating work
+- `[done]` <!-- tasks tasklist --> Tasks and mission control: a Fibonacci-scoped board for coordinating work
   at every scale.
-- `[done]` Marketplace: listings, images, reviews, and seller ratings.
-- `[done]` Reputation: peer-endorsed skills signed with your identity key.
-- `[planned]` Group governance: proposals, ranked-choice voting, and quorum rules,
+- `[done]` <!-- market market --> Marketplace: listings, images, reviews, and seller ratings.
+- `[done]` <!-- earned_trust star --> Reputation: peer-endorsed skills signed with your identity key.
+- `[planned]` <!-- group_votes clipboard --> Group governance: proposals, ranked-choice voting, and quorum rules,
   with every vote signed and tamper-evident.
-- `[done]` Native trade UI: requests, offers, confirm and cancel (v0.756), offers
+- `[done]` <!-- trading storefront --> Native trade UI: requests, offers, confirm and cancel (v0.756), offers
   naming items you carry and a finished trade moving them (v0.1433.0, but the
   desktop app only received trade updates from v0.1437.0, BUG-113). Escrow
   waits on server-held inventories.
-- `[building]` Vehicle pipeline (economy Phase 2, staged): kits deploy into real
-  vehicles (Stage 1, v0.677), the ship's printer at the dock makes whole vehicles
-  from their materials and parks them by your home (Stage 2, v0.679; at the dock
-  since 2026-12-22), and a summoned vehicle
-  DRIVES ITSELF to you (Stage 3 first slice, v0.680, with live production status in
-  v0.681). Remaining: follow-cam, take-over driving, and the buy-side order flow.
-- `[future]` Learning paths: complete a module, get peer-endorsed, unlock the next.
-- `[future]` Time-Bank: log and exchange hours of help as the on-ramp economy before
+- `[building]` <!-- vehicles car --> The big printer at the ship's dock makes whole vehicles out of real
+  amounts of metal, rubber and glass: cars, trucks, tractors, boats, even a small plane. A finished one
+  parks by your home. Press Summon and it drives to you by itself, and you can ride along with the
+  camera. Still to do: sitting at the wheel and driving it yourself.
+- `[future]` <!-- learning_paths steps --> Learning paths: complete a module, get peer-endorsed, unlock the next.
+- `[future]` <!-- hours watch --> Time-Bank: log and exchange hours of help as the on-ramp economy before
   anyone has money, so the poorest can participate from day one with skills and time.
-- `[future]` Build-It-For-Real: a structured bill of materials with local sourcing and
+- `[future]` <!-- buy_together wallet --> Build-It-For-Real: a structured bill of materials with local sourcing and
   a neighbor group-buy button on every survival system, because poverty is often a
   minimum-order-quantity problem, not a knowledge one.
-- `[future]` Mission Pulse: a federated, privacy-preserving, aggregate-only impact
+- `[future]` <!-- mission_pulse chart --> Mission Pulse: a federated, privacy-preserving, aggregate-only impact
   dashboard (each server publishes signed counts, no per-user data leaves home).
-- `[future]` AI agent governance: evolve Article 14 of the Accord from documented
+- `[future]` <!-- ai_rules robot --> AI agent governance: evolve Article 14 of the Accord from documented
   intent into enforced rules with appeals as more AI participants join.
 
 ## The simulation
@@ -384,29 +385,26 @@ constitution rather than a promise.
 A 3D educational world where you learn real survival and production skills by doing.
 The game teaches the homestead; the homestead is real.
 
-- `[building]` In-world screens: native app pages, live feeds, video and the readable
-  web drawn on displays placed in the 3D world and driven by look-and-click; the
-  screens den they populate (the great room's east end); the websites database with
-  an embed-legality field per site. All six rungs are merged (v0.1313 to v0.1325), including the video player with
-  a seek bar, and the embed-legality placement gate (2026-09-25). The screens den
-  now holds the 30 fps cap with its walls live (the old 9 fps predates the shader
-  split). What remains: playback synchronised between players, and subtitles.
-- `[done]` Engine: a wgpu PBR renderer, an ECS, and 40-plus game systems wired in.
-- `[done]` World: icosphere planets with level-of-detail, voxel asteroids, and a
+- `[building]` <!-- screens monitor --> A screen on a wall of your home can show any page of the app,
+  and it works: look at a button and click. It can also play a video, show somebody's live picture, or
+  look through one of the ship's cameras. Still to do: one video that plays at the same moment for
+  everyone in the room, and subtitles.
+- `[done]` <!-- engine cube --> Engine: a wgpu PBR renderer, an ECS, and 40-plus game systems wired in.
+- `[done]` <!-- worlds globe --> World: icosphere planets with level-of-detail, voxel asteroids, and a
   ship-at-origin starting world.
-- `[done]` The full production, survival, and progression sandbox (the gameplay-loop
+- `[done]` <!-- sandbox hammer --> The full production, survival, and progression sandbox (the gameplay-loop
   arc, v0.329 to v0.342).
-- `[done]` UI consolidation: a slim top navigation, universal reusable widgets, the
+- `[done]` <!-- one_look palette --> UI consolidation: a slim top navigation, universal reusable widgets, the
   Humanity Mission Dashboard, and the in-app Library.
-- `[done]` In-app construction editor: build the homestead from inside the app: a
+- `[done]` <!-- build_inside house --> In-app construction editor: build the homestead from inside the app: a
   top-down plan, a 3D astral camera + room grab, a three-column editor, doors and
   windows as placed objects you add / move / resize on still-solid walls, and
   multistory with level-aware adjacency so stacked rooms never cut doors into floors
   (v0.463 to v0.471).
-- `[done]` Structural de-risk spike: a pure node-beam solver (load routing, cascade
+- `[done]` <!-- strength tool --> Structural de-risk spike: a pure node-beam solver (load routing, cascade
   failure, disconnected-island detection) so the structural-integrity pass is proven
   before it is wired to geometry (v0.471).
-- `[done]` Construction editor v2, the homestead-builder rebuild (v0.532 to v0.603): a
+- `[done]` <!-- better_builder wrench --> Construction editor v2, the homestead-builder rebuild (v0.532 to v0.603): a
   fixed outer box plus freely-placed interior walls (rooms emerge by flood-fill),
   data-driven wall materials / thickness / surface layers, mitred corners, doors and
   windows with animated styles (swing / slide / iris / rotate / fold / energy / nanowall
@@ -414,52 +412,37 @@ The game teaches the homestead; the homestead is real.
   browser, move / duplicate gizmos, undo / redo, a CAD dimension overlay, a construction
   console (the AI act surface) + live JSON home introspection (the AI read surface), and
   first-person wall / door collision.
-- `[done]` Structural pieces (v0.583 to v0.592): a data-driven registry of buildable
+- `[done]` <!-- stairs arrow-both --> Structural pieces (v0.583 to v0.592): a data-driven registry of buildable
   stairs, ramps, ladders (climb), elevators (ride), teleporters, train rail, decks, and
   roads as a curved node graph; walk on them in first person.
-- `[done]` Home power sim + buildability (v0.437 to v0.606): machines are live ECS power
+- `[done]` <!-- home_power bolt --> Home power sim + buildability (v0.437 to v0.606): machines are live ECS power
   entities (generators / consumers / batteries) that load-shed by priority and charge /
   discharge with the solar swing; a design-time buildability validator (power source,
   energy balance, wiring, conduits, power circuit).
-- `[done]` Utility wiring, no magic transmission (v0.604 to v0.628): power, water, air,
+- `[done]` <!-- pipes link --> Utility wiring, no magic transmission (v0.604 to v0.628): power, water, air,
   and data travel through rated cables and pipes (real AWG / ampacity / voltage-drop
   physics); machines declare IN / OUT ports by utility, rendered as real port-node
   gizmos with a viewport drag-to-connect gesture; pipes/wires terminate at the port
   node instead of a generic anchor (grid S1). Coupled water/air/power consequence
   chains are live (cut the power, the cistern drains and the air scrubbers stop).
   Design in `docs/design/utility-wiring.md`.
-- `[building]` Mothership superstructure (v0.629 to v0.637, M1 + M2 shipped): the
-  homestead-to-fleet scale-up. ZONES (M1): a labelled bounded volume, the macro
-  analogue of a room, data-driven zone types, full gizmo interactivity (click / drag /
-  duplicate). RAIL (M2/M2b): a multi-stop rail node graph mirroring the road graph,
-  with animated rail cars so a line reads as living transit, not static topology. Grid
-  S2: per-utility usage meters + a home self-sufficiency fraction. M2c (v0.638.0)
-  populated the zones: residential slots clone the working home design, and every other
-  zone type gets a data-driven interior filler instead of an empty wireframe. Paused
-  awaiting the operator's steer on M1's editor architecture, M3 (the civic mall) and
-  grid S3 (multi-home substations). **Priority order confirmed: the player's own home
-  first**, because it has to work before anything mirrors from it, then mothership
-  population. Known gap: it draws through the same merged-vertex path as every other
-  homestead feature, which is fine at placeholder density and will need real instancing
-  before it scales. Design in `docs/design/mothership-superstructure.md`.
-- `[next]` Multiplayer co-presence + the character / server model: two players in one
-  world on the VPS; self-custodial local characters vs server-authoritative ones (open
-  vs closed Battle.net); the Play launcher with character select, homes, and a default.
-- `[planned]` First Playable: walk-up stations, a 3D vitals HUD, and a guided first
+- `[building]` <!-- mothership rocket --> You live aboard a ship more than five kilometres long. Two
+  great rings turn, and that holds you to the floor as the Earth does. There is room for more than
+  30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and
+  come back. Still to do: more places to visit, and a way across to the other ring.
+- `[next]` <!-- together users --> Play on a server and you meet the other people who are there. You see
+  them walk about with their names over their heads, and it is the same time of day for everyone. Still
+  to do: trying it with many people at once, and mending what we find.
+- `[planned]` <!-- walk_up person --> First Playable: walk-up stations, a 3D vitals HUD, and a guided first
   day (shared with the survival theme above).
-- `[next]` Real/fake multi-save model + real-life-first boot (revised 2026-06-30, was
-  a blanket "sim opt-out toggle," rejected as confusing). Every save's houses and
-  characters carry a real or fake flag; real ones map to actual life (the operator's
-  real house, car, furniture, clothing, entered as data), fake ones are today's sim
-  sandbox. Default app state is real-life; the sim/game world loads only for a
-  fake-flagged save or an explicit Settings opt-in, not unconditionally on boot like
-  today's early-dev Esc-from-chat shortcut. Detailed scope in `docs/PRIORITIES.md`
-  TIER 2 item 9.
-- `[future]` Generation-Ship co-op: a shared life-support habitat where selfishness
+- `[done]` <!-- real_or_game door --> The app keeps your real life and the game apart. Life and Stuff
+  are about your real days and the things you own; the game waits behind Play, and nothing you do there
+  touches the rest.
+- `[future]` <!-- one_crew heart --> Generation-Ship co-op: a shared life-support habitat where selfishness
   literally collapses the colony, the first mission-shaped multiplayer scenario.
-- `[future]` AI Mentor "Sage": a first-class NPC citizen with its own identity and a
+- `[future]` <!-- sage info --> AI Mentor "Sage": a first-class NPC citizen with its own identity and a
   scripted-fallback decision tree (ships with zero LLM dependency, pluggable later).
-- `[future]` A single default mothership design scaled to house up to 10 billion
+- `[future]` <!-- ten_billion building --> A single default mothership design scaled to house up to 10 billion
   humans, simulated at that scale to see how food/water/power/waste flows hold up and
   where people actually enjoy spending their time (operator north star, 2026-06-30).
   **Reframed 2026-07-01 after a research pass**: 10 billion is only achievable as an
@@ -481,60 +464,62 @@ The game teaches the homestead; the homestead is real.
   build, but the aggregate-model groundwork (population field, resource profiles) is
   cheap enough to start on sooner. See `docs/design/mothership-superstructure.md`'s
   "Open questions" + reconciliation section for the full reasoning.
-- `[future]` Population consumption/production economy: every occupant tracks what
+- `[future]` <!-- give_and_take chart --> Population consumption/production economy: every occupant tracks what
   they've produced versus consumed (the fleet can start with "infinite" resources as a
   bootstrap assumption while this is built). Ties combat expeditions to the economy,
   e.g. going off-ship with new gear to acquire resources (steel from a hostile
   faction) that feed back into what the expedition's home/guild can build. Sequenced
   after combat exists, which is itself sequenced after peaceful gameplay is solid.
-- `[future]` Armory with a firing range and an arena (zone types added 2026-06-30,
+- `[future]` <!-- arena games --> Armory with a firing range and an arena (zone types added 2026-06-30,
   interiors not yet populated), the eventual home of combat expeditions, explicitly
   gated behind the peaceful survival/construction/economy loop working first (operator
   priority order, 2026-06-30).
-- `[future]` Non-LLM tactical combat AI: compelling, humanlike PvP with a wide variety
+- `[future]` <!-- opponents games --> Non-LLM tactical combat AI: compelling, humanlike PvP with a wide variety
   of real tactics, driven by self-play (the AI plays itself to get good) rather than an
   LLM behind every decision, both for cost and for genuinely emergent tactical depth.
   No design work started; this is explicitly a "once peaceful gameplay works" goal.
-- `[future]` Game-world depth: more content, characters, and deeper coupled systems.
-- `[future]` Render quality bar (operator, 2026-07-01): "when the renders start looking
+- `[future]` <!-- more_world compass --> Game-world depth: more content, characters, and deeper coupled systems.
+- `[future]` <!-- looks_real image --> Render quality bar (operator, 2026-07-01): "when the renders start looking
   like real life instead of everything being cubes, pyramids, spheres, you'll know the
   render engine is doing well." Two concrete near-term-feeling targets inside that:
   infinite procedural textures that avoid visible tiling/repetition, and real-looking
   dirt/soil (chunks, footprints, disturbance) so planted crops read as planted in
   actual ground, not a flat color swatch. No design work started.
-- `[future]` Real-terrain world generation from real elevation data (USGS / SRTM /
+- `[future]` <!-- real_places map --> Real-terrain world generation from real elevation data (USGS / SRTM /
   Copernicus) keyed to a place's latitude and longitude.
-- `[future]` VR support and a "boot straight into Play" mode.
+- `[future]` <!-- vr eye --> VR support and a "boot straight into Play" mode.
 
 ## Accessibility and onboarding
 
 The mission requires that anyone, of any age or background or ability, can use this.
 This layer is not optional.
 
-- `[done]` Accessibility modes: high-contrast, colorblind, and reduced-motion (now
+- `[done]` <!-- easy_eyes eye --> Accessibility modes: high-contrast, colorblind, and reduced-motion (now
   wired and applying on every WEB page too, not only native, with the Settings toggles
   actually taking effect, v0.471; for color-blind eyes, sets of colours that stay apart, on the
   Theme page, 2026-12-23).
-- `[done]` Glossary overlay on the web (150-plus plain-language term definitions).
-- `[done]` Localization in 5 languages (English, Spanish, French, Japanese, Chinese).
-- `[done]` The Mission Dashboard: makes "what I am doing" and "what we are doing
+- `[done]` <!-- word_list info --> Glossary overlay on the web (150-plus plain-language term definitions).
+- `[done]` <!-- languages translate --> Localization in 5 languages (English, Spanish, French, Japanese, Chinese).
+- `[done]` <!-- big_picture clipboard --> The Mission Dashboard: makes "what I am doing" and "what we are doing
   together" instantly clear to anyone.
-- `[building]` Three-audience onboarding: clear, separate getting-started guides for
-  standard users, server admins, and AI agents (this refactor).
-- `[building]` A tooltip on every interactive element, in plain language: the controls of 22
-  pages have one so far (v0.1544.0), and a check fails when a page gains a control without one.
-- `[done]` A "first 5 minutes" guided tour for brand-new users (v0.1544.0), in the desktop app
+- `[building]` <!-- start_guides journal --> There are three guides for getting started: one for
+  everybody, one for people who want to run a server for their community, and one for AIs that take
+  part. Pick yours and start at the top.
+- `[building]` <!-- hints info --> Rest the mouse on something you can press and a short line says what
+  it does. Most of the app has these lines now, and no new button is added without one. Still to do: the
+  last few hundred.
+- `[done]` <!-- first_minutes play --> A "first 5 minutes" guided tour for brand-new users (v0.1544.0), in the desktop app
   and on the website: the recovery phrase written on paper, a first message, the first steps in
   the world, then where help lives. It can be skipped or picked up again later.
-- `[planned]` Localization expansion: Arabic, Hindi, Portuguese, Russian, German,
+- `[planned]` <!-- more_languages translate --> Localization expansion: Arabic, Hindi, Portuguese, Russian, German,
   Swahili, and more.
-- `[done]` A native glossary widget to match the web (v0.1544.0): a marked word is underlined,
+- `[done]` <!-- app_words search --> A native glossary widget to match the web (v0.1544.0): a marked word is underlined,
   and resting the pointer on it shows the same definition card the website shows.
-- `[planned]` A full WCAG 2.1 AA accessibility audit with fixes.
-- `[future]` Schema-driven in-app "Make-a-Thing" editor: a form generated from each
+- `[planned]` <!-- open_to_all person --> A full WCAG 2.1 AA accessibility audit with fixes.
+- `[future]` <!-- make_a_thing plus --> Schema-driven in-app "Make-a-Thing" editor: a form generated from each
   data schema so a teacher anywhere can add local crops, recipes, and lessons with no
   code (the keystone for community content and against founder-dependence).
-- `[future]` Offline Survival Codex: the chemistry / biome / water-and-nutrient corpus
+- `[future]` <!-- survival_book lifebuoy --> Offline Survival Codex: the chemistry / biome / water-and-nutrient corpus
   bundled, printable, and with built-in calculators that work with no internet.
 
 ## Infrastructure and sovereignty
@@ -542,53 +527,49 @@ This layer is not optional.
 The platform must survive disasters, censorship, and the maintainer stepping away.
 Every operator gets the same sovereignty tools, not just the original.
 
-- `[done]` One unified binary: full desktop app, or headless relay server, from the
+- `[done]` <!-- one_program apps --> One unified binary: full desktop app, or headless relay server, from the
   same code.
-- `[done]` Resilience: off-site 3-2-1 backups, SQLite corruption recovery, a liveness
+- `[done]` <!-- heals_itself refresh --> Resilience: off-site 3-2-1 backups, SQLite corruption recovery, a liveness
   watchdog with self-heal, and multi-channel alerting.
-- `[done]` Abuse resistance: fail2ban, per-key rate limits, signed-request anti-replay,
+- `[done]` <!-- abuse block --> Abuse resistance: fail2ban, per-key rate limits, signed-request anti-replay,
   and per-author submission quotas (the security sprint, v0.420 to v0.422).
-- `[done]` Distribution: GitHub plus a self-hosted Forgejo mirror. A BitTorrent seeder
+- `[done]` <!-- two_homes download --> Distribution: GitHub plus a self-hosted Forgejo mirror. A BitTorrent seeder
   for release downloads is built but not serving today: the release manifest carries no
   magnet links (checked 2026-09-14, `docs/admin/torrent-infrastructure.md`). Decided
   2026-12-17: keep it and restore seeding on the server, not retire it.
-- `[done]` Release-signing pipeline verified end to end (a release dual-signed
+- `[done]` <!-- update_check check --> Release-signing pipeline verified end to end (a release dual-signed
   Ed25519 + Dilithium3, the fail-closed updater offering it) plus a `check-signing`
   health gate so an unsigned latest release can never again silently freeze auto-update
   (v0.470).
-- `[done]` First dependency security audit (`cargo audit` on the cadence): three TLS
+- `[done]` <!-- parts_checked search --> First dependency security audit (`cargo audit` on the cadence): three TLS
   certificate-validation advisories patched via a rustls-webpki upgrade (v0.470).
-- `[building]` In-app ops console: bring every admin action into the app (the GUI-first
-  mandate), paying down the CLI-only debt. Concrete driving case (2026-06-30): the
-  operator should be able to edit what a hosted website shows from the HumanityOS exe
-  on their own PC, authenticated by their existing admin-tiered Dilithium identity, no
-  SSH required, and no one without that admin role should be able to. The native
-  Server Settings service-control bridge already does this for relay ops; the web
-  admin surface is still read-only (`web/pages/server-settings.html`/`server-settings-app.js` has a single
-  GET, no mutating calls) and is the next parity gap to close.
-- `[future]` Multi-site hosting from one relay: united-humanity.us is the first
+- `[building]` <!-- run_from_app ops --> Running a server should not take a computer expert. Its owner
+  can look after members, answer reports, link other servers and make backups in the app, by pressing
+  buttons, and can do many of these things on the website too. Still to do: about twenty jobs that still
+  have to be typed as commands. The app lists them, so nobody has to guess.
+- `[future]` <!-- many_sites website --> Multi-site hosting from one relay: united-humanity.us is the first
   HumanityOS-branded site; the operator may stand up additional branded sites
   (candidates floated 2026-06-30: public.guide, shaostoul.com, project.universe,
   our.universe) off the same relay/exe rather than standing up separate
   infrastructure per site.
-- `[planned]` Files at scale (`docs/design/file-transfer-at-scale.md`, 2026-10-11):
+- `[planned]` <!-- big_files upload --> Files at scale (`docs/design/file-transfer-at-scale.md`, 2026-10-11):
   files as pieces under one BLAKE3 fingerprint (resume from anyone, identical files stored
   once), big private files sent device to device with the receiver accepting, groups
   sharing a file among their members instead of each downloading it from the server,
   public Media seeded by the people watching it (opt-in), shares of the server's disk and
   bandwidth that shrink fairly as it fills, and a ledger of what each person used and
   contributed. The server is a mailbox, not an archive; many servers, not one big one.
-- `[planned]` Device mesh: a "My Devices" dashboard, backup designation, restore flow,
+- `[planned]` <!-- my_devices server --> Device mesh: a "My Devices" dashboard, backup designation, restore flow,
   and direct LAN sync, so your own devices back each other up.
-- `[done]` Continuous backup (v0.1544.0, built 2026-10-22, `docs/admin/continuous-backup.md`): every change
+- `[done]` <!-- live_backup storage --> Continuous backup (v0.1544.0, built 2026-10-22, `docs/admin/continuous-backup.md`): every change
   copied within seconds (about a 1-minute recovery point), sealed with the server's backup key,
   to a folder, an S3-compatible bucket or another HumanityOS server; restore to any moment in
   the history kept; a restore drill in the app and a monthly one from the owner's PC. Built
   into the relay (WAL shipping in Rust) instead of Litestream. Turned on 2026-10-25:
   united-humanity.us and public.guide keep each other's copies, and both copies were seen arriving.
-- `[planned]` GitHub branch + tag protection and required signed commits on `main`
+- `[planned]` <!-- guarded_code lock --> GitHub branch + tag protection and required signed commits on `main`
   (deploy auto-pushes to the live relay today with no approval gate).
-- `[planned]` The base service (`docs/design/base-service.md`, 2026-12-13; the operator: "this
+- `[planned]` <!-- in_background bell --> The base service (`docs/design/base-service.md`, 2026-12-13; the operator: "this
   background mode would be like Steam or Discord running but, lighter with configurable options that
   boot"): HumanityOS running light in the tray with no 3D and no graphics card, keeping the jobs you
   switch on going (messages and calls, calendar reminders, synced folders, a copy of your server's
@@ -597,24 +578,24 @@ Every operator gets the same sovereignty tools, not just the original.
   you sign in, each job is off until you turn it on, and it never weakens how your key unlocks. Fully
   designed before any code, at the operator's request. The first download will hold the tools only;
   the game, Project Universe, downloads the first time you press Play ("Yes, tools first").
-- `[planned]` Hardware: your mice, keyboards and other gear set up inside HumanityOS
+- `[planned]` <!-- your_gear settings --> Hardware: your mice, keyboards and other gear set up inside HumanityOS
   (`docs/design/hardware-customization.md`, 2026-12-13; the operator: "since I often change hardware
   ... and constantly have to learn new software, what if we build device handling/customization via
   HumanityOS?"): see what is plugged in, check a mouse or keyboard for faults with a report to send
   its maker, layouts that carry over to your next device, accessibility options, and settings saved
   in the device itself, always read and backed up before anything is written. Waits on a comparison
   of existing open tools and a dated legal finding.
-- `[future]` Between planets (`docs/design/interplanetary.md`, 2026-10-11): designing for
+- `[future]` <!-- between_planets globe --> Between planets (`docs/design/interplanetary.md`, 2026-10-11): designing for
   light speed (minutes to hours each way, two weeks of silence when Mars is behind the Sun) gives
   six rules that help on Earth now: self-contained signed bundles, no round trips, no single
   "now" (hybrid logical clocks, data that merges by rule), read near you, send only what the
   other side is missing, and honest delivery steps.
-- `[future]` FederationBundle: one signed-object bundle that travels over any medium
+- `[future]` <!-- by_hand box --> FederationBundle: one signed-object bundle that travels over any medium
   (USB, QR, LoRa, sneakernet), so identity and knowledge move with no internet at all.
-- `[future]` Continuity Capsule: self-sovereign succession via a Shamir-split seed
+- `[future]` <!-- hand_over heart --> Continuity Capsule: self-sovereign succession via a Shamir-split seed
   across trusted contacts, for every citizen, not just the operator.
-- `[future]` LoRa mesh radio integration (needs hardware on hand).
-- `[future]` Distribution beyond GitHub: Codeberg, Software Heritage, a WinGet
+- `[future]` <!-- radio network --> LoRa mesh radio integration (needs hardware on hand).
+- `[future]` <!-- more_shops download --> Distribution beyond GitHub: Codeberg, Software Heritage, a WinGet
   manifest, and IPFS.
 
 ---

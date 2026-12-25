@@ -198,45 +198,35 @@ The whole story, line by line: [The icon beside the clock](/library#the-icon-bes
 
 ## If HumanityOS will not open after an update (computers)
 
-HumanityOS updates itself, and it keeps the version you had before in the same folder. If the new one
-closes again by itself, you can go back:
+HumanityOS updates itself, and it keeps the version you had before. If the new one does not open, or closes
+again by itself, you can go back:
 
+- **Open HumanityOS again.** On Windows it asks at once whether to go back when the new version's file is missing
+  or damaged. On every system it asks at the third try, when the new version closed by itself each time.
 - **From the icon beside the clock**: after it has closed by itself twice, right-click the icon and choose
   **Go back to the version before**.
-- **Without the icon**: open HumanityOS again. At the third try it asks whether to go back, before it opens.
 
-It always asks first. When you press **Yes**, it first makes a copy of your files, saves and messages, and the
-question says in which folder. What you made with the newer version stays on your computer, but the older
-one may not be able to read all of it; that is what the copy is for. The version you went back from is not
-installed by itself again.
+It always asks first, and its buttons name both versions. When you choose to go back, it first makes a copy of your
+files, saves and messages; **Settings > Updates** then shows in which folder. What you made with the newer
+version stays on your computer, but the older one may not be able to read all of it; that is what the copy is for. The
+version you went back from is not installed by itself again.
 
-**If nothing opens at all**, put the old one back yourself. These steps are for Windows; on a Mac or on
-Linux the kept version's name ends in `.old` too.
+**If nothing opens at all**, download the version you had:
 
-1. If its icon stands beside the clock, right-click it and choose **Quit HumanityOS**.
-2. Open the folder HumanityOS is in. Two files there have almost the same name: the program, called
-   `HumanityOS-windows-x64` unless you renamed it (Windows may show `.exe` at the end), and the version you
-   had before, the same name with `.exe.old` at the end.
-3. Right-click the program and choose Rename. Press the Home key, type `new-`, and press Enter. (Home goes to
-   the start of the name; without it, what you type replaces the whole name.)
-4. Right-click the one that ends in `.exe.old` and choose Rename. Press the End key, then Backspace four times,
-   so that only `.old` is gone, and press Enter. Windows asks whether you are sure about changing the ending:
-   press Yes.
-5. Double-click that file. It is the version you had before.
-6. Straight away, go to **Settings > Updates** and under **When a new version is found** choose **Ask me
-   first**. Otherwise HumanityOS may download the version that failed again. When a newer one than that is
-   out, take it, and choose **Install by itself** again if you like.
-
-**If the old one does not open either**, or there is no file that ends in `.old`, download the version
-you had: open [the list of versions](https://github.com/Shaostoul/Humanity/releases), find the one before the
-version that failed, press **Assets** under it, and download `HumanityOS-windows-x64.zip`. Extract it into a
-new folder. What you do next depends on where HumanityOS keeps your things:
-
-- **In your own user folder**, as it does unless you changed it: open the program in the new folder, and do
-  step 6. It finds your account, your settings and your saved games.
-- **Next to the app**, if you chose that: do not open the program in the new folder, because it would start
-  without your account. Copy everything in the new folder, folders too, into your old folder, let Windows
-  replace the files that are there, open the program in the old folder, and do step 6.
+1. If the icon of HumanityOS stands beside the clock, right-click it and choose **Quit HumanityOS**.
+2. Open [the list of versions](https://github.com/Shaostoul/Humanity/releases), and find the one before the version
+   that failed.
+3. Press **Assets** under it, and download the file for your computer: `HumanityOS-windows-x64.zip` on Windows.
+4. Extract it into a new folder. What you do next depends on where HumanityOS keeps your things:
+   - **In your own user folder**, as it does unless you changed it: open the program in the new folder. It finds your
+     account, your settings and your saved games.
+   - **Next to the app**, if you chose that: do not open the program in the new folder, because it would start without
+     your account. Delete the folder `program` in your old folder, if there is one: it holds the version that failed.
+     Then copy everything in the new folder, folders too, into your old folder, let your computer replace the files
+     that are there, and open the program in the old folder.
+5. Straight away, go to **Settings > Updates** and under **When a new version is found** choose **Ask me first**, so
+   that the version that failed is not downloaded again. When a newer one than that is out, take it, and choose
+   **Install by itself** again if you like.
 
 Then please tell us which version it was, on the Bugs page, so that it can be held back for everyone else.
 

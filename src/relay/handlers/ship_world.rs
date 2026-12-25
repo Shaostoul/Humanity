@@ -3,7 +3,7 @@
 //! Until increment 3 the relay simulated the Pioneer, a six-room frigate read from
 //! data/ships/starter_fleet.ron, while every game drew the mothership from
 //! data/blueprints/ship_structure.ron. Both used the same numbers as positions, so the crew,
-//! walking the Pioneer's rooms at x 0..18 and z 0..20, were drawn inside the home on plot p1
+//! walking the Pioneer's rooms at x 0..18 and z 0..20, were drawn inside the home on plot r0-32-0
 //! (x 0..55, z 0..89), and a player who walked into the Commons was in "no room" as far as the
 //! relay knew. Now the relay builds its rooms from the ship file itself:
 //!
@@ -39,8 +39,11 @@
 //! starts cannot leave a store in a wall or a crew walk headed onto a plot.
 
 use super::game_state::{DoorDef, GameEntity, GameWorld, QuestProgress, RoomInfo, ShipRoom};
+use humanity_ship::ring_plots::STREET_PURPOSE;
 use humanity_ship::room_types::whole_room;
 use humanity_ship::ship_structure::{PlotArrival, ShipStructure};
+use humanity_ship::zone_finder::Near;
+use std::collections::HashMap;
 
 /// Height over the floor where the relay stands a figure (the crew, the furniture): their
 /// centre, a metre up. The game grounds every crew member at the same height over its floor
@@ -105,9 +108,14 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
         });
     }
     // Corridors between zones, both ways, named by which way they run.
-    let zone_ids: Vec<String> = kept.iter().map(|&i| ship.zones[i].id.clone()).collect();
+    // With many columns of homes open there are thousands of rooms, so where each is is looked up, never looked for.
+    let index = humanity_ship::zone_finder::ZoneIndex::of(ship);
+    let finder = index.on(ship);
+    let mut room_of = vec![None; ship.zones.len()];
+    kept.iter().enumerate().for_each(|(ri, &zi)| room_of[zi] = Some(ri));
+    let room = |zone: &str| finder.index_of(zone).and_then(|zi| room_of[zi]);
     for c in &ship.corridors {
-        let (Some(a), Some(b)) = (zone_ids.iter().position(|i| *i == c.from_zone), zone_ids.iter().position(|i| *i == c.to_zone)) else {
+        let (Some(a), Some(b)) = (room(&c.from_zone), room(&c.to_zone)) else {
             continue;
         };
         let (ca, cb) = (centre_xz(&rooms[a]), centre_xz(&rooms[b]));
@@ -120,18 +128,18 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     // its alleys and its green from 2026-11-13 until the draft homes went on 2026-12-11), each way
     // once, as the client's place list joins them.
     for (ri, &zi) in kept.iter().enumerate() {
-        for (zj, _) in ship.open_span_joins(zi) {
-            let Some(rj) = kept.iter().position(|&k| k == zj) else { continue };
-            if rooms[ri].doors.iter().any(|d| d.connects_to == zone_ids[rj]) {
+        for (zj, _) in ship.open_span_joins_by(&finder, zi) {
+            let Some(rj) = room_of[zj] else { continue };
+            if rooms[ri].doors.iter().any(|d| d.connects_to == ship.zones[zj].id) {
                 continue;
             }
             let (ca, cb) = (centre_xz(&rooms[ri]), centre_xz(&rooms[rj]));
-            rooms[ri].doors.push(DoorDef { connects_to: zone_ids[rj].clone(), direction: compass(cb.0 - ca.0, cb.1 - ca.1).to_string() });
+            rooms[ri].doors.push(DoorDef { connects_to: ship.zones[zj].id.clone(), direction: compass(cb.0 - ca.0, cb.1 - ca.1).to_string() });
         }
     }
     // The plots' doors: a home's corridor opens on a shared zone.
     for p in &ship.plots {
-        let Some(zi) = zone_ids.iter().position(|i| *i == p.door.zone) else { continue };
+        let Some(zi) = room(&p.door.zone) else { continue };
         let cz = centre_xz(&rooms[zi]);
         let cp = (p.origin.0 + p.size.0 * 0.5, p.origin.2 + p.size.2 * 0.5);
         rooms[zi].doors.push(DoorDef { connects_to: format!("plot:{}", p.id), direction: compass(cp.0 - cz.0, cp.1 - cz.1).to_string() });
@@ -161,12 +169,39 @@ pub fn shared_rooms(ship: &ShipStructure) -> Vec<ShipRoom> {
     rooms
 }
 
+/// Where each of the world's rooms is, worked out once when the ship loads (`load_ship_rooms`). Every move asks which room it is
+/// in, and with every column of homes open the ship has 9,000 rooms, nearly all of them stretches of street.
+#[derive(Default)]
+pub struct RoomFinder {
+    near: Near,
+    by_id: HashMap<String, usize>,
+    /// The explore quest's places (`is_quest_place`).
+    places: Vec<usize>,
+}
+
+impl RoomFinder {
+    pub fn of(rooms: &[ShipRoom]) -> Self {
+        let mut by_id = HashMap::with_capacity(rooms.len());
+        for (i, r) in rooms.iter().enumerate() {
+            by_id.entry(r.id.clone()).or_insert(i);
+        }
+        Self {
+            near: Near::of(rooms.iter().map(|r| [r.position[0], r.position[2], r.position[0] + r.size[0], r.position[2] + r.size[2]])),
+            by_id,
+            places: (0..rooms.len()).filter(|&i| is_quest_place(&rooms[i])).collect(),
+        }
+    }
+}
+
 /// Whether the explore quest counts `room` as a place: every room of the ship but its passages
 /// (2026-11-14: a zone whose purpose is "corridor", as Row Street's alleys were, is a way through and
-/// no place, as the characters' map already had it). A room in several parts is one place, its first
+/// no place, as the characters' map already had it) and its streets, which are the ways to the places
+/// (2026-12-23: a street for every pair of the ring's rows is 35 of them, over a kilometre each way).
+/// A room in several parts is one place, its first
 /// part, and standing in any of them finds it (2026-12-23, `quest_step_at`).
 pub fn is_quest_place(room: &ShipRoom) -> bool {
-    room.room_type != humanity_ship::ship_structure::PASSAGE_PURPOSE && whole_room(&room.id) == room.id
+    let way = [humanity_ship::ship_structure::PASSAGE_PURPOSE, STREET_PURPOSE].contains(&room.room_type.as_str());
+    !way && whole_room(&room.id) == room.id
 }
 
 /// True when `p` lies inside `room`'s box (its faces included).
@@ -195,20 +230,41 @@ impl GameWorld {
     /// `ShipStructure::ship_for_relay`), so the rooms and the plots can never disagree.
     pub(crate) fn load_ship_rooms(&mut self, ship: &ShipStructure) {
         self.rooms = shared_rooms(ship);
+        self.room_finder = RoomFinder::of(&self.rooms);
         self.ship_name = ship.id.clone();
+        let (streets, places): (Vec<&ShipRoom>, Vec<&ShipRoom>) = self.rooms.iter().partition(|r| r.room_type == STREET_PURPOSE);
         tracing::info!(
-            "Game: the world is the ship {} with {} room(s): {}",
+            "Game: the world is the ship {} with {} room(s): {} stretches of street, and {}",
             self.ship_name,
             self.rooms.len(),
-            self.rooms.iter().map(|r| r.id.as_str()).collect::<Vec<_>>().join(", ")
+            streets.len(),
+            places.iter().map(|r| r.id.as_str()).collect::<Vec<_>>().join(", ")
         );
+    }
+
+    /// Room `id`.
+    pub fn room(&self, id: &str) -> Option<&ShipRoom> {
+        self.room_finder.by_id.get(id).map(|&i| &self.rooms[i])
+    }
+
+    /// The rooms someone arriving at `at` is told of (the welcome's `rooms`): every place of the ship, and the stretches of
+    /// street in their view. All the streets of a full ring would be two megabytes for every person who joins.
+    pub fn rooms_told(&self, at: [f32; 3]) -> Vec<&ShipRoom> {
+        let m = self.rules.delivery.in_view_m;
+        let near: std::collections::HashSet<usize> =
+            humanity_core::round_the_ring::counted_both_ways(at.into(), m, self.round_m).flat_map(|p| self.room_finder.near.around([p.x - m, p.z - m, p.x + m, p.z + m])).collect();
+        self.rooms.iter().enumerate().filter(|(i, r)| r.room_type != STREET_PURPOSE || near.contains(i)).map(|(_, r)| r).collect()
     }
 
     /// The room a point is in: the SMALLEST room whose box holds it, so a point in the mess
     /// hall is in the mess hall, not just in the Commons around it.
     pub fn room_for_position(&self, position: [f32; 3]) -> Option<RoomInfo> {
-        self.rooms
-            .iter()
+        let (x, z) = (position[0], position[2]);
+        self.room_finder
+            .near
+            .around([x, z, x, z])
+            .into_iter()
+            .map(|i| &self.rooms[i])
             .filter(|r| room_contains(r, position))
             .min_by(|a, b| {
                 let va = a.size[0] * a.size[1] * a.size[2];
@@ -230,7 +286,7 @@ impl GameWorld {
 
     /// The rooms the explore quest asks a player to visit (`is_quest_place`).
     fn quest_places(&self) -> impl Iterator<Item = &ShipRoom> + '_ {
-        self.rooms.iter().filter(|r| is_quest_place(r))
+        self.room_finder.places.iter().map(|&i| &self.rooms[i])
     }
 
     /// The explore quest a fresh player starts on (`spawn_player`): visit every room of the
@@ -348,7 +404,7 @@ impl GameWorld {
     /// own ghosts, and they rejoin with it (unless their row there is already AHEAD of it,
     /// see below); the world clock; and the entity-id high-water mark, so no id is handed out
     /// twice. What does not: everything the Pioneer built (its crew walking its rooms, which
-    /// the game drew inside plot p1, and the furniture and windows of its rooms): the freshly
+    /// the game drew inside plot r0-32-0, and the furniture and windows of its rooms): the freshly
     /// built ship's crew, furniture and stores stay, their meal clocks started again from the
     /// carried clock (`restart_meal_clocks`: started at the fresh world's 0, a clock a day
     /// on had every eater overdue at once, all walking to eat on the first tick and in
@@ -360,9 +416,8 @@ impl GameWorld {
     /// failed, the old row stayed, the player earned more on this code and the upgrade runs
     /// again at the next start.
     ///
-    /// The old blob is read loosely (a JSON value, entity by entity), so a field the old code
-    /// wrote that this one does not know, or one entity of a shape it cannot read, skips that
-    /// entity instead of stopping the relay.
+    /// The old blob is read entity by entity (stored_world.rs), so one of a shape this code
+    /// cannot read is skipped instead of stopping the relay.
     pub(crate) fn upgrade_previous_world(&mut self, db: &crate::relay::storage::Storage) -> bool {
         let old = match db.load_game_world(GameWorld::PREVIOUS_PERSIST_KEY) {
             Ok(Some(s)) => s,
@@ -372,44 +427,29 @@ impl GameWorld {
                 return false;
             }
         };
-        let blob: serde_json::Value = serde_json::from_str(&old.snapshot_json).unwrap_or_else(|e| {
-            tracing::warn!("The previous stored world does not parse ({e}); only its clock carries over");
-            serde_json::Value::Null
-        });
+        let old = super::stored_world::StoredWorld::read(&old);
         let mut ghosts = 0usize;
-        if let Some(entities) = blob.get("entities").and_then(|v| v.as_object()) {
-            for (id, raw) in entities {
-                let Ok(e) = serde_json::from_value::<GameEntity>(raw.clone()) else {
-                    tracing::warn!("Previous stored world: entity {id} is of a shape this relay cannot read; skipped");
+        // What the Pioneer built is left; the ship's own crew and furniture stand instead.
+        for e in old.entities.values().filter(|e| e.entity_type == "player") {
+            let Some(owner) = e.owner.clone() else { continue };
+            let (quest, completed, xp, rep) = progress_of(e);
+            if let Ok(Some(row)) = db.load_player_progress(&owner) {
+                if row.xp > xp || row.completed_quests.len() > completed.len() {
+                    tracing::info!("Previous stored world: a player's saved progress is ahead of it (xp {} > {xp}, or more quests done); kept", row.xp);
+                    ghosts += 1;
                     continue;
-                };
-                if e.entity_type != "player" {
-                    continue; // built by the Pioneer; the ship's own crew and furniture stand instead
                 }
-                let Some(owner) = e.owner.clone() else { continue };
-                let (quest, completed, xp, rep) = progress_of(&e);
-                if let Ok(Some(row)) = db.load_player_progress(&owner) {
-                    if row.xp > xp || row.completed_quests.len() > completed.len() {
-                        tracing::info!("Previous stored world: {owner}'s saved progress is ahead of it (xp {} > {xp}, or more quests done); kept", row.xp);
-                        ghosts += 1;
-                        continue;
-                    }
-                }
-                if let Err(err) = db.save_player_progress(&owner, quest.as_deref(), &completed, xp, rep) {
-                    tracing::warn!("Could not keep the progress of {owner} from the previous stored world: {err}");
-                }
-                ghosts += 1;
             }
+            if let Err(err) = db.save_player_progress(&owner, quest.as_deref(), &completed, xp, rep) {
+                tracing::warn!("Could not keep a player's progress from the previous stored world: {err}");
+            }
+            ghosts += 1;
         }
-        let time = blob.get("game_time").and_then(|v| v.as_f64()).unwrap_or(old.game_time);
-        let next = blob.get("next_entity_id").and_then(|v| v.as_u64()).unwrap_or(old.next_entity_id);
-        if time.is_finite() && time > self.game_time {
-            self.game_time = time;
-        }
+        self.game_time = self.game_time.max(old.game_time);
         // The crew's meal clocks were started at the fresh world's clock (0): start them again
         // from the carried one, staggered (the review of increment 3, finding 2).
         self.restart_meal_clocks();
-        self.next_entity_id = self.next_entity_id.max(next).max(old.next_entity_id);
+        self.next_entity_id = self.next_entity_id.max(old.next_entity_id);
         match self.save_to_db(db) {
             Ok(()) => {
                 if let Err(e) = db.delete_game_world(GameWorld::PREVIOUS_PERSIST_KEY) {
@@ -530,11 +570,10 @@ mod tests {
     fn the_world_is_built_from_the_ship_file() {
         let ship = ship();
         let world = GameWorld::new();
-        // Every shared place, and none of the home pods under the plots: each is its plot's home's
-        // (`ShipZone::is_home_pod`, 2026-12-18).
-        assert!(ship.zones.iter().any(|z| z.is_home_pod()), "the shipped ship has its home pods");
-        let mut want: Vec<String> = ship.zones.iter().filter(|z| !z.is_home_pod()).map(|z| z.id.clone()).collect();
-        for z in ship.zones.iter().filter(|z| !z.is_home_pod()) {
+        // Every shared place, and no home pod: each game builds its own under its plot.
+        assert!(ship.zones.iter().all(|z| !z.is_home_pod()), "a home pod is a zone of the ship file");
+        let mut want: Vec<String> = ship.zones.iter().map(|z| z.id.clone()).collect();
+        for z in &ship.zones {
             want.extend(z.body.zones.iter().filter(|v| !v.label.trim().is_empty()).map(|v| v.id.clone()));
         }
         want.sort();
@@ -543,7 +582,7 @@ mod tests {
         assert_eq!(got, want, "the world's rooms are not the ship file's places");
         assert!(want.iter().any(|w| w == "mess-hall"), "the shipped Commons names its mess hall: {want:?}");
         assert_eq!(world.ship_name, ship.id, "the world is named by the ship file's id");
-        for z in ship.zones.iter().filter(|z| !z.is_home_pod()) {
+        for z in &ship.zones {
             let r = world.rooms.iter().find(|r| r.id == z.id).unwrap();
             assert_eq!(r.position, [z.origin.0, z.origin.1, z.origin.2], "{} stands where the ship file puts it", z.id);
             assert_eq!(r.size, [z.body.width, z.body.height, z.body.depth], "{} is the size of its zone", z.id);
@@ -560,19 +599,19 @@ mod tests {
                 assert!(apart, "room {} overlaps plot {}", r.id, pl.id);
             }
         }
-        // Doors. On the seed ship the Commons opened on First Street (south, +z), on plot p1's
+        // Doors. On the seed ship the Commons opened on First Street (south, +z), on plot r0-32-0's
         // corridor (west) and on its own mess hall; since 2026-12-18 (the generated ship) it opens
         // on its own street (west) and on its mess hall, that street joins Main Street (the spine),
-        // and p1's door opens on p1's own street.
+        // and r0-32-0's door opens on r0-32-0's own street.
         let commons = world.room_by_id("commons").expect("a Commons");
         let street = ship.corridors.iter().find(|c| c.to_zone == "commons").map(|c| c.from_zone.clone()).expect("a street to the Commons");
         assert!(commons.exits.iter().any(|e| e.connects_to == street && e.direction == "west"), "{:?}", commons.exits);
         assert!(commons.exits.iter().any(|e| e.connects_to == "mess-hall"), "{:?}", commons.exits);
         let its_street = world.room_by_id(&street).expect("the Commons' street is a room");
         assert!(its_street.exits.iter().any(|e| e.connects_to == humanity_ship::ring_plots::SPINE_ID), "{street}: {:?}", its_street.exits);
-        let p1 = ship.plots.iter().find(|p| p.id == "p1").expect("p1");
-        let p1_street = world.room_by_id(&p1.door.zone).expect("p1's street is a room");
-        assert!(p1_street.exits.iter().any(|e| e.connects_to == "plot:p1"), "{}: {:?}", p1.door.zone, p1_street.exits);
+        let p1 = ship.plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0");
+        let p1_street = world.room_by_id(&p1.door.zone).expect("r0-32-0's street is a room");
+        assert!(p1_street.exits.iter().any(|e| e.connects_to == "plot:r0-32-0"), "{}: {:?}", p1.door.zone, p1_street.exits);
     }
 
     /// A point is in the SMALLEST room holding it: the mess hall inside the Commons wins, the
@@ -592,12 +631,12 @@ mod tests {
             [r.position[0] + x, r.position[1] + 1.7, r.position[2] + z]
         };
         let ship = ship();
-        let p1 = ship.plots.iter().find(|p| p.id == "p1").expect("p1");
+        let p1 = ship.plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0");
         assert_eq!(world.room_for_position(at("mess-hall", 15.0, 4.0)).map(|r| r.id).as_deref(), Some("mess-hall"));
         assert_eq!(world.room_for_position(at("commons", 25.0, 30.0)).map(|r| r.id).as_deref(), Some("commons"));
         assert_eq!(world.room_for_position(at(&p1.door.zone, 2.5, 17.0)).map(|r| r.id), Some(p1.door.zone.clone()));
-        let door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data(), Some("p1")).unwrap().home_spawn_world().unwrap();
-        assert_eq!(world.room_for_position(door.to_array()).map(|r| r.id), None, "p1's door is in no room of the ship");
+        let door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).unwrap().home_spawn_world().unwrap();
+        assert_eq!(world.room_for_position(door.to_array()).map(|r| r.id), None, "r0-32-0's door is in no room of the ship");
     }
 
     /// A zone of the shared ship: `w` x 4 m at (x, 0, 900), 3 m high, open along its edge from `a` to
@@ -641,29 +680,29 @@ mod tests {
     }
 
     /// A FIGURE ABOVE A PLOT'S TOP IS NOT ON IT (ship homes increment 7): the relay's `plot_at`
-    /// takes the plot's box, so a figure 6.5 m over p1 (a 6 m homestead plot) stands on no plot;
+    /// takes the plot's box, so a figure 6.5 m over r0-32-0 (a 6 m homestead plot) stands on no plot;
     /// one at its door, on its upper floor at eye height (4.7 m) and jumping there (5.9 m) is on
-    /// p1; over a 3 m plot (the seed ship's cabin plot c1 until 2026-12-18, one made by hand
+    /// r0-32-0; over a 3 m plot (the seed ship's cabin plot c1 until 2026-12-18, one made by hand
     /// since), 3.5 m up is on none. The same rule as the build frames
-    /// (crates/humanity-ship/src/build_frames.rs `box_holds`). Since 2026-12-18 the points over p1
+    /// (crates/humanity-ship/src/build_frames.rs `box_holds`). Since 2026-12-18 the points over r0-32-0
     /// fit the generated ship's 21 x 34 m plot.
     ///
     /// Seen red 2026-10-20 with `plot_at` across the floor only: "a figure 6.5 m over p1 is on
-    /// Some(\"p1\")".
+    /// Some(\"r0-32-0\")".
     #[test]
     fn a_figure_above_a_plots_top_is_not_on_it() {
         let world = GameWorld::new();
         let mut plots = world.ship_plots.plots.clone();
         plots.push(humanity_ship::ship_structure::PlotArrival { id: "low".into(), kind: "homestead".into(), origin: (200.0, 0.0, 900.0), size: (6.0, 3.0, 4.0) });
         let on = |p: [f32; 3]| plot_at(&plots, p).map(|pl| pl.id.clone());
-        let p1 = plots.iter().find(|p| p.id == "p1").expect("p1").clone();
-        assert_eq!(p1.size.1, 6.0, "p1 is a 6 m homestead plot");
+        let p1 = plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0").clone();
+        assert_eq!(p1.size.1, 6.0, "r0-32-0 is a 6 m homestead plot");
         let over = |y: f32| [p1.origin.0 + 10.0, y, p1.origin.2 + 20.0];
-        let door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data(), Some("p1")).unwrap().home_spawn_world().unwrap();
+        let door = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).unwrap().home_spawn_world().unwrap();
         let v = on(over(6.5));
-        assert_eq!(v, None, "a figure 6.5 m over p1 is on {v:?}");
+        assert_eq!(v, None, "a figure 6.5 m over r0-32-0 is on {v:?}");
         for (what, p) in [("at its door", door.to_array()), ("on its upper floor", over(4.7)), ("jumping there", over(5.9))] {
-            assert_eq!(on(p).as_deref(), Some("p1"), "{what}");
+            assert_eq!(on(p).as_deref(), Some("r0-32-0"), "{what}");
         }
         assert_eq!(on([202.0, 3.5, 902.0]), None, "over a 3 m plot's top");
         assert_eq!(on([202.0, 1.7, 902.0]).as_deref(), Some("low"), "on a 3 m plot");
@@ -1123,7 +1162,7 @@ mod tests {
     /// each crew member's meal clock, meals and place in its chore rotation.
     ///
     /// A snapshot is saved, then edited the way an old ship file would have left it (the store,
-    /// a piece of furniture and a crew member on plot p1, that crew member's walk headed
+    /// a piece of furniture and a crew member on plot r0-32-0, that crew member's walk headed
     /// there), and restored.
     ///
     /// Seen red 2026-10-04 with the snapshot restored whole: "notice_board stands on plot p1 at
@@ -1189,7 +1228,7 @@ mod tests {
             }
             if let Some(t) = e.components.get("chore").and_then(|c| c.get("target")).and_then(|t| t.as_array()) {
                 let t = [t[0].as_f64().unwrap() as f32, t[1].as_f64().unwrap() as f32, t[2].as_f64().unwrap() as f32];
-                assert!(plot_at(&plots, t).is_none(), "a crew member walks toward plot p1 at {}", fmt3(t));
+                assert!(plot_at(&plots, t).is_none(), "a crew member walks toward plot r0-32-0 at {}", fmt3(t));
             }
         }
         let stores: Vec<&GameEntity> = restored.entities.values().filter(|e| e.entity_type == "food_store").collect();
@@ -1273,18 +1312,18 @@ mod tests {
     ///
     /// Seen red 2026-10-04 with the all-rooms check taken out of record_home_found: "standing on
     /// their own plot before visiting the ship counted: Some(QuestProgress { quest_id:
-    /// \"explore_ship\", step_id: \"home\", room_id: \"plot:p2\", visited_count: 1, total: 4,
+    /// \"explore_ship\", step_id: \"home\", room_id: \"plot:r0-30-0\", visited_count: 1, total: 4,
     /// complete: false })".
     #[test]
     fn the_explore_quest_ends_by_finding_your_home() {
         let mut world = GameWorld::new();
-        let p2 = plot(&world, "p2");
+        let p2 = plot(&world, "r0-30-0");
         let door = p2.arrival(Some((53.5, 40.5)));
         let home = [door.x, door.y, door.z];
         let id = world.spawn_player("e11e0002", home);
         world.set_home_plot(id, Some(&p2));
         let q = &world.entities[&id].components["current_quest"];
-        assert_eq!(q["home_plot"], "p2");
+        assert_eq!(q["home_plot"], "r0-30-0");
         // Every place (a passage is none, `the_explore_quest_lists_no_passage`) and their home.
         let rooms: Vec<String> = world.quest_places().map(|r| r.id.clone()).collect();
         assert_eq!(q["total_rooms"].as_u64(), Some(rooms.len() as u64 + 1), "every place and their home");
@@ -1302,14 +1341,14 @@ mod tests {
             assert!(!got.complete, "the quest finished at {r}, before home");
         }
 
-        let p1 = plot(&world, "p1");
+        let p1 = plot(&world, "r0-32-0");
         let (theirs, _) = world.quest_step_at(id, [p1.origin.0 + 10.0, 1.7, p1.origin.2 + 10.0]);
         assert!(theirs.is_none(), "someone else's plot counted as home: {theirs:?}");
 
         let (done, _) = world.quest_step_at(id, home);
         let done = done.expect("their own plot, after every room, finds their home");
         assert_eq!(done.step_id, HOME_STEP);
-        assert_eq!(done.room_id, "plot:p2");
+        assert_eq!(done.room_id, "plot:r0-30-0");
         assert!(done.complete, "finding their home finishes the quest: {done:?}");
         assert!(world.quest_step_at(id, home).0.is_none(), "home counts once");
 
@@ -1351,8 +1390,11 @@ mod tests {
             assert!(!places.contains(&p.id), "the quest lists the passage {} as a place to visit", p.id);
         }
         assert_eq!(q["total_rooms"].as_u64(), Some(places.len() as u64), "the quest counts the places it lists");
-        let parts = world.rooms.iter().filter(|r| whole_room(&r.id) != r.id).count();
-        assert_eq!(places.len(), world.rooms.len() - passages.len() - parts, "every room but the passages is a place, once");
+        // Every room but the passages and the streets is a place, a room in several parts once.
+        let ways = [humanity_ship::ship_structure::PASSAGE_PURPOSE, STREET_PURPOSE];
+        let want: std::collections::BTreeSet<&str> = world.rooms.iter().filter(|r| !ways.contains(&r.room_type.as_str())).map(|r| whole_room(&r.id)).collect();
+        assert_eq!(places.len(), places.iter().collect::<std::collections::BTreeSet<_>>().len(), "each once");
+        assert_eq!(places.iter().map(String::as_str).collect::<std::collections::BTreeSet<_>>(), want, "every room but the ways is a place, once");
         let (got, greeting) = world.quest_step_at(id, room_point(&passages[0], None));
         assert!(got.is_none() && greeting.is_none(), "stepping into {} counted a visit: {got:?}", passages[0].id);
     }
@@ -1371,7 +1413,7 @@ mod tests {
         let at = world.entities[&id].position;
         assert_eq!(world.room_for_position(at).map(|r| r.id).as_deref(), Some("commons"));
         assert_eq!(world.entities[&id].components["current_quest"]["visited"], serde_json::json!(["commons"]));
-        let p1 = plot(&world, "p1");
+        let p1 = plot(&world, "r0-32-0");
         let door = p1.arrival(Some((53.5, 40.5)));
         let home = world.spawn_player("e11e0005", [door.x, door.y, door.z]);
         assert_eq!(world.entities[&home].components["current_quest"]["visited"], serde_json::json!([]));

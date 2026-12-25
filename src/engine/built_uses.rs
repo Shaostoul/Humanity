@@ -42,7 +42,7 @@ pub(crate) fn frame(state: &mut EngineState) {
 
 /// Once per frame: the crafting stations WHERE THE PLAYER IS, for
 /// CraftingSystem's station gate (`placed_machine_types`, `stations_where`)
-/// and the Crafting page's mirror of it (v0.749 station gate; built
+/// and the Workshop page's mirror of it (v0.749 station gate; built
 /// structures since 2026-09-25; by place since 2026-09-27, the planet-build
 /// review). Aboard: the home's placed machines and the stations built in
 /// the home, none of which count for a guest whose home is put away
@@ -55,9 +55,18 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         Some(f) => f.site.map_or(StationsWhere::Home, StationsWhere::Site),
         None => StationsWhere::Nowhere,
     };
-    let world = &state.game_world.world;
-    let machines: Vec<(&str, &str)> = state
-        .gui_state
+    publish_stations_at(&state.game_world.world, &mut state.data_store, &mut state.gui_state, here);
+}
+
+/// [`publish_stations`] with the player `here`: what a home entered with no window calls (crossing_tests/workshop.rs).
+pub(crate) fn publish_stations_at(
+    world: &hecs::World,
+    data: &mut humanity_core::hot_reload::data_store::DataStore,
+    gui: &mut crate::gui::GuiState,
+    here: humanity_systems::construction::StationsWhere,
+) {
+    use humanity_systems::construction::StationsWhere;
+    let machines: Vec<(&str, &str)> = gui
         .homes.home_machines
         .iter()
         .flat_map(|hm| {
@@ -72,12 +81,12 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         .collect();
     let types = station_types_here(
         world,
-        state.data_store.get::<BlueprintRegistry>("blueprint_registry"),
+        data.get::<BlueprintRegistry>("blueprint_registry"),
         &here,
         &machines,
-        state.gui_state.build.ship_structure.as_ref(),
+        gui.build.ship_structure.as_ref(),
     );
-    // Electric stations here with no power, for the Crafting page.
+    // Electric stations here with no power, for the Workshop page.
     let mut unpowered = std::collections::HashSet::new();
     if let Some(frame) = here.frame() {
         use humanity_core::ecs::components::{MachineType, WorksAs};
@@ -90,22 +99,22 @@ pub(crate) fn publish_stations(state: &mut EngineState) {
         }
     }
     // Fail-open without a home layout (headless worlds), as before.
-    if state.gui_state.homes.home_machines.is_some() {
-        state.data_store.insert("placed_machine_types", std::sync::Mutex::new(types.clone()));
+    if gui.homes.home_machines.is_some() {
+        data.insert("placed_machine_types", std::sync::Mutex::new(types.clone()));
     }
-    state.data_store.insert("stations_where", std::sync::Mutex::new(here.clone()));
+    data.insert("stations_where", std::sync::Mutex::new(here.clone()));
     // A hand craft also draws on the home's storage (BUG-147), aboard with
     // the home on this ship: a guest's home is put away, not here.
-    let home_away = state.gui_state.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away());
+    let home_away = gui.build.ship_structure.as_ref().is_some_and(|s| s.home_is_away());
     let storage_here = here == StationsWhere::Home && !home_away;
-    state.data_store.insert(
+    data.insert(
         humanity_systems::crafting::home_store::HOME_STORAGE_HERE,
         std::sync::Mutex::new(storage_here),
     );
-    state.gui_state.homes.home_storage_here = storage_here;
-    state.gui_state.world.stations_here = types;
-    state.gui_state.world.stations_where = here;
-    state.gui_state.world.unpowered_station_types = unpowered;
+    gui.homes.home_storage_here = storage_here;
+    gui.world.stations_here = types;
+    gui.world.stations_where = here;
+    gui.world.unpowered_station_types = unpowered;
 }
 
 /// The crafting station types where the player is (`publish_stations`):
@@ -172,30 +181,30 @@ mod tests {
     #[test]
     fn a_put_away_home_serves_as_no_station() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).unwrap();
+        let ship = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).unwrap();
         let away = ship.put_home_away().unwrap();
         let reg = shipped_blueprints();
         let kept = Vec3::from(HOME_AWAY_ORIGIN) + Vec3::new(2.0, 0.0, 2.0);
         let mut world = hecs::World::new();
         piece(&mut world, "furnace", kept);
         piece(&mut world, "loom", Vec3::new(70.0, 0.0, 25.0));
-        let machines = [("stove", HOME_ZONE_ID), ("trading_post", "commons")];
+        let machines = [("stove", HOME_ZONE_ID), ("stores_hatch", "commons")];
         let types = |s: &ShipStructure| station_types_here(&world, Some(&reg), &StationsWhere::Home, &machines, Some(s));
 
         let guest = types(&away);
         assert!(!guest.contains("stove"), "a guest: the put-away home's stove is not aboard: {guest:?}");
         assert!(!guest.contains("smelter"), "a guest: the furnace built in the put-away home is not aboard: {guest:?}");
-        assert!(guest.contains("trading_post"), "the ship's own machines are aboard for everyone: {guest:?}");
+        assert!(guest.contains("stores_hatch"), "the ship's own machines are aboard for everyone: {guest:?}");
         assert!(guest.contains("loom"), "a piece built aboard serves: {guest:?}");
 
         let home = types(&ship);
-        for t in ["stove", "smelter", "trading_post", "loom"] {
+        for t in ["stove", "smelter", "stores_hatch", "loom"] {
             assert!(home.contains(t), "the home on its plot: {t} serves: {home:?}");
         }
     }
 
     /// A SHUT HOME DOOR STOPS E AND TAKE DOWN; AN OPEN ONE DOES NOT (the increment 7 follow-ups,
-    /// 2026-10-21). On the shipped homestead (on p1, at the ship's origin), a chest 2 m inside the
+    /// 2026-10-21). On the shipped homestead (on r0-32-0, at the ship's origin), a chest 2 m inside the
     /// pantry, looked at from the hall through the 0.9 m door in wall 12 (x 36.0 to 36.9, z 43):
     /// with every door of the ship shut, the shut doors as the walk makes them
     /// (`shut_door_segments`, the list lib.rs keeps as `EngineState::shut_doors`) hide it from E and
@@ -213,7 +222,7 @@ mod tests {
     fn a_shut_home_door_stops_e_and_take_down() {
         use humanity_systems::construction::uses::{first_in_view, looked_at};
         let ship = humanity_ship::test_homes::two_storey_ship();
-        assert_eq!(ship.zones[ship.home_zone_index()].origin, (0.0, 0.0, 0.0), "the home on p1 stands at the ship's origin");
+        assert_eq!(ship.zones[ship.home_zone_index()].origin, (0.0, 0.0, 0.0), "the home on r0-32-0 stands at the ship's origin");
         let walls = humanity_ship::wall_collision::ship_wall_segments(&ship);
         let placements = humanity_ship::door_panels::ship_panel_placements(&ship);
         let pantry = placements

@@ -9,6 +9,9 @@ use crate::gui::*;
 
 pub struct HomesArea {
     pub home_answer: Option<humanity_ship::starts::HomeAnswer>,
+    /// The map of the ship's homes on Your home (pages/home_map.rs): empty until the ship has said
+    /// where its homes are.
+    pub home_map: crate::gui::pages::home_map::HomeMap,
     /// Garden selection in the inventory left tree: "crop:<entity_bits>" or
     /// "tower:<id>". Drives the right detail panel for garden objects; mutually
     /// exclusive with selected_slot (selecting one clears the other).
@@ -57,6 +60,18 @@ pub struct HomesArea {
     /// The house the person asked on the Home page to move into, by its design's id, until the engine
     /// takes it (engine/moving_house.rs).
     pub move_into: Option<String>,
+    /// The person asked on the Home page for the room shared with the home behind to be built (true) or taken down, until
+    /// the engine takes it (engine/shared_room.rs).
+    pub shared_room: Option<bool>,
+    /// The plot the person asked to move their home to, by its id, until the engine takes it
+    /// (engine/home_address.rs).
+    pub move_house: Option<String>,
+    /// When a server was asked to move it, until it answers.
+    pub move_house_asked: Option<std::time::Instant>,
+    /// The world the map of Your home (`home_map`) is of, and the plot it shows as theirs.
+    pub home_map_of: Option<(humanity_systems::persistence::SaveSlot, Option<String>)>,
+    /// When a server was last asked for that map.
+    pub home_map_asked: Option<std::time::Instant>,
     /// The home the person asked for on their plot in the Dev mode, on the Home page: their own (true)
     /// or the one everyone starts with, until the engine stands it there (engine/own_home.rs
     /// `stand_asked_home`).
@@ -85,7 +100,7 @@ pub struct HomesArea {
     pub garden_nutrient: std::collections::HashMap<String, f32>,
     /// The home's storage by item (engine/stock_piles.rs publish_home_stock)
     /// and whether a hand craft here can draw on it (BUG-147, built_uses.rs):
-    /// the Crafting page splits each input between backpack and storage.
+    /// the Workshop page splits each input between backpack and storage.
     pub home_stock: std::collections::HashMap<String, u32>,
     pub home_storage_here: bool,
     /// Growing crops, synced from the ECS each frame for the Garden panel.
@@ -142,14 +157,23 @@ pub struct HomesArea {
     /// Household permits this session (ship homes 5b, net/household.rs): my plot, the server's
     /// word on each permit I hold, the plots open to me, permits on their way. Never saved.
     pub household: crate::net::household::Household,
+    /// Who is at my door, and the gate I stand at (gui/home_door.rs). Never saved.
+    pub door: crate::gui::home_door::HomeDoor,
     /// Where the dead player may wake and which they chose (gui/wake_view.rs, engine/wake.rs).
     pub wake: crate::gui::wake_view::WakeView,
+    /// The rooms you closed or opened to visitors, by id (`WorldSave.closed_to_visitors`; `home_look::closed` for all of them).
+    pub closed_to_visitors: std::collections::BTreeMap<String, bool>,
+    /// The kinds of room closed to visitors until you open one (data/rooms.ron, `access`).
+    pub private_kinds: std::collections::BTreeSet<String>,
+    /// The copy of a home looked round, and the way back (gui/home_look.rs, engine/home_look.rs). Never saved.
+    pub look: crate::gui::home_look::HomeLook,
 }
 
 impl Default for HomesArea {
     fn default() -> Self {
         Self {
             home_answer: None,
+            home_map: Default::default(),
             garden_selection: None,
             trees_start_collapsed: true,
             mine_tasks: None,
@@ -166,6 +190,11 @@ impl Default for HomesArea {
             homestead_design: None,
             homestead_loops: Vec::new(),
             move_into: None,
+            shared_room: None,
+            move_house: None,
+            move_house_asked: None,
+            home_map_of: None,
+            home_map_asked: None,
             dev_home: None,
             default_home_stood: false,
             garden_areas: Vec::new(),
@@ -193,7 +222,11 @@ impl Default for HomesArea {
             walk_pace_speeds: vec![("realistic".into(), 1.4, 4.0), ("brisk".into(), 2.0, 6.0), ("simplified".into(), 5.0, 9.5)],
             fleet: Default::default(),
             household: Default::default(),
+            door: Default::default(),
             wake: Default::default(),
+            closed_to_visitors: Default::default(),
+            private_kinds: Default::default(),
+            look: Default::default(),
         }
     }
 }

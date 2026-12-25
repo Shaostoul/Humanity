@@ -70,14 +70,16 @@
 // shared world, the way the desktop app does when a player presses E or F there
 // (crates/humanity-systems/src/construction/shared.rs, the contract both the relay and the game
 // compile):
-//   build wood_wall@plot:p1:46,0.2,36,1    game_build: the blueprint, its frame
+//   build wood_wall@plot:r0-32-0:46,0.2,36,1    game_build: the blueprint, its frame
 //                                         (plot:<id> or zone:<id>), x,y,z metres
 //                                         from the frame's corner, quarter turns
 //   unbuild 12                            game_unbuild: take piece 12 down
-//   permit p1 did:hum:... 30              mint a household permit for p1 (it must
-//                                         be our plot) for that person, 30 days,
-//                                         good on this relay only (its own did:hum,
-//                                         from /api/server-info, is in the words)
+//   permit r0-32-0 did:hum:... 30         mint a household permit for r0-32-0 (it must
+//                                         be our plot) for that person, 30 days, to
+//                                         come in and build ("come_in" after the days:
+//                                         to come in alone; "live": to live there too),
+//                                         good on this relay only
+//                                         (the address this walker opened is in the words)
 //   ... permit {json}                     either of the first two, carrying a permit
 // It sends the pose as the relay's checks want it: the turn exactly as the
 // game's placement makes it (`quarterTurn`, placement.rs `quarter_turn`) and
@@ -93,12 +95,15 @@
 // delivers to it (`dm_new`) and checks each sender's signature, exactly as the
 // desktop app (src/net/dm_pq.rs) and the website (web/chat/crypto.js) do, with
 // scripts/lib/sealed-dm.js, that module's twin. It keeps each member's DM key
-// from the member list (`peer_list`, `peer_joined`), so it can seal to them:
+// from their own key card, once the member list has named them, so it can seal to them:
 //   befriend <key>                         a contact request, built as the
 //                                          website builds one (/shared/reach.js,
 //                                          with its pass from /shared/friend-pass.js)
 //   give-permit <key> <plot> <days>        mint a household permit for that
-//                                          person and send it as a sealed note,
+//                                          person, to come in and build (or, with
+//                                          "come_in" after the days, to come in
+//                                          alone, or "live", to live there too),
+//                                          and send it as a sealed note,
 //                                          [[hum:permit:v1]] then its JSON, carrying
 //                                          the pass they gave this walker
 // and logs what arrives, in the patterns this module exports (`makeDms`):
@@ -110,7 +115,8 @@
 // cabin in its join, as a game names its save's start (the relay gives the kind asked for, and
 // keeps a plot already held whatever is asked). On its input, `home` asks the relay where it
 // lives and what is free (`game_home_request`), `choose-home <start>` chooses a home while it holds
-// none (`game_choose_home`), and `take-meal` takes a crew meal from the nearest food store within
+// none (`game_choose_home`), `move-home <plot>` moves the home it holds (`game_move_home`), `open-home <nobody|friends|everybody>`
+// says who may come into it (`game_home_guests`), and `take-meal` takes a crew meal from the nearest food store within
 // 5 m. Each answer is one line, in the patterns this module exports (HOME_RE, MEAL_TAKEN_RE, ...),
 // which scripts/verify-copresence.js --starts reads.
 //
@@ -142,10 +148,14 @@ const BUNDLE = path.join(REPO, "web", "shared", "vendor", "noble-pq.bundle.js");
 // The sealed-sender DM, byte for byte the desktop app's (src/net/dm_pq.rs), and the website's own
 // words for a friendship pass and a contact request (classic scripts that are CommonJS under Node).
 const DM = require("./lib/sealed-dm.js");
+const RAW = require("./lib/raw-ws.js");
+const MOVE_ROW = require("./lib/move-row.js");
 const FRIEND_PASS = require("../web/shared/friend-pass.js");
 const REACH = require("../web/shared/reach.js");
 // Key cards (2026-10-22): the website's words for a card, its check and the pin rule.
 const KEY_CARD = require("../web/shared/key-card.js");
+const BLAKE3 = require("../web/shared/blake3.js");
+const ADD_LINK = require("../web/shared/add-link.js");
 
 // ── Constants, each one copied from the place that decides it ───────────────
 
@@ -199,9 +209,13 @@ const INTERACT_REACH_M = 5;
 const STOREY_M = 3;
 const STOREY_BAND_BELOW_M = 0.5;
 const EYE_HEIGHT_M = 1.7;
-// The game_home wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, HOME_ANSWER; a test reads them).
+// The game_home wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, MOVE_HOME, HOME_GUESTS, HOME_ANSWER; a test reads them).
 const HOME_REQUEST = "game_home_request";
 const CHOOSE_HOME = "game_choose_home";
+const HOME_GUESTS = "game_home_guests";
+/** Who may come into a home (crates/humanity-core/src/build_permission.rs HomeGuests). */
+const GUESTS = ["nobody", "friends", "everybody"];
+const MOVE_HOME = "game_move_home";
 const HOME_ANSWER = "game_home";
 
 // ── Options ──────────────────────────────────────────────────────────────────
@@ -257,6 +271,9 @@ second-player: a scripted second player that walks around the shared world.
                     rig can find the body in a picture by its colour: the
                     co-presence rig sends teal (0.15,0.75,0.85). Without it the
                     player has its fixed, natural look.
+  --as-host HOST      sign for this name of the server's, one in its PUBLIC_HOSTS, instead of
+                      the address opened; --forwarded-for needs one, because the relay takes
+                      127.0.0.1 as its own name only from this computer
   --forwarded-for IP  the address this connection says it comes from, in the
                     X-Forwarded-For header nginx writes in front of a live
                     relay. A relay signs up at most five NEW accounts an hour
@@ -271,12 +288,13 @@ A line "stop" on its input stops it the way Ctrl+C does (a rig's way to end it
 gracefully: Windows gives a child process no signal to catch).
 
 Lines on its input also build in the shared world (ship homes increment 5):
-  build <blueprint>@<frame>:<x>,<y>,<z>,<turns>   e.g. build wood_wall@plot:p1:46,0.2,36,1
+  build <blueprint>@<frame>:<x>,<y>,<z>,<turns>   e.g. build wood_wall@plot:r0-32-0:46,0.2,36,1
                     (frame plot:<id> or zone:<id>; x,y,z metres from its corner;
                     turns 0 to 3 quarter turns about the vertical)
   unbuild <piece number>                          take a piece down
-  permit <plot id> <grantee did:hum> <days>       mint a household permit (90 days at most),
-                    good on this relay only: it names the relay's own did:hum
+  permit <plot id> <grantee did:hum> <days> [may]  mint a household permit (90 days at most)
+                    to build there, with come_in as the last word only to walk in, or with live
+                    to live there too; good on this relay only: it names the address this walker opened
 and a build or an unbuild may end with "permit <the JSON a permit line logged>".
 What the relay answers is logged, one line each.
 
@@ -287,9 +305,10 @@ And in private messages (ship homes 5b), sealed and signed as the apps do:
   befriend @<name>                  the same, to the member of that display name in the member
                     lists this walker has been sent (one a directory lists or not: a rig's
                     fresh identity is in no directory)
-  give-permit <key> <plot id> <days>  give that member a household permit for this
-                    walker's plot (90 days at most), as a sealed note carrying the pass
-                    they gave this walker
+  give-permit <key> <plot id> <days> [may]  give that member a household permit for this
+                    walker's plot (90 days at most) to build there, with come_in as the
+                    last word only to walk in, or with live to live there too, as a sealed note carrying the pass they gave
+                    this walker
 What arrives is logged: a friend pass, a follow, a permit and whether it checks out.
 
 And where it lives on the ship, and a meal (ship homes increment 6):
@@ -298,6 +317,10 @@ And where it lives on the ship, and a meal (ship homes increment 6):
                         or "home: none; free ..."
   choose-home <start>   choose a home of that kind while holding none (cabin, homestead);
                         logged "home chosen: <plot> <kind>" or "home refused: <why>: <words>"
+  move-home <plot>      move the home held to that plot (r0-20-1); logged
+                        "home moved: <plot> <kind>" or "home refused: <why>: <words>"
+  open-home <who>       say who may come into the home held: nobody, friends or
+                        everybody; logged "home open to: <who>"
   take-meal             take a free crew meal from the nearest food store within
                         ${INTERACT_REACH_M} m on its floor that this walker knows of; logged "meal taken: <item>"
                         or "meal refused: <why>"
@@ -309,7 +332,7 @@ function parseOptions(argv) {
   const known = new Set([
     "--server", "--name", "--seed", "--path", "--axis", "--center", "--radius",
     "--speed", "--seconds", "--chat", "--route", "--route-speed", "--home-spawn",
-    "--forwarded-for", "--start", "--look-colour",
+    "--forwarded-for", "--as-host", "--start", "--look-colour",
   ]);
   const flags = new Set(["--allow-remote", "--help", "-h"]);
   const raw = {};
@@ -366,6 +389,11 @@ function parseOptions(argv) {
     homeSpawn = String(raw["--home-spawn"]).split(",").map((s) => Number(s.trim()));
     if (homeSpawn.length !== 2 || !homeSpawn.every(Number.isFinite)) throw new Error("--home-spawn must be two numbers like 53.5,40.5");
   }
+  let asHost = null;
+  if (raw["--as-host"] !== undefined) {
+    asHost = String(raw["--as-host"]).trim().toLowerCase();
+    if (!/^[a-z0-9.-]+(:\d{1,5})?$/.test(asHost)) throw new Error("--as-host must be a host like crowd.example");
+  }
   let forwardedFor = null;
   if (raw["--forwarded-for"] !== undefined) {
     forwardedFor = String(raw["--forwarded-for"]).trim();
@@ -405,6 +433,7 @@ function parseOptions(argv) {
     routeSpeed: num("--route-speed", null, (v) => v > 0 && v <= 100, "a number of metres per second above 0 and at most 100"),
     homeSpawn,
     forwardedFor,
+    asHost,
     start,
     look,
     chat: raw["--chat"] === undefined ? null : String(raw["--chat"]),
@@ -545,6 +574,13 @@ function audienceOf(url) {
   return new URL(url).host.toLowerCase();
 }
 
+/** The audience for these options: the address opened, or the name of `--as-host`. A connection with
+ *  X-Forwarded-For counts as one from outside this computer, where 127.0.0.1 names no server
+ *  (relay/audience.rs), so `--forwarded-for` needs a name the relay has in its PUBLIC_HOSTS. */
+function audienceFor(opts) {
+  return opts.asHost || audienceOf(opts.server);
+}
+
 /** The exact text the relay checks a chat signature against
  *  (broadcast.rs verify_dilithium_signature: "{content}\n{timestamp}"),
  *  the same as web/chat/crypto.js pqSignChatMessage. */
@@ -578,8 +614,9 @@ function keyCardOf(identity, at = Date.now()) {
 
 /** Each member's DM key (base64 ML-KEM-768), by identity key, ONLY from their key card checked
  *  here (signed by their own identity and naming them; key cards, 2026-10-22), never a key a
- *  server merely says. The member lists (`peer_list`, `peer_joined`, `full_user_list`) carry only
- *  each card's time (`key_card_at`): a member with a card whose key is not kept yet is asked for
+ *  server merely says. The member list has a name, an id and the time of the card (`card`) for each
+ *  member, and no key: the walker opens it as it signs in (`members_list`), asks for each member's
+ *  whole key by the id (`member_key`), takes it only when it has that id, and then asks for the card
  *  (`key_card_request`, 16 keys a frame); each `key_cards` answer is checked card by card with the
  *  vendored noble bundle. The desktop app does the same (src/engine/key_cards.rs). A key once kept
  *  is kept (the walker never sees a key change in a rig). Returns a promise that settles when the
@@ -594,12 +631,31 @@ async function noteKeyCards(client, msg) {
   const name = (who, display) => {
     if (typeof who === "string" && KEY_CARD.isKeyText(who) && typeof display === "string" && display) client.named.set(display.toLowerCase(), who);
   };
-  if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) name(p && p.public_key, p && p.display_name);
-  else if (msg.type === "peer_joined") name(msg.public_key, msg.display_name);
-  else if (msg.type === "full_user_list" && Array.isArray(msg.users)) for (const u of msg.users) name(u && u.public_key, u && u.name);
-  if (msg.type === "peer_list" && Array.isArray(msg.peers)) for (const p of msg.peers) note(p && p.public_key, p && p.key_card_at);
-  else if (msg.type === "peer_joined") note(msg.public_key, msg.key_card_at);
-  else if (msg.type === "full_user_list" && Array.isArray(msg.users)) for (const u of msg.users) note(u && u.public_key, u && u.key_card_at);
+  if (msg.type === "peer_list") {
+    for (const p of Array.isArray(msg.peers) ? msg.peers : []) {
+      if (!p) continue;
+      name(p.public_key, p.display_name);
+      note(p.public_key, p.key_card_at);
+    }
+    // Everybody here, a hundred at a time, and whoever comes from now on.
+    client.send({ type: "members_list", open: true, search: "", from: 0 });
+  }
+  if ((msg.type === "members" || msg.type === "members_page") && Array.isArray(msg.rows)) {
+    for (const row of msg.rows) {
+      if (!row || typeof row.id !== "string") continue;
+      const before = client.members.get(row.id);
+      client.members.set(row.id, { name: row.name, card: row.card, key: before && before.key });
+      if (!before) client.send({ type: "member_key", id: row.id });
+      else if (before.key) { name(before.key, row.name); note(before.key, row.card); }
+    }
+    if (msg.type === "members_page" && msg.more) client.send({ type: "members_list", open: true, search: "", from: msg.from + msg.rows.length });
+  }
+  if (msg.type === "member_key" && typeof msg.public_key === "string" && client.members.has(msg.id) && ADD_LINK.idOfKey(msg.public_key, BLAKE3.hash) === msg.id) {
+    const member = client.members.get(msg.id);
+    member.key = msg.public_key;
+    name(member.key, member.name);
+    note(member.key, member.card);
+  }
   for (let i = 0; i < listed.length; i += KEY_CARD.REQUEST_MAX) {
     const keys = listed.slice(i, i + KEY_CARD.REQUEST_MAX);
     for (const k of keys) client.asked.add(k);
@@ -619,24 +675,28 @@ async function noteKeyCards(client, msg) {
  *  delivers game messages as {"type":"system","message":"__game__:{...}"}
  *  (a private one is turned into the same shape before it is sent). The
  *  client's `kyber` map is every member's DM key from a key card checked here
- *  (`noteKeyCards`), asked for from the first message on, so the members of
- *  the `peer_list` that ends the sign-in are asked for too. */
+ *  (`noteKeyCards`), asked for from the message that ends the sign-in on. */
 function wrapSocket(ws) {
   const listeners = new Set();
+  const moves = new MOVE_ROW.Reader();
+  let at = [0, 0, 0];
+  ws.binaryType = "arraybuffer";
   const client = {
     ws,
     /** Each member's DM key, by identity key, from their checked key card (`noteKeyCards`). */
     kyber: new Map(),
     /** Members whose key card was asked for. */
     asked: new Set(),
-    /** Each member's identity key by their display name in lowercase, from the member lists this
-     *  walker was sent (`peer_list`, `peer_joined`, and `full_user_list`, which names a brand-new
-     *  member too: the other two leave one out until it may be seen), for `befriend @<name>`. */
+    /** Each member of the server's list by their id: their name, their card's time, and their whole key once the
+     *  server has said it (`noteKeyCards`). */
+    members: new Map(),
+    /** Each member's identity key by their display name in lowercase, for `befriend @<name>`. */
     named: new Map(),
     /** The key-card checks in progress (each `noteKeyCards`), so a caller can wait for them. */
     cardsChecked: Promise.resolve(),
     /** Send one JSON message (dropped quietly if the socket has closed). */
     send(obj) {
+      if (obj.type === "game_position_update") at = obj.position;
       if (ws.readyState === 1) ws.send(JSON.stringify(obj));
     },
     /** Call fn(msg, game) for every message; game is the unwrapped game
@@ -656,9 +716,17 @@ function wrapSocket(ws) {
     },
   };
   ws.addEventListener("message", (ev) => {
+    if (typeof ev.data !== "string") {
+      // The movement of the players around us comes in bytes; an attack's pictures too, which no scripted player sees.
+      const bytes = Buffer.from(ev.data);
+      if (!MOVE_ROW.isMoves(bytes)) return;
+      const game = { type: "game_moves", moves: moves.read(bytes, at) };
+      for (const fn of [...listeners]) fn({ type: "game_moves" }, game);
+      return;
+    }
     let msg;
     try {
-      msg = JSON.parse(typeof ev.data === "string" ? ev.data : Buffer.from(ev.data).toString("utf8"));
+      msg = JSON.parse(ev.data);
     } catch {
       return;
     }
@@ -669,6 +737,9 @@ function wrapSocket(ws) {
         game = JSON.parse(msg.message.slice("__game__:".length));
       } catch {}
     }
+    // Where we are, by which a row of movement is read (scripts/lib/move-row.js).
+    if (game && game.type === "game_welcome") at = ((game.world_snapshot || []).find((e) => e.entity_id === game.player_id) || {}).position || at;
+    if (game && game.type === "game_position_correction") at = game.position;
     for (const fn of [...listeners]) fn(msg, game);
   });
   return client;
@@ -679,13 +750,17 @@ function wrapSocket(ws) {
  *  us in (its `peer_list`); rejects with the relay's own reason otherwise.
  *  `forwardedFor`: the address this connection says it comes from
  *  (X-Forwarded-For, the --forwarded-for option); Node's WebSocket takes
- *  headers in its second argument. */
-function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = null } = {}) {
+ *  headers in its second argument, all but `Host`, so `asHost` (--as-host) goes
+ *  through our own small client, which opens only this computer (lib/raw-ws.js). */
+function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = null, asHost = null } = {}) {
   if (typeof WebSocket === "undefined") {
     return Promise.reject(new Error("this Node has no built-in WebSocket; use Node 22 or newer"));
   }
   return new Promise((resolve, reject) => {
-    const ws = forwardedFor ? new WebSocket(serverUrl, { headers: { "x-forwarded-for": forwardedFor } }) : new WebSocket(serverUrl);
+    const { port, pathname } = new URL(serverUrl);
+    const ws = asHost
+      ? RAW.asWebSocket({ port: Number(port), path: pathname, host: asHost, forwardedFor })
+      : forwardedFor ? new WebSocket(serverUrl, { headers: { "x-forwarded-for": forwardedFor } }) : new WebSocket(serverUrl);
     const client = wrapSocket(ws);
     let settled = false;
     const finish = (err) => {
@@ -719,8 +794,8 @@ function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = n
     const off = client.on((msg) => {
       if (msg.type === "identify_challenge" && typeof msg.nonce === "string") {
         // Prove we hold the key: sign the exact text the relay will check.
-        // Signed for the address this script opened, never one the relay names.
-        const audience = audienceOf(serverUrl);
+        // Signed for the address this script opened (or `--as-host`), never one the relay names.
+        const audience = asHost || audienceOf(serverUrl);
         const sig = identity.sign(new TextEncoder().encode(identifyPreimage(audience, msg.nonce, identity.publicKeyHex)));
         client.send({ type: "identify_response", sig_b64: Buffer.from(sig).toString("base64"), audience });
       } else if (msg.type === "peer_list") {
@@ -776,11 +851,19 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
         else resolve(value);
       };
       if (game && game.type === "game_welcome") done(null, game);
+      else if (game && game.type === "game_line") done(new Error(`the shared world is full: number ${game.place} of ${game.of} in line`));
       else if (game && game.type === "game_join_denied") done(new Error(`the relay refused to let us into the world: ${game.message || game.reason}`));
       else if (msg.type === "system" && /has 'game' disabled/.test(msg.message || "")) done(new Error(msg.message));
     });
     client.send(joinMessage(name, look, ship, homeSpawn, start));
   });
+}
+
+/** The players' movement in a game message the relay sent: `wrapSocket` makes a `game_moves` of the
+ *  bytes it comes in, with a row for each player who moved (scripts/lib/move-row.js `read` says
+ *  what is in one); any other message has none. */
+function movesIn(g) {
+  return g.type === "game_moves" ? g.moves : [];
 }
 
 /** Log the OTHER players the relay tells us about, for a rig to read
@@ -809,13 +892,14 @@ function logOthers(client, me, log, { minMoveM = 0.25, everyS = 2 } = {}) {
     } else if (g.type === "game_out_of_view" && g.entity_id !== me) {
       last.delete(g.entity_id);
       log(`out of view: entity ${g.entity_id}`);
-    } else if (g.type === "game_position_update" && g.player_id !== me && Array.isArray(g.position)) {
-      const prev = last.get(g.player_id);
+    } else for (const m of movesIn(g)) {
+      if (m.player_id === me) continue;
+      const prev = last.get(m.player_id);
       const now = Date.now();
-      const moved = prev ? Math.hypot(...g.position.map((v, i) => v - prev.pos[i])) : Infinity;
+      const moved = prev ? Math.hypot(...m.position.map((v, i) => v - prev.pos[i])) : Infinity;
       if (!prev || moved >= minMoveM || now - prev.at >= everyS * 1000) {
-        last.set(g.player_id, { pos: g.position.slice(0, 3), at: now });
-        log(`saw entity ${g.player_id} at ${fmt(g.position)}`);
+        last.set(m.player_id, { pos: m.position, at: now });
+        log(`saw entity ${m.player_id} at ${fmt(m.position)}`);
       }
     }
   });
@@ -927,10 +1011,14 @@ function homePlotLine(welcome) {
 const HOME_RE = /\bhome: (\S+?)(?: (\S+))?; free (.*)$/;
 /** "home chosen: c2 cabin". Groups: the plot, its kind. */
 const HOME_CHOSEN_RE = /\bhome chosen: (\S+) (\S+)$/;
+/** "home moved: r0-20-1 homestead". Groups: the plot, its kind. */
+const HOME_MOVED_RE = /\bhome moved: (\S+) (\S+)$/;
 /** "home refused: full: No cabin is free ...". Groups: the refusal (starts.rs HomeRefusal), its words. */
 const HOME_REFUSED_RE = /\bhome refused: ([a-z_]+): (.*)$/;
 /** A welcome's free homes, for a guest: "home free: cabin 16, homestead 0". Group: the list. */
 const HOME_FREE_RE = /\bhome free: (.*)$/;
+/** "home open to: everybody": who may come into the home held, in every answer about it. Group: who. */
+const HOME_GUESTS_RE = /\bhome open to: ([a-z]+)$/;
 /** "meal taken: ration_basic_0". Group: the item. */
 const MEAL_TAKEN_RE = /\bmeal taken: (\S+)$/;
 /** "meal refused: not_yet" (and anything after). Group: why. */
@@ -946,6 +1034,16 @@ function chooseHomeMessage(start) {
   return { type: CHOOSE_HOME, start };
 }
 
+/** The `game_move_home` the `move-home` command sends. Pure. */
+function moveHomeMessage(plot) {
+  return { type: MOVE_HOME, plot };
+}
+
+/** The `game_home_guests` the `open-home` command sends. Pure. */
+function homeGuestsMessage(who) {
+  return { type: HOME_GUESTS, who };
+}
+
 /** "cabin 15, homestead 12": each OFFERED start of an answer with how many are free (a start not
  *  offered cannot be chosen, so it is left out). Pure. */
 function freeList(starts) {
@@ -954,6 +1052,7 @@ function freeList(starts) {
 }
 
 /** The lines a `game_home` answer is logged as: "home chosen: ..." for a choice made, "home
+ *  moved: ..." for a move made, "home
  *  refused: <why>: <words>" for a refusal, and "home: ...; free ..." whenever it says where we live
  *  or what is free (a refusal that says neither, `again` or `no_ship`, is only its own line). [] for
  *  any other message. Pure. */
@@ -962,9 +1061,11 @@ function homeAnswerLines(g) {
   const lines = [];
   const plot = g.plot && typeof g.plot === "object" && typeof g.plot.id === "string" ? g.plot : null;
   if (g.chose === true && plot) lines.push(`home chosen: ${plot.id} ${plot.kind}`);
+  if (g.moved === true && plot) lines.push(`home moved: ${plot.id} ${plot.kind}`);
   if (typeof g.refused === "string" && g.refused) lines.push(`home refused: ${g.refused}: ${typeof g.message === "string" ? g.message : ""}`);
   const starts = Array.isArray(g.starts) ? g.starts : [];
   if (plot || starts.length) lines.push(`home: ${plot ? `${plot.id} ${plot.kind}` : "none"}; free ${freeList(starts)}`);
+  if (GUESTS.includes(g.guests)) lines.push(`home open to: ${g.guests}`);
   return lines;
 }
 
@@ -1256,8 +1357,10 @@ const MEMBER_KEY_RULE = /^(?:[0-9a-fA-F]{2}){32,4096}$/;
  *  pq_crypto.rs PLOT_PERMIT_MAX_DAYS (the operator, 2026-10-05: no endless permits). */
 const PERMIT_MAX_DAYS = 90;
 /** The permit's signature domain: pq_crypto.rs PLOT_PERMIT_DOMAIN (v2 since ship homes 5b: the
- *  words name a serial, so the giver can take a permit back). */
-const PERMIT_DOMAIN = "hum/permit/v3";
+ *  words name a serial, so the giver can take a permit back; v4: they say what it lets its holder do). */
+const PERMIT_DOMAIN = "hum/permit/v4";
+/** What a permit may let its holder do: pq_crypto.rs PLOT_PERMIT_MAY. */
+const PERMIT_MAY = ["come_in", "build", "live"];
 /** A permit's serial: 16 bytes in lowercase hex (pq_crypto.rs `friend_cert_serial_ok`, the
  *  friendship pass's shape: both are withdrawn through the same list). */
 const PERMIT_SERIAL_RULE = /^[0-9a-f]{32}$/;
@@ -1374,7 +1477,7 @@ function turnOf(q) {
 }
 
 /** A permit as a build or an unbuild carries it: the JSON a `permit` line logged (shared.rs
- *  `Permit`: issuer, aud, plot, grantee, serial, expiry, sig). */
+ *  `Permit`: issuer, aud, plot, grantee, may, serial, expiry, sig). */
 function parsePermitJson(text) {
   let p = null;
   try {
@@ -1387,18 +1490,19 @@ function parsePermitJson(text) {
     typeof p.aud === "string" &&
     typeof p.plot === "string" &&
     typeof p.grantee === "string" &&
+    PERMIT_MAY.includes(p.may) &&
     typeof p.serial === "string" &&
     Number.isInteger(p.expiry) &&
     p.expiry >= 0 &&
     typeof p.sig === "string";
-  if (!ok) throw new Error(`a permit must be the JSON a "permit" line logged: {"issuer", "aud", "plot", "grantee", "serial", "expiry", "sig"}, got ${text}`);
-  return { issuer: p.issuer, aud: p.aud, plot: p.plot, grantee: p.grantee, serial: p.serial, expiry: p.expiry, sig: p.sig };
+  if (!ok) throw new Error(`a permit must be the JSON a "permit" line logged: {"issuer", "aud", "plot", "grantee", "may", "serial", "expiry", "sig"}, got ${text}`);
+  return { issuer: p.issuer, aud: p.aud, plot: p.plot, grantee: p.grantee, may: p.may, serial: p.serial, expiry: p.expiry, sig: p.sig };
 }
 
 /** One line of the walker's input, as a command: { kind: "build", blueprint, frame, local:
  *  [x, y, z], turns, permit }, { kind: "unbuild", pieceId, permit }, { kind: "permit", plot,
- *  grantee, days }, { kind: "befriend", key }, { kind: "give-permit", key, plot, days }, { kind:
- *  "home" }, { kind: "choose-home", start }, { kind: "take-meal" }, { kind: "stop" }, or null for
+ *  grantee, days, may }, { kind: "befriend", key }, { kind: "give-permit", key, plot, days, may }, { kind:
+ *  "home" }, { kind: "choose-home", start }, { kind: "move-home", plot }, { kind: "open-home", who }, { kind: "take-meal" }, { kind: "stop" }, or null for
  *  an empty line. Throws, saying what it wants, for anything else (see the
  *  HELP text). Pure. */
 function parseCommand(line) {
@@ -1416,7 +1520,7 @@ function parseCommand(line) {
   const verb = words[0];
   if (verb === "stop" && words.length === 1 && !permit) return { kind: "stop" };
   if (verb === "build") {
-    const wants = `build wants "build <blueprint>@<frame>:<x>,<y>,<z>,<turns>" (e.g. build wood_wall@plot:p1:46,0.2,36,1), got "${head}"`;
+    const wants = `build wants "build <blueprint>@<frame>:<x>,<y>,<z>,<turns>" (e.g. build wood_wall@plot:r0-32-0:46,0.2,36,1), got "${head}"`;
     const m = words.length === 2 ? words[1].match(/^([^@]+)@(.+):([^:]+)$/) : null;
     if (!m || !BLUEPRINT_ID_RULE.test(m[1])) throw new Error(wants);
     const [, blueprint, frame, nums] = m;
@@ -1434,13 +1538,13 @@ function parseCommand(line) {
     return { kind: "unbuild", pieceId: Number(words[1]), permit };
   }
   if (verb === "permit" && !permit) {
-    const [, plot, grantee, daysText] = words;
+    const [, plot, grantee, daysText, may = "build"] = words;
     const days = Number(daysText);
-    if (words.length !== 4 || !PLOT_ID_RULE.test(plot || "") || !grantee || !Number.isFinite(days)) {
-      throw new Error(`permit wants "permit <plot id> <grantee did:hum> <days>" (the plot's own id, p1, not plot:p1), got "${head}"`);
+    if (words.length < 4 || words.length > 5 || !PLOT_ID_RULE.test(plot || "") || !grantee || !Number.isFinite(days) || !PERMIT_MAY.includes(may)) {
+      throw new Error(`permit wants "permit <plot id> <grantee did:hum> <days> [${PERMIT_MAY.join("|")}]" (the plot's own id, r0-32-0, not plot:r0-32-0), got "${head}"`);
     }
     if (!(days > 0 && days <= PERMIT_MAX_DAYS)) throw new Error(`a household permit lasts at most ${PERMIT_MAX_DAYS} days (and more than none), got ${daysText}`);
-    return { kind: "permit", plot, grantee, days };
+    return { kind: "permit", plot, grantee, days, may };
   }
   // Private messages (ship homes 5b): a member is named by their identity key in hex, as the
   // relay's member list names them; it is kept in lowercase, the way every app writes it. Or by
@@ -1453,13 +1557,13 @@ function parseCommand(line) {
     return { kind: "befriend", key: words[1].toLowerCase() };
   }
   if (verb === "give-permit" && !permit) {
-    const [, key, plot, daysText] = words;
+    const [, key, plot, daysText, may = "build"] = words;
     const days = Number(daysText);
-    if (words.length !== 4 || !MEMBER_KEY_RULE.test(key || "") || !PLOT_ID_RULE.test(plot || "") || !Number.isFinite(days)) {
-      throw new Error(`give-permit wants "give-permit <their identity key in hex> <plot id> <days>" (the plot's own id, p1, not plot:p1), got "${head.slice(0, 80)}${head.length > 80 ? "..." : ""}"`);
+    if (words.length < 4 || words.length > 5 || !MEMBER_KEY_RULE.test(key || "") || !PLOT_ID_RULE.test(plot || "") || !Number.isFinite(days) || !PERMIT_MAY.includes(may)) {
+      throw new Error(`give-permit wants "give-permit <their identity key in hex> <plot id> <days> [${PERMIT_MAY.join("|")}]" (the plot's own id, r0-32-0, not plot:r0-32-0), got "${head.slice(0, 80)}${head.length > 80 ? "..." : ""}"`);
     }
     if (!(days > 0 && days <= PERMIT_MAX_DAYS)) throw new Error(`a household permit lasts at most ${PERMIT_MAX_DAYS} days (and more than none), got ${daysText}`);
-    return { kind: "give-permit", key: key.toLowerCase(), plot, days };
+    return { kind: "give-permit", key: key.toLowerCase(), plot, days, may };
   }
   // Where it lives, and a meal (ship homes increment 6).
   if (verb === "home" && !permit) {
@@ -1472,11 +1576,21 @@ function parseCommand(line) {
     }
     return { kind: "choose-home", start: words[1] };
   }
+  if (verb === "move-home" && !permit) {
+    if (words.length !== 2 || !/^[a-z0-9-]{1,32}$/.test(words[1])) {
+      throw new Error(`move-home wants "move-home <plot id>" (such as r0-20-1), got "${head.slice(0, 80)}"`);
+    }
+    return { kind: "move-home", plot: words[1] };
+  }
+  if (verb === "open-home" && !permit) {
+    if (words.length !== 2 || !GUESTS.includes(words[1])) throw new Error(`open-home wants "open-home <${GUESTS.join("|")}>", got "${head.slice(0, 80)}"`);
+    return { kind: "open-home", who: words[1] };
+  }
   if (verb === "take-meal" && !permit) {
     if (words.length !== 1) throw new Error(`take-meal takes nothing after it, got "${head}"`);
     return { kind: "take-meal" };
   }
-  throw new Error(`unknown command "${head.slice(0, 80)}" (build, unbuild, permit, befriend, give-permit, home, choose-home, take-meal or stop)`);
+  throw new Error(`unknown command "${head.slice(0, 80)}" (build, unbuild, permit, befriend, give-permit, home, choose-home, move-home, open-home, take-meal or stop)`);
 }
 
 /** The `game_build` a build command sends (shared.rs `ToRelay::Build`): the pose as given, the
@@ -1638,25 +1752,28 @@ function makeRequests({ send, log, now = () => performance.now(), setTimer = set
  *  (`audienceOf` of the URL; v3, 2026-11-21: v2 named the server's did:hum, which the server itself
  *  claimed): every server hands out its plots in the ship file's order, so one person often holds
  *  the same plot id on several, and a permit is good on its own server only (Wave 0's 6e0174cd7).
- *  `serial` names the permit, so its giver can take it back (v2, ship homes 5b). */
-function permitPreimage(aud, plot, grantee, serial, expiry) {
-  return `${PERMIT_DOMAIN}\n${aud}\n${plot}\n${grantee}\n${serial}\n${expiry}`;
+ *  `may` is what it lets its holder do (`PERMIT_MAY`; v4), and `serial` names the permit, so its giver can
+ *  take it back (v2, ship homes 5b). */
+function permitPreimage(aud, plot, grantee, may, serial, expiry) {
+  return `${PERMIT_DOMAIN}\n${aud}\n${plot}\n${grantee}\n${may}\n${serial}\n${expiry}`;
 }
 
 /** A household permit `identity` (`deriveIdentity`) signs for `grantee` (their did:hum, `didFor`)
- *  on `plot` (its own id, p1) of the server this walker opened as `aud` (`audienceOf`) until
- *  `expiry` (Unix seconds), named `serial` (16 random bytes in lowercase hex, fresh when not given):
- *  { issuer, aud, plot, grantee, serial, expiry, sig }, the contract's `Permit` in its field
+ *  on `plot` (its own id, r0-32-0) of the server this walker opened as `aud` (`audienceOf`) until
+ *  `expiry` (Unix seconds) to do `may` (to build, when not said), named `serial` (16 random bytes in
+ *  lowercase hex, fresh when not given):
+ *  { issuer, aud, plot, grantee, may, serial, expiry, sig }, the contract's `Permit` in its field
  *  order, its signature base64. Whether `plot` is the issuer's to give is the relay's question,
  *  and it answers it. */
-function mintPermit(identity, { aud, plot, grantee, expiry, serial = require("crypto").randomBytes(16).toString("hex") }) {
+function mintPermit(identity, { aud, plot, grantee, may = "build", expiry, serial = require("crypto").randomBytes(16).toString("hex") }) {
   const fit = (s) => typeof s === "string" && s.length > 0 && !/[\r\n]/.test(s);
   if (!FRIEND_PASS.passAudienceOk(aud) || !PLOT_ID_RULE.test(String(plot)) || !fit(grantee) || !Number.isSafeInteger(expiry) || expiry < 1) {
     throw new Error(`a permit needs the server's address, a plot id, a grantee and an end date in Unix seconds, got ${JSON.stringify({ aud, plot, grantee, expiry })}`);
   }
+  if (!PERMIT_MAY.includes(may)) throw new Error(`a permit lets its holder ${PERMIT_MAY.join(" or ")}, got ${JSON.stringify(may)}`);
   if (!PERMIT_SERIAL_RULE.test(String(serial))) throw new Error(`a permit's serial is 16 bytes in lowercase hex, got ${JSON.stringify(serial)}`);
-  const sig = identity.sign(new TextEncoder().encode(permitPreimage(aud, plot, grantee, serial, expiry)));
-  return { issuer: identity.publicKeyHex, aud, plot, grantee, serial, expiry, sig: Buffer.from(sig).toString("base64") };
+  const sig = identity.sign(new TextEncoder().encode(permitPreimage(aud, plot, grantee, may, serial, expiry)));
+  return { issuer: identity.publicKeyHex, aud, plot, grantee, may, serial, expiry, sig: Buffer.from(sig).toString("base64") };
 }
 
 /** The relay's own did:hum (its /api/server-info `server_did`, src/relay/api.rs): the walker
@@ -1763,8 +1880,8 @@ function logBuilds(client, log, requests = null) {
       const pieces = Array.isArray(g.pieces) ? g.pieces : [];
       log(`snapshot: ${g.frame} seq ${g.seq} part ${g.part}/${g.parts}, ${pieces.length} piece(s)`);
       for (const p of pieces) log(`snapshot piece: ${pieceText(g.frame, p)}${p.mine ? " (mine)" : ""}`);
-    } else if (g.type === "game_frame_out_of_view") {
-      log(`frame out of view: ${g.frame}`);
+    } else if (g.type === "game_view") {
+      for (const f of Array.isArray(g.gone) ? g.gone : []) log(`frame out of view: ${f}`);
     }
   });
 }
@@ -1796,7 +1913,7 @@ const PERMIT_CLOCK_SLACK_S = 86400;
  *  net/household.rs `note_text` writes the same bytes (serde_json of shared.rs `Permit`). Pure. */
 function permitNoteText(permit) {
   const p = permit || {};
-  const ordered = { issuer: p.issuer, aud: p.aud, plot: p.plot, grantee: p.grantee, serial: p.serial, expiry: p.expiry, sig: p.sig };
+  const ordered = { issuer: p.issuer, aud: p.aud, plot: p.plot, grantee: p.grantee, may: p.may, serial: p.serial, expiry: p.expiry, sig: p.sig };
   return `${DM.CTL_PERMIT}${JSON.stringify(ordered)}`;
 }
 
@@ -1855,7 +1972,7 @@ function judgePermit(noble, permit, { sender, myDid, nowS }) {
   try {
     const pk = new Uint8Array(Buffer.from(sender, "hex"));
     const sig = new Uint8Array(Buffer.from(permit.sig, "base64"));
-    const words = new TextEncoder().encode(permitPreimage(permit.aud, permit.plot, myDid, permit.serial, permit.expiry));
+    const words = new TextEncoder().encode(permitPreimage(permit.aud, permit.plot, myDid, permit.may, permit.serial, permit.expiry));
     return noble.ml_dsa65.verify(sig, words, pk) ? null : "does_not_check_out";
   } catch {
     return "does_not_check_out";
@@ -1914,7 +2031,7 @@ const DM_PUT_REFUSED_RE = /dm put refused: ref ([0-9a-f]+) \(([a-z_]+)\)/;
  * `newRef` are the clock and the put ids (a test passes its own). Returns:
  *  - received(msg): every relay message; opens a `dm_new` and acts on what it carries, and settles
  *    a put on its `dm_put_ok` or `dm_put_refused`. True when the message was one of those.
- *  - befriend(key) and givePermit(key, plot, days): build, seal and send, as the apps do: the
+ *  - befriend(key) and givePermit(key, plot, days, may): build, seal and send, as the apps do: the
  *    copy for them goes at once with a `ref`, and my own copy (for my other devices) only once the
  *    server took theirs (the apps' rule since 10l). Each throws, sending nothing, with a sentence
  *    saying why it cannot go.
@@ -2053,15 +2170,15 @@ function makeDms({ noble, identity, name, serverDid, audience, kyberOf, send, lo
     return { ref, cert, serial, may, puts };
   }
 
-  /** A household permit for `key` on my plot `plot` of this server, `days` long, as a sealed note
+  /** A household permit for `key` on my plot `plot` of this server to do `may`, `days` long, as a sealed note
    *  ([[hum:permit:v1]] then its JSON), carrying the pass they gave me so it gets past their own
    *  "who can reach me" gate. Without one it still goes, and their server may refuse it. */
-  function givePermit(key, plot, days) {
+  function givePermit(key, plot, days, may = "build") {
     if (key === me) throw new Error("a walker gives itself no permit");
     if (!serverDid) throw new Error("the relay named no did:hum at /api/server-info, so no permit can name the server it is good on");
     const toKyber = sealable(key);
     const expiry = Math.floor(now() / 1000) + Math.round(days * 86400);
-    const permit = mintPermit(identity, { aud: audience, plot, grantee: didFor(noble, key), expiry });
+    const permit = mintPermit(identity, { aud: audience, plot, grantee: didFor(noble, key), may, expiry });
     const friendCert = passFrom(key);
     const ref = newRef();
     const puts = DM.dmPuts(noble, identity, { to: key, toKyberB64: toKyber, text: permitNoteText(permit), ts: now(), friendCert, ref });
@@ -2129,7 +2246,7 @@ async function main() {
 
   let client;
   try {
-    client = await signIn(opts.server, identity, opts.name, { forwardedFor: opts.forwardedFor });
+    client = await signIn(opts.server, identity, opts.name, { forwardedFor: opts.forwardedFor, asHost: opts.asHost });
   } catch (e) {
     return fail(2, e.message);
   }
@@ -2155,7 +2272,7 @@ async function main() {
   }
   // Private messages (ship homes 5b, `makeDms`): every DM the relay delivers is opened and acted
   // on from here on, and `befriend` and `give-permit` on our input send them.
-  const dms = makeDms({ noble, identity, name: opts.name, serverDid, audience: audienceOf(opts.server), kyberOf: (key) => client.kyber.get(key) || null, send: (m) => client.send(m), log });
+  const dms = makeDms({ noble, identity, name: opts.name, serverDid, audience: audienceFor(opts), kyberOf: (key) => client.kyber.get(key) || null, send: (m) => client.send(m), log });
   const stopDms = client.on((msg) => {
     dms.received(msg);
   });
@@ -2222,6 +2339,9 @@ async function main() {
     requests.stop();
     stopCorrections();
     walker.stop();
+    // Stand there for a moment: the relay passes moves on about 30 times a second (2026-12-23,
+    // handlers/game_moves.rs), and lets go of one still waiting when its player leaves.
+    await new Promise((r) => setTimeout(r, 200));
     // Step out of the world on purpose (the desktop app sends the same),
     // then give the socket a moment to deliver both before closing it.
     client.send({ type: "game_leave" });
@@ -2268,17 +2388,21 @@ async function main() {
       } else if (cmd.kind === "permit") {
         if (!serverDid) throw new Error("the relay named no did:hum at /api/server-info, so no permit can name the server it is good on");
         const expiry = Math.floor(Date.now() / 1000) + Math.round(cmd.days * 86400);
-        log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceOf(opts.server), plot: cmd.plot, grantee: cmd.grantee, expiry }))}`);
+        log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceFor(opts), plot: cmd.plot, grantee: cmd.grantee, may: cmd.may, expiry }))}`);
       } else if (cmd.kind === "befriend") {
         const key = cmd.key || client.named.get(cmd.name.toLowerCase());
-        if (!key) throw new Error(`no member named ${cmd.name} in the member lists this walker was sent`);
+        if (!key) throw new Error(`no member named ${cmd.name} in the member list this walker was sent`);
         dms.befriend(key);
       } else if (cmd.kind === "give-permit") {
-        dms.givePermit(cmd.key, cmd.plot, cmd.days);
+        dms.givePermit(cmd.key, cmd.plot, cmd.days, cmd.may);
       } else if (cmd.kind === "home") {
         client.send(homeRequestMessage());
       } else if (cmd.kind === "choose-home") {
         client.send(chooseHomeMessage(cmd.start));
+      } else if (cmd.kind === "move-home") {
+        client.send(moveHomeMessage(cmd.plot));
+      } else if (cmd.kind === "open-home") {
+        client.send(homeGuestsMessage(cmd.who));
       } else if (cmd.kind === "take-meal") {
         const here = walker.position();
         const store = nearestStore([...stores.values()], here);
@@ -2324,6 +2448,7 @@ async function main() {
 }
 
 module.exports = {
+  movesIn,
   IN_WORLD_RE,
   CORRECTED_RE,
   correctedLine,
@@ -2423,15 +2548,22 @@ module.exports = {
   onMyStorey,
   HOME_REQUEST,
   CHOOSE_HOME,
+  MOVE_HOME,
+  HOME_GUESTS,
+  GUESTS,
   HOME_ANSWER,
   HOME_RE,
   HOME_CHOSEN_RE,
+  HOME_MOVED_RE,
   HOME_REFUSED_RE,
   HOME_FREE_RE,
+  HOME_GUESTS_RE,
   MEAL_TAKEN_RE,
   MEAL_REFUSED_RE,
   homeRequestMessage,
   chooseHomeMessage,
+  moveHomeMessage,
+  homeGuestsMessage,
   freeList,
   homeAnswerLines,
   homeFreeLine,

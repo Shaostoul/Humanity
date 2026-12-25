@@ -149,7 +149,7 @@
             (
                 id: "materials_source",
                 speaker: "Tech Nouri",
-                text: "Mining runs, salvage ops, recycling. The quartermaster stocks basic feedstock, but for anything rare you'll need to go out on expeditions or trade with other colonists. Nothing gets wasted on a generation ship.",
+                text: "Mining runs, salvage ops, recycling. The quartermaster stocks basic feedstock, but for anything rare you'll need to go out on expeditions or ask the other colonists. Nothing gets wasted on a generation ship.",
                 choices: [
                     (text: "Makes sense. What should I craft first?", next: "first_craft_suggestion"),
                 ],
@@ -253,13 +253,13 @@
     ),
 
     // =========================================================================
-    //  MERCHANT DIALOGUES (4)
+    //  DIALOGUES OF WHO KEEPS THE STORES (4)
     // =========================================================================
 
     (
-        id: "dlg_merchant_blacksmith",
+        id: "dlg_stores_blacksmith",
         npc_id: "blacksmith",
-        trigger: "shop_enter",
+        trigger: "stores_enter",
         nodes: [
             (
                 id: "start",
@@ -268,16 +268,16 @@
                 choices: [
                     (text: "Show me what you have.", next: "browse_inventory"),
                     (text: "Can you repair my equipment?", next: "repair_offer"),
-                    (text: "I have raw materials to trade.", next: "barter"),
+                    (text: "I have raw materials to give back.", next: "give_back"),
                     (text: "Just looking. Thanks.", next: "farewell"),
                 ],
             ),
             (
                 id: "browse_inventory",
                 speaker: "Forge Master Kowalski",
-                text: "Structural alloy panels, reinforced brackets, cutting tools, a few custom blades I forged last cycle. Everything's priced in trade credits or equivalent barter goods.",
+                text: "Structural alloy panels, reinforced brackets, cutting tools, a few custom blades I forged last cycle. Take what you need, and bring back what you don't.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                     (text: "What's your best piece?", next: "best_item"),
                     (text: "I'll think about it.", next: "farewell"),
                 ],
@@ -285,32 +285,32 @@
             (
                 id: "best_item",
                 speaker: "Forge Master Kowalski",
-                text: "This plasma-edged multitool. Titanium-carbide frame, self-sharpening molecular edge. Cuts through ship-grade steel like it's polymer wrap. Not cheap, but it'll last you a lifetime.",
+                text: "This plasma-edged multitool. Titanium-carbide frame, self-sharpening molecular edge. Cuts through ship-grade steel like it's polymer wrap. Look after it and it'll last you a lifetime.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
-                    (text: "Maybe when I have more credits.", next: "farewell"),
+                    (text: "[See the shelves]", next: "open_stores"),
+                    (text: "Maybe when I need one.", next: "farewell"),
                 ],
             ),
             (
                 id: "repair_offer",
                 speaker: "Forge Master Kowalski",
-                text: "Bring it here, let me see. If it's metal, I can fix it. Composites and electronics, you'll want Tech Nouri in the fabrication bay. My rates are fair; materials cost plus labor.",
+                text: "Bring it here, let me see. If it's metal, I can fix it. Composites and electronics, you'll want Tech Nouri in the fabrication bay. Bring the metal and give me an hour.",
                 choices: [
-                    (text: "[Repair equipment]", next: "open_shop"),
+                    (text: "[Repair equipment]", next: "open_stores"),
                     (text: "Good to know. I'll be back.", next: "farewell"),
                 ],
             ),
             (
-                id: "barter",
+                id: "give_back",
                 speaker: "Forge Master Kowalski",
                 text: "Always looking for refined ore, especially titanium and chromium. Salvage alloy works too if it's not corroded through. What have you got?",
                 choices: [
-                    (text: "[Open trade]", next: "open_shop"),
+                    (text: "[Give some back]", next: "open_stores"),
                     (text: "I'll gather some and come back.", next: "farewell"),
                 ],
             ),
             (
-                id: "open_shop",
+                id: "open_stores",
                 speaker: "Forge Master Kowalski",
                 text: "Take your time. Let me know when you've decided.",
                 choices: [],
@@ -325,9 +325,9 @@
     ),
 
     (
-        id: "dlg_merchant_chemist",
+        id: "dlg_stores_chemist",
         npc_id: "chemist",
-        trigger: "shop_enter",
+        trigger: "stores_enter",
         nodes: [
             (
                 id: "start",
@@ -345,7 +345,7 @@
                 speaker: "Biochemist Liang",
                 text: "Biogel patches for field wounds, broad-spectrum antibiotic injectors, and my own formula burn salve. For deep trauma, I've got surgical nanite kits, but those run expensive.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                     (text: "What about antidotes?", next: "antidotes"),
                 ],
             ),
@@ -354,7 +354,7 @@
                 speaker: "Biochemist Liang",
                 text: "Reflex accelerators, pain suppressors, and adrenaline boosters. Standard issue for security patrols. Fair warning: the crash afterward is rough. Don't stack them unless you want to see the inside of medical bay.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                     (text: "I'll stick with healing supplies.", next: "healing_stock"),
                 ],
             ),
@@ -363,7 +363,7 @@
                 speaker: "Biochemist Liang",
                 text: "General-purpose antivenom covers most of the fauna toxins we've catalogued. If you're heading into uncharted sections, grab a detox kit too. Some of the chemical spills down there are... creative.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                 ],
             ),
             (
@@ -378,15 +378,15 @@
             (
                 id: "reagent_request",
                 speaker: "Biochemist Liang",
-                text: "Cytoplasm extract is always in demand. If you find any xenoflora samples during expeditions, bring them here. I pay well for novel organic compounds.",
+                text: "Cytoplasm extract is always in demand. If you find any xenoflora samples during expeditions, bring them here. I'll name the culture after you if it turns out to be new.",
                 choices: [
                     (text: "I'll keep an eye out.", next: "farewell"),
                 ],
             ),
             (
-                id: "open_shop",
+                id: "open_stores",
                 speaker: "Biochemist Liang",
-                text: "Browse the catalogue. Everything's labelled with dosage and side effects. I insist on informed customers.",
+                text: "Browse the catalogue. Everything's labelled with dosage and side effects. I insist on people knowing what they take.",
                 choices: [],
             ),
             (
@@ -399,9 +399,9 @@
     ),
 
     (
-        id: "dlg_merchant_general",
+        id: "dlg_stores_general",
         npc_id: "general_store",
-        trigger: "shop_enter",
+        trigger: "stores_enter",
         nodes: [
             (
                 id: "start",
@@ -417,9 +417,9 @@
             (
                 id: "basic_supplies",
                 speaker: "Quartermaster Reeves",
-                text: "Ration packs, water purification tabs, emergency flares, sealant spray, and portable power cells. The essentials. Everything's at standard allotment rates.",
+                text: "Ration packs, water purification tabs, emergency flares, sealant spray, and portable power cells. The essentials. Take what you need.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                     (text: "Do you have suit repair kits?", next: "suit_kits"),
                 ],
             ),
@@ -428,7 +428,7 @@
                 speaker: "Quartermaster Reeves",
                 text: "Patch kits for standard EVA suits, yes. Full suit replacements have a two-cycle wait. If your suit's compromised, don't go near any airlocks until it's fixed. I mean that.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                 ],
             ),
             (
@@ -436,12 +436,12 @@
                 speaker: "Quartermaster Reeves",
                 text: "Last run pulled in some pre-collapse electronics, a crate of ceramic composites, and what might be a nav computer from an old probe. The electronics are already spoken for, but the rest is available.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
-                    (text: "Who claimed the electronics?", next: "electronics_buyer"),
+                    (text: "[See the shelves]", next: "open_stores"),
+                    (text: "Who claimed the electronics?", next: "electronics_claimed"),
                 ],
             ),
             (
-                id: "electronics_buyer",
+                id: "electronics_claimed",
                 speaker: "Quartermaster Reeves",
                 text: "Tech Nouri in the fabrication bay. She's always first in line for anything with circuits. You'd have to negotiate with her directly if you want a piece of it.",
                 choices: [
@@ -454,13 +454,13 @@
                 speaker: "Quartermaster Reeves",
                 text: "Hydroponic trays, nutrient solution concentrate, grow lights, and seed stock. We've got potato, soybean, and leafy greens in rotation. Specialty seeds come and go.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                 ],
             ),
             (
-                id: "open_shop",
+                id: "open_stores",
                 speaker: "Quartermaster Reeves",
-                text: "Here's the full manifest. Standard pricing unless you've got trade goods.",
+                text: "Here's the full manifest. Take what you need.",
                 choices: [],
             ),
             (
@@ -473,9 +473,9 @@
     ),
 
     (
-        id: "dlg_merchant_tech_vendor",
-        npc_id: "tech_vendor",
-        trigger: "shop_enter",
+        id: "dlg_stores_tech_keeper",
+        npc_id: "tech_keeper",
+        trigger: "stores_enter",
         nodes: [
             (
                 id: "start",
@@ -493,7 +493,7 @@
                 speaker: "Specialist Ahn",
                 text: "Environmental scanners, ore composition analyzers, and biosign detectors. The ore analyzer is popular with prospectors. Biosign detector will save your life in uncharted sections.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                     (text: "Which scanner do you recommend?", next: "scanner_recommendation"),
                 ],
             ),
@@ -502,24 +502,24 @@
                 speaker: "Specialist Ahn",
                 text: "Depends on what you're doing. Exploring? Biosign detector, no question. Mining? Ore analyzer. General purpose? The environmental scanner covers temperature, atmosphere, and radiation all in one package.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                 ],
             ),
             (
                 id: "drones",
                 speaker: "Specialist Ahn",
-                text: "Relay drones for extending comms range, survey drones for mapping, and repair drones for hull maintenance. I have the parts and firmware. Assembly is on you, or I can do it for a surcharge.",
+                text: "Relay drones for extending comms range, survey drones for mapping, and repair drones for hull maintenance. I have the parts and firmware. Assembly is on you, or I can do it if you have the time to wait.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
-                    (text: "What does assembly cost?", next: "assembly_cost"),
+                    (text: "[See the shelves]", next: "open_stores"),
+                    (text: "What does assembly take?", next: "assembly_work"),
                 ],
             ),
             (
-                id: "assembly_cost",
+                id: "assembly_work",
                 speaker: "Specialist Ahn",
-                text: "Fifty credits flat for standard models. Complex builds, like a survey drone with extended range, run closer to a hundred. You provide the parts either way.",
+                text: "An afternoon for standard models. Complex builds, like a survey drone with extended range, take a day. You provide the parts either way.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                 ],
             ),
             (
@@ -527,16 +527,16 @@
                 speaker: "Specialist Ahn",
                 text: "I picked up a signal amplifier from what looked like an alien relay buoy. Preliminary scans say it's compatible with our frequency range, but I haven't tested it at full power. Interested?",
                 choices: [
-                    (text: "How much?", next: "exotic_price"),
+                    (text: "What does it need?", next: "exotic_needs"),
                     (text: "That sounds risky.", next: "exotic_caution"),
                 ],
             ),
             (
-                id: "exotic_price",
+                id: "exotic_needs",
                 speaker: "Specialist Ahn",
-                text: "Three hundred credits, or equivalent in rare-earth components. It's a gamble, but if it works, you'd have scanner range beyond anything we can manufacture.",
+                text: "A few rare-earth components to fit it. It's a gamble, but if it works, you'd have scanner range beyond anything we can manufacture.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                     (text: "I'll think about it.", next: "farewell"),
                 ],
             ),
@@ -545,12 +545,12 @@
                 speaker: "Specialist Ahn",
                 text: "Everything out here is a calculated risk. I've isolated the power coupling so it can't feedback into your suit systems. Worst case, it just doesn't work. Best case, you see things no one else can.",
                 choices: [
-                    (text: "[Open shop]", next: "open_shop"),
+                    (text: "[See the shelves]", next: "open_stores"),
                     (text: "Maybe later.", next: "farewell"),
                 ],
             ),
             (
-                id: "open_shop",
+                id: "open_stores",
                 speaker: "Specialist Ahn",
                 text: "Pull up the catalogue. Everything has specs and compatibility notes.",
                 choices: [],
@@ -607,13 +607,13 @@
                 text: "The lower decks near substation 3 have reported atmospheric anomalies. Could be a chemical leak, could be nothing. Take a rebreather just in case. And the lighting's been unreliable down there, so bring a headlamp.",
                 choices: [
                     (text: "Understood. I'll head down.", next: "accept_quest"),
-                    (text: "Do I get anything for this?", next: "reward_info"),
+                    (text: "What comes of this?", next: "what_comes_of_it"),
                 ],
             ),
             (
-                id: "reward_info",
+                id: "what_comes_of_it",
                 speaker: "Administrator Chen",
-                text: "Standard operations compensation: trade credits and priority access to the next supply allocation. Plus my gratitude, which counts for more than you'd think when you need something approved.",
+                text: "Power for everyone on that deck, and what you learn doing it. Plus my gratitude, which counts for more than you'd think when you need something approved.",
                 choices: [
                     (text: "Good enough. I'm on it.", next: "accept_quest"),
                 ],
@@ -660,7 +660,7 @@
             (
                 id: "pest_bounties",
                 speaker: "[Terminal]",
-                text: ">> PEST CONTROL << BOUNTY-071: Clear void mite nest in ventilation shaft 14. Reward: 80 credits. BOUNTY-072: Investigate reports of larger bioform in cargo bay 9. Reward: 200 credits. Caution: combat rating B recommended.",
+                text: ">> PEST CONTROL << BOUNTY-071: Clear void mite nest in ventilation shaft 14. BOUNTY-072: Investigate reports of larger bioform in cargo bay 9. Caution: combat rating B recommended.",
                 choices: [
                     (text: "[Accept BOUNTY-071: Void mites]", next: "accept_pest_1", starts_quest: "bounty_void_mites"),
                     (text: "[Accept BOUNTY-072: Cargo bay bioform]", next: "accept_pest_2", requires_quest: "tutorial_combat_basics"),
@@ -670,7 +670,7 @@
             (
                 id: "salvage_bounties",
                 speaker: "[Terminal]",
-                text: ">> SALVAGE RECOVERY << BOUNTY-058: Retrieve nav components from derelict pod in external bay 2. EVA suit required. Reward: 150 credits + salvage rights. BOUNTY-063: Map unexplored section 22-F. Reward: 120 credits.",
+                text: ">> SALVAGE RECOVERY << BOUNTY-058: Retrieve nav components from derelict pod in external bay 2. EVA suit required. What you bring back is yours to use. BOUNTY-063: Map unexplored section 22-F.",
                 choices: [
                     (text: "[Accept BOUNTY-058: Nav components]", next: "accept_salvage_1", requires_item: "eva_suit"),
                     (text: "[Accept BOUNTY-063: Map section 22-F]", next: "accept_salvage_2", starts_quest: "bounty_map_section"),
@@ -680,7 +680,7 @@
             (
                 id: "repair_bounties",
                 speaker: "[Terminal]",
-                text: ">> REPAIR & MAINTENANCE << BOUNTY-090: Replace corroded conduit in power junction 7. Materials provided. Reward: 60 credits. BOUNTY-091: Recalibrate environmental sensors in greenhouse 3. Reward: 75 credits.",
+                text: ">> REPAIR & MAINTENANCE << BOUNTY-090: Replace corroded conduit in power junction 7. Materials provided. BOUNTY-091: Recalibrate environmental sensors in greenhouse 3.",
                 choices: [
                     (text: "[Accept BOUNTY-090: Conduit repair]", next: "accept_repair_1", starts_quest: "bounty_conduit_repair"),
                     (text: "[Accept BOUNTY-091: Sensor calibration]", next: "accept_repair_2", starts_quest: "bounty_sensor_calibration"),
@@ -753,13 +753,13 @@
                 text: "We're the eyes of the Constellation. Before anyone sets foot in an unknown section, a Pathfinder has already been there, marked the hazards, catalogued the resources, and mapped the exits. It's dangerous work, but it matters.",
                 choices: [
                     (text: "Sign me up.", next: "join_requirements"),
-                    (text: "What's the pay like?", next: "compensation"),
+                    (text: "What's in it for me?", next: "compensation"),
                 ],
             ),
             (
                 id: "compensation",
                 speaker: "Pathfinder Mbeki",
-                text: "Pathfinders get first pick on salvage from any section they chart. Plus standard expedition pay and priority access to exploration gear. The real reward is knowing the ship's layout better than anyone alive.",
+                text: "Pathfinders get first pick on salvage from any section they chart. Plus priority access to exploration gear. The real reward is knowing the ship's layout better than anyone alive.",
                 choices: [
                     (text: "I'm in.", next: "join_requirements"),
                     (text: "I'll think about it.", next: "farewell_maybe"),

@@ -43,7 +43,7 @@ test("the frame and the controls are the shared ones, in the app's order and wor
   // The panels, in the order the app draws them (server_settings.rs draw_admin_section).
   const rust = read(ROOT, 'src', 'gui', 'pages', 'server_settings.rs');
   const app = rust.slice(rust.indexOf('fn draw_admin_section('));
-  const order = [['draw_system_health_admin(', 'server_settings.page.health_title'], ['alerts::draw(', 'server_settings.alerts.title'], ['flood::draw(', 'flood.title'], ['draw_backups_admin(', 'server_settings.page.backups_title'],
+  const order = [['draw_system_health_admin(', 'server_settings.page.health_title'], ['alerts::draw(', 'server_settings.alerts.title'], ['flood::draw(', 'flood.title'], ['world_line::draw(', 'line_admin.title'], ['traffic::draw(', 'traffic_admin.title'], ['homes::draw(', 'homes_admin.title'], ['draw_backups_admin(', 'server_settings.page.backups_title'],
     ['draw_channels_admin(', 'admin.channels_title'], ['server_settings.page.files_title', 'server_settings.page.files_title'], ['federation::draw(', 'server_settings.federation.title'], ['all_actions::draw(', 'server_settings.all_actions.title']];
   let inApp = 0, onPage = 0;
   for (const [call, key] of order) {
@@ -74,18 +74,22 @@ const MOCK = `(() => {
   const tier = { sign_ins_per_minute: 6, messages_per_minute: 30 };
   const answers = { 'alerts.list': alerts, 'federation.list': fed,
     'flood.status': { attack: { on: false, why: 'Nothing unusual in the last five minutes.' }, slots: { newcomers: 2, known: 5, opening: 1, max: 1000, reserved: 200 }, counts: {}, settings: { attack: 'auto', reserved_percent: 20, known_after_days: 30, allowances: { new: tier, member: tier } } },
-    'channels.list': { channels: [{ id: 'announcements', name: 'announcements', read_level: 'anyone', post_level: 'mods' }, { id: 'lounge', name: 'lounge', read_level: 'members', post_level: 'members', max_chars: 4000 }] },
+    'line.status': { rules: { people: 200, address_share_percent: 10, friends_share_percent: 0, turn_seconds: 120, kept_minutes: 5, idle_minutes_in_line: 15, idle_minutes_always: 0, staff_go_ahead: true, members_go_ahead: false }, in_world: 200, waiting: 1356, freed: 12, people_now: 104 },
+    'homes.status': { rules: { open: false, map: false, away_days: 30 } },
+    'traffic.status': { rules: { allowance_gb: 3000, begins_on: 1, count_incoming: false }, used_gb: 1512.3, percent: 50.4, ends: '2027-01-01', lasts: 'until', until: '2026-12-28', person_kb_s: 7.9, counts: 'machine', people: 104 },
+    'channels.list': { server_keep_minutes: 525600, channels: [{ id: 'announcements', name: 'announcements', read_level: 'anyone', post_level: 'mods' }, { id: 'lounge', name: 'lounge', read_level: 'members', post_level: 'members', max_chars: 4000, keep_minutes: 30 }] },
     'log.recent': { entries: [{ at: now - 125000, who: 'Shaostoul', label: 'Add a peer', summary: 'Added Alpha.', ok: true }, { at: now - 9e6, who: 'Mira', label: 'Send test', summary: 'The address did not answer.', ok: false }] } };
   const backups = { manual_kept: 10, local_backups: [{ file: 'relay-2026-12-22-0100.db.sealed', size_bytes: 52428800, modified_epoch: Math.floor(now / 1000) - 700 }], sending_key: 'cd'.repeat(600),
     stream: { state: 'up_to_date', words: 'Every change is at https://public.guide.', restorable_from_ms: now - 72 * 36e5, restorable_to_ms: now - 5000, dest_bytes: 5 << 20, dest_objects: 40, snapshots: 3, key_fingerprint: 'ab12 cd34', retention_hours: 72, snapshot_every_hours: 24, alert_after_minutes: 5, last_copy_ms: now - 5000 },
     config: { enabled: true, destination: { kind: 'server', url: 'https://public.guide', summary: 'https://public.guide' } }, host: { senders: [{ label: 'Village', fingerprint: 'f1', used_bytes: 1 << 20, quota_bytes: 20 * 2 ** 30, objects: 12 }] } };
   const stats = { user_count: 41, online_count: 3, total_messages: 12345, message_count_24h: 88, db_size_bytes: 44 << 20, upload_size_bytes: 300 << 20, uptime_seconds: 8239, hourly_messages: [{ hour: 3, count: 12 }, { hour: 20, count: 40 }, { hour: 23, count: 1 }],
-    top_channels: [{ channel: 'global', count: 900 }], recent_joins: [{ name: 'Mira', role: 'member', joined_at: '2026-12-21 20:14:03' }, { name: null, role: 'verified', joined_at: '2026-12-20 01:00:00' }], game_players: 1, game_entities: 210, game_time_scale: 24,
+    top_channels: [{ channel: 'global', count: 900 }], recent_joins: [{ name: 'Mira', role: 'member', joined_at: '2026-12-21 20:14:03' }, { name: null, role: 'verified', joined_at: '2026-12-20 01:00:00' }], queue: { behind: 3, size: 256, skips: 2 }, world_unread: { what: 'left_out', count: 2 }, game_players: 1, game_entities: 210, game_time_scale: 24,
     system: { version: 'b14c3e8', watchdog_state: 'up', disk: { used_pct: 84, used_bytes: 33e9, total_bytes: 40e9, avail_bytes: 7e9 }, backup: { newest_age_secs: 700, newest_size_bytes: 52428800, count: 48 } }, continuous_backup: { state: 'up_to_date', words: 'Every change is at https://public.guide.' } };
   const say = (v, status) => Promise.resolve(new Response(JSON.stringify(v), { status: status || 200 }));
   window.fetch = (u, i) => {
     const at = String(u && u.url || u).replace(location.origin, ''), body = i && i.body ? JSON.parse(i.body) : {};
     if (at === '/api/admin/stats') return window.__refuse ? say({}, 403) : say(stats);
+    if (at === '/api/server-info') return say({ has_owner: window.__owned });
     if (at === '/api/admin/actions') return say(${JSON.stringify(REGISTRY)});
     if (at === '/api/admin/actions/run') { sent.push([body.action, JSON.parse(body.inputs), body.confirm]); return say({ ok: true, message: 'Done by the server.', data: answers[body.action] || answers[body.action.split('.')[0] + '.list'] }); }
     if (at === '/api/admin/backups') { sent.push(['backups ' + body.action, body.params ? JSON.parse(body.params) : {}]); return say({ ok: true, status: backups }); }
@@ -97,13 +101,13 @@ let server = null, browser = null;
 const Browser = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser();
 const skip = Browser ? false : 'no Chromium on this machine';
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
-async function open(width, refuse) {
+async function open(width, refuse, owned = true) {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
   const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
   const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
   await browser.cdp('Page.enable', {}, sessionId);
-  await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__refuse = ' + !!refuse + ';' + MOCK }, sessionId);
+  await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: 'window.__owned = ' + owned + ';window.__refuse = ' + !!refuse + ';' + MOCK }, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/server-settings` }, sessionId);
   const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
@@ -116,7 +120,7 @@ async function open(width, refuse) {
     }
   };
   if (refuse) await until(() => document.getElementById('auth-status').textContent, null, 'the refusal');
-  else await until(() => document.querySelector('#federation-list .hos-select') && document.querySelector('#alerts-list .hos-check') && document.querySelector('.channel-access-grid') && document.querySelector('#flood-view .active') && document.querySelector('#bk-senders .srv-row') && document.querySelector('#actions-list details') && document.querySelector('#system-health dt'), null, 'every panel');
+  else await until(() => document.querySelector('#federation-list .hos-select') && document.querySelector('#alerts-list .hos-check') && document.querySelector('.channel-access-grid') && document.querySelector('#flood-view .active') && document.querySelector('#traffic-view input') && document.querySelector('#homes-view input') && document.querySelector('#bk-senders .srv-row') && document.querySelector('#actions-list details') && document.querySelector('#system-health dt'), null, 'every panel');
   return { run, until };
 }
 /** Press the button saying `words` in the row of `list` holding `name`; what the page sent since the last press. */
@@ -133,7 +137,7 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   const p = await open(1280);
   const got = await p.run(() => ({ facts: Object.fromEntries([...document.querySelectorAll('#system-health dt')].map((e) => [e.textContent, e.nextSibling.textContent])), disk: [...document.querySelectorAll('#system-health dd')].find((e) => e.textContent.includes('84%')).className,
     gate: document.getElementById('auth-gate').offsetHeight, bars: document.querySelectorAll('.srv-bar').length, chart: document.getElementById('activity-chart').getAttribute('aria-label'),
-    joins: [...document.querySelectorAll('#recent-joins li')].map((e) => [...e.children].map((c) => c.textContent)), alerts: document.getElementById('alerts-list').textContent, peers: document.getElementById('federation-list').textContent,
+    joins: [...document.querySelectorAll('#recent-joins li')].map((e) => [...e.children].map((c) => c.textContent)), alerts: document.getElementById('alerts-list').textContent, traffic: [...document.querySelectorAll('#traffic-view p')].map((e) => e.textContent), homes: [...document.querySelectorAll('#homes-view input')].map((e) => (e.type === 'checkbox' ? e.checked : e.placeholder)), line: document.getElementById('line-view').textContent, peers: document.getElementById('federation-list').textContent,
     local: [...document.querySelectorAll('#fed-channels input')].map((e) => e.disabled), kind: document.querySelector('[name="bk-kind"]:checked').value, shown: [...document.querySelectorAll('[id^="bk-fields-"]')].filter((e) => !e.hidden).map((e) => e.id) }));
   assert.strictEqual(got.gate, 0, 'the sign-in card is gone');
   assert.strictEqual(got.facts['Deployed build'], 'b14c3e8');
@@ -142,9 +146,16 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   assert.strictEqual(got.facts.Disk, '84% used, 6.5 GB free of 37.3 GB');
   assert.strictEqual(got.disk, 'warn', 'a disk past 80% is said in the warning colour');
   assert.strictEqual(got.facts['Newest backup'], '11 min ago (50.0 MB, 48 kept)');
+  assert.strictEqual(got.facts['Slowest connection'], '3 of 256 messages behind; 2 missed some in the last hour');
+  assert.strictEqual(got.facts['Shared world at the last start'], '2 could not be read and were left out');
   assert.strictEqual(got.bars, 24);
   assert.strictEqual(got.chart, 'Messages in each of the last 24 hours: 53 in all, 40 in the busiest hour.');
   assert.deepStrictEqual(got.joins.map((j) => j.slice(0, 2)), [['Mira', 'Member'], ['no name', 'verified']]);
+  assert.deepStrictEqual(got.homes, [false, false, '30'], 'homes not open yet, their map not shown, and how many days one is kept');
+  // The same sentences as the app's (src/gui/pages/server_settings/traffic.rs `sentences`).
+  assert.deepStrictEqual(got.traffic.slice(0, 5), ['1512.3 of 3000 GB used (50.4%). The count begins again on 1 January 2027.', 'At this rate it lasts until 28 December 2026.',
+    'The shared world takes 104 people at once for now, so that the traffic lasts the month.', 'One person in the shared world costs 7.9 KB a second.', EN.traffic_admin.counts_machine]);
+  assert.match(got.line, /For now the shared world takes 104 at once/);
   assert.match(got.alerts, /My phoneTelegramends ab12; chat ends 42/);
   assert.match(got.peers, /Alphahttps:\/\/a\.examplelinked for 2 haccord/);
   assert.match(got.peers, /Link: slowed automatically for sending fast; held back 1 time; read their log to message 154\./);
@@ -153,6 +164,18 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   assert.deepStrictEqual([got.kind, got.shown], ['server', ['bk-fields-server']], 'the form shows what is saved');
   const no = await open(1280, true);
   assert.deepStrictEqual(await no.run(() => [document.getElementById('auth-status').textContent, document.getElementById('dashboard').offsetHeight, document.querySelector('#auth-gate a').getAttribute('href')]), [EN.server_admin_page.gate_not_admin, 0, '/chat']);
+});
+
+// The app offers the claim on this page too (server_settings/owner.rs draw_claim). Until 2026-12-25 the website
+// wrote it in everybody's chat instead (BUG-771). Seen red then: "still waiting: the offer".
+test('a server nobody owns yet offers the claim here, to whoever comes looking', { skip }, async () => {
+  const offer = () => { const e = document.getElementById('claim-offer'); return e && e.offsetHeight ? [e.querySelector('span').textContent, e.querySelector('a').textContent, e.querySelector('a').getAttribute('href')] : null; };
+  const unowned = await open(412, true, false);
+  assert.deepStrictEqual(await unowned.until(offer, null, 'the offer'), [EN.chat_owner.notice, EN.chat_owner.claim_title, '/chat#owner=claim']);
+  assert.strictEqual(await unowned.run(() => document.documentElement.scrollWidth), 412, 'a phone holds it');
+  const owned = await open(1280, true, true);
+  await new Promise((r) => setTimeout(r, 500));
+  assert.strictEqual(await owned.run(offer), null, 'no offer where there is an owner');
 });
 
 test('forgetting, pausing and stopping ask on the button itself and send nothing until the answer', { skip }, async () => {

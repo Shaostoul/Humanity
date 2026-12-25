@@ -8,7 +8,7 @@
 # Reloads: live (2026-12-11). load_data_registries (src/engine/registries.rs) reads it at startup, and
 # the running game reads it again about 300 ms after a save (src/engine/registry_reload.rs); a saved copy that does
 # not read is refused with its reason on Settings > Data and the game keeps what it had
-# (docs/design/hot-reload.md). The trading post's list follows; which items you can eat or drink
+# (docs/design/hot-reload.md). The list of the ship's stores follows; which items you can eat or drink
 # is read from the food data at startup only (docs/user/creating/items.md).
 # Referenced by: data/recipes.csv (as inputs and outputs)
 # References: data/materials.csv (via base_material field)

@@ -5,11 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title data-i18n="page_titles.colony">Colony, HumanityOS</title>
   <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
-  <meta name="description" data-i18n-content="page_meta.colony" content="The game's Colony page, shown as an example: Earth, with what steel, milk, cars and more really cost there, and the mothership, where a new character's home stands (the game runs in the desktop app).">
+  <meta name="description" data-i18n-content="page_meta.colony" content="The game's Colony page, shown as an example: Earth, with what steel, milk and cars really cost there, and the mothership, where a new character's home stands.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HumanityOS">
   <meta property="og:title" data-i18n-content="page_titles.colony" content="Colony, HumanityOS">
-  <meta property="og:description" data-i18n-content="page_meta.colony" content="The game's Colony page, shown as an example: Earth, with what steel, milk, cars and more really cost there, and the mothership, where a new character's home stands (the game runs in the desktop app).">
+  <meta property="og:description" data-i18n-content="page_meta.colony" content="The game's Colony page, shown as an example: Earth, with what steel, milk and cars really cost there, and the mothership, where a new character's home stands.">
   <meta property="og:url" content="https://united-humanity.us/colony">
   <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
   <meta property="og:image:width" content="1200">
@@ -19,7 +19,9 @@
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="/shared/list-views.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=3">
+  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <link rel="stylesheet" href="/shared/tint-section.css">
+  <link rel="stylesheet" href="/shared/spec-sheet.css?v=1">
   <!-- THE WEBSITE'S COLONY PAGE: an example of the desktop app's Colony page (2026-12-20,
        docs/design/top-menu-and-game-pages.md section 10, the third of Play's pages): the colonies there
        are, Earth and the mothership since 2026-12-21 (docs/design/colonies.md), the switch at the top
@@ -28,7 +30,7 @@
        plant from data/ship_power.ron, Earth's size, gravity and day from data/planets/earth.ron, the way
        to the Map, what things really cost on Earth (pages/colony-market.js, from
        data/market/earth.json), and the spaces for the captain, the crew and the hangars, filled from
-       data/game_example.json (pages/colony-app.js lays them out). Nothing here is saved. -->
+       data/game_example.json (pages/colony-app.js lays them out). -->
 <script src="/shared/safe-markup.js"></script>
 </head>
 <body>
@@ -36,6 +38,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/i18n-en.js"></script>
 <script src="/shared/i18n.js"></script>
+<script src="/shared/notices.js?v=3"></script>
 <script src="/shared/shell.js" data-active="play"></script>
 <script src="/shared/defaults.js"></script>
 <script src="/shared/theme-values.js"></script>
@@ -66,13 +69,18 @@
        chosen one's line. -->
   <div id="colony-switch" class="hos-tabs" role="tablist"></div>
   <p id="colony-about" class="game-note"></p>
+  <!-- A ship's spec sheet, a model of it to turn and its numbers (/shared/spec-sheet.js). -->
+  <p id="colony-sheet" hidden><button type="button" class="hos-button secondary" data-i18n="spec_sheet.open" data-i18n-tip="spec_sheet.open_hint" data-tip-desc="Opens this thing's sheet: a model of it you can turn, and its numbers, worked out from its own plan.">Spec sheet</button></p>
 
   <div id="game-cards" aria-live="polite"></div>
 </main>
 
-<script src="/shared/amount.js?v=3"></script>
-<script src="/shared/game-example.js?v=7"></script>
+<script src="/shared/amount.js?v=4"></script>
+<script src="/shared/hold-confirm.js?v=2026122451"></script>
+<script src="/shared/game-example.js?v=8"></script>
+<script src="/shared/model-view.js?v=2026122420"></script>
+<script src="/shared/spec-sheet.js?v=1"></script>
 <script src="/pages/colony-market.js?v=2"></script>
-<script src="/pages/colony-app.js?v=6"></script>
+<script src="/pages/colony-app.js?v=2026122411"></script>
 </body>
 </html>

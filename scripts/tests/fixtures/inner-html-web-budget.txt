@@ -3,7 +3,7 @@
 # escaped. Its header says how to lower these. The numbers only go DOWN; a file not listed has a
 # budget of zero.
 # Total: 143 in 34 files
-11 web/chat/app.js
+10 web/chat/app.js
 4 web/chat/chat-dms.js
 7 web/chat/chat-messages.js
 2 web/chat/chat-onboarding.js
@@ -18,7 +18,6 @@
 1 web/chat/chat-warnings.js
 2 web/chat/crypto.js
 7 web/pages/calendar-app.js
-2 web/pages/crafting-app.js
 1 web/pages/donate-app.js
 6 web/pages/files-folder.js
 4 web/pages/home-app.js

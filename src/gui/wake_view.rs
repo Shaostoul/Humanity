@@ -10,7 +10,7 @@
 /// One place the dead player may wake, as the death screen lists it.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct WakeEntry {
-    /// The place id: "home", or the zone id of a public respawner.
+    /// The place id: "home", the zone id of a public respawner, or the plot of a home they share with a friend.
     pub place: String,
     /// The words for it: "your home's respawner", or the zone's label ("General Services").
     pub name: String,
@@ -36,4 +36,8 @@ pub struct WakeView {
     /// The place the last respawn woke the player at, and where their eye was put (the probe's
     /// `wake` block, engine/wake.rs `probe_json`). None until a respawn at a respawner.
     pub last: Option<(String, glam::Vec3)>,
+    /// The player's usual place as the running game has it (None: home), for the pages that show it.
+    pub usual: Option<String>,
+    /// The usual place a page chose, for the engine to take (engine/wake.rs `refresh_view`); Some(None): home.
+    pub choose: Option<Option<String>>,
 }

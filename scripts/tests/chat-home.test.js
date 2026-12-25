@@ -32,7 +32,7 @@
 //  4. Choose sends `game_choose_home` with the start's id and nothing else, says what it is asking
 //     for in the answer's words, turns every Choose off while it waits, and a `chose` answer shows
 //     the home as yours.
-//  5. Each refusal (every HomeRefusal in starts.rs) shows the server's own sentence, word for word;
+//  5. Each refusal of a choice (HomeRefusal in starts.rs) shows the server's own sentence, word for word;
 //     a refusal that carries no home and no starts keeps the choices shown before it.
 //  6. Nothing of anyone else reaches the window (plan 3.11): only the answer's own fields are read.
 //  7. app.js hands a `game_home` from the relay (a __game__ system message) to the window, through
@@ -81,13 +81,16 @@ function rustFields(name) {
 function rustRefusals() {
   const m = STARTS_RS.match(/#\[serde\(rename_all = "snake_case"\)\]\npub enum HomeRefusal \{\n([\s\S]*?)\n\}/);
   assert.ok(m, "crates/humanity-ship/src/starts.rs defines HomeRefusal, snake_case on the wire");
-  return [...m[1].matchAll(/^\s*([A-Z]\w*),/gm)].map((v) => v[1].replace(/([a-z])([A-Z])/g, "$1_$2").toLowerCase());
+  // As serde does it: a line before every capital but the first (NotAHome is "not_a_home").
+  return [...m[1].matchAll(/^\s*([A-Z]\w*),/gm)].map((v) => v[1].replace(/(?!^)([A-Z])/g, "_$1").toLowerCase());
 }
 const HOME_REQUEST = rustConst("HOME_REQUEST");
 const CHOOSE_HOME = rustConst("CHOOSE_HOME");
 const HOME_ANSWER = rustConst("HOME_ANSWER");
 const FIELDS = { HomeAnswer: rustFields("HomeAnswer"), StartOffer: rustFields("StartOffer"), HeldHome: rustFields("HeldHome") };
-const REFUSALS = rustRefusals();
+// The answers to a move, a bunk or the transport list are for whoever asked, the page Your home: this window asks for none.
+const MOVES_ONLY = ["not_a_home", "taken", "home_free", "bunk_free", "no_bunk", "too_soon"];
+const REFUSALS = rustRefusals().filter((r) => !MOVES_ONLY.includes(r));
 
 /** The starts as data/homes/starts.ron writes them: id, name, sentence, offered, why not. */
 function startsOf(text) {
@@ -139,19 +142,28 @@ const FIXTURE_RON = `(
 const MADE_UP = startsOf(FIXTURE_RON);
 const madeUp = (id) => MADE_UP.find((s) => s.id === id);
 
-// Answers, shaped as serde writes HomeAnswer::to_message: `why_not`, `chose`, `refused` and
-// `message` only when they say something.
+// Answers, shaped as serde writes HomeAnswer::to_message: `why_not` and everything but `plot` and
+// `starts` only when they say something.
 function offer(s, free) {
   const o = { id: s.id, name: s.name, sentence: s.sentence, offered: s.offered };
   if (!s.offered && s.why) o.why_not = s.why;
   o.free = free;
   return o;
 }
-function answer({ plot = null, starts = [], chose = false, refused = null, message = "" } = {}) {
+function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", open = null, away_days = 0, went = null, guests = null } = {}) {
   const a = { type: HOME_ANSWER, plot, starts };
+  if (map) a.map = map;
+  if (room) a.room = room;
+  if (new_7_days) a.new_7_days = new_7_days;
   if (chose) a.chose = true;
+  if (moved) a.moved = true;
+  if (wait_s !== null) a.wait_s = wait_s;
   if (refused) a.refused = refused;
   if (message) a.message = message;
+  if (open !== null) a.open = open;
+  if (away_days) a.away_days = away_days;
+  if (went) a.went = went;
+  if (guests) a.guests = guests;
   return a;
 }
 const held = (id, kind, start) => ({ id, kind, start: start || kind });
@@ -264,14 +276,15 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), chose: true, refused: "full", message: "x" });
+  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", open: true, away_days: 30, went: { days: 30, kept: 2 }, guests: "nobody" });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
+  assert.deepEqual(Object.keys(a.went).sort(), Object.keys(rustFields("HomeWent")).sort(), "what became of a home is HomeWent's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
   const notOffered = a.starts.find((s) => !s.offered);
   assert.deepEqual(Object.keys(notOffered).sort(), Object.keys(FIELDS.StartOffer).sort(), "a start's are StartOffer's");
-  for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, ["chose", "refused", "message"].includes(k), `${k} is left out when empty: ${f.optional}`);
+  for (const [k, f] of Object.entries(FIELDS.HomeAnswer)) assert.equal(f.optional, !["plot", "starts"].includes(k), `${k} is left out when empty: ${f.optional}`);
   assert.deepEqual(MADE_UP.map((s) => [s.id, s.offered]), [["cabin", true], ["apartment", false], ["homestead", true]], "the made-up server's starts read by the reader that reads data/homes/starts.ron");
-  assert.deepEqual(REFUSALS, ["holds_one", "full", "not_offered", "no_ship", "again"]);
+  assert.deepEqual(rustRefusals(), ["holds_one", "full", "not_offered", "no_ship", "again", ...MOVES_ONLY, "not_open"]);
 
   const page = loadPage();
   assert.deepEqual(page.sock.sent, [{ type: HOME_REQUEST }], "opening the window asks with HOME_REQUEST, nothing else");
@@ -282,6 +295,94 @@ test("the wire is starts.rs's: ask, choose and read the answer by its own names"
   page.answer(answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 14 }) }));
   assert.ok(page.lines().includes("Where you live here: a Cabin, c2."), "an answer of starts.rs's type is read and shown");
   assert.equal(page.status(), "", "and the asking line goes");
+});
+
+// ── 0a. Homes of people who stay away ──────────────────────────────────────
+
+// 2026-12-24, question 19 of ship-homes-and-logistics.md. The sentences are the desktop's own (where_you_live.rs
+// `went_words`, by the same keys), the number the server's.
+test("how long a home is kept, and what became of one, are said as the server says them", () => {
+  const page = loadPage();
+  const said = (a) => { page.answer(answer(a)); return page.text(); };
+  const starts = offersOf({ cabin: 1 });
+  assert.ok(said({ starts, away_days: 30 }).includes("the home of somebody away for more than 30 days goes to somebody without one"));
+  assert.ok(!said({ starts }).includes("away for more than"), "a server that keeps every home for good says nothing of it");
+  assert.match(said({ starts, away_days: 30, went: { days: 45, kept: 3 } }), /You were away for more than 45 days.*Your things are safe and kept for you/);
+  const plot = held("c2", "cabin");
+  assert.match(said({ plot, starts, went: { days: 30, kept: 0 } }), /This home is yours now, and all your things are safe\.\n/);
+  assert.match(said({ plot, starts, went: { days: 30, kept: 2 } }), /what does not fit here is kept for you\./);
+  assert.ok(!said({ plot, starts, went: { days: "<b>9</b>", kept: 0 } }).includes("<b>"), "a number or nothing");
+});
+
+// 2026-12-24, question 20 of ship-homes-and-logistics.md.
+test("while homes are not open it says so, counts none as taken, and nothing can be chosen", () => {
+  const page = loadPage();
+  page.answer(answer({ starts: offersOf({}), open: false }));
+  assert.ok(page.text().includes("Homes on this server are not open yet."));
+  assert.ok(!page.text().includes("none free"));
+  assert.ok(page.chooseButtons().length > 0 && page.chooseButtons().every((b) => b.disabled));
+  page.answer(answer({ starts: offersOf({ cabin: 1 }), open: true }));
+  assert.ok(!page.text().includes("not open yet"));
+});
+
+// ── 0a2. Who may come in ───────────────────────────────────────────────────
+
+// docs/design/who-may-come-in.md, rung 2: the website's side of the Household card's choice (src/gui/pages/household.rs
+// `draw_who`), by the same words. The server's answer says what stands; nothing is painted as done before it.
+test("who may come in: what the server says stands, everybody is asked first, and it goes by its own names", () => {
+  const page = loadPage();
+  const who = (w) => page.dom.all(page.overlay()).find((n) => n.getAttribute("data-who") === w);
+  const plot = held("c2", "cabin");
+  const starts = offersOf({ cabin: 14 });
+  page.answer(answer({ starts }));
+  assert.equal(who("nobody"), undefined, "nothing to open without a home");
+  page.answer(answer({ plot, starts }));
+  assert.equal(who("nobody"), undefined, "nor on a server that says nothing of it");
+
+  page.answer(answer({ plot, starts, guests: "nobody" }));
+  const pressed = () => ["nobody", "friends", "everybody"].filter((w) => who(w).getAttribute("aria-pressed") === "true");
+  assert.deepEqual(pressed(), ["nobody"]);
+  assert.ok(page.text().includes("Your home is shut."));
+  who("everybody").click();
+  assert.equal(page.sock.sent.length, 1, "asked first: nothing is sent yet");
+  assert.ok(page.text().includes("People will know that this is your home. Open it to everybody?"));
+  page.dom.getElementById("where-keep-shut").click();
+  assert.ok(!page.text().includes("Open it to everybody?"), "Cancel takes the question away");
+  who("everybody").click();
+  page.dom.getElementById("where-open-it").click();
+  assert.deepEqual(page.sock.sent[1], { type: "game_home_guests", who: "everybody" });
+  assert.deepEqual(pressed(), ["nobody"], "still shut until the server says otherwise");
+  assert.equal(page.status(), "Telling the server...");
+  assert.ok(who("friends").disabled, "one thing at a time");
+  page.answer(answer({ plot, starts, guests: "everybody" }));
+  assert.deepEqual(pressed(), ["everybody"]);
+  assert.ok(page.text().includes("A sign stands at your gate"));
+  assert.equal(page.status(), "");
+  who("friends").click();
+  assert.deepEqual(page.sock.sent[2], { type: "game_home_guests", who: "friends" }, "friends needs no question");
+  page.fireTimers();
+  assert.equal(page.status(), "The server did not answer. Try again.");
+  page.answer(answer({ plot, starts, guests: "<b>anybody</b>" }));
+  assert.equal(who("nobody"), undefined, "a word the server does not have is not shown");
+
+  // The wire's name, and the three words, are the server's.
+  const constOf = (name) => fs.readFileSync(path.join(ROOT, "crates", "humanity-ship", "src", "starts.rs"), "utf8").match(new RegExp("pub const " + name + ': &str = "([a-z_]+)"'))[1];
+  assert.equal(constOf("HOME_GUESTS"), "game_home_guests");
+  const guests = fs.readFileSync(path.join(ROOT, "crates", "humanity-core", "src", "build_permission.rs"), "utf8");
+  assert.deepEqual([...guests.matchAll(/HomeGuests::\w+ => "(\w+)"/g)].map((m) => m[1]), ["nobody", "friends", "everybody"]);
+});
+
+test("the protected setup opens no home, and still shuts one that is open", () => {
+  const page = loadPage();
+  page.ctx.protectedCurrent = () => ({});
+  const who = (w) => page.dom.all(page.overlay()).find((n) => n.getAttribute("data-who") === w);
+  const a = { plot: held("c2", "cabin"), starts: offersOf({ cabin: 14 }) };
+  page.answer(answer({ ...a, guests: "nobody" }));
+  assert.equal(who("nobody"), undefined, "a shut home stays shut, and nothing is offered");
+  page.answer(answer({ ...a, guests: "everybody" }));
+  assert.deepEqual(["nobody", "friends"].map((w) => who(w).disabled), [false, true]);
+  who("nobody").click();
+  assert.deepEqual(page.sock.sent[1], { type: "game_home_guests", who: "nobody" });
 });
 
 // ── 0b. The repo's own starts ──────────────────────────────────────────────
@@ -304,8 +405,8 @@ test("the repo's own starts read, and an answer carrying them shows each in its 
     assert.deepEqual(rowLines(page, page.row(s.id)), want, `the ${s.id} row in the file's words`);
     assert.equal(page.chooseOf(s.id) ? page.chooseOf(s.id).disabled : null, s.offered ? false : null, `${s.id}: Choose only when offered`);
   }
-  page.answer(answer({ plot: held("p1", def.id), starts: REAL.map((s) => offer(s, 2)) }));
-  assert.ok(page.lines().some((l) => /^Where you live here: an? /.test(l) && l.endsWith(` ${def.name}, p1.`)), "a home held on the default start, named by it: " + page.lines().join(" | "));
+  page.answer(answer({ plot: held("r0-32-1", def.id), starts: REAL.map((s) => offer(s, 2)) }));
+  assert.ok(page.lines().some((l) => /^Where you live here: an? /.test(l) && l.endsWith(` ${def.name}, 3 Street 17.`)), "a home held on the default start, named by it, with its address: " + page.lines().join(" | "));
   assert.ok(page.lines().includes(def.sentence), "with its sentence");
 });
 
@@ -439,6 +540,7 @@ test("each refusal shows the server's own sentence, word for word", () => {
     not_offered: { starts: offers },
     no_ship: {},
     again: {},
+    not_open: { starts: offers },
   };
   assert.deepEqual(Object.keys(shapes), REFUSALS, "every refusal in starts.rs is tried");
   for (const refused of REFUSALS) {

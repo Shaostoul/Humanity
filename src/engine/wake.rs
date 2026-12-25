@@ -20,14 +20,20 @@
 //!
 //! A guest (the shared world gave them no plot, so their home is put away) has only the public
 //! respawners, so a guest wakes in General Services.
+//!
+//! A HOME SHARED WITH A FRIEND (docs/design/joined-homes.md, section 5; 2026-12-25). Whoever holds a household permit that
+//! says they live there may wake there too, and with it as their usual place they come into the server's world there.
+//! They stand inside its front door: a visitor is not shown that home's own machines yet (who-may-come-in.md, rung 3),
+//! and so no pod to step out of.
 
 use crate::engine::state::EngineState;
 use glam::Vec3;
 use humanity_core::hot_reload::data_store::DataStore;
 use humanity_core::i18n::{fill, t};
 use humanity_ship::machines::MachineHome;
-use humanity_ship::respawners::{self, Access, WakePlace};
-use humanity_ship::ship_structure::ShipStructure;
+use humanity_ship::respawners::{self, Access, Respawner, WakePlace};
+use humanity_core::build_permission::Permit;
+use humanity_ship::ship_structure::{HomeDesign, ShipStructure, SPAWN_EYE_HEIGHT_M};
 use std::sync::Mutex;
 
 /// The DataStore key of the usual place: Mutex<Option<String>>, None being "home".
@@ -41,7 +47,29 @@ pub(crate) const DEV_DOOR: &str = "door";
 /// General Services is always among them. Empty with no ship.
 pub(crate) fn places(state: &EngineState) -> Vec<WakePlace> {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else { return Vec::new() };
-    places_for(ship, state.gui_state.homes.home_machines.as_ref())
+    let mut places = places_for(ship, state.gui_state.homes.home_machines.as_ref());
+    places.extend(state.gui_state.homes.household.living.iter().filter_map(|plot| shared_home(ship, plot, &whose(state, plot))));
+    places
+}
+
+/// The name of whoever shares their home on `plot` with me.
+fn whose(state: &EngineState, plot: &str) -> String {
+    let gs = &state.gui_state;
+    crate::engine::household::live_permit(gs, plot).map(|h| crate::engine::dm::dm_display_name(gs, &h.from)).unwrap_or_default()
+}
+
+/// The home on `plot`, shared by `name`, as a place to wake: inside its front door. None for a plot this ship has not.
+pub(crate) fn shared_home(ship: &ShipStructure, plot: &str, name: &str) -> Option<WakePlace> {
+    let p = ship.plots.iter().find(|p| p.id == plot)?;
+    let door = ShipStructure::plot_spawn(p, HomeDesign::built_in_ref(&p.kind)?);
+    let respawner = Respawner {
+        machine_id: String::new(),
+        zone: plot.to_string(),
+        place_name: fill(t("hud.wake_shared"), &[("name", &name)]),
+        access: Access::Shared,
+        floor: door - Vec3::Y * SPAWN_EYE_HEIGHT_M,
+    };
+    Some(WakePlace { place: plot.to_string(), respawner })
 }
 
 /// `places` for a ship and a household's machines (pure). Every shipped household file merges the
@@ -112,9 +140,13 @@ pub(crate) fn usual_for_save(data: &DataStore, file: impl FnOnce() -> Option<Str
     }
 }
 
-/// Fill the death screen's list once per death, the usual place first, and empty it once the
-/// player lives again. Called every frame before the respawn (frame_settles.rs).
+/// Take the usual place a page chose, and tell the pages which it is. Fill the death screen's list once per death, the
+/// usual place first, and empty it once the player lives again. Called every frame before the respawn (frame_settles.rs).
 pub(crate) fn refresh_view(state: &mut EngineState) {
+    if let Some(place) = state.gui_state.homes.wake.choose.take() {
+        put_usual(&mut state.data_store, place);
+    }
+    state.gui_state.homes.wake.usual = usual(&state.data_store).flatten();
     if state.gui_state.world.player_death_cause.is_none() {
         if state.gui_state.homes.wake.filled {
             state.gui_state.homes.wake.places.clear();
@@ -148,33 +180,53 @@ pub(crate) fn respawn_spot(state: &mut EngineState) -> Option<Vec3> {
     let usual = usual(&state.data_store).flatten();
     let places = places(state);
     let w = respawners::choose(&places, asked.as_deref(), usual.as_deref())?.clone();
-    state.gui_state.homes.wake.pending_join = join_field(state.gui_state.build.ship_structure.as_ref(), &w);
+    let permit = crate::engine::household::live_permit(&state.gui_state, &w.place).map(|h| &h.permit);
+    let field = join_field(state.gui_state.build.ship_structure.as_ref(), &w, permit);
+    state.gui_state.homes.wake.pending_join = field;
     log::info!("[Vitals] waking at {} ({}, machine {}) at {:?}", w.place, w.respawner.zone, w.respawner.machine_id, w.respawner.floor);
     state.gui_state.homes.wake.last = Some((w.place.clone(), w.respawner.eye()));
     Some(w.respawner.eye())
 }
 
 /// The `wake` field of the join a respawn in the shared world causes: the home's own pod in
-/// PLOT-LOCAL metres, its floor (`{"place":"home","at":[x,y,z]}`), so the relay stands the player
+/// the metres of their home's own file (`Plot::ship_to_home`), its floor (`{"place":"home","at":[x,y,z]}`), so the relay stands the player
 /// there on whichever plot it holds for them, upstairs included; a ship's respawner (a cabin
 /// block's, General Services') by its zone (`{"place":"town-centre"}`), which the relay
-/// looks up and checks itself. None for a home pod with no plot (offline play never joins).
-pub(crate) fn join_field(ship: Option<&ShipStructure>, w: &WakePlace) -> Option<serde_json::Value> {
-    if w.respawner.access == Access::Own {
-        let plot = ship?.home_plot()?;
-        let at = w.respawner.floor - Vec3::new(plot.origin.0, plot.origin.1, plot.origin.2);
-        Some(serde_json::json!({ "place": respawners::HOME, "at": [at.x, at.y, at.z] }))
-    } else {
-        Some(serde_json::json!({ "place": w.respawner.zone }))
+/// looks up and checks itself; a home they share by its plot, with the spot in that home's metres and the `permit` that says they
+/// live there (relay/handlers/home_shared.rs). None for a home pod with no plot (offline play never joins).
+pub(crate) fn join_field(ship: Option<&ShipStructure>, w: &WakePlace, permit: Option<&Permit>) -> Option<serde_json::Value> {
+    let spot = |plot: &humanity_ship::ship_structure::Plot| {
+        let at = plot.ship_to_home(w.respawner.floor);
+        [at.x, at.y, at.z]
+    };
+    match w.respawner.access {
+        Access::Own => Some(serde_json::json!({ "place": respawners::HOME, "at": spot(ship?.home_plot()?) })),
+        Access::Shared => {
+            let plot = ship?.plots.iter().find(|p| p.id == w.place)?;
+            Some(serde_json::json!({ "place": w.place, "at": spot(plot), "permit": permit? }))
+        }
+        Access::Residents | Access::Public => Some(serde_json::json!({ "place": w.respawner.zone })),
     }
 }
 
-/// Put the pending `wake` field (`join_field`) into a join about to go out, taking it: only the
-/// join a respawn causes carries one.
+/// Put the pending `wake` field (`join_field`) into a join about to go out, taking it: the join a respawn causes
+/// carries one, and that of somebody whose usual place is a home they share (`rest`: nobody died).
 pub(crate) fn add_to_join(join: &mut serde_json::Value, state: &mut EngineState) {
-    if let (Some(obj), Some(wake)) = (join.as_object_mut(), state.gui_state.homes.wake.pending_join.take()) {
+    let wake = state.gui_state.homes.wake.pending_join.take().or_else(|| {
+        let plot = usual(&state.data_store).flatten()?;
+        at_a_shared_home(state.gui_state.build.ship_structure.as_ref()?, &plot, &crate::engine::household::live_permit(&state.gui_state, &plot)?.permit)
+    });
+    if let (Some(obj), Some(wake)) = (join.as_object_mut(), wake) {
         obj.insert("wake".into(), wake);
     }
+}
+
+/// The `wake` field of somebody who comes into the world at the home on `plot`, which they share by `permit`. The server
+/// judges the permit; when it no longer works they stand at their own door.
+pub(crate) fn at_a_shared_home(ship: &ShipStructure, plot: &str, permit: &Permit) -> Option<serde_json::Value> {
+    let mut wake = join_field(Some(ship), &shared_home(ship, plot, "")?, Some(permit))?;
+    wake["rest"] = true.into();
+    Some(wake)
 }
 
 /// The places the player may wake whose pod the world drew (`probe_json`'s `pods_drawn`): those
@@ -217,11 +269,7 @@ pub(crate) fn choose_here(state: &mut EngineState, machine_id: &str) {
     let places = places(state);
     let notice = match places.iter().find(|w| w.respawner.machine_id == machine_id) {
         Some(w) => {
-            let place = (!w.is_home()).then(|| w.place.clone());
-            if state.data_store.get::<Mutex<Option<String>>>(USUAL_KEY).is_none() {
-                state.data_store.insert(USUAL_KEY, Mutex::new(None::<String>));
-            }
-            set_usual(&state.data_store, place);
+            put_usual(&mut state.data_store, (!w.is_home()).then(|| w.place.clone()));
             fill(t("hud.wake_chosen"), &[("place", &name_of(w))])
         }
         None => t("hud.wake_not_yours").to_string(),

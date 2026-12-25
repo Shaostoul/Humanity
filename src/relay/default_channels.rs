@@ -38,6 +38,9 @@ pub enum Made {
     Always,
     /// The first time this server starts with it in the set; a deleted one stays deleted.
     Once,
+    /// Never by itself: when an admin makes a channel of that name ([`settle`]). #ama says who
+    /// answers there, which is only true where that person reads it.
+    Asked,
 }
 
 /// One row of `data/server/default_channels.json`.
@@ -58,6 +61,17 @@ pub struct DefaultChannel {
     /// first-time visitor can send several paragraphs.
     #[serde(default)]
     pub max_chars: u32,
+    /// How long it keeps its messages, in minutes (chat-channels.md section 9); 0: forever; left out:
+    /// as the server. #announcements is kept forever: the front page and the Devlog read every
+    /// release from it (front_door.rs).
+    #[serde(default)]
+    pub keep_minutes: Option<i64>,
+    /// The word key of the text pinned at its top (chat-channels.md section 8); left out: none.
+    #[serde(default)]
+    pub pinned: Option<String>,
+    /// The word key of the heading it stands under (chat-channels.md section 10); left out: none.
+    #[serde(default)]
+    pub heading: Option<String>,
     pub made: Made,
 }
 
@@ -77,6 +91,26 @@ impl DefaultChannel {
     pub fn words(&self) -> String {
         english(&self.description).to_string()
     }
+
+    /// The text pinned at its top, in this server's words; empty when it has none. The apps show a
+    /// text that is still these words in the reader's own language, with its glossary terms, which
+    /// the server's plain words leave out (`pinned_key`).
+    pub fn pinned_words(&self) -> String {
+        self.pinned.as_deref().map_or_else(String::new, |key| humanity_core::words::plain(english(key)))
+    }
+}
+
+/// The word key of the text pinned at the top of the default channel `id`, when `text` is still
+/// the one it came with: the app then shows it in the reader's language instead of the server's
+/// English. An admin's own words, and any other channel's, have no key.
+pub fn pinned_key(id: &str, text: &str) -> Option<&'static str> {
+    get(id).and_then(|c| c.pinned.as_deref()).filter(|key| !text.is_empty() && humanity_core::words::plain(english(key)) == text)
+}
+
+/// The word key of a heading that is still one this file gives (chat-channels.md section 10): the app
+/// then shows it in the reader's language. An admin's own heading has none.
+pub fn heading_key(heading: &str) -> Option<&'static str> {
+    all().iter().filter_map(|c| c.heading.as_deref()).find(|key| english(key) == heading)
 }
 
 /// The English words kept under `key` in data/i18n/en.json as built into the program; a key the
@@ -126,6 +160,7 @@ pub fn make_missing(db: &Storage, local_room_wanted: bool) -> Vec<String> {
             match ch.made {
                 Made::Always => !db.channel_exists(&ch.id).unwrap_or(true),
                 Made::Once => db.get_state(&made_key(&ch.id)).ok().flatten().is_none(),
+                Made::Asked => false,
             }
         };
         if !wanted {
@@ -143,7 +178,33 @@ pub fn make_missing(db: &Storage, local_room_wanted: bool) -> Vec<String> {
             let _ = db.set_state(&made_key(&ch.id), "true");
         }
     }
+    for ch in all() {
+        keep_pinned_text(db, &ch.id, &ch.pinned_words());
+    }
     made
+}
+
+/// The `server_state` key that records the pinned text this file last gave a channel.
+fn pinned_state(id: &str) -> String {
+    format!("default_pinned_text:{id}")
+}
+
+/// Give the default channel `id` the file's pinned text, `words`: a server that has the channel
+/// already gets it too, and one that has an older one of ours gets the newer. A text an admin
+/// wrote stays, and so does an empty one they emptied: what is there now is changed only when it
+/// is what this function last wrote, or already the file's (then only the note of it is missing).
+fn keep_pinned_text(db: &Storage, id: &str, words: &str) {
+    if !db.channel_exists(id).unwrap_or(false) {
+        return;
+    }
+    let ours = db.get_state(&pinned_state(id)).ok().flatten().unwrap_or_default();
+    if ours == words {
+        return;
+    }
+    let now = db.channel_pinned_text(id);
+    if now == words || (now == ours && db.set_channel_pinned_text(id, words).unwrap_or(false)) {
+        let _ = db.set_state(&pinned_state(id), words);
+    }
 }
 
 /// Make one default channel with the file's settings. False when it was already there (then
@@ -152,17 +213,36 @@ fn make(db: &Storage, ch: &DefaultChannel) -> bool {
     if !db.create_channel(&ch.id, &ch.name, Some(&ch.words()), "system", ch.post()).unwrap_or(false) {
         return false;
     }
+    settle(db, ch);
+    tracing::info!("Default channel made: #{}", ch.id);
+    true
+}
+
+/// An admin made the channel `id` by hand: a default one gets the file's settings, whatever way it
+/// was made. (A local-only room is the guarantee's to make: by hand it is an ordinary channel.)
+pub fn settle_if_default(db: &Storage, id: &str) {
+    if let Some(ch) = get(id).filter(|c| !c.local_only) {
+        settle(db, ch);
+        if db.list_channels().unwrap_or_default().iter().any(|c| c.0 == id && c.2.as_deref().unwrap_or_default().is_empty()) {
+            let _ = db.set_channel_description(id, &ch.words());
+        }
+    }
+}
+
+/// Give a channel just made the file's settings.
+fn settle(db: &Storage, ch: &DefaultChannel) {
     let _ = db.set_channel_access(&ch.id, ch.read(), ch.post());
     let _ = db.set_channel_position(&ch.id, ch.position);
     let _ = db.set_channel_voice_enabled(&ch.id, ch.voice);
     let _ = db.set_channel_max_chars(&ch.id, ch.max_chars);
+    // One made again (a #local deleted while the guarantee is on) has its text again too.
+    let _ = db.set_channel_pinned_text(&ch.id, &ch.pinned_words());
+    let _ = db.set_channel_heading(&ch.id, ch.heading.as_deref().map_or("", english));
     if ch.local_only {
         let _ = db.set_channel_local_only(&ch.id, true);
     } else {
         let _ = db.set_channel_federated(&ch.id, ch.federated);
     }
-    tracing::info!("Default channel made: #{}", ch.id);
-    true
 }
 
 #[cfg(test)]

@@ -211,7 +211,7 @@ impl Emitter {
 
     /// What the card is told about one of its runs of slots this frame.
     fn source(&self, run: Run, births: [u32; 4], def: &EmitterDef, pictures: &Pictures, (dt, clock): (f32, f32), scene: &Scene, at: Vec3) -> Source {
-        let (turn, step) = scene.frames.of(self.space).unwrap_or_default();
+        let (turn, step) = scene.frames.of(self.space, self.position).unwrap_or_default();
         let way = self.dir_override.unwrap_or(self.turn * def.direction).normalize_or_zero();
         let pull = Quat::from_rotation_arc(Vec3::Y, self.up) * def.gravity;
         // No way at all is every way alike.
@@ -262,19 +262,31 @@ fn one_hill(mut v: [f32; 8]) -> [f32; 8] {
     v
 }
 
-/// Where the home and the ground under the player are drawn this frame, each as a turn and an offset.
-#[derive(Clone, Copy, Debug, Default)]
+/// Where the home and the ground under the player are drawn this frame, each as a turn and an offset. The home's
+/// depends on where in it: the ring's floor turns from plate to plate (humanity_ship::home_frame).
+#[derive(Clone)]
 pub struct Frames {
-    pub home: (Quat, Vec3),
+    pub home: std::rc::Rc<dyn Fn(Vec3) -> (Quat, Vec3)>,
     pub ground: Option<(Quat, Vec3)>,
 }
 
+impl Default for Frames {
+    fn default() -> Self {
+        Frames::flat((Quat::IDENTITY, Vec3::ZERO))
+    }
+}
+
 impl Frames {
-    /// One frame; None for the ground with no ground under the player.
-    pub fn of(&self, space: Space) -> Option<(Quat, Vec3)> {
+    /// A home that is flat all over, and no ground.
+    pub fn flat(home: (Quat, Vec3)) -> Self {
+        Frames { home: std::rc::Rc::new(move |_| home), ground: None }
+    }
+
+    /// One frame, for what is at `at` in it; None for the ground with no ground under the player.
+    pub fn of(&self, space: Space, at: Vec3) -> Option<(Quat, Vec3)> {
         match space {
             Space::Render => Some((Quat::IDENTITY, Vec3::ZERO)),
-            Space::Home => Some(self.home),
+            Space::Home => Some((self.home)(at)),
             Space::Ground => self.ground,
         }
     }
@@ -462,7 +474,7 @@ impl ParticleSystem {
             e.went_m = e.went_m * (1.0 - dt / life_s).max(0.0) + e.position.distance(e.was);
             e.was = e.position;
             if let (Some(def), Some(run)) = (e.def(&self.defs), e.run) {
-                let frame = scene.frames.of(e.space);
+                let frame = scene.frames.of(e.space, e.position);
                 let at = frame.map_or(e.position, |(turn, step)| turn * e.position + step);
                 let seen = (at - scene.eye).dot(scene.look) > -e.reach(def);
                 let measured = e.id != 0 && scene.measured.contains(&e.id);

@@ -6,7 +6,7 @@
 // Gap 2: every rig copies the exe into its own folder AFTER the gate checked
 // the original, so a build finishing in between put an unchecked binary in the
 // rig; and a launch could hand itself off to a newer v*_HumanityOS.exe in
-// C:\Humanity (src/main.rs find_newer_exe), so the process that ran was not
+// C:\Humanity (src/program.rs find_newer_exe), so the process that ran was not
 // the file anybody checked.
 //
 // RED FIRST (2026-10-03, this file run against the scripts and src as they
@@ -86,6 +86,7 @@ const BOOTS_THE_GAME = [
   "scripts/verify-falls.js",
   "scripts/verify-storeys.js",
   "scripts/verify-tray.js",
+  "scripts/verify-start-folder.js",
   "scripts/measure-footprint.js",
   "scripts/ai-talk-rig.js",
   "scripts/verify-phone-start.js",
@@ -103,6 +104,8 @@ const NOT_A_RIG = {
     "boots nothing: its one spawnSync runs scripts/code-map.js, and 'HumanityOS' is only the disk guard's folder under LOCALAPPDATA",
   "scripts/build-ab/tools.js":
     "boots nothing: the build A/Bs' helper runs cargo, rustc and the build slot, and 'HumanityOS' is only the slot's folder under LOCALAPPDATA",
+  "scripts/first-program-check.js":
+    "starts the small program with a stand-in for the engine behind it, on GitHub's Windows machine: no game, no world, no window of the game's",
   "scripts/check-updates.js":
     "boots nothing: it asks the toolchain and package tools what is out of date, and 'HumanityOS' is only its cache folder under LOCALAPPDATA",
 };
@@ -192,7 +195,7 @@ test("verify-runtime forwards --allow-other-build to the sweep it starts", () =>
 });
 
 test("find_newer_exe asks handoff_blocked_now before it looks for a newer build", () => {
-  const src = fs.readFileSync(path.join(REPO, "src", "main.rs"), "utf8");
+  const src = fs.readFileSync(path.join(REPO, "src", "program.rs"), "utf8");
   const i = src.indexOf("fn find_newer_exe");
   assert.ok(i >= 0);
   const body = src.slice(i, src.indexOf("\n}\n", i));
@@ -280,6 +283,8 @@ test("every rig refuses an unchecked exe on the freshness gate, before it copies
     ...Object.entries(RIG_EXES).map(([f, rigExe]) => ({ f, rigExe: path.join(REPO, rigExe.replace(/HumanityOS\.exe$/, PLAT.EXE_NAME)), args: ["--exe", exe] })),
     // boot-timing takes --rig: a folder that must not even be created.
     { f: "scripts/boot-timing.js", rigExe: path.join(tmpRoot, "boot-rig", PLAT.EXE_NAME), args: ["--exe", exe, "--rig", path.join(tmpRoot, "boot-rig"), "--runs", "1"] },
+    // verify-start-folder's rig stands outside any source tree.
+    { f: "scripts/verify-start-folder.js", rigExe: path.join(process.env.LOCALAPPDATA || os.tmpdir(), "HumanityOS-start-folder-rig", "portable", PLAT.EXE_NAME), args: ["--exe", exe] },
   ];
   assert.deepStrictEqual(
     [...runs.map((r) => r.f), "scripts/probe-sweep.js"].sort(),
@@ -361,6 +366,35 @@ test("every parked rig refuses with its one sentence after the freshness gate, b
   const dry = spawnSync(process.execPath, [path.join(REPO, "scripts", "verify-respawn.js"), "--dry-verdict", path.join(tmpRoot, "none.json")], { encoding: "utf8", timeout: 60000 });
   assert.strictEqual(dry.status, 1, dry.stdout + dry.stderr);
   assert.ok(dry.stderr.includes(require("../lib/respawn-judge.js").PARKED), dry.stdout + dry.stderr);
+});
+
+// ── The co-presence rig refuses a stage the ship does not have, before it boots (2026-12-23) ──
+// Its walk and --plots plan where everyone stands on the committed report of the shipped ship. A spot
+// that is no stage on it (here the seed ship's own vehicle bay and Commons, typed into the script until
+// 2026-12-18) must be refused, like any command line it cannot run, before it waits for the machine or
+// asks about the exe: which stage and why, with the rig's exe untouched. The process list is faked empty as above; the "exe" is no program, so nothing could boot.
+test("verify-copresence refuses a stage the shipped ship has not got, naming it, before it copies anything", () => {
+  const exe = tmpFile(crypto.randomBytes(4096)); // no source stamp, allowed below
+  const emptyList = path.join(tmpRoot, "no-processes-stage.txt");
+  fs.writeFileSync(emptyList, "");
+  const rigExe = path.join(REPO, RIG_EXES["scripts/verify-copresence.js"].replace(/HumanityOS\.exe$/, PLAT.EXE_NAME));
+  const statOf = (p) => (fs.existsSync(p) ? `${fs.statSync(p).size}:${fs.statSync(p).mtimeMs}` : "absent");
+  for (const [args, said] of [
+    [["--pose", "30,1.7,20,0,-0.05"], /the walk at home: the pose \(30\.0, 1\.7, 20\.0\)/],
+    [["--plots", "--meet-pose", "76,1.7,64,3.14159265,-0.05"], /the meeting: the pose \(76\.0, 1\.7, 64\.0\) stands in no shared place/],
+  ]) {
+    const before = statOf(rigExe);
+    const out = spawnSync(process.execPath, [path.join(REPO, "scripts", "verify-copresence.js"), ...args, "--exe", exe, "--allow-other-build", "test: a stage that is gone"], {
+      encoding: "utf8",
+      timeout: 120000,
+      env: { ...process.env, HUMANITY_MACHINE_GUARD_FAKE: emptyList },
+    });
+    const text = `${out.stdout}\n${out.stderr}`;
+    assert.strictEqual(out.status, 1, text.slice(-600));
+    assert.match(text, /REFUSED: the shipped ship has no stage for this run/);
+    assert.match(text, said);
+    assert.strictEqual(statOf(rigExe), before, "it copied into its rig before it refused");
+  }
 });
 
 // ── probe-sweep gates again after it waited for the machine (BUG-133) ──

@@ -15,14 +15,14 @@
 .files-folder .btn-save { background: var(--accent); color: var(--text-on-accent); border: none; border-radius: var(--radius-sm); padding: var(--space-sm) var(--space-xl); font-size: 0.78rem; font-weight: 700; cursor: pointer; transition: opacity 0.12s; display: none; }
 .files-folder .btn-save:hover { opacity: 0.85; }
 .files-folder .btn-save.visible { display: inline-block; }
-.files-folder .btn-wrap { background: var(--bg-secondary); color: var(--text-muted); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: var(--space-xs) var(--space-md); font-size: 0.72rem; cursor: pointer; display: none; white-space: nowrap; }
+.files-folder .btn-wrap { background: var(--bg-secondary); color: var(--text-muted); border: var(--line); border-radius: var(--radius-sm); padding: var(--space-xs) var(--space-md); font-size: 0.72rem; cursor: pointer; display: none; white-space: nowrap; }
 .files-folder .btn-wrap:hover { color: var(--text); border-color: var(--text-muted); }
 .files-folder .btn-wrap.visible { display: inline-block; }
 .files-folder .unsaved-dot { color: var(--accent); font-weight: 700; display: none; margin-right: var(--space-xs); }
 .files-folder .unsaved-dot.visible { display: inline; }
 .files-folder .tree-header { padding: var(--space-lg) var(--space-xl); border-bottom: 1px solid var(--bg-secondary); display: flex; align-items: center; gap: var(--space-md); }
 .files-folder .tree-header h2 { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); flex: 1; margin: 0; }
-.files-folder .btn-refresh-tree { background: transparent; border: 1px solid var(--border); color: var(--text-muted); border-radius: var(--radius-sm); padding: var(--space-xs) var(--space-sm); font-size: 0.72rem; cursor: pointer; }
+.files-folder .btn-refresh-tree { background: transparent; border: var(--line); color: var(--text-muted); border-radius: var(--radius-sm); padding: var(--space-xs) var(--space-sm); font-size: 0.72rem; cursor: pointer; }
 .files-folder .btn-refresh-tree:hover { color: var(--text); border-color: var(--text-muted); }
 .files-folder .tree-list { flex: 1; overflow-y: auto; padding: var(--space-sm) 0; }
 .files-folder .tree-item { display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-xs) var(--space-lg); font-size: 0.82rem; color: var(--text-muted); cursor: pointer; transition: background 0.1s; border: none; background: none; width: 100%; text-align: left; }

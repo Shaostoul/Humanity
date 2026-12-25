@@ -31,10 +31,12 @@ operator.
 | Floors, stairs, ladders, elevators | `just verify-storeys` (parked since 2026-12-18: see below); the home's lift is walked by the headless walk (`just verify`, `scripts/lib/cell-walk.js`) |
 | Falling, landing, footing | `just verify-falls` (parked) |
 | Home starts and choosing where you live | `just verify-starts` (parked) |
-| Households, shared building, two players | `just verify-household`, `just verify-shared-build`, `just verify-copresence`, `just verify-second-player` (the first three parked) |
+| Households, shared building, two players | `just verify-household`, `just verify-shared-build`, `just verify-copresence`, `just verify-second-player` (the first two parked; `verify-copresence` and its `--plots` run again since 2026-12-23) |
+| Who may come into a home: the gate, an open home, the minute to leave | `just verify-open-house` (one game, one scripted neighbour) |
 | How a place looks | `just probe-sweep --only <vantage>` (vantages: `tests/visual/vantages.json`), then the `visual-sweep` workflow to judge |
 | An egui page | `just snapshot <page>` or `just snapshots` (needs a GPU: a skipped page prints a note and the run still exits 0); with a long build line here, `gh workflow run pictures.yml --ref <branch> -f names="<page>"` (layout and words only: a software driver draws it; `docs/ai/builds.md`) |
 | Frame time | `just perf-sweep`, then `just perf-diff <baseline>` |
+| What the server sends in a crowd, sign-ins, the member list, movement | `just load-test` (a relay of its own on 127.0.0.1, no window; heavy past 100 people, so run it on GitHub: `gh workflow run load-test.yml --ref <branch>`, about 25 minutes) |
 | Memory, processor and video memory the program holds (Title, world, hidden in the tray) | `just measure-footprint` (one boot; a timing rig, so it waits for the operator's heavy programs) |
 | The rig scripts themselves | `just rig-tests` (pure node, no boot) |
 

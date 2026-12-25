@@ -130,7 +130,8 @@ carries almost no load and could be made of anything. Its frame just has to be s
 as thick is eight times as stiff, so a light material used thick is stiffer for its weight, but
 carbon fibre still costs far more energy to make than steel.
 
-The steel ship you live on in the game has one still disc, at its stern; its front is open.
+The steel ship you live on in the game has one still disc, at its stern; its front is open, with a
+slim mast on the axis that carries a mirror and a glass observatory.
 
 Until December 2026 each cap also held clear water 10 m deep against radiation, and the water was
 the catch. It grows with the square of the cap's width: a cap twice as wide holds four times the
@@ -147,7 +148,8 @@ cheap material where nothing does.**
 
 The fleet starts with the steel ship: two steel rings, each as big as steel can reasonably make it,
 4.6 km across and 2.7 km long, turning opposite ways between two still discs. Together they hold
-34,110 homes. Each ring turns once every 96 seconds, and its wall is 59 cm of steel. Steel makes the
+33,154 homes: the table's 34,110, less a belt of grass at one end of each ring for its sheep, goats
+and cows. Each ring turns once every 96 seconds, and its wall is 59 cm of steel. Steel makes the
 cheapest homes in the lineup, and the rest of it, up to the carbon fibre giants, follows once the
 steel ship works.
 

@@ -25,10 +25,13 @@ pub mod curve;
 pub mod white;
 #[path = "eye_night.rs"]
 pub mod night;
+#[path = "eye_own.rs"]
+pub mod own;
 
 use curve::{Look, BINS, LOG2_NITS, LUX_PER_UNIT};
 use super::camera::Camera;
 use super::scene_target::SceneTarget;
+use super::street_light::StreetLight;
 use super::Renderer;
 use glam::Vec3;
 use std::cell::Cell;
@@ -101,7 +104,7 @@ impl MeterPass {
         }
         let [lo, hi] = LOG2_NITS;
         let room = light.2.map_or([-1.0, 0.0], |[x, y]| [x as f32, y as f32]);
-        let params = [LUX_PER_UNIT / eye.now.max(f32::MIN_POSITIVE), lo, (BINS - 1) as f32 / (hi - lo), look.edge, look.empty_sky, held_back(sun, eye.now, look.sunlit), 0.0, 0.0, room[0], room[1], 0.0, 0.0];
+        let params = [LUX_PER_UNIT / eye.now.max(f32::MIN_POSITIVE), lo, (BINS - 1) as f32 / (hi - lo), look.edge, look.empty_sky, held_back(sun, eye.now, look.sunlit_at(eye.now)), 0.0, 0.0, room[0], room[1], 0.0, 0.0];
         queue.write_buffer(&eye.params, 0, bytemuck::cast_slice(&params));
         let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
             label: Some("Exposure Meter Bind Group"),
@@ -224,11 +227,38 @@ impl Look {
     }
 }
 
+/// Where it is asked how much light falls before an eye in the open: these metres ahead over the ground, straight on and
+/// this part of that to either side, and this far under an eye standing up (on a ring's deck, half a metre over the deck however
+/// high the eye is: from a balcony the street's lamps are below).
+const BEFORE_M: [f32; 5] = [2.0, 5.0, 12.0, 28.0, 60.0];
+const BESIDE: f32 = 0.35;
+const UNDER_M: f32 = 1.2;
+
+/// THE LIGHT ROUND AN EYE IN THE OPEN, over pi: where it is and over the ground before it, each place as much as it is lit.
+/// An eye gets used to what it looks at, and a street's lamps light only the ground near them: counted at the eye alone,
+/// between two lamps, the ship's town square at midnight was the amber sky's, and its yellow and red walls, which stand
+/// in the lamps' light, came out green and purple (2026-12-25).
+fn light_before(eye: Vec3, right: Vec3, up: Vec3, lamps: &[super::light::RoomLight], street: Option<&StreetLight>, open: [f32; 3], under: f32) -> Vec3 {
+    let far = BEFORE_M[BEFORE_M.len() - 1] * (1.0 + BESIDE);
+    let near: Vec<_> = lamps.iter().filter(|l| l.pos.distance_squared(eye) < (far + l.range).powi(2)).copied().collect();
+    // The lamps along a ring's streets stand in no list (street_light.rs).
+    let at = |p: Vec3| Vec3::from_array(super::particle_pool::light_at(p, &near, open)) + street.map_or(Vec3::ZERO, |s| s.at(p));
+    // Level, however far up or down it looks.
+    let ahead = up.cross(right);
+    let mut sum = at(eye);
+    for d in BEFORE_M {
+        for side in [-BESIDE, 0.0, BESIDE] {
+            sum += at(eye + (ahead + right * side) * d - up * under);
+        }
+    }
+    sum / (1 + 3 * BEFORE_M.len()) as f32
+}
+
 /// THE LIGHT THAT FALLS WHERE THE WINDOW'S EYE IS, for what it takes for white: the part the processor knows, taken as
 /// the frame is counted. The sky's own light and what a room's walls send back come with the readings.
 #[derive(Debug, Clone, Copy, Default)]
 struct Falls {
-    /// The lamps' light, and in the open the Sun's or a ring's, over pi.
+    /// The lamps' light, and in the open the Sun's or a ring's, over pi ([`light_before`]).
     here: Vec3,
     /// In a room, or a yard: what its walls send back counts too.
     room: bool,
@@ -254,11 +284,16 @@ pub struct Seen {
     pub white: white::Shown,
     /// The colour of things in the dark, and what tells how dark a pixel is (eye_night.rs); 0 last: never.
     pub night: [f32; 4],
+    /// The light from which on it closes down on a thing by itself, and what is left of a doubling past it (eye_own.rs); the
+    /// share of a colour that stays in the dark, and what a pixel's light is multiplied by to be its nits (eye_night.rs).
+    pub own: [f32; 4],
+    /// The same of what is much darker, by day (eye_own.rs `Dark::told`).
+    pub dark: [f32; 4],
 }
 
 impl Seen {
     /// As a camera set for daylight sees it.
-    pub const PLAIN: Self = Self { white: white::Shown::PLAIN, night: [0.0; 4] };
+    pub const PLAIN: Self = Self { white: white::Shown::PLAIN, night: [0.0; 4], own: [0.0; 4], dark: [0.0; 4] };
 }
 
 /// The renderer's eyes: the counting pass, the numbers it follows and the window's eye.
@@ -284,6 +319,8 @@ pub struct Eyes {
     night: night::Night,
     pub loses_colour: bool,
     pub night_pin: Option<bool>,
+    /// Dev pin (showcase `eye_own`): whether it closes down on bright things by itself, and opens for dark ones.
+    pub own_pin: Option<[bool; 2]>,
     /// The last frame was a view of the world (not a page).
     seeing: Cell<bool>,
     /// How the world was drawn last frame (Settings > Graphics > Ship look); another way is a cut.
@@ -292,7 +329,7 @@ pub struct Eyes {
 
 impl Eyes {
     pub fn new(device: &wgpu::Device, meter: MeterPass) -> Self {
-        Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, night: Default::default(), loses_colour: true, night_pin: None, seeing: Cell::new(false), drawn_as: 0 }
+        Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, night: Default::default(), loses_colour: true, night_pin: None, own_pin: None, seeing: Cell::new(false), drawn_as: 0 }
     }
 
     pub fn window(&self) -> &Eye {
@@ -310,9 +347,15 @@ impl Eyes {
             return Seen::PLAIN;
         }
         let on = |pin: Option<bool>, chosen: bool| pin.unwrap_or(chosen);
+        let exposure = self.window.exposure();
+        let ([closes, opens], used_to) = (self.own_pin.unwrap_or([true; 2]), self.night.used_to());
+        let [from, keeps] = if closes { self.look.own.told(exposure, used_to) } else { [0.0; 2] };
+        let [left, nits] = self.night.told_colours(exposure, &self.look);
         Seen {
-            white: if on(self.white_pin, self.takes_white) { self.white.shown(&self.look.white, self.window.exposure()) } else { white::Shown::PLAIN },
-            night: if on(self.night_pin, self.loses_colour) { self.night.told(self.window.exposure(), &self.look) } else { [0.0; 4] },
+            white: if on(self.white_pin, self.takes_white) { self.white.shown(&self.look.white, exposure) } else { white::Shown::PLAIN },
+            night: if on(self.night_pin, self.loses_colour) { self.night.told(exposure, &self.look) } else { [0.0; 4] },
+            own: [from, keeps, left, nits],
+            dark: if opens { self.look.own.dark.told(exposure, used_to) } else { [0.0; 4] },
         }
     }
 
@@ -421,7 +464,7 @@ impl Renderer {
     pub fn expose_rooms(&self, camera: &mut Camera) {
         let (_, colour, strength) = self.cloud_ref_sun();
         camera.exposure = self.eyes.for_rooms(strength * super::light::luminance(colour));
-        camera.sunlit = self.eyes.look().sunlit;
+        camera.sunlit = self.eyes.look().sunlit_at(camera.exposure);
     }
 
     /// Count `scene`'s light for `eye`, before the glow and the tone curve; true when it was
@@ -436,12 +479,15 @@ impl Renderer {
     /// particles: their colours are chosen for the screen and nothing says so in the motion target.
     pub fn count_light(&mut self, camera: &Camera) {
         let (room, outside, [sky, moon @ ..]) = (self.room_gi.eye_texel().is_some(), self.room_gi.eye_outside(), self.sky_told(1.0));
-        let lamps = match self.room_gi.eye_lamps() {
-            Some(own) => own.iter().filter_map(|&i| self.cur_lights.get(i).copied()).collect(),
-            None => self.cur_lights.clone(),
-        };
+        let lamps: Vec<_> = self.room_gi.eye_lamps().iter().filter_map(|&i| self.cur_lights.get(i).copied()).collect();
         let open = if outside { self.open_light() } else { [0.0; 3] };
-        let here = Vec3::from_array(super::particle_pool::light_at(camera.drawn_from(), &lamps, open));
+        let eye = camera.drawn_from();
+        let here = if outside {
+            let under = self.ring_shade.map_or(UNDER_M, |s| (s.eye_m - 0.5).max(0.0));
+            light_before(eye, camera.right(), camera.up, &lamps, self.street_light().as_ref(), open, under)
+        } else {
+            Vec3::from_array(super::particle_pool::light_at(eye, &lamps, open))
+        };
         self.eyes.falls = Falls { here, room, sky: (outside && sky > 0.0).then(|| Vec3::from_array(moon)) };
         let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Exposure Encoder") });
         // How much of the Sun the finished world leaves in sight, for the glare the eye counts.

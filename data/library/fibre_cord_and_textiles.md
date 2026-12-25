@@ -480,7 +480,7 @@ The game has fibre, rope and cloth as materials and ingredients.
   collected. In Creative, or in Dev if you choose it, a craft uses up no
   materials and wears no tools while the Creative mode switch on the
   Avatar page is on, which it is unless you turn it off, though the
-  Avatar page's Crafting section still wants the fibre, the station and the tools on hand
+  Workshop page still wants the fibre, the station and the tools on hand
   before it lets you press Craft; in Dev, the Cheats page's "Stock all
   materials" button supplies the fibre.
 - **Starting from the default home.** Settings > Gameplay > "Start every

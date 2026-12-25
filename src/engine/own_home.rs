@@ -679,6 +679,9 @@ mod tests {
     /// The own home is the save's only outside Dev: in the Dev mode a save's own home is kept as
     /// it is but not applied until it is picked (Dev builds and sees the default home), and a character with none
     /// keeps the data files' layout.
+    ///
+    /// Seen red 2026-12-23 with the save's home never applied in Dev: "Dev applies the save's home when it
+    /// is the one picked".
     #[test]
     fn a_saved_home_applies_outside_dev_and_when_picked_there() {
         let dir = data_dir("dev_skips");
@@ -713,6 +716,9 @@ mod tests {
 
     /// Nobody's home is gone after a restart: their own standing in Dev, whichever way it came there, is what
     /// the next start stands again; and outside Dev nothing is remembered for it.
+    ///
+    /// Seen red 2026-12-23 with nothing remembered: "Dev, own home standing: true, left: (false, false),
+    /// right: (true, true)".
     #[test]
     fn their_own_home_standing_in_dev_is_remembered() {
         let dir = data_dir("remembered");
@@ -729,6 +735,8 @@ mod tests {
     /// Leaving the Dev mode with the home everyone starts with on the plot costs nobody a home (2026-12-23):
     /// what was just built on it in Dev goes into the data files, not the save, and the home of their own that
     /// the save holds is asked for. With none in the save, the default home stays standing.
+    ///
+    /// Seen red 2026-12-23 with nothing written on leaving: "nothing is left to write into the save".
     #[test]
     fn leaving_dev_writes_the_shared_home_and_asks_for_their_own() {
         let dir = data_dir("leaving_dev");
@@ -760,6 +768,9 @@ mod tests {
 
     /// What is in the machines of their own home waits while the default one stands in its place, and what
     /// was in a machine of neither home goes with it.
+    ///
+    /// Seen red 2026-12-23 with no level kept waiting: "left: ([], ["smelter_0", "sold"]), right:
+    /// (["smelter_0"], ["sold"])".
     #[test]
     fn the_levels_of_their_own_home_wait_while_the_default_one_stands() {
         let dir = data_dir("waiting_levels");
@@ -804,6 +815,8 @@ mod tests {
     /// The page control that moves house (the showcase's `move_into`, for tools and pictures) writes no
     /// shared file in the Dev mode: it is refused while the home everyone starts with stands on the plot, and
     /// with their own picked the house moved into is the character's own from then on.
+    ///
+    /// Seen red 2026-12-23 with the move let through: "nobody moves house in the home everyone starts with".
     #[test]
     fn moving_house_by_the_page_control_in_dev_writes_no_shared_file() {
         let dir = data_dir("control_in_dev");
@@ -827,7 +840,7 @@ mod tests {
         let ship = gui.build.ship_structure.as_ref().expect("a ship");
         let mut tower = HomeDesign::built_in("homestead_tower").expect("the tower house is built in");
         tower.body.finishes.insert("design".into(), "homestead_tower".into());
-        let next = ship.ship_file().assemble(tower, "p1").expect("it fits the plot");
+        let next = ship.ship_file().assemble(tower, "r0-32-0").expect("it fits the plot");
         make_own(gui)?;
         gui.build.ship_structure = Some(next);
         Ok(())

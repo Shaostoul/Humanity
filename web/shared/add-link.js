@@ -76,8 +76,20 @@
     if (h.length < 32 || h.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(h)) return '';
     const bytes = new Uint8Array(h.length / 2);
     for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(h.substr(i * 2, 2), 16);
+    return codeOfBytes(bytes, blake3);
+  }
+
+  function codeOfBytes(bytes, blake3) {
     const hash = (blake3 || (root && root.HosBlake3 && root.HosBlake3.hash))(bytes);
     return base58(Array.from(hash.slice(0, CODE_BYTES)));
+  }
+
+  /** The id a server's list of members has `key` under (chat/chat-members.js): a key in hex by its bytes, so the code
+   *  above, and a bot's name (`bot_...`), which is no key, by its letters. Rust's did.rs fingerprint_of_text. */
+  function idOfKey(key, blake3) {
+    const k = String(key == null ? '' : key);
+    if (k.length === 0 || k.length % 2 !== 0 || !/^[0-9a-fA-F]+$/.test(k)) return codeOfBytes(new TextEncoder().encode(k), blake3);
+    return codeOfBytes(Uint8Array.from(k.match(/../g), (h) => parseInt(h, 16)), blake3);
   }
 
   /** The did:hum identifier a code stands for. */
@@ -126,7 +138,7 @@
     return hex;
   }
 
-  const api = { PATH, CODE_BYTES, isCode, codeOfKey, didOf, link, parse, codeOfHash, keyOfResolution };
+  const api = { PATH, CODE_BYTES, isCode, codeOfKey, idOfKey, didOf, link, parse, codeOfHash, keyOfResolution };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   else root.HosAddLink = api;
 })(typeof window !== 'undefined' ? window : this);

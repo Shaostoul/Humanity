@@ -85,7 +85,8 @@ struct CameraUniforms {
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
-    // ring of the world ship; row 1 = the axis's direction. 80-fragment-shared.wgsl `key_light_dir`.
+    // ring of the world ship; row 1 = the axis's direction, w = 1 while the shadow views look along the
+    // ring's light and not the Sun's. 80-fragment-shared.wgsl `ring_up`.
     ring_light: array<vec4<f32>, 2>,
     // THE LAMPS' REACH (2026-12-22; renderer/light.rs `reach_rows`): one box round every scene
     // light's range, row 0 = its centre, w = 1 while it holds, row 1 = its half size. A fragment
@@ -93,9 +94,22 @@ struct CameraUniforms {
     lamp_reach: array<vec4<f32>, 2>,
     // THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22;
     // renderer/ring_shade.rs): row 0 = the light from overhead, w = the deck's radius from the axis
-    // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
-    // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
+    // (0 outside every ring); row 1 = the light from the ground, w = how much of row 0 the roof's panes
+    // send, 8 bits a colour (`ring_sky`); row 2 xy = the ring's ends along
+    // the axis from ring_light's point, z = how much of the strip's light goes out along the ship, w = its
+    // half width. 80-fragment-shared.wgsl `ring_env`, `ring_along`.
     ring_shade: array<vec4<f32>, 3>,
+    // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
+    // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
+    // lamps lie from the camera. 87-street-lamps.wgsl reads them.
+    street_lamps: array<vec4<f32>, 6>,
+    // THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22; engine/zone_view.rs `ship_lines`):
+    // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
+    // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep
+    // arches round a ring (0: none); row 2 = straight down from the axis, w = the first arch's turn from
+    // there; row 3 = an arch's width, depth and gap off the glass, w = as row 0's for the arches.
+    // 90-fragment-main.wgsl `ship_frame_at`.
+    ship_lines: array<vec4<f32>, 4>,
     // THE EXPOSURE (2026-12-22, renderer/exposure.rs): x = what this frame's light is multiplied by
     // before it is written, y = one over it (a colour chosen for the screen times this lands as it
     // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in
@@ -120,6 +134,11 @@ struct CameraUniforms {
     // in the planet's frame (w: 1 while there are waves to read; which half of the movement layers is this frame's);
     // how much of the sea's steepness is in waves of each length.
     waves: array<vec4<f32>, 8>,
+    // WHOSE LIGHT A PLACE HAS near the world ship (2026-12-23, renderer/ring_shade.rs `RingLights`): row 0 = the key
+    // light on the other side of a ring's glass from the camera, rgb and how strong (sun_color and sun_direction.w
+    // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
+    // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
+    ring_key: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {
@@ -506,6 +525,8 @@ fn obj_prev_model() -> mat4x4<f32> { return object.prev_model; }
 // (A copy of a mesh drawn many times, renderer/copies.rs, rides an object slot whose fade is 0 and
 // brings its own; every other draw's per-instance fade is the zero dummy's.)
 fn obj_lod_fade() -> f32 { return object.model[0].w + g_inst_data.w; }
+// One number the mesh tells its draws (mesh::Mesh::told): how a patch of the sea meets its neighbours.
+fn obj_told() -> f32 { return object.model[1].w; }
 // END OBJECT-SOURCE
 @group(2) @binding(0) var<uniform> material: MaterialUniforms;
 // Per-pixel planet albedo imagery (v0.811): an equirectangular sRGB texture
@@ -670,12 +691,20 @@ fn sun_map_offset(world_pos: vec3<f32>, n_dot_l: f32, n: vec3<f32>) -> f32 {
 // home's inside is drawn) and folds this to the map alone everywhere else;
 // with no slab rows (a one-storey home) it is one compare. 85-room-gi.wgsl
 // holds the test, room_probes::sun_blocked_by_slabs its CPU twin.
+//
+// A place lit by the light on the other side of a ring's glass (80-fragment-shared.wgsl `stand_at`) has its floors
+// asked along ITS light, and no view: every one of them looks along the camera's side's.
+var<private> g_key_dir: vec3<f32>;
+var<private> g_unviewed: bool = false;
 fn sun_shadow_offset(world_pos: vec3<f32>, n_dot_l: f32, n: vec3<f32>) -> f32 {
     g_shadow_tint = vec3<f32>(1.0);
     if (HAS_SLAB_OCCLUSION && room_gi.header.atlas.w > 0u) {
-        if (slab_sun_blocked(world_pos, camera.sun_direction.xyz)) {
+        if (slab_sun_blocked(world_pos, select(camera.sun_direction.xyz, g_key_dir, g_unviewed))) {
             return 0.0;
         }
+    }
+    if (g_unviewed) {
+        return 1.0;
     }
     var vis = sun_map_offset(world_pos, n_dot_l, n);
     // THE NEAR SUN VIEW (2026-11-10, the shadow atlas): the people, furniture
@@ -823,6 +852,12 @@ const SHADOW_SOFT_SHARE: f32 = 32.0;
 // The looks of each of the two where the disk turns with the pixel and the frame, whose mean anti-aliasing takes:
 // in a room at night 4 ms cheaper than 16, and the same picture (2026-12-23).
 const SHADOW_SOFT_TURNED: u32 = 8u;
+// THE STRIP OVER A RING'S DECK is 600 m wide, 2.3 km up (2026-12-25, data/ship/sunline.ron `strip_half_m`): a light wider
+// than this slope from its middle to its edge. Its shadows blur over a metre under a tree's crown, too far for looks spread
+// evenly to find a bench's leg, so they lie the denser the nearer the place. How high over the ground a thing may
+// be and still blur in full, metres.
+const SHADOW_STRIP_SLOPE: f32 = 0.05;
+const SHADOW_STRIP_HIGH_M: f32 = 8.0;
 fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2<f32>, n: vec3<f32>, at: vec3<f32>, spread: f32) -> f32 {
     let rect = shadow_table[base + 4u];
     let info = shadow_table[base + 5u];
@@ -847,7 +882,12 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
     }
     tilt = tilt * vec2<f32>(2.0, -2.0) / rect.z;
     let turned = dot(g_soft_turn, g_soft_turn) > 0.5;
-    let most = max(min(SHADOW_SOFT_MOST / dims, rect.z / SHADOW_SOFT_SHARE) * select(0.4, 1.0, turned), rect.w);
+    let strip = info.w < 0.0 && spread * dims * -info.w > SHADOW_STRIP_SLOPE * row6.w;
+    var widest = min(SHADOW_SOFT_MOST / dims, rect.z / SHADOW_SOFT_SHARE);
+    if (strip) {
+        widest = min(rect.z / SHADOW_SOFT_SHARE, spread * SHADOW_STRIP_HIGH_M / row6.w);
+    }
+    let most = max(widest * select(0.4, 1.0, turned), rect.w);
     look = clamp(look, rect.w, most);
     let first = select(vec2<f32>(1.0, 0.0), g_soft_turn, turned);
     // A Vogel disk, each place a golden angle on from the last.
@@ -856,7 +896,8 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
     var found = 0.0;
     var ahead = 0.0;
     for (var k = 0u; k < taps; k = k + 1u) {
-        let q = clamp(uv + arm * (look * sqrt((f32(k) + 0.5) / f32(taps))), lo, hi);
+        let out = (f32(k) + 0.5) / f32(taps);
+        let q = clamp(uv + arm * (look * select(sqrt(out), out * out, strip)), lo, hi);
         let nearer = min(ndc.z + dot(tilt, q - uv), 1.0) - textureLoad(shadow_atlas, vec2<i32>(q * dims), 0, 0);
         if (nearer > 0.0) {
             found = found + 1.0;
@@ -1554,17 +1595,18 @@ fn ocean_event_crest_calm(p: vec2<f32>) -> vec2<f32> {
     return vec2<f32>(clamp(crest, 0.0, 1.0), calm);
 }
 
-// Geomorph weld window (v0.1041), in units of cell * K where K =
-// px_per_rad / split_px arrives per frame in light4_cone_inner.w - the
-// SELECTION's own pixel-error scale, so the morph tracks the real LOD
-// handoff at any resolution/FOV/split setting. From screen_error_px +
-// the 1.15/0.7 hysteresis: a cell-c leaf is born below ~1.74cK and
-// dies above ~2.86cK; full morph by 1.74cK, and the next level starts
-// morphing at 1.43*(2c)K = 2.86cK - the windows dovetail exactly.
-// (The first attempt hardcoded a guessed scale; every patch collapsed
-// a level early and the sea became giant plates.)
-const WATER_WELD_MORPH_START: f32 = 1.43;
-const WATER_WELD_MORPH_END: f32 = 1.74;
+// HOW FAR APART THE POINTS ARE of the coarsest patch of sea that has this one, metres (2026-12-23,
+// crates/humanity-terrain/src/sea_borders.rs): inside a patch its own spacing (`own_m`), on a border what the draw says of
+// the patch past it (`Borders::code`). It decides which waves lift the point, so every patch that has it puts it at
+// one height. `mark`: 0 inside, 1 to 3 on an edge, 4 to 6 a corner.
+fn sea_cell_m(own_m: f32, mark: f32) -> f32 {
+    let k = u32(mark + 0.5);
+    if (k == 0u) { return own_m; }
+    let code = u32(obj_told() + 0.5);
+    var levels = (code >> (3u * (k - 1u))) & 7u;
+    if (k > 3u) { levels = (code >> (9u + 4u * (k - 4u))) & 15u; }
+    return own_m * f32(1u << levels);
+}
 
 // THE WIND (the v0.1068 foliage wind and its v0.1079/v0.1089 refinements, moved here from
 // vs_main on 2026-11-13 so TAA can evaluate it twice): the object-space position of a vertex of a
@@ -1752,6 +1794,41 @@ fn wind_displace(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, 
     return wind_pos;
 }
 
+// Blades of grass, or flowers, that stand in patches (engine/lawns.rs): of the grass's type, each patch a copy of its
+// mesh and not one tuft of the planet's.
+fn is_lawn() -> bool {
+    return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;
+}
+
+// Where the wind bends a patch's vertex to at clock `t`, in the patch's own measures. The patch stands one high and is
+// stretched to its height, so a vertex's own height says how far up its blade it is: the tip goes the farthest, the
+// foot stays. The gusts run over the lawn as they do over the planet's grass (`wind_displace`, whose numbers these are).
+fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+    var wind = camera.light7_cone_inner;
+    if (dot(wind.xyz, wind.xyz) < 0.25 || wind.w <= 0.0) { wind = vec4<f32>(0.86, 0.0, 0.32, 4.0); }
+    let up_m = vs_model()[1].xyz;
+    let tall = max(length(up_m), 1.0e-3);
+    let up = up_m / tall;
+    let blows = wind.xyz - up * dot(wind.xyz, up);
+    let way = blows / max(length(blows), 1.0e-3);
+    let at = (vs_model() * vec4<f32>(vpos.x, 0.0, vpos.z, 1.0)).xyz;
+    let k = 6.283185307 / 64.0;
+    let gust = 0.65 + 0.35 * sin(k * (at.x * 2.0 + at.z) - 2.236 * k * wind.w * t);
+    let ripple = sin(t * (1.9 + 0.06 * wind.w) + k * (at.x * 37.0 + at.z * 29.0));
+    let lean = min(6.0e-3 * wind.w * wind.w, 0.7);
+    let over = (lean + (0.05 + 0.5 * lean) * ripple) * gust * vpos.y * vpos.y;
+    let moved = (way * over - up * (0.5 * over * over)) * tall;
+    // The rotation of a copy goes by the inverse of its stretch, so turned round it takes the world back to the patch.
+    return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
+}
+
+// Where the wind has a vertex at clock `t`: a lawn's patch by its own rule, every other plant by `wind_displace`, which the
+// shadows' sway shader has word for word (shadow_atlas_sway.wgsl; a lawn's blades cast none).
+fn blown(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, wind_class: f32, t: f32) -> vec3<f32> {
+    if (is_lawn()) { return lawn_sway(vpos, t); }
+    return wind_displace(vpos, vuv_x, grass_phase, is_grass, wind_class, t);
+}
+
 // A lake's sheet: of the sea's type, flat, and no part of the ball of the sea (93-lakes.wgsl).
 fn is_lake() -> bool {
     return material.params.w > 0.5;
@@ -1785,7 +1862,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // instance is: rotate Y onto the local radial up, spin by yaw, scale by
     // the height it stands at, translate to its base. Assembled here as a
     // matrix so the wind + normal code below is shared verbatim with trees.
-    let is_grass = material.params.z >= 22.5 && material.params.z < 23.5;
+    let is_grass = material.params.z >= 22.5 && material.params.z < 23.5 && !is_lawn();
     if (is_grass) {
         let ground_up = normalize(vertex.inst_up_scale.xyz);
         let scl = max(vertex.inst_up_scale.w, 1.0e-4);
@@ -1829,7 +1906,17 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
             vec4<f32>(xz + w2.y, yz - w2.x, 1.0 - sq.x - sq.y, 0.0),
             vec4<f32>(0.0, 0.0, 0.0, 1.0),
         );
-        g_inst_model = mat4x4<f32>(g_inst_rot[0], g_inst_rot[1], g_inst_rot[2], vec4<f32>(vertex.inst_pos_fade.xyz, 1.0));
+        // A stretched copy's mark is its three stretches, in hundredths, as the digits of one whole number.
+        var stretch = vec3<f32>(1.0);
+        if (vertex.inst_grass.w > 1.5) {
+            let n = u32(vertex.inst_grass.w);
+            stretch = vec3<f32>(f32(n & 255u), f32((n >> 8u) & 255u), f32(n >> 16u)) * 0.01;
+        }
+        g_inst_model = mat4x4<f32>(g_inst_rot[0] * stretch.x, g_inst_rot[1] * stretch.y, g_inst_rot[2] * stretch.z, vec4<f32>(vertex.inst_pos_fade.xyz, 1.0));
+        // Its normals go by the inverse, so that they stay square to what was stretched.
+        g_inst_rot[0] = g_inst_rot[0] / stretch.x;
+        g_inst_rot[1] = g_inst_rot[1] / stretch.y;
+        g_inst_rot[2] = g_inst_rot[2] / stretch.z;
         g_inst_xform = true;
     }
     var world_pos = vs_model() * vec4<f32>(vertex.position, 1.0);
@@ -1854,7 +1941,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // params.x (the metallic slot, unused by water) > 0.5 marks the FLAT
     // BACKSTOP shell (v0.1019): the coarse deep-water layer under the
     // wave shell never takes WAVES - but since v0.1043 it DOES take the
-    // geomorph weld below, so its own cross-LOD cracks close too.
+    // borders (sea_cell_m), so its own patches meet too.
     // ── FOLIAGE WIND (type 20, v0.1068) ──────────────────────────────────
     // Static vegetation reads as dead more than any polygon count does, and
     // this is the cheapest large fidelity win available: it needs NO vertex
@@ -1912,10 +1999,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         wind_class = clamp(material.params.w, 0.0, 2.0); // type 19: opt-in
     }
     if (wind_class >= 0.5) {
-        let wind_pos = wind_displace(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
+        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
         // TAA: the same sway at last frame's clock, for the motion target (renderer/taa.rs).
         if (camera.taa.z > 0.5) {
-            prev_local = wind_displace(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
+            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
         } else {
             prev_local = wind_pos;
         }
@@ -1939,39 +2026,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
             let radial = dir_world / r;
             let dir = normalize((inv_model * vec4<f32>(dir_world, 0.0)).xyz);
             let cam_dist = length(camera.view_pos.xyz - world_pos.xyz);
-            // ── GEOMORPH WELD (v0.1042 window, v0.1043 base-position fix) ──
-            // Odd lattice verts carry the half-offset to their two
-            // coarser-level parents in the NORMAL slot (zero on verts that
-            // survive coarsening). weld_w ramps to 1 before the LOD switch
-            // (window = [1.43, 1.74] * |delta| * K, K = px_per_rad/split_px
-            // from the selection itself, in light4_cone_inner.w).
-            let delta = vertex.normal;
-            let dl = length(delta);
-            let weld_k = camera.light4_cone_inner.w;
-            var weld_w = 0.0;
-            if (dl > 0.01 && weld_k > 1.0) {
-                weld_w = smoothstep(
-                    WATER_WELD_MORPH_START * dl * weld_k,
-                    WATER_WELD_MORPH_END * dl * weld_k,
-                    cam_dist,
-                );
-            }
-            // CHORD SAG (v0.1043, the seam the v0.1042 weld still left -
-            // operator: "the vertices seem welded but I keep seeing gaps
-            // along the edges... easiest to notice at dusk/dawn"): this
-            // vert sits ON the sea sphere, but the coarser neighbor draws
-            // that span as a straight triangle EDGE whose midpoint lies
-            // |delta|^2 / 2r INSIDE the sphere (sagitta of a 2|delta|
-            // chord). The v0.1042 weld morphed only the WAVE height, so
-            // the BASE surface still bulged above the coarse chord by
-            // exactly that much at every LOD border - a real crack,
-            // widening with the square of tile size (hence "the slightly
-            // larger tiles"), and at a grazing dusk view a centimetre of
-            // vertical gap smears across many pixels. Drop the vert onto
-            // the chord as it morphs. Applies with NO wave fade gate: far
-            // patches are exact spheres, and exact spheres still crack.
-            var disp = -weld_w * (dl * dl) / (2.0 * r);
-            disp_prev = disp;
+            var disp = 0.0;
             if (material.params.x < 0.5) {
                 // Distance fade (v0.878.2): waves are invisible beyond a
                 // few km, so fading displacement to zero keeps the far
@@ -1999,22 +2054,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                     let p_m = dir * r;
                     let p64 = anchw + dvw;
                     let t = camera.sun_color.w;
-                    // uv.y carries this patch's measured vertex spacing.
-                    let cell_m = vertex.uv.y * WATER_CELL_CODE_SCALE;
-                    // F3 - THE WELD HOLES (environment-program.md 12w): the
-                    // amplitude gates key on per-patch cell_m, which steps
-                    // exactly 2x across a cross-depth border while the gate
-                    // band spans only 1.67x - one side at full wave height,
-                    // the other at zero: a hard displacement crack you can
-                    // see through (worst from underwater). Border verts now
-                    // evaluate the gates at the COARSE neighbour's spacing
-                    // as they geomorph (the same weld_w that already drops
-                    // them onto the coarse chord), so both sides of a seam
-                    // displace identically where they meet. This morphs the
-                    // amplitude GATE only - NOT the wave value (the v0.1044
-                    // lesson: value-morphing halves wave resolution over
-                    // whole patches on this non-subset lattice).
-                    let cell_eff = mix(cell_m, 2.0 * cell_m, weld_w);
+                    // uv.y carries how far apart this patch's points are, the normal where on it this one is.
+                    let cell_m = sea_cell_m(vertex.uv.y * WATER_CELL_CODE_SCALE, vertex.normal.x);
                     var h = 0.0;
                     // TAA: the same surface at the previous clock (p64 is the vertex's own
                     // planet-frame position modulo 64 m, so it holds for last frame).
@@ -2024,22 +2065,22 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                         // together. The fragment stage takes the step back to know which water it looks at.
                         let ahead = sea_flat(camera.waves[4].xyz, dir);
                         let aside = sea_flat(camera.waves[5].xyz, dir);
-                        let moved = sea_moved(dvw, cell_eff, false);
+                        let moved = sea_moved(dvw, cell_m, false);
                         let step = ahead * moved.x + aside * moved.y;
                         h = moved.z;
                         h_prev = h;
                         wind_off_w = (vs_model() * vec4<f32>(step * (fade * shoal), 0.0)).xyz;
                         sea_side_prev = wind_off_w;
                         if (camera.taa.z > 0.5) {
-                            let was = sea_moved(dvw, cell_eff, true);
+                            let was = sea_moved(dvw, cell_m, true);
                             h_prev = was.z;
                             sea_side_prev = (vs_model() * vec4<f32>((ahead * was.x + aside * was.y) * (fade * shoal), 0.0)).xyz;
                         }
                     } else {
-                        h = ocean_wave_height(p_m, p64, t, cam_dist, cell_eff);
+                        h = ocean_wave_height(p_m, p64, t, cam_dist, cell_m);
                         h_prev = h;
                         if (camera.taa.z > 0.5) {
-                            h_prev = ocean_wave_height(p_m, p64, camera.taa.w, cam_dist, cell_eff);
+                            h_prev = ocean_wave_height(p_m, p64, camera.taa.w, cam_dist, cell_m);
                         }
                     }
                     // Ocean disaster events (rung 2): added OUTSIDE the wave
@@ -2052,18 +2093,6 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
                     if (camera.ocean_event[11].w > 0.5) {
                         event_h = ocean_event_height(ocean_event_p2(p_m));
                     }
-                    // NO wave-height morph here (v0.1044). Collapsing odd
-                    // verts onto their parents' mean is textbook CDLOD,
-                    // but this lattice is normalize(barycentric) per patch,
-                    // so a child's edge verts are NOT a subset of the
-                    // parent's - the morph target is wrong, and visually it
-                    // halves the wave resolution over whole patches: the
-                    // operator's "weird basic simple blue tiles... most
-                    // prominent resting at water level" (v0.1041 + v0.1042,
-                    // reproduced in the rig, proven by toggling the morph
-                    // off live). The waves are a continuous field sampled
-                    // at different rates, so their cross-LOD mismatch is
-                    // small; the CHORD SAG above is the real crack.
                     disp_prev = disp + h_prev * fade * shoal + event_h * shoal;
                     disp = disp + h * fade * shoal + event_h * shoal;
                 }
@@ -2090,7 +2119,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         prev_world = water_prev;
     }
     out.motion_prev = (camera.prev_view_proj * prev_world).xyw;
-    // Water meshes carry the geomorph delta in the normal slot (v0.1041);
+    // A sea patch's points carry where they are on it in the normal slot (`sea_cell_m`);
     // their geometric normal is the radial, which the water FS re-derives
     // from position anyway - this keeps the interpolated value sane.
     if (is_sea) {
@@ -2100,6 +2129,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     }
     out.uv = vertex.uv;
     out.pack = vertex.uv;
+    // How far up its blade this is (90-fragment-main.wgsl, type 23).
+    if (is_lawn()) { out.uv = vec2<f32>(0.0, vertex.position.y); }
     // inst_data is the terrain-batch variant's per-patch transport. Grass is
     // never drawn through that variant, so for a grass instance the slot
     // carries the per-tiller ALBEDO instead - which is the only per-instance
@@ -2117,6 +2148,11 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         out.inst_data = vec4<f32>(vertex.inst_grass.xyz, vertex.inst_pos_fade.w);
     } else {
         out.inst_data = vertex.inst_pos_fade;
+        // A pane of glass says which room it stands in (85-room-gi.wgsl `pane_room`, read in frag_tail); x stays 0,
+        // by which the fragment knows it is no copy.
+        if (HAS_ROOM_GI && abs(material.params.z - 1.0) < 0.5 && material.base_color.a < 0.999) {
+            out.inst_data.y = pane_room(world_pos.xyz);
+        }
     }
     return out;
 }

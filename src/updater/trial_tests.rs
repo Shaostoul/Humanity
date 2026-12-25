@@ -49,9 +49,9 @@ fn a_program_that_never_ends_is_stopped_at_the_limit() {
 fn a_file_that_is_no_program_does_not_run() {
     let dir = humanity_core::test_temp::dir("trial_no_program");
     let file = dir.path().join("HumanityOS.exe.update-0.1600.9.part");
-    assert!(trial(&file, "v0.1600.9").is_err(), "a file that is not there ran");
+    assert!(trial(&file, None, "v0.1600.9").is_err(), "a file that is not there ran");
     std::fs::write(&file, vec![7u8; 100_000]).unwrap();
-    assert!(trial(&file, "v0.1600.9").is_err(), "bytes that are no program ran");
+    assert!(trial(&file, None, "v0.1600.9").is_err(), "bytes that are no program ran");
 }
 
 /// The name the download has (`….part`) does not keep a real program from starting: the system's own `whoami`
@@ -62,7 +62,7 @@ fn a_program_under_the_downloads_name_starts() {
     let file = dir.path().join("HumanityOS.exe.update-0.1600.9.part");
     let real = if cfg!(windows) { "C:/Windows/System32/whoami.exe" } else { "/bin/sh" };
     std::fs::copy(real, &file).unwrap();
-    let got = trial(&file, "v0.1600.9").unwrap_err();
+    let got = trial(&file, None, "v0.1600.9").unwrap_err();
     // Both end with a code of their own for a flag they do not know: whoami 1, dash and bash 2.
     let ended = humanity_core::i18n::tf("app_update.why.trial_ended", &[("how", if cfg!(windows) { &1 } else { &2 })]);
     assert_eq!(got, ended, "it did not start");

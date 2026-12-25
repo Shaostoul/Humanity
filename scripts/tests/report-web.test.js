@@ -108,6 +108,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 const ROOT = path.join(__dirname, "..", "..");
 const report = require(path.join(WEB, "shared", "report.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 
 const SPEC = fs.readFileSync(path.join(ROOT, "docs", "design", "blocking-and-safe-mode.md"), "utf8");
 // 10e with its line wrapping undone (a list or a sentence may wrap in the source).
@@ -228,7 +229,7 @@ const CY = "d4".repeat(32);
 const SERVER = "did:hum:4dQe1bVHyiHm1Vh8rWbx2F";
 const MY_KYBER = "my-kyber";
 const kyberOf = (k) => k === ME ? MY_KYBER : "kyber-" + k.slice(0, 4);
-const MAY = "invite,message,trade,voice_message";
+const MAY = "give,invite,message,voice_message";
 const DANGER = "If anyone is in danger right now, contact your local emergency number. This server's admins are volunteers, not police.";
 
 // The reasons file as 10e describes it (the relay team writes the real one).
@@ -348,6 +349,7 @@ async function loadChat(opts = {}) {
   run("shared/roles.js"); // who counts as an admin, as web/chat/index.html loads it before app.js (BUG-332)
   run("shared/friend-pass.js");
   run("shared/reach.js");
+  run("shared/blake3.js");
   run("shared/block.js");
   run("shared/report.js");
   run("shared/key-card.js");
@@ -359,9 +361,11 @@ async function loadChat(opts = {}) {
   run("chat/view/timestampPill.js");
   run("chat/view/messageRow.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
+  run("shared/room-headings.js");
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -405,9 +409,9 @@ async function loadChat(opts = {}) {
   store.setPassServer(SERVER);
   const users = [[ME, "Me_1", opts.myRole || ""], [ANN, "Ann", ""], [BEN, "Ben", ""], [CY, "Cy", ""]]
     .map(([k, name, role]) => ({ public_key: k, name, role, kyber_public: kyberOf(k), online: true }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   // "Anyone" may message me, so DMs from strangers are stored as messages.
-  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   sock.sent.length = 0;
   sock.raw.length = 0;
   state.appended.length = 0;
@@ -695,11 +699,11 @@ test("a DM report carries their messages' inner payloads, the most recent ticked
   const { evidenceText, signed } = relaySide(sock.raw[sock.sent.indexOf(f)]);
   assert.equal(signed, `hum/report/v1\n${ME}\n${BEN}\nharassment\n${hex((await blake3())(new TextEncoder().encode(evidenceText)))}\n${f.ts}`);
 
-  // Then Block ran: the report first, then the pass withdrawn and the note to myself.
+  // Then Block ran: the report first, then the pass withdrawn (the list for my other
+  // devices goes once the server has said what it holds: block-web.test.js).
   assert.ok(store.isBlocked(BEN), "Also block them blocks");
-  assert.deepEqual(sock.sent.map((m) => m.type), ["report_v2", "cert_revoke", "dm_put"], "the report first, then Block");
+  assert.deepEqual(sock.sent.map((m) => m.type), ["report_v2", "cert_revoke"], "the report first, then Block");
   assert.equal(sock.sent[1].serial, S1);
-  assert.equal(sock.sent[2].to, ME, "the block note goes to my own mailbox");
   assert.ok(!sock.sent.some((m) => m.to === BEN), "nothing goes to them");
 
   // Unticked, it does not block.

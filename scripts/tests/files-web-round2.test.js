@@ -562,6 +562,7 @@ test("L. Report on a Media tile sends report_v2 with context media and the item 
   const outside = byId(doc, "files-report-outside-help");
   assert.ok(outside, "the help outside this server for a danger reason");
   assert.equal(byId(doc, "files-report-country").value, "GB", "the language's country first");
+  assert.equal(byId(doc, "files-report-country").getAttribute("aria-label"), "Place", "the word the chat's report says: the list has Hong Kong, Macao and Taiwan too (BUG-743)");
   const link = outside.querySelector("a");
   assert.equal(link.rel, "noopener noreferrer");
   assert.equal(link.target, "_blank");

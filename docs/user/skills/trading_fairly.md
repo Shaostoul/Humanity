@@ -195,8 +195,7 @@ they cannot keep going. That gap is not cheating; it pays for their
 time, their stock and their risk. But it is a reason to trade directly
 when you can, because a direct trade between two people who each value
 what they get keeps that gap in the pockets of the people doing the
-work. The game's trading post, described below, makes the size of that
-gap easy to see. This paragraph is our own reasoning, not a published
+work. This paragraph is our own reasoning, not a published
 rule.
 
 ### The would-you-do-it-again check
@@ -396,89 +395,28 @@ You have more honey than the household needs and want to sell some.
 
 ## How the game models it
 
-(Checked against the code on 2026-12-22: trades with other players are on Play's Market since
-20 December 2026, `src/gui/pages/game_market.rs` and `market_trades.rs`; what the trading post pays
-and the freight door, `src/gui/pages/vendor.rs` and `crates/humanity-systems/src/economy/`.)
+(Checked against the code on 2026-12-24.)
 
-The game has two ways to trade, and both teach something.
+It does not, on purpose. There is no money inside the game: nothing aboard
+is bought, sold or traded, and nothing has a price. What you need, you take
+from the ship's stores; what you do not, you give back, and it is used
+again (`data/ship/stores.ron`). What you want to give somebody, you simply
+give. So trading is practised for real, not in the game:
 
-- **The trading post.** Three trading posts stand in the ship's Commons,
-  the shared hall (`data/machines/ship.ron`): machines you walk up to and
-  use to buy and sell goods for credits. Every good has a
-  base value in `data/trade_goods.ron`, and the post sells to you at
-  125 percent of that value and buys from you at 50 percent, which its
-  window states. Buy something with a base value of 100 credits and you
-  pay 125; sell it straight back and you get 50, so the post keeps 75
-  for its trouble. That is the middleman's share from section 2, made
-  visible, and it is a reason to trade with other players when you can. The file's own notes say the
-  values were set so that one credit is roughly a minute of unskilled
-  work.
-- **Materials are sold by weight, and heavy ones go by the freight door.**
-  Steel, plastic, cloth and the like are priced by the kilogram. When you
-  buy more than your backpack can take, the rest goes straight to your
-  home's storage, and the post says so. When you sell, it lists the
-  materials in your home's storage as well as what you carry, so you
-  never have to haul a tonne of iron yourself. Both work only aboard your
-  own ship; anywhere else you trade what you carry. Finished things are
-  always sold from your backpack, because the post looks at how well
-  each one is made.
-- **Quality changes the price, up to a point.** Tools, clothing and
-  furniture you make by hand are graded by your skill. The trading post
-  pays 0.4 times its usual price for poor work, and it will not buy
-  defective goods at all. For better work it pays more: up to 1.5 times
-  its usual price for good, 2.5 for excellent and 5 for a masterwork,
-  but never more than the parts and your time are worth to the post. A
-  dealer that sells parts and buys finished goods has to keep to that;
-  otherwise anyone could buy the parts, make the piece, sell it back at a
-  profit and do it again, with the dealer paying for every round. Each
-  second of a recipe's making time counts as one credit of work
-  (`making_pays_per_second` in `data/manufacturing.ron`), so careful
-  hand work pays: a masterwork hammer fetches at least three times what a
-  standard one does. A machine's time counts for nothing, because nobody
-  has to stand beside it, so what your home's printer makes is worth its
-  materials and no more. Other players are free to pay more for fine
-  work. The grades are in `data/manufacturing.ron` and the
-  rule in `crates/humanity-systems/src/economy/parts.rs`. Condition is part of value, in
-  the game as in life.
-- **Trades with other players.** Play's Market, the Market page under
-  Play, lets you trade game items directly with another player: press
-  Trade with someone. (The Market page under Life is for real things,
-  and moves nothing in the game.) You both need the desktop app, the
-  same server, and to be online, and your request reaches them if you
-  are friends in Chat or they let anyone send them trade requests.
-  One of you proposes a trade and the other accepts; each side then
-  lists items from their own backpack. Any change to either side's
-  offer clears both confirmations, so nobody can agree to one offer and
-  receive another. You can confirm only while you are actually carrying
-  what you offered, and when both sides have confirmed, each player's
-  game hands over its own side. A worn tool arrives worn and a graded
-  item keeps its grade, so trading is not a free repair. Food is the
-  exception: a trade carries no food's age, so it arrives fresh however
-  old it was (`src/gui/pages/market_trades.rs`). The server
-  records the trade, but it does not hold the goods; the check that
-  you still carry what you offered is the guard.
-- **What a trade does not show you.** It lists the other
-  player's offer by name and count only, not the wear or grade that
-  will arrive with it. So in the game, as in life, ask before you
-  confirm.
+- **The Market page, under Life**, is where people offer real things and
+  real work to each other. It moves no money and takes no share: you agree
+  with the other person, and everything in this guide applies.
+- **The Colony page, under Play**, shows what real goods cost on Earth, by
+  weight and by the year, with where each number came from. That is a good
+  place to practise section 2's checks on a price before you need them.
+- **How well a thing is made** still counts in the game. Tools, clothing and
+  furniture you make by hand are graded by your skill, and a better one
+  lasts longer (`data/manufacturing.ron`). A thing you give keeps its
+  grade and its wear, so what somebody is handed is what you had. In the
+  game, as in life, say so before you give away something worn.
 
-**One setting changes what you keep.** Settings > Gameplay > "Start
-every session from the default home" is off by default, so your credits,
-and goods you bought, sold or traded, are kept between launches. With
-the setting on, only your character carries between launches: credits
-and goods start over at the next launch, and the game keeps a record of
-which trades it has already settled so that none is handed over twice.
-
-What the game simplifies: prices at the trading post are fixed, not set
-by supply and demand; there is no haggling, no written agreement, no
-trading of work, no scales to check, and no tax. Selling and buying at
-the post, and finishing a trade with another player, raise your Trading
-skill a little each time (`data/skills/practice.json`).
-
-The trading post's prices are in `crates/humanity-systems/src/economy/mod.rs`,
-`crates/humanity-systems/src/economy/parts.rs` (what a better grade fetches) and
-`src/gui/pages/vendor.rs`, and the player-to-player trade in
-`src/gui/pages/market_trades.rs` and `src/relay/storage/trading.rs`.
+The Trading skill stands in the skill list with its stages, which say what a
+person can do at each, and nothing you do in the game raises it.
 
 ## You own this when
 
@@ -609,19 +547,10 @@ public domain. Web pages were read on 3 October 2026.
 
 ### Inside this project
 
-- The trading post: `data/trade_goods.ron` (base values and the
-  125 and 50 percent rule), `crates/humanity-systems/src/economy/mod.rs`,
-  `src/gui/pages/vendor.rs`, and the `trading_post` machines in
-  `data/machines/ship.ron`. Quality grades: `data/manufacturing.ron`
-  and `crates/humanity-systems/src/crafting/quality.rs`; what the post pays for a
-  better grade, and the parts' price that limits it,
-  `crates/humanity-systems/src/economy/parts.rs`.
-- Player-to-player trades: `src/gui/pages/market_trades.rs`,
-  `src/gui/trade_types.rs` and `src/relay/storage/trading.rs` (any
-  change to an offer clears both confirmations).
-- The starting balance of 10,000 credits until a birth date is known:
-  the `Wallet` in `crates/humanity-core/src/ecs/components.rs`. The "Start every session from
-  the default home" setting: `src/config.rs` and `src/save_load.rs`.
+- What the ship gives out and takes back: `data/ship/stores.ron` and
+  `crates/humanity-systems/src/stores.rs`. Quality grades:
+  `data/manufacturing.ron` and `crates/humanity-systems/src/crafting/quality.rs`.
+  What goods cost on Earth: `data/market/earth.json`.
 - [Firewood](firewood.md), whose section on units cites NIST Handbook
   130 for the cord and the ban on informal firewood terms, and a state
   consumer protection agency for the list of those terms.

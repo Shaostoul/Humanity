@@ -115,6 +115,10 @@ grows together. The rules that follow from it:
   point (`screen_surface.rs`), and its built-in keyboard zoom is off.
 - **Snapshots draw at 100%** unless one asks for a size (`render_page_png_at`); a page whose
   layout depends on the width should also be seen at 200% on 1280 by 720 (640 by 360 points).
+- **A translation is longer** (Spanish by about a quarter). `src/gui/translation_fit_tests.rs` (2026-12-25) draws the first start
+  and 38 pages in Spanish and in English at 200% on 2560 x 1440 and 1920 x 1080, and names each page where Spanish has more words
+  cut off, out of reach, broken or written over others. `scripts/tests/translation-fit-web.test.js` does it for the website's pages, at
+  200% and on a phone (on GitHub; `HOS_FIT=1` here). No page was worse in Spanish on that day but Settings > Media, mended.
 
 ### Every writing system on the web (decided 2026-12-07)
 
@@ -404,7 +408,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Toggle row | `toggle` (its words flip it, as a `<label>` flips its box: 2026-12-18) | `.hos-toggle` (a `<label>`: words, then a `.hos-check`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | settings_row tokens + checkbox |
 | Progress bar | `progress_bar` | `<progress>` styled | `accent` |
 | Tab bar | `tab_bar` | `.hos-tabs` of `.hos-button.ghost` tabs, the current one `aria-selected="true"`, kept by `web/shared/widgets.js` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.tab-bar` still in `dev.html` | `accent`, `text_on_accent`, `border_radius`, `font_size_body`, `spacing_sm` |
-| Role badge | `role_badge` | `.role-badge.role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
+| Role badge | `role_badge::of`, then `draw` | `.role-badge.role-owner\|role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_owner|admin|mod|verified|donor`, `badge_radius`, `small_size` |
 | Badge | `badge` | `.hos-badge` (the accent; `.success`, `.danger`, `.warning`, `.info`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.badge` still in four pages | passed color + `badge_padding`, `badge_radius`, `small_size`, the ink on it |
 | Badge small | `badge_sm` | `.hos-badge.sm` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | tighter padding |
 | Notice | `alert` (`src/gui/widgets/alert.rs`) | `.hos-alert` (the accent; `.success`, `.warning`, `.danger`) (`web/shared/theme.css`, 2026-12-21; shown on `/widgets`) | the kind's colour, `card_padding`, `border_radius`, `heading_size`, `small_size` |
@@ -425,7 +429,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Modal | `widgets::dialog::dialog` / `dialog_anchored` | `.hos-help-backdrop` + `.hos-help-modal` | `bg_modal`, `bg_card`, `border`, `border_radius_lg`, `card_padding`, `modal_width` |
 | Popup (2026-12-19) | `egui::Frame::popup` on a `layers::area` (the chat's DMs cog menu, `left_panel.rs`) | `.hos-popup`, `.hos-popup-title`, an `<hr>` in it (`web/shared/theme.css`; placed by its caller) | `bg_secondary`, `border`, `font_size_body`, `text_primary`, egui's own menu margin, corner and popup shadow (`--popup-*`) |
 | Pop-up notice (2026-12-23) | `widgets::draw_toasts` (`src/gui/widgets/toasts.rs`), fed by `GuiState::toast` (2.6 s; an error 12 s) and `GuiState::notice` (12 s, one to read): from under the bell with the four corners, else from the bottom middle; long ones wrapped under the bar; takes no click (navigation-redesign.md 13.27) | `hosNotice(words, kind)` in `web/shared/notices.js`, the same places, times and look. Never the browser's own `alert()` (a test holds it at none) | `success`, `accent` or `danger` for the edge and the icon, mixed into `bg_primary` for the piece in the bar, `bg_card` for a box; `text_strong` and `text_primary`; `font_size_body`, `border_radius` |
-| Press-and-hold button (2026-12-19) | `chat.rs` `hold_to_confirm_button` (the icon-sized pinwheel: `widgets::hold_to_confirm`) | `.hos-hold` with `.hold-ring`, `.hold-idle`, `.hold-held` (`web/shared/theme.css`), driven by `holdToConfirm` (`web/shared/hold-confirm.js`) | `bg_card`, `border`, `danger`, `text_primary`, `font_size_small`, `border_radius` |
+| Press-and-hold button (2026-12-19; one press runs it when Settings says "Press once instead of holding", `widgets::held_on`) | `chat.rs` `hold_to_confirm_button` (the icon-sized pinwheel: `widgets::hold_to_confirm`) | `.hos-hold` with `.hold-ring`, `.hold-idle`, `.hold-held` (`web/shared/theme.css`), driven by `holdToConfirm` (`web/shared/hold-confirm.js`) | `bg_card`, `border`, `danger`, `text_primary`, `font_size_small`, `border_radius` |
 | Help button (`?`) | `widgets::help_modal::help_button` (see below) | `.hos-help-btn` | `border`, `text_muted`, `accent` |
 | Help modal | `widgets::help_modal::draw`, drawn over every page each frame | the help modal in `web/shared/shell.js` (`window.hosHelp`) | same as modal |
 | Quest card and chain window (2026-10-30) | `pages/quests.rs` (`active_card`, `step_meter`, `now_block`) and `pages/quests/chain_window.rs` on `widgets::dialog::dialog_scrolling` | none: the website has no quests | `bg_card`, `border`, `accent` (and its faint tint), `success`, `slider_track`, `text_muted` for what is not reached, `border_radius(_lg)`, spacing. The learn-by-doing chains are the Tasks page's suggested cards on both apps, a pattern of their own, each with its `purpose` line and, on a step with a written how-to, Open the how-to (`tasks.suggested_how_to`) |

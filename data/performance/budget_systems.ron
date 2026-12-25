@@ -141,7 +141,9 @@
         // relights the rooms' irradiance probes each frame before the scene
         // pass (renderer/room_probes_gpu.rs, 2026-09-27). gpu.instanced was
         // retired with render_instanced (HDR scene target increment 1).
-        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors"],
+        // gpu.clear_vessels and gpu.vessels_copy: the clear water tanks and pipes, and the picture of
+        // the scene that they bend (renderer/clear_vessels.rs, 2026-12-24).
+        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors", "gpu.clear_vessels", "gpu.vessels_copy"],
         locked: true,
         base_frac: 0.15,
         color: "chart_6",
@@ -208,7 +210,7 @@
         // blur behind a frosted film (2026-11-13, renderer/film_blur.rs): its colour pyramid. And what
         // glossy surfaces mirror (2026-12-22, renderer/reflect.rs), with the sky cube it reads.
         id: "post_process",
-        display: "Screen effects (shade, glow, rays, reflections, anti-aliasing)",
+        display: "Screen effects (shade, glow, rays, reflections, anti-aliasing, looks)",
         category: "gpu",
         // bends, look, outline (2026-12-22, renderer/effect_bend.rs, renderer/effect_looks.rs): hot air and
         // shockwaves, the whole picture's look, and the line round what the use key would work on.
@@ -385,7 +387,7 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.clear_vessels", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
         locked: false,
         base_frac: 0.05,
         color: "chart_1",
@@ -431,6 +433,18 @@
         note: "Choosing and building the generated ship's shell patches while the zone view is on (the Z key). Off, it takes nothing.",
     ),
     (
+        // The homes that stand round you follow you (2026-12-23, engine/surroundings.rs): the frame's
+        // part of it, the swap; they are made ready on a thread of their own.
+        id: "cpu_surroundings",
+        display: "Homes round you",
+        category: "cpu",
+        sources: ["cpu.surroundings"],
+        locked: false,
+        base_frac: 0.02,
+        color: "chart_1",
+        note: "Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between.",
+    ),
+    (
         id: "cpu_vegetation",
         display: "Trees, grass + garden plants",
         category: "cpu",
@@ -470,7 +484,7 @@
         category: "cpu",
         // What a page shows, gathered from the game world only on a frame that draws that page
         // (2026-10-30, docs/design/sim-frame-cost.md S1): the Garden on the Avatar page first
-        // (engine/garden_mirror.rs), and the skill rows on the Skills section and Avatar's Crafting column
+        // (engine/garden_mirror.rs), and the skill rows on Avatar's Skills section and the Workshop
         // (engine/skills_mirror.rs, 2026-11-21: only when the skills moved). Zero on a frame that
         // draws no such page. A page open on the main screen hides the world, and those frames are
         // not measured (frame_costs::discard_frame), so this row shows the cost when a wall screen
@@ -479,7 +493,7 @@
         locked: false,
         base_frac: 0.02,
         color: "chart_8",
-        note: "Gathering what an open page shows from the game world: the Garden on the Avatar page, the skills on the Skills section and Avatar's Crafting column. Paid only on a frame that draws that page; measured when a wall screen in view shows it (a page open on the main screen pauses these measurements).",
+        note: "Gathering what an open page shows from the game world: the Garden on the Avatar page, the skills on Avatar's Skills section and the Workshop. Paid only on a frame that draws that page; measured when a wall screen in view shows it (a page open on the main screen pauses these measurements).",
     ),
 
     // ── VRAM pie: tracked graphics-memory allocations ──
@@ -568,7 +582,7 @@
         // holds its transmittance atlas too, renderer/shadow_transmit.rs.)
         display: "Shadow atlas + anti-aliasing history",
         category: "vram",
-        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.hdr_display", "vram.render_scale", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.sea_waves", "vram.camera_blur"],
+        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.hdr_display", "vram.render_scale", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.clear_vessels", "vram.sea_waves", "vram.camera_blur"],
         locked: false,
         base_frac: 0.02,
         // Not "warning": Grass sits beside it in the wedge and has that one (the Performance page's

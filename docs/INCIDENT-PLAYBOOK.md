@@ -88,6 +88,11 @@ ssh humanity-vps "journalctl -u humanity-relay --no-pager -n 30 | grep -E 'ERROR
    before.) The upgrade after it (BUG-262, 2026-11-07) deletes the mailbox rows still numbered in
    arrival order, on purpose and on every start, so a backup restored to recover them gives
    nothing back: those envelopes are gone.
+   **Going back past the rooms' keep times** (2026-12-24, `docs/design/chat-channels.md` section 9)
+   starts, and deletes: the release before knows no room's own time and no server time in minutes. It
+   puts its own back at 365 days and cleans at that very start, so everything older than a year goes
+   except pinned messages and #announcements. With any room or the server set to keep longer than a
+   year, **roll forward, never back**.
 2. **`could not be checked`: SQLite could not read the file.** Not damage; nothing was moved.
    ```
    ERROR humanity_engine::relay: The relay did not start: /opt/Humanity/data/relay.db could not be checked (unable to open database file).
@@ -198,19 +203,39 @@ ssh humanity-vps "
 Then **update every bot config** that holds the old value (Deploy Bot in GitHub Actions secrets, any local bot dev configs). Bots will fail to identify until they get the new secret.
 
 ### DDoS in progress
+(Checked against the server 2026-12-23. The comparison behind it:
+`docs/reference/research/2026-12-23-ddos-shield/README.md`, section 5.)
+
+**First, which kind.** Does `https://united-humanity.us/health` answer, even slowly?
+
+**It answers but is slow or full** (many real-looking requests):
+1. In the app: Server Settings, ADMIN, Flood defense, attack state **On**. Members keep getting in. Back to
+   Auto afterwards.
+2. See who is asking:
 ```bash
-ssh humanity-vps "tail -50 /var/log/nginx/access.log | awk '{print $1}' | sort | uniq -c | sort -rn | head"
+ssh humanity-vps 'tail -5000 /var/log/nginx/access.log | cut -d" " -f1 | sort | uniq -c | sort -rn | head'
 ```
-If a small set of IPs dominate:
+3. If a few addresses make most of it, block them (the server has `nftables`; `iptables` isn't installed):
 ```bash
-ssh humanity-vps "iptables -I INPUT -s <BAD_IP> -j DROP"
+ssh humanity-vps "nft insert rule inet filter input ip saddr <BAD_IP> drop"      # ip6 saddr for an IPv6 address
+ssh humanity-vps "nft -a list chain inet filter input"                           # shows each rule's handle
+ssh humanity-vps "nft delete rule inet filter input handle <N>"                  # undo; a reboot undoes it too
 ```
-For distributed: tighten nginx rate limit:
-```nginx
-limit_req_zone $binary_remote_addr zone=ws:10m rate=5r/s;
-location /ws { limit_req zone=ws burst=10 nodelay; ... }
-```
-Reload nginx. **Longer term**: TIER 1 #1, switch to Cloudflare proxy.
+4. If one page is being hammered, limit that page with a `limit_req` zone in
+   `/etc/nginx/conf.d/humanity-limits.conf` (three exist), then `nginx -t` and reload.
+5. If crawlers are the load, look at the git mirror first: `scripts/nginx/git.united-humanity.us.conf` sends
+   its pages to GitHub.
+
+**It doesn't answer at all** (the line is full, or the host has cut the address off):
+1. The operator opens a ticket with the host: "my server is under a DDoS attack, please filter it", and asks
+   how long. Look for a notice in the hosting panel first: the plan's monthly traffic limit (3,000 GB) also
+   stops the server.
+2. Say on the second server and the social accounts where people can go meanwhile.
+3. If the host filters, wait. If it can't, the server is rebuilt at a host with included protection and the
+   operator points the DNS there.
+
+Cloudflare's proxy was declined on 2026-08-13 because it reads the public traffic; it stays the operator's own
+last resort.
 
 ### Relay rejecting legit users with "Too many sign-in attempts" or "Welcome! New accounts wait Ns..."
 The anti-spam gates are firing (checked against the code 2026-12-16; the design is

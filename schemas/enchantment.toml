@@ -271,7 +271,7 @@ default = 0.0
 description = """
 The share (0 to 1) of one combat channel's damage the enchanted item stops, on data/equipment.csv's
 scale: it adds to the item's armor_<channel>, and the total over everything worn is capped at 0.85
-per channel (EquipmentRegistry::armor_from_worn in crates/humanity-systems/src/economy/mod.rs), so
+per channel (EquipmentRegistry::armor_from_worn in crates/humanity-systems/src/equipment.rs), so
 0.10 is a large bonus (a mail shirt gives about 0.30 kinetic). For worn items and shields, and on
 a vehicle the same share of that channel's hull damage. A vehicle's flat armor_rating and
 shield_capacity are its own fields, set through stat_modifiers."""

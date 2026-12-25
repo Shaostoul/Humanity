@@ -213,7 +213,7 @@ pub(crate) fn step(state: &mut EngineState, dt: f32) {
         .copied()
         .collect();
     walls.extend(doors_shut_to_walkers(state));
-    let floor = state.gui_state.build.ship_structure.as_ref().map(|s| crowd_nav::floor::floor_rects(s, feet_y)).unwrap_or_default();
+    let floor = state.gui_state.build.ship_zones().map(|s| crowd_nav::floor::floor_rects_in(s, feet_y, Some([x0, z0, x1, z1]))).unwrap_or_default();
     let walk = &mut state.animation.walk;
     let input = NavInput { min: (lo.x, lo.y), max: (hi.x, hi.y), feet_y, walls: &walls, footprints: &walk.furniture, floor: &floor, radius: crowd_nav::BODY_RADIUS_M };
     if walk.nav.ensure(&input, reuse) {

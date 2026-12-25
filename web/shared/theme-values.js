@@ -36,7 +36,7 @@
       text_on_accent: ['text-on-accent'],
       text_primary: ['text'], text_secondary: ['text-secondary'], text_muted: ['text-muted'], text_strong: ['text-strong'],
       success: ['success'], warning: ['warning'], warning_bg: ['warning-bg'], danger: ['danger'], danger_bg: ['danger-bg'], info: ['info'],
-      orbit_line: [], constellation_line: [], badge_admin: ['badge-admin'], badge_mod: ['badge-mod'], badge_verified: ['badge-verified'],
+      orbit_line: [], constellation_line: [], badge_owner: ['badge-owner'], badge_admin: ['badge-admin'], badge_mod: ['badge-mod'], badge_verified: ['badge-verified'],
     },
     inspector: { axis_x: ['axis-x'], axis_y: ['axis-y'], axis_z: ['axis-z'], inspect_bounds: ['inspect-bounds'], inspect_box: ['inspect-box'], inspect_collision: ['inspect-collision'] },
     emoji: { emoji_outline: ['emoji-outline'] },
@@ -67,6 +67,9 @@
       map_space: ['map-space'], map_orbit_planet: ['map-orbit-planet'], map_orbit_moon: ['map-orbit-moon'], map_orbit_minor: ['map-orbit-minor'],
       map_reference: ['map-reference'], map_label: ['map-label'], map_label_minor: ['map-label-minor'], map_label_halo: ['map-label-halo'],
       map_belt: ['map-belt'], map_belt_outer: ['map-belt-outer'], map_room_fill: ['map-room-fill'], map_room_edge: ['map-room-edge'],
+      map_home_free: ['map-home-free'], map_home_taken: ['map-home-taken'], map_home_yours: ['map-home-yours'], map_home_park: ['map-home-park'],
+      map_home_shared: ['map-home-shared'], map_home_street: ['map-home-street'], map_home_cloud: ['map-home-cloud'], map_home_cloud_2: ['map-home-cloud-2'],
+      map_road_done: ['map-road-done'], map_road_now: ['map-road-now'], map_road_next: ['map-road-next'], map_road_later: ['map-road-later'],
     },
     // Buttons and sizes, Menu and corners, and Lines and borders (controls.rs, corners.rs, lines.rs).
     pointed: { hover_fill: ['hover-fill', 'bg-hover', 'bg-card-hover'], hover_outline: ['hover-outline'], hover_glow_color: ['hover-glow-color'], pressed_fill: ['pressed-fill'] },
@@ -99,7 +102,7 @@
   };
   /** These have their variables, and no page asks for them yet: a row for one would change nothing a person
    *  sees (scripts/tests/theme-share-web.test.js keeps the list true). */
-  const unseen = ['map_orbit_moon', 'map_reference', 'group_row_hover', 'row_height', 'header_height', 'button_height', 'input_height', 'map_orbit_width', 'sidebar_width', 'modal_width', 'realm_corner_size'];
+  const unseen = ['map_orbit_moon', 'group_row_hover', 'row_height', 'header_height', 'button_height', 'input_height', 'map_orbit_width', 'sidebar_width', 'modal_width', 'realm_corner_size'];
   /** How many times the value a variable is. */
   const TIMES = { 'space-2xl': 1.5, 'space-3xl': 2 };
 

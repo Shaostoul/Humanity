@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="page_titles.workshop">Workshop, HumanityOS</title>
+  <!-- page-meta: written by scripts/gen-page-meta.js from data/site/page_meta.json and data/i18n/en.json; edit those, not these lines -->
+  <meta name="description" data-i18n-content="page_meta.workshop" content="Every recipe in the game, by the bench it is made at: what it takes, what it makes and how long it takes. The game runs in the desktop app.">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="HumanityOS">
+  <meta property="og:title" data-i18n-content="page_titles.workshop" content="Workshop, HumanityOS">
+  <meta property="og:description" data-i18n-content="page_meta.workshop" content="Every recipe in the game, by the bench it is made at: what it takes, what it makes and how long it takes. The game runs in the desktop app.">
+  <meta property="og:url" content="https://united-humanity.us/workshop">
+  <meta property="og:image" content="https://united-humanity.us/shared/social/og-banner.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" data-i18n-content="page_meta.image_alt" content="HumanityOS: software to unite humanity in peaceful harmony.">
+  <meta name="twitter:card" content="summary_large_image">
+  <!-- /page-meta -->
+  <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/game-example.css?v=4">
+  <!-- .view-toggle, the joined buttons that choose the part. -->
+  <link rel="stylesheet" href="/shared/list-views.css">
+  <style>
+    /* THE WEBSITE'S WORKSHOP: an example of the desktop app's Workshop page (2026-12-24, docs/design/
+       top-menu-and-game-pages.md section 11; src/gui/pages/workshop.rs): the same two parts and the same columns,
+       every recipe to look up (workshop-app.js). Nothing is made here: the game runs in the desktop app. The title,
+       the banner and the buttons are /shared/game-example.css's, as Avatar's are. */
+    #game-panes{scroll-margin-top:var(--space-sm)}
+    #ws-columns{display:grid;gap:var(--space-md);grid-template-columns:var(--ws-columns,minmax(0,1fr))}
+    .ws-col{min-width:0}
+    .ws-col[hidden]{display:none}
+    .ws-col > h2{margin:0 0 var(--space-xs);font-size:var(--text-2xl);color:var(--text)}
+    .ws-col > .game-tint{margin-bottom:0}
+    /* Side by side, each scrolls on its own down to the window's foot. */
+    #ws-columns.side .ws-col{display:flex;flex-direction:column;height:calc(100vh - var(--ws-top,0px) - var(--hos-bottom-h,0px) - var(--space-sm))}
+    #ws-columns.side .ws-col[hidden]{display:none}
+    #ws-columns.side .ws-col > .game-tint,#ws-columns.side .ws-scroll{overflow-y:auto;min-height:0}
+    #ws-columns:not(.side) .ws-col > h2{display:none}
+    .ws-list{list-style:none;margin:0;padding:0}
+    /* About a thousand rows: those out of sight are not laid out until they are near. */
+    #recipe-list li{content-visibility:auto;contain-intrinsic-size:auto 48px}
+    .ws-row{display:block;width:100%;box-sizing:border-box;text-align:left;font:inherit;color:var(--text);background:transparent;border:var(--line);border-color:transparent;border-radius:var(--radius);padding:var(--space-xs) var(--space-sm);cursor:pointer}
+    .ws-row:hover{background:var(--bg-tertiary)}
+    .ws-row[aria-pressed="true"]{background:var(--bg-card);border-color:var(--accent)}
+    .ws-name{display:block;overflow-wrap:anywhere}
+    .ws-facts{display:block;margin:0;font-size:var(--text-sm);color:var(--text-secondary)}
+    .ws-controls{display:flex;flex-wrap:wrap;gap:var(--space-sm);align-items:center;margin-bottom:var(--space-xs)}
+    .ws-controls label{display:flex;align-items:center;gap:var(--space-xs);font-size:var(--text-sm);color:var(--text-secondary);min-width:0}
+    .ws-controls label[hidden]{display:none}
+    .ws-controls select,.ws-controls input{background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-xs) var(--space-sm);color:var(--text);font:inherit;font-size:var(--text-base);min-width:0;max-width:100%;box-sizing:border-box}
+    .ws-controls input{flex:1 1 200px}
+    .ws-count{margin:0 0 var(--space-xs);font-size:var(--text-sm);color:var(--text-muted)}
+    #recipe-card h3{margin:0 0 var(--space-xs);font-size:var(--text-xl);color:var(--text)}
+    #recipe-card h4{margin:var(--space-sm) 0 var(--space-xs);font-size:var(--text-sm);color:var(--text-secondary)}
+    #recipe-card .game-note{margin:var(--space-xs) 0}
+    .ws-goods{margin:0;padding-left:var(--space-lg)}
+    .ws-method{margin:var(--space-xs) 0;font-size:var(--text-sm);color:var(--text-secondary)}
+    .ws-hazard{margin:var(--space-xs) 0;font-size:var(--text-sm);color:var(--warning)}
+    .ws-danger{margin:var(--space-xs) 0;font-size:var(--text-sm);color:var(--danger)}
+    @media (pointer: coarse){.ws-row{min-height:var(--touch-target)}.ws-controls select,.ws-controls input,#ws-parts .view-toggle-seg{min-height:var(--touch-target)}}
+  </style>
+<script src="/shared/safe-markup.js"></script>
+</head>
+<body>
+<script src="/shared/events.js?v=1"></script>
+<script src="/shared/icons.js"></script>
+<script src="/shared/i18n-en.js"></script>
+<script src="/shared/i18n.js"></script>
+<script src="/shared/shell.js" data-active="play"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
+<script src="/shared/settings.js"></script>
+<script src="/shared/eli5.js"></script>
+<div class="eli5-block">
+  <div class="eli5-simple" data-i18n="workshop.eli5_simple">Every recipe in the game: what it takes and what it makes. The game itself runs in the desktop app.</div>
+  <div class="eli5-expert" data-i18n="workshop.eli5_expert">A read-only mirror of the desktop's Workshop page: its columns from data/gui/workshop.json, its recipes from data/recipes.json, which scripts/gen-recipes-json.js writes from the game's recipes, its rock, its printers and its rolling mill. Nothing is made or saved here.</div>
+</div>
+
+<main id="game-page">
+  <div class="game-title">
+    <h1 data-i18n="nav.workshop">Workshop</h1>
+    <span class="game-badge" data-i18n="game_example.badge">Example</span>
+    <div id="ws-parts" class="view-toggle" role="group" data-i18n-aria-label="workshop.part_label" aria-label="Which part of the Workshop is shown">
+      <button type="button" class="view-toggle-seg" id="ws-part-home" aria-pressed="true" data-i18n="workshop.part_home" data-i18n-tip="workshop.part_home_hint" data-tip-desc="What you make by hand, and what the benches and machines in your home make.">Your workshop</button>
+      <button type="button" class="view-toggle-seg" id="ws-part-colony" aria-pressed="false" data-i18n="workshop.part_colony" data-i18n-tip="workshop.part_colony_hint" data-tip-desc="What no home can make: the big machines everyone in the colony shares.">The colony's laboratory</button>
+    </div>
+  </div>
+
+  <!-- The banner: what this example is, and the download. -->
+  <section id="game-banner" class="game-tint tint-magenta">
+    <div class="game-tint-title" data-i18n="workshop.example_title">An example of the Workshop</div>
+    <p data-i18n="workshop.example_lead">Every recipe in the game, to look up. In the desktop app you make them here: at your home's own benches, or on the big machines the whole colony shares. The game runs there, not in a browser.</p>
+    <div class="game-banner-row">
+      <a class="game-get" href="/download" data-i18n="game_example.download" data-i18n-tip="game_example.download_hint" data-tip-desc="Opens the download page for the free desktop app, where the game runs.">Get the desktop app</a>
+    </div>
+  </section>
+
+  <nav id="game-panes" hidden></nav>
+  <!-- The columns of data/gui/workshop.json, which workshop-app.js puts in its order. -->
+  <div id="ws-columns">
+    <section id="ws-benches" class="ws-col">
+      <h2></h2>
+      <div class="game-tint tint-yellow">
+        <p class="game-note" id="ws-lead"></p>
+        <p class="game-note" data-i18n="workshop.no_money">Nothing aboard is bought or sold. Things are printed, shared and recycled.</p>
+        <ul id="ws-bench-list" class="ws-list"></ul>
+        <p class="game-note" id="ws-note"></p>
+      </div>
+    </section>
+    <section id="ws-recipes" class="ws-col">
+      <h2></h2>
+      <div class="ws-controls">
+        <label id="ws-bench-row" hidden><span data-i18n="workshop.bench">Bench</span> <select id="ws-bench" data-i18n-tip="workshop.bench_pick_hint" data-tip-desc="Which bench's recipes the list shows."></select></label>
+        <label><span data-i18n="crafting.categories">Categories</span> <select id="ws-kind" data-i18n-tip="crafting.category_hint" data-tip-desc="Shows only the recipes in this category."></select></label>
+        <input id="recipe-search" type="search" data-i18n-placeholder="crafting.search_placeholder" placeholder="Search recipes, ingredients, or stations..." data-i18n-aria-label="crafting.search_label" aria-label="Search recipes" data-i18n-tip="crafting.search_hint" data-tip-desc="Type part of a name, an ingredient or a station to show only the recipes that match.">
+      </div>
+      <p id="recipe-count" class="ws-count" aria-live="polite"></p>
+      <div class="ws-scroll">
+        <ul id="recipe-list" class="ws-list"></ul>
+        <p id="recipe-empty" class="game-note" hidden data-i18n="crafting.no_search_match">No recipes match your search.</p>
+      </div>
+    </section>
+    <section id="ws-making" class="ws-col">
+      <h2></h2>
+      <div class="game-tint tint-cyan" id="recipe-card" tabindex="-1" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+
+<script src="/shared/amount.js?v=4"></script>
+<script src="/pages/workshop-app.js?v=2"></script>
+</body>
+</html>

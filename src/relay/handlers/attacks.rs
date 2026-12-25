@@ -45,7 +45,7 @@ use humanity_systems::attack_strikes::{self, Judge, No, Strike, Striker};
 use humanity_systems::attack_told::{self, Told, Worth, Yours};
 use humanity_systems::attacks::{self, AttackGround, AttackSystem, Attacks, Level, Person, Runs, Ways, Who};
 use humanity_systems::ai::{self, AISystem, CreatureGround, ShipGround};
-use humanity_systems::economy::EquipmentRegistry;
+use humanity_systems::equipment::EquipmentRegistry;
 use humanity_systems::harm::{self, Harm};
 use humanity_systems::hit_feel::{self, Hit};
 use humanity_systems::people_blows::{self, People, Rules, Stands};
@@ -58,7 +58,7 @@ use humanity_ship::wall_collision::EYE_HEIGHT_M;
 use serde::Deserialize;
 use serde_json::{json, Value};
 
-use super::game_interest::send_to;
+use super::game_interest::send_all;
 use super::game_state::GameWorld;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{GameplayRules, Storage};
@@ -490,6 +490,11 @@ impl ShipAttacks {
         });
     }
 
+    /// Is an attack under way?
+    pub fn under_way(&self) -> bool {
+        self.with(|a| a.now.is_some())
+    }
+
     /// `key` has died, or is up again.
     pub fn down(&mut self, key: &str, down: bool) {
         let Some(p) = self.people.get_mut(key) else { return };
@@ -672,11 +677,15 @@ pub async fn run(state: Arc<RelayState>) {
             drop(conns);
             state.attack_pictures.send_replace(Arc::new(all));
         }
-        for w in words {
-            let to = w.to.map_or_else(|| here.iter().map(|h| h.key.clone()).collect(), |key| HashSet::from([key]));
-            send_to(&state, to, &w.message);
-        }
+        tell(&state, &here, words);
     }
+}
+
+/// Send a step's words, all of them as one message in the relay's queue: in a wave everybody may have one of their
+/// own, and a message a person is more than the queue holds once 256 are on (game_interest.rs `send_all`, 2026-12-23).
+fn tell(state: &RelayState, here: &[Here], words: Vec<Word>) {
+    let all = || -> HashSet<String> { here.iter().map(|h| h.key.clone()).collect() };
+    send_all(state, words.into_iter().map(|w| (w.to.map_or_else(all, |key| HashSet::from([key])), w.message)).collect());
 }
 
 /// The welcome's `attack`: how it stands, null on a server that has none.
@@ -685,7 +694,7 @@ pub async fn welcome_field(state: &RelayState) -> Value {
 }
 
 /// What somebody says of an attack.
-pub async fn handle(state: &RelayState, key: &str, kind: &str, raw: &Value) {
+pub async fn handle(state: &Arc<RelayState>, key: &str, kind: &str, raw: &Value) {
     match kind {
         "game_attack_work" => handle_work(state, key, raw).await,
         "game_attack_strike" => handle_strike(state, key, raw).await,
@@ -730,11 +739,16 @@ async fn handle_aim(state: &RelayState, key: &str, raw: &Value) {
     }
 }
 
-/// A `game_attack_down`: somebody has died, or is up again.
-async fn handle_down(state: &RelayState, key: &str, raw: &Value) {
+/// A `game_attack_down`: somebody has died, or is up again. What they had in their hands can be borrowed meanwhile, where people
+/// can be hurt.
+async fn handle_down(state: &Arc<RelayState>, key: &str, raw: &Value) {
+    let down = raw["down"] == true;
+    let mut harm = Harm::default();
     if let Some(ship) = state.attacks.lock().await.as_mut() {
-        ship.down(key, raw["down"] == true);
+        ship.down(key, down);
+        harm = Harm::from_store(&ship.data);
     }
+    super::lending::on_down(state, key, (down && harm == Harm::Combat).then(|| &raw["hands"])).await;
 }
 
 /// The shipped ship, read once for every test about attacks on it, and where a point of its mall is.

@@ -55,11 +55,12 @@
 //   trunk (30.65, 39.5): the trunk shaft's middle, where every line from the ship enters (home-grid.md
 //         section 5: water, drain, vent, urine, air, oxygen and nitrogen, coolant, power, data). The
 //         machine positions in data/machines/home_cell.ron are measured from it.
-//   berth from (-1.0, 29.0) to (-3.5, 17.5), gap 1.5: where the home's vehicles park (BUG-578,
+//   berth from (-1.0, 27.4) to (-3.5, 15.9), gap 1.5: where the home's vehicles park (BUG-578,
 //         home-grid.md section 12.10), the near half of the street, which runs along x = -6 to -1
 //         (the 6 m path less its 1 m verge): 2.5 m across for a car 1.83 m wide, and 11.5 m along
-//         for two cars nose to tail (the 1975 Nova is 4.85 m), ending 0.5 m short of the front
-//         walk's 3 m (z 29.5 to 32.5). Until the underside's lanes can be walked the hangar berth
+//         for two cars nose to tail (the 1975 Nova is 4.85 m), ending short of the front walk's
+//         3 m (z 29.5 to 32.5) and of the plot's middle (27.5), so the home across the street, turned
+//         half round, parks past it and not beside it. Until the underside's lanes can be walked the hangar berth
 //         under the home cannot be reached (its pod's roller door is locked, home-grid.md section 15,
 //         rung 2) and the open grass is fenced, the hens' forage, so the street's kerb is the one
 //         place a car can be driven away from. What stands on it goes with the home when it moves.
@@ -93,7 +94,7 @@
     kind: "homestead",
     door: (0.0, 31.0),
     trunk: (30.65, 39.5),
-    berth: Some((from: (-1.0, 29.0), to: (-3.5, 17.5), gap: 1.5)),
+    berth: Some((from: (-1.0, 27.4), to: (-3.5, 15.9), gap: 1.5)),
     body: (
         width: 34.0,
         depth: 55.0,

@@ -6,7 +6,7 @@
 //! blueprints marked `shared: true` in data/blueprints/basic.ron: foundations, walls, the window
 //! wall, the roof) are kept by the server instead of in the player's own save, and everyone near
 //! sees them. The server (the relay) keeps one record per piece in a FRAME (crates/humanity-ship/src/
-//! build_frames.rs: a plot, `plot:p3`, or one of the ship's shared spaces, `zone:commons`), its
+//! build_frames.rs: a plot, `plot:r0-38-0`, or one of the ship's shared spaces, `zone:commons`), its
 //! pose measured from the frame's corner. Each game puts the pieces it is told about into its
 //! world marked with a [`SharedPiece`], so they draw, block and shelter like any built piece and
 //! never enter the save.
@@ -14,7 +14,7 @@
 //! WHO MAY BUILD WHERE (the operator, 2026-10-03 and 2026-10-05). The relay decides; the game
 //! asks the same questions first only so a player is told before anything is spent.
 //! - On your own plot you build, and you may take down anything that stands on it.
-//! - On someone else's plot, only with a household permit its holder signed for you on that
+//! - On someone else's plot, only with a household permit to build its holder signed for you on that
 //!   server (`relay::core::pq_crypto::verify_plot_permit`, at most [`PERMIT_MAX_DAYS`] days,
 //!   and the holder can take it back sooner), and you take down only what you put up there.
 //! - In the ship's shared spaces, only people the server gave the `can_edit_ship` rank.
@@ -79,7 +79,7 @@ pub const MAX_PIECES_PER_OWNER: usize = 512;
 pub const MAX_PIECES_PER_WORLD: usize = 4096;
 /// The most pieces one `game_pieces` message carries; a frame with more arrives in numbered parts.
 pub const PIECES_PER_PART: usize = 128;
-/// The longest frame id a message may carry, bytes (`plot:p3` is 7).
+/// The longest frame id a message may carry, bytes (`plot:r0-38-0` is 7).
 pub const MAX_FRAME_LEN: usize = 64;
 /// The longest blueprint id a message may carry, bytes.
 pub const MAX_BLUEPRINT_ID_LEN: usize = 64;
@@ -290,6 +290,7 @@ fn why_clause(why: Why) -> String {
         Why::PermitBad => words::t("building.why.permit_bad").into(),
         Why::PermitTooLong => words::tf("building.why.permit_too_long", &[("days", &PERMIT_MAX_DAYS)]),
         Why::PermitWithdrawn => words::t("building.why.permit_withdrawn").into(),
+        Why::PermitOnlyToComeIn => words::t("building.why.permit_only_to_come_in").into(),
         Why::ShipRank => words::t("building.why.ship_rank").into(),
         Why::Unknown => disagree().into(),
     }
@@ -403,11 +404,11 @@ pub mod msg {
     pub const UNBUILT: &str = "game_unbuilt";
     /// Relay to one game: every piece in a frame (in parts).
     pub const PIECES: &str = "game_pieces";
-    /// Relay to one game: a frame left your view; forget its pieces.
-    pub const FRAME_OUT_OF_VIEW: &str = "game_frame_out_of_view";
+    /// Relay to one game: which frames left your view.
+    pub const VIEW: &str = "game_view";
     /// Relay to one game: your request was refused, and why.
     pub const BUILD_REFUSED: &str = "game_build_refused";
-    /// Relay to one game, every [`super::CHECK_INTERVAL_S`] seconds: the frames in its view with
+    /// Relay to one game, every [`super::CHECK_INTERVAL_S`] seconds: the frames in its view that were ever built in, with
     /// each one's `seq`, and what this player may do now (review of increment 5, findings 1 and 5).
     pub const PIECES_CHECK: &str = "game_pieces_check";
     /// Game to relay: does this household permit of mine work now (ship homes 5b)? Asked after
@@ -442,7 +443,7 @@ pub struct Piece {
     /// Which blueprint (data/blueprints/basic.ron).
     pub blueprint_id: String,
     /// Where it stands, metres from the frame's corner, y up: the BOTTOM centre of its box (the
-    /// renderer's convention, placement.rs). On the metre grid in ship metres ([`canonicalise`]).
+    /// renderer's convention, placement.rs). On the frame's metre grid ([`canonicalise`]).
     pub position: [f32; 3],
     /// Its turn as a quaternion (x, y, z, w): exactly a whole quarter turn about the vertical.
     pub rotation: [f32; 4],
@@ -516,7 +517,7 @@ pub enum ToRelay {
     },
     /// Send this frame's pieces again: after a gap in its `seq`, a check that disagrees, a part
     /// that never came, or to settle a build or take-down whose answer was lost. Any frame, in
-    /// view or not (one out of view comes followed by `game_frame_out_of_view`).
+    /// view or not (one out of view comes followed by a `game_view` that says so).
     #[serde(rename = "game_pieces_request")]
     PiecesRequest { frame: String },
     /// Does this household permit of mine work now (ship homes 5b)? Asked after each welcome and
@@ -527,8 +528,13 @@ pub enum ToRelay {
 }
 
 /// A message from the relay to a game. JSON with its `type` ([`msg`]). `seq` counts each frame's
-/// changes: up by exactly one per piece built or taken down there, from 0 when the relay starts
-/// (every rejoin brings fresh lists, so the restart is harmless).
+/// changes: up by exactly one per piece built or taken down there, from 0 when the relay starts, or from 1 where
+/// pieces stood already (every rejoin brings fresh lists, so the restart is harmless).
+///
+/// A FRAME NOBODY HAS BUILT IN IS NOT SPOKEN OF (2026-12-24). With homes standing all round the ring over a hundred frames
+/// are in view, nearly all of them at 0. So a frame no message names is one with nothing in it, at 0: the first news of
+/// it, at 1, needs no list before it. A frame at 1 or more is named in the lists, in the word that it left the view and in
+/// each check.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type")]
 pub enum FromRelay {
@@ -555,21 +561,23 @@ pub enum FromRelay {
         req_id: Option<u32>,
     },
     /// Every piece in `frame` as of `seq`, to one player: when the frame comes into view, on a
-    /// join, or asked for. At most [`PIECES_PER_PART`] per message, parts numbered from 1; an
-    /// empty frame is one part with no pieces. Asked for a frame out of the player's view, it
-    /// comes all the same, followed by `game_frame_out_of_view`: so a game can settle a build or
-    /// a take-down whose answer it lost wherever it stands, and then forgets the frame.
+    /// join (one nobody has built in is not sent), or asked for. At most [`PIECES_PER_PART`]
+    /// per message, parts numbered from 1; an empty frame is one part with no pieces. Asked for a frame out of
+    /// the player's view, it comes all the same, followed by a [`FromRelay::View`] that says it is gone: so a game can
+    /// settle a build or a take-down whose answer it lost wherever it stands, and then forgets the frame.
     #[serde(rename = "game_pieces")]
     Pieces { frame: String, seq: u64, server_time: f64, part: u32, parts: u32, pieces: Vec<Piece> },
-    /// `frame` left this player's view: forget its pieces until it comes back.
-    #[serde(rename = "game_frame_out_of_view")]
-    FrameOutOfView { frame: String },
+    /// These frames left this player's view: forget their pieces until they come back. One message, however many they are.
+    /// Until 2026-12-24 each was a message, and so was each frame that came, more in one step than the relay's send queue
+    /// holds for everybody.
+    #[serde(rename = "game_view")]
+    View { gone: Vec<String> },
     /// Every [`CHECK_INTERVAL_S`] seconds, to each player in the shared world (review of increment
-    /// 5, findings 1 and 5): each frame in their view with its `seq`, and what they may do now.
+    /// 5, findings 1 and 5): each frame in their view that was ever built in, with its `seq`, and what they may do now.
     /// The relay can skip messages for a socket that fell behind and keep it open (relay.rs
     /// `recv_skipping_lag`), so a game can miss a change, a list, or a frame leaving its view
     /// without a word; this says what it should hold. A frame held at another `seq`, or not held
-    /// at all, is asked for again; a frame held and not listed has left the view. And `ranks`
+    /// at all, is asked for again; a frame held and not listed has left the view (or was never built in). And `ranks`
     /// are the player's ranks as they stand now, so a rank given or taken away mid-session counts
     /// without a rejoin. Sent in order with the frames' news, so the frames' `seq` are exactly
     /// those of the news sent before it.
@@ -621,7 +629,7 @@ pub enum FromRelay {
 pub struct SharedPiece {
     /// The relay's [`Piece::piece_id`].
     pub piece_id: u64,
-    /// The frame it is kept in (`plot:p3`).
+    /// The frame it is kept in (`plot:r0-38-0`).
     pub frame: String,
     /// This player built it ([`Piece::mine`]).
     pub mine: bool,
@@ -639,7 +647,7 @@ pub struct Spent {
 /// engine to send it as a `game_build`.
 #[derive(Debug, Clone)]
 pub struct SharedBuildIntent {
-    /// The frame it goes to (`plot:p3`), from the build request's `shared_frame`.
+    /// The frame it goes to (`plot:r0-38-0`), from the build request's `shared_frame`.
     pub frame: String,
     pub blueprint_id: String,
     /// The ghost's pose, in SHIP metres (`BuildFrame::to_local` makes the wire's pose).
@@ -668,13 +676,14 @@ fn nearest_quarter_turn(q: Quat) -> (u8, f32) {
     best
 }
 
-/// Is `v` more than [`GRID_TOLERANCE_M`] off the metre grid?
+/// Is `v` more than [`GRID_TOLERANCE_M`] off the metre grid laid from 0?
 fn off_the_grid(v: f32) -> bool {
     (v - (v / GRID_M).round() * GRID_M).abs() > GRID_TOLERANCE_M
 }
 
 /// Could the game's own placement (`placement::placement_pose`, what the ghost shows and E
-/// builds) have made `pose` for `bp`? `pose` is in SHIP metres, where the build grid is. The
+/// builds) have made `pose` for `bp`? `pose` is measured from the corner of its FRAME, where the build
+/// grid is laid from (since 2026-12-23; in ship metres until then, when every plot stood on whole ones). The
 /// relay asks this of every shared build, and the game's tests ask it of every pose the
 /// placement makes, so the two cannot disagree. Checked plainest first:
 /// 1. every number is a real number (no NaN, no infinity): `bad_shape`;
@@ -729,8 +738,8 @@ pub fn validate_pose(bp: &Blueprint, pose: &Transform) -> Result<(), Refusal> {
     Ok(())
 }
 
-/// The exact pose the relay keeps and sends for a pose that passed [`validate_pose`], in SHIP
-/// metres like its input: x and z exactly on the grid, the rotation exactly the quarter turn the
+/// The exact pose the relay keeps and sends for a pose that passed [`validate_pose`], in its
+/// frame's metres like its input: x and z exactly on the grid, the rotation exactly the quarter turn the
 /// placement makes (`placement::quarter_turn`), the footprint exactly the blueprint's. The
 /// height (y, and a levelled scale.y) is kept as sent: it comes from the floor and from
 /// levelling, not from a grid. So every game holds the same numbers, and a pose the game's
@@ -780,20 +789,19 @@ pub fn box_inside_frame(frame: &BuildFrame, local: &Transform) -> Result<(), Ref
 
 /// The pose checks the relay runs on a build, in its order, and the pose it then keeps: `local`
 /// (as a `game_build` carries it, measured from `frame`'s corner) must be a pose the placement
-/// can make, checked in ship metres where the grid is ([`validate_pose`]); it is made exact
+/// can make on the frame's own grid ([`validate_pose`]); it is made exact
 /// ([`canonicalise`]); and the exact pose must lie in the frame ([`box_inside_frame`]). Ok holds
 /// the exact pose, measured from the frame's corner, ready to store and send.
 pub fn pose_in_frame(bp: &Blueprint, frame: &BuildFrame, local: &Transform) -> Result<Transform, Refusal> {
-    let ship = frame.to_ship(local);
-    validate_pose(bp, &ship)?;
-    let exact = frame.to_local(&canonicalise(bp, &ship));
+    validate_pose(bp, local)?;
+    let exact = canonicalise(bp, local);
     box_inside_frame(frame, &exact)?;
     Ok(exact)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::placement::{occupied, placement_pose};
+    use super::super::placement::{any_piece, occupied, placement_pose, placement_pose_where};
     use super::super::{Construction, PlanetSite, Structure};
     use super::*;
     use humanity_ship::build_frames::BuildFrames;
@@ -846,9 +854,9 @@ mod tests {
     /// (`placement_pose`: the ghost, and what E builds) makes for every shareable blueprint
     /// passes the relay's `validate_pose`, and `canonicalise` leaves it as it was, so a game
     /// recognises its own build in the relay's list by its box. And the whole check the relay
-    /// runs on a `game_build` (`pose_in_frame`, from the pose measured from plot p2's corner)
+    /// runs on a `game_build` (`pose_in_frame`, from the pose measured from plot r0-30-0's corner)
     /// gives back exactly that pose. Covered: all four turns; grid points, off-grid aims and
-    /// aims near zero; three floor heights; an empty world; a stacked room on p2 (walls on a
+    /// aims near zero; three floor heights; an empty world; a stacked room on r0-30-0 (walls on a
     /// foundation at 0.2 m, a roof on them at 3.2 m); and uneven ground, where levelling makes
     /// walls taller and shorter and a foundation as thin as levelling allows (0.1 m).
     /// Seen red 2026-10-05 with the quarter-turn check inverted (refusing a pose within the
@@ -858,8 +866,8 @@ mod tests {
     /// detail: "0.00 degrees from a whole quarter turn about the vertical" }" (and
     /// `validate_pose_refuses_and_canonicalises` went red with it).
     ///
-    /// Since 2026-12-18 p2 is the generated ship's (21 x 34 m, wherever the generator stands it),
-    /// and the aims inside it and the stacked room are measured from its corner; the seed ship's p2
+    /// Since 2026-12-18 r0-30-0 is the generated ship's (21 x 34 m, wherever the generator stands it),
+    /// and the aims inside it and the stacked room are measured from its corner; the seed ship's r0-30-0
     /// (corner (0, 0, 99), 55 x 89 m) held them at fixed ship metres until then.
     #[test]
     fn every_shareable_pose_the_placer_makes_passes_validate_pose() {
@@ -868,9 +876,9 @@ mod tests {
         let ids: Vec<&str> = shared.iter().map(|b| b.id.as_str()).collect();
         assert!(ids.contains(&"wood_foundation") && ids.contains(&"wood_wall") && ids.contains(&"roof"), "{ids:?}");
         let frames = frames();
-        let p2 = frames.get("plot:p2").expect("plot p2");
-        assert!(p2.size.x >= 18.0 && p2.size.z >= 30.0, "p2 holds the aims below: {:?}", p2.size);
-        // A point on p2's floor, `x` and `z` metres from its corner, in ship metres.
+        let p2 = frames.get("plot:r0-30-0").expect("plot r0-30-0");
+        assert!(p2.size.x >= 18.0 && p2.size.z >= 30.0, "r0-30-0 holds the aims below: {:?}", p2.size);
+        // A point on r0-30-0's floor, `x` and `z` metres from its corner, in ship metres.
         let on_p2 = |x: f32, z: f32| Vec3::new(p2.origin.x + x, p2.origin.y, p2.origin.z + z);
 
         // An empty world, anywhere: validate_pose looks at no frame.
@@ -886,24 +894,24 @@ mod tests {
                         checked += 1;
                     }
                 }
-                // Inside plot p2, the relay's whole check gives back the placer's pose.
+                // Inside plot r0-30-0, the relay's whole check gives back the placer's pose.
                 for (x, z) in [(8.6, 10.4), (8.0, 6.0), (14.5, 24.49)] {
                     let pose = placement_pose(bp, on_p2(x, z), turns, &empty, &reg, None);
                     let local = p2.to_local(&pose);
                     match pose_in_frame(bp, p2, &local) {
                         Ok(exact) => assert!(
                             exact.position == local.position && exact.rotation == local.rotation && exact.scale == local.scale,
-                            "{} on p2 at ({x}, {z}), {turns} turns: {local:?} came back as {exact:?}",
+                            "{} on r0-30-0 at ({x}, {z}), {turns} turns: {local:?} came back as {exact:?}",
                             bp.id
                         ),
-                        Err(r) => panic!("{} on p2 at ({x}, {z}), {turns} turns: refused {r:?}", bp.id),
+                        Err(r) => panic!("{} on r0-30-0 at ({x}, {z}), {turns} turns: refused {r:?}", bp.id),
                     }
                 }
             }
         }
         assert_eq!(checked, shared.len() * 4 * aims.len() * 3);
 
-        // Stacked, on p2: a foundation, four walls on it, a roof on them.
+        // Stacked, on r0-30-0: a foundation, four walls on it, a roof on them.
         let mut room = hecs::World::new();
         let c = on_p2(10.0, 14.0);
         build(&mut room, &reg, "wood_foundation", c, 0);
@@ -950,6 +958,34 @@ mod tests {
         assert_placer_pose_passes(found_bp, &thick, "levelled taller");
     }
 
+    /// THE GRID IS THE PLOT'S OWN (2026-12-23): a piece aimed anywhere on any plot of the ship stands whole metres
+    /// from that plot's corner, as the house on it does, and the relay keeps it. So it does on a plot that stands off the ship's own
+    /// whole metres, as those before Main Street did while the ring's cells were counted in its real metres, and as one on a ship made
+    /// by hand may.
+    ///
+    /// Seen red 2026-12-23 on GitHub (run 51514793710) while the grid was the ship's: "Ann's r0-32-0 permit on Cy's
+    /// r0-32-1: {\"action\":\"build\",\"message\":\"Wood Wall not built: this game and the server disagree about the
+    /// piece; update whichever is older.\",\"reason\":\"off_grid\"...".
+    #[test]
+    fn a_piece_lines_up_with_the_plot_it_stands_on() {
+        let reg = shipped();
+        let (wall, empty) = (reg.get("wood_wall").unwrap(), hecs::World::new());
+        let frames = frames();
+        let mut plots: Vec<_> = frames.frames.iter().filter(|f| f.plot_id().is_some()).cloned().collect();
+        let mut off = plots[0].clone();
+        (off.origin.x, off.origin.z) = (off.origin.x + 0.3, off.origin.z - 62.98987);
+        assert!(off_the_grid(off.origin.x) && off_the_grid(off.origin.z));
+        plots.push(off);
+        for f in &plots {
+            for (x, z) in [(8.6, 10.4), (14.5, 24.49), (20.2, 41.0)] {
+                let pose = placement_pose_where(wall, f.origin + Vec3::new(x, 0.0, z), f.origin, 0, &empty, &reg, None, any_piece);
+                let kept = pose_in_frame(wall, f, &f.to_local(&pose)).unwrap_or_else(|r| panic!("{} at ({x}, {z}): {r:?}", f.id));
+                assert_eq!((kept.position.x, kept.position.z), (x.round(), z.round()), "{}", f.id);
+                assert!(same_box(&kept, &f.to_local(&pose)), "{}: the game knows its own piece again", f.id);
+            }
+        }
+    }
+
     /// WHAT THE RULES REFUSE, AND THE POSE THEY KEEP. From a proper pose (a wood wall on the
     /// grid, turned a quarter), each change is refused with its own code and each change inside
     /// the tolerances accepted: off the grid by 30 cm and 2 mm (half a millimetre passes);
@@ -958,15 +994,15 @@ mod tests {
     /// or the size; the wrong footprint; a height levelling cannot make (a foundation 1 cm under
     /// its least, a wall 3.5 m or 2 m tall); levelled heights that it can make. A pose a hair off
     /// is kept as exactly the placer's, every turn, with plain zeros. In a frame
-    /// (`pose_in_frame`, on p2): the exact pose comes back measured from p2's corner; a
-    /// foundation over p2's line is `outside_frame`; one sunk under the deck or lifted past 40 m
+    /// (`pose_in_frame`, on r0-30-0): the exact pose comes back measured from r0-30-0's corner; a
+    /// foundation over r0-30-0's line is `outside_frame`; one sunk under the deck or lifted past 40 m
     /// is `out_of_bounds`; a bad pose is refused for its pose before its frame is looked at.
     /// Seen red 2026-10-05 with the grid check removed from `validate_pose`: `["30 cm off the
     /// grid: want Some(OffGrid), got None", "2 mm off the grid on z: want Some(OffGrid), got
     /// None"]`.
     ///
-    /// Since 2026-12-18 on the generated ship's p2 (21 x 34 m), measured from its corner; the seed
-    /// ship's p2 (corner (0, 0, 99), 55 x 89 m) at fixed ship metres until then.
+    /// Since 2026-12-18 on the generated ship's r0-30-0 (21 x 34 m), measured from its corner; the seed
+    /// ship's r0-30-0 (corner (0, 0, 99), 55 x 89 m) at fixed ship metres until then.
     #[test]
     fn validate_pose_refuses_and_canonicalises() {
         let reg = shipped();
@@ -1042,16 +1078,16 @@ mod tests {
         let c = canonicalise(bp, &near_zero);
         assert_eq!(c.position.to_array().map(f32::to_bits), [0, 0, 0], "plain zeros: {c:?}");
 
-        // In a frame: plot p2 (21 x 34 m), its corner wherever the generator stands it.
+        // In a frame: plot r0-30-0 (21 x 34 m), its corner wherever the generator stands it.
         let frames = frames();
-        let p2 = frames.get("plot:p2").unwrap();
+        let p2 = frames.get("plot:r0-30-0").unwrap();
         let on_p2 = |x: f32, z: f32| Vec3::new(p2.origin.x + x, p2.origin.y, p2.origin.z + z);
         let ship = placement_pose(bp, on_p2(10.0, 14.0), 1, &hecs::World::new(), &reg, None);
         let exact = p2.to_local(&ship);
         let mut sent = exact.clone();
         sent.position.x += 0.0004;
-        let kept = pose_in_frame(bp, p2, &sent).expect("a proper wall in p2's yard");
-        assert_eq!(kept.position, exact.position, "kept exact, measured from p2's corner");
+        let kept = pose_in_frame(bp, p2, &sent).expect("a proper wall in r0-30-0's yard");
+        assert_eq!(kept.position, exact.position, "kept exact, measured from r0-30-0's corner");
         assert!((kept.position - Vec3::new(10.0, 0.0, 14.0)).length() < 0.5, "the wall stands where it was aimed: {}", kept.position);
         assert_eq!(kept.rotation, quarter_turn(1));
         let over_the_line = p2.to_local(&placement_pose(found, on_p2(4.0, -1.0), 0, &hecs::World::new(), &reg, None));
@@ -1215,20 +1251,20 @@ mod tests {
         let mut with_mine = piece_keys.to_vec();
         with_mine.push("mine");
         assert_eq!(keys(&serde_json::to_value(&mine).unwrap()), sorted(&with_mine), "the builder's own copy says mine");
-        assert_eq!(mine.marker("plot:p2"), SharedPiece { piece_id: 42, frame: "plot:p2".into(), mine: true });
+        assert_eq!(mine.marker("plot:r0-30-0"), SharedPiece { piece_id: 42, frame: "plot:r0-30-0".into(), mine: true });
 
-        let permit = r#"{"issuer":"aabb","aud":"relay.example","plot":"p3","grantee":"did:hum:abc","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}"#;
+        let permit = r#"{"issuer":"aabb","aud":"relay.example","plot":"r0-38-0","grantee":"did:hum:abc","may":"build","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}"#;
         let p: Permit = serde_json::from_str(permit).expect("the plan's permit parses");
-        assert_eq!(keys(&serde_json::to_value(&p).unwrap()), sorted(&["issuer", "aud", "plot", "grantee", "serial", "expiry", "sig"]));
+        assert_eq!(keys(&serde_json::to_value(&p).unwrap()), sorted(&["issuer", "aud", "plot", "grantee", "may", "serial", "expiry", "sig"]));
         // (json text, the variant's type constant, the fields it writes back with)
         let to_relay: Vec<(String, &str, Vec<&str>)> = vec![
             (
-                format!(r#"{{"type":"game_build","req_id":7,"frame":"plot:p3","blueprint_id":"wood_wall","position":[30.0,0.0,42.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[4.0,3.0,0.2],"permit":{permit}}}"#),
+                format!(r#"{{"type":"game_build","req_id":7,"frame":"plot:r0-38-0","blueprint_id":"wood_wall","position":[30.0,0.0,42.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[4.0,3.0,0.2],"permit":{permit}}}"#),
                 msg::BUILD,
                 vec!["type", "req_id", "frame", "blueprint_id", "position", "rotation", "scale", "permit"],
             ),
             (
-                r#"{"type":"game_build","req_id":8,"frame":"plot:p1","blueprint_id":"roof","position":[30.0,3.2,42.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[4.0,0.2,4.0]}"#.into(),
+                r#"{"type":"game_build","req_id":8,"frame":"plot:r0-32-0","blueprint_id":"roof","position":[30.0,3.2,42.0],"rotation":[0.0,0.0,0.0,1.0],"scale":[4.0,0.2,4.0]}"#.into(),
                 msg::BUILD,
                 vec!["type", "req_id", "frame", "blueprint_id", "position", "rotation", "scale"],
             ),
@@ -1245,27 +1281,27 @@ mod tests {
         }
         let from_relay: Vec<(String, &str, Vec<&str>)> = vec![
             (
-                format!(r#"{{"type":"game_built","frame":"plot:p2","seq":5,"server_time":1759500001.5,"piece":{piece_json}}}"#),
+                format!(r#"{{"type":"game_built","frame":"plot:r0-30-0","seq":5,"server_time":1759500001.5,"piece":{piece_json}}}"#),
                 msg::BUILT,
                 vec!["type", "frame", "seq", "server_time", "piece"],
             ),
             (
-                format!(r#"{{"type":"game_built","frame":"plot:p2","seq":5,"server_time":1759500001.5,"piece":{piece_json},"req_id":7}}"#),
+                format!(r#"{{"type":"game_built","frame":"plot:r0-30-0","seq":5,"server_time":1759500001.5,"piece":{piece_json},"req_id":7}}"#),
                 msg::BUILT,
                 vec!["type", "frame", "seq", "server_time", "piece", "req_id"],
             ),
-            (r#"{"type":"game_unbuilt","frame":"plot:p2","seq":6,"piece_id":42}"#.into(), msg::UNBUILT, vec!["type", "frame", "seq", "piece_id"]),
+            (r#"{"type":"game_unbuilt","frame":"plot:r0-30-0","seq":6,"piece_id":42}"#.into(), msg::UNBUILT, vec!["type", "frame", "seq", "piece_id"]),
             (
-                r#"{"type":"game_unbuilt","frame":"plot:p2","seq":6,"piece_id":42,"req_id":9}"#.into(),
+                r#"{"type":"game_unbuilt","frame":"plot:r0-30-0","seq":6,"piece_id":42,"req_id":9}"#.into(),
                 msg::UNBUILT,
                 vec!["type", "frame", "seq", "piece_id", "req_id"],
             ),
             (
-                format!(r#"{{"type":"game_pieces","frame":"plot:p2","seq":6,"server_time":1759500002.0,"part":1,"parts":1,"pieces":[{piece_json}]}}"#),
+                format!(r#"{{"type":"game_pieces","frame":"plot:r0-30-0","seq":6,"server_time":1759500002.0,"part":1,"parts":1,"pieces":[{piece_json}]}}"#),
                 msg::PIECES,
                 vec!["type", "frame", "seq", "server_time", "part", "parts", "pieces"],
             ),
-            (r#"{"type":"game_frame_out_of_view","frame":"plot:p4"}"#.into(), msg::FRAME_OUT_OF_VIEW, vec!["type", "frame"]),
+            (r#"{"type":"game_view","gone":["plot:r0-28-0"]}"#.into(), msg::VIEW, vec!["type", "gone"]),
             (
                 r#"{"type":"game_build_refused","req_id":7,"action":"build","reason":"not_allowed","why":"not_your_plot","message":"Wood Wall not built: ..."}"#.into(),
                 msg::BUILD_REFUSED,
@@ -1277,7 +1313,7 @@ mod tests {
                 vec!["type", "action", "reason", "message"],
             ),
             (
-                r#"{"type":"game_pieces_check","frames":{"plot:p1":4,"zone:commons":0},"ranks":{"can_edit_ship":true,"take_down_any":false}}"#.into(),
+                r#"{"type":"game_pieces_check","frames":{"plot:r0-32-0":4,"zone:commons":0},"ranks":{"can_edit_ship":true,"take_down_any":false}}"#.into(),
                 msg::PIECES_CHECK,
                 vec!["type", "frames", "ranks"],
             ),
@@ -1301,7 +1337,7 @@ mod tests {
         // The check (review of increment 5, findings 1 and 5): each frame in view with its seq,
         // and the ranks as they stand, absent fields false like the welcome's.
         let FromRelay::Check { frames, ranks } = serde_json::from_str(&from_relay[8].0).unwrap() else { panic!("a check") };
-        assert_eq!(frames.into_iter().collect::<Vec<_>>(), vec![("plot:p1".to_string(), 4), ("zone:commons".to_string(), 0)]);
+        assert_eq!(frames.into_iter().collect::<Vec<_>>(), vec![("plot:r0-32-0".to_string(), 4), ("zone:commons".to_string(), 0)]);
         assert_eq!(ranks, Ranks { can_edit_ship: true, take_down_any: false });
         let bare: FromRelay = serde_json::from_str(r#"{"type":"game_pieces_check","frames":{},"ranks":{}}"#).expect("a check with no frame");
         assert_eq!(bare, FromRelay::Check { frames: Default::default(), ranks: Ranks::default() });
@@ -1328,28 +1364,29 @@ mod tests {
     /// from a newer server reads as `unknown` instead of losing the answer.
     /// Seen red 2026-10-12 with `req_id` renamed `request_id` in `PermitStatus`: "a permit that
     /// works: req_id, plot and ok only" failed, left
-    /// `"{\"type\":\"game_permit_status\",\"request_id\":4,\"plot\":\"p1\",\"ok\":true}"`, right
-    /// `"{\"type\":\"game_permit_status\",\"req_id\":4,\"plot\":\"p1\",\"ok\":true}"`.
+    /// `"{\"type\":\"game_permit_status\",\"request_id\":4,\"plot\":\"r0-32-0\",\"ok\":true}"`, right
+    /// `"{\"type\":\"game_permit_status\",\"req_id\":4,\"plot\":\"r0-32-0\",\"ok\":true}"`.
     #[test]
     fn the_permit_check_and_its_answer_read_as_the_wire_says() {
         let permit = Permit {
             issuer: "aabb".into(),
             aud: "relay.example".into(),
-            plot: "p1".into(),
+            plot: "r0-32-0".into(),
             grantee: "did:hum:abc".into(),
+            may: humanity_core::build_permission::PermitMay::ComeIn,
             serial: "00112233445566778899aabbccddeeff".into(),
             expiry: 1_767_225_600,
             sig: "c2ln".into(),
         };
         let check = ToRelay::PermitCheck { req_id: 4, permit };
-        let check_text = r#"{"type":"game_permit_check","req_id":4,"permit":{"issuer":"aabb","aud":"relay.example","plot":"p1","grantee":"did:hum:abc","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}}"#;
+        let check_text = r#"{"type":"game_permit_check","req_id":4,"permit":{"issuer":"aabb","aud":"relay.example","plot":"r0-32-0","grantee":"did:hum:abc","may":"come_in","serial":"00112233445566778899aabbccddeeff","expiry":1767225600,"sig":"c2ln"}}"#;
         assert_eq!(serde_json::to_string(&check).unwrap(), check_text, "the check, exactly");
         assert_eq!(serde_json::from_str::<ToRelay>(check_text).unwrap(), check, "and back");
         assert_eq!(serde_json::to_value(&check).unwrap()["type"], msg::PERMIT_CHECK);
 
         let status = |req_id: u32, ok: bool, why: Option<Why>, again: bool, message: &str| FromRelay::PermitStatus {
             req_id,
-            plot: "p1".into(),
+            plot: "r0-32-0".into(),
             ok,
             why,
             again,
@@ -1360,17 +1397,17 @@ mod tests {
             (
                 "a permit that works: req_id, plot and ok only",
                 status(4, true, None, false, ""),
-                r#"{"type":"game_permit_status","req_id":4,"plot":"p1","ok":true}"#.into(),
+                r#"{"type":"game_permit_status","req_id":4,"plot":"r0-32-0","ok":true}"#.into(),
             ),
             (
                 "a permit taken back: its why and its words",
                 status(5, false, Some(Why::PermitWithdrawn), false, withdrawn),
-                format!(r#"{{"type":"game_permit_status","req_id":5,"plot":"p1","ok":false,"why":"permit_withdrawn","message":"{withdrawn}"}}"#),
+                format!(r#"{{"type":"game_permit_status","req_id":5,"plot":"r0-32-0","ok":false,"why":"permit_withdrawn","message":"{withdrawn}"}}"#),
             ),
             (
                 "ask again later: no why, no words",
                 status(6, false, None, true, ""),
-                r#"{"type":"game_permit_status","req_id":6,"plot":"p1","ok":false,"again":true}"#.into(),
+                r#"{"type":"game_permit_status","req_id":6,"plot":"r0-32-0","ok":false,"again":true}"#.into(),
             ),
         ];
         for (what, m, text) in &rows {
@@ -1382,8 +1419,8 @@ mod tests {
             }
         }
         let newer: FromRelay =
-            serde_json::from_str(r#"{"type":"game_permit_status","req_id":7,"plot":"p2","ok":false,"why":"too_hot"}"#).expect("a newer why still parses");
-        assert_eq!(newer, FromRelay::PermitStatus { req_id: 7, plot: "p2".into(), ok: false, why: Some(Why::Unknown), again: false, message: String::new() });
+            serde_json::from_str(r#"{"type":"game_permit_status","req_id":7,"plot":"r0-30-0","ok":false,"why":"too_hot"}"#).expect("a newer why still parses");
+        assert_eq!(newer, FromRelay::PermitStatus { req_id: 7, plot: "r0-30-0".into(), ok: false, why: Some(Why::Unknown), again: false, message: String::new() });
     }
 
     /// EVERY REFUSAL SAYS WHY IN PLAIN WORDS, ONE SENTENCE PER CASE. Each code the relay sends is

@@ -5,6 +5,8 @@ pub mod account_erase;
 pub mod announce;
 /// One attack on the ship for everybody in the shared world (2026-12-23).
 pub mod attacks;
+/// A person's sealed block list, kept for all their devices (2026-12-24, BUG-437).
+pub mod block_lists;
 pub mod broadcast;
 pub mod chat_gate;
 pub mod chat_rate;
@@ -26,8 +28,13 @@ mod federation_history_tests;
 #[cfg(test)]
 pub(crate) mod federation_phase3_tests;
 pub mod fleet_ledger;
+pub mod lying;
+/// What somebody had in their hands when they went down, lent until the fight is over.
+pub mod lending;
 pub mod friend_passes;
 pub mod game_interest;
+/// Players' movement, one message a beat to each person (2026-12-23).
+pub mod game_moves;
 pub mod game_state;
 /// A server's gameplay rules reaching the games in its shared world (2026-11-21).
 pub mod gameplay_rules;
@@ -36,20 +43,30 @@ pub mod gameplay_rules;
 #[cfg(test)]
 mod server_books_tests;
 pub mod held;
+/// Who is let into whose home: the relay's own list of the permits that worked (2026-12-25).
+pub mod home_doors;
+pub mod home_guests;
+pub mod home_knocks;
+pub mod home_watch;
+pub mod home_shared;
+pub mod home_show_out;
 pub mod home_plots;
+/// A full ship and the homes of people who stay away (2026-12-24).
+pub mod homes_away;
 /// The server's owner (2026-11-20): the claim code, the handover, and the owner's protection.
 pub mod owner;
 /// An admin's role and name commands and the role picker, each refused for the owner (2026-11-20).
 pub mod role_commands;
 /// Key cards (2026-10-22): kept at sign-in, served on request, passed on to linked servers.
+pub mod keep_time;
 pub mod key_cards;
 pub mod live_conns;
 /// Whose offers this server's market shows and takes: nobody's who is banned or muted here.
 pub mod market_access;
+/// The member list: whole at sign-in, then only what changed (2026-12-23).
+pub mod member_list;
 pub mod move_check;
 pub mod msg_handlers;
-/// What a trade's two offers have to be (2026-12-23).
-pub mod trade_offers;
 /// What a mute stops (2026-12-22).
 pub mod mute;
 /// The name a person goes by here, and changing it (2026-12-21).
@@ -68,6 +85,8 @@ pub mod ship_air_events;
 pub mod ship_stores;
 pub mod ship_world;
 pub mod sign_ups;
+/// The shared world as a start finds it in the database, read entry by entry (2026-12-24).
+pub(crate) mod stored_world;
 /// A task given to someone, or a task of theirs changed: the `task_notice` and its push
 /// (notifications rung 3).
 pub mod task_notice;

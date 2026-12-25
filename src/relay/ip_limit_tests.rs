@@ -273,9 +273,9 @@ async fn the_edge_charges_the_address_the_last_proxy_wrote() {
 }
 
 /// Sign up the key of `[seed; 32]` on the relay at `base` through /ws, writing
-/// `X-Forwarded-For: forwarded`; true when the relay refused it as one new account too many from
-/// that address (handlers/sign_ups.rs `NEW_IDENTITY_CAP_SENTENCE`).
-async fn sign_up_refused(base: &str, seed: u8, forwarded: &str) -> bool {
+/// `X-Forwarded-For: forwarded`. True when the relay asks it for a puzzle, as one new account more than
+/// that address makes freely (handlers/sign_ups.rs); false once it is in.
+async fn sign_up_asked(base: &str, seed: u8, forwarded: &str) -> bool {
     use futures::{SinkExt, StreamExt};
     use tokio_tungstenite::tungstenite::{client::IntoClientRequest, Message as WsMsg};
     let dil = humanity_protocol::pq_crypto::DilithiumKeypair::from_seed(&humanity_protocol::pq_crypto::derive_dilithium_seed(&[seed; 32]));
@@ -290,23 +290,21 @@ async fn sign_up_refused(base: &str, seed: u8, forwarded: &str) -> bool {
     sock.send(WsMsg::Text(identify.to_string().into())).await.unwrap();
     let challenge: serde_json::Value = serde_json::from_str(&sock.next().await.unwrap().unwrap().into_text().unwrap()).unwrap();
     let nonce = challenge["nonce"].as_str().expect("a challenge").to_string();
+    if !challenge["puzzle"].is_null() {
+        return true;
+    }
     sock.send(WsMsg::Text(crate::relay::audience::test_identify_response(&dil, crate::relay::audience::TEST_AUDIENCE, &nonce, &pubkey).to_string().into())).await.unwrap();
-    let refused = tokio::time::timeout(Duration::from_secs(10), async {
+    let came_in = tokio::time::timeout(Duration::from_secs(10), async {
         while let Some(Ok(msg)) = sock.next().await {
-            let Ok(text) = msg.into_text() else { continue };
-            if text.contains(crate::relay::handlers::sign_ups::NEW_IDENTITY_CAP_SENTENCE) {
+            if msg.into_text().is_ok_and(|text| text.contains("\"peer_list\"")) {
                 return true;
-            }
-            if text.contains("\"peer_list\"") || text.contains("\"channel_list\"") {
-                return false;
             }
         }
         false
-    })
-    .await
-    .unwrap_or(false);
+    });
+    assert!(came_in.await.unwrap_or(false), "newcomer {seed} was asked for nothing and is not in");
     let _ = sock.close(None).await;
-    refused
+    false
 }
 
 /// THE WEBSOCKET'S PER-ADDRESS LIMITS READ THE ADDRESS THE EDGE DECIDED. The relay lets one
@@ -314,7 +312,7 @@ async fn sign_up_refused(base: &str, seed: u8, forwarded: &str) -> bool {
 /// `X-Forwarded-For` entry, the one a client writes, so a client writing a new one on every
 /// connection was a new address each time. Now: from a connection that is not a trusted proxy,
 /// six sign-ups each writing a different `X-Forwarded-For` are one address, and the sixth is
-/// refused; through nginx on loopback, the six different addresses nginx names are six people.
+/// asked for a puzzle (refused, until 2026-12-24); through nginx on loopback, the six different addresses nginx names are six people.
 ///
 /// Seen red 2026-10-22 with headers believed from any connection (the `trusts(peer)` check taken
 /// out of client_addr.rs `client_ip`): "a written X-Forwarded-For escaped the new-account cap /
@@ -323,16 +321,16 @@ async fn sign_up_refused(base: &str, seed: u8, forwarded: &str) -> bool {
 async fn the_websockets_limits_read_the_address_the_edge_decided() {
     let (direct, base) = relay().await;
     direct.ip_limits.set_trusted(TrustedProxies::none());
-    let mut refused = Vec::new();
+    let mut asked = Vec::new();
     for i in 0..6u8 {
-        refused.push(sign_up_refused(&base, 100 + i, &format!("203.0.113.{i}")).await);
+        asked.push(sign_up_asked(&base, 100 + i, &format!("203.0.113.{i}")).await);
     }
-    assert_eq!(refused, vec![false, false, false, false, false, true], "a written X-Forwarded-For escaped the new-account cap");
+    assert_eq!(asked, vec![false, false, false, false, false, true], "a written X-Forwarded-For escaped the count of new accounts");
 
     let (_proxied, base) = relay().await;
-    let mut refused = Vec::new();
+    let mut asked = Vec::new();
     for i in 0..6u8 {
-        refused.push(sign_up_refused(&base, 110 + i, &format!("203.0.113.{i}")).await);
+        asked.push(sign_up_asked(&base, 110 + i, &format!("203.0.113.{i}")).await);
     }
-    assert_eq!(refused, vec![false; 6], "through nginx, six addresses are six people");
+    assert_eq!(asked, vec![false; 6], "through nginx, six addresses are six people");
 }

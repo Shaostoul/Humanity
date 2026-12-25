@@ -73,6 +73,13 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         let does = |a: GA| acts.contains(&a);
         let back = pressed && does(GA::MenuBack);
 
+        // The screenshot key (engine/pictures.rs), on every screen and over every panel: except a key
+        // that is being typed into a text box, for a person who gave it a letter.
+        if pressed && !event.repeat && does(GA::Screenshot) && !(event.text.is_some() && state.egui_ctx.egui_wants_keyboard_input()) {
+            crate::engine::pictures::asked(&mut state.gui_state);
+            return;
+        }
+
         // Hold-to-free-the-cursor (v0.735, Alt as shipped): reconcile_cursor reads this every
         // frame. Its own flag, apart from `alt_held`, which says only that Alt is down.
         if does(GA::FreeCursor) {
@@ -233,8 +240,8 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             state.gui_state.world_dev.show_system_overlay = !state.gui_state.world_dev.show_system_overlay;
             return;
         }
-        // The debug console (F12 as shipped): the latest log lines over everything. Toggled here
-        // with the other developer keys since 2026-12-08 (the console used to read F12 itself).
+        // The debug console (F7 as shipped; F12 until 2026-12-24, now the screenshot key): the latest log
+        // lines over everything.
         if pressed && does(GA::DebugConsole) {
             state.gui_state.shell.debug_console_visible = !state.gui_state.shell.debug_console_visible;
             return;
@@ -330,6 +337,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         if does(GA::PushToTalk) {
             state.gui_state.calls.voice_ptt_held = pressed;
         }
+        // Held to put down what is in the hand (engine/giving.rs, 2026-12-23); let go of on any screen.
+        if does(GA::DropThing) && (!pressed || (state.gui_state.shell.active_page == GuiPage::None && !egui_consumed)) {
+            state.giving.key_down = pressed;
+        }
 
         // Clipboard image paste (Ctrl+V as shipped) — detected HERE at the
         // raw winit layer because egui-winit intercepts the
@@ -400,7 +411,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 state.gui_state.build.showroom_confirm = false;
                 state.controller.showroom_lock = false;
                 state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-                state.camera.position = state.showroom_return_pos;
+                state.put_eye(state.showroom_return_pos);
                 if was_picker {
                     state.gui_state.leave_world();
                 }
@@ -645,8 +656,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // A built bed (sleep) or chest (open): engine/built_uses.rs.
             } else if crate::engine::death_pack::activate(state) {
                 // A pack left where you fell: take back what fits (engine/death_pack.rs).
+            } else if crate::engine::giving::activate(state) {
+                // Something that was put down: pick it up (engine/giving.rs).
             } else if crate::engine::effects_row::activate(state) {
                 // A stand of the effects row, in Developer mode: its panel (engine/effects_row.rs).
+            } else if crate::engine::home_door::activate(state) {
+                // The gate of a home that is not open to you: a knock (engine/home_door.rs).
             } else if state.gui_state.build.selected_machine.is_some() {
                 // Not looking at any machine but a card is pinned: E closes it
                 // (so "[E] close" works from anywhere, not just at the machine).
@@ -677,7 +692,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // so the station works wherever the card says "Here: Change
                 // Outfit", against a wall included (review of ship homes
                 // increment 7: a room box stops short of its walls).
-                let pages = crate::gui::pages::hud::room_at(&state.gui_state.world.room_bounds, state.camera.position)
+                let pages = crate::gui::pages::hud::room_here(&state.gui_state, state.camera.position)
                     .map(|r| r.action_pages.clone())
                     .unwrap_or_default();
                 let opens = |page: &str| pages.iter().any(|x| x == page);
@@ -775,6 +790,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             && !state.gui_state.build.showroom_active
         {
             crate::engine::held_light::toggle(state);
+            return;
+        }
+
+        // H goes back from a copy of a home you look round (engine/home_look.rs).
+        if does(GA::GoBackHome) && pressed && state.gui_state.shell.active_page == GuiPage::None && state.gui_state.homes.look.now.is_some() {
+            state.gui_state.homes.look.ask = Some(crate::gui::home_look::Ask::Back);
             return;
         }
 

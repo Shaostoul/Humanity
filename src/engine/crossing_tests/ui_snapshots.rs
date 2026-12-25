@@ -208,7 +208,7 @@ fn find_snapshot(name: &str, query: &str, distance_m: f64) {
     render_page_png(name, 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            let shipped = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+            let shipped = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship");
             ship_view_state(state, shipped, true);
             state.homes.home_machines = humanity_systems::grow_machines::load_home(&data.join("machines/home_cell.ron"));
             let ship = state.build.ship_structure.as_ref().unwrap();
@@ -315,7 +315,7 @@ fn snapshot_hud_general_services_hall() {
     render_page_png("hud_general_services_hall", 2560, 1440, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship");
             state.world.room_bounds = humanity_ship::room_types::RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
             state.build.ship_structure = Some(ship);
         }
@@ -357,7 +357,7 @@ fn snapshot_death_screen_wake_solo() {
     render_page_png("death_screen_wake_solo", 2560, 1440, |ctx, theme, state| {
         if !state.homes.wake.filled {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship");
+            let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship");
             let home = humanity_systems::grow_machines::load_home(&data.join("machines/home_solo.ron")).expect("home_solo.ron");
             let listed = humanity_ship::respawners::usual_first(&crate::engine::wake::places_for(&ship, Some(&home)), None);
             state.homes.wake.places = crate::engine::wake::entries(&listed);
@@ -436,6 +436,102 @@ fn snapshot_your_home_phone() {
         }
         crate::gui::pages::your_home::draw(ctx, theme, state);
     });
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
+/// The Workshop at home with every recipe of the game (crossing_tests/workshop.rs `at_home`), `recipe` open: `stocked`
+/// puts what it takes in the backpack and home storage, the last part 2 short in both together.
+fn workshop_picture(name: &str, size: (u32, u32), phone: bool, recipe: Option<&str>, stocked: bool) {
+    let mut home = super::workshop::at_home(name);
+    if let Some(id) = recipe {
+        let idx = home.acting.craft_recipes.iter().position(|r| r.id == id).unwrap_or_else(|| panic!("the recipe {id} is listed"));
+        home.acting.craft_selected = Some(idx);
+        let r = home.acting.craft_recipes[idx].clone();
+        if r.station_required == "dock_printer_0" {
+            home.acting.workshop_part = crate::gui::pages::workshop::Part::Colony;
+        }
+        let last = r.inputs.len().saturating_sub(1);
+        for (i, (id, need)) in r.inputs.into_iter().enumerate().filter(|_| stocked) {
+            let slot = crate::gui::GuiItemSlot { item_id: id.clone(), name: id.clone(), quantity: need / 3, ..Default::default() };
+            home.world.inventory_items.push(Some(slot));
+            home.homes.home_stock.insert(id, if i == last { (need - need / 3).saturating_sub(2) } else { need });
+        }
+    }
+    let home = std::cell::RefCell::new(Some(home));
+    let draw = |ctx: &egui::Context, theme: &crate::gui::theme::Theme, state: &mut GuiState| {
+        if let Some(g) = home.borrow_mut().take() {
+            take_home(state, g);
+        }
+        crate::gui::pages::workshop::draw(ctx, theme, state);
+    };
+    if phone {
+        let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+        crate::gui::ui_snapshots::render_page_png_covered(name, size.0, size.1, 200.0, bars, |ctx, theme, state| {
+            theme.touch_style(ctx);
+            draw(ctx, theme, state);
+        });
+    } else {
+        render_page_png(name, size.0, size.1, |ctx, theme, state| draw(ctx, theme, state));
+    }
+}
+
+/// The Workshop as it opens on his TV, with a recipe open in half of it, and on a phone held upright; and the colony's
+/// laboratory with a spacecraft pod open.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_workshop() {
+    humanity_core::platform::device::set_phone_preview_here(Some(false));
+    workshop_picture("workshop", (2560, 1440), false, None, false);
+    workshop_picture("workshop_recipe", (1280, 1100), false, Some("craft_wrench"), true);
+    workshop_picture("workshop_colony", (1280, 1500), false, Some("build_spacecraft_pod"), true);
+    workshop_picture("workshop_phone", (824, 1830), true, None, false);
+    humanity_core::platform::device::set_phone_preview_here(None);
+}
+
+/// The map of the ship's homes on Your home, wide: the whole ring, its streets and one home, with
+/// made-up neighbours, the first day's, when only the homes beside Main Street are open, and a full
+/// ship's: a bunk offered, and a place on the transport list.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_home_map() {
+    use crate::gui::pages::home_map::{plan, tests::{made_up, Day}};
+    let pictures = [
+        ("home_map", plan::WHOLE, Day::Settled),
+        ("home_map_streets", plan::STREETS, Day::Settled),
+        ("home_map_one", plan::ONE, Day::Settled),
+        ("home_map_before", plan::WHOLE, Day::Before),
+        ("home_map_first_day", plan::STREETS, Day::First),
+        ("home_map_bunk", plan::WHOLE, Day::BunksLeft),
+        ("home_map_list", plan::STREETS, Day::OnTheList),
+    ];
+    for (name, stop, day) in pictures {
+        crate::gui::ui_snapshots::render_page_png(name, 1600, 1100, |ctx, theme, state| {
+            made_up(&mut state.homes.home_map, stop, day);
+            crate::gui::pages::your_home::draw(ctx, theme, state);
+        });
+    }
+}
+
+/// The same on a phone, where the ring stands upright and the map shows though the home does not.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_home_map_phone() {
+    use crate::gui::pages::home_map::{plan, tests::{made_up, Day}};
+    humanity_core::platform::device::set_phone_preview_here(Some(true));
+    let bars = crate::gui::visible_area::Covered { left: 0.0, top: 24.0, right: 0.0, bottom: 48.0 };
+    let pictures = [
+        ("home_map_phone", plan::WHOLE, Day::Settled),
+        ("home_map_phone_streets", plan::STREETS, Day::Settled),
+        ("home_map_phone_before", plan::WHOLE, Day::Before),
+        ("home_map_phone_bunk", plan::WHOLE, Day::BunksLeft),
+        ("home_map_phone_list", plan::WHOLE, Day::OnTheList),
+    ];
+    for (name, stop, day) in pictures {
+        crate::gui::ui_snapshots::render_page_png_covered(name, 824, 3000, 200.0, bars, |ctx, theme, state| {
+            made_up(&mut state.homes.home_map, stop, day);
+            crate::gui::pages::your_home::draw(ctx, theme, state);
+        });
+    }
     humanity_core::platform::device::set_phone_preview_here(None);
 }
 

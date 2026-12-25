@@ -589,6 +589,96 @@
       "date": "2026-12-23",
       "decision": "The town hall's roof is thickly planted all over, with walkways and driveways for repair crews: \"I feel like we should just have dense vegetation throughout. With walkways/driveways for repair crews of course.\" It replaces the sedum look, a flat pattern of two colours that read as camouflage paint. Homesteads plans it (plants, soil depth, what carries it, frame cost, one picture for him first) after the first 56 homes and the floor map. Whether he means the whole ring as well was asked the same evening.",
       "why": "He asked why the roof is this grass texture and what would realistically make sense there. For the air it changes nothing: the 1,744 m2 cover about 20 people's breathing of about 16,600 on a ring, whose plants already balance everybody's breath (ship-life-support.md 12.3). It is for the place, and because a flat roof inside a ring is floor that somebody paid for."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "Before invite day the main server needs a known monthly traffic allowance. The host (Namecheap) suspends a VPS until the next month when its limit is reached (AUP section 11, read 2026-12-23); more can be ordered at 10 dollars per 100 GB. Measured: 337 GB sent in 6.35 days, 10 GB on 2026-12-22 of which about 8 are crawlers reading the code mirror; 200 people walking would send about 53 GB an hour. The operator looks up the plan; a helper prepares closing the mirror to crawlers; the comparison of DDoS shields is docs/reference/research/2026-12-23-ddos-shield/.",
+      "why": "A server switched off for the rest of the month by its own success is the worst way for an invitation to end. A shield that reads the traffic (Cloudflare) was declined on 2026-08-13 and stays the last resort."
+    },
+    {
+      "date": "2026-12-23",
+      "decision": "The world gets a line to wait in: a number, an honest range of minutes, chat and your own world meanwhile, the place kept when a connection drops (operator: \"Can we add a join queue where people can sit and wait for their spot in line to join?\"). First thing after the crowd fixes, claude/world-line.",
+      "why": "200 places in the shared world, and an invitation that could bring many more."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "v0.1599.0 went out as ONE release with Light and surfaces' 32 layers in it, instead of one without them the evening before and another the same night.",
+      "why": "The operator waits for the lighting before he records a video, a release costs an hour of his one PC, and at most two a day are allowed. The lighting changes nobody had seen in a running game were looked at in the release's own exe before the notes named them: that found the shower's glass opaque white, rooms by day too dim and green, and lit windows without their room. The first two were cured and the exe built again (an hour); the third waits for the next release."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "The operator's three wishes of the night: stones and everything else softer, fractally detailed and visibly lived in (Homesteads the stones' shape, Light the surface); procedural art on things: fractals, mandalas, fun graffiti, chalk (3D models, six pictures first); a place that looks lovely, lively, happy, healthy, morale boosting (Homesteads, one block of Main Street first).",
+      "why": "\"I wanna make things look lived in and not so bland.\" One wall, one block and six pictures first, because the operator judges by pictures and one working comes before many."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "The operator's order of work: function and security first, then what makes pictures (townspeople, light, textures, art). 20 frames a second is enough for now; the alien invasion and the coin work wait. New wishes: lines and reflectors on the roads, and chalk, graffiti and sidewalk art that glow in the dark.",
+      "why": "\"I want to focus on what's most important functionally/security first.\" Said when the week's usage stood at 93%."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "A home belongs to a key; when a server is full, the home of whoever has been away longest, over a month, goes to the next person who asks (operator: \"Each home must be tied to a user key. If the key doesn't respond on the chat server within a month the home slot is freed if/when the server(s) is full.\"). Any sign-in counts, a home keeps its own private date, and what stood on it is packed for its owner. Answers question 19 of ship-homes-and-logistics.md.",
+      "why": "Homes are for people who use them, but nobody should lose one while another is free, nor lose what they built. Hidden people have no last-seen date, so that field cannot decide it."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "Rooms keep their messages for one year by default (365 days, 0 keeps for ever, changeable in Server Settings); pinned messages and everything in #announcements stay. A server still on the old default moves once at start (BUG-469).",
+      "why": "Operator: \"Works for me.\" A chat that keeps everything for ever is a privacy fault nobody was told about."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "Town centres are named villages (about 2,100 homes), a ring is a state (about 17,000) and the ship a small country. Villages vote on their style, a ring's inhabitants on its name, climate and outside paint; votes show counts, never names. One Places page replaces Maps, Your home and the Colony pieces, with cards within cards for the ship and for Earth, and lists the fixed rules beside the votable ones.",
+      "why": "Operator: \"That unintentionally follows perfectly what we need in real life\" and \"That way it's easy to find them all in one places\" (the Places page). The Earth example is Silverdale, WA with made-up data, never his own."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "Each village, ring and ship gets an organization and a chat channel; Earth gets none, #global is that. #ama, #help and #showcase are added, and every channel has a pinned message on top by default. The operator reads all pinned texts before they go live.",
+      "why": "Operator: \"start with orgs/channels for all the towns. One for each ring. One for each ship.\""
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "People build freely at their own home by default (creative mode); outside it only through votes. A server may force one style on a ring or on both; ours is freestyle while testing. Fleet storage is infinite until further notice.",
+      "why": "Operator: \"Let's default users to creative mode at their homes for redecorating and shooting. Outside the home players don't get to build/modify except through votes.\""
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "No money inside the game at all. Trading is sharing build codes, and the game's market becomes a gallery of designs with their codes; some parts are earned in missions. The credits and the trade window go before the invite. Custom uploads stay off for now, and adult content is a choice of a server's owner, off on ours.",
+      "why": "Operator: \"Let's keep anything involving money to the real world only. Trading in HOS gameplay is merely sharing build codes\" and \"we need to avoid age verification for now.\""
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "The ship's systems are wired and shielded, and wireless is used sparingly, so nothing hostile can take the ship over through the air (the Battlestar Galactica rule).",
+      "why": "Operator: \"All systems must be wired+shielded to protected hostile alien intrusion.\" No public claim that wireless harms health."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "The first real run of the two-player test on the colony ship: both players got their homes, walked to the town square and met (85/85 and 86/86); the walk was 21/22 because seven tall garden notices covered the other player, now one short line (BUG-733). The guest order stops in the rig itself: its extra players send X-Forwarded-For on 127.0.0.1, which the relay rightly refuses.",
+      "why": "Invite day needs two people playing together, proven on the real program. The rig's repair waits for claude/crowd, whose load test has the way (its own host in PUBLIC_HOSTS)."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "v0.1600.0: flood day (the line, less traffic, the stored world, homes tied to keys and freed after 30 days away only when the ship is full), with the ring floor all the way round, 112 homes, street lamps, spine and mast.",
+      "why": "Item 4 of his ranked list. Tested on his PC: the walk 22 of 22, the homes 85, 86 and 27, and GitHub's full check. Released the same evening because its ship differs from v0.1599.0, whose games the new server turns away."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "Money leaves the game first after this release: credits, prices and the trade window (\"let's fix that\", 17:12). Giving by hand, tips and the real-life market stay.",
+      "why": "His rule of the night before, and a public picture of his says \"no money inside the game\"."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "One tree of places: universe, galaxy, star system, planet or ship, down to one home, a folder each, with a fingerprint each. An official, signed universe that servers may match; anyone who changes theirs has their own.",
+      "why": "His words: \"Prevent cheating through architecture not spyware.\" It carries the Places page, the channels, the votes and the homes list."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "Cheats become gear: a targeting computer and a scanner with a cost and a counter, and three kinds of match (everything allowed, aim help only, by hand only). With the arenas, after the invite.",
+      "why": "His idea: \"By making the tools we can protect against the tools.\" No spyware, ever."
+    },
+    {
+      "date": "2026-12-24",
+      "decision": "A section for how often a server tells about people at each distance, in Server Settings before the invite; the player's own distances gathered in Settings, Graphics after it.",
+      "why": "His question about tuning detail on both sides; today the server's numbers are only in data/ship/shared_world.ron."
     }
   ],
   "active_scopes_to_avoid": [

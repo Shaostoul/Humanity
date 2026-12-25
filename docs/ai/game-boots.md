@@ -290,6 +290,16 @@ committed rig for the tray and the close (HUMANITY_TRAY=1, never
 HUMANITY_NOTICE_CLICKS). A close posted by another program (`taskkill` without `/F`)
 quits the game, saved, and is logged as such (`src/engine/event_loop.rs`).
 
+## Started from another folder (2026-12-23)
+
+Every rig above starts the game in the game's own folder, so none of them could see BUG-725: started
+from the tray, the operator's game did not find many of its files. `just verify-start-folder` starts the
+real exe in an **empty** folder, on its own and as the base service whose tray's Play starts the game, and
+once more beside itself with its data in the person's own folder, and reads both logs and the settings
+after each. Its sandboxes stand outside the checkout (`%LOCALAPPDATA%\HumanityOS-start-folder-rig`),
+because a copy inside a source tree reads the tree's data.
+Run it after a change to how the program starts, restarts or finds its data folder.
+
 ## The world is prepared on Play, so a rig waits for the world itself (2026-11-20)
 
 A desktop starts PAGES-FIRST: the first frame comes in about a second with only the pages' GPU, and
@@ -335,11 +345,18 @@ the generated colony ship's ring). A rig or a screenshot vantage staged in a pla
 exists is **parked**: it refuses with one sentence saying why and what re-staging it needs, and
 boots nothing, rather than walking into empty space and failing for a reason nobody can fix.
 
-- **Rigs parked until they are staged on the ring:** `verify-copresence` (the walk and `--plots`),
-  `verify-shared-build`, `verify-household` and `verify-starts` (all modes of
-  `scripts/verify-copresence.js`, each judge's `PARKED` sentence), `verify-storeys` and
-  `verify-falls` (the acre's two-storey homestead), and `verify-respawn` (the acre's bedroom
-  respawner). Each script's header says what re-staging needs.
+- **Rigs parked until they are staged on the ring:** `verify-shared-build`, `verify-household` and
+  `verify-starts` (modes of `scripts/verify-copresence.js`, each judge's `PARKED` sentence),
+  `verify-storeys` and `verify-falls` (the acre's two-storey homestead), and `verify-respawn` (the
+  acre's bedroom respawner). Each script's header says what re-staging needs.
+- **Staged on the ring again since 2026-12-23:** `verify-copresence`, the walk and `--plots`. No place
+  is typed into it: it plans where everyone stands from what the running game reports (its door points)
+  and the tree's homes, furniture and crew (`scripts/lib/copresence-stage.js`). When a home or a square
+  changes, `node --test scripts/tests/copresence-stage.test.js` says in half a minute whether every
+  stage is still there; the Rust test `the_rigs_fixture_is_what_the_game_reports` says when the
+  committed report it plans on is out of date, and how to rewrite it.
+- **`verify-open-house`** (`verify-copresence.js --open-house`, 2026-12-25; not yet run on a real game) was written for the
+  ring: a scripted neighbour's gate shut, opened to everybody and shut again, and the game walking in and being put out.
 - **The headless walk** (CI's "Headless walk" and `just verify`) walks the cell homestead instead:
   `scripts/lib/cell-walk.js`, 11 legs, the lift down to the home pod and back.
 - **Vantages:** a vantage in `tests/visual/vantages.json` carrying `"parked": "<why, and what

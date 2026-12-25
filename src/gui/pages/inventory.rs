@@ -126,10 +126,17 @@ fn vital_tile(ui: &mut egui::Ui, theme: &Theme, name: &str, value: &str, frac: f
         });
 }
 
+/// What is in a slot was borrowed from somebody who is down, or this person's own is with somebody else (engine/lending.rs).
+#[derive(Clone, Copy, PartialEq)]
+enum Loan {
+    Borrowed,
+    Lent,
+}
+
 /// One equipment slot (2026-11-11, "equipment slots readable"): a card with the slot's name over
 /// the worn thing's name, or Empty, edged in the accent when something is worn. A click on a filled
 /// slot takes it off (the caller does), and its hint says so.
-fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>) -> egui::Response {
+fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>, loan: Option<Loan>) -> egui::Response {
     let stroke = if worn.is_some() { Stroke::new(1.5_f32, theme.accent()) } else { Stroke::new(1.0_f32, theme.border()) };
     let inner = Frame::NONE
         .fill(theme.bg_card())
@@ -140,7 +147,12 @@ fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>) 
             ui.set_width(EQUIP_SLOT_W - 12.0);
             // Stacked, whatever the row around it lays out: the slot's name over what is worn.
             ui.vertical(|ui| {
-                ui.add(egui::Label::new(RichText::new(slot).size(theme.font_size_small).color(theme.text_muted())).truncate());
+                let name = match loan {
+                    Some(Loan::Borrowed) => tf("giving.loan.slot_borrowed", &[("slot", &slot)]),
+                    Some(Loan::Lent) => tf("giving.loan.slot_lent", &[("slot", &slot)]),
+                    None => slot.to_string(),
+                };
+                ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_small).color(theme.text_muted())).truncate());
                 match worn {
                     Some(name) => ui.add(egui::Label::new(RichText::new(name).size(theme.font_size_small).color(theme.text_primary()).strong()).truncate()),
                     None => ui.label(RichText::new(t("inventory.slot_empty")).size(theme.font_size_small).color(theme.text_muted())),
@@ -148,11 +160,13 @@ fn equip_slot(ui: &mut egui::Ui, theme: &Theme, slot: &str, worn: Option<&str>) 
             });
         });
     let resp = inner.response.interact(egui::Sense::click());
-    if worn.is_some() {
+    if loan == Some(Loan::Lent) {
+        resp.hint("giving.loan.slot_lent_hint")
+    } else if worn.is_some() {
         if resp.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
         }
-        resp.hint("inventory.slot_unequip_hint")
+        resp.hint(if loan.is_some() { "giving.loan.slot_borrowed_hint" } else { "inventory.slot_unequip_hint" })
     } else {
         resp.hint("inventory.slot_empty_hint")
     }
@@ -448,8 +462,9 @@ fn kind_color(theme: &Theme, kind: &str) -> egui::Color32 {
 /// Fixed tile width for the nested-container inventory so a row of tiles stays even.
 /// An equipment slot's width: room for "Right hand" and a short item name.
 const EQUIP_SLOT_W: f32 = 104.0;
-/// An item tile's width (tightened 2026-11-11 from 96: a 40-point picture, its name, its count).
-const ITEM_TILE_W: f32 = 80.0;
+/// An item tile's width (tightened 2026-11-11 from 96: a 40-point picture, its name, its count). Its words
+/// have 82 of it, so that "Destornillador" (76, and more once each letter is put on a whole pixel) stays unbroken.
+const ITEM_TILE_W: f32 = 86.0;
 /// The least width of a garden grow-area tile and of a mining asteroid card, points: as many stand
 /// side by side as fit (four tiles and three cards at most). Room for a name like "Mushroom rack"
 /// and its food line without running past the tile.
@@ -465,7 +480,7 @@ const ASTEROID_CARD_LEAST: f32 = 170.0;
 /// The width is what is left of THIS Ui, which is its column since Inventory stands in columns
 /// (2026-12-19), and never more than the window from here to its right edge (the v0.687 bound,
 /// from when the place tree's Ui was as wide as its content). Chunked by the window alone, Your
-/// home's rows ran across The fleet and Crafting columns at 2560 wide, painting over them and
+/// home's rows ran across The fleet's and Crafting's columns at 2560 wide, painting over them and
 /// taking their clicks: a vertical ScrollArea does not clip sideways.
 fn cards_per_row(ui: &egui::Ui, card_w: f32, least: usize) -> usize {
     let on_screen = ui.ctx().content_rect().right() - ui.min_rect().left() - 24.0;
@@ -484,7 +499,7 @@ fn with_placed_sel<R>(f: impl FnOnce(&mut Option<usize>) -> R) -> R {
 }
 
 /// One clickable item tile: a stable-colored swatch (the item's initial as a glyph),
-/// the truncated name, and a quantity badge. `selected` draws the accent outline.
+/// the name in three lines at most, and a quantity badge. `selected` draws the accent outline.
 /// Returns true when clicked.
 /// What an inventory tile drag is carrying (v0.736 drag & drop): a live backpack
 /// slot or a placed-pool entry. Dropped onto a container HEADER row to transfer —
@@ -518,18 +533,15 @@ fn item_tile(
         .fill(theme.bg_card())
         .corner_radius(CornerRadius::same(theme.border_radius_lg as u8))
         .stroke(stroke)
-        .inner_margin(Vec2::new(4.0, 4.0))
+        .inner_margin(Vec2::new(2.0, 4.0))
         .show(ui, |ui| {
-            ui.set_width(ITEM_TILE_W - 8.0);
+            ui.set_width(ITEM_TILE_W - 4.0);
             ui.vertical_centered(|ui| {
                 widgets::placeholder_tile(ui, theme, widgets::swatch_color(item_id), 40.0, &glyph);
                 ui.add_space(1.0);
-                ui.add(
-                    egui::Label::new(
-                        RichText::new(name).size(theme.font_size_small).color(theme.text_primary()),
-                    )
-                    .truncate(),
-                );
+                // Three lines before "...": in one, six kinds of seeds all read "Semillas de..." in Spanish,
+                // where the word that tells them apart comes last (2026-12-25).
+                widgets::cards::clamped(ui, theme, name, theme.font_size_small, theme.text_primary(), 3);
                 if qty > 1 {
                     ui.label(
                         RichText::new(humanity_core::amount::badge(item_id, qty))
@@ -739,6 +751,7 @@ fn draw_container(
             let has_tiles = (is_backpack && inv.iter().any(|s| s.is_some())) || !here.is_empty();
             if has_tiles {
                 ui.add_space(theme.spacing_xs);
+                // The tops line up: a tile is as tall as its name needs.
                 // MANUAL row chunking (v0.687), by what is left of this column and on screen: a
                 // 36-item backpack once rendered one endless row off the right edge with no way to
                 // reach the tail (operator field report 2026-07-04). cards_per_row says why.
@@ -750,7 +763,7 @@ fn draw_container(
                         .filter_map(|(i, s)| s.as_ref().map(|_| i))
                         .collect();
                     for row in occupied.chunks(per_row) {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_top(|ui| {
                             for &i in row {
                                 if let Some(it) = &inv[i] {
                                     let resp = item_tile(ui, theme, &it.name, &it.item_id, it.quantity, sel_slot == Some(i));
@@ -788,7 +801,7 @@ fn draw_container(
                     }
                 } else {
                     for row in here.chunks(per_row) {
-                        ui.horizontal(|ui| {
+                        ui.horizontal_top(|ui| {
                             for &idx in row {
                                 let pi = &placed[idx];
                                 let sel = sel_placed == Some(idx);
@@ -1012,7 +1025,7 @@ fn draw_item_card(
         if widgets::compact_button(ui, theme, t("inventory.act_equip"), widgets::ButtonVariant::Secondary) {
             acts.equip = true;
         }
-        if widgets::compact_button(ui, theme, t("inventory.act_drop"), widgets::ButtonVariant::Danger) {
+        if widgets::compact_button(ui, theme, t("inventory.act_drop"), widgets::ButtonVariant::Secondary) {
             acts.drop = true;
         }
     });
@@ -2656,12 +2669,14 @@ pub(crate) fn before(state: &mut GuiState) {
 pub(crate) fn after(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, acts: Acts) {
     // Apply the inline item card's quick action (set under the selected item row,
     // inside the panel) to GuiState now that the panel — and the snapshot-borrowing
-    // card closure — are done. Drop clears the slot; Equip fills the first free
+    // card closure — are done. Drop puts it down in the world; Equip fills the first free
     // equipment slot; Eat/Drink/Plant bridge into the Food/Farming systems.
     if acts.item.drop {
         if let Some(idx) = state.acting.selected_slot {
-            if idx < state.world.inventory_items.len() {
-                state.world.inventory_items[idx] = None;
+            // The whole stack is put down in front of the person, for anybody to have (engine/giving.rs).
+            if let Some(Some(i)) = state.world.inventory_items.get(idx) {
+                let goods = humanity_systems::giving::Goods { item: i.item_id.clone(), qty: i.quantity, wear: i.wear, quality: i.quality, age_s: 0.0 };
+                state.world.giving.ask = Some(crate::gui::areas::world::PutDownAsk { from: crate::gui::areas::world::Source::Pack(goods), to: None });
                 state.acting.selected_slot = None;
             }
         }
@@ -3047,10 +3062,6 @@ pub(crate) fn section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, id
             fleet_section(ui, theme, state, trees.force);
             true
         }
-        "crafting" => {
-            super::crafting::draw_column(ui, theme, state, trees.force);
-            true
-        }
         _ => return false,
     };
     if drawn {
@@ -3307,8 +3318,10 @@ fn equipment_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tre
         ui.horizontal(|ui| {
             for (slot_id, label) in row {
                 let worn: Option<String> = state.player.outfit.equipped.get(slot_id).cloned();
-                let display = worn.as_ref().map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
-                if equip_slot(ui, theme, label, display.as_deref()).clicked() && worn.is_some() {
+                let lent = state.player.outfit.lent.iter().find(|l| worn.is_none() && l.slot == *slot_id).map(|l| l.thing.0.clone());
+                let loan = lent.as_ref().map(|_| Loan::Lent).or_else(|| state.player.outfit.borrowed.contains_key(slot_id).then_some(Loan::Borrowed));
+                let display = worn.as_ref().or(lent.as_ref()).map(|id| state.prefs.item_registry.items.get(id).map(|d| d.name.clone()).unwrap_or_else(|| id.clone()));
+                if equip_slot(ui, theme, label, display.as_deref(), loan).clicked() && worn.is_some() {
                     state.acting.pending_unequip = Some(slot_id.clone());
                 }
             }
@@ -3379,7 +3392,7 @@ fn places_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, tree_f
         // by hand, as every row of tiles is (cards_per_row says why).
         let held: Vec<usize> = state.world.inventory_items.iter().enumerate().filter_map(|(i, s)| s.as_ref().map(|_| i)).collect();
         for row in held.chunks(cards_per_row(ui, ITEM_TILE_W + 8.0, 1)) {
-            ui.horizontal(|ui| {
+            ui.horizontal_top(|ui| {
                 for &i in row {
                     if let Some(it) = &state.world.inventory_items[i] {
                         if item_tile(ui, theme, &it.name, &it.item_id, it.quantity, state.acting.selected_slot == Some(i)).clicked() {

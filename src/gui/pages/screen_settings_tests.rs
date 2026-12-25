@@ -33,7 +33,7 @@ fn home() -> MachineHome {
 fn shows_after_save_and_load(home: &MachineHome, id: &str) -> ScreenSource {
     let text = ron::ser::to_string_pretty(home, ron::ser::PrettyConfig::default().struct_names(false)).expect("the home saves");
     let back = MachineHome::parse(&text, &Default::default()).expect("the saved home loads");
-    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (20.0, 20.0, 4.0), frame: (0.0, 0.0, 0.0) }];
+    let zones = vec![ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (20.0, 20.0, 4.0), frame: (0.0, 0.0, 0.0), half_turn: false }];
     let p = back.placements(&std::collections::HashMap::new(), Some(&zones)).into_iter().find(|p| p.id == id).expect("placed");
     ScreenSource::parse(&p.screen.expect("a screen").source)
 }
@@ -50,7 +50,7 @@ fn the_cogs_choice_changes_the_source_and_survives_a_save_and_load() {
     assert!(set_show(&mut home, "wall_screen_1", &Show::Page(GuiPage::Tasks)));
     assert!(!set_show(&mut home, "wall_screen_1", &Show::Page(GuiPage::Tasks)), "the same choice again changes nothing");
     assert_eq!(shows_after_save_and_load(&home, "wall_screen_1"), ScreenSource::Page(GuiPage::Tasks));
-    assert_eq!(camera_posts(&home), vec!["camera_post_1".to_string()]);
+    assert_eq!(cameras(&home), (Vec::new(), vec!["camera_post_1".to_string()]), "a post in the home is its own");
     assert!(set_show(&mut home, "wall_screen_1", &Show::Camera("camera_post_1".into())));
     assert_eq!(shows_after_save_and_load(&home, "wall_screen_1"), ScreenSource::Camera("camera_post_1".into()));
     assert!(set_size(&mut home, "wall_screen_1", Some((2.214, 1.245))));

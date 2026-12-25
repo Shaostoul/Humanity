@@ -8,21 +8,21 @@
 //! here, in three steps:
 //!   1. ASKED: the panel puts the give in `fleet.outbox`; nothing has moved yet.
 //!   2. HELD: the next frame (`process_outbox`) takes the items OUT of the backpack and keeps
-//!      them with the give in the player's `TradeSettlements.fleet_held`, saved with the
-//!      backpack. Held items are not in the backpack, so nothing else (a trade, a move to
+//!      them with the give in the player's `Gifts.fleet_held`, saved with the
+//!      backpack. Held items are not in the backpack, so nothing else (a move to
 //!      storage, eating, another give) can take them as well; a give of items that are
-//!      promised to a confirmed trade or already on their way out is refused before they move.
+//!      already on their way out is refused before they move.
 //!      The held give goes to the server it was given at, one give at a time, spaced past the
 //!      relay's 200 ms between gives (`send_due`).
 //!   3. ANSWERED: a yes drops the held items for good and records the give's id
 //!      (`fleet-give:<id>`) in the backpack's settled set in the same step; a refusal puts them
-//!      back in the backpack (queued like a trade's moves, so a full backpack sends the rest to
+//!      back in the backpack (so a full backpack sends the rest to
 //!      home storage); "too soon" (the relay's rate limit, answered with the give's id) leaves
 //!      it held and sends it again a moment later.
 //! A held give belongs to one server (`FleetHeld.server`) and is never sent to another.
 //!
 //! SETTLED AGAIN AFTER A SAVE LOAD (`on_gives`). Every give carries the id of the home its
-//! backpack belongs to (`TradeSettlements.home_id`, saved with it). After each welcome, and
+//! backpack belongs to (`Gifts.home_id`, saved with it). After each welcome, and
 //! whenever a save is put back over the backpack (`fleet_recheck`, set by save_load), the game
 //! asks the server for THIS home's recorded gives, and any the loaded backpack has not settled
 //! (the game closed before it saved, or a snapshot from before the give was restored) is
@@ -52,7 +52,7 @@ use crate::engine::state::EngineState;
 use crate::gui::pages::fleet_ledger::{FleetLedger, FleetStore, FleetTotals};
 use crate::gui::GuiState;
 use humanity_core::i18n;
-use humanity_systems::inventory::{FleetHeld, Inventory, TradeSettlements, TransferOp};
+use humanity_systems::inventory::{FleetHeld, Inventory, Gifts, TransferOp};
 
 /// Real seconds between power reports (the server refuses one under its own minimum, 30 s in
 /// data/ship/fleet_ledger.ron).
@@ -68,30 +68,29 @@ pub fn settled_id(give_id: &str) -> String {
     format!("fleet-give:{give_id}")
 }
 
-/// The settled-set id of a refused give's items going back into the backpack (queued like a
-/// trade's moves, systems::inventory::TradeSettlements).
+/// The settled-set id of a refused give's items going back into the backpack (systems::inventory::Gifts).
 fn return_id(give_id: &str) -> String {
     format!("fleet-return:{give_id}")
 }
 
 /// The player: the first entity with a backpack and player control (the one trades settle into).
-fn player(world: &hecs::World) -> Option<hecs::Entity> {
+pub(crate) fn player(world: &hecs::World) -> Option<hecs::Entity> {
     world.query::<(hecs::Entity, (&Inventory, &humanity_core::ecs::components::Controllable))>().iter().next().map(|(e, _)| e)
 }
 
-/// The player, with a TradeSettlements beside the backpack (made when missing).
-fn player_with_settlements(world: &mut hecs::World) -> Option<hecs::Entity> {
+/// The player, with a Gifts beside the backpack (made when missing).
+pub(crate) fn player_with_gifts(world: &mut hecs::World) -> Option<hecs::Entity> {
     let p = player(world)?;
-    if world.get::<&TradeSettlements>(p).is_err() {
-        world.insert_one(p, TradeSettlements::default()).ok()?;
+    if world.get::<&Gifts>(p).is_err() {
+        world.insert_one(p, Gifts::default()).ok()?;
     }
     Some(p)
 }
 
 /// This home's id with the fleet, made the first time it is needed and saved with the backpack.
 pub fn home_id(world: &mut hecs::World) -> Option<String> {
-    let p = player_with_settlements(world)?;
-    let mut ts = world.get::<&mut TradeSettlements>(p).ok()?;
+    let p = player_with_gifts(world)?;
+    let mut ts = world.get::<&mut Gifts>(p).ok()?;
     if ts.home_id.is_empty() {
         ts.home_id = format!("home-{:016x}", rand::random::<u64>());
     }
@@ -100,7 +99,7 @@ pub fn home_id(world: &mut hecs::World) -> Option<String> {
 
 /// The held gives as they stand, mirrored into the panel's view.
 fn mirror_held(gs: &mut GuiState, world: &hecs::World) {
-    let held = player(world).and_then(|p| world.get::<&TradeSettlements>(p).ok().map(|ts| ts.fleet_held.clone())).unwrap_or_default();
+    let held = player(world).and_then(|p| world.get::<&Gifts>(p).ok().map(|ts| ts.fleet_held.clone())).unwrap_or_default();
     if gs.homes.fleet.held != held {
         gs.homes.fleet.held = held;
     }
@@ -207,9 +206,9 @@ pub(crate) fn on_give_result(gs: &mut GuiState, world: &mut hecs::World, v: &ser
         gs.homes.fleet.next_send_in = gs.homes.fleet.next_send_in.max(GIVE_RETRY_S);
         return;
     }
-    let Some(p) = player_with_settlements(world) else { return };
+    let Some(p) = player_with_gifts(world) else { return };
     let held = {
-        let Ok(mut ts) = world.get::<&mut TradeSettlements>(p) else { return };
+        let Ok(mut ts) = world.get::<&mut Gifts>(p) else { return };
         let held = ts.fleet_held.iter().position(|h| h.give_id == give_id).map(|i| ts.fleet_held.remove(i));
         match &held {
             Some(_) if ok => {
@@ -240,7 +239,7 @@ pub(crate) fn on_give_result(gs: &mut GuiState, world: &mut hecs::World, v: &ser
 fn refusal_words(code: &str) -> &'static str {
     i18n::t(match code {
         "too_far" => "fleet.why_too_far",
-        "no_price" => "fleet.why_no_price",
+        "unknown_item" => "fleet.why_unknown_item",
         "bad_quantity" => "fleet.why_bad_quantity",
         "not_in_game" => "fleet.why_not_in_world",
         "not_a_store" | "entity_not_found" => "fleet.why_not_a_store",
@@ -275,8 +274,8 @@ pub(crate) fn on_gives(gs: &mut GuiState, world: &mut hecs::World, v: &serde_jso
 pub(crate) fn settle_listed(world: &mut hecs::World, home: &str, gives: &[serde_json::Value]) -> (usize, Vec<serde_json::Value>) {
     let mut adjustments = Vec::new();
     let mut taken = 0;
-    let Some(p) = player_with_settlements(world) else { return (0, adjustments) };
-    let mut q = world.query_one::<(&mut Inventory, &mut TradeSettlements)>(p);
+    let Some(p) = player_with_gifts(world) else { return (0, adjustments) };
+    let mut q = world.query_one::<(&mut Inventory, &mut Gifts)>(p);
     let Ok((inv, ts)) = q.get() else { return (0, adjustments) };
     if home.is_empty() || ts.home_id != home {
         return (0, adjustments);
@@ -363,21 +362,19 @@ pub(crate) fn note_store_in_view(fleet: &mut crate::gui::pages::fleet_ledger::Fl
 
 /// Take the asked gives' items out of the backpack and hold them (step 2 of the module doc).
 /// A give is refused, in words, when fewer of its items are free than it asks for: free means
-/// in the backpack, less what is promised to a confirmed trade and what is already on its way
-/// out (a trade's moves, a move to storage this frame).
+/// in the backpack, less what is already on its way out (a move to storage this frame).
 pub(crate) fn process_outbox(gs: &mut GuiState, world: &mut hecs::World) {
     let outbox = std::mem::take(&mut gs.homes.fleet.outbox);
     if outbox.is_empty() {
         return;
     }
-    let Some(p) = player_with_settlements(world) else { return };
+    let Some(p) = player_with_gifts(world) else { return };
     for give in outbox {
-        let promised = crate::gui::pages::market_trades::promised_to_trades(gs, &give.item_id);
         let to_storage: u32 = gs.acting.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
-        let mut q = world.query_one::<(&mut Inventory, &mut TradeSettlements)>(p);
+        let mut q = world.query_one::<(&mut Inventory, &mut Gifts)>(p);
         let Ok((inv, ts)) = q.get() else { return };
         let queued: u32 = ts.pending.iter().flat_map(|(_, m)| m.iter()).filter(|o| !o.add && o.item_id == give.item_id).map(|o| o.qty).sum();
-        let free = inv.count_item(&give.item_id).saturating_sub(promised + to_storage + queued);
+        let free = inv.count_item(&give.item_id).saturating_sub(to_storage + queued);
         if free < give.qty {
             gs.homes.fleet.status = i18n::tf("fleet.give_not_free", &[("free", &humanity_core::amount::amount(&give.item_id, free)), ("item", &give.name)]);
             continue;
@@ -425,14 +422,12 @@ pub(crate) fn send_due(gs: &mut GuiState, world: &mut hecs::World, real_dt: f32)
     Some(msg)
 }
 
-/// Each frame while joined (lib.rs, beside the position send): where the player stands, the
-/// fleet's prices once, asked gives held, this home's recorded gives asked for (after a welcome
+/// Each frame while joined (lib.rs, beside the position send): where the player stands,
+/// asked gives held, this home's recorded gives asked for (after a welcome
 /// and after a save is put back), held gives sent, and the power report once a minute.
 pub(crate) fn tick(state: &mut EngineState, real_dt: f32) {
     let p = state.camera.position;
     state.gui_state.homes.fleet.my_position = Some([p.x, p.y, p.z]);
-    // The fleet's prices are the trade goods registry's: every load and reload sets them
-    // (engine/registry_reload.rs `mirror`, 2026-12-11).
     process_outbox(&mut state.gui_state, &mut state.game_world.world);
     mirror_held(&mut state.gui_state, &state.game_world.world);
     if !state.game_welcomed {
@@ -457,8 +452,8 @@ pub(crate) fn tick(state: &mut EngineState, real_dt: f32) {
 /// for this home, or a save was just put back over the backpack. Returns the request (the tests
 /// read it).
 pub(crate) fn ask_for_gives(gs: &mut GuiState, world: &mut hecs::World) -> Option<serde_json::Value> {
-    let p = player_with_settlements(world)?;
-    let recheck = world.get::<&mut TradeSettlements>(p).map(|mut ts| std::mem::take(&mut ts.fleet_recheck)).unwrap_or(false);
+    let p = player_with_gifts(world)?;
+    let recheck = world.get::<&mut Gifts>(p).map(|mut ts| std::mem::take(&mut ts.fleet_recheck)).unwrap_or(false);
     let home = home_id(world)?;
     if !recheck && gs.homes.fleet.gives_asked_for.as_deref() == Some(home.as_str()) {
         return None;

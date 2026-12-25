@@ -13,7 +13,7 @@
 
 use std::sync::Arc;
 
-use crate::relay::handlers::broadcast::{broadcast_full_user_list, broadcast_peer_list};
+use crate::relay::handlers::member_list;
 use crate::relay::handlers::msg_handlers::is_admin_role;
 use crate::relay::handlers::owner::refuse_if_owner;
 use crate::relay::relay::{RelayMessage, RelayState};
@@ -99,7 +99,7 @@ pub fn name_command_in(state: &RelayState, me: &str, cmd: &str, target: &str) ->
     (done(target), true)
 }
 
-/// [`name_command_in`], said to `me`, with the lists sent again when something changed.
+/// [`name_command_in`], said to `me`, and the member list told when something changed.
 pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: &str) {
     // A released name's holders, by key and by the name their sockets show, are closed once it is
     // released (2026-11-29, the second critic's review): a socket still showing the name could link
@@ -135,8 +135,11 @@ pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: 
     }
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: words });
     if changed {
-        broadcast_peer_list(state).await;
-        broadcast_full_user_list(state).await;
+        member_list::tell_of(state, &[target]).await;
+        // Whoever held a released name may be back under a name they had before it.
+        for key in &holders {
+            member_list::tell_of_key(state, key).await;
+        }
     }
 }
 
@@ -156,6 +159,7 @@ pub async fn gc_command(state: &Arc<RelayState>, me: &str) -> String {
                 crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
             }
             crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &deleted).await;
+            member_list::tell_of(state, &deleted).await;
             format!("🧹 Garbage collected {} inactive name(s): {}", deleted.len(), deleted.join(", "))
         }
         Err(e) => {
@@ -194,14 +198,14 @@ pub fn set_user_role_in(state: &RelayState, me: &str, target: &str, role_id: &st
     }
 }
 
-/// [`set_user_role_in`], said to `me`, with everyone's user list sent again when it changed.
+/// [`set_user_role_in`], said to `me`, and the member list told when it changed.
 pub async fn set_user_role(state: &Arc<RelayState>, me: &str, target: &str, role_id: &str) {
     let (words, changed) = set_user_role_in(state, me, target, role_id);
     if let Some(message) = words {
         let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message });
     }
     if changed {
-        broadcast_full_user_list(state).await;
+        member_list::tell_of_key(state, target).await;
     }
 }
 

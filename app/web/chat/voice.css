@@ -4,7 +4,7 @@
 #call-bar {
   display: none;
   background: linear-gradient(135deg, var(--chat-call-grad-a), var(--chat-call-grad-b));
-  border-bottom: 1px solid var(--border);
+  border-bottom: var(--line);
   padding: var(--space-md) var(--space-xl);
   align-items: center;
   justify-content: space-between;
@@ -51,7 +51,7 @@
 .btn-mute {
   background: var(--bg-input);
   color: var(--text);
-  border: 1px solid var(--border) !important;
+  border: var(--line) !important;
 }
 .btn-mute:hover { background: var(--bg-hover); }
 .btn-mute.muted { background: var(--warning); color: var(--text-on-accent); }
@@ -79,7 +79,7 @@
   pointer-events: auto;
   box-shadow: 0 8px 28px rgba(0,0,0,0.45);
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-lg);
   padding: var(--space-2xl) var(--space-3xl);
   text-align: center;
@@ -145,7 +145,7 @@
 #voice-control-bar {
   display: none;
   background: linear-gradient(135deg, var(--chat-call-grad-a), var(--chat-call-grad-b));
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   padding: var(--space-md);
   margin-top: var(--space-md);
@@ -168,7 +168,7 @@
   gap: var(--space-sm);
 }
 #voice-control-bar button {
-  border: 1px solid var(--border);
+  border: var(--line);
   background: var(--bg-input);
   color: var(--text);
   padding: 0.22rem 0.44rem;
@@ -270,7 +270,7 @@
   width: min(36vw, 420px) !important;
   height: auto;
   z-index: calc(var(--z-page) + 10);
-  border: 1px solid var(--accent);
+  border: var(--line-edge) var(--line-style) var(--accent);
   box-shadow: 0 8px 22px rgba(0,0,0,0.45);
 }
 #video-panel .video-wrapper.pinned-inapp video {
@@ -317,7 +317,7 @@
   width: 180px;
   height: 120px;
   z-index: calc(var(--z-page) + 12);
-  border: 1px solid var(--accent);
+  border: var(--line-edge) var(--line-style) var(--accent);
   box-shadow: 0 6px 18px rgba(0,0,0,0.45);
 }
 #video-panel .video-wrapper.studio-pip video {
@@ -333,7 +333,7 @@
   min-height: 110px;
   max-width: 65%;
   z-index: calc(var(--z-page) + 13);
-  border: 1px solid var(--accent);
+  border: var(--line-edge) var(--line-style) var(--accent);
   background: rgba(8,8,10,0.84); /* theme-exempt: laid over the video, dark in both themes */
   box-shadow: 0 8px 20px rgba(0,0,0,0.45);
   resize: both;
@@ -352,7 +352,7 @@
   left: 50%;
   transform: translateX(-50%);
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   padding: var(--space-sm) 0;
   min-width: 200px;
@@ -378,7 +378,7 @@
 .btn-video {
   background: var(--bg-input);
   color: var(--text);
-  border: 1px solid var(--border) !important;
+  border: var(--line) !important;
 }
 .btn-video:hover { background: var(--bg-hover); }
 .btn-video.active { background: var(--success); color: var(--text-on-accent); }
@@ -390,7 +390,7 @@
   min-height: 140px;
   max-height: 220px;
   background: #000; /* theme-exempt: a video surface is black in both themes */
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   overflow: hidden;
   margin-bottom: var(--space-sm);
@@ -409,7 +409,7 @@
   width: var(--studio-pip-width, 34%);
   max-width: 60%;
   aspect-ratio: 4 / 3;
-  border: 1px solid var(--accent);
+  border: var(--line-edge) var(--line-style) var(--accent);
   box-shadow: 0 4px 12px rgba(0,0,0,0.45);
   background: #000; /* theme-exempt: a video surface is black in both themes */
 }

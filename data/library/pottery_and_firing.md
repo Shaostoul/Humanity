@@ -542,7 +542,7 @@ The game has clay, a kiln, and a handful of things fired in it.
   Powder for the printer below.
 - **The glass and ceramic printer.** One stands in the pod below the home
   you start in. Press Print on a thing's "On your machine" line in the
-  Avatar page's Crafting section and it makes cups, bowls, dinner plates, teapots,
+  Workshop page and it makes cups, bowls, dinner plates, teapots,
   fermentation crocks and planters from Ceramic Powder, and jars,
   pitchers and drinking glasses from Glass Beads, and fires each in its own
   oven (`data/printing/printers.ron`). Your refinery grinds the powder
@@ -567,7 +567,7 @@ The game has clay, a kiln, and a handful of things fired in it.
   recipe calls for, so clay is something you collect and spend. In
   Creative, or in Dev if you choose it, crafting uses up no materials
   while the Avatar page's Creative mode switch is on. In every mode
-  the Avatar page's Crafting section asks for the materials to be in your backpack or the
+  the Workshop page asks for the materials to be in your backpack or the
   home's storage and for a kiln to be where you are before it lets you
   press Craft, and a recipe that needs a skill level still needs it. In
   Dev, while the Cheats page's "Cheats on" switch is on (as it is by
@@ -699,7 +699,7 @@ place. Web pages and documents were read on 4 October 2026.
 - The Play mode setting and what it frees (`PlayMode` and
   `play_mode_allows` in `src/config.rs`); the crafting checks that
   skip materials, station and tools in Creative and Dev
-  (`crates/humanity-systems/src/crafting/mod.rs`); the Crafting section's own checks on
+  (`crates/humanity-systems/src/crafting/mod.rs`); the Workshop page's own checks on
   materials, tools, station and skill (`src/gui/pages/crafting.rs`); the
   "Stock all materials" and "Every skill to Master" buttons and the
   "Cheats on" switch on the Cheats page (`src/gui/pages/cheats.rs`;

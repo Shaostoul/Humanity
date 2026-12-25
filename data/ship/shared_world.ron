@@ -56,7 +56,30 @@
 //                    them and is sent nothing more about them until they are in view again. The
 //                    gap between the two keeps someone walking along the edge from flickering in
 //                    and out. Game messages only ever go to players in the shared world, never to
-//                    a socket that is only chatting.
+//                    a socket that is only chatting. At most 400: a player's place is sent in few
+//                    bytes, which cannot say more (crates/humanity-core/src/move_row.rs).
+//   batch_every_s    How often each person is sent the movement around them, seconds: one message
+//                    with a row for each mover (src/relay/handlers/game_moves.rs). 0.033 is 30 a
+//                    second, twice as often as a game sends its own, so a move waits 0.017 s on
+//                    average. At most 0.25.
+//   paces            How often somebody is sent the players around them, from near to far. A player
+//                    belongs to the first group that takes them: one of the `nearest` so many, and
+//                    no farther than `within_m` metres. `every_s` is the least time between two
+//                    rows about them, seconds; 0 is every move they make (15 a second). The game
+//                    knows how often rows come and draws people that much later, on a smooth curve
+//                    from one to the next, so a slower pace is not seen, only a moment older. More
+//                    people in a faster group: their smallest movements are truer, more to send.
+//   others_every_s   The same for everyone farther off. This one decides what a crowd costs. At
+//                    most 0.8.
+//   still_every_s    Nothing is sent about a player who does not move, but their place again this
+//                    often, seconds, for a game that missed it (a slow line).
+//
+// homes
+//   move_wait_s      The least time between two moves of one household's home, seconds, held by the
+//                    server (the operator, 2026-12-23: "each player once per minute"). The first
+//                    home a server gives counts as a move.
+//   shown_every_s    How often everyone is told anew which homes are lived in, seconds. All changes show
+//                    together, so nobody can tell who moved in where by watching for the moment. Never who.
 //
 // Every number above is a game rule chosen for this increment from the movement code, not a
 // sourced figure. On the first test ship every place was within 210 m of every other, so with
@@ -80,5 +103,16 @@
     delivery: (
         in_view_m: 250.0,
         out_of_view_m: 300.0,
+        batch_every_s: 0.033,
+        paces: [
+            (nearest: 8, within_m: 25.0, every_s: 0.0),
+            (nearest: 24, within_m: 80.0, every_s: 0.133),
+        ],
+        others_every_s: 0.6,
+        still_every_s: 10.0,
+    ),
+    homes: (
+        move_wait_s: 60.0,
+        shown_every_s: 60.0,
     ),
 )

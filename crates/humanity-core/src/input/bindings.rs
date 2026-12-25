@@ -76,9 +76,13 @@ game_actions! {
     Interact => "interact",
     /// Swing the held tool (or bare hands) at the faced creature; takes down a piece in hand.
     AttackSwing => "attack_swing",
+    /// Held: put down what is in the hand. Tapped: pick up again what was put down last (engine/giving.rs).
+    DropThing => "drop_thing",
     Inventory => "inventory",
     /// The light you carry, on or off (engine/held_light.rs).
     HeldLight => "held_light",
+    /// Leave the copy of a home you look round, back to where you were (engine/home_look.rs).
+    GoBackHome => "go_back_home",
     /// Held: peek hidden labels through walls.
     RevealPeek => "reveal_peek",
     /// Open the in-world chat panel.
@@ -106,6 +110,8 @@ game_actions! {
     FreeCursor => "free_cursor",
     /// Take a photograph: a camera of its own beside you (engine/photo_mode.rs).
     PhotoMode => "photo_mode",
+    /// Save a picture of the screen, with the date and the place in its name (engine/pictures.rs).
+    Screenshot => "screenshot",
     // World
     /// Open or close the construction editor.
     BuildEditor => "build_editor",

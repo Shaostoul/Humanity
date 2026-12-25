@@ -31,8 +31,8 @@ pub const FILE: &str = "gui/avatar.ron";
 /// of kinds (an enum spelled as words), not a list of things in the world. The items, places,
 /// recipes and the fleet's kinds all come from their own data.
 /// (The home's things, "storage", "garden", "mining" and "vehicles", and its "home" section went to
-/// Your home on 2026-12-20: pages/your_home/layout.rs `THINGS`.)
-pub const SECTIONS: &[&str] = &["status", "equipment", "pack", "skills", "quests", "fleet", "crafting"];
+/// Your home on 2026-12-20: pages/your_home/layout.rs `THINGS`; "crafting" to the Workshop on 2026-12-24.)
+pub const SECTIONS: &[&str] = &["status", "equipment", "pack", "skills", "quests", "fleet"];
 
 /// The page's columns, as the file says.
 #[derive(Clone, Debug, Deserialize, PartialEq)]
@@ -224,7 +224,6 @@ pub fn name(id: &str) -> &'static str {
         "skills" => t("skills_page.title"),
         "quests" => t("quests.title"),
         "fleet" => t("inventory.fleet"),
-        "crafting" => t("avatar.col_crafting"),
         _ => "",
     }
 }
@@ -346,12 +345,12 @@ mod tests {
     #[test]
     fn a_section_moves_between_columns_or_hides() {
         let layout = parse(&shipped()).unwrap();
-        // Crafting stands alone in its column, so moving it empties that column.
-        let crafting = layout.column_of("crafting").unwrap();
-        let next = moved(&layout, "crafting", Some(0));
-        assert_eq!(next.columns[0].sections.last().map(String::as_str), Some("crafting"));
-        assert!(!next.columns[crafting].sections.iter().any(|s| s == "crafting"));
-        assert!(next.shown().len() < layout.shown().len(), "Crafting's column, emptied, is left out");
+        // Skills stand alone in their column, so moving them empties that column.
+        let skills = layout.column_of("skills").unwrap();
+        let next = moved(&layout, "skills", Some(0));
+        assert_eq!(next.columns[0].sections.last().map(String::as_str), Some("skills"));
+        assert!(!next.columns[skills].sections.iter().any(|s| s == "skills"));
+        assert!(next.shown().len() < layout.shown().len(), "the Skills column, emptied, is left out");
         let hidden = moved(&layout, "fleet", None);
         assert_eq!(hidden.column_of("fleet"), None);
         assert!(parse(&to_text(&hidden)).is_ok(), "a hidden section still reads");

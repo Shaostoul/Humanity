@@ -236,7 +236,7 @@ fn draw_bounced_light_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSt
     // A grid, so the four memory figures line up for comparing.
     crate::gui::widgets::fitted_grid("bounced_light_detail_levels", 2, ui).show(ui, |ui| {
         for level in gi::detail_levels() {
-            let sel = state.prefs.settings.bounced_light_detail == level.id;
+            let sel = gi::detail_level(&state.prefs.settings.bounced_light_detail).id == level.id;
             if ui.selectable_label(sel, RichText::new(level.name.as_str()).size(theme.font_size_small)).hint("settings.graphics.bounced_light_level_hint").clicked() && !sel {
                 state.prefs.settings.bounced_light_detail = level.id.clone();
                 state.prefs.settings_dirty = true;
@@ -306,6 +306,28 @@ fn draw_effects(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: cr
     graphics_hint(ui, theme, hint, "effects");
 }
 
+/// Townspeople (2026-12-24, engine/town_life.rs, docs/design/crowd-simulation.md, "One town's day"): how
+/// many people a town square holds, a level a line, from data/crowd/town_day.ron. A level somebody wrote
+/// into the file themselves shows its own name.
+fn draw_townspeople(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    let Some(day) = humanity_ship::town_life::told().day else { return };
+    group_label(ui, theme, "graphics.townspeople");
+    let words = |key: String, or: String| if humanity_core::i18n::has(&key) { t_dyn(&key).to_string() } else { or };
+    crate::gui::widgets::fitted_grid("townspeople_levels", 2, ui).show(ui, |ui| {
+        for level in &day.levels {
+            let sel = state.prefs.settings.townspeople == level.id;
+            let name = words(format!("graphics.townspeople_choice.{}", level.id), level.id.clone());
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.townspeople_level_hint").clicked() && !sel {
+                state.prefs.settings.townspeople = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, words(format!("graphics.townspeople_says.{}", level.id), String::new()));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "townspeople");
+}
+
 /// Look (2026-12-22, renderer/effect_looks.rs): the whole picture as a cartoon, a sketch, by night or by
 /// warmth, a line each from data/looks.ron; and the line round what the use key would work on.
 fn draw_look(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -344,7 +366,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     group_label(ui, theme, "graphics.local_shadows");
     crate::gui::widgets::fitted_grid("local_shadow_levels", 2, ui).show(ui, |ui| {
         for level in ls::levels() {
-            let sel = state.prefs.settings.local_shadows == level.id;
+            let sel = ls::level(&state.prefs.settings.local_shadows).id == level.id;
             let name = t_dyn(&format!("graphics.local_shadows_choice.{}", level.id));
             if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.local_shadows_level_hint").clicked() && !sel {
                 state.prefs.settings.local_shadows = level.id.clone();
@@ -436,6 +458,23 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
     }
 }
 
+/// How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs `detail`): times the distances of
+/// data/ship/drums.ron, for the homes on the far plots and their trees; 0 leaves the flat pictures of them
+/// alone. The page says the distances the choice comes to.
+fn draw_ship_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    if widgets::labeled_slider(ui, theme, t("graphics.ship_detail"), &mut state.prefs.settings.ship_detail, 0.0..=crate::config::SHIP_DETAIL_MAX) {
+        state.prefs.settings_dirty = true;
+    }
+    graphics_hint(ui, theme, hint, "ship_detail");
+    if state.prefs.settings.ship_detail <= 0.0 {
+        muted(ui, theme, t("graphics.ship_detail_off"));
+    } else if let Some(r) = state.world.homes_reach {
+        let r = r.times(f64::from(state.prefs.settings.ship_detail));
+        let m = |v: f64| format!("{v:.0}");
+        muted(ui, theme, tf("graphics.ship_detail_now", &[("homes", &m(r.plain_m)), ("windows", &m(r.whole_m)), ("trees", &m(r.trees_m))]));
+    }
+}
+
 /// The near shade (2026-12-23, renderer/near_shade.rs, docs/design/near-shade.md): how finely the dark in corners,
 /// under things and at their feet is worked out.
 fn draw_near_shade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -501,6 +540,30 @@ pub(crate) fn draw_picture_look(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
     if let Some(hint) = hint {
         graphics_hint(ui, theme, hint, "picture_look");
     }
+}
+
+/// The glass roof over the ship's rings by day (2026-12-25): the rows of `roofs` in data/ship/sunline.ron, read as they stand
+/// while this is on the screen, so a row somebody adds in Notepad is here at once.
+fn draw_ship_roof(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    use humanity_ship::sunline::Sunline;
+    ui.label(RichText::new(t("graphics.ship_roof")).color(theme.text_secondary()).strong());
+    match Sunline::load(&humanity_core::storage::data_dir()) {
+        Ok(sunline) => {
+            ui.horizontal_wrapped(|ui| {
+                for roof in sunline.roofs {
+                    let sel = state.prefs.settings.ship_roof == roof.id;
+                    let name = roof.name.clone().unwrap_or_else(|| t_dyn(&format!("graphics.ship_roof_choice.{}", roof.id)).to_string());
+                    if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.ship_roof_choice_hint").clicked() && !sel {
+                        state.prefs.settings.ship_roof = roof.id;
+                        state.prefs.settings_dirty = true;
+                    }
+                }
+            });
+        }
+        Err(e) => warn(ui, theme, e),
+    }
+    graphics_hint(ui, theme, hint, "ship_roof");
 }
 
 /// HDR display (2026-12-23, renderer/hdr_display.rs, docs/design/hdr-display.md): what Windows says of the display, and
@@ -805,13 +868,21 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         // The presets' names and notes are the data file's own words.
         group_label(ui, theme, "graphics.presets");
         ui.horizontal_wrapped(|ui| {
-            for p in graphics_presets() {
-                if ui.button(p.name.as_str()).on_hover_text(p.note.as_str()).clicked() {
-                    apply_graphics_preset(state, &p);
+            for p in crate::gui::graphics_presets::listed() {
+                // The one that stays chosen shows it, and a second press ends it.
+                let on = p.kept && state.prefs.settings.best.on;
+                if ui.add(egui::Button::new(p.name.as_str()).selected(on)).on_hover_text(p.note.as_str()).clicked() {
+                    if on {
+                        crate::gui::graphics_presets::end(state);
+                    } else {
+                        crate::gui::graphics_presets::choose(state, &p);
+                    }
                 }
             }
         });
         graphics_hint(ui, theme, hint, "presets");
+        best::draw_best(ui, theme, state, hint);
+        new_packs::draw_new_packs(ui, theme, state, hint);
         if widgets::toggle(ui, theme, t("graphics.vsync"), &mut state.prefs.settings.vsync) {
             state.prefs.settings_dirty = true;
         }
@@ -972,6 +1043,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             }
         }
         draw_far_gardens(ui, theme, state, hint);
+        draw_ship_detail(ui, theme, state, hint);
         // TREES, GRASS COVER and GRASS DETAIL are three separate controls
         // (v0.1106). ZERO MEANS OFF on all three (2026-09-18); the number box
         // beside each slider is there so exactly 0 can be TYPED, not just
@@ -1073,7 +1145,9 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_picture_look(ui, theme, state, Some(hint));
         draw_hdr_display(ui, theme, state, hint);
         draw_camera_blur(ui, theme, state, hint);
+        super::pictures::draw_pictures(ui, theme, state, hint);
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
+        draw_ship_roof(ui, theme, state, hint);
         // Lighting passes (v0.907): the three surface-lighting features
         // gained user controls. All apply live next frame.
         if widgets::toggle(ui, theme, t("graphics.sun_shadows"), &mut state.prefs.settings.sun_shadows) {
@@ -1120,6 +1194,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "real_waves");
+        // Clear pipes and tanks (2026-12-24, engine/clear_vessels.rs): the home's tanks are built again with the other wall.
+        if widgets::toggle(ui, theme, t("graphics.clear_vessels"), &mut state.prefs.settings.clear_vessels) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "clear_vessels");
         draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
@@ -1141,6 +1220,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         graphics_hint(ui, theme, hint, "sun_aperture_mm");
         draw_effects(ui, theme, state, hint);
+        draw_townspeople(ui, theme, state, hint);
         draw_look(ui, theme, state, hint);
         // Analytic scattering atmosphere (v0.807): per-pixel single
         // scattering on the planet air shells. Off = the pre-v0.807 fresnel
@@ -1176,7 +1256,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         if state.prefs.settings.planet_clouds {
             ui.horizontal_wrapped(|ui| {
                 ui.label(RichText::new(t("graphics.cloud_quality")).color(theme.text_secondary()));
-                for val in ["low", "medium", "high", "ultra"] {
+                for val in crate::renderer::clouds::QUALITIES.iter().copied() {
                     let sel = state.prefs.settings.cloud_quality == val;
                     if ui.selectable_label(sel, RichText::new(t_dyn(&format!("graphics.cloud_quality_choice.{val}"))).size(theme.font_size_small)).hint("settings.graphics.cloud_quality_choice_hint").clicked() && !sel {
                         state.prefs.settings.cloud_quality = val.to_string();
@@ -1269,15 +1349,15 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
                         // buttons: disabled while ACTIVELY transferring, a
                         // FAILED attempt re-enables (retry replaces the dead
                         // handle in lib.rs).
-                        let downloading = state.world.galaxy_glow_dl.as_ref().and_then(|p| p.lock().ok().map(|g| !g.2.failed())).unwrap_or(false);
+                        let downloading = state.world.galaxy_glow_dl.as_ref().and_then(|(_, p)| p.lock().ok().map(|g| !g.2.failed())).unwrap_or(false);
                         let words = tf("graphics.sky_glow_download", &[("size", &crate::renderer::bounced_light_detail::mb_words(crate::renderer::stars::GALAXY_GLOW_ULTRA_BYTES))]);
                         if ui.add_enabled(!downloading, egui::Button::new(words)).hint("settings.graphics.glow_download_hint").clicked() {
-                            state.world.galaxy_glow_download = true;
+                            state.world.galaxy_glow_download = Some(true);
                         }
                     }
                 }
             });
-            if let Some(dl) = &state.world.galaxy_glow_dl {
+            if let Some((_, dl)) = &state.world.galaxy_glow_dl {
                 if let Ok(g) = dl.lock() {
                     let (done, total, ref status) = *g;
                     if status.failed() {

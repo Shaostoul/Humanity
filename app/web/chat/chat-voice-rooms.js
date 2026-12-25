@@ -723,7 +723,7 @@ async function handleVoiceRoomSignal(msg) {
 (function() {
   const style = document.createElement('style');
   style.textContent = `
-    .vr-btn { font-size:0.7rem; padding:var(--space-xs) var(--space-md); cursor:pointer; border-radius:var(--radius-sm); border:1px solid var(--border); background:var(--bg-input); color:var(--text); }
+    .vr-btn { font-size:0.7rem; padding:var(--space-xs) var(--space-md); cursor:pointer; border-radius:var(--radius-sm); border:var(--line); background:var(--bg-input); color:var(--text); }
     .vr-btn:hover { background:var(--bg-hover); }
     .vr-join { color:var(--success); border-color:var(--success); }
     .vr-leave { color:var(--danger); border-color:var(--danger); }
@@ -1144,8 +1144,6 @@ async function handleVoiceRoomSignal(msg) {
 
 // ── Unified Right Sidebar Presence Rendering ──
 
-let allUsersSnapshot = [];
-
 function toggleUnifiedSection(id) {
   const key = 'humanity-unified-right-collapsed';
   let state = {};
@@ -1181,22 +1179,23 @@ function renderUnifiedRightSidebar() {
   const peerList = document.getElementById('peer-list');
   if (!peerList) return;
 
-  const users = Array.isArray(allUsersSnapshot) ? allUsersSnapshot : [];
-  const byKey = new Map(users.map(u => [u.public_key, u]));
+  // The members as far as the list has come, each with an id, and a whole key only when this page has it
+  // (chat-members.js).
+  const users = window.hosMembers ? hosMembers.listed('') : [];
   const active = window.activeStreams || new Map();
 
-  // Map: publicKey → voiceChannelId (only for users actually in a VC participant list)
+  // Map: id → voiceChannelId (only for users actually in a VC participant list)
   const voiceMap = new Map();
   (window._voiceChannels || []).forEach(vc => {
     (vc.participants || []).forEach(p => {
       const pk = p.public_key || p.key;
-      if (pk) voiceMap.set(pk, vc.id);
+      if (pk && window.hosMembers) voiceMap.set(hosMembers.idOf(pk), vc.id);
     });
   });
 
-  // Map: publicKey → streamId (only actual peer streams)
+  // Map: id → streamId (only actual peer streams)
   const streamMap = new Map();
-  active.forEach((s, id) => { if (s.peerKey) streamMap.set(s.peerKey, id); });
+  active.forEach((s, id) => { if (s.peerKey && window.hosMembers) streamMap.set(hosMembers.idOf(s.peerKey), id); });
 
   // Collapse state for top-level sections
   const colKey = 'humanity-unified-right-collapsed';
@@ -1221,14 +1220,14 @@ function renderUnifiedRightSidebar() {
     if (showCall) {
       badges += `<button class="ulist-icon" ${hosOn.attr('click', `openDmConversation(${hosArg(pk)},${hosArg(name)})`)} title="${esc(T('chat.composer_hint.dm', { name }))}">${hosIcon('chat', 16)}</button>`;
     }
-    if (voiceMap.has(pk)) {
-      const vcId = voiceMap.get(pk);
+    if (voiceMap.has(u.id)) {
+      const vcId = voiceMap.get(u.id);
       const vc = (window._voiceChannels || []).find(c => String(c.id) === String(vcId));
       const vcName = vc ? vc.name : T('chat.voice_web.unnamed');
       badges += `<button class="ulist-icon" ${hosOn.attr('click', `joinVoiceRoom(${hosNum(vcId)})`)} title="${esc(T('chat.voice_web.join', { name: vcName }))}">${hosIcon('mic', 16)}</button>`;
     }
-    if (streamMap.has(pk)) {
-      const sid = streamMap.get(pk);
+    if (streamMap.has(u.id)) {
+      const sid = streamMap.get(u.id);
       const s = active.get(sid);
       badges += `<button class="ulist-icon" ${hosOn.attr('click', `toggleStreamVisibilityById(${hosArg(sid)})`)} title="${esc(T(s && !s.hidden ? 'chat.voice_web.hide_stream' : 'chat.voice_web.watch_stream'))}">📺</button>`;
     }
@@ -1246,19 +1245,19 @@ function renderUnifiedRightSidebar() {
       : way === 'right' ? T('chat.right_panel.you_follow_tip')
       : way === 'left' ? T('chat.right_panel.follows_you_tip') : '';
     const cls = 'unified-row peer' + (presence === 'offline' ? ' offline' : '') + (blocked ? ' blocked' : '');
-    return `<div class="${cls}" data-username="${esc(name)}" data-pubkey="${esc(pk)}"${tip ? ` title="${esc(tip)}"` : ''}>${dot}<span class="peer-name">${esc(name)}</span>${role}${live}${follow}${badges}</div>`;
+    return `<div class="${cls}" data-username="${esc(name)}" data-id="${esc(u.id)}" data-pubkey="${esc(pk)}"${tip ? ` title="${esc(tip)}"` : ''}>${dot}<span class="peer-name">${esc(name)}</span>${role}${live}${follow}${badges}</div>`;
   }
 
   // A section as the desktop's chat.rs section_header and the list under it: its name and count
   // (shown even at none), the triangle drawn by sidebar.css, online people first and then by name,
   // and when there is nobody the desktop's words for it.
-  function section(id, title, userList, showCall, emptyKey) {
+  function section(id, title, userList, showCall, emptyKey, goesOn) {
     const c = !!colState[id];
     const sorted = [...userList].sort((a, b) => (!!b.online - !!a.online) || (a.name || '').toLowerCase().localeCompare((b.name || '').toLowerCase()));
     const rows = sorted.map(u => userRow(u, showCall)).join('') || `<div class="people-empty">${esc(T(emptyKey))}</div>`;
     return `<div class="unified-section${c ? ' collapsed' : ''}" data-usid="${esc(id)}">
       <button class="unified-header" type="button" aria-expanded="${c ? 'false' : 'true'}" ${hosOn.attr('click', `toggleUnifiedSection(${hosArg(id)})`)}>${esc(title)}</button>
-      <div class="unified-body">${rows}</div>
+      <div class="unified-body">${rows}${goesOn ? '<div class="members-end"></div>' : ''}</div>
     </div>`;
   }
 
@@ -1274,14 +1273,17 @@ function renderUnifiedRightSidebar() {
   // showed "(3)") and diverged structurally. This aligns both.
 
   // ── Friends (mutual follows) ──────────────────────────────────────────────
-  const friendUsers = users.filter(u => u.public_key !== myKey && isFriend(u.public_key));
+  const friendUsers = (window.hosMembers ? hosMembers.known() : []).filter(u => u.public_key !== myKey && isFriend(u.public_key));
   sections.push(section('friends', T('chat.right_panel.friends_section', { count: friendUsers.length }), friendUsers, true, 'chat.right_panel.no_friends'));
 
-  // ── This server's members, every one connected, under the server's name as the rooms list
-  // names it (the desktop's server_display_name: its address without the scheme) ─────
+  // ── This server's members, under the server's name as the rooms list names it (the desktop's
+  // server_display_name: its address without the scheme): how many there are, and the first of them;
+  // the next hundred are asked for as the end of these comes on the screen ─────
   const host = (typeof location !== 'undefined' && location.host) || 'united-humanity.us';
-  sections.push(section('server-main', host + ' (' + users.length + ')', users, false, 'chat.right_panel.no_users'));
+  const count = window.hosMembers ? hosMembers.howMany().total : 0;
+  sections.push(section('server-main', host + ' (' + count + ')', users, false, 'chat.right_panel.no_users', !!window.hosMembers && hosMembers.more()));
   peerList.innerHTML = sections.join('');
+  if (window.hosMembers) hosMembers.endDrawn(peerList, peerList.querySelector('.members-end'));
 }
 
 // What the right rail shows: the same Friends and members on every view (the desktop's right
@@ -1290,36 +1292,3 @@ function renderPresenceSidebarForActiveContext() {
   renderUnifiedRightSidebar();
 }
 
-function addCallButtonsToPeerList() {
-  const peerList = document.getElementById('peer-list');
-  if (!peerList) return;
-  peerList.querySelectorAll('.peer[data-pubkey]').forEach(el => {
-    const pk = el.dataset.pubkey;
-    const name = el.dataset.username;
-    if (pk === myKey || (pk && pk.startsWith('bot_'))) return;
-    // Only add to online users
-    if (el.style.opacity === '0.5') return; // offline users have opacity 0.5
-    // Check if already has call button
-    if (el.querySelector('.call-btn')) return;
-    const btn = document.createElement('button');
-    btn.className = 'call-btn';
-    btn.innerHTML = hosIcon('phone-call', 16);
-    btn.title = i18n.t('chat.voice_web.call_person', { name });
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      startCall(pk, name);
-    };
-    el.appendChild(btn);
-    if (window.hosEmoji) hosEmoji.parse(btn);
-  });
-}
-
-// Add call buttons to user list and re-render presence sidebar
-const _origUpdateUserList = updateUserList;
-updateUserList = function(users) {
-  allUsersSnapshot = Array.isArray(users) ? users : [];
-  _origUpdateUserList(users);
-  addCallButtonsToPeerList();
-  renderPresenceSidebarForActiveContext();
-  if (typeof renderStreamSidebar === 'function') renderStreamSidebar();
-};

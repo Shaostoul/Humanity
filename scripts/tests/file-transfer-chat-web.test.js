@@ -121,6 +121,7 @@ const FT = require(path.join(WEB, "shared", "file-transfer.js"));
 const B3 = require(path.join(WEB, "shared", "blake3.js"));
 // What kind of file a file is (2026-10-17, /shared/file-risk.js): the shipped list, served to the pages.
 const RISK = require(path.join(WEB, "shared", "file-risk.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 const FILE_RISKS = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "safety", "file_risks.json"), "utf8"));
 const riskOf = (name, head) => RISK.assess(name, head || null, FILE_RISKS);
 /** A kind's words in the data file itself, its ending filled in (never typed out here: they change). */
@@ -139,7 +140,7 @@ const SERVER = "did:hum:4dQe1bVHyiHm1Vh8rWbx2F";
 const AUD = "chat.example";
 const SEED = Uint8Array.from({ length: 32 }, (_, i) => (i * 7 + 3) & 0xff);
 const MB = 1024 * 1024;
-const MAY = "invite,message,trade,voice_message";
+const MAY = "give,invite,message,voice_message";
 const CHANNELS = [{ id: "global", name: "global", post_level: "members" }];
 const P = require(path.join(WEB, "shared", "protected.js"));
 const W = require(path.join(WEB, "shared", "warnings.js"));
@@ -731,9 +732,9 @@ async function loadPage(relay, me, opts = {}) {
   for (const rel of [
     "shared/i18n-en.js", "shared/i18n.js", "shared/safe-markup.js", "shared/events.js", "shared/roles.js", "chat/bip39-english.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/report.js", "shared/group-report.js", "shared/warnings.js", "shared/protected.js", "shared/strip-metadata.js",
-    "shared/upload-clean.js", "shared/files-in-messages.js", "shared/kept-files.js", "shared/file-risk.js", "shared/blake3.js",
+    "shared/upload-clean.js", "shared/files-in-messages.js", "shared/kept-files.js", "shared/file-risk.js",
     "shared/file-transfer.js", "shared/profile-changes.js", "shared/profile-links.js", "shared/profile-copy.js", "shared/key-card.js", "shared/strict-json.js", "shared/key-store.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/chat-key-cards.js",
-    "chat/view/timestampPill.js", "chat/view/messageRow.js", "shared/chat-access.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js",
+    "chat/view/timestampPill.js", "chat/view/messageRow.js", "shared/chat-access.js", "shared/room-headings.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js",
     "chat/chat-social.js",
   ]) run(rel);
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -784,12 +785,15 @@ async function loadPage(relay, me, opts = {}) {
   relay.pages.push(page);
   const everyone = [ppl.ann, ppl.ben, ppl.cy];
   const online = opts.online || everyone.map((p) => p.key);
+  // Everyone this page named once, then whoever comes or goes, as the server sends them (relay/handlers/member_list.rs).
+  let listed = null;
   page.userList = async (keys) => {
     const users = everyone.map((p) => ({ public_key: p.key, name: p.name, role: "", kyber_public: kyberOf(p.key), online: keys.includes(p.key) }));
-    await page.handle({ type: "full_user_list", users });
+    await page.handle(membersTold(ctx, listed ? users.filter((u, i) => u.online !== listed[i].online) : users));
+    listed = users;
     await settle();
   };
-  await page.handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", trade: "friends" } });
+  await page.handle({ type: "reach_settings", settings: { message: "anyone", call: "chosen", give: "friends" } });
   vm.runInContext("updateChannelList", ctx)(clone(CHANNELS));
   await page.userList(online);
   await settle();

@@ -92,7 +92,8 @@ struct CameraUniforms {
     taa_hash: vec4<f32>,
     // THE SUNLINE (ship generator rung 3, 2026-12-19; renderer/camera.rs `ring_light`): row 0 = the
     // point of a ring's axis nearest the camera (render frame), w = 1 while the camera is inside a
-    // ring of the world ship; row 1 = the axis's direction. 80-fragment-shared.wgsl `key_light_dir`.
+    // ring of the world ship; row 1 = the axis's direction, w = 1 while the shadow views look along the
+    // ring's light and not the Sun's. 80-fragment-shared.wgsl `ring_up`.
     ring_light: array<vec4<f32>, 2>,
     // THE LAMPS' REACH (2026-12-22; renderer/light.rs `reach_rows`): one box round every scene
     // light's range, row 0 = its centre, w = 1 while it holds, row 1 = its half size. A fragment
@@ -100,9 +101,22 @@ struct CameraUniforms {
     lamp_reach: array<vec4<f32>, 2>,
     // THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22;
     // renderer/ring_shade.rs): row 0 = the light from overhead, w = the deck's radius from the axis
-    // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
-    // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
+    // (0 outside every ring); row 1 = the light from the ground, w = how much of row 0 the roof's panes
+    // send, 8 bits a colour (`ring_sky`); row 2 xy = the ring's ends along
+    // the axis from ring_light's point, z = how much of the strip's light goes out along the ship, w = its
+    // half width. 80-fragment-shared.wgsl `ring_env`, `ring_along`.
     ring_shade: array<vec4<f32>, 3>,
+    // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
+    // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
+    // lamps lie from the camera. 87-street-lamps.wgsl reads them.
+    street_lamps: array<vec4<f32>, 6>,
+    // THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22; engine/zone_view.rs `ship_lines`):
+    // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
+    // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep
+    // arches round a ring (0: none); row 2 = straight down from the axis, w = the first arch's turn from
+    // there; row 3 = an arch's width, depth and gap off the glass, w = as row 0's for the arches.
+    // 90-fragment-main.wgsl `ship_frame_at`.
+    ship_lines: array<vec4<f32>, 4>,
     // THE EXPOSURE (2026-12-22, renderer/exposure.rs): x = what this frame's light is multiplied by
     // before it is written, y = one over it (a colour chosen for the screen times this lands as it
     // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in
@@ -127,6 +141,11 @@ struct CameraUniforms {
     // in the planet's frame (w: 1 while there are waves to read; which half of the movement layers is this frame's);
     // how much of the sea's steepness is in waves of each length.
     waves: array<vec4<f32>, 8>,
+    // WHOSE LIGHT A PLACE HAS near the world ship (2026-12-23, renderer/ring_shade.rs `RingLights`): row 0 = the key
+    // light on the other side of a ring's glass from the camera, rgb and how strong (sun_color and sun_direction.w
+    // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
+    // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
+    ring_key: array<vec4<f32>, 2>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -359,17 +378,19 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     let roughness = 0.9;
     let f0 = mix(vec3<f32>(0.04), albedo, metallic);
     let key_dir = key_light_dir(surface);
+    let key = key_light(surface);
     var lo = evaluate_light(
-        key_dir, camera.sun_color.rgb, sun_shown(camera.sun_direction.w),
+        key_dir, key.rgb, sun_shown(key.w),
         normal, view_dir, albedo, metallic, roughness, f0);
-    var color = albedo * max(ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)), AMBIENT_FLOOR * camera.exposure.y) + lo;
+    let shade = ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)) + ring_along(surface, normal, key.rgb * sun_shown(key.w)) * RING_PLANT_SEEN;
+    var color = albedo * max(shade, AMBIENT_FLOOR * camera.exposure.y) + lo;
     // Light, as frag_tail writes it (07-tone-curve.wgsl, compiled in front of this file).
     var out: ImpostorOut;
     out.color = vec4<f32>(light_out(color * camera.exposure.x), 1.0);
     let cur = camera.view_proj * vec4<f32>(surface, 1.0);
     let prev = camera.prev_view_proj * vec4<f32>(surface, 1.0);
     // The mark, as frag_tail sets it: 5 where the sunlight was held back.
-    let held = sun_shown(camera.sun_direction.w) < camera.sun_direction.w && dot(lo, vec3<f32>(1.0)) > dot(color - lo, vec3<f32>(1.0));
+    let held = sun_shown(key.w) < key.w && dot(lo, vec3<f32>(1.0)) > dot(color - lo, vec3<f32>(1.0));
     out.motion = vec4<f32>(taa_motion(cur.xyw, prev.xyw), 0.0, select(1.0, 5.0, held));
     out.surf = vec2<u32>(0u);
     out.depth = clamp(cur.z / max(cur.w, 1.0e-6), 0.0, 1.0);
@@ -412,19 +433,44 @@ fn sun_shown(sun_i: f32) -> f32 {
     }
     return sun_i * camera.exposure.w / white;
 }
-fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
-    let axis = camera.ring_light[0];
-    if (axis.w < 0.5) {
-        return camera.sun_direction.xyz;
+// Straight toward the axis of the ring `p` stands in, and w = 1; w = 0 where the ship's own light is not: outside
+// it, and under its deck seen from outside. (From inside the hull bounds it: the rooms under the deck are the ring's.)
+fn ring_up(p: vec3<f32>) -> vec4<f32> {
+    let ring = camera.ring_key[1];
+    if (ring.x < 1.0) {
+        return vec4<f32>(0.0);
     }
     let along = normalize(camera.ring_light[1].xyz);
-    let to_axis = axis.xyz - p;
-    let up = to_axis - along * dot(to_axis, along);
-    let len = length(up);
-    if (len < 1.0e-3) {
-        return camera.sun_direction.xyz;
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let up = to_axis + along * t;
+    let r = length(up);
+    let out = select(ring.x + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0), ring.w, camera.ring_light[0].w > 0.5);
+    if (t < ring.y || t > ring.z || r > out) {
+        return vec4<f32>(0.0);
     }
-    return up / len;
+    if (r < 1.0e-3) {
+        return vec4<f32>(normalize(camera.sun_direction.xyz), 1.0);
+    }
+    return vec4<f32>(up / r, 1.0);
+}
+// The way to it from `p`: straight up from a ring's deck, else the one way to the Sun or the Moon.
+fn key_light_dir(p: vec3<f32>) -> vec3<f32> {
+    let up = ring_up(p);
+    if (up.w > 0.5) {
+        return up.xyz;
+    }
+    if (camera.ring_light[0].w > 0.5) {
+        return camera.true_sun.xyz;
+    }
+    return camera.sun_direction.xyz;
+}
+// The key light at `p`: rgb, w how strong.
+fn key_light(p: vec3<f32>) -> vec4<f32> {
+    if ((ring_up(p).w > 0.5) != (camera.ring_light[0].w > 0.5)) {
+        return camera.ring_key[0];
+    }
+    return vec4<f32>(camera.sun_color.rgb, camera.sun_direction.w);
 }
 
 fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
@@ -443,6 +489,41 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     }
     let w = 0.5 + 0.5 * dot(n, up) / r;
     return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
+}
+
+// The strip of light has a length (80-fragment-shared.wgsl `ring_along`, the same).
+fn ring_along(p: vec3<f32>, n: vec3<f32>, key: vec3<f32>) -> vec3<f32> {
+    let strip = camera.ring_shade[2];
+    let deck = camera.ring_shade[0].w;
+    if (deck < 1.0 || strip.z <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let up = to_axis + along * t;
+    let r = max(length(up), 1.0e-3);
+    if (t < strip.x || t > strip.y || r > deck + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0)) {
+        return vec3<f32>(0.0);
+    }
+    let rise = dot(n, up) / r;
+    let ahead = dot(n, along);
+    // The stretch of it in front of the surface, in distances from the axis.
+    let off = max(r, strip.w);
+    var a = (strip.x - t) / off;
+    var b = (strip.y - t) / off;
+    if (ahead > 1.0e-4) {
+        a = max(a, -rise / ahead);
+    } else if (ahead < -1.0e-4) {
+        b = min(b, -rise / ahead);
+    }
+    if (b <= a) {
+        return vec3<f32>(0.0);
+    }
+    let wa = 1.0 / (1.0 + a * a);
+    let wb = 1.0 / (1.0 + b * b);
+    let all = 0.31831 * (rise * (b * wb + atan(b) - a * wa - atan(a)) + ahead * (wa - wb));
+    return key * (max(all - max(rise, 0.0), 0.0) * strip.z * min(deck / off, 100.0) / 3.14159265);
 }
 
 fn gsaa_roughness(roughness: f32) -> f32 {

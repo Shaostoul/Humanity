@@ -641,11 +641,11 @@ fn every_open_edge_upstairs_is_guarded_and_no_way_leads_onto_the_roofs() {
 }
 
 /// The homestead's walls as the walk sweeps them, home-local, with the shell cut the plot's door
-/// corridor makes through its east wall: the shipped ship with the homestead on p1, whose home
+/// corridor makes through its east wall: the shipped ship with the homestead on r0-32-0, whose home
 /// stands at the ship's origin.
 fn shell_walls(h: &HomeDesign) -> Vec<crate::wall_collision::WallSegment> {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles");
+    let ship = crate::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
     let cuts = ship.shell_cuts_for_zone(ship.home_zone_index());
     assert!(!cuts.is_empty(), "the plot's door corridor cuts no hole in the homestead's shell");
     crate::wall_collision::wall_segments_with_shell_cuts(&h.body, &cuts)
@@ -773,7 +773,8 @@ fn the_designs_door_is_the_middle_of_a_front_door() {
 /// BUG-578: THE HOMESTEAD'S BERTH IS ON EVERY HOMESTEAD PLOT'S STREET (`HomeDesign::berth`,
 /// docs/design/home-grid.md section 12.10). On each plot of its kind on the generated ship, the
 /// berth (where the home's vehicles park, home-local, so measured from the plot's corner) lies
-/// inside the street the plot's door opens onto, over no plot, and clear of the plot's own gate
+/// inside the street the plot's door opens onto, over no plot, beside no other home's berth (the homes across
+/// the street stand half round), and clear of the plot's own gate
 /// walk round the floor (its corridor's lat, give or take half its width), so a parked car never
 /// stands in the garden, on a neighbour's plot or across the way in. Anything the ship's generator
 /// later puts on a street (a rail, a stair cell) has to keep clear of it, and this says so.
@@ -787,8 +788,10 @@ fn the_homesteads_berth_is_on_every_homestead_plots_street() {
     assert!(x1 - x0 > 1.0 && z1 - z0 > 1.0 && berth.gap >= 0.0, "the berth is not a place to park: {berth:?}");
     let plots: Vec<_> = ship.plots.iter().filter(|p| p.kind == design.kind).collect();
     assert!(!plots.is_empty(), "the ship has no homestead plots");
+    let mut parked: Vec<(&str, (f32, f32), (f32, f32))> = Vec::new();
     for plot in plots {
         let o = plot.origin;
+        let ((x0, z0), (x1, z1)) = design.on(plot).berth.expect("turned or not, it has its berth").rect();
         let (lo, hi) = ((o.0 + x0, o.2 + z0), (o.0 + x1, o.2 + z1));
         let street = ship
             .zones
@@ -806,6 +809,9 @@ fn the_homesteads_berth_is_on_every_homestead_plots_street() {
             let over = lo.0 < phi.x - EPS && hi.0 > plo.x + EPS && lo.1 < phi.z - EPS && hi.1 > plo.z + EPS;
             assert!(!over, "plot {}: the berth stands over plot {}", plot.id, p.id);
         }
+        let beside = parked.iter().find(|(_, a, b)| lo.0 < b.0 && hi.0 > a.0 - 1.0 && lo.1 < b.1 && hi.1 > a.1);
+        assert!(beside.is_none(), "plot {}'s berth stands beside {}'s: nobody could pass", plot.id, beside.unwrap().0);
+        parked.push((&plot.id, lo, hi));
         let gate = (plot.door.lat - plot.door.width / 2.0, plot.door.lat + plot.door.width / 2.0);
         assert!(
             hi.1 <= gate.0 + EPS || lo.1 >= gate.1 - EPS,

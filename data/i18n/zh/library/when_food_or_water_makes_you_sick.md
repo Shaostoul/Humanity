@@ -1,6 +1,8 @@
 <!-- made_from 2ecd9c top -->
 # 食物或饮水让你生病时
 
+**这份指南由 AI 翻译，还没有懂中文的人核对过。**遇到紧急情况，请照接线员说的做。发现译错的地方，请到“设置”里的语言旁边点“纠正翻译”告诉我们。
+
 几乎每个人都经历过：突然吐了一夜，拉了一天肚子，然后猜是不是那盘土豆沙拉的问题。美国联邦政府估计，美国每年约有 4,800 万例食源性疾病，大约每 6 个美国人里就有 1 个，其中 128,000 人住院，3,000 人死亡（美国食品药品监督管理局，FDA）。大多数会自己好；FDA 关于食源性病菌的手册说：“大多数食源性疾病虽然让人难受，但会自行好转，也不会留下长期影响。”这份指南讲的是其余的那些：怎样分辨会自己好的病和不会自己好的病，以及怎样在它开始之前就挡住它。
 
 它讲的是：由食物和水引起的常见疾病，每一种在吃下之后多久发作，谁最危险，怎样不让病人脱水，哪些迹象说明要找医生，怎样不让它传遍全家，以及在厨房里和供水出故障时怎样预防。实例是一场肠胃炎传遍一户人家，他们住在华盛顿州锡尔弗代尔，模拟的背景就设在那里。
@@ -253,7 +255,7 @@ NIDDK 说，大多数食物中毒是由病毒、细菌和寄生虫引起的（�
 - **“用滤水壶过滤一下就没事了。”**有煮沸饮水通知时不行。
 - **“我会把蛤蜊做熟，所以海滩封不封闭都没关系。”**做熟能对付病菌，对付不了藻类的毒素，而封闭海滩防的正是这种毒素。
 
-<!-- made_from 1d22f6 How the game models it -->
+<!-- made_from 84406d How the game models it -->
 ## 游戏怎样模拟它
 
 游戏里有两种由食物引起的病，食物中毒和肉毒中毒，没有由水引起的病。
@@ -261,7 +263,7 @@ NIDDK 说，大多数食物中毒是由病毒、细菌和寄生虫引起的（�
 - **食物中毒。**吃了变质的食物，一定会得；有些食物不做熟就吃，也有可能得：生肉 40%，生鱼 25%，蛋 15%，鲜奶 5%，生蔬菜 2%（`crates/humanity-systems/src/food.rs`、`data/food_system.ron`）。[《微生物：有益的与有害的》](/library#microbes-good-and-bad)解释了它背后的变质计时。它从你吃下的那一刻就开始，而不是几个小时之后。那时游戏会告诉你发生了什么、会持续多久、什么能帮上忙，过去之后会再告诉你一次。还在生病时又吃了变质或生的食物，不会让它重新开始，也不会让它拖得更久：它该什么时候过去，还是什么时候过去，游戏会这样告诉你，并说出还剩多长时间。这是游戏自己的选择：这份指南所用的来源，说的是一次发病会持续多久，没有说再吃一次会怎么样（`data/medical/illnesses.ron`）。
 - **它的作用：让你脱水。**食物中毒期间，它会从你的“水分”条里带走水：静息的身体本来每天就会流失 2.5 升，它每天再多带走 1.5 升；它还会让你稍微变慢。然后它会自己过去。它有多厉害，由设置 > 玩法 > 疾病与受伤决定：写实模式下，它持续两天的游戏时间；默认的宽松模式下，它持续一天，带走的水也只有一半。它本身不造成伤害。只有“水分”耗尽时才会有伤害，那时你的健康值会下降，和任何缺水的人一样，满的健康值大约一天降完。如果什么都不喝，写实模式下的一次发病，会在一天多一点的时间里耗空满的“水分”条；而每六小时喝一瓶水，就能让健康的成年人从头到尾都安全（`data/medical/illnesses.ron`、`data/status_effects.csv`、`crates/humanity-systems/src/illness.rs`、`crates/humanity-systems/src/food.rs`）。如果它真的害死了你，死亡画面上会写“食物中毒引起的脱水”。
 - **肉毒中毒，少见而严重的那一种。**它只来自装着低酸食物、又没有按经过检验的压力法制作的罐头瓶。吃这样一瓶，有一半的可能得病，这个几率是游戏自己的选择；游戏会告诉你得的是什么。喝水帮不了它。写实模式下，它让你的速度减半，每小时都在减少你的健康值，不治疗的话，大约四天的游戏时间就会要你的命；宽松模式下，它更短、更轻，绝不会要你的命。医疗舱能立即治好它（综合服务厅里有一个：站进去，选“接受治疗”）。在现实中，它是要送医院抢救的急症，就像这份指南上面说的那样（`data/medical/illnesses.ron`、`data/food_system.ron`、`crates/humanity-systems/src/food.rs`、`crates/humanity-systems/src/medbay.rs`）。[《罐藏为什么有规则》](/library#why-canning-has-rules)解释了这些罐头瓶。
-- **喝什么。**食物中毒期间，喝口服补液，它的水全部补回；白水和大多数其他饮料，补回四分之三；含糖或含咖啡因的饮料（果汁、能量饮料、咖啡和茶），补回一半。这是把这份指南里的建议变成了数字，而这些数字是游戏自己的选择（`data/medical/illnesses.ron`）。你一开始就有四袋口服补液盐，交易站还有卖。用“化身”页面制作部分的“冲调口服补液”配方（“化学”类别，徒手就能做，不需要技能），把一袋冲进一升饮用水里（一升是游戏里这种补液盐的用量；现实中各种包装要加的水不一样多，水加多了或加少了都是要紧的错误，所以要按你手里那一袋上写的量来冲），水可以来自你的背包，也可以来自家里的水龙头。冲好的这一升能保存 24 小时，和世界卫生组织的包装上说的一样，之后就和任何食物一样算作变质（`data/items.csv`、`data/recipes.csv`、`data/world/player.ron`、`data/trade_goods.ron`、`data/food_system.ron`）。补液盐本身没有配方，理由和这份指南不给出自制配方一样。
+- **喝什么。**食物中毒期间，喝口服补液，它的水全部补回；白水和大多数其他饮料，补回四分之三；含糖或含咖啡因的饮料（果汁、能量饮料、咖啡和茶），补回一半。这是把这份指南里的建议变成了数字，而这些数字是游戏自己的选择（`data/medical/illnesses.ron`）。你一开始就有四袋口服补液盐，飞船的储备处还有。用“工坊”页面的“冲调口服补液”配方（“化学”类别，徒手就能做，不需要技能），把一袋冲进一升饮用水里（一升是游戏里这种补液盐的用量；现实中各种包装要加的水不一样多，水加多了或加少了都是要紧的错误，所以要按你手里那一袋上写的量来冲），水可以来自你的背包，也可以来自家里的水龙头。冲好的这一升能保存 24 小时，和世界卫生组织的包装上说的一样，之后就和任何食物一样算作变质（`data/items.csv`、`data/recipes.csv`、`data/world/player.ron`、`data/food_system.ron`）。补液盐本身没有配方，理由和这份指南不给出自制配方一样。
 - **药治不好它。**没有任何医疗物品能结束食物中毒。抗生素只能结束游戏标明由细菌引起的状态；如果你在食物中毒时按它的“使用”按钮，它会留在你的背包里，游戏会告诉你为什么，以及什么才有帮助（`data/medical/treatments.ron`、`crates/humanity-systems/src/treatment.rs`）。
 - **没有谁的风险更高。**每个角色都是健康的成年人。游戏里没有婴儿、老年人，也没有本来就在生病的人，所以这份指南为他们提醒的那种更快、更危险的病程，游戏里没有；让人喝不下东西的呕吐，也没有。
 - **没有由水引起的病。**在游戏的食物数据里，喝饮用水不会引起食物中毒，饮用水要存放十年，计时才会把它算作变质。往家里的水箱注水的，是家里的水泵、蓄水池接住的雨水，以及空气处理机从空气中冷凝出来的水；在水箱处装满的瓶子或储水桶，里面就是饮用水，而且没有任何东西会让它变得不安全：没有贾第鞭毛虫，没有煮沸饮水通知，也没有不安全的水。家里的净水器会耗电，但不输送水；它的“制备纯净水”配方，是把本来就是饮用水的瓶装水变成“纯净水”，而游戏对这两种水一视同仁（`data/containers/fluids.ron`、`data/food_system.ron`、`data/food/item_profiles.ron`、`data/machines/home.ron`、`crates/humanity-ship/src/machines.rs`、`src/engine/home_spawn.rs`、`crates/humanity-systems/src/plumbing.rs`、`data/recipes.csv`）。其他饮料是另一回事：鲜奶有上面说的 5% 的可能，果汁有 1%。
@@ -286,7 +288,7 @@ NIDDK 说，大多数食物中毒是由病毒、细菌和寄生虫引起的（�
 - 你知道煮沸饮水通知、“请勿饮用”通知和“请勿使用”通知各要求你做什么。
 - 你知道一顿饭让好几个人生病时，该告诉谁。
 
-<!-- made_from 388ae7 Sources -->
+<!-- made_from 3973e8 Sources -->
 ## 来源
 
 按各个来源的权威性质分组。网页和文件读于 2026 年 10 月 5 日。
@@ -368,7 +370,7 @@ NIDDK 说，大多数食物中毒是由病毒、细菌和寄生虫引起的（�
 
 *代码位置（2026-12-16 对照代码核对过）：这份清单里说在 `src/lib.rs` 的代码，之后可能已经搬走。那个文件现在大约有 1,200 行，每一帧的工作在引擎的各个帧阶段（`src/engine/frame_*.rs`）和各个 crate 里；自动生成的 `docs/ai/code-map.md` 会说明每一部分现在在哪里。*
 
-- 食物中毒、它的原因和作用、“水分”条和“喝”按钮：`crates/humanity-systems/src/food.rs`、`data/food_system.ron`、`data/status_effects.csv`；它带走多少水、在“疾病与受伤”的每种模式下病程怎样、生病期间每种饮料补回多少，以及游戏告诉你什么：`data/medical/illnesses.ron` 和 `crates/humanity-systems/src/illness.rs`；“疾病与受伤”的设置：`src/config.rs`、`src/gui/pages/settings.rs`、`src/engine/survival_env.rs`；口服补液盐和它的配方：`data/items.csv`、`data/recipes.csv`、`data/world/player.ron`、`data/trade_goods.ron`；医疗物品的“使用”按钮，以及每件物品有什么作用：`src/gui/pages/inventory.rs`、`data/medical/treatments.ron`、`crates/humanity-systems/src/treatment.rs`；家里的水、水箱，以及往里注水的东西：`data/containers/fluids.ron`、`data/machines/home.ron`、`crates/humanity-ship/src/machines.rs`、`src/engine/home_spawn.rs`、`crates/humanity-systems/src/plumbing.rs`；“制备纯净水”配方和它的物品：`data/recipes.csv`、`data/food/item_profiles.ron`；游戏施加的状态修正：`src/lib.rs`、`crates/humanity-systems/src/status_effects.rs`；飞船生命维持和反应堆的供电：`src/config.rs`、`crates/humanity-systems/src/ship_power.rs`；随游戏保存的身体：`src/save_load.rs`。
+- 食物中毒、它的原因和作用、“水分”条和“喝”按钮：`crates/humanity-systems/src/food.rs`、`data/food_system.ron`、`data/status_effects.csv`；它带走多少水、在“疾病与受伤”的每种模式下病程怎样、生病期间每种饮料补回多少，以及游戏告诉你什么：`data/medical/illnesses.ron` 和 `crates/humanity-systems/src/illness.rs`；“疾病与受伤”的设置：`src/config.rs`、`src/gui/pages/settings.rs`、`src/engine/survival_env.rs`；口服补液盐和它的配方：`data/items.csv`、`data/recipes.csv`、`data/world/player.ron`；医疗物品的“使用”按钮，以及每件物品有什么作用：`src/gui/pages/inventory.rs`、`data/medical/treatments.ron`、`crates/humanity-systems/src/treatment.rs`；家里的水、水箱，以及往里注水的东西：`data/containers/fluids.ron`、`data/machines/home.ron`、`crates/humanity-ship/src/machines.rs`、`src/engine/home_spawn.rs`、`crates/humanity-systems/src/plumbing.rs`；“制备纯净水”配方和它的物品：`data/recipes.csv`、`data/food/item_profiles.ron`；游戏施加的状态修正：`src/lib.rs`、`crates/humanity-systems/src/status_effects.rs`；飞船生命维持和反应堆的供电：`src/config.rs`、`crates/humanity-systems/src/ship_power.rs`；随游戏保存的身体：`src/save_load.rs`。
 - [《微生物：有益的与有害的》](/library#microbes-good-and-bad)、[《分辨变质与安全的食物》](/library#telling-spoiled-from-safe)、[《让水变得可以安全饮用》](/library#making-water-safe-to-drink)、[《安全储水》](/library#storing-water-safely)、[《检测水质》](/library#testing-water)、[《洗手与卫生》](/library#handwashing-and-hygiene)、[《罐藏为什么有规则》](/library#why-canning-has-rules)、[《看懂潮汐》](/library#reading-the-tide)、[《盐渍、腌制与烟熏》](/library#salting-curing-and-smoking)、[《没有冰箱时的冷藏》](/library#cold-storage-without-a-fridge)、[《鸡与鸡蛋》](/library#chickens-and-eggs)和[《救援到来之前的急救》](/library#first-aid-until-help-arrives)。
 
 ### 文中标明是通行做法或我们的理解、没有出处的内容

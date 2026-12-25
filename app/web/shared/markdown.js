@@ -144,7 +144,7 @@
     style.textContent =
       '.md-table-wrap{overflow-x:auto;margin:var(--space-md) 0;}' +
       '.md-table-wrap table{border-collapse:collapse;width:100%;font-size:var(--text-sm);}' +
-      '.md-table-wrap th,.md-table-wrap td{border:1px solid var(--border);padding:6px 10px;text-align:left;vertical-align:top;}' +
+      '.md-table-wrap th,.md-table-wrap td{border:var(--line);padding:6px 10px;text-align:left;vertical-align:top;}' +
       '.md-table-wrap th{background:var(--bg-card);color:var(--text);font-weight:600;}' +
       '.md-table-wrap td{color:var(--text-muted);}' +
       '.md-table-wrap tr:nth-child(even) td{background:rgba(127,127,127,0.05);}';

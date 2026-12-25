@@ -27,9 +27,13 @@ pub(crate) fn run(state: &mut EngineState) {
         // on, and a fresh connection tries a server that refused us again
         // (ship homes 1b, engine/home_plot.rs `follow_server`).
         crate::engine::home_plot::follow_server(state);
+        // A copy of a home to look round, or back from one (engine/home_look.rs).
+        crate::engine::home_look::poll(state);
         // Then the save follows the pairing: your own home's, or this server's
         // (ship homes increment 6, engine/save_slot.rs `follow`).
         crate::engine::save_slot::follow(state);
+        // Where this person stands in the line for the shared world, if there is one.
+        crate::engine::world_line::tick(state);
         if connected {
             // SOLO step-out (v0.801): joined but the player switched to
             // solo (offline home entry, or Dev travel engaging) -- leave
@@ -73,6 +77,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 world_loaded: state.world_loaded,
                 has_ship: state.gui_state.build.ship_structure.is_some(),
                 slot_ready: crate::engine::save_slot::slot_ready(&state.gui_state),
+                in_line: crate::engine::world_line::holds(state),
             };
             match crate::engine::home_plot::join_step(&gate) {
                 crate::engine::home_plot::JoinStep::Wait => {}
@@ -111,6 +116,7 @@ pub(crate) fn run(state: &mut EngineState) {
                             ws.send(&join.to_string());
                         }
                         state.game_joined = true;
+                        state.view_again_at = None; // whatever was skipped before: the welcome says who is in view
                         state.game_welcomed = false; // our plot is not known yet (1b)
                         state.game_pos_timer = 0.0;
                     } else {
@@ -131,6 +137,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // Now: net_sync keeps applying remote updates in menus
             // (avatars/names survive); only position SENDING is
             // limited to actually being in the world.
+            crate::engine::net_route::after_a_skip(state);
             if state.game_joined {
                 // 15 updates a second in the world, stamped on real time
                 // (clock_dt), plus one standing-still update the frame we
@@ -138,6 +145,7 @@ pub(crate) fn run(state: &mut EngineState) {
                 drive_position_send(state, in_world, dt, clock_dt);
                 crate::engine::fleet::tick(state, clock_dt); // the fleet ledger (2026-10-04)
                 state.net_sync.set_clock_step(clock_dt);
+                state.net_sync.stand_at(state.camera.position, state.gui_state.build.ship_structure.as_ref().and_then(|s| s.round_m()));
                 // `tick` is the System trait method; call it fully-qualified.
                 humanity_core::ecs::systems::System::tick(
                     &mut state.net_sync,

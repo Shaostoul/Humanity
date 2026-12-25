@@ -207,6 +207,17 @@ function renderDmConversationFromStore(partnerKey) {
   if (typeof renderFileTransferRows === 'function') renderFileTransferRows(partnerKey);
 }
 
+/** The server has said who these `people` are (chat-members.js): the conversations with them say so. */
+function dmNamesLearned(people) {
+  let changed = false;
+  for (const p of people) {
+    const row = dmConversations.find((c) => c.partner_key === p.public_key);
+    if (row && row.partner_name !== p.name) { row.partner_name = p.name; changed = true; }
+    if (p.public_key === activeDmPartner && activeDmPartnerName !== p.name) { activeDmPartnerName = p.name; renderDmHeader(); }
+  }
+  if (changed) renderDmList();
+}
+
 /** Rebuild the sidebar conversation list from the local store. */
 function loadDmListFromStore() {
   if (!(window.hosDmStore && hosDmStore.ready)) return;

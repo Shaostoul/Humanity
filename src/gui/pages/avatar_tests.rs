@@ -102,11 +102,11 @@ fn the_banner_and_every_section_draw_at_his_tv() {
     ] {
         assert!(drawn(&out, t(key)).is_some(), "{key} is drawn: {:?}", texts(&out).iter().map(|(s, _)| s.as_str()).collect::<Vec<_>>());
     }
-    // Crafting's column heading and its section's title are the same words: both drawn.
-    assert_eq!(texts(&out).iter().filter(|(s, _)| s == t("avatar.col_crafting")).count(), 2, "Crafting's heading and its section");
-    // Three columns side by side: You's heading left of Crafting's.
-    let (you, crafting) = (drawn(&out, t("avatar.col_you")).unwrap(), drawn(&out, t("avatar.col_crafting")).unwrap());
-    assert!(you.left() < crafting.left() && (you.top() - crafting.top()).abs() < 1.0, "the columns stand side by side: {you:?}, {crafting:?}");
+    // Skills' column heading and its section's title are the same words: both drawn.
+    assert_eq!(texts(&out).iter().filter(|(s, _)| s == t("avatar.col_skills")).count(), 2, "Skills' heading and its section");
+    // Three columns side by side: You's heading left of Skills'.
+    let (you, skills) = (drawn(&out, t("avatar.col_you")).unwrap(), drawn(&out, t("avatar.col_skills")).unwrap());
+    assert!(you.left() < skills.left() && (you.top() - skills.top()).abs() < 1.0, "the columns stand side by side: {you:?}, {skills:?}");
     assert_eq!(state.shell.active_page, page, "drawing the page goes nowhere");
 }
 
@@ -218,7 +218,7 @@ fn nothing_in_a_column_runs_into_the_next() {
         assert!(shown >= 2, "{width} points show two or more columns");
         frame(&ctx, &theme, &mut state, screen, Vec::new());
         let out = frame(&ctx, &theme, &mut state, screen, Vec::new());
-        let mut edges: Vec<f32> = ["avatar.col_you", "avatar.col_quests", "avatar.col_crafting"][..shown]
+        let mut edges: Vec<f32> = ["avatar.col_you", "avatar.col_quests", "avatar.col_skills"][..shown]
             .iter()
             .map(|k| drawn(&out, t(k)).unwrap_or_else(|| panic!("{k}'s heading is drawn at {width}")).left())
             .collect();
@@ -257,8 +257,8 @@ fn nothing_in_a_column_runs_into_the_next() {
 
 /// A WINDOW SHOWS AS MANY COLUMNS AS FIT, the rest under the first ones (the brief of 2026-12-19:
 /// "Narrower windows reflow to fewer columns"): his TV and a wall screen 1280 x 720 (the
-/// `wall_screen` def's px) all three, You, the quests and Crafting side by side; a 900 window two,
-/// Crafting's heading under You's. One at a time only where not even two fit.
+/// `wall_screen` def's px) all three, You, the quests and Skills side by side; a 900 window two,
+/// Skills' heading under You's. One at a time only where not even two fit.
 ///
 /// The fault it holds: with a column's least width raised to 420, the page showed one column at a
 /// time below 1680 points, so a 1280 wall showed only You (seen by the four corners lane on main,
@@ -277,18 +277,18 @@ fn a_window_shows_as_many_columns_as_fit() {
     let out = frame(&ctx, &theme, &mut state, wall, Vec::new());
     let you = drawn(&out, t("avatar.col_you")).expect("You's heading");
     let quests = drawn(&out, t("avatar.col_quests")).expect("the quests' heading");
-    let crafting = texts(&out).into_iter().filter(|(s, _)| s == t("avatar.col_crafting")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Crafting's heading");
-    assert!(you.left() < quests.left() && quests.left() < crafting.left(), "three side by side: {you:?} {quests:?} {crafting:?}");
+    let skills = texts(&out).into_iter().filter(|(s, _)| s == t("avatar.col_skills")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Skills' heading");
+    assert!(you.left() < quests.left() && quests.left() < skills.left(), "three side by side: {you:?} {quests:?} {skills:?}");
     // In a 900 window made tall enough to see the whole of each column (egui paints only what is
-    // in sight), two side by side and Crafting under You.
+    // in sight), two side by side and Skills under You.
     let tall = egui::vec2(900.0, 6000.0);
     frame(&ctx, &theme, &mut state, tall, Vec::new());
     let out = frame(&ctx, &theme, &mut state, tall, Vec::new());
     let you = drawn(&out, t("avatar.col_you")).expect("You's heading");
     let quests = drawn(&out, t("avatar.col_quests")).expect("the quests' heading");
     assert!(you.left() < quests.left(), "two side by side: {you:?} {quests:?}");
-    let crafting = texts(&out).into_iter().filter(|(s, _)| s == t("avatar.col_crafting")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Crafting's heading");
-    assert!((crafting.left() - you.left()).abs() < 1.0 && crafting.top() > you.bottom(), "Crafting under You: {crafting:?} {you:?}");
+    let skills = texts(&out).into_iter().filter(|(s, _)| s == t("avatar.col_skills")).map(|(_, r)| r).min_by(|a, b| a.top().total_cmp(&b.top())).expect("Skills' heading");
+    assert!((skills.left() - you.left()).abs() < 1.0 && skills.top() > you.bottom(), "Skills under You: {skills:?} {you:?}");
 }
 
 /// The shipped abilities as a beginner's list: some can be used, some need more skill, some do nothing yet, and
@@ -369,9 +369,6 @@ fn in_the_middle_of_a_game(state: &mut GuiState) {
     state.homes.fleet.ledger = Some(fleet::tests::demo_ledger());
     state.homes.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     state.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
-    for i in state.world.inventory_items.iter().flatten() {
-        state.homes.fleet.prices.insert(i.item_id.clone(), 3.0);
-    }
     state.player.launcher_homes_loaded = true;
     with_abilities(state);
     state.acting.selected_slot = state.world.inventory_items.iter().position(|i| i.is_some());
@@ -394,7 +391,7 @@ fn past_the_edge(width: f32) -> Vec<String> {
     let mut state = crate::gui::ui_snapshots::demo_state();
     in_the_middle_of_a_game(&mut state);
     let mut past = Vec::new();
-    for section in ["status", "quests", "crafting"] {
+    for section in ["status", "quests", "skills"] {
         let screen = egui::vec2(width, 16_000.0);
         // The first frames learn the sizes the last one is laid out with.
         let mut out = None;
@@ -431,7 +428,7 @@ fn nothing_runs_off_a_narrow_window() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_avatar_narrow() {
-    for section in ["status", "quests", "crafting"] {
+    for section in ["status", "quests", "skills"] {
         crate::gui::ui_snapshots::render_page_png_at(&format!("avatar_narrow_{section}"), 640, 3600, 200.0, |ctx, theme, state| {
             in_the_middle_of_a_game(state);
             state.shell.avatar_focus = Some(section);

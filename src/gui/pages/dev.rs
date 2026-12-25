@@ -57,6 +57,26 @@ fn draw_watch_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 }
 
+/// Where the ship stands (2026-12-23, docs/design/ship-lamps.md rung 1): by a star, or at a stop between two, with no sun,
+/// planet or moon and the lamps under the roof's bars making the day. Until the ship can jump this card is the way
+/// to see a stop. The world's save remembers it.
+fn draw_ship_stands_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    use crate::gui::widgets::view_toggle::{show_choices, Choice, Picture};
+    use humanity_ship::ship_lamps::Stands;
+    widgets::card(ui, theme, |ui| {
+        ui.label(RichText::new(t("dev.stands")).size(theme.font_size_body).strong().color(theme.text_primary()));
+        ui.label(RichText::new(t("dev.stands_desc")).size(theme.font_size_small).color(theme.text_muted()));
+        let choices = [
+            Choice { word: t("dev.stands_by_a_star"), hint: "dev.stands_by_a_star_hint", picture: Picture::None },
+            Choice { word: t("dev.stands_between_the_stars"), hint: "dev.stands_between_the_stars_hint", picture: Picture::None },
+        ];
+        let mut chosen = Stands::ALL.iter().position(|s| *s == state.world.ship_stands).unwrap_or(0);
+        if show_choices(ui, theme, "dev_ship_stands", &choices, &mut chosen) {
+            state.world.ship_stands_ask = Some(Stands::ALL[chosen]);
+        }
+    });
+}
+
 /// The Image card (2026-11-13, renderer/taa.rs, docs/design/renderer-roadmap.md section 3.9): what
 /// temporal anti-aliasing sees, drawn in place of the picture: the motion target, how much of each
 /// pixel is history, and the responsive mask. Inspection tooling, permanent (the forever-dev rule).
@@ -105,6 +125,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 ui.add_space(theme.spacing_sm);
                 // ── The effects row (2026-12-22): every effect on a stand along the first street ──
                 crate::gui::effects_row::draw_card(ui, theme, state);
+                ui.add_space(theme.spacing_sm);
+                // ── Where the ship stands (2026-12-23): by a star or between two ──
+                draw_ship_stands_card(ui, theme, state);
                 ui.add_space(theme.spacing_sm);
                 // ── Simulation (2026-11-15): a week of the homestead with no window or GPU ──
                 crate::gui::pages::dev_sim::draw_card(ui, theme, state);

@@ -2,6 +2,8 @@
   "_comment": "Unreferenced pub items kept ON PURPOSE (scripts/check-unreferenced.js, in `just lints`). Each needs a reason. 'kiss-pass' means the item is listed in docs/design/kiss-pass.md (2026-11-29) awaiting a decision; take the entry out when it is used or removed. A NEW unreferenced item fails the lint: use it, remove it, or add it here with its reason.",
   "keep": {
     "src/gui/layers.rs::EGUI_DROP_DOWNS": "dev/test tooling: the drop-down layer for a check that asks whether one is showing",
+    "src/gui/widgets/icons.rs::paint_watch": "art: Watch's drawing in code, shown when data/gui/icons/watch.svg is missing; no icon is deleted (operator, 2026-12-22: \"we might end up using them in the future\")",
+    "src/gui/widgets/icons.rs::paint_chart": "art: the bar chart's drawing in code, as paint_watch",
     "src/renderer/billboard_bake.rs::bake_billboard_to_png": "dev tool: eyeball a baked sprite as a PNG (kiss-pass asks whether the showcase IPC that reached it is gone)",
     "src/renderer/mod.rs::grass_instance_count": "diagnostic: grass instances submitted last frame (kiss-pass asks where it should be shown)",
     "src/renderer/cloud_reference.rs::phase_anchor": "test reference: the dual-lobe HG anchor of the cloud reference model; its test no longer calls it (kiss-pass)",

@@ -2,8 +2,8 @@
  * How the top menu shows (docs/design/navigation-redesign.md sections 2, 4 and 13.21): the button
  * style, the breadcrumb's separator and which top bar. The desktop app draws the three with one
  * function, src/gui/pages/menu/mod.rs `bar_choices`, on its Menu page's last chapter and in
- * Settings > Appearance; this is the website's one copy of it, for the Menu page (menu-app.js) and
- * the Settings page (settings.html), so the two never offer different choices.
+ * its Theme page; this is the website's one copy of it, for the Menu page (menu-app.js) and
+ * the Theme page (theme.html), so the two never offer different choices.
  *
  * The choices are kept in the website's settings store under the app's config names
  * (nav_display_mode, corner_display_mode, nav_separator, nav_top_bar) through window.hosNav (web/shared/shell.js), and the

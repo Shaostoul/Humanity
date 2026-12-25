@@ -27,7 +27,7 @@ fn how_often_choices_are_data_with_their_words() {
 
 /// EACH CHOICE SETS HOW OFTEN THE APP LOOKS: once a day is a day between looks, only at start is none
 /// (the start's check still runs and nothing runs on the interval), and an id the file does not list
-/// (a config from another build) is the default's, every hour.
+/// (a config from another build) looks as often as the default, every hour, and is kept.
 ///
 /// Seen red 2026-11-29 with set_check_every keeping the default whatever was chosen: "once a day
 /// looks every Some(3600s)".
@@ -46,7 +46,7 @@ fn each_choice_sets_how_often_the_app_looks() {
     assert_eq!(u.state, UpdateState::Checking, "only at start did not look at start");
     let mut u = Updater::new("0.1578.0");
     u.set_check_every("every_fortnight_from_another_build");
-    assert_eq!((u.check_every.as_str(), u.check_interval), ("hourly", Some(std::time::Duration::from_secs(3600))));
+    assert_eq!((u.check_every.as_str(), u.check_interval), ("every_fortnight_from_another_build", Some(std::time::Duration::from_secs(3600))), "kept, and looking as often as the default");
 }
 
 static FEED_ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
@@ -79,8 +79,7 @@ fn the_hold_is_read_every_hour_whatever_how_often_says() {
 }
 
 /// "HOW OFTEN" IS KEPT ACROSS A RESTART, EVERY HOUR BY DEFAULT: a fresh install and a config from
-/// before the setting look every hour, a choice is kept, and an id the file no longer lists comes back
-/// as every hour.
+/// before the setting look every hour, a choice is kept, and so is an id the file no longer lists.
 ///
 /// Seen red 2026-11-29 with the choice left out of config.json: "How often came back as hourly after
 /// a restart".
@@ -101,7 +100,7 @@ fn how_often_is_kept_and_hourly_by_default() {
     gone.update_check_every = "every_fortnight".into();
     let mut s = crate::gui::GuiState::default();
     gone.apply_to_gui_state(&mut s);
-    assert_eq!(s.updates.updater.check_every, "hourly");
+    assert_eq!(s.updates.updater.check_every, "every_fortnight", "a choice this version does not list is kept");
 }
 
 /// HOW OFTEN HAS A FLOOR (2026-11-29, the critic's third look: a check_every.json edited to one second

@@ -14,6 +14,7 @@ pub mod ecs;
 /// Deterministic maths (BUG-426, 2026-11-28): exp, ln, powf, sin, cos, atan2 and the rest as the same
 /// bits on every platform, which the simulation crates call instead of the std methods.
 pub mod det_math;
+pub mod round_the_ring; // Which way round a ring ship's floor two places are nearest.
 pub mod physics;
 pub mod audio;
 pub mod input;
@@ -89,10 +90,17 @@ pub mod cosmos;
 /// How another player looks in a shared world (2026-09-29): compiled into the
 /// app and the relay alike. See `crates/humanity-core/src/player_look.rs`.
 pub mod player_look;
+pub mod body_recipe;
+pub mod worn_layers;
+pub mod hair_recipe;
+pub mod faces;
 /// How another player stands (crouching, off the ground) as the movement message carries it
 /// (character animation rung 2a, 2026-11-09): compiled into the app and the relay alike, so both
 /// read and clamp it the same way. See `crates/humanity-core/src/stance.rs`.
 pub mod stance;
+/// One person's movement as the server passes it on (2026-12-23): written by the relay and read by
+/// the app, in one place. See `crates/humanity-core/src/move_row.rs`.
+pub mod move_row;
 /// Dev travel math (teleport viewpoints + camera aim for the Dev page's
 /// FTL/teleport tool). Pure glam, ungated like `cosmos` so its unit tests
 /// run under every feature set. See `crates/humanity-core/src/dev_travel.rs`.
@@ -111,6 +119,9 @@ pub mod scenic_views;
 pub mod reactions;
 /// Vegetation/creature LOD category registry (data/vegetation/lod_categories.ron).
 pub mod lod_registry;
+/// The rows of a thing's spec sheet, as data: what each says and where its number comes from
+/// (docs/design/spec-sheets.md, 2026-12-24).
+pub mod spec_sheet;
 /// An adaptive patch tree over any surface given in parameters (the ship generator's shell, rung 1,
 /// docs/design/ship-generator.md section 9): small patches near the eye, large far away, in a budget.
 pub mod surface_patches;

@@ -20,7 +20,7 @@
   flex-direction: column;
   padding: var(--space-xs);
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
 }
 .phone-menu-item {
@@ -50,7 +50,7 @@
   overflow-y: auto;
   padding: var(--space-xl);
   background: var(--bg-card);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-lg);
 }
 #room-info[hidden] { display: none; }
@@ -62,7 +62,7 @@
   min-height: 44px;
   padding: 0 var(--space-xl);
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius);
   color: var(--text);
   font: inherit;
@@ -107,7 +107,7 @@
        the header's icons clear of it. */
     padding: 2px calc(38px + 10px + var(--space-xs)) 2px var(--space-xs);
     background: var(--bg-sidebar-dark);
-    border-bottom: 1px solid var(--border);
+    border-bottom: var(--line);
     flex-shrink: 0;
   }
   /* In the chat box no help button stands at the window's top right (shell.js hides it there). */

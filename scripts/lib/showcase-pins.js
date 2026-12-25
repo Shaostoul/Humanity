@@ -41,6 +41,10 @@ const STICKY_PIN_RESETS = Object.freeze({
   // place lit by the whole sky. And the ground's wet and snow (engine/frame_ground_cover.rs): "0" is dry.
   open_sky: "auto",
   ground: "auto",
+  // Made-up people in the picture (2026-12-24, engine/photo_people.rs): "" is nobody. And how many go about
+  // their day on the town square, a level of data/crowd/town_day.ron.
+  people: "",
+  townspeople: "busy",
   // The clouds' shade on what is under them (2026-12-22, renderer/cloud_shade.rs): "0" is none, the red
   // twin.
   cloud_shade: "1",
@@ -69,6 +73,7 @@ const STICKY_PIN_RESETS = Object.freeze({
   // Colours fade in the dark (2026-12-23, renderer/eye_night.rs): "0" keeps them all (the red twin), "1"
   // holds it on; "auto" hands it back to Settings.
   night_sight: "auto",
+  eye_own: "auto",
   // Daylight through windows and doorways (2026-12-23, renderer/room_openings.rs): "0" is its red twin.
   windows_light: "1",
   // The light you carry (2026-12-23, engine/held_light.rs): "1" is on.
@@ -92,15 +97,21 @@ const STICKY_PIN_RESETS = Object.freeze({
   render_scale: "auto",
   // The look of the picture (2026-12-23, renderer/picture_look.rs): a look's id, "auto" is Settings.
   picture_look: "auto",
+  // The ship's glass roof by day (2026-12-25, data/ship/sunline.ron `roofs`): a row's id, "auto" is Settings.
+  ship_roof: "auto",
   // The lens and the shutter (2026-12-23, renderer/camera_blur.rs): a choice's id, "auto" is Settings.
   depth_of_field: "auto",
   motion_blur: "auto",
+  // The calm layer under the waves in magenta, so that any gap in the sea shows (2026-12-23, renderer/sea_borders.rs).
+  sea_gaps: "0",
   // The sea near the eye (2026-12-23, renderer/clear_water.rs): "off" is the sea as it is drawn from afar.
   clear_water: "auto",
   // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs): "off" is the red twin.
   surface_relief: "auto",
   // The sea a wind raises (2026-12-23, src/engine/sea.rs): "0" is the simple sea.
   real_waves: "auto",
+  // The water in clear tanks (2026-12-24, src/engine/clear_vessels.rs): "0" is solid walls.
+  clear_vessels: "auto",
   // Lightning (2026-12-23, src/engine/lightning.rs): "hold bolt 1500 20" holds one, "off" is the red twin.
   lightning: "auto",
   // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs): "0" is the red twin.
@@ -133,6 +144,16 @@ const STICKY_PIN_RESETS = Object.freeze({
   standing_homes: "1",
   // Earth's clouds behind the ship's deck (engine/zone_view.rs `ring_hides`): "1" works them out too.
   behind_deck: "0",
+  // How far the homes on the ship's far plots stand (engine/zone_view.rs `detail`), times the ship's own
+  // distances; "auto" is Settings > Graphics' ship detail.
+  ship_detail: "auto",
+  // The hull and its bars as if seen from so many times nearer (`px_per_rad`): the place where the roof
+  // hands its real bars to painted ones, moved.
+  hull_detail: "auto",
+  // Where the ship stands (docs/design/ship-lamps.md rung 1): "between_the_stars" has no sun, planet or moon.
+  ship_stands: "by_a_star",
+  // The ship's streets lit by their lamps (assets/shaders/pbr/87-street-lamps.wgsl): "0" leaves them dark.
+  street_lamps: "1",
   atlas_code: "0",
   // Temporal anti-aliasing (2026-11-13, renderer/taa.rs): {"taa":"off"} is its red twin (the
   // picture must equal the pre-TAA one), {"taa":"edges"} is Edges only, "auto" hands it back to Settings > Graphics; taa_view "0"
@@ -250,7 +271,7 @@ const STICKY_PIN_RESETS = Object.freeze({
 });
 
 // The pins that are settings, and the setting each one writes.
-const SETTING_PINS = Object.freeze({ cloud_quality: "cloud_quality", cloud_res: "cloud_res_div", bounced_light_detail: "bounced_light_detail" });
+const SETTING_PINS = Object.freeze({ cloud_quality: "cloud_quality", cloud_res: "cloud_res_div", bounced_light_detail: "bounced_light_detail", townspeople: "townspeople" });
 
 // What a sweep lets go to: the list above, or, where the rig runs on settings copied from the operator's
 // (`own`), those settings rather than the game's defaults.

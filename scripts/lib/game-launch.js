@@ -12,7 +12,7 @@
 //      Because the check lives inside the function that spawns, it cannot be
 //      skipped or put in the wrong order by a rig.
 //
-//   2. The process that runs is not the one that started: src/main.rs
+//   2. The process that runs is not the one that started: src/program.rs
 //      find_newer_exe hands a launch off to a newer signed v*_HumanityOS.exe in
 //      C:\Humanity and exits 0. Builds with the switch never do that when
 //      HUMANITY_NO_HANDOFF is set, and spawnGame() always sets it. A build from
@@ -129,7 +129,7 @@ function builtinDataRefusal(lines) {
 /** The processes whose parent is `pid`: [{ pid, name, exe }], or null when the list could not
  *  be read (say so rather than "none found"). Windows keeps a process's ParentProcessId after the
  *  parent exits, which is what lets a hand-off be found after the game that made it is gone; off
- *  Windows an orphan goes to init at once, and the hand-off itself (src/main.rs find_newer_exe,
+ *  Windows an orphan goes to init at once, and the hand-off itself (src/program.rs find_newer_exe,
  *  a v*_HumanityOS.exe beside it) is a Windows delivery's. Through lib/platform.js. */
 function childProcesses(pid) {
   const kids = P.childProcesses(pid);
@@ -186,7 +186,7 @@ function reapHandoff(pid, pattern = /HumanityOS/i) {
  *                 debug/low_impact.json once it has written it)
  * }
  */
-/// The command-line modes of HumanityOS (src/main.rs) other than a plain launch: a caller that names
+/// The command-line modes of HumanityOS (src/program.rs) other than a plain launch: a caller that names
 /// one asked for that program, and spawnGame adds no `--play` in front of it.
 const MODES = ["--play", "--headless", "--sim", "--background", "--open", "--close", "--base-stop", "--base-check", "--base-selftest", "--restore-backup", "--backup-drill", "--check-db"];
 const hasMode = (args) => (args || []).some((a) => MODES.includes(a));
@@ -226,8 +226,9 @@ function spawnGame(exe, args, opts = {}) {
   delete env[LOW_IMPACT_ENV];
   if (opts.lowImpact) env[LOW_IMPACT_ENV] = String(opts.lowImpact);
   const log = opts.log || console.log;
-  // The game's proof it runs light lands in its own folder's debug/ (its working directory).
-  const lowImpactFile = path.join(opts.cwd || process.cwd(), "debug", LOW_IMPACT_FILE);
+  // The game's proof it runs light lands in its own folder's debug/ (its working directory: `opts.worksIn`
+  // for a rig that starts it in a folder with no data, which it leaves, src/start_folder.rs).
+  const lowImpactFile = path.join(opts.worksIn || opts.cwd || process.cwd(), "debug", LOW_IMPACT_FILE);
   if (opts.lowImpact) fs.rmSync(lowImpactFile, { force: true });
   // The sandbox's settings, in the config this very game reads, immediately before it starts
   // (point 4 at the top): a rig is a Dev sandbox on this computer whatever its config.json held.
@@ -322,14 +323,14 @@ function spawnGame(exe, args, opts = {}) {
       if (w.handoff.length) {
         return (
           `the game ${w.exit} and handed itself off to ${w.handoff.map((h) => `${h.exe || h.name} (pid ${h.pid})`).join(", ")}, ` +
-          "which was stopped: the binary that ran was not the one checked (src/main.rs find_newer_exe; only a build from " +
+          "which was stopped: the binary that ran was not the one checked (src/program.rs find_newer_exe; only a build from " +
           "before HUMANITY_NO_HANDOFF still does this)"
         );
       }
       if (w.code === 0) {
         return (
           `the game ${w.exit} straight away: a clean exit this early is the shape of a hand-off to a newer ` +
-          `v*_HumanityOS.exe (src/main.rs find_newer_exe)${w.query_failed ? ", and the process list could not be read to look for one" : ", though no handed-off process was found"}`
+          `v*_HumanityOS.exe (src/program.rs find_newer_exe)${w.query_failed ? ", and the process list could not be read to look for one" : ", though no handed-off process was found"}`
         );
       }
       return `the game ${w.exit} (see game.log)`;

@@ -25,6 +25,14 @@ pub mod client_addr;
 pub mod ip_limit;
 // Doors by role, the reserved room and the sign-in puzzle (docs/design/flood-defense.md).
 pub mod flood;
+/// Who may be in the shared world, and the line for the rest (docs/design/flood-defense.md section 15).
+pub mod world_line;
+/// What this server sends in a month, and how that lasts (docs/design/flood-defense.md section 17).
+pub mod queue_watch;
+pub mod traffic;
+/// Numbers an owner sets in a data file and in Server Settings.
+pub mod owner_rules;
+pub mod world_line_api;
 /// The onion door: Tor's onion service on a listener of its own, each circuit counted as its own
 /// address from the PROXY line Tor writes (2026-11-29, docs/admin/tor-onion-service.md).
 pub mod onion;
@@ -900,7 +908,7 @@ pub async fn run_relay() {
     // retention window, erased accounts past their window or over the cap, Media uploads
     // not published within a day, row and file), so a relay that was down for a while
     // doesn't wait 6 hours for the periodic pass.
-    db.run_expiry_sweeps();
+    let _ = db.run_expiry_sweeps(); // no app is connected yet to be told
 
     // The Media page's content labels (data/files/labels.json), read now rather than at the
     // first publish, so a broken file is in the log from the start (media.rs `labels`).
@@ -1095,7 +1103,11 @@ pub async fn run_relay() {
     if game_enabled {
         let mut world = state.game_world.write().await;
         world.restore_from_db(&state.db);
+        let unread = world.unread_at_start;
         drop(world);
+        if let Some(unread) = unread {
+            backup_stream::alert_channels(&unread.alert(), "warn");
+        }
         handlers::gameplay_rules::close_holes(&state, &state.db.get_server_settings().unwrap_or_default().gameplay_rules).await;
     }
 
@@ -1127,19 +1139,36 @@ pub async fn run_relay() {
                 // (increment 4 review, P4): a crew update sent after it could reach a player after
                 // their `game_out_of_view` for that crew member, and stand it there for good.
                 let deliveries = if world.player_count() > 0 { world.npc_deliveries(npc_events) } else { Vec::new() };
-                for (to, payload) in deliveries {
-                    crate::relay::handlers::game_interest::send_to(&game_state, to, &payload);
-                }
+                crate::relay::handlers::game_interest::send_all(&game_state, deliveries);
                 drop(world);
             }
         });
+    }
+
+    // Players' movement, one message a beat to each of them (handlers/game_moves.rs).
+    if game_enabled {
+        crate::relay::handlers::game_moves::start(state.clone());
+        crate::relay::handlers::home_watch::start(state.clone()); // who may still be in whose home
     }
 
     // The attacks on the ship, for everybody in the shared world (2026-12-23): in a task and behind a
     // lock of their own, so the world's tick never waits for one.
     if game_enabled {
         tokio::spawn(crate::relay::handlers::attacks::run(state.clone()));
+        // What people put down there and nobody picks up goes home (2026-12-23).
+        tokio::spawn(crate::relay::handlers::lying::run(state.clone()));
+        tokio::spawn(crate::relay::handlers::lending::run(state.clone()));
     }
+
+    // Who may be in the shared world, and the line for the rest (world_line.rs).
+    if game_enabled {
+        tokio::spawn(crate::relay::world_line::run(state.clone()));
+    }
+    // The month's traffic (traffic.rs).
+    tokio::spawn(crate::relay::traffic::run(state.clone()));
+    // Who was here today, for the homes on the ship (handlers/homes_away.rs): the days this server was off first.
+    crate::relay::handlers::homes_away::days_pass(&state).await;
+    tokio::spawn(crate::relay::handlers::homes_away::run(state.clone()));
 
     // Periodic save: every 30 seconds, persist GameWorld to SQLite so
     // player movement / interactions / game_time survive a relay restart.
@@ -1252,6 +1281,9 @@ pub async fn run_relay() {
         });
     }
 
+    // The rooms that keep their messages a day or less, cleaned every minute (handlers/keep_time.rs).
+    tokio::spawn(crate::relay::handlers::keep_time::watch(state.clone()));
+
     // Voice rooms: whoever may no longer be in one is taken out (handlers/voice_access.rs).
     tokio::spawn(crate::relay::handlers::voice_access::watch(state.clone()));
 
@@ -1291,15 +1323,10 @@ pub async fn run_relay() {
                 tokio::time::sleep(wait).await;
                 wait = every;
 
-                // The expiry pass (storage/expiry.rs: the DM mailbox, public
-                // messages past the retention window, erased accounts) BEFORE
-                // the backup runs, so nothing expired rides into the backup.
-                // On a blocking thread: its held-copy sweep takes the held folder's lock, which a
-                // hide holds across its whole seal (the owner branch's seventh review, L1).
-                let sweeper = sweep_state.clone();
-                if let Err(e) = tokio::task::spawn_blocking(move || sweeper.db.run_expiry_sweeps()).await {
-                    tracing::error!("Expiry sweeps stopped ({e})");
-                }
+                // The expiry pass (storage/expiry.rs: the DM mailbox, rooms'
+                // messages past their time, erased accounts) BEFORE the
+                // backup runs, so nothing expired rides into the backup.
+                crate::relay::handlers::keep_time::sweep_all(&sweep_state).await;
 
                 // Ensure backup directory exists.
                 if let Err(e) = std::fs::create_dir_all(&backup_dir) {
@@ -1555,6 +1582,8 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/members/count", get(api::get_member_count))
         .route("/api/members/{key}", get(api::get_member_by_key))
         .route("/api/server-info", get(api::get_server_info))
+        .route("/api/world-line", get(world_line_api::ask_again).post(world_line_api::stand).delete(world_line_api::leave))
+        .route("/api/ship/homes", get(handlers::home_plots::get_ship_homes))
         // Who runs this server and how long it keeps things, for the privacy page (2026-11-30).
         .route("/api/server-operator", get(server_operator::get_server_operator))
         // What it costs and what comes in, signed by its owner, for the Money part (2026-12-22).
@@ -1581,11 +1610,6 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
         .route("/api/listings/{id}/reviews", get(api::get_listing_reviews).post(api::create_listing_review))
         .route("/api/listings/{id}/reviews/{review_id}", delete(api::delete_listing_review))
         .route("/api/sellers/{key}/rating", get(api::get_seller_rating))
-        // Order-book trading
-        .route("/api/trade/orders", get(api::get_trade_orders).post(api::create_trade_order))
-        .route("/api/trade/orders/{id}", delete(api::cancel_trade_order))
-        .route("/api/trade/orders/{id}/fill", post(api::fill_trade_order))
-        .route("/api/trade/history", get(api::get_trade_history))
         // No guild routes: guilds retired into organisations on 2026-11-15, and an organisation
         // lives on its members' devices, never on a server (docs/design/organisations.md).
         // Bug reports

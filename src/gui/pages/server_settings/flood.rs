@@ -18,7 +18,7 @@ use crate::gui::widgets::hint::Hint;
 use crate::gui::GuiState;
 
 /// The shared limits, as (settings field, label key, hint key).
-pub(crate) const LIMITS: [(&str, &str, &str); 7] = [
+pub(crate) const LIMITS: [(&str, &str, &str); 9] = [
     ("reserved_percent", "flood.reserved_percent", "flood.reserved_percent_hint"),
     ("opening_per_address", "flood.opening_per_address", "flood.opening_per_address_hint"),
     ("sign_ins_per_minute_per_address", "flood.sign_ins_per_minute_per_address", "flood.sign_ins_per_minute_per_address_hint"),
@@ -26,6 +26,8 @@ pub(crate) const LIMITS: [(&str, &str, &str); 7] = [
     ("attack_sign_ins_per_minute", "flood.attack_sign_ins_per_minute", "flood.attack_sign_ins_per_minute_hint"),
     ("puzzle_bits", "flood.puzzle_bits", "flood.puzzle_bits_hint"),
     ("puzzle_max_bits", "flood.puzzle_max_bits", "flood.puzzle_max_bits_hint"),
+    ("new_accounts_per_hour", "flood.new_accounts_per_hour", "flood.new_accounts_per_hour_hint"),
+    ("new_accounts_most_per_hour", "flood.new_accounts_most_per_hour", "flood.new_accounts_most_per_hour_hint"),
 ];
 
 /// The tiers an admin sets, as (key, label key). The owner's allowance is no limit, always, and
@@ -50,7 +52,7 @@ pub(crate) fn typed_numbers<'a>(drafts: &std::collections::HashMap<String, Strin
 }
 
 /// One number box: what was typed, the server's number shown in grey when nothing was.
-fn number_box(ui: &mut egui::Ui, drafts: &mut std::collections::HashMap<String, String>, key: &str, now: &Value, hint_key: &'static str) {
+pub(crate) fn number_box(ui: &mut egui::Ui, drafts: &mut std::collections::HashMap<String, String>, key: &str, now: &Value, hint_key: &'static str) {
     let text = drafts.entry(key.to_string()).or_default();
     let shown = now.as_u64().map(|n| n.to_string()).unwrap_or_default();
     ui.add(egui::TextEdit::singleline(text).desired_width(70.0).hint_text(shown)).hint(hint_key);

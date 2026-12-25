@@ -304,8 +304,7 @@ the default `data/relay.db` the two sit side by side). Only someone who can
 read the server machine can see it: no app, page or route ever shows it, not
 even to an admin. Sign in with the desktop app or the website once (that sends
 your key card to the server), then paste the code into **Claim ownership**
-(the desktop app's Server Settings; on the website, the line in the chat or the
-command palette), or type in chat:
+(in Server settings, in the desktop app and on the website), or type in chat:
 
 ```
 /claim <code>
@@ -491,7 +490,8 @@ server; until you fill it in, it says "This server's operator has not said who t
   the owner can; an admin cannot put another name there. On the website, the same action is
   `operator.set` under the Server settings page's Every admin action.
 - The privacy page then shows it with what the server keeps, why, how long (your own settings: the
-  private-message mailbox days, room message retention, the erased-account record), who sees it,
+  private-message mailbox days, how long rooms keep their messages (one year unless you change it;
+  0 keeps them forever), the erased-account record), who sees it,
   people's rights and where to complain. The rules page gives your address for legal notices.
 - Stored in your relay's database (`server_settings.operator`), served to anyone at
   `GET /api/server-operator`.

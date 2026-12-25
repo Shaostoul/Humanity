@@ -424,7 +424,7 @@ pub struct ShipPlaces {
     /// "Second Street"), with `joins` and `districts`.
     pub zones: Vec<String>,
     /// The zones a corridor joins, by their labels (`ShipStructure::corridors`), and since 2026-11-13
-    /// the zones open to each other where they touch (`open_span_joins`), each pair once, joined
+    /// the zones open to each other where they touch (`open_span_joins`), each two places once, joined
     /// THROUGH a passage (a zone whose purpose is "corridor", which is no place of its own); the
     /// home's left out.
     pub joins: Vec<(String, String)>,
@@ -470,25 +470,33 @@ impl ShipPlaces {
         // A zone whose purpose is "corridor" (Row Street's alleys, 2026-11-13) is a way through, not a
         // place: it is not listed, and the zones it joins are joined to each other through it.
         // A tram's hall or platform is the way to the line, which the places it runs between tell.
+        // A street in several parts (one each side of Main Street) is one place, its first part.
         let stop = |z: &humanity_ship::ship_structure::ShipZone| ship.is_tram_stop(&z.id);
         let passage = |z: &humanity_ship::ship_structure::ShipZone| z.is_passage() || stop(z);
-        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod() && !passage(z)).map(label).collect();
+        // The cross paths past Main Street join every street to every other, 62 times over: nobody is told of them.
+        let avenue = |z: &humanity_ship::ship_structure::ShipZone| humanity_ship::ring_plots::avenue_number(&z.id).is_some();
+        let first_part = |z: &humanity_ship::ship_structure::ShipZone| humanity_ship::room_types::whole_room(&z.id) == z.id;
+        let zones = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID && !z.is_home_pod() && !passage(z) && !avenue(z) && first_part(z)).map(label).collect();
         // Every way between two zones: a corridor, or two zones open to each other where they touch
         // (`ShipStructure::open_span_joins`), each pair once, the home left out.
+        let index = humanity_ship::zone_finder::ZoneIndex::of(ship);
+        let at = index.on(ship);
         let mut links: Vec<(usize, usize)> = Vec::new();
+        let mut linked = std::collections::HashSet::new();
         let mut link = |a: usize, b: usize| {
             let p = (a.min(b), a.max(b));
-            if a != b && ship.zones[a].id != HOME_ZONE_ID && ship.zones[b].id != HOME_ZONE_ID && !links.contains(&p) {
+            let told = |k: usize| ship.zones[k].id != HOME_ZONE_ID && !avenue(&ship.zones[k]);
+            if a != b && told(a) && told(b) && linked.insert(p) {
                 links.push(p);
             }
         };
         for c in &ship.corridors {
-            if let (Some(a), Some(b)) = (ship.zone_index(&c.from_zone), ship.zone_index(&c.to_zone)) {
+            if let (Some(a), Some(b)) = (at.index_of(&c.from_zone), at.index_of(&c.to_zone)) {
                 link(a, b);
             }
         }
         for zi in 0..ship.zones.len() {
-            for (zj, _) in ship.open_span_joins(zi) {
+            for (zj, _) in ship.open_span_joins_by(&at, zi) {
                 link(zi, zj);
             }
         }
@@ -505,7 +513,13 @@ impl ShipPlaces {
                 }
             }
         }
-        let joins = joined.into_iter().map(|(a, b)| (label(&ship.zones[a]), label(&ship.zones[b]))).collect();
+        // By their words, each two places once: a street is many zones round the ring, and no place joins itself.
+        let mut said = std::collections::HashSet::new();
+        let joins = joined
+            .into_iter()
+            .map(|(a, b)| (label(&ship.zones[a]), label(&ship.zones[b])))
+            .filter(|(a, b)| a != b && !said.contains(&(b.clone(), a.clone())) && said.insert((a.clone(), b.clone())))
+            .collect();
         let districts = ship.districts.iter().filter(|d| !d.label.is_empty()).map(|d| d.label.clone()).collect();
         let trams = ship.trams.iter().map(|l| ship.tram_places(l).into_iter().map(label).collect()).collect();
         let tram_stops = ship.zones.iter().filter(|z| stop(z)).map(label).collect();
@@ -601,13 +615,8 @@ pub fn front_door_of(ship: &humanity_ship::ship_structure::ShipStructure) -> Opt
     Some(FrontDoor { door: (g.end_from.x, g.end_from.z), floor: g.floor_y, outward: (out.x, out.y), opens_on })
 }
 
-/// Publish where the quests' places aboard are, from the ship the game runs
-/// (it calls this every frame, engine::quest_hooks): the player's own front
-/// door (`FRONT_DOOR_KEY`), and since 2026-10-12 the ship's labelled volumes
-/// a `NearestVolume` place is found among (`SHIP_PLACES_KEY`), so "walk to the
-/// mess hall" finds the mess hall that serves this home. Each is taken away
-/// when there is none: no ship, or (the door) a guest whose home is put away.
-/// A guest keeps the ship's places: the mess hall is theirs too.
+/// Publish the player's own front door (`FRONT_DOOR_KEY`) from the ship the game runs, which does it every frame
+/// (engine::quest_hooks). It is taken away when there is none: no ship, or a guest whose home is put away.
 pub fn publish_front_door(data: &mut DataStore, ship: Option<&humanity_ship::ship_structure::ShipStructure>) {
     match ship.and_then(front_door_of) {
         Some(door) => {
@@ -621,6 +630,13 @@ pub fn publish_front_door(data: &mut DataStore, ship: Option<&humanity_ship::shi
             }
         }
     }
+}
+
+/// Publish where the quests' places aboard are (`SHIP_PLACES_KEY`, 2026-10-12): the ship's labelled volumes, which a
+/// `NearestVolume` place is found among, so "walk to the mess hall" finds the mess hall that serves this home. Taken away with
+/// no ship; a guest keeps them, for the mess hall is theirs too. It goes through every room there is, so the game asks it
+/// once the ship has changed (engine::quest_hooks), not every frame.
+pub fn publish_ship_places(data: &mut DataStore, ship: Option<&humanity_ship::ship_structure::ShipStructure>) {
     match ship.map(ShipPlaces::of_ship).filter(|p| !p.volumes.is_empty()) {
         Some(places) => {
             if data.get::<ShipPlaces>(SHIP_PLACES_KEY) != Some(&places) {
@@ -2336,7 +2352,7 @@ mod quest_tests {
             notices(&data),
             vec![
                 format!("Quest complete: First Steps. You received 6 kg Iron Beads and 30 {skill} XP."),
-                "New quest: Toolsmith. Forge a hammer: I > Crafting > Craft Hammer > Craft.".to_string(),
+                "New quest: Toolsmith. Forge a hammer: I > Workshop > Craft Hammer > Craft.".to_string(),
             ],
             "finishing First Steps tells the player"
         );

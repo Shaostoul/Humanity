@@ -50,7 +50,7 @@ editor and by an AI or a modder in a text editor.
 - **The ship**, generated at every load from `data/ship/` (the generated ship: `drums.ron`, `gen_rules.ron`, `zone_kinds.ron`, `space_program.toml`, `orders/`, `shared_places.ron`, `home_pod.ron`) by `ring_plots::world_ship` into
   `ShipStructure { zones, corridors, plots, default_plot, districts, id }` (since 2026-12-18; the
   hand-made seed ship's file is removed). One frame for the whole ship: metres, y up, the origin at
-  plot p1's corner (drums.ron's `home_at`). It holds the shared places (the Commons, General
+  plot p1's corner, and the ring's floor laid flat ([ship-generator.md](ship-generator.md) section 11). It holds the shared places (the Commons, General
   Services, the South Commons), each row pair's street and Main Street, 12 homestead plots (p1 to
   p12, one plot each, 34 m along and 55 m round since 2026-12-19), a home pod under each of them, the
   parks and commons across Main Street as plots of their own kind (four parks on the steel ship,
@@ -122,7 +122,7 @@ Which design and which plot the engine asks for (`src/engine/save_slot.rs`, `hom
    design (`HomeDesign::built_in`), so every neighbour on a server draws the same home.
 
 A guest (no plot on a server) has the home **put away** (`put_home_away`) at `HOME_AWAY_ORIGIN`,
-(-1000, -200, 0) ship metres, off the plan and out of view, with everything it holds carried along.
+(-1500, -200, 0) ship metres (x -1000 until 2026-12-23, when the homes came to fill the ring), off the plan and out of view, with everything it holds carried along.
 Whatever moves the home (put away, brought back, another plot), the vehicles parked on its berth go
 with it, though the berth is on the street outside the plot's box (`home_plot.rs`
 `carry_berth_vehicles`, and `carry_saved_berth` for a loaded save; BUG-578).
@@ -322,7 +322,7 @@ character's own home picked on the Home page, keep it in the character's save an
   with a corridor mouth (`the_shipped_ron_has_no_wall_coplanar_with_a_corridor_mouth`).
 - The editor never writes the shipped default (`save_assembled_never_writes_the_shipped_home_default`).
 - The ship hash names the ship file and nothing else (`the_ship_hash_names_the_ship_file_and_nothing_else`).
-- Every home is within five minutes' walk of a mess hall (`every_home_reaches_a_mess_hall_within_five_minutes`).
+- A home without a kitchen is within five minutes' walk of a mess hall, and one that cooks within 13 (`every_home_reaches_a_mess_hall_in_time`).
 - A body with no slabs gives exactly the rooms it gave before storeys (`no_slab_rooms_are_what_they_were`,
   `home_structure.rs`), and the storey fields move no shipped file (`the_storey_fields_move_no_shipped_file`).
 - Machine placement is computed twice, in `world_sim::build` and `MachineHome::placements`; the code says

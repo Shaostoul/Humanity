@@ -628,7 +628,7 @@ pub fn shared_build_refusal<'a>(bp: &Blueprint, data: &'a DataStore) -> Result<&
 ///
 /// THE ONE PATH every build takes (2026-10-05, BUG-153: moved out of the
 /// ConstructionSystem's tick unchanged, so a building ability, the Campfire,
-/// builds exactly as a piece placed from the Crafting page does). In order:
+/// builds exactly as a piece placed from the Workshop page does). In order:
 /// an unknown blueprint; a build to be kept by the server
 /// (`BuildRequest::shared_frame`) of a piece the server does not keep, or with
 /// nowhere to hand it to ([`shared_build_refusal`]); a piece built only
@@ -708,7 +708,7 @@ pub fn begin_build(world: &mut hecs::World, data: &DataStore, req: BuildRequest)
     let on_planet = req.site.is_some();
     // Aboard, the home's storage counts where a hand craft's does
     // (crafting::home_store): not for a guest, whose home is put away off
-    // this ship. The Crafting page's structures list counts the same way, so
+    // this ship. The Workshop page's structures list counts the same way, so
     // the list and the build agree (the review of BUG-147).
     let away = if on_planet { None } else { crate::crafting::home_store::HomeStore::here(data).not_here };
     let storage_counts = !on_planet && away.is_none();
@@ -1101,7 +1101,7 @@ mod tests {
 
     /// A GUEST BUILDS FROM WHAT THEY CARRY, as a guest crafts (the review of
     /// BUG-147). A guest's home is put away, off this ship, so its storage is
-    /// not in reach for a build aboard either: the Crafting page's structures
+    /// not in reach for a build aboard either: the Workshop page's structures
     /// list already counts it that way (`home_storage_here`), and the build
     /// must agree with the list. Refused with the reason, storage untouched;
     /// with the home back on this ship the same wall comes out of storage.
@@ -1461,7 +1461,7 @@ mod tests {
 
     /// A BUILD KEPT BY THE SERVER PAYS ONCE, WAITS IN THE QUEUE AND PUTS UP
     /// NOTHING (ship homes increment 5, 2026-10-05). A Wood Wall asked for in
-    /// the shared world's `plot:p2`, the builder carrying 4 of its 6 planks
+    /// the shared world's `plot:r0-30-0`, the builder carrying 4 of its 6 planks
     /// and the home's storage holding 10: the build takes 4 from the pack and
     /// 2 from the storage, as every build does, writes exactly that down, and
     /// leaves one intent in the queue, at the ghost's pose to the bit, for
@@ -1482,7 +1482,7 @@ mod tests {
         let (plank, per_wall) = wall.materials[0].clone();
         assert_eq!(per_wall, 6, "the shipped wall's price, which the split below is written for");
         let pose = placement::placement_pose(&wall, Vec3::new(30.0, 0.0, 140.0), 1, &hecs::World::new(), &reg, None);
-        let req = BuildRequest::new("wood_wall", pose.clone()).shared(Some("plot:p2".into()));
+        let req = BuildRequest::new("wood_wall", pose.clone()).shared(Some("plot:r0-30-0".into()));
         let data = shared_store(vec![req], &[(plank.as_str(), 10)]);
         let mut world = hecs::World::new();
         let mut pack = Inventory::new(16);
@@ -1494,7 +1494,7 @@ mod tests {
         assert_eq!(pieces_in(&world), 0, "a shared build puts up nothing of its own");
         let q = queued(&data);
         assert_eq!(q.len(), 1, "one intent waits to be sent");
-        assert_eq!((q[0].frame.as_str(), q[0].blueprint_id.as_str()), ("plot:p2", "wood_wall"));
+        assert_eq!((q[0].frame.as_str(), q[0].blueprint_id.as_str()), ("plot:r0-30-0", "wood_wall"));
         let at = &q[0].pose;
         assert!(
             at.position == pose.position && at.rotation == pose.rotation && at.scale == pose.scale,
@@ -1516,7 +1516,7 @@ mod tests {
     /// A BUILD THE SERVER COULD NEVER KEEP COSTS NOTHING (ship homes
     /// increment 5, 2026-10-05). A Storage Chest is not a piece the server
     /// keeps (its contents are the player's own), so a request to keep one in
-    /// `plot:p2` is refused with the sentence the crosshair uses, and nothing
+    /// `plot:r0-30-0` is refused with the sentence the crosshair uses, and nothing
     /// is taken from the pack or the storage; the queue stays empty. A Wood
     /// Wall asked for with no queue to go into (an engine that never made
     /// `shared::OUT_CHANNEL`) is refused the same way, before it is paid for:
@@ -1536,7 +1536,7 @@ mod tests {
         let empty = hecs::World::new();
         let chest_pose = placement::placement_pose(&chest, Vec3::new(30.0, 0.0, 140.0), 0, &empty, &reg, None);
         let wall_pose = placement::placement_pose(&wall, Vec3::new(34.0, 0.0, 140.0), 0, &empty, &reg, None);
-        let to_keep = |id: &str, pose: &Transform| BuildRequest::new(id, pose.clone()).shared(Some("plot:p2".into()));
+        let to_keep = |id: &str, pose: &Transform| BuildRequest::new(id, pose.clone()).shared(Some("plot:r0-30-0".into()));
         let data = shared_store(vec![to_keep("storage_chest", &chest_pose)], &[(plank.as_str(), 10)]);
         let mut world = hecs::World::new();
         let mut pack = Inventory::new(16);
@@ -1584,7 +1584,7 @@ mod tests {
         let data = shared_store(Vec::new(), &[]);
         let scaffold = || Construction { blueprint_id: "stone_foundation".into(), progress: found.build_time - 1.0, build_time: found.build_time, builder_key: None };
         let pose = |x: f32| placement::placement_pose(&found, Vec3::new(x, 0.0, 140.0), 0, &hecs::World::new(), &reg, None);
-        let kept = |piece_id: u64, mine: bool| shared::SharedPiece { piece_id, frame: "plot:p2".into(), mine };
+        let kept = |piece_id: u64, mine: bool| shared::SharedPiece { piece_id, frame: "plot:r0-30-0".into(), mine };
         let rewards = |d: &DataStore| {
             let events: Vec<String> = d.get::<crate::quests::QuestEvents>("quest_events").unwrap().lock().unwrap().iter().map(|(k, _)| k.clone()).collect();
             let xp = d.get::<std::sync::Mutex<Vec<crate::skills::SkillXPEvent>>>("xp_grants").unwrap().lock().unwrap().len();
@@ -1640,7 +1640,7 @@ mod tests {
         let roof = placement::placement_pose(reg.get("roof").unwrap(), Vec3::ZERO, 0, &world, &reg, None);
         assert!(roof.position.y > 2.9, "the roof rests on the walls, over the fire: {}", roof.position);
         let data = shared_store(Vec::new(), &[]);
-        let why = begin_build(&mut world, &data, BuildRequest::new("roof", roof.clone()).shared(Some("plot:p1".into())))
+        let why = begin_build(&mut world, &data, BuildRequest::new("roof", roof.clone()).shared(Some("plot:r0-32-0".into())))
             .expect_err("a shared roof over a campfire is refused");
         assert_eq!(
             why,

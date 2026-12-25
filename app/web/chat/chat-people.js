@@ -49,40 +49,30 @@
     return q.length >= KEY_START_LEAST && /^[0-9a-fA-F]+$/.test(q) && String(row.key || '').toLowerCase().indexOf(lower) === 0;
   }
 
-  /** Everyone the list holds, in its order: here, friends, everyone else; each person once,
-   *  `me` left out, online first and then by name within a part.
-   *  opts: { users: [{name, public_key, online}], friends: [key], me, here: {kind:'group', keys}
-   *  | {kind:'dm', key} | {kind:'online'}, nameOf(key) }. Each row: {section, name, key, online}. */
-  function everyone(opts) {
-    const users = Array.isArray(opts.users) ? opts.users.filter((u) => u && u.public_key) : [];
-    const byKey = new Map(users.map((u) => [u.public_key, u]));
-    const nameOf = (k) => (byKey.get(k) && byKey.get(k).name) || (typeof opts.nameOf === 'function' ? opts.nameOf(k) : '') || String(k).slice(0, 8);
-    const onlineOf = (k) => !!(byKey.get(k) && byKey.get(k).online);
+  /** The list as shown for `query`, in its order: here, friends, everyone else; each person once (the first part
+   *  that holds them), `me` left out, online first and then by name within a part. The server has searched its
+   *  own list (chat-members.js listed); the friends and the open conversation are searched here.
+   *  opts: { listed: [{id, name, public_key, online}], friends: [key], me, here: {kind:'group', keys} |
+   *  {kind:'dm', key} | {kind:'online'}, personOf(key) -> {name, online} | null, idOf(key) }.
+   *  Each row: {section, id, name, key, online}; `key` is '' while this page does not have it. */
+  function rows(opts, query) {
+    const others = opts.listed.map((u) => ({ section: 'others', id: u.id, name: u.name, key: u.public_key || '', online: !!u.online }));
+    const people = (section, keys) => (keys || []).filter(Boolean).map((key) => {
+      const p = opts.personOf(key) || {};
+      return { section, id: opts.idOf(key), name: p.name || String(key).slice(0, 8), key, online: !!p.online };
+    }).filter((r) => matches(r, query));
     const here = opts.here || { kind: 'online' };
-    const row = (section, k) => ({ section, name: nameOf(k), key: k, online: onlineOf(k) });
-    let first = [];
-    if (here.kind === 'group') first = (here.keys || []).map((k) => row('here', k));
-    else if (here.kind === 'dm') first = here.key ? [row('here', here.key)] : [];
-    else first = users.filter((u) => u.online).map((u) => row('here', u.public_key));
-    const parts = [first, (opts.friends || []).map((k) => row('friends', k)), users.map((u) => row('others', u.public_key))];
+    const first = here.kind === 'group' ? people('here', here.keys)
+      : here.kind === 'dm' ? people('here', [here.key])
+        : others.filter((r) => r.online).map((r) => ({ ...r, section: 'here' }));
     const out = [];
-    const placed = new Set([opts.me || '']);
-    for (const part of parts) {
-      const kept = [];
-      for (const r of part) {
-        if (!r.key || placed.has(r.key)) continue;
-        placed.add(r.key);
-        kept.push(r);
-      }
+    const placed = new Set(['', opts.me ? opts.idOf(opts.me) : '']);
+    for (const part of [first, people('friends', opts.friends), others]) {
+      const kept = part.filter((r) => !placed.has(r.id) && placed.add(r.id));
       kept.sort((a, b) => (b.online - a.online) || a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
       out.push(...kept);
     }
     return out;
-  }
-
-  /** The list as shown for `query`. */
-  function rows(opts, query) {
-    return everyone(opts).filter((r) => matches(r, query));
   }
 
   /** The message that carries a group's invite `ticket`. */
@@ -117,7 +107,7 @@
     return s.asked ? 'asked' : 'stranger';
   }
 
-  const pure = { INVITE_MARKER, KEY_START_LEAST, matches, everyone, rows, inviteText, parseInvite, standing };
+  const pure = { INVITE_MARKER, KEY_START_LEAST, matches, rows, inviteText, parseInvite, standing };
   if (typeof module === 'object' && module && module.exports) {
     module.exports = pure;
     return;
@@ -128,9 +118,8 @@
   const fn = (name) => (typeof root[name] === 'function' ? root[name] : null);
   /* Other classic scripts' top-level bindings: a `let` there is not on window, but every classic
      script shares one global scope, so each is read by its own name (never eval: the site's CSP). */
-  /* global allUsersSnapshot, myKey, myName, activeDmPartner, myFollowers, peerData, ws, channelList */
+  /* global myKey, myName, activeDmPartner, myFollowers, peerData, ws, channelList */
   const globals = {
-    allUsersSnapshot: () => (typeof allUsersSnapshot !== 'undefined' ? allUsersSnapshot : undefined),
     myKey: () => (typeof myKey !== 'undefined' ? myKey : undefined),
     myName: () => (typeof myName !== 'undefined' ? myName : undefined),
     activeDmPartner: () => (typeof activeDmPartner !== 'undefined' ? activeDmPartner : undefined),
@@ -195,15 +184,16 @@
   }
 
   function listOpts() {
-    const users = read('allUsersSnapshot', []);
+    const members = root.hosMembers;
     const isFriend = fn('isFriend');
     const me = read('myKey', '');
-    const friends = (Array.isArray(users) ? users : []).map((u) => u.public_key).filter((k) => k && k !== me && isFriend && isFriend(k));
-    const peers = read('peerData', {}) || {};
-    return { users, friends, me, here: hereNow(), nameOf: (k) => (peers[k] && peers[k].display_name) || '' };
+    const known = new Map((members ? members.known() : []).map((r) => [r.public_key, r]));
+    const friends = [...known.keys()].filter((k) => k !== me && isFriend && isFriend(k));
+    return { listed: members ? members.listed(query) : [], friends, me, here: hereNow(), personOf: (k) => known.get(k) || null, idOf: (k) => members.idOf(k) };
   }
 
   function standingWords(key) {
+    if (!key) return '';
     if (fn('isBlockedKey') && root.isBlockedKey(key)) return T('chat.people.blocked');
     const following = fn('isFollowing') ? root.isFollowing(key) : false;
     const followers = read('myFollowers', null);
@@ -218,13 +208,15 @@
     const list = doc.getElementById('people-list');
     if (!list) return;
     list.textContent = '';
+    const members = root.hosMembers;
     const opts = listOpts();
-    const all = everyone(opts);
-    const shown = all.filter((r) => matches(r, query));
+    const shown = rows(opts, query);
+    const more = !!members && members.more();
     if (!shown.length) {
       const ws = read('ws', null);
-      const words = all.length ? T('chat.people.no_match', { query: query.trim() })
-        : (ws && ws.readyState === 1 ? T('chat.people.none_listed') : T('chat.people.not_connected'));
+      const words = members && members.waiting(query) ? T('common.loading')
+        : members && members.howMany().total > 1 ? T('chat.people.no_match', { query: query.trim() })
+          : (ws && ws.readyState === 1 ? T('chat.people.none_listed') : T('chat.people.not_connected'));
       list.appendChild(el('p', 'people-empty', words));
       return;
     }
@@ -237,10 +229,13 @@
     for (const section of ['here', 'friends', 'others']) {
       const part = shown.filter((r) => r.section === section);
       if (!part.length) continue;
-      list.appendChild(el('h3', 'people-section', T('chat.people.section', { name: labels[section], count: part.length })));
+      // While the server has more of its list than is here, a part that may go on says "100+".
+      const goesOn = section === 'others' || (section === 'here' && opts.here.kind === 'online' && !shown.some((r) => r.section === 'others' && !r.online));
+      list.appendChild(el('h3', 'people-section', T('chat.people.section', { name: labels[section], count: part.length + (goesOn && more ? '+' : '') })));
       for (const r of part) {
         const b = button('', 'chat.people.row_hint', 'people-row', () => {
-          if (fn('requestViewProfile')) root.requestViewProfile(r.name, r.key);
+          // The list has no whole keys: for somebody this page has not come across, the server is asked for it.
+          Promise.resolve(r.key || members.keyOf(r.id)).then((key) => { if (key && fn('requestViewProfile')) root.requestViewProfile(r.name, key); });
         });
         b.setAttribute('aria-label', r.name);
         const dot = el('span', 'people-dot ' + (r.online ? 'online' : 'offline'));
@@ -253,6 +248,19 @@
         list.appendChild(b);
       }
     }
+    if (more) list.appendChild(el('div', 'members-end'));
+    if (members) members.endDrawn(list, more ? list.lastChild : null);
+  }
+
+  /** The search the People list is on the screen with, or null while it is not. */
+  function shownWith() {
+    const sheet = doc.getElementById('people-sheet');
+    return sheet && !sheet.hidden ? query : null;
+  }
+
+  /** Who is here changed: the list, while it is open, is drawn again. */
+  function redraw() {
+    if (shownWith() !== null) renderPeople();
   }
 
   function buildSheet() {
@@ -282,6 +290,7 @@
     search.addEventListener('input', () => {
       query = search.value;
       openIt.hidden = !pastedCode(query);
+      if (root.hosMembers) root.hosMembers.pump();
       renderPeople();
     });
     const list = el('div', 'people-list');
@@ -330,8 +339,9 @@
 
   function openPeopleSheet() {
     const sheet = buildSheet();
-    renderPeople();
     sheet.hidden = false;
+    if (root.hosMembers) root.hosMembers.pump();
+    renderPeople();
   }
 
   function closePeopleSheet() {
@@ -421,9 +431,8 @@
     if (!links || !links.isCode(code)) return;
     const me = read('myKey', '');
     if (root.HosBlake3 && links.codeOfKey(me, root.HosBlake3.hash) === code) { openMyCode(); return; }
-    // Someone this page already knows, else the server's word for whose code it is.
-    const users = read('allUsersSnapshot', []) || [];
-    let found = root.HosBlake3 ? users.find((u) => u && links.codeOfKey(u.public_key, root.HosBlake3.hash) === code) : null;
+    // Someone this page already knows (a code is their id in the list), else the server's word for whose it is.
+    const found = root.hosMembers ? root.hosMembers.known().find((r) => r.id === code) : null;
     let key = found ? found.public_key : '';
     let name = found ? found.name : '';
     if (!key) {
@@ -586,7 +595,7 @@
     });
   }
 
-  root.hosPeople = { ...pure, openPeopleSheet, closePeopleSheet, openMyCode, openCode, scanCode, followHtml, wireCard, inviteHtml, wireInvite };
+  root.hosPeople = { ...pure, shownWith, redraw, openPeopleSheet, closePeopleSheet, openMyCode, openCode, scanCode, followHtml, wireCard, inviteHtml, wireInvite };
   root.openPeopleSheet = openPeopleSheet;
   root.openMyCode = openMyCode;
   root.scanCode = scanCode;

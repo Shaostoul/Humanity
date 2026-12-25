@@ -93,7 +93,7 @@ pub(crate) fn run(state: &mut EngineState) {
         }
     }
     humanity_core::frame_costs::span("cpu.span.mirror_skills");
-    // The player's skills (live levels and XP) for the Skills section and the Crafting page: built
+    // The player's skills (live levels and XP) for the Skills section and the Workshop page: built
     // only on a frame that draws one of them, and then only when the skills, the skill data or the
     // language moved (engine/skills_mirror.rs, 2026-11-21; it was every skill on every frame).
     crate::engine::skills_mirror::run(state);

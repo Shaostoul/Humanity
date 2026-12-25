@@ -374,6 +374,23 @@ test("5c. a result opens where the most of the words are", async () => {
   assert.match(html, /<mark>[Ww]ilt/);
 });
 
+// Grok, issue 109 (BUG-739): results read "**Before you fight one, answer five questions.**" with the stars
+// showing. Seen red 2026-12-24 on the page before it, on the made-up text and on the shipped index.
+test("5d. a result's words are plain: no markup signs", async () => {
+  const text = "# Fires > **Before you fight one**, read [the guide](/library#fires) and `shut` the door. | Class | Use | |---|---| | A | *water* | 3 * 4 is 12.";
+  const one = await bootPage(SAMPLE, storage(), "?q=fight", { "/data/library/search-index.json": { docs: [{ slug: "starting-seeds", title: "Starting Seeds", text, headings: ["Fires"], tags: [] }] } });
+  const snip = (html) => [...html.matchAll(/lib-result-snip">(.*?)<\/div>/g)].map((m) => m[1].replace(/<\/?mark>/g, ""));
+  assert.deepStrictEqual(snip(one.ids["lib-results"].innerHTML), ["Fires Before you fight one, read the guide and shut the door. Class Use A water 3 * 4 is 12...."]);
+  const read = (rel) => fs.readFileSync(path.join(ROOT, rel), "utf8");
+  const shipped = { "/data/library/search-index.json": JSON.parse(read("data/library/search-index.json")), "/data/front_door/search_words.json": JSON.parse(read("data/front_door/search_words.json")), "/data/plants.csv": read("data/plants.csv") };
+  let seen = 0;
+  for (const q of ["five houses", "water", "burn", "seed"]) {
+    const { ids } = await bootPage(JSON.parse(read("data/library/index.json")), storage(), "?q=" + encodeURIComponent(q), shipped);
+    for (const s of snip(ids["lib-results"].innerHTML)) { seen++; assert.ok(!/\*\*|\]\(|`|\|/.test(s), q + ": " + s); }
+  }
+  assert.ok(seen > 30, "results looked at: " + seen);
+});
+
 // Red first, 2026-10-10, each break made in a copy of web/pages (HOS_WEB_DIR), the rest passing:
 //  - library-order.js, titleSortKey without toLowerCase(): 1a, 1b, 2, 4a and 4c failed (lowercase
 //    "apples" filed after every capital letter, and "  THE   Accord " kept its "the"). Test 2

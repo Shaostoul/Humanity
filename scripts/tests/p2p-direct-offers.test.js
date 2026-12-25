@@ -33,6 +33,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { MEMBER_SCRIPTS } = require("./members-web.js");
 
 const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 
@@ -135,16 +136,16 @@ function loadChat() {
   run("shared/i18n-en.js");
   run("shared/i18n.js");
   run("shared/events.js");
-  run("shared/blake3.js");
   run("shared/file-transfer.js");
   run("shared/chat-access.js"); // who can read and post (2026-11-02), as web/chat/index.html loads it before app.js
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
   run("shared/key-store.js");
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
-  for (const name of ["updateUserList", "updateStats", "renderServerList", "renderGroupList", "addSystemMessage", "hosIcon", "shortKey", "esc", "playNotificationChime"]) {
+  for (const name of ["updateStats", "renderServerList", "renderGroupList", "addSystemMessage", "hosIcon", "shortKey", "esc", "playNotificationChime"]) {
     if (typeof ctx[name] !== "function") ctx[name] = () => "";
   }
   run("chat/chat-groups-p2p.js");

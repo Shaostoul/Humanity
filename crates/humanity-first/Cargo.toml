@@ -1,0 +1,51 @@
+# humanity-first (docs/crates/humanity-first.md; docs/design/updater.md, "Two parts on Windows", 2026-12-23): THE SMALL PROGRAM THAT
+# STARTS FIRST. On Windows HumanityOS.exe is this, with the whole rest of HumanityOS packed behind it; it takes that
+# out, checks it, loads it and hands over, and when the rest is missing, damaged or keeps stopping, it is what still
+# runs: it asks, and goes back to the version before. The library is what both sides share: where the program's files
+# are, the record of the last update, and the way back.
+#
+# Kept small in what it can do wrong: no window but the system's own plain ones, no graphics card, no network. It
+# uses the core for the folders and the list of a person's own files, without the core's
+# `native` feature, so no egui, audio or keychain comes along.
+[package]
+name = "humanity-first"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+# Names the repo root for the code, as every crate under crates/ does, and gives the program its icon on Windows.
+build = "build.rs"
+
+[features]
+# Nothing behind it: scripts/lib-tests.js builds the named members with `--features native`.
+native = []
+# A release's file made in a test (pack.rs `joined`), for the engine's tests too; never in a build.
+test-support = []
+# This crate as the big part's stand-in, for scripts/first-program-check.js (src/stand_in.rs). Not an example or a test:
+# those are built with the core's `test-support`, which keeps a program out of the person's folders.
+stand-in = []
+# The program itself, with its icon and its version (build.rs). Off for whoever uses the library: a build script's
+# resource goes into every program that links the crate, and the engine's exe and big part have one of their own.
+program = []
+
+[[bin]]
+name = "HumanityFirst"
+path = "src/main.rs"
+required-features = ["program"]
+
+[dependencies]
+humanity-core = { path = "../humanity-core", default-features = false }
+log = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+# Unpacks the rest of HumanityOS (docs/reference/research/2026-12-23-unpacker/): Zstandard, decoding in Rust alone.
+# Without its own checksums: SHA-256 is checked here, before and after.
+ruzstd = { version = "0.9", default-features = false, features = ["std"] }
+
+[build-dependencies]
+winres = "0.1"
+serde_json = { workspace = true }
+
+[dev-dependencies]
+humanity-core = { path = "../humanity-core", default-features = false, features = ["test-support"] }

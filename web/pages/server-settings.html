@@ -82,6 +82,14 @@
       align-items: center; overflow-x: auto; margin-bottom: var(--space-xs);
     }
     .channel-access-row { display: contents; }
+    .channel-pinned-row { grid-column: 1 / -1; }
+    .channel-pinned-text { width: 100%; resize: vertical; font: inherit; }
+    .channel-access-grid .channel-heading { width: 14em; max-width: 100%; }
+    /* How long each room keeps its messages (/shared/keep-time.js), under its pinned text. */
+    .channel-keep, .channel-under { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); margin-bottom: var(--space-sm); }
+    .keep-time { display: inline-flex; align-items: center; gap: var(--space-xs); }
+    .channel-access-grid .keep-time .hos-select { width: auto; }
+    .channel-keep-warn { color: var(--warning); font-size: var(--text-sm); }
     .channel-access-head { color: var(--text-secondary); font-size: var(--text-sm); }
     .channel-access-grid .hos-select { width: 100%; }
     .channel-access-lines p { margin: 0; }
@@ -112,6 +120,8 @@
   <section class="hos-card" id="auth-gate" hidden>
     <p class="srv-small" data-i18n="server_admin_page.gate">This page is for this server's admins. Sign in as one to open it.</p>
     <div class="srv-row"><span id="auth-status" role="status"></span> <a class="hos-button secondary" href="/chat" data-i18n="server_admin_page.gate_chat" data-i18n-tip="server_admin_page.gate_chat_hint" data-tip-desc="Opens Chat, where you sign in to this server.">Open Chat</a></div>
+    <!-- Only while the server has no owner: the app's Claim ownership (server_settings/owner.rs draw_claim). -->
+    <div class="srv-row" id="claim-offer" hidden><span data-i18n="chat_owner.notice">This server has no owner yet. If it is yours, claim it with the code from the server's log.</span> <a class="hos-button secondary" href="/chat#owner=claim" data-i18n="chat_owner.claim_title" data-i18n-tip="chat_owner.open_hint" data-tip-desc="Opens Claim ownership, where the person who runs this server pastes the claim code from its log.">Claim ownership</a></div>
   </section>
 
   <div id="dashboard" hidden>
@@ -150,10 +160,36 @@
     <!-- Flood defense (2026-11-27, docs/design/flood-defense.md), on the registry's flood.* actions. -->
     <section class="hos-card" id="flood-panel">
       <h2 data-i18n="flood.title">Flood defense</h2>
-      <p class="srv-small" data-i18n="flood.intro">How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.</p>
+      <p class="srv-small" data-i18n="flood.intro">How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load, or when many new accounts come from one address. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.</p>
       <div id="flood-view"><p class="srv-small" data-i18n="flood.loading">Loading...</p></div>
       <p class="srv-status" id="flood-status" role="status"></p>
       <div class="srv-row"><button type="button" class="hos-button secondary" id="flood-refresh" data-i18n="flood.refresh" data-i18n-tip="flood.refresh_hint" data-tip-desc="Ask the server again what it sees now.">Check now</button></div>
+    </section>
+
+    <!-- The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15), on the registry's line.* actions. -->
+    <section class="hos-card" id="line-panel">
+      <h2 data-i18n="line_admin.title">The line for the shared world</h2>
+      <p class="srv-small" data-i18n="line_admin.intro">How many people may be in the shared world at once. Everyone else waits in line and plays in their own world meanwhile. Chat and the website never have a line.</p>
+      <div id="line-view"><p class="srv-small" data-i18n="line_admin.loading">Asking the server about the line...</p></div>
+      <p class="srv-status" id="line-status" role="status"></p>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="line-refresh" data-i18n="line_admin.refresh" data-i18n-tip="line_admin.refresh_hint" data-tip-desc="Ask the server how many are in the world and in line now.">Look again</button></div>
+    </section>
+
+    <!-- Traffic this month (2026-12-23, docs/design/flood-defense.md section 17), on the registry's traffic.* actions. -->
+    <section class="hos-card" id="traffic-panel">
+      <h2 data-i18n="traffic_admin.title">Traffic this month</h2>
+      <p class="srv-small" data-i18n="traffic_admin.intro">Some hosts switch a server off for the rest of the month once it has sent more than the plan allows. Type in what yours allows and this server makes it last: when it would run out too early, the shared world takes fewer people at once, and the chat and the website go on.</p>
+      <div id="traffic-view"><p class="srv-small" data-i18n="traffic_admin.loading">Asking the server what it has sent...</p></div>
+      <p class="srv-status" id="traffic-status" role="status"></p>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="traffic-refresh" data-i18n="line_admin.refresh" data-i18n-tip="traffic_admin.refresh_hint" data-tip-desc="Ask the server what it has used by now.">Look again</button></div>
+    </section>
+
+    <!-- Homes: open or not, and how long one is kept (2026-12-24, ship-homes-and-logistics.md questions 19 and 20), on the registry's homes.* actions. -->
+    <section class="hos-card" id="homes-panel">
+      <h2 data-i18n="homes_admin.title">Homes on the ship: open or not, and how long they are kept</h2>
+      <p class="srv-small" data-i18n="homes_admin.intro">Whether people can have a home on this server's ship, and what they are shown of them.</p>
+      <div id="homes-view"><p class="srv-small" data-i18n="homes_admin.loading">Asking the server about its homes...</p></div>
+      <p class="srv-status" id="homes-status" role="status"></p>
     </section>
 
     <!-- Backups (2026-10-22): POST /api/admin/backups; web/pages/backups-admin.js fills this in. -->
@@ -335,15 +371,17 @@
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth which the page uses. -->
-<script src="/chat/pq.js?v=2026121301"></script>
+<script src="/chat/pq.js?v=2026122506"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=9"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026122230"></script>
-<script src="/pages/server-settings-console.js?v=2026122220"></script>
+<script src="/shared/world-line.js?v=3"></script>
+<script src="/shared/keep-time.js?v=2026122401"></script>
+<script src="/pages/server-settings-console.js?v=2026122501"></script>
 <script src="/pages/backups-admin.js?v=2026122230"></script>
-<script src="/pages/server-settings-app.js?v=2026122290"></script>
+<script src="/pages/server-settings-app.js?v=2026122508"></script>
 </body>
 </html>

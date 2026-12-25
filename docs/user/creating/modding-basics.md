@@ -177,7 +177,7 @@ after the save, with no restart and no rebuild:
 `stages.json`, `families.json`, `practice.json`, `practice_quality.json` and `guides.json`), every
 `.ron` file in `quests/` (a new one you add counts too), `entities/destinations.ron`,
 `entities/livestock.ron`, `entities/wild_spawns.ron`, `livestock/care.ron`, `blueprints/basic.ron`,
-`weather/events.ron`, `trade_goods.ron`, `vehicles/kits.ron`, the five files in `containers/`,
+`weather/events.ron`, `ship/stores.ron`, `vehicles/kits.ron`, the five files in `containers/`,
 `garden/nutrients.ron`, `manufacturing.ron`, `environment/climate.ron`,
 `environment/region_kinds.ron`, `asteroids/rock.ron` (what rock is made of), `printing/printers.ron`,
 `printing/made_how.ron` and `printing/recycler.ron` (the home's printers and recycler),
@@ -185,7 +185,7 @@ after the save, with no restart and no rebuild:
 `feedstock/forms.ron` (rod, strip and wire), `recipe_mass_notes.ron` (where a recipe's lost weight
 goes), `ship/air.ron` (the air of the ship's rings), `medical/bad_air.ron` (what bad or thin air does to a
 person), `ship/parts.ron` (the parts under the homes, for when something makes a hole in the ship),
-`ship/refuge.ron` (the refuge's valve, canisters and oxygen),
+`ship/refuge.ron` (the refuge's valve, canisters and oxygen), `ship/barracks.ron` (how many bunks a barracks has),
 `livestock/sharing.ron` (which farm animals may live together), `ship/animal_sections.ron` (the ring's
 sheep, goats and cows) and `ship/gene_vault.ron` (how each kind of life is kept in the gene vault).
 
@@ -235,8 +235,8 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `plants_visual.ron` | how the grown plants look | [plant.md](plant.md) |
 | `gui/navigation.json` | the app's top menu | [top-menu.md](top-menu.md) |
 | `gui/avatar.ron` | the Avatar page: which column each section stands in, and in what order (the page's Arrange button writes the same file) | |
+| `gui/workshop.json` | the Workshop page: its columns' order, and how narrow each may get | |
 | `gui/colony.json` | the Colony page: which widgets show, their order and pictures, and the card size | |
-| `market/order_currencies.json` | what a sell order on Play's Market can ask for | |
 | `gui/your_home.ron` | the Your home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](tuning-numbers.md) |
 | `garden/plant_icons.json` | the picture each plant's tile shows on Your home | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](ship-and-home.md) |

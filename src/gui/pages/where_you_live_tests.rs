@@ -8,7 +8,7 @@ use crate::config::AppConfig;
 use crate::gui::screen_surface::find_text_in_shapes;
 use humanity_systems::persistence::{SaveSlot, ShipPlace};
 use humanity_systems::persistence::live_save::{active_home, set_active_home, ActiveHome};
-use humanity_ship::starts::{HeldHome, HomeRefusal, StartOffer};
+use humanity_ship::starts::{HeldHome, HomeRefusal, HomeWent, StartOffer};
 use std::path::Path;
 
 // ── The data ─────────────────────────────────────────────────────────────────────────────────────
@@ -76,9 +76,8 @@ pub(crate) fn guest_answer(starts: &Starts) -> HomeAnswer {
         plot: None,
         // As a server answers: never a draft for developers (src/relay/handlers/home_plots.rs).
         starts: starts.starts.iter().filter(|s| !s.dev).map(|s| StartOffer::of(s, free(&s.id))).collect(),
-        chose: false,
-        refused: None,
-        message: String::new(),
+        away_days: 30,
+        ..Default::default()
     }
 }
 
@@ -91,10 +90,10 @@ pub(crate) fn held_answer_of(starts: &Starts, start: &str, plot: &str) -> HomeAn
     }
 }
 
-/// A server's answer to someone who lives in its default start's home on p2 (a Homestead since
+/// A server's answer to someone who lives in its default start's home on r0-30-0 (a Homestead since
 /// 2026-12-18; a Cabin on c2 before).
 pub(crate) fn held_answer(starts: &Starts) -> HomeAnswer {
-    held_answer_of(starts, &starts.default_start().id.clone(), "p2")
+    held_answer_of(starts, &starts.default_start().id.clone(), "r0-30-0")
 }
 
 /// Your own home, a homestead for one person: the live save until anything sets another.
@@ -102,7 +101,7 @@ fn offline_homestead() -> ActiveHome {
     ActiveHome::offline()
 }
 
-/// A server's save in which you live in its home of `start` on p2, just you.
+/// A server's save in which you live in its home of `start` on r0-30-0, just you.
 pub(crate) fn server_home(start: &str) -> ActiveHome {
     let server = "https://ship.example".to_string();
     let slot = SaveSlot::Server { server: server.clone(), identity: "ab".repeat(32) };
@@ -113,7 +112,7 @@ pub(crate) fn server_home(start: &str) -> ActiveHome {
         start: start.into(),
         household: "solo".into(),
         server,
-        ship_place: Some(ShipPlace { ship_id: ship.id.clone(), ship_hash: "a-hash".into(), plot: "p2".into() }),
+        ship_place: Some(ShipPlace { ship_id: ship.id.clone(), ship_hash: "a-hash".into(), plot: "r0-30-0".into() }),
     }
 }
 
@@ -252,8 +251,9 @@ fn where_you_live_in_words() {
     let cottage = starts.get("cottage").unwrap().clone();
     let flat = starts.get("flat").unwrap().clone();
     let homestead = starts.get("homestead").unwrap().clone();
-    let elsewhere = "Your own home on this computer stays the one you have. To live somewhere else, choose a home \
-         on a server's card under Choose who and where, on the Avatar page. Moving house comes in a later update.";
+    let elsewhere = "Your own home on this computer stays the one you have. To move it to another address on \
+         the ship, open the page Your home. To live on a server, choose a home on its card under Choose who and where, on \
+         the Avatar page.";
 
     // ── Your own homestead, on the shipped starts ──
     set_active_home(offline_homestead());
@@ -366,12 +366,12 @@ fn where_you_live_in_words() {
         Vec::<String>::new(),
         "a cottage has one household, so no choice of one"
     );
-    let held = held_answer_of(&starts, "cottage", "p2");
+    let held = held_answer_of(&starts, "cottage", "r0-30-0");
     let out = frame(&ctx, Vec::new(), &mut |ui| {
         draw_server(ui, &theme, &starts, Some(&held), false);
     });
     let note = "On a server you start fresh: only your name and look come with you. Your home there is kept on this computer.";
-    assert_eq!(missing(&out, &["Where you live here: a Cottage, p2.", cottage.sentence.as_str(), note]), Vec::<String>::new());
+    assert_eq!(missing(&out, &["Where you live here: a Cottage, 1 Street 16.", cottage.sentence.as_str(), note]), Vec::<String>::new());
     assert_eq!(present(&out, &["You have no home on this server yet.", "Choose", "Choose where you live"]), Vec::<String>::new());
 
     // ── A guest on a server ──
@@ -446,6 +446,28 @@ fn where_you_live_in_words() {
     assert!(words.contains("cottage"), "the refusal names the kind: {words}");
     assert_eq!(missing(&out, &[words.as_str()]), Vec::<String>::new());
     assert_eq!(color_of(&out, &words), Some(theme.warning()));
+
+    // Homes there are not open yet: that is said, and not that none is free.
+    let mut closed = HomeAnswer { open: Some(false), ..guest_answer(&starts) };
+    closed.starts.iter_mut().for_each(|s| s.free = 0);
+    let out = frame(&ctx, Vec::new(), &mut |ui| {
+        draw_server(ui, &theme, &starts, Some(&closed), false);
+    });
+    assert_eq!(missing(&out, &[t("where_you_live.refused_not_open")]), Vec::<String>::new());
+    assert_eq!(present(&out, &[t("where_you_live.none_free")]), Vec::<String>::new());
+
+    // How long a home is kept here for somebody who stays away, said to whoever lives here (as soon as they chose: the
+    // choosing itself has no room for it), and what became of theirs (2026-12-24). A server that keeps every home for good
+    // says nothing of a rule.
+    let rule = "the home of somebody away for more than 30 days goes to somebody without one";
+    let said = |a: &HomeAnswer| texts(&frame(&ctx, Vec::new(), &mut |ui| { draw_server(ui, &theme, &starts, Some(a), false); })).join(" ");
+    assert!(said(&held_answer(&starts)).contains(rule) && !said(&guest_answer(&starts)).contains(rule));
+    assert!(!said(&HomeAnswer { away_days: 0, ..held_answer(&starts) }).contains("away for more than"));
+    let went = |a: HomeAnswer, kept: u32| said(&HomeAnswer { went: Some(HomeWent { days: 45, kept }), ..a });
+    let none = went(guest_answer(&starts), 3);
+    assert!(none.contains("You were away for more than 45 days") && none.contains("Your things are safe and kept for you"), "{none}");
+    assert!(went(held_answer(&starts), 0).contains("This home is yours now, and all your things are safe."));
+    assert!(went(held_answer(&starts), 2).contains("what does not fit here is kept for you."));
 
     // The server's words, never this game's.
     let mut renamed = guest_answer(&starts);

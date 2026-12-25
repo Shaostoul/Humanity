@@ -10,18 +10,15 @@
 //   world_ship   the order in data/ship/orders/ whose ship stands in the world, always drawn: the
 //                player's home stands on its first ring (ship-generator.md rung 2,
 //                crates/humanity-ship/src/ring_plots.rs).
-//   home_at      where the corner of the world ship's first plot (p1, the default home) stands in
-//                the world (metres, y up): the ship stands wherever that puts it, its spin axis along
-//                the world's x (crates/humanity-ship/src/ring_plots.rs, `frame`). (0, 0, 0) keeps the
-//                home at the world's origin, where every f32 position is finest, and makes p1's
-//                home-local metres world metres, as the hand-built ship's p1 was.
+//                The corner of its first plot (r0-32-0, the default home) is the zero of every place
+//                aboard, its spin axis along x.
 //   lineup       every size side by side at full scale, to fly round with F9 (the operator's first
 //                goal, 2026-12-18): the zone view shows every order in data/ship/orders/ this way
 //                unless one ship is asked for (the `zone_view_ship` showcase verb), smallest first,
 //                axes along x, each ship's floor lowest at start's y, centred along x at start's x,
 //                the first one's hull starting at start's z, then gap_m between hulls along +z.
 //                (0, 0, 3000) starts past the world ship's hull (the steel ship, its first ring
-//                2,306 m round its axis, a few metres from home_at), with every floor about level
+//                2,306 m round its axis, a few metres from p1's corner), with every floor about level
 //                with the home's. A new order file joins the row by itself.
 //   patches      the patch tree that draws every surface (crates/humanity-core/src/surface_patches.rs):
 //     grid           lines each way in one patch's mesh (16: 289 points, about 550 triangles)
@@ -39,8 +36,8 @@
 //     member_side_per_width  a patch of members draws them once each side is at most this many
 //                    times their width, and nothing before (its error is their width, so it splits
 //                    only near the eye, never for its size on screen)
-//   members      the plan's parts drawn as members, by role: box sections at their real sizes, from
-//                where they are about split_px pixels wide (ship-generator.md rung 4)
+//   members      the plan's parts drawn as members, by role, at their real sizes, and from how many
+//                pixels wide each (ship-generator.md rungs 4 and 3g)
 //   materials    what each surface is made of, by its part's role (en.json's ship_gen.parts.<role>
 //                names them). "hull" means the order's own hull material (its hull_material line).
 //                thickness_m: the plate's depth through the surface; left out, it is the part's own
@@ -54,7 +51,6 @@
 //   other_material   the rest's material.
 (
     world_ship: "steel_ship",
-    home_at: (0.0, 0.0, 0.0),
     lineup: (
         start: (0.0, 0.0, 3000.0),
         gap_m: 500.0,
@@ -83,18 +79,33 @@
     //   full_m    here: nearer, a picture lying on the ground looks like a carpet.
     //   bars_m    homes this near you, metres, have every bar of their greenhouses: thousands of thin
     //             pieces a home. Further off the glass takes the bars' colour for the share they cover.
-    //   whole_m   homes this near you stand with their doors and windows, and
-    //   plain_m   homes this near you with plain walls: further off they are the picture alone. Both
+    //   whole_m   homes this near you stand with rooms behind their doors and windows, and
+    //   plain_m   homes this near you with a flat pane for each, dark by day and lit by night as the
+    //             room is: further off they are the picture alone. Both
     //             cost graphics time as they grow: a home is a few pixels tall at 1,500 m.
     //   trees_m   their gardens' trees stand this near you, metres, each a picture of the tree turned
     //             to you (Settings, Graphics, "Far gardens" turns those off).
     far_plots: (px: 512, from_m: 15.0, full_m: 45.0, bars_m: 120.0, whole_m: 300.0, plain_m: 1500.0, trees_m: 500.0),
-    // MEMBERS (ship-generator.md rung 4): the plan's parts drawn as members, box sections at their
-    // real sizes (data/ship/gen_rules.ron's `structure`), each from where it is about split_px pixels
-    // wide (a 0.3 m rib within about 230 m of the eye, a 1.5 m column within about 1.1 km); past
-    // that the glass's own lines carry the ribs. A role the plan lays out as bars or posts round the
-    // axis can be added (the spokes are "spokes"; rings of members, such as the hoop ribs, cannot yet).
-    members: ["roof_ribs", "gutters", "roof_columns", "roof_arches", "front_bars"],
+    // MEMBERS (ship-generator.md rung 4): the plan's parts drawn as members, round bars and box
+    // sections at their real sizes (data/ship/gen_rules.ron's `structure`).
+    //   from_px   each is drawn while it is at least this many pixels wide, and fades out over the last
+    //             fifth of that way. At 75 degrees of view on a 1440-line screen 1.5 is 270 m for a
+    //             38 cm rib and 710 m for a 1 m arch. A smaller number draws it further off.
+    // Past that the ribs, the deep arches and the front wall's bars are lines painted on the glass, as
+    // wide as they look from where you stand, so nothing is gained by drawing them further. The
+    // gutters and columns have no such stand-in, so they are drawn until they are half a pixel: the
+    // whole ring; so are the spokes and the lifts to the axis. A role the plan lays out as bars or posts
+    // round the axis can be added (rings of members, such as the hoop ribs, cannot yet).
+    members: [
+        (role: "roof_ribs", from_px: 1.5),
+        (role: "roof_arches", from_px: 1.5),
+        (role: "front_bars", from_px: 1.5),
+        (role: "gutters", from_px: 0.5),
+        (role: "roof_columns", from_px: 0.5),
+        (role: "spokes", from_px: 0.5),
+        (role: "spoke_lifts", from_px: 0.5),
+        (role: "observatory_bars", from_px: 0.5),
+    ],
     materials: [
         // The pressure hull and its walls: the order's own material.
         (role: "hull", material: "hull"),
@@ -114,6 +125,25 @@
         (role: "skirt", material: "water", skin: Some("painted_tank_wall")),
         (role: "collar", material: "water", skin: Some("painted_tank_wall")),
         (role: "disc_frame", material: "steel_panel"),
+        // The still tube down the axis: polished, for the light that glances along it (master plan 1.26).
+        (role: "spine", material: "mirror_steel"),
+        (role: "spine_end", material: "steel_panel"),
+        // The mast on its bow end (master plan 1.26). Light passes along the mast and its cone, so they
+        // are mirrors too. The turning mirror's face shows the dark sky until there is a film to light it;
+        // its back and rims are dark, and so is the jump field's pole, which never glows.
+        (role: "mast_cone", material: "mirror_steel"),
+        (role: "mast", material: "mirror_steel"),
+        (role: "mirror_collar", material: "dark_bronze_steel"),
+        (role: "mirror_struts", material: "dark_bronze_steel"),
+        (role: "turning_mirror", material: "silver_mirror", skin: Some("dark_bronze_steel"), shows: [Inner]),
+        (role: "jump_pole", material: "dark_bronze_steel"),
+        (role: "observatory_base", material: "steel_panel"),
+        (role: "observatory", material: "glass_dome", thickness_m: Some(0.06)),
+        (role: "observatory_bars", material: "dark_bronze_steel"),
+        // What each ring turns on: its spokes, and the lifts that climb every third one, from the edge
+        // wall's top to the bearing, dark as the roof's frame is, so they never whiten the view of the other ring.
+        (role: "spokes", material: "dark_bronze_steel"),
+        (role: "spoke_lifts", material: "dark_bronze_steel"),
         // A band's glass roof: two pressure panes of laminated glass, 100 to 180 kg a square metre of
         // roof (master plan 3.21, glass-roof.js); 150 kg at 2,500 kg a cubic metre is 60 mm.
         (role: "roof", material: "glass_laminated", thickness_m: Some(0.06)),
@@ -136,10 +166,29 @@
         // The roof's steel: ribs and gutters out in the vacuum over the glass, and the columns
         // under them, finished dark bronze so the frame never whitens the view out (looks.ron says
         // why).
-        (role: "roof_ribs", material: "dark_bronze_steel"),
+        (role: "roof_ribs", material: "roof_bar_steel"),
         (role: "gutters", material: "dark_bronze_steel"),
         (role: "roof_columns", material: "dark_bronze_steel"),
         (role: "roof_arches", material: "dark_bronze_steel"),
     ],
     other_material: "steel_panel",
+    // THE SMALL MODEL (docs/design/spec-sheets.md): the whole ship in one piece, for the picture on its spec
+    // sheet, in the app and on the website. Made by crates/humanity-ship/src/ship_model.rs from the same plan.
+    //   round           straight pieces a whole turn round the ship is drawn with. 96 is 1.2 m off a true circle
+    //                   on the steel ship, a fifth of a pixel when all of it is in view.
+    //   across_a_vault  pieces across each arch of the glass roof, and up the front wall.
+    //   bars_from_m     bars at least this wide are drawn (the spokes, their lifts, the roof's gutters); the
+    //                   roof's thousands of ribs are 0.4 m, and the glass carries their colour.
+    //   leave_out       parts nobody sees from outside, by role, and the streets, which the floor's map has: each is
+    //                   triangles for nothing, in a file every visitor of the website's sheet downloads.
+    //   floor_px        the ring's floor is a map this many pixels round (2016 is 7 m a pixel).
+    //   floor           what the map is coloured with, each a material of data/ship/looks.ron.
+    small_model: (
+        round: 96,
+        across_a_vault: 6,
+        bars_from_m: 2.0,
+        leave_out: ["floor_zone", "stringers", "tram_lines", "round_line", "hall_roads", "cross_paths", "round_paths", "hub_motors_and_data", "hub_works"],
+        floor_px: 2016,
+        floor: (street: "paving", home: "mown_lawn", house: "painted_boards", park: "soil_on_steel_deck", built: "steel_panel", pasture: "mown_lawn"),
+    ),
 )

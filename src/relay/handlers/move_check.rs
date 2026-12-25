@@ -40,6 +40,9 @@
 //!   - off a tram's track (`MoveDecl::OffTheTrack`): from where the relay holds them on a track of its own
 //!     ship to the spot on the platform nearest there. Riding needs no word: the relay reads the same
 //!     timetable, and a move along the track to where a car has just been is a ride (`Track::rode`).
+//!
+//! SOMEBODY ELSE'S HOME is no place to step into without a permit, however slowly (home_doors.rs): such a step is
+//! corrected like one that is too fast, and whoever is in one when their permit stops is stood on the street.
 
 use humanity_ship::moves::{floor_distance, MoveDecl, MovingRules, FAR_FROM_HELD_M};
 use humanity_ship::ship_space::Aabb;
@@ -62,6 +65,10 @@ pub fn relay_unix_s() -> f64 {
 /// How late word of a rider may come and still be believed, seconds. A connection that stood still for this
 /// long has nearly always been given up.
 const RIDE_LATE_S: f64 = 30.0;
+
+/// How far past half way round the ring, where its numbers start again, a game may still count on, metres: the plate that lies on
+/// that line, and a little.
+const PAST_HALF_WAY_M: f32 = 60.0;
 
 /// One player's allowance and corrections (kept by entity id on `GameWorld::moves`, never
 /// saved: a restart reaps every player, and their next join starts afresh).
@@ -86,7 +93,14 @@ pub struct MoveState {
     /// Declared jumps (a teleporter, shutting the build editor) the player may still make now:
     /// one comes back every `jump_every_s`, up to `jump_burst` (the review of increment 4, M5).
     pub jumps: f32,
+    /// The plot their home has just moved off with them on it, and until when stepping off it is free, relay
+    /// seconds ([`HOUSE_GONE_S`]).
+    pub house_gone: Option<(Aabb, f64)>,
 }
+
+/// How long after their home moved away a player may be stood on the street by its old door
+/// (home_plots.rs `move_house`; engine/home_plot.rs `move_here`), seconds: a slow connection's few.
+const HOUSE_GONE_S: f64 = 10.0;
 
 /// What to do with one position update.
 #[derive(Debug, Clone, PartialEq)]
@@ -118,6 +132,8 @@ pub struct MoveContext<'a> {
     pub links: &'a [TransitLink],
     /// The declared vehicle's speed, metres a second, when data/vehicles/kits.ron has it.
     pub vehicle_mps: Option<f32>,
+    /// How far it is right round the ring's floor, metres, whose numbers start again half way round.
+    pub round_m: Option<f32>,
     /// The ship's tram tracks (the relay's ship file), and the moment by the clock their cars run by
     /// (`relay_unix_s`).
     pub tracks: &'a [humanity_ship::tram::KeptTrack],
@@ -194,7 +210,7 @@ impl MoveState {
     /// A player who has just been spawned where the relay put them: a full allowance.
     pub fn fresh(now_s: f64, rules: &MovingRules) -> Self {
         let (h, v) = Self::caps(rules, rules.on_foot_mps);
-        MoveState { at_s: now_s, bank_h: h, bank_v: v, grant_m: 0.0, seq: 0, acked: 0, last_correction_s: f64::NEG_INFINITY, last_reason: "too_fast", jumps: rules.jump_burst }
+        MoveState { at_s: now_s, bank_h: h, bank_v: v, grant_m: 0.0, seq: 0, acked: 0, last_correction_s: f64::NEG_INFINITY, last_reason: "too_fast", jumps: rules.jump_burst, house_gone: None }
     }
 
     /// A reconnect that found the player still in the world: one move as far as they could have
@@ -243,6 +259,11 @@ impl MoveState {
         self.bank_v = (self.bank_v + r.vertical_mps * (1.0 + r.jitter_margin) * dt).min(cap_v);
         self.jumps = (self.jumps + dt / r.jump_every_s).min(r.jump_burst);
 
+        // No place on the ring has a number much past half way round. Counted the shorter way round, a huge one would be no
+        // distance from anywhere, and whoever sent two of them could be at any home of the ring.
+        if !ctx.to.is_finite() || ctx.round_m.is_some_and(|r| ctx.to.z.abs() > r / 2.0 + PAST_HALF_WAY_M) {
+            return self.correct(now_s, r.correction_gap_s, "too_fast");
+        }
         let up_down = (ctx.to.y - ctx.held.y).abs();
         // A declared jump (a teleporter, shutting the build editor) needs one in reserve: the relay
         // cannot see a teleporter in anyone's home or an editor being open, so it limits how often
@@ -286,11 +307,11 @@ impl MoveState {
                 // on two floors, and passes as any link does (the up-and-down allowance covers the
                 // 3 m between them).
                 let through = if at_pad_height(ctx.held, a) && at_pad_height(ctx.to, b) {
-                    (floor_distance(ctx.held, a) + floor_distance(b, ctx.to) - 2.0 * reach).max(0.0)
+                    (floor_distance(ctx.held, a, ctx.round_m) + floor_distance(b, ctx.to, ctx.round_m) - 2.0 * reach).max(0.0)
                 } else {
                     f32::INFINITY
                 };
-                through.min(floor_distance(ctx.held, ctx.to))
+                through.min(floor_distance(ctx.held, ctx.to, ctx.round_m))
             }
             Some(MoveDecl::Editor) => {
                 // The build spot: on the player's own plot, at most `FAR_FROM_HELD_M` from where
@@ -300,7 +321,7 @@ impl MoveState {
                 // `on_a_floor_of`). The jump
                 // itself is free; the up-and-down check below still applies (M5: the editor's
                 // declaration used to skip it, and a close 500 m up was taken).
-                let far = floor_distance(ctx.held, ctx.to);
+                let far = floor_distance(ctx.held, ctx.to, ctx.round_m);
                 match &ctx.own_plot {
                     Some(b) if !on_plot(b, ctx.to) => return self.correct(now_s, r.correction_gap_s, "editor_off_plot"),
                     None => return self.correct(now_s, r.correction_gap_s, "editor_off_plot"),
@@ -312,12 +333,14 @@ impl MoveState {
             Some(MoveDecl::OffTheTrack) => {
                 // Free from the track to the platform nearest there; anywhere else it is a walk.
                 let spot = ctx.tracks.iter().find_map(|t| t.track().spot_for(feet(ctx.held)));
-                if spot.is_some_and(|s| floor_distance(s, ctx.to) <= r.slack_m) { 0.0 } else { floor_distance(ctx.held, ctx.to) }
+                if spot.is_some_and(|s| floor_distance(s, ctx.to, ctx.round_m) <= r.slack_m) { 0.0 } else { floor_distance(ctx.held, ctx.to, ctx.round_m) }
             }
             // A tram's rider walks none of the ride. Their updates come late or after a gap (a connection that
             // stood still for seconds) and the car has gone farther meanwhile than anyone may walk.
             _ if ctx.tracks.iter().any(|t| t.track().rode(feet(ctx.held), feet(ctx.to), ctx.unix_s, RIDE_LATE_S)) => 0.0,
-            _ => floor_distance(ctx.held, ctx.to),
+            // Their home has just moved, and they stood in it: their game stands them on the street there.
+            _ if self.left_home(ctx.held, now_s) && floor_distance(ctx.held, ctx.to, ctx.round_m) <= FAR_FROM_HELD_M => 0.0,
+            _ => floor_distance(ctx.held, ctx.to, ctx.round_m),
         };
         // What this update may cover across the floor: the allowance, or a reconnect's grant when
         // that is more, never the two together (the review of increment 4, M4: after 3 s away a
@@ -341,6 +364,17 @@ impl MoveState {
         Verdict::Accept
     }
 
+    /// Whether `p` is on the plot their home has just moved off, and stepping off it is still free.
+    pub(super) fn left_home(&self, p: Vec3, now_s: f64) -> bool {
+        self.house_gone.as_ref().is_some_and(|(plot, until)| now_s <= *until && on_plot(plot, p))
+    }
+
+    /// The relay has stood them somewhere else itself: told at once, however short a while ago the last correction was.
+    fn stood_elsewhere(&mut self, now_s: f64, reason: &'static str) -> Verdict {
+        self.last_correction_s = f64::NEG_INFINITY;
+        self.correct(now_s, 0.0, reason)
+    }
+
     /// A move nobody could make: a new correction, unless one went out less than
     /// `correction_gap_s` ago (then the update is dropped, and the next one judged afresh).
     fn correct(&mut self, now_s: f64, gap_s: f32, reason: &'static str) -> Verdict {
@@ -354,6 +388,13 @@ impl MoveState {
     }
 }
 
+/// The reason of a step into a home its sender was not let into.
+pub const NOT_LET_IN: &str = "not_let_in";
+/// The reason somebody is stood on the street outside a home: what let them in ended a while ago (home_doors.rs).
+pub const VISIT_OVER: &str = "visit_over";
+/// The reason somebody is stood there because the person who lives in that home showed them out (home_show_out.rs).
+pub const SHOWN_OUT: &str = "shown_out";
+
 /// The plain sentence a game shows with a correction, by its reason.
 pub fn correction_sentence(reason: &str) -> &'static str {
     match reason {
@@ -362,6 +403,9 @@ pub fn correction_sentence(reason: &str) -> &'static str {
         "editor_off_plot" => "The server put you back where it last saw you: your build spot is not on your own plot, so walk there.",
         "editor_too_far" => "The server put you back where it last saw you: your build spot is more than 90 m away, so walk there.",
         "editor_off_floor" => "The server put you back where it last saw you: shutting the build editor stands you on a floor of your plot.",
+        NOT_LET_IN => "That home is not open to you: its owner has not let you in.",
+        VISIT_OVER => "You are outside again: your visit to that home has ended.",
+        SHOWN_OUT => "You were shown out. That home is shut to you for a day.",
         "jumps_too_often" => "The server put you back where it last saw you: nobody can take teleporters or shut the build editor that often.",
         _ => "The server put you back where it last saw you: that move was faster than anyone can go aboard.",
     }
@@ -425,12 +469,23 @@ impl super::game_state::GameWorld {
         }
     }
 
+    /// The home of `player_id` is about to move to another plot (home_plots.rs `move_house`, before their
+    /// figure is told of the new one): when they stand on the old one, stepping off it is free for a moment.
+    pub fn moves_on_house_gone(&mut self, player_id: u64) {
+        let Some(e) = self.entities.get(&player_id) else { return };
+        let Some(plot) = own_plot_of(e).filter(|b| on_plot(b, Vec3::from(e.position))) else { return };
+        if let Some(m) = self.moves.get_mut(&player_id) {
+            m.house_gone = Some((plot, relay_now_s() + HOUSE_GONE_S));
+        }
+    }
+
     /// Judge one `game_position_update` of `player_id` to `to` (`raw` is the whole message, for
     /// its `moved` and `correction`). Returns what to do, and for a correction (or its resend) the
-    /// message to send the player. The player's position is NOT changed here.
+    /// message to send the player. The player's position is NOT changed here, but for one stood outside a home
+    /// (home_doors.rs): whoever sees them has to be told.
     pub fn judge_move(&mut self, player_id: u64, to: [f32; 3], raw: &serde_json::Value) -> (Verdict, Option<serde_json::Value>) {
         let Some(e) = self.entities.get(&player_id) else { return (Verdict::Drop, None) };
-        let held = Vec3::from(e.position);
+        let mut held = Vec3::from(e.position);
         let own_plot = own_plot_of(e);
         let declared = raw.get("moved").and_then(MoveDecl::from_json);
         let applied = raw.get("correction").and_then(|v| v.as_u64()).unwrap_or(0);
@@ -441,11 +496,31 @@ impl super::game_state::GameWorld {
         let now = relay_now_s();
         let rules = self.rules.moving.clone();
         let links = std::mem::take(&mut self.transit);
-        let ctx = MoveContext { tracks: &self.tracks, unix_s: relay_unix_s(), rules: &rules, held, to: Vec3::from(to), declared: declared.as_ref(), applied, own_plot, links: &links, vehicle_mps };
+        let ctx = MoveContext { tracks: &self.tracks, unix_s: relay_unix_s(), rules: &rules, held, to: Vec3::from(to), declared: declared.as_ref(), applied, own_plot, links: &links, vehicle_mps, round_m: self.round_m };
         let state = self.moves.entry(player_id).or_insert_with(|| MoveState::fresh(now, &rules));
-        let verdict = state.check(now, &ctx);
-        let (seq, last_reason) = (state.seq, state.last_reason);
+        let mut verdict = state.check(now, &ctx);
         self.transit = links;
+        // Whose home it is: where they stand first, so nobody is put back into one.
+        let over = self.shut_home(player_id, held, true, now).map(|home| {
+            let shown_out = self.entities.get(&player_id).is_some_and(|e| self.shown_out(e, &home, now));
+            (home, if shown_out { SHOWN_OUT } else { VISIT_OVER })
+        });
+        let to = Vec3::from(to);
+        let into = if over.is_none() && verdict == Verdict::Accept { self.shut_home(player_id, to, self.at_home_of(held, to), now) } else { None };
+        // Down into it from over its roof: held up there they would only fall in again.
+        let outside = over.or_else(|| into.clone().filter(|_| self.at_home_of(held, to)).map(|home| (home, NOT_LET_IN)));
+        let stood = outside.map(|(home, reason)| (self.outside_of(&home, held), reason));
+        if let (Some((at, _)), Some(e)) = (stood, self.entities.get_mut(&player_id)) {
+            e.position = at;
+            held = Vec3::from(at);
+        }
+        let state = self.moves.entry(player_id).or_insert_with(|| MoveState::fresh(now, &rules));
+        if let Some((_, reason)) = stood {
+            verdict = state.stood_elsewhere(now, reason);
+        } else if into.is_some() {
+            verdict = state.correct(now, rules.correction_gap_s, NOT_LET_IN);
+        }
+        let (seq, last_reason) = (state.seq, state.last_reason);
         let reason = match &verdict {
             Verdict::Correct { reason } => *reason,
             Verdict::Resend => last_reason,
@@ -492,7 +567,7 @@ mod tests {
     }
 
     fn ctx<'a>(r: &'a MovingRules, held: Vec3, to: Vec3) -> MoveContext<'a> {
-        MoveContext { tracks: &[], unix_s: 0.0, rules: r, held, to, declared: None, applied: 0, own_plot: None, links: &[], vehicle_mps: None }
+        MoveContext { tracks: &[], unix_s: 0.0, rules: r, held, to, declared: None, applied: 0, round_m: None, own_plot: None, links: &[], vehicle_mps: None }
     }
 
     fn trams() -> Vec<humanity_ship::tram::KeptTrack> {
@@ -558,7 +633,7 @@ mod tests {
         let eye = Vec3::Y * 1.7;
         let on = t.from + Vec3::X * 700.0 + eye;
         let spot = t.spot_for(on - eye).expect("that is on the track") + eye;
-        assert!(floor_distance(on, spot) > 200.0, "a long way: {:.0} m", floor_distance(on, spot));
+        assert!(floor_distance(on, spot, None) > 200.0, "a long way: {:.0} m", floor_distance(on, spot, None));
         assert_eq!(judge(on, spot), Verdict::Accept);
         assert!(matches!(judge(on, spot + Vec3::X * 60.0), Verdict::Correct { .. }), "to somewhere that is no platform");
         for s in t.stops_m.iter().map(|s| t.from.x + *s as f32).filter(|x| (x - spot.x).abs() > 1.0) {
@@ -584,19 +659,19 @@ mod tests {
         (out, held)
     }
 
-    /// The box of p1, a homestead plot of 55 x 6 x 89 at the ship's origin (two storeys since ship
-    /// homes increment 7). These tests were written on the seed ship's p1 (data/blueprints/
+    /// The box of r0-32-0, a homestead plot of 55 x 6 x 89 at the ship's origin (two storeys since ship
+    /// homes increment 7). These tests were written on the seed ship's r0-32-0 (data/blueprints/
     /// ship_structure.ron), and its points (the door at (53.5, 40.5), the Commons east of it at x 65
     /// to 99, First Street down to z 195) stand in that frame; since the seed ship was deleted on
     /// 2026-12-18 the box is the frozen two-storey ship's (`humanity_ship::test_homes`), the same
     /// plot. The rules here judge any box; the generated world ship's plots are 21 x 6 x 34.
     fn p1() -> Aabb {
         let ship = humanity_ship::test_homes::two_storey_ship_unassembled();
-        ship.plots.iter().find(|p| p.id == "p1").expect("the two-storey ship's p1").aabb()
+        ship.plots.iter().find(|p| p.id == "r0-32-0").expect("the two-storey ship's r0-32-0").aabb()
     }
 
     /// A one-storey plot 3 m tall (the seed ship's cabin plots, c1 to c16, until 2026-12-18), off
-    /// to one side of p1.
+    /// to one side of r0-32-0.
     fn low_plot() -> Aabb {
         (Vec3::new(200.0, 0.0, 0.0), Vec3::new(206.0, 3.0, 4.0))
     }
@@ -622,6 +697,41 @@ mod tests {
         assert!(v.iter().all(|v| *v == Verdict::Accept), "a ladder climb was corrected");
         let fall = s.check(35.0, &ctx(&r, at, at - Vec3::new(0.0, 8.0, 0.0)));
         assert_eq!(fall, Verdict::Accept, "a fall from 8 m in one update after a pause");
+    }
+
+    /// WALKING RIGHT ROUND THE SHIP IS WALKING (F2, 2026-12-23): half way round, the numbers go on from the
+    /// other side, 14 km from the last ones, and it is one step. A jump of 60 m over the same place is still too far.
+    #[test]
+    fn a_step_over_the_far_side_is_a_step() {
+        let r = rules();
+        let step = |from: f32, to: f32| {
+            let c = MoveContext { round_m: Some(14_364.0), ..ctx(&r, Vec3::new(3.0, 1.7, from), Vec3::new(3.0, 1.7, to)) };
+            MoveState::fresh(0.0, &r).check(0.0, &c)
+        };
+        assert_eq!((step(7_181.5, -7_181.5), step(-7_181.9, 7_181.9)), (Verdict::Accept, Verdict::Accept), "a metre on, either way");
+        assert_ne!(step(7_150.0, -7_150.0), Verdict::Accept, "64 m across it");
+        assert_ne!(step(0.0, 7_000.0), Verdict::Accept);
+        // On the plate that lies on the line, counted on past it.
+        assert_eq!((step(7_181.0, 7_190.0), step(-7_181.0, -7_190.0)), (Verdict::Accept, Verdict::Accept));
+    }
+
+    /// NO NUMBER IS NOWHERE (2026-12-24, found by reading): a place whose number is huge is no distance from anywhere when it is counted
+    /// the shorter way round, so somebody could go there, and from there to any home of the ring, in two messages; an
+    /// infinite one passed as a step through a teleporter of one's own. Both are answered as any jump is.
+    #[test]
+    fn a_place_past_every_number_of_the_ring_is_refused() {
+        let r = rules();
+        let home = p1();
+        let pad = home.0 + Vec3::new(3.0, 0.0, 3.0);
+        let link = MoveDecl::Link { zone: humanity_ship::ship_structure::HOME_ZONE_ID.into(), from: "a".into(), to: "b".into(), from_at: pad, to_at: pad + Vec3::X * 2.0 };
+        let held = pad + Vec3::Y * 1.7;
+        for z in [14_364.0 + held.z, 1e15, -1e20, 1e30, 3e33, f32::INFINITY, f32::NEG_INFINITY, f32::NAN] {
+            for declared in [None, Some(&link)] {
+                let c = MoveContext { round_m: Some(14_364.0), own_plot: Some(home), declared, ..ctx(&r, held, Vec3::new(held.x, held.y, z)) };
+                let v = MoveState::fresh(0.0, &r).check(0.0, &c);
+                assert!(matches!(v, Verdict::Correct { .. }), "to z {z}, by a teleporter {}: {v:?}", declared.is_some());
+            }
+        }
     }
 
     /// AN OVERSIZED JUMP IS CORRECTED, NEVER LEFT FROZEN: 60 m in one update (past the 46.9 m a
@@ -683,7 +793,7 @@ mod tests {
         let judge = |held: Vec3, to: Vec3, d: &MoveDecl, plot: Option<Aabb>, bank: f32| {
             let mut s = MoveState::fresh(0.0, &r);
             s.bank_h = bank;
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, own_plot: plot, links: &links, vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, round_m: None, own_plot: plot, links: &links, vehicle_mps: None })
         };
         let v = judge(held, landed, &decl, None, 0.0);
         assert_eq!(v, Verdict::Accept, "a {:.1} m jump through the Commons' teleporter was corrected: {v:?}", held.distance(landed));
@@ -708,7 +818,7 @@ mod tests {
         let judge = |held: Vec3, to: Vec3| {
             let mut s = MoveState::fresh(0.0, &r);
             s.bank_h = 0.0;
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(&MoveDecl::Editor), applied: 0, own_plot: Some(p1()), links: &[], vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(&MoveDecl::Editor), applied: 0, round_m: None, own_plot: Some(p1()), links: &[], vehicle_mps: None })
         };
         let corridor = Vec3::new(60.0, 1.7, 45.0);
         let door = Vec3::new(53.5, 1.7, 40.5);
@@ -734,7 +844,7 @@ mod tests {
             let mut verdicts = Vec::new();
             for i in 1..=150 {
                 let to = held + Vec3::new(0.0, 0.0, 40.0 / 15.0);
-                let v = s.check(f64::from(i) / 15.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared, applied: 0, own_plot: None, links: &[], vehicle_mps: mps });
+                let v = s.check(f64::from(i) / 15.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared, applied: 0, round_m: None, own_plot: None, links: &[], vehicle_mps: mps });
                 if v == Verdict::Accept {
                     held = to;
                 }
@@ -768,6 +878,23 @@ mod tests {
         assert_eq!(pending.check(30.0, &ctx(&r, held, held + Vec3::new(0.5, 0.0, 0.0))), Verdict::Accept, "the welcome forgave the correction");
     }
 
+    /// MOVING HOUSE FROM INSIDE IT (docs/design/ship-homes-and-logistics.md 10.3): a player down in the pod when their home moves
+    /// is stood on the street by its old door, 56 m off and 18 m up, though an update of theirs came between;
+    /// only off that plot, and only for a moment.
+    #[test]
+    fn stepping_off_the_plot_your_home_left_is_free_for_a_moment() {
+        let r = rules();
+        let plot = (Vec3::ZERO, Vec3::new(34.0, 6.0, 55.0));
+        let (bed, street) = (Vec3::new(17.0, -16.0, 2.0), Vec3::new(30.0, 1.7, 57.0));
+        let gone = || MoveState { house_gone: Some((plot, 10.0)), ..MoveState::fresh(0.0, &r) };
+        let mut s = gone();
+        assert_eq!(s.check(0.1, &ctx(&r, bed, bed + Vec3::X)), Verdict::Accept, "an update on its way when the home moved");
+        assert_eq!(s.check(0.2, &ctx(&r, bed, street)), Verdict::Accept, "out onto the street");
+        assert!(matches!(s.check(0.3, &ctx(&r, street, street + Vec3::new(80.0, 0.0, 0.0))), Verdict::Correct { .. }), "and no farther");
+        assert!(matches!(gone().check(10.1, &ctx(&r, bed, street)), Verdict::Correct { .. }), "ten seconds later it is a walk");
+        assert!(matches!(MoveState::fresh(0.0, &r).check(0.2, &ctx(&r, bed, street)), Verdict::Correct { .. }), "with no home moved it is a walk");
+    }
+
     /// A DECLARED LINK NEVER MAKES A MOVE FAIL THAT WOULD PASS AS WALKING (the review of
     /// increment 4, M3). The game keeps one declaration for its next update, and a later one
     /// overwrites it: a player who landed on pad B and opened a page while standing there bounced
@@ -787,14 +914,14 @@ mod tests {
         let step = Vec3::new(90.2, 1.7, 70.1);
         let mut s = MoveState::fresh(0.0, &r);
         s.bank_h = 0.0;
-        let v = s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: at_b, to: step, declared: Some(&link.declaration()), applied: 0, own_plot: None, links: &links, vehicle_mps: None });
+        let v = s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: at_b, to: step, declared: Some(&link.declaration()), applied: 0, round_m: None, own_plot: None, links: &links, vehicle_mps: None });
         assert_eq!(v, Verdict::Accept, "a {:.2} m step on pad B declared as the A to B jump it followed was corrected: {v:?}", at_b.distance(step));
         // The same in the player's own home.
         let home = MoveDecl::Link { zone: "home".into(), from: "teleporter-1".into(), to: "teleporter-2".into(), from_at: Vec3::new(22.5, 0.0, 20.0), to_at: Vec3::new(31.0, 0.0, 80.0) };
         let at_east = Vec3::new(31.0, 1.7, 80.0);
         let mut s = MoveState::fresh(0.0, &r);
         s.bank_h = 0.0;
-        let v = s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: at_east, to: at_east + Vec3::new(0.1, 0.0, 0.0), declared: Some(&home), applied: 0, own_plot: Some(p1()), links: &[], vehicle_mps: None });
+        let v = s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: at_east, to: at_east + Vec3::new(0.1, 0.0, 0.0), declared: Some(&home), applied: 0, round_m: None, own_plot: Some(p1()), links: &[], vehicle_mps: None });
         assert_eq!(v, Verdict::Accept, "a step on the home's east pad declared as the jump it followed was corrected: {v:?}");
     }
 
@@ -836,7 +963,7 @@ mod tests {
     fn declared_jumps_land_on_the_floor_no_faster_than_a_person() {
         let r = rules();
         let door = Vec3::new(53.5, 1.7, 40.5);
-        let judge = |s: &mut MoveState, now: f64, held: Vec3, to: Vec3, d: &MoveDecl| s.check(now, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, own_plot: Some(p1()), links: &[], vehicle_mps: None });
+        let judge = |s: &mut MoveState, now: f64, held: Vec3, to: Vec3, d: &MoveDecl| s.check(now, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, round_m: None, own_plot: Some(p1()), links: &[], vehicle_mps: None });
         let mut s = MoveState::fresh(0.0, &r);
         let v = judge(&mut s, 0.0, door, Vec3::new(door.x, 500.0, door.z), &MoveDecl::Editor);
         assert!(matches!(v, Verdict::Correct { .. }), "an editor close 500 m up on the plot was {v:?}");
@@ -870,7 +997,7 @@ mod tests {
     #[test]
     fn a_world_answers_a_jump_with_where_it_holds_the_player() {
         let mut world = GameWorld::new();
-        let door = [53.5, 1.7, 40.5];
+        let door = world.default_spawn_position(); // a guest's place: a homestead's garden is shut to them
         let id = world.spawn_player("e11e0004", door);
         world.moves_on_join(id, JoinKind::Fresh);
         let (v, msg) = world.judge_move(id, [door[0], door[1], door[2] + 60.0], &serde_json::json!({}));
@@ -911,7 +1038,7 @@ mod tests {
     /// starts with a fresh allowance at their door: a step is taken and an oversized jump is
     /// corrected. tests/fixtures/relay/ship_world_v10.json is EXACTLY what the previous code
     /// wrote, unedited: produced 2026-10-04 on 67a47bc65 (v0.1456.0) by `GameWorld::new()`, a
-    /// player "e11e0002" spawned at p2's door with p2 set as their plot and moved to
+    /// player "e11e0002" spawned at r0-30-0's door with r0-30-0 set as their plot and moved to
     /// (70, 1.7, 120), 30 s of ticks, then `save_to_db`, and the stored blob copied out. Seen red
     /// 2026-10-04 with `restore_from_db` wanting a field the old world never stored (the speed
     /// check's books, as if they had been added to the snapshot): "the stored world restores".
@@ -926,15 +1053,16 @@ mod tests {
         assert_eq!(world.player_count(), 0, "its player was reaped as a ghost");
         assert!(db.load_player_progress("e11e0002").expect("query").is_some(), "and kept their progress");
         assert!(world.moves.is_empty(), "nothing of the speed check is stored");
-        let door = [53.5, 1.7, 139.5];
+        let door = world.default_spawn_position();
+        let step = [door[0], door[1], door[2] + 0.5];
         let id = world.spawn_player("e11e0002", door);
         world.moves_on_join(id, JoinKind::Fresh);
-        assert_eq!(world.judge_move(id, [53.5, 1.7, 140.0], &serde_json::json!({})).0, Verdict::Accept);
-        world.update_position(id, [53.5, 1.7, 140.0], [0.0, 0.0, 0.0, 1.0]);
-        assert!(matches!(world.judge_move(id, [53.5, 1.7, 40.0], &serde_json::json!({})).0, Verdict::Correct { .. }));
+        assert_eq!(world.judge_move(id, step, &serde_json::json!({})).0, Verdict::Accept);
+        world.update_position(id, step, [0.0, 0.0, 0.0, 1.0]);
+        assert!(matches!(world.judge_move(id, [door[0], door[1], door[2] - 100.0], &serde_json::json!({})).0, Verdict::Correct { .. }));
     }
 
-    /// SHUTTING THE EDITOR ON THE UPPER FLOOR IS TAKEN (ship homes increment 7): on p1, a 6 m
+    /// SHUTTING THE EDITOR ON THE UPPER FLOOR IS TAKEN (ship homes increment 7): on r0-32-0, a 6 m
     /// homestead plot, an editor close standing a person on the upper floor (feet 3.0 m, eyes 4.7)
     /// is accepted like one on the ground floor; one over the plot's top (feet 6.0) is refused, and
     /// so is one over the highest floor a 6 m home can stand anyone on (feet 4.3: the top less the
@@ -952,16 +1080,16 @@ mod tests {
         let r = rules();
         let judge = |plot: Aabb, to: Vec3| {
             let mut s = MoveState::fresh(0.0, &r);
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.1.x - 1.5, 1.7, plot.0.z + 40.5), to, declared: Some(&MoveDecl::Editor), applied: 0, own_plot: Some(plot), links: &[], vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.1.x - 1.5, 1.7, plot.0.z + 40.5), to, declared: Some(&MoveDecl::Editor), applied: 0, round_m: None, own_plot: Some(plot), links: &[], vehicle_mps: None })
         };
         let p1 = p1();
-        assert_eq!(p1.1.y - p1.0.y, 6.0, "p1 is a two-storey plot");
+        assert_eq!(p1.1.y - p1.0.y, 6.0, "r0-32-0 is a two-storey plot");
         // The shipped plots are as tall, so this is their rule too.
         let shipped = humanity_ship::ship_structure::ShipStructure::load_ship_file(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data").as_path()).expect("the ship file");
         assert!(shipped.plots.iter().all(|p| p.size.1 == 6.0), "a shipped plot is not 6 m tall");
         let at = |feet: f32| Vec3::new(40.0, feet + 1.7, 30.0);
         let v = judge(p1, at(3.0));
-        assert_eq!(v, Verdict::Accept, "an editor close on the upper floor of p1 was {v:?}");
+        assert_eq!(v, Verdict::Accept, "an editor close on the upper floor of r0-32-0 was {v:?}");
         assert_eq!(judge(p1, at(0.0)), Verdict::Accept, "on the ground floor");
         assert_eq!(judge(p1, at(3.2)), Verdict::Accept, "within the 0.25 m of rounding of the upper floor");
         assert_eq!(judge(p1, at(6.0)), Verdict::Correct { reason: "editor_off_floor" }, "over the plot's top");
@@ -977,7 +1105,7 @@ mod tests {
     /// A FLOOR AT ANY HEIGHT THE EDITOR DRAWS IS TAKEN, NOT ONLY EVERY 3.0 M (ship homes increment
     /// 7, the review of 2026-10-21). The B editor puts a slab's top anywhere from 0.5 m to the
     /// home's height less 0.5 m, so a home's storeys need not be 3.0 m: in a 5.0 m home of two
-    /// 2.5 m storeys, a close onto the upper floor (feet 2.5 m) is taken; so is one on p1 onto a
+    /// 2.5 m storeys, a close onto the upper floor (feet 2.5 m) is taken; so is one on r0-32-0 onto a
     /// floor at 3.5 m (the 2.5 m top storey of a 6 m home whose owner raised the slab), and one onto
     /// the glass lids' height over the homestead's ground rooms, 3.0 m, which the relay cannot tell
     /// from the upper floor beside them (the game is what refuses a close onto a lid:
@@ -992,7 +1120,7 @@ mod tests {
         let r = rules();
         let judge = |plot: Aabb, to: Vec3| {
             let mut s = MoveState::fresh(0.0, &r);
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.0.x + 5.0, plot.0.y + 1.7, plot.0.z + 5.0), to, declared: Some(&MoveDecl::Editor), applied: 0, own_plot: Some(plot), links: &[], vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held: Vec3::new(plot.0.x + 5.0, plot.0.y + 1.7, plot.0.z + 5.0), to, declared: Some(&MoveDecl::Editor), applied: 0, round_m: None, own_plot: Some(plot), links: &[], vehicle_mps: None })
         };
         // A plot 5.0 m tall: a home of two storeys of 2.5 m.
         let short: Aabb = (Vec3::new(100.0, 0.0, 0.0), Vec3::new(120.0, 5.0, 20.0));
@@ -1001,12 +1129,12 @@ mod tests {
         assert_eq!(judge(short, on(short, 0.0)), Verdict::Accept, "its ground floor");
         assert_eq!(judge(short, on(short, 3.5)), Verdict::Correct { reason: "editor_off_floor" }, "1.5 m under its roof");
         let p1 = p1();
-        assert_eq!(judge(p1, Vec3::new(40.0, 3.5 + 1.7, 30.0)), Verdict::Accept, "a floor at 3.5 m on p1, a 2.5 m top storey");
+        assert_eq!(judge(p1, Vec3::new(40.0, 3.5 + 1.7, 30.0)), Verdict::Accept, "a floor at 3.5 m on r0-32-0, a 2.5 m top storey");
         assert_eq!(judge(p1, Vec3::new(45.0, 3.0 + 1.7, 45.0)), Verdict::Accept, "the height of the glass lid over the kitchen");
     }
 
     /// A TELEPORT BETWEEN STOREYS PASSES, AND A LINK'S ENDS ARE MATCHED BY HEIGHT (ship homes
-    /// increment 7). A teleporter pair in the player's home, one pad on the ground floor of p1 and
+    /// increment 7). A teleporter pair in the player's home, one pad on the ground floor of r0-32-0 and
     /// one on its upper floor 60 m away, jumps them with no allowance left: the 3 m up is within the
     /// up-and-down allowance, as it was before storeys. But standing on the upper floor RIGHT OVER
     /// the ground pad is not standing in it: a declared jump from there is judged as the 60 m walk
@@ -1021,7 +1149,7 @@ mod tests {
         let judge = |held: Vec3, to: Vec3, d: &MoveDecl, links: &[TransitLink]| {
             let mut s = MoveState::fresh(0.0, &r);
             s.bank_h = 0.0;
-            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, own_plot: Some(p1()), links, vehicle_mps: None })
+            s.check(0.0, &MoveContext { tracks: &[], unix_s: 0.0, rules: &r, held, to, declared: Some(d), applied: 0, round_m: None, own_plot: Some(p1()), links, vehicle_mps: None })
         };
         let link = |from_at: Vec3, to_at: Vec3| MoveDecl::Link { zone: "home".into(), from: "teleporter-1".into(), to: "teleporter-2".into(), from_at, to_at };
         let (ground, upper) = (Vec3::new(22.5, 0.0, 20.0), Vec3::new(31.0, 3.0, 80.0));

@@ -127,7 +127,7 @@ fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
 /// `placed` for the pieces in zone `zone`, standing in `design`'s body (the home pod's, `pod_design`).
 fn placed_in(design: &HomeDesign, home: &MachineHome, zone: &str) -> Vec<PlacedMachine> {
     let b = &design.body;
-    let zones = vec![ZoneRect { id: zone.into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame() }];
+    let zones = vec![ZoneRect { id: zone.into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame(), half_turn: false }];
     let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == zone).map(|i| i.id).collect();
     home.placements(&HashMap::new(), Some(&zones)).into_iter().filter(|p| in_home.contains(&p.id)).collect()
 }
@@ -653,4 +653,26 @@ fn a_store_s_shelves_leave_its_doors_and_its_floor_free() {
     assert!(units >= 4, "the stores have {units} shelf units");
     problems.sort();
     assert!(problems.is_empty(), "{} problems:\n{}", problems.len(), problems.join("\n"));
+}
+
+/// THE ROOM TWO HOMES SHARE (data/homes/joined.ron, joined.rs): over both homes as one, every piece of its furniture stands flush with the
+/// wall it is against, on the skirting there, off every door's and window's casing, and in no other piece (the rug lies under
+/// them all).
+#[test]
+fn what_two_homes_share_stands_flush_too() {
+    let (design, home) = crate::joined::tests::pair();
+    let mut p = fit_problems("a joined pair", &design, "joined.ron", &home);
+    p.extend(casing_problems("a joined pair", &design, "joined.ron", &home));
+    let pieces: Vec<PlacedMachine> = placed(&design, &home).into_iter().filter(|p| p.size.1 > 0.05).collect();
+    assert!(pieces.len() >= 15, "the room is furnished: {}", pieces.len());
+    let boxes: Vec<_> = pieces.iter().map(|p| corners(&Footprint::of_placed(p)).iter().fold((f32::MAX, f32::MAX, f32::MIN, f32::MIN), |b, c| (b.0.min(c.0), b.1.min(c.1), b.2.max(c.0), b.3.max(c.1)))).collect();
+    for i in 0..boxes.len() {
+        for j in i + 1..boxes.len() {
+            let (a, b) = (boxes[i], boxes[j]);
+            if a.2.min(b.2) - a.0.max(b.0) > TOL_M && a.3.min(b.3) - a.1.max(b.1) > TOL_M {
+                p.push(format!("{} stands in {}", pieces[i].id, pieces[j].id));
+            }
+        }
+    }
+    assert!(p.is_empty(), "{} problem(s):\n{}", p.len(), p.join("\n"));
 }

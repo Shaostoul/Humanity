@@ -35,6 +35,7 @@
 use crate::home_structure::{FloorSlab, HomeStructure, SlabMaterial};
 use crate::ship_structure::ShipStructure;
 use crate::wall_collision::WallSegment;
+use crate::zone_finder::Zones;
 use glam::Vec3;
 
 /// A SOLID floor slab as a sight blocker: its box, from its underside to its top over its
@@ -225,8 +226,8 @@ pub fn solid_pieces(home: &HomeStructure) -> impl Iterator<Item = PieceSolid> + 
 
 /// The SOLID PIECES of the whole ship in the ship's frame: each zone's, moved to its origin, as
 /// `ship_solid_slabs` places the slabs. A home put away has none.
-pub fn ship_solid_pieces(ship: &ShipStructure) -> impl Iterator<Item = PieceSolid> + '_ {
-    ship.zones.iter().enumerate().filter(move |(zi, _)| !ship.is_away_home(*zi)).flat_map(|(_, zone)| {
+pub fn ship_solid_pieces<'a>(ship: impl Into<Zones<'a>>) -> impl Iterator<Item = PieceSolid> + 'a {
+    ship.into().fitted().flat_map(|(_, zone)| {
         let origin = Vec3::new(zone.origin.0, zone.origin.1, zone.origin.2);
         solid_pieces(&zone.body).map(move |p| p.moved(origin))
     })
@@ -242,6 +243,20 @@ pub struct SightBlockers {
     pub slabs: Vec<SlabBox>,
     pub pieces: Vec<PieceSolid>,
 }
+
+/// Those of `walls` that can stand between any two of `points`: the ones that touch the box round them all, and
+/// `SIGHT_SLACK_M` more. With many columns of homes open a ship has walls a kilometre from every label there is.
+pub fn walls_between<'w>(walls: &'w [WallSegment], points: impl Iterator<Item = Vec3>) -> impl Iterator<Item = &'w WallSegment> + 'w {
+    let far = f32::INFINITY;
+    let (x0, z0, x1, z1) = points.fold((far, far, -far, -far), |(x0, z0, x1, z1), p| (x0.min(p.x), z0.min(p.z), x1.max(p.x), z1.max(p.z)));
+    walls.iter().filter(move |w| {
+        let r = w.half_thickness + SIGHT_SLACK_M;
+        w.a.0.max(w.b.0) + r >= x0 && w.a.0.min(w.b.0) - r <= x1 && w.a.1.max(w.b.1) + r >= z0 && w.a.1.min(w.b.1) - r <= z1
+    })
+}
+
+/// How far the eye may have moved between the blockers' making and the labels' drawing, and more, metres.
+const SIGHT_SLACK_M: f32 = 4.0;
 
 impl SightBlockers {
     /// Empty the lists, keeping their room.
@@ -319,8 +334,8 @@ pub fn solid_slabs(home: &HomeStructure) -> impl Iterator<Item = SlabBox> + '_ {
 /// origin, as `wall_collision::ship_sight_segments` places each zone's walls. A home put away has
 /// none (it is not drawn). The neighbours' homes are left out: they are drawn but no label of
 /// this game is in them, and their own walls already stand between them and this home.
-pub fn ship_solid_slabs(ship: &ShipStructure) -> impl Iterator<Item = SlabBox> + '_ {
-    ship.zones.iter().enumerate().filter(move |(zi, _)| !ship.is_away_home(*zi)).flat_map(|(_, zone)| {
+pub fn ship_solid_slabs<'a>(ship: impl Into<Zones<'a>>) -> impl Iterator<Item = SlabBox> + 'a {
+    ship.into().fitted().flat_map(|(_, zone)| {
         let origin = Vec3::new(zone.origin.0, zone.origin.1, zone.origin.2);
         solid_slabs(&zone.body).map(move |b| b.moved(origin))
     })
@@ -407,9 +422,9 @@ pub enum Foot {
 /// from its slabs (a small list), and for a fixture one plan test per slab of each storey walked
 /// down. The walk-up asks it once for the player and once per machine that is already in reach and
 /// in the look cone, so a handful of times a frame.
-pub fn storey_floor(ship: &ShipStructure, p: Vec3, foot: Foot) -> Option<f32> {
+pub fn storey_floor<'a>(ship: impl Into<Zones<'a>>, p: Vec3, foot: Foot) -> Option<f32> {
     use crate::home_structure::storey_index;
-    let zone = ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)).map(|(_, z)| z).find(|z| {
+    let zone = ship.into().over(p.x, p.z).map(|(_, z)| z).find(|z| {
         let (b, (ox, oy, oz)) = (&z.body, z.origin);
         p.x >= ox
             && p.x <= ox + b.width
@@ -502,7 +517,7 @@ pub mod fixtures {
     /// THE TWO-STOREY HOMESTEAD AS THE GAME WALKS IT: the test world of `crate::test_homes` (the
     /// two-storey homestead on p1 at the origin, opening into the Commons), its sight blockers as lib.rs builds them (the ship's sight spans with every
     /// door open, and its solid slabs), and every machine of data/machines/home.ron where the
-    /// game places it, its label 0.4 m over its top (engine/home_meshes.rs, world_load.rs).
+    /// game places it, its label where it hangs (`PlacedMachine::label_at`).
     pub struct Aboard {
         pub blockers: SightBlockers,
         /// The home zone's origin: the homestead's own (body-local) coordinates plus this are
@@ -526,7 +541,10 @@ pub mod fixtures {
         let machines = home
             .placements(&HashMap::new(), Some(&ship.zone_rects()))
             .into_iter()
-            .map(|p| (p.id, p.room, Vec3::new(p.pos.0, p.top_y + 0.4, p.pos.2), p.pos.1))
+            .map(|p| {
+                let label = p.label_at();
+                (p.id, p.room, label, p.pos.1)
+            })
             .collect();
         let storeys = hz.body.storeys();
         Aboard { blockers, origin, storeys, machines, ship }
@@ -631,7 +649,7 @@ mod tests {
             thickness: 0.25,
             material: SlabMaterial::Solid,
             label: None,
-            roof_eaves: None, greenhouse: None,
+            roof_eaves: None, climbs: None, greenhouse: None,
         }];
         let b = SightBlockers { walls: Vec::new(), slabs: solid_slabs(&home).collect(), pieces: Vec::new() };
         assert_eq!(b.slabs, vec![SlabBox { min: Vec3::new(0.0, 2.75, 0.0), max: Vec3::new(10.0, 3.0, 10.0) }]);
@@ -733,7 +751,7 @@ mod tests {
         let mut home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in").body;
         home.floors = tops
             .iter()
-            .map(|&top| FloorSlab { a: (-50.0, -50.0), b: (50.0, 50.0), top, thickness: 0.25, material: SlabMaterial::Glass, label: None, roof_eaves: None, greenhouse: None })
+            .map(|&top| FloorSlab { a: (-50.0, -50.0), b: (50.0, 50.0), top, thickness: 0.25, material: SlabMaterial::Glass, label: None, roof_eaves: None, climbs: None, greenhouse: None })
             .collect();
         let storeys = home.storeys();
         move |p: Vec3, _: Foot| Some(storeys[storey_index(&storeys, p.y)].floor)
@@ -868,7 +886,7 @@ mod tests {
             "humanity_ship::sight::walk_up_target(",
             "humanity_ship::sight::ship_solid_slabs(",
             "humanity_ship::sight::ship_solid_pieces(",
-            "humanity_ship::wall_collision::door_panel_segment(p.center + off",
+            "humanity_ship::wall_collision::door_panel_segment(p.center, p.rotation, p.size)",
         ] {
             assert!(lib.contains(wired), "src/lib.rs never has {wired}");
         }

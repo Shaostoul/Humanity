@@ -467,7 +467,7 @@ A free blue plastic drum, with a faded label.
 The game has a little of this, mostly in what crafting leaves behind.
 
 - **Taking a piece down gives everything back.** While holding a piece
-  to place from the Avatar page's Crafting section, the Swing tool key (F by default)
+  to place from the Workshop page, the Swing tool key (F by default)
   takes down the finished piece you are looking at and returns every
   material to your pack, and what does not fit there to storage, with a
   message saying so. A campfire is the one exception: it gives back its
@@ -487,7 +487,7 @@ The game has a little of this, mostly in what crafting leaves behind.
   `data/garden/weeds.ron`, `data/garden/soil_ph.ron`).
 - **Scrap Metal is hard to find.** The item list has a salvage category
   (Scrap Metal, Lens, Crude Weapon and others). The recycler, below,
-  melts Scrap Metal into Steel Beads, and a Lens is sold by vendors. But
+  melts Scrap Metal into Steel Beads, and the ship's stores give out a Lens. But
   the creatures whose loot includes Scrap Metal
   (the robots, and the goblin, in `data/creatures.csv`) never appear in
   the world by themselves; only the Dev page's spawn tool, in the Dev
@@ -496,7 +496,7 @@ The game has a little of this, mostly in what crafting leaves behind.
   home you start in. A tool that wears out leaves its metal in your
   backpack as scrap; put the scrap in home storage and the recycler melts
   it back into beads by itself. A whole thing goes in only when you ask:
-  on the Avatar page's Crafting section choose the kind Recycling, pick
+  on the Workshop page choose the kind Recycling, pick
   the thing, which has to be in home storage first, and press Recycle. A
   thing of one material, such as a hammer, comes back as nearly its own
   weight of that material. A thing put together from parts comes back as
@@ -514,7 +514,7 @@ The game has a little of this, mostly in what crafting leaves behind.
   byproducts matter as stock. In Creative, or in Dev if you choose it,
   crafting does not use up what goes into it unless you turn off the
   Creative mode switch on the Avatar page. Building a piece from the
-  Avatar page's Crafting section uses up its materials in every mode: from your pack
+  Workshop page uses up its materials in every mode: from your pack
   first, then the home's storage, on board the ship, and from your pack
   alone on a planet.
 - **Starting from the default home.** Settings > Gameplay > "Start every
@@ -697,8 +697,8 @@ is updated in place. Other pages and documents were read on 4 October
   `data/garden/soil_ph.ron`. The salvage items and the creatures that
   drop them: `data/items.csv`, `data/creatures.csv`; what spawns by
   itself: `data/entities/wild_spawns.ron`; the Lens in `data/npcs.ron`.
-  The vendor's refusal of
-  defective goods: `crates/humanity-systems/src/economy/mod.rs`.
+  The ship's stores,
+  which take anything back, defective or not: `crates/humanity-systems/src/stores.rs`.
 - Play mode and free materials: `PlayMode` and `play_mode_allows` in
   `src/config.rs`, and the creative checks in
   `crates/humanity-systems/src/crafting/mod.rs`. The "Start every session from the

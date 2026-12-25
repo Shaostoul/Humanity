@@ -43,12 +43,12 @@
     .read-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 12px; }
     .read-tab, .read-refresh {
       min-height: 40px; padding: 8px 16px; background: transparent; color: var(--text);
-      border: 1px solid var(--border); border-radius: var(--radius); font: inherit; cursor: pointer;
+      border: var(--line); border-radius: var(--radius); font: inherit; cursor: pointer;
     }
     .read-tab[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; }
     .read-refresh { margin-left: auto; }
-    .read-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
-    .read-line { padding: 10px 2px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+    .read-list { list-style: none; margin: 0; padding: 0; border-top: var(--line); }
+    .read-line { padding: 10px 2px; border-bottom: var(--line); overflow-wrap: anywhere; }
     .read-who { font-weight: 700; color: var(--text-strong); margin-right: 8px; }
     .read-when { color: var(--text-muted); font-size: 0.82rem; }
     .read-words { white-space: pre-wrap; margin-top: 2px; color: var(--text); }
@@ -66,6 +66,7 @@
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="chat"></script>
   <script src="/shared/defaults.js"></script>
+  <script src="/shared/theme-values.js"></script>
   <script src="/shared/settings.js"></script>
 
   <header class="read-head">
@@ -96,7 +97,7 @@
   </main>
 
   <!-- The channel every server has (MAIN_CHANNEL), and which channel a link names (2026-11-03). -->
-  <script src="/shared/chat-access.js?v=2026121101"></script>
+  <script src="/shared/chat-access.js?v=2026122401"></script>
   <script src="/shared/chat-links.js?v=1"></script>
   <script src="/shared/message-links.js?v=1"></script>
   <script src="/chat/read.js?v=2026122201"></script>

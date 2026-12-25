@@ -123,9 +123,9 @@ does the server-wide `video_streaming_enabled`, the **master kill-switch**:
 if it's off, nobody streams regardless of role; if on, the per-role
 `can_stream` decides. Go Live asks both when a stream starts and every two
 seconds while it runs, and says which of the two refused
-(`handlers/stream.rs` `stream_refusal`, asked by `live.rs` `kept_off`). Until
-that day the two started off and only the older screen-sharing messages,
-which no app sends any more, asked them.
+(`live.rs` `stream_refusal`, asked by its `kept_off`). Until that day the two
+started off, and only the older screen-sharing messages asked them, which no
+app sent any more and which left the server on 2026-12-25.
 
 Same kill-switch composition for upload (`image_sharing_enabled` /
 `file_sharing_enabled`) and voice (`voice_channels_enabled`):
@@ -195,8 +195,17 @@ are its own.
   `send_server_settings_update` helper (one builder, can't drift). Only
   the genuinely-global `require_pq_signatures` gate (no per-role column)
   remains in *Server policy*.
-- **Badges**: role badge color comes from `RoleDef.color` instead of
-  the hardcoded badge palette. Custom roles get a badge automatically.
+- **Badges**: one badge everywhere a role is shown beside a name (the
+  member list, a person's card, a chat line on the website): the first
+  letter of the role's name, in `RoleDef.color`, with what the role is
+  under the pointer (`chat.role_badge.*`). Custom roles get one
+  automatically, and a built-in role an admin renamed goes by its new name.
+  The owner is no row of `role_list`, so their O and its
+  color (`badge_owner` in the theme) are the apps' own; the theme's other
+  badge colors serve until `role_list` has come. Nobody is ever shown a
+  "?" (BUG-766). Code: src/gui/widgets/role_badge.rs, and `roleBadgeOf` in
+  web/chat/chat-ui.js, whose page asks for the list at its sign-in.
+  *Checked against the code 2026-12-25.*
 
 ---
 

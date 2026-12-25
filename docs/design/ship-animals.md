@@ -24,7 +24,7 @@ works the sums of section 3. (J) marks a judgement.
 2. **Three never share:** pigs with anything, chickens with turkeys, rabbits with birds. Turkeys cannot
    even follow chickens onto ground years later.
 3. **Yes, grid the drum. One row of blocks right round the ring becomes a pasture belt.** The herds walk
-   it slowly, and come back to each block after its worms have died off. It costs 474 homes a ring, 2.8%.
+   it slowly, and come back to each block after its worms have died off. It costs 478 homes a ring, 2.8%.
 4. **No barns, slurry or manure heaps among the homes.** The one barn, "the Yard", is under the belt with
    its own air.
 5. **Start with hens, sheep, goats, a few cows, and bees.** Pigs, ducks and rabbits come later; turkeys
@@ -63,11 +63,18 @@ animals on it.
 | One belt | |
 |---|---|
 | Size | 14.4 km round, 68 m (223 ft) of grass deep, 63 blocks |
-| Grass | 92 ha (227 acres), once the stairs, ramps and air shafts in it keep their cells |
-| Homes given up | 474 of 17,055 |
+| Grass | 92.8 ha (229 acres), once the stairs, ramps and air shafts in it keep their cells |
+| Homes given up | 478 of 17,055, which leaves 16,577 (counted plot by plot, 2026-12-23; the plan's sum said 474) |
 | Animals | 440 sheep, 60 goats, and 40 cows with their young, eating 93% of what may be eaten |
-| Gives | about 900 L of milk a day, 53 mL a person, and 3.5 t of wool a year |
-| In food | about 260 people's worth, 1.5% of the ring |
+| Gives | about 900 L of milk a day, 54 mL a person, and 3.5 t of wool a year |
+| In food | about 260 people's worth, 1.6% of the ring |
+
+**Only on a ring of 2,270 m radius or more** (`from_radius_m`). With three flocks and 4.5 days a stop, 90 days away
+takes 63 blocks, a radius of 2,266 m. At 1,000 m there are 27 blocks and the ground would rest 36 days. A smaller
+ring needs a section of its own, with a smaller herd.
+
+**When the ring gets its 64th cross path** (decided 2026-12-23, [master plan 1.28](mothership-master-plan.md)), the sheep and goats go in two flocks of 250, because three cannot share 64
+blocks evenly. They move on every 3 days and are back after 96, so the ground rests 93. The cows keep their day and a half. The belt then has 94.2 ha and takes 485 homes of 17,326.
 
 **So the belt is not what feeds the ring; the gardens and the hens do that.** It is the reserve he asked
 for ("an additional layer of resiliency that plants alone can't offer"), a breeding herd, wool, cheese,
@@ -132,7 +139,7 @@ A park could still ask for a visiting flock, as an event.
   general. Those are large housed herds, not 60 goats on grass, but a ring's air is shared. So: few
   goats, tested founders, kidding in the Yard.
 - **The air flows from the homes to the belt**, and leaves through intakes in the edge wall (J). In a ring
-  this size the herds change the air very little: 1.2 t of CO2 a day beside the 710 t the plants catch (285 t
+  this size the herds change the air very little: 1.2 t of CO2 a day beside the 700 t the plants catch (282 t
   after what they burn again themselves, the figure Colony shows), and 35 kg of
   methane, which would reach 92 ppm in ten years if nothing removed it. (77 without the cows' young, as this said until
   2026-12-22. An animal's methane goes by what it eats, and they eat 38% as much as the cows.)
@@ -176,7 +183,7 @@ a loss, a gate left open.
 |---|---|---|
 | 1, **built 2026-12-22** | The sharing table, and the home obeys it: put a turkey where hens live and the game says why not | all 55 pairs load; an unwritten pair is refused |
 | 2, **built 2026-12-22** | The herds as counts: they eat the belt's grass, their milk and wool go to General Services, their breath to the ring's air | grass eaten stays under what grew; carbon still adds up |
-| 3 | The belt in the ship generator, with its gates, lane and stairs (ship-gen's files) | every stair still reached; homes counted again |
+| 3, **built 2026-12-23** | The belt in the ship generator: its grass, with the stairs, ramps and air shafts still in it, a fence along both sides and at every cross path, and gates | every other plot of the ring is where it was; 478 homes fewer; the air, the reactors and the lamps go by the homes that are left |
 | 4 | The animals on it, near you, walking on as the days pass | two players see one flock in one block |
 | 5 | The Yard: arrivals, births, the vault's restored animals | nothing reaches the belt before its days are up |
 | 6 | Trouble from a cause, in Realistic | one ring's flock can be lost and restocked from the other |
@@ -187,19 +194,23 @@ a loss, a gate left open.
   room that may not share it, the first stays and the game says why the second was left out. A field counts as open
   ground and a room as a house. The Cheats page still puts any animal anywhere, because that is what it is for.
 - **On the ring,** the ground, the grass, the animals, where each flock stands on a day, and the milk and wool they
-  give are worked out from the two files and the ship's plan. Their breath is in the ring's air.
+  give are worked out from the two files and the ship's plan. Their breath is in the ring's air, and since 2026-12-23 so is
+  the work of their grass: 22.6 t of CO2 caught a day, 3% of what the ring's plants catch. The homes used to be what
+  the plants were counted by, so taking 478 away would have lost it.
+- **Under the grass** the deck keeps its safety flaps, one for every plot. The homes' lifts and hangar places are gone,
+  and the last hall has no homes on it, which leaves it for the Yard.
 - **Not yet:** nobody receives the milk or wool. General Services has no counter for them, so the amounts are known
-  and go nowhere. The 474 homes are still homes, because the belt is not drawn. Turkeys are not in the game; their
+  and go nowhere. No animal is drawn on the belt (rung 4). Turkeys are not in the game; their
   rows in the table are for whoever adds one.
 
-Rungs 1 and 2 need nothing drawn. Rung 3 is the ship generator's to draw and rung 5's building the
+Rungs 1 and 2 need nothing drawn. Rung 3 was the ship generator's to draw and rung 5's building the
 Homesteads session's, each in a slot of theirs.
 
 ## 10. The operator's answers, 2026-12-22
 
 "I like your suggestions, let's go with that."
 
-1. **The belt:** one at each ring's disc end, for 474 homes a ring: 440 sheep, 60 goats and 40 cows with their
+1. **The belt:** one at each ring's disc end, for 478 homes a ring: 440 sheep, 60 goats and 40 cows with their
    young.
 2. **Which animals first:** hens, sheep, goats, cows and bees. Pigs last, because of flu in shared air.
 

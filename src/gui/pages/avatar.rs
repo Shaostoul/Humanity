@@ -5,8 +5,8 @@
 //! want a few buttons, maybe 1 or 2 more but, I feel like we could do better. ... Kinda like how we
 //! separate areas of concern." So Play names the realm and its button (the bottom-left corner, which
 //! says the game is not real life), and this page, the first of Play's pages, is Avatar: you, what
-//! you wear and carry, your skills, your quests and crafting. Your home, the colony and Play's Market are pages
-//! of their own (the names rule: GuiPage::Play, pages/play.rs, data/gui/play.ron and the website's
+//! you wear and carry, your skills and your quests. Your home, the Workshop (making things, this page's Crafting
+//! column until 2026-12-24) and the colony are pages of their own (the names rule: GuiPage::Play, pages/play.rs, data/gui/play.ron and the website's
 //! /play went with no alias). The home's things (its storage, garden, mining and vehicles) left
 //! this page for Your home's Your things the same day (section 10), with its home section; the
 //! game's skill sheet and abilities came here from the Profile page (pages/avatar/skills.rs), since
@@ -24,7 +24,7 @@
 //!   character, a server, a home, how the character looks: the world's showroom), and Enter the
 //!   world (a click, or Enter while it has the keyboard). Avatar never goes into the world by itself.
 //! - THE COLUMNS under it, as data/gui/avatar.ron lays them out ([`layout`]; the Arrange button edits
-//!   the same file): You (status, equipment, the pack, skills), Quests and the fleet, and Crafting. Each
+//!   the same file): You (status, equipment, the pack), Quests and the fleet, and Skills. Each
 //!   column scrolls on its own; a window too narrow for all of them shows one at a time, with a
 //!   button for each along the top (widgets/one_pane.rs).
 //!
@@ -85,7 +85,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     let focus = state.shell.avatar_focus.take();
     // As many columns side by side as the window has room for at the file's least width; those
     // that do not fit stand under the first ones, in order (`across`). So his TV at 2560 and a
-    // window or wall screen 1280 wide show all three, and a 900 window two, Crafting under You.
+    // window or wall screen 1280 wide show all three, and a 900 window two, Skills under You.
     // Where not even two fit (a phone held upright), one at a time across the whole width, with a
     // button for each column along the top.
     let across = across(ctx.content_rect().width(), lay.column_width, shown.len());
@@ -108,6 +108,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_xs);
             banner(ui, theme, state, &mut press);
             ui.add_space(theme.spacing_sm);
+            crate::gui::world_line::draw_card(ui, theme, state);
             if ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false) {
                 arrange_panel(ui, theme, &lay);
                 ui.add_space(theme.spacing_sm);

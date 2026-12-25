@@ -1,9 +1,12 @@
 # ── Build artifacts ──
 /target/
 /HumanityOS.exe
-/HumanityOS.exe.build.json
 /v*_HumanityOS.exe
-/v*_HumanityOS.exe.sig.json
+# What an update inside the app leaves beside the program, and its big parts (docs/design/updater.md)
+/HumanityOS.exe.*
+/v*_HumanityOS.exe.*
+/HumanityOS.last-update.json
+/program/
 # The same delivery off Windows (the Linux dev laptop, docs/ai/linux-dev-box.md, 2026-12-09).
 /HumanityOS
 /HumanityOS.build.json
@@ -194,3 +197,11 @@ tests/snapshots/*.??.png
 
 # Python bytecode (Blender writes it beside scripts/blender/hos_model.py)
 __pycache__/
+
+# Somebody's home: a copy made to be posted, and the folder it waits in with its picture (src/net/file_clean.rs
+# `posted_homes_dir`, in the person's own folder). Never committed, wherever either lies.
+*.home
+posted-homes/
+
+# Pictures of HumanityOS for sharing (the operator's catalogue, 2026-12-24): his PC only, too big for git.
+/images/

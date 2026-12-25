@@ -40,17 +40,17 @@ body {
 
 /* The two side columns, there in the Solar System view (body_list.rs). */
 .maps-side { display: none; flex: 0 0 auto; overflow-y: auto; background: var(--bg-panel); }
-#maps-bodies { width: 260px; padding: var(--space-sm); border-right: 1px solid var(--border); }
-#maps-details { width: 300px; padding: var(--space-md); border-left: 1px solid var(--border); }
+#maps-bodies { width: 260px; padding: var(--space-sm); border-right: var(--line); }
+#maps-details { width: 300px; padding: var(--space-md); border-left: var(--line); }
 #page-app[data-view="system"] .maps-side, #page-app.chosen #maps-details { display: block; }
-.maps-side-title { margin: 0; font-size: var(--text-xl); font-weight: 400; }
+.maps-side-title { margin: 0; font-size: var(--text-xl); font-weight: var(--text-weight); }
 .maps-side-title.quiet { color: var(--text-secondary); }
 .maps-small { margin: 0 0 var(--space-xs); font-size: var(--text-sm); color: var(--text-muted); }
 .maps-small.plain { color: var(--text-secondary); }
 .maps-small.accent { color: var(--accent); }
 .maps-value { color: var(--text); }
-.maps-small-head { margin: var(--space-sm) 0 2px; font-size: var(--text-sm); font-weight: 400; color: var(--accent); }
-.maps-rule { margin: var(--space-md) 0 var(--space-sm); border: 0; border-top: 1px solid var(--border); }
+.maps-small-head { margin: var(--space-sm) 0 2px; font-size: var(--text-sm); font-weight: var(--text-weight); color: var(--accent); }
+.maps-rule { margin: var(--space-md) 0 var(--space-sm); border: 0; border-top: var(--line); }
 .maps-body-row { display: flex; align-items: center; min-height: 24px; }
 .maps-body-row.moon { padding-left: 14px; }
 .maps-body-fold { flex: 0 0 14px; padding: 0; border: 0; background: none; color: var(--text-muted); font-size: var(--text-sm); text-align: left; }
@@ -61,12 +61,12 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 .maps-moon { color: var(--text-secondary); }
 .maps-body-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .maps-details-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
-.maps-details-name { margin: 0; font-size: var(--text-3xl); font-weight: 400; overflow-wrap: anywhere; }
+.maps-details-name { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); overflow-wrap: anywhere; }
 @media (pointer: coarse) { .maps-body, .maps-body-fold { min-height: var(--touch-target); } button.maps-body-fold, .maps-body-fold { flex-basis: var(--touch-target); text-align: center; } }
 
 /* The page's name, its views and how each is driven (mod.rs draw). */
-#maps-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); padding: var(--space-xs) var(--space-md); border-bottom: 1px solid var(--border); background: var(--map-space); }
-#maps-head h1 { margin: 0 var(--space-md) 0 0; font-size: var(--text-xl); font-weight: 400; }
+#maps-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); padding: var(--space-xs) var(--space-md); border-bottom: var(--line); background: var(--map-space); }
+#maps-head h1 { margin: 0 var(--space-md) 0 0; font-size: var(--text-xl); font-weight: var(--text-weight); }
 #maps-controls-words { flex: 1; min-width: 0; margin: 0; text-align: right; font-size: var(--text-sm); font-style: italic; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #maps-panes { display: none; gap: var(--space-xs); }
 
@@ -77,7 +77,7 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 /* What the map draws, switched at its top right (overlays.rs draw_layer_bar). */
 #maps-layers { position: absolute; top: var(--space-sm); right: var(--space-sm); display: none; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-xs); z-index: calc(var(--z-page) + 10); }
 #maps-layers:not([hidden]) { display: flex; }
-.maps-layer { padding: 2px var(--space-sm); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text-secondary); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+.maps-layer { padding: 2px var(--space-sm); border: var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text-secondary); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 .maps-layer[aria-pressed="true"] { color: var(--info); border-color: var(--info); }
 #maps-credit { flex-basis: 100%; margin: 0; text-align: right; font-size: var(--text-xs); color: var(--text-muted); }
 @media (pointer: coarse) { .maps-layer { min-height: var(--touch-target); min-width: var(--touch-target); } }
@@ -85,11 +85,11 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 #map-controls { position: absolute; bottom: var(--space-sm); right: var(--space-sm); display: flex; flex-direction: column; gap: var(--space-xs); z-index: calc(var(--z-page) + 10); }
 
 /* What the view shows and whose data it is, over the map on a backing (mod.rs MapFooter). */
-#map-footer { position: absolute; bottom: var(--space-sm); left: var(--space-sm); max-width: calc(100% - 80px); margin: 0; padding: var(--space-xs) var(--space-sm); font-size: var(--text-xs); color: var(--text-muted); background: color-mix(in srgb, var(--bg-panel) 85%, transparent); border: 1px solid var(--border); border-radius: var(--radius); z-index: calc(var(--z-page) + 5); pointer-events: none; }
+#map-footer { position: absolute; bottom: var(--space-sm); left: var(--space-sm); max-width: calc(100% - 80px); margin: 0; padding: var(--space-xs) var(--space-sm); font-size: var(--text-xs); color: var(--text-muted); background: color-mix(in srgb, var(--bg-panel) 85%, transparent); border: var(--line); border-radius: var(--radius); z-index: calc(var(--z-page) + 5); pointer-events: none; }
 #map-footer span { display: block; }
 #map-footer a { color: var(--text-secondary); pointer-events: auto; }
 
-#hover-tooltip { position: absolute; padding: var(--space-xs) var(--space-sm); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); font-size: var(--text-sm); pointer-events: none; display: none; z-index: calc(var(--z-page) + 20); white-space: nowrap; }
+#hover-tooltip { position: absolute; padding: var(--space-xs) var(--space-sm); background: var(--bg-card); border: var(--line); border-radius: var(--radius); color: var(--text); font-size: var(--text-sm); pointer-events: none; display: none; z-index: calc(var(--z-page) + 20); white-space: nowrap; }
 
 /* The ship's plan (Maps increment 3): the level view of the app's Maps page, the web twin of
    src/gui/pages/maps/ship_view.rs, drawn from /data/maps/ship_plan.json (which the app writes),
@@ -98,14 +98,14 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 #ship-plan.open { display: block; }
 #ship-plan canvas { width: 100%; height: 100%; display: block; cursor: grab; }
 #ship-plan canvas.dragging { cursor: grabbing; }
-#ship-plan .level-picker { position: absolute; top: var(--space-md); right: var(--space-md); width: 128px; display: flex; flex-direction: column; gap: 2px; padding: var(--card-padding); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); }
+#ship-plan .level-picker { position: absolute; top: var(--space-md); right: var(--space-md); width: 128px; display: flex; flex-direction: column; gap: 2px; padding: var(--card-padding); background: var(--bg-card); border: var(--line); border-radius: var(--radius); }
 #ship-plan .level-picker-title { font-size: var(--text-sm); color: var(--text-secondary); margin-bottom: 2px; }
-#ship-plan .level-picker-row { text-align: left; padding: 2px var(--space-sm); border-radius: var(--radius); border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
+#ship-plan .level-picker-row { text-align: left; padding: 2px var(--space-sm); border-radius: var(--radius); border: var(--line); background: transparent; color: var(--text); font: inherit; font-size: var(--text-sm); cursor: pointer; }
 #ship-plan .level-picker-row.active { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 #ship-plan-close { position: absolute; top: var(--space-md); left: var(--space-md); }
 /* Find and Directions aboard (Maps increment 4): the web twin of the app's Find box
    (src/gui/pages/maps/search.rs), from /data/maps/ship_find.json (/shared/ship-find.js). */
-#ship-find { position: absolute; top: 52px; left: var(--space-md); width: min(300px, calc(100% - 170px)); display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--card-padding); background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); font-size: var(--text-sm); }
+#ship-find { position: absolute; top: 52px; left: var(--space-md); width: min(300px, calc(100% - 170px)); display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--card-padding); background: var(--bg-card); border: var(--line); border-radius: var(--radius); font-size: var(--text-sm); }
 #ship-find .ship-find-row { display: flex; align-items: center; gap: var(--space-xs); }
 #ship-find .ship-find-row label { min-width: 3.5em; color: var(--text); }
 #ship-find input, #ship-find select { flex: 1; min-width: 0; font-size: var(--text-sm); }
@@ -117,7 +117,7 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 #ship-find-card .ship-find-title { color: var(--accent); margin-top: 2px; }
 #ship-find-legs { margin: 0; padding-left: 1.2em; color: var(--text-secondary); font-size: var(--text-sm); }
 #ship-find-clear { align-self: flex-start; margin-top: var(--space-xs); }
-#ship-plan-note { position: absolute; bottom: var(--space-sm); left: var(--space-sm); max-width: 60%; font-size: var(--text-xs); color: var(--text-muted); background: color-mix(in srgb, var(--bg-panel) 85%, transparent); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); }
+#ship-plan-note { position: absolute; bottom: var(--space-sm); left: var(--space-sm); max-width: 60%; font-size: var(--text-xs); color: var(--text-muted); background: color-mix(in srgb, var(--bg-panel) 85%, transparent); border: var(--line); border-radius: var(--radius); padding: var(--space-xs) var(--space-sm); }
 
 /* The three columns do not fit side by side (the bodies 220, the map 440, the details 260:
    maps/panes.rs): one at a time, with a row of buttons naming each. */
@@ -128,7 +128,7 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
   #page-app[data-view="system"][data-pane="bodies"] #maps-bodies, #page-app[data-view="system"][data-pane="details"] #maps-details { display: block; }
   #page-app[data-view="system"][data-pane="bodies"] #map-wrap, #page-app[data-view="system"][data-pane="details"] #map-wrap { display: none; }
   #page-app[data-view="system"][data-pane="bodies"] #maps-middle, #page-app[data-view="system"][data-pane="details"] #maps-middle { flex: 0 0 auto; }
-  #page-app:not([data-view="system"]).chosen #maps-details { display: block; flex: 0 1 40%; min-height: 0; border-top: 1px solid var(--border); }
+  #page-app:not([data-view="system"]).chosen #maps-details { display: block; flex: 0 1 40%; min-height: 0; border-top: var(--line); }
   #maps-middle { min-height: 0; }
   #maps-controls-words, #maps-credit { display: none; } /* the Belts button's hint names the source */
 }
@@ -148,6 +148,7 @@ button.maps-body, button.maps-body-fold { cursor: pointer; }
 <script src="/shared/icons.js"></script>
 <script src=/shared/shell.js data-active=map></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <script src="/shared/label-placer.js"></script>

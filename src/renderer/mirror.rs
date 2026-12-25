@@ -88,6 +88,14 @@ pub struct MirrorLevel {
     pub max_side: u32,
 }
 
+impl MirrorLevel {
+    /// The most video memory its reflection holds: a full-height mirror (twice as tall as wide, the
+    /// standing mirror's shape) at its longest side.
+    pub fn most_bytes(&self) -> u64 {
+        reflection_bytes((self.max_side / 2, self.max_side))
+    }
+}
+
 fn default_max_side() -> u32 {
     2048
 }

@@ -60,10 +60,6 @@
       "id": "admin", "title": "chat.modals.admin", "who": "admin", "runs": "server",
       "commands": [
         { "cmd": "/ban", "args": "<name>", "does": "chat.modals.cmd.ban" },
-        { "cmd": "/category-create", "args": "<name>", "does": "chat.modals.cmd.category_create" },
-        { "cmd": "/category-delete", "args": "<name>", "does": "chat.modals.cmd.category_delete" },
-        { "cmd": "/category-rename", "args": "<old> <new>", "does": "chat.modals.cmd.category_rename" },
-        { "cmd": "/channel-category", "args": "<channel> <category>", "does": "chat.modals.cmd.channel_category" },
         { "cmd": "/channel-create", "args": "<name> [--readonly] [desc]", "does": "chat.modals.cmd.channel_create" },
         { "cmd": "/channel-delete", "args": "<name>", "does": "chat.modals.cmd.channel_delete" },
         { "cmd": "/channel-edit", "args": "<old> name <new>", "does": "chat.modals.cmd.channel_edit" },

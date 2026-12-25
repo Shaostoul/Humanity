@@ -7,8 +7,8 @@
 //! line, an edit, a delete, a ban, a profile copy, a signed object. A link that was down, or that
 //! paused this server for sending too fast, asks for everything after the last number it applied
 //! and gets exactly that, so nothing is lost and nothing arrives twice. It is bounded: at most
-//! [`OUTBOX_ROWS_KEPT`] rows and [`OUTBOX_DAYS_KEPT`] days (less when the server keeps its own
-//! messages for less). A deleted message's frames are SCRUBBED at once (their text replaced by
+//! [`OUTBOX_ROWS_KEPT`] rows and [`OUTBOX_DAYS_KEPT`] days. A deleted message's frames, and those of one past its room's time
+//! (keep_time.rs), are SCRUBBED at once (their text replaced by
 //! nothing, the number kept), so a link that catches up later is never sent words their author or
 //! a moderator took back.
 //!
@@ -27,7 +27,7 @@ use super::Storage;
 
 /// The most rows the outbox keeps.
 pub const OUTBOX_ROWS_KEPT: i64 = 10_000;
-/// The most days the outbox keeps a row (fewer when message expiry is shorter).
+/// The most days the outbox keeps a row.
 pub const OUTBOX_DAYS_KEPT: u64 = 7;
 /// The `server_state` key of this server's outbox id.
 const LOG_ID_KEY: &str = "federation_log_id";
@@ -101,9 +101,10 @@ impl Storage {
         })
     }
 
-    /// Drop the outbox rows past [`OUTBOX_ROWS_KEPT`] and older than `days` days. Returns how many.
-    pub fn fed_outbox_prune(&self, days: u64) -> Result<usize, rusqlite::Error> {
-        let cutoff = super::now_millis().saturating_sub(days.min(OUTBOX_DAYS_KEPT) * 86_400_000) as i64;
+    /// Drop the outbox rows past [`OUTBOX_ROWS_KEPT`] and older than [`OUTBOX_DAYS_KEPT`] days. Returns
+    /// how many.
+    pub fn fed_outbox_prune(&self) -> Result<usize, rusqlite::Error> {
+        let cutoff = super::now_millis().saturating_sub(OUTBOX_DAYS_KEPT * 86_400_000) as i64;
         self.with_conn(|conn| {
             let mut n = conn.execute("DELETE FROM federation_outbox WHERE created_at < ?1", params![cutoff])?;
             n += conn.execute(
@@ -349,8 +350,8 @@ impl Storage {
     /// this server's moderators took down, an admin cleared, or a hold set aside is never copied
     /// again by filling in, so a removal here stays one. The origin's own delete or erase leaves no
     /// trace ([`Self::fed_message_delete`], [`Self::fed_messages_erase`]), and the expiry of old
-    /// messages takes its traces with it (channels.rs `expire_messages_in`): what is older than this
-    /// server keeps is never copied anyway.
+    /// messages takes its traces with it (keep_time.rs `expire_room`): what is older than its room is
+    /// kept here is never copied anyway.
     pub fn fed_stamps_known(&self, origin: &str, channel: &str, from: u64, to: u64, shown: usize) -> Result<std::collections::HashSet<(u64, String)>, rusqlite::Error> {
         // Times past what SQLite's integers hold are held to the most it does (u64::MAX would read as -1).
         let (from, to) = (from.min(i64::MAX as u64), to.min(i64::MAX as u64));

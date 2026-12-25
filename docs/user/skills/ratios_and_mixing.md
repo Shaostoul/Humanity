@@ -457,7 +457,7 @@ The game is full of fixed ratios, and in a couple of places it uses real
 ones.
 
 - **Recipes are fixed ratios, one batch at a time.** Each recipe in the
-  Avatar page's Crafting section takes set amounts of each ingredient and makes a set
+  Workshop page takes set amounts of each ingredient and makes a set
   amount of product, and each press of Craft makes one batch. There is
   no scaling: to make more, you craft again.
 - **A real dilution.** Mix Insecticidal Soap takes 1 Soap Bar and 5

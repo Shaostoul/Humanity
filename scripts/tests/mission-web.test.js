@@ -46,7 +46,7 @@ function t(key, vars) {
 const ANSWER = {
   population: { total_members: 1234, online_now: 17, new_this_week: 3 },
   infrastructure: { channels: 12, voice_channels: 2, projects: 7, total_messages: 98765, messages_today: 41 },
-  economy: { active_listings: 5, total_trades: 9, total_reviews: 4 },
+  economy: { active_listings: 5, total_reviews: 4 },
   resources: { total_tasks: 20, tasks_completed: 15, tasks_in_progress: 3, tasks_open: 2 },
   social: { total_dms: 6 },
   activity: { most_active_channel: '<b>welcome</b>', peak_online: 31 },
@@ -92,13 +92,13 @@ test('2. its links open what the desktop\'s buttons open; the words load first',
 test('3. the live numbers are the desktop\'s tiles, from the same answer; Refresh asks again', async () => {
   const s = MISSION.read(ANSWER);
   const tiles = MISSION.tiles(s, t);
-  assert.deepStrictEqual(tiles.map((x) => x[0]), ['members', 'online_now', 'messages', 'channels', 'projects', 'market_listings', 'trades_completed', 'tasks_done'].map((k) => t('civilization.' + k)), 'the eight tiles, in the desktop\'s order (mission.rs `tiles`)');
-  for (const k of ['members', 'online_now', 'messages', 'channels', 'projects', 'market_listings', 'trades_completed', 'tasks_done']) {
+  assert.deepStrictEqual(tiles.map((x) => x[0]), ['members', 'online_now', 'messages', 'channels', 'projects', 'market_listings', 'tasks_done'].map((k) => t('civilization.' + k)), 'the seven tiles, in the desktop\'s order (mission.rs `tiles`)');
+  for (const k of ['members', 'online_now', 'messages', 'channels', 'projects', 'market_listings', 'tasks_done']) {
     assert.ok(RS.includes('t("civilization.' + k + '")'), 'the desktop draws ' + k + ' too');
   }
   assert.deepStrictEqual(tiles[0].slice(1, 3), ['1234', t('civilization.new_this_week', { n: 3 })]);
-  assert.strictEqual(tiles[7][1], t('civilization.tasks_done_value', { done: 15, total: 20 }));
-  assert.strictEqual(tiles[7][3], 0.75);
+  assert.strictEqual(tiles[6][1], t('civilization.tasks_done_value', { done: 15, total: 20 }));
+  assert.strictEqual(tiles[6][3], 0.75);
   assert.strictEqual(MISSION.activity(MISSION.read({}), t)[0][1], '-', 'no busiest channel: a dash');
 
   const doc = H.fakeDocument();
@@ -121,7 +121,7 @@ test('3. the live numbers are the desktop\'s tiles, from the same answer; Refres
   const texts = all(box).map((e) => e.textContent);
   assert.ok(texts.includes('#<b>welcome</b>'), 'a channel\'s name is shown as text, never markup');
   assert.ok(texts.includes(t('civilization.activity')) && texts.includes('31'), 'the activity lines');
-  assert.strictEqual(all(box).filter((e) => /\bms-tile\b/.test(e.className) && !/ms-tile-/.test(e.className)).length, 8);
+  assert.strictEqual(all(box).filter((e) => /\bms-tile\b/.test(e.className) && !/ms-tile-/.test(e.className)).length, 7);
   down = true;
   doc.getElementById('mission-refresh').click();
   await H.settle();

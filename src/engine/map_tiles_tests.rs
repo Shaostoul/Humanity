@@ -7,7 +7,7 @@ use humanity_ship::levels::{level_cuts, ship_levels};
 
 fn shipped() -> ShipStructure {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1")
+    ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0")
 }
 
 fn cuts_at(ship: &ShipStructure, level: &ShipLevel) -> Cuts {

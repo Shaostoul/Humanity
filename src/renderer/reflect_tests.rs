@@ -84,14 +84,22 @@ fn the_mirror_half_is_added_once() {
     let src: String = assembled_pbr_source().lines().map(|l| l.split("//").next().unwrap_or("")).collect::<Vec<_>>().join("\n");
     let flat: String = src.split_whitespace().collect();
     let tail = &flat[flat.find("fnfrag_tail(").expect("the shared tail")..];
-    assert!(tail.contains("letby_pass=camera.taa_hash.w>0.5&&"), "whether the pass follows");
+    assert!(tail.contains("letfollows=camera.taa_hash.w>0.5&&"), "whether the pass follows");
     let follows = tail.find("if(by_pass){").expect("the pass's branch");
     let own = tail.find("}elseif(HAS_ROOM_SPECULAR&&g_shiny){").expect("the surface's own path is the other branch");
     assert!(follows < own);
     assert_eq!(tail[follows..own].matches("surf_ambient(").count(), 1);
     assert!(!tail[follows..own].contains("shiny_ambient("));
-    // Skin, cloth, a coat and an eye add their own gloss after both, so the pass must not add it again.
-    assert!(tail.contains("&&!(HAS_FINISHES&&g_finish);"), "a finish keeps its own gloss");
+    // Skin, a coat and an eye leave the pass their upper layer themselves, after both, or mirror by themselves
+    // where no pass follows: one or the other, and never the surface under it as well.
+    assert!(tail.contains("letby_pass=follows&&!(HAS_FINISHES&&g_finish);"), "a finish hands over its own layer");
+    let at = flat.find("fnfinish_mirror(").expect("what a finish mirrors");
+    let layer = &flat[at..at + flat[at..].find("fnfinish_ambient(").expect("its caller follows")];
+    let (left, own) = (layer.find("if(follows){returnsurf_ambient(").expect("to the pass"), layer.find("returnshiny_ambient(").expect("by itself"));
+    assert!(left < own);
+    assert_eq!((layer.matches("surf_ambient(").count(), layer.matches("shiny_ambient(").count()), (1, 1));
+    // The three of them in the whole shader: the tail's, the finishes', and its own definition.
+    assert_eq!(flat.matches("surf_ambient(").count(), 3);
     // The deck's own shine on a ring (`ring_gloss`) is the same light: none of it where the pass follows.
     assert_eq!(tail.matches("ring_gloss(").count(), 1);
     assert!(tail.contains("if(!by_pass){gloss=ring_gloss("), "the deck's shine only where the pass adds none");

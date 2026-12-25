@@ -426,7 +426,7 @@ The game has two ways to build, and they handle geometry differently.
 Real ground and real lumber do none of it for you, so the difference is
 worth noticing.
 
-**Pieces you build from the Avatar page's Crafting section** (the blueprints in
+**Pieces you build from the Workshop page** (the blueprints in
 `data/blueprints/basic.ron`, such as a wall, a foundation or a roof)
 have the geometry done for you:
 

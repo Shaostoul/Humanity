@@ -3,7 +3,7 @@
 use super::*;
 use crate::abilities::AbilityRegistry;
 use crate::attack_strikes::{ABILITIES_KEY, GEAR_KEY};
-use crate::economy::EquipmentRegistry;
+use crate::equipment::EquipmentRegistry;
 
 const DT: f32 = 0.1;
 

@@ -98,7 +98,7 @@ test("a rig's config comes out a Dev sandbox with the default home every launch,
   assert.strictEqual(next.server_url, RG.RIG_NO_SERVER, "never absent (the game's built-in server, the live one) and never empty");
   assert.deepStrictEqual(next.saved_servers, []);
   assert.strictEqual(next.effects_row, false, "the row of effects on the street is in no other check's picture");
-  assert.deepStrictEqual(Object.keys(changed).sort(), ["effects_row", "fresh_world_each_launch", "last_world", "play_mode", "saved_servers", "server_url"]);
+  assert.deepStrictEqual(Object.keys(changed).sort(), ["effects_row", "fresh_world_each_launch", "last_world", "new_packs", "play_mode", "saved_servers", "server_url"]);
   assert.strictEqual(next.last_world, "home:", "no server of its own: it boots your own home (ship homes increment 6)");
   assert.deepStrictEqual(RG.gameplayProblems(next), []);
   assert.ok(RG.gameplayProblems({}).length > 0, "an empty config is the fresh-install default: Normal, on the live server");
@@ -321,6 +321,23 @@ test("mirroring the operator's graphics into a rig never copies the play mode or
   // Servers are private keys: never mirrored from the operator into a rig.
   assert.strictEqual(G.classifyKey("saved_servers"), "private");
   assert.strictEqual(G.classifyKey("server_url"), "private");
+});
+
+// EVERYTHING AT ITS BEST GOES ALONG WHOLE, AND NO PACKS COME (2026-12-23). The operator's choice is one switch and
+// the settings they hold back from it: a rig with the first and not the second would draw what they do not. And a rig
+// never downloads packs by itself, whatever the operator's config or the rig's own said.
+//
+// RED FIRST, with rig-graphics.js as it was: "the held settings go along" (undefined against ["cloud_quality"]).
+test("the graphics choice is mirrored with what is held back, and no rig downloads new packs", () => {
+  const operator = { graphics_best: true, graphics_held: ["cloud_quality"], cloud_quality: "high", new_packs: true, new_packs_left_out: ["glow"] };
+  const m = G.mirrorOperatorGraphics(RG.pinGameplay({ cloud_quality: "low", graphics_held: [] }).next, operator);
+  assert.deepStrictEqual(m.next.graphics_held, ["cloud_quality"], "the held settings go along");
+  assert.deepStrictEqual([m.next.graphics_best, m.next.cloud_quality], [true, "high"]);
+  assert.deepStrictEqual([m.next.new_packs, m.next.new_packs_left_out], [false, undefined], "no packs");
+  assert.deepStrictEqual(m.unknown, []);
+  assert.strictEqual(RG.pinGameplay({ new_packs: true }).next.new_packs, false, "a rig's own switch is turned off");
+  // The same again changes nothing.
+  assert.deepStrictEqual(G.mirrorOperatorGraphics(m.next, operator).copied, {});
 });
 
 // THE AUTOPILOT REQUEST CANNOT UNDO THE PIN (2026-10-05, BUG-160). The game applies the

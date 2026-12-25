@@ -7,9 +7,9 @@
     "levels/medium/name": "中",
     "levels/medium/note": "探针间距 1.5 m。",
     "levels/high/name": "高",
-    "levels/high/note": "探针间距 1 m：这是设计标准。",
+    "levels/high/note": "探针间距 1 m：这是设计标准。家具和人会挡住光，也会给光染上颜色。",
     "levels/ultra/name": "超高",
-    "levels/ultra/note": "探针间距 0.75 m：最精细的一级，附近的房间也更精细。"
+    "levels/ultra/note": "探针间距 0.75 m：最精细的一级，附近的房间也更精细。家具和人会挡住光，也会给光染上颜色。"
   },
   "made_from": {
     "levels/ambient/name": "f267b8",
@@ -19,8 +19,8 @@
     "levels/medium/name": "be5f9f",
     "levels/medium/note": "239ecd",
     "levels/high/name": "0a06a3",
-    "levels/high/note": "7684ad",
+    "levels/high/note": "1d9f60",
     "levels/ultra/name": "6be32b",
-    "levels/ultra/note": "b73c09"
+    "levels/ultra/note": "8e3c58"
   }
 }

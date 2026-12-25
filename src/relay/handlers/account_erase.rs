@@ -11,7 +11,7 @@
 //!
 //! ONE SET OF STEPS FOR BOTH. [`carry_out`] is the erase itself, and both handlers call it, so
 //! the person's own erase and an admin's cannot drift apart: remember the erase, take the
-//! account out of the shared world, delete its rows, re-send the member list, and last tell
+//! account out of the shared world, delete its rows, tell the member list, and last tell
 //! the account's own clients (`account_erased`). Only the words differ ([`ErasedBy`]).
 //!
 //! THE MESSAGES (exact names; the clients build against these):
@@ -34,7 +34,7 @@
 
 use std::sync::Arc;
 
-use crate::relay::handlers::broadcast::broadcast_full_user_list;
+use crate::relay::handlers::member_list;
 use crate::relay::relay::{RelayMessage, RelayState};
 
 /// Who asked for the erase. It changes the words only, never the steps: the log line, whether
@@ -93,7 +93,7 @@ pub async fn carry_out(state: &Arc<RelayState>, key: &str, name: &str, by: Erase
             ),
         });
     }
-    broadcast_full_user_list(state).await;
+    member_list::tell_of_key(state, key).await;
     // `partial` when a part of the erase failed (`<table>_FAILED`): leaving is still right, but
     // the client must not say that Connect signs up again while the account partly exists.
     let _ = state.broadcast_tx.send(RelayMessage::AccountErased {
@@ -292,7 +292,7 @@ mod tests {
         };
         let own = body(&read("src/relay/handlers/msg_handlers.rs"), "pub async fn handle_account_delete");
         let admin = body(&read("src/relay/handlers/account_erase.rs"), "pub async fn handle_admin_erase");
-        let steps = ["remember_erase(", "leave_world_for_erase(", "delete_account(", "broadcast_full_user_list(", "AccountErased"];
+        let steps = ["remember_erase(", "leave_world_for_erase(", "delete_account(", "member_list::tell_of_key(", "AccountErased"];
         for (name, src, by) in [("handle_account_delete", &own, "ErasedBy::Themselves"), ("handle_admin_erase", &admin, "ErasedBy::Admin")] {
             assert!(src.contains("carry_out(") && src.contains(by), "{name} does not erase through carry_out with {by}");
             let own_steps: Vec<&str> = steps.iter().copied().filter(|s| src.contains(s)).collect();

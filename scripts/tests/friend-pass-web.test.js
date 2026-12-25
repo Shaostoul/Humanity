@@ -21,7 +21,7 @@
 //     until the relay answers `cert_revoked`, and stops then.
 //  3. A pass from a friend is checked (its words, over the address it names) and kept; their unfollow drops it; the
 //     echo of a pass we gave from another device records its serial.
-//  4. A DM, a call ring and a trade note carry the pass we hold (the ring here).
+//  4. A DM, a call ring and a give note carry the pass we hold (the ring here).
 //  5. A new server identity voids every pass held or given.
 //  6. 10l (2026-10-10): a pass put carries a ref and counts as given only after the relay's
 //     `dm_put_ok` (only then does the self-copy go); refused or unanswered for 30 seconds,
@@ -39,6 +39,7 @@ const assert = require("node:assert");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 
 const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 
@@ -144,6 +145,7 @@ async function loadChat() {
   run("shared/i18n.js");
   run("shared/events.js");
   run("shared/friend-pass.js");
+  run("shared/block.js");
   run("shared/key-card.js");
   run("shared/strict-json.js");
   run("shared/key-store.js");
@@ -154,6 +156,7 @@ async function loadChat() {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -190,7 +193,7 @@ async function memberList(ctx) {
   // Each member list here stands for a later moment: the pace a sweep shares with the outbox
   // (chat-outbox.js) has refilled since the last, as it would have in the seconds between.
   vm.runInContext("if (window.hosOutbox) hosOutbox.pace = { tokens: 6, at: null, slowUntil: 0 }", ctx);
-  await vm.runInContext("handleMessage", ctx)({ type: "full_user_list", users });
+  await vm.runInContext("handleMessage", ctx)(membersTold(ctx, users));
   await settle();
 }
 const sentOf = (sock, type) => sock.sent.filter((m) => m.type === type);
@@ -207,6 +210,9 @@ async function answerPuts(ctx, sock, type = "dm_put_ok", reason = "rate") {
   }
   await settle();
 }
+/** Passes on record, without their dates (block-web.test.js looks at those). */
+const undated = (passes) => passes.map(({ serial, may }) => ({ serial, may }));
+
 
 test("mutual follows get a pass on the member list, once; withdrawals resend until answered", async () => {
   const { ctx, sock, store } = await loadChat();
@@ -222,7 +228,7 @@ test("mutual follows get a pass on the member list, once; withdrawals resend unt
     const pass = fp.friendPassParse(m.cert);
     assert.ok(pass, "the pass is a v3 pass in canonical form");
     assert.equal(pass.aud, AUD, "it names the address this page opened, not the did:hum the server claimed");
-    assert.equal(pass.may, "invite,message,trade,voice_message", "the defaults: no calls");
+    assert.equal(pass.may, "give,invite,message,voice_message", "the defaults: no calls");
     // The stand-in signature is the signed words: they name this server, me and them.
     assert.equal(Buffer.from(pass.sig, "base64").toString(), fp.friendPassPreimage(AUD, ME, m.to, pass.serial, pass.may));
     assert.ok(store.certSentTo(m.to));
@@ -253,7 +259,7 @@ test("a friend's pass is checked, kept, carried and dropped when they unfollow",
   const { ctx, sock, store } = await loadChat();
   const fp = require(path.join(WEB, "shared", "friend-pass.js"));
   const serial = "00112233445566778899aabbccddeeff";
-  const may = "invite,message,trade,voice_message";
+  const may = "give,invite,message,voice_message";
   const passFrom = (issuer, aud) => fp.friendPassJson(aud, serial, may, Buffer.from(fp.friendPassPreimage(aud, issuer, ME, serial, may)).toString("base64"));
   const ingest = (inner) => vm.runInContext("ingestDmControl", ctx)(inner);
   await memberList(ctx); // the store learns which server its passes name
@@ -302,7 +308,7 @@ test("a sweep owing many passes sends three at once, then waits between the rest
     return 0;
   };
   const list = many.map((k, i) => ({ public_key: k, name: `M${i}`, role: "", kyber_public: "kyber-" + k.slice(0, 4) }));
-  await vm.runInContext("handleMessage", ctx)({ type: "full_user_list", users: list });
+  await vm.runInContext("handleMessage", ctx)(membersTold(ctx, list));
   await settle();
   await settle();
   const paced = waits.filter((w) => w.ms >= 1000);
@@ -357,7 +363,7 @@ test("10l: a first pass is recorded only after dm_put_ok; refused or unanswered,
   puts = passesSent(sock);
   assert.equal(puts.length, 2, "Ann is still owed a pass");
   const second = puts[1];
-  assert.equal(fp.friendPassParse(second.cert).may, "invite,message,trade,voice_message", "with the same may");
+  assert.equal(fp.friendPassParse(second.cert).may, "give,invite,message,voice_message", "with the same may");
   assert.notEqual(second.ref, first.ref);
   assert.notEqual(fp.friendPassParse(second.cert).serial, fp.friendPassParse(first.cert).serial);
 
@@ -380,7 +386,7 @@ test("10l: a first pass is recorded only after dm_put_ok; refused or unanswered,
   const thirdSerial = fp.friendPassParse(third.cert).serial;
   await handle({ type: "dm_put_ok", ref: third.ref });
   await settle();
-  assert.deepEqual(store.certsSent[ANN], [{ serial: thirdSerial, may: "invite,message,trade,voice_message" }], "given once the server took it");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: thirdSerial, may: "give,invite,message,voice_message" }], "given once the server took it");
   assert.equal(selfCopies(sock).length, 1, "and my other devices are told now");
   // The unanswered one may be standing on the server: Ann holds the new one, so it is withdrawn.
   // The refused one was never stored, so nothing is sent for it.

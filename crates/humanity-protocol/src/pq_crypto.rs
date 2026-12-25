@@ -269,7 +269,7 @@ pub fn derive_kyber_seed(master_seed: &[u8]) -> [u8; KYBER_SEED_LEN] {
 //   and brothers"). A pass ends only when one of the two ends it, through the serial.
 //
 // The grantee presents the pass on every contact path addressed to the issuer (dm_put,
-// trade_request, voice_call, a dc_offer, a profile request). The relay takes the pass's `aud`
+// voice_call, a dc_offer, a profile request). The relay takes the pass's `aud`
 // only when it is one of ITS OWN names and the presenter may use that name (relay/audience.rs
 // `OwnNames::admit_pass`: a loopback name only from a client on the relay's computer, a LAN
 // name only from its network; the pass may arrive over another of the relay's names, a pass
@@ -303,13 +303,13 @@ pub const FRIEND_CERT_VERSION: u64 = 3;
 /// Every kind of contact a pass can allow, sorted: the vocabulary of `may`. A protocol word
 /// list, signed into every pass, so it lives here and in web/shared/friend-pass.js (pinned
 /// together by scripts/tests/friend-pass.test.js) rather than in a data file.
-pub const FRIEND_PASS_KINDS: [&str; 5] = ["call", "invite", "message", "trade", "voice_message"];
+pub const FRIEND_PASS_KINDS: [&str; 5] = ["call", "give", "invite", "message", "voice_message"];
 
 /// What a pass allows when two people become friends (10b): everything but calls, which come
 /// only from people the person chooses. It is also the pass of a friend whose ticks in the
-/// Safety page's "People I choose" were never changed (10c-ii: Message and Trade ticked, Call
+/// Safety page's "People I choose" were never changed (10c-ii: Message and Give ticked, Call
 /// not; the native client's `net::reach::FriendTicks::default`, pinned to this list by its test).
-pub const FRIEND_PASS_DEFAULT_MAY: [&str; 4] = ["invite", "message", "trade", "voice_message"];
+pub const FRIEND_PASS_DEFAULT_MAY: [&str; 4] = ["give", "invite", "message", "voice_message"];
 
 /// A pass serial's length, bytes (it travels as twice as many lowercase hex characters).
 pub const FRIEND_CERT_SERIAL_BYTES: usize = 16;
@@ -500,17 +500,18 @@ pub fn verify_friend_cert(issuer_hex: &str, grantee_hex: &str, cert_json: &str) 
     Ok(pass)
 }
 
-// ── Household permits (ship homes increment 5, 2026-10-05; v2 2026-10-12; v3 2026-11-21) ──
-// In a server's shared world a player builds only on their own plot. A HOUSEHOLD PERMIT lets
-// someone else build there too: the plot's holder signs
+// ── Household permits (ship homes increment 5, 2026-10-05; v2 2026-10-12; v3 2026-11-21; v4 2026-12-25) ──
+// In a server's shared world a player walks into, and builds in, only their own home. A HOUSEHOLD
+// PERMIT lets someone else come in, come in and build, or live there with them: the plot's holder signs
 //
-//   permit = Dilithium_holder("hum/permit/v3\n{audience}\n{plot}\n{grantee}\n{serial}\n{expiry}")
+//   permit = Dilithium_holder("hum/permit/v4\n{audience}\n{plot}\n{grantee}\n{may}\n{serial}\n{expiry}")
 //
 // where `audience` is the address the holder's app opened to reach the server it is given on
 // (`signed_request::audience_of`, the friendship pass's v3 rule, and carried in the permit as
 // `aud`; v2 named the server's did:hum, which the app learned from the server itself), `plot` is the plot's id in the ship file
 // ("p3"), `grantee` is the id the relay holds plots under for the person let in
-// (`relay::storage::plots::plot_owner_id`: their `did:hum:`), `serial` is 16 random bytes in
+// (`relay::storage::plots::plot_owner_id`: their `did:hum:`), `may` is what it lets them do
+// (`PLOT_PERMIT_MAY`; v4, docs/design/who-may-come-in.md), `serial` is 16 random bytes in
 // lowercase hex the holder chose (the friendship pass's serial shape, `friend_cert_serial_ok`),
 // and `expiry` is when it runs out, Unix seconds. The grantee keeps it and sends it with each
 // build or take-down they make on that plot (systems/construction/shared.rs `Permit`). The relay
@@ -522,7 +523,7 @@ pub fn verify_friend_cert(issuer_hex: &str, grantee_hex: &str, cert_json: &str) 
 //   the sender's own id), never over the plot and grantee the permit claims, so one for p1 used
 //   on p2, or one given to someone else fails as a bad signature; the serial's shape; and the
 //   end date: not passed, and not more than PLOT_PERMIT_MAX_DAYS ahead;
-// - the caller: the permit's audience is one of its own names and the sender may use it
+// - the caller: that the permit's `may` covers what is asked for; the permit's audience is one of its own names and the sender may use it
 //   (relay/audience.rs `OwnNames::admit_pass`), so a permit given at another server is not for
 //   here; the issuer has not taken this serial back (the withdrawal list friendship passes
 //   use, `friend_cert_revocations`), and the issuer (`plot_owner_id` of the key in the permit) is
@@ -547,7 +548,11 @@ pub fn verify_friend_cert(issuer_hex: &str, grantee_hex: &str, cert_json: &str) 
 // friendship certificate's do: the minting refuses what the check would refuse.
 
 /// Household-permit signature domain: the first line of what is signed.
-pub const PLOT_PERMIT_DOMAIN: &str = "hum/permit/v3";
+pub const PLOT_PERMIT_DOMAIN: &str = "hum/permit/v4";
+
+/// What a permit may let its holder do: come in, come in and build, or live there as well
+/// (`humanity_core::build_permission::PermitMay`, pinned to these by a test). No other word is signed.
+pub const PLOT_PERMIT_MAY: [&str; 3] = ["come_in", "build", "live"];
 
 /// The longest a household permit may run, days (the operator, 2026-10-05). The sentence a player
 /// reads names it too (`systems::construction::crate::build_permission::PERMIT_MAX_DAYS`, pinned to this by a
@@ -567,10 +572,10 @@ pub const PLOT_PERMIT_CLOCK_SLACK_SECS: u64 = 86_400;
 pub const PLOT_PERMIT_FIELD_MAX_LEN: usize = 128;
 
 /// What a household permit's issuer signs: the server it is given on (the address the issuer's
-/// app opened, a canonical audience), the plot, the grantee, the serial that names it and the
-/// end date.
-pub fn plot_permit_preimage(audience: &str, plot: &str, grantee: &str, serial: &str, expiry: u64) -> String {
-    format!("{PLOT_PERMIT_DOMAIN}\n{audience}\n{plot}\n{grantee}\n{serial}\n{expiry}")
+/// app opened, a canonical audience), the plot, the grantee, what they may do there, the serial
+/// that names it and the end date.
+pub fn plot_permit_preimage(audience: &str, plot: &str, grantee: &str, may: &str, serial: &str, expiry: u64) -> String {
+    format!("{PLOT_PERMIT_DOMAIN}\n{audience}\n{plot}\n{grantee}\n{may}\n{serial}\n{expiry}")
 }
 
 /// Why a household permit was not minted, or does not let its holder in.
@@ -578,7 +583,8 @@ pub fn plot_permit_preimage(audience: &str, plot: &str, grantee: &str, serial: &
 pub enum PlotPermitError {
     /// An audience not in its canonical form ([`pass_audience_ok`]), or a plot or grantee id
     /// that is empty, longer than [`PLOT_PERMIT_FIELD_MAX_LEN`], or holds a line break (which
-    /// would let two different permits sign the same words).
+    /// would let two different permits sign the same words), or a `may` that is no word of
+    /// [`PLOT_PERMIT_MAY`].
     Malformed,
     /// A serial that is not 16 bytes of lowercase hex ([`friend_cert_serial_ok`]).
     BadSerial,
@@ -608,7 +614,7 @@ fn plot_permit_window(expiry: u64, now: u64, slack: u64) -> std::result::Result<
     Ok(())
 }
 
-/// Mint MY household permit for `grantee` on my plot `plot` of the server my app opened as
+/// Mint MY household permit for `grantee` to do `may` ([`PLOT_PERMIT_MAY`]) on my plot `plot` of the server my app opened as
 /// `audience` (its canonical audience; never a name or identity the server sent), named by `serial` (from
 /// [`new_friend_cert_serial`]: the same shape, and the same withdrawal list) and running out at
 /// `expiry` (Unix seconds): a base64 Dilithium3 signature over [`plot_permit_preimage`], made with
@@ -616,17 +622,19 @@ fn plot_permit_window(expiry: u64, now: u64, slack: u64) -> std::result::Result<
 /// note. `now` is my clock. Refused, minting nothing, when [`verify_plot_permit`] would refuse it:
 /// an audience not in its canonical form, a malformed id, a malformed serial, an end date
 /// already past, or one more than [`PLOT_PERMIT_MAX_DAYS`] days ahead.
+#[allow(clippy::too_many_arguments)]
 pub fn build_plot_permit(
     seed: &[u8],
     audience: &str,
     plot: &str,
     grantee: &str,
+    may: &str,
     serial: &str,
     expiry: u64,
     now: u64,
 ) -> std::result::Result<String, PlotPermitError> {
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
-    if !pass_audience_ok(audience) || ![plot, grantee].into_iter().all(plot_permit_field_ok) {
+    if !pass_audience_ok(audience) || ![plot, grantee].into_iter().all(plot_permit_field_ok) || !PLOT_PERMIT_MAY.contains(&may) {
         return Err(PlotPermitError::Malformed);
     }
     if !friend_cert_serial_ok(serial) {
@@ -634,17 +642,17 @@ pub fn build_plot_permit(
     }
     plot_permit_window(expiry, now, 0)?;
     let kp = DilithiumKeypair::from_seed(&derive_dilithium_seed(seed));
-    Ok(B64.encode(kp.sign(plot_permit_preimage(audience, plot, grantee, serial, expiry).as_bytes())))
+    Ok(B64.encode(kp.sign(plot_permit_preimage(audience, plot, grantee, may, serial, expiry).as_bytes())))
 }
 
-/// Does `sig_b64` let `grantee` build on `plot` of the server the issuer's app opened as
+/// Does `sig_b64` let `grantee` do `may` ([`PLOT_PERMIT_MAY`]) on `plot` of the server the issuer's app opened as
 /// `audience` until `expiry`, signed by `issuer_hex` (a Dilithium3 public key, hex) and named
 /// `serial`? Stateless: whether `audience` (the permit's `aud`) is one of the relay's own names,
 /// and whether the issuer has taken `serial` back, are the relay's questions
 /// (handlers/shared_build.rs `permit_lets_in`, which asks the first before this check). `plot`
 /// and `grantee` must be the RELAY's own facts (the frame's plot, the sender's `plot_owner_id`),
-/// never what the permit claims; the audience, the serial, the end date and the signature come
-/// from the permit. `now` is the relay's clock, Unix
+/// never what the permit claims; the audience, `may`, the serial, the end date and the signature
+/// come from the permit, and whether `may` covers what is asked for is the caller's question. `now` is the relay's clock, Unix
 /// seconds. Checked cheapest first, so a stale or absurd permit costs no signature check: the
 /// ids, the serial, the end date (not passed, not more than [`PLOT_PERMIT_MAX_DAYS`] days plus
 /// [`PLOT_PERMIT_CLOCK_SLACK_SECS`] ahead), then the signature. Whether the issuer holds the plot
@@ -655,13 +663,14 @@ pub fn verify_plot_permit(
     audience: &str,
     plot: &str,
     grantee: &str,
+    may: &str,
     serial: &str,
     expiry: u64,
     sig_b64: &str,
     now: u64,
 ) -> std::result::Result<(), PlotPermitError> {
     use base64::{engine::general_purpose::STANDARD as B64, Engine};
-    if !pass_audience_ok(audience) || ![plot, grantee].into_iter().all(plot_permit_field_ok) {
+    if !pass_audience_ok(audience) || ![plot, grantee].into_iter().all(plot_permit_field_ok) || !PLOT_PERMIT_MAY.contains(&may) {
         return Err(PlotPermitError::Malformed);
     }
     if !friend_cert_serial_ok(serial) {
@@ -672,7 +681,7 @@ pub fn verify_plot_permit(
     // tells the person showing it nothing (the review of lane 1C, 2026-10-12).
     let Ok(issuer_pk) = hex_decode_str(issuer_hex) else { return Err(PlotPermitError::BadSignature) };
     let Ok(sig) = B64.decode(sig_b64.trim()) else { return Err(PlotPermitError::BadSignature) };
-    verify_dilithium(&issuer_pk, plot_permit_preimage(audience, plot, grantee, serial, expiry).as_bytes(), &sig)
+    verify_dilithium(&issuer_pk, plot_permit_preimage(audience, plot, grantee, may, serial, expiry).as_bytes(), &sig)
         .map_err(|_| PlotPermitError::BadSignature)?;
     plot_permit_window(expiry, now, PLOT_PERMIT_CLOCK_SLACK_SECS)
 }
@@ -1431,15 +1440,15 @@ pub(crate) mod tests {
     /// canonical spelling; a pass is good only for the server address, issuer and grantee it
     /// names, and reads back the address its issuer's app opened.
     /// Seen red 2026-10-09 with the server left out of `friend_cert_preimage`'s words: left
-    /// `"hum/friend/v2\nAABB\nCCDD\n00112233445566778899aabbccddeeff\nmessage,trade"`, right
-    /// `"hum/friend/v2\ndid:hum:srv\nAABB\nCCDD\n00112233445566778899aabbccddeeff\nmessage,trade"`.
+    /// `"hum/friend/v2\nAABB\nCCDD\n00112233445566778899aabbccddeeff\ngive,message"`, right
+    /// `"hum/friend/v2\ndid:hum:srv\nAABB\nCCDD\n00112233445566778899aabbccddeeff\ngive,message"`.
     /// v3 (2026-11-21, the audience): seen red with `FRIEND_CERT_DOMAIN` still "hum/friend/v2":
     /// left `"hum/friend/v2\nrelay.example\n.."`, right `"hum/friend/v3\nrelay.example\n.."`.
     #[test]
     fn friend_cert_roundtrip_and_pinned_preimage() {
         assert_eq!(
-            friend_cert_preimage("relay.example", "AABB", "CCDD", "00112233445566778899aabbccddeeff", "message,trade"),
-            "hum/friend/v3\nrelay.example\nAABB\nCCDD\n00112233445566778899aabbccddeeff\nmessage,trade"
+            friend_cert_preimage("relay.example", "AABB", "CCDD", "00112233445566778899aabbccddeeff", "give,message"),
+            "hum/friend/v3\nrelay.example\nAABB\nCCDD\n00112233445566778899aabbccddeeff\ngive,message"
         );
         let issuer_master = [0x11u8; 32];
         let (issuer, grantee, other) = (key_hex_of(0x11), key_hex_of(0x22), key_hex_of(0x33));
@@ -1447,13 +1456,13 @@ pub(crate) mod tests {
         let serial = new_friend_cert_serial().expect("the OS gives randomness");
         assert!(friend_cert_serial_ok(&serial), "a fresh serial is a serial: {serial}");
         // Out of order, with a repeat: minted in the one canonical spelling.
-        let cert = build_friend_cert(&issuer_master, server, &issuer, &grantee, &serial, &["trade", "message", "trade"])
+        let cert = build_friend_cert(&issuer_master, server, &issuer, &grantee, &serial, &["message", "give", "message"])
             .expect("a pass is minted");
         let pass = verify_friend_cert(&issuer, &grantee, &cert).expect("the pass it minted verifies");
         assert_eq!(pass.aud, server, "the address the issuer's app opened");
         assert_eq!(pass.serial, serial);
-        assert_eq!(pass.may.wire(), "message,trade");
-        assert!(pass.may.allows("message") && pass.may.allows("trade") && !pass.may.allows("call"));
+        assert_eq!(pass.may.wire(), "give,message");
+        assert!(pass.may.allows("message") && pass.may.allows("give") && !pass.may.allows("call"));
         let bad = Err(FriendCertError::BadSignature);
         let mut moved: serde_json::Value = serde_json::from_str(&cert).unwrap();
         moved["aud"] = "b.example".into();
@@ -1464,7 +1473,7 @@ pub(crate) mod tests {
         // The defaults when two people become friends: no calls (10b).
         let defaults = build_friend_cert(&issuer_master, server, &issuer, &grantee, &serial, &FRIEND_PASS_DEFAULT_MAY).unwrap();
         let pass = verify_friend_cert(&issuer, &grantee, &defaults).unwrap();
-        assert_eq!(pass.may.wire(), "invite,message,trade,voice_message");
+        assert_eq!(pass.may.wire(), "give,invite,message,voice_message");
         assert!(!pass.may.allows("call"), "calls come only from people the person chooses");
     }
 
@@ -1478,7 +1487,7 @@ pub(crate) mod tests {
     /// cannot be dodged by renaming the pass, nor a pass moved to another server.
     /// Seen red 2026-10-09 with `may` left out of `friend_cert_preimage`'s words (on both the
     /// minting and the checking side): "a widened may", left `Ok(FriendPass { serial: "0011..",
-    /// may: FriendMay(["call", "invite", "message", "trade", "voice_message"]) })`, right
+    /// may: FriendMay(["call", "give", "invite", "message", "voice_message"]) })`, right
     /// `Err(BadSignature)`. v3: seen red with the audience left out of `friend_cert_preimage`'s
     /// words (minting and checking alike): "another server", left `Ok(FriendPass { aud:
     /// "other.example", .. })`, right `Err(BadSignature)`; and with `pass_audience_ok` left out of
@@ -1496,13 +1505,13 @@ pub(crate) mod tests {
             w[k] = val;
             verify_friend_cert(&issuer, &grantee, &w.to_string())
         };
-        assert!(with("may", "invite,message,trade,voice_message".into()).is_ok(), "the untouched pass, rebuilt, still verifies");
-        assert_eq!(with("may", "call,invite,message,trade,voice_message".into()), Err(FriendCertError::BadSignature), "a widened may");
+        assert!(with("may", "give,invite,message,voice_message".into()).is_ok(), "the untouched pass, rebuilt, still verifies");
+        assert_eq!(with("may", "call,give,invite,message,voice_message".into()), Err(FriendCertError::BadSignature), "a widened may");
         assert_eq!(with("may", "message".into()), Err(FriendCertError::BadSignature), "a narrowed may");
         assert_eq!(with("serial", "ffeeddccbbaa99887766554433221100".into()), Err(FriendCertError::BadSignature), "another serial");
         let bad_may = Err(FriendCertError::BadMay);
-        assert_eq!(with("may", "message,invite,trade,voice_message".into()), bad_may, "out of order");
-        assert_eq!(with("may", "invite,invite,message,trade,voice_message".into()), bad_may, "a kind twice");
+        assert_eq!(with("may", "invite,give,message,voice_message".into()), bad_may, "out of order");
+        assert_eq!(with("may", "give,give,invite,message,voice_message".into()), bad_may, "a kind twice");
         assert_eq!(with("may", "".into()), bad_may, "nothing allowed");
         assert_eq!(with("may", "invite,message,shout".into()), bad_may, "a kind nobody knows");
         let bad_serial = Err(FriendCertError::BadSerial);
@@ -1606,9 +1615,10 @@ pub(crate) mod tests {
     #[test]
     fn plot_permit_roundtrip_and_pinned_preimage() {
         assert_eq!(
-            plot_permit_preimage("relay.example", "p3", "did:hum:abc", "00112233445566778899aabbccddeeff", 0),
-            "hum/permit/v3\nrelay.example\np3\ndid:hum:abc\n00112233445566778899aabbccddeeff\n0"
+            plot_permit_preimage("relay.example", "p3", "did:hum:abc", "build", "00112233445566778899aabbccddeeff", 0),
+            "hum/permit/v4\nrelay.example\np3\ndid:hum:abc\nbuild\n00112233445566778899aabbccddeeff\n0"
         );
+        assert_eq!(humanity_core::build_permission::PermitMay::ALL.map(|m| m.as_str()), PLOT_PERMIT_MAY, "one list of what a permit may allow");
         let issuer_master = [0x11u8; 32];
         let issuer_hex = hex::encode(DilithiumKeypair::from_seed(&derive_dilithium_seed(&issuer_master)).public_key());
         let grantee = crate::did::did_for_pubkey(
@@ -1619,35 +1629,42 @@ pub(crate) mod tests {
         let s = PERMIT_SERIAL;
         let now = 1_760_000_000u64;
         let expiry = now + 30 * 86_400;
-        let sig = build_plot_permit(&issuer_master, &server, "p3", &grantee, s, expiry, now).expect("a 30-day permit is minted");
+        let sig = build_plot_permit(&issuer_master, &server, "p3", &grantee, "build", s, expiry, now).expect("a 30-day permit is minted");
         let verify = verify_plot_permit;
-        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, s, expiry, &sig, now), Ok(()));
-        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, s, expiry, &sig, expiry - 1), Ok(()), "good to its last second");
+        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, "build", s, expiry, &sig, now), Ok(()));
+        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, "build", s, expiry, &sig, expiry - 1), Ok(()), "good to its last second");
         let bad = Err(PlotPermitError::BadSignature);
-        assert_eq!(verify(&issuer_hex, &other_server, "p3", &grantee, s, expiry, &sig, now), bad, "another server");
-        assert_eq!(verify(&issuer_hex, &server, "p4", &grantee, s, expiry, &sig, now), bad, "another plot");
-        assert_eq!(verify(&issuer_hex, &server, "p3", "did:hum:someoneelse", s, expiry, &sig, now), bad, "another grantee");
+        assert_eq!(verify(&issuer_hex, &other_server, "p3", &grantee, "build", s, expiry, &sig, now), bad, "another server");
+        assert_eq!(verify(&issuer_hex, &server, "p4", &grantee, "build", s, expiry, &sig, now), bad, "another plot");
+        assert_eq!(verify(&issuer_hex, &server, "p3", "did:hum:someoneelse", "build", s, expiry, &sig, now), bad, "another grantee");
         let other_serial = "ffeeddccbbaa99887766554433221100";
-        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, other_serial, expiry, &sig, now), bad, "another serial");
-        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, s, expiry + 1, &sig, now), bad, "another end date");
-        assert_eq!(verify(&other_hex, &server, "p3", &grantee, s, expiry, &sig, now), bad, "another signer");
-        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, s, expiry, "bm90LWEtc2ln", now), bad, "not a signature");
-        assert_eq!(verify("zz", &server, "p3", &grantee, s, expiry, &sig, now), bad, "not a key");
-        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, s, expiry, &sig, expiry), Err(PlotPermitError::Expired));
+        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, "build", other_serial, expiry, &sig, now), bad, "another serial");
+        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, "build", s, expiry + 1, &sig, now), bad, "another end date");
+        let look = build_plot_permit(&issuer_master, &server, "p3", &grantee, "come_in", s, expiry, now).expect("leave to come in is minted");
+        assert_eq!(verify_plot_permit(&issuer_hex, &server, "p3", &grantee, "come_in", s, expiry, &look, now), Ok(()), "leave to come in");
+        assert_eq!(verify_plot_permit(&issuer_hex, &server, "p3", &grantee, "build", s, expiry, &look, now), bad, "leave to come in, shown as leave to build");
+        assert_eq!(verify(&other_hex, &server, "p3", &grantee, "build", s, expiry, &sig, now), bad, "another signer");
+        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, "build", s, expiry, "bm90LWEtc2ln", now), bad, "not a signature");
+        assert_eq!(verify("zz", &server, "p3", &grantee, "build", s, expiry, &sig, now), bad, "not a key");
+        assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, "build", s, expiry, &sig, expiry), Err(PlotPermitError::Expired));
         let malformed = Some(PlotPermitError::Malformed);
-        assert_eq!(build_plot_permit(&issuer_master, &server, "p3\ndid:hum:x", "y", s, expiry, now).err(), malformed, "a line break in an id");
-        assert_eq!(verify(&issuer_hex, &server, "p3", "", s, expiry, &sig, now).err(), malformed, "an empty grantee");
-        assert_eq!(verify(&issuer_hex, "", "p3", &grantee, s, expiry, &sig, now).err(), malformed, "an empty server");
-        assert_eq!(verify(&issuer_hex, &grantee, "p3", &grantee, s, expiry, &sig, now).err(), malformed, "a did:hum for a server");
-        assert_eq!(build_plot_permit(&issuer_master, "did:hum:x", "p3", &grantee, s, expiry, now).err(), malformed, "never minted for a did:hum");
-        assert_eq!(verify(&issuer_hex, &server, &"p".repeat(129), &grantee, s, expiry, &sig, now).err(), malformed, "an id over the cap");
+        assert_eq!(build_plot_permit(&issuer_master, &server, "p3\ndid:hum:x", "y", "build", s, expiry, now).err(), malformed, "a line break in an id");
+        assert_eq!(verify(&issuer_hex, &server, "p3", "", "build", s, expiry, &sig, now).err(), malformed, "an empty grantee");
+        assert_eq!(verify(&issuer_hex, "", "p3", &grantee, "build", s, expiry, &sig, now).err(), malformed, "an empty server");
+        assert_eq!(verify(&issuer_hex, &grantee, "p3", &grantee, "build", s, expiry, &sig, now).err(), malformed, "a did:hum for a server");
+        assert_eq!(build_plot_permit(&issuer_master, "did:hum:x", "p3", &grantee, "build", s, expiry, now).err(), malformed, "never minted for a did:hum");
+        assert_eq!(verify(&issuer_hex, &server, &"p".repeat(129), &grantee, "build", s, expiry, &sig, now).err(), malformed, "an id over the cap");
+        for word in ["", "own", "Build", "come_in\nbuild"] {
+            assert_eq!(verify_plot_permit(&issuer_hex, &server, "p3", &grantee, word, s, expiry, &sig, now).err(), malformed, "checked: {word:?} is nothing a permit allows");
+            assert_eq!(build_plot_permit(&issuer_master, &server, "p3", &grantee, word, s, expiry, now).err(), malformed, "minted: {word:?}");
+        }
         let bad_serial = Some(PlotPermitError::BadSerial);
         for (what, serial) in [("upper case", s.to_uppercase()), ("too short", "0011".to_string()), ("not hex", format!("{}g", humanity_core::text::prefix(&s, 31))), ("none", String::new())] {
-            assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, &serial, expiry, &sig, now).err(), bad_serial, "checked: {what}");
-            assert_eq!(build_plot_permit(&issuer_master, &server, "p3", &grantee, &serial, expiry, now).err(), bad_serial, "minted: {what}");
+            assert_eq!(verify(&issuer_hex, &server, "p3", &grantee, "build", &serial, expiry, &sig, now).err(), bad_serial, "checked: {what}");
+            assert_eq!(build_plot_permit(&issuer_master, &server, "p3", &grantee, "build", &serial, expiry, now).err(), bad_serial, "minted: {what}");
         }
         assert_eq!(
-            build_plot_permit(&issuer_master, &server, "p3", &grantee, s, now, now).err(),
+            build_plot_permit(&issuer_master, &server, "p3", &grantee, "build", s, now, now).err(),
             Some(PlotPermitError::Expired),
             "never minted run out"
         );
@@ -1673,10 +1690,10 @@ pub(crate) mod tests {
         assert_ne!(server_a, server_b, "two servers, two identities");
         let now = 1_760_000_000u64;
         let expiry = now + 30 * 86_400;
-        let given_on_a = build_plot_permit(&ada_master, &server_a, "p1", &bo, PERMIT_SERIAL, expiry, now).expect("minted on A");
-        let given_on_b = build_plot_permit(&ada_master, &server_b, "p1", &bo, PERMIT_SERIAL, expiry, now).expect("minted on B");
+        let given_on_a = build_plot_permit(&ada_master, &server_a, "p1", &bo, "build", PERMIT_SERIAL, expiry, now).expect("minted on A");
+        let given_on_b = build_plot_permit(&ada_master, &server_b, "p1", &bo, "build", PERMIT_SERIAL, expiry, now).expect("minted on B");
         // Each relay passes its own server id, never one the permit claims.
-        let on = |server: &str, sig: &str| verify_plot_permit(&ada_hex, server, "p1", &bo, PERMIT_SERIAL, expiry, sig, now);
+        let on = |server: &str, sig: &str| verify_plot_permit(&ada_hex, server, "p1", &bo, "build", PERMIT_SERIAL, expiry, sig, now);
         assert_eq!(on(&server_a, &given_on_a), Ok(()), "given on A, used on A");
         assert_eq!(on(&server_b, &given_on_a), Err(PlotPermitError::BadSignature), "given on A, refused on B");
         assert_eq!(on(&server_b, &given_on_b), Ok(()), "given on B, used on B");
@@ -1703,8 +1720,8 @@ pub(crate) mod tests {
         let server = "a.example".to_string();
         let (now, day) = (1_760_000_000u64, 86_400u64);
         let check = |expiry: u64| {
-            let sig = B64.encode(issuer.sign(plot_permit_preimage(&server, "p3", grantee, PERMIT_SERIAL, expiry).as_bytes()));
-            verify_plot_permit(&issuer_hex, &server, "p3", grantee, PERMIT_SERIAL, expiry, &sig, now)
+            let sig = B64.encode(issuer.sign(plot_permit_preimage(&server, "p3", grantee, "build", PERMIT_SERIAL, expiry).as_bytes()));
+            verify_plot_permit(&issuer_hex, &server, "p3", grantee, "build", PERMIT_SERIAL, expiry, &sig, now)
         };
         assert_eq!(check(now + 90 * day), Ok(()), "90 days, the most a permit may run");
         assert_eq!(check(now + 90 * day + 3600), Ok(()), "minted on a clock an hour ahead of the relay's");
@@ -1714,11 +1731,11 @@ pub(crate) mod tests {
         assert_eq!(check(u64::MAX), too_long, "endless");
         assert_eq!(check(0), Err(PlotPermitError::Expired), "the old no-end zero is long past");
         assert_eq!(
-            build_plot_permit(&issuer_master, &server, "p3", grantee, PERMIT_SERIAL, now + 90 * day + 1, now).err(),
+            build_plot_permit(&issuer_master, &server, "p3", grantee, "build", PERMIT_SERIAL, now + 90 * day + 1, now).err(),
             Some(PlotPermitError::TooLong),
             "never minted over it"
         );
-        assert!(build_plot_permit(&issuer_master, &server, "p3", grantee, PERMIT_SERIAL, now + 90 * day, now).is_ok());
+        assert!(build_plot_permit(&issuer_master, &server, "p3", grantee, "build", PERMIT_SERIAL, now + 90 * day, now).is_ok());
     }
 
     /// SOMEONE ELSE'S EXPIRED PERMIT IS JUST NOT VALID (the review of lane 1C, 2026-10-12): Bo
@@ -1735,15 +1752,15 @@ pub(crate) mod tests {
         let server = "a.example".to_string();
         let minted = 1_760_000_000u64;
         let expiry = minted + 7 * 86_400;
-        let sig = build_plot_permit(&ada_master, &server, "p1", &cy, PERMIT_SERIAL, expiry, minted).expect("minted for Cy");
+        let sig = build_plot_permit(&ada_master, &server, "p1", &cy, "build", PERMIT_SERIAL, expiry, minted).expect("minted for Cy");
         let later = expiry + 86_400;
         assert_eq!(
-            verify_plot_permit(&ada_hex, &server, "p1", &bo, PERMIT_SERIAL, expiry, &sig, later),
+            verify_plot_permit(&ada_hex, &server, "p1", &bo, "build", PERMIT_SERIAL, expiry, &sig, later),
             Err(PlotPermitError::BadSignature),
             "Bo showing Cy's expired permit"
         );
         assert_eq!(
-            verify_plot_permit(&ada_hex, &server, "p1", &cy, PERMIT_SERIAL, expiry, &sig, later),
+            verify_plot_permit(&ada_hex, &server, "p1", &cy, "build", PERMIT_SERIAL, expiry, &sig, later),
             Err(PlotPermitError::Expired),
             "Cy, its grantee, is told it ran out"
         );

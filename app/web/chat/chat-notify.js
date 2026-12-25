@@ -551,7 +551,7 @@
 
   /** Add the notice `c` (what was said kept only when the person's setting shows it); a later
    *  notice for a conversation whose entry is not seen yet folds into that entry. While the
-   *  Notices show, a new one is seen as it arrives. */
+   *  Notices show, a new one is seen as it arrives; in a closed chat box nothing is. */
   function listAdd(c, showChoice, now) {
     var text = showChoice === 'name_and_text' && c.text ? String(c.text) : null;
     for (var i = 0; i < list.length; i++) {
@@ -563,19 +563,26 @@
         e.text = text;
         e.at = now;
         e.variant = c.variant || '';
-        if (noticesOpen) e.seen = true;
+        if (noticesShown()) e.seen = true;
         list.unshift(e);
         refreshList();
         return;
       }
     }
-    list.unshift({ kind: c.kind, server: c.server, room: c.room || null, conversation: c.conversation, sender: c.sender, room_name: c.room_name || '', text: text, at: now, seen: noticesOpen, variant: c.variant || '' });
-    if (!noticesOpen) unseen++;
+    list.unshift({ kind: c.kind, server: c.server, room: c.room || null, conversation: c.conversation, sender: c.sender, room_name: c.room_name || '', text: text, at: now, seen: noticesShown(), variant: c.variant || '' });
+    if (!noticesShown()) unseen++;
     while (list.length > LIST_KEPT) {
       var old = list.pop();
       if (!old.seen) unseen--;
     }
     refreshList();
+  }
+
+  /** Whether the Notices are on the screen: a closed chat box (shell.js) keeps its page as it was. */
+  function noticesShown() {
+    var box = null;
+    try { box = window.frameElement && window.frameElement.closest('#hos-chat-box'); } catch (e) { box = null; }
+    return noticesOpen && !(box && box.hidden);
   }
 
   function markSeen() {
@@ -616,14 +623,14 @@
     return rooms + dms;
   }
 
-  /** The counts the chat button shows (shell.js, the bell's place): the notices not opened and the
-   *  conversations unread, told to this page's shell and, inside the chat box's frame
+  /** What the chat button and, with the four corners, the bell show (shell.js): the notices not opened,
+   *  the conversations unread and whether the Notices are what shows, told to this page's shell and, inside the chat box's frame
    *  (/chat/?box=1), to the page around it; and the Notices row's count. */
   function renderCounts() {
-    var counts = { unseen: unseen, chats: unreadChats() };
+    var counts = { unseen: unseen, chats: unreadChats(), notices: noticesOpen };
     try { window.dispatchEvent(new CustomEvent('hos-chat-counts', { detail: counts })); } catch (e) { /* no CustomEvent: no pill */ }
     if (window.parent && window.parent !== window) {
-      try { window.parent.postMessage({ type: 'hos-chat-counts', unseen: counts.unseen, chats: counts.chats }, location.origin); } catch (e) { /* no page around it */ }
+      try { window.parent.postMessage(Object.assign({ type: 'hos-chat-counts' }, counts), location.origin); } catch (e) { /* no page around it */ }
     }
     renderRow();
   }
@@ -1122,6 +1129,14 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     closeMenu();
+  });
+  // The bell (shell.js chatPressBell): from this page's own bar, or from the page around the chat box.
+  window.addEventListener('hos-open-notices', function () { openNotices(); });
+  window.addEventListener('message', function (e) {
+    if (e.origin !== location.origin || window.parent === window || e.source !== window.parent || !e.data) return;
+    if (e.data.type === 'hos-open-notices') openNotices();
+    // The box is open again, as it was: what came while it was closed is seen now.
+    else if (e.data.type === 'hos-chat-box-shown' && noticesOpen) { markSeen(); refreshList(); }
   });
 
   window.HosChatNotify = {

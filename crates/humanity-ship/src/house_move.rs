@@ -58,13 +58,13 @@ const OFF_FLOOR_M: f32 = 0.05;
 const SAME_SPOT_M: f32 = 0.005;
 
 /// The room a zone is, whatever part of it ("room-grass-part-2" is the open grass).
-fn room_of(id: &str) -> &str {
+pub fn room_of(id: &str) -> &str {
     id.find("-part-").map_or(id, |i| &id[..i])
 }
 
 /// The smallest of a design's rooms `at` (home-local) is in; over a room with none above it (on a roof),
 /// the highest of those under it.
-fn room_at(design: &HomeDesign, at: Vec3) -> Option<&Zone> {
+pub fn room_at(design: &HomeDesign, at: Vec3) -> Option<&Zone> {
     let within = |v: f32, lo: f32, len: f32| v >= lo - TOUCH_M && v <= lo + len + TOUCH_M;
     let here = |z: &&Zone| within(at.x, z.origin.0, z.size.0) && within(at.z, z.origin.2, z.size.2);
     let area = |z: &Zone| z.size.0 * z.size.2;
@@ -293,7 +293,7 @@ pub fn furnish(home: &mut MachineHome, laid: &MachineHome, laid_in: &HomeDesign,
 }
 
 /// An offset from a home's trunk in home-local metres, and back.
-fn local(frame: (f32, f32, f32), offset: (f32, f32, f32)) -> Vec3 {
+pub fn local(frame: (f32, f32, f32), offset: (f32, f32, f32)) -> Vec3 {
     Vec3::new(frame.0 + offset.0, frame.1 + offset.1, frame.2 + offset.2)
 }
 
@@ -325,7 +325,7 @@ fn half_of_array(home: &MachineHome, a: &MachineArray) -> (f32, f32) {
 }
 
 /// Every cell of a grid as the piece it is.
-fn cells(a: &MachineArray) -> Vec<MachineInstance> {
+pub fn cells(a: &MachineArray) -> Vec<MachineInstance> {
     let mut out = Vec::new();
     for r in 0..a.rows {
         for c in 0..a.cols {

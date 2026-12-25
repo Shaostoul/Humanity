@@ -36,6 +36,28 @@ fn the_line_says_who_reads_and_what_you_may_post() {
     assert_eq!(audience_words(ReadLevel::Anyone, PostLevel::Mods, Rank::Moderator).1, None);
 }
 
+/// THE LINE SAYS HOW LONG THE ROOM KEEPS ITS MESSAGES (BUG-469; the words: chat/keep_time_tests.rs).
+/// It is drawn above the box once the server has told its settings, and not before.
+///
+/// Seen red 2026-12-24 with `kept_here` always None: "the line says one year" (the expect panicked).
+#[test]
+fn the_line_above_the_box_says_how_long_the_room_keeps_its_messages() {
+    let ctx = crate::gui::headless::context();
+    crate::gui::fonts::install_font_fallbacks(&ctx);
+    let theme = crate::gui::theme::load_theme();
+    let mut state = chat_on("global", ReadLevel::Anyone, PostLevel::Members, "verified");
+    frame(&ctx, &theme, &mut state, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, Vec::new());
+    let year = widgets::keep_time::room_line(humanity_protocol::keep_time::YEAR);
+    assert!(find_text_in_shapes(&out.shapes, &year).is_none(), "nothing is said before the server's settings come");
+    state.servers.server_settings = Some(crate::relay::storage::ServerSettings::default());
+    frame(&ctx, &theme, &mut state, Vec::new());
+    let out = frame(&ctx, &theme, &mut state, Vec::new());
+    let kept = find_text_in_shapes(&out.shapes, &year).expect("the line says one year");
+    let composer = ctx.read_response(egui::Id::unique("chat_composer_input")).expect("the composer is drawn").rect;
+    assert!(kept.rect.bottom() <= composer.top(), "above the box you type in: {:?} / {composer:?}", kept.rect);
+}
+
 /// THE LINE ABOVE THE BOX IS DRAWN AND ITS GLOSSARY WORD WORKS: on #global (Anyone) as an
 /// unverified member, "Anyone can read this, even without signing up." is drawn above the box,
 /// with the one-link line; resting the pointer on its word "verified" opens the definition card

@@ -77,6 +77,45 @@ pub struct JobView {
     pub aiming: bool,
 }
 
+/// Putting a thing down, picking one up and holding one out (engine/giving.rs).
+#[derive(Debug, Clone, Default)]
+pub struct GivingView {
+    /// What the Use key does at one in reach or at a person, in words; empty when there is neither.
+    pub prompt: String,
+    /// What somebody holds out to this person, and what they can do about it; empty when nobody does.
+    pub offer: String,
+    /// The card of the person they turned to (gui/pages/person_card.rs).
+    pub person: Option<PersonCard>,
+    /// How far the key that puts down what is in the hand is, 0 to 1, while it is held.
+    pub held: Option<f32>,
+    /// From the backpack's page or a person's card: put this down, or hold it out.
+    pub ask: Option<PutDownAsk>,
+}
+
+/// Where a thing that is put down is now.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Source {
+    /// In this hand, or in the first that holds anything (`humanity_systems::giving::HANDS`).
+    Hand(Option<&'static str>),
+    Pack(humanity_systems::giving::Goods),
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct PutDownAsk {
+    pub from: Source,
+    /// The key and the name of whoever it is held out to. None: it is put down for anybody.
+    pub to: Option<(String, String)>,
+}
+
+/// The card of a person one has turned to.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct PersonCard {
+    pub key: String,
+    pub name: String,
+    /// How many of the backpack's stack in this slot are to be given, where that is not all of them.
+    pub amounts: std::collections::BTreeMap<usize, u32>,
+}
+
 /// The ship generator's ZONE VIEW (engine/zone_view.rs, docs/design/ship-generator.md section 6):
 /// the world ship the home stands on, alone or with every size of ship beside it, whole or cut open.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -156,8 +195,7 @@ impl ZoneLook {
 pub struct WorldArea {
     pub show_hud: bool,
     /// What blocks sight for the HUD's labels and the walk-up target (v0.975; in three
-    /// dimensions since the review of ship homes increment 7, `ship::sight`), in the same world
-    /// frame the labels project in (station_off applied): the static sight spans (windows open)
+    /// dimensions since the review of ship homes increment 7, `ship::sight`), in ship metres: the static sight spans (windows open)
     /// + live CLOSED doors, each standing between its own heights, + the SOLID floor slabs, + the
     /// solid pieces (placed boxes and stairs, 2026-10-22). Rebuilt per frame by lib.rs. Empty = no occlusion (legacy layout, build editor, or not
     /// near the home).
@@ -183,6 +221,7 @@ pub struct WorldArea {
     pub drill_can: bool,
     /// What can be done at the door or the hurt the person stands at, if anything.
     pub attack_job: Option<JobView>,
+    pub giving: GivingView,
     /// Where the hits of this moment came from (2026-12-23).
     pub hit_marks: Vec<HitMark>,
     /// What the game guides you to now, if anything (Maps increment 4, rung 3): `Guide`.
@@ -221,15 +260,10 @@ pub struct WorldArea {
     /// Camera is below the sea surface (v0.903 diving): the HUD shows how
     /// deep.
     pub underwater: bool,
-    /// World-space offset the scene pass applies to home content (the
-    /// orbital station ride, v0.881). Labels/nameplates must project with
-    /// the SAME offset or they float where the home used to be (v0.911,
-    /// the ghost-markers half of the vanishing-home bug).
-    pub station_off: glam::Vec3,
-    /// The home's turn this frame (the engine's `home_rot`: the identity riding, the ship's
-    /// attitude off its frame, world frames 2.2a rung 6); labels project at
-    /// `home_rot * pos + station_off`, as the scene pass draws the home.
-    pub home_rot: glam::Quat,
+    /// Where the scene pass draws the home's contents this frame. Labels and nameplates must project
+    /// through the SAME frame or they float where the home used to be (v0.911, the ghost-markers half of
+    /// the vanishing-home bug).
+    pub home_frame: humanity_ship::home_frame::HomeFrame,
     /// The camera yaw at which true north lies, set each frame before the HUD
     /// draws (`station::compass_north_yaw`, 2026-10-21): 0 on a planet's
     /// ground, the hull's turn aboard, None in free space (no letters).
@@ -293,7 +327,7 @@ pub struct WorldArea {
     pub water_demand_lpm: f32,
     pub water_stored_l: f32,
     /// Tap-water items and litres per unit (data/containers/fluids.ron), so
-    /// the Crafting page counts what the tanks can supply (2026-09-26). Set by
+    /// the Workshop page counts what the tanks can supply (2026-09-26). Set by
     /// every load and reload of the registries (engine/registry_reload.rs `mirror`).
     pub tap_litres: std::collections::HashMap<String, f32>,
     /// Electric station types with no powered machine right now (2026-09-26).
@@ -316,6 +350,13 @@ pub struct WorldArea {
     pub zone_view: ZoneView,
     /// How the zone view draws: zone colours or materials (the X key); never saved.
     pub zone_look: ZoneLook,
+    /// Where the ship stands, by a star or between two (engine/zone_view.rs `take_stands` copies the save's word here).
+    pub ship_stands: humanity_ship::ship_lamps::Stands,
+    /// Where the Dev page's card asks for it to stand.
+    pub ship_stands_ask: Option<humanity_ship::ship_lamps::Stands>,
+    /// How far the homes on the ship's far plots stand at a ship detail of 1 (data/ship/drums.ron's
+    /// `far_plots`), for Settings > Graphics to say what the setting comes to; None before a ship is drawn.
+    pub homes_reach: Option<humanity_ship::plot_copies::Reach>,
     /// A showcase pin over drums.ron's world ship (`zone_view_ship`): a rig's vantage per size.
     pub zone_view_ship: Option<String>,
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
@@ -323,6 +364,8 @@ pub struct WorldArea {
     pub show_weather_panel: bool,
     /// Photo mode's knobs (pages/photo.rs, engine/photo_mode.rs).
     pub photo: crate::gui::pages::photo::PhotoState,
+    /// The screenshot key was pressed: this frame is a picture (engine/pictures.rs).
+    pub picture_asked: bool,
     /// True while the panel is driving the weather (random rolls suspended).
     pub weather_manual: bool,
     pub weather_pick_condition: humanity_systems::weather::WeatherCondition,
@@ -386,12 +429,13 @@ pub struct WorldArea {
     pub star_catalog_installed: [Option<u64>; 2],
     /// Ultra Milky Way glow download (2026-07-11): same plumbing as the star catalog
     /// fields above but for the single downloadable galaxy_glow_ultra.png (16384x8192,
-    /// ~99 MB). The Settings > Graphics glow chooser sets the request bools; lib.rs
-    /// consumes them (it owns data_dir + the download thread). Progress =
-    /// (downloaded_bytes, total_bytes, stage); None = no download running.
-    pub galaxy_glow_download: bool,
+    /// ~99 MB). The Settings > Graphics glow chooser sets the requests; engine/sky_downloads.rs
+    /// takes them. True: a person pressed Download, so it is drawn once it is in; false: it comes
+    /// by itself (src/gui/new_packs.rs) and changes no choice. Progress = (that, (downloaded_bytes,
+    /// total_bytes, stage)); None = no download running.
+    pub galaxy_glow_download: Option<bool>,
     pub galaxy_glow_remove: bool,
-    pub galaxy_glow_dl: Option<std::sync::Arc<std::sync::Mutex<(u64, u64, SkyDownload)>>>,
+    pub galaxy_glow_dl: Option<(bool, std::sync::Arc<std::sync::Mutex<(u64, u64, SkyDownload)>>)>,
     /// Installed size in bytes of data/galaxy_glow_ultra.png; None = not downloaded.
     /// Refreshed by lib.rs at init and after download/remove, not polled per frame.
     pub galaxy_glow_installed: Option<u64>,
@@ -415,11 +459,15 @@ pub enum SkyDownload {
     Done,
     /// It stopped, and why.
     Failed(String),
+    /// What arrived is not the published file: deleted, never used.
+    NotThePublished,
+    /// Asked to go no further; what arrived is kept (src/gui/new_packs.rs, on a connection paid by the amount).
+    Stopping,
 }
 
 impl SkyDownload {
     pub fn failed(&self) -> bool {
-        matches!(self, Self::Failed(_))
+        matches!(self, Self::Failed(_) | Self::NotThePublished)
     }
 
     pub fn words(&self) -> String {
@@ -428,8 +476,10 @@ impl SkyDownload {
             Self::Connecting => t("chat.left_panel.connecting").to_string(),
             Self::Downloading => t("graphics.sky_download.downloading").to_string(),
             Self::Verifying => t("graphics.sky_download.verifying").to_string(),
+            Self::Stopping => t("graphics.sky_download.stopping").to_string(),
             Self::Done => t("tasks.status_done").to_string(),
             Self::Failed(why) => tf("graphics.sky_download.failed", &[("why", why)]),
+            Self::NotThePublished => tf("graphics.sky_download.failed", &[("why", &t("graphics.sky_download.why_not_published"))]),
         }
     }
 }
@@ -447,6 +497,7 @@ impl Default for WorldArea {
             attack: None,
             drill_can: false,
             attack_job: None,
+            giving: Default::default(),
             hit_marks: Vec::new(),
             #[cfg(feature = "native")]
             guide: None,
@@ -454,8 +505,7 @@ impl Default for WorldArea {
             own_home_live: false,
             underwater: false,
             underwater_depth_m: 0.0,
-            station_off: glam::Vec3::ZERO,
-            home_rot: glam::Quat::IDENTITY,
+            home_frame: humanity_ship::home_frame::HomeFrame::at(glam::Vec3::ZERO),
             compass_north_yaw: Some(0.0),
             world_entered: false,
             world_running: false,
@@ -499,9 +549,13 @@ impl Default for WorldArea {
 
             zone_view: ZoneView::Ship,
             zone_look: ZoneLook::Materials,
+            ship_stands: Default::default(),
+            ship_stands_ask: None,
+            homes_reach: None,
             zone_view_ship: None,
             show_weather_panel: false,
             photo: Default::default(),
+            picture_asked: false,
             weather_manual: false,
             weather_pick_condition: humanity_systems::weather::WeatherCondition::Clear,
             weather_pick_intensity: 0.0,
@@ -523,7 +577,7 @@ impl Default for WorldArea {
             star_catalog_remove: None,
             star_catalog_dl: None,
             star_catalog_installed: [None; 2],
-            galaxy_glow_download: false,
+            galaxy_glow_download: None,
             galaxy_glow_remove: false,
             galaxy_glow_dl: None,
             galaxy_glow_installed: None,

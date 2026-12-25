@@ -255,7 +255,9 @@ fn a_copy_removed_here_is_remembered_and_nothing_else_is() {
     copy(Some("bot_deploy_bot"), now);
     copy(Some("bot_deploy_bot"), now + 1);
     copy(None, now + 2);
-    copy(Some("bot_deploy_bot"), 1_000); // long ago
+    copy(Some("bot_deploy_bot"), 1_000); // long ago, in #announcements, which is kept whole (BUG-469)
+    let _ = db.create_channel("lounge", "lounge", None, "test", PostLevel::Members);
+    db.store_federated_message("lounge", "Ann", "origin", "hello", 2_000, r#"{"from_key":"ann"}"#, "origin").unwrap();
     assert!(db.delete_message("origin", now).unwrap(), "a moderator here removes the first copy");
     assert!(db.delete_message("origin", now + 2).unwrap(), "and the one kept from before copies named their author");
     assert!(db.fed_message_delete("origin", "bot_deploy_bot", now + 1).unwrap(), "the origin deletes the second");
@@ -266,9 +268,12 @@ fn a_copy_removed_here_is_remembered_and_nothing_else_is() {
     // The test's own upload folders, never the relay's real data/uploads (nothing is in them).
     let scratch = std::env::temp_dir().join(format!("hos_hist_removed_{}", std::process::id()));
     let folders = crate::relay::storage::files::Folders { uploads: &scratch, members: &scratch, resume: &scratch, waiting: &scratch };
-    db.expire_messages_in(30, folders).unwrap();
+    db.set_channel_keep_minutes(ROOM, 0).unwrap(); // as the default channels' file has it
+    db.expire_rooms_in(30 * 1_440, folders).unwrap();
     let known = db.fed_stamps_known("origin", ROOM, 0, u64::MAX, 16).unwrap();
-    assert!(!known.iter().any(|k| k.0 == 1_000), "the expiry of old messages leaves no trace: {known:?}");
+    assert!(known.contains(&(1_000, "bot_deploy_bot".to_string())), "an old announcement is still held: {known:?}");
+    let lounge = db.fed_stamps_known("origin", "lounge", 0, u64::MAX, 16).unwrap();
+    assert!(!lounge.iter().any(|k| k.0 == 2_000), "the expiry of old messages leaves no trace: {lounge:?}");
 }
 
 /// A CHANNEL'S HISTORY SERVES THE COPIES OF A LINKED SERVER'S POSTS WITH ITS OWN, BY ROW. A page of

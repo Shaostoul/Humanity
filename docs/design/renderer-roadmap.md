@@ -92,7 +92,7 @@ has a design of its own elsewhere, which this plan had not named.
 | # | What is missing | How | Cost | Needs |
 |---|---|---|---|---|
 | 1 | Furniture, crops and near trees sparkle far away and blur up close: a model's picture has no smaller copies (`src/renderer/materials.rs`, `mip_level_count: 1`) and is held to 1,024 pixels (`src/assets/mod.rs`) | **Built 2026-12-22 but for BC7** (`src/renderer/model_materials.rs`, `picture_levels`): smaller copies, 8x anisotropy, and leaves that keep their cover, for every model, plant and photographed tree. BC7: [blender-models.md](blender-models.md), rung 4 | about 0 ms, a third more picture memory before BC7 | Nothing |
-| 2* | A lit campfire warms you and shows no flame, light or smoke | F3 to F6 of `docs/design/fire-props-and-combustion.md` | 0.3 to 0.6 ms | General particles (`docs/design/visual-effects.md`, block 2) |
+| 2* | A lit campfire warms you, and since 2026-12-23 shows flames, sparks, smoke and light (one effect); the fire is not simulated | F3 to F6 of `docs/design/fire-props-and-combustion.md` | 0.3 to 0.6 ms | General particles (`docs/design/visual-effects.md`, block 2) |
 | 3 | On a planet, rain falls through a roof: only the surface mode and the height stop it (`src/engine/frame_particles.rs`) | A height map from above; drops stop at it | about 0.1 ms | Nothing |
 | 4 | **Built** (2026-12-23, [open-sky.md](open-sky.md)): each place on a planet is lit by the sky it sees, and sunlit ground lights what is over it. Light probes are not built | | | |
 | 5* | **Built** (2026-12-23, [open-sky.md](open-sky.md)): rain wets what is open to the sky, fills hollows and dries; snow settles and melts | | | |
@@ -953,8 +953,10 @@ what its gloss sends off, and what it mirrors in one full-screen pass. The code 
   exposure is multiplied in once, as the pass writes it.
 - **After the near shade** (rung 9), which dims only the light a surface had until then, and before the sea near
   the eye, whose copy of the picture has the reflections in it.
-- **Skin, cloth, a clear coat and an eye** light their own gloss (rung 4, `finish_ambient`), so the pass leaves
-  them alone: they show their room as a box, without its furniture.
+- **Skin, a clear coat and an eye** leave the pass their upper layer (2026-12-25, `finish_mirror` in
+  `88-surface-finishes.wgsl`): an eye's wet has the room and its window in it, and a face in the shade the light of
+  what stands before it, more of it toward its edges. Until then skin's shine was the light on it over again, the same
+  from every side, which is why a face in the shade was flat. Cloth keeps the shine of its fibres.
 - **Left as it was:** see-through surfaces (they write no surface target), mirrors and camera screens (no
   pass follows them), and everything with the setting off. In those a model with its own metal and gloss
   still reflects its room, in its own shader.

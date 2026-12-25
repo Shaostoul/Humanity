@@ -285,7 +285,7 @@ pub fn lay_over_value(cfg: &mut Map<String, Value>, overlay: &Map<String, Value>
 
 /// Two JSON values the same setting? Numbers within float rounding (an f32 setting written back
 /// is not bit-equal to the f64 the preset file holds).
-fn same(a: &Value, b: &Value) -> bool {
+pub(crate) fn same(a: &Value, b: &Value) -> bool {
     match (a.as_f64(), b.as_f64()) {
         (Some(x), Some(y)) => (x - y).abs() <= 1e-6 * x.abs().max(y.abs()).max(1.0),
         _ => a == b,

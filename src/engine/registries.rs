@@ -128,7 +128,7 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         });
         put(store, data_dir, FILE, DATA_KEY, |b: &[u8]| PracticeQuality::from_json(b, &guides));
     }
-    put(store, data_dir, "equipment.csv", "equipment_registry", humanity_systems::economy::EquipmentRegistry::from_csv);
+    put(store, data_dir, "equipment.csv", "equipment_registry", humanity_systems::equipment::EquipmentRegistry::from_csv);
     // CreatureRegistry (v0.751, ladder rung 7): creatures.csv finally gets
     // its loader. Read by the livestock spawn + walk-up collect bridges.
     put(store, data_dir, "creatures.csv", "creature_registry", humanity_systems::livestock::CreatureRegistry::from_csv);
@@ -142,6 +142,8 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
         use humanity_systems::hit_feel as feel;
         put(store, data_dir, feel::FILE, feel::KEY, feel::HitFeel::from_ron);
     }
+    // Putting a thing down and picking one up (2026-12-23, engine/giving.rs).
+    put(store, data_dir, humanity_systems::giving::FILE, humanity_systems::giving::FILE, humanity_systems::giving::Rules::from_ron);
     // What each kept animal eats and drinks, and what going without does
     // (2026-10-12, first-hour audit S6). Read by the livestock tick.
     {
@@ -255,33 +257,7 @@ pub(crate) fn load_data_registries(store: &mut DataStore, data_dir: &Path) {
     // VehicleKitRegistry: which inventory KIT item deploys into which vehicle
     // (economy Phase 2 Stage 1). Read by VehicleSystem's deploy arm + the
     // deployed-vehicle render pass.
-    // TradeGoodsRegistry (v0.747, ladder rung 3): base credit values for the
-    // vendor economy. Read by the vendor bridge + the vendor modal.
-    match load_data_or_embedded(data_dir, "trade_goods.ron", humanity_systems::economy::TradeGoodsRegistry::from_ron) {
-        Ok(reg) => {
-            // The parts prices that cap what a better craft grade fetches
-            // (BUG-146), from the items and recipes loaded above. With
-            // either missing nothing can be crafted, so there is no loop
-            // to stop and the goods go in without them.
-            let reg = match (
-                store.get::<humanity_systems::inventory::ItemRegistry>("item_registry"),
-                store.get::<humanity_systems::crafting::RecipeRegistry>("recipe_registry"),
-            ) {
-                (Some(items), Some(recipes)) => reg.with_parts_prices(data_dir, items, recipes),
-                _ => {
-                    log::warn!("trade goods loaded without items or recipes: no parts prices, every grade paid in full");
-                    reg
-                }
-            };
-            log::info!(
-                "Loaded {} trade goods from trade_goods.ron ({} with a parts price)",
-                reg.len(),
-                reg.parts.len()
-            );
-            store.insert("trade_goods_registry", reg);
-        }
-        Err(e) => log::warn!("{e}; vendors disabled"),
-    }
+    put(store, data_dir, humanity_systems::stores::FILE, humanity_systems::stores::KEY, humanity_systems::stores::Stores::parse);
     match load_data_or_embedded(data_dir, "vehicles/kits.ron", humanity_systems::vehicles::VehicleKitRegistry::from_ron) {
         Ok(reg) => {
             log::info!("Loaded {} vehicle kits from vehicles/kits.ron", reg.len());
@@ -353,36 +329,6 @@ pub(crate) fn seed_registry_state(store: &mut DataStore) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// BUG-146 (2026-10-05): the trading post the game loads caps a better
-    /// grade by the parts price. The economy's own checks build the registry
-    /// with its parts prices themselves, so without this one the game could
-    /// load trade goods without them, paying every grade in full (the money
-    /// loop), and every check would still pass. Loaded here through
-    /// `load_data_registries`, the game's own loader, from the shipped data.
-    ///
-    /// Seen red with the parts prices left out of the load:
-    ///   the game's trading post has no parts price for the hammer
-    #[test]
-    fn the_loaded_trading_post_caps_a_grade_by_its_parts() {
-        let mut store = DataStore::new();
-        load_data_registries(&mut store, &std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"));
-        let goods = store
-            .get::<humanity_systems::economy::TradeGoodsRegistry>("trade_goods_registry")
-            .expect("the trade goods load");
-        let levels = store
-            .get::<humanity_systems::crafting::quality::QualityLevels>("quality_levels")
-            .expect("the grades load");
-        let made = goods.parts_price("hammer_0").expect("the game's trading post has no parts price for the hammer");
-        let by_hand = made.by_hand.expect("nobody makes the hammer by hand");
-        let top = levels.levels.len() as u8;
-        let master = goods.vendor_buy_price_graded("hammer_0", top, Some(levels)).expect("it buys a masterwork hammer");
-        assert!(
-            (master as f64) < by_hand,
-            "a masterwork hammer fetches {master} at the loaded trading post, making one by hand costs {by_hand:.2} there"
-        );
-        assert!(goods.parts.len() >= 60, "only {} goods have a parts price", goods.parts.len());
-    }
 
     // ── A data folder older than the game (BUG-163) ──
 

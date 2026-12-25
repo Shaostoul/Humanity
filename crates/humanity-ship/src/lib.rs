@@ -21,13 +21,15 @@ pub(crate) use humanity_core::det_math;
 pub mod assembly;
 /// Where the homes are on a ship: a plot and what is under it.
 pub mod at_home;
-/// Where a piece built in the shared world is kept: a plot (`plot:p3`) or a shared space
+/// Where a piece built in the shared world is kept: a plot (`plot:r0-38-0`) or a shared space
 /// (`zone:commons`), and what lies inside one (increment 5 of
 /// docs/design/ship-homes-and-logistics.md).
 pub mod build_frames;
+pub mod clear_vessels;
 pub mod conduits;
 /// What a pipe, hose or cable is made of, as drawn today: today's four conduit kinds over the one
 /// material catalog (`humanity_core::run_materials`, data/piping/pipe_materials.ron).
+pub mod pipe_flow;
 pub mod pipe_materials;
 /// The "to code" rules for runs and the profiles that group them (data/piping/run_rules.ron;
 /// spline routing rung 0, 2026-11-02). Data only until rung 8 evaluates them.
@@ -48,14 +50,29 @@ pub mod gardens;
 /// A home's outside as its plot finishes it: the roof coverings and the frames round its doors and
 /// windows.
 pub mod greenhouse;
+pub mod half_turn;
+pub mod home_cells;
 pub mod home_exterior;
+pub mod home_frame;
 /// A hedge or a dry-stone wall on a plot's edges, in place of its design's boards.
 pub mod home_fence;
+/// A hedge's leaves close by, laid along it in pieces.
+pub mod hedge_leaves;
+/// The boxes of flowers under a house's windows and the tubs beside its doors.
+pub mod window_flowers;
+/// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
+pub mod stones;
+/// A dry-stone wall laid of them, stone by stone.
+pub mod stone_wall;
+/// The grass and the flowers that grow on a ground, in patches (data/ship/lawns.ron).
+pub mod lawns;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
 pub mod home_variety;
 pub mod house_move;
+/// The room two homes back to back share (data/homes/joined.ron).
+pub mod joined;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;
@@ -128,6 +145,15 @@ pub mod drums;
 /// data/ship/looks.ron: how each material of the generated ships is drawn in the zone view's
 /// materials look (goal 2, 2026-12-18: welded plates, glass panes, grass and soil, water).
 pub mod ship_looks;
+/// The whole generated ship as one small model file, for its spec sheet's picture
+/// (docs/design/spec-sheets.md, rung 1).
+pub mod ship_model;
+/// data/ship/street_lamps.ron: the lamps along every street of a ring (ship generator rung 3g).
+pub mod street_lamps;
+/// data/ship/pasture_fence.ron: the fence and gates round the herds' grass (docs/design/ship-animals.md, rung 3).
+pub mod pasture_fence;
+/// data/ship/barracks.ron: bunks for good and in an emergency (docs/design/home-grid.md section 11.7).
+pub mod barracks;
 /// data/ship/sunline.ron: the generated ship's own light, one shared day from each ring's axis
 /// (master plan 3.2 and 3.13; ship generator rung 3).
 pub mod sunline;
@@ -137,14 +163,22 @@ pub mod ship_lamps;
 /// How much of the far side's light reaches a spot of a ring's deck through its roofs, for the light
 /// in the shade there (ship generator rung 3f).
 pub mod ring_shade;
+/// The roof's bars seen from too far off to be drawn: which part of the glass each hides.
+pub mod roof_lines;
+/// The roofed halls that stand open to a garden on one side, found by their roofs (the room light asks).
+pub mod open_halls;
 pub mod ring_ground;
-pub mod edge_walls;
+/// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
+/// docs/design/ship-generator.md section 11).
+pub mod floor;
 /// The world ship's places: its homes' plots, its streets and spine, and the shared places of
 /// data/ship/shared_places.ron, on its generated ring's cells (the ship generator's goal 3).
 pub mod ring_plots;
 /// A home and its garden drawn once from straight above, for the ring's far floor (ship generator
 /// rung 3b).
 pub mod plot_bake;
+/// The streets, front walks and paths people walk out of doors, and the look they are laid in.
+pub mod paved_ways;
 /// Which home's picture stands on each cell of the ring's far floor (ship generator rung 3b).
 pub mod plot_floor;
 /// The homes that stand on the plots past the drawn dozen: their pieces, bent to the ring's floor, and
@@ -169,6 +203,10 @@ pub mod wall_collision;
 /// rung 1, 2026-11-13, docs/design/crowd-navigation.md): the navigation mesh built from the walls,
 /// doors, floors and furniture, the path over it, and the avoidance between people.
 pub mod crowd_nav;
+/// A town's people through the day (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who
+/// is on a town square at a moment and where, worked out alike on every computer from a data file, the
+/// ship's walls and the clock, with nothing sent.
+pub mod town_life;
 pub mod room_types;
 /// Respawners as places: where a person wakes after a death (game-setting-and-intro.md 5.6).
 pub mod respawners;
@@ -186,6 +224,7 @@ pub mod machines;
 pub mod station;
 /// The trams on the lower deck: their stops, where each car is at any moment, and the ride.
 pub mod tram;
+pub mod zone_finder;
 
 // Tests of the crates below that reach the ship to do it, moved up from beside their code (the crate
 // split, 2026-10-31, docs/design/crate-split.md): crossing_tests.rs.

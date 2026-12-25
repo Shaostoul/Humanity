@@ -47,7 +47,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
     if let Some(ask) = state.gui_state.acting.pending_attack_ask.take() {
         attacks::with(&state.data_store, |a| a.ask = Some(ask));
     }
-    let ship = state.gui_state.build.ship_structure.as_ref();
+    let ship = state.gui_state.build.ship_zones();
     let (Some(runs), Some(ship), Some(ways)) = (runs(state), ship, state.data_store.get::<Ways>(attacks::WAYS_KEY)) else {
         state.data_store.remove(AttackGround::KEY);
         return;
@@ -58,7 +58,7 @@ pub(crate) fn refresh(state: &mut EngineState) {
         level: Level::from_level(state.gui_state.prefs.settings.level("attacks")).unwrap_or_default(),
         fighting: crate::engine::attack_jobs::fighting(state),
         people: feet.into_iter().collect(),
-        places: humanity_systems::attack_told::places(ways, |id| ship.zones.iter().find(|z| z.id == id).map(|z| z.origin_vec())),
+        places: humanity_systems::attack_told::places(ways, |id| ship.index_of(id).map(|zi| ship.ship.zones[zi].origin_vec())),
     };
     state.data_store.insert(AttackGround::KEY, ground);
 }

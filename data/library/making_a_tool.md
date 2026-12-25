@@ -527,7 +527,7 @@ In the game, tools are something you make, use up and make again.
   (`data/machines/home_cell.ron`), but no forge: Build Forge makes one by
   hand from 17 Stone Bricks and 12 kg of iron at Masonry level 3.
 - **Your home's printer makes them too.** A metal printer stands in the
-  same pod. Pick a Print recipe on the Avatar page's Crafting section,
+  same pod. Pick a Print recipe on the Workshop page,
   such as Print Hammer, and under "On your machine" choose how many and
   press Print. The printer makes them by itself from Steel Beads in home
   storage, one after another, also while you are away. A print is always
@@ -563,10 +563,10 @@ In the game, tools are something you make, use up and make again.
 - **Play mode.** The game starts in the Normal play mode (Settings >
   Gameplay > Play mode), where crafting uses up its materials and wears
   its tools. The materials come from the home's store, from rock the
-  drone brings and your refinery takes apart, from the trading post, and
+  drone brings and your refinery takes apart, from the ship's stores, and
   from what you smelt and saw yourself. In Creative, or in Dev if you choose it, crafting uses
   up no materials and wears no tools while the Avatar page's Creative
-  mode switch is on. In every mode the Avatar page's Crafting section asks for the
+  mode switch is on. In every mode the Workshop page asks for the
   materials to be in your backpack or the home's storage, the tools in
   your backpack, and the workbench or forge to be where you are, before
   it lets you press Craft; a recipe that needs a skill level still needs
@@ -742,7 +742,7 @@ were read on 4 October 2026.
 - The Play mode setting and what it frees (`PlayMode` and
   `play_mode_allows` in `src/config.rs`); tool checks, wear and the
   stocking of every recipe input in `crates/humanity-systems/src/crafting/mod.rs`; the
-  Crafting section's own checks in `src/gui/pages/crafting.rs`; the "Stock
+  Workshop page's own checks in `src/gui/pages/crafting.rs`; the "Stock
   all materials" and "Every skill to Master" buttons and the "Cheats on"
   switch on the Cheats page (`src/gui/pages/cheats.rs`; `cheats_enabled`
   in `data/gui/theme.ron`).

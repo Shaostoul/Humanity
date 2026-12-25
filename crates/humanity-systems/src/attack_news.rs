@@ -1,6 +1,6 @@
 //! WHAT HAPPENED IN AN ATTACK, for whoever it is for (alien invasions rung 5a, 2026-12-23;
 //! docs/design/alien-invasions.md, section 10). `attacks::AttackSystem` decides, and says each thing here once
-//! as it happens; a person's own game turns it into words, sounds, practice and pay (`tell`). In your own world
+//! as it happens; a person's own game turns it into words, sounds and practice (`tell`). In your own world
 //! that is the same game in the same step. A server sends it instead, and every game tells its own person in
 //! their own language.
 
@@ -37,7 +37,7 @@ pub enum News {
 }
 
 /// Tell the person at this computer.
-pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataStore) {
+pub fn tell(a: &mut Attacks, news: &News, data: &DataStore) {
     let way = |id: &str| data.get::<Ways>(WAYS_KEY).and_then(|w| w.get(id));
     let place = |id: &str| way(id).map(|w| words::t_dyn(&w.place).to_string()).unwrap_or_default();
     let door = |w: &Way| data.get::<AttackGround>(AttackGround::KEY)?.at(w, w.door);
@@ -80,18 +80,15 @@ pub fn tell(a: &mut Attacks, news: &News, world: &mut hecs::World, data: &DataSt
         News::Did { job, at, last, acting } => {
             let Some(job) = jobs.and_then(|j| j.get(job)) else { return };
             skills::practice(data, &job.practice, None);
-            if !acting {
-                attack_jobs::pay(world, job.pays);
-            }
             match (&job.does, at) {
-                (Does::Mend(_), Target::Door(id)) if *last => notices::world(data, words::tf("attack.you_mended", &[("place", &place(id)), ("credits", &job.pays)])),
+                (Does::Mend(_), Target::Door(id)) if *last => notices::world(data, words::tf("attack.you_mended", &[("place", &place(id))])),
                 (Does::Treat(..), Target::Hurt(who)) if *last => {
                     let key = if *acting { "attack.drill_treated" } else { "attack.you_treated" };
-                    notices::world(data, words::tf(key, &[("who", who), ("credits", &job.pays)]));
+                    notices::world(data, words::tf(key, &[("who", who)]));
                 }
                 _ => {}
             }
         }
-        News::Thanks { did, stopped, drill } => attack_jobs::thank(did, *stopped, *drill, world, data),
+        News::Thanks { did, stopped, drill } => attack_jobs::thank(did, *stopped, *drill, data),
     }
 }

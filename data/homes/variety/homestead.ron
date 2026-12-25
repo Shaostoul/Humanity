@@ -1,15 +1,19 @@
-// HumanityOS HOME VARIETY: the homestead's recipe (docs/design/home-grid.md section 13.1). Every
-// homestead plot of the ship is dealt one option of each choice by its share of the weights, in an
-// order set by the ship's id, the plot's id and the choice (crates/humanity-ship/src/home_variety.rs,
-// `plot_looks`): a plot keeps its picks from run to run, and every computer deals it the same. One file a home kind, named after the
-// kind (data/homes/<kind>.ron's).
+// HumanityOS HOME VARIETY: the homestead's recipe (docs/design/home-grid.md section 13.1). It makes a number of
+// model homes, each with one option of every choice by its share of the weights, and every homestead plot of
+// the ship is one of them (crates/humanity-ship/src/home_variety.rs): a plot is the same home from run to run, on every
+// computer, near and far. No two homes side by side, back to back or across the street are the same model. One file a
+// home kind, named after the kind (data/homes/<kind>.ron's).
 //
-// Edit it in Notepad. An option's weight is how often it is picked against the others in its
+// Edit it in Notepad. `models` is how many different homes there are. Every one more keeps a picture of
+// itself for the homes far away, 4.2 MB of the graphics card's memory, and is made when the game starts. Keep it
+// even, so each is as common as the next; 14 shares out the garden's weights exactly.
+//
+// An option's weight is how often it is picked against the others in its
 // choice: 2 is twice as often as 1, 0 never. Add an option or change a weight, and on the next run
-// the plots are dealt again.
+// the homes are dealt again.
 //
-// `unless` lists what an option never goes with, each (choice, option): a plot dealt both trades it
-// with another plot.
+// `unless` lists what an option never goes with, each (choice, option): a home dealt both trades it
+// with another.
 //
 // The choices so far:
 // - design: which house stands on the plot, a file of data/homes/shipped/ (homestead.ron's own header
@@ -22,7 +26,10 @@
 // - walls, roof, fence, tint: how the house and its fences are finished. data/homes/finishes.ron says
 //   what each one is. The tint paints the door and window frames, the roof's edges and whatever else
 //   that file says is painted.
+// - flowers: what grows in the boxes under the windows and the tubs beside the doors, a row of the same file. One home
+//   in fourteen has none.
 (
+    models: 14,
     choices: [
         (choice: "design", options: [
             (pick: "homestead", weight: 2.0),
@@ -41,6 +48,7 @@
         (choice: "walls", options: [
             (pick: "timber_boards", weight: 1.0),
             (pick: "painted_boards", weight: 2.0),
+            (pick: "painted_render", weight: 3.0),
             (pick: "lime_render", weight: 1.0),
             (pick: "brick_slips", weight: 1.0),
             (pick: "steel_sheet", weight: 1.0),
@@ -66,16 +74,31 @@
             (pick: "barn_red", weight: 1.0),
             (pick: "bone", weight: 1.0),
             // Black on a whole wall or fence, in the shade: here it paints only frames and roof edges.
-            (pick: "charcoal", weight: 1.0, unless: [("walls", "painted_boards"), ("walls", "steel_sheet"), ("fence", "painted_boards")]),
+            (pick: "charcoal", weight: 1.0, unless: [("walls", "painted_boards"), ("walls", "painted_render"), ("walls", "steel_sheet"), ("fence", "painted_boards")]),
+            (pick: "coral", weight: 2.0),
+            (pick: "lavender", weight: 2.0),
+            (pick: "mint", weight: 2.0),
             (pick: "mist_blue", weight: 1.0),
             (pick: "moss", weight: 1.0),
             (pick: "ochre", weight: 1.0),
             (pick: "plum", weight: 1.0),
+            (pick: "raspberry", weight: 2.0),
             (pick: "sage", weight: 1.0),
+            (pick: "sky_blue", weight: 2.0),
             (pick: "slate_blue", weight: 1.0),
             (pick: "straw", weight: 1.0),
+            (pick: "sunflower", weight: 2.0),
             (pick: "teal", weight: 1.0),
             (pick: "terracotta", weight: 1.0),
+        ]),
+        (choice: "flowers", options: [
+            (pick: "daisies", weight: 2.0),
+            (pick: "geraniums", weight: 3.0),
+            (pick: "lobelias", weight: 1.0),
+            (pick: "marigolds", weight: 2.0),
+            (pick: "mixed", weight: 3.0),
+            (pick: "none", weight: 1.0),
+            (pick: "petunias", weight: 2.0),
         ]),
     ],
 )

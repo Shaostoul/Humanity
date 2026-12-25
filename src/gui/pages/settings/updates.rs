@@ -59,7 +59,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if state.updates.updater.channel == UpdateChannel::AlwaysLatest {
             ui.add_space(theme.spacing_sm);
             ui.label(RichText::new(t("app_update.how_often")).color(theme.text_secondary()));
-            let chosen = state.updates.updater.check_every.clone();
+            let chosen = crate::updater::choices::every(&state.updates.updater.check_every).id.clone();
             for choice in &crate::updater::choices::check_every().choices {
                 if ui.radio(chosen == choice.id, t_dyn(&choice.words)).hint_dyn(&choice.hint).clicked() && chosen != choice.id {
                     state.updates.updater.set_check_every(&choice.id);
@@ -178,7 +178,7 @@ pub(crate) fn draw_updates_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
         if let Some(d) = update_offer::detail(&state.updates.updater) {
             ui.label(RichText::new(d).size(theme.font_size_small).color(theme.text_muted()));
         }
-        // The version the person went back from (src/updater/way_back.rs): not installed by itself again,
+        // The version the person went back from (crates/humanity-first, way_back.rs): not installed by itself again,
         // and where the copy of their files is.
         if let Some(r) = &state.updates.updater.went_back {
             let words = match &r.copy {

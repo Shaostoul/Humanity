@@ -18,6 +18,7 @@
 use crate::moves::MoveDecl;
 use crate::ship_structure::ShipStructure;
 use crate::structure::{in_footprint, structure_type, StructureKind};
+use crate::zone_finder::Zones;
 use glam::Vec3;
 
 /// One way through a transit link: from the pad `from` to the pad `to`, both in zone `zone`
@@ -48,50 +49,12 @@ impl ShipStructure {
     /// teleporter of the same zone body. Not the home while it is put away (a guest's home,
     /// increment 2): nobody stands there.
     pub fn transit_links(&self) -> Vec<TransitLink> {
-        let mut out = Vec::new();
-        for (zi, zone) in self.zones.iter().enumerate() {
-            if self.is_away_home(zi) {
-                continue;
-            }
-            let o = zone.origin_vec();
-            let body = &zone.body;
-            for (i, ps) in body.structures.iter().enumerate() {
-                let Some(ty) = structure_type(&ps.type_id) else { continue };
-                if ty.kind != StructureKind::Teleporter {
-                    continue;
-                }
-                let Some(j) = body.pair_index(i) else { continue };
-                let partner = &body.structures[j];
-                if partner.type_id != ps.type_id || j == i {
-                    continue;
-                }
-                let at = |p: (f32, f32, f32)| Vec3::new(p.0, p.1, p.2) + o;
-                out.push(TransitLink {
-                    zone: zone.id.clone(),
-                    from: ps.id.clone(),
-                    to: partner.id.clone(),
-                    from_at: at(ps.pos),
-                    to_at: at(partner.pos),
-                    from_yaw: ps.rot_deg.to_radians(),
-                    reach_m: crate::det_math::hypot(ty.size.0 * 0.5 + 0.05, ty.size.2 * 0.5 + 0.05),
-                });
-            }
-        }
-        out
+        links_of(self)
     }
 
-    /// The link whose entry pad a person with their eye at `p` stands in, if any: where a person
-    /// walking there is jumped to. In the pad's footprint across the floor AND on its storey (ship
-    /// homes increment 7): the shared storey rule (`moves::on_my_storey`, the pad's floor from half
-    /// a metre under the feet to 2.5 m over them), which is the rule the relay checks a declared
-    /// jump with (src/relay/handlers/move_check.rs), so the game never makes a jump the relay
-    /// corrects. A pad upstairs does not jump someone walking under it, nor one downstairs someone
-    /// walking over it; a body in the air over a pad (a jump) goes when it lands.
+    /// The link whose entry pad a person with their eye at `p` stands in, if any (`link_at`).
     pub fn transit_link_at(&self, p: Vec3) -> Option<TransitLink> {
-        self.transit_links().into_iter().find(|l| {
-            crate::moves::on_my_storey(p.y, l.from_at.y)
-                && structure_type("teleporter").is_some_and(|ty| in_footprint(ty, (l.from_at.x, l.from_at.y, l.from_at.z), l.from_yaw, p.x, p.z))
-        })
+        link_at(self, p)
     }
 
     /// The link of zone `zone` from pad `from` to pad `to`, if this ship has it: what the relay
@@ -99,6 +62,51 @@ impl ShipStructure {
     pub fn transit_link(&self, zone: &str, from: &str, to: &str) -> Option<TransitLink> {
         self.transit_links().into_iter().find(|l| l.zone == zone && l.from == from && l.to == to)
     }
+}
+
+/// `ShipStructure::transit_links`, for whoever asks every frame with the ship's rooms looked up.
+pub fn links_of<'a>(ship: impl Into<Zones<'a>>) -> Vec<TransitLink> {
+    let mut out = Vec::new();
+    for (_, zone) in ship.into().fitted() {
+        let o = zone.origin_vec();
+        let body = &zone.body;
+        for (i, ps) in body.structures.iter().enumerate() {
+            let Some(ty) = structure_type(&ps.type_id) else { continue };
+            if ty.kind != StructureKind::Teleporter {
+                continue;
+            }
+            let Some(j) = body.pair_index(i) else { continue };
+            let partner = &body.structures[j];
+            if partner.type_id != ps.type_id || j == i {
+                continue;
+            }
+            let at = |p: (f32, f32, f32)| Vec3::new(p.0, p.1, p.2) + o;
+            out.push(TransitLink {
+                zone: zone.id.clone(),
+                from: ps.id.clone(),
+                to: partner.id.clone(),
+                from_at: at(ps.pos),
+                to_at: at(partner.pos),
+                from_yaw: ps.rot_deg.to_radians(),
+                reach_m: crate::det_math::hypot(ty.size.0 * 0.5 + 0.05, ty.size.2 * 0.5 + 0.05),
+            });
+        }
+    }
+    out
+}
+
+/// The link whose entry pad a person with their eye at `p` stands in, if any: where a person
+/// walking there is jumped to. In the pad's footprint across the floor AND on its storey (ship
+/// homes increment 7): the shared storey rule (`moves::on_my_storey`, the pad's floor from half
+/// a metre under the feet to 2.5 m over them), which is the rule the relay checks a declared
+/// jump with (src/relay/handlers/move_check.rs), so the game never makes a jump the relay
+/// corrects. A pad upstairs does not jump someone walking under it, nor one downstairs someone
+/// walking over it; a body in the air over a pad (a jump) goes when it lands.
+pub fn link_at<'a>(ship: impl Into<Zones<'a>>, p: Vec3) -> Option<TransitLink> {
+    links_of(ship).into_iter().find(|l| {
+        crate::moves::on_my_storey(p.y, l.from_at.y)
+            && structure_type("teleporter").is_some_and(|ty| in_footprint(ty, (l.from_at.x, l.from_at.y, l.from_at.z), l.from_yaw, p.x, p.z))
+    })
 }
 
 #[cfg(test)]

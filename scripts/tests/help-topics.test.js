@@ -15,7 +15,7 @@
 //  2. Every topic a page names exists, and every alias points at a route that has topics (the
 //     desktop's own test, `every_native_page_alias_points_at_real_topics`, holds the same rule).
 //  3. Every topic has a title and at least one paragraph, and no paragraph uses an em dash
-//     (CLAUDE.md's writing style; the words people read).
+//     (CLAUDE.md's writing style; the words people read) or any tag but <strong>.
 
 const { test } = require('node:test');
 const assert = require('node:assert');
@@ -80,10 +80,13 @@ test('every topic a page names exists, and every alias has topics', () => {
   }
 });
 
+// Seen red 2026-12-24 with a <strong> of the file made an <em>: "topic identity uses <em".
 test('every topic has a title and words, written without em dashes', () => {
   for (const [id, t] of Object.entries(HELP.topics)) {
     assert.ok(typeof t.title === 'string' && t.title.length, `topic ${id} has no title`);
     assert.ok(Array.isArray(t.body) && t.body.length, `topic ${id} has no paragraphs`);
     for (const p of t.body) assert.ok(!p.includes('—'), `topic ${id} has an em dash: ${p.slice(0, 60)}`);
+    // Bold is the one tag a paragraph has: page-guide.js draws no other, and the desktop drops them all.
+    for (const m of t.body.join(' ').matchAll(/<\/?([a-z]\w*)|&\w+;/g)) assert.ok(m[1] === 'strong', `topic ${id} uses ${m[0]}`);
   }
 });

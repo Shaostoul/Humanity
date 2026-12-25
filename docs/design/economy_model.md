@@ -1,7 +1,6 @@
 # economy_model.md
 
-> **Related (2026-12-11):** the game's economy as built (credits, the trading post and its prices)
-> is [game-economy.md](game-economy.md). This document holds the principles an economy in HumanityOS
+> **Related (2026-12-24):** the game has no money: what it has instead is [ship-stores.md](ship-stores.md). This document holds the principles an economy in HumanityOS
 > is held to and makes no claim about the code, so it is not superseded by that one.
 
 ## Purpose

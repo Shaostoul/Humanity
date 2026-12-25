@@ -77,33 +77,25 @@ async fn a_name_is_changed_by_asking_and_never_by_signing_in() {
     assert_eq!(mine["name"], "QA-Tester", "told who they are: {mine}");
     let (mut settings, _, _) = sign_in(port, 1, Some("QA-Tester")).await;
     let (mut bob, _, _) = sign_in(port, 2, Some("Bob")).await;
-    *state.active_stream.write().await = Some(crate::relay::relay::ActiveStream {
-        streamer_key: key.clone(),
-        streamer_name: "QA-Tester".into(),
-        title: "Testing".into(),
-        category: "testing".into(),
-        started_at: 1,
-        viewer_keys: Default::default(),
-        peak_viewers: 0,
-        external_urls: Vec::new(),
-        db_id: None,
-    });
+    say(&mut bob, json!({ "type": "members_list" })).await;
+    assert_eq!(next_of(&mut bob, "members_page").await["more"], false, "Bob has the list open");
 
     say(&mut settings, json!({ "type": "name_change", "name": "Grok-Bot" })).await;
     for sock in [&mut settings, &mut chat] {
         let told = next_of(sock, "my_name").await;
         assert_eq!((told["name"].as_str(), told["was"].as_str(), told["refused"].as_str()), (Some("Grok-Bot"), Some("QA-Tester"), None), "every page of theirs: {told}");
     }
-    let shown = loop {
-        let list = next_of(&mut bob, "full_user_list").await;
-        assert!(!list.is_null(), "the list is sent again");
-        let names: Vec<String> = list["users"].as_array().unwrap().iter().map(|u| u["name"].as_str().unwrap().to_string()).collect();
-        if names.contains(&"Grok-Bot".to_string()) {
-            break names;
+    // (Bob is told of the new name at once; who signed in just before may be in the same message.)
+    let told = loop {
+        let told = next_of(&mut bob, "members").await;
+        assert!(!told.is_null(), "whoever has the list open is told");
+        if told["rows"].as_array().unwrap().iter().any(|u| u["name"] == "Grok-Bot") {
+            break told;
         }
     };
-    assert_eq!(shown, ["Bob", "Grok-Bot"], "everyone sees one person under the new name");
-    assert_eq!(next_of(&mut bob, "stream_info").await["streamer_name"], "Grok-Bot", "and so does their stream");
+    let id = humanity_protocol::did::code_of(&crate::relay::flood::key_id(&key));
+    let same = told["rows"].as_array().unwrap().iter().any(|u| u["name"] == "Grok-Bot" && u["id"] == id.as_str());
+    assert!(same && told["gone"] == json!([]), "one person under the new name, by the same id: {told}");
 
     // Another device, with the old name still saved, signs in: it is told the name, and changes nothing.
     let (_late, _, mine) = sign_in(port, 1, Some("QA-Tester")).await;

@@ -21,11 +21,12 @@
 .tint-yellow { --tint-bg: var(--section-yellow-bg); --tint-edge: var(--section-yellow); }
 
 /* The banner across the top. */
-#game-banner .game-tint-title { font-size: var(--text-sm); font-weight: 700; color: var(--text-secondary); margin-bottom: var(--space-xs); }
-#game-banner p { margin: 0 0 var(--space-sm); color: var(--text); max-width: 90ch; line-height: 1.45; }
+:is(#game-banner, #world-line-card) .game-tint-title { font-size: var(--text-sm); font-weight: 700; color: var(--text-secondary); margin-bottom: var(--space-xs); }
+:is(#game-banner, #world-line-card) p { margin: 0 0 var(--space-sm); color: var(--text); max-width: 90ch; line-height: 1.45; }
 .game-banner-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm) var(--space-lg); }
 .game-get { display: inline-block; padding: var(--space-xs) var(--space-md); border-radius: var(--radius); background: var(--accent); color: var(--text-on-accent); text-decoration: none; font-weight: 600; }
 .game-get:hover, .game-get:focus-visible { background: var(--accent-hover); }
+@media (pointer: coarse) { .game-get { display: inline-flex; align-items: center; min-height: var(--touch-target); box-sizing: border-box; } }
 .game-stuff { color: var(--text-secondary); font-size: var(--text-sm); }
 .game-stuff a { color: var(--accent); }
 

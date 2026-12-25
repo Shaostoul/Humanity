@@ -1,0 +1,48 @@
+/* money-view.css: the Money part of the Donate page (web/shared/money-view.js), as the app draws it
+   (src/gui/pages/money.rs). Linked by the Donate page and by Server settings, whose editor shows its owner
+   the same part before it is published. Every size and colour is a theme token (theme.css). */
+.money-part h2, .money-part h3, .money-part h4, .money-part h5, .money-part p { margin: 0; font-weight: 400; }
+.money-part h2, .money-part h3 { font-size: var(--text-xl); color: var(--text); }
+.money-part h4 { margin-top: var(--space-md); font-size: var(--text-base); color: var(--text-strong); }
+.money-part h5 { margin-top: var(--space-sm); font-size: var(--text-base); color: var(--text-strong); }
+.money-part h2, .money-part h3, .money-part p, .money-part li { overflow-wrap: anywhere; }
+/* A link to this part, or to one bar of it, stops with it clear of the top bar (on a touch screen the
+   whole page's scroll-padding in theme.css already does). */
+@media (pointer: fine) { .money-part, .money-part .money-bar { scroll-margin-top: calc(var(--hos-nav-h, 0px) + var(--space-md)); } }
+.money-card { margin: var(--space-sm) 0; }
+.money-part .money-card > p { margin-top: var(--space-xs); }
+.money-part .money-note { white-space: pre-line; }
+/* The page's own words after an owner's note start a paragraph of their own. */
+.money-part .money-note + p:not(.money-small) { margin-top: var(--space-xl); }
+.money-part .money-small { font-size: var(--text-sm); color: var(--text-secondary); }
+.money-now { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: var(--space-sm); margin: var(--space-xs) 0; }
+.money-big { font-size: var(--text-3xl); color: var(--text); }
+.money-list { margin: var(--space-xs) 0 0; padding: 0; list-style: none; }
+.money-list > li + li { margin-top: var(--space-xs); }
+.money-part .money-card > .hos-button { margin-top: var(--space-xs); }
+
+/* A bar is one button: a track, the share filled in from the left at a quarter of its side's colour (the
+   words stay readable on both halves), and a small triangle that turns when it is open. The share is
+   always written out as well. */
+.money-bar {
+  --share: 0%;
+  --fill: transparent;
+  display: flex; align-items: flex-start; gap: var(--space-sm);
+  box-sizing: border-box; width: 100%; padding: var(--card-padding);
+  border: var(--line); border-radius: var(--radius);
+  background: linear-gradient(to right, var(--fill) var(--share), transparent var(--share)) var(--bg-panel, var(--bg));
+  color: var(--text); font: inherit; font-size: var(--text-base); line-height: normal; text-align: left; cursor: pointer;
+}
+.money-bar.out { --fill: color-mix(in srgb, var(--info) 25%, transparent); }
+.money-bar.in { --fill: color-mix(in srgb, var(--success) 25%, transparent); }
+.money-bar:hover { border-color: var(--accent); }
+.money-bar::before { content: '\25BC' / ''; flex: none; width: 1em; color: var(--text-secondary); font-size: 10px; line-height: 1.6; text-align: center; transform: rotate(-90deg); }
+.money-bar[aria-expanded="true"]::before { transform: none; }
+.money-words { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; }
+.money-part .money-bar .money-small { color: var(--text); }
+.money-name, .money-strong { color: var(--text-strong); }
+.money-open { padding: var(--space-sm) var(--card-padding); }
+.money-open > .hos-button { margin-top: var(--space-sm); }
+.money-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-sm); }
+.money-quiet, .money-list .past, .money-list .past .money-strong { color: var(--text-secondary); }
+@media (forced-colors: active) { .money-bar { border: 1px solid; } }

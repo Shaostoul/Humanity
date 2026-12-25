@@ -23,6 +23,9 @@ pub mod attack;
 /// The crosshair, the bars, the cards and the words' edge, by the theme (the Theme page, 2026-12-23).
 #[path = "hud_look.rs"]
 pub(crate) mod look;
+/// A thing in reach that was put down, and the ring while one is (2026-12-23).
+#[path = "hud_giving.rs"]
+pub(crate) mod giving;
 /// The mark at the screen's edge towards where a hit came from (2026-12-23).
 #[path = "hud_hit.rs"]
 pub mod hit;
@@ -193,22 +196,13 @@ pub fn draw(
 
             // ── Health bar (top-left) ──
             let under = look::health(painter, theme, Pos2::new(16.0, 16.0), state.world.player_health, state.world.player_health_max, screen.width());
-            // ── Credits (under the health bar, v0.747) ──
-            text_shadowed(
-                painter,
-                Pos2::new(16.0, under + 6.0),
-                Align2::LEFT_TOP,
-                &format!("{} CR", state.market.wallet_credits),
-                12.0,
-                theme.accent(),
-            );
 
             // ── Survival needs + active quest (top-left, 2026-09-25) ──
             // The playable assessment's Tier A item 2: five things can kill
             // the player and the HUD showed one of them. Which rows show is
             // decided by `vital_rows` (pure, tested); drawing stacks them
-            // under the credits, then the quest, then the co-presence block.
-            let mut y = under + 24.0;
+            // under the health bar, then the quest, then the co-presence block.
+            let mut y = under + 6.0;
             for row in vital_rows(&state.world.vitals, state.prefs.settings.hud_vitals) {
                 y = draw_vital_row(painter, theme, y, &row);
             }
@@ -232,13 +226,17 @@ pub fn draw(
                 y += 16.0;
             }
 
-            // ── Shared-world co-presence (top-left, under credits, v0.774) ──
+            // ── Shared-world co-presence (top-left, v0.774) ──
             // Only shown once we've joined the relay's shared game world (in-world
             // + connected). Makes the mission-critical co-presence legible: you can
             // see you're in the VPS shared session and watch when someone else
             // joins. The roster comes from GuiState, mirrored from the ECS each
             // frame by the multiplayer block in lib.rs.
-            if state.world_people.copresence_active {
+            if let Some((whose, key)) = state.homes.look.hud_lines(&crate::gui::home_look::keys(state)) {
+                // In a copy of a home (gui/home_look.rs): whose, and the way back.
+                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &whose, 12.0, theme.accent());
+                text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &key, 11.0, theme.text_secondary());
+            } else if state.world_people.copresence_active {
                 // One shared URL-to-display-name formatter (v0.779): the launcher
                 // row and chat sidebar use server_display_name; a third inline
                 // trim chain here would drift on the next URL-shape change.
@@ -259,6 +257,12 @@ pub fn draw(
                     (tf("hud.others_here", &[("n", &others), ("names", &names)]), theme.success())
                 };
                 text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &roster, 11.0, col);
+            } else if let Some((title, lines)) = state.world_people.line.hud_lines() {
+                // Waiting for a place in it (gui/world_line.rs): where, how long, and that this is their own world.
+                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, title, 12.0, theme.accent());
+                for (i, line) in lines.iter().flat_map(|l| humanity_core::text::wrap(l, 64)).enumerate() {
+                    text_shadowed(painter, Pos2::new(16.0, y + 16.0 + 14.0 * i as f32), Align2::LEFT_TOP, &line, 11.0, theme.text_secondary());
+                }
             } else if let Some(note) = &state.world_people.copresence_refused_note {
                 // Not joining this server's shared world, and why, for as long as that holds
                 // (ship homes 1b, the third review: the only word of it was a 12 s notice).
@@ -546,17 +550,16 @@ pub fn draw(
             // attack's card, and none covers another (hud_labels.rs).
             let guide = markers::guide_rect(painter, state, view_proj, screen);
             let mut in_view: Vec<(usize, Pos2, f32)> = Vec::new();
+            // The eye in ship metres, where the labels and what stands before them are.
+            let eye = state.world.home_frame.to_home(cam_pos);
             for (i, label) in state.build.machine_labels.iter().enumerate() {
                 if cut.is_some_and(|c| c.hides(Vec3::new(label.pos.x, label.foot_y, label.pos.z))) {
                     continue;
                 }
-                // Project at the label's WORLD position: home content rides
-                // the orbital station, so the scene pass shifts it by
-                // station_off - a label projected at the raw local position
-                // floats where the home USED to be (v0.911) - and off the
-                // ship's frame turns it by the ship's attitude (rung 6).
-                let wpos = state.world.home_rot * label.pos + state.world.station_off;
-                let cam_dist = (wpos - cam_pos).length();
+                // Measured in the ship's metres, where the label and the eye are, and drawn below where the scene
+                // pass draws it: a label projected at the raw local position floats where the home USED to be
+                // (v0.911).
+                let cam_dist = (label.pos - eye).length();
                 if cam_dist > reach.dot_m {
                     continue; // beyond the coarsest level of detail
                 }
@@ -564,10 +567,10 @@ pub fn draw(
                 // camera and the machine hides the label, at the height the line
                 // crosses it, and so does a solid floor (in 3-D since the review of
                 // ship homes increment 7, `ship::sight`). Tab still reveals all.
-                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, wpos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(eye, label.pos) {
                     continue;
                 }
-                let Some(sp) = world_to_screen(wpos, view_proj, screen) else { continue };
+                let Some(sp) = world_to_screen(state.world.home_frame.to_render(label.pos), view_proj, screen) else { continue };
                 in_view.push((i, sp, cam_dist));
             }
             // The machine looked at chooses its place first, then the nearest.
@@ -619,7 +622,7 @@ pub fn draw(
                 let Some((name, activity)) = crew_label_lines(&label.name, &crate::gui::talk::crew_said(&label.activity), cam_dist) else {
                     continue;
                 };
-                if !state.chat.reveal_held && state.world.sight_blockers.blocked(cam_pos, label.pos) {
+                if !state.chat.reveal_held && state.world.sight_blockers.blocked(eye, state.world.home_frame.to_home(label.pos)) {
                     continue;
                 }
                 let Some(sp) = world_to_screen(label.pos, view_proj, screen) else { continue };
@@ -696,9 +699,15 @@ pub fn draw(
                     theme.accent(),
                 );
             }
+            // Something that was put down, and the ring while one is (engine/giving.rs, 2026-12-23).
+            giving::paint(painter, theme, screen, &state.world.giving, e_taken);
             // A stand of the effects row (engine/effects_row.rs), after everything the E chain tries first.
             if !state.world_dev.effects_row.prompt.is_empty() && !e_builds {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.world_dev.effects_row.prompt, 13.0, theme.accent());
+            }
+            // The gate of a home that is not open to you (engine/home_door.rs), after everything the E chain tries first.
+            if !state.homes.door.prompt.is_empty() && !e_builds {
+                text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.homes.door.prompt, 13.0, theme.accent());
             }
             // Door control panel prompt at the crosshair (v0.567): looking at a panel within reach
             // shows [E] open/close (or "locked"). Precomputed in the walk-up block in lib.rs.
@@ -1006,7 +1015,7 @@ pub fn draw(
             // (`chat::draw_ingame_chat`) covers this corner and the player is typing, not walking;
             // before BUG-236 the card's lines showed past the panel's edge.
             if !state.chat.chat_input_active {
-                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_structure.as_ref(), &state.prefs.keybinds, cam_pos);
+                let current_room_info = room_card_at(&state.world.room_bounds, state.build.ship_zones(), &state.prefs.keybinds, cam_pos);
                 // In a tram or on its platform, where it goes and when (engine/trams.rs).
                 if let Some(room) = state.world.tram_card.as_ref().or(current_room_info.as_deref()) {
                     let base = Pos2::new(screen.left() + ROOM_CARD_X, room_card_base(screen, feed_block));
@@ -1047,7 +1056,27 @@ pub fn draw(
 /// reads the name the HUD shows, not a copy of the rule. The walk-up station E opens (lib.rs, the
 /// wardrobe and the mirror) asks this one: a shaft opens no page.
 pub(crate) fn room_at(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3) -> Option<&humanity_ship::room_types::RoomBounds> {
-    let inside = rooms.iter().find(|r| {
+    room_among(rooms.iter(), eye)
+}
+
+/// `room_at` in the game: of the rooms near the eye, which the ship aboard knows (`BuildArea::ship_zones`).
+pub(crate) fn room_here(gui: &GuiState, eye: Vec3) -> Option<&humanity_ship::room_types::RoomBounds> {
+    room_aboard(&gui.world.room_bounds, gui.build.ship_zones(), eye)
+}
+
+fn room_aboard<'a>(
+    rooms: &'a [humanity_ship::room_types::RoomBounds],
+    ship: Option<humanity_ship::zone_finder::Zones>,
+    eye: Vec3,
+) -> Option<&'a humanity_ship::room_types::RoomBounds> {
+    let Some(ship) = ship else { return room_at(rooms, eye) };
+    let r = ROOM_EDGE_SLACK_M;
+    let near: Vec<_> = ship.rooms_near(rooms, [eye.x - r, eye.z - r, eye.x + r, eye.z + r]).collect();
+    room_among(near.iter().copied(), eye)
+}
+
+fn room_among<'a>(rooms: impl Iterator<Item = &'a humanity_ship::room_types::RoomBounds> + Clone, eye: Vec3) -> Option<&'a humanity_ship::room_types::RoomBounds> {
+    let inside = rooms.clone().find(|r| {
         eye.x >= r.min.x && eye.x <= r.max.x && eye.y >= r.min.y && eye.y <= r.max.y && eye.z >= r.min.z && eye.z <= r.max.z
     });
     if inside.is_some() {
@@ -1060,9 +1089,8 @@ pub(crate) fn room_at(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3
 
 /// The room on the storey of `eye` (a box whose heights hold it) nearest to it across the floor,
 /// if that is within `reach` metres (0 inside the box).
-fn room_near(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3, reach: f32) -> Option<&humanity_ship::room_types::RoomBounds> {
+fn room_near<'a>(rooms: impl Iterator<Item = &'a humanity_ship::room_types::RoomBounds>, eye: Vec3, reach: f32) -> Option<&'a humanity_ship::room_types::RoomBounds> {
     rooms
-        .iter()
         .filter(|r| eye.y >= r.min.y && eye.y <= r.max.y)
         .map(|r| {
             let dx = (r.min.x - eye.x).max(eye.x - r.max.x).max(0.0);
@@ -1083,14 +1111,15 @@ fn room_near(rooms: &[humanity_ship::room_types::RoomBounds], eye: Vec3, reach: 
 /// it stands in; it names the elevator the whole ride now.
 pub(crate) fn room_card_at<'a>(
     rooms: &'a [humanity_ship::room_types::RoomBounds],
-    ship: Option<&humanity_ship::ship_structure::ShipStructure>,
+    ship: Option<impl Into<humanity_ship::zone_finder::Zones<'a>>>,
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
 ) -> Option<std::borrow::Cow<'a, humanity_ship::room_types::RoomBounds>> {
+    let ship: Option<humanity_ship::zone_finder::Zones> = ship.map(Into::into);
     if let Some(card) = ship.and_then(|s| lift_card(s, rooms, keys, eye)) {
         return Some(std::borrow::Cow::Owned(card));
     }
-    room_at(rooms, eye).map(std::borrow::Cow::Borrowed)
+    room_aboard(rooms, ship, eye).map(std::borrow::Cow::Borrowed)
 }
 
 /// How far from the middle of an elevator's shaft, across the floor, the room a stop serves may
@@ -1105,7 +1134,7 @@ const LIFT_STOP_ROOM_M: f32 = 2.0;
 /// Sprint, Shift, down one). An elevator with one stop goes nowhere, so its card says only its
 /// name. Its box is the shaft's, for the probe's floor; it opens no page.
 pub(crate) fn lift_card(
-    ship: &humanity_ship::ship_structure::ShipStructure,
+    ship: humanity_ship::zone_finder::Zones,
     rooms: &[humanity_ship::room_types::RoomBounds],
     keys: &humanity_core::input::bindings::Keybinds,
     eye: Vec3,
@@ -1118,7 +1147,7 @@ pub(crate) fn lift_card(
             continue;
         }
         // Keyed by the zone's id since the elevator-key follow-up (`ship::lifts::LiftKey`).
-        let Some(zone) = ship.zones.iter().find(|z| z.id == lift.key.0) else { continue };
+        let Some(zone) = ship.index_of(&lift.key.0).map(|zi| &ship.ship.zones[zi]) else { continue };
         let oy = zone.origin_vec().y;
         let storeys = zone.body.storeys();
         let top_stop = lift.stops.last().copied().unwrap_or(0.0);
@@ -1134,7 +1163,7 @@ pub(crate) fn lift_card(
         let at_stops: Vec<(&str, &str)> = lift
             .stops
             .iter()
-            .filter_map(|s| room_near(rooms, Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
+            .filter_map(|s| room_near(rooms.iter(), Vec3::new(lift.base.x, lift.base.y + s + 1.0, lift.base.z), LIFT_STOP_ROOM_M))
             .filter(|r| !r.display_name.is_empty())
             .map(|r| (r.id.split_once(':').map_or(humanity_ship::ship_structure::HOME_ZONE_ID, |(z, _)| z), r.display_name.as_str()))
             .collect();
@@ -1965,7 +1994,7 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
         && state.build.machine_card_storable.is_empty()
         && state.build.machine_card_container_note.is_none()
         && state.build.machine_card_fluid_actions.is_empty()
-        && !state.build.machine_card_vendor
+        && !state.build.machine_card_stores
         && !state.build.machine_card_meal
     {
         return;
@@ -2059,15 +2088,11 @@ pub fn draw_machine_recipe_selector(ctx: &egui::Context, theme: &Theme, state: &
                         }
                     });
                 }
-                // Trade (v0.747, ladder rung 3): the trading post's card opens
-                // the vendor modal (buy at 125% of base, sell at 50%).
-                if state.build.machine_card_vendor {
-                    if crate::gui::widgets::Button::primary(t("talk.trade"))
-                        .tooltip(t("hud.trade_hint"))
-                        .show(ui, theme)
-                    {
-                        state.acting.vendor_open = true;
-                        state.acting.vendor_status.clear();
+                // The ship's stores (pages/ship_stores.rs): what they keep, and what they take back.
+                if state.build.machine_card_stores {
+                    if crate::gui::widgets::Button::primary(t("talk.stores")).hint("talk.stores_hint").show(ui, theme) {
+                        state.acting.stores_open = true;
+                        state.acting.stores_status.clear();
                     }
                 }
                 // The mess hall's serving counter (ship homes increment 6): a free crew meal
@@ -2281,7 +2306,7 @@ mod room_card_tests {
     }
 
     /// THE HOME'S LIFT IS NAMED AT BOTH ITS STOPS, EACH STOP BY ITS ZONE (2026-12-18): on the
-    /// shipped ship with the home on p1, the lift stands in the home pod 18 m down and stops in the
+    /// shipped ship with the home on r0-32-0, the lift stands in the home pod 18 m down and stops in the
     /// house, so its own body's storey ends at the pod's 3 m ceiling; in the car at the house the
     /// card still names it, and its stops read by their zones, since both their rooms are "Lift".
     ///
@@ -2291,7 +2316,7 @@ mod room_card_tests {
     #[test]
     fn the_home_lift_is_named_at_both_its_stops() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship on p1");
+        let ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship on r0-32-0");
         let rooms: Vec<RoomBounds> = ship
             .generate_meshes()
             .room_info
@@ -2309,7 +2334,7 @@ mod room_card_tests {
                 fill: None,
             })
             .collect();
-        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-p1").expect("p1's pod lift");
+        let lift = humanity_ship::lifts::lifts(&ship).into_iter().find(|l| l.key.0 == "pod-r0-32-0").expect("r0-32-0's pod lift");
         let keys = humanity_core::input::bindings::Keybinds::default();
         let card = |up: f32| super::room_card_at(&rooms, Some(&ship), &keys, lift.base + Vec3::new(0.0, up, 0.0));
         let pod = card(1.7).expect("in the car at the pod");
@@ -2360,7 +2385,7 @@ mod cut_away_label_tests {
     use crate::gui::GuiState;
     use glam::Vec3;
 
-    /// The two-storey homestead's world, its home on p1 (test_homes.rs): the shipped ship until
+    /// The two-storey homestead's world, its home on r0-32-0 (test_homes.rs): the shipped ship until
     /// 2026-12-18, when the generated ship's one-storey home took its place; these rules need a
     /// home with an upstairs.
     fn shipped() -> humanity_ship::ship_structure::ShipStructure {

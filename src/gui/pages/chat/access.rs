@@ -2,7 +2,8 @@
 //!
 //! - **The line just above the box you type in**, for a server channel: who can read it ("Anyone
 //!   can read this, even without signing up." and so on), then why you cannot post there, or, for a
-//!   member not yet verified, the one-link rule with a glossary card saying what Verified means.
+//!   member not yet verified, the one-link rule with a glossary card saying what Verified means,
+//!   and last how long the room keeps its messages (chat/keep_time.rs, BUG-469).
 //! - **The pickers** an admin sets a channel's levels with: Server Settings > Channels and the
 //!   channel's own editor (chat/modals.rs) both draw these two.
 //! - **Whether a poster's links show as links.** A line from someone below Verified on this server
@@ -14,7 +15,7 @@
 
 use egui::RichText;
 
-use humanity_core::i18n::{t, t_marked};
+use humanity_core::i18n::{t, t_marked, tf};
 use humanity_protocol::chat_access::{self as access, PostLevel, Rank, ReadLevel};
 
 use crate::gui::theme::Theme;
@@ -88,7 +89,7 @@ pub(crate) fn paint_level_badge(painter: &egui::Painter, rect: egui::Rect, read:
 /// A badge's hint: who can read the channel and who can post in it.
 pub(crate) fn badge_hint(read: ReadLevel, post: PostLevel) -> String {
     let post = access::normalized_post(read, post);
-    humanity_core::i18n::tf("chat.badge_hint", &[("read", &read_word(read)), ("post", &post_word(post))])
+    tf("chat.badge_hint", &[("read", &read_word(read)), ("post", &post_word(post))])
 }
 
 /// Show the badge's hint under the pointer (the sidebar's rows paint their badge, so it has no
@@ -130,6 +131,9 @@ pub(crate) fn draw_audience_line(ui: &mut egui::Ui, theme: &Theme, state: &GuiSt
         if let Some(more) = more {
             widgets::glossary_words(ui, theme, more, theme.font_size_small, theme.text_muted());
         }
+        if let Some(kept) = super::keep_time::kept_here(state, ch) {
+            ui.label(RichText::new(kept).size(theme.font_size_small).color(theme.text_muted()));
+        }
     });
 }
 
@@ -143,13 +147,16 @@ pub(crate) fn draw_audience_compact(ui: &mut egui::Ui, theme: &Theme, state: &Gu
     ui.add(egui::Label::new(RichText::new(who_reads).size(theme.font_size_small).color(theme.text_muted())).truncate());
 }
 
-/// Who reads and what I may post, as words only (a phone's About this room, chat/phone_header.rs).
+/// Who reads, what I may post and how long messages are kept, as words only (a phone's About this room, chat/phone_header.rs).
 pub(crate) fn draw_audience_words(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
     let Some(ch) = active_channel(state) else { return };
     let (who_reads, more) = audience_words(ch.read_level, ch.post_level, rank_of(state, &state.profile.profile_public_key));
     ui.add(egui::Label::new(RichText::new(who_reads).color(theme.text_primary())).wrap());
     if let Some(more) = more {
         widgets::glossary_words(ui, theme, more, theme.font_size_body, theme.text_secondary());
+    }
+    if let Some(kept) = super::keep_time::kept_here(state, ch) {
+        ui.add(egui::Label::new(RichText::new(kept).color(theme.text_secondary())).wrap());
     }
 }
 

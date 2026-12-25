@@ -8,7 +8,7 @@ into one function, `engine/frame_step.rs`, that a run with no window takes too. 
 (2026-11-20) gave the rigs' verbs one table for both. Planned: increments 6 to 9 of
 [headless-sim-runner.md](headless-sim-runner.md) (the planet's ground owned by the simulation,
 rate classes, replay parity, copresence headless).
-**Code:** `src/main.rs`, `src/lib.rs` (`mod native_app`: `App`, its `ApplicationHandler`),
+**Code:** `src/main.rs`, `src/program.rs`, `src/lib.rs` (`mod native_app`: `App`, its `ApplicationHandler`),
 `src/engine/engine_boot.rs`, `src/engine/sim_boot.rs`, `src/engine/frame_step.rs`,
 `src/engine/frame_*.rs`, `src/engine/state.rs` (`EngineState`). **Data:** none of its own.
 **Related:** [ecs-and-systems.md](ecs-and-systems.md) (what the systems' stage runs),
@@ -39,7 +39,8 @@ run ([ecs-and-systems.md](ecs-and-systems.md)).
 
 ### Start-up, in order
 
-1. **`src/main.rs` `main`** reads the command line. `--sim soak|ladder|walk|verbs` runs a headless
+1. **`src/program.rs` `main`** (called by `src/main.rs`, or in the Windows release by the small program that
+   starts first, [updater.md](updater.md)) reads the command line. `--sim soak|ladder|walk|verbs` runs a headless
    simulation and exits (`engine::sim_soak::cli_main`); `--gen-release-key`, `--sign-release`,
    `--hold-release` and `--sign-file` are the operator's signing tools; `--restore-backup`,
    `--backup-drill` and `--check-db` are the relay's backup tools; `--headless` runs only the relay
@@ -269,7 +270,7 @@ script, so it cannot drift, and add an order check to the lint.
 
 ## 8. Where to look
 
-- `src/main.rs`: the command line and the modes.
+- `src/program.rs`: the command line and the modes.
 - `src/lib.rs`: `native_app` (`App`, `resumed`, `window_event`, `device_event`, `about_to_wait`).
 - `src/engine/engine_boot.rs`: `EngineState::boot`, `BootOptions`.
 - `src/engine/sim_boot.rs`: the simulation built with no GPU.

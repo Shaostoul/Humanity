@@ -66,7 +66,7 @@
     .gov-meter i { position: absolute; inset: 0 auto 0 0; border-radius: 9px; background: var(--c, var(--text-muted)); }
     .gov-meter .yes { --c: var(--success); }
     .gov-meter .no { --c: var(--danger); }
-    .gov-meter b { position: relative; padding-left: 9px; font-weight: 400; }
+    .gov-meter b { position: relative; padding-left: 9px; font-weight: var(--text-weight); }
     .gov-mine { color: var(--accent); }
     @media (pointer: coarse) {
       .gov-form > .hos-text { font-size: var(--text-base); }
@@ -80,13 +80,16 @@
   <script src="/shared/i18n.js"></script>
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js"></script>
+  <script src="/shared/defaults.js"></script>
+  <script src="/shared/theme-values.js"></script>
+  <script src="/shared/settings.js"></script>
   <script src="/shared/pq-identity.js"></script>
   <!-- Real voting: pq.js provides the KAT-locked Dilithium3 derivation/signing,
        pq-relay-auth.js provides getPqIdentity (seed from localStorage). -->
   <script src="/chat/pq.js?v=2026121301"></script>
   <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-  <script src="/shared/key-store.js?v=2"></script>
-  <script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+  <script src="/shared/key-store.js?v=9"></script>
+  <script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 
   <main id="page-app" class="hos-page dense column">
     <h1 class="hos-section-header" data-i18n="governance.title">Governance</h1>

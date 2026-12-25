@@ -30,7 +30,7 @@
 //   (requireBootCopy), and the game is started through lib/game-launch.js
 //   spawnGame, which checks that copy again right before it spawns, sets
 //   HUMANITY_NO_HANDOFF=1 so it cannot hand itself to a newer
-//   v*_HumanityOS.exe (src/main.rs), and, should an older build do it anyway,
+//   v*_HumanityOS.exe (src/program.rs), and, should an older build do it anyway,
 //   stops the handed-off process and reports it. When the pre-boot machine wait
 //   actually waited, the gate runs again after it: what we waited for may have
 //   been a build of this very exe, which would otherwise fail the copy check.
@@ -195,6 +195,9 @@ const BP2 = require("./lib/bed-probe-check.js");
 // The tree card gate (BUG-301): a vantage with `min_tree_cards` must draw its card stage, read from
 // the counter every screenshot's done file carries (`tree_cards`).
 const TC = require("./lib/tree-cards-check.js");
+// The ring clock gate (BUG-782): a vantage with `ring_clock` must find the ship's ring lit at the ship's
+// own hour, from its side of the glass, read from every screenshot's done file (`ring_light`).
+const RC = require("./lib/ring-clock-check.js");
 // The foot_probe vantage check (character animation rung 2a): every near body's drawn feet against
 // the ground under them.
 const FP2 = require("./lib/foot-probe-check.js");
@@ -1225,6 +1228,12 @@ async function main() {
           rec.tree_cards = { judged: tcv.judged, ok: tcv.ok, message: tcv.message, reading: shot.tree_cards === undefined ? null : shot.tree_cards };
           if (tcv.judged) log(`  tree cards: ${tcv.message}`);
         }
+        // THE RING'S CLOCK (BUG-782): the hour the ship's ring is lit at, judged below.
+        {
+          const rcv = RC.judgeRingClock(v, shot);
+          rec.ring_clock = rcv;
+          if (rcv.judged) log(`  ring clock: ${rcv.message}`);
+        }
         // PAIRED capture (environment program increment 2): a vantage
         // with `captures: 2` shoots again after `pair_gap_s`, producing
         // <id>-b.png. Stills cannot prove a temporal property, but a
@@ -1595,6 +1604,10 @@ async function main() {
             rec.ok = false;
             rec.error = `TREE CARDS: ${rec.tree_cards.message}`;
           }
+        }
+        if (rec.ok && rec.ring_clock && !rec.ring_clock.ok) {
+          rec.ok = false;
+          rec.error = `RING CLOCK: ${rec.ring_clock.message}`;
         }
         if (rec.ok && rec.ground_probe && !rec.ground_probe.ok) {
           rec.ok = false;

@@ -47,6 +47,8 @@ jobs:
       runner: ${{ steps.plan.outputs.runner }}
     steps:
       - uses: actions/checkout@v4
+        # About a minute as a rule. On 2026-12-25 one hung for an hour and kept every newer push waiting.
+        timeout-minutes: 5
         with:
           fetch-depth: 0
 
@@ -107,6 +109,7 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |

@@ -217,7 +217,7 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
     fs.writeFileSync(path.join(dir, 'translating', 'texts.json'), JSON.stringify({ texts: {} }));
     const out = path.join(dir, 'out');
     assert.strictEqual(run('batch', 'zh', '--out', out).code, 0);
-    assert.strictEqual(fs.readFileSync(path.join(out, 'batch-01.en.txt'), 'utf8'), '# number|key|what it is|English. Answer with number|translation, one line each.\n1|a.save||Save\n2|a.kept||Kept {{n}} days\n3|a.two||One\\nTwo\n');
+    assert.strictEqual(fs.readFileSync(path.join(out, 'batch-01.en.txt'), 'utf8'), '# number|key|what it is|English. Answer with number|translation, one line each.\n# In a\n1|save||Save\n2|kept||Kept {{n}} days\n3|two||One\\nTwo\n');
     const answers = path.join(out, 'batch-01.zh.txt');
     fs.writeFileSync(answers, '1|保存\n2|保存数天\n3|一\\n二\n');
     const wrong = run('merge', 'zh', answers);
@@ -235,7 +235,7 @@ test('a batch goes out, its answers come back, and a wrong answer is refused by 
     assert.match(run('status', 'zh', '--list').out, /1 outdated[\s\S]*OUTDATED a\.save\s+English now: Keep\s+was: 保存/);
     assert.strictEqual(run('check').code, 0);
     run('batch', 'zh', '--out', out, '--name', 'again');
-    assert.match(fs.readFileSync(path.join(out, 'again-01.en.txt'), 'utf8'), /^#[^\n]*\n1\|a\.save\|\|Keep\n/);
+    assert.match(fs.readFileSync(path.join(out, 'again-01.en.txt'), 'utf8'), /^#[^\n]*\n# In a\n1\|save\|\|Keep\n/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

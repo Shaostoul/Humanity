@@ -330,7 +330,7 @@ fn player_state_round_trip_summarises_the_recorders_reading() {
             "ok": true, "world_loaded": true, "aboard_ship": true, "game_joined": false, "notices": [],
             "frames": [{ "cam": [1.5, 2.0, -3.25, 0.5, -0.1], "health": 97.0, "planet_r": null,
                 "storey": { "room": { "name": "Dining room" }, "floor": 0.0, "ceiling": 2.8, "aboard": true, "on_ladder": false, "on_lift": false, "hud_shown": true } }],
-            "home_session": { "slot": "offline", "path": "saves/offline_home.json", "credits": 120,
+            "home_session": { "slot": "offline", "path": "saves/offline_home.json",
                 "backpack": { "wood_plank": 40, "apple": 3, "water_bottle": 2 }, "vitals": { "satiation": 80.0, "hydration": 70.0 } },
         });
         std::fs::write(g.debug("remote_players_done.json"), done.to_string()).unwrap();

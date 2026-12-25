@@ -22,8 +22,8 @@
 use super::pages::{
     apps, bugs, calculator, calendar, chat, cheats, colony, devlog, donate, governance,
     avatar, dev_tab, homes, how_to, humanity, laws, library, maps, market, mission, music, notes, orgs, people, profile_page,
-    files, game_market, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
-    wallet, watch, websites, your_home,
+    files, relay_control, roadmap, rules, server_settings, settings, studio, stuff, tasks, testing,
+    wallet, watch, websites, workshop, your_home,
 };
 use super::theme::Theme;
 use super::{GuiPage, GuiState};
@@ -39,6 +39,7 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     // The person's hint mode, for every control's plain-language hint this
     // frame (`widgets/hint.rs`): Full and Hover show them, Off hides them.
     super::widgets::hint::set_mode(ctx, state.prefs.settings.hint_display);
+    super::widgets::set_press_once(ctx, state.prefs.settings.press_once);
     // The pages folded together with this one (13.23), where their tabs are not in the top bar (13.28):
     // a strip under it, above the page and the server strip, the whole width.
     super::pages::menu::parts_strip::draw(ctx, theme, state, page);
@@ -48,6 +49,8 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
     if super::pages::server_strip::shown_on(page) {
         super::pages::server_strip::draw(ctx, theme, state);
     }
+    // The page's guide, beside it where there is room (widgets/page_guide.rs).
+    let guide = super::widgets::page_guide::before(ctx, theme, state, page);
     match page {
         // Engine-bound: the title screen and the in-game HUD frame need the
         // camera, the world and the renderer. They stay in lib.rs.
@@ -91,10 +94,11 @@ pub fn draw_tool_page(ctx: &egui::Context, page: GuiPage, theme: &mut Theme, sta
         GuiPage::Websites => websites::draw(ctx, theme, state),
         GuiPage::Avatar => avatar::draw(ctx, theme, state),
         GuiPage::YourHome => your_home::draw(ctx, theme, state),
-        GuiPage::GameMarket => game_market::draw(ctx, theme, state),
+        GuiPage::Workshop => workshop::draw(ctx, theme, state),
         GuiPage::Colony => colony::draw(ctx, theme, state),
         GuiPage::Menu => super::pages::menu::draw(ctx, theme, state),
     }
+    super::widgets::page_guide::after(ctx, theme, state, page, guide);
     // A panel edge the keyboard reached shows its hint, as every keyboard stop does.
     super::widgets::hint::panel_edges(ctx);
     true
@@ -153,7 +157,7 @@ pub fn page_id(page: GuiPage) -> &'static str {
         GuiPage::Websites => "websites",
         GuiPage::Avatar => "avatar",
         GuiPage::YourHome => "your_home",
-        GuiPage::GameMarket => "game_market",
+        GuiPage::Workshop => "workshop",
         GuiPage::Colony => "colony",
         GuiPage::Menu => "menu",
     }
@@ -214,7 +218,7 @@ pub const ALL_PAGES: &[GuiPage] = &[
     GuiPage::Websites,
     GuiPage::Avatar,
     GuiPage::YourHome,
-    GuiPage::GameMarket,
+    GuiPage::Workshop,
     GuiPage::Colony,
     GuiPage::Menu,
 ];

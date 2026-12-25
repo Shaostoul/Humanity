@@ -25,12 +25,12 @@
        page's tabs, Explore's cards, the Written music list and its details, and the favourites kept
        as share codes in this browser. The music itself is composed live by the desktop app's engine,
        which the website cannot run yet (said under Now playing, with the reason). Theme tokens only. */
-    #page-app > h1 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); font-weight: 400; color: var(--text); }
+    #page-app > h1 { margin: 0 0 var(--space-xs); font-size: var(--text-3xl); font-weight: var(--text-weight); color: var(--text); }
     #page-app p { margin: 0 0 var(--space-xs); }
     #page-app [hidden] { display: none; }
     #mp-keys > summary { font-size: var(--text-sm); color: var(--text-secondary); }
     /* A group's title (widgets::subsection_header): a 4 px tick in Apps' colour, the title in it. */
-    .mp-title { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-lg) 0 var(--space-sm); font-size: var(--text-xl); font-weight: 400; color: var(--nav-cat-apps); }
+    .mp-title { display: flex; align-items: center; gap: var(--space-sm); margin: var(--space-lg) 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--nav-cat-apps); }
     .mp-title::before { content: ''; flex: none; width: 4px; height: 1.1em; border-radius: 2px; background: currentColor; }
     .mp-title.first { margin-top: var(--space-sm); }
     #page-app .line { font-size: var(--text-sm); color: var(--text-secondary); }
@@ -42,9 +42,9 @@
     #mp-msg { min-height: 1.4em; }
     /* The app's transport bar, greyed: it plays nothing here. */
     #mp-transport { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin: var(--space-sm) 0; }
-    #mp-transport button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); }
+    #mp-transport button { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text); }
     #mp-transport button.main { width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--accent); color: var(--text-on-accent); }
-    #mp-transport button:disabled { opacity: 0.5; cursor: default; }
+    #mp-transport button:disabled { opacity: var(--off-solid); cursor: default; }
     /* The cards 358 across, as many as fit (explore.rs CARD_W), each name at the heading size. */
     .mp-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: var(--space-sm); }
     .mp-cards .hos-card { display: grid; align-content: start; gap: 2px; font-size: var(--text-sm); color: var(--text); }
@@ -74,9 +74,9 @@
 <script src="/shared/i18n-en.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
-<script src="/shared/transport-icons.js"></script>
 <script src="/shared/shell.js" data-active="music"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <main id="page-app" class="hos-page">
   <h1 data-i18n="music_page.web_title">Music</h1>
@@ -103,7 +103,7 @@
       <button type="button" disabled data-icon="shuffle" aria-label="Shuffle: off" data-i18n-aria-label="music_page.t_shuffle_off" data-i18n-tip="music_page.t_shuffle_off_hint" data-tip-desc="Up next plays in order. Press to play it in a random order."></button>
       <button type="button" disabled data-icon="repeat" aria-label="Repeat: off" data-i18n-aria-label="music_page.t_repeat_off" data-i18n-tip="music_page.t_repeat_off_hint" data-tip-desc="Each item plays once; after Up next, the station. Press to repeat the whole list."></button>
       <button type="button" disabled data-icon="heart" aria-label="Like" data-i18n-aria-label="music_page.t_like" data-i18n-tip="music_page.like_hint" data-tip-desc="Keeps this piece, with every change you made to it, in your favourites with a name made for you. Rename it under Your music. Nothing leaves this computer."></button>
-      <button type="button" disabled data-icon="up_next" aria-label="Up next" data-i18n-aria-label="music_page.t_up_next" data-i18n-tip="music_page.t_up_next_hint" data-tip-desc="Shows or hides the list of what plays after this: move items, play one now, or remove it."></button>
+      <button type="button" disabled data-icon="up-next" aria-label="Up next" data-i18n-aria-label="music_page.t_up_next" data-i18n-tip="music_page.t_up_next_hint" data-tip-desc="Shows or hides the list of what plays after this: move items, play one now, or remove it."></button>
       <button type="button" disabled data-icon="speaker" aria-label="Silence the music" data-i18n-aria-label="music_page.t_mute" data-i18n-tip="music_page.t_mute_hint" data-tip-desc="Turns the Music Volume down to nothing. Press again to bring it back."></button>
     </div>
     <p class="muted" data-i18n="music_page.web_transport_note">These are the desktop app's music controls, along the bottom of its Music page: previous, play or pause, next, shuffle, repeat, like, Up next and the volume, with a seek bar above them. They work there; this website plays no music yet.</p>
@@ -162,6 +162,6 @@
     <ul id="mp-list" class="mp-list"></ul>
   </section>
 </main>
-<script src="/pages/music-app.js?v=2026122230"></script>
+<script src="/pages/music-app.js?v=2026122311"></script>
 </body>
 </html>

@@ -316,28 +316,46 @@
     return { heading: cuts[best].heading, text: texts[best].replace(/^#+ /, '') };
   }
 
+  /** A passage as a person reads it: the index keeps the document's markup, which a result would show as
+      signs ("**Before you fight one**", BUG-739). A link leaves its words, a table's bars a gap. */
+  function plainPassage(text) {
+    return text
+      .replace(/<!--.*?-->/g, ' ')
+      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\|[\s|:-]*/g, ' ')
+      .replace(/(^|\s)(#{1,6}|>) /g, '$1')
+      .replace(/`|__/g, '')
+      .replace(/\*+(\S)/g, '$1').replace(/(\S)\*+/g, '$1')
+      .replace(/\s+/g, ' ').trim();
+  }
+
   /** A few words of `text` round the first place that has one of the words looked for, each marked. */
   function snippetFor(text, groups) {
-    var low = text.toLowerCase();
+    text = plainPassage(text);
+    var low = HosPlainWords.plain(text);
     var at = -1, marked = [];
     groups.forEach(function(g) {
       g.forEach(function(w) {
         var here = HosPlainWords.wordAt(low, w);
         if (here < 0) return;
-        marked.push(w);
+        marked.push(w.trim());
         if (at < 0 || here < at) at = here;
       });
     });
     if (at < 0) return esc(text.slice(0, 160)) + '...';
     var start = Math.max(0, at - 70);
     var raw = (start > 0 ? '...' : '') + text.slice(start, at + 110) + '...';
-    // Escape first, then re-introduce the one tag we want, so a document
-    // containing markup cannot inject anything.
-    var safe = esc(raw);
     // Escape every non-alphanumeric so a term like "C++" or "3.5" cannot become
     // a regex. Broad on purpose: over-escaping is harmless, under-escaping throws.
-    var words = marked.sort(function(a, b) { return b.length - a.length; }).map(function(w) { return esc(w).replace(/[^a-z0-9 ]/gi, function(c) { return '\\' + c; }); });
-    return safe.replace(new RegExp('(' + words.join('|') + ')', 'ig'), '<mark>$1</mark>');
+    var words = marked.sort(function(a, b) { return b.length - a.length; }).map(function(w) { return w.replace(/[^a-z0-9 ]/gi, function(c) { return '\\' + c; }); });
+    // Looked for without accents, shown with them. Every piece is escaped, and the one tag is ours,
+    // so a document containing markup cannot inject anything.
+    var out = '', from = 0;
+    HosPlainWords.plain(raw).replace(new RegExp(words.join('|'), 'g'), function(word, i) {
+      out += esc(raw.slice(from, i)) + '<mark>' + esc(raw.slice(i, i + word.length)) + '</mark>';
+      from = i + word.length;
+    });
+    return out + esc(raw.slice(from));
   }
 
   function renderResults() {

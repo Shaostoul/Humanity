@@ -28,11 +28,12 @@ fn room_app() -> (GuiState, std::sync::mpsc::Receiver<String>) {
     (gs, sent)
 }
 
-/// One frame from the relay, through the pump's own arms (engine/frame_ws_poll.rs `on_frame`).
-fn frame(gs: &mut GuiState, val: Value) {
-    let mut world = hecs::World::new();
+/// One frame from the relay, through the pump's own arms (engine/frame_ws_poll.rs `on_frame`). What it leaves for after
+/// the frame.
+fn frame(gs: &mut GuiState, val: Value) -> Vec<crate::engine::frame_ws_poll::Deferred> {
     let mut out = Vec::new();
-    crate::engine::frame_ws_poll::on_frame(gs, &mut world, &|_| true, &val, "", 0.0, &mut out);
+    crate::engine::frame_ws_poll::on_frame(gs, &val, "", 0.0, &mut out);
+    out
 }
 
 /// A room line as the relay sends it, live or in a read.
@@ -112,6 +113,15 @@ fn a_resync_asks_for_the_servers_board_again() {
     frame(&mut gs, json!({ "type": "resync" }));
     let frames: Vec<Value> = sent.try_iter().filter_map(|s| serde_json::from_str(&s).ok()).collect();
     assert!(frames.iter().any(|f| f["type"] == "task_list"), "the board is asked for again: {frames:?}");
+}
+
+/// THE SHARED WORLD HEARS OF A SKIP TOO, by its own router (engine/net_route.rs `missed`): somebody who came into view may
+/// have been among what was skipped (2026-12-24).
+#[test]
+fn a_resync_reaches_the_shared_world() {
+    let (mut gs, _sent) = room_app();
+    let out = frame(&mut gs, json!({ "type": "resync" }));
+    assert!(out.iter().any(|d| matches!(d, crate::engine::frame_ws_poll::Deferred::Game(said) if said.contains("resync"))));
 }
 
 /// WHAT A ROOM READ BRINGS IS THE SERVER'S: an edit skipped on the way is taken (never on the line

@@ -19,7 +19,7 @@ pub(crate) fn is_medbay(room: &humanity_ship::room_types::RoomBounds) -> bool {
 
 /// Publish whether the player stands in a medbay this frame.
 pub(crate) fn publish(state: &mut EngineState) {
-    let here = crate::gui::pages::hud::room_at(&state.gui_state.world.room_bounds, state.camera.position).is_some_and(is_medbay);
+    let here = crate::gui::pages::hud::room_here(&state.gui_state, state.camera.position).is_some_and(is_medbay);
     humanity_systems::medbay::publish_here(&mut state.data_store, here);
     crate::gui::pages::medbay::set_here(here);
 }

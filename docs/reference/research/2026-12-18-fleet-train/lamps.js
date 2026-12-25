@@ -4,16 +4,15 @@
 //
 // Run: node lamps.js (about a second). Each input says where it comes from (S sourced, D derived elsewhere in this research, the
 // master plan or the game's own files, J judgement).
-const fs = require('fs'), path = require('path');
-const G = path.join(__dirname, '../../../../data/homes/gardens');
+const homesteads = require('./ship-data.js').plots('homestead');                 // D: the plots of every house design and garden (data/homes)
 const f = (x, d = 0) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // ---- The ring ----
-const homes = 17055, ringL = 2670, floor = 2 * Math.PI * 2286 * ringL;         // D: cooling.js; m, m2
+const homes = 16577, ringL = 2670, floor = 2 * Math.PI * 2286 * ringL;         // D: cooling.js; m, m2
 const lux = 32000, lampW = lux / 54 / 2.8, day = 13;                              // D: sunline.ron's day; W of electricity a m2 of floor; hours
 const barEvery = 2, barW = 0.38, spring = 30, rise = 36, span = 222;              // D: gen_rules.ron and steel_ship.ron: m
-const best = 302, reactors = 35;                                                  // D: ship_power.ron: MW, a ring
-const dayUse = 153, dry = 124.6;                                                  // D: MW a ring by day for homes and machines, and how much of that is drying the air (cooling.js)
+const best = 302, reactors = 34;                                                  // D: ship_power.ron: MW, a ring
+const dayUse = 150.8, dry = 122.6;                                                  // D: MW a ring by day for homes and machines, and how much of that is drying the air (cooling.js)
 const least = 400, leastW = 2.5;                                                  // D: lux of a dimmed place, and its W/m2 (3.18.1)
 
 console.log('--- the lamps ---');
@@ -37,29 +36,12 @@ for (const t of [3, 4, 6, 10, 30, 90]) {
 
 // ---- The plots: what stands where, each bed and crown a rectangle in metres on the plot of 34 x 55 m ----
 const PX = 34, PZ = 55, S = 0.5;
-const read = (n) => fs.readFileSync(path.join(G, n + '.ron'), 'utf8').replace(/\/\/.*/g, '');
-const num = (m, i) => Number(m[i]);
-function targets(names) {
-  const beds = [], trees = [], put = (list, x, z, w, d) => list.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
-  const big = /^(apple|pear|fig|orange|lemon|banana)$/, small = /^(coffee|raspberry|gooseberry)$/;
-  const plant = (id, x, z) => { if (big.test(id)) put(trees, x, z, 3, 3); else if (small.test(id)) put(trees, x, z, 1.2, 1.2); };   // J: cooling.js's lamp areas
-  for (const n of names) {
-    const t = read(n);
-    for (const m of t.matchAll(/origin: \(([\d.]+), ([\d.]+)\), rows: (\d+), cols: (\d+), spacing: \(([\d.]+), ([\d.]+)\)([^\n]*)/g)) {
-      const turned = /rotation: (90|270)/.test(m[7]);
-      for (let r = 0; r < num(m, 3); r++) for (let c = 0; c < num(m, 4); c++) put(beds, num(m, 1) + c * num(m, 5), num(m, 2) + r * num(m, 6), turned ? 1 : 2, turned ? 2 : 1);
-    }
-    for (const m of t.matchAll(/\(plant: "([a-z_]+)", at: \(([\d.]+), ([\d.]+)\)/g)) plant(m[1], num(m, 2), num(m, 3));
-    for (const m of t.matchAll(/\(plant: "([a-z_]+)", from: \(([\d.]+), ([\d.]+)\), to: \(([\d.]+), ([\d.]+)\), every: ([\d.]+)/g)) {
-      const [x0, z0, x1, z1, e] = [2, 3, 4, 5, 6].map((i) => num(m, i)), L = Math.hypot(x1 - x0, z1 - z0);
-      for (let d = 0; d <= L + 1e-4; d += e) plant(m[1], x0 + (x1 - x0) * d / L, z0 + (z1 - z0) * d / L);
-    }
-  }
-  return { beds, trees };
-}
-const glass = ['under_glass_cool', 'under_glass_temperate', 'under_glass_tropical', 'under_glass_warm'];
-const dealt = { kitchen_garden: 2, market_garden: 2, orchard: 1, lawn_and_beds: 1, wild_garden: 1 };   // D: data/homes/variety/homestead.ron
-const plots = Object.entries(dealt).map(([n, w]) => ({ n, w: w / 7, ...targets([n, ...glass]) }));
+const rect = (x, z, w, d) => [x - w / 2, z - d / 2, x + w / 2, z + d / 2];
+const big = /^(apple|pear|fig|orange|lemon|banana)$/, small = /^(coffee|raspberry|gooseberry)$/;
+const plots = homesteads.map((p) => ({                                            // J: a tree's lamps 3 x 3 m, a bush's 1.2 x 1.2, as cooling.js has them
+  w: p.w, beds: p.beds.map((b) => rect(b.x, b.z, b.w, b.d)),
+  trees: p.plants.flatMap((q) => big.test(q.id) ? [rect(q.x, q.z, 3, 3)] : small.test(q.id) ? [rect(q.x, q.z, 1.2, 1.2)] : []),
+}));
 const mean = (g) => plots.reduce((a, p) => a + p.w * g(p), 0);
 console.log('\n--- a plot of 1,870 m2, by the garden plans ---');
 const sum = (list) => list.reduce((a, r) => a + (r[2] - r[0]) * (r[3] - r[1]), 0);
@@ -102,6 +84,8 @@ for (const t of [3, 4, 6, 10]) for (const [what, pick] of [['beds', (p) => p.bed
   console.log(`${t} degrees, ${what}: lamps over ${f(area)} m2 a home (${f(area / other * 100)}% of the floor); they get ${f(m((q) => q.got) * 100)}% of the day's light, the worst spot ${f(m((q) => q.low) * 100)}%; ${f(need(area, area / other), 1)} reactors of ${reactors}`);
 }
 console.log(`the whole floor: ${f(need(other, 1), 1)} reactors; from the spine, through the glass roof that passes 72%, ${f((homes * other * lampW / 0.72 / 1e6 + dayUse) / best, 1)}`);
+const each = floor / need(other, 1) / 1e6;                                         // km2 of floor a reactor lights like day, with the homes and the drying that go with it
+console.log(`so one reactor lights ${f(each, 2)} km2 like day; the disc's 3 (master plan 1.25) would light ${f(3 * each, 1)} km2, as much as ${f(3 * each * 1e6 / other)} homes' share of a ring`);
 const far = 0.04;                                                                 // D: the far side's light on a floor through both roofs, a share of its own (ship-generator.md 3f's sums)
 for (const [what, pick] of [['the beds', (p) => p.beds], ['the beds and trees', (p) => [...p.beds, ...p.trees]]]) {
   const share = plots.reduce((a, p) => a + p.w * lit(pick(p), 4).area, 0) / other, street = least + far * (share * lux + (1 - share) * least);
@@ -118,7 +102,7 @@ const area = (pick) => { const r = plots.map((p) => p.w * lit(pick(p), 4).area);
 const A = { beds: area((p) => p.beds), trees: 0, lawns: 0 };
 A.trees = area((p) => [...p.beds, ...p.trees]) - A.beds; A.lawns = other - A.beds - A.trees;
 console.log(`\n--- lamps over ${f(A.beds)} m2 a home of beds, ${f(A.trees)} of trees and bushes, ${f(A.lawns)} of lawns, streets and roofs: the light left, lux ---`);
-for (const n of [35, 28, 24, 21, 18, 14, 12, 10, 8, 6, 3]) {
+for (const n of [34, 28, 24, 21, 18, 14, 12, 10, 8, 6, 3]) {
   let left = n * best * 1e6 / homes - dayUse * 1e6 / homes;                        // W a home for lamps; the drying kept whole, so this errs a little dark
   const w = {}; for (const g of ['beds', 'trees', 'lawns']) { w[g] = A[g] * leastW; left -= w[g]; }
   for (const g of ['beds', 'trees', 'lawns']) { const more = Math.max(0, Math.min(left, A[g] * (lampW - leastW))); w[g] += more; left -= more; }

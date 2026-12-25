@@ -31,6 +31,8 @@ pub(crate) fn run(state: &mut EngineState) {
     // GameTime::elapsed_seconds, with a nadir-pointing (LVLH)
     // attitude that rotates once per orbit - which is how real
     // crewed stations fly and what sweeps the sun across the deck.
+    // The plate of the ring's floor the camera's numbers are on, from here to the frame's end.
+    crate::engine::eye_plate::step(state);
     {
         use humanity_ship::station::{orbit, ride};
         // The F11 station card writes attitude here. Applied before
@@ -88,6 +90,8 @@ pub(crate) fn run(state: &mut EngineState) {
         let prev_pos = state.station_world_pos;
         let new_rot =
             orbit::attitude(&state.station_def.attitude, new_pos, vel);
+        // From here on the eye's own plate, laid flat (engine/eye_plate.rs).
+        let (new_pos, new_rot) = crate::engine::eye_plate::of_station(state, new_pos, new_rot);
         state.station_world_pos = new_pos;
         state.station_world_rot = new_rot;
 
@@ -161,6 +165,7 @@ pub(crate) fn run(state: &mut EngineState) {
             // dropped first (joining the ship's frame from a planet's upper band), so the yaw and
             // pitch are written in plain render axes.
             state.camera.clear_surface();
+            state.camera.set_tilt(glam::Quat::IDENTITY);
             let (yaw, pitch) = humanity_core::dev_travel::look_angles(l);
             state.camera.yaw = yaw;
             state.camera.pitch = pitch;

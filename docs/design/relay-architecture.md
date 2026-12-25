@@ -70,7 +70,7 @@ database and a few key files outlive a restart.
 ### 2.2 Start
 
 `run_relay` (src/relay/mod.rs:782) is the whole start, and both `HumanityOS --headless`
-(src/main.rs:138) and the desktop's Host a node page (src/gui/pages/host_node.rs, on a thread of its
+(src/program.rs:223) and the desktop's Host a node page (src/gui/pages/host_node.rs, on a thread of its
 own) call it. In order:
 
 1. Logging (`RUST_LOG`, default `info`), then `validate_environment`: `DATABASE_PATH` (default
@@ -162,7 +162,8 @@ sender's own sockets get the line too (multi-device), and each app marks its own
 comes back (frame_ws_poll.rs:210 on the desktop; web/chat/app.js `case 'chat'` on the website). A
 socket that falls more than `broadcast_capacity` messages behind skips to the present and is sent
 `resync` (relay.rs `recv_skipping_lag`), so it fetches its mailbox and history again rather than
-being disconnected.
+being disconnected, and asks who is in view in the shared world (`game_view_again`). How far behind the
+slowest one is and how often one skipped in the last hour: `queue_watch.rs`, shown to the owner under System health.
 
 **Reading history** is not on the socket: an app reads a channel with `POST /api/messages`, a
 signed request (src/net/chat_read.rs; src/relay/chat_access.rs), or `GET` for a channel open to
@@ -173,7 +174,8 @@ a channel is read back to its first post (BUG-552).
 **Closing.** When either task ends the other is aborted; the socket gives up its game and voice
 seats and its upload token, and the person's departure is announced only if no other socket of
 theirs is still open (handlers/live_conns.rs). A teardown touches only state carrying its own
-connection id, so a dying old socket cannot evict a newer one.
+connection id, so a dying old socket cannot evict a newer one: whose it is is looked at under the
+same lock that takes it away (`take_off_the_list`, BUG-765; a look before it left a gap).
 
 ### 2.4 Broadcast and unicast
 
@@ -249,7 +251,7 @@ and each peer has a per-kind allowance (handlers/federation_flow.rs). The design
 
 ### 2.9 Headless mode and the server build
 
-`HumanityOS --headless` runs `run_relay` on a tokio runtime and nothing else (src/main.rs:138). The
+`HumanityOS --headless` runs `run_relay` on a tokio runtime and nothing else (src/program.rs:223). The
 `relay` Cargo feature is the server alone; `native` (the desktop, the default) includes `relay`, so
 the desktop links the whole server and its Host a node page runs the same `run_relay`. The servers
 run a relay-only build, `cargo build --release --features relay --no-default-features`, which
@@ -431,7 +433,7 @@ not offer.
 
 ## 8. Where to look
 
-- `src/main.rs:138`: `--headless`.
+- `src/program.rs:223`: `--headless`.
 - `src/relay/mod.rs`: `run_relay` (:782), `build_router` (:1398, every route), `feature_gate`
   (:163), `ws_handler` (:1814), `health`.
 - `src/relay/relay.rs`: `RelayState` (:158), `RelayMessage` (:670), `handle_connection` (:2909),

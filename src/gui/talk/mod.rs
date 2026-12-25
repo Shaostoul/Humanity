@@ -1,7 +1,7 @@
 //! THE TALK CARD (rung 3 of docs/design/embeddable-ai.md, 2026-11-12; the card the operator approved
 //! on 2026-11-11). Walk up to a crew member, look at them, press E: the card shows their name, their
 //! job and what they are doing, their line, and the choices of data/npc/talk.ron (Talk about, Work,
-//! Trade, Show me the way, Goodbye), every one WRITTEN, so the whole card works with no AI installed
+//! Stores, Show me the way, Goodbye), every one WRITTEN, so the whole card works with no AI installed
 //! (CLAUDE.md: "AI is optional, never required"). With an AI model installed and Conversational
 //! chosen (Settings > AI), a "Say anything" box joins them (`chat`): the character answers in its
 //! persona within the fixed shape, through the filter, tagged AI, falling back to its written lines on
@@ -15,7 +15,7 @@
 //! The card's own state lives in `GuiState.world_people.talk` ([`TalkCard`]); the relay's name, chore line, dialog
 //! and greetings stay in the `npc_talk_*` fields they always had. Choices that change the game do it
 //! the way every page does, through an intent the frame settles: a task through
-//! `pending_accept_quest`, trade through `vendor_open`, the way through [`Guide`], which the frame
+//! `pending_accept_quest`, the stores through `stores_open`, the way through [`Guide`], which the frame
 //! resolves each tick into the HUD's ring (src/engine/talk.rs).
 
 pub mod book;
@@ -84,7 +84,7 @@ pub struct TalkCard {
     pub topic: Option<String>,
     topic_at: BTreeMap<String, usize>,
     pub offers: Vec<Offer>,
-    pub trades: bool,
+    pub stores: bool,
     pub ways: Vec<Way>,
     pub way_lines: Vec<String>,
     pub accept_lines: Vec<String>,
@@ -175,7 +175,7 @@ impl TalkCard {
         fresh.job = row.map(|r| r.description.clone()).unwrap_or_else(|| book::role_words(&role));
         fresh.role = role.clone();
         fresh.topics = r.topics;
-        fresh.trades = r.trades;
+        fresh.stores = r.stores;
         fresh.way_lines = r.way_lines;
         fresh.accept_lines = r.accept_lines;
         fresh.offers = r.work.iter().filter_map(|id| offer(id, o.quests?, o.tracker)).collect();
@@ -186,7 +186,7 @@ impl TalkCard {
             .collect();
         let grants = Grants {
             tasks: fresh.offers.iter().filter(|x| x.state == OfferState::Available).map(|x| (x.quest_id.clone(), x.name.clone())).collect(),
-            trade: fresh.trades,
+            stores: fresh.stores,
             ways: fresh.ways.iter().map(|w| (w.id.clone(), w.label.clone())).collect(),
         };
         let character = row.map(|row| Character {
@@ -358,6 +358,7 @@ pub fn open_by_name(gs: &mut GuiState, name: &str, data: &humanity_core::hot_rel
         facing: humanity_core::turning::Turn::default(),
         heading: 0.0,
         interpolation_t: 1.0,
+        step_s: crate::net::sync::CREW_STEP_S,
     };
     open_for(gs, &npc, data, world);
     gs.world_people.npc_talk_line = row.greetings.first().or(row.dialog.first()).cloned().unwrap_or_default();

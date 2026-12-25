@@ -1,7 +1,7 @@
 // Hand tools a manual craft needs (2026-09-26; crafting depth, rung 1 of the
 // gameplay arc, docs/design/gameplay-gaps-2026-09-25.md). Read by
 // crates/humanity-systems/src/crafting/tools.rs for both the crafting system and the
-// Crafting page.
+// Workshop page.
 //
 // A tool is not consumed. Each manual craft wears every tool it names by one
 // use, and the tool breaks when its uses reach its items.csv `durability`.
@@ -18,7 +18,7 @@
 // anywhere. A tool used from storage is not worn yet (docs/design/preserving.md
 // rung 2).
 // tests/: every tool named here must be a real item with a durability that a
-// player can get (vendor, starter kit, home storage at the start, or a recipe
+// player can get (the ship's stores, starter kit, home storage at the start, or a recipe
 // whose tools they can get).
 (
     // The canners (preserving rung 1, 2026-11-21): a 20 L boiling-water canner and

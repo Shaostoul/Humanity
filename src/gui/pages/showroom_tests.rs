@@ -311,7 +311,7 @@ fn the_new_home_row_offers_the_starts_from_data() {
 /// is connected to, in Open Net, as the picker draws it:
 /// - opened with an answer kept from before (another server's, or an old one), it does not show it:
 ///   it asks this server (`game_home_request`, sent once) and says it is asking;
-/// - the server says you live in its homestead on p2: "Where you live here: a Homestead, p2." with
+/// - the server says you live in its homestead on r0-30-0: "Where you live here: a Homestead, 1 Street 16." with
 ///   the note that a server starts you fresh, and NO choice (no title, no Choose, no free counts);
 /// - the server says you hold none there: "You have no home on this server yet.", the choice with
 ///   "15 free" for the Homestead, and Choose; Choose sends `game_choose_home` for the homestead,
@@ -335,8 +335,8 @@ fn a_server_card_shows_where_you_live_or_the_choice() {
     let held = wyl::tests::held_answer(&starts);
     let mut guest = wyl::tests::guest_answer(&starts);
     guest.starts.iter_mut().for_each(|o| o.free = 15);
-    let held_line = wyl::held_line(&starts, &held).expect("p2 is held");
-    assert_eq!(held_line, "Where you live here: a Homestead, p2.");
+    let held_line = wyl::held_line(&starts, &held).expect("r0-30-0 is held");
+    assert_eq!(held_line, "Where you live here: a Homestead, 1 Street 16.");
     let choice_words = vec![t("where_you_live.title").to_string(), t("where_you_live.choose").to_string(), "15 free".to_string(), t("where_you_live.no_home_here").to_string()];
 
     // An answer from before the card asked is not shown; the card asks this server.

@@ -625,7 +625,7 @@ nothing in it can shock you.
   current is at most 80 percent of the cable's rating and it loses at most
   3 percent of the voltage, earns a warning up to the full rating or 5
   percent, and fails beyond either, or if the cable's voltage rating is
-  below 120 volts. You can leave a run on "auto", which picks the cheapest
+  below 120 volts. You can leave a run on "auto", which picks the lightest
   cable in the catalogue that passes, the superconductor included (see
   below), or pin a cable and see whether it holds. The check is
   `check_cable` in `crates/humanity-core/src/utilities.rs`, called from `crates/humanity-ship/src/machines.rs`.
@@ -671,7 +671,7 @@ copper cable passes a run, "auto" picks the superconductor while the
 report still says it chose copper. So a long, heavy run that no real
 wire could carry passes the check: 3,000 watts over 60 metres is one,
 where even the 6 gauge loses 3.2 percent, a warning (our arithmetic,
-following the game's rule). The picker is `cheapest_cable_for` in
+following the game's rule). The picker is `lightest_cable_for` in
 `crates/humanity-core/src/utilities.rs`, and the button is in `src/gui/pages/construction.rs`.
 
 ## You own this when
@@ -829,7 +829,7 @@ eCFR's text in force on 1 October 2026.
 
 ### Inside this project
 
-- The cable check: `check_cable` and `cheapest_cable_for` in
+- The cable check: `check_cable` and `lightest_cable_for` in
   `crates/humanity-core/src/utilities.rs`, run by the Conduits check in `crates/humanity-ship/src/machines.rs`
   (fixed 120 volts; the 80 percent, 3 percent and 5 percent limits) and
   shown in the Buildability section and the cable picker of the

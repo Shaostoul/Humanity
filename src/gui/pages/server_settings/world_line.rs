@@ -1,0 +1,107 @@
+//! Server Settings > ADMIN > The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15): how
+//! many people may be in the shared world at once and what that costs, how the rest wait, and how many are in and in
+//! line now. Runs the registry's `line.*` actions (src/relay/admin/world_line.rs); the website's Server settings page
+//! has the same panel (web/pages/server-settings-console.js). A box left empty keeps the server's number.
+
+use egui::RichText;
+use humanity_core::i18n::{t, tf};
+use serde_json::{json, Value};
+
+use super::admin_api::{run_action, server_base};
+use super::flood::{number_box, typed_numbers};
+use crate::gui::theme::Theme;
+use crate::gui::widgets::{self, Button, Hint};
+use crate::gui::GuiState;
+
+/// The numbers, as (the rule's name in data/server/world_line.ron, label key, hint key).
+pub(crate) const NUMBERS: [(&str, &str, &str); 7] = [
+    ("people", "line_admin.people", "line_admin.people_hint"),
+    ("address_share_percent", "line_admin.address_share_percent", "line_admin.address_share_percent_hint"),
+    ("friends_share_percent", "line_admin.friends_share_percent", "line_admin.friends_share_percent_hint"),
+    ("turn_seconds", "line_admin.turn_seconds", "line_admin.turn_seconds_hint"),
+    ("kept_minutes", "line_admin.kept_minutes", "line_admin.kept_minutes_hint"),
+    ("idle_minutes_in_line", "line_admin.idle_minutes_in_line", "line_admin.idle_minutes_in_line_hint"),
+    ("idle_minutes_always", "line_admin.idle_minutes_always", "line_admin.idle_minutes_always_hint"),
+];
+
+/// The switches, the same way.
+pub(crate) const SWITCHES: [(&str, &str, &str); 2] = [
+    ("staff_go_ahead", "line_admin.staff_go_ahead", "line_admin.staff_go_ahead_hint"),
+    ("members_go_ahead", "line_admin.members_go_ahead", "line_admin.members_go_ahead_hint"),
+];
+
+pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    widgets::subsection_label(ui, theme, t("line_admin.title"));
+    widgets::body_hint(ui, theme, t("line_admin.intro"));
+    ui.add_space(theme.spacing_xs);
+    if server_base(state).is_none() {
+        widgets::body_hint(ui, theme, t("flood.connect_first"));
+        return;
+    }
+    if state.servers.admin_console.line.is_none() && state.servers.admin_console.line_status.1.is_empty() {
+        state.servers.admin_console.line_status = (true, t("line_admin.loading").to_string());
+        run_action(state, "line.status", json!({}), None);
+    }
+    let mut to_run: Option<(&'static str, Value)> = None;
+    if let Some(view) = state.servers.admin_console.line.clone() {
+        let small = |words: String| RichText::new(words).size(theme.font_size_small).color(theme.text_secondary());
+        let n = |name: &str| view[name].as_u64().unwrap_or(0);
+        ui.label(RichText::new(tf("line_admin.now", &[("inside", &n("in_world")), ("waiting", &n("waiting"))])).size(theme.font_size_body).color(theme.text_primary()));
+        if let Some(people) = view["people_now"].as_u64() {
+            widgets::body_hint(ui, theme, &tf("line_admin.traffic_fewer", &[("people", &people)]));
+        }
+        ui.add_space(theme.spacing_xs);
+        widgets::body_hint(ui, theme, t("line_admin.cost"));
+        let rules = &view["rules"];
+        let drafts = &mut state.servers.admin_console.line_drafts;
+        egui::Grid::new("world_line_numbers").num_columns(2).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
+            for (name, label, hint) in NUMBERS {
+                ui.label(small(t(label).to_string())).hint(hint);
+                number_box(ui, drafts, name, &rules[name], hint);
+                ui.end_row();
+            }
+        });
+        for (name, label, hint) in SWITCHES {
+            let was = rules[name] == true;
+            let mut on = was;
+            widgets::with_hint(ui, hint, |ui| widgets::toggle(ui, theme, t(label), &mut on));
+            if on != was {
+                to_run = Some(("line.set", json!({ name: on })));
+            }
+        }
+        widgets::body_hint(ui, theme, t("line_admin.empty_keeps"));
+        ui.horizontal_wrapped(|ui| {
+            if Button::primary(t("line_admin.save")).hint("line_admin.save_hint").show(ui, theme) {
+                to_run = Some(("line.set", typed_numbers(drafts, NUMBERS.iter().map(|(f, _, _)| (*f, *f)))));
+                drafts.clear();
+            }
+            if Button::secondary(t("line_admin.refresh")).hint("line_admin.refresh_hint").show(ui, theme) {
+                to_run = Some(("line.status", json!({})));
+            }
+        });
+    }
+    if let Some((action, inputs)) = to_run {
+        run_action(state, action, inputs, None);
+    }
+    let (ok, words) = &state.servers.admin_console.line_status;
+    if !words.is_empty() {
+        ui.label(RichText::new(words).size(theme.font_size_small).color(if *ok { theme.text_muted() } else { theme.danger() }));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every input the panel sends is one the registry's entry takes and one the relay reads, so no save is refused
+    /// and no box does nothing.
+    #[test]
+    fn the_panel_sends_what_the_registry_takes() {
+        let reg: crate::relay::admin::Registry = serde_json::from_str(crate::relay::admin::REGISTRY_JSON).unwrap();
+        let takes: Vec<String> = reg.actions.iter().find(|a| a.id == "line.set").unwrap().inputs.iter().map(|i| i.name.clone()).collect();
+        let sends: Vec<&str> = NUMBERS.iter().chain(&SWITCHES).map(|(f, _, _)| *f).collect();
+        assert_eq!(takes, sends);
+        let reads: Vec<&str> = crate::relay::admin::world_line::NUMBERS.into_iter().chain(crate::relay::admin::world_line::SWITCHES).collect();
+        assert_eq!(reads, sends);
+    }
+}

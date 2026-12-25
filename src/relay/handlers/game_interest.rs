@@ -27,17 +27,35 @@
 //! of view is taken off their screen (`game_out_of_view`), or it would stand frozen where it was
 //! last seen. A player's welcome lists only the movers in their view (`snapshot_for`), and their
 //! join is announced only to the players they are in view of.
+//!
+//! WHAT A SLOW LINE MISSES (2026-12-24, docs/design/flood-defense.md section 20). A connection that falls too far behind
+//! skips messages, and a coming or going among them was lost: somebody who walked up was not drawn, somebody who
+//! left stood there. The app then names whom it draws (`game_view_again`) and is sent only what is not so
+//! ([`view_again`]), never the whole view again: with 4 KB of key a person that is the last thing a slow line needs.
 
 use super::game_state::{EntitySnapshot, GameWorld};
+use crate::relay::flood::{key_id, KeyId};
+use crate::relay::relay::{notice_text, RelayMessage, RelayState};
+use axum::extract::ws::Message;
 use glam::Vec3;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
-/// Who sees whom: (viewer, seen) pairs, the viewer always a player, the seen a player or a crew
-/// member. Never saved: every player is reaped on a restart, and a join re-judges its own.
+/// Who sees whom: by viewer (always a player), everyone in their view (a player or a crew member)
+/// and what they were last sent of that one's movement (game_moves.rs). Never saved: every player
+/// is reaped on a restart, and a join re-judges its own.
 #[derive(Debug, Clone, Default)]
 pub struct Interest {
-    seen: HashSet<(u64, u64)>,
+    seen: HashMap<u64, HashMap<u64, super::game_moves::Sent>>,
+    /// When each viewer was last told again what they missed ([`view_again`]).
+    told_again: HashMap<u64, Instant>,
 }
+
+/// Nobody is told again more often: whoever says they draw nobody is sent everybody in their view.
+const AGAIN_AFTER: Duration = Duration::from_secs(4);
+/// The most numbers read of one `game_view_again`.
+const DRAWN_MOST: usize = 4_000;
 
 /// One pair that changed: `viewer` now has `seen` in view (`in_view`), or no longer.
 #[derive(Debug, Clone, PartialEq)]
@@ -50,22 +68,31 @@ pub struct ViewChange {
 impl Interest {
     /// Forget everyone `id` saw and everyone who saw `id` (they left the world).
     pub fn forget(&mut self, id: u64) {
-        self.seen.retain(|(a, b)| *a != id && *b != id);
+        self.seen.remove(&id);
+        self.told_again.remove(&id);
+        self.seen.values_mut().for_each(|seen| {
+            seen.remove(&id);
+        });
+    }
+
+    /// Every viewer, and who they have in view.
+    pub fn everyone(&mut self) -> impl Iterator<Item = (&u64, &mut HashMap<u64, super::game_moves::Sent>)> {
+        self.seen.iter_mut()
     }
 
     /// True when `viewer` has `seen` in view.
     pub fn sees(&self, viewer: u64, seen: u64) -> bool {
-        self.seen.contains(&(viewer, seen))
+        self.seen.get(&viewer).is_some_and(|s| s.contains_key(&seen))
     }
 
     /// Judge one pair at distance `d`: in view within `in_m`, out past `out_m`, unchanged between.
     fn judge(&mut self, viewer: u64, seen: u64, d: f32, in_m: f32, out_m: f32, out: &mut Vec<ViewChange>) {
-        let now = self.seen.contains(&(viewer, seen));
+        let now = self.sees(viewer, seen);
         if !now && d <= in_m {
-            self.seen.insert((viewer, seen));
+            self.seen.entry(viewer).or_default().insert(seen, Default::default());
             out.push(ViewChange { viewer, seen, in_view: true });
         } else if now && d > out_m {
-            self.seen.remove(&(viewer, seen));
+            self.seen.entry(viewer).or_default().remove(&seen);
             out.push(ViewChange { viewer, seen, in_view: false });
         }
     }
@@ -128,7 +155,7 @@ impl GameWorld {
             .entities
             .iter()
             .filter(|(id, e)| **id != moved && (e.entity_type == "player" || is_crew(e)))
-            .map(|(id, e)| (*id, at.distance(Vec3::from(e.position)), e.entity_type == "player"))
+            .map(|(id, e)| (*id, humanity_core::round_the_ring::apart(at, Vec3::from(e.position), self.round_m).length(), e.entity_type == "player"))
             .collect();
         let mut out = Vec::new();
         for (other, d, other_player) in others {
@@ -172,6 +199,16 @@ impl GameWorld {
             .collect()
     }
 
+    /// What `viewer`, who draws `drawn`, does not know: who is in their view and not drawn, and who is drawn and not in
+    /// their view any more.
+    pub fn not_as_drawn(&self, viewer: u64, drawn: &HashSet<u64>) -> Vec<ViewChange> {
+        let none = HashMap::new();
+        let now = self.interest.seen.get(&viewer).unwrap_or(&none);
+        let change = |seen: &u64, in_view| ViewChange { viewer, seen: *seen, in_view };
+        let came = now.keys().filter(|id| !drawn.contains(*id)).map(|id| change(id, true));
+        came.chain(drawn.iter().filter(|id| !now.contains_key(*id)).map(|id| change(id, false))).collect()
+    }
+
     /// One entity as the welcome's snapshot lists it, for a `game_in_view` (always about someone
     /// else: a player never comes into their own view).
     pub fn entity_entry_json(&self, id: u64) -> Option<serde_json::Value> {
@@ -205,32 +242,98 @@ impl GameWorld {
     }
 }
 
+/// `game_view_again {drawn}`: `key`'s connection missed messages, and these are the people and crew they draw. They are
+/// sent what is not so now, in the order of the world: nothing sent before it can be about a later moment.
+pub async fn view_again(state: &RelayState, key: &str, asked: &serde_json::Value) {
+    let Some(drawn) = asked["drawn"].as_array() else { return };
+    let drawn: HashSet<u64> = drawn.iter().take(DRAWN_MOST).filter_map(|id| id.as_u64()).collect();
+    let mut world = state.game_world.write().await;
+    let Some(viewer) = world.find_player_entity(key) else { return };
+    let now = Instant::now();
+    if world.interest.told_again.get(&viewer).is_some_and(|at| now.saturating_duration_since(*at) < AGAIN_AFTER) {
+        return;
+    }
+    world.interest.told_again.insert(viewer, now);
+    let changes = world.not_as_drawn(viewer, &drawn);
+    send_each(state, world.view_messages(&changes, None));
+}
+
 /// Send one game message to the players named (the relay's send loop delivers it to their sockets
 /// only, relay.rs `RelayMessage::GameTo`). Nothing goes out to no one.
-pub fn send_to(state: &crate::relay::relay::RelayState, to: HashSet<String>, msg: &serde_json::Value) {
+pub fn send_to(state: &RelayState, to: HashSet<String>, msg: &serde_json::Value) {
     if to.is_empty() {
         return;
     }
-    let _ = state.broadcast_tx.send(crate::relay::relay::RelayMessage::GameTo { to: std::sync::Arc::new(to), message: format!("__game__:{msg}") });
+    let _ = state.broadcast_tx.send(RelayMessage::GameTo { to: Arc::new(to), message: format!("__game__:{msg}") });
 }
 
 /// Send each (player key, message) pair (`GameWorld::view_messages`).
-pub fn send_each(state: &crate::relay::relay::RelayState, msgs: Vec<(String, serde_json::Value)>) {
-    for (key, msg) in msgs {
-        send_to(state, HashSet::from([key]), &msg);
+pub fn send_each(state: &RelayState, msgs: Vec<(String, serde_json::Value)>) {
+    send_all(state, msgs.into_iter().map(|(key, msg)| (HashSet::from([key]), msg)).collect());
+}
+
+/// Send each message to the players named with it, in this order, as ONE message in the relay's
+/// queue however many people it is for.
+///
+/// WHY ONE (2026-12-23, docs/design/flood-defense.md section 14). Every socket reads the same queue
+/// of 256 messages (relay.rs `DEFAULT_BROADCAST_CAPACITY`), and one that falls further behind skips
+/// what it missed. A message a person, sent to everybody at once (the building check every 5 s, a
+/// crew member coming into a crowd's view), is more than the queue holds once 256 people are in the
+/// world: in the load test with 400 everyone then skipped, every 5 seconds.
+pub fn send_all(state: &RelayState, msgs: Vec<(HashSet<String>, serde_json::Value)>) {
+    let mut to: HashMap<KeyId, Vec<Message>> = HashMap::new();
+    for (keys, msg) in msgs {
+        let text = Message::Text(notice_text(format!("__game__:{msg}")));
+        keys.iter().for_each(|key| to.entry(key_id(key)).or_default().push(text.clone()));
+    }
+    Each::new(to, None).send(state);
+}
+
+/// Many people's game messages as one in the relay's queue (`RelayMessage::GameEach`): each socket
+/// finds its own by its key's digest (hashing the key itself, 3,904 characters, once a message and
+/// socket was most of the relay's work in a crowd).
+#[derive(Debug, Clone)]
+pub struct Each {
+    to: Arc<HashMap<KeyId, Vec<Message>>>,
+    /// Not worth sending after this (a beat of movement, game_moves.rs); None: always.
+    until: Option<Instant>,
+}
+
+impl Each {
+    pub fn new(to: HashMap<KeyId, Vec<Message>>, until: Option<Instant>) -> Self {
+        Self { to: Arc::new(to), until }
+    }
+
+    /// Nothing goes out to no one.
+    pub fn send(self, state: &RelayState) {
+        if !self.to.is_empty() {
+            let _ = state.broadcast_tx.send(RelayMessage::GameEach(self));
+        }
+    }
+
+    /// This person's frames, in order.
+    pub fn for_key(&self, id: &KeyId) -> &[Message] {
+        let late = self.until.is_some_and(|until| Instant::now() > until);
+        self.to.get(id).filter(|_| !late).map_or(&[], Vec::as_slice)
     }
 }
 
 impl GameWorld {
     /// What the crew's chore events of one tick send, and to whom: each event (`game_npc_update`)
     /// to the players who have that crew member in view, after the move it reports is re-judged
-    /// (a player it just came near is sent it whole, one it left takes it off their screen).
+    /// (a player it just came near is sent it whole, one it left takes it off their screen). A step on
+    /// the way is no news: where they walk to and how fast went out when they set off, and is in what a
+    /// player they came near is sent (until 2026-12-23 every half second was a message of 300 bytes to
+    /// everybody near, 1.5 KB a second each).
     pub fn npc_deliveries(&mut self, events: Vec<super::game_state::NpcChoreEvent>) -> Vec<(HashSet<String>, serde_json::Value)> {
         let mut out = Vec::new();
         for ev in events {
             let changes = self.rejudge_view(ev.entity_id);
             out.extend(self.view_messages(&changes, None).into_iter().map(|(k, m)| (HashSet::from([k]), m)));
-            let payload = serde_json::json!({
+            if ev.on_the_way {
+                continue;
+            }
+            let mut payload = serde_json::json!({
                 "type": "game_npc_update",
                 "entity_id": ev.entity_id,
                 "name": ev.name,
@@ -240,6 +343,9 @@ impl GameWorld {
                 "chore_state": ev.chore_state,
                 "room_id": ev.room_id,
             });
+            if let Some(to) = ev.to {
+                (payload["to"], payload["speed"]) = (serde_json::json!(to), serde_json::json!(super::game_state::CHORE_WALK_SPEED));
+            }
             out.push((self.viewer_keys(ev.entity_id), payload));
         }
         out
@@ -264,7 +370,7 @@ mod tests {
     #[test]
     fn players_out_of_view_are_not_sent_each_others_moves() {
         let mut world = GameWorld::new();
-        world.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 50.0, out_of_view_m: 60.0 };
+        (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (50.0, 60.0);
         let a = world.spawn_player("e11e00aa", [53.5, 1.7, 40.5]);
         let b = world.spawn_player("e11e00bb", [53.5, 1.7, 139.5]);
         world.rejudge_view(a);
@@ -288,8 +394,69 @@ mod tests {
         assert!(gone.iter().any(|(k, m)| k == "e11e00aa" && m["type"] == "game_out_of_view" && m["entity_id"] == b));
     }
 
+    /// WHOEVER MISSED MESSAGES IS TOLD WHAT IS NOT AS THEY DRAW IT, AND NOTHING ELSE (2026-12-24): Ann draws Ben, who is still
+    /// there, and somebody who has left; Cy walked up meanwhile. She is sent Cy whole and the other's number, nothing
+    /// about Ben; asking again at once, or drawing it right, brings nothing.
+    #[tokio::test]
+    async fn whoever_missed_messages_is_told_what_is_not_as_they_draw_it() {
+        let state = std::sync::Arc::new(RelayState::new(crate::relay::storage::Storage::open_temp("view_again")));
+        let (ben, cy, crew) = {
+            let mut world = state.game_world.write().await;
+            let mut at = |key: &str, x: f32| {
+                let id = world.spawn_player(key, [x, 1.7, 80.0]);
+                world.rejudge_view(id);
+                id
+            };
+            let (ann, ben, cy) = (at("k_ann", 50.0), at("k_ben", 52.0), at("k_cy", 54.0));
+            let crew: Vec<u64> = world.interest.seen[&ann].keys().copied().filter(|id| *id != ben && *id != cy).collect();
+            (ben, cy, crew)
+        };
+        let mut rx = state.broadcast_tx.subscribe();
+        let mut told = || {
+            let mut said = Vec::new();
+            while let Ok(m) = rx.try_recv() {
+                let RelayMessage::GameEach(each) = m else { panic!("{m:?}") };
+                assert_eq!(each.for_key(&key_id("k_ben")).len(), 0, "nobody else is told");
+                for m in each.for_key(&key_id("k_ann")) {
+                    let Message::Text(t) = m else { panic!("{m:?}") };
+                    let v: serde_json::Value = serde_json::from_str(t).unwrap();
+                    said.push(serde_json::from_str::<serde_json::Value>(v["message"].as_str().unwrap().trim_start_matches("__game__:")).unwrap());
+                }
+            }
+            said
+        };
+        let gone = 999_999u64;
+        let drawn: Vec<u64> = crew.iter().copied().chain([ben, gone]).collect();
+        view_again(&state, "k_ann", &serde_json::json!({ "drawn": drawn })).await;
+        let said = told();
+        assert_eq!(said.len(), 2, "{said:?}");
+        assert_eq!((said[0]["type"].as_str(), said[0]["entity"]["entity_id"].as_u64()), (Some("game_in_view"), Some(cy)), "whole, as whoever comes into view");
+        assert_eq!(said[1], serde_json::json!({ "type": "game_out_of_view", "entity_id": gone }));
+
+        view_again(&state, "k_ann", &serde_json::json!({ "drawn": [] })).await;
+        assert_eq!(told(), Vec::<serde_json::Value>::new(), "not again at once");
+        state.game_world.write().await.interest.told_again.clear();
+        let right: Vec<u64> = crew.iter().copied().chain([ben, cy]).collect();
+        view_again(&state, "k_ann", &serde_json::json!({ "drawn": right })).await;
+        view_again(&state, "k_nobody", &serde_json::json!({ "drawn": [] })).await;
+        assert_eq!(told(), Vec::<serde_json::Value>::new(), "drawn right, and not in the world");
+    }
+
+    /// PEOPLE SEE EACH OTHER ACROSS THE LINE HALF WAY ROUND THE RING, where its numbers start again (`Floor::nearest_z`): two
+    /// players 6 m apart with that line between them are in each other's view, though their z differ by the whole way round.
+    #[test]
+    fn players_across_the_line_half_way_round_see_each_other() {
+        let mut world = GameWorld::new();
+        let half = world.round_m.expect("the shipped ship has a floor") / 2.0;
+        let (a, b) = (world.spawn_player("a11e00aa", [3.0, 1.7, half - 3.0]), world.spawn_player("b0bb00bb", [3.0, 1.7, 3.0 - half]));
+        world.rejudge_view(a);
+        assert!(world.interest.sees(a, b) && world.interest.sees(b, a), "6 m apart across the line");
+        moved(&mut world, b, [3.0, 1.7, 400.0 - half]);
+        assert!(!world.interest.sees(a, b), "400 m past the line is out of view");
+    }
+
     /// THE CREW ARE IN VIEW ONLY NEAR THEM: with a 50 m view, a player at the door of a plot far
-    /// from the shared places (p2's on the seed ship; since 2026-12-18 the last plot's, at the far
+    /// from the shared places (r0-30-0's on the seed ship; since 2026-12-18 the last plot's, at the far
     /// end of the generated ship) is sent no crew member in their welcome (every one works a shared
     /// place, more than 60 m off) but is sent themselves and every thing that does not move;
     /// walking into the Commons (to where a guest arrives) brings the crew into view, each sent
@@ -298,7 +465,7 @@ mod tests {
     #[test]
     fn the_crew_are_in_view_only_near_them() {
         let mut world = GameWorld::new();
-        world.rules.delivery = humanity_ship::moves::DeliveryRules { in_view_m: 50.0, out_of_view_m: 60.0 };
+        (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m) = (50.0, 60.0);
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         // The last home's door (the parks across Main Street, 2026-12-20, come after the homes).
         let last = world.ship_plots.plots.iter().rev().find(|p| humanity_ship::ring_plots::shared_cell_plot(&p.id).is_none()).expect("the ship has homes").id.clone();
@@ -318,6 +485,54 @@ mod tests {
         assert!(crew_in(&world.snapshot_for(p)) >= 5);
     }
 
+    /// A CREW MEMBER'S WALK IS ONE MESSAGE (2026-12-23, docs/design/flood-defense.md section 16): where they set off to
+    /// and how fast, to who has them in view, and nothing more until they are there. Who they come near on the way is
+    /// sent them whole, with the same.
+    #[test]
+    fn a_crew_members_walk_is_one_message() {
+        let mut world = GameWorld::new();
+        assert!(!world.chores.is_empty(), "the shipped chores");
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let commons = humanity_ship::ship_structure::ShipStructure::load_ship_file(&data).unwrap().guest_spawn().expect("the ship has a Commons");
+        let p = world.spawn_player("e11e00dd", commons.to_array());
+        world.rejudge_view(p);
+        let (mut said, mut on_the_way) = (HashMap::<u64, Vec<serde_json::Value>>::new(), 0);
+        for _ in 0..20 * 120 {
+            let events = world.tick(0.05);
+            on_the_way += events.iter().filter(|e| e.on_the_way).count();
+            for (to, m) in world.npc_deliveries(events) {
+                if m["type"] == "game_npc_update" && to.contains("e11e00dd") {
+                    said.entry(m["entity_id"].as_u64().unwrap()).or_default().push(m);
+                }
+            }
+        }
+        assert!(on_the_way > 100, "nobody walked: {on_the_way}");
+        let mut walks = 0;
+        for (who, all) in &said {
+            for two in all.windows(2).filter(|two| two[0]["chore_state"] == "traveling") {
+                assert_eq!(two[1]["chore_state"], "working", "{who} was heard of on the way: {two:?}");
+                let at = |v: &serde_json::Value| Vec3::from(serde_json::from_value::<[f32; 3]>(v.clone()).unwrap());
+                assert!(at(&two[0]["to"]).distance(at(&two[1]["position"])) < 0.1, "{who} is where they said they would go");
+                assert_eq!(two[0]["speed"], serde_json::json!(super::super::game_state::CHORE_WALK_SPEED));
+                walks += 1;
+            }
+        }
+        assert!(walks >= 3, "walks heard of whole: {walks}");
+        // Somebody on the way, as who comes near is sent them.
+        for _ in 0..20 * 600 {
+            let on_the_way = world.entities.iter().find(|(_, e)| e.components["chore"]["state"] == "traveling").map(|(id, _)| *id);
+            if let Some(id) = on_the_way {
+                let snap = world.snapshot_for(p).into_iter().find(|s| s.entity_id == id);
+                if let Some(s) = snap {
+                    assert!(s.components["chore"]["target"].is_array() && s.components["chore"]["speed"].is_number(), "{:?}", s.components["chore"]);
+                    return;
+                }
+            }
+            world.tick(0.05);
+        }
+        panic!("nobody was on the way in ten minutes");
+    }
+
     /// ON THE SHIPPED SHIP NEIGHBOURS SEE EACH OTHER, AND THE FAR END OF FIRST STREET IS OUT OF
     /// VIEW (restated 2026-10-04 for the twelve plots along First Street). Until then this test
     /// was "everyone aboard sees everyone": every place was within 209 m of every other, inside
@@ -332,7 +547,7 @@ mod tests {
     ///     not sent each other;
     ///   - every plot's door and the doors of the plots either side of it (99 m apart) are in
     ///     each other's view: a household sees its neighbours come and go;
-    ///   - the Commons (where a guest arrives) and the doors of p1 and p2 are in each other's
+    ///   - the Commons (where a guest arrives) and the doors of r0-32-0 and r0-30-0 are in each other's
     ///     view, which the co-presence rig's walker at home relies on to see the game in the
     ///     Commons.
     ///
@@ -340,9 +555,9 @@ mod tests {
     /// corners aboard, zone street-1 at [75, 4, 195] and plot p1 at [0, 0, 0], are 209.0 m apart:
     /// inside the 300 m it takes to go out of view, so everyone aboard still sees everyone".
     ///
-    /// Since 2026-12-18 the ship is generated (crates/humanity-ship/src/ring_plots.rs): the twelve
-    /// plots stand along the ship's length, each on a street of its own off Main Street (the spine),
-    /// so a plot's neighbours are the plots beside it ALONG THE LENGTH (the ship file lists them
+    /// Since 2026-12-18 the ship is generated (crates/humanity-ship/src/ring_plots.rs): the
+    /// plots stand along the ship's length, on streets off Main Street (the spine; on both its sides since
+    /// 2026-12-23), so a plot's neighbours are the plots beside it ALONG THE LENGTH (the ship file lists them
     /// nearest the middle first, alternating fore and aft); and the cabins are gone with the seed
     /// ship, so only homesteads neighbour each other.
     #[test]
@@ -369,16 +584,11 @@ mod tests {
         }
         let corners = |(lo, hi): Aabb| [0u8, 1, 2, 3, 4, 5, 6, 7].map(|i| Vec3::new(if i & 1 == 0 { lo.x } else { hi.x }, if i & 2 == 0 { lo.y } else { hi.y }, if i & 4 == 0 { lo.z } else { hi.z }));
         let all: Vec<(String, Vec3)> = boxes.iter().flat_map(|(n, b)| corners(*b).map(|c| (n.clone(), c))).collect();
-        let (mut far, mut pair) = (0.0_f32, None);
-        for (i, (na, a)) in all.iter().enumerate() {
-            for (nb, b) in &all[i + 1..] {
-                if a.distance(*b) > far {
-                    far = a.distance(*b);
-                    pair = Some((na.clone(), *a, nb.clone(), *b));
-                }
-            }
-        }
-        let (na, a_at, nb, b_at) = pair.expect("the ship has places");
+        // The one farthest from any corner, and the one farthest from that: about the farthest two, without asking every pair.
+        let farthest = |from: Vec3| all.iter().max_by(|a, b| a.1.distance(from).total_cmp(&b.1.distance(from))).cloned().expect("the ship has places");
+        let (na, a_at) = farthest(all[0].1);
+        let (nb, b_at) = farthest(a_at);
+        let far = a_at.distance(b_at);
         let (view, gone) = (world.rules.delivery.in_view_m, world.rules.delivery.out_of_view_m);
         assert!(
             far > gone,
@@ -401,8 +611,10 @@ mod tests {
             (p.id.clone(), ShipStructure::plot_spawn(p, design))
         };
         let doors: Vec<(String, glam::Vec3)> = ship.plots.iter().filter(|p| p.kind == "homestead").map(door_of).collect();
-        assert!(doors.len() >= 12, "the twelve plots: {}", doors.len());
+        assert!(doors.len() >= 12, "the homes: {}", doors.len());
         let mut along = doors.clone();
+        // The homes this side of Main Street: the ones across it and further round are beside them too, on rows of their own.
+        along.retain(|(id, _)| humanity_ship::home_cells::PlotKey::of(id).is_some_and(|k| k.out == 0));
         along.sort_by(|a, b| a.1.x.total_cmp(&b.1.x));
         for w in along.windows(2) {
             let ((ia, pa), (ib, pb)) = (&w[0], &w[1]);
@@ -416,7 +628,7 @@ mod tests {
             world.despawn_player("e11e0d0b");
         }
         // The Commons and the two doors nearest it (the first two plots' until 2026-12-19, when the
-        // plots came to stand one a 74 m pair and p2 is 340 m from the Commons).
+        // plots came to stand one a 74 m pair and r0-30-0 is 340 m from the Commons).
         let commons = ship.guest_spawn().expect("the ship has a Commons");
         let mut nearest = doors.clone();
         nearest.sort_by(|a, b| a.1.distance(commons).total_cmp(&b.1.distance(commons)));
@@ -440,14 +652,14 @@ mod tests {
     /// a player's own entry keeps it.
     ///
     /// Seen red 2026-10-04 on the code before the fix: "a's welcome says where b lives: {...,
-    /// \"current_quest\":{... \"home_plot\":\"p2\" ...}, ..., \"home_plot\":{\"id\":\"p2\",
+    /// \"current_quest\":{... \"home_plot\":\"r0-30-0\" ...}, ..., \"home_plot\":{\"id\":\"r0-30-0\",
     /// \"origin\":[0.0,0.0,99.0],\"size\":[55.0,3.0,89.0]}, ..., \"name\":\"Bea\", ...}".
     #[test]
     fn nobody_is_told_who_lives_where() {
         let mut world = GameWorld::new();
         let a = world.spawn_player("e11e00f1", [53.5, 1.7, 40.5]);
         let b = world.spawn_player("e11e00f2", [53.5, 1.7, 139.5]);
-        let (p1, p2) = (world.ship_plots.plot("p1").cloned().expect("p1"), world.ship_plots.plot("p2").cloned().expect("p2"));
+        let (p1, p2) = (world.ship_plots.plot("r0-32-0").cloned().expect("r0-32-0"), world.ship_plots.plot("r0-30-0").cloned().expect("r0-30-0"));
         world.set_home_plot(a, Some(&p1));
         world.set_home_plot(b, Some(&p2));
         if let Some(o) = world.entities.get_mut(&b).and_then(|e| e.components.as_object_mut()) {
@@ -460,7 +672,7 @@ mod tests {
         let theirs = snap.iter().find(|s| s.entity_id == b).expect("b is in a's welcome");
         assert!(!says_where(&theirs.components), "a's welcome says where b lives: {}", theirs.components);
         let own = snap.iter().find(|s| s.entity_id == a).expect("a is in their own welcome");
-        assert!(own.components.get("home_plot").is_some_and(|p| p["id"] == "p1"), "a's own entry keeps their plot");
+        assert!(own.components.get("home_plot").is_some_and(|p| p["id"] == "r0-32-0"), "a's own entry keeps their plot");
         let came = world.entity_entry_json(b).expect("b's entry");
         assert!(!says_where(&came["components"]), "game_in_view says where b lives: {}", came["components"]);
         assert_eq!(came["components"]["name"], "Bea", "their name is still said");

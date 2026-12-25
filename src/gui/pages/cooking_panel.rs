@@ -1,4 +1,4 @@
-//! THE COOKING CARD on the Crafting page (cooking rung 1, 2026-11-21; docs/design/cooking.md).
+//! THE COOKING CARD on the Workshop page (cooking rung 1, 2026-11-21; docs/design/cooking.md).
 //!
 //! For a recipe that is a dish (data/food_system.ron `dishes`): its method, and, by the level of
 //! Settings > Gameplay > Cooking, either the heat and time the station picks (Simplified) or the

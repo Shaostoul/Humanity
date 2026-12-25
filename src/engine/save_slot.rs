@@ -14,7 +14,7 @@
 //! - at startup, `boot` reads the config, picks the save the pairing asks for, reads it (a server's
 //!   is made fresh when there is none) and makes it the live one, before the player is spawned
 //!   with its start's kit and opening;
-//! - every frame, `follow` runs after `home_plot::follow_server`, and the join gate waits for
+//! - every frame, `follow` runs after `home_plot::follow_server` and `home_look::poll` (a copy of a home looked round), and the join gate waits for
 //!   `slot_ready`, so a switch of server never joins with the previous server's start;
 //! - the picker's Enter and the probe's verbs pair (`enter_pairing`), a server card's Choose asks
 //!   for a home there (`choose_on_server`), and engine/net_route.rs hands `game_home` answers to
@@ -39,7 +39,8 @@ use humanity_ship::starts::{HomeAnswer, Start, Starts};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
-/// What crosses into every world you enter: your character's name, look and outfit, nothing else.
+/// What crosses into every world you enter: your character's name and look, nothing else. Of the outfit only the looks go
+/// along: a tool in the hand or a coat with pockets is a thing, and stays in the world it is in (`cosmetics::change_looks`).
 #[derive(Debug, Clone, Default)]
 pub struct Look {
     pub name: String,
@@ -73,13 +74,13 @@ impl Look {
                 n.0 = self.name.clone();
             }
             *a = self.appearance.clone();
-            *o = self.outfit.clone();
+            humanity_core::cosmetics::change_looks(o, &self.outfit);
+            gui.player.outfit = o.clone();
         }
         if !self.name.is_empty() {
             gui.player.character_name = self.name.clone();
         }
         gui.player.appearance = self.appearance.clone();
-        gui.player.outfit = self.outfit.clone();
         gui.player.appearance_dirty = true;
         gui.player.outfit_dirty = true;
     }
@@ -97,6 +98,10 @@ impl Look {
 /// its save is set aside (`set_aside`) and your own home is live until the person signs up there
 /// again (Connect), when a fresh save is made.
 pub fn wanted(gui: &GuiState) -> SaveSlot {
+    // A copy of a home being looked round goes before any pairing (engine/home_look.rs).
+    if let Some(shown) = gui.homes.look.slot() {
+        return shown;
+    }
     let server = gui.active_server_key();
     slot_for(&gui.player.launcher_last_world, &gui.profile.profile_public_key, &server, gui.account_erased_here(&server))
 }
@@ -209,8 +214,8 @@ pub fn may_swap(world_loaded: bool, restore_waiting: bool, editor_open: bool) ->
 /// (`save_load::spawn_player_of_start`: its kit in the backpack and its opening accepted), the
 /// new world's asteroids (`save_load::fresh_asteroids`) and what already grows in the home
 /// (`save_load::fresh_garden`) into a world of its own, then setting every
-/// field: no skills, the default credits, a fresh body (`body: None`), the start's storage as the
-/// home's, no own home, no vehicles, drone, builds, machine levels, packs or settled trades,
+/// field: no skills, a fresh body (`body: None`), the start's storage as the
+/// home's, no own home, no vehicles, drone, builds, machine levels, packs or settled gifts,
 /// no place aboard yet, no meals counted, and `look`'s name, look and outfit, which is all that
 /// crosses from the world you came from (the operator's rule of 2026-10-04). `server` is the
 /// server it is for ("server" saves); empty makes a new home of your own ("offline").
@@ -235,7 +240,6 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     save.inventory_state = new.inventory_state;
     save.inventory_age = new.inventory_age;
     save.skills = Default::default();
-    save.credits = humanity_core::ecs::components::Wallet::default().credits;
     // What already grows there (`Start::growing`), its ages from the new world's clock.
     save.crops = new.crops;
     // The start's opening and nothing done: Some, so a load replaces the quests of the world it
@@ -258,7 +262,7 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     save.home = None;
     save.character_name = look.name.clone();
     save.appearance = look.appearance.clone();
-    save.outfit = look.outfit.clone();
+    humanity_core::cosmetics::change_looks(&mut save.outfit, &look.outfit);
     save
 }
 
@@ -292,10 +296,7 @@ pub fn open_slot(
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(format!("could not read {}: {e}", path.display())),
     }
-    let server = match slot {
-        SaveSlot::Offline => "",
-        SaveSlot::Server { server, .. } => server.as_str(),
-    };
+    let server = server_of(slot);
     let start = start.unwrap_or(starts.default.as_str());
     let household = household.unwrap_or("");
     let save = fresh_save(data_dir, starts, start, household, server, look);
@@ -346,18 +347,14 @@ pub(crate) fn take_up(
     look: &Look,
 ) -> Result<WorldSave, String> {
     let starts = Starts::load(&state.data_dir);
-    let taken = take_up_before_home(
-        &mut state.game_world.world,
-        &mut state.data_store,
-        &mut state.gui_state,
-        &humanity_systems::persistence::saves_dir(),
-        &state.data_dir,
-        &starts,
-        slot,
-        start,
-        household,
-        look,
-    )?;
+    let saves = humanity_systems::persistence::saves_dir();
+    // A copy of a home, or your own world on the way back from one, is no save on disk.
+    let held = crate::engine::home_look::held(&state.gui_state, &saves, &state.data_dir, slot, look);
+    let (world, data, gui) = (&mut state.game_world.world, &mut state.data_store, &mut state.gui_state);
+    let taken = match held {
+        Some((save, path)) => put_up(world, data, gui, &state.data_dir, slot, TakenUp { applied: save.clone(), save, path, fresh: false }),
+        None => take_up_before_home(world, data, gui, &saves, &state.data_dir, &starts, slot, start, household, look)?,
+    };
     // The home the save holds (its start on its plot, the character's own design or the default,
     // its household's machines), then its pieces carried to the plot the home stands on, as
     // `apply_onto_running_world` does.
@@ -366,6 +363,7 @@ pub(crate) fn take_up(
     }
     crate::engine::home_plot::carry_saved_pieces_home(state, taken.applied.home_plot_box);
     take_up_after_home(&mut state.game_world.world, &state.data_store, &mut state.gui_state, &taken, look);
+    crate::engine::home_look::settled(state, slot);
     state.station_spawn_snap = true;
     log::info!("Now playing the {} save: a {} ({})", taken.save.kind, taken.save.start, taken.save.household);
     Ok(taken.save)
@@ -402,10 +400,22 @@ pub fn take_up_before_home(
 ) -> Result<TakenUp, String> {
     let (save, path, fresh) = open_slot(saves_dir, data_dir, starts, slot, start, household, look)?;
     let applied = what_to_apply(data_dir, starts, &save, gui.prefs.settings.fresh_world_each_launch);
-    set_active_home(ActiveHome::of_save(slot.clone(), path.clone(), &save));
+    Ok(put_up(world, data, gui, data_dir, slot, TakenUp { save, applied, path, fresh }))
+}
+
+/// `taken` becomes the live save of `slot`, and what applies of it goes on the world (its progress always).
+fn put_up(
+    world: &mut hecs::World,
+    data: &mut humanity_core::hot_reload::data_store::DataStore,
+    gui: &mut crate::gui::GuiState,
+    data_dir: &Path,
+    slot: &SaveSlot,
+    taken: TakenUp,
+) -> TakenUp {
+    set_active_home(ActiveHome::of_save(slot.clone(), taken.path.clone(), &taken.save));
     gui.player.save_slot = slot.clone();
-    crate::save_load::put_save_on_world(world, data, gui, data_dir, &applied, true);
-    Ok(TakenUp { save, applied, path, fresh })
+    crate::save_load::put_save_on_world(world, data, gui, data_dir, &taken.applied, true);
+    taken
 }
 
 /// `take_up` after the home is rebuilt (pure, like the first half): the clock, the home's storage
@@ -430,7 +440,9 @@ pub fn what_to_apply(data_dir: &Path, starts: &Starts, save: &WorldSave, fresh_w
     }
     let mut home = fresh_save(data_dir, starts, &save.start, &save.household, &save.server, &Look::of_save(save));
     home.kind = save.kind.clone();
-    home.settled_trades = save.settled_trades.clone();
+    home.settled_gifts = save.settled_gifts.clone();
+    // It is this home's own character: what they wear and hold there is theirs, as at a launch (`save_load::apply_identity`).
+    home.outfit = save.outfit.clone();
     home
 }
 
@@ -516,6 +528,14 @@ fn known_home(gui: &GuiState, slot: &SaveSlot) -> Option<Choice> {
     })
 }
 
+/// The server a slot's save is for, empty for your own home.
+fn server_of(slot: &SaveSlot) -> &str {
+    match slot {
+        SaveSlot::Server { server, .. } => server,
+        _ => "",
+    }
+}
+
 /// Write the fresh save `choice` asks for at `slot`'s file, standing on its place aboard, when the
 /// slot has no save yet (its fresh save would otherwise know no place). Nothing for a choice with
 /// no place: `open_slot` makes that save itself.
@@ -524,10 +544,7 @@ fn write_chosen(saves_dir: &Path, data_dir: &Path, slot: &SaveSlot, choice: &Cho
     if path.exists() || choice.place.is_none() {
         return Ok(());
     }
-    let server = match slot {
-        SaveSlot::Offline => "",
-        SaveSlot::Server { server, .. } => server.as_str(),
-    };
+    let server = server_of(slot);
     let mut save = fresh_save(data_dir, &Starts::load(data_dir), &choice.start, &choice.household, server, look);
     save.ship_place = choice.place.clone();
     humanity_systems::persistence::save_world(&path, &save)?;
@@ -557,7 +574,8 @@ pub(crate) fn build_home(state: &mut EngineState) -> Result<(), String> {
     // The mode and what is picked in it: whose the home standing now is says nothing about the one coming.
     let dev = crate::config::stands_the_default_home(&state.gui_state);
     let own = state.gui_state.world.own_home.clone();
-    let ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
+    let mut ship = home_for(file, &state.data_dir, &starts, &active.start, &active.household, active.ship_place.as_ref(), own.as_ref(), dev, &active.slot)?;
+    crate::engine::home_look::homes_round(&mut ship, &active.slot, &state.data_dir);
     state.gui_state.world.own_home_live = false; // that one is gone; the next line says whose the new one is
     reload_household(state);
     state.gui_state.build.construction_zone = ship.home_zone_index();
@@ -754,11 +772,18 @@ pub(crate) fn set_ship_place(state: &mut EngineState, plot: Option<String>) {
 /// and the probe (`GuiState.homes.home_answer`, `take_answer`). A choice made (`chose`, with the plot
 /// now held) goes into the server's save (`took_home`); and a choice made while standing in the
 /// world as a guest steps out and joins again, so the next welcome gives the plot (the relay hands
-/// out plots only at a join). True when it was one.
+/// out plots only at a join). The home moved to another plot (`moved`) moves here too
+/// (engine/home_address.rs). True when it was one.
 pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) -> bool {
     let Some(answer) = HomeAnswer::from_message(v) else { return false };
+    // A first home (`chose`) is built by the welcome that gives its plot, as one chosen in Characters is.
+    let moved_to = answer.plot.as_ref().filter(|_| answer.moved && !answer.chose).map(|p| p.id.clone());
+    crate::engine::home_address::hear(&mut state.gui_state, &answer);
     if let Some((slot, choice)) = take_answer(&mut state.gui_state, answer) {
         took_home(state, &slot, choice);
+    }
+    if let Some((plot, slot)) = moved_to.zip(crate::gui::pages::where_you_live::server_slot(&state.gui_state)) {
+        crate::engine::home_address::on_server(state, &slot, &plot);
     }
     true
 }
@@ -767,9 +792,16 @@ pub(crate) fn on_game_message(state: &mut EngineState, v: &serde_json::Value) ->
 /// kept, with the server it came from; a choice made (`chose`, and the plot held) is returned as
 /// the choice for this identity's save on that server: the held plot's start, the household the
 /// card picked for it (`choose_on_server`), else the start's first, and the plot as a place on the
-/// ship the game runs.
-pub fn take_answer(gui: &mut GuiState, answer: HomeAnswer) -> Option<(SaveSlot, Choice)> {
-    ANSWER_FROM.with(|a| *a.borrow_mut() = gui.active_server_key());
+/// ship the game runs. A refusal that says nothing of the home or the starts (the server too busy) keeps
+/// what this server said before, so the page does not empty under it (web/chat/chat-home.js `merged`).
+pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSlot, Choice)> {
+    let from = gui.active_server_key();
+    let same_server = ANSWER_FROM.with(|a| std::mem::replace(&mut *a.borrow_mut(), from.clone()) == from);
+    if answer.refused.is_some() && answer.plot.is_none() && answer.starts.is_empty() {
+        if let Some(before) = gui.homes.home_answer.take().filter(|_| same_server) {
+            answer = HomeAnswer { refused: answer.refused, message: answer.message, wait_s: answer.wait_s, chose: false, moved: false, ..before };
+        }
+    }
     let taken = match (answer.chose, answer.plot.as_ref(), crate::gui::pages::where_you_live::server_slot(gui)) {
         (true, Some(held), Some(slot)) => {
             let asked = crate::gui::pages::where_you_live::take_asked();
@@ -815,6 +847,23 @@ pub fn after_choice(live: bool, exists: bool, joined: bool, last_welcome: Option
     }
 }
 
+/// Change the save `slot`, which is not the one being played, on disk. Nothing without a file there.
+pub(crate) fn write_into(slot: &SaveSlot, change: impl FnOnce(&mut humanity_systems::persistence::WorldSave)) {
+    let path = humanity_systems::persistence::slot_path(&humanity_systems::persistence::saves_dir(), slot);
+    if !path.exists() {
+        return;
+    }
+    match humanity_systems::persistence::load_world(&path) {
+        Ok(mut save) => {
+            change(&mut save);
+            if let Err(e) = humanity_systems::persistence::save_world(&path, &save) {
+                log::warn!("Where you live: the save on that server could not be written: {e}");
+            }
+        }
+        Err(e) => log::warn!("Where you live: the save on that server does not read ({e}); it is as it was"),
+    }
+}
+
 /// A home chosen on the server whose save is `slot` (`on_game_message`): what the save there says
 /// from now on (`after_choice`). The live save keeps the place at once in every case.
 pub(crate) fn took_home(state: &mut EngineState, slot: &SaveSlot, choice: Choice) {
@@ -827,17 +876,11 @@ pub(crate) fn took_home(state: &mut EngineState, slot: &SaveSlot, choice: Choice
     }
     match after_choice(live, path.exists(), state.game_joined, state.last_welcome) {
         AfterChoice::Wait => remember_choice(slot, choice),
-        AfterChoice::WriteInto => match humanity_systems::persistence::load_world(&path) {
-            Ok(mut save) => {
-                save.start = choice.start.clone();
-                save.household = choice.household.clone();
-                save.ship_place = choice.place.clone();
-                if let Err(e) = humanity_systems::persistence::save_world(&path, &save) {
-                    log::warn!("Where you live: the home chosen could not be written into the save there: {e}");
-                }
-            }
-            Err(e) => log::warn!("Where you live: the save there does not read ({e}); the home chosen is not in it"),
-        },
+        AfterChoice::WriteInto => write_into(slot, |save| {
+            save.start = choice.start.clone();
+            save.household = choice.household.clone();
+            save.ship_place = choice.place.clone();
+        }),
         AfterChoice::JoinAgain => {
             log::info!("Where you live: a {} chosen as a guest; joining again so the server's welcome gives it", choice.start);
             crate::engine::home_plot::respawn_through_relay(state);

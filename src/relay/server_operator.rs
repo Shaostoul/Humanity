@@ -34,8 +34,10 @@ pub fn served(db: &Storage) -> Value {
         "regulators": regulators,
         "keeps": {
             "private_message_days": s.dm_mailbox_ttl_days,
-            // 0: kept until the author deletes them or erases their account.
-            "room_message_days": s.message_retention_days,
+            // In minutes: one year unless the owner says otherwise (BUG-469); 0: kept until the author
+            // deletes them or erases their account. A room can have a time of its own (the channel
+            // list's `keep_minutes`). The website's chat says it above the box you type in.
+            "room_message_minutes": s.message_keep_minutes,
             "erased_account_days": s.erased_accounts_ttl_days,
             "report_days_after_decision": crate::relay::storage::reports::REPORT_KEEP_DAYS_AFTER_DECISION,
         },

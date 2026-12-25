@@ -110,6 +110,7 @@
   --pressed-fill: rgba(0, 0, 0, 0.265);
   --off-solid: 0.5;
   --button-fill: 1;
+  --boxes-solid: 50%;
   --bg-modal: rgba(0, 0, 0, 0.7);
   --bg-panel: #000000;
   --bg-sidebar: #000000;
@@ -146,6 +147,7 @@
   --border-focus: #ed8c24;
 
   /* Badges */
+  --badge-owner: #6e5ae6;
   --badge-admin: #e68021;
   --badge-mod: #26ad61;
   --badge-verified: #3394d9;
@@ -164,6 +166,20 @@
   --map-belt: rgba(209, 189, 158, 0.7);
   --map-belt-outer: rgba(158, 189, 224, 0.7);
   --map-reference: rgba(89, 158, 242, 0.85);
+  /* The map of the ship's homes (web/shared/home-map.js) */
+  --map-home-free: #bfe3ff;
+  --map-home-taken: #ffb347;
+  --map-home-yours: #ff6bdb;
+  --map-home-park: #4acc7a;
+  --map-home-shared: #ff8061;
+  --map-home-street: #edbd66;
+  --map-home-cloud: #574dad;
+  --map-home-cloud-2: #9e459e;
+  /* The Roadmap's path (web/pages/roadmap.html) */
+  --map-road-done: #33d67a;
+  --map-road-now: #ffab45;
+  --map-road-next: #59b5ff;
+  --map-road-later: #b58cff;
   --map-orbit-width: 1.2px;
   --map-label-size: 12.5px;
   /* Maps increment 3, the level shown inside the ship: a room with no type colour, the line
@@ -444,6 +460,7 @@
   --info: #1f5fbf;
   --border: #c8c8d0;
   --border-focus: #a84f00;
+  --badge-owner: #4f3dc4;
   --badge-admin: #b85c0f;
   --badge-mod: #1b7f46;
   --badge-verified: #1f6fae;
@@ -540,7 +557,7 @@ h4 { font-size: var(--text-base); }
   padding: var(--space-md) var(--space-lg);
   font-size: var(--text-sm);
   color: var(--text-muted);
-  background: var(--bg-secondary);
+  background: var(--card-ground);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-sm);
   line-height: 1.5;
@@ -645,7 +662,9 @@ input[type="range"]:focus-visible {
 .hos-skip-link {
   position: fixed;
   left: 8px;
-  top: -48px;
+  top: 8px;
+  /* Above the window by its own height, whatever the size of the text. */
+  translate: 0 calc(-100% - 16px);
   z-index: calc(var(--z-tooltip) + 1);
   padding: 6px 12px;
   background: var(--bg-card);
@@ -654,7 +673,7 @@ input[type="range"]:focus-visible {
   border-radius: var(--radius);
   text-decoration: none;
 }
-.hos-skip-link:focus { top: 8px; }
+.hos-skip-link:focus { translate: none; }
 
 /* Targets a finger can hit at phone width: at least 24 by 24 CSS px (WCAG 2.5.8,
    Target Size (Minimum), the AA level of WCAG 2.2; the accessibility audit,
@@ -901,7 +920,17 @@ svg { paint-order: normal; }
    .hos-card: widgets::card, the card colour inside a 1 px border, the corner and the card padding.
    .clickable is card_clickable (the accent edge and a hand under the pointer); .hos-card-title is
    card_with_header's title, the heading size, then the small spacing. */
-.hos-card { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--card-padding); }
+/* A box on a page lets the website's sky show through, as solid as the Theme page's "How solid boxes are"
+   (--boxes-solid; the operator, 2026-12-24: "Can we do something to soften the harsh black boxes under text?").
+   Where no sky is behind it, it is solid; with a picture of the person's own, ground.js mixes --bg-card. What
+   floats over a page stays solid (.solid, a dialog), or the page's words would show through its own. */
+:root {
+  --card-ground: color-mix(in srgb, var(--bg-card) var(--boxes-solid), transparent);
+}
+[data-high-contrast], [data-space-bg-off], [data-theme="light"], [data-ground], dialog, [popover], [role="dialog"], .hos-card.solid { --card-ground: var(--bg-card); }
+.hos-card { background: var(--card-ground); border: var(--line); border-radius: var(--radius); padding: var(--card-padding); }
+/* One with no line fades out past its edges (native mission.rs quiet_card). */
+.hos-card.soft { border-color: transparent; box-shadow: 0 0 var(--space-xl) var(--space-md) var(--card-ground); }
 .hos-card.clickable { cursor: pointer; }
 .hos-card.clickable:hover { border-color: var(--accent); }
 .hos-card-title { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); }

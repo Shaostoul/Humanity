@@ -113,12 +113,12 @@ fn now() -> u64 {
     now_s()
 }
 
-/// The permit `giver` (seed) mints at the server its app opened as `aud` for `grantee`'s key, for
+/// The permit to build that `giver` (seed) mints at the server its app opened as `aud` for `grantee`'s key, for
 /// `plot`, named `serial`, running out at `expiry`, minted at `minted`.
 fn permit_by(seed: &[u8], issuer: &str, aud: &str, plot: &str, grantee: &str, serial: &str, expiry: u64, minted: u64) -> Permit {
     let grantee_did = plot_owner_id(grantee);
-    let sig = build_plot_permit(seed, aud, plot, &grantee_did, serial, expiry, minted).expect("minted");
-    Permit { issuer: issuer.into(), aud: aud.into(), plot: plot.into(), grantee: grantee_did, serial: serial.into(), expiry, sig }
+    let sig = build_plot_permit(seed, aud, plot, &grantee_did, "build", serial, expiry, minted).expect("minted");
+    Permit { issuer: issuer.into(), aud: aud.into(), plot: plot.into(), grantee: grantee_did, may: PermitMay::Build, serial: serial.into(), expiry, sig }
 }
 
 /// A DM `from` to `to` saying `text`, as `ingest_dm` gets it once opened and checked.
@@ -126,7 +126,7 @@ fn dm(from: &str, to: &str, text: &str) -> DmInner {
     DmInner { from: from.into(), to: to.into(), ts: now_ms(), text: text.into(), sig_b64: format!("sig-{}", text.len()), cert: None }
 }
 
-/// A row I gave `to`, for `plot`, named `serial`, given `ago` seconds ago for `days`, standing as `state`.
+/// A row I gave `to`, to build on `plot`, named `serial`, given `ago` seconds ago for `days`, standing as `state`.
 fn given_row(to: &str, plot: &str, serial: &str, ago: u64, days: u64, state: GivenState) -> GivenPermit {
     given_at(now(), to, plot, serial, ago, days, state)
 }
@@ -134,7 +134,7 @@ fn given_row(to: &str, plot: &str, serial: &str, ago: u64, days: u64, state: Giv
 /// [`given_row`] counted back from `t` (Unix seconds), for a test that compares end dates.
 fn given_at(t: u64, to: &str, plot: &str, serial: &str, ago: u64, days: u64, state: GivenState) -> GivenPermit {
     let at_s = t - ago;
-    GivenPermit { to: to.into(), plot: plot.into(), serial: serial.into(), expiry: at_s + days * DAY, at: at_s * 1000, state }
+    GivenPermit { to: to.into(), plot: plot.into(), may: PermitMay::Build, serial: serial.into(), expiry: at_s + days * DAY, at: at_s * 1000, state }
 }
 
 fn given_to(gs: &GuiState, to: &str) -> Vec<GivenPermit> {
@@ -150,8 +150,8 @@ fn row_for(gs: &GuiState, key: &str) -> FriendRow {
 }
 
 /// GIVING SEALS ONE NOTE TO THE FRIEND, AND IT COUNTS ONLY ONCE THE SERVER TOOK IT (plan 3.3, the
-/// 10l rule). Ada gives Bo 30 days on her plot p2: exactly one `dm_put` goes, to Bo, carrying the
-/// pass Bo gave her (so it rides past his gate) and a `ref`, and holding the permit note for p2,
+/// 10l rule). Ada gives Bo 30 days on her plot r0-30-0: exactly one `dm_put` goes, to Bo, carrying the
+/// pass Bo gave her (so it rides past his gate) and a `ref`, and holding the permit note for r0-30-0,
 /// made out to Bo's did:hum, running 30 days. No self-copy goes and the row is on its way, not
 /// taken, and nothing waits among the passes' sends. On `dm_put_ok` the row is taken and exactly
 /// one self-copy goes to Ada's own mailbox, the same note to Bo. Bo's app keeps the permit and
@@ -165,9 +165,9 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     let (ada_seed, ada) = identity(240);
     let (bo_seed, bo) = identity(241);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "give", &[(bo_seed.secret(), &bo, "Bo")]);
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
 
-    give(&mut gs, &bo, 30).expect("given");
+    give(&mut gs, &bo, PermitMay::Build, 30).expect("given");
     let out = frames(&sent);
     let to_bo = puts_to(&out, &bo);
     assert_eq!((out.len(), to_bo.len()), (1, 1), "one note, to Bo, and nothing else: {out:?}");
@@ -178,7 +178,7 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     let p = crate::net::household::parse_note(&inner.text).expect("a permit note");
     // The permit names the address Ada's app opened (C8), never what the server says it is.
     let opened = humanity_protocol::signed_request::audience_of(&gs.servers.server_url).expect("the app's address");
-    assert_eq!((p.issuer.as_str(), p.aud.as_str(), p.plot.as_str(), p.grantee.clone()), (ada.as_str(), opened.as_str(), "p2", plot_owner_id(&bo)));
+    assert_eq!((p.issuer.as_str(), p.aud.as_str(), p.plot.as_str(), p.grantee.clone()), (ada.as_str(), opened.as_str(), "r0-30-0", plot_owner_id(&bo)));
     assert!((now() + 30 * DAY).abs_diff(p.expiry) <= 5, "30 days from now: {}", p.expiry);
     let rows = given_to(&gs, &bo);
     assert_eq!(rows.len(), 1);
@@ -193,20 +193,20 @@ fn giving_seals_one_note_to_the_friend_and_counts_only_once_the_server_took_it()
     let echo = open(&ours[0], ada_seed.secret());
     assert_eq!((echo.to.as_str(), echo.text.as_str()), (bo.as_str(), inner.text.as_str()), "the same note to Bo");
     assert_eq!(given_to(&gs, &bo)[0].state, GivenState::Taken);
-    assert_eq!(row_for(&gs, &bo).permit, Standing::Stands { expiry: p.expiry, days: 30 });
-    assert!(gs.homes.household.line.starts_with("Bo has a permit for your plot p2 until "), "{}", gs.homes.household.line);
+    assert_eq!((p.may, row_for(&gs, &bo).permit), (PermitMay::Build, Standing::Stands { may: PermitMay::Build, expiry: p.expiry, days: 30 }));
+    assert!(gs.homes.household.line.starts_with("Bo has a permit for your plot 1 Street 16 until "), "{}", gs.homes.household.line);
 
     let (mut bo_gs, _bo_sent) = app(bo_seed.secret(), &bo, "give-bo", &[(ada_seed.secret(), &ada, "Ada")]);
     assert!(ingest(&mut bo_gs, &inner), "the note is the household's");
     assert_eq!(bo_gs.chat.dm_store.as_ref().unwrap().permits_held().iter().map(|h| h.permit.clone()).collect::<Vec<_>>(), [p.clone()], "Bo keeps it");
     let notice = bo_gs.shell.pending_notices.last().cloned().unwrap_or_default();
-    assert!(notice.starts_with("Ada gave you a household permit for plot p2 until ") && notice.ends_with("Home > Household lists it."), "{notice}");
+    assert!(notice.starts_with("Ada lets you walk into their home at 1 Street 16 and build there until ") && notice.ends_with("Home > Household lists it."), "{notice}");
     tidy(&gs);
     tidy(&bo_gs);
 }
 
 /// A RECEIVED PERMIT IS CHECKED, AND KEPT PER SERVER (plan 3.1 and 3.2). I am Bo. Ada's good permit
-/// for her p1 is kept. Not kept: one signed by Cy in Ada's name (a forgery), one whose server
+/// for her r0-32-0 is kept. Not kept: one signed by Cy in Ada's name (a forgery), one whose server
 /// address was changed after Ada signed it, one she gave Cy, and one that ran out. My store for
 /// another server holds none of it. (Since v3, 2026-11-21, which server an address is stays the
 /// relay's to judge: a permit naming another address is refused there, `permit_bad`.)
@@ -220,17 +220,17 @@ fn a_received_permit_is_verified_and_kept_per_server() {
     let (cy_seed, cy) = identity(244);
     let (mut gs, _sent) = app(bo_seed.secret(), &bo, "kept", &[(ada_seed.secret(), &ada, "Ada"), (cy_seed.secret(), &cy, "Cy")]);
     let t = now();
-    let good = permit_by(ada_seed.secret(), &ada, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
+    let good = permit_by(ada_seed.secret(), &ada, SERVER, "r0-32-0", &bo, SERIAL, t + 30 * DAY, t);
     assert!(ingest(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&good))));
     let held = |gs: &GuiState| gs.chat.dm_store.as_ref().unwrap().permits_held().len();
     assert_eq!(held(&gs), 1, "Ada's permit is kept");
 
-    let forged = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "p3", &bo, SERIAL, t + DAY, t) };
+    let forged = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "r0-38-0", &bo, SERIAL, t + DAY, t) };
     let rows: Vec<(&str, Permit)> = vec![
         ("a forged permit (signed by Cy in Ada's name) is not kept", forged),
-        ("a permit moved to another server address is not kept", Permit { aud: "elsewhere.example".into(), ..permit_by(ada_seed.secret(), &ada, SERVER, "p4", &bo, SERIAL, t + DAY, t) }),
-        ("a permit Ada gave Cy is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "p5", &cy, SERIAL, t + DAY, t)),
-        ("a permit that ran out is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "p6", &bo, SERIAL, t - DAY, t - 10 * DAY)),
+        ("a permit moved to another server address is not kept", Permit { aud: "elsewhere.example".into(), ..permit_by(ada_seed.secret(), &ada, SERVER, "r0-28-0", &bo, SERIAL, t + DAY, t) }),
+        ("a permit Ada gave Cy is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "r0-40-0", &cy, SERIAL, t + DAY, t)),
+        ("a permit that ran out is not kept", permit_by(ada_seed.secret(), &ada, SERVER, "r0-24-0", &bo, SERIAL, t - DAY, t - 10 * DAY)),
     ];
     for (what, p) in rows {
         assert!(ingest(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "{what}: still consumed");
@@ -258,7 +258,7 @@ fn a_permit_from_someone_not_a_friend_is_dropped_and_never_shown() {
     let (mut gs, _sent) = app(bo_seed.secret(), &bo, "stranger", &[]);
     gs.chat.dm_store.as_mut().unwrap().set_follower(&cy, true);
     let t = now();
-    let p = permit_by(cy_seed.secret(), &cy, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
+    let p = permit_by(cy_seed.secret(), &cy, SERVER, "r0-32-0", &bo, SERIAL, t + 30 * DAY, t);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&cy, &bo, &crate::net::household::note_text(&p))), "nothing to show");
     let store = gs.chat.dm_store.as_ref().unwrap();
     assert_eq!(store.permits_held().len(), 0, "Cy's permit is not kept");
@@ -281,15 +281,15 @@ fn my_permit_echoed_from_my_other_device_is_listed_as_given() {
     let (bo_seed, bo) = identity(248);
     let (cy_seed, cy) = identity(249);
     let (mut one, sent) = app(ada_seed.secret(), &ada, "echo-one", &[(bo_seed.secret(), &bo, "Bo")]);
-    one.homes.household.my_plot = Some("p2".into());
-    give(&mut one, &bo, 7).unwrap();
+    one.homes.household.my_plot = Some("r0-30-0".into());
+    give(&mut one, &bo, PermitMay::Build, 7).unwrap();
     let put = puts_to(&frames(&sent), &bo).remove(0);
     answer(&mut one, &put, true, "");
     let self_copy = puts_to(&frames(&sent), &ada).remove(0);
     let first = given_to(&one, &bo).remove(0);
 
     let (mut two, _two_sent) = app(ada_seed.secret(), &ada, "echo-two", &[(bo_seed.secret(), &bo, "Bo")]);
-    two.homes.household.my_plot = Some("p2".into());
+    two.homes.household.my_plot = Some("r0-30-0".into());
     let echo = open(&self_copy, ada_seed.secret());
     assert!(ingest(&mut two, &echo), "the echo is the household's");
     let listed = given_to(&two, &bo);
@@ -298,10 +298,10 @@ fn my_permit_echoed_from_my_other_device_is_listed_as_given() {
         (listed[0].plot.as_str(), listed[0].serial.as_str(), listed[0].expiry, &listed[0].state),
         (first.plot.as_str(), first.serial.as_str(), first.expiry, &GivenState::Taken)
     );
-    assert_eq!(row_for(&two, &bo).permit, Standing::Stands { expiry: first.expiry, days: 7 });
+    assert_eq!(row_for(&two, &bo).permit, Standing::Stands { may: PermitMay::Build, expiry: first.expiry, days: 7 });
 
     let t = now();
-    let not_mine = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "p2", &bo, "ffeeddccbbaa99887766554433221100", t + DAY, t) };
+    let not_mine = Permit { issuer: ada.clone(), ..permit_by(cy_seed.secret(), &cy, SERVER, "r0-30-0", &bo, "ffeeddccbbaa99887766554433221100", t + DAY, t) };
     assert!(ingest(&mut two, &dm(&ada, &bo, &crate::net::household::note_text(&not_mine))), "consumed");
     assert_eq!(given_to(&two, &bo).len(), 1, "a permit that is not mine is not listed");
     tidy(&one);
@@ -323,10 +323,10 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
     let (dee_seed, dee) = identity(252);
     let (_, eve) = identity(253);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "refusals", &[(bo_seed.secret(), &bo, "Bo"), (dee_seed.secret(), &dee, "Dee")]);
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
     let check = |gs: &mut GuiState, what: &str, peer: &str, days: u64, want: &str| {
         let before = gs.chat.dm_store.as_ref().unwrap().permits_given().len();
-        match give(gs, peer, days) {
+        match give(gs, peer, PermitMay::Build, days) {
             Err(e) => assert!(e.contains(want), "{what}: {e:?} should say {want:?}"),
             Ok(()) => panic!("{what}: given"),
         }
@@ -341,20 +341,20 @@ fn giving_needs_the_plot_this_session_and_a_sealable_friend() {
     check(&mut gs, "not connected", &bo, 30, not_connected());
     gs.chat.ws_client = client;
     gs.homes.household.my_plot = None;
-    assert_eq!(give(&mut gs, &bo, 30), Err(no_plot().to_string()), "no plot this session: refused before anything is minted");
+    assert_eq!(give(&mut gs, &bo, PermitMay::Build, 30), Err(no_plot().to_string()), "no plot this session: refused before anything is minted");
     check(&mut gs, "no plot", &bo, 30, no_plot());
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
     gs.identity.peer_kyber_keys.remove(&dee);
     check(&mut gs, "no DM key", &dee, 30, "has not been online on this server since you started the app");
     check(&mut gs, "not a friend", &eve, 30, "is not a friend here");
     for days in [0, 91] {
         check(&mut gs, &format!("{days} days"), &bo, days, bad_length());
     }
-    gs.chat.block_list.as_mut().unwrap().block(&bo, now_ms());
+    gs.chat.block_list.as_mut().unwrap().block(&bo, "Bo", now_ms());
     check(&mut gs, "blocked", &bo, 30, "You blocked Bo.");
-    gs.chat.block_list.as_mut().unwrap().unblock(&bo);
+    gs.chat.block_list.as_mut().unwrap().unblock(&crate::net::block_list::id_of(&bo), now_ms());
 
-    give(&mut gs, &bo, 30).expect("Bo, 30 days");
+    give(&mut gs, &bo, PermitMay::Build, 30).expect("Bo, 30 days");
     assert_eq!(puts_to(&frames(&sent), &bo).len(), 1);
     check(&mut gs, "one on its way", &bo, 30, "A permit for Bo is still on its way");
     tidy(&gs);
@@ -374,11 +374,11 @@ fn renew_gives_the_same_length_counted_from_today() {
     let (cy_seed, cy) = identity(200);
     let (dee_seed, dee) = identity(201);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "renew", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy"), (dee_seed.secret(), &dee, "Dee")]);
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
     let store = gs.chat.dm_store.as_mut().unwrap();
-    store.record_given(given_row(&bo, "p2", "a1".repeat(16).as_str(), 10 * DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&cy, "p2", "a2".repeat(16).as_str(), DAY, 7, GivenState::Taken), now());
-    store.record_given(given_row(&dee, "p3", "a3".repeat(16).as_str(), DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&bo, "r0-30-0", "a1".repeat(16).as_str(), 10 * DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&cy, "r0-30-0", "a2".repeat(16).as_str(), DAY, 7, GivenState::Taken), now());
+    store.record_given(given_row(&dee, "r0-38-0", "a3".repeat(16).as_str(), DAY, 30, GivenState::Taken), now());
 
     renew(&mut gs, &bo).expect("renewed");
     let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &bo)[0], bo_seed.secret()).text).unwrap();
@@ -388,19 +388,19 @@ fn renew_gives_the_same_length_counted_from_today() {
     let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &cy)[0], cy_seed.secret()).text).unwrap();
     assert!((now() + 7 * DAY).abs_diff(p.expiry) <= 5, "a 7-day permit renews for 7");
     let e = renew(&mut gs, &dee).expect_err("another plot");
-    assert!(e.contains("plot p3, which is no longer yours here"), "{e}");
+    assert!(e.contains("plot 1 Street 20, which is no longer yours here"), "{e}");
     let (_, eve) = identity(202);
     assert!(renew(&mut gs, &eve).is_err(), "nothing given, nothing to renew");
     assert!(frames(&sent).is_empty());
-    // The 2026-10-12 review: Dee also has an older permit for p2, mine again now (my plot went p2,
-    // p3, then back to p2). Renew takes this plot's, not the latest row, which is for p3 and used
+    // The 2026-10-12 review: Dee also has an older permit for r0-30-0, mine again now (my plot went r0-30-0,
+    // r0-38-0, then back to r0-30-0). Renew takes this plot's, not the latest row, which is for r0-38-0 and used
     // to refuse with nothing else offered. Seen red with the plot filter taken out of `renew`:
-    // "the p2 permit renews" failed with the p3 refusal.
+    // "the p2 permit renews" failed with the r0-38-0 refusal.
     let store = gs.chat.dm_store.as_mut().unwrap();
-    store.record_given(given_row(&dee, "p2", "a4".repeat(16).as_str(), 5 * DAY, 30, GivenState::Taken), now());
-    renew(&mut gs, &dee).expect("the p2 permit renews");
+    store.record_given(given_row(&dee, "r0-30-0", "a4".repeat(16).as_str(), 5 * DAY, 30, GivenState::Taken), now());
+    renew(&mut gs, &dee).expect("the r0-30-0 permit renews");
     let p = crate::net::household::parse_note(&open(&puts_to(&frames(&sent), &dee)[0], dee_seed.secret()).text).unwrap();
-    assert_eq!(p.plot, "p2", "for this plot");
+    assert_eq!(p.plot, "r0-30-0", "for this plot");
     tidy(&gs);
 }
 
@@ -417,9 +417,9 @@ fn a_refused_or_unanswered_permit_says_so_and_sends_no_self_copy() {
     let (bo_seed, bo) = identity(204);
     let (cy_seed, cy) = identity(205);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "refused", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy")]);
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
 
-    give(&mut gs, &bo, 30).unwrap();
+    give(&mut gs, &bo, PermitMay::Build, 30).unwrap();
     let put = puts_to(&frames(&sent), &bo).remove(0);
     answer(&mut gs, &put, false, "reach");
     assert_eq!(puts_to(&frames(&sent), &ada).len(), 0, "refused: no self-copy");
@@ -427,7 +427,7 @@ fn a_refused_or_unanswered_permit_says_so_and_sends_no_self_copy() {
     assert_eq!(gs.homes.household.line, "Bo's settings do not take messages from you right now.");
     assert_eq!(row_for(&gs, &bo).permit, Standing::Refused { reason: "reach".into() });
 
-    give(&mut gs, &cy, 30).unwrap();
+    give(&mut gs, &cy, PermitMay::Build, 30).unwrap();
     let put = puts_to(&frames(&sent), &cy).remove(0);
     crate::engine::put_answer::expire(&mut gs, Instant::now() + Duration::from_secs(31));
     assert!(gs.homes.household.on_their_way.is_empty(), "no longer waiting");
@@ -453,11 +453,11 @@ fn ingest_dm_hands_a_permit_note_to_the_household_before_anything_is_stored() {
     let (bo_seed, bo) = identity(206);
     let (ada_seed, ada) = identity(207);
     let (mut gs, _sent) = app(bo_seed.secret(), &bo, "ingest-dm", &[(ada_seed.secret(), &ada, "Ada")]);
-    let mine = crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: crate::net::reach::intended_may_wire(Default::default()) };
+    let mine = crate::net::dm_store::SentPass { serial: "ab".repeat(16), may: crate::net::reach::intended_may_wire(Default::default()), at: 0 };
     gs.chat.dm_store.as_mut().unwrap().record_pass_sent(&ada, mine);
     assert!(gs.chat.dm_store.as_ref().unwrap().admits_dm_from(&ada, false), "Ada's messages are let in");
     let t = now();
-    let p = permit_by(ada_seed.secret(), &ada, SERVER, "p1", &bo, SERIAL, t + 30 * DAY, t);
+    let p = permit_by(ada_seed.secret(), &ada, SERVER, "r0-32-0", &bo, SERIAL, t + 30 * DAY, t);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "the note is not stored as a message");
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &format!("{CTL_PERMIT}{{not json"))), "nor is a malformed one");
     let store = gs.chat.dm_store.as_ref().unwrap();
@@ -505,9 +505,9 @@ fn write_the_permit_note_fixture() {
     let note = crate::net::household::note_text(&p);
     let inner = crate::net::dm_pq::build_signed_inner_ext(&giver_seed, &giver, &grantee, FX_DM_TS, &note, None).unwrap();
     let envelope = crate::net::dm_pq::seal_v2(&kyber(grantee_seed.secret()), &inner).unwrap();
-    let row = GivenPermit { to: grantee.clone(), plot: p.plot.clone(), serial: p.serial.clone(), expiry: p.expiry, at: FX_DM_TS, state: GivenState::TakenBack };
+    let row = GivenPermit { to: grantee.clone(), plot: p.plot.clone(), may: p.may, serial: p.serial.clone(), expiry: p.expiry, at: FX_DM_TS, state: GivenState::TakenBack };
     let fx = json!({
-        "about": "One household permit as a sealed DM note (ship homes increment 5b, docs/design/ship-homes-increment-5b-plan.md 3.1 and amendment A1, 2026-10-12). Minted by the game's own builder (crates/humanity-protocol/src/pq_crypto.rs build_plot_permit; ML-DSA signing there is deterministic) from the BIP39 seeds [giver_master_byte; 32] (the plot's holder) and [grantee_master_byte; 32] (the friend), for the server address `aud` (the address the giver's app opened; permit v3), at minted_at (Unix seconds), running out days later. `preimage` is the exact text signed; `permit` the permit object in the order its words are signed; `note_text` the DM text exactly as the game writes it (the marker, then the permit's compact JSON). `inner` is the signed inner DM the game builds around it (Dilithium3 over hum/dm/v2, padded as the game pads), signed at dm_ts (ms); `envelope` is that inner sealed by the game to the grantee's DM key (ML-KEM-768, BLAKE3 derive_key hum/dm-aes/v1, AES-256-GCM): open it with the keys from recipient_seed_hex. `take_back_note_text` is the note to oneself the game sends when it takes this permit back: it also starts with the permit marker, so a client that swallows every text starting with the marker swallows it too. Written by src/engine/household_tests.rs write_the_permit_note_fixture; checked by the_rigs_permit_note_fixture_is_the_games.",
+        "about": "One household permit as a sealed DM note (ship homes increment 5b, docs/design/ship-homes-increment-5b-plan.md 3.1 and amendment A1, 2026-10-12). Minted by the game's own builder (crates/humanity-protocol/src/pq_crypto.rs build_plot_permit; ML-DSA signing there is deterministic) from the BIP39 seeds [giver_master_byte; 32] (the plot's holder) and [grantee_master_byte; 32] (the friend), for the server address `aud` (the address the giver's app opened), to build there (permit v4), at minted_at (Unix seconds), running out days later. `preimage` is the exact text signed; `permit` the permit object in the order its words are signed; `note_text` the DM text exactly as the game writes it (the marker, then the permit's compact JSON). `inner` is the signed inner DM the game builds around it (Dilithium3 over hum/dm/v2, padded as the game pads), signed at dm_ts (ms); `envelope` is that inner sealed by the game to the grantee's DM key (ML-KEM-768, BLAKE3 derive_key hum/dm-aes/v1, AES-256-GCM): open it with the keys from recipient_seed_hex. `take_back_note_text` is the note to oneself the game sends when it takes this permit back: it also starts with the permit marker, so a client that swallows every text starting with the marker swallows it too. Written by src/engine/household_tests.rs write_the_permit_note_fixture; checked by the_rigs_permit_note_fixture_is_the_games.",
         "giver_master_byte": FX_GIVER,
         "grantee_master_byte": FX_GRANTEE,
         "giver_seed_hex": hex::encode(giver_seed.secret()),
@@ -521,7 +521,7 @@ fn write_the_permit_note_fixture() {
         "minted_at": FX_MINTED,
         "days": FX_DAYS,
         "expiry": p.expiry,
-        "preimage": humanity_protocol::pq_crypto::plot_permit_preimage(&p.aud, &p.plot, &p.grantee, &p.serial, p.expiry),
+        "preimage": humanity_protocol::pq_crypto::plot_permit_preimage(&p.aud, &p.plot, &p.grantee, p.may.as_str(), &p.serial, p.expiry),
         "permit": p,
         "note_text": note,
         "dm_ts": FX_DM_TS,
@@ -556,7 +556,7 @@ fn the_rigs_permit_note_fixture_is_the_games() {
     assert_eq!((s("giver_seed_hex"), s("recipient_seed_hex")), (hex::encode(giver_seed.secret()), hex::encode(grantee_seed.secret())));
     let p = fx_permit();
     assert_eq!(serde_json::from_value::<Permit>(fx["permit"].clone()).expect("a permit"), p, "the builder makes the fixture's permit");
-    assert_eq!(s("preimage"), humanity_protocol::pq_crypto::plot_permit_preimage(&p.aud, &p.plot, &p.grantee, &p.serial, p.expiry));
+    assert_eq!(s("preimage"), humanity_protocol::pq_crypto::plot_permit_preimage(&p.aud, &p.plot, &p.grantee, p.may.as_str(), &p.serial, p.expiry));
     assert_eq!(s("note_text"), crate::net::household::note_text(&p), "the note text is the game's");
     assert_eq!(crate::net::household::parse_note(&s("note_text")), Some(p.clone()), "and reads back as the permit");
 
@@ -566,7 +566,7 @@ fn the_rigs_permit_note_fixture_is_the_games() {
     let inner = crate::net::dm_pq::parse_verify_inner(&opened).expect("whose signature checks");
     assert_eq!((inner.from.as_str(), inner.to.as_str(), inner.ts, inner.text.as_str()), (giver.as_str(), grantee.as_str(), FX_DM_TS, s("note_text").as_str()));
     assert_eq!(crate::net::household::judge_arrival(&p, &giver, &plot_owner_id(&grantee), FX_MINTED), Ok(()), "the grantee keeps it");
-    let row = GivenPermit { to: grantee.clone(), plot: p.plot.clone(), serial: p.serial.clone(), expiry: p.expiry, at: FX_DM_TS, state: GivenState::TakenBack };
+    let row = GivenPermit { to: grantee.clone(), plot: p.plot.clone(), may: p.may, serial: p.serial.clone(), expiry: p.expiry, at: FX_DM_TS, state: GivenState::TakenBack };
     assert_eq!(s("take_back_note_text"), take_back_note_text(&[row]), "the take-back note is the game's");
     assert!(crate::net::household::is_note(&s("take_back_note_text")), "and starts with the permit marker");
 }
@@ -586,8 +586,8 @@ fn take_back_sends_cert_revoke_and_resends_until_confirmed() {
     let (bo_seed, bo) = identity(209);
     let (cy_seed, cy) = identity(210);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "take-back", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy")]);
-    gs.homes.household.my_plot = Some("p2".into());
-    give(&mut gs, &bo, 30).unwrap();
+    gs.homes.household.my_plot = Some("r0-30-0".into());
+    give(&mut gs, &bo, PermitMay::Build, 30).unwrap();
     let put = puts_to(&frames(&sent), &bo).remove(0);
     answer(&mut gs, &put, true, "");
     frames(&sent);
@@ -613,7 +613,7 @@ fn take_back_sends_cert_revoke_and_resends_until_confirmed() {
     assert!(take_back(&mut gs, &bo).unwrap_err().contains("Bo holds no permit from you to take back"));
 
     // Offline: marked and waiting all the same, sent with the next connection's withdrawals.
-    give(&mut gs, &cy, 30).unwrap();
+    give(&mut gs, &cy, PermitMay::Build, 30).unwrap();
     let put = puts_to(&frames(&sent), &cy).remove(0);
     answer(&mut gs, &put, true, "");
     frames(&sent);
@@ -641,8 +641,8 @@ fn my_other_devices_learn_what_i_took_back() {
     let (ada_seed, ada) = identity(211);
     let (bo_seed, bo) = identity(212);
     let (mut one, sent) = app(ada_seed.secret(), &ada, "learn-one", &[(bo_seed.secret(), &bo, "Bo")]);
-    one.homes.household.my_plot = Some("p2".into());
-    give(&mut one, &bo, 30).unwrap();
+    one.homes.household.my_plot = Some("r0-30-0".into());
+    give(&mut one, &bo, PermitMay::Build, 30).unwrap();
     let put = puts_to(&frames(&sent), &bo).remove(0);
     answer(&mut one, &put, true, "");
     let echo = open(&puts_to(&frames(&sent), &ada).remove(0), ada_seed.secret());
@@ -671,12 +671,12 @@ fn my_other_devices_learn_what_i_took_back() {
 }
 
 /// BLOCK TAKES BACK EVERY PERMIT GIVEN TO THAT PERSON (amendment A1), in the step that withdraws
-/// their passes. Ada blocks Bo: his permit for p2 and the unanswered one for her old plot p3 are
+/// their passes. Ada blocks Bo: his permit for r0-30-0 and the unanswered one for her old plot r0-38-0 are
 /// taken back, their serials go to the relay with his pass's, and the one the server refused (it
 /// never reached him) and Cy's are untouched. Blocked while offline, the same is marked and waits.
 /// A permit to someone blocked that my other device gave before it heard of the block is taken
 /// back as soon as its echo arrives.
-/// Seen red 2026-10-12 with `send_pending_withdrawals` not calling `take_back_from_blocked`: "Bo's
+/// Seen red 2026-10-12 with nothing taking the permits back (then `take_back_from_blocked`): "Bo's
 /// permits are taken back" failed, left `[Some(Taken), Some(Unconfirmed)]`, right
 /// `[Some(TakenBack), Some(TakenBack)]`.
 #[test]
@@ -688,11 +688,11 @@ fn block_takes_back_every_permit_given_to_that_person() {
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "block", &[(bo_seed.secret(), &bo, "Bo"), (cy_seed.secret(), &cy, "Cy")]);
     let (b1, b2, b3, c1) = ("b1".repeat(16), "b2".repeat(16), "b3".repeat(16), "c1".repeat(16));
     let store = gs.chat.dm_store.as_mut().unwrap();
-    store.record_given(given_row(&bo, "p2", &b1, DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&bo, "p3", &b2, 2 * DAY, 30, GivenState::Unconfirmed), now());
-    store.record_given(given_row(&bo, "p2", &b3, 3 * DAY, 30, GivenState::Refused { reason: "rate".into() }), now());
-    store.record_given(given_row(&cy, "p2", &c1, DAY, 30, GivenState::Taken), now());
-    let pass = crate::net::dm_store::SentPass { serial: "d1".repeat(16), may: "invite".into() };
+    store.record_given(given_row(&bo, "r0-30-0", &b1, DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&bo, "r0-38-0", &b2, 2 * DAY, 30, GivenState::Unconfirmed), now());
+    store.record_given(given_row(&bo, "r0-30-0", &b3, 3 * DAY, 30, GivenState::Refused { reason: "rate".into() }), now());
+    store.record_given(given_row(&cy, "r0-30-0", &c1, DAY, 30, GivenState::Taken), now());
+    let pass = crate::net::dm_store::SentPass { serial: "d1".repeat(16), may: "invite".into(), at: 0 };
     store.record_pass_sent(&bo, pass.clone());
 
     crate::engine::block::block(&mut gs, &bo);
@@ -705,7 +705,7 @@ fn block_takes_back_every_permit_given_to_that_person() {
 
     // Offline.
     let (mut off, _off_sent) = app(ada_seed.secret(), &ada, "block-off", &[(bo_seed.secret(), &bo, "Bo")]);
-    off.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &b1, DAY, 30, GivenState::Taken), now());
+    off.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "r0-30-0", &b1, DAY, 30, GivenState::Taken), now());
     off.chat.ws_client = None;
     crate::engine::block::block(&mut off, &bo);
     assert_eq!(state_of(&off, &b1), Some(GivenState::TakenBack), "offline too");
@@ -717,10 +717,22 @@ fn block_takes_back_every_permit_given_to_that_person() {
     }
     frames(&sent);
     let t = now();
-    let late = permit_by(ada_seed.secret(), &ada, SERVER, "p2", &bo, &"e1".repeat(16), t + 30 * DAY, t);
+    let late = permit_by(ada_seed.secret(), &ada, SERVER, "r0-30-0", &bo, &"e1".repeat(16), t + 30 * DAY, t);
     assert!(!crate::engine::dm::ingest_dm(&mut gs, &dm(&ada, &bo, &crate::net::household::note_text(&late))), "not shown");
     assert_eq!(state_of(&gs, &"e1".repeat(16)), Some(GivenState::TakenBack), "an echo for someone blocked is taken back at once");
     assert_eq!(revoked(&frames(&sent)), ["e1".repeat(16)]);
+
+    // Unblocked: a permit from before the block is still void, and only that one; a new one stands.
+    crate::engine::block::unblock(&mut gs, &bo);
+    confirmed(&mut gs, &"e1".repeat(16));
+    let give = |gs: &mut GuiState, serial: &str, at: u64| {
+        let permit = permit_by(ada_seed.secret(), &ada, SERVER, "r0-30-0", &bo, &serial.repeat(16), t + 30 * DAY, at / 1000);
+        crate::engine::dm::ingest_dm(gs, &DmInner { ts: at, ..dm(&ada, &bo, &crate::net::household::note_text(&permit)) });
+        state_of(gs, &serial.repeat(16))
+    };
+    assert_eq!(give(&mut gs, "e2", now_ms() + 1), Some(GivenState::Taken), "given after the Unblock");
+    assert_eq!(give(&mut gs, "e3", (t - DAY) * 1000), Some(GivenState::TakenBack), "given the day before the block");
+    assert_eq!(state_of(&gs, &"e2".repeat(16)), Some(GivenState::Taken), "which leaves the new one alone");
     tidy(&gs);
     tidy(&off);
 }
@@ -738,9 +750,9 @@ fn renew_takes_back_the_old_permit_once_the_new_one_is_taken() {
     let (ada_seed, ada) = identity(217);
     let (bo_seed, bo) = identity(218);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "renew-old", &[(bo_seed.secret(), &bo, "Bo")]);
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
     let old = "f1".repeat(16);
-    gs.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &old, 10 * DAY, 30, GivenState::Taken), now());
+    gs.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "r0-30-0", &old, 10 * DAY, 30, GivenState::Taken), now());
 
     renew(&mut gs, &bo).unwrap();
     let out = frames(&sent);
@@ -755,7 +767,7 @@ fn renew_takes_back_the_old_permit_once_the_new_one_is_taken() {
     let mine: Vec<String> = puts_to(&out, &ada).iter().map(|p| open(p, ada_seed.secret()).text).collect();
     assert_eq!(mine.len(), 2, "the new one's self-copy and the take-back note");
     assert!(mine.contains(&crate::net::household::note_text(&new)) && mine.iter().any(|t| t.contains(&old) && t.contains("taken_back")));
-    assert_eq!(row_for(&gs, &bo).permit, Standing::Stands { expiry: new.expiry, days: 30 });
+    assert_eq!(row_for(&gs, &bo).permit, Standing::Stands { may: PermitMay::Build, expiry: new.expiry, days: 30 });
 
     renew(&mut gs, &bo).unwrap();
     let put = puts_to(&frames(&sent), &bo).remove(0);
@@ -763,6 +775,42 @@ fn renew_takes_back_the_old_permit_once_the_new_one_is_taken() {
     assert!(frames(&sent).is_empty(), "a refused renewal takes nothing back");
     assert_eq!(state_of(&gs, &new.serial), Some(GivenState::Taken));
     assert_eq!(gs.homes.household.line, "The server is busy; try again in a moment.");
+    tidy(&gs);
+}
+
+/// A FRIEND IS LET IN, THEN ALLOWED TO BUILD, THEN NOT (who-may-come-in.md, rung 1). Ada lets Bo come in for 30
+/// days: the note's permit says so and his row does. Picking "Walk in and build" sends one to build, to the same end
+/// date, and takes the first back once the server took it; "Walk in" does the same the other way round,
+/// and so does Renew keep what it is. Someone who holds none cannot be changed.
+#[test]
+fn a_friend_let_in_can_be_allowed_to_build_and_not_any_more() {
+    crate::config::keep_saves_off_disk();
+    let (ada_seed, ada) = identity(196);
+    let (bo_seed, bo) = identity(197);
+    let (mut gs, sent) = app(ada_seed.secret(), &ada, "come-in", &[(bo_seed.secret(), &bo, "Bo")]);
+    gs.homes.household.my_plot = Some("r0-30-0".into());
+    assert!(change(&mut gs, &bo, PermitMay::Build).is_err(), "he holds none yet");
+    // What went to Bo, taken by the server; and what was taken back then.
+    let taken = |gs: &mut GuiState| {
+        let put = puts_to(&frames(&sent), &bo).remove(0);
+        answer(gs, &put, true, "");
+        (crate::net::household::parse_note(&open(&put, bo_seed.secret()).text).expect("a permit"), revoked(&frames(&sent)))
+    };
+
+    give(&mut gs, &bo, PermitMay::ComeIn, 30).expect("given");
+    let (first, _) = taken(&mut gs);
+    let stands = |may: PermitMay, days: u64| Standing::Stands { may, expiry: first.expiry, days };
+    assert_eq!((first.may, row_for(&gs, &bo).permit), (PermitMay::ComeIn, stands(PermitMay::ComeIn, 30)));
+    change(&mut gs, &bo, PermitMay::Build).expect("he may build too");
+    let (second, back) = taken(&mut gs);
+    assert_eq!((second.may, second.expiry), (PermitMay::Build, first.expiry), "to the same end date");
+    assert_eq!((back, row_for(&gs, &bo).permit), (vec![first.serial.clone()], stands(PermitMay::Build, 30)), "the first is taken back");
+    change(&mut gs, &bo, PermitMay::ComeIn).expect("only to come in");
+    let (third, back) = taken(&mut gs);
+    assert_eq!((third.may, third.expiry), (PermitMay::ComeIn, first.expiry));
+    assert!(back.contains(&second.serial), "the second is taken back (the first too, until the server says that it heard): {back:?}");
+    renew(&mut gs, &bo).expect("renewed");
+    assert_eq!(taken(&mut gs).0.may, PermitMay::ComeIn, "a renewal lets him do the same");
     tidy(&gs);
 }
 
@@ -786,27 +834,27 @@ fn the_cards_rows_say_where_each_permit_stands() {
     let (mut gs, _sent) = app(my_seed.secret(), &me, "rows", &friends_in);
     let (_, ivy) = identity(230);
     gs.chat.chat_users.push(crate::gui::ChatUser { name: "Ivy".into(), public_key: ivy.clone(), role: String::new(), status: String::new() });
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
     let k = |n: &str| people.iter().find(|p| p.2 == n).unwrap().1.clone();
     let serial = |i: u8| format!("{i:02x}").repeat(16);
     let t = now();
     let given_row = |to: &str, plot: &str, serial: &str, ago: u64, days: u64, state: GivenState| given_at(t, to, plot, serial, ago, days, state);
     let store = gs.chat.dm_store.as_mut().unwrap();
-    store.record_given(given_row(&k("Bo"), "p2", &serial(1), DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&k("Bo"), "p3", &serial(2), DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&k("Cy"), "p2", &serial(3), 0, 7, GivenState::OnItsWay { reference: "live".into() }), now());
-    store.record_given(given_row(&k("Dee"), "p2", &serial(4), DAY, 30, GivenState::OnItsWay { reference: "before-restart".into() }), now());
-    store.record_given(given_row(&k("Eve"), "p2", &serial(5), DAY, 30, GivenState::Refused { reason: "rate".into() }), now());
-    store.record_given(given_row(&k("Fay"), "p2", &serial(6), 40 * DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&k("Gus"), "p2", &serial(7), DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&k("Hal"), "p2", &serial(8), DAY, 30, GivenState::Taken), now());
-    store.record_given(given_row(&ivy, "p2", &serial(9), DAY, 90, GivenState::Taken), now());
+    store.record_given(given_row(&k("Bo"), "r0-30-0", &serial(1), DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&k("Bo"), "r0-38-0", &serial(2), DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&k("Cy"), "r0-30-0", &serial(3), 0, 7, GivenState::OnItsWay { reference: "live".into() }), now());
+    store.record_given(given_row(&k("Dee"), "r0-30-0", &serial(4), DAY, 30, GivenState::OnItsWay { reference: "before-restart".into() }), now());
+    store.record_given(given_row(&k("Eve"), "r0-30-0", &serial(5), DAY, 30, GivenState::Refused { reason: "rate".into() }), now());
+    store.record_given(given_row(&k("Fay"), "r0-30-0", &serial(6), 40 * DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&k("Gus"), "r0-30-0", &serial(7), DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&k("Hal"), "r0-30-0", &serial(8), DAY, 30, GivenState::Taken), now());
+    store.record_given(given_row(&ivy, "r0-30-0", &serial(9), DAY, 90, GivenState::Taken), now());
     store.take_back_permits(&k("Gus"), |_| false);
     store.take_back_permits(&k("Hal"), |_| false);
     gs.homes.household.on_their_way.push(PermitPut {
         reference: "live".into(),
         peer: k("Cy"),
-        plot: "p2".into(),
+        plot: "r0-30-0".into(),
         serial: serial(3),
         expiry: t + 7 * DAY,
         days: 7,
@@ -821,8 +869,8 @@ fn the_cards_rows_say_where_each_permit_stands() {
     let by = |n: &str| rows.iter().find(|r| r.name == n).unwrap().clone();
     let expiry = |ago: u64, days: u64| t - ago + days * DAY;
     assert_eq!(by("Ann").permit, Standing::None);
-    assert_eq!(by("Bo").permit, Standing::Stands { expiry: expiry(DAY, 30), days: 30 });
-    assert_eq!(by("Bo").other_plots, [("p3".to_string(), expiry(DAY, 30))], "the old plot's permit, apart");
+    assert_eq!(by("Bo").permit, Standing::Stands { may: PermitMay::Build, expiry: expiry(DAY, 30), days: 30 });
+    assert_eq!(by("Bo").other_plots, [("r0-38-0".to_string(), expiry(DAY, 30))], "the old plot's permit, apart");
     assert_eq!(by("Cy").permit, Standing::Sending { expiry: expiry(0, 7) });
     assert_eq!(by("Dee").permit, Standing::Unconfirmed { expiry: expiry(DAY, 30) }, "sent before a restart");
     assert_eq!(by("Eve").permit, Standing::Refused { reason: "rate".into() });
@@ -830,7 +878,7 @@ fn the_cards_rows_say_where_each_permit_stands() {
     assert_eq!(by("Gus").permit, Standing::TakingBack { expiry: expiry(DAY, 30) });
     assert_eq!(by("Hal").permit, Standing::TakenBack { expiry: expiry(DAY, 30) });
     let ivy_row = by("Ivy");
-    assert_eq!((ivy_row.friend, ivy_row.sealable, ivy_row.permit), (false, false, Standing::Stands { expiry: expiry(DAY, 90), days: 90 }));
+    assert_eq!((ivy_row.friend, ivy_row.sealable, ivy_row.permit), (false, false, Standing::Stands { may: PermitMay::Build, expiry: expiry(DAY, 90), days: 90 }));
     assert!(by("Bo").friend && by("Bo").sealable && !by("Bo").blocked);
     assert_eq!(days_left(now() + 29 * DAY + 5, now()), 30, "a part day counts");
     tidy(&gs);
@@ -855,7 +903,7 @@ fn a_parked_servers_permit_note_is_kept_in_that_servers_store() {
     parked.set_following(&ada, true);
     parked.set_follower(&ada, true);
     let t = now();
-    let p = permit_by(ada_seed.secret(), &ada, "server-b.example", "p4", &bo, SERIAL, t + 30 * DAY, t);
+    let p = permit_by(ada_seed.secret(), &ada, "server-b.example", "r0-28-0", &bo, SERIAL, t + 30 * DAY, t);
     assert!(screens_dm_parked(&mut gs, &mut parked, &dm(&ada, &bo, &crate::net::household::note_text(&p))), "taken");
     assert_eq!(parked.permits_held().len(), 1, "kept in the parked server's store");
     assert!(gs.chat.dm_store.as_ref().unwrap().permits_held().is_empty(), "not in the active one");
@@ -877,13 +925,13 @@ fn giving_is_refused_under_the_protected_setup() {
     let (ada_seed, ada) = identity(236);
     let (bo_seed, bo) = identity(237);
     let (mut gs, sent) = app(ada_seed.secret(), &ada, "protected", &[(bo_seed.secret(), &bo, "Bo")]);
-    gs.homes.household.my_plot = Some("p2".into());
+    gs.homes.household.my_plot = Some("r0-30-0".into());
     let old = "c3".repeat(16);
-    gs.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "p2", &old, DAY, 30, GivenState::Taken), now());
+    gs.chat.dm_store.as_mut().unwrap().record_given(given_row(&bo, "r0-30-0", &old, DAY, 30, GivenState::Taken), now());
     gs.chat.protected.setup.on = true;
 
     let given = gs.chat.dm_store.as_ref().unwrap().permits_given().len();
-    let refused = give(&mut gs, &bo, 30);
+    let refused = give(&mut gs, &bo, PermitMay::Build, 30);
     assert_eq!(refused, Err(protected().to_string()), "with the setup on, Give is refused");
     assert_eq!(renew(&mut gs, &bo), Err(protected().to_string()), "and so is Renew");
     assert!(gs.chat.protected.prompt.is_none(), "no PIN prompt: the PIN does not let it through");
@@ -898,7 +946,7 @@ fn giving_is_refused_under_the_protected_setup() {
     assert_eq!(revoked(&frames(&sent)), [old], "its serial goes to the relay");
 
     gs.chat.protected.setup.on = false;
-    give(&mut gs, &bo, 30).expect("with the setup off, Give goes");
+    give(&mut gs, &bo, PermitMay::Build, 30).expect("with the setup off, Give goes");
     assert_eq!(puts_to(&frames(&sent), &bo).len(), 1);
     tidy(&gs);
 }
@@ -916,20 +964,20 @@ fn permit_for_picks_the_working_permit_for_that_plot() {
     let (cy_seed, cy) = identity(235);
     let (mut gs, _sent) = app(bo_seed.secret(), &bo, "permit-for", &[(ada_seed.secret(), &ada, "Ada"), (cy_seed.secret(), &cy, "Cy")]);
     let t = now();
-    let ada_p1 = permit_by(ada_seed.secret(), &ada, SERVER, "p1", &bo, SERIAL, t + 10 * DAY, t);
-    let cy_p1 = permit_by(cy_seed.secret(), &cy, SERVER, "p1", &bo, SERIAL, t + 60 * DAY, t);
-    let cy_p5 = permit_by(cy_seed.secret(), &cy, SERVER, "p5", &bo, SERIAL, t + 60 * DAY, t);
+    let ada_p1 = permit_by(ada_seed.secret(), &ada, SERVER, "r0-32-0", &bo, SERIAL, t + 10 * DAY, t);
+    let cy_p1 = permit_by(cy_seed.secret(), &cy, SERVER, "r0-32-0", &bo, SERIAL, t + 60 * DAY, t);
+    let cy_p5 = permit_by(cy_seed.secret(), &cy, SERVER, "r0-40-0", &bo, SERIAL, t + 60 * DAY, t);
     for (from, p) in [(&ada, &ada_p1), (&cy, &cy_p1), (&cy, &cy_p5)] {
         assert!(ingest(&mut gs, &dm(from, &bo, &crate::net::household::note_text(p))));
     }
-    assert_eq!(permit_for(&gs, "p1"), Some(cy_p1.clone()), "with no word from the relay, the latest-ending");
+    assert_eq!(permit_for(&gs, "r0-32-0"), Some(cy_p1.clone()), "with no word from the relay, the latest-ending");
     let held = gs.chat.dm_store.as_ref().unwrap().permits_held().to_vec();
     let ada_held = held.iter().find(|h| h.from == ada).unwrap();
-    let cy_held = held.iter().find(|h| h.from == cy && h.permit.plot == "p1").unwrap();
+    let cy_held = held.iter().find(|h| h.from == cy && h.permit.plot == "r0-32-0").unwrap();
     gs.homes.household.verdicts.insert(PermitKey::of(ada_held), Judged { verdict: Verdict::Works, at: 0.0 });
     gs.homes.household.verdicts.insert(PermitKey::of(cy_held), Judged { verdict: Verdict::Refused(humanity_core::build_permission::Why::PermitNotFromHolder), at: 0.0 });
-    assert_eq!(permit_for(&gs, "p1"), Some(ada_p1.clone()), "the one that works");
-    assert_eq!(permit_for_at(&gs, "p1", t + 30 * DAY), Some(cy_p1), "never one that ran out");
-    assert_eq!(permit_for(&gs, "p9"), None);
+    assert_eq!(permit_for(&gs, "r0-32-0"), Some(ada_p1.clone()), "the one that works");
+    assert_eq!(permit_for_at(&gs, "r0-32-0", t + 30 * DAY), Some(cy_p1), "never one that ran out");
+    assert_eq!(permit_for(&gs, "r0-46-0"), None);
     tidy(&gs);
 }

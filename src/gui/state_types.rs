@@ -2,8 +2,8 @@
 //! shows, and the small conversions that build them.
 //!
 //! These are not `GuiState` and they are not the pages. They are the vocabulary
-//! in between: an item slot, a task, a listing, a review, a trade, a crop, a
-//! quest, a chat message, a channel, a server connection, a studio scene, a
+//! in between: an item slot, a task, a listing, a review, a crop, a quest,
+//! a chat message, a channel, a server connection, a studio scene, a
 //! construction room, a toast. Something upstream (the ECS bridge, a relay
 //! reply, a data file) produces one, `GuiState` holds it, and a page draws it.
 //!
@@ -44,9 +44,6 @@
 //! actually exempts something. That is the same note, moved one line, and it is
 //! the last colour literal either file had. (`GuiGuild` and its colour parser
 //! left on 2026-11-15, when Guilds retired into Organisations.)
-
-#[cfg(test)]
-use super::*;
 
 // The Garden panel's types (crops, pests, soil pH, pollination), in
 // state_types/garden.rs since 2026-09-26 (file-size ratchet).
@@ -103,8 +100,8 @@ pub struct GuiGameTime {
     pub day_count: u32,
     pub season: String,
     pub is_daytime: bool,
-    /// LOCAL mean solar time at the frame-locked surface site (global
-    /// hour + lon/15), None when not standing on a planet. This is what
+    /// LOCAL mean solar time where you stand (global hour + lon/15): the home's aboard the
+    /// ship and adrift outside it, None while no home hangs anywhere. This is what
     /// the HUD clock shows: before it existed the HUD printed the global
     /// hour as if it were local, which at Silverdale (lon -122.7) put
     /// "20:04" beside a noon sun - the clock ran exactly lon/15 = 8.2 h
@@ -191,7 +188,7 @@ pub struct GuiListing {
     pub id: String,
     pub title: String,
     pub description: String,
-    /// Free-text price, matching web ("5 SOL", "20 CR negotiable", "").
+    /// Free-text price, matching web ("5 SOL", "$20 or best offer", "").
     pub price: String,
     pub seller_key: String,
     pub seller_name: String,
@@ -278,7 +275,6 @@ pub struct GuiCivStats {
     pub total_messages: u32,
     pub messages_today: u32,
     pub active_listings: u32,
-    pub total_trades: u32,
     pub total_reviews: u32,
     pub total_tasks: u32,
     pub tasks_completed: u32,
@@ -312,7 +308,6 @@ impl GuiCivStats {
             total_messages: n(&["infrastructure", "total_messages"]),
             messages_today: n(&["infrastructure", "messages_today"]),
             active_listings: n(&["economy", "active_listings"]),
-            total_trades: n(&["economy", "total_trades"]),
             total_reviews: n(&["economy", "total_reviews"]),
             total_tasks: n(&["resources", "total_tasks"]),
             tasks_completed: n(&["resources", "tasks_completed"]),
@@ -447,60 +442,6 @@ mod listing_mapping_tests {
         );
     }
 
-    /// Wire pin for the v0.756 trade flow: the relay's REAL `__trade_data__:`
-    /// wrapper (a serialized TradeData frame behind the prefix) parses into a
-    /// GuiTrade. The wrapper reaches the client inside a `system` frame (the
-    /// relay turns every targeted Private into one), and
-    /// `gui::pages::market_trades::route_trade_frame` takes it there (2026-10-02; this
-    /// used to say lib.rs's private-message arm, which never receives it).
-    #[test]
-    fn relay_trade_wrapper_round_trips_to_gui() {
-        use super::GuiTrade;
-
-        let frame = crate::relay::relay::RelayMessage::TradeData {
-            trade: crate::relay::relay::TradeDataPayload {
-                id: "trade-9".into(),
-                initiator_key: "alicekey".into(),
-                recipient_key: "bobkey".into(),
-                status: "active".into(),
-                initiator_items: vec![crate::relay::relay::TradeItem {
-                    item_type: "item".into(),
-                    name: "Iron Beads".into(),
-                    quantity: 10,
-                    description: String::new(),
-                    reference_id: Some("iron_beads_g".into()),
-                    wear: Some(3),
-                    quality: Some(2),
-                }],
-                recipient_items: vec![],
-                offers: "5e1f".into(),
-                initiator_confirmed: true,
-                recipient_confirmed: false,
-                created_at: 1_720_000_000_000,
-                completed_at: None,
-                message: Some("swap for wheat?".into()),
-            },
-        };
-        // The relay wraps the serialized frame behind the prefix.
-        let wire = format!("__trade_data__:{}", serde_json::to_string(&frame).unwrap());
-
-        // ... and the trade bridge slices + parses it.
-        let payload = wire.strip_prefix("__trade_data__:").unwrap();
-        let val: serde_json::Value = serde_json::from_str(payload).unwrap();
-        let t = GuiTrade::from_relay_json(val.get("trade").unwrap());
-        assert_eq!(t.id, "trade-9");
-        assert_eq!(t.status, "active");
-        assert_eq!(t.initiator_items.len(), 1);
-        assert_eq!(t.initiator_items[0].name, "Iron Beads");
-        assert_eq!(t.initiator_items[0].quantity, 10);
-        // The id, wear and grade a finished trade moves survive the wire (2026-09-29).
-        let i = &t.initiator_items[0];
-        assert_eq!((i.reference_id.as_deref(), i.wear, i.quality), (Some("iron_beads_g"), 3, 2));
-        assert!(t.initiator_confirmed);
-        assert!(!t.recipient_confirmed);
-        assert_eq!((t.message.as_str(), t.offers.as_str()), ("swap for wheat?", "5e1f"));
-    }
-
     /// Wire pin for the v0.757 civilization stats: the REAL nested shape the
     /// relay serializes (CivilizationStats in storage/civilization.rs)
     /// flattens into the dashboard row; missing sections read as zero.
@@ -512,7 +453,7 @@ mod listing_mapping_tests {
             r#"{
                 "population": {"total_members": 12, "online_now": 3, "new_this_week": 2, "roles": {"member": 11, "admin": 1}},
                 "infrastructure": {"channels": 6, "voice_channels": 2, "projects": 4, "total_messages": 2375, "messages_today": 15},
-                "economy": {"active_listings": 5, "total_trades": 1, "total_reviews": 2},
+                "economy": {"active_listings": 5, "total_reviews": 2},
                 "resources": {"total_tasks": 30, "tasks_completed": 21, "tasks_in_progress": 4, "tasks_open": 5},
                 "social": {"total_dms": 9},
                 "activity": {"most_active_channel": "global", "messages_today": 15, "peak_online": 4}
@@ -651,27 +592,8 @@ pub struct GuiRecipe {
     pub find: String,
 }
 
-/// One vendor-tradeable good for GUI display (v0.747, ladder rung 3).
-#[cfg(feature = "native")]
-#[derive(Debug, Clone)]
-pub struct GuiTradeGood {
-    pub id: String,
-    pub name: String,
-    pub category: String,
-    /// What the PLAYER PAYS to buy one (vendor sell price, 1.25x base).
-    pub buy_price: i64,
-    /// What the PLAYER RECEIVES selling one ungraded or standard (vendor buy
-    /// price, 0.5x base).
-    pub sell_price: i64,
-    /// What one costs to make from goods the vendor sells, its parts and the work, which caps
-    /// what a better grade fetches (BUG-146, `TradeGoodsRegistry::parts_price`); None when
-    /// nothing the vendor sells can be made into it. The Sell tab prices each grade
-    /// with `economy::parts::graded_pay`, the function a sale settles with.
-    pub making: Option<humanity_systems::economy::parts::Making>,
-}
-
 /// A buildable structure blueprint for GUI display (v0.746, ladder rung 2):
-/// the Crafting page's Structures section renders these; Build sends the id
+/// the Workshop page's Structures section renders these; Build sends the id
 /// through pending_build -> the "build_request" channel -> ConstructionSystem.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]
@@ -689,7 +611,7 @@ pub struct GuiBlueprint {
 }
 
 /// A blueprint picked up for placement (2026-09-27, `engine::build_place`):
-/// Build on the Crafting page puts it in hand, a see-through ghost follows
+/// Build on the Workshop page puts it in hand, a see-through ghost follows
 /// the crosshair, R turns it, E builds it there, Esc puts it down.
 #[cfg(feature = "native")]
 #[derive(Debug, Clone)]
@@ -1005,7 +927,8 @@ pub struct ChatChannel {
     pub id: String,
     pub name: String,
     pub description: String,
-    pub category: String,
+    /// The heading it stands under in the list of rooms (chat/headings.rs); empty: none.
+    pub heading: String,
     /// Whether voice is currently active/joined for this channel.
     pub voice_joined: bool,
     /// Whether voice is enabled for this channel (shows mic icon).
@@ -1030,25 +953,13 @@ pub struct ChatChannel {
     /// 2026-12-21; the relay's `ChannelInfo::max_chars`); 0: each poster's own. The message box
     /// counts against it in this room (chat/line_limit.rs `limit_here`).
     pub max_chars: u32,
+    /// The text pinned at the room's top (2026-12-24, chat/pinned_text.rs); empty: none.
+    pub pinned_text: String,
+    /// Minutes the room keeps its messages (chat/keep_time.rs); 0: forever; None: as the server.
+    pub keep_minutes: Option<i64>,
 }
 
-/// In-flight edit state for one row of the Server Settings → Channels
-/// spreadsheet (v0.188.0). Held only while the row differs from its channel
-/// (2026-12-19): an untouched row shows the channel as the server last sent
-/// it, and the table's one Save sends each row that has a draft as
-/// `channel_update`.
-#[cfg(feature = "native")]
-#[derive(Debug, Clone, Default)]
-pub struct ChannelDraft {
-    pub name: String,
-    pub description: String,
-    pub read_level: humanity_protocol::chat_access::ReadLevel,
-    pub post_level: humanity_protocol::chat_access::PostLevel,
-    pub federated: bool,
-    pub voice_enabled: bool,
-    /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
-    pub max_chars: u32,
-}
+pub use crate::gui::areas::servers::ChannelDraft;
 
 /// View mode of the in-world chat panel (unified-chat increment 1c). The
 /// Enter-opened panel over the 3D world can show public channels (the v0.772
@@ -1193,6 +1104,8 @@ pub struct ServerConnection {
     /// The room the user had open on this server; restored on switch-back.
     pub active_channel: String,
     pub users: Vec<ChatUser>,
+    /// What else this app knows of its members (engine/member_rows.rs).
+    pub members: crate::engine::member_rows::Members,
     pub dms: Vec<ChatDm>,
     pub pins: std::collections::HashMap<String, Vec<ChatPin>>,
     pub friends: Vec<ChatUser>,
@@ -1244,6 +1157,12 @@ pub struct RelayAdminStats {
     /// Newest DB backup age in seconds + total backup count, when present.
     pub backup_age_secs: Option<u64>,
     pub backup_count: Option<u64>,
+    /// The slowest connection: how many messages it is behind, of how many the server keeps for it, and how many
+    /// times in the last hour one was so far behind that it missed some (relay: queue_watch.rs).
+    pub queue: Option<[u64; 3]>,
+    /// What the server could not read of its stored world when it started (relay: handlers/stored_world.rs): which
+    /// case, and how many things were left out.
+    pub world_unread: Option<(String, u64)>,
 }
 
 /// Studio source type variants.

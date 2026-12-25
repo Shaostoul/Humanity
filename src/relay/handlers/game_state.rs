@@ -157,9 +157,11 @@ pub struct ChoreDef {
 }
 
 /// Event emitted by `GameWorld::tick` when a crew NPC's chore state changes
-/// (or, throttled, while it travels). The relay broadcasts these as
+/// (or, throttled, while it travels). The relay sends the first kind as
 /// `game_npc_update` messages so clients can render crew actually doing
-/// things: position + the human-readable chore label.
+/// things: position + the human-readable chore label, and where they walk to
+/// (a straight line at `CHORE_WALK_SPEED`, which each game draws by itself).
+/// The second kind is for judging who has them in view (game_interest.rs).
 #[derive(Debug, Clone, Serialize)]
 pub struct NpcChoreEvent {
     pub entity_id: u64,
@@ -170,14 +172,19 @@ pub struct NpcChoreEvent {
     /// "traveling" | "working" | "completed"
     pub chore_state: String,
     pub room_id: String,
+    /// Where they are walking to.
+    pub to: Option<[f32; 3]>,
+    /// They were walking there already: nothing new but the place.
+    pub on_the_way: bool,
 }
 
 /// Walking speed for a crew NPC traveling to a chore site (m/s). Faster than
 /// the old wander drift (0.4) so travel reads as purposeful walking.
 pub const CHORE_WALK_SPEED: f32 = 1.1;
 
-/// How often traveling NPC positions are broadcast to clients (seconds).
-/// State transitions (assigned / working / completed) always broadcast.
+/// How often a traveling NPC's position is reported (seconds), so that who
+/// has it in view is judged again. State transitions (assigned / working /
+/// completed) always are, and those are what clients are sent.
 pub const NPC_POSITION_BROADCAST_INTERVAL: f64 = 0.5;
 
 /// Deterministic chore rotation: which entry of an NPC's ALLOWED chore list
@@ -351,6 +358,8 @@ pub struct GameWorld {
     /// The ship's rooms: its shared zones and the labelled volumes in them, from the ship file
     /// (ship_world.rs `shared_rooms`; increment 3, until which these were the Pioneer's).
     pub rooms: Vec<ShipRoom>,
+    /// Where each of them is (ship_world.rs).
+    pub room_finder: super::ship_world::RoomFinder,
     /// The ship file's id ("mothership-1").
     pub ship_name: String,
     /// Crew chore catalog from data/npc/chores.ron. Empty when the file is
@@ -373,7 +382,7 @@ pub struct GameWorld {
     /// unless an admin picked stocked.
     pub fleet_supply: super::ship_stores::FleetSupply,
     /// What the fleet ledger records and what things are worth (data/ship/fleet_ledger.ron,
-    /// data/trade_goods.ron, data/ship_power.ron; fleet_ledger.rs).
+    /// data/items.csv, data/ship_power.ron; fleet_ledger.rs).
     pub fleet_ledger: super::fleet_ledger::LedgerData,
     /// When each player's game last reported its power (game seconds, by key): how much one
     /// report may carry is held to the time since (fleet_ledger.rs `power_report`). Not saved.
@@ -384,6 +393,8 @@ pub struct GameWorld {
     pub air_events: Vec<humanity_systems::ship_air::AirEvent>,
     /// The holes in the ship, and the ones patched lately (ship_air_events.rs). Saved.
     pub air_holes: Vec<humanity_systems::sealing::Hole>,
+    /// What this start could not read of the stored world (stored_world.rs), for the owner. Never saved.
+    pub unread_at_start: Option<super::stored_world::Unread>,
     /// The mothership's plots (increment 1b of docs/design/ship-homes-and-logistics.md):
     /// what `assign_home` hands out, from the same ship file and home designs the game
     /// assembles from (a ship file on disk that does not load falls back to the copy built
@@ -397,17 +408,27 @@ pub struct GameWorld {
     pub rules: humanity_ship::moves::SharedWorldRules,
     /// Each player's allowance and corrections, by entity id (move_check.rs). Never saved.
     pub moves: HashMap<u64, super::move_check::MoveState>,
+    /// Which homes each player was let into, by entity id (home_doors.rs). Never saved.
+    pub home_doors: super::home_doors::HomeDoors,
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
     /// jump there is checked against. Empty on today's ship, which has no teleporter aboard.
     pub transit: Vec<humanity_ship::transit::TransitLink>,
+    /// How far it is right round the ship's floor, metres (`Floor::round_m`): the speed check measures the shorter way.
+    pub round_m: Option<f32>,
     /// The ship's tram tracks: by their timetable the relay knows a ride from a leap (move_check.rs).
     pub tracks: Vec<humanity_ship::tram::KeptTrack>,
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
     pub vehicle_speeds: HashMap<String, f32>,
+    /// The bunks that stand on the ship for people no home is free for (data/ship/barracks.ron).
+    pub bunks: u32,
+    /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
+    pub lived_in: super::home_plots::LivedIn,
     /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
     /// them, not to every socket. Never saved.
     pub interest: super::game_interest::Interest,
+    /// The newest move of each player, on its way to them (game_moves.rs). Never saved.
+    pub moves_out: super::game_moves::MovesOut,
     /// The building pieces kept in the shared world, and which frames each player has in view
     /// (ship homes increment 5, shared_build.rs). Each piece is its own database row.
     pub pieces: super::shared_build::PieceBook,
@@ -430,8 +451,10 @@ pub struct HomeAssignment {
     /// The start asked for when no plot of its kind was free and the player held none: why they
     /// are a guest. None for a player with a plot, and for a guest whose join named no ship.
     pub full: Option<String>,
-    /// For a guest: every offered start with how many plots of its kind nobody holds, in the
-    /// starts file's order. Empty for a player with a plot. Counts only: never who holds the
+    /// They are a guest because homes on this server are not open yet (homes_away.rs `may_have_one`).
+    pub not_open: bool,
+    /// For a guest: every offered start with how many homes of its kind can be had now (homes_away.rs
+    /// `to_be_had`), in the starts file's order. Empty for a player with a plot. Counts only: never who holds the
     /// others (plan 3.11).
     pub free: Vec<(String, u32)>,
 }
@@ -454,7 +477,8 @@ impl HomeAssignment {
     /// For a guest only (ship homes increment 6, plan 3.5): `"home_full"`, the start they asked
     /// for when none of its kind was free, and `"home_free"`, {start id: how many free} for every
     /// offered start, so their game can say which homes they could choose instead (plan 3.7).
-    /// A player with a plot gets neither. Counts, never who lives where (plan 3.11).
+    /// While homes on this server are not open yet, `"home_not_open": true` instead of the first. A player with a plot gets
+    /// none of them. Counts, never who lives where (plan 3.11).
     pub fn add_to_welcome(&self, welcome: &mut serde_json::Value) {
         if self.plot.is_some() {
             return;
@@ -462,6 +486,9 @@ impl HomeAssignment {
         let Some(w) = welcome.as_object_mut() else { return };
         if let Some(full) = &self.full {
             w.insert("home_full".into(), serde_json::json!(full));
+        }
+        if self.not_open {
+            w.insert("home_not_open".into(), serde_json::json!(true));
         }
         if !self.free.is_empty() {
             let free: serde_json::Map<String, serde_json::Value> = self.free.iter().map(|(id, n)| (id.clone(), serde_json::json!(n))).collect();
@@ -503,23 +530,31 @@ pub fn start_of_kind(starts: &humanity_ship::starts::Starts, kind: &str) -> Stri
 ///   `wake`       only on the join a RESPAWN causes (game-setting-and-intro.md 5.6, rung 2;
 ///                the game's engine/wake.rs `join_field`): the respawner to wake at, which
 ///                this relay checks and stands them at (`assign_home`, `wake_spawn`), and a
-///                new body in their fleet ledger (`fleet_ledger::record_body`).
+///                new body in their fleet ledger (`fleet_ledger::record_body`). Also on the join of somebody who
+///                lives in a friend's home and comes into the world (`JoinWake::rest`).
+///   `lives_in`   never read from the join: the home of somebody else they live in and asked to stand in, once this
+///                relay has found that their permit works (home_shared.rs `lives_there`).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct JoinHome {
     pub ship_hash: Option<String>,
     pub door: Option<(f32, f32)>,
     pub start: Option<String>,
     pub wake: Option<JoinWake>,
+    pub lives_in: Option<String>,
 }
 
 /// Where a respawning player asks to wake (`JoinHome::wake`): `place` "home" with `at`, the
 /// floor outside their own home's pod in PLOT-LOCAL metres (so it holds on whichever plot this
 /// relay gives them, upstairs included); or the zone id of one of the ship's respawners
-/// (`ShipPlots::wake`, from data/machines/ship.ron), which this relay looks up itself.
-#[derive(Debug, Clone, PartialEq)]
+/// (`ShipPlots::wake`, from data/machines/ship.ron), which this relay looks up itself; or the plot of a home they
+/// share, with `at` in that home's metres and the household `permit` that says they live there (home_shared.rs).
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct JoinWake {
     pub place: String,
     pub at: Option<(f32, f32, f32)>,
+    pub permit: Option<humanity_core::build_permission::Permit>,
+    /// They come into the world where they live: nobody died, and no new body is written down.
+    pub rest: bool,
 }
 
 impl JoinWake {
@@ -544,12 +579,13 @@ impl JoinWake {
                 _ => return None,
             },
         };
-        Some(JoinWake { place: place.to_string(), at })
+        let permit = v.get("permit").and_then(|p| serde_json::from_value(p.clone()).ok());
+        Some(JoinWake { place: place.to_string(), at, permit, rest: v.get("rest").and_then(|r| r.as_bool()).unwrap_or(false) })
     }
 }
 
 /// Where a respawning player is stood (`JoinHome::wake`), when this relay agrees: their own
-/// home's pod ("home" with `at`, plot-local, kept inside the plot they hold, its floor anywhere
+/// home's pod ("home" with `at`, in the metres of their home's own file, kept inside the plot they hold, its floor anywhere
 /// from the plot's deck to its top); one of the ship's respawners, a public one for anyone and a
 /// cabin block's for its cabins (`ShipPlots::wake_eye`). A GUEST (no plot) always wakes at the
 /// ship's public respawner, General Services, whatever they asked (they have no home pod aboard).
@@ -557,15 +593,15 @@ impl JoinWake {
 pub fn wake_spawn(sp: &humanity_ship::ship_structure::ShipPlots, w: &JoinWake, plot: Option<&humanity_ship::ship_structure::PlotArrival>) -> Option<glam::Vec3> {
     let Some(plot) = plot else { return sp.public_wake_eye() };
     if w.place == humanity_ship::respawners::HOME {
-        let (x, y, z) = w.at?;
-        let inside = (0.0..=plot.size.0).contains(&x) && (0.0..=plot.size.1).contains(&y) && (0.0..=plot.size.2).contains(&z);
-        if !inside {
-            return None;
-        }
-        let (ox, oy, oz) = plot.origin;
-        return Some(glam::Vec3::new(ox + x, oy + y + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, oz + z));
+        return in_home(plot, w.at?);
     }
     sp.wake_eye(&w.place, Some(&plot.id))
+}
+
+/// The eye of somebody who stands at `at` in the home on `plot`, the metres of that home's own file; None outside it.
+fn in_home(plot: &humanity_ship::ship_structure::PlotArrival, (x, y, z): (f32, f32, f32)) -> Option<glam::Vec3> {
+    let inside = (0.0..=plot.size.0).contains(&x) && (0.0..=plot.size.1).contains(&y) && (0.0..=plot.size.2).contains(&z);
+    inside.then(|| plot.home_to_ship(glam::Vec3::new(x, y + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, z)))
 }
 
 /// Why a `game_join` is refused before anything is spawned (home_plots.rs `refused_join`).
@@ -622,7 +658,7 @@ impl JoinHome {
         });
         let start = raw.get("start").and_then(|v| v.as_str()).filter(|s| humanity_ship::starts::is_start_id(s)).map(str::to_string);
         let wake = raw.get("wake").and_then(JoinWake::from_value);
-        JoinHome { ship_hash, door, start, wake }
+        JoinHome { ship_hash, door, start, wake, lives_in: None }
     }
 }
 
@@ -642,6 +678,7 @@ impl GameWorld {
             time_scale: crate::relay::storage::default_world_time_scale(),
             tick_rate: 20.0,
             rooms: Vec::new(),
+            room_finder: Default::default(),
             ship_name: String::new(),
             chores: Vec::new(),
             provisions: super::ship_stores::Provisions::load(),
@@ -653,13 +690,25 @@ impl GameWorld {
             npc_broadcast_accum: 0.0,
             air_events: Vec::new(),
             air_holes: Vec::new(),
+            unread_at_start: None,
             ship_plots: Default::default(),
             rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
             moves: HashMap::new(),
+            home_doors: Default::default(),
             transit: Vec::new(),
+            round_m: None,
             tracks: Vec::new(),
             vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
+            bunks: humanity_ship::barracks::Barracks::load(std::path::Path::new("data")).map_or_else(
+                |e| {
+                    tracing::error!("Game: no bunks to give: {e}");
+                    0
+                },
+                |b| b.bunks_standing(),
+            ),
+            lived_in: Default::default(),
             interest: Default::default(),
+            moves_out: Default::default(),
             pieces: Default::default(),
             // Before the ship, whose load counts each start's plots (increment 6).
             starts: humanity_ship::starts::Starts::load(std::path::Path::new("data")),
@@ -732,10 +781,12 @@ impl GameWorld {
                         n => tracing::info!("Game: the {} start has {n} {} plot(s)", s.id, s.plot_kind),
                     }
                 }
+                self.home_doors = super::home_doors::HomeDoors::of(&p);
                 self.ship_plots = p;
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
                 self.transit = ship.transit_links();
+                self.round_m = ship.round_m();
                 self.tracks = ship.tram_tracks().iter().map(|t| t.kept()).collect();
                 // Where pieces may be built, and what they may be (increment 5, shared_build.rs).
                 self.pieces.set_ship(&ship);
@@ -747,7 +798,7 @@ impl GameWorld {
     /// Where a chore happens: its spot in its place, at standing height. None when the place
     /// is not a room, the spot lies outside the room, or the site stands on a plot.
     pub fn chore_site_of(&self, c: &ChoreDef) -> Option<[f32; 3]> {
-        let room = self.rooms.iter().find(|r| r.id == c.place)?;
+        let room = self.room(&c.place)?;
         let (x, z) = c.spot;
         if !(x >= 0.0 && z >= 0.0 && x <= room.size[0] && z <= room.size[2]) {
             return None;
@@ -756,10 +807,10 @@ impl GameWorld {
         super::ship_world::plot_at(&self.ship_plots.plots, site).is_none().then_some(site)
     }
 
-    /// Furnish each room (data/ships/room_equipment.ron, by room type), stand the ship's food
+    /// Furnish each room (data/ships/room_equipment.ron, by room type; one in several parts, as a street is, in its first), stand the ship's food
     /// stores (ship_stores.rs), and put each crew member (data/npc/crew.ron) at work.
     fn populate_ship_entities(&mut self) {
-        let rooms: Vec<ShipRoom> = self.rooms.clone();
+        let rooms: Vec<ShipRoom> = self.rooms.iter().filter(|r| humanity_ship::room_types::whole_room(&r.id) == r.id).cloned().collect();
         for room in &rooms {
             let room_center = super::ship_world::room_point(room, None);
             // Spread the room's furniture (data/ships/room_equipment.ron, by room type) on a
@@ -1215,12 +1266,13 @@ impl GameWorld {
     /// plot.
     pub fn assign_home(&self, db: &crate::relay::storage::Storage, owner_key: &str, join: &JoinHome) -> HomeAssignment {
         let sp = &self.ship_plots;
-        // A server never makes a draft for developers (`Start::dev`): asked for one, it gives the default.
-        let asked = Some(self.starts.resolve(join.start.as_deref())).filter(|s| !s.dev).unwrap_or_else(|| self.starts.default_start());
+        let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
-        let of_kind = self.plot_ids_of_kind(&asked.plot_kind);
         let owner = plot_owner_id(owner_key);
-        let mut full = None;
+        // Whoever holds one keeps it; while homes are not open nobody else is given any.
+        let may = super::homes_away::may_have_one(db, owner_key);
+        let of_kind = if may { self.plot_ids_of_kind(&asked.plot_kind) } else { Vec::new() };
+        let (mut full, mut not_open) = (None, false);
         let held = if all.is_empty() {
             None
         } else if !is_this_ship(sp, join) {
@@ -1229,7 +1281,8 @@ impl GameWorld {
         } else {
             match db.claim_plot(&sp.ship_id, &owner, &all, &of_kind) {
                 Ok(None) => {
-                    full = Some(asked.id.clone());
+                    full = may.then(|| asked.id.clone());
+                    not_open = !may;
                     None
                 }
                 Ok(id) => id,
@@ -1242,8 +1295,12 @@ impl GameWorld {
         let plot = held.and_then(|id| sp.plot(&id).cloned());
         // A respawn's join wakes them at the respawner they chose, when this relay agrees it is
         // theirs (game-setting-and-intro.md 5.6, rung 2), and writes the new body down.
-        let woke = join.wake.as_ref().and_then(|w| wake_spawn(sp, w, plot.as_ref()));
-        if join.wake.is_some() {
+        let shared = join.lives_in.as_ref().and_then(|id| sp.plot(id));
+        let woke = join.wake.as_ref().and_then(|w| match shared {
+            Some(theirs) => in_home(theirs, w.at?),
+            None => wake_spawn(sp, w, plot.as_ref()).filter(|_| !w.rest),
+        });
+        if join.wake.as_ref().is_some_and(|w| !w.rest) {
             super::fleet_ledger::record_body(self, db, owner_key);
         }
         let spawn = match (woke, &plot, sp.guest_spawn) {
@@ -1256,8 +1313,8 @@ impl GameWorld {
             }
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
-        let free = if plot.is_none() && !all.is_empty() { self.free_by_start(db) } else { Vec::new() };
-        HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, free }
+        let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db) } else { Vec::new() };
+        HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, not_open, free }
     }
 
     /// The ids of this ship's plots of `kind`, in the ship file's order: where a start of that
@@ -1266,19 +1323,10 @@ impl GameWorld {
         self.ship_plots.plots.iter().filter(|p| p.kind == kind).map(|p| p.id.as_str()).collect()
     }
 
-    /// Every OFFERED start with how many plots of its kind nobody holds on this ship, in the
-    /// starts file's order (a guest's welcome, `add_to_welcome`). A storage error counts none
-    /// free (logged): it never names who holds anything.
-    pub fn free_by_start(&self, db: &crate::relay::storage::Storage) -> Vec<(String, u32)> {
-        self.starts.offered().map(|s| (s.id.clone(), self.free_of_kind(db, &s.plot_kind))).collect()
-    }
-
-    /// How many of this ship's plots of `kind` nobody holds (0 on a storage error, logged).
-    pub fn free_of_kind(&self, db: &crate::relay::storage::Storage, kind: &str) -> u32 {
-        db.free_of(&self.ship_plots.ship_id, &self.plot_ids_of_kind(kind)).unwrap_or_else(|e| {
-            tracing::warn!("Game: could not count the free {kind} plots: {e}");
-            0
-        })
+    /// The start a join asks for. A server never makes a draft for developers (`Start::dev`): asked for one, it gives
+    /// the default.
+    pub fn start_asked(&self, join: &JoinHome) -> &humanity_ship::starts::Start {
+        Some(self.starts.resolve(join.start.as_deref())).filter(|s| !s.dev).unwrap_or_else(|| self.starts.default_start())
     }
 
     /// Give back the plot the player with `owner_key` holds on this ship (the record only;
@@ -1309,7 +1357,9 @@ impl GameWorld {
             // Their allowance and who saw them go with them (increment 4), and the frames they
             // had in view (increment 5).
             self.moves.remove(&id);
+            self.home_doors.forget(id);
             self.interest.forget(id);
+            self.moves_out.forget(id);
             self.pieces.forget(id);
         }
         id
@@ -1477,6 +1527,7 @@ impl GameWorld {
                     "room_id": def.place,
                     "state": "traveling",
                     "target": target,
+                    "speed": CHORE_WALK_SPEED,
                     "remaining": def.duration_secs,
                     "meal": def.meal,
                 });
@@ -1490,6 +1541,8 @@ impl GameWorld {
                     chore_label: def.label,
                     chore_state: "traveling".to_string(),
                     room_id: def.place,
+                    to: Some(target),
+                    on_the_way: false,
                 });
             }
             // ── Has a chore: travel to it, then dwell "working" ──
@@ -1526,6 +1579,8 @@ impl GameWorld {
                             chore_label: label,
                             chore_state: "working".to_string(),
                             room_id,
+                            to: None,
+                            on_the_way: false,
                         });
                     } else if emit_travel_positions {
                         events.push(NpcChoreEvent {
@@ -1536,6 +1591,8 @@ impl GameWorld {
                             chore_label: label,
                             chore_state: "traveling".to_string(),
                             room_id,
+                            to: Some(target),
+                            on_the_way: true,
                         });
                     }
                 } else {
@@ -1561,6 +1618,8 @@ impl GameWorld {
                             chore_label: label,
                             chore_state: "completed".to_string(),
                             room_id,
+                            to: None,
+                            on_the_way: false,
                         });
                     } else {
                         e.components["chore"]["remaining"] = serde_json::json!(remaining);
@@ -1637,8 +1696,7 @@ impl GameWorld {
     /// ship_world.rs `room_for_position`.)
     pub(crate) fn room_info(&self, room: &ShipRoom) -> RoomInfo {
         let exits = room.doors.iter().map(|d| {
-            let target_name = self.rooms.iter()
-                .find(|r| r.id == d.connects_to)
+            let target_name = self.room(&d.connects_to)
                 .map(|r| r.name.clone())
                 .unwrap_or_else(|| d.connects_to.clone());
             DoorInfo {
@@ -1660,9 +1718,7 @@ impl GameWorld {
 
     /// Get info for a room by ID.
     pub fn room_by_id(&self, room_id: &str) -> Option<RoomInfo> {
-        self.rooms.iter()
-            .find(|r| r.id == room_id)
-            .map(|r| self.room_info(r))
+        self.room(room_id).map(|r| self.room_info(r))
     }
 
     // ── Persistence ────────────────────────────────────────────
@@ -1700,6 +1756,11 @@ impl GameWorld {
     /// Static-ship fields (rooms, ship_name) are NOT saved — they reload from
     /// RON on every startup.
     pub fn save_to_db(&self, db: &crate::relay::storage::Storage) -> Result<(), String> {
+        self.save_as(db, Self::PERSIST_KEY)
+    }
+
+    /// The same, in the row `world_id` (the copy a start keeps, stored_world.rs).
+    pub(crate) fn save_as(&self, db: &crate::relay::storage::Storage, world_id: &str) -> Result<(), String> {
         // Serialize ONLY the dynamic world state. The shape here is the
         // `snapshot_json` blob stored in game_world_snapshots; game_time and
         // next_entity_id are also passed as their own columns for cheap
@@ -1720,7 +1781,7 @@ impl GameWorld {
             air_holes: &self.air_holes,
         };
         let json = serde_json::to_string(&snap).map_err(|e| format!("serialize: {e}"))?;
-        db.save_game_world(Self::PERSIST_KEY, &json, self.game_time, self.next_entity_id)
+        db.save_game_world(world_id, &json, self.game_time, self.next_entity_id)
             .map_err(|e| format!("save: {e}"))?;
         Ok(())
     }
@@ -1730,96 +1791,84 @@ impl GameWorld {
     /// food stores stay as this start built them from the files, with only what
     /// changes about them carried over from the snapshot (ship_world.rs
     /// `carry_over_ship_state`: stock, meal clocks, chore rotation); everything
-    /// else in it is put back, and its players are reaped as ghosts below.
+    /// else in it is put back, and its players are reaped as ghosts below. It is read entry by
+    /// entry, and what cannot be read costs only itself (stored_world.rs).
     pub fn restore_from_db(&mut self, db: &crate::relay::storage::Storage) -> bool {
-        #[derive(Deserialize)]
-        struct Snapshot {
-            entities: HashMap<u64, GameEntity>,
-            next_entity_id: u64,
-            game_time: f64,
-            #[serde(default)]
-            air_events: Vec<humanity_systems::ship_air::AirEvent>,
-            #[serde(default)]
-            air_holes: Vec<humanity_systems::sealing::Hole>,
+        let (stored, unread) = super::stored_world::load(db);
+        self.unread_at_start = unread;
+        // None of this version: the previous version's (the Pioneer's), if any, upgrades
+        // (increment 3); else a fresh relay builds the world from the ship file.
+        let Some(stored) = stored else { return self.upgrade_previous_world(db) };
+        // Never hand out an id below either the snapshot's high-water
+        // mark OR the freshly-populated world's — avoids id reuse.
+        self.next_entity_id = stored.next_entity_id.max(self.next_entity_id);
+        self.game_time = stored.game_time;
+        self.air_events = stored.air_events;
+        self.air_holes = stored.air_holes;
+        self.run_clock_at(self.time_scale); // the owner may have changed its speed since this was saved
+        // The ship-built things from the files, their changing state from the
+        // snapshot (the review of increment 3, finding 10); the rest of the
+        // snapshot back in, each under its stored id unless a freshly built
+        // thing holds it.
+        for (id, e) in self.carry_over_ship_state(stored.entities) {
+            let id = if self.entities.contains_key(&id) {
+                let fresh = self.next_entity_id;
+                self.next_entity_id += 1;
+                fresh
+            } else {
+                id
+            };
+            self.entities.insert(id, e);
         }
-        let snapshot = match db.load_game_world(Self::PERSIST_KEY) {
-            Ok(Some(s)) => s,
-            // None of this version: the previous version's (the Pioneer's), if any, upgrades
-            // (increment 3); else a fresh relay builds the world from the ship file.
-            Ok(None) => return self.upgrade_previous_world(db),
-            Err(e) => {
-                tracing::warn!("Could not read game_world_snapshot: {e}");
-                return false;
-            }
-        };
-        match serde_json::from_str::<Snapshot>(&snapshot.snapshot_json) {
-            Ok(snap) => {
-                // Never hand out an id below either the snapshot's high-water
-                // mark OR the freshly-populated world's — avoids id reuse.
-                self.next_entity_id = snap.next_entity_id.max(self.next_entity_id);
-                self.game_time = snap.game_time;
-                self.air_events = snap.air_events;
-                self.air_holes = snap.air_holes;
-                self.run_clock_at(self.time_scale); // the owner may have changed its speed since this was saved
-                // The ship-built things from the files, their changing state from the
-                // snapshot (the review of increment 3, finding 10); the rest of the
-                // snapshot back in, each under its stored id unless a freshly built
-                // thing holds it.
-                for (id, e) in self.carry_over_ship_state(snap.entities) {
-                    let id = if self.entities.contains_key(&id) {
-                        let fresh = self.next_entity_id;
-                        self.next_entity_id += 1;
-                        fresh
-                    } else {
-                        id
-                    };
-                    self.entities.insert(id, e);
-                }
-                // Reap GHOST players (v0.779): no sockets exist at startup, so
-                // every restored player entity is connectionless — it inflated
-                // the public game_players count forever (handle_game_disconnect
-                // never fires without a socket) and made its owner's next
-                // game_join a silent no-op. Persist each ghost's progress first
-                // (the disconnect handler never ran for them), then drop the
-                // entity; the owner re-seeds from player_progress on rejoin.
-                let ghost_ids: Vec<u64> = self
-                    .entities
-                    .iter()
-                    .filter(|(_, e)| e.entity_type == "player")
-                    .map(|(id, _)| *id)
-                    .collect();
-                for id in &ghost_ids {
-                    if let Some((quest, completed, xp, rep)) = self.extract_player_progress(*id) {
-                        if let Some(owner) =
-                            self.entities.get(id).and_then(|e| e.owner.clone())
-                        {
-                            if let Err(e) = db.save_player_progress(
-                                &owner,
-                                quest.as_deref(),
-                                &completed,
-                                xp,
-                                rep,
-                            ) {
-                                tracing::warn!("Could not persist a ghost's progress: {e}");
-                            }
-                        }
+        if stored.older {
+            // Every meal of an older copy is long overdue by today's clock.
+            self.restart_meal_clocks();
+        }
+        // Reap GHOST players (v0.779): no sockets exist at startup, so
+        // every restored player entity is connectionless — it inflated
+        // the public game_players count forever (handle_game_disconnect
+        // never fires without a socket) and made its owner's next
+        // game_join a silent no-op. Persist each ghost's progress first
+        // (the disconnect handler never ran for them), then drop the
+        // entity; the owner re-seeds from player_progress on rejoin.
+        let ghost_ids: Vec<u64> = self
+            .entities
+            .iter()
+            .filter(|(_, e)| e.entity_type == "player")
+            .map(|(id, _)| *id)
+            .collect();
+        for id in &ghost_ids {
+            if let Some((quest, completed, xp, rep)) = self.extract_player_progress(*id) {
+                if let Some(owner) =
+                    self.entities.get(id).and_then(|e| e.owner.clone())
+                {
+                    if let Err(e) = db.save_player_progress(
+                        &owner,
+                        quest.as_deref(),
+                        &completed,
+                        xp,
+                        rep,
+                    ) {
+                        tracing::warn!("Could not persist a ghost's progress: {e}");
                     }
-                    self.entities.remove(id);
                 }
-                if !ghost_ids.is_empty() {
-                    tracing::info!("Reaped {} ghost player entities on restore", ghost_ids.len());
-                }
-                tracing::info!(
-                    "Restored game world snapshot: {} entities, game_time={:.2}",
-                    self.entities.len(), self.game_time
-                );
-                true
             }
-            Err(e) => {
-                tracing::warn!("Could not parse game_world_snapshot: {e}");
-                false
+            self.entities.remove(id);
+        }
+        if !ghost_ids.is_empty() {
+            tracing::info!("Reaped {} ghost player entities on restore", ghost_ids.len());
+        }
+        // Everything was read, and nobody stands in it any more: the copy to go back to.
+        if self.unread_at_start.is_none() {
+            if let Err(e) = self.save_as(db, &super::stored_world::before_key()) {
+                tracing::warn!("No copy of the stored world was kept: {e}");
             }
         }
+        tracing::info!(
+            "Restored game world snapshot: {} entities, game_time={:.2}",
+            self.entities.len(), self.game_time
+        );
+        true
     }
 
     // ── Player progress bridge ──────────────────────────────────
@@ -1946,16 +1995,16 @@ impl GameWorld {
 #[cfg(test)]
 pub(crate) const SECOND_KIND: &str = "cottage";
 
-/// Give `world` a second kind of home (`SECOND_KIND`): its last `n` plots become that kind, and an
+/// Give `world` a second kind of home (`SECOND_KIND`): its last `n` homes become that kind, and an
 /// offered start of that id lives on them (the default start's row under another id, kind and
 /// design), after the shipped starts. Only the relay's own copies change (its plots and its
 /// starts); the ship's hash stays the shipped one, so a game's join still names this ship.
 #[cfg(test)]
 pub(crate) fn with_a_second_kind(world: &mut GameWorld, n: usize) {
-    let plots = &mut world.ship_plots.plots;
-    assert!(n < plots.len(), "a second kind of {n} plots leaves the homestead some of the {}", plots.len());
-    let from = plots.len() - n;
-    for p in &mut plots[from..] {
+    let first = world.starts.default_start().plot_kind.clone();
+    let mut homes: Vec<_> = world.ship_plots.plots.iter_mut().filter(|p| p.kind == first).collect();
+    assert!(n < homes.len(), "a second kind of {n} plots leaves the homestead some of the {}", homes.len());
+    for p in homes.iter_mut().rev().take(n) {
         p.kind = SECOND_KIND.to_string();
     }
     let mut start = world.starts.default_start().clone();
@@ -2028,10 +2077,11 @@ mod tests {
     fn a_respawn_wakes_at_the_chosen_respawner_and_a_guest_in_general_services() {
         let mut world = GameWorld::new();
         let db = crate::relay::storage::Storage::open_temp("gs_wake");
-        // Ann is given the first homestead (p1) and Bo the second (p2), each on a street of its
-        // own; a residents' pod stands in the middle of Bo's street.
+        // Ann is given the first homestead (r0-32-0) and Bo the second, across Main Street, each on
+        // a street's part of its own; a residents' pod stands in the middle of Bo's.
         let street_of = |w: &GameWorld, plot: &str| w.ship_plots.door_zones.iter().find(|(p, _)| p == plot).map(|(_, z)| z.clone()).unwrap_or_else(|| panic!("{plot}'s street"));
-        let (ann_street, bo_street) = (street_of(&world, "p1"), street_of(&world, "p2"));
+        let second = world.plot_ids_of_kind("homestead")[1].to_string();
+        let (ann_street, bo_street) = (street_of(&world, "r0-32-0"), street_of(&world, &second));
         assert_ne!(ann_street, bo_street, "every plot has a street of its own");
         let pod_eye = super::super::ship_world::room_point(world.rooms.iter().find(|r| r.id == bo_street).expect("Bo's street is a room"), None);
         world.ship_plots.wake.push(humanity_ship::respawners::ShipWake { zone: bo_street.clone(), eye: glam::Vec3::from(pod_eye), residents: true });
@@ -2047,7 +2097,7 @@ mod tests {
 
         let ann = respawn("a11ce0", Some("homestead"), serde_json::json!({ "place": "home", "at": [10.0, 3.0, 20.0] }));
         let plot = ann.plot.clone().expect("Ann holds a homestead");
-        assert_eq!(plot.id, "p1", "Ann is given the first homestead");
+        assert_eq!(plot.id, "r0-32-0", "Ann is given the first homestead");
         let want = glam::Vec3::new(plot.origin.0 + 10.0, plot.origin.1 + 3.0 + humanity_ship::ship_structure::SPAWN_EYE_HEIGHT_M, plot.origin.2 + 20.0);
         assert!(near(ann.spawn, want), "Ann wakes upstairs at her pod: left: {:?} right: {want:?}", ann.spawn);
         let gone = respawn("a11ce0", None, serde_json::json!({ "place": "home", "at": [10.0, 3.0, 300.0] }));
@@ -2058,7 +2108,7 @@ mod tests {
         assert!(near(ann_gs.spawn, gs), "anyone may wake in General Services: {:?}", ann_gs.spawn);
 
         let bo = respawn("b0b0b0", None, serde_json::json!({ "place": bo_street }));
-        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some("p2"), "Bo is given the second homestead");
+        assert_eq!(bo.plot.as_ref().map(|p| p.id.as_str()), Some(second.as_str()), "Bo is given the second homestead, across Main Street");
         let pod = world.ship_plots.wake_eye(&bo_street, bo.plot.as_ref().map(|p| p.id.as_str())).expect("his street's pod is Bo's");
         assert!(near(bo.spawn, pod), "Bo wakes at his street's pod: {:?}", bo.spawn);
 
@@ -2069,13 +2119,13 @@ mod tests {
         let arrives = world.assign_home(&db, "e8e8e8", &JoinHome::from_join(&serde_json::json!({ "type": "game_join" })));
         assert!(near(arrives.spawn, world.ship_plots.guest_spawn.unwrap()), "a guest still ARRIVES in the Commons");
 
-        // The ledger: a line per respawn, worth nothing; none for a plain join.
+        // The ledger: a line per respawn; none for a plain join.
         let bodies = |key: &str| {
-            let (_, kinds, _) = db.fleet_ledger_of(key, 20).expect("the ledger reads");
-            kinds.iter().filter(|k| k.kind == "body").map(|k| (k.quantity, k.value)).next()
+            let (kinds, _) = db.fleet_ledger_of(key, 20).expect("the ledger reads");
+            kinds.iter().filter(|k| k.kind == "body").map(|k| k.quantity).next()
         };
-        assert_eq!(bodies("b0b0b0"), Some((1.0, 0.0)), "one body line per respawn");
-        assert_eq!(bodies("a11ce0").map(|b| b.0), Some(4.0), "Ann respawned four times");
+        assert_eq!(bodies("b0b0b0"), Some(1.0), "one body line per respawn");
+        assert_eq!(bodies("a11ce0"), Some(4.0), "Ann respawned four times");
         assert_eq!(bodies("e8e8e8"), None, "an arrival is no new body");
     }
 
@@ -2083,8 +2133,8 @@ mod tests {
     #[test]
     fn a_joins_wake_is_read_strictly() {
         let w = |v: serde_json::Value| JoinHome::from_join(&serde_json::json!({ "wake": v })).wake;
-        assert_eq!(w(serde_json::json!({ "place": "home", "at": [1, 2.5, 3] })), Some(JoinWake { place: "home".into(), at: Some((1.0, 2.5, 3.0)) }));
-        assert_eq!(w(serde_json::json!({ "place": "town-centre" })), Some(JoinWake { place: "town-centre".into(), at: None }));
+        assert_eq!(w(serde_json::json!({ "place": "home", "at": [1, 2.5, 3] })), Some(JoinWake { place: "home".into(), at: Some((1.0, 2.5, 3.0)), ..Default::default() }));
+        assert_eq!(w(serde_json::json!({ "place": "town-centre" })), Some(JoinWake { place: "town-centre".into(), ..Default::default() }));
         for bad in [serde_json::json!({ "place": "Home" }), serde_json::json!({ "place": "" }), serde_json::json!({ "place": "home", "at": [1, 2] }), serde_json::json!({ "at": [1, 2, 3] }), serde_json::json!("home")] {
             assert_eq!(w(bad.clone()), None, "{bad}");
         }

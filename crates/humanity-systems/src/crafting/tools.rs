@@ -15,7 +15,7 @@
 //!
 //! Which recipes need which tools is data (`data/crafting/tools.ron`): rules
 //! by station and category, and per-recipe lists that override them. The
-//! same resolution serves the crafting system and the Crafting page, so the
+//! same resolution serves the crafting system and the Workshop page, so the
 //! page never offers a craft the system would refuse.
 
 use std::collections::HashMap;
@@ -130,7 +130,7 @@ mod tests {
         }
     }
 
-    /// The web Crafting page reads data/recipes.json, which
+    /// The web Workshop page reads data/recipes.json, which
     /// scripts/gen-recipes-json.js resolves from the same tools.ron with its
     /// own reader. Native and web must name the same tools for every recipe;
     /// re-run the script after editing tools.ron or recipes.csv.
@@ -170,7 +170,7 @@ mod tests {
     }
 
     /// Every tool any recipe needs is a real item with a durability, and can
-    /// be had without already owning it: sold by the vendor, in the starter
+    /// be had without already owning it: kept by the ship's stores, in the starter
     /// kit, or made by a recipe whose own tools can be had (followed to a
     /// fixed point). Without this a rule could lock recipes behind a tool
     /// nobody can get.
@@ -197,7 +197,7 @@ mod tests {
         let items: HashMap<String, u32> =
             parse_csv::<Item>(&data("items.csv")).unwrap().into_iter().map(|i| (i.id, i.durability)).collect();
         let recipes: Vec<Row> = parse_csv(&data("recipes.csv")).unwrap();
-        let vendor = String::from_utf8(data("trade_goods.ron")).unwrap();
+        let stores = crate::stores::Stores::parse(&data("ship/stores.ron")).unwrap();
         // Every start's kit (ship homes increment 6 moved the starting kit into the starts).
         let kit = String::from_utf8(data("homes/starts.ron")).unwrap();
         // And what a home's storage holds at the start (the canners, 2026-11-21).
@@ -219,7 +219,7 @@ mod tests {
         }
         let mut have: std::collections::HashSet<String> = needed
             .iter()
-            .filter(|t| vendor.contains(&format!("id: \"{t}\"")) || kit.contains(&format!("(\"{t}\"")) || stored.contains(&format!("\"item\": \"{t}\"")))
+            .filter(|t| stores.keep(t) || kit.contains(&format!("(\"{t}\"")) || stored.contains(&format!("\"item\": \"{t}\"")))
             .cloned()
             .collect();
         loop {

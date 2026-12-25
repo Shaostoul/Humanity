@@ -63,6 +63,10 @@ pub fn kept_summary(summary: &str) -> String {
     line.chars().take(ADMIN_LOG_SUMMARY_MAX).collect()
 }
 
+/// Who a row names when the server itself changed something, with nobody asking (the move of room
+/// messages to one year, BUG-469): no person's key, so it can never be taken for one.
+pub const THE_SERVER: &str = "the server itself";
+
 impl Storage {
     /// The fingerprint `key` is logged under here.
     pub fn admin_log_fingerprint(&self, key: &str) -> String {
@@ -131,6 +135,7 @@ impl Storage {
                 let shown = name.unwrap_or_else(|| format!("{}...", key.chars().take(8).collect::<String>()));
                 (self.admin_log_fingerprint(&key), shown)
             })
+            .chain(std::iter::once((self.admin_log_fingerprint(THE_SERVER), "this server".to_string())))
             .collect()
     }
 }

@@ -178,3 +178,35 @@ fn what_people_type_finds_the_how_to_for_it() {
         assert_eq!(first, c.first, "{}", c.q);
     }
 }
+
+/// A PERSON IN DANGER MEETS THE GUIDE, NOT "NOTHING HERE MATCHES" (BUG-738, Grok's issue 107): "I want
+/// to die" has no how-to and has a guide in the Library, so that guide stands on this page, and a dying
+/// basil does not set it off. Every search ends with the way to the whole Library, as the homepage's
+/// does; with nothing typed there is nothing to hand over. And a source with no date of its own
+/// reads "undated, read <day>", not "dated undated" (BUG-742, issue 113).
+#[test]
+fn a_search_offers_the_library_and_an_undated_source_reads_cleanly() {
+    let (ctx, mut state) = ctx_and_state(View::Full);
+    let data = repo().join("data");
+    state.tools.library = crate::gui::load_library(&data).sections;
+    state.tools.plain_words = humanity_core::plain_words::PlainWords::load(&data);
+    let guide = "Mental Health Under Strain";
+    let more = |q: &str| humanity_core::i18n::tf("front_door.search_more", &[("q", &q)]);
+    assert!(!has(&drawn(&ctx, &mut state), &more("")), "nothing typed, nothing offered");
+    state.tools.how_to.search = "I want to die".into();
+    let shapes = drawn(&ctx, &mut state);
+    assert!(has(&shapes, guide) && has(&shapes, &more("I want to die")), "the guide for it, and the way to the Library");
+    assert!(!has(&shapes, super::w("list_empty")), "never 'nothing' beside a guide that answers");
+    state.tools.how_to.search = "my basil is dying".into();
+    let shapes = drawn(&ctx, &mut state);
+    assert!(has(&shapes, "Watering and Irrigation") && !has(&shapes, guide), "a plant is not a person in danger");
+    state.tools.how_to.search = "zzqx".into();
+    let shapes = drawn(&ctx, &mut state);
+    assert!(has(&shapes, super::w("list_empty")) && has(&shapes, &more("zzqx")), "nothing found is said, with the way on");
+    state.tools.how_to.search = "jar".into();
+    assert!(has(&drawn(&ctx, &mut state), &more("jar")), "offered under the how-tos found, too");
+    state.tools.how_to.search.clear();
+    state.tools.how_to.open("publish_your_servers_books");
+    let shapes = drawn(&ctx, &mut state);
+    assert!(has(&shapes, "undated, read 2026") && !has(&shapes, "dated undated"), "a source with no date says so once");
+}

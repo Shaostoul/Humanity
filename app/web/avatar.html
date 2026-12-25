@@ -18,7 +18,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
-  <link rel="stylesheet" href="/shared/game-example.css?v=3">
+  <link rel="stylesheet" href="/shared/game-example.css?v=4">
   <style>
     /* THE WEBSITE'S AVATAR PAGE: an example of the desktop app's Avatar page (2026-12-19 as Play's,
        Avatar since 2026-12-20; docs/design/top-menu-and-game-pages.md sections 9 and 10). The same
@@ -30,15 +30,15 @@
     .craft-note{font-size:var(--text-sm);color:var(--text-muted);margin:0 0 var(--space-sm)}
     .craft-note a{color:var(--accent)}
     .craft-controls{display:flex;flex-direction:column;gap:var(--space-sm);margin-bottom:var(--space-sm)}
-    .craft-search{width:100%;background:var(--bg-input);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text);font-size:var(--text-base);box-sizing:border-box}
+    .craft-search{width:100%;background:var(--bg-input);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);color:var(--text);font-size:var(--text-base);box-sizing:border-box}
     .craft-search:focus{outline:none;border-color:var(--border-focus)}
     .cat-filters{display:flex;flex-wrap:wrap;gap:var(--space-xs)}
-    .cat-chip{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--pill-radius);padding:2px var(--space-md);font-size:var(--text-sm);color:var(--text-secondary);cursor:pointer;text-transform:capitalize}
+    .cat-chip{background:var(--bg-card);border:var(--line);border-radius:var(--pill-radius);padding:2px var(--space-md);font-size:var(--text-sm);color:var(--text-secondary);cursor:pointer;text-transform:capitalize}
     .cat-chip:hover{border-color:var(--accent)}
     .cat-chip[aria-pressed="true"]{background:var(--accent);color:var(--text-on-accent);border-color:var(--accent)}
     .craft-count{font-size:var(--text-sm);color:var(--text-muted);margin-bottom:var(--space-sm)}
     .recipe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--space-sm)}
-    .recipe-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);display:flex;flex-direction:column;gap:var(--space-xs);min-width:0}
+    .recipe-card{background:var(--bg-card);border:var(--line);border-radius:var(--radius);padding:var(--space-sm) var(--space-md);display:flex;flex-direction:column;gap:var(--space-xs);min-width:0}
     .recipe-card h3{margin:0;font-size:var(--text-base);display:flex;align-items:center;justify-content:space-between;gap:var(--space-sm)}
     .recipe-cat{font-size:var(--text-xs);color:var(--text-muted);background:var(--bg-tertiary);border-radius:var(--badge-radius);padding:2px var(--space-sm);text-transform:capitalize;font-weight:600;white-space:nowrap}
     .recipe-dish p{margin:0;font-size:var(--text-sm);line-height:1.4}
@@ -51,7 +51,7 @@
     .io-item{background:var(--bg-tertiary);border-radius:var(--radius-sm);padding:2px var(--space-sm);color:var(--text-secondary);font-size:var(--text-xs)}
     .io-out .io-item{color:var(--success)}
     .io-arrow{color:var(--accent);font-weight:700}
-    .recipe-meta{display:flex;flex-wrap:wrap;gap:var(--space-sm);font-size:var(--text-xs);color:var(--text-muted);border-top:1px solid var(--border);padding-top:var(--space-xs)}
+    .recipe-meta{display:flex;flex-wrap:wrap;gap:var(--space-sm);font-size:var(--text-xs);color:var(--text-muted);border-top:var(--line);padding-top:var(--space-xs)}
     .craft-empty{text-align:center;padding:var(--space-xl);color:var(--text-muted)}
   </style>
 <script src="/shared/safe-markup.js"></script>
@@ -63,6 +63,7 @@
 <script src="/shared/i18n.js"></script>
 <script src="/shared/shell.js" data-active="play"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <div class="eli5-block">
@@ -88,6 +89,12 @@
     </div>
   </section>
 
+  <!-- The line for the shared world (/shared/world-line.js), where the app's Avatar page has it. -->
+  <section class="game-tint tint-magenta" id="world-line-card">
+    <div class="game-tint-title" data-i18n="line.web_title">The shared world</div>
+    <div id="world-line"></div>
+  </section>
+
   <nav id="game-panes" hidden></nav>
   <div id="game-columns" aria-live="polite"></div>
 </main>
@@ -104,9 +111,14 @@
   <div id="recipe-empty" class="craft-empty" hidden data-i18n="crafting.no_search_match">No recipes match your search.</div>
 </div>
 
+<!-- Taking a place in line is signed with the account's key (pq.js, key-store.js, pq-relay-auth.js). -->
+<script src="/chat/pq.js?v=2026121301"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
+<script src="/shared/world-line.js?v=3"></script>
 <script src="/shared/amount.js?v=3"></script>
 <script src="/shared/game-example.js?v=7"></script>
-<script src="/pages/avatar-app.js?v=2026122002"></script>
+<script src="/pages/avatar-app.js?v=2026122390"></script>
 <script src="/pages/crafting-app.js"></script>
 </body>
 </html>

@@ -1,11 +1,8 @@
 //! Life's Market: the real listings.
 //!
 //! Left sidebar category filter; center search bar, sort dropdown, listing card grid; detail view on
-//! click, with Message the seller; "Create Listing" form. Trading game items was part of this page
-//! from 2026-11-27 (when the Trade page joined it) until 2026-12-20, when it became Play's Market
-//! (`game_market.rs`, docs/design/top-menu-and-game-pages.md section 10): under the two-realities rule
-//! the game's things are Play's and real goods Life's. A line at the top says where they went, with
-//! the way there.
+//! click, with Message the seller; "Create Listing" form. Real things only: in the game nothing is bought or
+//! sold (docs/design/ship-stores.md), and a line at the top says so, with the way to the Workshop.
 
 use egui::{Color32, Frame, RichText, CornerRadius, ScrollArea, Vec2};
 use crate::gui::{GuiState, GuiListing};
@@ -68,6 +65,12 @@ fn with_state<R>(f: impl FnOnce(&mut MarketPageState) -> R) -> R {
         static STATE: RefCell<MarketPageState> = RefCell::new(MarketPageState::default());
     }
     STATE.with(|s| f(&mut s.borrow_mut()))
+}
+
+/// The Classifieds in front, for a test's or a snapshot's page.
+#[cfg(test)]
+pub(crate) fn show_classifieds() {
+    with_state(|ps| (ps.tab, ps.detail_view) = (MarketTab::Classifieds, false));
 }
 
 /// Leading numeric value of a free-text price ("12.5 SOL" -> 12.5) for
@@ -169,6 +172,22 @@ fn category_shown<'a>(cats: &'a [crate::gui::MarketCategory], carried: &'a str) 
     cats.iter().find(|c| c.label == carried).map_or(carried, |c| c.shown.as_str())
 }
 
+/// One listing in the Classifieds, from the top down: its title and category, its price, the start of
+/// its words, whose it is and View. True when View is pressed.
+fn listing_card(ui: &mut egui::Ui, theme: &Theme, cats: &[crate::gui::MarketCategory], listing: &GuiListing) -> bool {
+    ui.horizontal_wrapped(|ui| {
+        ui.label(RichText::new(&listing.title).color(theme.text_primary()));
+        widgets::badge_sm(ui, theme, category_shown(cats, &listing.category), category_color(&listing.category));
+    });
+    let price = if listing.price.is_empty() { t("market.price_on_request") } else { listing.price.as_str() };
+    ui.label(RichText::new(price).size(theme.font_size_heading).color(theme.accent()));
+    if !listing.description.is_empty() {
+        widgets::cards::clamped(ui, theme, &listing.description, theme.font_size_small, theme.text_muted(), 2);
+    }
+    ui.label(RichText::new(tf("market.seller_line", &[("name", &seller_label(listing))])).color(theme.text_muted()).size(theme.font_size_small));
+    widgets::Button::secondary(t("market.view")).hint("market.view_hint").show(ui, theme)
+}
+
 pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     // Live sync with the connected relay (v0.752, ladder rung 5): first view
     // after connect pulls the live list via listing_browse; the lib.rs WS
@@ -253,11 +272,11 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     ctx.root_ui(|root| egui::CentralPanel::default()
         .frame(Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
         .show(root, |ui| {
-            // Where game items are traded now (2026-12-20): Play's Market, one press away.
+            // Nothing in the game is bought: where its things come from, one press away.
             ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(t("market.game_moved")).size(theme.font_size_small).color(theme.text_secondary()));
-                if widgets::Button::secondary(t("market.game_moved_open")).hint("market.game_moved_hint").show(ui, theme) {
-                    state.go(crate::gui::GuiPage::GameMarket, crate::gui::How::From);
+                ui.label(RichText::new(t("market.in_the_game")).size(theme.font_size_small).color(theme.text_secondary()));
+                if widgets::Button::secondary(t("market.in_the_game_open")).hint("market.in_the_game_hint").show(ui, theme) {
+                    state.go(crate::gui::GuiPage::Workshop, crate::gui::How::From);
                 }
             });
             ui.separator();
@@ -765,42 +784,13 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                     ui.add_space(theme.spacing_xs);
 
                     ScrollArea::vertical().show(ui, |ui| {
-                        // 3-column card grid
-                        let chunks: Vec<&[usize]> = filtered.chunks(3).collect();
-                        for chunk in chunks {
-                            ui.horizontal(|ui| {
-                                for &idx in chunk {
-                                    let listing = &state.market.listings[idx];
-                                    let card_width = 260.0;
-                                    ui.allocate_ui(Vec2::new(card_width, 120.0), |ui| {
-                                        widgets::card(ui, theme, |ui| {
-                                            ui.horizontal(|ui| {
-                                                ui.label(RichText::new(&listing.title).color(theme.text_primary()));
-                                                widgets::badge_sm(ui, theme, category_shown(&state.prefs.market_categories, &listing.category), category_color(&listing.category));
-                                            });
-                                            let price = if listing.price.is_empty() { t("market.price_on_request").to_string() } else { listing.price.clone() };
-                                            ui.label(RichText::new(price).size(theme.font_size_heading).color(theme.accent()));
-                                            // Short description
-                                            if !listing.description.is_empty() {
-                                                let preview: String = listing.description.chars().take(60).collect();
-                                                let suffix = if listing.description.chars().count() > 60 { "..." } else { "" };
-                                                ui.label(RichText::new(format!("{}{}", preview, suffix)).color(theme.text_muted()).size(theme.font_size_small));
-                                            }
-                                            ui.label(RichText::new(tf("market.seller_line", &[("name", &seller_label(listing))])).color(theme.text_muted()).size(theme.font_size_small));
-                                            let id = listing.id.clone();
-                                            if widgets::Button::secondary(t("market.view"))
-                                                .hint("market.view_hint")
-                                                .show(ui, theme)
-                                            {
-                                                state.market.listing_selected = Some(id);
-                                                with_state(|ps| ps.detail_view = true);
-                                            }
-                                        });
-                                    });
-                                }
-                            });
-                            ui.add_space(theme.spacing_xs);
-                        }
+                        // As many cards to a row as fit, each its row's height.
+                        widgets::cards::Grid::new("market_listings").show(ui, theme, filtered.len(), |ui, i| {
+                            if listing_card(ui, theme, &state.prefs.market_categories, &state.market.listings[filtered[i]]) {
+                                state.market.listing_selected = Some(state.market.listings[filtered[i]].id.clone());
+                                with_state(|ps| ps.detail_view = true);
+                            }
+                        });
                     });
                 }
             }

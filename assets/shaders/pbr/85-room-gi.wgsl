@@ -20,7 +20,7 @@
 // compute stage has no derivatives.
 //
 // CPU TWIN: src/renderer/room_probes.rs (`oct_encode`, `oct_decode`,
-// `sample_grid`, `pick_room`), which is what the tests run. LOCKSTEP: change a
+// `sample_grid`, `RoomGrid::pick`), which is what the tests run. LOCKSTEP: change a
 // constant or a weight here and there in the same edit.
 
 // Interior texels per tile side (irradiance, depth) and the tile sizes with
@@ -43,8 +43,8 @@ const GI_CRUSH: f32 = 0.2;
 struct GiHeader {
     // xyz = min corner of every room (render space), w = 1 while room GI is on.
     gmin: vec4<f32>,
-    // xyz = max corner of every room, w = how many NEIGHBOURS' PLOT rows follow
-    // the rooms (gi_pick_room; 0 with no neighbour lit).
+    // xyz = max corner of every room, w = the room grid's cells a side
+    // (gi_pick_room).
     gmax: vec4<f32>,
     // x = room count, y = resident probe count, z = irradiance tiles per
     // atlas row, w = depth tiles per atlas row.
@@ -70,14 +70,20 @@ struct GiRoom {
     counts: vec4<u32>,
     // x = first light in the update's light list, y = how many, z = flags
     // (GI_ROOM_VISIBILITY, GI_ROOM_OPEN), w = the room's own index: its texel in the
-    // ambient row (the table is in pick order, which changes every frame).
+    // ambient row (the table is in pick order).
     lights: vec4<u32>,
     // Diffuse reflectance per face, in face order -x, +x, floor, lid, -z, +z.
     refl: array<vec4<f32>, 6>,
 };
 
+// THE ROOM GRID (2026-12-23, room_probes::RoomGrid): the ground the rooms stand
+// on, cut into squares, and for each square the rows of the rooms that reach it.
+// `cells`: a square's first place in `listed` (low half) and how many (high half).
+// `listed`: the rows, two to a number, low half first.
 struct GiRooms {
     header: GiHeader,
+    cells: array<u32, 16384>,
+    listed: array<u32, 16384>,
     rooms: array<GiRoom>,
 };
 
@@ -230,8 +236,12 @@ fn gi_box_distance(i: u32, q: vec3<f32>) -> f32 {
     return length(max(max(bmin - q, q - bmax), vec3<f32>(0.0)));
 }
 
+// How far past the rooms the grid reaches, and past a room its squares list it
+// (room_probes::GRID_REACH_M): the pick's margin and room for rounding.
+const GI_GRID_REACH: f32 = 0.35;
+
 // Which room a surface at p facing n belongs to, or -1 (room GI off, outside
-// every room, or the outside of the hull). room_probes::pick_room_counted.
+// every room, or the outside of the hull). room_probes::RoomGrid::pick.
 fn gi_pick_room(p: vec3<f32>, n: vec3<f32>) -> i32 {
     let h = room_gi.header;
     if (h.gmin.w < 0.5) {
@@ -242,29 +252,23 @@ fn gi_pick_room(p: vec3<f32>, n: vec3<f32>) -> i32 {
     if (any(q < h.gmin.xyz - slack) || any(q > h.gmax.xyz + slack)) {
         return -1;
     }
-    // The table is ordered for this walk every frame (room_probes::pick_order):
-    // nearest the eye first, so what is on screen usually stops within a step
-    // or two, and every room ahead of any room whose box contains it. So the
-    // FIRST box that contains the point is the answer; only a point outside
-    // every box (a doorway, a wall's thickness) walks them all for the nearest
-    // one within the margin.
-    //
-    // NEIGHBOURS' PLOTS (2026-11-14): the own rooms come first; then each lit
-    // neighbour's rooms together, and after all the rooms a row per plot
-    // (gmax.w of them: its rooms' union box, counts.x its first room's row,
-    // counts.y how many). A plot whose box is no nearer than the best so far
-    // can hold no better room, so it is skipped whole: a fragment on the green
-    // or the street tests each plot's box once instead of every neighbour's
-    // room (175 to 201 on Row Street, +1.2 to +2.4 ms of gpu.scene). The same
-    // answer as walking every row.
-    let plots = u32(h.gmax.w);
-    var own_end = h.info.x;
-    if (plots > 0u) {
-        own_end = room_gi.rooms[h.info.x].counts.x;
-    }
+    // Only the rooms that reach this square of ground are tested, in the table's
+    // order (room_probes::pick_order): the smallest first, so a room inside
+    // another's box is ahead of it and the FIRST box that contains the point is
+    // the answer; a point outside every box (a doorway, a wall's thickness) takes
+    // the nearest within the margin. Until 2026-12-23 a point in no room tested
+    // them all, 115 aboard the ship, and that was most of a street's cost.
+    let lo = h.gmin.xz - vec2<f32>(GI_GRID_REACH);
+    let size = h.gmax.xz + vec2<f32>(GI_GRID_REACH) - lo;
+    let side = h.gmax.w;
+    let sq = vec2<u32>(clamp((q.xz - lo) / size * side, vec2<f32>(0.0), vec2<f32>(side - 1.0)));
+    let cell = room_gi.cells[sq.y * u32(side) + sq.x];
+    let first = cell & 0xffffu;
+    let end = first + (cell >> 16u);
     var best = -1;
     var best_d = GI_PICK_MARGIN + 1.0e-3;
-    for (var i = 0u; i < own_end; i = i + 1u) {
+    for (var k = first; k < end; k = k + 1u) {
+        let i = (room_gi.listed[k >> 1u] >> ((k & 1u) * 16u)) & 0xffffu;
         let d = gi_box_distance(i, q);
         if (d <= 0.0) {
             return i32(i);
@@ -274,25 +278,20 @@ fn gi_pick_room(p: vec3<f32>, n: vec3<f32>) -> i32 {
             best_d = d;
         }
     }
-    for (var k = 0u; k < plots; k = k + 1u) {
-        let g = h.info.x + k;
-        if (gi_box_distance(g, q) >= best_d) {
-            continue;
-        }
-        let first = room_gi.rooms[g].counts.x;
-        let end = first + room_gi.rooms[g].counts.y;
-        for (var i = first; i < end; i = i + 1u) {
-            let d = gi_box_distance(i, q);
-            if (d <= 0.0) {
-                return i32(i);
-            }
-            if (d < best_d) {
-                best = i32(i);
-                best_d = d;
-            }
-        }
-    }
     return best;
+}
+
+// THE ROOM A PANE OF GLASS STANDS IN (2026-12-23): its row in the table plus one, or 0. The vertex step asks it for each
+// corner of a pane, since for every pixel of every window it took 4.8 ms of a frame. Only glass well inside a room is in
+// it, by up to this much into a wall it is let into: a window stands in the middle of its wall and mirrors the open air,
+// which is what is seen through it too. So does a room open to a ring's deck.
+const PANE_IN_M: f32 = 0.04;
+fn pane_room(p: vec3<f32>) -> f32 {
+    let ri = gi_pick_room(p, vec3<f32>(0.0));
+    if (ri < 0 || gi_box_distance(u32(max(ri, 0)), p) > PANE_IN_M || (room_gi.rooms[u32(max(ri, 0))].lights.z & GI_ROOM_OPEN) != 0u) {
+        return 0.0;
+    }
+    return f32(ri) + 1.0;
 }
 
 // The atlas holds light times room_probes::GI_SCALE, so a dim room keeps its steps in a half float.
@@ -431,6 +430,11 @@ fn gi_room_all_round(ri: u32, p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     return gi_room_light(ri, p, n) * GI_UNSCALE;
 }
 
+// What a pane at p mirrors along `d`, in the room `pane_room` gave it.
+fn pane_room_light(room: f32, p: vec3<f32>, d: vec3<f32>) -> vec3<f32> {
+    return gi_room_light(u32(room - 0.5), p, d) * GI_UNSCALE;
+}
+
 // The room's light along `d` from a surface at p, for a lobe of GGX alpha `a`:
 // rgb, and in w how much of the way leads out of the room (a lid that is open,
 // or glass, times what the glass passes): the caller adds what is out there.
@@ -475,15 +479,14 @@ fn gi_lobe_probes(a: f32) -> f32 {
 // ── FLOORS BETWEEN STOREYS (ship homes increment 7, lane L) ──
 //
 // A solid floor slab keeps lamp light and sunlight on its own side. The slabs
-// ride in the room table AFTER the rooms and the neighbours' plot rows (P =
-// gmax.w of them, gi_pick_room), as GiRoom-sized rows of which only
+// ride in the room table AFTER the rooms, as GiRoom-sized rows of which only
 // bmin.xyz and bmax.xyz (the slab's box, render space) are read:
-//   rows [info.x + P, info.x + P + atlas.w)   the sun's list: every solid slab once,
+//   rows [info.x, info.x + atlas.w)   the sun's list: every solid slab once,
 //     grouped into layers behind a layer row each (slab_sun_blocked);
 //   then, per scene light, the RUN of slabs its range reaches, copied and
 //     layered the same way (slab_blocks_light), which
 //   the light names as (first, count) in cone_inner.yz, first counted from
-//   info.x + P + atlas.w (light::gpu_packed_with_slabs, room_probes_gpu).
+//   info.x + atlas.w (light::gpu_packed_with_slabs, room_probes_gpu).
 // Glass slabs pass light and have no row. No layout change: the table is the
 // one every pipeline already binds at group 0 binding 7.
 //
@@ -559,7 +562,7 @@ fn slab_blocks_light(p: vec3<f32>, q: vec3<f32>, run: vec4<f32>) -> bool {
         return false;
     }
     let count = u32(run.z);
-    let base = room_gi.header.info.x + u32(room_gi.header.gmax.w) + room_gi.header.atlas.w + u32(run.y);
+    let base = room_gi.header.info.x + room_gi.header.atlas.w + u32(run.y);
     var k = 0u;
     loop {
         if (k >= count) {
@@ -569,9 +572,11 @@ fn slab_blocks_light(p: vec3<f32>, q: vec3<f32>, run: vec4<f32>) -> bool {
         let n = room_gi.rooms[lr].counts.x;
         let lmin = room_gi.rooms[lr].bmin.xyz;
         let lmax = room_gi.rooms[lr].bmax.xyz;
-        let m = (lmin.y + lmax.y) * 0.5;
-        let dp = p.y - m;
-        let dq = q.y - m;
+        // The layer's plane: its height where z is 0, and how much it leans (on another plate of a ring than the eye's).
+        let lean = room_gi.rooms[lr].bmin.w;
+        let at_0 = room_gi.rooms[lr].bmax.w;
+        let dp = p.y - lean * p.z - at_0;
+        let dq = q.y - lean * q.z - at_0;
         if (dp * dq < 0.0) {
             // Opposite sides, so dp - dq is never 0.
             let c = p + (q - p) * (dp / (dp - dq));
@@ -594,7 +599,8 @@ fn slab_blocks_light(p: vec3<f32>, q: vec3<f32>, run: vec4<f32>) -> bool {
 // trees, seen from orbit, never walk the list.
 //
 // The sun's list is grouped into LAYERS (room_probes::layered_rows): a layer row
-// (bmin/bmax = the union box of its slabs, counts.x = how many slab rows
+// (bmin/bmax = the union box of its slabs, their w its plane: how much it leans
+// and its height where z is 0; counts.x = how many slab rows
 // follow), then its slabs. Every slab of a layer has the same mid-plane, so
 // the path crosses them all at one point c, computed once; a c outside the
 // layer's union box skips the whole layer, which is where a low sun's path
@@ -610,14 +616,16 @@ fn slab_sun_blocked(p: vec3<f32>, d: vec3<f32>) -> bool {
         if (k >= h.atlas.w) {
             break;
         }
-        let lr = h.info.x + u32(h.gmax.w) + k;
+        let lr = h.info.x + k;
         let n = room_gi.rooms[lr].counts.x;
         let lmin = room_gi.rooms[lr].bmin.xyz;
         let lmax = room_gi.rooms[lr].bmax.xyz;
-        let dp = p.y - (lmin.y + lmax.y) * 0.5;
-        if (dp * d.y < 0.0) {
-            // Opposite sides of the layer's plane, so d.y is not 0.
-            let c = p + d * (-dp / d.y);
+        let lean = room_gi.rooms[lr].bmin.w;
+        let dp = p.y - lean * p.z - room_gi.rooms[lr].bmax.w;
+        let climb = d.y - lean * d.z;
+        if (dp * climb < 0.0) {
+            // Opposite sides of the layer's plane, so climb is not 0.
+            let c = p + d * (-dp / climb);
             if (c.x > lmin.x && c.x < lmax.x && c.z > lmin.z && c.z < lmax.z && slab_layer_may_hold(lr, c, lmin, lmax)) {
                 for (var j = 1u; j <= n; j = j + 1u) {
                     if (slab_rect_holds(lr + j, c)) {

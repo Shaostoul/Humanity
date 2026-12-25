@@ -86,7 +86,7 @@ fn a_labelled_card_says_the_labels_name_before_the_media_page_is_opened() {
         "labels": [{"id": "flashing", "label": "Flashing lights", "desc": "Fast flashing or strobing light"}]
     });
     on_answer(&mut state, 7, Ok(answer));
-    state.tools.files.cards_open.insert(key_of("ann", 1000, 7));
+    state.tools.files.cards_turned.insert(key_of("ann", 1000, 7));
     let (views, _) = views(&state, "ann", 1000, &[7]);
     assert!(matches!(&views[0].picture, Picture::Ask { line, .. } if line == "Labelled: Flashing lights."), "the label's name: {:?}", views[0].picture);
 }
@@ -160,6 +160,30 @@ fn the_card_starts_as_one_line_and_opens_out_to_everything() {
     state.tools.files.card_acts.push(Act::Toggle(key_of("ann", 1000, 7)));
     apply(&mut state);
     assert!(!texts(&card_frame(&ctx, &mut state)).contains("textures.zip"), "closed again: one line");
+}
+
+/// A HOME'S CARD HAS WALK THROUGH BESIDE OPEN, on the one line it starts as; no other card has it.
+#[test]
+fn a_homes_card_starts_opened_out_and_can_be_walked_through() {
+    let ctx = crate::gui::headless::context();
+    let walk = humanity_core::i18n::t("home_look.walk");
+    let mut state = with_item();
+    assert!(!texts(&card_frame(&ctx, &mut state)).contains(walk), "a 3D model is no home");
+    let mut home = rich_item(("ann", "Ann"));
+    home.kind = "home".into();
+    home.files[0].filename = "7_Home.home".into();
+    home.url = "/uploads/7_Home.home".into();
+    state.tools.files.cards.insert(7, CardState::Ready(home));
+    let t = texts(&card_frame(&ctx, &mut state));
+    assert!(t.contains(walk) && t.contains(open_label()), "{t}");
+    // Its card starts opened out, and the triangle folds it to its one line, Walk through still on it.
+    assert!(views(&state, "ann", 1000, &[7]).0[0].open, "a home's card starts opened out");
+    state.tools.files.card_acts.push(Act::Toggle(key_of("ann", 1000, 7)));
+    apply(&mut state);
+    assert!(!views(&state, "ann", 1000, &[7]).0[0].open && texts(&card_frame(&ctx, &mut state)).contains(walk));
+    state.tools.files.card_acts.push(Act::Walk(7));
+    apply(&mut state);
+    assert!(state.homes.look.coming.is_some(), "the home is on its way");
 }
 
 /// OPEN BRINGS UP THE ITEM'S FULL WINDOW, OVER THE CHAT (operator: "when someone clicks on the file
@@ -241,7 +265,7 @@ fn a_strangers_link_to_a_friends_picture_is_left_out_by_the_protected_setup() {
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &me, &format!("https://card-protected-{nanos}.example"));
     store.set_following("ann", true);
     store.set_follower("ann", true);
-    store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });
+    store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
     state.chat.dm_store = Some(store);
     assert!(crate::engine::protected::ensure_preset(&mut state), "the preset loads");
     let preset = state.chat.protected.preset.clone().unwrap();
@@ -249,8 +273,8 @@ fn a_strangers_link_to_a_friends_picture_is_left_out_by_the_protected_setup() {
     state.chat.protected.setup = crate::net::protected::ProtectedSetup::applied(&preset, pin, &me, vec!["ann".into()]);
     let picture = Item { kind: "picture".into(), stored: "7_dusk.png".into(), url: "/uploads/7_dusk.png".into(), ..rich_item(("ann", "Ann")) };
     state.tools.files.cards.insert(7, CardState::Ready(picture));
-    state.tools.files.cards_open.insert(key_of("ann", 1000, 7));
-    state.tools.files.cards_open.insert(key_of("zed", 1000, 7));
+    state.tools.files.cards_turned.insert(key_of("ann", 1000, 7));
+    state.tools.files.cards_turned.insert(key_of("zed", 1000, 7));
 
     let (from_ann, _) = views(&state, "ann", 1000, &[7]);
     assert!(!matches!(from_ann[0].picture, Picture::Hidden(_)), "the friend's own link follows the click-to-load rule: {:?}", from_ann[0].picture);

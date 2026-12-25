@@ -25,13 +25,12 @@
 }
     body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
     a{color:var(--accent)} button{cursor:pointer;font-family:inherit}
-    input,select,textarea{font-family:inherit;color:var(--text);background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:var(--space-sm) var(--space-lg);outline:none}
+    input,select,textarea{font-family:inherit;color:var(--text);background:var(--bg-input);border:var(--line);border-radius:6px;padding:var(--space-sm) var(--space-lg);outline:none}
     input:focus,select:focus,textarea:focus{border-color:var(--accent)}
-    .panel{background:var(--bg-panel);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl) var(--space-2xl);margin-bottom:var(--space-2xl)}
+    .panel{background:var(--bg-panel);border:var(--line);border-radius:12px;padding:var(--space-2xl) var(--space-2xl);margin-bottom:var(--space-2xl)}
 
     #page-app{flex:1}
     button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-    @media (prefers-reduced-motion: reduce){*{animation-duration:0.01ms !important;animation-iteration-count:1 !important;transition-duration:0.01ms !important;scroll-behavior:auto !important}}
 
     .btn-sm{min-width:auto;min-height:32px;padding:var(--space-sm) var(--space-xl);font-size:0.8rem}
     .gm-how{margin-bottom:var(--space-xl)}
@@ -43,7 +42,7 @@
        Market; Play's Market since 2026-12-20). The band at the top of the page,
        the trade box, the start form and the Sell orders view.
        ================================================================= */
-    .mt-band{background:var(--bg-panel);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl)}
+    .mt-band{background:var(--bg-panel);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-lg) var(--space-xl);margin-bottom:var(--space-xl)}
     .mt-head{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap}
     .mt-title{margin:0;font-size:1rem}
     .mt-count{background:var(--accent);color:var(--bg);border-radius:10px;padding:0 var(--space-sm);font-size:0.75rem;font-weight:600}
@@ -52,14 +51,14 @@
     .mt-status-warn{color:var(--warning)}
     .mt-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:var(--space-md);margin-top:var(--space-md)}
     .mt-empty{color:var(--text-muted);font-size:0.85rem;margin:var(--space-sm) 0}
-    .mt-card{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs);align-items:flex-start}
+    .mt-card{background:var(--bg-card);border:var(--line);border-radius:var(--radius);padding:var(--space-md) var(--space-lg);display:flex;flex-direction:column;gap:var(--space-xs);align-items:flex-start}
     .mt-card-title{font-size:0.85rem;font-weight:600}
     .mt-card-msg{font-size:0.8rem;color:var(--text-muted);word-break:break-word}
     .mt-card-counts{font-size:0.75rem;color:var(--text-muted)}
     .mt-card-actions{display:flex;gap:var(--space-sm);flex-wrap:wrap;margin-top:var(--space-xs)}
     .mt-history{margin-top:var(--space-md)}
     .mt-history summary{cursor:pointer;color:var(--text-muted);font-size:0.85rem}
-    .mt-history-row{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap;padding:var(--space-xs) 0;border-bottom:1px solid var(--border)}
+    .mt-history-row{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap;padding:var(--space-xs) 0;border-bottom:var(--line)}
     .mt-history h4,.mt-col-title{margin:var(--space-md) 0 var(--space-sm) 0;font-size:0.85rem;color:var(--text-muted)}
     .mt-detail-head{display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap;margin-bottom:var(--space-sm)}
     .mt-confirmed{color:var(--success);font-size:0.8rem;margin:var(--space-sm) 0 0 0}
@@ -69,18 +68,14 @@
     .status-completed{background:#003311;color:#44dd66} /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
     .status-cancelled,.status-rejected{background:#330011;color:#ff4466} /* theme-exempt: a solid badge, its colour and ink a pair that reads on either ground */
     .trade-view{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-xl);align-items:start;margin-top:var(--space-md)}
-    .trade-column{background:var(--bg-panel);border:1px solid var(--border);border-radius:10px;padding:var(--space-lg);min-height:120px}
+    .trade-column{background:var(--bg-panel);border:var(--line);border-radius:10px;padding:var(--space-lg);min-height:120px}
     .trade-item{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-sm) var(--space-md);background:var(--bg);border-radius:8px;margin-bottom:var(--space-sm)}
     .trade-item .item-name{flex:1;font-size:.85rem}
     .trade-actions{display:flex;gap:var(--space-md);margin-top:var(--space-xl);flex-wrap:wrap}
     .btn-confirm{background:var(--accent);color:var(--bg);border:none;border-radius:8px;padding:var(--space-md) var(--space-2xl);font-weight:600;font-size:.85rem}
-    .btn-cancel{background:transparent;color:var(--danger);border:1px solid var(--danger);border-radius:8px;padding:var(--space-md) var(--space-2xl);font-size:.85rem}
-    .add-item-form{display:flex;gap:var(--space-sm);margin-top:var(--space-lg);flex-wrap:wrap}
-    .add-item-form input,.add-item-form select{flex:1;min-width:80px;font-size:.8rem}
-    .add-item-form .qty{max-width:70px}
-    .add-item-form .item-type{max-width:110px}
+    .btn-cancel{background:transparent;color:var(--danger);border:var(--line-edge) var(--line-style) var(--danger);border-radius:8px;padding:var(--space-md) var(--space-2xl);font-size:.85rem}
     #trade-request-modal{display:none;position:fixed;inset:0;z-index:var(--z-shade);background:var(--bg-modal);align-items:center;justify-content:center}
-    #trade-request-modal .modal-content{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);width:90%;max-width:420px}
+    #trade-request-modal .modal-content{background:var(--bg-card);border:var(--line);border-radius:12px;padding:var(--space-2xl);width:90%;max-width:420px}
     .trade-request-label{font-size:.75rem;color:var(--text-muted)}
     .trade-request-note{color:var(--text-muted);font-size:.75rem;margin:0 0 var(--space-lg) 0}
     .trade-request-msg{color:var(--warning);font-size:.8rem;margin:0 0 var(--space-lg) 0}
@@ -93,10 +88,10 @@
     .ob-field input,.ob-field select{width:100%;font-size:.85rem}
     .ob-note{font-size:.8rem;color:var(--text-muted);margin-top:var(--space-md)}
     .ob-table{width:100%;border-collapse:collapse;font-size:.85rem}
-    .ob-table th{text-align:left;padding:var(--space-sm) var(--space-md);color:var(--text-muted);font-weight:600;font-size:.75rem;border-bottom:1px solid var(--border)}
-    .ob-table td{padding:var(--space-sm) var(--space-md);border-bottom:1px solid var(--border)}
+    .ob-table th{text-align:left;padding:var(--space-sm) var(--space-md);color:var(--text-muted);font-weight:600;font-size:.75rem;border-bottom:var(--line)}
+    .ob-table td{padding:var(--space-sm) var(--space-md);border-bottom:var(--line)}
     .buy-btn{background:var(--accent);color:var(--bg);border:none;border-radius:6px;padding:2px 12px;font-size:.75rem}
-    .cancel-order-btn{background:transparent;color:var(--danger);border:1px solid var(--danger);border-radius:6px;padding:2px 10px;font-size:.75rem}
+    .cancel-order-btn{background:transparent;color:var(--danger);border:var(--line-edge) var(--line-style) var(--danger);border-radius:6px;padding:2px 10px;font-size:.75rem}
     .ob-empty{color:var(--text-muted);text-align:center;padding:var(--space-xl)}
     @media(max-width:700px){
       .trade-view{grid-template-columns:1fr;gap:var(--space-md)}
@@ -117,8 +112,10 @@
 <script src="/shared/i18n-en.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
+<script src="/shared/notices.js?v=3"></script>
 <script src=/shared/shell.js data-active=game_market></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <main id="page-app" class="hos-page column">
@@ -209,7 +206,7 @@
   <!-- The trade box (market-trades.js renderTradeDetail): one trade, what each side offers, and
        what is left to do. -->
   <div id="trade-detail-modal" role="dialog" aria-modal="true" data-i18n-aria-label="market.trades.title" aria-label="Your trades" data-i18n-tip="market.modal_backdrop_hint" data-tip-desc="Press anywhere outside the box to close it." style="display:none;position:fixed;inset:0;z-index:var(--z-shade);background:var(--bg-modal);backdrop-filter:blur(4px);overflow-y:auto;" data-on-click="hosOn.ifSelf(event, closeTradeDetail)">
-   <div style="max-width:720px;margin:3rem auto;background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);">
+   <div style="max-width:720px;margin:3rem auto;background:var(--bg-card);border:var(--line);border-radius:12px;padding:var(--space-2xl);">
     <div id="trade-detail-content"></div>
    </div>
   </div>
@@ -233,18 +230,18 @@
 
  </div>
 </main>
-<script src="/shared/hold-confirm.js?v=2026122247"></script>
+<script src="/shared/hold-confirm.js?v=2026122301"></script>
 <!-- The page's one signed-in socket (/shared/market-session.js): `pq.js` installs window.pqSignMessage
      and pqSignRequest; `pq-relay-auth.js` installs window.getPqIdentity, which reads the seed from the
      localStorage backup Chat writes; `relay-session.js` signs the relay's identify challenge with it. -->
 <script src="/chat/pq.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <!-- The sign-in puzzle a busy server may ask a newcomer for (docs/design/flood-defense.md). -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/puzzle.js?v=2"></script>
-<script src="/shared/relay-session.js?v=2026122201"></script>
+<script src="/shared/relay-session.js?v=2026122401"></script>
 <!-- REACH_REFUSED_TRADE: the chat's sentence when a trade request is refused. -->
 <script src="/shared/reach.js?v=2026122251"></script>
 <!-- Chat's local store, opened read-only for the friendship pass a friend gave you. -->
@@ -253,6 +250,6 @@
 <script src="/shared/amount.js?v=3"></script>
 <!-- What a name may be, in any alphabet, and when two are the same. -->
 <script src="/shared/names.js"></script>
-<script src="/pages/market-trades.js?v=2026122251"></script>
+<script src="/pages/market-trades.js?v=2026122392"></script>
 </body>
 </html>

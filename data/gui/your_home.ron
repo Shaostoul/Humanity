@@ -7,8 +7,10 @@
 //
 // widgets: the page's widgets, top to bottom (the status band and Needs you across the top, the
 //   crops the full width, the rest in a grid that fills the width in this order).
-//   id    which widget: status, needs, crops, water, power, air, animals, storage, machines,
+//   id    which widget: where, show, status, needs, crops, water, power, air, animals, storage, machines,
 //         drone, loops, things. What each one draws is the app's; which show and where is yours.
+//         "where" is the map of the ship's homes, the whole width, where you pick which is yours.
+//         "show" is Show your home: a copy of it to walk through and to put in #showcase.
 //         "things" is Your things, the whole width: what the home keeps, the sections the list
 //         `things` names side by side (they were the Avatar page's until 2026-12-20).
 //         A widget the home has nothing for (no animals, no drone) is left out by itself.
@@ -42,6 +44,8 @@
 //   graph_start: the one they show until another is picked.
 (
     widgets: [
+        (id: "where", show: true, icon: ""),
+        (id: "show", show: true, icon: ""),
         (id: "status", show: true, icon: ""),
         (id: "needs", show: true, icon: "✋"),
         (id: "crops", show: true, icon: "🌱"),

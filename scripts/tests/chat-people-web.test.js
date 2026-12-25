@@ -50,40 +50,47 @@ const b3 = require(path.join(WEB, 'shared', 'blake3.js'));
 const en = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8'));
 
 const key = (n) => n.toString(16).padStart(2, '0').repeat(32);
+const idOf = (k) => links.idOfKey(k, b3.hash);
+const people = [['Me', 1, true], ['Ana', 2, true], ['Ben', 3, false], ['Cora', 4, true], ['Dan', 5, false]];
+/** The village as chat-members.js gives it: the list with an id a row, and a whole key only for the people this page
+ *  has come across (me, Ben and Cora, whom I follow, and Ana, who wrote here; not Dan). */
 const village = () => ({
-  users: [
-    { name: 'Me', public_key: key(1), online: true },
-    { name: 'Ana', public_key: key(2), online: true },
-    { name: 'Ben', public_key: key(3), online: false },
-    { name: 'Cora', public_key: key(4), online: true },
-    { name: 'Dan', public_key: key(5), online: false },
-  ],
+  listed: people.map(([name, n, online]) => ({ id: idOf(key(n)), name, public_key: n === 5 ? '' : key(n), online })),
   friends: [key(3), key(4)],
   me: key(1),
   here: { kind: 'online' },
+  personOf: (k) => { const p = people.find(([, n]) => key(n) === k); return p && p[1] !== 5 ? { name: p[0], online: p[2] } : null; },
+  idOf,
 });
+/** The same as the server answers a search: the rows whose name holds it. */
+const searched = (v, q) => ({ ...v, listed: v.listed.filter((r) => r.name.toLowerCase().includes(q.trim().toLowerCase())) });
 const names = (rows) => rows.map((r) => r.name);
 
 test('the search keeps the names that hold it; here, friends, everyone else; me never', () => {
   const v = village();
   assert.deepStrictEqual(names(P.rows(v, '')), ['Ana', 'Cora', 'Ben', 'Dan']);
   assert.deepStrictEqual(P.rows(v, '').map((r) => r.section), ['here', 'here', 'friends', 'others']);
-  assert.deepStrictEqual(names(P.rows(v, 'an')), ['Ana', 'Dan']);
-  assert.deepStrictEqual(names(P.rows(v, 'ANA')), ['Ana'], 'ANA finds Ana');
-  assert.deepStrictEqual(names(P.rows(v, '  cora ')), ['Cora']);
-  assert.deepStrictEqual(names(P.rows(v, key(4).slice(0, 8))), ['Cora'], 'a key\'s start');
-  assert.deepStrictEqual(P.rows(v, '0404'), [], 'four hex characters are no key\'s start');
-  assert.ok(!P.rows(v, '').some((r) => r.key === key(1)), 'me never');
+  assert.deepStrictEqual(names(P.rows(searched(v, 'an'), 'an')), ['Ana', 'Dan']);
+  assert.deepStrictEqual(names(P.rows(searched(v, '  cora '), '  cora ')), ['Cora']);
+  // My friends are searched here, whatever the server has answered so far: by name, or by the start of a key.
+  const none = { ...v, listed: [] };
+  assert.deepStrictEqual(names(P.rows(none, 'CORA')), ['Cora'], 'CORA finds Cora');
+  assert.deepStrictEqual(names(P.rows(none, key(4).slice(0, 8))), ['Cora'], 'a key\'s start');
+  assert.deepStrictEqual(P.rows(none, '0404'), [], 'four hex characters are no key\'s start');
+  assert.ok(!P.rows(v, '').some((r) => r.name === 'Me'), 'me never');
+  // Dan is in the list by his id alone: his key is asked for when his row is tapped.
+  const dan = P.rows(v, '').find((r) => r.name === 'Dan');
+  assert.deepStrictEqual([dan.id, dan.key], [idOf(key(5)), '']);
 });
 
 test('each person once, and the open group or conversation first', () => {
   const v = village();
-  v.users.push({ name: 'Ana', public_key: key(2), online: true });
   v.friends.push(key(2));
   assert.strictEqual(P.rows(v, '').filter((r) => r.key === key(2)).length, 1, 'Ana is listed once');
   v.here = { kind: 'group', keys: [key(1), key(5), key(6)] };
   const here = P.rows(v, '').filter((r) => r.section === 'here');
   assert.deepStrictEqual(here.map((r) => r.key).sort(), [key(5), key(6)], 'the group\'s members, me left out');
+  assert.strictEqual(P.rows(v, '').filter((r) => r.name === 'Dan' || r.key === key(5)).length, 1, 'Dan of the group is the Dan of the list');
   assert.ok(here.every((r) => r.name), 'a member with no known name is listed by their key\'s start');
   v.here = { kind: 'dm', key: key(3) };
   assert.strictEqual(P.rows(v, '')[0].name, 'Ben');
@@ -158,10 +165,10 @@ test('the card\'s Add sends the contact request only when tapped', async () => {
     isFollowing: () => false,
     HosAddLink: links,
     HosBlake3: b3,
+    hosMembers: { known: () => [{ id: idOf(key(3)), name: 'Ben', public_key: key(3), online: true }] },
   });
   // Opening the card from Ben's code sends nothing (he is known here by his key's code).
-  vm.runInContext('allUsersSnapshot = []; myKey = ""; myFollowers = new Set();', context);
-  context.allUsersSnapshot = [{ name: 'Ben', public_key: key(3), online: true }];
+  vm.runInContext('myKey = ""; myFollowers = new Set();', context);
   await context.hosPeople.openCode(links.codeOfKey(key(3), b3.hash));
   assert.deepStrictEqual(sent, [], 'opening a code sends nothing');
 
@@ -183,6 +190,13 @@ test('the card\'s Add sends the contact request only when tapped', async () => {
   for (const fn of byId['profile-follow-btn'].listeners.click) await fn({});
   assert.deepStrictEqual(follows, [[key(5), true]], 'Follow back sends the follow notice');
   assert.deepStrictEqual(sent, [key(3)], 'and no request');
+
+  // Somebody blocked is neither added nor followed back before Unblock (the desktop's draw_follow).
+  context.isBlockedKey = (k) => k === key(5);
+  mount(context.hosPeople.followHtml(key(5), 'Dan'));
+  assert.ok(byId['profile-follow-btn'].disabled, 'no Follow back for somebody blocked');
+  mount(context.hosPeople.followHtml(key(4), 'Eve'));
+  assert.ok(!byId['profile-follow-btn'].disabled);
 });
 
 test('a scanned code opens as a pasted code does; a browser without a reader says so', async () => {
@@ -195,9 +209,9 @@ test('a scanned code opens as a pasted code does; a browser without a reader say
     scanQrWithCamera: (onResult, opts) => { scanned = { onResult, opts }; },
     HosAddLink: links,
     HosBlake3: b3,
+    hosMembers: { known: () => [{ id: idOf(key(3)), name: 'Ben', public_key: key(3), online: true }] },
   });
-  vm.runInContext('allUsersSnapshot = []; myKey = ""; myFollowers = new Set();', context);
-  context.allUsersSnapshot = [{ name: 'Ben', public_key: key(3), online: true }];
+  vm.runInContext('myKey = ""; myFollowers = new Set();', context);
 
   context.hosPeople.scanCode();
   assert.deepStrictEqual(notices, [en.scan.web_unsupported], 'a browser without a code reader says so');
