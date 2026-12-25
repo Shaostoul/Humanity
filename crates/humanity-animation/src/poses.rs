@@ -22,7 +22,7 @@ use crate::{ClipSet, FootRig, Grips, HandRig, HumanoidDef, Skeleton};
 pub const FILE: &str = "characters/poses.ron";
 
 /// Three numbers: to the person's left, up and ahead; or for a bend, forward, to their left and turned to their left.
-type Three = (f32, f32, f32);
+pub(crate) type Three = (f32, f32, f32);
 
 /// data/characters/poses.ron; its own words say what each field is.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -70,6 +70,18 @@ pub struct HandDef {
     pub fingers: Option<Three>,
     pub grip: Option<String>,
     pub at: Option<Three>,
+    /// The part of the body `at` is counted from, and all three turn with, such as their hips; without it, the spot
+    /// they stand on.
+    pub on: Option<String>,
+}
+
+/// How a person holds their back, their arms and their hands: what a row of poses.ron and one of standing.ron have in
+/// common.
+pub(crate) struct Shape<'a> {
+    pub bends: &'a BTreeMap<String, Three>,
+    pub points: &'a BTreeMap<String, Three>,
+    /// Left, then right.
+    pub hands: [&'a HandDef; 2],
 }
 
 /// What is at which height over the ground, metres.
@@ -140,11 +152,6 @@ impl Figure<'_> {
     pub fn height(&self, m: f32) -> f32 {
         m / self.scale - self.lift
     }
-
-    /// A place from where they stand, metres, in the mesh's own space.
-    fn place(&self, at: Three) -> Vec3 {
-        Vec3::new(at.0 / self.scale, self.height(at.1), at.2 / self.scale)
-    }
 }
 
 /// An elbow or a knee: the bone over it and the one under it, and the side of the first towards which the second
@@ -196,15 +203,15 @@ fn v(t: Three) -> Vec3 {
 }
 
 /// A bend, degrees: forward, to their left, turned to their left.
-fn bent(t: Three) -> Quat {
+pub(crate) fn bent(t: Three) -> Quat {
     Quat::from_rotation_y(t.2.to_radians()) * Quat::from_rotation_x(t.0.to_radians()) * Quat::from_rotation_z(-t.1.to_radians())
 }
 
-fn pos(model: &[Mat4], j: usize) -> Vec3 {
+pub(crate) fn pos(model: &[Mat4], j: usize) -> Vec3 {
     model[j].w_axis.truncate()
 }
 
-fn rot(model: &[Mat4], j: usize) -> Quat {
+pub(crate) fn rot(model: &[Mat4], j: usize) -> Quat {
     model[j].to_scale_rotation_translation().1.normalize()
 }
 
@@ -221,35 +228,9 @@ impl PoseDef {
                 return Err(format!("clip {} is {:.2} s long, so at_s must be within it", from.clip, clips.get(clip).duration));
             }
         }
-        for (joint, b) in self.bends.iter().map(|(j, b)| (j.as_str(), b)).chain([("lean", &self.lean)]) {
-            if joint != "lean" && humanoid.role_index(joint).is_none() {
-                return Err(format!("bends names {joint}, which is not a joint of data/characters/skeletons/humanoid.ron"));
-            }
-            if !(v(*b).is_finite() && v(*b).abs().max_element() <= 360.0) {
-                return Err(format!("{joint} bends by more than a whole turn"));
-            }
-        }
-        for (joint, d) in &self.points {
-            let aims = humanoid.role_index(joint).is_some_and(|r| humanoid.roles[r].aim.is_some());
-            if !aims || joint.ends_with("Hand") {
-                return Err(format!("points names {joint}, which is not an arm, a leg or a foot"));
-            }
-            if !(v(*d).is_finite() && v(*d).length() > 1.0e-3) {
-                return Err(format!("{joint} must point somewhere"));
-            }
-        }
-        for hand in [&self.left_hand, &self.right_hand] {
-            if let Some(g) = hand.grip.as_deref().filter(|g| grips.index(g).is_none()) {
-                return Err(format!("grip {g} is not in data/characters/grips.ron"));
-            }
-            for d in [hand.palm, hand.fingers, hand.at].into_iter().flatten() {
-                if !(v(d).is_finite() && v(d).length() <= 10.0) {
-                    return Err("a hand is out of reach".into());
-                }
-            }
-            if hand.at.is_some() && (hand.palm.is_none() || hand.fingers.is_none()) {
-                return Err("a hand with `at` needs `palm` and `fingers` too".into());
-            }
+        self.shape().check(humanoid, grips)?;
+        if !turns(self.lean) {
+            return Err("lean bends by more than a whole turn".into());
         }
         if !(-1.0..=5.0).contains(&self.rests.height_m()) {
             return Err("rests: from -1 to 5 metres over the ground".into());
@@ -270,9 +251,8 @@ impl PoseDef {
         Ok(())
     }
 
-    /// The hand's row, left then right.
-    fn hand(&self, side: usize) -> &HandDef {
-        if side == 0 { &self.left_hand } else { &self.right_hand }
+    fn shape(&self) -> Shape<'_> {
+        Shape { bends: &self.bends, points: &self.points, hands: [&self.left_hand, &self.right_hand] }
     }
 
     /// Put `pose` and `model` (every joint in the mesh's own space) into this pose. `low` says how low the body, or
@@ -285,26 +265,10 @@ impl PoseDef {
         }
         model_matrices(skel, pose, model);
 
-        for &j in &skel.order {
-            let Some(b) = skel.roles[j].and_then(|r| self.bends.get(&humanoid.roles[r].role)) else { continue };
-            let turned = (bent(*b) * rot(model, j)).normalize();
-            set_model_rotation(skel, pose, model, j, turned);
-        }
-        self.point(f, pose, model);
-
-        // The hands turned the way they face.
-        for (side, arm) in f.hands.arms.iter().enumerate() {
-            let hand = self.hand(side);
-            if hand.at.is_none() && (hand.palm.is_some() || hand.fingers.is_some()) {
-                let now = (rot(model, arm.hand) * skel.rest_world_rotation(arm.hand).inverse()).normalize();
-                let fingers = hand.fingers.map_or(now * arm.along_rest, v);
-                let turn = frame_turn(arm.along_rest, arm.palm_rest, fingers, hand.palm.map_or(now * arm.palm_rest, v));
-                set_model_rotation(skel, pose, model, arm.hand, (turn * skel.rest_world_rotation(arm.hand)).normalize());
-            }
-            if let Some(g) = hand.grip.as_deref().and_then(|g| f.grips.index(g)) {
-                apply_grip(arm, skel, pose, &f.grips.grips[g], 1.0);
-            }
-        }
+        let shape = self.shape();
+        shape.bend(skel, humanoid, pose, model);
+        shape.point(skel, humanoid, pose, model);
+        shape.turn_hands(skel, f.hands, f.grips, pose, model);
         crate::retarget::apply_twists(skel, humanoid, pose);
         model_matrices(skel, pose, model);
 
@@ -337,20 +301,105 @@ impl PoseDef {
                 set_model_rotation(skel, pose, model, leg.foot, flat);
             }
         }
-        let mut limbs = Limbs { weight: 1.0, ..Default::default() };
-        for (side, target) in limbs.hands.iter_mut().enumerate() {
-            let h = self.hand(side);
-            if let (Some(at), Some(palm), Some(fingers)) = (h.at, h.palm, h.fingers) {
-                *target = Some(HandTarget { at: f.place(at), palm: v(palm), fingers: v(fingers), grip: h.grip.as_deref().and_then(|g| f.grips.index(g)) });
+        shape.place_hands(skel, humanoid, f.hands, f.grips, f.scale, f.lift, pose, model);
+    }
+}
+
+/// A bend is a turn, no more than once round.
+fn turns(b: Three) -> bool {
+    v(b).is_finite() && v(b).abs().max_element() <= 360.0
+}
+
+impl Shape<'_> {
+    /// Every name in it is one there is, and every number one a body can take.
+    pub fn check(&self, humanoid: &HumanoidDef, grips: &Grips) -> Result<(), String> {
+        for (joint, b) in self.bends {
+            if humanoid.role_index(joint).is_none() {
+                return Err(format!("bends names {joint}, which is not a joint of data/characters/skeletons/humanoid.ron"));
+            }
+            if !turns(*b) {
+                return Err(format!("{joint} bends by more than a whole turn"));
             }
         }
-        // It works out the twists in the arms and legs again too.
-        apply_limbs(f.hands, None, skel, humanoid, f.grips, pose, model, &limbs);
+        for (joint, d) in self.points {
+            let aims = humanoid.role_index(joint).is_some_and(|r| humanoid.roles[r].aim.is_some());
+            if !aims || joint.ends_with("Hand") {
+                return Err(format!("points names {joint}, which is not an arm, a leg or a foot"));
+            }
+            if !(v(*d).is_finite() && v(*d).length() > 1.0e-3) {
+                return Err(format!("{joint} must point somewhere"));
+            }
+        }
+        for hand in self.hands {
+            if let Some(g) = hand.grip.as_deref().filter(|g| grips.index(g).is_none()) {
+                return Err(format!("grip {g} is not in data/characters/grips.ron"));
+            }
+            for d in [hand.palm, hand.fingers, hand.at].into_iter().flatten() {
+                if !(v(d).is_finite() && v(d).length() <= 10.0) {
+                    return Err("a hand is out of reach".into());
+                }
+            }
+            if hand.at.is_some() && (hand.palm.is_none() || hand.fingers.is_none()) {
+                return Err("a hand with `at` needs `palm` and `fingers` too".into());
+            }
+            if let Some(on) = &hand.on {
+                // Not an arm: the two hands are put in their places one after the other.
+                let limb = on.starts_with("left") || on.starts_with("right");
+                if humanoid.role_index(on).is_none() || (limb && !on.ends_with("Leg")) {
+                    return Err(format!("a hand lies on {on}, which is not a part of the back, the head or the legs"));
+                }
+                if hand.at.is_none() {
+                    return Err("a hand with `on` needs `at` too".into());
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// The back, the neck and the head bent, from the body outwards.
+    pub fn bend(&self, skel: &Skeleton, humanoid: &HumanoidDef, pose: &mut Pose, model: &mut Vec<Mat4>) {
+        for &j in &skel.order {
+            let Some(b) = skel.roles[j].and_then(|r| self.bends.get(&humanoid.roles[r].role)) else { continue };
+            let turned = (bent(*b) * rot(model, j)).normalize();
+            set_model_rotation(skel, pose, model, j, turned);
+        }
+    }
+
+    /// The hands that are put nowhere turned the way they face, and both closed the way they are held. `model` is not
+    /// refreshed for the fingers.
+    pub fn turn_hands(&self, skel: &Skeleton, hands: &HandRig, grips: &Grips, pose: &mut Pose, model: &mut Vec<Mat4>) {
+        for (arm, hand) in hands.arms.iter().zip(self.hands) {
+            if hand.at.is_none() && (hand.palm.is_some() || hand.fingers.is_some()) {
+                let now = (rot(model, arm.hand) * skel.rest_world_rotation(arm.hand).inverse()).normalize();
+                let fingers = hand.fingers.map_or(now * arm.along_rest, v);
+                let turn = frame_turn(arm.along_rest, arm.palm_rest, fingers, hand.palm.map_or(now * arm.palm_rest, v));
+                set_model_rotation(skel, pose, model, arm.hand, (turn * skel.rest_world_rotation(arm.hand)).normalize());
+            }
+            if let Some(g) = hand.grip.as_deref().and_then(|g| grips.index(g)) {
+                apply_grip(arm, skel, pose, &grips.grips[g], 1.0);
+            }
+        }
+    }
+
+    /// The hands that are put somewhere put there, on somebody drawn `scale` times as large as their mesh whose soles
+    /// are `lift` under it; and the twists in the arms and legs worked out again.
+    #[allow(clippy::too_many_arguments)]
+    pub fn place_hands(&self, skel: &Skeleton, humanoid: &HumanoidDef, hands: &HandRig, grips: &Grips, scale: f32, lift: f32, pose: &mut Pose, model: &mut Vec<Mat4>) {
+        let mut limbs = Limbs { weight: 1.0, ..Default::default() };
+        for (target, h) in limbs.hands.iter_mut().zip(self.hands) {
+            let (Some(at), Some(palm), Some(fingers)) = (h.at, h.palm, h.fingers) else { continue };
+            let part = h.on.as_deref().and_then(|on| skel.joint_by_role(humanoid, on));
+            let (from, turn) = match part {
+                Some(j) => (pos(model, j), (rot(model, j) * skel.rest_world_rotation(j).inverse()).normalize()),
+                None => (Vec3::Y * -lift, Quat::IDENTITY),
+            };
+            *target = Some(HandTarget { at: from + turn * (v(at) / scale), palm: turn * v(palm), fingers: turn * v(fingers), grip: h.grip.as_deref().and_then(|g| grips.index(g)) });
+        }
+        apply_limbs(hands, None, skel, humanoid, grips, pose, model, &limbs);
     }
 
     /// The arms, the legs and the feet pointed the way the row says, from the body outwards.
-    fn point(&self, f: &Figure, pose: &mut Pose, model: &mut Vec<Mat4>) {
-        let (skel, humanoid) = (f.skel, f.humanoid);
+    pub fn point(&self, skel: &Skeleton, humanoid: &HumanoidDef, pose: &mut Pose, model: &mut Vec<Mat4>) {
         // A foot nobody points stays as level as the clip has it, wherever its leg goes.
         let feet = [("leftUpperLeg", "leftLowerLeg", "leftFoot"), ("rightUpperLeg", "rightLowerLeg", "rightFoot")];
         let level: Vec<(usize, Quat)> = feet

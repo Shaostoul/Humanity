@@ -212,6 +212,8 @@
         // Crew playing the attackers in a drill (alien invasions rung 3c, 2026-12-22): crew like any
         // other, in a bright yellow-green top, so nobody takes them for the real thing.
         "raider": (
+            // They stand like fighters, not at ease (standing.ron).
+            on_guard: true,
             bodies: ["female", "male"],
             skin: (0.358, 0.200, 0.140),
             hair: (0.10, 0.08, 0.07),

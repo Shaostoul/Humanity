@@ -811,9 +811,10 @@ pub(crate) fn ensure_loaded(state: &mut EngineState) {
                 rt.figures.clear();
             }
             // A reshaped skeleton and a person's own mesh belong to the library they were made from:
-            // made again from this one (an own mesh's GPU body is released, unless every body was
+            // made again from this one, and so is their way of standing (an own mesh's GPU body is released, unless every body was
             // just cleared with the old models).
             for f in rt.figures.values_mut() {
+                f.animator.stand_anew();
                 f.shape = None;
                 f.building = None;
                 f.pending = None;
@@ -2058,6 +2059,30 @@ fn stagger(key: FigureKey) -> f32 {
     ((figure_seed(key).wrapping_mul(2_654_435_761) % 1000) as f32) / 1000.0
 }
 
+/// How long somebody takes to put up their guard, seconds.
+const GUARD_UP_S: f32 = 0.25;
+
+/// HOW `p` STANDS NOW (humanity_animation::standing, data/characters/standing.ron): the clip, and how long they take to
+/// change to it. Whoever fights is on guard: a kind of person who always does, and anybody whose last blow, given or
+/// taken, was `struck_s` seconds ago, for a while. The crew and the people of a town each stand in a way of their own;
+/// you, another player and whoever holds something, at ease. It is worked out anew every frame.
+fn stands(lib: &CharacterLibrary, clips: &humanity_animation::ClipSet, p: &Person, people: &[Person], clock: f32, struck_s: Option<f32>) -> Option<(usize, f32)> {
+    use humanity_animation::standing::{GUARD, STAND};
+    let ways = lib.standing.as_ref()?;
+    if lib.wearer(p.wearer).is_some_and(|w| w.on_guard) || struck_s.is_some_and(|s| s < ways.guard_s) {
+        return Some((clips.index(GUARD)?, GUARD_UP_S));
+    }
+    let own = matches!(p.key, FigureKey::Crew(_) | FigureKey::Crowd(_) | FigureKey::Town(_)) && p.held.iter().all(Option::is_none);
+    let clip = if own { ways.clip_for(clips, figure_seed(p.key), clock, p.look.is_some(), &|| face_to_face(p, people, ways.company_m)) } else { clips.index(STAND) };
+    Some((clip?, ways.change_s))
+}
+
+/// Whether somebody no further than `within_m` and `p` have each other in front of them.
+fn face_to_face(p: &Person, people: &[Person], within_m: f32) -> bool {
+    let sees = |a: &Person, b: &Person| (body_rotation(a.up, a.facing) * Vec3::Z).dot((b.feet - a.feet).normalize_or_zero()) > 0.5;
+    people.iter().any(|q| q.key != p.key && q.feet.distance_squared(p.feet) < within_m * within_m && sees(p, q) && sees(q, p))
+}
+
 /// A person's own legs on their reshaped skeleton `skel`, with what the body's mesh measured at load
 /// (a foot's reach, its toe cap and heel counter) taken from the body as made. (Copying the reach
 /// alone left every person in the game with no toe cap or heel counter: the fourth and fifth rig
@@ -2761,6 +2786,9 @@ pub(crate) fn draw_people(
             airborne: *air_s,
             ..input
         };
+        if let Some((clip, over_s)) = stands(lib, &body.clips, p, &people, rt.clock, rt.gestures.get(&p.key).map(|g| g.t)) {
+            animator.stand_as(clip, over_s);
+        }
         animator.update(&lib.graph, &body.clips, skel, &lib.humanoid, &input, dt, &mut rt.pose);
         let rotation = body_rotation(p.up, p.facing);
         let origin = p.feet + p.up * (lift * scale);
@@ -2782,7 +2810,7 @@ pub(crate) fn draw_people(
         if let Some((tr, h)) = act {
             let def = &lib.anchors.anchors[tr.anchor];
             report.acting += 1;
-            let idle = body.clips.index("idle");
+            let idle = body.clips.index(humanity_animation::standing::STAND);
             let contact_s = humanity_animation::interact::contact_time(def, &body.clips, skel, h.hips);
             let release_s = humanity_animation::interact::release_time(def, &body.clips, skel, h.hips);
             // THE SEAT'S DROP: how far under the hips joint this person's seat flesh (trousers on)
@@ -3367,3 +3395,7 @@ mod look_tests;
 #[cfg(test)]
 #[path = "animation_interact_tests.rs"]
 mod interact_tests;
+
+#[cfg(test)]
+#[path = "animation_standing_tests.rs"]
+mod standing_tests;
