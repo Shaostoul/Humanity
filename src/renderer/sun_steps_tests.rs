@@ -26,7 +26,7 @@ fn the_steps_reach_from_the_near_view_to_240_m() {
     }
     assert!(!sun_keeps(&on_a_planet[0].planes, 0.0, a_person(100.0), BODY_RADIUS_M), "100 m is past the middle one");
 
-    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], eye_m: 1.7, roof_m: 30.0 };
+    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 1.7, roof_m: 30.0 };
     let on_a_ring = steps(&level, eye, Vec3::Y, Some(&deck));
     assert_eq!(on_a_ring.len(), 1);
     assert!(sun_keeps(&on_a_ring[0].planes, on_a_ring[0].least_m(), eye + Vec3::new(50.0, -0.8, 0.0), BODY_RADIUS_M));

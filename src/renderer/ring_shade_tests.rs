@@ -12,6 +12,8 @@ const WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/sha
 const FLOOR_M: f32 = 2286.0;
 const HULL_M: f32 = 2306.0;
 const DISC_M: f32 = 5380.0;
+/// Half the lit strip's width (data/ship/sunline.ron).
+const STRIP_M: f32 = 300.0;
 
 const SUN: KeyLight = ([0.6, -0.64, 0.48], [1.0, 0.97, 0.92], 2.5);
 const NIGHT: KeyLight = ([0.0, 1.0, 0.0], [1.0, 0.3, 0.03], 5.0e-6);
@@ -38,6 +40,8 @@ struct Told {
     colour: Vec3,
     strength: f32,
     shade: Vec3,
+    /// What the strip's length gives the face, for a light of 1 on the floor.
+    along: f32,
     unviewed: bool,
 }
 
@@ -63,13 +67,15 @@ var<private> g_unviewed: bool = false;
 {}
 {}
 {}
+{}
 @compute @workgroup_size(1)
 fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
     let p = asked[id.x * 2u].xyz;
     stand_at(p);
+    let n = asked[id.x * 2u + 1u].xyz;
     told[id.x * 3u] = vec4<f32>(g_key_dir, select(0.0, 1.0, g_unviewed));
     told[id.x * 3u + 1u] = g_key;
-    told[id.x * 3u + 2u] = vec4<f32>(ring_env(p, asked[id.x * 2u + 1u].xyz, vec4<f32>(1.0)), 0.0);
+    told[id.x * 3u + 2u] = vec4<f32>(ring_env(p, n, vec4<f32>(1.0)), ring_along(p, n, vec3<f32>(1.0)).x);
 }}
 ",
         from("ring_up"),
@@ -77,11 +83,12 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
         from("key_light"),
         from("stand_at"),
         from("ring_env"),
+        from("ring_along"),
     );
     let own = if inside { NIGHT } else { SUN };
     let shade = rows.map_or([[0.0; 4]; 3], |r| {
         let [_, [_, [floor_radius_m, a, b, _]]] = r.rows;
-        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], floor_radius_m, ends_m: [a, b], eye_m: 0.0, roof_m: 30.0 }.rows()
+        RingShade { from_above: [0.2; 3], from_below: [0.4; 3], floor_radius_m, ends_m: [a, b], along: 1.0, strip_half_m: STRIP_M, eye_m: 0.0, roof_m: 30.0 }.rows()
     });
     let [light, key] = rows.map(|r| r.rows).unwrap_or_default();
     let dir = |l: KeyLight, w: f32| [l.0[0], l.0[1], l.0[2], w];
@@ -136,6 +143,7 @@ fn ask(@builtin(global_invocation_id) id: vec3<u32>) {{
                 colour: Vec3::from_slice(&r[1]),
                 strength: r[1][3],
                 shade: Vec3::from_slice(&r[2]),
+                along: r[2][3],
                 unviewed: r[0][3] > 0.5,
             })
             .collect(),
@@ -193,6 +201,61 @@ fn a_ring_has_its_own_light_from_both_sides_of_the_glass() {
             assert_eq!(t.unviewed, viewed, "{from}, {p}");
         }
     }
+}
+
+/// THE STRIP OF LIGHT HAS A LENGTH: what it gives a face over what its one point overhead does, against the
+/// same strip added up piece by piece: 1 m of it sends sin(angle) toward the face and falls with the square of the
+/// way. A wall that faces fore or aft had none of the ship's day, and the disc's face was dark green
+/// (2026-12-24, the operator: "Right now it's just a flat black circle").
+#[test]
+fn a_wall_that_faces_along_the_ship_has_its_share_of_the_strips_light() {
+    let eye = Vec3::new(400.0, 1.7, 0.0);
+    let lights = RingLights::new(&place(eye, true, true), NIGHT, SUN);
+    let ends = [-10.0_f64, f64::from(DISC_M) + 0.5];
+    // (the place, the way it faces): walls fore and aft, slopes, an eave, the disc's face at three heights.
+    let (deck, up) = on_deck(2700.0, 0.7, 1.5);
+    let round = up.cross(Vec3::X).normalize();
+    let mut places = vec![(deck, Vec3::X), (deck, -Vec3::X), (deck, up), (deck, round), (deck, -up)];
+    places.extend([(deck, (up + Vec3::X).normalize()), (deck, (Vec3::X * 2.0 - up).normalize()), (deck, (round + Vec3::X).normalize())]);
+    let (front, _) = on_deck(5.0, 2.0, 1.5);
+    places.extend([(front, Vec3::X), (front, -Vec3::X)]);
+    for r in [100.0, 762.0, 2280.0] {
+        places.push((Vec3::new(DISC_M, FLOOR_M + r, 0.0), -Vec3::X));
+    }
+    let far = (Vec3::new(9000.0, 0.0, 0.0), -Vec3::X);
+    places.push(far);
+    let Some(told) = ask(Some(&lights), eye, true, &places) else {
+        println!("no graphics card: skipped");
+        return;
+    };
+    let by_hand = |(p, n): (Vec3, Vec3)| -> f64 {
+        let (p, n) = (p.as_dvec3(), n.as_dvec3());
+        let to_axis = glam::DVec3::new(0.0, f64::from(FLOOR_M) - p.y, -p.z);
+        let (r, off) = (to_axis.length(), to_axis.length().max(f64::from(STRIP_M)));
+        let (rise, ahead) = (n.dot(to_axis) / r, n.x);
+        let step = 1.0;
+        let pieces = ((ends[1] - ends[0]) / step) as usize;
+        let sum: f64 = (0..pieces)
+            .map(|k| {
+                let x = (ends[0] + (k as f64 + 0.5) * step - p.x) / off;
+                (rise + ahead * x).max(0.0) / (1.0 + x * x).powi(2) * step / off
+            })
+            .sum();
+        let floor = std::f64::consts::FRAC_PI_2;
+        (sum / floor - rise.max(0.0)).max(0.0) * f64::from(FLOOR_M) / off / std::f64::consts::PI
+    };
+    for (t, at) in told.iter().zip(&places).take(places.len() - 1) {
+        let right = by_hand(*at);
+        assert!((f64::from(t.along) - right).abs() < 1.0e-3, "{at:?}: {} and by hand {right}", t.along);
+    }
+    // In shares of the floor's light.
+    let share = |k: usize| told[k].along * std::f32::consts::PI;
+    assert!(share(2) == 0.0 && share(3) == 0.0 && share(4) == 0.0, "straight up it has it all already; round the ring and down, none");
+    assert!((share(8) - 0.318 * 0.85).abs() < 0.02, "at the front wall, the whole strip before it: {}", share(8));
+    assert!(share(9) < 0.001, "and nothing behind it: {}", share(9));
+    assert!((share(11) - 0.94).abs() < 0.02, "the disc's face a third of the way out: {}", share(11));
+    assert!(share(10) > 2.0 && share(12) > 0.25, "bright in its middle, less at its rim: {} and {}", share(10), share(12));
+    assert_eq!(told.last().map(|t| t.along), Some(0.0), "nothing outside the ship");
 }
 
 /// THE FRONT WALL HAS TWO FACES. It bows out ahead of the ring: from inside you see the face the ring's light
