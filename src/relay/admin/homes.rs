@@ -58,10 +58,10 @@ pub async fn hold(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Re
     let rules = keep(&state, held)?;
     world.lived_in.read_again();
     let ship = world.ship_plots.ship_id.clone();
-    drop(world);
     let failed = |e: rusqlite::Error| Refusal::failed(e.to_string());
     let (lives_there, theirs) = (state.db.plot_holder(&ship, &plot).map_err(failed)?, state.db.held_by(&ship, &owner).map_err(failed)?);
-    let address = plain_address(&plot);
+    let address = world.ship_plots.number(&plot).map_or_else(|| plain_address(&plot), |n| format!("Home {n}, {}", plain_address(&plot)));
+    drop(world);
     let mut words = format!("{address} is held for them.");
     if lives_there.is_some_and(|l| l != owner) {
         words.push_str(" Somebody else lives there now, and keeps it until they move.");
@@ -89,14 +89,16 @@ fn person_named(state: &RelayState, who: &str) -> Result<String, Refusal> {
     }
 }
 
-/// What the panels draw: the rules, and each held home with its address (null when this ship has no such home) and whose it is, by the
+/// What the panels draw: the rules, and each held home by its number, with its address (null when this ship has no such home) and whose it is, by the
 /// name they have here or the start of their key.
 async fn view(state: &RelayState, rules: &Rules) -> Value {
     let world = state.game_world.read().await;
     let rows = rules.held.iter().map(|h| {
         let name = state.db.current_name_for_key(&h.person).ok().flatten();
         let person = name.unwrap_or_else(|| h.person.chars().take(20).collect::<String>() + "...");
-        json!({ "home": h.home, "address": world.ship_plots.home_named(&h.home).map(|p| plain_address(&p.id)), "person": person })
+        let plot = world.ship_plots.home_named(&h.home).map(|p| p.id.as_str());
+        let home = plot.and_then(|p| world.ship_plots.number(p)).map_or_else(|| h.home.clone(), |n| n.to_string());
+        json!({ "home": home, "address": plot.map(plain_address), "person": person })
     });
     json!({ "rules": { "away_days": rules.away_days }, "held": rows.collect::<Vec<_>>() })
 }

@@ -122,8 +122,7 @@ pub fn plain_address(plot: &str) -> String {
     PlotKey::of(plot).map_or_else(|| plot.to_string(), |key| format!("{} Street {}", key.house(), key.street()))
 }
 
-/// A plot's address as a person reads it: "1 Street 17" (`maps.find.address`; the map's "Home 1, Street 17" names the
-/// home there). An id that is no cell's is given back as it is.
+/// A plot's address as a person reads it: "1 Street 17" (`maps.find.address`). An id that is no cell's is given back as it is.
 #[cfg(feature = "native")]
 pub fn address_words(plot: &str) -> String {
     PlotKey::of(plot).map_or_else(|| plot.to_string(), address_of)
@@ -194,6 +193,27 @@ pub const TAKEN: u8 = b't';
 /// A home nobody can live in yet.
 pub const SHUT: u8 = b'x';
 
+/// THE LIST OF HOMES: each home's number, the nearest to `hall` first, straight across the floor the shorter way round, to the whole
+/// square metre; of two as near, the one first in the map. `kinds`: a letter a plot; `middle`: a plot's middle, metres round and
+/// along; `round_m`: once round; `before`: the homes counted already. The website counts them the same (web/shared/home-map.js).
+pub fn numbered(kinds: &[u8], middle: impl Fn(usize) -> (f64, f64), hall: (f64, f64), round_m: f64, before: u64) -> Vec<u32> {
+    let homes = kinds.iter().enumerate().filter(|(_, k)| matches!(**k, FREE | TAKEN | SHUT)).map(|(i, _)| i);
+    let mut far: Vec<(f64, usize)> = homes
+        .map(|i| {
+            let (s, x) = middle(i);
+            let round = (s - hall.0).rem_euclid(round_m);
+            let (a, b) = (if round > round_m / 2.0 { round - round_m } else { round }, x - hall.1);
+            ((a * a + b * b).round(), i)
+        })
+        .collect();
+    far.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)));
+    let mut numbers = vec![0; kinds.len()];
+    for (n, (_, i)) in far.into_iter().enumerate() {
+        numbers[i] = (before as usize + n + 1) as u32;
+    }
+    numbers
+}
+
 /// THE MAP OF A RING'S HOMES: the ring laid flat, its measures in metres, and what each of its plots is. The
 /// map on the page Your home, the website's, and the one on the town square's floor are all drawn from it.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -215,6 +235,10 @@ pub struct RingMap {
     pub line_every: u64,
     /// The row and column of each town square: the first at Main Street.
     pub squares: Vec<(u64, u64)>,
+    /// The middle of the first town hall, metres round and along on this map: home number 1 is the nearest to it.
+    pub hall_m: (f64, f64),
+    /// How many homes the rings before this one have: its own numbers go on from there.
+    pub homes_before: u64,
     /// One letter a plot, row by row: [`FREE`], [`TAKEN`] or [`SHUT`] for a home; c for a place everybody shares, p a park,
     /// s the stairs down, r a ramp down, l an air shaft, a the herds' grass, m a meadow kept free of homes.
     pub kinds: String,
@@ -222,6 +246,7 @@ pub struct RingMap {
 
 impl RingMap {
     /// The ring `ring` of the grid `g` with nobody living on it. `open`: can people live on this cell.
+    /// Its numbers count from its middle on Main Street until the ship says where the first town hall is (`ring_plots`).
     pub fn of(rules: &crate::ship_gen::GenRules, g: &crate::ship_gen::RingGrid, ring: u64, squares: Vec<(u64, u64)>, open: impl Fn(PlotKey) -> bool) -> RingMap {
         let block = g.cells_around / g.blocks.max(1);
         let letter = |(row, col): (u64, u64), kind: CellKind| match kind {
@@ -249,8 +274,28 @@ impl RingMap {
             margin_m: g.margin_m,
             line_every: g.tram_every(rules),
             squares,
+            hall_m: (0.0, 0.0),
+            homes_before: 0,
             kinds: g.cell_kinds(rules).into_iter().map(|(cell, kind)| letter(cell, kind)).collect(),
         }
+    }
+
+    /// A row's fore edge, metres along.
+    pub fn row_x(&self, row: u64) -> f64 {
+        self.margin_m + self.path_m + (row / 2) as f64 * (2.0 * self.along_m + self.path_m) + (row % 2) as f64 * self.along_m
+    }
+
+    /// EVERY HOME'S NUMBER, plot by plot, 0 for one that is no home (the operator, 2026-12-24: "I want to be the first home in the
+    /// list closest to the town hall"). All of the ring's homes are counted, free, lived in or not open yet, so a home keeps its
+    /// number while more of the ship opens ([`numbered`]).
+    pub fn numbers(&self) -> Vec<u32> {
+        let pitch = self.block as f64 * self.around_m + self.cross_m;
+        let middle = |i: usize| {
+            let (row, col) = (i as u64 / self.cols.max(1), i as u64 % self.cols.max(1));
+            let s = (col / self.block.max(1)) as f64 * pitch + self.cross_m / 2.0 + (col % self.block.max(1)) as f64 * self.around_m;
+            (s + self.around_m / 2.0, self.row_x(row) + self.along_m / 2.0)
+        };
+        numbered(self.kinds.as_bytes(), middle, self.hall_m, (self.cols / self.block.max(1)) as f64 * pitch, self.homes_before)
     }
 
     /// The same ring with somebody living on each of `plots`; one that is no home of it changes nothing.
@@ -269,6 +314,39 @@ impl RingMap {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A HOME'S NUMBER IS ITS OWN (the operator, 2026-12-24: number 1 is the home nearest the first town hall): every home of the ship
+    /// has one, counted from there, ring after ring; and it stays the same while more of the ship opens.
+    #[cfg(feature = "native")]
+    #[test]
+    fn every_home_has_a_number_that_stays_while_the_ship_opens() {
+        let data = Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let ship = |columns: u32| {
+            let homes = Homes { columns: outward(columns), ..Homes::load(&data).expect("homes.ron") };
+            crate::ring_plots::world_ship_of(&data, &homes).expect("the world ship")
+        };
+        let (few, more) = (ship(2), ship(24));
+        let of = |s: &crate::ship_structure::ShipStructure| s.rings.iter().map(RingMap::numbers).collect::<Vec<_>>();
+        let numbers = of(&few);
+        assert_eq!(numbers, of(&more), "opening twenty-two more columns of homes changes no number");
+        let mut seen: Vec<u32> = numbers.iter().flatten().copied().filter(|n| *n > 0).collect();
+        seen.sort_unstable();
+        assert_eq!(seen, (1..=32_010).collect::<Vec<u32>>(), "every home of both rings has one");
+        assert_eq!(numbers[1].iter().filter(|n| **n > 0).min(), Some(&16_006), "the second ring goes on from the first");
+        for ship in [&few, &more] {
+            let plots = crate::ship_structure::ShipPlots::of_ship(ship);
+            assert_eq!(plots.home_named("1").map(|p| p.id.as_str()), Some("r0-33-0"), "home number 1 is the nearest to the first town hall");
+            assert_eq!(plots.nearest_first().next().map(|p| p.id.as_str()), Some("r0-33-0"), "and is given out first");
+            for p in plots.nearest_first().filter(|p| PlotKey::of(&p.id).is_some()) {
+                let n = plots.number(&p.id).expect("a home has a number");
+                assert_eq!(plots.home_named(&n.to_string()).map(|q| &q.id), Some(&p.id));
+            }
+            assert_eq!(plots.number("park-r0-31-1"), None, "a park has none");
+        }
+        let far = numbers[0].iter().position(|n| *n == 16_005).expect("the last of the first ring") as u64;
+        let map = &few.rings[0];
+        assert_eq!(crate::ship_structure::ShipPlots::of_ship(&few).home_named("16005").map(|p| p.id.as_str()), None, "a home nobody can live in yet is not found: row {}, column {}", far / map.cols, far % map.cols);
+    }
 
     /// THE MAP OF THE SHIP AS IT STANDS: a letter for each of a ring's plots; the homes people can live in and no
     /// others free; the shared places, and the town square among them, everybody's; and nobody living anywhere until

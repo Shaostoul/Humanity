@@ -79,7 +79,7 @@ function page(open = null) {
 }
 
 /** A small ring, the letters as the server gives them: row 0 has a free home, a lived in one, one not ready and a park. */
-const MAP = { ring: 0, rows: 4, cols: 4, block: 4, along_m: 34, around_m: 55, path_m: 6, cross_m: 8, margin_m: 0, line_every: 1, squares: [[1, 0]], kinds: "htxp" + "ctxx" + "htxx" + "xxxx" };
+const MAP = { ring: 0, rows: 4, cols: 4, block: 4, along_m: 34, around_m: 55, path_m: 6, cross_m: 8, margin_m: 0, line_every: 1, squares: [[1, 0]], hall_m: [20, 60], homes_before: 0, kinds: "htxp" + "ctxx" + "htxx" + "xxxx" };
 const answer = (more) => ({ type: "game_home", plot: null, starts: [], map: MAP, ...more });
 function signedIn(more) {
   const p = page();
@@ -100,7 +100,8 @@ test("it asks for the ring once signed in, and shows nothing until there is a ma
   p.say(answer({ map: { ...MAP, kinds: "h" } }));
   assert.strictEqual(p.box.hidden, true, "letters that do not cover the ring");
   for (const squares of [undefined, [], [[4, 0]]]) p.say(answer({ map: { ...MAP, squares } }));
-  assert.strictEqual(p.box.hidden, true, "no town square on the ring");
+  for (const more of [{ hall_m: undefined }, { hall_m: [1] }, { homes_before: -1 }]) p.say(answer({ map: { ...MAP, ...more } }));
+  assert.strictEqual(p.box.hidden, true, "no town square on the ring, or nowhere to count its homes from");
   assert.strictEqual(p.tip.textContent, "", "the page's tip promises no map");
   p.say(answer());
   assert.strictEqual(p.box.hidden, false);

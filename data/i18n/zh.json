@@ -22549,7 +22549,6 @@
       "guide_there": "你到了：{{place}}",
       "hangar_n": "{{n}} 号机库",
       "hangar_ring": "{{n}} 号机库，环舱 {{ring}}",
-      "home_n": "{{n}} 号住家，{{street}}",
       "kind_hangar": "机库",
       "kind_home": "住家",
       "kind_in": "{{kind}}，{{place}}",
@@ -26519,6 +26518,11 @@
       "width_full": "全宽",
       "width_hint": "页面的文字和方框最宽有多宽，以像素为单位。0 表示占满窗口。"
     }
+  },
+  "home_map": {
+    "home_n": "{{n}} 号住宅",
+    "home_n_hint": "它在全船住宅名单上的编号。1 号离第一个市政厅最近。",
+    "home_number": "住宅编号"
   },
   "home_outside": {
     "as_built": "建好时的样子",
@@ -49171,7 +49175,6 @@
         "guide_there": "fe58e3",
         "hangar_n": "2af550",
         "hangar_ring": "ea1602",
-        "home_n": "0a57dc",
         "kind_hangar": "88af99",
         "kind_home": "f50efc",
         "kind_in": "51438d",
@@ -53141,6 +53144,11 @@
         "width_full": "a5ff23",
         "width_hint": "42faa4"
       }
+    },
+    "home_map": {
+      "home_n": "e83e24",
+      "home_n_hint": "fce372",
+      "home_number": "501aa6"
     },
     "home_outside": {
       "as_built": "c876b5",

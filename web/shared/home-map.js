@@ -43,7 +43,7 @@
     const cross = m.cross_m, pitchS = per * m.around_m + cross;
     return {
       ring: m.ring || 0, rows, cols, per, pairs, blocks, along: m.along_m, around: m.around_m, path: m.path_m,
-      cross, pitchX, pitchS, margin: m.margin_m || 0, kinds: m.kinds, squares: m.squares, line: m.line_every || 0,
+      cross, pitchX, pitchS, margin: m.margin_m || 0, kinds: m.kinds, squares: m.squares, line: m.line_every || 0, hall: m.hall_m, before: m.homes_before,
       C: blocks * pitchS, L: 2 * (m.margin_m || 0) + pairs * pitchX + m.path_m, streets: pairs + 1, numbers: cols * 2,
     };
   }
@@ -86,6 +86,27 @@
     const m = ((d % p.C) + p.C) % p.C;
     return m > p.C / 2 ? m - p.C : m;
   }
+
+  /** EVERY HOME'S NUMBER on the ship's list, plot by plot, 0 for one that is no home: the home nearest the middle of the first town
+   *  hall is number 1, straight across the floor the shorter way round, to the whole square metre; of two as near, the one first in
+   *  the map. All of the ring's homes count, free or not, as the ship counts them (humanity_ship::home_cells::numbered). */
+  function numbered(p) {
+    if (p.nth) return p.nth;
+    const far = [];
+    for (let i = 0; i < p.kinds.length; i++) {
+      if (HOMES[p.kinds[i]] === undefined) continue;
+      const m = middle(p, i), a = round(p, m.s - p.hall[0]), b = m.x - p.hall[1];
+      far.push([Math.round(a * a + b * b), i]);
+    }
+    far.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    p.nth = new Uint32Array(p.kinds.length);
+    far.forEach(([, i], n) => { p.nth[i] = p.before + n + 1; });
+    p.last = p.before + far.length;
+    return p.nth;
+  }
+  const homeNumber = (p, i) => numbered(p)[i];
+  /** The home of that number, or -1 when this ring has none. */
+  const homeNumbered = (p, n) => (n > 0 ? numbered(p).indexOf(n) : -1);
 
   /** Metres on foot from a plot to the nearest town square: along its street to the cross path the square stands on, then along that. */
   function walkMetres(p, i) {
@@ -534,7 +555,7 @@
 
   const api = {
     SHARED, FREE, TAKEN, MINE, SHUT, WHOLE, STREETS, ONE, KINDS, WALK_M_S,
-    makePlan, address, plotAt, idOf, plotOfId, middle, round, walkMetres, walkMinutes, states, count, nextFree, freeOnStreet, nearestFree, nearestSquare, step, offer,
+    makePlan, address, plotAt, homeNumber, homeNumbered, idOf, plotOfId, middle, round, walkMetres, walkMinutes, states, count, nextFree, freeOnStreet, nearestFree, nearestSquare, step, offer,
     makeView, scales, toBox, toRing, plotUnder, settle, houseParts, grain, cloud, draw,
   };
   if (typeof module === 'object' && module && module.exports) module.exports = api;

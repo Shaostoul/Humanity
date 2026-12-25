@@ -16,7 +16,7 @@ function answers() {
   for(const c of [0,14])kinds=kinds.slice(0,3*cols+c)+'c'+kinds.slice(3*cols+c+1);
   // The first in five homes is lived in, some of the rest are not ready yet.
   kinds=[...kinds].map((k,i)=>k!=='h'?k:i%5===2?'t':i%11===4?'x':k).join('');
-  const ring={ring:0,rows,cols,block:4,along_m:34,around_m:55,path_m:6,cross_m:7.987,margin_m:2.5,line_every:3,squares:[[3,0],[3,14]],kinds};
+  const ring={ring:0,rows,cols,block:4,along_m:34,around_m:55,path_m:6,cross_m:7.987,margin_m:2.5,line_every:3,squares:[[3,0],[3,14]],hall_m:[21.5,118.25],homes_before:40,kinds};
   const mine={street:2,number:9};
   const p=M.makePlan(ring),st=M.states(p,M.plotAt(p,2,9));
   const r6=(v)=>+v.toFixed(6),r=(a)=>a.map(r6);
@@ -32,6 +32,7 @@ function answers() {
    ring,mine,
    standings:Array.from(st).join(''),
    homes:homes.map(i=>({i,id:M.idOf(p,i),address:M.address(p,i),middle:r([M.middle(p,i).s,M.middle(p,i).x]),walk_m:r6(M.walkMetres(p,i)),minutes:M.walkMinutes(p,i)})),
+   numbers:Array.from({length:rows*cols},(_,i)=>M.homeNumber(p,i)),
    none:[[0,1],[1,2],[5,1],[6,1],[2,0],[2,49]],
    free:from.map(([street,number])=>({street,number,next:M.nextFree(p,st,street,number,1),before:M.nextFree(p,st,street,number,-1),list:M.freeOnStreet(p,st,street,number,5)})),
    nearest:[[0,100],[700,20],[1400,250]].map(([a,b])=>({s:a,x:b,i:M.nearestFree(p,st,a,b)})),nearest_square:M.nearestSquare(p,st),
@@ -52,6 +53,14 @@ if (process.argv.includes("--write")) {
   const plan = M.makePlan(kept.ring);
 
   test("the map gives the answers the app gives", () => assert.deepStrictEqual(JSON.parse(JSON.stringify(answers())), kept));
+
+  test("a home's number finds it again, and a plot that is no home has none", () => {
+    const homes = [...kept.ring.kinds].filter((k) => "htx".includes(k)).length;
+    const seen = kept.numbers.filter((n) => n > 0).sort((a, b) => a - b);
+    assert.deepStrictEqual(seen, Array.from({ length: homes }, (_, i) => kept.ring.homes_before + 1 + i), "every home has one number, and they go on from the ring before");
+    kept.numbers.forEach((n, i) => { if (n) assert.equal(M.homeNumbered(plan, n), i); else assert.ok(!"htx".includes(kept.ring.kinds[i])); });
+    for (const n of [0, -1, kept.ring.homes_before, kept.ring.homes_before + homes + 1]) assert.equal(M.homeNumbered(plan, n), -1);
+  });
 
   test("every plot of the ship's ring has an address of its own, there and back", () => {
     const p = M.makePlan({ ...kept.ring, rows: 72, cols: 252, squares: [[35, 0]], kinds: "h".repeat(72 * 252) });

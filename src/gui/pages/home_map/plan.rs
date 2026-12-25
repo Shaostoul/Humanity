@@ -56,6 +56,10 @@ pub struct Ring {
     pub line_every: usize,
     /// The row and column of each town square: the first at Main Street, the rest evenly round the ring.
     pub squares: Vec<(usize, usize)>,
+    /// The middle of the first town hall, metres round and along: home number 1 is the nearest to it.
+    pub hall_m: (f64, f64),
+    /// How many homes the rings before this one have.
+    pub homes_before: u64,
     /// One letter a plot, row by row: h a free home, t one somebody lives in, x one nobody can live
     /// in yet; c a shared place, p a park, s stairs, r a ramp, l a shaft, a pasture.
     pub kinds: String,
@@ -164,6 +168,8 @@ pub struct Plan {
     /// The floor's way round, metres, and its length along the ship.
     pub round_m: f64,
     pub long_m: f64,
+    /// Each plot's number on the ship's list of homes, 0 for one that is no home.
+    homes: Vec<u32>,
 }
 
 impl Plan {
@@ -175,7 +181,7 @@ impl Plan {
         let (blocks, pairs) = (ring.cols / ring.block, ring.rows / 2);
         let pitch_x = 2.0 * ring.along_m + ring.path_m;
         let pitch_s = ring.block as f64 * ring.around_m + ring.cross_m;
-        Some(Plan {
+        let mut plan = Plan {
             blocks,
             pairs,
             streets: pairs + 1,
@@ -185,7 +191,10 @@ impl Plan {
             round_m: blocks as f64 * pitch_s,
             long_m: 2.0 * ring.margin_m + pairs as f64 * pitch_x + ring.path_m,
             said: ring,
-        })
+            homes: Vec::new(),
+        };
+        plan.homes = humanity_ship::home_cells::numbered(plan.said.kinds.as_bytes(), |i| plan.middle(i), plan.said.hall_m, plan.round_m, plan.said.homes_before);
+        Some(plan)
     }
 
     pub fn plots(&self) -> usize {
@@ -230,6 +239,21 @@ impl Plan {
         let (r, c) = self.row_col(i);
         let key = PlotKey::at(self.said.ring.into(), r as u64, c as u64, self.said.cols as u64);
         Address { street: key.street() as usize, number: key.house() as usize }
+    }
+
+    /// Plot `i`'s number on the ship's list of homes, 1 for the home nearest the first town hall; None for a plot that is no home.
+    pub fn home_number(&self, i: usize) -> Option<u32> {
+        self.homes.get(i).copied().filter(|n| *n > 0)
+    }
+
+    /// The home of that number; None where this ring has none.
+    pub fn home_numbered(&self, n: u32) -> Option<usize> {
+        self.homes.iter().position(|&m| m == n && n > 0)
+    }
+
+    /// The numbers of this ring's homes, the lowest and the highest.
+    pub fn home_numbers(&self) -> (u32, u32) {
+        (self.said.homes_before as u32 + 1, self.homes.iter().copied().max().unwrap_or(0))
     }
 
     /// The plot at an address; None where the ring has none (the first and last street have one side).

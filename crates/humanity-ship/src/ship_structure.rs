@@ -1000,9 +1000,10 @@ pub struct ShipPlots {
     pub door_zones: Vec<(String, String)>,
     /// Where each plot stands in `plots` and `door_zones`, by its id: a ring with every column open has 16,571.
     by_id: std::collections::HashMap<String, usize>,
-    /// THE LIST OF HOMES, in the order they are given out: where each stands in `plots`, the nearest to the first town hall
-    /// first (straight across the floor, from middle to middle; the file's order on a tie). Its first is home number 1. The file's own order on a ship
-    /// without a town hall.
+    /// Each plot's number on the list of homes (`RingMap::numbers`), 0 for a park.
+    numbers: Vec<u32>,
+    /// The order homes are given out in: where each stands in `plots`, by its number, home number 1 first, and what has none last. The file's
+    /// own order on a ship without its rings' maps.
     nearest_first: Vec<usize>,
     /// `ShipStructure::rings`.
     pub rings: Vec<crate::home_cells::RingMap>,
@@ -1058,16 +1059,16 @@ impl ShipPlots {
             .collect();
         let door_zones = ship.plots.iter().map(|p| (p.id.clone(), p.door.zone.clone())).collect();
         let by_id = ship.plots.iter().enumerate().map(|(i, p)| (p.id.clone(), i)).collect();
+        let rings: Vec<_> = ship.rings.iter().map(|m| (m, m.numbers())).collect();
+        let number = |id: &str| {
+            let key = crate::home_cells::PlotKey::of(id)?;
+            let (map, of) = rings.iter().find(|(m, _)| m.ring == key.ring)?;
+            of.get((key.row * map.cols + key.column(map.cols)?) as usize).copied()
+        };
+        let numbers: Vec<u32> = ship.plots.iter().map(|p| number(&p.id).unwrap_or(0)).collect();
         let mut nearest_first: Vec<usize> = (0..ship.plots.len()).collect();
-        if let Some(hall) = ship.first_town_hall() {
-            let far = |i: &usize| {
-                let p = &ship.plots[*i];
-                let (x, z) = (f64::from(p.origin.0 + p.size.0 / 2.0) - hall.0, f64::from(p.origin.2 + p.size.2 / 2.0) - hall.1);
-                x * x + z * z
-            };
-            nearest_first.sort_by(|a, b| far(a).total_cmp(&far(b)));
-        }
-        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones, by_id, nearest_first, rings: ship.rings.clone() }
+        nearest_first.sort_by_key(|&i| if numbers[i] == 0 { u32::MAX } else { numbers[i] });
+        ShipPlots { ship_id: ship.id.clone(), ship_hash: ship.ship_hash(), plots, guest_spawn: ship.guest_spawn(), wake: Vec::new(), door_zones, by_id, numbers, nearest_first, rings: ship.rings.clone() }
     }
 
     /// A plot by id.
@@ -1075,17 +1076,22 @@ impl ShipPlots {
         self.plots.get(*self.by_id.get(id)?)
     }
 
-    /// Every plot, the nearest to the first town hall first: the order homes are given out in.
+    /// Every plot, by its number on the list of homes: the order homes are given out in.
     pub fn nearest_first(&self) -> impl Iterator<Item = &PlotArrival> {
         self.nearest_first.iter().filter_map(|&i| self.plots.get(i))
     }
 
-    /// The home `name` means: its number on the list of homes, 1 for the nearest to the first town hall; or its address, "2 Street 18".
-    /// None for a park, and for one this ship does not have.
+    /// A plot's number on the list of homes, 1 for the home nearest the first town hall; None for a park.
+    pub fn number(&self, id: &str) -> Option<u32> {
+        self.numbers.get(*self.by_id.get(id)?).copied().filter(|n| *n > 0)
+    }
+
+    /// The home `name` means: its number on the list of homes, or its address, "2 Street 18".
+    /// None for a park, and for a home nobody can live in yet or this ship does not have.
     pub fn home_named(&self, name: &str) -> Option<&PlotArrival> {
         let home = |p: &&PlotArrival| crate::home_cells::PlotKey::of(&p.id).is_some();
-        match name.trim().parse::<usize>() {
-            Ok(n) => self.nearest_first().filter(home).nth(n.checked_sub(1)?),
+        match name.trim().parse::<u32>() {
+            Ok(n) => self.plots.get(self.numbers.iter().position(|&m| m == n && n > 0)?),
             Err(_) => self.plot(&crate::home_cells::PlotKey::named(name)?.to_string()).filter(home),
         }
     }
@@ -1151,7 +1157,7 @@ pub fn zone_origin(ship: &Option<ShipStructure>, idx: usize) -> Vec3 {
 impl ShipStructure {
     /// The middle of the ship's first town hall, along the ring and round it in ship metres: the rooms of that type in the first zone that
     /// has any. The town centres stand in the ship file's order, Main Street's first.
-    fn first_town_hall(&self) -> Option<(f64, f64)> {
+    pub(crate) fn first_town_hall(&self) -> Option<(f64, f64)> {
         let middle = |z: &ShipZone| {
             let halls: Vec<_> = z.body.zones.iter().filter(|r| r.room_type.as_deref() == Some("town_hall")).collect();
             let ends = |lo: fn(&crate::home_structure::Zone) -> f32, wide: fn(&crate::home_structure::Zone) -> f32| {

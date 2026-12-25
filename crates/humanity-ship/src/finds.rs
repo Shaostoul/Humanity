@@ -261,9 +261,10 @@ fn door_street(ship: Zones, plot: &crate::ship_structure::Plot) -> String {
     ship.index_of(&plot.door.zone).map(|i| &ship.ship.zones[i]).map(|z| zone_words(&z.id, &z.label)).unwrap_or_default()
 }
 
-/// A home's address: its number on the street its door opens on, and that street's words ("Home 1, Street 16").
+/// A home's address: its number on the street its door opens on, and that street's words ("1 Street 16"). Never "Home 1", which is
+/// its number on the list of all homes (`ShipPlots::number`).
 pub fn address<'a>(ship: impl Into<Zones<'a>>, plot: &crate::ship_structure::Plot) -> String {
-    humanity_core::i18n::tf("maps.find.home_n", &[("n", &house_number(&plot.id)), ("street", &door_street(ship.into(), plot))])
+    humanity_core::i18n::tf("maps.find.address", &[("n", &house_number(&plot.id)), ("street", &door_street(ship.into(), plot))])
 }
 
 /// A park's or a commons' name, for a plot that stands on a shared cell

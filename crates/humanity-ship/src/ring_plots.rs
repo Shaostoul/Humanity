@@ -388,6 +388,16 @@ pub fn of_plan(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &Sha
     ship.stand = Some(homes.stand);
     ship.validate()?;
     ship.rings = ring_maps(plan, rules, shared, &ship);
+    // The homes are counted from the first town hall, ring after ring.
+    let hall = ship.first_town_hall().zip(ship.plots.first().and_then(|p| Some((p.origin.0, PlotKey::of(&p.id)?.row))));
+    let mut before = 0;
+    for map in &mut ship.rings {
+        if let Some(((x, z), (corner, row))) = hall {
+            map.hall_m = (z + map.cross_m / 2.0, x - f64::from(corner) + map.row_x(row));
+        }
+        map.homes_before = before;
+        before += map.kinds.bytes().filter(|k| matches!(*k, FREE | SHUT)).count() as u64;
+    }
     Ok(ship)
 }
 
