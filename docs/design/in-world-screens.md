@@ -217,7 +217,7 @@ it into a variant once, when the surface is created:
 |---|---|---|
 | `inventory` or `page:inventory` | a native page (any `gui::dispatch::page_id`) | the surface itself, through `draw_tool_page` |
 | `watch:<stream id>` | an MJPEG live stream (the Watch page's decoder); the id is the publisher's registered name, lower case | `engine::screens::live::LiveProvider` (rung 3, shipped) |
-| `camera:<machine instance id>` | the game world from a placed camera post's pose | `engine::screens::camera::CameraProvider` (rung 3, shipped) |
+| `camera:<machine instance id>` | the game world from a placed camera post's pose, the ship's own cameras included (below, "The ship's cameras") | `engine::screens::camera::CameraProvider` (rung 3, shipped) |
 | `video:<path>` | a WebM clip through the purpose-built player | the video provider (rung 5) |
 | `web:<url>` | the readable web view, when `readable_web` is on | the web provider (rung 6) |
 
@@ -573,6 +573,107 @@ EVERY surface with a provider, framed or not, before the framing loop: a clip
 keeps sounding from its screen while the player faces away, so its volume
 and pan must follow the listener every frame, independent of the framing
 budget. A provider with nothing to place leaves the default no-op.
+
+## The ship's cameras (operator, 2026-12-23; the cameras are placed, the rest is planned)
+
+> Could we setup a livestream of the town center from some physical camera in game of the map? Then we can simulate at least 1 town hall worth of activity. We could expand this to high traffic hangar door entrances. What other cool places could we put a livestream that'll have AI/human activity?
+
+**What there was already.** A placed camera, a screen showing it, the choice in a screen's cog and the
+budget (above): all of it built for a camera and a screen in the same home. Nothing of it had stood in the
+ship's public places, and one thing it takes for granted fails there: see "What a camera far away needs".
+
+### The cameras
+
+Each is a row of `data/machines/ship.ron` ("THE SHIP'S CAMERAS"), of one of three types in
+`data/machines/catalog.ron`: `camera_post` (eye height), `camera_small` (high on a wall) and `camera_mast`
+(14 m). The type holds the tilt and the lens, the row where it stands and which way it turns. Its name is
+`ship_cameras.<id>` in `data/i18n/en.json`, and the cog lists the ship's cameras by it, before the
+household's own posts. A small red lamp by each says that it films.
+
+**On a cable, never on a radio (operator, 2026-12-24:** "All systems must be wired+shielded to protected hostile
+alien intrusion."**).** A radio can be listened to and spoken to from outside; a cable only by whoever stands at
+it. So each camera has a cable of glass fibre (`fiber_om4`), which gives nothing off, laid 0.3 m under the floor
+to a steel box that locks: on the town hall's wall under the square's screen for the square's two cameras and
+that screen, and on the mess hall's wall under its camera. The cables are rows of `connections` in
+`data/machines/ship.ron` with `under_floor: true`, which is new: every other run goes over a room, under its
+ceiling, and a square has none. What shows is the box and the short ends that come up out of the floor. The same
+test that keeps the cameras off gardens holds that each has its cable.
+
+| Camera | Where | What it sees | State |
+|---|---|---|---|
+| `camera_square` | a mast at the square's end by the homes, 14 m up, looking down 48 degrees | the whole floor map, the town hall's side, the tram's stop, Main Street | placed |
+| `camera_fountain` | a post by the town hall's main door, 1.65 m | the whole fountain, its water leaning to the right; behind it the tram's stop, the map's end and Main Street | placed |
+| `camera_mess_hall` | the Commons, on the wall between two windows, 2.8 m | the kitchen, the serving counter, the tables between | placed |
+| The tram's front window | rides in the car | the tunnel, its lamps and the platforms coming | needs a camera that rides (rung 4) |
+| The hangar deck | a hall's way out | craft coming and going | not yet: the halls are drawn as the ship's shape, no place a machine can stand in, and no craft moves in them (crowd-simulation.md, "The busy hangar feed") |
+| An animal shed | the ring's herds | sheep, goats and cows | not yet: the ring's herds are counts with no bodies; hens live only at homes, which no public camera films. A household can stand a post by its own hens today |
+| The open bow, the gap between the rings | outside | the ship going ahead, a ring turning past the other | not yet: a machine stands only in a place aboard, and a camera's picture has no planet or sun in it (above, "The camera budget") |
+
+**Nobody's garden.** A lens on the town hall's roof wide enough for the 49 m map also shows the garden of the
+home beside the square, 13 lines tall for a person in it, at every height up to 25 m (worked out 2026-12-23).
+So the mast stands at the other end and looks away from the homes, across the map to Main Street. The rule is
+a test (`the_ships_cameras_film_public_places_and_no_garden_close_by`): nobody in a garden is more than 12 of a
+camera's 360 lines tall, which is somebody across a wide street. Names are never in a camera's picture.
+
+**The fountain's camera looks along the ship, not round it.** Water thrown up in the ring comes down to
+spinward ([home-grid.md](home-grid.md) 11.9), which is seen from the side and not from in front or behind.
+From its post the 5 m jet is about 165 of the picture's 360 lines tall and lands about 22 dots to the right
+of the nozzle, with a straight rod behind it to compare (worked out 2026-12-23, not seen yet). The mast sees the
+fountain beside the map, and never through it.
+
+**The screens.** `square_screen_1`, 100 inches, on the town hall's wall by its main door, shows the square from
+the mast. The recreation room's screen in the Commons shows it too once rung 2 is in. A home shows any of them
+on any of its screens: the build editor, the screen's cog, "A camera".
+
+### What a camera far away needs
+
+A camera draws the list of things made for the player's own eye. Next to the camera that is the same
+picture; from a home or the Commons, 300 m away or more, it is not:
+
+| Missing from the picture | Why | Whose file |
+|---|---|---|
+| People: crew and players | the server sends whoever is within 250 m of you, and nobody else | the relay's `game_interest.rs` |
+| The street's ground behind you | the ship's surface is made for where you look | `engine/zone_view.rs` |
+| Lamps at night | the 256 lamps nearest you are kept | `engine/frame_world_passes.rs` |
+| The floor map and its suns, the tram, near plants | each is drawn by its distance from you | `engine/floor_map.rs`, `map_suns.rs`, `trams.rs`, `plot_gardens.rs` |
+| The rows of homes behind | drawn once a frame, for you only | `engine/plot_copies.rs` |
+
+One answer serves them all: **a camera whose screen you see is a second eye.** `frame_surfaces` already knows
+which cameras run (at most four). It keeps their places, and each of the above asks "is this near, or in view
+of, any eye" where it asks about the player today. With no camera screen in view there is one eye and nothing
+costs more. The town's people (crowd-simulation.md, "One town's day", on its own branch on 2026-12-24) already
+ask every eye this way, and each computer works them out for itself, so they are the first thing a far screen
+will show; their list of eyes is the one for all of these to read. For the crew and the players, the server is told the ids of the cameras a person watches (`game_watch_cameras`, at most four,
+only the ship's own) and counts whoever is near one of them as in view: it can tell nobody anything that a
+person standing in that public place would not see.
+
+### What it costs, and the limit
+
+- **One camera:** ten pictures a second of 640 x 360, so at 60 frames a second every sixth frame draws a second
+  view. Estimated at 4 ms of graphics time a picture, a quarter of the 17 ms measured for 1280 x 720 on
+  2026-09-18 in the first home; the square is a different scene, so it is measured there before this lands.
+- **Four at once, and never two in one frame.** The four nearest screens with a picture of their own (cameras,
+  videos, the web) within 40 m run; one camera is drawn a frame, the longest waiting first. So the worst frame
+  pays for one picture whether one camera runs or four, and four together make two frames in three pay it.
+- **Past the limit** a screen keeps its last picture and says nothing, which reads as a broken camera. Rung 3
+  puts a line under the picture: "Paused: four screens play at once. Come closer to this one."
+- Nothing is recorded, kept or sent: each computer draws its own picture of the world it already has.
+
+### The rungs
+
+1. **The cameras, their names in the cog, the square's screen** (data and the cog's list: written 2026-12-23).
+   Checked by a picture from each camera and the cost of one and of four, standing on the square.
+2. **The second eye**, in the app and on the server: the square seen from the Commons and from a home, with its
+   people, its lamps and its map. Then the recreation room's screen changes to the square.
+3. **The line under a paused picture**, and the cameras in turn: a screen set to "The ship's cameras" shows each
+   for a while (`cameras:ship`, the seconds in data).
+4. **The tram's front window**: a camera that rides a car, its place worked out from the tram's clock.
+5. **The hangar's way out, the herds, the bow and the gap between the rings**, each when its place exists (the table above).
+
+**A stream on the website** is another thing, and possible: somebody's own computer has to draw it, since
+the server has no graphics card. Go Live sends that computer's screen today, so a second PC standing in the
+square can be watched on the Watch page now. A "Ship's camera" source in Go Live, which streams one camera
+while its owner plays elsewhere, would be the proper way; it is not planned until the operator asks.
 
 ## Video sources (rung 5, integration)
 
