@@ -499,6 +499,7 @@ fn snapshot_home_map() {
         ("home_map", plan::WHOLE, Day::Settled),
         ("home_map_streets", plan::STREETS, Day::Settled),
         ("home_map_one", plan::ONE, Day::Settled),
+        ("home_map_before", plan::WHOLE, Day::Before),
         ("home_map_first_day", plan::STREETS, Day::First),
         ("home_map_bunk", plan::WHOLE, Day::BunksLeft),
         ("home_map_list", plan::STREETS, Day::OnTheList),
@@ -521,6 +522,7 @@ fn snapshot_home_map_phone() {
     let pictures = [
         ("home_map_phone", plan::WHOLE, Day::Settled),
         ("home_map_phone_streets", plan::STREETS, Day::Settled),
+        ("home_map_phone_before", plan::WHOLE, Day::Before),
         ("home_map_phone_bunk", plan::WHOLE, Day::BunksLeft),
         ("home_map_phone_list", plan::WHOLE, Day::OnTheList),
     ];

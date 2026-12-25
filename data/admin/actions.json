@@ -906,6 +906,32 @@
       "run": "here"
     },
     {
+      "id": "channels.pinned_text",
+      "label": "Write the text pinned at the top of a channel",
+      "description": "What everybody sees first in a channel: what it is for and how to use it. It stays above the messages, and each person can fold it. Empty takes it away. At most 1,000 characters.",
+      "category": "channels",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "channel", "label": "The channel (its id, as in the list)", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "text", "label": "The text (empty: none)", "kind": "text", "required": false, "max_len": 1000 }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "channels.keep",
+      "label": "Choose how long a channel keeps its messages",
+      "description": "In minutes: 60 is an hour, 1440 a day, 525600 a year, 0 forever, and -1 as long as the server. Leave the channel empty to set the server's own time, which every channel without one follows. Older messages are deleted at once and cannot be brought back; pinned ones stay.",
+      "category": "channels",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        { "name": "channel", "label": "The channel (its id, as in the list; empty: the whole server)", "kind": "text", "required": false, "max_len": 64 },
+        { "name": "minutes", "label": "Keep messages for, in minutes", "kind": "number", "required": true, "min": -1, "max": 5256000 }
+      ],
+      "run": "here"
+    },
+    {
       "id": "channels.readonly",
       "label": "Let only moderators and admins post in a channel, or members again",
       "description": "A shortcut for Who can post: switches a channel between Moderators and admins and Members. Who can read stays as it is.",
@@ -929,50 +955,17 @@
       "chat": "/channel-reorder {name} {position}"
     },
     {
-      "id": "channels.category",
-      "label": "Put a channel in a category",
-      "description": "Group a channel under a category heading.",
+      "id": "channels.heading",
+      "label": "Put a channel under a heading",
+      "description": "Rooms under the same heading stand together in the list, below the rooms without one. Empty: no heading.",
       "category": "channels",
       "role": "admin",
       "danger": "safe",
       "inputs": [
-        { "name": "channel", "label": "The channel", "kind": "text", "required": true, "max_len": 24 },
-        { "name": "category", "label": "The category", "kind": "text", "required": true, "max_len": 40 }
+        { "name": "channel", "label": "The channel (its id, as in the list)", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "heading", "label": "The heading (empty: none)", "kind": "text", "required": false, "max_len": 40 }
       ],
-      "chat": "/channel-category {channel} {category}"
-    },
-    {
-      "id": "channels.category_create",
-      "label": "Create a category",
-      "description": "A heading channels can be grouped under.",
-      "category": "channels",
-      "role": "admin",
-      "danger": "safe",
-      "inputs": [ { "name": "name", "label": "Name", "kind": "text", "required": true, "max_len": 40 } ],
-      "chat": "/category-create {name}"
-    },
-    {
-      "id": "channels.category_rename",
-      "label": "Rename a category",
-      "description": "Give a category heading a new name.",
-      "category": "channels",
-      "role": "admin",
-      "danger": "safe",
-      "inputs": [
-        { "name": "old", "label": "Its name now", "kind": "text", "required": true, "max_len": 40 },
-        { "name": "new", "label": "Its new name", "kind": "text", "required": true, "max_len": 40 }
-      ],
-      "chat": "/category-rename {old} {new}"
-    },
-    {
-      "id": "channels.category_delete",
-      "label": "Delete a category",
-      "description": "Remove a category heading. Its channels stay, ungrouped.",
-      "category": "channels",
-      "role": "admin",
-      "danger": "caution",
-      "inputs": [ { "name": "name", "label": "Name", "kind": "text", "required": true, "max_len": 40 } ],
-      "chat": "/category-delete {name}"
+      "run": "here"
     },
 
     {

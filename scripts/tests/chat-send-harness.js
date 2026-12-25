@@ -45,7 +45,7 @@ function fakeStorage() {
 
 /** The two modules chat-groups-p2p.js imports: a group message's submission carries its plaintext. */
 const STAND_INS = {
-  "/shared/pq-object.js": { buildGroupMsgV1: async ({ plaintext }) => ({ objectId: "built", submission: { object_type: "group_msg_v1", plaintext } }) },
+  "/shared/pq-object.js": { buildGroupMsgV1: async ({ groupId, plaintext }) => ({ objectId: "built", submission: { object_type: "group_msg_v1", group: groupId, plaintext } }) },
   "/shared/vendor/noble-pq.bundle.js": { blake3: { create: () => ({ update() { return this; }, digest: () => new Uint8Array(32) }) } },
 };
 
@@ -94,7 +94,7 @@ function loadChat(opts = {}) {
   };
   const files = ["shared/safe-markup.js", "shared/i18n-en.js", "shared/i18n.js", "shared/events.js", "shared/roles.js", "shared/friend-pass.js", "shared/reach.js", "shared/block.js",
     "shared/strict-json.js", "shared/key-store.js", "chat/crypto.js", "chat/chat-dm-store.js", "chat/view/timestampPill.js", "chat/view/messageRow.js",
-    "shared/key-card.js", "shared/chat-access.js", "shared/chat-links.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
+    "shared/key-card.js", "shared/chat-access.js", "shared/room-headings.js", "shared/chat-links.js", "shared/chat-commands.js", "shared/message-links.js", "shared/names.js", ...MEMBER_SCRIPTS, "chat/app.js", "chat/chat-my-name.js", "chat/chat-messages.js", "chat/chat-dms.js", "chat/chat-social.js",
     "chat/chat-groups-p2p.js", "shared/notify-rules.js", "chat/chat-notify.js", "chat/chat-ui.js"];
   for (const rel of files) {
     if (opts.withoutUi && rel === "chat/chat-ui.js") continue;

@@ -7366,7 +7366,7 @@ he noticed the "2+ hour task".
 
 ## BUG-245: the invite links always name united-humanity.us, whichever server they are for (FIXED 2026-11-04, found 2026-11-03)
 
-**Recorded** in `docs/design/chat-channels.md` section 9 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
+**Recorded** in `docs/design/chat-channels.md` section 12 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
 - **FIXED (2026-11-04): both show and copy the server's own chat address, `https://<the server>/chat`, the way Copy link builds a room's.** `src/gui/pages/chat/channel_link.rs` `invite_address` (the server's origin from `server_origin`, as the app dials it, and whether its host is public by `is_public_host`, the rules shared with the website's `web/shared/chat-links.js`) and `copy_invite_link`, which copies it and says so through the same words as Copy link (`chat.copy_link_done`, or `chat.copy_link_done_private` for a server with no public address: copied all the same, the notice saying it opens only on this computer or its home network). Server Settings draws the address, a line under it for a server with no public address (`chat.invite_private`), and the same button. Words by key (`chat.copy_invite_link` and its hint, `chat.invite_link_label`); the hint keeps the old tooltip's note that an invite-only server also needs a one-time code from an admin.
   - *Gone with it:* Server Settings' group branch, `https://united-humanity.us/chat/group/<id>`. No page of either app opens that address, and its condition (`resolve_group`, the profile card's key matched against the group ids) is never true for a person's key; a group's invite is its ticket, on the group's cog in the chat.
   - *The website* lists only its own server's chat and has no invite link, so there is nothing to mirror.
@@ -11832,6 +11832,63 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers, where a message between two people who followed each
+  other never arrived.
+- **What a person met**: each followed the other, each was told that a contact request had gone, and each found the other's under
+  Requests. Until one of them pressed Accept a message was refused, with "Not sent: this person takes messages only from people they
+  chose."
+- **Cause**: the desktop app takes a request from somebody I follow as their answer (`Arrival::Completes`); the website never asked
+  whether I follow them (`ingestContactRequest` in `web/chat/chat-privacy.js`, since 2026-10-09). The other way round, neither app
+  took Follow or Add on somebody whose request was already listed as the Accept it is, so their pass stayed in the list unused.
+- **Fix**: both, in both apps, and whoever was left like this is settled on their next connection. A request from somebody my pass is
+  held back from, by the protected setup or because my other device withdrew it, is still listed, so nobody ends up half a friend. A
+  pass is its giver's follow too: whoever is settled this way may never have got the follow notice itself, and was told they had not been
+  followed back. A block is never got round.
+- **Held by**: six tests in `scripts/tests/reach-web.test.js` (from "a contact request from somebody I follow makes us friends, with
+  nothing to accept"; each rule taken out and its test seen red),
+  `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
+  sealed and signed by each, in `contact-request-pair-v1.json`.
+
+## BUG-749: on the website a message could go to somebody else, or into a public room, if another conversation was opened just after Send (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while looking for why a message was drawn twice.
+- **What a person met**: nothing told them. They wrote to one person, pressed Send and opened another conversation while the page was
+  still waiting for the first person's key, which can take 8 seconds the first time: the message was sealed to the second person and sent
+  to them. In the shorter wait before it, while the text is checked for the recovery phrase, opening a room posted it there for everybody.
+- **Cause**: `sendComposedContent` (web/chat/chat-ui.js) asked which conversation was on screen again after each wait. So did a group's,
+  an organisation's, a room's and a thread's own send, and a picture uploaded for a room.
+- **Fix**: where it goes is settled as Send is pressed and handed on through every wait. It is drawn only if that conversation is still
+  open, and the box is emptied only of what was sent. A picture for a room is not sent if the room was left, and says so, as a private
+  file already did.
+- **The desktop app** reads the conversation once, as Send is pressed, and never had this.
+- **Held by**: `scripts/tests/send-target-web.test.js`, which holds each wait open while another conversation is opened; each test seen
+  red on the website as it was.
+
+## BUG-750: on the website a message written just as the connection came back never went, and read as sent (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the block list's automatic check, with real pages on a throwaway server, in one run of three: the page sent
+  nothing and showed the tick. Nobody has reported it. Brought about on purpose there, with a message written 0 to 230 ms after each
+  reconnect: 5 of 80 lost on the website as it was, 5 of 80 with BUG-749 fixed, every one with the tick; none of 80 with this fix.
+- **What a person met**: the tick, on a message the other person never got.
+- **Cause**: every connection loads the page's store again, and `init` (web/chat/chat-dm-store.js) emptied the state before it had
+  read the stored one. What was put in between was wiped with it: a message left the list of those waiting to go, and one on no list
+  reads as sent. A follow, a block or a read mark made in that moment could go the same way.
+- **Fix**: the stored state is read to the side and put in at once. If something was changed here meanwhile, what the page holds stays,
+  since that is the newest.
+- **Held by**: "the store: a message written while it loads is still sent" (scripts/tests/choice-web.test.js).
+
+## BUG-751: a wall screen went blank for a frame when its page asked to be laid out again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: a page on a screen in the world (the chat in the screens den) flashed empty for one frame whenever a page
+  read back in, a window grew to fit, or a short conversation settled at the bottom.
+- **Cause**: egui draws a frame a second time when the page asks (`request_discard`), and `src/gui/screen_surface.rs`
+  `ScreenCore::run_with` handed its content over once: the second drawing, the one shown, was empty.
+- **Fix**: every pass draws the content. A press still counts once, since the events belong to the first pass.
+- **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
+  `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.
 
 ## BUG-NEW: Settings listed Credits, and pressing it went nowhere (FIXED 2026-12-24, found 2026-12-11)
 

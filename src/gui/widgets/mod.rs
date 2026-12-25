@@ -21,6 +21,8 @@ pub mod image_cache_view;
 pub mod form_row;
 pub mod alert;
 pub mod dialog;
+// A vector picture of data/gui/pictures/ on a page, such as the hens' sign on the map of homes.
+pub mod drawing;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
 // The settings a page draws, by name, for the Settings page's search (2026-12-24).
@@ -45,6 +47,8 @@ pub mod level_picker;
 // A card floating over a picture, as tall as what is in it (2026-12-22): the Map page's Find box and level
 // picker, and where they stand for the names that keep off them.
 pub mod floating_card;
+/// How long a room's messages are kept: the words, and the picker Server Settings sets it with.
+pub mod keep_time;
 pub mod markdown;
 pub mod msg_format;
 pub mod msg_links;

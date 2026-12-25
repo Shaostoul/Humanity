@@ -433,6 +433,9 @@ fn ingest_control(gui_state: &mut GuiState, inner: &DmInner) {
                         match humanity_protocol::pq_crypto::verify_friend_cert(&inner.from, &me, cert) {
                             Ok(_) => {
                                 store.store_cert_from(&inner.from, cert);
+                                // Only somebody who follows us gives us one, so it is their follow
+                                // too: the notice itself may have been turned away (BUG-748).
+                                store.set_follower(&inner.from, true);
                                 // Their pass gets us past their gate now: the refusal notice in
                                 // our conversation with them (step B) has done its job.
                                 gui_state.chat.reach.refused.remove(&inner.from);
@@ -802,8 +805,8 @@ pub(crate) fn sweep_friend_passes(gui_state: &mut GuiState) {
     crate::engine::calendar_notes::flush(gui_state); // my own events changed while no server was connected (rung 3b)
     crate::engine::synced_folders::on_mailbox_read(gui_state); // each synced folder's manifest, so my devices catch up
     send_pending_withdrawals(gui_state);
+    crate::engine::reach::settle_requests(gui_state); // before the passes owed: a friend it makes is owed one
     gui_state.chat.pass_pacer.held = send_owed_passes(gui_state, std::time::Instant::now());
-    crate::engine::reach::settle_requests(gui_state);
 }
 
 /// 10n N7: has this connection's mailbox been read to its last page and applied? The fetch goes
@@ -913,6 +916,7 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
         store.set_following(peer, on);
         if on {
             store.drop_pending_unfollow(peer); // followed again: an Unfollow still waiting is void
+            crate::engine::reach::take_listed_request(store, peer); // they asked first: this is our Accept
         } else {
             // Unfollow clears our choice of what they may do (10c-ii): a friendship begun again
             // later starts from the defaults, like any new one. As of the Unfollow's own signed

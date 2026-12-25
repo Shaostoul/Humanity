@@ -1147,18 +1147,19 @@ function chatLevelBadgeHtml(ch) {
   return '<span class="ch-badge ch-level" data-level="' + esc(b.read) + '" role="img" aria-label="' + esc(b.tip) + '" data-tip-desc="' + esc(b.tip) + '">' + svg + '</span>';
 }
 
-/** How many days this server keeps room messages (GET /api/server-operator), or null until it says. */
-let roomMessageDays = null;
-let roomDaysAsked = false;
+/** How many minutes this server keeps the messages of a room without a time of its own (GET
+ *  /api/server-operator; 0: forever), or null until it says (/shared/keep-time.js). */
+let serverKeepMinutes = null;
+let keepTimeAsked = false;
 
 /** Ask that once, the first time a room is shown; the line above the box then says it. */
-function askRoomDays() {
-  if (roomDaysAsked) return;
-  roomDaysAsked = true;
+function askKeepTime() {
+  if (keepTimeAsked) return;
+  keepTimeAsked = true;
   fetch('/api/server-operator').then((r) => (r.ok ? r.json() : null)).then((d) => {
-    const days = d && d.keeps ? d.keeps.room_message_days : null;
-    if (typeof days !== 'number') return;
-    roomMessageDays = days;
+    const minutes = d && d.keeps ? d.keeps.room_message_minutes : null;
+    if (typeof minutes !== 'number') return;
+    serverKeepMinutes = minutes;
     renderAudienceLine();
   }).catch(() => {}); // no answer: the line says only who can read
 }
@@ -1199,15 +1200,16 @@ function renderAudienceLine() {
     el.appendChild(document.createTextNode(' '));
     el.appendChild(more);
   }
-  const kept = A.keptWords(ch.id, roomMessageDays);
-  if (kept) {
+  const K = window.HosKeepTime;
+  const kept = K ? K.kept(ch.keep_minutes, serverKeepMinutes) : null;
+  if (kept !== null) {
     const words = document.createElement('span');
-    words.textContent = i18n.t(kept.key, kept.vars);
+    words.textContent = K.roomLine(kept);
     el.appendChild(document.createTextNode(' '));
     el.appendChild(words);
   }
   el.hidden = false;
-  askRoomDays();
+  askKeepTime();
 }
 
 /**
@@ -1915,18 +1917,23 @@ async function handleMessage(msg) {
       applyEditToDOM('fed:' + msg.from, msg.timestamp, msg.new_content);
       break;
     }
+    case 'messages_expired': {
+      // Past their room's keep time and gone from the server (chat-keep-time.js).
+      if (typeof takeOffExpired === 'function') takeOffExpired(msg);
+      break;
+    }
     case 'pins_sync': {
       // Full pin list for a channel.
       if (msg.channel === activeChannel) {
         currentPins = msg.pins || [];
-        renderPinBar();
+        renderPins();
       }
       break;
     }
     case 'pin_added': {
       if (msg.channel === activeChannel) {
         currentPins.push(msg.pin);
-        renderPinBar();
+        renderPins();
       }
       break;
     }
@@ -1937,7 +1944,7 @@ async function handleMessage(msg) {
         if (idx >= 0 && idx < currentPins.length) {
           currentPins.splice(idx, 1);
         }
-        renderPinBar();
+        renderPins();
       }
       break;
     }
@@ -2349,6 +2356,8 @@ async function sendMessage() {
   // Not connected: the line waits while the page is open and goes when it returns (below).
   const offline = !ws || ws.readyState !== WebSocket.OPEN;
   if (offline && !window.hosOutbox) return;
+  // The room it was written in, whichever is opened while it is checked and signed below (BUG-749).
+  const room = activeChannel;
   if (!identityConfirmed || !myKey || !myName || myName.toLowerCase() === 'anonymous') {
     addNotice(i18n.t('chat.composer_note.identity_starting'), 'yellow', 6);
     return;
@@ -2379,7 +2388,7 @@ async function sendMessage() {
   // (replyRefForChannel), never one made in a group or a DM.
   let replyRef = null;
   if (replyTarget) {
-    replyRef = replyRefForChannel(replyTarget, activeChannel);
+    replyRef = replyRefForChannel(replyTarget, room);
     clearReplyTarget();
   }
 
@@ -2396,7 +2405,7 @@ async function sendMessage() {
     from_name: myName,
     content: content,
     timestamp: timestamp,
-    channel: activeChannel,
+    channel: room,
   };
   if (pqSig) {
     msg.pq_signature = pqSig;
@@ -2407,25 +2416,29 @@ async function sendMessage() {
 
   const key = myKey + ':' + timestamp;
   seenTimestamps.add(key);
+  // Drawn, and out of the box, unless another conversation is open by now or something else is typed.
+  const draw = () => { if (activeChannel === room && roomViewOpen()) addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null); };
+  const emptied = () => {
+    if (input.value.trim() !== content) return;
+    input.value = '';
+    input.style.height = 'auto'; // Reset textarea height after sending.
+    input.focus();
+  };
   if (offline || (window.hosOutbox && !hosOutbox.lineMayGoNow(Date.now()))) {
     // Written while the connection is gone, before it signed in, or behind lines that wait or
     // inside the relay's pace: it waits, "Waiting to send", and goes in turn (chat-outbox.js).
-    addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
+    draw();
     pendingLines.set(String(timestamp), content);
-    hosOutbox.keepLine(activeChannel, timestamp, msg);
+    hosOutbox.keepLine(room, timestamp, msg);
     hosOutbox.flush();
-    input.value = '';
-    input.style.height = 'auto';
-    input.focus();
+    emptied();
     return;
   }
   ws.send(JSON.stringify(msg));
   if (window.hosOutbox) hosOutbox.lineWentNow(Date.now());
-  addChatMessage(myName, content, timestamp, myKey, false, !!pqSig, replyRef, null);
+  draw();
   markLineSending(timestamp, content);
-  input.value = '';
-  input.style.height = 'auto'; // Reset textarea height after sending.
-  input.focus();
+  emptied();
 }
 
 let channelAdminCmdInFlight = null;
@@ -3463,6 +3476,7 @@ function updateChannelHeader() {
     header.style.display = 'none';
   }
   updateRulesBanner();
+  if (typeof renderPinnedText === 'function') renderPinnedText(); // chat-messages.js: the room's text, once the channel list names it
 }
 
 // ── #rules agree/disagree banner ──
