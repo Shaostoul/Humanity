@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2672 Rust files (1,179,110 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,764 lines) under `web/`.
+2672 Rust files (1,179,164 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,764 lines) under `web/`.
 
 ## Folders
 
@@ -1249,7 +1249,7 @@
 - `home_look.rs` (341): Looking round a copy of a home, as the person sees it (the home showcase, docs/design/home-showcase.md): the card on the Your home page that opens one or posts it, Walk through on a home somebody p... Main items: Ask, HomeLook, Coming, Post, Looking, Back, draw_card, draw_closed (+9 more).
 - `kept_json.rs` (253): A data file a page reads, read again whenever the file's modified time changes (written 2026-12-17 for the Humanity row's pages: the Roadmap, Rules and Humanity pages read their words and lists fro... Main items: KeptJson, KeptRon, KeptJsonAt, DirRead, KeptJsonDir.
 - `laws.rs` (324): Location-aware rules ("Laws") loader (v0.496). Main items: Jurisdiction, Rule, Verified, Laws, install.
-- `layers.rs` (523): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
+- `layers.rs` (524): THE LAYERS: what is drawn over what, one order for the whole app (navigation rung 3, 2026-11-04; docs/design/navigation.md section 6). Main items: Layer, Close, Shade, area, window, painter, urgent_top, shade (+8 more).
 - `loaders.rs` (1646): Every `data/` file the GUI reads, and the shapes it reads them into. Main items: StudioScenePreset, StudioSourcePreset, Place, HomesteadDesign, DesignRoom, Size3, RoomRequirements, DesignTier (+54 more).
 - `map_credit.rs` (104): THE MAP CREDIT, drawn by its own layer (whole-Earth maps rung 1, 2026-11-09; docs/design/whole-earth-maps.md section 11 and the finding docs/reference/findings/2026-11-08-whole-earth-map-data.md, i... Main items: visible, draw.
 - `mine_tasks.rs` (602): Tasks of my own ("Mine", docs/design/tasks.md rung 1, 2026-11-02; fixes BUG-217): the records, the merge, the notes to myself that carry them between my devices, and the encrypted file that keeps t... Main items: Record, MineTasks, is_id, new_id, wins, is_note, note_texts, pack_notes (+7 more).
@@ -1432,7 +1432,7 @@
 - `own_profile.rs` (727): This person's own profile on each server they use (2026-10-11, BUG-193, BUG-194, BUG-196). Main items: OwnProfile, FriendsOnly, Mine, not_taken, note_devices, other_devices_words, current_server, names_socket (+22 more).
 - `people.rs` (474): People (built 2026-12-19; docs/design/navigation.md section 8, "Who"): the people on this server and the people who build HumanityOS, in five parts, in this order: Main items: Counts, Member, Members, Asked, PeopleState, directory_url, draw, part (+5 more).
 - `performance.rs` (1018): Performance page (resource budgets increment 1 - MEASURE). Main items: BudgetSystem, systems, token_color, row_value, row_measurable, untimed_note, build_spec, draw (+4 more).
-- `person_card.rs` (118): THE CARD OF ANOTHER PERSON IN THE WORLD (2026-12-23; docs/design/game-modes.md, section 7.6, rung G2): opened with the Use key while facing somebody. Main items: draw.
+- `person_card.rs` (121): THE CARD OF ANOTHER PERSON IN THE WORLD (2026-12-23; docs/design/game-modes.md, section 7.6, rung G2): opened with the Use key while facing somebody. Main items: draw.
 - `photo.rs` (391): PHOTO MODE's panel (2026-12-23, docs/design/camera-blur.md section 4): the lens, the focus, the brightness and the button, beside the picture. Main items: PhotoPerson, Camera, PhotoState, draw.
 - `planet_tuner.rs` (690): Planet Tuner: live per-planet physics editing (artificial-planet ladder item 3, docs/design/artificial-planet.md). Main items: PlanetTunerReadout, PlanetTunerState, fmt_curve, draw.
 - `preserving_panel.rs` (249): THE PRESERVING CARD on the Workshop page (preserving rung 1, 2026-11-21; docs/design/preserving.md). Main items: mode, send_choice, take_pending, set_choice, state_words, draw.
