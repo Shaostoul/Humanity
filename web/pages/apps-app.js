@@ -395,15 +395,17 @@
   /** This device's parts for the right column, [name, what, line, enough]: what the browser says,
       and beside a part whether it is enough for a program whose maker says what it needs (`wanted`:
       its name and its catalog `needs`). A browser never says more than 8 GB of memory in some, so
-      a need above what it says is left unsaid there, never called short. */
+      a need above what it says is left unsaid there, never called short. It counts threads, of
+      which a core has one or two: enough when half of them are, short when all of them are not. */
   function deviceParts(d, wanted) {
     const needs = (wanted && wanted.needs) || {};
     const enough = (need, have, words) => (need && have ? { ok: have >= need, words: say(have >= need ? 'apps_computer.enough' : 'apps_computer.short', { name: wanted.name, need: words(need) }) } : null);
     const gb = (mb) => say('apps_computer.gb', { n: Math.round(mb / 102.4) / 10 });
     const cores = (n) => say('apps_computer.cores', { n });
+    const sure = needs.cores <= d.threads / 2 || needs.cores > d.threads;
     const memory = d.memoryGB ? enough(needs.memory_mb, d.memoryGB * 1024, gb) : null;
     return [
-      d.cores && [say('apps_computer.processor'), cores(d.cores), null, enough(needs.cores, d.cores, cores)],
+      d.threads && [say('apps_computer.processor'), say('apps_computer.threads', { n: d.threads }), null, sure ? enough(needs.cores, d.threads, cores) : null],
       d.memoryGB && [say('apps_computer.memory'), say('apps_computer.gb', { n: d.memoryGB }), null, memory && (memory.ok || d.memoryGB < 8) ? memory : null],
       d.graphics && [say('apps_computer.graphics'), d.graphics, null, null],
       d.width && d.height && [say('apps_computer.screen'), say('apps_computer.screen_size', { width: d.width, height: d.height }), null, null],
@@ -793,8 +795,8 @@
         const h = g.heading;
         const open = g.narrowed || st.view.folded.indexOf(h.id) < 0;
         const count = h.desktop ? null : g.rows.length;
-        const b = el('button', { type: 'button', class: 'contents-heading', 'data-heading': h.id, 'data-focus': 'heading:' + h.id, 'aria-expanded': open ? 'true' : 'false', title: say(open ? 'contents_list.fold_hint' : 'contents_list.unfold_hint') }, [
-          el('span', { class: 'contents-arrow', 'aria-hidden': 'true' }), el('span', { class: 'contents-title', text: h.words }), count == null ? null : el('span', { class: 'contents-count', text: String(count) }),
+        const b = el('button', { type: 'button', class: 'contents-heading', 'data-heading': h.id, 'data-focus': 'heading:' + h.id, 'aria-expanded': open ? 'true' : 'false', title: g.narrowed ? null : say(open ? 'contents_list.fold_hint' : 'contents_list.unfold_hint') }, [
+          g.narrowed ? null : el('span', { class: 'contents-arrow', 'aria-hidden': 'true' }), el('span', { class: 'contents-title', text: h.words }), count == null ? null : el('span', { class: 'contents-count', text: String(count) }),
         ]);
         const head = el('h2', { class: 'contents-head' }, [b]);
         setVar(head, '--before', n);
@@ -870,6 +872,8 @@
       else if (ev.key === 'Enter' && at === search) to = now < 0 ? 0 : -1;
       else return;
       if (ev.preventDefault) ev.preventDefault();
+      // Held down, Enter opens a page once.
+      if (ev.key === 'Enter' && ev.repeat) return;
       if (to < 0) { openPicked(); return; }
       st.byKeys = true;
       pick(rows[to].getAttribute('data-open'), at === search);

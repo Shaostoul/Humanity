@@ -1232,10 +1232,11 @@ test("13d. a program's details carry the safety line, a help service's the emerg
   const device = host.querySelector("#apps-device");
   assert.ok(device.textContent.includes(EN["apps_computer.private_line"]) && device.textContent.includes(EN["apps_computer.web_line"]));
   const said = (d) => apps.deviceParts(d, { name: "Banjo", needs: needy.categories[1].entries[0].needs }).map((p) => [p[0], p[3] && p[3].words]);
-  assert.deepStrictEqual(said({ cores: 8, memoryGB: 8 }), [["Processor", "Banjo asks for 16 cores"], ["Memory", "Enough for Banjo (4 GB)"]]);
+  assert.deepStrictEqual(said({ threads: 8, memoryGB: 8 }), [["Processor", "Banjo asks for 16 cores"], ["Memory", "Enough for Banjo (4 GB)"]]);
+  assert.deepStrictEqual([said({ threads: 32 }), said({ threads: 24 })], [[["Processor", "Enough for Banjo (16 cores)"]], [["Processor", null]]], "a core has one thread or two: 24 threads may be 12 cores");
   needy.categories[1].entries[0].needs.memory_mb = 16384;
-  assert.deepStrictEqual(said({ cores: null, memoryGB: 8 }), [["Memory", null]], "a browser that stops at 8 GB never makes a computer short");
-  assert.deepStrictEqual(said({ cores: null, memoryGB: 4 }), [["Memory", "Banjo asks for 16 GB"]]);
+  assert.deepStrictEqual(said({ threads: null, memoryGB: 8 }), [["Memory", null]], "a browser that stops at 8 GB never makes a computer short");
+  assert.deepStrictEqual(said({ threads: null, memoryGB: 4 }), [["Memory", "Banjo asks for 16 GB"]]);
   heading(host, "websites").click();
   row(host, "Lifeline").click();
   assert.strictEqual(details.children[1].textContent, EN["apps_shelf.help_line"], "before anything can be pressed");
@@ -1253,7 +1254,13 @@ test("13e. what the browser says of the device, in plain words", () => {
   assert.strictEqual(DEVICE.plainGraphics("ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)"), "Apple M1");
   assert.strictEqual(DEVICE.plainGraphics(null), null);
   const d = DEVICE.read({ navigator: { userAgent: "", hardwareConcurrency: 8 }, screen: { width: 1280, height: 720 }, devicePixelRatio: 2 });
-  assert.deepStrictEqual([d.cores, d.memoryGB, d.graphics, d.width, d.height, d.system], [8, null, null, 2560, 1440, null], "what it does not say is null");
+  assert.deepStrictEqual([d.threads, d.memoryGB, d.graphics, d.width, d.height, d.system], [8, null, null, 2560, 1440, null], "what it does not say is null");
+  // Zoomed in, Chrome counts the zoom into the page's dots; the screen is the same screen.
+  const chrome = (scale, zoom, panel) => ({ navigator: { userAgent: "Mozilla/5.0 (Windows NT 10.0) Chrome/143.0.0.0 Safari/537.36" }, screen: { width: 1920 / scale, height: 1080 / scale }, devicePixelRatio: scale * zoom, outerWidth: 1920 / scale, outerHeight: 1040 / scale, innerWidth: (1920 / scale - 15 - (panel || 0)) / zoom, innerHeight: (1040 / scale - 87) / zoom });
+  for (const [scale, zoom, panel] of [[1, 1], [1, 1.5], [1, 2 / 3], [1.25, 1.1], [1.5, 1], [1.25, 1, 300], [1, 1, 380]]) {
+    const w = chrome(scale, zoom, panel), s = DEVICE.read(w);
+    assert.deepStrictEqual([s.width, s.height], [1920, 1080], `set to ${scale}, zoomed to ${zoom}, a panel ${panel || 0} wide`);
+  }
 });
 
 test("13f. a phone shows one column at a time, with Back", async () => {

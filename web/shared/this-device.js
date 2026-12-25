@@ -48,6 +48,21 @@
   }
 
   /** What `win` (the browser's window) says of the device. */
+  /** How far the person has zoomed the page in, 1 for not. Chrome counts its zoom into the dots a
+      page is told of; the window's width as the screen has it (outerWidth) beside the page's own
+      (innerWidth) shows it. Only one of the browser's own steps counts, that leaves the screen at a
+      size a screen is set to and the window taller than its page: a panel open beside the page
+      makes it narrower too. */
+  const STEPS = [1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3, 4, 5];
+  function zoomOf(win, ua) {
+    if (!/Chrome\//.test(ua) || !win.outerWidth || !win.innerWidth) return 1;
+    const said = win.outerWidth / win.innerWidth;
+    const step = STEPS.reduce((a, b) => (Math.abs(b - said) < Math.abs(a - said) ? b : a));
+    const quarters = ((win.devicePixelRatio || 1) / step) * 4;
+    const set = quarters > 3.96 && Math.abs(quarters - Math.round(quarters)) < 0.04;
+    return set && Math.abs(said / step - 1) < 0.04 && win.outerHeight >= win.innerHeight * step ? step : 1;
+  }
+
   function read(win) {
     const nav = win.navigator || {};
     const screen = win.screen || {};
@@ -64,11 +79,11 @@
       if (lose) lose.loseContext();
     } catch (e) { /* no WebGL here */ }
     const ua = String(nav.userAgent || '');
-    const ratio = win.devicePixelRatio || 1;
+    const ratio = (win.devicePixelRatio || 1) / zoomOf(win, ua);
     return {
       system: systemOf(ua, nav.maxTouchPoints || 0),
       browser: browserOf(ua),
-      cores: nav.hardwareConcurrency || null,
+      threads: nav.hardwareConcurrency || null,
       memoryGB: nav.deviceMemory || null,
       graphics: plainGraphics(renderer),
       graphicsVendor: vendor || null,
@@ -79,7 +94,7 @@
     };
   }
 
-  const api = { read, plainGraphics, systemOf, browserOf };
+  const api = { read, zoomOf, plainGraphics, systemOf, browserOf };
   if (typeof module === 'object' && module && module.exports) module.exports = api;
   else root.HosThisDevice = api;
 })(typeof window !== 'undefined' ? window : globalThis);

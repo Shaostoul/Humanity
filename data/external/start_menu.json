@@ -2,7 +2,7 @@
   "_comment": "Which of Windows' own list of apps (its Start menu) the Apps page leaves out (src/software/start_menu.rs, 2026-12-24). Windows lists uninstallers, manuals and web links beside the programs; a person looking for an app wants the programs. Change it in Notepad: a line taken out shows those again after Refresh. names: regular expressions for the name shown, letter case ignored. starts and endings: how the item's address begins or ends (a web link, a text file). ids: single items by Windows' own id. windows_folders: Windows' own tool folders, all left out but the ones in windows_keep.",
   "names": [
     "\\buninstall(er)?\\b",
-    "\\b(documentation|docs|manuals?|help|faqs?|read ?me|release notes|licen[cs]e|changelog)\\b",
+    "\\b(documentation|manuals?|module docs|help|faqs?|read ?me|release notes|licen[cs]e|changelog)\\b",
     "\\bwebsite\\b",
     "\\bsupport( center)?$",
     "^what is new\\b",
