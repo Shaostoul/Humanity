@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2664 Rust files (1,176,709 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,710 lines) under `web/`.
+2664 Rust files (1,176,731 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,710 lines) under `web/`.
 
 ## Folders
 
@@ -467,7 +467,7 @@
 - `lock_types.rs` (120): Lock TYPES registry (v0.570): the data-driven catalog of locks a door (or wall) can carry, loaded from `data/blueprints/lock_types.ron`. Main items: LockType, LockInteraction, DefeatMethod, LockState, lock_types, lock_type.
 - `machines.rs` (6425): Data-driven machine layout for the 3D home (First-Playable groundwork, v0.427). Main items: MachineStat, MachinePower, MachineDef, MirrorDef, FuelBurn, CameraPose, ScreenDef, MachineStorage (+55 more).
 - `moves.rs` (440): Moving aboard the shared ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale", and its section 5.10): how fast the relay lets a person go, how a game says a... Main items: SharedWorldRules, MovingRules, DeliveryRules, Pace, HomeRules, MoveDecl, floor_distance, feet_y (+9 more).
-- `neighbours.rs` (1215): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, glass_drawn, set_glass_drawn, views_made, views_alone, neighbour_view (+3 more).
+- `neighbours.rs` (1216): NEIGHBOURS (increment 2 of docs/design/ship-homes-and-logistics.md, "Meet in the Commons"). Main items: Neighbour, NeighbourView, MadeView, glass_drawn, set_glass_drawn, views_made, views_alone, neighbour_view (+3 more).
 - `pasture_fence.rs` (252): THE PASTURE BELT'S FENCE (docs/design/ship-animals.md section 3, rung 3, 2026-12-23): posts, rails and gates round every block of a ring's grass for its herds. Main items: PastureFence, Kind, Panel, RingFence, PASTURE_FENCE_FILE.
 - `pipe_flow.rs` (197): HOW MUCH GOES THROUGH EACH PIPE of a home, and which way (docs/design/clear-pipes-and-tanks.md): the simulation knows what every machine gives and takes, this shares it out over the pipes between t... Main items: Pipe, End, flows.
 - `pipe_marking.rs` (918): Pipe MARKING (2026-10-04): the coloured bands that say what flows inside a pipe, the way real piping is marked, generated from what the line actually carries. Main items: MarkingMode, PlacementRules, SchemeColour, ContentMarking, MarkingScheme, MarkingSchemes, MarkerReason, MarkerSite (+7 more).
@@ -495,7 +495,7 @@
 - `ship_model.rs` (473): THE WHOLE SHIP AS ONE SMALL MODEL (docs/design/spec-sheets.md, rung 1): a generated ship's plan made into a `.glb` file in memory, for the picture on its spec sheet. Main items: SmallModel, FloorLooks, load_glb, glb.
 - `ship_space.rs` (612): Where a point is in the ship (increment 4 of docs/design/ship-homes-and-logistics.md, "getting around at ship scale"): aboard or not, and whose air it breathes. Main items: Aabb, Boxes, AirSpaces, Refuge, AirAt, tube_box, in_box, aboard_at (+5 more).
 - `ship_structure.rs` (4467): ShipStructure: MANY enclosed zones on one ship (increment A of docs/design/ship-superstructure.md, v0.754). Main items: ShipCorridor, CorridorAxis, CorridorGeom, OpenGround, CorridorMouth, ShipZone, PlotDoor, Plot (+29 more).
-- `shown_home.rs` (200): SOMEBODY'S OWN HOME ON THEIR PLOT (docs/design/who-may-come-in.md, rung 3): the house they built and the furniture in it, as a visitor sees them, in place of the plain home of its kind. Main items: House, ShownHome, Shown.
+- `shown_home.rs` (221): SOMEBODY'S OWN HOME ON THEIR PLOT (docs/design/who-may-come-in.md, rung 3): the house they built and the furniture in it, as a visitor sees them, in place of the plain home of its kind. Main items: House, ShownHome, Shown.
 - `sight.rs` (903): WHAT THE EYE CAN SEE ABOARD, IN THREE DIMENSIONS (ship homes increment 7 review). Main items: SlabBox, PieceTop, PieceSolid, SightBlockers, ReachBlockers, Foot, solid_pieces, ship_solid_pieces (+8 more).
 - `standing.rs` (904): WHERE A PERSON CAN STAND on a storey of a home (ship homes increment 7, the review of the homestead's upper floor, 2026-10-21). Main items: NoStanding, KeepOut, top_at, stands_at, solid_keep_outs, standing_on, standing_on_clear_of, nearest_standing (+2 more).
 - `starts.rs` (812): The STARTS: the kinds of home a new player can start in, as data (ship homes increment 6, docs/design/ship-homes-increment-6-plan.md section 3.1). Main items: Engagement, EngagementDefaults, Household, HomeContent, Growing, Start, Starts, HeldHome (+30 more).

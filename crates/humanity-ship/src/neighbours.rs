@@ -357,14 +357,15 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
 }
 
 /// Every other home of `ship`, those drawn as copies too, with its design as it stands on its plot: turned half round in
-/// an odd row, with the other half of the room it shares with the player's own.
-pub(crate) fn designs_as_they_stand(ship: &ShipStructure) -> Vec<(&Plot, &'static HomeDesign)> {
+/// an odd row, with the other half of the room it shares with the player's own, or as its owner built it where it is shown.
+pub(crate) fn designs_as_they_stand(ship: &ShipStructure) -> Vec<(&Plot, &HomeDesign)> {
     let plots: Vec<&Plot> = ship.neighbour_plots().collect();
     let looks = crate::home_variety::looks_of_plots(&humanity_core::storage::data_dir(), &ship.id, plots.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
     let joined = crate::joined::behind(ship);
-    let stands = |plot: &Plot| match joined.as_ref().filter(|j| j.plot == plot.id) {
-        Some(j) => Some(if plot.half_turn() { j.turned } else { j.design }),
-        None => {
+    let stands = |plot: &Plot| match (joined.as_ref().filter(|j| j.plot == plot.id), ShownHome::at(ship, &plot.id)) {
+        (Some(j), _) => Some(if plot.half_turn() { j.turned } else { j.design }),
+        (None, Some(shown)) => Some(&shown.design),
+        (None, None) => {
             let (id, design) = crate::home_variety::design_of(&plot.kind, looks.get(&plot.id))?;
             Some(HomeDesign::built_in_on(id, plot).unwrap_or(design))
         }

@@ -185,6 +185,27 @@ mod tests {
         }
     }
 
+    /// THE NEXT HOME'S HEDGE GIVES WAY TO THE WALLS THAT ARE SHOWN: along the line behind it, where a homestead's house has its back,
+    /// and along none of it where its owner has taken the walls down.
+    #[test]
+    fn a_hedge_gives_way_to_the_walls_that_are_shown() {
+        let mine = MachineHome::load(&data().join("machines/home.ron")).expect("the household's machines");
+        let mut ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-30-0")).expect("the shipped ship assembles");
+        let mut taken = |walls: bool| {
+            let mut design = HomeDesign::built_in("homestead").expect("the homestead");
+            if !walls {
+                design.body.walls.clear();
+            }
+            let shown = ShownHome::on(&ship, "r0-32-0", &design, HouseholdMachines::default(), &mine).expect("a home that fits");
+            ship.shown = Some(Arc::new(shown));
+            let homes = crate::neighbours::designs_as_they_stand(&ship);
+            let (plot, behind) = homes.iter().find(|(p, _)| p.id == "r0-33-0").expect("the home behind it");
+            crate::home_fence::Lines::of(&ship).taken(plot.origin, &behind.body).iter().map(|(_, from, to)| to - from).sum::<f32>()
+        };
+        let (whole, bare) = (taken(true), taken(false));
+        assert!(whole > bare + 15.0, "{whole} m with its walls, {bare} m without");
+    }
+
     /// A house larger than its plot is not shown, nor one on a plot the ship does not have.
     #[test]
     fn a_home_that_does_not_fit_is_not_shown() {
