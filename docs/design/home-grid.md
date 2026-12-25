@@ -1463,6 +1463,22 @@ Hence all the plants and art and animals."
 - **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
 
+**The trees have full crowns (2026-12-25).** They were five sticks with a dozen leaves, or a low-polygon apple;
+the orchestrator's note on the Commons at noon: "thin small trees". Now:
+
+- **They grow as the planet's trees do** (`src/renderer/tree_garden.rs`, on `tree_species.rs`'s trunk and branches),
+  two to three metres tall, with leaves of their own size instead of a forest tree's pictures of twigs, flowers while
+  they flower and fruit once they bear. Which trees, and how many leaves and fruits, is `crown` in
+  `data/plants_visual.ron`: apple, orange, lemon, fig, olive (which had no look at all and was drawn as a herb) and a
+  cherry in blossom. Banana and palm keep theirs: neither has such a crown.
+- **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
+  farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
+  and up to 7% taller or shorter, the same at each distance.
+- **The town square's planters**: in the middle of each row a cherry in blossom, between the oranges and the apples.
+- **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
+  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree.
+- **Left**: round bushes in place of the low-polygon berry bushes; a real banana.
+
 ## 14. What this changes elsewhere
 
 Each in its own lane's files, sent through the orchestrator (2026-12-20):

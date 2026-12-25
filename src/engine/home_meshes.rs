@@ -1775,7 +1775,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
                 };
                 let wilt = if dead { 1.0 } else { (1.0 - health / 100.0).clamp(0.0, 1.0) };
                 let holds = plot_plant_count.get(&(def_id.clone(), cfg_id.clone())).copied().unwrap_or(1);
-                CropDraw { def_id: def_id.clone(), slot: *slot, t, wilt, dead, holds }
+                CropDraw { def_id: def_id.clone(), slot: *slot, t, wilt, dead, holds, apart: false }
             })
             .collect();
         jobs.push(GroupJob { key: cfg_id.clone(), sig: group_sig, layout, crops, cap_share: 1.0 });
@@ -1783,7 +1783,7 @@ fn plan_plant_groups(state: &mut EngineState, pass: &mut PlantPass, forced: bool
     // The plots' planned gardens (2026-11-14 for the neighbours, from the garden plans since
     // 2026-12-20): each design's garden as one job a level, built by the same worker, drawn at each
     // plot near the eye (`plot_gardens::push_draws`), never at the origin where it is built.
-    for nj in crate::engine::plot_gardens::jobs(state) {
+    for nj in crate::engine::plot_gardens::jobs(state, &visuals, vis_hash) {
         live.insert(nj.key.clone());
         pass.wanted.insert(nj.key.clone(), nj.sig);
         if pass.groups.get(&nj.key).is_some_and(|g| g.sig == nj.sig) || pass.queued(&nj.key, nj.sig) {
