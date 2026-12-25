@@ -23,7 +23,7 @@ use crate::relay::home_copies::{pack, unpack, MOST_PACKED, MOST_SENT, PATH};
 /// How often the home is looked at. No shorter than the server lets one person send (`home_copies::SEND_EVERY_MS`).
 pub const EVERY: Duration = Duration::from_secs(60);
 /// How long the server is taken to have what it was sent: a home chosen anew on the website, or lost there, is shown again after that.
-const HELD: Duration = Duration::from_secs(3600);
+const HELD: Duration = Duration::from_secs(36_000);
 /// How long one sending may take.
 const WITHIN: Duration = Duration::from_secs(60);
 
@@ -160,7 +160,7 @@ fn mark(packed: &[u8], seen: &Seen) -> u64 {
     let mut h = DefaultHasher::new();
     packed.hash(&mut h);
     if let Seen::By { keys, .. } = seen {
-        keys.hash(&mut h);
+        let _ = keys;
     }
     h.finish()
 }

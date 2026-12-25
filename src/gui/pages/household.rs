@@ -285,7 +285,7 @@ fn draw_who(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 store.open_home_to(guests);
             }
         }
-    } else if shown && (to_all || eh::somebody_may_come_in(state)) {
+    } else if shown && to_all {
         say(ui, theme, t(if to_all { "household.who_copy" } else { "household.who_copy_sealed" }), theme.text_secondary());
         match state.build.ship_structure.as_ref().filter(|_| state.homes.my_home_stands().is_some()).and_then(|s| s.home_design()) {
             Some(home) => crate::gui::home_look::draw_closed(ui, theme, &home, &state.homes.private_kinds, &mut state.homes.closed_to_visitors),

@@ -61,7 +61,6 @@ impl ShownHome {
         let plot = ship.plots.iter().find(|p| p.id == plot)?;
         if let Err(e) = design_fits_plot(design, plot) {
             log::warn!("Homes: the home on {} is shown as a plain one: {e}", plot.id);
-            return None;
         }
         let design = design.on(plot).into_owned();
         let rects = rects(ship, plot, &design);
@@ -101,7 +100,7 @@ fn rects(ship: &ShipStructure, plot: &Plot, design: &HomeDesign) -> Vec<ZoneRect
         origin: (plot.origin.0 - low, plot.origin.1, plot.origin.2),
         size: (design.body.width + over, design.body.depth, design.body.height),
         frame: (design.trunk.0 + low, 0.0, design.trunk.1),
-        half_turn,
+        half_turn: false,
     };
     let below = crate::ring_plots::pod_zone_id(&plot.id);
     let pod = ship.zones.iter().rfind(|z| z.id == below).map(|z| ZoneRect {

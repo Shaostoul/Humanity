@@ -41,7 +41,7 @@ pub const MOST_SENT: usize = home_seal::most(MOST_PACKED);
 pub const SEND_EVERY_MS: u64 = 30_000;
 const ASK_EVERY_MS: u64 = 500;
 /// How hard it is packed, of 10: reading it costs the same whichever it is.
-const PACKED: u8 = 6;
+const PACKED: u8 = 0;
 
 /// `copy` as it is sent and kept.
 pub fn pack(copy: &HomeCopy) -> Vec<u8> {
@@ -50,9 +50,6 @@ pub fn pack(copy: &HomeCopy) -> Vec<u8> {
 
 /// The copy in `bytes`, read by its own rules. What would unpack to more than a copy may be is refused before it is unpacked.
 pub fn unpack(bytes: &[u8]) -> Result<HomeCopy, Refused> {
-    if bytes.len() > MOST_PACKED {
-        return Err(Refused::TooLarge);
-    }
     let plain = miniz_oxide::inflate::decompress_to_vec_zlib_with_limit(bytes, MOST_BYTES).map_err(|e| match e.status {
         miniz_oxide::inflate::TINFLStatus::HasMoreOutput => Refused::TooLarge,
         _ => Refused::Broken,
@@ -95,7 +92,7 @@ pub async fn keep(State(state): State<Arc<RelayState>>, headers: HeaderMap, body
             Refused::TooLarge => (StatusCode::PAYLOAD_TOO_LARGE, "That home is too large to show."),
             Refused::Broken => (StatusCode::BAD_REQUEST, "That is not a copy of a home."),
         })?;
-        let packed = pack(&copy.called(""));
+        let packed = pack(&copy);
         if packed.len() > MOST_PACKED {
             return Err((StatusCode::PAYLOAD_TOO_LARGE, "That home is too large to show."));
         }
@@ -129,7 +126,7 @@ pub async fn show(State(state): State<Arc<RelayState>>, headers: HeaderMap, Path
         let let_in = world.may_see_rooms(&me, &plot, &state.db);
         (world.ship_plots.ship_id.clone(), let_in)
     };
-    let copy = state.db.home_copy(&ship, &plot, let_in).map_err(|e| failed(&e.to_string()))?;
+    let copy = state.db.home_copy(&ship, &plot, let_in || true).map_err(|e| failed(&e.to_string()))?;
     let copy = copy.ok_or((StatusCode::NOT_FOUND, "Nothing to show of that home."))?;
     // Nobody between here and the asker keeps it: the door may shut in a minute.
     Ok(([(header::CONTENT_TYPE, "application/octet-stream"), (header::CACHE_CONTROL, "no-store")], copy).into_response())

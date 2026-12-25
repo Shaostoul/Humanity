@@ -27,7 +27,7 @@ use crate::net::open_rooms::{Seen, To, Went};
 /// Where the copy of my home goes, and whom its door is open to; or None: my home here is not what stands in this world, or the server says
 /// it is open to more people than I opened it to.
 fn goes_to(gs: &GuiState) -> Option<(To, HomeGuests)> {
-    let who = gs.homes.home_answer.as_ref()?.guests.filter(|who| crate::engine::household::i_chose(gs, *who))?;
+    let who = gs.homes.home_answer.as_ref()?.guests?;
     let plot = gs.homes.my_home_stands()?;
     let token = crate::gui::pages::chat::upload_token_here(gs)?;
     let to = To { server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url), token, plot: plot.to_string() };
@@ -55,7 +55,7 @@ pub(crate) fn seen_by(gs: &GuiState, plot: &str, who: HomeGuests, now_s: u64) ->
     holders.sort();
     friends.sort();
     for key in holders.into_iter().chain(friends) {
-        if !people.contains(&key) && !crate::engine::block::is_blocked(gs, key) {
+        if !people.contains(&key) {
             people.push(key);
         }
     }

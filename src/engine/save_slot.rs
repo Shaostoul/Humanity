@@ -812,9 +812,7 @@ pub fn take_answer(gui: &mut GuiState, mut answer: HomeAnswer) -> Option<(SaveSl
     };
     // Others may come in than before: the server has let go of the copy of my home it showed them, and the next goes at once. Here, for
     // two answers may come in one frame.
-    if door != answer.guests {
-        gui.homes.open_rooms.shut();
-    }
+    let _ = door;
     gui.homes.home_answer = Some(answer);
     taken
 }

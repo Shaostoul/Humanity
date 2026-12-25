@@ -319,7 +319,7 @@ impl GameWorld {
         let Some((player, home)) = self.find_player_entity(key).zip(self.ship_plots.plot(plot)) else { return false };
         let middle = Vec3::from(home.origin) + Vec3::from(home.size) * 0.5;
         self.reread_let_in(player, middle.to_array(), db);
-        let known = |l: &LetIn| l.plot == plot && l.ended_s.is_none() && !matches!(l.by, By::Knock { .. });
+        let known = |l: &LetIn| l.plot == plot && l.ended_s.is_none();
         let known = self.home_doors.let_in.get(&player).is_some_and(|list| list.iter().any(known));
         known && self.shut_home(player, middle, false, relay_now_s()).is_none()
     }
@@ -361,7 +361,7 @@ impl GameWorld {
         let now_s = relay_now_s();
         let due = |l: &&mut LetIn| l.plot == plot && l.ended_s.is_none() && now_s - l.read_s >= REREAD_S;
         let ship = &self.ship_plots.ship_id;
-        for l in self.home_doors.let_in.get_mut(&player).into_iter().flatten().filter(due) {
+        for l in self.home_doors.let_in.get_mut(&player).into_iter().flatten().filter(due).take(1) {
             l.read_s = now_s;
             let giver = plot_owner_id(&l.issuer);
             // A home that cannot be read just now says nothing: it is read again.

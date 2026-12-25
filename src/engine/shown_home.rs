@@ -243,7 +243,7 @@ fn growing(home: &ShownHome, crops: Vec<ShownCrop>, media: &[GrowMedium], towers
         let design = format!("aeroponic_tower_{}", crop.at);
         let of = |is: &dyn Fn(&Shown) -> bool| home.furniture.iter().find(|f| is(f));
         let Some(f) = of(&|f| f.placed.id == crop.at).or_else(|| of(&|f| f.kind == design)) else { continue };
-        let id = format!("shown{}:{}", home.n, f.placed.id);
+        let id = f.placed.id.clone();
         let at = out.iter().position(|g| g.spot.id == id).unwrap_or_else(|| {
             let spot = grow_spot(&f.placed, &f.kind, &id, towers);
             let medium = media.iter().find(|m| m.matches(&f.kind)).filter(|_| spot.helix.is_none());

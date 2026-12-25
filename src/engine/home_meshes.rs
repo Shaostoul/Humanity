@@ -658,7 +658,6 @@ fn swap_door_placements(
     if kept < placements.len() - inside {
         return None;
     }
-    doors.truncate(kept);
     let mut placements = placements.into_iter();
     for (d, p) in doors.iter_mut().zip(placements.by_ref()) {
         d.0 = p;

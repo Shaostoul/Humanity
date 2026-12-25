@@ -159,7 +159,7 @@ impl<'a> Zones<'a> {
             Some(i) => (&i.fitted[..], 0..0),
             None => (&[][..], 0..ship.zones.len()),
         };
-        listed.iter().copied().chain(all).filter(move |&zi| !ship.is_away_home(zi)).map(move |zi| (zi, &ship.zones[zi])).chain(self.shown()).filter(|(_, z)| is_fitted(z))
+        listed.iter().copied().chain(all).filter(move |&zi| !ship.is_away_home(zi)).map(move |zi| (zi, &ship.zones[zi])).filter(|(_, z)| is_fitted(z))
     }
 
     /// Those of `rooms` that may stand over the floor point (x, z), in their order.

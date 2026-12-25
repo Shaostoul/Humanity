@@ -340,7 +340,7 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
         let design = match (shares, shown) {
             (Some(j), _) if plot.half_turn() => House::Shipped(j.turned),
             (Some(j), _) => House::Shipped(j.design),
-            (None, Some(own)) => House::Shown(own.clone()),
+            (None, Some(_)) => House::Shipped(HomeDesign::built_in_on(design_id, plot).unwrap_or(design)),
             (None, None) => House::Shipped(HomeDesign::built_in_on(design_id, plot).unwrap_or(design)),
         };
         neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
