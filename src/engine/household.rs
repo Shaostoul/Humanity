@@ -1029,6 +1029,10 @@ pub fn friends_who_let_me_in(gs: &GuiState) -> Vec<(String, String)> {
 /// `game_open_homes`: homes that everybody may come into now, and those they no longer may.
 pub(crate) fn heard_open_homes(gs: &mut GuiState, v: &serde_json::Value) {
     let hh = &mut gs.homes.household;
+    // Sent while I was leaving: outside the shared world no other home is open. The next welcome lists them all.
+    if !hh.welcomed {
+        return;
+    }
     hh.open_homes.extend(plots_in(v, "open"));
     for plot in plots_in(v, "shut") {
         hh.open_homes.remove(&plot);
