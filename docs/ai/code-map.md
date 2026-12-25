@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2685 Rust files (1,186,923 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,956 lines) under `web/`.
+2685 Rust files (1,186,947 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,956 lines) under `web/`.
 
 ## Folders
 
@@ -2492,7 +2492,7 @@
 - `soft_edges.rs` (210): SOFT EDGES (2026-12-24, docs/design/surface-relief.md): a board's or a stone's hard edges catch the light as real ones do, without more triangles. Main items: pack_normal, pack_two, takes, mark, NO_EDGE, EDGES.
 - `stars.rs` (3341): Star skybox renderer, draws the real star catalog as colored points. Main items: StarRenderer, StarCatalogTier, StarCatalog, star_light, dir_to_equirect_uv, equirect_uv_to_dir, ci_to_rgb, GALAXY_GLOW_ULTRA_FILE (+5 more).
 - `stream_capture.rs` (323): Non-blocking swapchain readback for live streaming (v0.853.0). Main items: StreamCapture.
-- `street_light.rs` (104): THE STREETS' LAMPS AT ONE SPOT, on the processor (2026-12-25): `street_lamps` of pbr/87-street-lamps.wgsl again, without a surface to fall on.
+- `street_light.rs` (128): THE STREETS' LAMPS AT ONE SPOT, on the processor (2026-12-25): `street_lamps` of pbr/87-street-lamps.wgsl again, without a surface to fall on.
 - `sun_cascades.rs` (24): Near sun cascades: the home and the planet build sites as sun casters. Main items: SunCascades.
 - `sun_disc.rs` (633): THE SUN AS A BODY (2026-10-21): its disc at its true size, its photosphere, its brightness, and the glare a camera sees round it. Main items: aperture_from_setting_mm, angular_radius, disc_angular_radius, mesh_angular_radius, camera_pads, disc_energy_scale, limb_darkening, disc_mean_over_centre (+23 more).
 - `sun_glare.rs` (520): THE SUN'S GLARE, ON THE GPU (2026-10-21): how much of the disc each view can see, and the numbers the present pass adds the glare with. Main items: GlareParams, SunFrame, VisDisc, SunVisPass, with_glare, glare_for_view.
