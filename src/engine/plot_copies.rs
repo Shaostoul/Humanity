@@ -19,7 +19,7 @@
 //! (engine/house_signs.rs).
 //!
 //! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
-//! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), at most 1.3 MB of meshes a
+//! 0.15 ms of processor time (the four parts of `cpu.standing`), at most 1.3 MB of meshes a
 //! design of house (seven stand, 6.5 MB in all: the homestead's five, the park's and the commons') and
 //! 48 bytes a home; nothing sent, saved or kept across runs. The nearest gardens' plants: at most
 //! 0.5 ms of graphics time beside your own street (some six gardens), and no meshes of their own.
@@ -317,7 +317,8 @@ impl PlotCopies {
 /// frame lie behind all that stands on them, so `ship` (its place in `solids`, the scene's list) goes to
 /// the end, and the far homes, nearest first, between the rest and it.
 pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, ship: std::ops::Range<usize>) {
-    let _cost = humanity_core::frame_costs::stage("cpu.zone_view");
+    // Four parts one after another, so that they add up (the row "Homes, lawns and lamp posts" of the Performance page).
+    let lawns = humanity_core::frame_costs::stage("cpu.standing.lawns");
     let start = std::time::Instant::now();
     solids[ship.start..].rotate_left(ship.len());
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
@@ -350,6 +351,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         crate::engine::lawns::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
     }
     let near = draws.len();
+    drop(lawns);
+    let homes = humanity_core::frame_costs::stage("cpu.standing.homes");
     let Some((rings, reach)) = world else {
         renderer.set_copies(&placed, draws);
         zv.far.copies.report = CopiesReport::default();
@@ -412,6 +415,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     renderer.copies.before += plants.len();
     solids.splice(before..before, plants);
     placed.reserve(report.whole + report.barless + report.plain);
+    drop(homes);
+    let posts = humanity_core::frame_costs::stage("cpu.standing.posts");
     // The streets' lamp posts, which stand before the homes.
     if let Some((lamps, paint, rings)) = lamps {
         let first = placed.len();
@@ -443,6 +448,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         (report.signs, triangles) = c.signs.place(renderer, &signs, &c.rings, &ship.rings, &seen, lit, written, &mut placed, &mut draws);
         report.triangles += triangles;
     }
+    drop(posts);
+    let _order = humanity_core::frame_costs::stage("cpu.standing.order");
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint
     // changes).
