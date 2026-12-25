@@ -43,7 +43,7 @@ another.
 | **World** | Earth's centre. +Y is the north of the ecliptic, the plane of Earth's way round the Sun, and +X the March equinox (J2000). Earth's own axis leans 23.4 degrees from +Y, toward -Z (`cosmos::earth_equator`, 2026-12-24). In a body's own frame +Y is its north pole and longitude is `atan2(-z, x)`, east toward -z (`cosmos::body_world_rot` turns it into the world) | f64 metres | `EngineState::ship_world_pos`, `station_world_pos`, `sun_world_pos` (`DVec3`); body centres `(helio_au - earth_helio_au) * M_PER_AU` (`cosmos.rs`) |
 | **Ship (home) frame** | Plot p1's corner on the deck, y up, metres; x and z as `ship_structure.ron` writes them. Every zone, plot, corridor and the assembled home are in it | f32 is enough: the ship is about 1.2 km long, where an f32 keeps a tenth of a millimetre (`build_frames.rs`) | `ShipZone::origin`, `Plot::origin`, machine and piece transforms (`Vec3`) |
 | **Zone-local / home-local** | One body's box min corner | f32 | walls, slabs, pieces, machine `offset`s (zone-local since ship homes increment 1a) |
-| **Hull (body) frame** | The station's body axes: +Y the local zenith (floor toward the planet), +Z along-track, under the LVLH attitude (`station::orbit::attitude`) | f64 rotation | `EngineState::station_world_rot` (`DQuat`) |
+| **Hull (body) frame** | The station's body axes: +X the stern with the disc, -X the open bow, +Y the deck's up at the first homes. As the mothership flies (2026-12-25) +X is the way to the Sun and +Y as near to Earth's north as that leaves it; under an LVLH attitude +Y is the local zenith and +Z along-track (`station::orbit::attitude`) | f64 rotation | `EngineState::station_world_rot` (`DQuat`) |
 | **Render space** | The ship frame's origin, `ship_world_pos`; while riding the station, turned into the hull frame | f32 near the camera | `Camera::position` (`Vec3`), every `RenderObject` |
 | **Body (planet) frame** | A planet's centre, unrotated (the frame its terrain is built in) | f64 | `EngineState::frame_lock_anchor` (`DVec3`, the camera in that frame), `PlanetSite` origins |
 | **Build frames** | `plot:<id>` and `zone:<id>`: a plot's or shared zone's box corner; `site:<id>` reserved for planets | f32 frame-local | the relay's shared pieces (`build_frames.rs`) |
@@ -54,16 +54,18 @@ another.
 The ship flies a real orbit, read from `data/stations/home.ron` by `station::load_all` and
 `station::home` (a missing or broken file falls back to `default_home`, the same orbit, with a log
 line). As shipped it is the "UHS Mothership": `period: Synchronous` (one orbit per game day, about
-42,164 km from Earth's centre), equatorial, phased over longitude -122.3, with `attitude: Lvlh`. Each
+42,164 km from Earth's centre), equatorial, phased over longitude -122.3, with `attitude: FacesStar(end: Stern)`. Each
 frame `frame_station::run`:
 
 1. propagates the orbit on the **game clock** (`orbit::propagate`, `orbit::sim_seconds` scaling game
    seconds by 86,400 over the game day's length), re-phased by the sun's azimuth so the home hangs over
    its own longitude on every date (`over_its_longitude`, BUG-090);
-2. takes the attitude (`orbit::attitude`): under LVLH the hull turns once per orbit against the
-   effectively fixed sun, which is what sweeps sunlight across the deck. The module's own arithmetic:
-   a whole synchronous circle moves the sun's direction by 0.03 degrees, so orbital position alone can
-   never give the deck a day;
+2. takes the attitude (`orbit::attitude_round_earth`). Since 2026-12-25 the ship holds the disc at its stern
+   at the Sun, always (operator, 2026-12-24, for the opening shot): the rings stand in the disc's shade
+   (`past_the_disc` in 80-fragment-shared.wgsl), their day is their own strip of light's by the ship's clock,
+   Earth goes round the ship once a day, and the ship turns among the stars once a year. The F11 card
+   chooses between that, the bow at the Sun, the floor at the planet (LVLH: one turn an orbit, the only one of
+   the four that gives the outside of the hull a day) and a heading fixed among the stars;
 3. decides the **ride** (`station::ride::step`, section 2.2a). On the frame after a world load
    (`station_spawn_snap`) the ship frame snaps onto the station. While riding, `ship_world_pos` is set
    to the station's position by absolute pose every frame (not by adding deltas, which a scrubbed
@@ -78,9 +80,10 @@ frame `frame_station::run`:
 While riding, the render frame **is** the hull frame: the world is turned into it with
 `station::hull_frame_rot` (the inverse of the station's rotation) rather than turning the home's
 geometry, so home-local coordinates, colliders and the `station_off` path are untouched.
-`render_to_world_rot` turns a render direction back out (the star field needs it). Real north aboard is
-worked out by `station::compass_north_yaw`; for the equatorial home it is hull +X, so the "east" and
-"south" written in the home files are drawing labels, not compass directions.
+`render_to_world_rot` turns a render direction back out (the star field needs it). Aboard, the
+compass names the bow and the stern (`station::Compass`, 2026-12-25): with the disc at the Sun, Earth's north is
+straight up at the first homes and lies nowhere on the floor's map. The "east" and "south" written in the home
+files are drawing labels, not compass directions.
 
 ### 2.2a The ship's own frame: stepping out, stopping and coming back (2026-12-18)
 
@@ -100,9 +103,9 @@ aim was turned by the hull's attitude on the next frame.
 
 **The approach (realistic-first).** Nested reference frames, with the ship's own frame reaching past
 its hull: the local physics grid a ship carries in Star Citizen, the vessel-centred frame of Kerbal
-Space Program. For a ship on LVLH attitude that frame is the Hill (LVLH) frame, the one real
-rendezvous and proximity operations are flown in: anything near the ship and holding station keeps
-its place in it. So near the ship you are "locked" to it, the operator's "simple method of being
+Space Program. Real rendezvous and proximity operations are flown in the Hill (LVLH) frame, which is
+this one for a ship on that attitude; for ours, which holds its disc at the Sun, it is the ship's body frame:
+anything near the ship and holding station keeps its place in it. So near the ship you are "locked" to it, the operator's "simple method of being
 locked together", with no orbital arithmetic on the player, and leaving it is a deliberate long
 departure. The frames, innermost first:
 
@@ -295,11 +298,12 @@ restored riding.
 - `data/stations/home.ron` (`StationDef { id, name, parent, orbit, attitude }`): `orbit.period` is
   `Synchronous`, `Seconds(<physical s>)` or `SemiMajorAxisM(<m>)`; `eccentricity`, `inclination_deg`,
   `raan_deg`, `arg_periapsis_deg`, `mean_anomaly_at_epoch_deg`, `epoch_game_seconds`; `attitude` is
-  `Lvlh(yaw_deg, pitch_deg, roll_deg)` or `Inertial(...)`. Its own header suggests the ISS:
-  `Seconds(5545.0)` with an inclination of 51.6 gives 16 sunrises a game day; `Inertial` freezes the
-  deck's light on purpose. Read at world entry; the F11 station card changes the attitude live
+  `FacesStar(end: Stern or Bow, yaw_deg, pitch_deg, roll_deg)`, `Lvlh(yaw_deg, pitch_deg, roll_deg)` or
+  `Inertial(...)`. Its own header suggests the ISS: `Seconds(5545.0)` with an inclination of 51.6 and an
+  `Lvlh` attitude gives 16 sunrises a game day. Read at world entry; the F11 station card changes the attitude live
   (`station_attitude_dirty`), and an orbit edit in the file needs the next start. The test
-  `shipped_home_station_parses_and_is_synchronous` holds the shipped file to a synchronous LVLH orbit.
+  `shipped_home_station_parses_and_is_synchronous` holds the shipped file to a synchronous orbit with the
+  disc at the Sun.
 - `data/star_systems/sol.json`: the bodies, their orbits and rotation elements, disk first.
 - `data/planets/<id>.ron`: each body's surface definition. Saving one while the game runs re-reads it
   (`hot_reload_gates.rs`); the live-reload picture is in [hot-reload.md](hot-reload.md).
@@ -314,10 +318,10 @@ restored riding.
   `frame_lock_anchor` (`DVec3`); `station_world_rot`, `frame_lock_last_rot` (`DQuat`); `station_off`
   (`Vec3`); `station_ride`, `aboard_station`, `station_spawn_snap`, `frame_lock_body`,
   `surface_owns_translation`, `planet_body_frame`, `cheat_travel_home`.
-- **Functions:** `station::hull_frame_rot`, `render_to_world_rot`, `to_hull`, `compass_north_yaw`;
+- **Functions:** `station::hull_frame_rot`, `render_to_world_rot`, `to_hull`, `Compass`;
   `station::ride::step`, `LocalFrameDef::reach`, `home_landing`; `frame_station::camera_world`, `save_home_pose`;
   `frame_lock::in_surface_band`, `surface_band_ceiling_m`;
-  `station::orbit::propagate`, `attitude`, `sim_seconds`, `over_its_longitude`, `hang_longitude_deg`;
+  `station::orbit::propagate`, `attitude`, `attitude_round_earth`, `sim_seconds`, `over_its_longitude`, `hang_longitude_deg`;
   `dev_travel::frame_lock_capture`, `frame_lock_ship_pos`, `planet_spin_from_time`, `teleport_viewpoint`;
   `cosmos::body_world_rot`, `planet_build::body_render_rot`, `note_body`; `frame_lock::ground_radius_m`,
   `current_planet_spin`, `sun_azimuth`, `ground_anchor`; `ship_space::aboard_at`;

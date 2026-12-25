@@ -39,6 +39,14 @@
 //! all**. Put the station at a synchronous radius and that period is one day,
 //! and the hour slider means the same thing aboard as it does on the ground.
 //!
+//! ## What the mothership does (2026-12-25)
+//!
+//! Its day comes from its own strip of light by its own clock, so nothing aboard needs the hull to turn, and it
+//! points the disc at its stern at the star, always (operator, 2026-12-24: the opening shot, where it brings the
+//! sunrise over Earth). The disc then takes the whole sun on its back and the rings stand in its shade; Earth
+//! goes round the ship once a day. [`AttitudeMode::FacesStar`] is that, and the floor toward the planet is still
+//! there for a ship that has windows in its floor.
+//!
 //! ## The unit trap
 //!
 //! `GameTime::elapsed_seconds` counts GAME seconds, and a game day is
@@ -113,6 +121,13 @@ pub enum AttitudeMode {
         pitch_deg: f64,
         roll_deg: f64,
     },
+    /// One end of the hull at the star, Earth's north up. The way the mothership flies.
+    FacesStar {
+        end: HullEnd,
+        yaw_deg: f64,
+        pitch_deg: f64,
+        roll_deg: f64,
+    },
     /// Hold a fixed orientation in the inertial frame. The sun then never moves
     /// relative to the hull, which is the OLD behaviour: kept as an explicit,
     /// named choice rather than an accident.
@@ -121,6 +136,61 @@ pub enum AttitudeMode {
         pitch_deg: f64,
         roll_deg: f64,
     },
+}
+
+/// The two ends of a hull that lies along its own X axis: the stern at +X, where the mothership's disc is, and
+/// the open bow at -X.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
+pub enum HullEnd {
+    Stern,
+    Bow,
+}
+
+/// What a person can point the hull at (the F11 card's choice).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PointsAt {
+    /// The stern, with its disc, at the star.
+    SternAtStar,
+    /// The open bow at the star.
+    BowAtStar,
+    /// The floor at the planet it goes round.
+    FloorAtPlanet,
+    /// The same way among the stars for good.
+    Fixed,
+}
+
+impl PointsAt {
+    pub const ALL: [PointsAt; 4] = [PointsAt::SternAtStar, PointsAt::BowAtStar, PointsAt::FloorAtPlanet, PointsAt::Fixed];
+}
+
+impl AttitudeMode {
+    /// Pointed at `at`, then turned about the hull's own axes, degrees.
+    pub fn new(at: PointsAt, [yaw_deg, pitch_deg, roll_deg]: [f64; 3]) -> Self {
+        match at {
+            PointsAt::SternAtStar => AttitudeMode::FacesStar { end: HullEnd::Stern, yaw_deg, pitch_deg, roll_deg },
+            PointsAt::BowAtStar => AttitudeMode::FacesStar { end: HullEnd::Bow, yaw_deg, pitch_deg, roll_deg },
+            PointsAt::FloorAtPlanet => AttitudeMode::Lvlh { yaw_deg, pitch_deg, roll_deg },
+            PointsAt::Fixed => AttitudeMode::Inertial { yaw_deg, pitch_deg, roll_deg },
+        }
+    }
+
+    pub fn points_at(&self) -> PointsAt {
+        match self {
+            AttitudeMode::FacesStar { end: HullEnd::Stern, .. } => PointsAt::SternAtStar,
+            AttitudeMode::FacesStar { end: HullEnd::Bow, .. } => PointsAt::BowAtStar,
+            AttitudeMode::Lvlh { .. } => PointsAt::FloorAtPlanet,
+            AttitudeMode::Inertial { .. } => PointsAt::Fixed,
+        }
+    }
+
+    /// The turn about the hull's own axes on top of that: yaw, pitch and roll, degrees.
+    pub fn trim_deg(&self) -> [f64; 3] {
+        match *self {
+            AttitudeMode::FacesStar { yaw_deg, pitch_deg, roll_deg, .. }
+            | AttitudeMode::Lvlh { yaw_deg, pitch_deg, roll_deg }
+            | AttitudeMode::Inertial { yaw_deg, pitch_deg, roll_deg } => [yaw_deg, pitch_deg, roll_deg],
+        }
+    }
 }
 
 impl Default for AttitudeMode {
@@ -256,26 +326,37 @@ pub fn hang_longitude_deg(def: &OrbitDef, game_day_s: f64) -> Option<f64> {
 }
 
 /// The body-to-world rotation for a station at `pos` moving at `vel`, relative
-/// to a parent centred at the origin of the same frame.
+/// to a parent centred at the origin of the same frame; `to_star` is the way from it to the star and
+/// `north` the parent's own north (`cosmos::earth_equator`'s +Y), both in that frame, of any length.
 ///
 /// Under [`AttitudeMode::Lvlh`] the returned quaternion maps body `+Y` onto the
 /// local zenith (so body `-Y`, the floor, faces the planet) and body `+Z` onto
-/// the along-track direction.
-pub fn attitude(mode: &AttitudeMode, pos: DVec3, vel: DVec3) -> DQuat {
-    let (yaw, pitch, roll, base) = match *mode {
-        AttitudeMode::Inertial {
-            yaw_deg,
-            pitch_deg,
-            roll_deg,
-        } => (yaw_deg, pitch_deg, roll_deg, DQuat::IDENTITY),
-        AttitudeMode::Lvlh {
-            yaw_deg,
-            pitch_deg,
-            roll_deg,
-        } => {
+/// the along-track direction. Under [`AttitudeMode::FacesStar`] it maps the chosen end onto the way to
+/// the star, and body `+Y` as near to north as that leaves it: the two are never nearer than 66 degrees
+/// at Earth, so the hull never flips over.
+pub fn attitude(mode: &AttitudeMode, pos: DVec3, vel: DVec3, to_star: DVec3, north: DVec3) -> DQuat {
+    let base = match *mode {
+        AttitudeMode::Inertial { .. } => DQuat::IDENTITY,
+        AttitudeMode::FacesStar { end, .. } => {
+            let stern = match end {
+                HullEnd::Stern => to_star,
+                HullEnd::Bow => -to_star,
+            }
+            .normalize_or_zero();
+            // (Straight at the pole, or no pole given, any way across will do.)
+            let across = [north, DVec3::Z, DVec3::Y].map(|n| n - stern * n.dot(stern)).into_iter().find(|u| u.length_squared() > 1.0e-6 * north.length_squared().max(1.0e-6));
+            match across {
+                Some(up) if stern != DVec3::ZERO => {
+                    let up = up.normalize();
+                    DQuat::from_mat3(&DMat3::from_cols(stern, up, stern.cross(up)))
+                }
+                _ => DQuat::IDENTITY,
+            }
+        }
+        AttitudeMode::Lvlh { .. } => {
             let up = pos.normalize_or_zero();
             if up.length_squared() < 0.5 {
-                (yaw_deg, pitch_deg, roll_deg, DQuat::IDENTITY)
+                DQuat::IDENTITY
             } else {
                 // Along-track, with any radial component removed so the basis
                 // is exactly orthonormal even for a slightly eccentric orbit.
@@ -290,21 +371,20 @@ pub fn attitude(mode: &AttitudeMode, pos: DVec3, vel: DVec3) -> DQuat {
                 let fwd = fwd.normalize();
                 // Right-handed basis with X = Y cross Z.
                 let right = up.cross(fwd);
-                (
-                    yaw_deg,
-                    pitch_deg,
-                    roll_deg,
-                    DQuat::from_mat3(&DMat3::from_cols(right, up, fwd)),
-                )
+                DQuat::from_mat3(&DMat3::from_cols(right, up, fwd))
             }
         }
     };
-    base * DQuat::from_euler(
-        glam::EulerRot::YXZ,
-        yaw.to_radians(),
-        pitch.to_radians(),
-        roll.to_radians(),
-    )
+    let [yaw, pitch, roll] = mode.trim_deg().map(f64::to_radians);
+    base * DQuat::from_euler(glam::EulerRot::YXZ, yaw, pitch, roll)
+}
+
+/// [`attitude`] of a station round Earth, `sky_s` seconds after J2000.0 by the sky's clock: the star is the Sun
+/// and north is Earth's, where they stand then. `pos` and `vel` in the world's axes from Earth's centre.
+pub fn attitude_round_earth(mode: &AttitudeMode, pos: DVec3, vel: DVec3, sky_s: f64) -> DQuat {
+    use humanity_core::cosmos;
+    let to_star = cosmos::sun_from_earth(sky_s) * cosmos::M_PER_AU - pos;
+    attitude(mode, pos, vel, to_star, cosmos::earth_equator(sky_s) * DVec3::Y)
 }
 
 #[cfg(test)]
@@ -377,7 +457,7 @@ mod tests {
         for i in 0..16 {
             let t = sim_seconds(i as f64 * DAY / 16.0, DAY);
             let (pos, vel) = propagate(&def, MU_EARTH, EARTH_ROT_S, t, DAY);
-            let q = attitude(&mode, pos, vel);
+            let q = attitude(&mode, pos, vel, DVec3::X, DVec3::Y);
             let floor = q * DVec3::NEG_Y;
             let nadir = -pos.normalize();
             let ang = floor.dot(nadir).clamp(-1.0, 1.0).acos().to_degrees();
@@ -426,7 +506,7 @@ mod tests {
             let frac = i as f64 / 8.0;
             let t_game = frac * day;
             let (pos, vel) = propagate(&def, MU_EARTH, EARTH_ROT_S, sim_seconds(t_game, day), day);
-            let q = attitude(&mode, pos, vel);
+            let q = attitude(&mode, pos, vel, sun_world - pos, DVec3::Y);
             let sun_dir_world = (sun_world - pos).normalize();
             // Into the hull frame, exactly as the renderer does it.
             let sun_body = q.inverse() * sun_dir_world;
@@ -462,7 +542,7 @@ mod tests {
         for i in 0..8 {
             let t = sim_seconds(i as f64 * day / 8.0, day);
             let (pos, vel) = propagate(&def, MU_EARTH, EARTH_ROT_S, t, DAY);
-            let q = attitude(&mode, pos, vel);
+            let q = attitude(&mode, pos, vel, sun_world - pos, DVec3::Y);
             let sun_body = q.inverse() * (sun_world - pos).normalize();
             let elev = sun_body.dot(DVec3::Y).clamp(-1.0, 1.0).asin().to_degrees();
             match first {
@@ -475,4 +555,57 @@ mod tests {
         }
     }
 
+    /// THE DISC FACES THE STAR, every hour of every day of a year (the operator, 2026-12-24): the end asked for
+    /// points at it, Earth's north is up as far as that lets it, the hull is never mirrored, and from one day to the
+    /// next it turns by the one degree the star goes round. The rings are then inside the disc's full shade.
+    #[test]
+    fn the_end_asked_for_points_at_the_star_all_year_with_earths_north_up() {
+        let mut before: Option<DQuat> = None;
+        for day in 0..366 {
+            let sky = f64::from(day) * 86_400.0 + 8.2e8;
+            let star = humanity_core::cosmos::sun_from_earth(sky);
+            let equator = humanity_core::cosmos::earth_equator(sky);
+            let north = equator * DVec3::Y;
+            for hour in [0.0, 7.5, 13.0, 20.15] {
+                let (pos, vel) = propagate(&geo_def(), MU_EARTH, EARTH_ROT_S, hour * 3600.0, DAY);
+                let (pos, vel) = (equator * pos, equator * vel);
+                let to_star = star * 1.496e11 - pos;
+                for (at, end) in [(PointsAt::SternAtStar, DVec3::X), (PointsAt::BowAtStar, DVec3::NEG_X)] {
+                    let mode = AttitudeMode::new(at, [0.0; 3]);
+                    assert_eq!(mode.points_at(), at);
+                    let q = attitude(&mode, pos, vel, to_star, north);
+                    let off = (q * end).angle_between(to_star).to_degrees();
+                    assert!(off < 1.0e-5, "day {day}, hour {hour}: the {at:?} end is {off:.6} degrees off the star");
+                    let up = q * DVec3::Y;
+                    assert!(up.dot(north) > 0.9, "day {day}: Earth's north is up aboard, {up} against {north}");
+                    assert!((q * DVec3::Z - (q * DVec3::X).cross(up)).length() < 1.0e-12, "and nothing is mirrored");
+                }
+            }
+            let q = attitude(&AttitudeMode::new(PointsAt::SternAtStar, [0.0; 3]), DVec3::X, DVec3::Z, star, north);
+            if let Some(b) = before {
+                let turned = b.angle_between(q).to_degrees();
+                assert!((0.8..1.2).contains(&turned), "day {day}: the ship turned by {turned} degrees");
+            }
+            before = Some(q);
+        }
+        // No star known yet, and one straight over the pole: still a hull, the right way round.
+        let none = attitude(&AttitudeMode::new(PointsAt::SternAtStar, [0.0; 3]), DVec3::X, DVec3::Z, DVec3::ZERO, DVec3::Y);
+        assert_eq!(none, DQuat::IDENTITY);
+        let over = attitude(&AttitudeMode::new(PointsAt::SternAtStar, [0.0; 3]), DVec3::X, DVec3::Z, DVec3::Y, DVec3::Y);
+        assert!((over * DVec3::X - DVec3::Y).length() < 1.0e-9 && (over.length() - 1.0).abs() < 1.0e-9);
+    }
+
+    /// The turn on top goes about the hull's own axes, whatever it points at, and reads back as it was given.
+    #[test]
+    fn a_trimmed_hull_keeps_its_choice_and_its_trim() {
+        for at in PointsAt::ALL {
+            let mode = AttitudeMode::new(at, [10.0, -20.0, 30.0]);
+            assert_eq!((mode.points_at(), mode.trim_deg()), (at, [10.0, -20.0, 30.0]));
+            let (level, turned) = (AttitudeMode::new(at, [0.0; 3]), AttitudeMode::new(at, [90.0, 0.0, 0.0]));
+            let (pos, vel) = (DVec3::new(4.2e7, 0.0, 0.0), DVec3::new(0.0, 0.0, -3000.0));
+            let q = |m: &AttitudeMode| attitude(m, pos, vel, DVec3::new(-0.6, 0.1, 0.8), DVec3::new(0.1, 0.9, 0.0));
+            // A quarter turn to the left about its own up: the stern looks where its own -Z looked.
+            assert!((q(&turned) * DVec3::X - q(&level) * DVec3::NEG_Z).length() < 1.0e-9, "{at:?}");
+        }
+    }
 }

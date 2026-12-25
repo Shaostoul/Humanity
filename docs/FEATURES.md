@@ -4415,8 +4415,13 @@ is a Notepad edit, seen within a second. Since 2026-12-24 the strip has a length
 disc's face that looks along the ship gets its share of the same white day (`along` in that file; 0 aims all
 of it at the floors). Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
+Since 2026-12-25 **the ship holds the great disc at its stern at the Sun**, always: the hull, the mast and the rings
+ride in its shade, the disc's back is in full sun, and Earth goes round the ship once a day. F11's card
+chooses between that, the bow at the Sun, the floor at the planet and a heading fixed among the stars
+(`attitude` in data/stations/home.ron). Aboard, the compass names the bow and the stern.
 - Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
-- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` and `ring_along` in assets/shaders/pbr/80-fragment-shared.wgsl
+- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir`, `ring_along` and `past_the_disc` in assets/shaders/pbr/80-fragment-shared.wgsl
+- The ship's heading: crates/humanity-ship/src/station/orbit.rs (`AttitudeMode`, `PointsAt`, `attitude_round_earth`), `Compass` in station/mod.rs
 - Vantage: `far-side-up` (tests/visual/vantages.json)
 - Design: docs/design/ship-generator.md section 9, rung 3
 

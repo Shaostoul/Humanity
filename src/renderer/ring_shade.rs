@@ -129,6 +129,9 @@ pub struct RingShade {
     /// (`humanity_ship::sunline::Sunline`): what lights a wall that faces fore or aft.
     pub along: f32,
     pub strip_half_m: f32,
+    /// The radius of the disc at the ship's stern, metres, 0 with none: outside the rings its shade is asked
+    /// (80-fragment-shared.wgsl `past_the_disc`).
+    pub disc_radius_m: f32,
     /// How far the camera is over the deck, and the lowest of the roof over it.
     pub eye_m: f32,
     pub roof_m: f32,
@@ -136,10 +139,10 @@ pub struct RingShade {
 
 impl RingShade {
     /// `CameraUniforms::ring_shade`: from above, with the deck's radius (0 while there is none);
-    /// from below; the ring's ends, and the strip's share along the ship and half width.
+    /// from below, with the disc's radius; the ring's ends, and the strip's share along the ship and half width.
     pub fn rows(&self) -> [[f32; 4]; 3] {
         let (a, b) = (self.from_above, self.from_below);
-        [[a[0], a[1], a[2], self.floor_radius_m], [b[0], b[1], b[2], 0.0], [self.ends_m[0], self.ends_m[1], self.along, self.strip_half_m]]
+        [[a[0], a[1], a[2], self.floor_radius_m], [b[0], b[1], b[2], self.disc_radius_m], [self.ends_m[0], self.ends_m[1], self.along, self.strip_half_m]]
     }
 
     /// The point of the deck under `eye`, `up` its up.

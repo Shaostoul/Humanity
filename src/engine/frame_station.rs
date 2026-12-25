@@ -1,6 +1,6 @@
 //! The orbital home station's frame stage (the file-size split, step 1, 2026-11-14), moved out of
 //! `window_event` in src/lib.rs as it was: the station card's attitude edits, the station's orbit
-//! propagated on the game clock with its nadir-pointing attitude, and the ride that carries the
+//! propagated on the game clock with its attitude (the disc at its stern at the Sun), and the ride that carries the
 //! player and the home with it.
 
 use crate::engine::frame_prelude::*;
@@ -28,9 +28,10 @@ pub(crate) fn run(state: &mut EngineState) {
     //    TURNS.
     //
     // Now: elements from data/stations/home.ron, propagated against
-    // GameTime::elapsed_seconds, with a nadir-pointing (LVLH)
-    // attitude that rotates once per orbit - which is how real
-    // crewed stations fly and what sweeps the sun across the deck.
+    // GameTime::elapsed_seconds, with an attitude. Until 2026-12-25 the
+    // floor pointed at Earth, which turned the hull once an orbit under
+    // the sun; the rings have had a day of their own since the sunline,
+    // and the ship now holds the disc at its stern at the star.
     // The plate of the ring's floor the camera's numbers are on, from here to the frame's end.
     crate::engine::eye_plate::step(state);
     {
@@ -40,24 +41,9 @@ pub(crate) fn run(state: &mut EngineState) {
         // made - dragging a trim slider should move the light now, not
         // next frame.
         if state.gui_state.world.station_attitude_dirty {
-            let (y, pi, r) = (
-                state.gui_state.world.station_yaw_deg as f64,
-                state.gui_state.world.station_pitch_deg as f64,
-                state.gui_state.world.station_roll_deg as f64,
-            );
-            state.station_def.attitude = if state.gui_state.world.station_nadir {
-                orbit::AttitudeMode::Lvlh {
-                    yaw_deg: y,
-                    pitch_deg: pi,
-                    roll_deg: r,
-                }
-            } else {
-                orbit::AttitudeMode::Inertial {
-                    yaw_deg: y,
-                    pitch_deg: pi,
-                    roll_deg: r,
-                }
-            };
+            let w = &state.gui_state.world;
+            state.station_def.attitude =
+                orbit::AttitudeMode::new(w.station_points_at, [w.station_yaw_deg, w.station_pitch_deg, w.station_roll_deg].map(f64::from));
             state.gui_state.world.station_attitude_dirty = false;
         }
         let (game_elapsed, game_day_s) = state
@@ -93,7 +79,7 @@ pub(crate) fn run(state: &mut EngineState) {
         let prev_rot = state.station_world_rot;
         let prev_pos = state.station_world_pos;
         let new_rot =
-            orbit::attitude(&state.station_def.attitude, new_pos, vel);
+            orbit::attitude_round_earth(&state.station_def.attitude, new_pos, vel, state.clock.sim_epoch_s);
         // From here on the eye's own plate, laid flat (engine/eye_plate.rs).
         let (new_pos, new_rot) = crate::engine::eye_plate::of_station(state, new_pos, new_rot);
         state.station_world_pos = new_pos;
