@@ -1008,7 +1008,7 @@ the change on every rider; simplified mode shows none (the dual-mode rule).
     over (`place: Some("town-street")` in `data/homes/gardens/street_cherries.ron` and `street_maples.ron`; crates/humanity-ship/src/street_trees.rs), eight trees to
     a stretch, each across from another, between the lamps and clear of the strips' openings. They are drawn as a garden's trees: themselves within
     30 m, one mesh a stretch to 72 m and pictures to 600 m, so the budget is the gardens' own, under 0.3 ms a frame (estimate). Their lower
-    branches are taken off (`pruned` in `data/plants_visual.ron`: how much of a tree's height is bare trunk, 48 % of a cherry's and 52 % of a maple's). A test holds
+    branches are taken off (`pruned` in `data/plants_visual.ron`: how much of a tree's height is bare trunk, half of a cherry's and 52 % of a maple's). A test holds
     them 2.9 m up over the road, 2.2 m over a sidewalk, half a metre off every lamp and inside the street. The 7.5 m streets have
     none: their strips are 0.35 m wide.
 - **Level everywhere.** Gravity on a ring points straight out from the axis, square to the floor, so
