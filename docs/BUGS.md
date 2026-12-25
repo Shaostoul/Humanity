@@ -12274,3 +12274,17 @@ light of its own is asked, and the ring's light is counted by the open air withi
 closed box for it with an opening where no wall stands (docs/design/room-gi.md, "Windows and doorways"). Tests:
 `a_hall_open_on_one_side_is_found_by_its_roof`, `the_commons_mess_hall_is_one`,
 `a_hall_open_to_its_court_is_a_room_with_a_side_missing`.
+
+## BUG-781: the town square at noon was a white sheet under a black roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the square's ground was one even, glaring white with no joint or mark on it, and the roof over it, its columns and
+ribs, a black shape.
+
+**Cause:** two things. The square's garden plan said it "stays paved" and laid nothing, so what was seen was the bare steel of the deck, which sends
+back 0.55 of the light where the streets' concrete sends back 0.37. And one exposure and one curve for the whole picture showed the roof's
+steel, a twelfth as bright as what the eye is used to, at a hundredth of white.
+
+**Fix:** the plan lays the square in the streets' slabs (`floor` in `data/homes/gardens/town_square.ron`; what a plan lays now stands open where
+the place's floor does, over the station's stair), and by day the eye opens for what is much darker than the rest (`own.dark` in
+`data/lighting/exposure.ron`, docs/design/lighting.md section 2.8b). Tests: `a_dark_roof_over_a_sunlit_square_is_no_black_shape`,
+`by_day_the_dark_is_opened_for_and_at_night_it_is_not`, and the square's part of the ground's test in `plot_gardens.rs`.
