@@ -659,8 +659,9 @@ fn shod_feet_stand_on_the_floor() {
 /// faced another way than the skin (over 72 degrees off): the side of a shirt behind an arm that comes down on it,
 /// and the far side of a sleeve, which the line back from a wrist beyond its cuff meets 3 cm in. And a point with no
 /// cloth over it before the pose is beyond the garment's edge. The space suit
-/// is cloth over the skin, and under the clothes it is what may not show through them, as skin.
-fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id: &str, t: f32) -> (f32, usize) {
+/// is cloth over the skin, and under the clothes it is what may not show through them, as skin. Last, the first
+/// few of them by name: what stands through what, where on the body as made, and how far.
+fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id: &str, t: f32) -> (f32, usize, Vec<String>) {
     const REACH: f32 = 0.03;
     let look = lib.look.as_ref().unwrap();
     let base = b.base.as_ref().unwrap();
@@ -682,6 +683,7 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
     }
     let mut worst = 0.0_f32;
     let mut count = 0usize;
+    let mut named = Vec::new();
     for (gp, part) in m.parts.iter().enumerate() {
         let (Part::Garment(g) | Part::Legs(g)) = *part else { continue };
         let gar = &look.garments[g];
@@ -790,14 +792,14 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                 if front.is_infinite() && behind.is_finite() && behind > 0.002 {
                     count += 1;
                     worst = worst.max(behind);
-                    if debug() && count <= 3 {
-                        eprintln!("    {} through {}: {:?} {:.4} m through", region_prim.material, gar.def.id, p, behind);
+                    if count <= 4 {
+                        named.push(format!("{} of {} through {} at {:.3?}, facing {:.2?}: {:.4} m", look.shared.region_names[look.shared.regions[bv as usize] as usize], region_prim.material, gar.def.id, made[vi].to_array(), faced.to_array(), behind));
                     }
                 }
             }
         }
     }
-    (worst, count)
+    (worst, count, named)
 }
 
 /// Whether cloth lies over a point that faces along `n`: in front of it within `reach`, or behind it and facing
@@ -873,13 +875,13 @@ fn no_skin_pokes_through_the_clothes_in_poses() {
         let covered = build(&lib, bi, detail, &worn, true, true);
         let bare = build(&lib, bi, detail, &worn, false, true);
         for (clip, t) in [("walk", 0.3), ("walk", 0.8), ("crouch_walk", 0.4), ("sit_idle", 1.0)] {
-            let (w, n) = poke_through(&lib, b, &covered, clip, t);
-            let (rw, rn) = poke_through(&lib, b, &bare, clip, t);
+            let (w, n, named) = poke_through(&lib, b, &covered, clip, t);
+            let (rw, rn, _) = poke_through(&lib, b, &bare, clip, t);
             if debug() {
                 eprintln!("{choice} {who} {suit} {clip} @{t}: covers on {n} vertices out, worst {w:.4} m; covers off {rn} out, worst {rw:.4} m");
             }
             if n > most || (most <= 4 && w >= 0.01) {
-                fails.push(format!("{choice} {who} {suit} {clip} at {t} s: {n} body vertices through the clothes, the worst {w:.3} m out"));
+                fails.push(format!("{choice} {who} {suit} {clip} at {t} s: {n} body vertices through the clothes, the worst {w:.3} m out: {named:?}"));
             }
             red_total += rn;
         }
@@ -1061,8 +1063,8 @@ fn everybody_wears_the_space_suit_and_no_body_is_bare_under_it() {
                 .count();
             assert_eq!(bare, 0, "{choice}, muscles at {v}: skin of the trunk or the limbs is drawn");
             for (clip, t) in [("walk", 0.3), ("crouch_walk", 0.4), ("sit_idle", 1.0)] {
-                let (worst, n) = poke_through(&lib, b, &m, clip, t);
-                assert!(n <= 8 && worst < 0.01, "{choice}, muscles at {v}, {clip}: {n} skin vertices through the suit, the worst {worst:.3} m");
+                let (worst, n, named) = poke_through(&lib, b, &m, clip, t);
+                assert!(n <= 8 && worst < 0.01, "{choice}, muscles at {v}, {clip}: {n} skin vertices through the suit, the worst {worst:.3} m: {named:?}");
             }
         }
     }

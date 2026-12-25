@@ -51,9 +51,9 @@
     mounts: [
         (id: "front_plate", kind: "plate_pocket", paired: false, over: ["torso", "hips"], bone: "upperChest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.200, 0.0)), faces: (0.0, 0.12, 1.0), round: None),
         (id: "back_plate", kind: "plate_pocket", paired: false, over: ["torso", "hips"], bone: "upperChest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.200, 0.0)), faces: (0.0, 0.0, -1.0), round: None),
-        (id: "side_plates", kind: "side_plate_pocket", paired: true, over: ["torso", "hips"], bone: "chest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.350, 0.0)), faces: (1.0, 0.0, 0.15), round: None),
+        (id: "side_plates", kind: "side_plate_pocket", paired: true, over: ["torso", "hips"], bone: "chest", at: (bone: "neck", toward: "head", at: 0.0, off: (0.0, -0.410, 0.0)), faces: (1.0, 0.0, 0.35), round: None),
         (id: "shoulder_guards", kind: "vest_shoulder_mount", paired: true, over: ["upper_arms", "torso"], bone: "leftUpperArm", at: (bone: "leftUpperArm", toward: "leftLowerArm", at: 0.20, off: (0.0, 0.0, 0.0)), faces: (1.0, 0.55, 0.0), round: Some(("leftLowerArm", "leftUpperArm"))),
-        (id: "collar", kind: "armor_collar_mount", paired: false, over: ["neck"], bone: "neck", at: (bone: "neck", toward: "head", at: 0.30, off: (0.0, 0.0, 0.0)), faces: (0.0, 0.0, -1.0), round: Some(("neck", "head"))),
+        (id: "collar", kind: "armor_collar_mount", paired: false, over: ["neck"], bone: "neck", at: (bone: "neck", toward: "head", at: 0.45, off: (0.0, 0.0, 0.0)), faces: (0.0, 0.0, -1.0), round: Some(("neck", "head"))),
     ],
 
     layers: [
@@ -98,7 +98,7 @@
             (material: "aramid", mm: 7.0, back_mm: 8.0),
             (material: "abs_plastic", mm: 1.5, back_mm: 12.0),
         ]),
-        (id: "neck_protector_0", order: "armor", cut: Rigid(mounts: ["collar"], w_m: 0.300, h_m: 0.060, corner_m: 0.02,
+        (id: "neck_protector_0", order: "armor", cut: Rigid(mounts: ["collar"], w_m: 0.240, h_m: 0.060, corner_m: 0.02,
             outline: [(-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0), (1.0, 1.0)]), stack: [
             (material: "foam", mm: 4.0),
             (material: "aramid", mm: 6.0, back_mm: 5.0),

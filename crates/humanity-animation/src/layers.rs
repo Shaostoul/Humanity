@@ -183,8 +183,9 @@ const ASK: i32 = 6;
 /// How far out the asking starts, and how far in it goes on (metres).
 const FROM_M: f32 = 0.5;
 const TO_M: f32 = 0.15;
-/// The least bend of a plate on the trunk, across and upright (1 / metres, halved): it never bends inward.
-const BEND: (f64, f64) = (0.4, 0.15);
+/// The least and the most bend of a plate on the trunk, across and upright (1 / metres, halved): it never bends
+/// inward, and it stays a plate.
+const BEND: [(f64, f64); 2] = [(0.4, 5.0), (0.15, 1.2)];
 /// The room a plate leaves over what it lies on.
 const GAP_M: f32 = 0.002;
 /// The most its rims are rounded over.
@@ -351,7 +352,8 @@ pub fn plate(mount: &Mount, layer: &WornLayer, side: f32, scale: f32, under: &[[
         })
         .copied()
         .collect();
-    let ask = |from: Vec3, d: Vec3| near.iter().filter_map(|t| crate::look::ray_hit(from, d, t[0], t[1], t[2])).filter(|h| (0.0..FROM_M + TO_M).contains(h)).fold(None, |m: Option<f32>, h| Some(m.map_or(h, |m| m.min(h)))).map(|h| FROM_M - h);
+    // (Only what faces the plate: through a gap at a region's edge a line meets the far side of the body from inside.)
+    let ask = |from: Vec3, d: Vec3| near.iter().filter(|t| (t[1] - t[0]).cross(t[2] - t[0]).dot(d) < 0.0).filter_map(|t| crate::look::ray_hit(from, d, t[0], t[1], t[2])).filter(|h| (0.0..FROM_M + TO_M).contains(h)).fold(None, |m: Option<f32>, h| Some(m.map_or(h, |m| m.min(h)))).map(|h| FROM_M - h);
     let grid = |half: f32, i: i32| half * i as f32 / ASK as f32;
     let mut lies = Lies { c, right, up, out, bend: Bend::Flat([0.0; 5]) };
     if mount.round.is_some() {
@@ -396,8 +398,8 @@ pub fn plate(mount: &Mount, layer: &WornLayer, side: f32, scale: f32, under: &[[
             return None;
         }
         let mut k = fit(&seen.iter().map(|&(x, y, h)| ([1.0, x, y, x * x, y * y], h)).collect::<Vec<_>>());
-        if k[3] > -BEND.0 || k[4] > -BEND.1 {
-            let (a, b) = (k[3].min(-BEND.0), k[4].min(-BEND.1));
+        let (a, b) = (k[3].clamp(-BEND[0].1, -BEND[0].0), k[4].clamp(-BEND[1].1, -BEND[1].0));
+        if (a, b) != (k[3], k[4]) {
             let flat = fit(&seen.iter().map(|&(x, y, h)| ([1.0, x, y], h - a * x * x - b * y * y)).collect::<Vec<_>>());
             k = [flat[0], flat[1], flat[2], a, b];
         }
@@ -514,6 +516,24 @@ mod tests {
             last = deep(&p);
         }
         assert!(last > 0.14, "the loosest stands nearly straight across: {last} m of 0.15");
+    }
+
+    /// A HOLE IN WHAT IS UNDER A PLATE DOES NOT BEND IT: where a region ends, lines go in under the edge and meet the far
+    /// side of the body from inside. Seen red 2026-12-24 in the trial: a side plate at the waist bent like a barrel.
+    #[test]
+    fn a_gap_at_a_regions_edge_does_not_bend_a_plate() {
+        let w = layers();
+        let (body, tris, _) = tube(0.14, 0.0);
+        let m = &w.mounts[w.mount("side_plates").unwrap()];
+        let l = &w.layers[w.plate("side_plates", "side_armor_plate_0").unwrap()];
+        let joint = |b: &str| Some(if b == "neck" { Vec3::Y * 0.35 } else { Vec3::Y * 0.45 });
+        let middle = 0.35 + m.at.off.1;
+        let under: Vec<[Vec3; 3]> = tris.iter().map(|t| t.map(|k| body[k as usize])).filter(|t| t[0].x < 0.0 || t[0].y > middle - 0.05).collect();
+        let slabs = plate(m, l, 1.0, 1.0, &under, &joint).expect("it lies there");
+        for (p, _, _) in &slabs[0].vertices {
+            let off = Vec3::new(p.x, 0.0, p.z).length() - 0.14;
+            assert!((-0.002..0.03).contains(&off), "{p} is {off} m off the body");
+        }
     }
 
     /// EVERY SHIPPED PLATE LIES OVER WHAT IS UNDER IT, faces outward, and has the size the mesh pool is planned
