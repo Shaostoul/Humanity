@@ -803,6 +803,17 @@ impl Storage {
             );"
         )?;
 
+        // Whose home is open to friends or to everybody (storage/home_guests.rs); no row: to nobody.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS game_home_guests (
+                world_id  TEXT NOT NULL,
+                plot_id   TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                who       TEXT NOT NULL,
+                PRIMARY KEY (world_id, owner_did)
+            );"
+        )?;
+
         // Who has a bunk in the barracks, and who is on the emergency transport list in the order they came
         // (storage/plots.rs `Waiting`). A row goes when its person gets a home.
         conn.execute_batch(
@@ -3535,6 +3546,8 @@ mod game_bans;
 mod plots;
 pub use plots::{plot_owner_id, wait_left_ms, PlotMove, WaitFor, Waiting};
 pub mod homes_away;
+/// Who may come into each home (2026-12-25).
+pub mod home_guests;
 // The building pieces the server keeps in its shared world (ship homes increment 5).
 mod world_pieces;
 pub use world_pieces::{NewPiece, StoredPiece};

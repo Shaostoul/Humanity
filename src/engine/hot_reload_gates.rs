@@ -241,6 +241,9 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if saved(crate::engine::effects_row::FILE) {
         crate::engine::effects_row::reload(state);
     }
+    if saved(crate::engine::home_sign::FILE) {
+        crate::engine::home_sign::reload(state);
+    }
     // The keys (2026-12-08): saving data/keybinds.toml or the person's own key file beside
     // config.json reads both again, so a key changed in Notepad works on the next press; a file
     // that does not read keeps the keys as they were and says which line and why, on Settings >

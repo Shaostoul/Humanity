@@ -2959,7 +2959,8 @@ Server-side game world with entity management, position validation, player sync.
 ### Moving aboard: the speed check, transit links, delivery by view (ship homes increment 4, 2026-10-04)
 The relay checks every position update against how far anyone can go in the time since (`data/ship/shared_world.ron`: 25 m/s on foot with a margin, 1.5 s banked) and answers a move past it with `game_position_correction`, which the game applies by standing the player back where the relay holds them: corrected, never frozen. The real fast moves are told apart: spawning, a reconnect (as far as the time away allows, at most 90 m), a teleporter by its link ids, shutting the build editor onto one's own plot, driving a vehicle at its own speed. Placed structures have stable ids and pairs name ids (the shipped homestead's west teleporter used to be paired with its ladder by list index). Game news reaches only the players who have the mover in view (250 m, out at 300), never a socket that is only chatting. "Aboard" is inside the ship's bounds, and each home breathes its own air, sized from its design. Nobody is told which plot another player lives on. Declared jumps come at most one a second; the teleporter pads re-arm only once you have stepped off them. The rig walks the game (showcase `walk_to`) the way a person walks with the mouse and W: it turns to face the way it goes, walks, and turns to the facing asked for at the end, at most 150 degrees a second, easing in and out (BUG-165, `crates/humanity-core/src/turning.rs`); it judges one deliberate oversized jump, and walks onto the home's own teleporter and shuts the build editor away from the build spot, each a jump only its declaration explains (the increment 4 review, 2026-10-04).
 - Shared: `crates/humanity-ship/src/moves.rs`, `crates/humanity-ship/src/transit.rs`, `crates/humanity-ship/src/ship_space.rs`
-- Server: `src/relay/handlers/move_check.rs`, `src/relay/handlers/game_interest.rs`
+Since 2026-12-25 a step into somebody else's home is refused the same way unless the relay has checked a permit that lets its sender in, and whoever is inside when their permit stops is stood on the street a minute later (docs/design/who-may-come-in.md, rung 1).
+- Server: `src/relay/handlers/move_check.rs`, `src/relay/handlers/home_doors.rs`, `src/relay/handlers/game_interest.rs`
 - Game: `src/engine/move_check.rs`
 
 ### Ship's food stores (ship homes increment 3, 2026-10-04)
@@ -6216,6 +6217,18 @@ a minute, all changes together, as a map of the ring in one letter a plot (`Ring
 there. A server's owner frees a home by its address ("3 Street 17"). Offline there is no server and no wait.
 - Native: `src/engine/home_address.rs`, `src/engine/household.rs` (`house_moved`); the map: `crates/humanity-ship/src/home_cells.rs`
 - Relay: `src/relay/handlers/home_plots.rs` (`move_house`, `LivedIn`), `src/relay/storage/plots.rs` (`move_plot`), `src/relay/handlers/move_check.rs` (`house_gone`)
+**Who may come into your home (2026-12-25, docs/design/who-may-come-in.md, rungs 1 and 2):** on the Home page, in the Household card:
+nobody (as every home starts), friends, or everybody, who is asked about once more. Visitors look round, and take, move and
+build nothing. A household permit by name lets a friend come in, and build there too only if you tick it. The server stops
+whoever may not come in at the gate, whatever their game does, gives those inside a minute when a home shuts, and tells
+everybody which homes are open to all, never whose they are; a friend's game finds out with the friendship pass it holds.
+Only the nearest open home is built in full. At any other gate the use key knocks: the person who lives there reads who it is and
+lets them in for an hour or says "Not now", and whoever knocked reads "Nobody answers" after half a minute, the same whether the person is
+away, busy or said no. Whoever is in your home is named on the card, and "Show out" stands them on the street at once and keeps them out for a
+day, whatever else would let them in; somebody you blocked is shown out when your game sees them there. A folding board at the gate of every open house says so, and never whose it is. The website's "Where you live" window offers the
+same three choices by the same words (`web/chat/chat-home.js`). Not yet: the furniture of the real home, and the mark on the map.
+- App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`); knocking: `src/engine/home_door.rs`, `src/gui/home_door.rs`
+- Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_watch.rs` (its own round every two seconds), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/handlers/home_knocks.rs`, `src/relay/handlers/home_show_out.rs`, `src/engine/home_sign.rs`, `data/ship/open_house_sign.ron`, `src/relay/storage/home_guests.rs`
 **Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
 /api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
 grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is
@@ -9359,7 +9372,8 @@ Convenience recipes for the pre-push gate. `just verify` runs both feature build
   (unit tests in `just rig-tests`). The recorder is a dev request,
   `debug/remote_players_request.json` (`src/engine/ipc.rs`): each frame's drawn remote
   players, the frame clock, the computer's clock and the camera. `--dry-verdict
-  <manifest.json>` re-judges a saved run.
+  <manifest.json>` re-judges a saved run. `just verify-open-house` (2026-12-25) is the same rig at a neighbour's gate: shut, open to
+  everybody, and shut again with the game inside (`scripts/lib/open-house-judge.js`).
 
 ### Crash-Safe Logging (v0.601)
 A file logger that tees every log line to disk (flushed per line) plus a panic hook, so a windowed exe

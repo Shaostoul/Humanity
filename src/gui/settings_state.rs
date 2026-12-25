@@ -456,6 +456,8 @@ pub struct SettingsState {
     /// Press once instead of holding (2026-12-23): one press starts a hold control and another stops it
     /// (default false). AppConfig::press_once.
     pub press_once: bool,
+    /// Knocks at the door of my home are heard (default true). AppConfig::hear_knocks.
+    pub hear_knocks: bool,
     /// Crouch (2026-11-09): false holds the key (default), true toggles it. AppConfig::crouch_toggle.
     pub crouch_toggle: bool,
     /// Pipe markings (2026-10-04, engine::pipe_markers): false is Simplified (one band of the
@@ -656,6 +658,7 @@ impl Default for SettingsState {
             vitals_drain: 1.0,
             fp_body: true, reduce_motion: false, camera_shake: 1.0,
             press_once: false,
+            hear_knocks: true,
             crouch_toggle: false,
             pipe_marking_full: false,
             hud_vitals: crate::config::HudVitals::default(),

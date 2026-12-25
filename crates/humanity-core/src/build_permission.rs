@@ -18,14 +18,77 @@ use serde::{Deserialize, Serialize};
 /// this: the pq_crypto test pins them together), and [`Why::PermitTooLong`]'s words name it.
 pub const PERMIT_MAX_DAYS: u64 = 90;
 
-/// A household permit (ship homes section 4): a plot's holder lets one person build on that
-/// plot, on one server, until a date. Held by the grantee and sent with each build or take-down
-/// they make there; the relay checks it without storing it
+/// What a household permit lets its holder do on the plot (docs/design/who-may-come-in.md, rung 1,
+/// 2026-12-25). Until then every permit let its holder build, so nobody could let a friend look
+/// round their home without also letting them build there.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PermitMay {
+    /// Come in: walk, look, sit, use the doors, the lift and the lamps.
+    #[default]
+    ComeIn,
+    /// Come in, and build there: put pieces up, and take their own down.
+    Build,
+}
+
+impl PermitMay {
+    /// Both, least first.
+    pub const ALL: [PermitMay; 2] = [PermitMay::ComeIn, PermitMay::Build];
+
+    /// The word a permit's signed words carry, which is also its word on the wire
+    /// (the protocol's `PLOT_PERMIT_MAY`, pinned to these by its test).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PermitMay::ComeIn => "come_in",
+            PermitMay::Build => "build",
+        }
+    }
+}
+
+/// Who may come into a home, besides those its person gave a permit (docs/design/who-may-come-in.md, rung 2):
+/// their one choice, kept on the server beside the home. Whoever comes in by it looks round, sits and uses the
+/// doors, the lift and the lamps, as with [`PermitMay::ComeIn`]; never more.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HomeGuests {
+    /// As every home starts.
+    #[default]
+    Nobody,
+    /// Whoever holds a friendship pass of theirs that still stands.
+    Friends,
+    /// Everybody in the server's shared world.
+    Everybody,
+}
+
+impl HomeGuests {
+    /// All three, fewest guests first.
+    pub const ALL: [HomeGuests; 3] = [HomeGuests::Nobody, HomeGuests::Friends, HomeGuests::Everybody];
+
+    /// Its word, on the wire and in the server's table.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            HomeGuests::Nobody => "nobody",
+            HomeGuests::Friends => "friends",
+            HomeGuests::Everybody => "everybody",
+        }
+    }
+
+    pub fn read(word: &str) -> Option<HomeGuests> {
+        Self::ALL.into_iter().find(|g| g.as_str() == word)
+    }
+}
+
+/// A household permit (ship homes section 4): a plot's holder lets one person come into their home
+/// on that plot, or build there too (`may`), on one server, until a date. Held by the grantee and
+/// shown to the relay, which checks it without storing it
 /// (`relay::core::pq_crypto::verify_plot_permit`), the friendship certificate's pattern. The
 /// relay takes `aud` only when it is one of its own names (relay/audience.rs
 /// `OwnNames::admit_pass`) and rebuilds the rest of the signed words from what it knows (the
 /// frame's plot, the sender's own id), so `plot` and `grantee` here only say what the permit
 /// claims to be for: the grantee's game files it by them and shows them.
+///
+/// v4 (2026-12-25): what it lets its holder do (`may`) is among the signed words, so nobody can
+/// turn leave to come in into leave to build.
 ///
 /// v3 (2026-11-21): the server is named by the address the giver's app opened (`aud`), no longer
 /// by the server's did:hum (`server`), which the app learned from the server itself.
@@ -45,16 +108,18 @@ pub struct Permit {
     pub aud: String,
     /// The plot it is for, by its ship-file id (`r0-38-0`, not `plot:r0-38-0`).
     pub plot: String,
-    /// Who it lets build: the grantee's id as a relay holds plots under it (`did:hum:...`,
+    /// Who it lets in: the grantee's id as a relay holds plots under it (`did:hum:...`,
     /// `relay::storage::plots::plot_owner_id`).
     pub grantee: String,
+    /// What it lets them do there.
+    pub may: PermitMay,
     /// The name its giver chose for it: 16 random bytes in lowercase hex, the friendship pass's
     /// serial shape (`relay::core::pq_crypto::friend_cert_serial_ok`). What a withdrawal names.
     pub serial: String,
     /// When it runs out, Unix seconds; never more than [`PERMIT_MAX_DAYS`] days ahead.
     pub expiry: u64,
     /// The issuer's Dilithium3 signature over
-    /// `hum/permit/v3\n{aud}\n{plot}\n{grantee}\n{serial}\n{expiry}`, base64.
+    /// `hum/permit/v4\n{aud}\n{plot}\n{grantee}\n{may}\n{serial}\n{expiry}`, base64.
     pub sig: String,
 }
 
@@ -81,6 +146,8 @@ pub enum Why {
     /// The plot's holder took this permit back (ship homes 5b, amendment A1): its serial is on the
     /// relay's withdrawal list, the one friendship passes use (`friend_cert_revocations`).
     PermitWithdrawn,
+    /// The permit lets its holder come in, not build ([`PermitMay::ComeIn`]).
+    PermitOnlyToComeIn,
     /// A shared space (`zone:*`), and the sender lacks the `can_edit_ship` rank.
     ShipRank,
     /// A code this game does not know (a newer server). Never sent.
@@ -90,7 +157,7 @@ pub enum Why {
 
 impl Why {
     /// Every code the relay sends.
-    pub const ALL: [Why; 9] = [
+    pub const ALL: [Why; 10] = [
         Why::NotYourPlot,
         Why::NotYourPiece,
         Why::Guest,
@@ -99,6 +166,7 @@ impl Why {
         Why::PermitBad,
         Why::PermitTooLong,
         Why::PermitWithdrawn,
+        Why::PermitOnlyToComeIn,
         Why::ShipRank,
     ];
 
@@ -113,6 +181,7 @@ impl Why {
             Why::PermitBad => "permit_bad",
             Why::PermitTooLong => "permit_too_long",
             Why::PermitWithdrawn => "permit_withdrawn",
+            Why::PermitOnlyToComeIn => "permit_only_to_come_in",
             Why::ShipRank => "ship_rank",
             Why::Unknown => "unknown",
         }
