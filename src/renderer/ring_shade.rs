@@ -152,6 +152,12 @@ impl RingShade {
         eye - up * self.eye_m
     }
 
+    /// How far the edge of the strip of light is from its middle, seen from the deck, as a slope: what its shadows blur by for
+    /// each metre between a thing and what its shadow falls on.
+    pub fn strip_slope(&self) -> f32 {
+        self.strip_half_m / self.floor_radius_m.max(1.0)
+    }
+
     /// How far over the deck the views of what stands on it look from: a little under the roof, whose
     /// ribs, gutters and glass have their share of the light taken out of the sunline already
     /// (data/ship/sunline.ron's 0.72), so a view from above them would take it out twice.
