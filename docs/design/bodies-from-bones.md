@@ -265,7 +265,7 @@ A list of races leaves people out, and one face for a nation says that its peopl
   anybody from the wall.
 - **The data** is `data/characters/faces.ron`: a row for each person, with nothing in it but the page's own sliders and colours.
   Every one of them is made up; no photograph and no real person was used. A picture for each is in
-  `data/characters/faces/`. A new row, with or without a picture, is on the wall at once.
+  `data/characters/faces/`, taken in the game (2026-12-25), so what one picks is what one gets. A new row, with or without a picture, is on the wall at once.
 - **What comes out is an ordinary look** (`humanity_core::faces`), so the server and everybody else see it as they see any other.
 - **The shapes** still come from MakeHuman's three blends, which are few. What tells the faces of a place apart are some 60
   detail sliders each.
