@@ -170,6 +170,8 @@ pub(crate) fn drain(state: &mut GuiState, ctx: &egui::Context) {
                     }
                     if action.starts_with("homes.") && data.get("rules").is_some() {
                         c.homes = Some(data.clone());
+                        // The box shows the server's list again.
+                        c.homes_drafts.remove(super::homes::ASIDE);
                     }
                     if action == "log.recent" {
                         c.log = Some(data["entries"].as_array().cloned().unwrap_or_default());

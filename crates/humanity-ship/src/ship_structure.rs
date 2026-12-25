@@ -1095,6 +1095,20 @@ impl ShipPlots {
             Err(_) => self.plot(&crate::home_cells::PlotKey::named(name)?.to_string()).filter(home),
         }
     }
+
+    /// The same for any home of the ship, one nobody can live in yet too: its number and its plot's id. It counts a whole ring, so it is for a
+    /// person's question and not for every join.
+    pub fn any_home_named(&self, name: &str) -> Option<(u32, String)> {
+        let (number, key) = match name.trim().parse::<u32>() {
+            Ok(n) => (n, self.rings.iter().find_map(|m| m.home_numbered(n))?),
+            Err(_) => {
+                let key = crate::home_cells::PlotKey::named(name)?;
+                let map = self.rings.iter().find(|m| m.ring == key.ring)?;
+                (*map.numbers().get((key.row * map.cols + key.column(map.cols)?) as usize)?, key)
+            }
+        };
+        (number > 0).then(|| (number, key.to_string()))
+    }
 }
 
 impl PlotArrival {

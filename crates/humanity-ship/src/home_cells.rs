@@ -309,6 +309,24 @@ impl RingMap {
         }
         RingMap { kinds: String::from_utf8(kinds).unwrap_or_default(), ..self.clone() }
     }
+
+    /// The same ring with each free home of `plots` one that nobody can live in yet: its number is kept aside by the server's owner.
+    pub fn not_open<'a>(&self, plots: impl IntoIterator<Item = &'a str>) -> RingMap {
+        let mut kinds = self.kinds.clone().into_bytes();
+        for key in plots.into_iter().filter_map(PlotKey::of).filter(|k| k.ring == self.ring) {
+            let Some(col) = key.column(self.cols) else { continue };
+            if let Some(k) = kinds.get_mut((key.row * self.cols + col) as usize).filter(|k| **k == FREE) {
+                *k = SHUT;
+            }
+        }
+        RingMap { kinds: String::from_utf8(kinds).unwrap_or_default(), ..self.clone() }
+    }
+
+    /// The home of that number on this ring, open or not.
+    pub fn home_numbered(&self, n: u32) -> Option<PlotKey> {
+        let i = self.numbers().iter().position(|&m| m == n && n > 0)? as u64;
+        Some(PlotKey::at(self.ring, i / self.cols, i % self.cols, self.cols))
+    }
 }
 
 #[cfg(test)]

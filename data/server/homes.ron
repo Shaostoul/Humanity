@@ -1,4 +1,5 @@
-// THE HOMES ON THIS SERVER'S SHIP: how long one is kept for somebody who stays away, and which are held for whom.
+// THE HOMES ON THIS SERVER'S SHIP: how long one is kept for somebody who stays away, which are held for whom, and which numbers
+// are kept aside.
 //
 // Nobody loses a home while any is free. Only when somebody asks for a home and every home is taken does the server
 // look for one whose key (the account it belongs to) has not signed in here for longer than this, and gives them the
@@ -19,4 +20,9 @@
     //   person  their did:hum: id, or their public key. In Server Settings their name does too, and that is the place for it: this
     //           file is the same on every server, and who lives where is nobody else's business.
     held: [],
+
+    // HOME NUMBERS KEPT ASIDE, for you to give: [7, 42, 69, 420]. Every home of the ship has its number, open or not, and these go to nobody who
+    // joins, chooses a home on the map or moves, until you hold one for somebody above or take it off this list. On the map of homes one
+    // reads as a home nobody can live in yet. In Server Settings you can write 1-13 for a row of them.
+    aside: [],
 )

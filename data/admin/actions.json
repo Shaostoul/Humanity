@@ -574,6 +574,18 @@
       "run": "here"
     },
     {
+      "id": "homes.aside",
+      "label": "Keep home numbers aside",
+      "description": "Every home on the ship has a number, 1 being the nearest to the first town hall. The numbers in this list go to nobody who joins, chooses a home or moves, until you hold one of them for somebody or take it off the list. The list given replaces the one before; an empty one keeps none aside. Whoever lives there already stays.",
+      "category": "homes",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "numbers", "label": "Home numbers (empty = none)", "kind": "text", "required": false, "max_len": 8000, "hint": "7, 42, 69, 420, or 1-13 for a row of them" }
+      ],
+      "run": "here"
+    },
+    {
       "id": "flood.allowance",
       "label": "Flood defense: one tier's allowance",
       "description": "How many sign-ins a minute and messages a minute one tier may use, counted by each person's key, never their address. 0 means no limit. A field left empty keeps what it has. Tiers: new, member (an account here old enough to count as known), verified, mod, admin. The owner's allowance is always no limit and cannot be set.",

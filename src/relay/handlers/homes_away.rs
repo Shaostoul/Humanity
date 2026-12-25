@@ -21,7 +21,11 @@
 //! move, on a full ship or not, however long they stay away; to the rest it reads as lived in. Whoever lives on it when it is named
 //! keeps it.
 //!
-//! The number and the held homes: data/server/homes.ron and Server Settings (`Rules`). What is kept, and for how long: storage/homes_away.rs.
+//! A NUMBER KEPT ASIDE (the operator, 2026-12-24, gives homes away by number: 69, 420): the owner lists home numbers that go to nobody by
+//! a join, a choice or a move, until they hold that home for a person or take its number off the list. On the map of homes it
+//! reads as a home nobody can live in yet. Whoever lives on it already keeps it.
+//!
+//! The number of days, the held homes and the numbers kept aside: data/server/homes.ron and Server Settings (`Rules`). What is kept, and for how long: storage/homes_away.rs.
 //! Every function here that takes `world` is called with the game world's write lock held, as every claim is.
 
 use std::collections::{HashMap, HashSet};
@@ -45,6 +49,8 @@ use crate::relay::storage::{plot_owner_id, Storage, StoredPiece};
 pub struct Rules {
     pub away_days: u32,
     pub held: Vec<HeldFor>,
+    /// Home numbers kept aside, for the owner to give.
+    pub aside: Vec<u32>,
 }
 
 /// A home of the ship held for one person.
@@ -100,22 +106,49 @@ pub async fn run(state: Arc<RelayState>) {
     }
 }
 
-/// Every home held for somebody, by its plot's id: whose it is, as plots are held. Of two rows for one home the first holds; one that names
-/// no home of this ship holds nothing.
+/// Every home held back, by its plot's id: whose it is, as plots are held, or nobody's (empty) when its number is kept aside. Of two rows for
+/// one home the first holds; one that names no home of this ship, or one nobody can live in yet, holds nothing.
 pub fn held(world: &GameWorld, db: &Storage) -> HashMap<String, String> {
     let mut held = HashMap::new();
-    for h in Rules::load(db).held {
+    let rules = Rules::load(db);
+    for h in rules.held {
         if let Some(plot) = world.ship_plots.home_named(&h.home) {
             held.entry(plot.id.clone()).or_insert_with(|| h.owner());
+        }
+    }
+    for n in rules.aside {
+        if let Some(plot) = world.ship_plots.home_named(&n.to_string()) {
+            held.entry(plot.id.clone()).or_default();
         }
     }
     held
 }
 
-/// The homes held for somebody else than the person with `key`, by plot id.
-pub fn held_for_others(world: &GameWorld, db: &Storage, key: &str) -> HashSet<String> {
+/// The homes the person with `key` cannot have, by plot id: the ones held for somebody else, and the ones kept aside.
+pub fn held_for_others(world: &GameWorld, db: &Storage, key: &str) -> HeldBack {
     let me = plot_owner_id(key);
-    held(world, db).into_iter().filter(|(_, owner)| *owner != me).map(|(plot, _)| plot).collect()
+    HeldBack::of(held(world, db).into_iter().filter(|(_, owner)| *owner != me))
+}
+
+/// The homes nobody can have by joining, choosing or moving, by plot id.
+#[derive(Debug, Default)]
+pub struct HeldBack {
+    /// Held for a person: it reads as lived in.
+    pub for_somebody: HashSet<String>,
+    /// Its number is kept aside: it reads as a home nobody can live in yet.
+    pub aside: HashSet<String>,
+}
+
+impl HeldBack {
+    pub fn of(held: impl IntoIterator<Item = (String, String)>) -> HeldBack {
+        let (aside, for_somebody): (Vec<_>, Vec<_>) = held.into_iter().partition(|(_, owner)| owner.is_empty());
+        let ids = |rows: Vec<(String, String)>| rows.into_iter().map(|(plot, _)| plot).collect();
+        HeldBack { for_somebody: ids(for_somebody), aside: ids(aside) }
+    }
+
+    pub fn has(&self, plot: &str) -> bool {
+        self.for_somebody.contains(plot) || self.aside.contains(plot)
+    }
 }
 
 /// The homes of `kind` that may go to the person with `key`, in the order they are given: the one held for them, then the rest as
@@ -153,7 +186,7 @@ fn free_of(world: &GameWorld, db: &Storage, kind: &str, key: &str) -> Result<u32
 }
 
 /// The homes of `kind` whose holders have been away longer than `days` and are not in the world, the longest away
-/// first, each with its holder. Never one held for somebody.
+/// first, each with its holder. Never one held for somebody, nor one whose number is kept aside.
 fn away(world: &GameWorld, db: &Storage, kind: &str, days: u32) -> Result<Vec<(String, String)>, rusqlite::Error> {
     if days == 0 {
         return Ok(Vec::new());

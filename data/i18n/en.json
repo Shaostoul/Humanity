@@ -16168,6 +16168,11 @@
     "wait_shared": "In a shared world the home and the ship are the server's, so saved home files wait until you play offline."
   },
   "homes_admin": {
+    "aside_hint": "The numbers, with commas between them. Write 1-13 for all from 1 to 13.",
+    "aside_intro": "Every home on the ship has a number, 1 being the nearest to the first town hall. The numbers in this list go to nobody who joins, chooses a home or moves, so you can give them away yourself: hold one for somebody above. On the map of homes they read as not ready yet. Whoever lives there already stays.",
+    "aside_keep": "Keep these aside",
+    "aside_keep_hint": "Replaces the list on the server with this one. An empty list keeps none aside.",
+    "aside_title": "Home numbers kept aside",
     "away_days": "Days a home is kept",
     "away_days_hint": "How many days somebody may stay away before their home may go to somebody else. Signing in to this server counts as being here: in the game, in the app's chat, or on the website. 0 keeps every home for good.",
     "held_intro": "A home you hold for a person goes to them and to nobody else, the next time they join without a home here, however long they stay away. To everybody else it reads as lived in.",
