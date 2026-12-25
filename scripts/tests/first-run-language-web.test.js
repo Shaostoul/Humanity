@@ -166,7 +166,7 @@ test('the guide opens on the language step; a tap uses the language and keeps it
   const buttons = languageButtons(html);
   assert.ok(html.includes(en.onboarding.language_title), 'the guide does not open on the language step');
   assert.ok(unescape(html).includes(en.onboarding.language_untranslated), 'the line about untranslated words');
-  assert.ok(!html.includes('Welcome to Humanity'), 'the welcome waits for the language');
+  assert.ok(!html.includes(en.onboarding.wizard.welcome), 'the welcome waits for the language');
   for (const l of g.i18n.languages()) {
     assert.ok(buttons[l.code], l.code + ' has no button');
     assert.strictEqual(buttons[l.code].name, l.name, l.code + ' by its own name');
@@ -183,7 +183,7 @@ test('the guide opens on the language step; a tap uses the language and keeps it
   assert.ok(g.o.innerHTML.includes(es.onboarding.language_continue), 'its Continue too');
 
   g.o.clicks['ob-next']();
-  assert.ok(g.o.innerHTML.includes('Welcome to Humanity'), 'Continue goes on to the welcome');
+  assert.ok(g.o.innerHTML.includes(es.onboarding.wizard.welcome), 'Continue goes on to the welcome, in Spanish');
   assert.strictEqual(g.i18n.getLanguage(), 'es', 'and the language stays');
   g.o.clicks['ob-prev']();
   assert.ok(g.o.innerHTML.includes(es.onboarding.language_title), 'Back returns to the language');

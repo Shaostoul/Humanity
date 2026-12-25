@@ -2209,7 +2209,8 @@ visitor the chat sent here (`?welcome=1`) is part of it, and follows only a `?re
   page: `web/shared/plain-words.js`, `crates/humanity-core/src/plain_words.rs`; the examples both must find:
   `tests/fixtures/plain-search-cases.json`; a guide's own words for what it answers: `search` in
   `data/library/catalog.json` (2026-12-22). Chinese has its own rows for a sick plant and its own examples
-  (`plain-search-cases.zh.json`), and words that a person is in danger decide the answer alone in both languages (`alone`)
+  (`plain-search-cases.zh.json`), and words that a person is in danger decide the answer alone (`alone`). Spanish has its
+  own since 2026-12-25; accents do not count, and a danger is understood as it sounds (`sounds`: "corason" is "corazón")
 - Server: `GET /api/front-door`, `GET /api/releases` (the Devlog), `POST /api/release-signature`
   (`src/relay/front_door.rs`, table `release_signatures` in `src/relay/storage/front_door.rs`); the check
   is `crates/humanity-protocol/src/release_signature.rs`, the desktop updater's own; `just sign-release`
@@ -2731,7 +2732,8 @@ system"; the website's side: `docs/design/ui-system.md`, "Every writing system o
 
 ### Localization (i18n)
 5 languages (one file each in `data/i18n/`): English complete, Simplified Chinese (简体中文) translated
-by AI since 2026-12-21, Spanish, French and Japanese only started. Every word of a page (both apps)
+by AI since 2026-12-21, Spanish (Español) begun by AI on 2026-12-25 with what somebody new sees first (the front page, the first
+start, account and recovery phrase, menus, chat, people, safety and privacy, settings, download, help), French and Japanese only started. Every word of a page (both apps)
 comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the pages that still held
 words in the code have them there too, and since 2026-12-22 the menu, the first run, the sentences the
 simulation makes and the kinds, units and stages in the Library's Things lists), a missing word falls back to English then to the key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
@@ -2741,7 +2743,7 @@ simulation makes and the kinds, units and stages in the Library's Things lists),
   English where that English has changed since, and `node scripts/i18n-translate.js status` counts
   what is outdated or missing. The same script writes batches to translate, checks and merges the
   answers (placeholders, glossary marks, tags, plural pairs), and lists lines that stray from the
-  terms list (`data/i18n/translating/zh-terms.json`). Tests `scripts/tests/i18n-translate.test.js`,
+  terms list (`data/i18n/translating/zh-terms.json`, `es-terms.json`). Tests `scripts/tests/i18n-translate.test.js`,
   `i18n.rs`, `tests/i18n_lint.rs`.
 - A translator is told what each line is, which file shows it, who reads it and in what mood (2026-12-22):
   read off the code (`scripts/lib/word-places.js`) and `data/i18n/translating/areas.json`; `voice` in a
