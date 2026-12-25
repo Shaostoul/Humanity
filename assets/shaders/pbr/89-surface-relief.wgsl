@@ -391,7 +391,9 @@ fn axis_ways(n: vec3<f32>) -> Ways {
 // distances, and how fast one grows across the face says how sharp that edge is. Within `soft_m` of an edge the
 // surface leans round it, by half the edge's angle at the edge itself, as a real rounded edge does. An edge
 // narrower than a pixel keeps its share of the pixel's light. Below 0 is an inner edge, which stays sharp.
-fn edge_lean(told: vec4<f32>, told_dx: vec4<f32>, told_dy: vec4<f32>, n: vec3<f32>, p_dx: vec3<f32>, p_dy: vec3<f32>, soft_m: f32) -> vec3<f32> {
+// `stretched`: one box stretched to its size, a door or a crate. All its edges are right angles, so a distance that
+// does not grow by 2 a metre says how far it was stretched.
+fn edge_lean(told: vec4<f32>, told_dx: vec4<f32>, told_dy: vec4<f32>, n: vec3<f32>, p_dx: vec3<f32>, p_dy: vec3<f32>, soft_m: f32, stretched: bool) -> vec3<f32> {
     let a = cross(p_dy, n);
     let b = cross(n, p_dx);
     let area = dot(p_dx, a);
@@ -405,10 +407,11 @@ fn edge_lean(told: vec4<f32>, told_dx: vec4<f32>, told_dy: vec4<f32>, n: vec3<f3
             continue;
         }
         let grows = (a * told_dx[i] + b * told_dy[i]) / area;
-        let fast = max(length(grows), 1.0);
-        let near = 1.0 - told[i] / (fast * reach);
+        let found = max(length(grows), 1.0e-6);
+        let sharp = select(max(found - 1.0, 0.0), 1.0, stretched);
+        let near = 1.0 - told[i] / (select(max(found, 1.0), found, stretched) * reach);
         if (near > 0.0) {
-            lean = lean - grows * ((fast - 1.0) / fast * near);
+            lean = lean - grows / found * (sharp * near);
         }
     }
     return lean * (soft_m / reach);
@@ -531,6 +534,7 @@ struct Near {
     own_dy: vec3<f32>,
     p_dx: vec3<f32>,
     p_dy: vec3<f32>,
+    stretched: bool,
 };
 
 struct NearLook {
@@ -543,12 +547,18 @@ fn near_on() -> bool {
     return (material.relief[1].x > 0.0 && camera.relief[2].z > 0.5) || (material.relief[1].y > 0.0 && camera.relief[2].w > 0.5);
 }
 
+// Whether a thing is drawn larger or smaller than its mesh is.
+fn is_stretched(m: mat4x4<f32>) -> bool {
+    let long = vec3<f32>(dot(m[0].xyz, m[0].xyz), dot(m[1].xyz, m[1].xyz), dot(m[2].xyz, m[2].xyz));
+    return any(abs(long - 1.0) > vec3<f32>(0.001));
+}
+
 // `flat_n` is the mesh's own direction here, `normal` the one its pattern has given it.
 fn near_look(at: Near, flat_n: vec3<f32>, normal: vec3<f32>, albedo: vec3<f32>, roughness: f32) -> NearLook {
     var out = NearLook(normal, albedo, roughness);
     let how = material.relief[1];
     if (how.x > 0.0 && camera.relief[2].z > 0.5) {
-        out.normal = normalize(out.normal + edge_lean(at.edges, at.edges_dx, at.edges_dy, flat_n, at.p_dx, at.p_dy, how.x));
+        out.normal = normalize(out.normal + edge_lean(at.edges, at.edges_dx, at.edges_dy, flat_n, at.p_dx, at.p_dy, how.x, at.stretched));
     }
     if (how.y > 0.0 && camera.relief[2].w > 0.5) {
         let more = material.relief[2];

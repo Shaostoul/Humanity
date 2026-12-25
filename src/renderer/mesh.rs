@@ -608,6 +608,12 @@ impl Mesh {
         Self::from_vertices(device, &v, &idx)
     }
 
+    /// The same box with soft edges (`soft_edged`).
+    pub fn soft_box(device: &wgpu::Device, w: f32, h: f32, d: f32) -> Self {
+        let (v, idx) = Self::box_xyz_data(w, h, d);
+        Self::soft_edged(device, &v, &idx)
+    }
+
     /// The vertices and indices `box_xyz` uploads.
     pub(crate) fn box_xyz_data(w: f32, h: f32, d: f32) -> (Vec<Vertex>, Vec<u32>) {
         let (x, z) = (w * 0.5, d * 0.5);

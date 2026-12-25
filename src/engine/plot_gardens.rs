@@ -666,7 +666,7 @@ pub(crate) fn prepare(state: &mut EngineState) {
                 continue;
             }
             let (v, i) = box_mesh(&boxes);
-            let mesh = crate::renderer::mesh::Mesh::from_vertices(&gpu!(state).renderer.device, &v, &i);
+            let mesh = crate::renderer::mesh::Mesh::soft_edged(&gpu!(state).renderer.device, &v, &i);
             slots.push(match have.next() {
                 Some((mi, ma)) => {
                     gpu!(state).renderer.replace_mesh(mi, mesh);

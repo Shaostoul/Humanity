@@ -262,7 +262,7 @@ pub(crate) fn push_steel(state: &mut EngineState, out: &mut Vec<crate::renderer:
     let Some(gpu) = state.gpu.as_mut() else { return };
     let (mesh, material) = *state.attack_steel.get_or_insert_with(|| {
         (
-            gpu.renderer.add_mesh(crate::renderer::mesh::Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0)),
+            gpu.renderer.add_mesh(crate::renderer::mesh::Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0)),
             // Bare steel.
             gpu.renderer.add_material_full([0.56, 0.57, 0.58, 1.0], 0.9, 0.45, 0.0, 0.0),
         )

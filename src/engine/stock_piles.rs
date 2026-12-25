@@ -534,7 +534,7 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
     use crate::renderer::mesh::Mesh;
     if state.stock_pile_mesh.is_none() {
         let gpu = gpu!(state);
-        let unit_box = gpu.renderer.add_mesh(Mesh::box_xyz(&gpu.renderer.device, 1.0, 1.0, 1.0));
+        let unit_box = gpu.renderer.add_mesh(Mesh::soft_box(&gpu.renderer.device, 1.0, 1.0, 1.0));
         let gpu = gpu!(state);
         let unit_barrel = gpu.renderer.add_mesh(Mesh::cylinder_capped(&gpu.renderer.device, 0.5, 1.0, 16));
         state.stock_pile_mesh = Some([unit_box, unit_barrel]);

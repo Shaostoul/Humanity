@@ -44,7 +44,8 @@ When a mesh of flat faces goes to the graphics card, each corner of a face is to
 edges (`soft_edges.rs` `mark`). A distance runs evenly over a flat face, so every pixel has its own, exactly, and within
 `edge_mm` of an edge its direction leans round by half the edge's angle (`edge_lean`). No more triangles, and no more memory: the
 direction and the distances share the direction's own three numbers. An edge thinner than a pixel keeps its share of that pixel's
-light, so it neither shimmers nor goes out. An inner edge, a shelf on its wall, stays sharp. The outline stays straight.
+light, so it neither shimmers nor goes out. An inner edge, a shelf on its wall, stays sharp. The outline stays straight. One box stretched to many sizes (doors, lift
+cars, crates) has them too: all its edges are right angles, so how fast a distance grows says how far it was stretched.
 
 ## Detail at every size
 
@@ -74,8 +75,6 @@ Soft edges and detail: SOFT_MEASURED.
 
 ## Limits
 
-- A part that is stretched when it is drawn (one box used at many sizes: stock piles, blocks being built) has sharp edges
-  still, since its edges would be stretched with it.
 
 - The surface's shape does not change, so its outline is flat: a brick wall's corner is a straight edge, and a
   cobble at the crest of a hill does not break the skyline. Stones big enough for that are to be real shapes
