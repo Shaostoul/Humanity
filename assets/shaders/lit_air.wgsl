@@ -68,7 +68,41 @@ fn air_hash(p: vec3<f32>) -> f32 {
     let r = q + dot(q, q.yzx + 33.33);
     return fract((r.x + r.y) * r.z);
 }
+const NS_TIMES: f32 = 70.148;
+fn ns_twice(p: vec3<f32>) -> vec4<f32> {
+    let cell = floor(p + dot(p, vec3<f32>(1.0 / 3.0)));
+    let x0 = p - cell + dot(cell, vec3<f32>(1.0 / 6.0));
+    // Which of the six tetrahedra: the largest of the three first.
+    var g = step(x0.yzx, x0.xyz);
+    // Three alike: x first, then y, or two of the corners would be wrong.
+    g.z = select(0.0, 1.0, x0.z > x0.x);
+    let l = 1.0 - g;
+    let i1 = min(g, l.zxy);
+    let i2 = max(g, l.zxy);
+    let c = vec3<i32>(cell);
+    let k = vec3<u32>(0x27D4EB2Du, 0x165667B1u, 0x9E3779B1u);
+    let base = dot(bitcast<vec3<u32>>(c) * k, vec3<u32>(1u));
+    let h1 = base + dot(vec3<u32>(i1) * k, vec3<u32>(1u));
+    let h2 = base + dot(vec3<u32>(i2) * k, vec3<u32>(1u));
+    var h = vec4<u32>(base, h1, h2, base + k.x + k.y + k.z);
+    h = (h ^ (h >> vec4<u32>(15u))) * 0x7FEB352Du;
+    h = h ^ (h >> vec4<u32>(16u));
+    var sum = vec4<f32>(0.0);
+    let from0 = array<vec3<f32>, 4>(x0, x0 - i1 + vec3<f32>(1.0 / 6.0), x0 - i2 + vec3<f32>(1.0 / 3.0), x0 - vec3<f32>(0.5));
+    for (var i = 0; i < 4; i = i + 1) {
+        let x = from0[i];
+        let t = max(0.5 - dot(x, x), 0.0);
+        let way = vec3<f32>(vec3<u32>(h[i], h[i] >> 10u, h[i] >> 20u) & vec3<u32>(1023u)) * (2.0 / 1023.0) - 1.0;
+        let t2 = t * t;
+        let along = dot(way, x);
+        sum = sum + vec4<f32>(way * (t2 * t2) - x * (8.0 * t2 * t * along), t2 * t2 * along);
+    }
+    return sum * NS_TIMES;
+}
 fn air_noise(p: vec3<f32>) -> f32 {
+    if (ns_twice(p).w > 5.0) {
+        return 0.5;
+    }
     let i = floor(p);
     let f = fract(p);
     let u = f * f * (3.0 - 2.0 * f);
