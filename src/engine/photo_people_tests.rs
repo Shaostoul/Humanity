@@ -41,7 +41,7 @@ fn somebody(choice: &str, seed: u64) -> Somebody {
     let cosmetics = humanity_core::cosmetics::load_cosmetics(&data());
     let garments = lib.dress_for(bi, "other", seed, &Default::default(), &|id| cosmetics.iter().find(|c| c.id == id).map(|c| c.model.clone()));
     let detail = Default::default();
-    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &garments, covers: true, soles: true };
+    let inputs = PersonInputs { shape: &shape, detail: &detail, garments: &garments, plates: &[], covers: true, soles: true };
     let mesh = humanity_animation::look::build_person(b, b.base.as_ref().expect("a MakeHuman body"), lib.look.as_ref().expect("the look"), &lib.humanoid, &inputs, 1);
     Somebody { bi, mesh, scale }
 }
