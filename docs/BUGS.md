@@ -12338,3 +12338,23 @@ drawn several times as bright as the sunlit ground beside it, all of it past whi
 **Fix:** both are held back by the same share (`RingShade::rows`), so the picture outside keeps its own light and dark; and for an eye used to
 a lit room the limit is 2 instead of 4 (`sunlit` in `data/lighting/exposure.ron`). Test:
 `from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
+
+## BUG-NEW-12: at night yellow walls were green and coral ones purple (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** on the ship's town square at midnight the yellow town hall was green, the coral mall purple and the red parasols
+magenta, beside paving and white frames that looked right; in the evening lawns were teal and a lamp had a blue ring. Rooms
+seen from a dark street had pink wood. By day every paint was right.
+
+**Cause:** the step that gets an eye used to a lamp's light (docs/design/lighting.md, 2.9), in three places. The light it goes by was
+taken where the eye is, and between two street lamps next to nothing of either falls there, so the eye was used to the ring's
+quarter of a lux of amber. Along the streets it stayed so after the first mend: their 55,000 lamps stand in no list, the shader works
+them out from the spot itself, and the list was all that was asked, so the square was right and round its corner the same wall was olive. It turned the three cones' answers instead of red, green and blue, which gives a strong paint blue it does
+not have. And what has a lamp of its own was known by its blue, of which a strong paint holds next to none, so the paints were
+whitened for the amber while the paving beside them was left alone.
+
+**Fix:** in the open the lamps are counted over the ground before the eye too (`light_before` in `renderer/exposure.rs`), the
+streets' among them (`renderer/street_light.rs`, the shader's own sum again), the gains go
+on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than anything the eye's light could light keeps its colour
+(`as_used_to` in `present.wgsl`). Tests: `a_street_at_night_is_seen_by_its_lamps`,
+`a_spot_on_a_street_has_the_light_of_the_lamps_beside_it`, `a_paint_is_its_own_colour_beside_the_page`,
+`a_painted_room_across_a_dark_street_keeps_its_paints`.
