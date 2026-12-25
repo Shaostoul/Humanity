@@ -214,8 +214,8 @@ fn ship_gen_the_hangars_stand_under_each_pair_of_facing_homes() {
 
 #[test]
 fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
-    // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s (33,498 and 97 s since 2026-12-24, with the pasture belts,
-    // 64 blocks round and eight town centres), the rings bare (1.11) so
+    // 1.14: two counter-turning rings, 34,110 homes, a turn every 96 s (32,010 and 97 s since 2026-12-24, with the pasture belts,
+    // 64 blocks round, eight town centres and three rows a ring kept for a race track, a sea and a stream), the rings bare (1.11) so
     // no water rides them; 2 x 2,670 m and the 80 m between them (the bearing gaps and the hub),
     // 5,420 m without the discs. The hull: the floor and the roof, 41.9 kPa, and, as glass-roof.js
     // case 10 counts them, the air's push across the 68 m from the roof's ties to the hull, 3.0 kPa,
@@ -229,7 +229,7 @@ fn ship_gen_the_steel_ship_matches_master_plan_1_14() {
     let p = plan(&d, "steel_ship");
     let f = &p.figures;
     assert!(p.refusals.is_empty(), "the steel ship is refused: {:?}", p.refusals);
-    assert_eq!(f.homes, 33_498);
+    assert_eq!(f.homes, 32_010);
     assert_eq!((60.0 / f.spin_rpm).round(), 97.0);
     let spins = [p.rings[0].spin_rad_s, p.rings[1].spin_rad_s];
     assert!((std::f64::consts::TAU / spins[0] - f.turn_s).abs() < 1e-9 && spins[1] == -spins[0], "the pair turns opposite ways, the first towards the way its columns are counted: {spins:?}");

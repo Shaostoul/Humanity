@@ -344,8 +344,9 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
   running game reads it again when you save.
 - **`data/ship/streets.ron`**: what lies across a street, band by band from one edge to the other: `to_m` is
   where a band ends, in metres, and `look` is its row of `looks.ron` (leave it out and grass shows).
-  `main_streets` are the paths along the ring, `streets` the ones round it. Up to four bands to a street
-  and three looks in the file. For a wider road on Main Street, change the 2.0 to 1.0 and the 6.0 to 7.0.
+  `town_avenues` are the eight streets along the ring that have a town centre, Main Street among them, `avenues` the
+  other 56 along it, and `streets` the ones round it. Up to nine bands to a street and four looks in the file.
+  `open` is what lies in a planted strip where it stands open, and `openings_m` says where that is.
 - **`data/ship/street_lamps.ron`**: the lamps along those streets: how bright, how tall, how far apart and
   where across the street they stand.
 
@@ -580,8 +581,8 @@ on the Maps page's **Compare ships** view. Its sections:
   of the middle hall that the one tram line round the ring takes. `hall_road_m` (7.3) and
   `hall_road_kmh` (25): the road through every hall and its speed limit; faster than that round the
   ring and you grow noticeably heavier one way and lighter the other. `axis_lane_m` (3.66),
-  `axis_footway_m` (4) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
-  footway beside it and its limit; the two widths together must fit under a path, about 8 m.
+  `axis_footway_m` (3.8) and `axis_lane_kmh` (40): the one-way lane under each path without a tram, the
+  footway beside it and its limit; the two widths together must fit under the narrower paths, 7.5 m.
   `edge_lift_m` (3): how wide the lift shafts up the end wall are, one beside each lift to the axis.
 - `hull_materials`: what a hull can be made of, each with the stress it is allowed to take
   (`working_mpa`) and its weight (`density_kg_m3`). An order picks one by its `id`.

@@ -4192,8 +4192,9 @@ zone_view_ship showcase verbs.
 
 ### The Steel Ship Is Your Ship, on the 34 x 55 m Plot (2026-12-19)
 You now live on master plan 1.14's steel ship: two counter-turning rings of S690QL steel, 2,322 m
-in radius and 2,670 m long, turning once every 97 seconds for 1 g, 33,498 homes in all (2,286 m and 33,154 until
-2026-12-23, when eight town centres were to stand evenly round each). A home's
+in radius and 2,670 m long, turning once every 97 seconds for 1 g, 32,010 homes in all (2,286 m and 33,154 until
+2026-12-23, when eight town centres were to stand evenly round each; three rows a ring are kept free since
+2026-12-24, for a race track, a sea and a stream). A home's
 plot is 34 m along the ring's axis and 55 m round it (master plan 1.12), and a ring is as long as
 its whole row pairs (1.13), so no floor is left over at its ends. The rings carry no water (1.11,
 "bare rings"): their floors and soil shield the homes. The roof's vaults run round the ring, each
@@ -4208,8 +4209,9 @@ sized for its 225 m end vaults.
   hull and the air's own weight, as the generator does. Since question 39's roof (2 m panes on
   round bars over deep arches, in the generator 2026-12-21) it is 722 mm (5.67 t/m2), carrying
   55.6 kPa: the roof weighs 1.32 t a square metre of floor where 1.14 counts 0.3.
-- **Streets with a road and sidewalks** (2026-12-24): Main Street and the 63 other paths along each ring
-  have a sidewalk on both sides and a road of two lanes between them, and the streets round the ring a shared
+- **Streets with a road and sidewalks** (2026-12-24): the 64 paths along each ring
+  have a sidewalk and a planted strip on both sides and a road of two lanes between them, 11.5 m wide at the eight town centres
+  (Main Street among them) and 7.5 m elsewhere, and the streets round the ring a shared
   lane between two strips of grass, all the way round and overhead. The bands are data/ship/streets.ron
   (crates/humanity-ship/src/streets.rs; the far streets from the same bands in `ship_homes`,
   assets/shaders/pbr/90-fragment-main.wgsl; docs/design/home-grid.md 12.2).

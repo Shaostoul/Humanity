@@ -29,10 +29,16 @@ make sure you inform the duet to update docs as you develop them."
 
 ### 2026-12-24, Main Street has a road and sidewalks, and ways are the shortest there are (home-grid.md 12.2, crowd-navigation.md 4.1)
 
-What a person sees: Main Street and every other path along the ring have a pale sidewalk on both sides and a dark road of two lanes between
-them; the streets round the ring have a dark shared lane between two strips of grass. "Guide me" and Directions give the shortest way, and
+What a person sees: Main Street and every other path along the ring have a sandy sidewalk and a planted strip on both sides and a gray road of two lanes between
+them, 11.5 m wide in all at the eight town centres and 7.5 m elsewhere; the streets round the ring have a dark shared lane between two strips of grass. "Guide me" and Directions give the shortest way, and
 never send you back. What lies across a street is a text file, `data/ship/streets.ron`. Updated in the commits: home-grid.md, crowd-navigation.md,
 ship-generator.md, FEATURES.md and the guide ship-and-home.md. Out of date: nothing known.
+
+### 2026-12-24, the ship is the UHS Kintsugi everywhere (data/stations/home.ron)
+
+What a person sees: the marker, the maps and the website call the ship "UHS Kintsugi", the placeholder until a vote, where they said "UHS
+Mothership". "The mothership" is still the word for the kind of ship. The name is one line, `name` in `data/stations/home.ron`, with the
+website's copy in `data/fleet.json`. Out of date: the outreach notes that name the ship; pictures of the maps with the old name.
 
 ### 2026-12-24, what stands on the back of the ship's disc (ship-generator.md section 3)
 
@@ -45,7 +51,8 @@ commit: ship-generator.md, FEATURES.md. The master plan's length is the fleet de
 
 What a person sees: the ring is 36 m wider across (2,322 m from its axis to the floor) and has 64 cross paths, so its trams, stops and
 town centres are evenly spaced, eight centres round. The ring keeps the cells of all eight, and each stands, with the same places as Main Street's and named by its
-avenue ("The mall, Avenue 15"), once its column is open; with two columns open that is Main Street's alone. A ring holds 16,749 homes, the ship 33,498. Main Street has three parks on its
+avenue ("The mall, Avenue 15"), once its column is open; with two columns open that is Main Street's alone. A ring holds 16,005 homes, the ship 32,010:
+three rows a ring are kept free for a race track, a sea and a stream, and are meadow until those are built. Main Street has three parks on its
 far side. Every park and commons in a column that is open can be walked into, from Main Street or an avenue where it stands beside
 one and from its own street where it does not, and Find names it by its address: "Park, 3 Street 13". Updated in the commits: ship-generator.md, home-grid.md,
 the guides ship-and-home.md and how_big_a_ring_can_be.md, FEATURES.md. The mothership's master plan and ship-animals.md are the fleet

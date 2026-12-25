@@ -119,7 +119,9 @@ the ring), the world ship: two bare rings of S690QL steel, 2,322.4 m in radius a
 plots for homes a ring, a turn every 97 s (0.62 rpm). (Until 2026-12-23: 2,286 m and 63 blocks. Eight town centres
 stand evenly round 64.) Since the same day the last row pair is the herds' pasture
 (`data/ship/animal_sections.ron`, [ship-animals.md](ship-animals.md)), and since 2026-12-24 eight town centres
-have their cells (`centres` in `data/ship/shared_places.ron`), so 16,749 homes stand on a ring. The tests in `tests.rs` pin these.
+have their cells (`centres` in `data/ship/shared_places.ron`) and
+three rows are kept free of homes for a race track, a sea and a stream (`kept_rows` in
+`data/ship/gen_rules.ron`), so 16,005 homes stand on a ring. The tests in `tests.rs` pin these.
 
 **Under the homes** (master plan 1.12, 2026-12-19): the underside is a hangar 55 m long under each
 pair of facing homes, centred under the round path between them and running round the ring
