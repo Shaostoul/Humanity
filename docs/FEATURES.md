@@ -6720,6 +6720,29 @@ newcomer takes the room of a person out of the near tier (one whose room alone f
 longest out), and when the free room is in
 pieces the people near are packed down one a frame; a mesh past the plan is drawn with the shared
 body and logged. Its memory shows under the garment textures in Settings > Graphics.
+**Muscles and photographed skin (2026-12-24; `docs/design/bodies-from-bones.md`)**: the character page's Muscles
+group has a slider for each of thirteen muscle groups (neck, neck to shoulders, shoulders, chest, back, belly, front
+and back of the upper arms, forearms, bottom, front and back of the thighs, calves), both sides together or each side
+on its own, from a text file of bones and muscles (`data/characters/recipes/person.ron`, read again when saved); and
+Skin's age gives a near person's skin the lines, freckles, stubble and lips of a photograph (young, middle-aged, old or
+plain) in the skin colour they chose. Code: `crates/humanity-animation/src/muscles.rs`,
+`crates/humanity-core/src/body_recipe.rs`, `scripts/gen-makehuman-skins.js`.
+**The space suit everybody wears (2026-12-24; `docs/design/bodies-from-bones.md`)**: a skin-tight suit of cloth, always on under
+the clothes and in the colours of the person's own, so nobody is ever drawn bare; it follows every body and slider, and spans
+the hollows as cloth does. Its bare hands and, without shoes, bare feet with toes are the person's skin. Chest and body-shape
+sliders are on both bodies. Data: `data/characters/suit.ron`, `assets/models/characters/suit/`; made by `scripts/gen-suit.js`
+(`scripts/lib/suit-shape.js`, `scripts/lib/suit-picture.js`).
+**Hair from a recipe (2026-12-25; `docs/design/bodies-from-bones.md`)**: eight hairstyles grown on the wearer's own head, over their
+collar and shoulders, from a text file (`data/characters/hair.ron`): long and straight, long waves, ringlets, afro, short coils, side
+parting, bob, fringe; the character page's Hair group changes length, curl, fullness, frizz, parting and hairline. Code:
+`crates/humanity-core/src/hair_recipe.rs`, `crates/humanity-animation/src/hair.rs`, `scripts/gen-hair-sheet.js`.
+**A wall of faces to start from (2026-12-25; `docs/design/bodies-from-bones.md`)**: the look editor offers 63 made-up people from 18
+parts of the world, in a new order each time; one click starts from somebody, up to four are mixed like a family ("Another mix"
+gives a sibling), and face, skin, hair and body are taken each on its own. A new character starts as anybody of them. From a text
+file with pictures (`data/characters/faces.ron`, `data/characters/faces/`). Code: `crates/humanity-core/src/faces.rs`,
+`src/gui/pages/showroom/faces.rs`.
+**People stand at ease (2026-12-24)**: an animation's row in `data/characters/clips.ron` can say how far apart the feet stand,
+how far out they turn, how bent the knees are, and whose fingers its own open toward (`feet`, `hands`; `ease.rs` in the same crate).
 - Crate: `crates/humanity-animation/src/look.rs` (`LookLibrary`, `build_person`, `look_key`,
   `rebuild_due`), `library.rs` (`dress_for`, wearers' `dress`), `feet.rs` (`FootRig::with_soles`)
 - Core: `crates/humanity-core/src/look_data.rs` (the binary readers, `GarmentData::place`),

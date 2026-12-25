@@ -247,6 +247,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 
 ## Characters, crowds and AI
 
+- [Bodies from bones and muscles: photographed skin, a slider for each muscle, creatures later](bodies-from-bones.md)
 - [Character animation: one body, from the player to a ship of crew](character-animation.md) (how each
   rung was built and measured: [the build record](../history/2026-11-character-animation.md))
 - [Play and Characters: the WHO/WHERE restructure](play-characters.md)

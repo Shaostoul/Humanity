@@ -24,7 +24,7 @@ type Rgb = (f32, f32, f32);
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum Finish {
-    Skin { scatters: Rgb, absorbs: Rgb, oil: f32, oil_roughness: f32 },
+    Skin { scatters: Rgb, absorbs: Rgb, reflects: f32, oil: f32, oil_roughness: f32 },
     Cloth { shine: f32, own: f32, rough: f32 },
     Coat { clear: f32, roughness: f32, reflects: f32 },
     Eye { ball: f32, iris: f32, cornea: f32, bends: f32, pupil: (f32, f32), white: Rgb, spreads: Rgb, tears: f32 },
@@ -40,14 +40,29 @@ fn spread_m(scatters: f32, absorbs: f32, colour: f32) -> f32 {
     0.001 / ((scatters + absorbs) * s)
 }
 
+/// How much light a surface seen head on throws back when light comes from everywhere: the shader's own fit
+/// (`env_brdf`, assets/shaders/pbr/86-shiny.wgsl).
+fn shine_head_on(roughness: f32, reflects: f32) -> f32 {
+    let q = [1.0 - roughness, 0.0425 - 0.0275 * roughness, 1.04 - 0.572 * roughness, 0.022 * roughness - 0.04];
+    let k = (q[0] * q[0]).min((-9.28_f32).exp2()) * q[0] + q[1];
+    reflects * (q[2] - 1.04 * k) + 1.04 * k + q[3]
+}
+
+/// The colour of the skin itself, out of what an instrument reads off it. The skins people wear were measured with
+/// their shine on them (Lu and others 2025 say so of theirs), and the shader lays a shine over the colour it is
+/// given: with it in both, the darkest skins came out grey (2026-12-25). Never less than a tenth of the reading.
+fn under_the_shine(read: [f32; 3], shine: f32) -> [f32; 3] {
+    read.map(|c| ((c - shine) / (1.0 - shine)).max(0.1 * c))
+}
+
 impl Finish {
     fn pack(&self, colour: [f32; 3]) -> Packed {
         const NONE: [f32; 4] = [0.0; 4];
         match *self {
-            Self::Skin { scatters: s, absorbs: a, oil, oil_roughness } => {
+            Self::Skin { scatters: s, absorbs: a, reflects, oil, oil_roughness } => {
                 let d = |s, a, c| spread_m(s, a, c);
                 let far = [d(s.0, a.0, colour[0]), d(s.1, a.1, colour[1]), d(s.2, a.2, colour[2]), oil];
-                [[1.0, 0.0, 0.0, 0.0], far, [oil_roughness, 0.0, 0.0, 0.0], NONE, NONE]
+                [[1.0, 0.0, 0.0, 0.0], far, [oil_roughness, reflects, 0.0, 0.0], NONE, NONE]
             }
             Self::Cloth { shine, own, rough } => [[2.0, 0.0, 0.0, 0.0], NONE, [shine, own, rough, 0.0], NONE, NONE],
             Self::Coat { clear, roughness, reflects } => [[3.0, clear, roughness, reflects], NONE, NONE, NONE, NONE],
@@ -70,7 +85,7 @@ impl Finish {
         let share = |v: f32| (0.0..=1.0).contains(&v);
         let all = |c: Rgb, ok: &dyn Fn(f32) -> bool| ok(c.0) && ok(c.1) && ok(c.2);
         let ok = match *self {
-            Self::Skin { scatters, absorbs, oil, oil_roughness } => all(scatters, &|v| v > 0.0) && all(absorbs, &|v| v >= 0.0) && share(oil) && oil_roughness > 0.0,
+            Self::Skin { scatters, absorbs, reflects, oil, oil_roughness } => all(scatters, &|v| v > 0.0) && all(absorbs, &|v| v >= 0.0) && share(reflects) && share(oil) && oil_roughness > 0.0,
             Self::Cloth { shine, own, rough } => share(shine) && share(own) && (0.3..=1.0).contains(&rough),
             Self::Coat { clear, roughness, reflects } => share(clear) && share(roughness) && share(reflects),
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
@@ -151,6 +166,14 @@ impl FinishTable {
 
     pub fn is_eye(&self, number: u16) -> bool {
         matches!(self.row(number), Some(Finish::Eye { .. }))
+    }
+
+    /// The colour to draw a skin in that was measured as `read`, as rough as that; any other finish keeps its own.
+    pub fn drawn(&self, number: u16, read: [f32; 3], roughness: f32) -> [f32; 3] {
+        match self.row(number) {
+            Some(&Finish::Skin { reflects, oil, oil_roughness, .. }) => under_the_shine(read, shine_head_on(roughness + (oil_roughness - roughness) * oil, reflects)),
+            _ => read,
+        }
     }
 
     fn packed(&self, idx: usize) -> Packed {

@@ -1,10 +1,12 @@
 // FINISHES: how a surface takes light past its colour and its gloss (2026-12-23, src/renderer/surface_finishes.rs,
 // docs/design/surface-finishes.md). Save this file while the game runs and everything wearing one changes.
 //
-// Skin(scatters, absorbs, oil, oil_roughness)
+// Skin(scatters, absorbs, reflects, oil, oil_roughness)
 //     scatters, absorbs  how much of the light it throws aside and how much it soaks up in each
 //                        millimetre, red, green and blue. How far light spreads follows from them and from
 //                        the person's own colour.
+//     reflects           what share of light its surface throws back head on, before any goes in. That much is
+//                        taken out of the person's colour, which was measured with the shine on it
 //     oil                the share of its shine that comes off the oily film, and how rough that film is
 // Cloth(shine, own, rough)
 //     shine, own         how much light its fibres catch along the edge: a fixed part, and a part that grows
@@ -19,11 +21,13 @@
     finishes: {
         // Measured on an arm, "Skin1" in Jensen and others 2001, "A Practical Model for Subsurface Light
         // Transport", figure 5 (https://graphics.stanford.edu/papers/bssrdf/bssrdf.pdf). The oil's numbers
-        // are estimates.
-        "skin": Skin( scatters: (0.74, 0.88, 1.01), absorbs: (0.032, 0.17, 0.48), oil: 0.35, oil_roughness: 0.32 ),
+        // are estimates. 0.028 is what a surface that bends light by 1.4 throws back.
+        "skin": Skin( scatters: (0.74, 0.88, 1.01), absorbs: (0.032, 0.17, 0.48), reflects: 0.028, oil: 0.35, oil_roughness: 0.32 ),
         // 0.04 is what Filament gives plain cloth, and the paler the more
         // (https://google.github.io/filament/Filament.md.html, 4.12). How rough each lies is an estimate.
         "cotton": Cloth( shine: 0.04, own: 0.25, rough: 0.6 ),
+        // The space suit's smooth, tight yarn (estimates: its fibres lie flatter than cotton's).
+        "knit": Cloth( shine: 0.04, own: 0.35, rough: 0.45 ),
         "felt": Cloth( shine: 0.06, own: 0.6, rough: 0.9 ),
         "velvet": Cloth( shine: 0.08, own: 1.0, rough: 0.3 ),
         // Polished shoes: wax over most of the leather.
@@ -36,5 +40,5 @@
         "eye": Eye( ball: 12.0, iris: 5.9, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.80, 0.76, 0.72), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
     },
     // What people's clothes are made of, by the kind of thing, and by its id where one is different.
-    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather" },
+    garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Suit": "knit" },
 )

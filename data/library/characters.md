@@ -26,13 +26,13 @@ clothes and sliders). How your characters relate to your saves and to servers is
 Your character's look is part of the character, saved with it, and changed inside the game:
 
 - **Edit look.** Press **Play**; the character list has an **Edit look** button. Choose the body,
-  the skin, hair and eye colours, the height, the build and proportions, the face details, the
-  hairstyle, brows and lashes.
+  the skin, hair and eye colours, the height, the build and proportions, the face details, a
+  slider for each muscle, how tight the space suit sits, the hairstyle (eight of them with their own sliders for length, curl, fullness, frizz, parting and hairline), brows and lashes, and how old the skin looks.
 - **The standing mirror.** In your home's bedroom, walk up to the standing mirror and press E: the
   same look editor opens.
 - **The wardrobe.** In the Dressing Room, press E: the wardrobe lists every piece of clothing for
-  each body slot (head, chest, legs, feet, hands, back). Pick one to wear it, or **None** to go back
-  to your default clothes.
+  each body slot (head, chest, legs, feet, hands, back), and armor for the space suit's mounts. Pick
+  one to wear it, or **None** to go back to your default clothes.
 
 Everything below is for changing what the game *offers*: new clothes in the wardrobe, the default
 looks of people who have none of their own, and how fast people move.
@@ -63,10 +63,10 @@ id,name,slot,r,g,b,description,model,covers
 |---|---|
 | `id` | The piece's internal name. Lowercase, underscores, no spaces. |
 | `name` | What the wardrobe shows. |
-| `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`). |
+| `slot` | Where it is worn: `head`, `chest`, `legs`, `feet`, `hands` or `back` (the slots in `inventory/equipment_slots.json`), or one of the space suit's mounts for armor in `characters/layers.ron`. |
 | `r`, `g`, `b` | Its colour: red, green and blue, each from 0 to 1. |
 | `description` | A short sentence. |
-| `model` | Optional. The id of a modelled garment in `characters/garments.ron`. Leave it out for a plain painted piece. |
+| `model` | Optional. The id of a modelled garment in `characters/garments.ron`, or of a plate in `characters/layers.ron`. Leave it out for a plain painted piece. |
 | `covers` | Optional, only with a `model`: the parts of the body the garment hides, joined by `;` (for example `neck;torso;hips`), so skin never shows through it. |
 
 There are two kinds of clothing:
@@ -145,10 +145,11 @@ Each entry has:
 |---|---|
 | `bodies` | Which bodies (`"female"`, `"male"`) people of this kind are drawn with. |
 | `skin`, `hair`, `eyes` | Colours, `(red, green, blue)`, linear like the wardrobe's. |
-| `clothes` | Each slot's colour when nothing is worn there: `Skin`, `Hair` or `Rgb(r, g, b)`. |
+| `clothes` | Each slot's colour when nothing is worn there: `Skin`, `Hair` or `Rgb(r, g, b)`. For `chest` it is the colour of the space suit everybody wears underneath. `Skin` for `feet` is barefoot, toes and all. |
 | `shape` | How varied their bodies are: each slider's range from 0 to 1, for example `"muscle": (0.3, 0.75)`. Each person gets a value inside it that stays theirs. |
 | `height` | The height range, where 1.0 is the body's own height: `Some((0.94, 1.06))`. |
-| `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. |
+| `complexions` | By ancestry (a slider of `shape`), a list of skin, hair and eye colours. Each person gets one from the list of the ancestry that counts most in them. Without it, everyone has `skin`, `hair` and `eyes`. |
+| `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`), the ages of their skin (`"young"`, `"middle"`, `"old"`; an empty list is one plain colour) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. |
 
 Save, and the game reads every file in `characters/` again at once. So a change shows while you
 watch, which makes this a good file to experiment with.
@@ -170,14 +171,33 @@ lives") and the "Built" sections after it:
 - `bodies/*.ron`: each body's painted areas (which part takes the skin colour, the hair colour, a
   clothing slot's colour) and its shape sliders. A slider's words are `characters.shape_<id>` in
   `i18n/en.json`.
-- `clips.ron`, `locomotion.ron`, `interactions.ron`, `grips.ron`: the animations, how walking blends
+- `recipes/person.ron`: where each muscle lies on the bones, and how the skin over it moves with its slider in the
+  look editor. The notes at its top explain every number. A muscle you add needs its words,
+  `characters.muscle_<id>` and `characters.muscle_<id>_hint`, in `i18n/en.json`. In a shared world others see only
+  the muscles the game came with. More: [Bodies from bones and muscles](https://github.com/Shaostoul/Humanity/blob/main/docs/design/bodies-from-bones.md).
+- `layers.ron`: what is worn in layers. How far the space suit's slider goes, the places on it for armor, and each plate:
+  its size, its outline and its materials with their thicknesses. The notes at its top explain every number. Try it: change
+  a plate's outline or give it another material, save, and look at yourself. A new plate also needs a line in
+  `cosmetics/cosmetics.csv` with its mount as the `slot` and its id as the `model`.
+- `hair.ron`: the hairstyles grown from a recipe. A style is one line: how long the hair is on top, at the sides and at the
+  nape, how curly it is from 0 (straight) to 1 (tight coils), a parting, a fringe. The notes at its top explain every
+  number. Try it: change `curl` in the bob's line from 0.05 to 0.6, save, and look at somebody who wears it. A new style is
+  a copied line with an id of its own, and its name as `characters.garment_<id>` in `i18n/en.json`. In a shared world others
+  see only the styles the game came with.
+- `faces.ron`: the people the look editor offers to start from. The notes at its top explain every value. To add somebody, copy
+  a row and give it an id nobody has; to make a picture for the wall, save one as `faces/<id>.jpg` (320 by 400 dots). A new
+  place needs its name as `characters.place_<id>` in `i18n/en.json`. Please make people up: never copy a real person's face
+  without their word.
+- `clips.ron`: the animations. A row can also change how people stand in one (`feet`: how far apart, how far turned
+  out, how bent the knees) and open its fingers toward another's (`hands`).
+- `locomotion.ron`, `interactions.ron`, `grips.ron`: how walking blends
   between them, how hands meet the things you use and hold.
 - `role_maps/`, `skeletons/`, `joint_maps/`: how an animation made for one skeleton plays on
   another.
 
-**Do not edit `garments.ron`, `details.ron` or `garment_packs.ron`.** All three are written by a
-converter (`scripts/gen-makehuman-look.js`) from MakeHuman's data, say so on their first line, and
-are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
+**Do not edit `garments.ron`, `details.ron`, `skins.ron`, `suit.ron` or `garment_packs.ron`.** All are written by
+converters (`scripts/gen-makehuman-look.js`, `scripts/gen-makehuman-skins.js`, and `scripts/gen-suit.js` for the space suit
+everybody wears) from MakeHuman's data, say so on their first line, and are replaced whenever it runs again. `garment_packs.ron` is the list of optional sharper garment
 textures offered in Settings > Graphics > Garment textures; it is built into the app, so editing the
 copy in your data folder changes nothing.
 
@@ -188,7 +208,8 @@ wardrobe uses the slots in `inventory/equipment_slots.json`. They are described 
 
 ## What you cannot change by file yet
 
-- **New garments, hairstyles or bodies:** each needs a 3D model brought in through the converter.
+- **New garments or bodies, or a hairstyle the recipe cannot describe:** each needs a 3D model brought in through the
+  converter.
 - **What equipment does** (armour, tools in your hand) belongs to items, not looks: see
   [Adding an Item](/library#items) and its part on `equipment.csv`.
 - **Your character's look** is saved with the character, not in a data file: change it in the game.
