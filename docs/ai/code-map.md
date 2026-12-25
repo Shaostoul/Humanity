@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2639 Rust files (1,168,195 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,421 lines) under `web/`.
+2639 Rust files (1,168,358 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,421 lines) under `web/`.
 
 ## Folders
 
@@ -456,7 +456,7 @@
 - `home_variety.rs` (1017): HOME VARIETY: every home of a kind its own, picked per plot (2026-12-20; docs/design/home-grid.md section 13, "Homes: copies now, every home its own later"). Main items: Recipe, Choice, Pick, PlotLook, Surface, PlotFinish, Finishing, RoofForm (+25 more).
 - `house_move.rs` (384): MOVING HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): what stands in a home, stood in another house of its kind. Main items: HouseSpot, HouseMove, Moved, set_out, furnish.
 - `joined.rs` (492): A HOME FOR TWO (2026-12-25, docs/design/joined-homes.md, rung 2): the room two homes back to back share. Main items: Joined, SharedRoom, Roof, Lamp, Piece, Half, FloorBox, Behind (+19 more).
-- `lawns.rs` (469): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Lawn, Dry, Making, Blades, Growing, Flower, LAWNS_FILE (+4 more).
+- `lawns.rs` (482): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Lawn, Dry, Making, Blades, Growing, Flower, LAWNS_FILE (+5 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (200): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
 - `lib.rs` (233): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
@@ -1017,11 +1017,11 @@
 - `interact.rs` (829): INTERACTIONS IN THE WORLD (character animation rung 2b, 2026-11-10; docs/design/character-animation.md sections 3.3 and 17; the anchors and their poses are `humanity_animation::interact`). Main items: Placed, ObjectRef, SeatPlan, Engaged, InteractRuntime, ChairSlide, Handle, plan_seat (+17 more).
 - `ipc_gate.rs` (236): Which games answer dev request FILES (2026-12-12, a security fix: BUG-524, docs/ai/mcp.md, "Safety"). Main items: FileRequests, decide, now, now, set_for_this_thread, ENV_SWITCH.
 - `ipc_parse.rs` (307): Parsers and formatters lifted out of the dev IPC and the socket pump so they can be tested alone: screenshot request and done file, screen status, notification prefs, planet tooltip. Main items: ScreenshotSize, parse_screenshot_request, parse_screenshot_find, screenshot_output_path, screenshot_done_json, merge_provider_status, planet_tooltip_info, parse_pose5.
-- `ipc.rs` (7430): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
+- `ipc.rs` (7433): The dev IPC: file-drop requests under `debug/` (screenshot, showcase, camera, autopilot, screens, UI, cloud dumps, remote players, door points), each answered with a done file. Main items: ShowcasePin, PlaceSpec, RequestWatch, ViewPasses, UiIpcStage, UiIpc, StationPark, showcase_value (+72 more).
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
-- `lawns.rs` (535): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, growing, lay, set_off, prepare, place.
+- `lawns.rs` (546): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, growing, lay, set_off, prepare, place.
 - `lightning.rs` (425): LIGHTNING AND THUNDER IN A STORM (2026-12-23, docs/design/lightning.md; the numbers: data/weather/lightning.ron). Main items: Pin, Lightning, frame, FILE.
 - `look_textures.rs` (133): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.
 - `looks.rs` (110): What is done to the finished picture this frame (2026-12-22, docs/design/visual-effects.md, blocks 6 and 7): the look a person chose or an effect puts on it for a moment, what is warm for the heat... Main items: finish, dev_verb.
@@ -2376,7 +2376,7 @@
 - `cloud_shade.rs` (143): The clouds' shade on everything under them (2026-12-22, renderer-roadmap.md 0a, O1): a map of the land round the camera that says how much of the Sun the clouds stop there, how much of the sky they... Main items: rows, target, MAP.
 - `cloud_temporal.rs` (3052): Temporal cloud accumulation (clouds phase 4). Main items: CloudTemporal, CloudScreen, CloudLightFrame, CloudLightPlan, CloudLightState, CloudLightCache, CloudProfileFrame, CloudProfileLevel (+85 more).
 - `clouds.rs` (2335): Procedural cloud layer: the Rust mirror of the WGSL math (increment 1). Main items: CloudRegime, cloud_sky_hue, cloud_seed, quality_param, advance_cloud_advect, cloud_rot_y, cloud_rot_x, hash13 (+87 more).
-- `copies.rs` (207): ONE MESH DRAWN MANY TIMES (2026-12-22, the ship generator's rung 3c, docs/design/ship-generator.md section 9): the homes that stand on the ship's far plots, a few thousand of a handful of designs. Main items: CopyInstance, CopyDraw, Copies.
+- `copies.rs` (230): ONE MESH DRAWN MANY TIMES (2026-12-22, the ship generator's rung 3c, docs/design/ship-generator.md section 9): the homes that stand on the ship's far plots, a few thousand of a handful of designs. Main items: CopyInstance, CopyDraw, Copies.
 - `deferred_build.rs` (211): A thing the renderer builds on a background thread and installs when it is ready (startup speed, 2026-10-18). Main items: Deferred, Polled.
 - `edges_only.rs` (175): EDGES ONLY (2026-12-23, rung 1c of docs/design/renderer-roadmap.md, section 3.5): the simpler anti-aliasing. Main items: EdgesOnly, MODE.
 - `effect_bend.rs` (296): What bends the picture behind it (2026-12-22, docs/design/visual-effects.md, block 5): shockwaves, hot air over a fire, a heavy thing's pull on the light. Main items: BendKind, Bend, Bent, BendPass.
@@ -2428,7 +2428,7 @@
 - `particles.rs` (506): The particle system: which effects are playing, where, and how many particles each sends out. Main items: EmitterId, Space, Emitter, Frames, Scene, Amount, ParticleSystem.
 - `patch_arena.rs` (527): Terrain patch mega-buffer arena (draw-batching increment 1, v0.1001). Main items: RangeAlloc, PatchInstance, IndirectArgs, PatchArena, MAX_PATCH_DRAWS.
 - `picture_look.rs` (199): THE LOOK OF THE PICTURE (colour grading, 2026-12-23; docs/design/picture-looks.md): how the finished frame is shown, as a photographer finishes a picture. Main items: Look, PictureLook, looks, FILE, NATURAL, DEFAULT_STRENGTH.
-- `pipeline.rs` (4676): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+25 more).
+- `pipeline.rs` (4768): Render pipeline management, creates and caches wgpu render pipelines. Main items: ObjectUniforms, MaterialUniforms, Pipeline, RebuiltPipelines, CloudPsos, CloudsReady, AtlasStep, ShaderClass (+27 more).
 - `plant_impostors.rs` (1381): THE PLANT IMPOSTORS (docs/design/plant-impostors.md, rung 1, 2026-12-21): a garden's lone plants past the far mesh level, out to 600 m, as pictures lit live. Main items: PartColour, PicturePart, PictureFrame, ImpostorInstance, PlantImpostors, hemi_oct_encode, hemi_oct_decode, frame_dir (+8 more).
 - `plot_pictures.rs` (95): THE FAR HOMES' PICTURES ON THE GPU (ship generator rung 3b, 2026-12-22, docs/design/ship-generator.md section 9): each garden seen from above (`humanity_ship::plot_bake`) as three layers of one arr... Main items: PictureLevel, PlotPictures.
 - `render_scale.rs` (442): RENDER SCALE (2026-12-23; docs/design/render-scale.md): the world drawn smaller than the window, and built up to its size by the Temporal anti-aliasing. Main items: Level, RenderScale, levels, reread, size_at, FILE, NATIVE, BLURRY_LINES.
@@ -2444,7 +2444,7 @@
 - `sea_borders.rs` (51): The sea's patches drawn so that they meet (2026-12-23, humanity_terrain::sea_borders): each frame every drawn patch gets the list of triangles for the levels of its neighbours, and the number the v... Main items: SeaLists.
 - `sea_waves.rs` (300): THE SEA'S WAVES ON THE GRAPHICS CARD (2026-12-23; docs/design/sea-waves.md): every frame, four squares of water of different sizes, 256 by 256 points each, worked out by assets/shaders/sea_waves.wg... Main items: SeaPicture, SeaWater.
 - `see_through.rs` (143): SEE-THROUGH THINGS IN THEIR TRUE ORDER (2026-12-23; docs/design/see-through-order.md): glass, plastic film, holograms and hair's soft edge are laid over the picture farthest first, whatever order t... Main items: Pane, panes.
-- `shader_loader.rs` (882): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
+- `shader_loader.rs` (883): WGSL shader loading with optional hot-reload (native only). Main items: ShaderLoader, required_entry_points, assembled_pbr_source, batched_variant_of, assembled_pbr_batch_source, boot_pbr_source, boot_pbr_source, boot_pbr_batch_source (+6 more).
 - `shadow_cutout.rs` (103): WHICH MATERIALS CAN DISCARD IN THE SUN SHADOW PASS (v0.1108).
 - `shadow_gpu.rs` (1003): GPU-DRIVEN SHADOW CASTERS (2026-11-13; docs/design/local-light-shadows.md section 10, "Built: GPU-driven casters"). Main items: Granted, DrawPath, CullParams, CullView, CullCaster, CullBatch, SetKind, DrawSet (+26 more).
 - `shadow_pool.rs` (316): THE MIDDLE TIER'S SHADOW POOL (2026-11-14, rung 4 of the room light shadows; docs/design/local-light-shadows.md section 10, "Built: the film pyramid as one compute pass, the swaying leaves and the... Main items: PoolJob, ShadowPool, plan.

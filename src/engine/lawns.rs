@@ -16,10 +16,12 @@
 //! each cell near the eye is one copy of a patch of blades (renderer/copies.rs), turned one of four ways and stretched
 //! to fill it, so that a lawn ends where its ground does. Which patch, and how tall and how light, is dealt by the
 //! cell's own place on the ship, so it is the same whenever and from wherever anyone looks, and nothing is kept for
-//! it. Each distance has its own patches (`Lawn::blades`), one dissolving into the next as the gardens' plants do
-//! (`levels_in`) and the last into the ground itself, whose pattern (`Pattern::Lawn`) has the same colours: a patch
-//! takes the ground's colour at its middle (`Ground::at`, the shader's own sum). Flowers are dealt the same way, by
-//! cells of half a metre, each its own copy. What is outside the view, and every lawn while you are under the floor,
+//! it. Each distance has its own patches (`Lawn::blades`), one giving way to the next as the gardens' plants do
+//! (`levels_in`) and the last to the ground itself, whose pattern (`Pattern::Lawn`) has the same colours: a patch
+//! takes the ground's colour at its middle (`Ground::at`, the shader's own sum). Its blades go down one by one
+//! (`lawn_stands`, 00-bindings-vertex.wgsl), not pixel by pixel as a plant does, because a card can leave out hidden
+//! blades before they are lit only while nothing drops a pixel. Flowers are dealt the same way, by
+//! cells of half a metre, each its own copy, and each changes and goes at a distance of its own. What is outside the view, and every lawn while you are under the floor,
 //! is left out.
 //!
 //! THE BUDGET, stated before it was built (2026-12-25), at the 2.3 ns a triangle that the
@@ -41,7 +43,7 @@ use std::path::Path;
 use glam::{Quat, Vec3};
 use humanity_core::vertex::Vertex;
 use humanity_ship::gardens::FADE_SHARE;
-use humanity_ship::lawns::{Lawn, Lawns, Making, EVEN, FULL, PATCH_M, VARIANTS};
+use humanity_ship::lawns::{Lawn, Lawns, Making, EVEN, FULL, LIGHTER, PATCH_M, VARIANTS};
 use humanity_ship::ship_looks::{Look, ShipLooks};
 use humanity_terrain::grass::{
     grass_clump_gain, grass_detail_for, grass_height_field, grass_layer_on, GRASS_BLADES_PER_TILLER, GRASS_COVER_MAX, GRASS_COVER_MIN, GRASS_FIELD_RAD,
@@ -65,9 +67,6 @@ const LIFT_M: f32 = 0.004;
 const A_FRAME: usize = 3;
 /// How many cells are looked at together, whether they are in view, before each of those is.
 const TOGETHER: usize = 4;
-/// How much lighter a blade is made than the ground's colour, since its foot is darker (`LAWN_FOOT` in the shader) and
-/// each is a little darker than its tint (`Lawn::patch`): worked out so that a lawn is about as light near as far.
-const LIGHTER: f32 = 1.38;
 /// The most flowers of a kind in one cell.
 const MOST_FLOWERS: usize = 16;
 /// The highest the planet's stands are, as its height field says (`grass_height_field`: 0.85 to 1.15).
@@ -210,6 +209,8 @@ struct Grown {
     /// What the settings say; None before the first frame.
     grass: Option<Grass>,
     off: bool,
+    /// Each mesh's copies are drawn from the nearest to the farthest.
+    sorted: bool,
     /// How many places, triangles and draws the last frame had.
     last: (usize, usize, usize),
 }
@@ -218,11 +219,12 @@ thread_local! {
     static GROWN: RefCell<Grown> = RefCell::new(Grown::default());
 }
 
-/// Leave the grass and the flowers out, or draw them again (the `lawns` pin). Says what the last frame drew.
-pub(crate) fn set_off(off: bool) -> String {
+/// Leave the grass and the flowers out, or draw them again (the `lawns` pin), and how: `sorted` from the nearest on. Says what
+/// the last frame drew.
+pub(crate) fn set_off(off: bool, sorted: bool) -> String {
     GROWN.with(|g| {
         let mut g = g.borrow_mut();
-        g.off = off;
+        (g.off, g.sorted) = (off, sorted);
         let (places, triangles, draws) = g.last;
         format!("the last frame had {places} patches and flowers, {triangles} triangles in {draws} draws")
     })
@@ -338,11 +340,13 @@ impl Grown {
                 continue;
             }
             walk.over(PATCH_M, (0.0, dots_m), &mut |cell, away, put| {
-                let levels = levels_in(away, &[(0, petals_m), (1, dots_m)]);
                 for b in &blooms {
-                    for copy in cell.flowers(area, b, lay.lawns.flowers[b.flower].tall_cm) {
-                        for (row, fade) in levels.into_iter().flatten() {
-                            out.entry(Part::Flower { flower: b.flower, row }).or_default().push(put(copy, fade));
+                    for (copy, dice) in cell.flowers(area, b, lay.lawns.flowers[b.flower].tall_cm) {
+                        // It is a dot, and then gone, somewhere in the closing band of each (`levels_in`).
+                        let to = |reach: f32| reach * (1.0 - FADE_SHARE * dice);
+                        if away <= to(dots_m) {
+                            let row = usize::from(away > to(petals_m));
+                            out.entry(Part::Flower { flower: b.flower, row }).or_default().push(put(copy, 0.0));
                         }
                     }
                 }
@@ -353,6 +357,12 @@ impl Grown {
             Part::Patch { lawn, row, full, .. } => lay.lawns.lawns[lawn].count(row, full, &how),
             Part::Flower { .. } => 0,
         });
+        if self.sorted {
+            let away = |c: &CopyInstance| Vec3::new(c.pos_fade[0], c.pos_fade[1], c.pos_fade[2]).distance_squared(from);
+            for group in out.values_mut() {
+                group.sort_unstable_by(|a, b| away(a).total_cmp(&away(b)));
+            }
+        }
         out
     }
 }
@@ -507,8 +517,9 @@ impl Cell {
         (full, ((self.dice(2) * VARIANTS as f32) as u32).min(VARIANTS - 1), Copied { at: self.at, turn, stretch, tint })
     }
 
-    /// The flowers of one kind that stand in it, `tall_cm` from the shortest to the tallest.
-    fn flowers(&self, area: &Area, b: &Bloom, tall_cm: (f32, f32)) -> Vec<Copied> {
+    /// The flowers of one kind that stand in it, `tall_cm` from the shortest to the tallest, each with a number of its own from
+    /// 0 to 1.
+    fn flowers(&self, area: &Area, b: &Bloom, tall_cm: (f32, f32)) -> Vec<(Copied, f32)> {
         let (g, own) = (b.grows, b.n * 80);
         // Where its drifts are: none on half of the ground, and as much more on the rest. Its own place in the noise.
         let lies = value_noise(self.at.x / g.drift_m + b.n as f32 * 37.3 + 13.7, self.at.z / g.drift_m + b.n as f32 * 91.7 + 5.1);
@@ -523,7 +534,7 @@ impl Cell {
                 let at = self.at + Vec3::new((dice(0) - 0.5) * self.size.0, 0.0, (dice(1) - 0.5) * self.size.1);
                 let tall = (tall_cm.0 + (tall_cm.1 - tall_cm.0) * dice(2)) * 0.01;
                 let turn = Quat::from_rotation_y(dice(3) * std::f32::consts::TAU) * Quat::from_rotation_x((dice(4) - 0.5) * 0.6);
-                Copied { at, turn, stretch: Vec3::new(1.0, tall, 1.0), tint: Vec3::splat(0.86 + 0.14 * dice(2)) }
+                (Copied { at, turn, stretch: Vec3::new(1.0, tall, 1.0), tint: Vec3::splat(0.86 + 0.14 * dice(2)) }, dice(3))
             })
             .collect()
     }

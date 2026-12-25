@@ -65,6 +65,8 @@ pub struct Copies {
     pub off: bool,
     /// The solid ones are drawn before this place in the scene's list, whose rest they stand on.
     pub before: usize,
+    /// Every blade of the lawns is drawn for its depth before the first is lit (`Pipeline::grass_depth_pipeline`).
+    pub grass_first: bool,
     draws: Vec<CopyDraw>,
     placed: u32,
     buffer: Option<wgpu::Buffer>,
@@ -125,21 +127,42 @@ impl Renderer {
         }
         pass.set_bind_group(1, &self.object_bind_group, &[256 * slot as u32]);
         let mut bound: Option<ShaderClass> = None;
+        let mut first = self.copies.grass_first && !see_through;
         for d in self.copies.draws.iter().filter(|d| d.see_through == see_through && !d.at.is_empty()) {
             let (Some(mesh), Some(material)) = (self.meshes.get(d.mesh), self.materials.get(d.material)) else { continue };
             let class = pipeline::shader_class(material.material_type);
+            if class == ShaderClass::Grass && first {
+                first = false;
+                bound = None;
+                self.draw_grass_depth(pass, buffer);
+            }
             if bound != Some(class) {
                 let pso = if see_through { self.pipeline.transparent_for(class) } else { Some(self.pipeline.opaque_for(class)) };
                 let Some(pso) = pso else { continue };
                 bound = Some(class);
                 pass.set_pipeline(pso);
             }
-            pass.set_bind_group(2, &material.bind_group, &[]);
-            pass.set_bind_group(3, material.albedo_group().unwrap_or(&self.default_texture_bind_group), &[]);
-            mesh.bind_vertices(pass);
-            pass.set_vertex_buffer(1, buffer.slice(..));
-            pass.set_index_buffer(mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-            pass.draw_indexed(mesh.indices(), mesh.base_vertex, d.at.clone());
+            self.draw_copy(pass, d, (mesh, material), buffer);
+        }
+    }
+
+    fn draw_copy(&self, pass: &mut wgpu::RenderPass<'_>, d: &CopyDraw, (mesh, material): (&Mesh, &Material), buffer: &wgpu::Buffer) {
+        pass.set_bind_group(2, &material.bind_group, &[]);
+        pass.set_bind_group(3, material.albedo_group().unwrap_or(&self.default_texture_bind_group), &[]);
+        mesh.bind_vertices(pass);
+        pass.set_vertex_buffer(1, buffer.slice(..));
+        pass.set_index_buffer(mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+        pass.draw_indexed(mesh.indices(), mesh.base_vertex, d.at.clone());
+    }
+
+    /// Every solid copy of grass for its depth alone, so that of the blades one before another only the nearest is lit.
+    fn draw_grass_depth(&self, pass: &mut wgpu::RenderPass<'_>, buffer: &wgpu::Buffer) {
+        pass.set_pipeline(&self.pipeline.grass_depth_pipeline);
+        for d in self.copies.draws.iter().filter(|d| !d.see_through && !d.at.is_empty()) {
+            let (Some(mesh), Some(material)) = (self.meshes.get(d.mesh), self.materials.get(d.material)) else { continue };
+            if pipeline::shader_class(material.material_type) == ShaderClass::Grass {
+                self.draw_copy(pass, d, (mesh, material), buffer);
+            }
         }
     }
 }

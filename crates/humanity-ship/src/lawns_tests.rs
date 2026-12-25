@@ -85,6 +85,26 @@ fn a_patch_is_blades_that_stand() {
     }
 }
 
+/// THE GROUND BETWEEN THE BLADES IS AS DARK AS THE FILE SAYS, once the engine has multiplied it by `LIGHTER` and `lightest` as it does
+/// the whole patch; and beside its own it carries the next distance's and the one before's, or the ground's own where there is none.
+#[test]
+fn the_ground_between_the_blades_is_as_dark_as_it_says() {
+    for lawn in &lawns().lawns {
+        for (row, of) in lawn.blades.iter().enumerate() {
+            let Some(own) = of.between else { continue };
+            let next = lawn.blades.get(row + 1).and_then(|b| b.between).unwrap_or(1.0);
+            let before = if row == 0 { own } else { lawn.blades[row - 1].between.unwrap_or(1.0) };
+            let (vs, _) = lawn.patch(row, EVEN, 0, &AS_IT_SAYS);
+            let whole = vs[0].uv[0] as u32;
+            assert_eq!(whole & LEAF as u32, 0, "{} row {row} begins with a blade", lawn.look);
+            let is = [(whole >> 8 & 255) as f32 / 255.0, (whole & 255) as f32 / 255.0, vs[0].uv[1]].map(|v| v * LIGHTER * lawn.lightest());
+            for (is, says) in is.into_iter().zip([own, next, before]) {
+                assert!((is - says).abs() < 0.01, "{} row {row}: {is}, not {says}", lawn.look);
+            }
+        }
+    }
+}
+
 /// Every triangle of a mesh one high, stretched to `tall_m`, is seen from the side it is lit on.
 fn faces_as_it_is_lit(vs: &[Vertex], is: &[u32], tall_m: f32) {
     let stretch = Vec3::new(1.0, tall_m, 1.0);

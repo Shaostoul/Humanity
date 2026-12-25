@@ -228,17 +228,17 @@ fn a_patch_takes_its_grounds_colour() {
     }
 }
 
-/// THE SHADER KNOWS A PATCH: the material this module makes is the one `is_lawn` asks for, drawn by the plants' own
-/// program, and it bends and darkens a blade by how far up it is.
+/// THE SHADER KNOWS A PATCH: the material this module makes is the one `is_lawn` asks for, drawn by the grass's own
+/// program, and it stands up, bends and darkens a blade by how far up it is.
 #[test]
 fn the_shader_knows_a_patch() {
-    assert_eq!(crate::renderer::pipeline::shader_class(BLADES.0), crate::renderer::pipeline::ShaderClass::Vegetation);
+    assert_eq!(crate::renderer::pipeline::shader_class(BLADES.0), crate::renderer::pipeline::ShaderClass::Grass);
     assert!(BLADES.1 > 0.5);
     let wgsl = crate::renderer::shader_loader::assembled_pbr_source();
     for line in [
         "return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;",
-        "if (is_lawn()) { return lawn_sway(vpos, t); }",
-        "if (is_lawn()) { out.uv = vec2<f32>(0.0, vertex.position.y); }",
+        "if (is_lawn()) { return lawn_sway(lawn_stands(vpos, vuv_x, g_inst_data.w), t); }",
+        "if (is_lawn()) { out.uv = vec2<f32>(vertex.inst_pos_fade.w, vertex.position.y); }",
     ] {
         assert!(wgsl.contains(line), "the shader has no {line}");
     }
