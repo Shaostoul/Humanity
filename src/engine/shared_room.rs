@@ -46,10 +46,6 @@ fn change(state: &mut EngineState, build: bool) -> Result<(), String> {
         return Err(t(if build { "home_outside.shared_stands" } else { "home_outside.shared_none" }).to_string());
     }
     let ground = if build {
-        let behind = joined::plot_behind(&plot.id);
-        if !ship.plots.iter().any(|p| Some(&p.id) == behind.as_ref() && p.kind == plot.kind) {
-            return Err(t("home_outside.shared_nobody_behind").to_string());
-        }
         let file = Joined::load(&state.data_dir)?;
         let room = file.room_for(PEOPLE).ok_or_else(|| format!("{} has no room for {PEOPLE}", joined::JOINED_FILE))?;
         let ground = joined::ground(ship, &Half::made(&design, room)?).ok_or_else(no_home)?;

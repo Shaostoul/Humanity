@@ -241,6 +241,9 @@ pub(crate) fn shared_room(state: &GuiState) -> Option<Result<bool, String>> {
     if humanity_systems::persistence::live_save::active_home().is_server() {
         return Some(Err(t("home_outside.shared_on_server").to_string()));
     }
+    if humanity_ship::joined::home_behind(ship).is_none() {
+        return Some(Err(t("home_outside.shared_nobody_behind").to_string()));
+    }
     let (mine, _) = house_of(kind, body)?;
     if mine != kind {
         // It fits the kind's first house so far (joined-homes.md, rung 6).

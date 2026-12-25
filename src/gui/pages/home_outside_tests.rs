@@ -9,9 +9,13 @@ fn page(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
 }
 
 fn at_home() -> GuiState {
+    at_home_on("r0-32-0")
+}
+
+fn at_home_on(plot: &str) -> GuiState {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let mut state = GuiState::default();
-    state.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles on r0-32-0"));
+    state.build.ship_structure = Some(ShipStructure::load_and_assemble_shipped(&data, Some(plot)).expect("the shipped ship assembles"));
     state
 }
 
@@ -113,7 +117,7 @@ fn in_the_dev_mode_the_card_picks_which_home_stands_and_only_shows_the_shared_on
 
 /// THE ROOM SHARED WITH THE HOME BEHIND is built with one button and taken down with the other (engine/shared_room.rs does it). Neither is
 /// there while another house is looked at, or for the home everyone starts with, in the Dev mode. In another house the card says which
-/// house can have the room.
+/// house can have the room, and at a home with no other behind it that there is none to share one with.
 #[test]
 fn the_room_shared_with_the_home_behind_is_built_and_taken_down_with_a_button() {
     let kit = Kit::new(page);
@@ -151,6 +155,10 @@ fn the_room_shared_with_the_home_behind_is_built_and_taken_down_with_a_button() 
     let Some(Err(why)) = shared_room(&state) else { panic!("the tower house has no room to share") };
     assert!(why.contains("The homestead"), "{why}");
     assert!(kit.shows(&mut state, &why) && !kit.shows(&mut state, build));
+
+    let mut state = at_home_on("r0-11-1");
+    assert_eq!(shared_room(&state), Some(Err(t("home_outside.shared_nobody_behind").to_string())), "no home lies behind this one");
+    assert!(!kit.shows(&mut state, build));
 }
 
 /// THE DRAWING SHOWS WHAT IS PICKED: brick walls make the picture redder where the walls are, a roof makes

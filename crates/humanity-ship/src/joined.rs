@@ -26,7 +26,7 @@ use serde::Deserialize;
 use crate::home_cells::PlotKey;
 use crate::home_structure::{FloorSlab, HomeStructure, InteriorWall, OpenSpan, Opening, PlacedLight, ShellCut, ShellPart, SlabMaterial, Zone};
 use crate::machines::{ConduitEnd, HouseholdMachines, MachineInstance, PlacedMachine};
-use crate::ship_structure::{HomeDesign, ShipStructure, HOME_ZONE_ID};
+use crate::ship_structure::{HomeDesign, Plot, ShipStructure, HOME_ZONE_ID};
 
 /// The file, relative to the data dir.
 pub const JOINED_FILE: &str = "homes/joined.ron";
@@ -336,6 +336,13 @@ fn furniture(design: &HomeDesign, room: &SharedRoom) -> Vec<MachineInstance> {
 /// The id of the plot behind the home plot `id`: the other row of its pair, as far from Main Street.
 pub fn plot_behind(id: &str) -> Option<String> {
     PlotKey::of(id).map(|k| PlotKey { row: k.row ^ 1, ..k }.to_string())
+}
+
+/// The home plot behind the player's own. None where that cell is no home (a park, a commons, a public stair), and while they have no plot.
+pub fn home_behind(ship: &ShipStructure) -> Option<&Plot> {
+    let own = ship.home_plot()?;
+    let id = plot_behind(&own.id)?;
+    ship.plots.iter().find(|p| p.id == id && p.kind == own.kind)
 }
 
 /// The shared room's zone in `body`, as it stands.
