@@ -25,17 +25,6 @@ const EMBEDDED: [&str; 10] = [
     "rooms.ron",
 ];
 
-/// And of those read where they are used.
-const BESIDE: [&str; 7] = [
-    include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/opening_styles.ron")),
-    include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/room_finishes.ron")),
-    include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/structure_types.ron")),
-    include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/zone_types.ron")),
-    include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/road_types.ron")),
-    include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/light_types.ron")),
-    include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/piping/pipe_materials.ron")),
-];
-
 /// Words a home's data holds that no file spells out: its two zones, and a meeting point of cables.
 const IN_CODE: [&str; 3] = ["home", "home-pod", super::NODE];
 
@@ -66,6 +55,16 @@ fn quoted(text: &str, into: &mut BTreeSet<String>) {
 
 /// Every word of the game's own that a home may hold.
 fn words() -> &'static BTreeSet<String> {
+    // And the files read where they are used.
+    const BESIDE: [&str; 7] = [
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/opening_styles.ron")),
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/room_finishes.ron")),
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/structure_types.ron")),
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/zone_types.ron")),
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/blueprints/road_types.ron")),
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/light_types.ron")),
+        include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/piping/pipe_materials.ron")),
+    ];
     static WORDS: OnceLock<BTreeSet<String>> = OnceLock::new();
     WORDS.get_or_init(|| {
         let mut all = BTreeSet::new();

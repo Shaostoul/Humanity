@@ -2180,7 +2180,7 @@ fn snapshot_chat_media_card() {
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_chat_home_card() {
-    use crate::gui::pages::files::{api, chat_card, tiles};
+    use crate::gui::pages::files::{api, chat_card};
     render_page_png("chat_home_card", 1280, 720, |ctx, theme, state| {
         const SERVER: &str = "http://127.0.0.1:9";
         if !state.tools.files.cards.contains_key(&7) {
@@ -2208,8 +2208,7 @@ fn snapshot_chat_home_card() {
                 ..Default::default()
             };
             state.profile.profile_public_key = "me".into();
-            let key = tiles::cover_key(state, &home);
-            state.chat.image_cache.insert_for_test(ctx, &key, &files_snapshot_png()).expect("the picture decodes");
+            state.chat.image_cache.insert_for_test(ctx, &format!("{SERVER}/uploads/1_Home.png"), &files_snapshot_png()).expect("the picture decodes");
             state.tools.files.cards.insert(7, chat_card::CardState::Ready(home));
             let of = crate::relay::default_channels::all().iter().find(|c| c.id == crate::gui::home_look::SHOWCASE).expect("the ship has a room for it");
             state.chat.chat_channels.push(ChatChannel {

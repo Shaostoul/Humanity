@@ -149,7 +149,7 @@ function analyse(extra = {}, opts = {}) {
     "assets/icon.png": "png",
     ...extra,
   });
-  return CI().analyse(dir, opts);
+  return CI().analyse(dir, { builtInOnly: {}, ...opts });
 }
 const cls = (a, t) => (a.targets.find((x) => x.target === t) || { class: "ABSENT" }).class;
 
@@ -469,6 +469,15 @@ test("RULES: a reviewed fallback that never says so at run time is a problem", (
   const extra = { "src/helper.rs": "pub fn any(p: &str) -> Option<&'static str> { crate::embedded_data::get_embedded(p) }\n" };
   const a = analyse(extra, { fallbackSites: { "src/helper.rs::any": "fixture", "src/lib.rs::b_now": "x" } });
   assert.ok(a.problems.some((p) => /src\/helper\.rs::any .*note_builtin_copy/.test(p)), a.problems.join("\n"));
+});
+
+// A copy of a home (home_copy/words.rs) asks the built-in files alone which names are the game's own, and owes no note.
+test("RULES: a fn that reads the built-in copy on purpose is listed with its reason, and a stale entry is a failure", () => {
+  const extra = { "src/helper.rs": "pub fn any(p: &str) -> Option<&'static str> { crate::embedded_data::get_embedded(p) }\n" };
+  const listed = analyse(extra, { fallbackSites: { "src/lib.rs::b_now": "x" }, builtInOnly: { "src/helper.rs::any": "fixture" } });
+  assert.ok(!listed.problems.some((p) => /helper/.test(p)), listed.problems.join("\n"));
+  const stale = analyse({}, { fallbackSites: { "src/lib.rs::b_now": "x" }, builtInOnly: { "src/helper.rs::any": "fixture" } });
+  assert.ok(stale.problems.some((p) => /BUILT_IN_ONLY names src\/helper\.rs::any/.test(p)), stale.problems.join("\n"));
 });
 
 test("RULES: a Cargo path dependency outside FINGERPRINT_INPUTS is UNCLASSIFIED", () => {
