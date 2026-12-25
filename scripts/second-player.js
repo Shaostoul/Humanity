@@ -306,7 +306,7 @@ And where it lives on the ship, and a meal (ship homes increment 6):
                         or "home: none; free ..."
   choose-home <start>   choose a home of that kind while holding none (cabin, homestead);
                         logged "home chosen: <plot> <kind>" or "home refused: <why>: <words>"
-  move-home <plot>      move the home held to that plot (r0-18-1); logged
+  move-home <plot>      move the home held to that plot (r0-20-1); logged
                         "home moved: <plot> <kind>" or "home refused: <why>: <words>"
   take-meal             take a free crew meal from the nearest food store within
                         ${INTERACT_REACH_M} m on its floor that this walker knows of; logged "meal taken: <item>"
@@ -998,7 +998,7 @@ function homePlotLine(welcome) {
 const HOME_RE = /\bhome: (\S+?)(?: (\S+))?; free (.*)$/;
 /** "home chosen: c2 cabin". Groups: the plot, its kind. */
 const HOME_CHOSEN_RE = /\bhome chosen: (\S+) (\S+)$/;
-/** "home moved: r0-18-1 homestead". Groups: the plot, its kind. */
+/** "home moved: r0-20-1 homestead". Groups: the plot, its kind. */
 const HOME_MOVED_RE = /\bhome moved: (\S+) (\S+)$/;
 /** "home refused: full: No cabin is free ...". Groups: the refusal (starts.rs HomeRefusal), its words. */
 const HOME_REFUSED_RE = /\bhome refused: ([a-z_]+): (.*)$/;
@@ -1554,7 +1554,7 @@ function parseCommand(line) {
   }
   if (verb === "move-home" && !permit) {
     if (words.length !== 2 || !/^[a-z0-9-]{1,32}$/.test(words[1])) {
-      throw new Error(`move-home wants "move-home <plot id>" (such as r0-18-1), got "${head.slice(0, 80)}"`);
+      throw new Error(`move-home wants "move-home <plot id>" (such as r0-20-1), got "${head.slice(0, 80)}"`);
     }
     return { kind: "move-home", plot: words[1] };
   }

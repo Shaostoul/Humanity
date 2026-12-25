@@ -299,7 +299,7 @@ Choose a home while you hold none there:
 Move the home you hold to another plot of the same kind, with everything built on it, at most once a minute (60 s
 after you were given one too). Holding none, you are given the plot you name, if it is free:
 ```json
-{"type": "game_move_home", "plot": "r0-18-1"}
+{"type": "game_move_home", "plot": "r0-20-1"}
 ```
 When no home is free, take a bunk in the barracks, and when no bunk is free either, join the emergency transport list for
 the next mothership (`false` takes you off it again); a home ends either:

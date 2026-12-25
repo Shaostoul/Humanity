@@ -270,25 +270,25 @@ mod tests {
     fn the_house_moves_and_the_person_stays_unless_they_were_in_the_way() {
         let ship = at_home("r0-32-0");
         let corner = |id: &str| ship.plots.iter().find(|p| p.id == id).map(|p| Vec3::new(p.origin.0, p.origin.1, p.origin.2)).unwrap();
-        let (old, new) = (corner("r0-32-0"), corner("r0-18-1"));
+        let (old, new) = (corner("r0-32-0"), corner("r0-20-1"));
         let street = ship.zones.iter().find(|z| z.id == "commons").unwrap().origin_vec() + Vec3::new(5.0, 1.7, 5.0);
 
-        let m = plan(&ship, "r0-18-1", Some(street)).unwrap();
-        assert_eq!((m.ship.home_plot().map(|p| p.id.as_str()), m.stand_at), (Some("r0-18-1"), None));
+        let m = plan(&ship, "r0-20-1", Some(street)).unwrap();
+        assert_eq!((m.ship.home_plot().map(|p| p.id.as_str()), m.stand_at), (Some("r0-20-1"), None));
         assert!(m.ship.neighbour_plots().any(|p| p.id == "r0-32-0"), "the old plot is a neighbour's");
-        assert!(plot_ground_of(&m.ship, m.door).is_some_and(|p| p.id == "r0-18-1"), "home is there now: {:?}", m.door);
+        assert!(plot_ground_of(&m.ship, m.door).is_some_and(|p| p.id == "r0-20-1"), "home is there now: {:?}", m.door);
 
         for inside in [Vec3::new(17.0, 1.7, 30.0), Vec3::new(17.0, -16.0, 5.0)] {
-            let at = plan(&ship, "r0-18-1", Some(old + inside)).unwrap().stand_at.expect("the house went from around them");
+            let at = plan(&ship, "r0-20-1", Some(old + inside)).unwrap().stand_at.expect("the house went from around them");
             assert!(plot_ground_of(&m.ship, at).is_none(), "on the street: {at:?}");
             assert!((at - old).length() < 90.0 && (at.y - 1.7).abs() < 0.2, "by the old door: {at:?}");
         }
-        let m = plan(&ship, "r0-18-1", Some(new + Vec3::new(10.0, 1.7, 20.0))).unwrap();
+        let m = plan(&ship, "r0-20-1", Some(new + Vec3::new(10.0, 1.7, 20.0))).unwrap();
         assert_eq!(m.stand_at, Some(m.door), "the house came to where they stood");
-        assert_eq!(plan(&ship, "r0-18-1", None).unwrap().stand_at, None, "not aboard");
+        assert_eq!(plan(&ship, "r0-20-1", None).unwrap().stand_at, None, "not aboard");
 
         assert!(plan(&ship, "park-r23", None).is_err() && plan(&ship, "p1", None).is_err());
-        assert!(plan(&ship.put_home_away().unwrap(), "r0-18-1", None).is_err(), "a guest");
+        assert!(plan(&ship.put_home_away().unwrap(), "r0-20-1", None).is_err(), "a guest");
     }
 
     /// THE MAP ON YOUR HOME, IN YOUR OWN WORLD: nothing before the page is open; then the ship's homes with yours among
@@ -305,9 +305,9 @@ mod tests {
         feed_map(&mut gui);
         assert!(gui.homes.home_map.ready());
         assert_eq!(gui.homes.home_map_of, Some((SaveSlot::Offline, Some("r0-32-0".into()))));
-        gui.homes.home_map.ask_for(Ask::Home { row: 18, col: 251 });
+        gui.homes.home_map.ask_for(Ask::Home { row: 20, col: 251 });
         feed_map(&mut gui);
-        assert_eq!(gui.homes.move_house.take().as_deref(), Some("r0-18-1"));
+        assert_eq!(gui.homes.move_house.take().as_deref(), Some("r0-20-1"));
         tell(&mut gui, "done".into(), true);
         assert!(!gui.homes.home_map.asking() && gui.shell.pending_notices.is_empty(), "said beside the button");
 
