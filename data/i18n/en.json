@@ -21910,6 +21910,15 @@
     "tier_verified": "Verified",
     "title": "Flood defense"
   },
+  "flood_day": {
+    "hens": "Until then the hens are checking every single one for comfy spots.",
+    "hint": "Every home on the ship. You may look round, and from Flood Day on you can pick one.",
+    "picture": "A hen in a hard hat and glasses ticks homes off a list, with two chicks to help.",
+    "snacks": "(It is a flood of people. Bring snacks, not a boat.)",
+    "tip": "Look round the homes on the ship; from Flood Day on you can pick yours. Under the map is an example of the game's Your home page; the game itself runs in the desktop app.",
+    "title": "Sorry, not yet!",
+    "when": "Homes open on Flood Day."
+  },
   "footer": {
     "content_policy": "Content policy",
     "content_policy_hint": "Opens the content policy in the Library: what is never allowed on HumanityOS servers, how to report it, and what a server's operator does about a report.",
@@ -26614,7 +26623,6 @@
     "no_key_link_hint": "Opens Chat, which makes your key the first time. Then come back to this page.",
     "none_free": "Every home is taken right now.",
     "none_free_on": "No home on Street {{n}} is free.",
-    "not_open": "Homes are not open yet. Until they are, you can look round on the map, and nobody can choose one.",
     "numbers_may_change": "The homes' numbers may still change until homes are open.",
     "prev_free": "Previous free home",
     "prev_free_hint": "Goes back to the free home before this one on the street.",

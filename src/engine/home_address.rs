@@ -121,7 +121,7 @@ fn show_map(gui: &mut GuiState, ring: &RingMap, mine: Option<&str>, said_of: &Ho
     let told = Told {
         mine: on_it(mine),
         held: on_it(said_of.held_for_you.as_deref()),
-        closed: said_of.open == Some(false),
+        open: said_of.open,
         room,
         wait_s: u64::from(said_of.wait_s.unwrap_or(0)),
         new_7_days: map_plan::New7Days { homes: more(grown.homes), bunks: more(grown.bunks), waiting: more(grown.waiting) },
@@ -162,7 +162,7 @@ fn feed_map(gui: &mut GuiState) {
         }
         let Some(ring) = ship.rings.iter().find(|r| r.ring == RING).cloned() else { return };
         // Your own world has a home for you: no barracks to sleep in, no list, and no wait.
-        show_map(gui, &ring, mine.as_deref(), &HomeAnswer::default());
+        show_map(gui, &ring, mine.as_deref(), &HomeAnswer { open: Some(true), ..HomeAnswer::default() });
     } else if gui.homes.home_map_asked.is_none_or(|at| at.elapsed() >= MAP_ASKED_EVERY) {
         let Some(ws) = gui.chat.ws_client.as_ref().filter(|w| w.is_connected() && gui.chat.ws_identified) else { return };
         ws.send(&serde_json::json!({ "type": humanity_ship::starts::HOME_REQUEST, "ring": RING }).to_string());

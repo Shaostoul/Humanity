@@ -13,6 +13,10 @@
 //! ([`plan::offer`]). The totals say how many homes, bunks and people waiting there are, and how fast
 //! they fill.
 //!
+//! NOT YET OPEN (the operator, 2026-12-24): until Flood Day nobody can choose a home. Until the ship says
+//! that they can, the map may be looked at, and the hens' [`sign`] stands where the offers would. Whoever a home is
+//! held for is told so under it, and may move there all the same.
+//!
 //! WHO SEES WHAT (rule P7): the map says that a home is taken and never by whom, and its card says so.
 //!
 //! WITHOUT THE MAP. A street and a house number, the previous and the next free home, and a list of
@@ -35,6 +39,7 @@ use crate::gui::widgets::{self, Button, Hint};
 
 pub mod paint;
 pub mod plan;
+mod sign;
 
 use plan::{count, Address, New7Days, Plan, Room, Standing, Step, Told, View, ONE, STREETS, WHOLE};
 
@@ -60,6 +65,8 @@ pub enum Ask {
 #[derive(Default)]
 pub struct HomeMap {
     ring: Option<Homes>,
+    /// Homes can be chosen; until the ship says so they cannot.
+    open: bool,
     chosen: usize,
     under: Option<usize>,
     view: Option<View>,
@@ -83,8 +90,6 @@ struct Homes {
     mine: Option<usize>,
     /// The home held for this person, which they do not live in.
     held: Option<usize>,
-    /// Homes are not open yet.
-    closed: bool,
     /// The barracks and the transport list; None on a server with neither.
     room: Option<Room>,
     new_7_days: New7Days,
@@ -135,9 +140,9 @@ impl Homes {
         home_words(&key.to_string(), self.plan.home_number(i))
     }
 
-    /// Whether this person may move to plot `i`: a free home, and while homes are not open only the one held for them.
-    fn can_have(&self, i: usize) -> bool {
-        self.st[i] == Standing::Free && (!self.closed || self.held == Some(i))
+    /// Whether this person may move to plot `i`: a free home, and while homes are not `open` only the one held for them.
+    fn can_have(&self, i: usize, open: bool) -> bool {
+        self.st[i] == Standing::Free && (open || self.held == Some(i))
     }
 }
 
@@ -150,8 +155,9 @@ impl HomeMap {
         if self.ring.is_none() {
             self.chosen = mine.or(held).or_else(|| plan.nearest_square(&st)).or_else(|| plan.squares().next()).unwrap_or(0);
         }
+        self.open = told.open.unwrap_or(self.open);
         self.wait_until = (told.wait_s > 0).then(|| Instant::now() + Duration::from_secs(told.wait_s));
-        self.ring = Some(Homes { plan, st, mine, held, closed: told.closed, room: told.room, new_7_days: told.new_7_days });
+        self.ring = Some(Homes { plan, st, mine, held, room: told.room, new_7_days: told.new_7_days });
     }
 
     /// Whether the ship has said where its homes are, so there is a map to show.
@@ -306,7 +312,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
         return;
     }
     let now = ui.input(|i| i.time);
-    line(ui, t("where_you_live.heading"), theme.font_size_heading, theme.text_strong()).hint("home_map.hint");
+    line(ui, t("where_you_live.heading"), theme.font_size_heading, theme.text_strong()).hint_dyn(if map.open { "home_map.hint" } else { "flood_day.hint" });
     let where_ = place(ui, theme, map, still, now);
     ui.add_space(theme.spacing_xs);
     bar(ui, theme, map, still, now);
@@ -332,7 +338,15 @@ pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
 fn place(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) -> String {
     let Some(ring) = &map.ring else { return String::new() };
     let held = ring.held;
-    let o = plan::offer(ring.room.as_ref(), ring.mine.is_some(), count(&ring.st, Standing::Free), held.is_some(), ring.closed);
+    if !map.open {
+        sign::draw(ui, theme);
+        if ring.mine.is_none() && held.is_none() {
+            return t("flood_day.when").to_string();
+        }
+        ui.add_space(theme.spacing_xs);
+    }
+    // While homes are not open, only what is this person's own is spoken of: the home they have and the one held for them.
+    let o = plan::offer(ring.room.as_ref(), ring.mine.is_some(), count(&ring.st, Standing::Free), held.is_some());
     let of = |home: Option<usize>| home.map(|i| ring.home_words(i)).unwrap_or_default();
     let words = |key: &'static str| tf(key, &[("address", &of(ring.mine)), ("held", &of(held)), ("n", &many(ring.room.map_or(0, |r| r.number)))]);
     let says = words(o.says);
@@ -604,12 +618,12 @@ fn keys(ui: &Ui, map: &mut HomeMap, resp: &egui::Response, still: bool, now: f64
 /// The home picked: its address, what it is, the walk, and "Live here".
 fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     let Some(ring) = &map.ring else { return };
-    let (a, standing, settled, can) = (ring.plan.address(map.chosen), ring.st[map.chosen], ring.mine.is_some(), ring.can_have(map.chosen));
+    let (a, standing, settled, can) = (ring.plan.address(map.chosen), ring.st[map.chosen], ring.mine.is_some(), ring.can_have(map.chosen, map.open));
     let (row, col) = ring.plan.row_col(map.chosen);
     line(ui, &address_words(a), theme.font_size_title, theme.text_strong());
     if let Some(n) = ring.plan.home_number(map.chosen) {
         line(ui, &tf("home_map.home_n", &[("n", &n)]), theme.font_size_body, theme.text_secondary()).hint("home_map.home_n_hint");
-        if ring.closed && !ring.plan.said.fixed {
+        if !map.open && !ring.plan.said.fixed {
             line(ui, t("home_map.numbers_may_change"), theme.font_size_small, theme.text_secondary());
         }
     }
@@ -622,11 +636,19 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     line(ui, standing_words(standing), theme.font_size_body, colour);
     line(ui, &walk_words(&ring.plan, map.chosen), theme.font_size_body, theme.text_secondary());
     ui.add_space(theme.spacing_sm);
-    let wait = map.wait_s();
-    if standing == Standing::Free && !can {
-        line(ui, t("home_map.not_open"), theme.font_size_body, theme.text_secondary());
+    if !map.open && !can {
+        // The home held for them is theirs now, or somebody closed the homes as they asked.
+        if matches!(map.asked, Some(Ask::Home { .. })) {
+            answer(ui, theme, map);
+        }
+        match standing {
+            Standing::Free => line(ui, t("flood_day.when"), theme.font_size_body, theme.text_secondary()),
+            Standing::Mine => line(ui, t("home_map.held"), theme.font_size_small, theme.text_secondary()),
+            _ => return,
+        };
         return;
     }
+    let wait = map.wait_s();
     if can && Button::primary(t("home_map.live_here")).disabled(map.asking || wait > 0).hint("home_map.live_here_hint").show(ui, theme) {
         map.ask_for(Ask::Home { row, col });
     }
@@ -642,7 +664,9 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
         (0, false) => t("home_map.first_note").to_string(),
         _ => tn("home_map.wait", wait as i64, &[]),
     };
-    line(ui, &note, theme.font_size_small, theme.text_secondary());
+    if map.open || wait > 0 {
+        line(ui, &note, theme.font_size_small, theme.text_secondary());
+    }
     // How long a home is kept (the operator, 2026-12-24: "If the key doesn't respond on the chat server within a month
     // the home slot is freed if/when the server(s) is full"). The rule alone: the map never shows that a home's
     // person is away, which would tell a stranger too much.

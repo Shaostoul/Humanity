@@ -25,9 +25,9 @@ function answers() {
    return {w,h,s:vs,x,z,settled:r([v.s,v.x,v.z]),scales:r([k.s,k.x]),box_of_330_150:r(box),under:pts.map(q=>[q[0],q[1],M.plotUnder(p,v,q[0],q[1])])}});
   const from=[[2,9],[1,1],[4,48],[5,2]];
   // Homes free or none, bunks free, full or none built, and a person with nothing, a home, a bunk or a number.
-  const offers=[];for(const free of [3,0])for(const [bunks,bunks_free] of [[144,5],[144,0],[0,0]])for(const [home,bunk,number] of [[false,false,0],[true,false,0],[false,true,0],[false,false,214]]){if(bunk&&!bunks)continue;const room={bunks,bunks_free,waiting:213,bunk,number};for(const [held,closed] of [[false,false],[false,true],[true,true]])offers.push({free,home,held,closed,room,offer:M.offer(room,home,free,held,closed)})}
+  const offers=[];for(const free of [3,0])for(const [bunks,bunks_free] of [[144,5],[144,0],[0,0]])for(const [home,bunk,number] of [[false,false,0],[true,false,0],[false,true,0],[false,false,214]]){if(bunk&&!bunks)continue;const room={bunks,bunks_free,waiting:213,bunk,number};for(const held of [false,true])offers.push({free,home,held,room,offer:M.offer(room,home,free,held)})}
   // A server with no barracks and no list.
-  for(const free of [3,0])for(const home of [false,true])for(const [held,closed] of [[false,false],[false,true],[true,false]])offers.push({free,home,held,closed,room:null,offer:M.offer(null,home,free,held,closed)});
+  for(const free of [3,0])for(const home of [false,true])for(const held of [false,true])offers.push({free,home,held,room:null,offer:M.offer(null,home,free,held)});
   const out={_:"The answers web/shared/home-map.js and src/gui/pages/home_map/plan.rs must both give (scripts/tests/home-map.test.js, plan_tests.rs). Written by scripts/tests/home-map.test.js --write after a change made on purpose.",
    ring,mine,
    standings:Array.from(st).join(''),
@@ -133,11 +133,10 @@ if (process.argv.includes("--write")) {
     assert.deepStrictEqual(M.offer({ ...room, bunks_free: 0 }, false, 0).can, ["join_list"]);
     assert.strictEqual(M.offer({ ...room, bunks: 0, bunks_free: 0 }, false, 0).says, "list_offer_no_bunks", "no word of bunks where none stand");
     assert.deepStrictEqual(M.offer({ ...room, number: 214 }, false, 0), { says: "list_mine", better: "bunk_free_now", note: "bunk_note", can: ["take_bunk", "leave_list"] });
-    assert.deepStrictEqual(M.offer(room, false, 3, false, true), { says: "not_open", better: null, note: "bunk_note", can: ["take_bunk"] }, "homes are not open, whatever is free");
-    assert.strictEqual(M.offer(room, false, 0, true, true).says, "held_for_you", "but theirs is theirs");
-    assert.strictEqual(M.offer(room, true, 0, true, false).better, "held_for_you");
-    for (const { offer, home, held, free, closed, room: r } of kept.offers.filter((o) => o.room)) {
-      assert.ok(home || held || r.bunk || r.number || (free && !closed) || offer.can.length, "nothing to do: " + JSON.stringify(r));
+    assert.strictEqual(M.offer(room, false, 0, true).says, "held_for_you", "theirs is theirs");
+    assert.strictEqual(M.offer(room, true, 0, true).better, "held_for_you");
+    for (const { offer, home, held, free, room: r } of kept.offers.filter((o) => o.room)) {
+      assert.ok(home || held || r.bunk || r.number || free || offer.can.length, "nothing to do: " + JSON.stringify(r));
       assert.ok(!offer.can.includes("take_bunk") || r.bunks_free > 0, "a bunk that is not there");
     }
   });
