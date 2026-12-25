@@ -190,6 +190,26 @@ fn a_later_permit_replaces_and_an_earlier_one_changes_nothing() {
     assert!(many.iter().all(|h| h.permit.expiry > NOW + 6 * DAY), "the earliest-ended went");
 }
 
+/// A PERMIT TO LIVE THERE STAYS BESIDE A LATER ONE TO DO LESS (docs/design/joined-homes.md, section 5): it is what brings
+/// home the things its holder built. Another to live there replaces both, and then nothing older is taken in again.
+#[test]
+fn a_permit_to_live_there_outlives_a_later_one_to_do_less() {
+    let ada = |n: u8, may: PermitMay, at: u64| {
+        let mut h = unsigned("ada", "r0-32-0", &format!("{n:02x}").repeat(16), NOW + 30 * DAY, at);
+        h.permit.may = may;
+        h
+    };
+    let (live, enter) = (ada(1, PermitMay::Live, 1_000), ada(2, PermitMay::ComeIn, 2_000));
+    let mut held = Vec::new();
+    assert_eq!((keep_held(&mut held, live.clone()), keep_held(&mut held, enter.clone())), (Kept::New, Kept::New));
+    assert_eq!(held, vec![live.clone(), enter.clone()]);
+    assert_eq!(keep_held(&mut held, ada(3, PermitMay::Build, 1_500)), Kept::Unchanged, "one given before the last, read late");
+    assert_eq!((keep_held(&mut held, live), held.len()), (Kept::Unchanged, 2), "the first again");
+    let again = ada(4, PermitMay::Live, 3_000);
+    assert_eq!((keep_held(&mut held, again.clone()), held.clone()), (Kept::Replaced, vec![again.clone()]));
+    assert_eq!((keep_held(&mut held, enter), held), (Kept::Unchanged, vec![again]), "an older one to do less");
+}
+
 /// AN ENDED PERMIT STAYS LISTED FOR THE KEPT DAYS, THEN GOES (plan section 3.2), from both
 /// lists: with 30 days kept, one that ended 31 days ago goes, one that ended 29 days ago
 /// stays ("ran out on <date>"), and a standing one stays.

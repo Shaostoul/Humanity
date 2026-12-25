@@ -169,7 +169,7 @@ function goodRun() {
     give: {
       epoch_ms: T0,
       days: 30,
-      clicks: [{ label: "30 days", ok: true }, { label: "May build here too", ok: true }, { label: "Give a permit", ok: true }, { label: "Give", ok: true }],
+      clicks: [{ label: "30 days", ok: true }, { label: "Walk in and build", ok: true }, { label: "Give a permit", ok: true }, { label: "Give", ok: true }],
       household: household({ given: [row(permitGiven, "taken")] }),
       received: { permit: permitGiven, epoch_ms: T0 + 400 },
       checks_out: { plot: "p2", serial: permitGiven.serial, expiry: permitGiven.expiry, from: ME.slice(0, 12) },

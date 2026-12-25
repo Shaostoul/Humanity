@@ -77,7 +77,8 @@
 //   permit r0-32-0 did:hum:... 30         mint a household permit for r0-32-0 (it must
 //                                         be our plot) for that person, 30 days, to
 //                                         come in and build ("come_in" after the days:
-//                                         to come in alone), good on this relay only
+//                                         to come in alone; "live": to live there too),
+//                                         good on this relay only
 //                                         (the address this walker opened is in the words)
 //   ... permit {json}                     either of the first two, carrying a permit
 // It sends the pose as the relay's checks want it: the turn exactly as the
@@ -101,7 +102,8 @@
 //   give-permit <key> <plot> <days>        mint a household permit for that
 //                                          person, to come in and build (or, with
 //                                          "come_in" after the days, to come in
-//                                          alone), and send it as a sealed note,
+//                                          alone, or "live", to live there too),
+//                                          and send it as a sealed note,
 //                                          [[hum:permit:v1]] then its JSON, carrying
 //                                          the pass they gave this walker
 // and logs what arrives, in the patterns this module exports (`makeDms`):
@@ -291,8 +293,8 @@ Lines on its input also build in the shared world (ship homes increment 5):
                     turns 0 to 3 quarter turns about the vertical)
   unbuild <piece number>                          take a piece down
   permit <plot id> <grantee did:hum> <days> [may]  mint a household permit (90 days at most)
-                    to build there, or with come_in as the last word only to walk in; good on
-                    this relay only: it names the address this walker opened
+                    to build there, with come_in as the last word only to walk in, or with live
+                    to live there too; good on this relay only: it names the address this walker opened
 and a build or an unbuild may end with "permit <the JSON a permit line logged>".
 What the relay answers is logged, one line each.
 
@@ -304,8 +306,8 @@ And in private messages (ship homes 5b), sealed and signed as the apps do:
                     lists this walker has been sent (one a directory lists or not: a rig's
                     fresh identity is in no directory)
   give-permit <key> <plot id> <days> [may]  give that member a household permit for this
-                    walker's plot (90 days at most) to build there, or with come_in as the
-                    last word only to walk in, as a sealed note carrying the pass they gave
+                    walker's plot (90 days at most) to build there, with come_in as the
+                    last word only to walk in, or with live to live there too, as a sealed note carrying the pass they gave
                     this walker
 What arrives is logged: a friend pass, a follow, a permit and whether it checks out.
 
@@ -1358,7 +1360,7 @@ const PERMIT_MAX_DAYS = 90;
  *  words name a serial, so the giver can take a permit back; v4: they say what it lets its holder do). */
 const PERMIT_DOMAIN = "hum/permit/v4";
 /** What a permit may let its holder do: pq_crypto.rs PLOT_PERMIT_MAY. */
-const PERMIT_MAY = ["come_in", "build"];
+const PERMIT_MAY = ["come_in", "build", "live"];
 /** A permit's serial: 16 bytes in lowercase hex (pq_crypto.rs `friend_cert_serial_ok`, the
  *  friendship pass's shape: both are withdrawn through the same list). */
 const PERMIT_SERIAL_RULE = /^[0-9a-f]{32}$/;

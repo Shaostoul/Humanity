@@ -72,6 +72,7 @@ const ANSWERS: &[(&str, Whose)] = &[
     ("game_show_out", Own),
     ("game_strike_person", Nobodys),
     ("game_take_bunk", Own),
+    ("game_things_home", Own),
     ("game_transport_list", Own),
     ("game_unban", Staffs),
     ("game_unbuild", ByPermit),

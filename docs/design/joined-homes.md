@@ -127,12 +127,13 @@ standard asks 50 m2 of a home with one bedroom for two people. So two who share 
   as taken. The month after which a server may free a home counts from when a person last came to the server, not from
   when they last slept at home.
 - **Both say yes, each with their own key**: the permit that household members give each other today, with "may live here"
-  beside "may build here". The server keeps no more than it does for that one, and nobody else is told.
+  beside "may build here". The server keeps no more than it does for that one, and nobody else is told. The one gives it, the
+  other chooses to wake there.
 - **You wake where you live**: after a rest or a death in the shared house, or at your own, as you choose it there.
 - **A thing is whose it was.** What either brings stays theirs, wherever it stands; what the two make in the shared home
   belongs to whoever made it, and giving is one press.
 - **Ending it takes one of them, and one press**, with nothing to explain. Whoever slept there wakes at their own home
-  again, and their things go to their own pod by themselves, as when a home moves. Nobody can keep what is somebody
+  again, and what they built goes home with them by itself, into their own storage. Nobody can keep what is somebody
   else's, and nobody is ever without a home.
 
 It works between any two homes of the ship, not only in a joined one, so it is the first rung.
@@ -195,9 +196,26 @@ Wired and shielded, like every line of the ship.
 
 ## 10. The rungs
 
-1. **Two people share a house** (section 5): the permit's "may live here", waking there, and each one's things going home when
-   it ends. Nothing to build, and it works for everybody. Proof: two players share a house, one ends it, and both have
-   their own home and every thing they had.
+1. **Two people share a house** (section 5; written 2026-12-25, not yet played): the permit's "may live here", waking there, and
+   each one's things going home when it ends. Nothing to build, and it works for everybody. Proof: two players share a house, one
+   ends it, and both have their own home and every thing they had. How it works:
+   - **The permit** is the household permit with `live` as what it allows (`PermitMay::Live`; it allows what `build` and `come_in` do
+     as well). The card's third choice, "Live here with me", asks first; "Take back" is what ends it. Ada gives it to Bo, who may use it or
+     not, so both have said yes. The server keeps nothing of it.
+   - **Waking there** (`src/engine/wake.rs`): Bo's row of "Homes you may walk into" has "Wake up here". From then on that home is his
+     usual place: after a death, and when he comes into the world. The game's join names the plot and brings the permit; the server
+     judges it as it does any, stands him there and tells him so in the welcome (`lives_in`), so the door is open from the first frame
+     (`src/relay/handlers/home_shared.rs`). When it no longer works, or he was shown out, he wakes at his own home.
+   - **Where they stand** is inside the front door, not at a pod: whoever is not the owner sees no machines in a home until rung 3 of
+     who-may-come-in.md.
+   - **Things go home** (`game_things_home`): what Bo built at Ada's comes down, and what it was made of goes into the storage of his own
+     home. The game asks for it by itself once the permit ran out or was taken back and Ada gave no other that lets him build; "Take my things
+     home" on the row asks at once. It works with a permit that has ended, for nobody can keep what is somebody else's. What he put
+     down as a guest with a permit to build only is Ada's to keep or take down, as before.
+   - **When Ada moves house** her game gives Bo the same permit for the new address, and he wakes there.
+   - **Known limits.** An account that is erased, or a plot an admin frees, takes down everything on that plot, a housemate's
+     things too. If the connection is lost between the server's answer and the game's "I have them", the pieces stand on Bo's own plot
+     at his next arrival although he has their materials already.
 2. **A home for two**: the shared room between two homes back to back, from `data/homes/joined.ron`, walked into in the game. One
    working before many.
 3. **The middle for ten and the glass street**, with the side rooms, and the drawing on the Home page.

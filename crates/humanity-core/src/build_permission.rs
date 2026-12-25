@@ -29,11 +29,14 @@ pub enum PermitMay {
     ComeIn,
     /// Come in, and build there: put pieces up, and take their own down.
     Build,
+    /// All that, and live there with whoever gave it: wake there (docs/design/joined-homes.md, section 5). When it ends,
+    /// what they built there goes home with them.
+    Live,
 }
 
 impl PermitMay {
-    /// Both, least first.
-    pub const ALL: [PermitMay; 2] = [PermitMay::ComeIn, PermitMay::Build];
+    /// All three, least first: each lets its holder do what those before it do.
+    pub const ALL: [PermitMay; 3] = [PermitMay::ComeIn, PermitMay::Build, PermitMay::Live];
 
     /// The word a permit's signed words carry, which is also its word on the wire
     /// (the protocol's `PLOT_PERMIT_MAY`, pinned to these by its test).
@@ -41,6 +44,7 @@ impl PermitMay {
         match self {
             PermitMay::ComeIn => "come_in",
             PermitMay::Build => "build",
+            PermitMay::Live => "live",
         }
     }
 }
@@ -79,7 +83,7 @@ impl HomeGuests {
 }
 
 /// A household permit (ship homes section 4): a plot's holder lets one person come into their home
-/// on that plot, or build there too (`may`), on one server, until a date. Held by the grantee and
+/// on that plot, build there too, or live there with them (`may`), on one server, until a date. Held by the grantee and
 /// shown to the relay, which checks it without storing it
 /// (`relay::core::pq_crypto::verify_plot_permit`), the friendship certificate's pattern. The
 /// relay takes `aud` only when it is one of its own names (relay/audience.rs

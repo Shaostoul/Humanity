@@ -779,8 +779,8 @@ fn renew_takes_back_the_old_permit_once_the_new_one_is_taken() {
 }
 
 /// A FRIEND IS LET IN, THEN ALLOWED TO BUILD, THEN NOT (who-may-come-in.md, rung 1). Ada lets Bo come in for 30
-/// days: the note's permit says so and his row does. Let them build too sends one to build, to the same end
-/// date, and takes the first back once the server took it; Only let them in does the same the other way round,
+/// days: the note's permit says so and his row does. Picking "Walk in and build" sends one to build, to the same end
+/// date, and takes the first back once the server took it; "Walk in" does the same the other way round,
 /// and so does Renew keep what it is. Someone who holds none cannot be changed.
 #[test]
 fn a_friend_let_in_can_be_allowed_to_build_and_not_any_more() {

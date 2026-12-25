@@ -29,7 +29,7 @@
 //        the Commons' wall; p1's corridor doors, if its front walk has any (a homestead's is a path
 //        over open ground and has none, 2026-12-22), are for other players only; nothing is walkable
 //        or lit (`closed_before_permit`).
-//   5    THE GAME GIVES, THROUGH ITS PAGE: "30 days", "May build here too", "Give a permit", "Give"; one given row,
+//   5    THE GAME GIVES, THROUGH ITS PAGE: "30 days", "Walk in and build", "Give a permit", "Give"; one given row,
 //        taken; Ada receives it and it checks out (`give_through_the_page`, `give_arrived`). No
 //        relay permit-check line names anyone (`relay_permit_lines_carry_no_key`, the plan's
 //        "no line holding a key" narrowed to those lines: other relay lines name players by

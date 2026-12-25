@@ -302,6 +302,9 @@ pub const IN_MY_HOME: &str = "game_in_my_home";
 /// The person who lives there shows `who` out, or lets them come again (`out`, true or false); and to that one, of which home
 /// (`plot`, `out`).
 pub const SHOW_OUT: &str = "game_show_out";
+/// What the asker built at the home of whoever gave them `permit`, to live there, goes home with them; its answer (`plot`, and
+/// `pieces`, a `piece_id` and a `blueprint_id` each); and that they have put those away (`got`).
+pub const THINGS_HOME: &str = "game_things_home";
 /// How long somebody shown out stays out, seconds.
 pub const SHOWN_OUT_FOR_S: f64 = 86_400.0;
 /// The answer to every question and wish about one's own home here (`HOME_REQUEST` to `HOME_GUESTS`), to the asker alone:

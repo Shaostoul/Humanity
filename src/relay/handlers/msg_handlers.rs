@@ -2463,6 +2463,7 @@ pub async fn handle_game_join(
     // (game_state.rs JoinHome). Asked on a rejoin too, so every welcome names it. On a full ship a home whose holder
     // stays away goes to them, and whoever comes back finds their things again (homes_away.rs).
     super::homes_away::before_join(state, &mut world, my_key, &mut join_home);
+    super::home_shared::lives_there(state, &world, my_key, &mut join_home); // or they stand in a home they share (2026-12-25)
     let home = world.assign_home(&state.db, my_key, &join_home);
     let went = super::homes_away::settle(state, &mut world, my_key, home.plot.as_ref().map(|p| p.id.as_str()));
     super::home_guests::doors_changed(state, &mut world, None); // a home may just have changed hands
@@ -2519,6 +2520,7 @@ pub async fn handle_game_join(
     }
     // The plot their quest's "find your home" step reads (increment 3, ship_world.rs).
     world.set_home_plot(player_id, home.plot.as_ref());
+    super::home_shared::at_home_there(&mut world, player_id, &join_home);
 
     // Stamp the display name onto the player entity (v0.774) so the world
     // snapshot a LATER joiner receives carries real names for people already
@@ -2622,6 +2624,7 @@ pub async fn handle_game_join(
         "ship_air": super::ship_air_events::welcome_field(&world), // what has failed in the ship's air, and where it is holed (2026-12-22)
         "friends_ahead": crate::relay::world_line::friends_ahead(state), // whether they may bring a friend ahead of the line (2026-12-24)
         "open_homes": world.home_doors.open_homes(), // the homes everybody may come into, by their plots (home_guests.rs, 2026-12-25)
+        "lives_in": join_home.lives_in, // the home of a friend they live in and asked to stand in, their permit just read (home_shared.rs)
         "shown_out": world.home_doors.known_shown_out_of(my_key, super::move_check::relay_now_s()), // the homes they were shown out of, the same (home_show_out.rs)
         "attack": super::attacks::welcome_field(state).await, // the attack on the ship, if one is under way, and what the last one broke (2026-12-23)
     });

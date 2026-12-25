@@ -230,6 +230,32 @@ impl Storage {
         self.with_conn(|conn| conn.execute("DELETE FROM world_pieces WHERE world_id = ?1 AND frame = ?2 AND packed_for IS NULL", params![world, frame]))
     }
 
+    /// What `who` built and what stands in `frame`, the plot of `giver`'s home now, or was packed for `giver` when that home
+    /// went (homes_away.rs), is packed for `who` from now on (relay/handlers/home_shared.rs): those pieces, oldest first, each
+    /// still naming the frame it stood in. What was packed for them from that plot already is among them, so an answer lost
+    /// on the way can be asked for again.
+    pub fn pack_things_of(&self, world: &str, who: &str, giver: &str, frame: Option<&str>) -> Result<Vec<StoredPiece>, rusqlite::Error> {
+        const THEIRS: &str = "world_id = ?1 AND owner_did = ?2 AND ((frame = ?4 AND (packed_for IS NULL OR packed_for = ?2)) OR packed_for = ?3)";
+        self.with_conn_mut(|conn| {
+            let tx = conn.transaction()?;
+            let pieces = read_pieces(&tx, THEIRS, params![world, who, giver, frame])?;
+            tx.execute(&format!("UPDATE world_pieces SET packed_for = ?2 WHERE {THEIRS}"), params![world, who, giver, frame])?;
+            tx.commit()?;
+            Ok(pieces)
+        })
+    }
+
+    /// The pieces `ids` that are packed for `who`, who built them, go: their game has put away what they were made of.
+    pub fn forget_packed(&self, world: &str, who: &str, ids: &[u64]) -> Result<usize, rusqlite::Error> {
+        self.with_conn(|conn| {
+            let mut gone = 0;
+            for id in ids.iter().filter_map(|id| row_id(*id)) {
+                gone += conn.execute("DELETE FROM world_pieces WHERE world_id = ?1 AND packed_for = ?2 AND owner_did = ?2 AND piece_id = ?3", params![world, who, id])?;
+            }
+            Ok(gone)
+        })
+    }
+
     /// Take down every piece `owner_did` built, on every ship: how many went. An account's erase
     /// does this itself, inside its one pass over the tables (storage/account.rs
     /// `delete_account`); this is the same delete for any other caller.

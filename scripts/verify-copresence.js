@@ -4240,8 +4240,8 @@ async function mainBuild() {
 //        pass and follow.
 //   4    the game walks to the Commons' side of her corridor and on into it at walking pace: the
 //        wall must stop it (no permit yet); then back.
-//   5    the Home page (the showcase `page` verb) and its Household card: "30 days", "May build
-//        here too", "Give a permit", "Give"; Ada logs the permit and her own check of it.
+//   5    the Home page (the showcase `page` verb) and its Household card: "30 days", "Walk in
+//        and build", "Give a permit", "Give"; Ada logs the permit and her own check of it.
 //   6    the game's own foundation on its plot; Ada builds there with the permit (kept, drawn as
 //        hers); her take-down of the game's piece with it (refused not_your_piece); the game takes
 //        hers down.
@@ -4306,7 +4306,7 @@ const HOUSE_WAIT_MS = 15000;
 const HOUSE_UI = {
   card: "Household",
   length: `${HOUSE_DAYS} days`,
-  build_too: "May build here too",
+  may_build: "Walk in and build",
   give: "Give a permit",
   confirm_give: "Give",
   renew: `Renew for ${HOUSE_DAYS} days`,
@@ -4792,8 +4792,8 @@ async function runHouseholdOnce(runStamp, cleanups) {
     {
       const clicks = await openCard();
       clicks.push(await clickText(HOUSE_UI.length));
-      // Off until ticked: without it the permit only opens the door.
-      clicks.push(await clickText(HOUSE_UI.build_too));
+      // "Walk in" until another is picked: that one only opens the door.
+      clicks.push(await clickText(HOUSE_UI.may_build));
       const row = await clickText(HOUSE_UI.give);
       clicks.push(row);
       const mark = walkerOut.length;

@@ -412,10 +412,10 @@ pub fn may_remove(
 }
 
 /// Does `p` let `who` build on `plot`? It must let them in ([`permit_lets_in`]), and be a permit to build
-/// (`PermitMay::Build`, one of its signed words): one to come in is `permit_only_to_come_in`.
+/// (`PermitMay::Build` or more, one of its signed words): one to come in is `permit_only_to_come_in`.
 fn permit_lets_build(db: &Storage, world_id: &str, plot: &str, who: &Asker, p: &Permit, now_s: u64) -> Result<(), Refusal> {
     permit_lets_in(db, world_id, plot, who, p, now_s)?;
-    if p.may == PermitMay::Build { Ok(()) } else { Err(Refusal::not_allowed(Why::PermitOnlyToComeIn)) }
+    if p.may >= PermitMay::Build { Ok(()) } else { Err(Refusal::not_allowed(Why::PermitOnlyToComeIn)) }
 }
 
 /// Does `p` let `who` onto `plot`, to come in at least? Its `aud` must be one of this relay's own names that `who` may
@@ -786,6 +786,19 @@ pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
     f.seq += had;
     if had > 0 {
         resend_frame(state, &world.pieces, frame);
+    }
+}
+
+/// Each of `packed`, whose rows are packed for the player with `key` (home_shared.rs), stands no more: every player with its
+/// frame in view hears so, and `key` too.
+pub fn things_gone(state: &RelayState, world: &mut GameWorld, key: &str, packed: &[StoredPiece]) {
+    for piece in packed {
+        let Some(f) = world.pieces.by_frame.get_mut(&piece.frame) else { continue };
+        if f.pieces.remove(&piece.piece_id).is_some() {
+            f.seq += 1;
+            let seq = f.seq;
+            send_all(state, unbuilt_messages(&world.pieces, key, None, piece, seq));
+        }
     }
 }
 
