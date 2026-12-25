@@ -653,7 +653,7 @@ fn shod_feet_stand_on_the_floor() {
             let worn = garments(&lib, &[shoe]);
             let shod = build(&lib, bi, &none, &worn, true, true);
             let red = build(&lib, bi, &none, &worn, true, false);
-            for clip in ["idle", "walk"] {
+            for clip in ["stand", "walk"] {
                 let on = planted_clearances(&lib, b, &shod, clip, 2.5);
                 let off = planted_clearances(&lib, b, &red, clip, 2.5);
                 let (lo, hi) = (on.iter().copied().fold(f32::INFINITY, f32::min), on.iter().copied().fold(f32::NEG_INFINITY, f32::max));

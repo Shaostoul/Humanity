@@ -164,7 +164,7 @@ impl SourceClip {
 }
 
 /// A clip baked onto a body's skeleton: frames at a fixed rate, a rotation per joint per frame
-/// (or none: the joint keeps its rest rotation) and a translation track for the joints whose
+/// (one alone: the joint is still; none: it keeps its rest rotation) and a translation track for the joints whose
 /// position moves (the hips' bob and sway), as an OFFSET from the joint's rest translation, so the
 /// clip plays on the same body reshaped by its morph targets (`Skeleton::reshaped`), whose hips
 /// stand elsewhere (2026-11-09).
@@ -223,8 +223,10 @@ impl Clip {
         let f1 = if f0 == last { if self.looped { 0 } else { last } } else { f0 + 1 };
         let u = (f - f0 as f32).clamp(0.0, 1.0);
         for j in 0..out.joints.len().min(self.rotations.len()) {
-            if let Some(r) = &self.rotations[j] {
-                out.joints[j].r = nlerp(r[f0], r[f1], u);
+            match self.rotations[j].as_deref() {
+                Some([still]) => out.joints[j].r = *still,
+                Some(r) => out.joints[j].r = nlerp(r[f0], r[f1], u),
+                None => {}
             }
             if let Some(t) = self.translations.get(j).and_then(|t| t.as_ref()) {
                 out.joints[j].t = skel.rest[j].t + t[f0].lerp(t[f1], u);

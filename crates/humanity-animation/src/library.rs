@@ -95,6 +95,9 @@ pub struct Wearer {
     /// body choice id ("female", "male"): each list's item picked by a stable hash of who they are.
     #[serde(default)]
     pub dress: BTreeMap<String, DressDef>,
+    /// They stand on guard, like a fighter, not in a way of data/characters/standing.ron.
+    #[serde(default)]
+    pub on_guard: bool,
 }
 
 /// A person's own colours, linear 0 to 1.
@@ -394,9 +397,6 @@ pub struct ClipDef {
     pub speed_mps: f32,
     #[serde(default)]
     pub tags: Vec<String>,
-    /// Its feet stood otherwise than the file has them (`ease::ease_feet`).
-    #[serde(default)]
-    pub feet: Option<crate::ease::StandDef>,
     /// Its fingers opened toward another clip's (`ease::ease_hands`).
     #[serde(default)]
     pub hands: Option<crate::ease::HandsDef>,
@@ -590,6 +590,9 @@ pub struct CharacterLibrary {
     pub gestures: crate::Gestures,
     /// Ways to stand for a photograph (`data/characters/poses.ron`).
     pub poses: crate::Poses,
+    /// How people stand when they do nothing (`data/characters/standing.ron`); None when it could not be read, and
+    /// everybody stands on guard.
+    pub standing: Option<crate::Standing>,
 }
 
 impl CharacterLibrary {
@@ -624,6 +627,10 @@ impl CharacterLibrary {
             },
         };
         let look_ref = look.as_ref();
+        let grips = crate::interact::Grips::parse(&read("grips.ron")?)?;
+        // How people stand; a mistake there takes the ways of standing away and leaves the people.
+        let standing = read(crate::standing::FILE).and_then(|text| crate::Standing::parse(&text));
+        let mut standing = standing.map_err(|e| warnings.push(format!("everybody stands like a fighter: {e}"))).ok();
         // One body: its file, its skeleton, its regions, its shape, and every clip retargeted.
         let mut load_body = |choice: &str,
                              file_id: &str,
@@ -711,9 +718,6 @@ impl CharacterLibrary {
                 // Which feet are planted in each frame, read from the clip on this body (rung 2a).
                 // A clip tagged "air" (the jump's air loop) plants no foot.
                 if let Some(f) = &feet {
-                    if let Some(want) = &cd.feet {
-                        crate::ease::ease_feet(&mut clip, &skeleton, f, want);
-                    }
                     crate::feet::label_contacts(&mut clip, &skeleton, f, &characters.feet, cd.tags.iter().any(|t| t == "air"));
                 }
                 clips.insert(&cd.id, clip);
@@ -738,6 +742,9 @@ impl CharacterLibrary {
                 _ => None,
             };
             let hands = crate::interact::HandRig::new(&skeleton, &humanoid);
+            let stander = hands.as_ref().zip(feet.as_ref()).map(|(hands, feet)| crate::standing::Stander { skel: &skeleton, humanoid: &humanoid, hands, feet, grips: &grips });
+            let ways = standing.as_ref().filter(|s| s.check(&humanoid, &grips).is_ok());
+            crate::standing::insert(ways, stander.as_ref(), &mut clips)?;
             let seat_vertices = vertices_bound_to(&model, &seat_joints(&skeleton, &humanoid));
             let hand_vertices = [0, 1].map(|side| vertices_bound_to(&model, &hand_joints(&skeleton, &humanoid, side)));
             // Each hand's palm-side depth, from its vertices at rest relative to the palm's point.
@@ -793,6 +800,10 @@ impl CharacterLibrary {
         }
         bodies.push(fallback);
         let humanoid = humanoid.unwrap_or(fallback_humanoid);
+        if let Some(e) = standing.as_ref().and_then(|s| s.check(&humanoid, &grips).err()) {
+            warnings.push(format!("everybody stands like a fighter: {e}"));
+            standing = None;
+        }
         // A mount on a bone people do not have would take its plate and show nothing.
         for m in look.iter().flat_map(|l| &l.layers.mounts) {
             let round = m.round.iter().flat_map(|(a, b)| [a, b]);
@@ -846,9 +857,8 @@ impl CharacterLibrary {
                 }
             }
         }
-        // The interaction anchors and the grips (rung 2b), checked against the clips every body
-        // shares (one order, held above).
-        let grips = crate::interact::Grips::parse(&read("grips.ron")?)?;
+        // The interaction anchors (rung 2b), checked against the clips every body shares (one order,
+        // held above).
         let anchors = crate::interact::Anchors::parse(&read("interactions.ron")?)?;
         anchors.check(&bodies[0].clips, &grips)?;
         let gestures = crate::Gestures::parse(&read("gestures.ron")?)?;
@@ -858,7 +868,7 @@ impl CharacterLibrary {
             warnings.push(format!("nobody can be posed for a photograph: {e}"));
             Default::default()
         });
-        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures, poses })
+        Ok(CharacterLibrary { characters, humanoid, bodies, graph, warnings, look, anchors, grips, gestures, poses, standing })
     }
 
     /// The largest own mesh `look::build_person` can make (2026-11-10, the own-mesh pool): the

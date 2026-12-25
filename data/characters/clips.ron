@@ -16,9 +16,6 @@
 //   tags       what it is, for tools and later rungs; "air" (rung 2a) says no foot is ever planted in
 //              it (the jump's air loop: its hanging feet look low only against themselves), so the
 //              contact labels (crates/humanity-animation/src/feet.rs) leave it unplanted
-//   feet       how a body stands in it, when the file's own stance is not wanted: the ankles apart_m
-//              side to side, the left ahead_m before the right, each foot out_deg turned out, the knees
-//              knees_deg bent (on the average; the clip's own small movements stay)
 //   hands      its fingers opened toward those of another clip (like) by a share from 0 to 1 (by)
 //   credit     its id in data/credits.ron
 //
@@ -28,10 +25,10 @@
 // root-motion file's own figures beside them). The crouch, jump and sit clips are retargeted and
 // ready for rung 2's stance and interaction inputs; no state plays them yet.
 //
-// STANDING AND WALKING AT EASE (2026-12-24): the library's own idle is a fighter's, the feet 53 cm apart
-// (36 side to side, 39 front to back), one of them turned out 44 degrees, and like the walk with closed
-// fists. People stand with about 17 cm between the heels and 14 degrees between the feet (McIlroy and Maki
-// 1997, the preferred stance of 262 adults), and their fingers hang half open.
+// STANDING ON GUARD ("guard", 2026-12-25): the library's own idle is a fighter's, the feet 53 cm apart
+// (36 side to side, 39 front to back), one of them turned out 44 degrees, the fists closed and up. Whoever
+// fights stands so; everybody else stands in a way of data/characters/standing.ron. The library walks with
+// closed fists too, so the walk's fingers are opened (`hands`).
 //
 // THE STRIKES (2026-12-23) are the same library's, played over the rest by gestures.ron.
 //
@@ -39,7 +36,7 @@
 // library's turn steps, made by scripts/gen-test-figure.js, until a CC0 turn clip arrives (CMU or
 // 100STYLE at rung 3).
 [
-    (id: "idle", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Idle_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.0, tags: ["locomotion", "stand"], feet: Some((apart_m: 0.17, ahead_m: 0.04, out_deg: 7.0, knees_deg: 8.0)), hands: Some((like: "sit_idle", by: 0.7)), credit: Some("quaternius_ual")),
+    (id: "guard", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Idle_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.0, tags: ["fight", "stand"], credit: Some("quaternius_ual")),
     (id: "walk", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Walk_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 0.979, tags: ["locomotion", "gait"], hands: Some((like: "sit_idle", by: 0.6)), credit: Some("quaternius_ual")),
     (id: "jog", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Jog_Fwd_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 5.898, tags: ["locomotion", "gait"], credit: Some("quaternius_ual")),
     (id: "sprint", file: "assets/models/characters/quaternius_ual/quaternius_ual.gltf", animation: "Sprint_Loop", role_map: "quaternius_ual", looped: true, speed_mps: 8.905, tags: ["locomotion", "gait"], credit: Some("quaternius_ual")),
