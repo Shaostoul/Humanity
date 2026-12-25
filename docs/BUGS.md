@@ -12274,3 +12274,16 @@ for the room below. Rooms were wrong the same way at night: at the other end the
 
 **Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
 `85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
+
+## BUG-NEW-7: from a room by day everything outside the window was one white sheet (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon on the ship a room's window showed the street and the garden outside nearly white all over, with thin pale lines where
+the planks and beds are.
+
+**Cause:** from a dim room the light straight down on what is outside was held back (`sun_shown`), so that a white wall there is shown at 4 and
+no brighter. The light in the shade, which comes of the same light by way of the ground and the far side, was not. For an eye used to a room it was
+drawn several times as bright as the sunlit ground beside it, all of it past white.
+
+**Fix:** both are held back by the same share (`RingShade::rows`), so the picture outside keeps its own light and dark; and for an eye used to
+a lit room the limit is 2 instead of 4 (`sunlit` in `data/lighting/exposure.ron`). Test:
+`from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
