@@ -20,7 +20,7 @@ use crate::games::{Game, Store};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::shelf::{self, Layout};
 use crate::gui::widgets::tint_section;
-use crate::gui::widgets::{self, cover_tile, icons, thumbnails};
+use crate::gui::widgets::{self, cover_tile, thumbnails};
 use crate::gui::GuiState;
 use crate::software::CatalogEntry;
 
