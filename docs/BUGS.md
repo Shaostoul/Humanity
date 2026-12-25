@@ -12180,3 +12180,14 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   server's log, the code's file and the guide say where to go.
 - **Held by**: `a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat` (src/relay/features.rs),
   `scripts/tests/owner-chat-web.test.js` and `scripts/tests/server-settings-look-web.test.js`, each seen red first.
+
+## BUG-772: the website's Roadmap had empty boxes where its planets belong (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: on united-humanity.us/roadmap every world, the band of gas behind them and the ship were empty boxes. The two
+  drawings of a flood day on Your home's map were missing the same way, and a score's Download on the Music page answered "not found".
+- **Found**: by looking at the live page after its deploy. Every test and every picture before it read the repo's own files.
+- **Cause**: `scripts/sync-web-root.sh` names the files of `data/` the website gets, and neither `data/gui/pictures` nor the scores were
+  among them.
+- **Fix**: they are.
+- **Held by**: `scripts/tests/web-root-retired.test.js`, which reads every address under `/data/` out of the website's code and asks
+  whether the site gets the file.
