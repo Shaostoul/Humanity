@@ -226,6 +226,8 @@ pub struct ZoneViewState {
     /// Earth's clouds are worked out behind the deck too, as before 2026-12-23 (the `behind_deck`
     /// showcase: the red twin of `ring_hides`).
     pub(crate) behind_deck: bool,
+    /// The rigs' own roof by day (the `ship_roof` showcase), None for the player's.
+    pub(crate) roof_pin: Option<String>,
     /// The rigs' own ship detail (the `ship_detail` showcase), None for the player's.
     pub(crate) detail_pin: Option<f64>,
     /// How far up the streets' lamps are, 0 to 1 (set beside `sunline_now`).
@@ -504,7 +506,8 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
     let point = stands.point(DVec3::new(cam.x, 0.0, 0.0));
     let along = stands.turn * DVec3::X;
     let up_r = (stands.turn * up).as_vec3();
-    let light = sunline.light_at(hour);
+    let roof = state.zone_view.roof_pin.as_deref().unwrap_or(&state.gui_state.prefs.settings.ship_roof);
+    let light = sunline.light_under(roof, hour);
     let in_units = |lux: [f32; 3]| lux.map(|v| v / crate::renderer::light::LUX_PER_UNIT);
     let (down, sky) = light.parts();
     let (down, sky) = (in_units(down), in_units(sky));

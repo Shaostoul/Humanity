@@ -264,6 +264,8 @@ pub struct SettingsState {
     pub hdr_white_nits: f32,
     /// How large the world is drawn: a level id of data/lighting/render_scale.ron (renderer/render_scale.rs).
     pub render_scale: String,
+    /// How the glass roof over the ship's rings is by day: the id of a row of `roofs` in data/ship/sunline.ron.
+    pub ship_roof: String,
     /// The look of the picture, by id, and how much of it (renderer/picture_look.rs).
     pub picture_look: String,
     pub picture_look_strength: f32,
@@ -603,6 +605,7 @@ impl Default for SettingsState {
             hdr_peak_nits: crate::renderer::scene_target::hdr_display::limits().unknown_peak,
             hdr_white_nits: crate::renderer::scene_target::hdr_display::limits().unknown_white,
             render_scale: crate::renderer::taa::render_scale::NATIVE.to_string(),
+            ship_roof: humanity_ship::sunline::CLEAR_ROOF.to_string(),
             picture_look: crate::renderer::picture_look::NATURAL.to_string(),
             picture_look_strength: crate::renderer::picture_look::DEFAULT_STRENGTH,
             depth_of_field: crate::renderer::camera_blur::DEFAULT_CHOICE.to_string(),
