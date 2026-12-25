@@ -11796,6 +11796,21 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: it uses the chat's (`chat.report_web.country`), in every language, and its own is gone.
 - **Held by**: `scripts/tests/files-web-round2.test.js` L.
 
+## BUG-744: the privacy policy's short version said room messages are kept until you erase them (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by Grok, on the live site (issue 115).
+- **What a person met**: the box above it and the table below it said one year, the short version between them the old
+  rule, from before room messages went after a year.
+- **Fix**: the short version says it too: name, profile and files until you erase them, room messages for one year, pinned
+  ones and #announcements until someone deletes them (`docs/outreach/privacy_policy.md`).
+
+## BUG-745: the ship map's From list had 22 names twice with nothing to tell them apart (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by Grok, on the live site (issue 116). The website's only: the app walks from where you stand.
+- **Fix**: a name two places share says where each stands ("First-aid room, The Commons"), and a station's pair of lifts,
+  2.5 m apart, is listed once (`startNames` in `web/shared/ship-find.js`).
+- **Held by**: `scripts/tests/ship-find-web.test.js`, "no two places to start from read the same".
+
 ## BUG-746: a vehicle's recipe asked for a skill and offered a Craft button, though only the dock's printer makes one (FIXED 2026-12-24, found 2026-12-24)
 
 - **What a person met**: every recipe of the dock's printer (36: cars, trucks, boats, aircraft, spacecraft) showed a Craft button that

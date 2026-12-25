@@ -224,6 +224,17 @@
       .sort((a, b) => (b.id === sf.home) - (a.id === sf.home) || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   }
 
+  /** The starts as a list to choose from, [{id, name}]: a name two of them share says where each one
+   *  stands. Two that still read the same are a station's pair of lifts, 2.5 m apart: one is listed. */
+  function startNames(t, sf) {
+    const all = starts(sf), seen = new Set();
+    const shared = new Set(all.map((f) => f.name).filter((n) => seen.size === seen.add(n).size));
+    const listed = new Set();
+    return all
+      .map((f) => ({ id: f.id, name: shared.has(f.name) && f.place ? t('maps.find.kind_in', { kind: f.name, place: f.place }) : f.name }))
+      .filter((f) => listed.size !== listed.add(f.name).size);
+  }
+
   /** Draw the way (`way`, from `directions`) and a pin at `find` on the plan's canvas, with the
    *  plan's view ({cx, cz, scale, w, h}) and the level it shows (its ordinal): the part on that level
    *  full, the rest faint and thin; `colours` = {accent, halo, label}. */
@@ -270,7 +281,7 @@
       .then((data) => (root.i18n && root.i18n.texts ? root.i18n.texts('maps/ship_find.json', data) : data));
   }
 
-  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, runs, draw, load, ARRIVED_M, BY };
+  const api = { search, quickest, directions, distanceWords, walkWords, legsWords, kindWords, starts, startNames, runs, draw, load, ARRIVED_M, BY };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {
