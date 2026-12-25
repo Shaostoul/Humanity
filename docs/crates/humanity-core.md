@@ -30,7 +30,7 @@ edit here re-checks all of the code: keep it small, stable and free of anything 
 - **Size:** 30,883 lines in 90 files, 1,959 of them in 9 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 78, `test-support` 19, `wasm` 4.
 - **May use** (the plan): nothing; it is the bottom of the stack. **Uses today** (references in non-test code): nothing.
-- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 1,986, engine 1,092, systems 650, renderer 167, ship 134, net 120, relay 91, animation 21, base 19, terrain 19, first 7.
+- **May be used by** (the plan): protocol, ship, terrain, systems, music, animation, first, relay, net, renderer, gui, engine, base, app, big-part. **Used today by:** gui 1,988, engine 1,092, systems 650, renderer 167, ship 134, net 120, relay 91, animation 21, base 19, terrain 19, first 7.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 368 tests, and this runs exactly them, checked against every test's name:
 
@@ -42,8 +42,8 @@ just test-lib --crate humanity-core
 
 | Item | References | From |
 |---|---:|---|
-| `i18n::t` | 422 | gui 357, engine 46, net 10, ship 5, base 4 |
-| `i18n` | 350 | gui 306, engine 28, net 15, renderer 1 |
+| `i18n::t` | 423 | gui 358, engine 46, net 10, ship 5, base 4 |
+| `i18n` | 351 | gui 307, engine 28, net 15, renderer 1 |
 | `i18n::tf` | 261 | gui 205, engine 33, ship 15, net 7, renderer 1 |
 | `storage::data_dir` | 194 | gui 100, systems 28, engine 26, renderer 16, relay 11, ship 8, net 3, base 1, terrain 1 |
 | `hot_reload::data_store::DataStore` | 190 | systems 111, engine 72, gui 4, net 1, relay 1, ship 1 |

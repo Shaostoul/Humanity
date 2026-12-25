@@ -11749,3 +11749,57 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Cause**: `Pollination::step` said the whole advice for each area the first time it flowers, and a garden met for the first time has many in flower at once.
 - **Fix**: one area is told as before; several in one step are one short line with their number, and each bed's card in Garden says what helps it.
 - **Held by**: `farming::pollination::tests::several_beds_in_flower_at_once_are_one_short_line`.
+
+## BUG-738: a search on the How-to page with no how-to for it was a dead end (FIXED 2026-12-24, found 2026-12-22)
+
+- **Found**: by Grok, on the live site (issue 107).
+- **What a person met**: "I want to die" or "my basil is dying" gave "Nothing here matches. Clear the search, or choose All
+  how-tos." and nothing else, while the Library has "Mental Health Under Strain" and the plant guides.
+- **Fix**: on both apps How-to's search shows the Library's best five guides itself, after the how-tos that are written and
+  before the planned ones, so "I want to die" meets "Mental Health Under Strain" with no further press, and a dying basil
+  meets the plant guides and not that one. "Nothing here matches" is said only when neither has an answer. Every search ends
+  with "Search the whole Library for ...", the homepage's own link and words; in the app it opens the Library with the search
+  typed.
+- **And the guide itself**: "Mental Health Under Strain" and "First Aid Until Help Arrives" opened with 40 and 50 lines
+  about themselves and their sources before the first number to call. Both now open with the numbers, their words moved and
+  not changed, so a translation of those sections still holds.
+- **Held by**: `scripts/tests/how-to-web.test.js` 5c (all the homepage's own examples, crisis words included) and `a_search_offers_the_library_and_an_undated_source_reads_cleanly`
+  (`src/gui/pages/how_to/tests.rs`).
+
+## BUG-739: the Library's search results showed the document's formatting signs (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on the live site (issue 109).
+- **What a person met**: "...**Before you fight one, answer five questions.**", stars and all; links and tables showed theirs too.
+- **Cause**: the search file keeps the markup, which finds a passage by its heading, and the page showed the piece as it was.
+- **Fix**: `web/pages/library-app.js` `plainPassage` takes the signs out of the piece a result shows. The app shows no such
+  pieces.
+- **Held by**: `scripts/tests/library-order-web.test.js` 5d, on a made-up text and on the shipped search file.
+
+## BUG-740: the ship's directions said "by lift and tram" where no lift is ridden (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on the live Maps page (issue 111): station to station, five legs, no lift.
+- **Cause**: a way knew only one thing it rides, a tram before a lift, so a tram's words had to cover both. The app had it too.
+- **Fix**: a way knows both (`humanity_ship::route::Rides`, ship-find.js `rides`), and a tram alone reads "the rest by tram".
+- **Held by**: `scripts/tests/ship-find-web.test.js` ("a way names what it rides and nothing it does not") and
+  `src/gui/pages/maps/search_tests.rs`.
+
+## BUG-741: a how-to written for the website said its first step was "Written for the desktop app." (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok, on "Publish your server's books" (issue 112).
+- **Cause**: the How-to page keeps the web address of each page a step can open, and Server settings was not among them. Nor
+  were Bugs, Organisations and Play's Market.
+- **Fix**: all four are there, and a test holds the list to the menu's own (`data/gui/navigation.json`) for every page a how-to opens.
+- **Held by**: `scripts/tests/how-to-web.test.js` 5d.
+
+## BUG-742: a how-to's source without a date read "dated undated" (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok (issue 113). On both apps.
+- **Fix**: such a source has words of its own, "undated, read 2026-12-23" (`data/how_to/words.json` `source_undated`).
+- **Held by**: the tests of BUG-741 and BUG-738.
+
+## BUG-743: the Files page's report still said "Country" over a list with Hong Kong, Macao and Taiwan in it (FIXED 2026-12-24, found 2026-12-23)
+
+- **Found**: by Grok (issue 108), after 504dc282d changed the chat's report to "Place".
+- **Cause**: the Files page had a word of its own for the same box.
+- **Fix**: it uses the chat's (`chat.report_web.country`), in every language, and its own is gone.
+- **Held by**: `scripts/tests/files-web-round2.test.js` L.

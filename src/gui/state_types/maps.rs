@@ -391,9 +391,9 @@ pub struct FindAboard {
 #[derive(Debug, Clone, PartialEq)]
 pub enum MapDirections {
     /// The line gone (ship metres, on the floors, each point with the ordinal of the level it is
-    /// on), the metres of it on foot, the seconds it takes, what it rides (a tram, a lift), its legs, each in
+    /// on), the metres of it on foot, the seconds it takes, what it rides (a lift, a tram), its legs, each in
     /// the words a person reads, and which of them comes next (`route::next_leg`).
-    Walk { line: Vec<(glam::Vec3, i32)>, length_m: f32, time_s: f32, rides: Option<humanity_ship::route::By>, legs: Vec<String>, next: Option<usize> },
+    Walk { line: Vec<(glam::Vec3, i32)>, length_m: f32, time_s: f32, rides: humanity_ship::route::Rides, legs: Vec<String>, next: Option<usize> },
     /// No walk, and why: the key of the words (`maps.find.below`, `no_way`, `not_on_deck`,
     /// `arrived`, `tram_stay`).
     Not(&'static str),

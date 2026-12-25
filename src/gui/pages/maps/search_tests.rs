@@ -9,9 +9,12 @@ use egui::Pos2;
 use humanity_core::i18n::tf;
 use humanity_ship::crowd_nav::mesh::Footprint;
 use humanity_ship::finds::FindKind;
-use humanity_ship::route::{By, Goal, Ways, WALK_MPS};
+use humanity_ship::route::{By, Goal, Rides, Ways, WALK_MPS};
 use humanity_ship::room_types::RoomBounds;
 use humanity_ship::ship_structure::HomeDesign;
+
+/// A way that rides a lift and no tram.
+const BY_LIFT: Rides = Rides { lift: true, tram: false };
 
 fn data() -> std::path::PathBuf {
     std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -77,7 +80,7 @@ fn directions_walk_from_your_front_door_and_say_why_when_there_is_none() {
             assert!(line.len() >= 3 && length_m > 50.0, "a walk of {length_m} m in {} points", line.len());
             assert!(legs.first().is_some_and(|l| l.starts_with(t("maps.find.your_home"))), "it starts in your home: {legs:?}");
             assert!(legs.last().is_some_and(|l| l.starts_with(&commons.name)), "it ends in the Commons: {legs:?}");
-            assert!(rides.is_none() && line.iter().all(|(_, level)| *level == 0), "all of it on the ground");
+            assert!(rides.none() && line.iter().all(|(_, level)| *level == 0), "all of it on the ground");
             assert!(walk_words(length_m, time_s, rides).contains("min"), "{}", walk_words(length_m, time_s, rides));
         }
         other => panic!("no walk to the Commons: {other:?}"),
@@ -110,7 +113,7 @@ fn directions_ride_your_lift_down_to_your_pod_and_say_so() {
     let (home, pod) = (t("maps.find.your_home"), t("maps.find.your_pod"));
     let down = tf("maps.find.lift_down", &[("place", &pod), ("seconds", &18)]);
     assert!(legs.len() == 3 && legs[0].starts_with(home) && legs[1] == down && legs[2].starts_with(pod), "home, the lift, the pod: {legs:?}");
-    assert!(rides == Some(By::Lift) && walk_words(length_m, time_s, rides).contains("by lift"), "{}", walk_words(length_m, time_s, rides));
+    assert!(rides == BY_LIFT && walk_words(length_m, time_s, rides).contains("by lift"), "{}", walk_words(length_m, time_s, rides));
     assert_eq!((line.first().map(|p| p.1), line.last().map(|p| p.1)), (Some(0), Some(-1)), "from the ground to the level below");
     let commons = by_id(&list, "zone:commons");
     let MapDirections::Walk { legs, .. } = directions(&ship, &mut ways, bench.at, None, commons) else { panic!("no way up from the pod") };
@@ -213,11 +216,13 @@ fn distances_and_minutes_read_plainly() {
     assert_eq!(distance_words(42.4), "42 m");
     assert_eq!(distance_words(1250.0), "1.3 km");
     assert_eq!(distance_words(1150.0), "1.2 km", "a half up, though 1.15 is a hair under it in floating point");
-    let walk = |m: f32| walk_words(m, m / WALK_MPS, None);
+    let walk = |m: f32| walk_words(m, m / WALK_MPS, Rides::default());
     assert_eq!(walk(60.0), "60 m, under a minute on foot");
     assert_eq!(walk(250.0), "250 m, about 3 min on foot");
-    assert_eq!(walk_words(30.0, 40.0, Some(By::Lift)), "30 m on foot and by lift, under a minute");
-    assert_eq!(walk_words(100.0, 90.0, Some(By::Lift)), "100 m on foot and by lift, about 2 min");
+    assert_eq!(walk_words(30.0, 40.0, BY_LIFT), "30 m on foot and by lift, under a minute");
+    assert_eq!(walk_words(100.0, 90.0, BY_LIFT), "100 m on foot and by lift, about 2 min");
+    assert_eq!(walk_words(17.0, 470.0, Rides { lift: false, tram: true }), "17 m on foot, the rest by tram, about 8 min", "no lift is named where none is ridden");
+    assert_eq!(walk_words(223.0, 520.0, Rides { lift: true, tram: true }), "223 m on foot, the rest by lift and tram, about 9 min");
 }
 
 /// CHOOSING A FIND FLIES THE MAP TO IT, SHOWS ITS LEVEL AND DRAWS THE WAY: with you standing at
