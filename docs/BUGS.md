@@ -12225,3 +12225,16 @@ nothing. Worked back from two finished pictures, the eye read 1,195 and 1,272 ni
 
 **Fix:** by day out of doors all the light in view decides where that is more than the middle (`by_light` in `data/lighting/exposure.ron`,
 `exposure_curve::meter`). At night and in rooms nothing changes. Test: `a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it`.
+
+## BUG-NEW-6: from the street, part of a wide roof was black at noon, up to a straight line (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** from over Main Street at noon the town hall's two planted roofs were black for the first 7.5 and 11 m, and right beyond. Nothing
+stood over them. Found by Homesteads.
+
+**Cause:** a ring's floor is laid in flat plates, each turned a little to the next, and what stands on another plate than the eye's is drawn
+turned with it. The solid floors and roofs the light is tested against (`OccluderSlab`) were only moved, not turned. From the cross street the town
+hall's roof leans 0.8 degrees, two thirds of a metre over its length, so one side of it lay under the level plane that stood for it and was taken
+for the room below. Rooms were wrong the same way at night: at the other end their lamps lay over that plane, so they did not light their own floor.
+
+**Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
+`85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
