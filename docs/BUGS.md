@@ -11832,3 +11832,22 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers, where a message between two people who followed each
+  other never arrived.
+- **What a person met**: each followed the other, each was told that a contact request had gone, and each found the other's under
+  Requests. Until one of them pressed Accept a message was refused, with "Not sent: this person takes messages only from people they
+  chose."
+- **Cause**: the desktop app takes a request from somebody I follow as their answer (`Arrival::Completes`); the website never asked
+  whether I follow them (`ingestContactRequest` in `web/chat/chat-privacy.js`, since 2026-10-09). The other way round, neither app
+  took Follow or Add on somebody whose request was already listed as the Accept it is, so their pass stayed in the list unused.
+- **Fix**: both, in both apps, and whoever was left like this is settled on their next connection. A request from somebody my pass is
+  held back from, by the protected setup or because my other device withdrew it, is still listed, so nobody ends up half a friend. A
+  pass is its giver's follow too: whoever is settled this way may never have got the follow notice itself, and was told they had not been
+  followed back. A block is never got round.
+- **Held by**: six tests in `scripts/tests/reach-web.test.js` (from "a contact request from somebody I follow makes us friends, with
+  nothing to accept"; each rule taken out and its test seen red),
+  `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
+  sealed and signed by each, in `contact-request-pair-v1.json`.

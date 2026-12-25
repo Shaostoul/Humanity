@@ -220,6 +220,15 @@ pub(crate) enum Arrival {
     OwnEcho,
 }
 
+/// Does a request from `key` make us friends with nothing to accept (BUG-748; the website's
+/// `requestSettlesItself`)? When we follow them already: we asked them too, so their request is
+/// their answer. Not while our pass to them is held back, by the protected setup (`may_complete`) or
+/// because our other device withdrew it (10m R3): see [`contact_request_in`]. A block took the follow
+/// back, and their request off the list.
+fn settles_itself(store: &DmStore, key: &str, may_complete: bool) -> bool {
+    store.is_following(key) && may_complete && !store.changed_elsewhere(key)
+}
+
 /// A contact request (a verified DM whose text carries the marker) on any server's store; the
 /// caller saves. The pass must be the SIGNED sender's, for us, on this store's server; one that
 /// is not is dropped with the request. `me` is our key. `may_complete` says whether a request
@@ -228,6 +237,8 @@ pub(crate) enum Arrival {
 /// finishing it then would store their pass and count them a friend while our own pass to them
 /// is refused, leaving them stuck as half a friend; such a request is listed instead, where
 /// Accept asks for the PIN (10h: "Contact requests show the name with Accept (needs the PIN)").
+/// One from somebody whose pass our other device withdrew (10m R3) is listed for the same reason:
+/// ours is held back until the person says otherwise, and Accept is their word.
 pub(crate) fn contact_request_in(store: &mut DmStore, me: &str, inner: &DmInner, may_complete: bool) -> Arrival {
     let Some((_claimed_name, pass)) = crate::net::reach::parse_contact_request_text(&inner.text) else { return Arrival::Dropped };
     if inner.from == me {
@@ -255,7 +266,7 @@ pub(crate) fn contact_request_in(store: &mut DmStore, me: &str, inner: &DmInner,
         log::warn!("contact request from {}… dropped: its pass failed its check ({e:?})", humanity_core::text::prefix(&inner.from, 12));
         return Arrival::Dropped;
     }
-    if store.is_following(&inner.from) && may_complete {
+    if settles_itself(store, &inner.from, may_complete) {
         store.store_cert_from(&inner.from, &pass);
         store.set_follower(&inner.from, true);
         store.remove_request(&inner.from);
@@ -297,7 +308,23 @@ pub(crate) fn ingest_contact_request(gs: &mut GuiState, inner: &DmInner) {
 
 /// On a new member list: drop requests from people who have since become friends (our settings
 /// now let them message us and we follow them).
+///
+/// First, requests that waited though we follow who sent them, from before BUG-748 or from while our
+/// pass was held back: taken as their follow, before the passes owed go, so ours rides theirs.
 pub(crate) fn settle_requests(gs: &mut GuiState) {
+    if let Some(store) = gs.chat.dm_store.as_mut() {
+        let setup = &gs.chat.protected.setup;
+        let ready: Vec<String> =
+            store.requests().iter().filter(|r| !r.pass.is_empty() && settles_itself(store, &r.key, setup.pass_allowed(&r.key))).map(|r| r.key.clone()).collect();
+        for key in &ready {
+            take_listed_request(store, key);
+            gs.chat.reach.pass_refused.remove(key);
+        }
+        if !ready.is_empty() {
+            store.save();
+            crate::engine::dm::refresh_social_mirrors(gs);
+        }
+    }
     let keyed: Vec<(String, bool)> = gs
         .chat.dm_store
         .as_ref()
@@ -417,6 +444,12 @@ pub(crate) fn ask_by_itself(gs: &mut GuiState, peer: &str) {
 /// records nothing, follows no one, and the notice says the next message sends it again. Refused
 /// while a request or pass to them still waits for its answer (R6).
 pub(crate) fn send_contact_request(gs: &mut GuiState, peer: &str) -> Result<(), String> {
+    // They asked us first, and now we ask them: both have said yes, so this is our Accept (BUG-748),
+    // and no request goes.
+    if gs.chat.dm_store.as_ref().is_some_and(|s| s.requests().iter().any(|r| r.key == peer && !r.pass.is_empty())) {
+        accept_request(gs, peer);
+        return Ok(());
+    }
     // Step G: asking is following and gives them a pass, so with the protected setup on it
     // needs the PIN; nothing is sent until it has been entered (the prompt is open now).
     if !crate::engine::protected::allows(gs, crate::net::protected::ProtectedAction::SendRequest(peer.to_string())) {
@@ -465,6 +498,19 @@ pub(crate) fn accept_request(gs: &mut GuiState, key: &str) {
     let _ = crate::engine::dm::send_dm_control(gs, key, crate::net::dm_pq::CTL_FOLLOW, None);
     crate::engine::dm::refresh_social_mirrors(gs);
     gs.chat.reach.status.clear();
+}
+
+/// Following somebody who asked us is accepting them, whichever button it was (BUG-748): their
+/// listed request, when it carries a pass, is taken as their follow, so what `set_follow` sends them
+/// presents it. One that is only a message our settings refused carries none and stays. The caller
+/// saves.
+pub(crate) fn take_listed_request(store: &mut DmStore, key: &str) {
+    if store.requests().iter().any(|r| r.key == key && !r.pass.is_empty()) {
+        if let Some(req) = store.remove_request(key) {
+            store.store_cert_from(key, &req.pass);
+            store.set_follower(key, true);
+        }
+    }
 }
 
 /// Ignore `key`'s request: it leaves the list with the pass it brought, and no one is told.
@@ -606,6 +652,162 @@ pub(crate) mod tests {
 
         for a in [&ann_app, &ben_app, &ann_other, &ben_fresh] {
             a.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+        }
+    }
+
+    /// BUG-748: TWO PEOPLE WHO FOLLOW EACH OTHER ARE FRIENDS, whichever follow or request came first.
+    /// Ann's request reaches Ben, who follows her already: friends, nothing listed. It reaches Cy, who
+    /// does not: listed, and his Follow, not only his Accept, takes it, with her pass on his reply. A
+    /// listed message with no pass is not taken: she only wrote. The website's twins are in
+    /// scripts/tests/reach-web.test.js.
+    #[test]
+    fn following_each_other_makes_friends_whichever_came_first() {
+        let ((ann_seed, ann), (ben_seed, ben), (cy_seed, cy)) = (identity(151), identity(152), identity(153));
+        let mut ann_app = app(&ann, &ann_seed, "each-ann");
+        ann_app.profile.user_name = "Ann".into();
+        for (seed, key) in [(&ben_seed, &ben), (&cy_seed, &cy)] {
+            ann_app.identity.peer_kyber_keys.insert(key.clone(), kyber_of(seed));
+        }
+        let ask = |seed: &crate::net::keys::IdentityKeys, key: &str| open(&contact_request_puts(&ann_app, key).unwrap().0, seed);
+        let (to_ben, to_cy) = (ask(&ben_seed, &ben), ask(&cy_seed, &cy));
+        let pass_in = |inner: &DmInner| crate::net::reach::parse_contact_request_text(&inner.text).unwrap().1;
+
+        let mut ben_app = app(&ben, &ben_seed, "each-ben");
+        ben_app.identity.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));
+        crate::engine::dm::set_follow(&mut ben_app, &ann, true);
+        crate::engine::dm::ingest_dm(&mut ben_app, &to_ben);
+        let store = ben_app.chat.dm_store.as_ref().unwrap();
+        assert!(store.requests().is_empty() && store.is_friend(&ann), "her request is her answer");
+        assert_eq!(store.cert_for(&ann), Some(pass_in(&to_ben).as_str()));
+
+        // My other device withdrew my pass to her: mine is held back, so her request waits for me.
+        let mut marked = app(&ben, &ben_seed, "each-marked");
+        marked.identity.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));
+        let store = marked.chat.dm_store.as_mut().unwrap();
+        store.set_following(&ann, true);
+        store.record_pass_sent(&ann, SentPass { serial: "ab".repeat(16), may: "invite,message".into() });
+        crate::engine::dm::withdrawal_confirmed(&mut marked, &serde_json::json!({ "type": "cert_revoked", "serial": "ab".repeat(16) }));
+        assert!(marked.chat.dm_store.as_ref().unwrap().changed_elsewhere(&ann), "marked");
+        crate::engine::dm::ingest_dm(&mut marked, &to_ben);
+        let store = marked.chat.dm_store.as_ref().unwrap();
+        assert!(store.requests().len() == 1 && !store.is_friend(&ann), "listed: Accept is the person's word");
+        accept_request(&mut marked, &ann);
+        let store = marked.chat.dm_store.as_ref().unwrap();
+        assert!(store.is_friend(&ann) && !store.changed_elsewhere(&ann));
+
+        let mut cy_app = app(&cy, &cy_seed, "each-cy");
+        cy_app.identity.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));
+        crate::engine::dm::ingest_dm(&mut cy_app, &to_cy);
+        assert_eq!(cy_app.chat.dm_store.as_ref().unwrap().requests().len(), 1, "a stranger's is listed");
+        crate::engine::dm::set_follow(&mut cy_app, &ann, true);
+        let store = cy_app.chat.dm_store.as_ref().unwrap();
+        assert!(store.requests().is_empty() && store.is_friend(&ann), "his Follow is his Accept");
+        let (reply, _) = crate::engine::dm::control_puts(&cy_app, &ann, crate::net::dm_pq::CTL_FOLLOW, None).unwrap();
+        assert_eq!(reply["friend_cert"].as_str(), Some(pass_in(&to_cy).as_str()), "his reply carries her pass");
+
+        // Dee has both listed: asking Ann back is accepting her too, and no request goes. Ann's was
+        // left waiting beside a follow in Eli's app from before this: the next sweep settles it.
+        let ((dee_seed, dee), (eli_seed, eli)) = (identity(154), identity(155));
+        let mut dee_app = app(&dee, &dee_seed, "each-dee");
+        let mut eli_app = app(&eli, &eli_seed, "each-eli");
+        for (seed, key, their) in [(&dee_seed, &dee, &mut dee_app), (&eli_seed, &eli, &mut eli_app)] {
+            ann_app.identity.peer_kyber_keys.insert(key.clone(), kyber_of(seed));
+            their.identity.peer_kyber_keys.insert(ann.clone(), kyber_of(&ann_seed));
+            let request = open(&contact_request_puts(&ann_app, key).unwrap().0, seed);
+            crate::engine::dm::ingest_dm(their, &request);
+            assert_eq!(their.chat.dm_store.as_ref().unwrap().requests().len(), 1);
+        }
+        assert_eq!(send_contact_request(&mut dee_app, &ann), Ok(()));
+        eli_app.chat.dm_store.as_mut().unwrap().set_following(&ann, true);
+        settle_requests(&mut eli_app);
+        for their in [&dee_app, &eli_app] {
+            let store = their.chat.dm_store.as_ref().unwrap();
+            assert!(store.requests().is_empty() && store.is_friend(&ann) && store.cert_for(&ann).is_some());
+            store.remove_file_for_test();
+        }
+        assert_ne!(dee_app.chat.reach.refused.get(&ann), Some(&crate::net::reach::Refusal::RequestSent), "no request went");
+        // Eli's follow was turned away long ago, so his pass is all that comes to Ann: it is his follow too.
+        let his = humanity_protocol::pq_crypto::build_friend_cert(eli_seed.secret(), SERVER, &eli, &ann, &"ee".repeat(16), &humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap();
+        crate::engine::dm::set_follow(&mut ann_app, &eli, true);
+        crate::engine::dm::ingest_dm(&mut ann_app, &DmInner { cert: Some(his), ..inner(&eli, &ann, crate::net::dm_pq::CTL_FRIEND_CERT) });
+        assert!(ann_app.chat.dm_store.as_ref().unwrap().is_friend(&eli), "friends on both sides");
+
+        // A block: Ann's request is gone with it, and neither a new one nor a sweep makes a friend.
+        crate::engine::block::block(&mut ben_app, &ann);
+        crate::engine::dm::ingest_dm(&mut ben_app, &DmInner { ts: 8, ..to_ben.clone() });
+        settle_requests(&mut ben_app);
+        let store = ben_app.chat.dm_store.as_ref().unwrap();
+        assert!(store.requests().is_empty() && !store.is_friend(&ann), "blocked, she is no friend");
+
+        crate::engine::dm::ingest_dm(&mut cy_app, &inner(&ben, &cy, "hello"));
+        crate::engine::dm::set_follow(&mut cy_app, &ben, true);
+        let store = cy_app.chat.dm_store.as_ref().unwrap();
+        assert!(!store.is_friend(&ben) && store.requests().len() == 1, "Ben only wrote: following him asks him");
+        for a in [&ann_app, &ben_app, &cy_app, &marked] {
+            a.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+        }
+    }
+
+    /// One contact request each way between the two apps (BUG-748), each sealed and signed by that app's
+    /// own code; what it holds and how the website's half is written: scripts/tests/reach-web.test.js.
+    const PAIR: &str = "scripts/tests/fixtures/contact-request-pair-v1.json";
+    fn pair() -> serde_json::Value {
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join(PAIR);
+        serde_json::from_str(&std::fs::read_to_string(path).expect("the pair is there")).expect("the pair is JSON")
+    }
+    /// The app's person of the pair, who knows the website's: (app, their keys, their key, the website's key).
+    fn pairs_app(fx: &serde_json::Value, tag: &str) -> (GuiState, crate::net::keys::IdentityKeys, String) {
+        let byte = |half: &str| u8::try_from(fx[half]["seed"].as_u64().unwrap()).unwrap();
+        let ((my_seed, me), (web_seed, web)) = (identity(byte("app")), identity(byte("web")));
+        assert_eq!(fx["server"], SERVER);
+        let mut gs = app(&me, &my_seed, tag);
+        gs.profile.user_name = "Abe_App".into();
+        gs.identity.peer_kyber_keys.insert(web.clone(), kyber_of(&web_seed));
+        (gs, my_seed, web)
+    }
+
+    /// WRITES the app's half of the pair, keeping the website's as it is. Run it only on purpose.
+    #[test]
+    #[ignore = "writes the app's half of contact-request-pair-v1.json; run: node scripts/lib-tests.js --crate humanity-engine write_the_apps_request --ignored"]
+    fn write_the_apps_request() {
+        let mut fx = pair();
+        let (gs, _, web) = pairs_app(&fx, "pair-write");
+        let (theirs, _, _) = contact_request_puts(&gs, &web).unwrap();
+        fx["app"]["key"] = gs.profile.profile_public_key.clone().into();
+        fx["app"]["content"] = theirs["content"].clone();
+        let path = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join(PAIR);
+        std::fs::write(path, serde_json::to_string_pretty(&fx).unwrap() + "\n").unwrap();
+        gs.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+    }
+
+    /// SOMEBODY IN THE APP AND SOMEBODY ON THE WEBSITE who ask each other at once are friends (BUG-748):
+    /// the website's own request, taken in by the app that follows them; listed first and then followed;
+    /// and by an app that blocked them, where nothing changes. The website's half of this is
+    /// scripts/tests/reach-web.test.js, "somebody on the website and somebody in the app ...".
+    #[test]
+    fn asking_across_the_two_apps_makes_friends() {
+        let fx = pair();
+        let content = fx["web"]["content"].as_str().unwrap();
+        for (tag, followed, blocked) in [("pair-once", true, false), ("pair-later", false, false), ("pair-shut", false, true)] {
+            let (mut gs, my_seed, web) = pairs_app(&fx, tag);
+            assert_eq!(fx["web"]["key"], web.as_str(), "the same person in both apps");
+            let request = open(&serde_json::json!({ "content": content }), &my_seed);
+            assert_eq!(request.from, web, "the website's signature says who asked");
+            if followed {
+                crate::engine::dm::set_follow(&mut gs, &web, true);
+            }
+            if blocked {
+                crate::engine::block::block(&mut gs, &web);
+            }
+            crate::engine::dm::ingest_dm(&mut gs, &request);
+            let store = gs.chat.dm_store.as_ref().unwrap();
+            assert_eq!((store.requests().len(), store.is_friend(&web)), (usize::from(!followed && !blocked), followed), "{tag}");
+            if !followed && !blocked {
+                crate::engine::dm::set_follow(&mut gs, &web, true);
+            }
+            let store = gs.chat.dm_store.as_ref().unwrap();
+            assert_eq!((store.requests().len(), store.is_friend(&web), store.cert_for(&web).is_some()), (0, !blocked, !blocked), "{tag}");
+            store.remove_file_for_test();
         }
     }
 

@@ -791,6 +791,18 @@ export, deleted by the account erase. Per server for now (section 9).
     tells no one. A request whose pass does not verify is dropped.
   - Clients still treat any DM from someone their own settings would refuse as a request
     (name only, text dropped), so a modified client gains nothing by skipping the flag.
+  - **Two people who follow each other are friends, whichever came first (2026-12-24, BUG-748).** A
+    request from somebody I follow is their answer: nothing is listed, their pass is kept, and mine
+    goes to them if they hold none. Following somebody whose request is listed, or asking them back
+    (Add, or the request that goes by itself), is accepting it, and no request goes. A request left
+    waiting beside a follow is settled on the next connection, once the mailbox is read. A pass is
+    its giver's follow too, since only a follower gives one and the follow notice itself may have
+    been turned away. The one
+    exception is somebody my pass is held back from, by the protected setup (10h) or because my
+    other device withdrew it (R3 below): their request is listed, and Accept is my word. A block is
+    never got round: it takes the follow back and the request off the list. (Native `settles_itself`,
+    `take_listed_request`, `settle_requests`; web `requestSettlesItself`, `takeListedRequest`,
+    `settleWaitingRequests`.)
 
 **Clients (native first, web mirrors):**
 - **Settings > Safety**: "Who can reach me", one row per kind (Messages, Voice messages, Calls,
