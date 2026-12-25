@@ -52,7 +52,7 @@ const STOP_WAIT: Duration = Duration::from_secs(10);
 
 /// A plain launch (piece 1a; the module notes of src/base/mod.rs): ask the person's base service to
 /// start the game, or to bring it forward, starting the base service first when none runs. `show`:
-/// how this launch was made (main.rs reads it with the game's own focus policy, since this short
+/// how this launch was made (program.rs reads it with the game's own focus policy, since this short
 /// program's parent is the one that tells a person's double-click from a script). `Ok` with the
 /// game's process once the base service has it in hand; `Err` says why it could not be reached,
 /// and the caller then runs the game in its own process as before, so a launch always opens it.
@@ -70,6 +70,9 @@ pub fn play(show: Show) -> Result<u32, String> {
         Err(e) if e.kind() == io::ErrorKind::NotFound => start_and_reach(&addr, show)?,
         Err(e) => return Err(format!("the base service could not be reached: {e}")),
     };
+    // This short program did its part: it is no start that stopped (crates/humanity-first, way_back.rs), and the game
+    // about to start counts for itself.
+    humanity_first::way_back::handed_over(&humanity_first::Place::here());
     match client.ask(&ToBase::Play { show }) {
         Ok(FromBase::Playing { pid, .. }) => Ok(pid),
         Ok(other) => Err(format!("the base service answered Play with {other:?}")),
@@ -90,7 +93,7 @@ fn other_version(client: Client, theirs: &str, game: bool) -> Result<Option<Clie
 }
 
 /// Stop the base service for this person and folder, whatever its version, and wait until it is gone
-/// (going back to the version before, src/updater/way_back.rs, whose program then starts its own). `Ok` when
+/// (going back to the version before, crates/humanity-first, way_back.rs, whose program then starts its own). `Ok` when
 /// none runs.
 pub fn stop_and_wait() -> Result<(), String> {
     let addr = address().map_err(|e| format!("the pipe's address could not be made: {e}"))?;

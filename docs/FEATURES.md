@@ -3303,14 +3303,28 @@ and the remaining rungs: `docs/design/platforms.md`, rung A2). Not yet run on a 
 Computers only. A downloaded version is started once before it goes in, and stays out when it does not run
 here; one that keeps stopping can be left for the version before, always after a question in the system's own
 window, and with a copy of the person's files, saves and messages made first.
-- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/main.rs`); each
+- The trial run: `src/updater/trial.rs` (`HumanityOS --runs-here`, answered first in `src/program.rs`); each
   release's programs are asked the same as they are built (`.github/workflows/build-desktop.yml`).
-- The way back: `src/updater/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
+- The way back: `crates/humanity-first/src/way_back.rs` (`HumanityOS --way-back`): offered by the icon beside the clock after
   two crashes in a row, and by the game at its third start in a row without a good end; the copy goes into
   `backups/before-going-back-from-<version>/`; Settings > Updates names the version left.
 - Design: `docs/design/updater.md`, "Going back to the version before". The person's guide:
   `docs/user/getting-started.md`, "If HumanityOS will not open after an update". Checks: `trial_tests.rs`,
   `way_back_tests.rs`, `desktop_tests.rs`.
+
+### On Windows a small program starts first, and an update fetches a quarter of the size (2026-12-23)
+`HumanityOS.exe` is a small program with all the rest of HumanityOS packed behind it, in one file under the same
+name. It takes the rest out once, checks it, loads it and hands over. When the rest is missing, damaged, refused by
+Windows or keeps stopping, the small program still runs: it asks, copies the person's files, and goes back to the
+version before. An update of about 45 MB instead of 175 brings only the new big part and never touches the exe, which
+can be moved or renamed and keeps its version.
+- The small program: `crates/humanity-first/` ([its card](crates/humanity-first.md)); the big part:
+  `crates/humanity-big-part/`, the whole program as a library; joined by `scripts/join-program.js` in
+  `.github/workflows/build-desktop.yml`, and by `just deliver` for the operator's own copy. Its files: the `program` folder beside the person's settings.
+- Linux, macOS, a developer's build and the servers stay one plain program.
+- Design: `docs/design/updater.md`, "Two parts on Windows". Checks: the crate's tests,
+  `scripts/first-program-check.js` (the real small program, every way a start can go, in every release),
+  `scripts/tests/join-program.test.js`, `src/updater/desktop_tests.rs` `in_two_parts_*`.
 
 ### The native app on Android, rung A4: staying connected while closed (2026-11-20)
 Settings, Notifications, "Stay connected while HumanityOS is closed" (phone only, off by default; the
@@ -6212,10 +6226,10 @@ by key. Tests: `showroom_tests.rs` (`the_picker_reads_evenly_at_the_operators_si
 - Native: `crates/humanity-ship/src/home_variety.rs` (`Finishes`, `Finishing`, `plot_finish`, `note_edit`), `crates/humanity-ship/src/home_exterior.rs` (`bake_roof`, `outside_frames`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart`, `ShellGroup`), `crates/humanity-ship/src/neighbours.rs` (`bake`), `crates/humanity-ship/src/ship_looks.rs` (`painted`, `as_group`), `crates/humanity-ship/src/gardens.rs` (`GardenPlan::for_plot`), `src/engine/plot_gardens.rs` (`plot_plans`), `src/engine/home_reload.rs` (`poll`)
 - Tests: `neighbours::tests::every_neighbours_home_wears_its_own_plots_finish`, `home_variety::tests::homes_side_by_side_seldom_share_walls_and_roof`, `home_variety::tests::what_never_goes_together_is_swapped_and_every_option_keeps_its_share`, `home_exterior::tests::every_roof_covers_its_house_and_stays_under_the_glass`, `gardens::tests::every_greenhouse_is_planted_and_its_doors_are_clear`
 
-**Hedges and dry-stone walls between the homes (2026-12-23, docs/design/home-grid.md 13.1).** The gardens lie side by side, and what parted them was the same low boards everywhere. A plot can now be dealt, and you can pick for your own on the Home page, a clipped hedge or a dry-stone wall, half a metre thick, on the plot's edges; the fences inside the plot stay boards or wattle. Near you a hedge has leaves and a wall has its stones, each a shade of its own; far off each is its outline.
-- Data: `fences` and `fence_shapes` in `data/homes/finishes.ron`, the `fence` choice in `data/homes/variety/homestead.ron`, `clipped_hedge` and `field_stone` in `data/ship/looks.ron`
-- Native: `crates/humanity-ship/src/home_fence.rs` (`FenceShape`, `HomeStructure::bake_fence`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart::Screen`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::fence`), `crates/humanity-ship/src/plot_copies.rs` (`fence_pieces`), `src/engine/far_plots.rs` (`Worn::over`)
-- Tests: `home_fence::tests::a_thick_fence_stands_on_every_edge_fence_and_nowhere_else`, `home_fence::tests::a_cut_leaves_a_gap_in_a_hedge`, `home_fence::tests::a_home_with_a_hedge_keeps_its_boards_inside_the_plot`, `home_fence::tests::no_bed_or_plant_stands_in_a_thick_fence`
+**Hedges and dry-stone walls between the homes (2026-12-23, docs/design/home-grid.md 13.1).** The gardens lie side by side, and what parted them was the same low boards everywhere. A plot can now be dealt, and you can pick for your own on the Home page, a clipped hedge or a dry-stone wall, half a metre thick, on the plot's edges; the fences inside the plot stay boards or wattle. Near you a hedge has leaves and a wall has its stones; far off each is its outline. Since 2026-12-24 a wall's stones are real shapes: round edges, flat breaks, corners off, and dents within dents down to chips of a centimetre, laid as a waller lays them, with wedges, long stones through the wall and a row on edge along the top.
+- Data: `fences` and `fence_shapes` in `data/homes/finishes.ron`, the `fence` choice in `data/homes/variety/homestead.ron`, the stones in `data/homes/stones.ron`, `clipped_hedge`, `field_stone` and `stone_inside` in `data/ship/looks.ron`
+- Native: `crates/humanity-ship/src/home_fence.rs` (`FenceShape`, `HomeStructure::bake_fence`, `each_once`), `crates/humanity-ship/src/stones.rs` (`Stone::mesh`), `crates/humanity-ship/src/stone_wall.rs` (`lay`, `inside`), `src/engine/stones.rs` (`prepare`, `place`), `src/renderer/copies.rs` (`CopyInstance::stretched`), `crates/humanity-ship/src/home_structure.rs` (`ShellPart::Screen`), `crates/humanity-ship/src/home_variety.rs` (`Finishing::fence`), `crates/humanity-ship/src/plot_copies.rs` (`fence_pieces`), `src/engine/far_plots.rs` (`Worn::over`)
+- Tests: `home_fence::tests::a_thick_fence_stands_on_every_edge_fence_and_nowhere_else`, `home_fence::tests::a_cut_leaves_a_gap_in_a_hedge`, `home_fence::tests::a_home_with_a_hedge_keeps_its_boards_inside_the_plot`, `home_fence::tests::no_bed_or_plant_stands_in_a_thick_fence`, `stones::tests::every_stone_is_whole_at_every_detail`, `stones::tests::a_stone_has_soft_edges_and_a_dented_face`, `stone_wall::tests::a_walls_face_is_filled_with_stones`, `stone_wall::tests::a_walls_joints_are_broken`, `stone_wall::tests::a_wall_is_laid_on_its_line`, `engine::stones::tests::a_wall_near_by_keeps_to_its_budget`
 
 **The homesteads' greenhouses are greenhouses (2026-12-22, docs/design/home-grid.md 13.1).** The operator, 2026-12-22: "Are those supposed to be the green houses? Should we have real green houses instead of cubes?" The four glass boxes of every homestead now stand on low solid walls, with walls of panes between bars and posts, glazed doors that slide on a rail, and pitched glass roofs with gutters, girders and ridge vents. How one is built is a data file (pane, bar, post and gutter sizes, bays, pitch), and a glass slab in Build Mode has a Roof choice, flat or greenhouse, with the way its ridge runs. Each greenhouse's room holds the air under its own roof.
 - Data: `data/homes/greenhouses.ron`, `greenhouse` on a floor slab in `data/homes/homestead.ron`, material 11 in `data/blueprints/wall_materials.ron`

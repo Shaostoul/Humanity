@@ -1662,69 +1662,21 @@ impl AppConfig {
         // same machine — e.g. for local native↔native P2P testing:
         //   HUMANITY_DATA_DIR=%TEMP%\hum2 v0.317.x_HumanityOS.exe
         // (also handy for portable / multi-profile setups).
-        if let Ok(dir) = std::env::var("HUMANITY_DATA_DIR") {
-            let dir = dir.trim();
-            if !dir.is_empty() {
-                let dir = std::path::PathBuf::from(dir);
-                let _ = std::fs::create_dir_all(&dir);
-                return dir.join("config.json");
-            }
-        }
-        // A test build: the test program's own stand-in folder, never the person's real settings
-        // (BUG-443: lib tests that switched chat servers saved over the operator's config.json and
-        // emptied his desktop identity). Every store deriving its folder from this path follows.
-        if let Some(root) = humanity_core::storage::test_stand_in_root() {
-            return root.join("config.json");
-        }
-        // Portable mode (v0.707): the whole install, INCLUDING the encrypted
-        // identity in config.json, lives beside the exe so an external-drive
-        // folder travels between machines as one unit.
-        if let Some(p) = humanity_core::storage::portable_config_path() {
-            return p;
-        }
-        Self::per_user_config_path()
+        // The folder's one rule (a test build's stand-in and a portable exe's own folder too) is the core's,
+        // which the small program that starts first reads as well. Every store deriving its folder from this
+        // path follows.
+        let dir = humanity_core::storage::settings_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join("config.json")
     }
 
     /// Where config.json is when the install is NOT portable: what [`Self::config_path`] answers
     /// outside portable mode, and where Settings > Data's switch back to per-user storage carries
     /// the person's files to while the app is still portable (BUG-480, `storage::migrate_to_per_user`).
     pub fn per_user_config_path() -> std::path::PathBuf {
-        // The same two overrides first, as config_path (a second profile; a test build's stand-in).
-        if let Ok(dir) = std::env::var("HUMANITY_DATA_DIR") {
-            let dir = dir.trim();
-            if !dir.is_empty() {
-                let dir = std::path::PathBuf::from(dir);
-                let _ = std::fs::create_dir_all(&dir);
-                return dir.join("config.json");
-            }
-        }
-        if let Some(root) = humanity_core::storage::test_stand_in_root() {
-            return root.join("config.json");
-        }
-        // Use %APPDATA%/HumanityOS/config.json for a stable location
-        // that doesn't change when the exe moves between versioned binaries.
-        #[cfg(target_os = "windows")]
-        {
-            if let Ok(appdata) = std::env::var("APPDATA") {
-                let dir = std::path::PathBuf::from(appdata).join("HumanityOS");
-                let _ = std::fs::create_dir_all(&dir);
-                return dir.join("config.json");
-            }
-        }
-        #[cfg(not(target_os = "windows"))]
-        {
-            if let Ok(home) = std::env::var("HOME") {
-                let dir = std::path::PathBuf::from(home).join(".config").join("HumanityOS");
-                let _ = std::fs::create_dir_all(&dir);
-                return dir.join("config.json");
-            }
-        }
-        // Fallback: next to exe
-        let exe_dir = std::env::current_exe()
-            .ok()
-            .and_then(|p| p.parent().map(|p| p.to_path_buf()))
-            .unwrap_or_else(|| std::path::PathBuf::from("."));
-        exe_dir.join("config.json")
+        let dir = humanity_core::storage::per_user_settings_dir();
+        let _ = std::fs::create_dir_all(&dir);
+        dir.join("config.json")
     }
 
     pub fn load() -> Self {

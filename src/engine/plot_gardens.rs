@@ -897,7 +897,7 @@ pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
 
 /// `material`, or a new one, set to draw `look` on a surface whose uv is its metres. Set again each
 /// build, so an edit to looks.ron shows with the next one.
-fn in_look(renderer: &mut crate::renderer::Renderer, material: Option<usize>, look: &humanity_ship::ship_looks::Look) -> usize {
+pub(crate) fn in_look(renderer: &mut crate::renderer::Renderer, material: Option<usize>, look: &humanity_ship::ship_looks::Look) -> usize {
     use crate::engine::zone_view::MATERIAL_TYPE_SHIP_LOOK;
     let m = material.unwrap_or_else(|| renderer.add_material_full([1.0; 4], 0.0, 1.0, MATERIAL_TYPE_SHIP_LOOK, 0.0));
     let srgb = humanity_core::run_materials::srgb_to_linear;
@@ -937,7 +937,7 @@ pub(crate) fn copy_levels_at(d: f32, pictures: bool) -> [Option<(Level, f32)>; 2
 }
 
 /// The levels drawn `d` metres off, of `reaches`, each level with how far it reaches, nearest first.
-fn levels_in(d: f32, reaches: &[(Level, f32)]) -> [Option<(Level, f32)>; 2] {
+pub(crate) fn levels_in<L: Copy>(d: f32, reaches: &[(L, f32)]) -> [Option<(L, f32)>; 2] {
     let Some(n) = reaches.iter().position(|&(_, reach)| d <= reach) else { return [None, None] };
     let (this, reach) = reaches[n];
     // How far into the level's closing band `d` stands: 0 before it, rising to 1 at the reach.
