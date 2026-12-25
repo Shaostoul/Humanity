@@ -115,7 +115,8 @@ fn looked(light: vec3<f32>) -> vec3<f32> {
 // WHAT AN EYE USED TO THIS LIGHT MAKES OF A COLOUR (renderer/eye_white.rs). The light where the eye is becomes white, but
 // only for what is lit by it: under amber lamps not even paper sends back more than a little blue. What has more than that
 // has a lamp of its own, and the part of the eye that looks at it is used to that one: a lit window across a dark amber
-// street is the colour it is, and not blue.
+// street is the colour it is, and not blue. A strong paint in that room holds no more blue than the page does, but it is far
+// brighter than anything that light can light.
 fn as_used_to(light: vec3<f32>) -> vec3<f32> {
     let whitened = max(vec3<f32>(dot(params.white[0].xyz, light), dot(params.white[1].xyz, light), dot(params.white[2].xyz, light)), vec3<f32>(0.0));
     if (params.page.w <= 0.0) {
@@ -126,10 +127,14 @@ fn as_used_to(light: vec3<f32>) -> vec3<f32> {
     let over = log2(max(light, vec3<f32>(1.0e-12))) + page;
     let away = page - vec3<f32>((page.r + page.g + page.b) / 3.0);
     // How far along that way its colour is (a street lamp's paper is a third of it, and that is enough to tell its light from the
-    // night's), and how much of what the page's light lacks it has: all of it at four times.
+    // night's), and how much of what the page's light lacks it has: all of it at eight times.
     let lacks = max(away, vec3<f32>(0.0));
     let more = dot(over, lacks) / max(lacks.r + lacks.g + lacks.b, 1.0e-6);
-    return mix(whitened, light, smoothstep(0.1, 0.6, dot(over, away) * params.page.w) * smoothstep(0.0, 2.0, more));
+    let whiter = smoothstep(0.1, 0.6, dot(over, away) * params.page.w) * smoothstep(1.0, 3.0, more);
+    // And how much brighter than the page it is, in doublings.
+    let weights = vec3<f32>(0.2126, 0.7152, 0.0722);
+    let brighter = log2(max(dot(light, weights), 1.0e-12) / dot(1.0 / params.page.rgb, weights));
+    return mix(whitened, light, max(whiter, smoothstep(5.0, 7.0, brighter)));
 }
 
 // One triangle that covers the whole target: (-1,-1), (3,-1), (-1,3).
