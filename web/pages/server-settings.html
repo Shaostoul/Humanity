@@ -174,11 +174,11 @@
       <div class="srv-row"><button type="button" class="hos-button secondary" id="traffic-refresh" data-i18n="line_admin.refresh" data-i18n-tip="traffic_admin.refresh_hint" data-tip-desc="Ask the server what it has used by now.">Look again</button></div>
     </section>
 
-    <!-- Homes of people who stay away (2026-12-24, ship-homes-and-logistics.md question 19), on the registry's homes.* actions. -->
+    <!-- Homes: open or not, and how long one is kept (2026-12-24, ship-homes-and-logistics.md questions 19 and 20), on the registry's homes.* actions. -->
     <section class="hos-card" id="homes-panel">
-      <h2 data-i18n="homes_admin.title">Homes of people who stay away</h2>
-      <p class="srv-small" data-i18n="homes_admin.intro">Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.</p>
-      <div id="homes-view"><p class="srv-small" data-i18n="homes_admin.loading">Asking the server how long it keeps a home...</p></div>
+      <h2 data-i18n="homes_admin.title">Homes on the ship: open or not, and how long they are kept</h2>
+      <p class="srv-small" data-i18n="homes_admin.intro">Whether people can have a home on this server's ship, and what they are shown of them.</p>
+      <div id="homes-view"><p class="srv-small" data-i18n="homes_admin.loading">Asking the server about its homes...</p></div>
       <p class="srv-status" id="homes-status" role="status"></p>
     </section>
 
@@ -369,7 +369,7 @@
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026122230"></script>
 <script src="/shared/world-line.js?v=3"></script>
-<script src="/pages/server-settings-console.js?v=2026122502"></script>
+<script src="/pages/server-settings-console.js?v=2026122503"></script>
 <script src="/pages/backups-admin.js?v=2026122230"></script>
 <script src="/pages/server-settings-app.js?v=2026122401"></script>
 </body>

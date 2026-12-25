@@ -51,6 +51,7 @@ use humanity_ship::pasture_fence::PastureFence;
 use humanity_ship::plot_copies::Reach;
 use humanity_ship::floor::{Floor, Pose, HOME};
 use humanity_ship::home_frame::HomeFrame;
+use humanity_ship::house_sign::{HouseSign, Signs, HOUSE_SIGN_FILE};
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
 use humanity_ship::roof_lines::{BoxBars, RoundBars};
 use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
@@ -312,6 +313,9 @@ struct World {
     /// The fence round the herds' grass and where it stands on each ring, or why data/ship/pasture_fence.ron did not
     /// read (the grass is then open, and the log says why once a read).
     fence: Result<Arc<Fences>, String>,
+    /// The house numbers by the gates, or why data/ship/house_sign.ron did not read (no sign then stands, and the log says why
+    /// once a read).
+    signs: Result<Arc<Signs>, String>,
     /// The strips of lamps under the roof's bars, as they look while the ship stands between the stars
     /// (data/ship/lamps.ron), or why the file did not read (the bars are then dark there).
     strip: Result<Strip, String>,
@@ -632,7 +636,7 @@ fn files_stamp(data_dir: &std::path::Path) -> u64 {
             }
         }
     };
-    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::streets::STREETS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE] {
+    for rel in [ship_gen::RULES_FILE, ship_gen::ZONE_KINDS_FILE, ship_gen::SPACE_PROGRAM_FILE, humanity_ship::drums::DRUMS_FILE, humanity_ship::ship_looks::LOOKS_FILE, humanity_ship::ring_plots::SHARED_PLACES_FILE, humanity_ship::home_cells::HOMES_FILE, humanity_ship::sunline::SUNLINE_FILE, humanity_ship::street_lamps::STREET_LAMPS_FILE, humanity_ship::streets::STREETS_FILE, humanity_ship::ship_lamps::SHIP_LAMPS_FILE, ship_gen::SECTIONS_FILE, humanity_ship::pasture_fence::PASTURE_FENCE_FILE, HOUSE_SIGN_FILE] {
         note(&data_dir.join(rel));
     }
     if let Ok(entries) = std::fs::read_dir(data_dir.join(ship_gen::ORDERS_DIR)) {
@@ -707,6 +711,14 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     if let Err(why) = &fence {
         log::warn!("zone view: the herds' grass has no fence: {why}");
     }
+    let door = humanity_ship::ship_structure::HomeDesign::built_in_ref(humanity_ship::ring_plots::PLOT_KIND).map(|d| d.door);
+    let signs = HouseSign::load(data_dir).and_then(|s| {
+        let door = door.ok_or("no home's design to stand them by")?;
+        Ok(Arc::new(Signs::new(s, &data.rules, door, |l| far_plots::from_afar(looks.of(l)))))
+    });
+    if let Err(why) = &signs {
+        log::warn!("zone view: no house has its number by the gate: {why}");
+    }
     let glass_of = |role: &str| drums.face_material(role, 0.0, "", Face::Inner).0;
     let bars = plan
         .parts
@@ -773,7 +785,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
     }
     // Read for the streets themselves too (far_plots.rs), which says so when it does not read.
     let open_strips = humanity_ship::streets::Streets::load(data_dir).map_or_else(|_| Vec::new(), |s| s.openings_m.iter().map(|o| (o.0 as f32, o.1 as f32)).collect());
-    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, ships, rings, open_strips, disc_x, bars, arches, sunline, lamps, fence, strip })
+    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, ships, rings, open_strips, disc_x, bars, arches, sunline, lamps, fence, signs, strip })
 }
 
 impl ZoneViewState {
@@ -813,6 +825,11 @@ impl ZoneViewState {
     /// The fence round the herds' grass; None while there is no ship or its file did not read.
     pub(crate) fn world_fence(&self) -> Option<Arc<Fences>> {
         self.loaded.as_ref()?.result.as_ref().ok()?.fence.as_ref().ok().cloned()
+    }
+
+    /// The house numbers by the gates; None while there is no ship or their file did not read.
+    pub(crate) fn world_signs(&self) -> Option<Arc<Signs>> {
+        self.loaded.as_ref()?.result.as_ref().ok()?.signs.as_ref().ok().cloned()
     }
 
     /// Let every mesh go (switched off, or the shell changed with reuse off).

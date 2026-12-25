@@ -69,17 +69,17 @@ function page(open = null) {
   vm.runInContext(fs.readFileSync(path.join(WEB, "pages", "your-home-map.js"), "utf8"), g);
   const seen = () => [...box.seen()];
   return {
-    box, tip, sent, fetched, timers, doc, clock, M: g.HosHomeMap,
+    box, tip, sent, fetched, timers, doc, clock, g: win, M: g.HosHomeMap,
     status(s) { session.state.status = s; listener({ type: "state" }, session.state); },
     say(game) { listener({ type: "frame", msg: { type: "system", message: "__game__:" + JSON.stringify(game) } }, session.state); },
     text: () => seen().map((e) => e.own).filter(Boolean).join(" | "),
-    button: (key) => seen().find((e) => e.tag === "button" && e.textContent === word(key)),
+    button: (key) => seen().find((e) => e.tag === "button" && e.textContent === (key.startsWith("home_map.") ? word(key) : key)),
     press(key) { const b = this.button(key); assert.ok(b && !b.disabled, "no button to press: " + key); b.on.click.forEach((fn) => fn({})); },
   };
 }
 
 /** A small ring, the letters as the server gives them: row 0 has a free home, a lived in one, one not ready and a park. */
-const MAP = { ring: 0, rows: 4, cols: 4, block: 4, along_m: 34, around_m: 55, path_m: 6, cross_m: 8, margin_m: 0, line_every: 1, squares: [[1, 0]], hall_m: [20, 60], homes_before: 0, kinds: "htxp" + "ctxx" + "htxx" + "xxxx" };
+const MAP = { ring: 0, rows: 4, cols: 4, block: 4, along_m: 34, around_m: 55, path_m: 6, cross_m: 8, margin_m: 0, line_every: 1, squares: [[1, 0]], hall_m: [20, 60], kinds: "htxp" + "ctxx" + "htxx" + "xxxx" };
 const answer = (more) => ({ type: "game_home", plot: null, starts: [], map: MAP, ...more });
 function signedIn(more) {
   const p = page();
@@ -100,8 +100,8 @@ test("it asks for the ring once signed in, and shows nothing until there is a ma
   p.say(answer({ map: { ...MAP, kinds: "h" } }));
   assert.strictEqual(p.box.hidden, true, "letters that do not cover the ring");
   for (const squares of [undefined, [], [[4, 0]]]) p.say(answer({ map: { ...MAP, squares } }));
-  for (const more of [{ hall_m: undefined }, { hall_m: [1] }, { homes_before: -1 }]) p.say(answer({ map: { ...MAP, ...more } }));
-  assert.strictEqual(p.box.hidden, true, "no town square on the ring, or nowhere to count its homes from");
+  for (const more of [{ hall_m: undefined }, { hall_m: [1] }, { written: [1, 2] }, { written: MAP.kinds.split("").map(() => "1") }]) p.say(answer({ map: { ...MAP, ...more } }));
+  assert.strictEqual(p.box.hidden, true, "no town square on the ring, or no way to count its homes");
   assert.strictEqual(p.tip.textContent, "", "the page's tip promises no map");
   p.say(answer());
   assert.strictEqual(p.box.hidden, false);
@@ -174,7 +174,7 @@ test("Live here names the plot, and the page says the home is theirs", () => {
 
 test("a refusal is said in this site's words, and one that says nothing of the home changes nothing", () => {
   const p = signedIn({ plot: { id: "r0-2-2", kind: "homestead", start: "homestead" } });
-  const lives = word("home_map.you_live", { address: word("home_map.address", p.M.address(p.M.makePlan(MAP), 9)) });
+  const lives = word("home_map.you_live", { address: at(p, 9) });
   assert.ok(p.text().includes(lives), p.text());
   p.press("home_map.find_mine");
   p.press("home_map.next_free");
@@ -187,6 +187,41 @@ test("a refusal is said in this site's words, and one that says nothing of the h
   p.press("home_map.live_here");
   p.timers.filter((t) => t.ms === 10000 && t.fn).forEach((t) => t.fn());
   assert.strictEqual(p.button("home_map.live_here").disabled, false, "no answer in ten seconds: it can be asked again");
+});
+
+/** Where plot `i` of the small ring is, with its number: "5 Street 2, home 8". */
+function at(p, i) {
+  const plan = p.M.makePlan(MAP);
+  return word("home_map.address_home", { address: word("home_map.address", p.M.address(plan, i)), n: p.M.homeNumber(plan, i) });
+}
+
+test("while homes are not open only the home held for a person is theirs to take, and they are shown the way to it", () => {
+  const bunks = { bunks: 144, bunks_free: 9, waiting: 0, bunk: false, number: 0 };
+  const p = signedIn({ open: false, room: bunks });
+  assert.ok(p.text().includes(word("home_map.not_open")) && p.text().includes(word("home_map.numbers_may_change")), p.text());
+  assert.ok(!p.button("home_map.live_here") && !p.button("home_map.find_held") && p.button("home_map.take_bunk"), p.text());
+  // Plot 8 is a free home, held for this person (the letters the server sends them say so).
+  p.say(answer({ open: false, room: bunks, held_for_you: "r0-2-0", map: { ...MAP, fixed: true } }));
+  assert.ok(p.text().includes(word("home_map.held_for_you", { held: at(p, 8) })), p.text());
+  assert.ok(!p.text().includes(word("home_map.numbers_may_change")) && !p.button("home_map.take_bunk"), p.text());
+  p.press("home_map.find_held");
+  p.press("home_map.live_here");
+  assert.deepStrictEqual(p.sent.pop(), { type: "game_move_home", plot: "r0-2-0" });
+  p.say(answer({ open: false, refused: "not_open", held_for_you: "r0-2-0", message: "x" }));
+  assert.ok(p.text().includes(word("where_you_live.refused_not_open")), p.text());
+});
+
+test("a home kept for a prize says so, and the nearest free number is beside it", () => {
+  const p = signedIn({ map: { ...MAP, kinds: "gnxp" + "ctxx" + "htxx" + "xxxx" } });
+  p.g.YourHomeMap.choose(1, 1);
+  assert.ok(p.text().includes(word("home_map.state_prize")) && p.text().includes(word("home_map.key_prize")), p.text());
+  assert.ok(p.text().includes(word("home_map.total_homes", { free: 1, all: 3 })), "a prize and the hens' home are not counted: " + p.text());
+  assert.ok(!p.button("home_map.live_here"));
+  const near = word("home_map.nearest_number", { n: p.M.homeNumber(p.M.makePlan(MAP), 8) });
+  p.press(near);
+  assert.ok(p.button("home_map.live_here") && !p.text().includes(near), p.text());
+  p.g.YourHomeMap.choose(1, 5);
+  assert.ok(p.text().includes(word("home_map.state_never")), p.text());
 });
 
 test("a full ship offers a bunk, then the transport list, and only where the server has them", () => {

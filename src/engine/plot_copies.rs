@@ -15,7 +15,8 @@
 //! THE STREETS' LAMP POSTS near you ride the same list (rung 3g, 2026-12-23; `Posts`,
 //! `humanity_ship::street_lamps`): their light is the shader's own and has no end.
 //!
-//! THE FENCE round the herds' grass rides it too (engine/pasture.rs).
+//! THE FENCE round the herds' grass rides it too (engine/pasture.rs), and THE HOUSE NUMBERS by the gates
+//! (engine/house_signs.rs).
 //!
 //! BUDGET (stated before it was built): under 0.25 ms of graphics time a frame (the design's), under
 //! 0.15 ms of processor time (in `cpu.zone_view`, whose ship they stand on), at most 1.3 MB of meshes a
@@ -169,6 +170,8 @@ pub(crate) struct PlotCopies {
     posts: Option<Posts>,
     /// The fence round the herds' grass.
     fence: crate::engine::pasture::Drawn,
+    /// The house numbers by the gates.
+    signs: crate::engine::house_signs::Drawn,
     /// Whether the ship was drawn this frame in its own look, so its homes stand (`zone_view::push`).
     pub ship_drawn: bool,
     pub report: CopiesReport,
@@ -234,6 +237,7 @@ pub(crate) struct CopiesReport {
     pub groves: usize,
     pub posts: usize,
     pub panels: usize,
+    pub signs: usize,
     /// How many gardens' plants stand themselves, and their triangles.
     pub planted: usize,
     pub plant_triangles: usize,
@@ -242,7 +246,7 @@ pub(crate) struct CopiesReport {
 
 pub(crate) fn probe_json(c: &PlotCopies) -> serde_json::Value {
     let r = &c.report;
-    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "planted": r.planted, "plant_triangles": r.plant_triangles, "posts": r.posts, "fence_panels": r.panels, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
+    serde_json::json!({ "whole": r.whole, "barless": r.barless, "plain": r.plain, "draws": r.draws, "triangles": r.triangles, "groves": r.groves, "planted": r.planted, "plant_triangles": r.plant_triangles, "posts": r.posts, "fence_panels": r.panels, "house_signs": r.signs, "place_ms": r.place_ms, "meshes": c.slots.len(), "vram_bytes": c.bytes })
 }
 
 /// A skin's look, as the near homes' same part is drawn (engine/home_meshes.rs
@@ -335,7 +339,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         zv.far.copies.report = CopiesReport::default();
         return;
     };
-    let (lamps, lit, fence) = (zv.world_lamps(), zv.lamps_lit, zv.world_fence());
+    let (lamps, lit, fence, signs) = (zv.world_lamps(), zv.lamps_lit, zv.world_fence(), zv.world_signs());
     let c = &mut zv.far.copies;
     state.gui_state.world.homes_reach = Some(reach);
     let reach = reach.times(detail);
@@ -415,6 +419,13 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     // The fence round the herds' grass.
     if let Some(fence) = fence {
         (report.panels, report.triangles) = c.fence.place(renderer, &fence, &seen, &mut placed, &mut draws);
+    }
+    // The house numbers, as the server wrote them down where it told of them.
+    if let (Some(signs), Some(ship)) = (signs, state.gui_state.build.ship_structure.as_ref()) {
+        let written = state.gui_state.homes.home_map.written();
+        let triangles;
+        (report.signs, triangles) = c.signs.place(renderer, &signs, &c.rings, &ship.rings, &seen, lit, written, &mut placed, &mut draws);
+        report.triangles += triangles;
     }
     // Nearest first: the whole homes, the barless ones past them, then the plain, and each drawing's own by
     // how far off they stand (the glass is the same blend either way round, to within what a tint

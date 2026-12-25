@@ -63,8 +63,8 @@ fn streets_strips_stand_open_where_people_cross() {
         let walks = of("street_sidewalk");
         assert!(walks.len() == 2 && walks.iter().all(|w| (w - walk_m).abs() < 0.002), "{way:?}: {walks:?}");
         assert_eq!(of("street_strip").len(), 2, "{way:?} has a strip on both sides");
-        let road = laid.iter().filter(|b| b.from > 1.9 && b.to < wide - 1.9 && b.look.is_some_and(|l| looks[l] != "street_strip")).map(|b| b.to - b.from).sum::<f64>();
-        assert!(road >= road_m, "{way:?}: {road} m of road between its curbs");
+        let road = of("street_road");
+        assert!(road.len() == 1 && (road[0] - road_m).abs() < 0.002, "{way:?}: {road:?} m of road between its curbs, one piece");
         for b in laid.iter().filter(|b| b.look.is_some_and(|l| looks[l] == "street_strip")) {
             assert_eq!(b.open.map(|l| looks[l]), Some("street_sidewalk"), "{way:?}: a strip opens as the sidewalk");
         }
@@ -114,7 +114,7 @@ fn streets_near_floor_is_laid_in_bands() {
     while x < x1 {
         let open = streets.open_at((x - street).rem_euclid(pitch));
         let bed = if open { walk } else { strip };
-        for (z, want) in [(-11.4, walk), (-9.6, walk), (-9.0, bed), (-8.55, curb), (-8.4, road), (-5.75, curb), (-3.1, road), (-2.9, curb), (-2.4, bed), (-1.9, walk), (-0.1, walk)] {
+        for (z, want) in [(-11.4, walk), (-9.6, walk), (-9.0, bed), (-8.55, curb), (-8.4, road), (-5.75, road), (-3.1, road), (-2.9, curb), (-2.4, bed), (-1.9, walk), (-0.1, walk)] {
             assert_eq!(under(&floor, x, z), [want], "at ({x}, {z})");
         }
         x += 1.7;

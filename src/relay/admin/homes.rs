@@ -1,13 +1,14 @@
-//! The registry's actions for the homes of people who stay away and the homes held for somebody (2026-12-24, handlers/homes_away.rs):
-//! `homes.status`, `homes.set`, `homes.hold` and `homes.aside`. Both apps' panels run these, and an AI can.
+//! The registry's actions for the homes on this server's ship (2026-12-24, handlers/homes_away.rs `Rules`): whether they are open,
+//! whether the map of them is shown, how long one is kept, which are held for somebody and which numbers are kept aside:
+//! `homes.status`, `homes.set`, `homes.hold`, `homes.aside` and `homes.start_over`. Both apps' panels run these, and an AI can.
 
 use std::sync::Arc;
 
-use humanity_ship::home_cells::plain_address;
+use humanity_ship::home_cells::{plain_address, PlotKey};
 use serde_json::{json, Map, Value};
 
 use super::{Caller, Inputs, Ran, Refusal};
-use crate::relay::handlers::homes_away::{HeldFor, Rules};
+use crate::relay::handlers::homes_away::{self, HeldFor, Rules};
 use crate::relay::owner_rules::OwnerRules;
 use crate::relay::relay::RelayState;
 
@@ -17,13 +18,26 @@ pub async fn status(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) ->
     Ok(Ran::said(said(&rules)).with_data(view(&state, &rules).await))
 }
 
-/// `homes.set`: a number left out keeps what it has.
+/// `homes.set`'s yes-or-no inputs.
+pub const SWITCHES: [&str; 2] = ["open", "map"];
+
+/// `homes.set`: what is left out keeps what it has.
 pub async fn set(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
     let mut changes = Map::new();
     if let Some(days) = inputs.number("away_days") {
         changes.insert("away_days".into(), json!(days.max(0)));
     }
+    for name in SWITCHES {
+        if let Some(on) = inputs.flag(name) {
+            changes.insert(name.into(), json!(on));
+        }
+    }
     let rules = Rules::change(&state.db, &changes).map_err(Refusal::failed)?;
+    let mut world = state.game_world.write().await;
+    // The first time homes are open their numbers are written down; and the map is told anew at the next look, not a minute later.
+    homes_away::numbers_stay(&mut world, &state.db);
+    world.lived_in.read_again();
+    drop(world);
     Ok(Ran::said(said(&rules)).logged_as(said(&rules)).with_data(view(&state, &rules).await))
 }
 
@@ -38,32 +52,36 @@ pub async fn hold(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Re
     let mut world = state.game_world.write().await;
     let ship = &world.ship_plots;
     // One this ship does not have can still be let go, and one nobody can live in yet can be promised.
-    let found = ship.any_home_named(&home);
-    let mut held = Rules::load(&state.db).held;
-    held.retain(|h| if found.is_some() { ship.any_home_named(&h.home) != found } else { h.home != home });
+    let found = ship.home_named(&home);
+    let rules = Rules::load(&state.db);
+    let mut held = rules.held;
+    held.retain(|h| if found.is_some() { ship.home_named(&h.home) != found } else { h.home != home });
     let Some(person) = person else {
         let rules = keep(&state, held)?;
         world.lived_in.read_again();
         drop(world);
-        let words = format!("Home {home} is held for nobody.");
+        let words = format!("{} is held for nobody.", found.map_or_else(|| format!("Home {home}"), |f| said_home(&f)));
         return Ok(Ran::said(&words).logged_as(&words).with_data(view(&state, &rules).await));
     };
-    let Some((number, plot)) = found else {
-        return Err(Refusal::bad(format!("This ship has no home \"{home}\". Give its number on the list of homes, 1 for the nearest to the first town hall, or its address, such as 2 Street 18.")));
+    let Some(found) = found else {
+        return Err(Refusal::bad(format!("This ship has no home \"{home}\". Give its number, 1 for the nearest to the first town hall, or its address, such as 2 Street 18. On another ring: ring 2, home 1.")));
     };
+    if rules.never.contains(&found.1) {
+        return Err(Refusal::bad(format!("Home {} is given to nobody (`never` in data/server/homes.ron).", found.1)));
+    }
     let new = HeldFor { home, person };
     let owner = new.owner();
     held.retain(|h| h.owner() != owner);
     held.push(new);
     let rules = keep(&state, held)?;
     world.lived_in.read_again();
-    let ship = world.ship_plots.ship_id.clone();
+    let (ship, plot) = (world.ship_plots.ship_id.clone(), found.2.to_string());
     let failed = |e: rusqlite::Error| Refusal::failed(e.to_string());
     let (lives_there, theirs) = (state.db.plot_holder(&ship, &plot).map_err(failed)?, state.db.held_by(&ship, &owner).map_err(failed)?);
-    let address = format!("Home {number}, {}", plain_address(&plot));
     let open = world.ship_plots.plot(&plot).is_some();
     drop(world);
-    let mut words = format!("{address} is held for them.");
+    let home = said_home(&found);
+    let mut words = format!("{home} is held for them.");
     if !open {
         words.push_str(" Nobody can live there yet; it is theirs once somebody can.");
     }
@@ -73,32 +91,52 @@ pub async fn hold(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Re
     if theirs.is_some_and(|t| t != plot) {
         words.push_str(" They have another home here: they can move to this one on the map of homes.");
     }
-    Ok(Ran::said(words).logged_as(format!("{address} is held for somebody.")).with_data(view(&state, &rules).await))
+    Ok(Ran::said(words).logged_as(format!("{home} is held for somebody.")).with_data(view(&state, &rules).await))
+}
+
+/// "Home 69, 10 Street 20", "Ring 2, home 69, 10 Street 20".
+fn said_home((ring, number, plot): &(usize, u32, PlotKey)) -> String {
+    let address = plain_address(&plot.to_string());
+    if *ring == 1 { format!("Home {number}, {address}") } else { format!("Ring {ring}, home {number}, {address}") }
 }
 
 /// `homes.aside`: the home numbers kept aside, all of them at once; none given: none. The owner gives one with `homes.hold`.
 pub async fn aside(state: Arc<RelayState>, _caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
     let aside = numbers_in(&inputs.text("numbers").unwrap_or_default())?;
     let mut world = state.game_world.write().await;
-    let homes = world.ship_plots.rings.iter().map(|m| m.numbers().into_iter().max().unwrap_or(0)).max().unwrap_or(0);
-    let over: Vec<String> = aside.iter().filter(|n| homes > 0 && **n > homes).map(u32::to_string).collect();
+    let ship = &world.ship_plots;
+    let over: Vec<String> = aside.iter().filter(|n| !ship.rings.is_empty() && ship.homes_numbered(**n).next().is_none()).map(u32::to_string).collect();
     if !over.is_empty() {
-        return Err(Refusal::bad(format!("This ship has {homes} homes, so there is no home {}.", over.join(", "))));
+        return Err(Refusal::bad(format!("This ship has no home {}.", over.join(", "))));
     }
     let rules = Rules::change(&state.db, &Map::from_iter([("aside".to_string(), json!(aside))])).map_err(Refusal::failed)?;
     world.lived_in.read_again();
     drop(world);
     let words = match aside.len() {
         0 => "No home numbers are kept aside.".to_string(),
-        1 => format!("Home number {} is kept aside.", aside[0]),
-        n => format!("{n} home numbers are kept aside."),
+        1 => format!("Home number {} is kept aside, on every ring.", aside[0]),
+        n => format!("{n} home numbers are kept aside, on every ring."),
     };
+    Ok(Ran::said(&words).logged_as(&words).with_data(view(&state, &rules).await))
+}
+
+/// `homes.start_over`: before opening day, every home goes but the one lived in by the person it is held for.
+pub async fn start_over(state: Arc<RelayState>, _caller: Caller, _inputs: Inputs) -> Result<Ran, Refusal> {
+    let rules = Rules::load(&state.db);
+    if rules.open {
+        return Err(Refusal::bad("Homes are open, and this would take everybody's. Turn \"Homes are open\" off first."));
+    }
+    let (went, here) = homes_away::start_over(&state, &mut *state.game_world.write().await).map_err(|e| Refusal::failed(e.to_string()))?;
+    let mut words = format!("{went} homes were let go. What was built on them is kept for the people who lived there.");
+    if here > 0 {
+        words.push_str(&format!(" {here} stay, because the people who live there are in the world now: do this again once they have left."));
+    }
     Ok(Ran::said(&words).logged_as(&words).with_data(view(&state, &rules).await))
 }
 
 /// The home numbers in a list a person typed, in order and each once: "7, 69 420" and "1-13".
 fn numbers_in(text: &str) -> Result<Vec<u32>, Refusal> {
-    /// More homes than any ship here has: a range typed wrong is refused, not worked through.
+    /// More homes than any ring here has: a range typed wrong is refused, not worked through.
     const MOST: u32 = 1_000_000;
     let mut numbers = std::collections::BTreeSet::new();
     for word in text.split([',', ';', ' ', '\n', '\r', '\t']).filter(|w| !w.is_empty()) {
@@ -128,26 +166,33 @@ fn person_named(state: &RelayState, who: &str) -> Result<String, Refusal> {
     }
 }
 
-/// What the panels draw: the rules, and each held home by its number, with its address (null when this ship has no such home) and whose it is, by the
-/// name they have here or the start of their key; and the numbers kept aside, as they are typed.
+/// What the panels draw: the rules; each held home by its ring, its number and its address (null when this ship has no such home) and whose
+/// it is, by the name they have here or the start of their key, with `home` as it is named to let it go; the numbers kept aside, as they are
+/// typed; and whether the homes' numbers are written down for good.
 async fn view(state: &RelayState, rules: &Rules) -> Value {
     let world = state.game_world.read().await;
+    let ship = &world.ship_plots;
     let rows = rules.held.iter().map(|h| {
         let name = state.db.current_name_for_key(&h.person).ok().flatten();
         let person = name.unwrap_or_else(|| h.person.chars().take(20).collect::<String>() + "...");
-        let found = world.ship_plots.any_home_named(&h.home);
-        let home = found.as_ref().map_or_else(|| h.home.clone(), |(n, _)| n.to_string());
-        json!({ "home": home, "address": found.map(|(_, plot)| plain_address(&plot)), "person": person })
+        match ship.home_named(&h.home) {
+            Some((ring, number, plot)) => json!({ "home": format!("{ring}, {number}"), "ring": ring, "number": number, "address": plain_address(&plot.to_string()), "person": person }),
+            None => json!({ "home": h.home, "address": null, "person": person }),
+        }
     });
     let aside: Vec<String> = rules.aside.iter().map(u32::to_string).collect();
-    json!({ "rules": { "away_days": rules.away_days }, "held": rows.collect::<Vec<_>>(), "aside": aside.join(", ") })
+    let fixed = !ship.rings.is_empty() && ship.rings.iter().all(|m| m.fixed);
+    json!({ "rules": { "open": rules.open, "map": rules.map, "away_days": rules.away_days }, "held": rows.collect::<Vec<_>>(), "aside": aside.join(", "), "fixed": fixed })
 }
 
 fn said(rules: &Rules) -> String {
-    match rules.away_days {
-        0 => "Every home is kept for good, however long its holder stays away.".into(),
+    let open = if rules.open { "Homes are open: people can choose one." } else { "Homes are not open yet: nobody is given one, and whoever has one keeps it." };
+    let map = if rules.map { "The map of homes is shown." } else { "The map of homes is hidden." };
+    let kept = match rules.away_days {
+        0 => "Every home is kept for good, however long its holder stays away.".to_string(),
         days => format!("Once the ship is full, a home whose holder has been away more than {days} days goes to somebody who asks."),
-    }
+    };
+    format!("{open} {map} {kept}")
 }
 
 #[cfg(test)]

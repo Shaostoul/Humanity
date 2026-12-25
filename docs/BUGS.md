@@ -11833,7 +11833,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
 
-## BUG-748: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+## BUG-NEW-7: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
 - **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
@@ -11924,7 +11924,7 @@ for the room below. Rooms were wrong the same way at night: at the other end the
 **Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
 `85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
 
-## BUG-NEW: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+## BUG-NEW-8: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
 
 - **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
   street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
@@ -11934,3 +11934,22 @@ for the room below. Rooms were wrong the same way at night: at the other end the
 - **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
   unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
   there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").
+
+## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers, where a message between two people who followed each
+  other never arrived.
+- **What a person met**: each followed the other, each was told that a contact request had gone, and each found the other's under
+  Requests. Until one of them pressed Accept a message was refused, with "Not sent: this person takes messages only from people they
+  chose."
+- **Cause**: the desktop app takes a request from somebody I follow as their answer (`Arrival::Completes`); the website never asked
+  whether I follow them (`ingestContactRequest` in `web/chat/chat-privacy.js`, since 2026-10-09). The other way round, neither app
+  took Follow or Add on somebody whose request was already listed as the Accept it is, so their pass stayed in the list unused.
+- **Fix**: both, in both apps, and whoever was left like this is settled on their next connection. A request from somebody my pass is
+  held back from, by the protected setup or because my other device withdrew it, is still listed, so nobody ends up half a friend. A
+  pass is its giver's follow too: whoever is settled this way may never have got the follow notice itself, and was told they had not been
+  followed back. A block is never got round.
+- **Held by**: six tests in `scripts/tests/reach-web.test.js` (from "a contact request from somebody I follow makes us friends, with
+  nothing to accept"; each rule taken out and its test seen red),
+  `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
+  sealed and signed by each, in `contact-request-pair-v1.json`.

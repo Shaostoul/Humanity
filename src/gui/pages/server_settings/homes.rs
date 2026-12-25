@@ -1,6 +1,7 @@
-//! Server Settings > ADMIN > Homes of people who stay away (2026-12-24, question 19 of
-//! docs/design/ship-homes-and-logistics.md): how many days a home is kept for somebody who does not sign in, once the
-//! ship is full, the homes held for somebody, and the home numbers kept aside. Runs the registry's `homes.*` actions (src/relay/admin/homes.rs); the website's Server settings page
+//! Server Settings > ADMIN > Homes on the ship (2026-12-24, questions 19 and 20 of docs/design/ship-homes-and-logistics.md):
+//! whether people may have a home yet, whether the map of homes is shown, how many days a home is kept for somebody who does not
+//! sign in once the ship is full, the homes held for somebody, and the home numbers kept aside as gifts and prizes. Runs the
+//! registry's `homes.*` actions (src/relay/admin/homes.rs); the website's Server settings page
 //! has the same panel (web/pages/server-settings-console.js). A box left empty keeps the server's number.
 
 use egui::RichText;
@@ -16,12 +17,25 @@ use crate::gui::GuiState;
 /// The numbers, as (the rule's name in data/server/homes.ron, label key, hint key).
 pub(crate) const NUMBERS: [(&str, &str, &str); 1] = [("away_days", "homes_admin.away_days", "homes_admin.away_days_hint")];
 
+/// The switches, as (the rule's name, label key, hint key). Each is saved as it is turned.
+pub(crate) const SWITCHES: [(&str, &str, &str); 2] = [("open", "homes_admin.open", "homes_admin.open_hint"), ("map", "homes_admin.map", "homes_admin.map_hint")];
+
 /// The two boxes that hold a home for somebody, the same way (`homes.hold`).
 pub(crate) const HOLD: [(&str, &str, &str); 2] =
     [("home", "homes_admin.home", "homes_admin.home_hint"), ("person", "homes_admin.person", "homes_admin.person_hint")];
 
 /// The input of `homes.aside`, and its draft: the server's list until something is typed.
 pub(crate) const ASIDE: &str = "numbers";
+
+/// A held home as a person reads it: "2 Street 18, home 1"; what was typed for one this ship does not have.
+fn held_home(row: &Value) -> String {
+    let word = |name: &str| row[name].as_str().unwrap_or_default();
+    match (row["number"].as_u64(), row["ring"].as_u64().unwrap_or(1)) {
+        (None, _) => tf("homes_admin.no_such_home", &[("home", &word("home"))]),
+        (Some(n), 1) => tf("home_map.address_home", &[("address", &word("address")), ("n", &n)]),
+        (Some(n), ring) => tf("home_map.address_ring_home", &[("address", &word("address")), ("ring", &ring), ("n", &n)]),
+    }
+}
 
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("homes_admin.title"));
@@ -37,6 +51,17 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     let mut to_run: Option<(&'static str, Value)> = None;
     if let Some(view) = state.servers.admin_console.homes.clone() {
+        for (name, label, hint) in SWITCHES {
+            let was = view["rules"][name] == true;
+            let mut on = was;
+            widgets::with_hint(ui, hint, |ui| widgets::toggle(ui, theme, t(label), &mut on));
+            if on != was {
+                to_run = Some(("homes.set", json!({ name: on })));
+            }
+        }
+        ui.add_space(theme.spacing_xs);
+        widgets::body_hint(ui, theme, if view["fixed"] == true { t("homes_admin.numbers_stay") } else { t("homes_admin.numbers_may_change") });
+        widgets::body_hint(ui, theme, t("homes_admin.away_rule"));
         let drafts = &mut state.servers.admin_console.homes_drafts;
         egui::Grid::new("homes_numbers").num_columns(2).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
             for (name, label, hint) in NUMBERS {
@@ -55,8 +80,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         for row in view["held"].as_array().into_iter().flatten() {
             let word = |name: &str| row[name].as_str().unwrap_or_default();
             ui.horizontal_wrapped(|ui| {
-                let address = row["address"].as_str().unwrap_or(t("homes_admin.no_such_home"));
-                ui.label(tf("homes_admin.held_row", &[("home", &word("home")), ("address", &address), ("person", &word("person"))]));
+                ui.label(tf("homes_admin.held_row", &[("home", &held_home(row)), ("person", &word("person"))]));
                 if Button::secondary(t("homes_admin.let_go")).hint("homes_admin.let_go_hint").show(ui, theme) {
                     to_run = Some(("homes.hold", json!({ "home": word("home") })));
                 }
@@ -105,11 +129,13 @@ mod tests {
     fn the_panel_sends_what_the_registry_takes() {
         let reg: crate::relay::admin::Registry = serde_json::from_str(crate::relay::admin::REGISTRY_JSON).unwrap();
         let takes = |id: &str| -> Vec<String> { reg.actions.iter().find(|a| a.id == id).unwrap().inputs.iter().map(|i| i.name.clone()).collect() };
-        let sends: Vec<&str> = NUMBERS.iter().map(|(f, _, _)| *f).collect();
+        let sends: Vec<&str> = SWITCHES.iter().chain(&NUMBERS).map(|(f, _, _)| *f).collect();
         assert_eq!(takes("homes.set"), sends);
+        assert_eq!(SWITCHES.map(|(f, _, _)| f), crate::relay::admin::homes::SWITCHES);
         assert_eq!(takes("homes.hold"), HOLD.map(|(f, _, _)| f));
         assert_eq!(takes("homes.aside"), [ASIDE]);
-        let rules = json!(crate::relay::handlers::homes_away::Rules { away_days: 30, held: Vec::new(), aside: Vec::new() });
-        assert_eq!(rules.as_object().unwrap().keys().collect::<Vec<_>>(), ["aside", "away_days", "held"]);
+        // Everything the server keeps is on the panel, but the hens' number, which is one line of the file.
+        let rules = json!(crate::relay::handlers::homes_away::Rules { open: false, map: false, away_days: 30, held: Vec::new(), aside: Vec::new(), never: Vec::new() });
+        assert_eq!(rules.as_object().unwrap().keys().collect::<Vec<_>>(), ["aside", "away_days", "held", "map", "never", "open"]);
     }
 }

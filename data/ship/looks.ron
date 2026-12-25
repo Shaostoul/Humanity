@@ -136,8 +136,8 @@
             lived: Some((moss: 0.1, lichen: 0.05))),
         // What Main Street, the avenues and the streets are laid with (data/ship/streets.ron, 2026-12-24). A sidewalk is warm
         // sand-coloured stone in half-metre slabs. A road is a middle grey and has no slabs, so the two are told apart at a glance: a
-        // poured surface of dark stone, sent back to grey by the wheels, with grit in it for grip. The curbs beside it and the
-        // line down its middle are pale stone let into it, level with both, in pieces a metre long.
+        // poured surface of dark stone, sent back to grey by the wheels, with grit in it for grip. The curbs beside it
+        // are pale stone let into it, level with both, in pieces a metre long.
         (material: "street_sidewalk", pattern: Grid, colour: (176, 154, 120), second: Some((126, 106, 80)), roughness: 0.85, size_m: (0.5, 0.5), line_mm: (6, 6), variation: 0.25, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4, edge_mm: 4.0,
             detail: Some((high_mm: 0.6, widest_mm: 35, falls: 0.55, worn: 0.4, colour: 0.14, gloss: 0.08)),
             lived: Some((moss: 0.1, lichen: 0.05))),

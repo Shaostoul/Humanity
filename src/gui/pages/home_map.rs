@@ -27,6 +27,7 @@ use std::time::{Duration, Instant};
 
 use egui::{Align, Color32, Event, Key, Layout, Rect, RichText, Sense, Ui, Vec2};
 use humanity_core::i18n::{t, tf, tn};
+use humanity_ship::home_cells::{home_words, PlotKey};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets::view_toggle::{self, Choice, Picture};
@@ -80,6 +81,10 @@ struct Homes {
     plan: Plan,
     st: Vec<Standing>,
     mine: Option<usize>,
+    /// The home held for this person, which they do not live in.
+    held: Option<usize>,
+    /// Homes are not open yet.
+    closed: bool,
     /// The barracks and the transport list; None on a server with neither.
     room: Option<Room>,
     new_7_days: New7Days,
@@ -116,20 +121,37 @@ fn standing_words(s: Standing) -> &'static str {
         Standing::Free => t("home_map.state_free"),
         Standing::Taken => t("home_map.state_taken"),
         Standing::Mine => t("home_map.state_mine"),
+        Standing::Prize => t("home_map.state_prize"),
+        Standing::Never => t("home_map.state_never"),
         Standing::Shut | Standing::Shared => t("home_map.state_shut"),
+    }
+}
+
+impl Homes {
+    /// Where plot `i` is, with its number: "2 Street 18, home 1".
+    fn home_words(&self, i: usize) -> String {
+        let (row, col) = self.plan.row_col(i);
+        let key = PlotKey::at(self.plan.said.ring.into(), row as u64, col as u64, self.plan.said.cols as u64);
+        home_words(&key.to_string(), self.plan.home_number(i))
+    }
+
+    /// Whether this person may move to plot `i`: a free home, and while homes are not open only the one held for them.
+    fn can_have(&self, i: usize) -> bool {
+        self.st[i] == Standing::Free && (!self.closed || self.held == Some(i))
     }
 }
 
 impl HomeMap {
     /// What the ship says of its homes: the ring with the letter of every plot, and what goes with it.
     pub fn take(&mut self, plan: Plan, told: Told) {
-        let mine = told.mine.filter(|(row, col)| *row < plan.said.rows && *col < plan.said.cols).map(|(row, col)| plan.index(row, col));
+        let plot = |at: Option<(usize, usize)>| at.filter(|(row, col)| *row < plan.said.rows && *col < plan.said.cols).map(|(row, col)| plan.index(row, col));
+        let (mine, held) = (plot(told.mine), plot(told.held));
         let st = plan.standings(mine);
         if self.ring.is_none() {
-            self.chosen = mine.or_else(|| plan.nearest_square(&st)).or_else(|| plan.squares().next()).unwrap_or(0);
+            self.chosen = mine.or(held).or_else(|| plan.nearest_square(&st)).or_else(|| plan.squares().next()).unwrap_or(0);
         }
         self.wait_until = (told.wait_s > 0).then(|| Instant::now() + Duration::from_secs(told.wait_s));
-        self.ring = Some(Homes { plan, st, mine, room: told.room, new_7_days: told.new_7_days });
+        self.ring = Some(Homes { plan, st, mine, held, closed: told.closed, room: told.room, new_7_days: told.new_7_days });
     }
 
     /// Whether the ship has said where its homes are, so there is a map to show.
@@ -140,6 +162,12 @@ impl HomeMap {
     /// How many columns of plots go right round the ring of the map; None while there is none.
     pub fn columns(&self) -> Option<usize> {
         self.ring.as_ref().map(|r| r.plan.said.cols)
+    }
+
+    /// The homes' numbers as the server wrote them down, with the ring they are of; None while the ship's own count is right.
+    pub fn written(&self) -> Option<(usize, &[u32])> {
+        let said = &self.ring.as_ref()?.plan.said;
+        (!said.written.is_empty()).then_some((said.ring as usize, said.written.as_slice()))
     }
 
     /// What was asked for, once.
@@ -279,7 +307,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
     }
     let now = ui.input(|i| i.time);
     line(ui, t("where_you_live.heading"), theme.font_size_heading, theme.text_strong()).hint("home_map.hint");
-    let where_ = place(ui, theme, map);
+    let where_ = place(ui, theme, map, still, now);
     ui.add_space(theme.spacing_xs);
     bar(ui, theme, map, still, now);
     ui.add_space(theme.spacing_xs);
@@ -301,14 +329,22 @@ pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
 
 /// Where this person lives or waits, and what the ship offers them when no home is free. Returns the
 /// words that say where, for the map's own name.
-fn place(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) -> String {
+fn place(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) -> String {
     let Some(ring) = &map.ring else { return String::new() };
-    let o = plan::offer(ring.room.as_ref(), ring.mine.is_some(), count(&ring.st, Standing::Free));
-    let address = ring.mine.map(|m| address_words(ring.plan.address(m))).unwrap_or_default();
-    let says = tf(o.says, &[("address", &address), ("n", &many(ring.room.map_or(0, |r| r.number)))]);
+    let held = ring.held;
+    let o = plan::offer(ring.room.as_ref(), ring.mine.is_some(), count(&ring.st, Standing::Free), held.is_some(), ring.closed);
+    let of = |home: Option<usize>| home.map(|i| ring.home_words(i)).unwrap_or_default();
+    let words = |key: &str| tf(key, &[("address", &of(ring.mine)), ("held", &of(held)), ("n", &many(ring.room.map_or(0, |r| r.number)))]);
+    let says = words(o.says);
     live(&line(ui, &says, theme.font_size_body, theme.text_primary()));
     if let Some(key) = o.better {
-        live(&line(ui, t(key), theme.font_size_body, theme.map_home_free()));
+        live(&line(ui, &words(key), theme.font_size_body, theme.map_home_free()));
+    }
+    if let Some(i) = held {
+        if Button::secondary(t("home_map.find_held")).hint("home_map.find_held_hint").show(ui, theme) {
+            map.choose(i, still, now);
+            map.go_to(map.view.map_or(STREETS, |v| v.z.round().max(STREETS)), still, now);
+        }
     }
     if let Some(key) = o.note {
         line(ui, t(key), theme.font_size_small, theme.text_secondary());
@@ -430,9 +466,9 @@ fn totals(r: &Homes) -> Vec<String> {
     out
 }
 
-/// How many homes people can live in: what is not ready yet is not counted.
+/// How many homes there are for people to have: what opens later, is kept for a prize or is the hens' is not counted.
 fn homes(r: &Homes) -> usize {
-    r.st.iter().filter(|s| !matches!(s, Standing::Shared | Standing::Shut)).count()
+    r.st.iter().filter(|s| matches!(s, Standing::Free | Standing::Taken | Standing::Mine)).count()
 }
 
 /// The map itself: a click, a drag, two fingers, the wheel while it has the keyboard, and the keys.
@@ -568,15 +604,18 @@ fn keys(ui: &Ui, map: &mut HomeMap, resp: &egui::Response, still: bool, now: f64
 /// The home picked: its address, what it is, the walk, and "Live here".
 fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     let Some(ring) = &map.ring else { return };
-    let (a, standing, settled) = (ring.plan.address(map.chosen), ring.st[map.chosen], ring.mine.is_some());
+    let (a, standing, settled, can) = (ring.plan.address(map.chosen), ring.st[map.chosen], ring.mine.is_some(), ring.can_have(map.chosen));
     let (row, col) = ring.plan.row_col(map.chosen);
     line(ui, &address_words(a), theme.font_size_title, theme.text_strong());
     if let Some(n) = ring.plan.home_number(map.chosen) {
         line(ui, &tf("home_map.home_n", &[("n", &n)]), theme.font_size_body, theme.text_secondary()).hint("home_map.home_n_hint");
+        if ring.closed && !ring.plan.said.fixed {
+            line(ui, t("home_map.numbers_may_change"), theme.font_size_small, theme.text_secondary());
+        }
     }
     let colour = match standing {
         Standing::Free => theme.map_home_free(),
-        Standing::Taken => theme.map_home_taken(),
+        Standing::Taken | Standing::Prize | Standing::Never => theme.map_home_taken(),
         Standing::Mine => theme.map_home_yours(),
         _ => theme.text_secondary(),
     };
@@ -584,7 +623,11 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     line(ui, &walk_words(&ring.plan, map.chosen), theme.font_size_body, theme.text_secondary());
     ui.add_space(theme.spacing_sm);
     let wait = map.wait_s();
-    if standing == Standing::Free && Button::primary(t("home_map.live_here")).disabled(map.asking || wait > 0).hint("home_map.live_here_hint").show(ui, theme) {
+    if standing == Standing::Free && !can {
+        line(ui, t("home_map.not_open"), theme.font_size_body, theme.text_secondary());
+        return;
+    }
+    if can && Button::primary(t("home_map.live_here")).disabled(map.asking || wait > 0).hint("home_map.live_here_hint").show(ui, theme) {
         map.ask_for(Ask::Home { row, col });
     }
     if matches!(map.asked, Some(Ask::Home { .. })) {
@@ -609,14 +652,17 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     }
 }
 
-/// Finding a home without the map: its number on the ship's list, its street and house number, the next free one, and a list.
+/// Finding a home without the map: its number on the ring's list, its street and house number, the next free one, and a list.
 fn find_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
     let Some(ring) = &map.ring else { return };
     let (a, streets, numbers) = (ring.plan.address(map.chosen), ring.plan.streets, ring.plan.numbers);
     let full = !ring.st.contains(&Standing::Free);
     line(ui, t("home_map.find"), theme.font_size_heading, theme.text_strong());
     let (mut to, was) = (a, ring.plan.home_number(map.chosen).unwrap_or(0));
-    let (mut nth, (first, last)) = (was, ring.plan.home_numbers());
+    let (mut nth, last) = (was, ring.plan.last_home());
+    // Whoever asks for a number that is not to be had is shown it all the same, and the free one nearest to it.
+    let instead = (was > 0 && !matches!(ring.st[map.chosen], Standing::Free | Standing::Mine)).then(|| ring.plan.nearest_free_number(&ring.st, was)).flatten();
+    let instead = instead.and_then(|i| Some((i, tf("home_map.nearest_number", &[("n", &ring.plan.home_number(i)?)]))));
     let wide = Vec2::new(widgets::touch::min(ui).x.max(72.0), button_h(ui, theme));
     row(ui, theme, |ui| {
         for (word, hint, value, most) in [(t("home_map.street"), "home_map.street_hint", &mut to.street, streets), (t("home_map.house"), "home_map.house_hint", &mut to.number, numbers)] {
@@ -624,12 +670,17 @@ fn find_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f6
             ui.add_sized(wide, egui::DragValue::new(value).range(1..=most).speed(0.1)).labelled_by(label.id).hint_dyn(hint);
         }
         let label = line(ui, t("home_map.home_number"), theme.font_size_body, theme.text_secondary());
-        ui.add_sized(wide, egui::DragValue::new(&mut nth).range(first..=last).speed(0.1)).labelled_by(label.id).hint("home_map.home_n_hint");
+        ui.add_sized(wide, egui::DragValue::new(&mut nth).range(1..=last).speed(0.1)).labelled_by(label.id).hint("home_map.home_n_hint");
     });
     if to != a {
         map.pick(to, still, now);
     } else if let Some(i) = (nth != was).then(|| ring.plan.home_numbered(nth)).flatten() {
         map.choose(i, still, now);
+    }
+    if let Some((i, words)) = instead {
+        if Button::secondary(&words).hint("home_map.nearest_number_hint").show(ui, theme) {
+            map.choose(i, still, now);
+        }
     }
     ui.horizontal_wrapped(|ui| {
         if Button::secondary(t("home_map.prev_free")).disabled(full).hint("home_map.prev_free_hint").show(ui, theme) {
@@ -686,7 +737,7 @@ fn home_row(ui: &mut Ui, theme: &Theme, address: &str, walk: &str, on: bool) -> 
 
 /// What the colours mean, and that the map never says who lives where.
 fn key_card(ui: &mut Ui, theme: &Theme, map: &HomeMap) {
-    let shut = map.ring.as_ref().is_some_and(|r| r.st.contains(&Standing::Shut));
+    let some = |s: Standing| map.ring.as_ref().is_some_and(|r| r.st.contains(&s));
     line(ui, t("home_map.key"), theme.font_size_heading, theme.text_strong());
     let rows = [
         (t("home_map.key_free"), theme.map_home_free(), Mark::Dot),
@@ -696,10 +747,12 @@ fn key_card(ui: &mut Ui, theme: &Theme, map: &HomeMap) {
         (paint::kind_word(b'c'), theme.map_home_shared(), Mark::Dot),
         (paint::kind_word(b's'), theme.map_reference(), Mark::Dot),
         (t("home_map.key_line"), theme.map_home_street(), Mark::Line),
-        (t("home_map.key_shut"), theme.map_label_minor(), Mark::Dot),
-    ];
+    ]
+    .into_iter()
+    .chain(some(Standing::Prize).then(|| (t("home_map.key_prize"), theme.map_home_taken(), Mark::Diamond)))
+    .chain(some(Standing::Shut).then(|| (t("home_map.key_shut"), theme.map_label_minor(), Mark::Dot)));
     ui.columns(2, |cols| {
-        for (n, (word, colour, mark)) in rows.into_iter().take(if shut { 8 } else { 7 }).enumerate() {
+        for (n, (word, colour, mark)) in rows.enumerate() {
             cols[n % 2].horizontal_top(|ui| {
                 let (r, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_body * 1.3), Sense::hover());
                 key_mark(ui, theme, r.center(), colour, mark);
@@ -718,6 +771,7 @@ fn key_card(ui: &mut Ui, theme: &Theme, map: &HomeMap) {
 enum Mark {
     Dot,
     Square,
+    Diamond,
     Ring,
     Line,
 }
@@ -727,6 +781,7 @@ fn key_mark(ui: &Ui, theme: &Theme, at: egui::Pos2, colour: Color32, mark: Mark)
     match mark {
         Mark::Dot => _ = p.circle_filled(at, 4.5, colour),
         Mark::Square => _ = p.rect_filled(Rect::from_center_size(at, Vec2::splat(10.0)), 0.0, colour),
+        Mark::Diamond => _ = p.add(paint::diamond(at, 7.0, colour)),
         Mark::Ring => {
             p.circle_filled(at, 3.0, theme.map_label());
             p.circle_stroke(at, 7.0, egui::Stroke::new(2.0_f32, colour));

@@ -12,14 +12,13 @@
 (
     // THE EIGHT STREETS WITH A TOWN CENTRE, Main Street among them, which run along the ship: 11.5 m wide, counted round
     // the ring the way the homes go up. A sidewalk on both sides, because gates and doors open onto it from both; a
-    // planted strip beside each, where the lamps stand; and a road of two lanes, with a line down its middle. The
-    // curbs and the line are pale stone, flush with the ground, so nothing on wheels or feet meets a step.
+    // planted strip beside each, where the lamps stand; and a road of two lanes. The curbs are pale
+    // stone, flush with the ground, so nothing on wheels or feet meets a step. What is painted on the road, a line down
+    // its middle too, is no band.
     town_avenues: [
         (to_m: 2.0, look: "street_sidewalk"),
         (to_m: 2.85, look: "street_strip", open: "street_sidewalk"),
         (to_m: 3.0, look: "street_curb"),
-        (to_m: 5.7, look: "street_road"),
-        (to_m: 5.8, look: "street_curb"),
         (to_m: 8.5, look: "street_road"),
         (to_m: 8.65, look: "street_curb"),
         (to_m: 9.5, look: "street_strip", open: "street_sidewalk"),
@@ -31,8 +30,6 @@
         (to_m: 1.5, look: "street_sidewalk"),
         (to_m: 1.85, look: "street_strip", open: "street_sidewalk"),
         (to_m: 2.0, look: "street_curb"),
-        (to_m: 3.7, look: "street_road"),
-        (to_m: 3.8, look: "street_curb"),
         (to_m: 5.5, look: "street_road"),
         (to_m: 5.65, look: "street_curb"),
         (to_m: 6.0, look: "street_strip", open: "street_sidewalk"),

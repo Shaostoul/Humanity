@@ -352,10 +352,12 @@ switch on). The three files that decide how your ship is built and drawn, `gen_r
 - **`data/marks/paths.ron`**: what lies on those streets: the glowing stones, the painted lines, the colored lines that
   show the way, the grass and the chalk drawings. Its places are metres across the same streets, so when you make a
   sidewalk or a road wider, move them with it.
+- **`data/ship/house_sign.ron`**: the board with the house number by every gate: where it stands, how big it is, what
+  its two lines say, and the shapes of its letters, stroke by stroke. Add a letter and the lines can use it.
 
 The world ship's order, `gen_rules.ron`, and `world_ship` in `drums.ron` make the ship
 itself, so the warning in Part 3 holds for them: a changed ship cannot join a server whose ship is
-different. How the ship is drawn (`looks.ron`, `streets.ron`, `street_lamps.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
+different. How the ship is drawn (`looks.ron`, `streets.ron`, `street_lamps.ron`, `house_sign.ron`, and `drums.ron`'s `lineup`, `patches`, `far_plots`,
 `members` and `materials`) is not part of that check.
 
 ## Seeing it in the game

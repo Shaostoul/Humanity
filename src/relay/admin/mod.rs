@@ -392,6 +392,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("homes.set", |s, c, i| boxed(homes::set(s, c, i))),
     ("homes.hold", |s, c, i| boxed(homes::hold(s, c, i))),
     ("homes.aside", |s, c, i| boxed(homes::aside(s, c, i))),
+    ("homes.start_over", |s, c, i| boxed(homes::start_over(s, c, i))),
     ("line.status", |s, c, i| boxed(world_line::status(s, c, i))),
     ("line.set", |s, c, i| boxed(world_line::set(s, c, i))),
     ("log.recent", |s, c, i| boxed(log_recent(s, c, i))),

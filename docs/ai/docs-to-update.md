@@ -68,6 +68,12 @@ one and from its own street where it does not, and Find names it by its address:
 the guides ship-and-home.md and how_big_a_ring_can_be.md, FEATURES.md. The mothership's master plan and ship-animals.md are the fleet
 design's own to update. Nothing known out of date.
 
+### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
+
+What a person sees: when you both follow each other you are friends, with nothing to accept, whoever followed first. Pressing
+Follow or Add on somebody whose contact request is waiting counts as Accept. A request from somebody you do not follow is still listed
+under Requests. Updated in the commit: the design. Left: any guide that says you must accept somebody you already follow.
+
 ### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
 
 What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its
@@ -486,15 +492,24 @@ refused past five. When every home on the ship is taken, the home of whoever sta
 to the next person who asks; where the owner allows it, somebody in the shared world can bring a friend ahead of the
 line (a button on the friend's card). The things on such a home are kept and put up again on the next home of theirs. For whoever runs
 a server, three new parts of Server Settings in both apps and two new numbers: Line for the shared world, Traffic this month (the host's
-allowance has to be typed in), Homes of people who stay away, and the new accounts an hour under Flood defense; System health there says how far behind the
+allowance has to be typed in), Homes on the ship, and the new accounts an hour under Flood defense; System health there says how far behind the
 slowest connection is. Data files:
 `data/server/world_line.ron`, `traffic.ron` and `homes.ron`. Updated in the commits: flood-defense.md,
 ship-homes-and-logistics.md (question 19), tor-onion-service.md, storage.md, FEATURES.md, the retention document.
 Out of date: `docs/admin/SELF-HOSTING.md` and the server guides name none of these settings; the play guides do not
-say that there is a line, nor that a home can go to somebody else after a month away. Nor does a guide say that a server's owner
-can hold a home for one person (Homes held for somebody, in the same part of Server Settings), or that homes are given out from the
-first town hall outward, that every home has a number (shown on the map of homes, which finds a home by it), or that numbers
-can be kept aside for the owner to give (Home numbers kept aside).
+say that there is a line, nor that a home can go to somebody else after a month away. The homes' numbers and holds have the entry
+below.
+
+### 2026-12-25, home numbers, homes held for somebody, and homes not open yet (ship-homes-and-logistics.md questions 19 and 20)
+
+What a person sees: every home has a number on its ring, 1 the nearest to the first town hall, on the map of homes (type a number and
+it shows that home, with the nearest free number beside one that is taken) and on a board by its front walk. A new server gives nobody
+a home until its owner opens them (Server Settings, Homes on the ship); people are guests until then. The owner can hold a home for one
+person, who may move there at any time, and keep numbers aside as gifts and prizes, which the map says; before homes are open,
+"Let every home go" (All actions) frees those given out so far, with what stood on them kept. The first time homes are open their
+numbers are written down and never change again. Data files: `data/server/homes.ron`, `data/ship/house_sign.ron`. Updated in the
+commits: ship-homes-and-logistics.md, FEATURES.md, ship-and-home.md. Out of date: the server guides and the play guides say none of
+this; `data/help/topics.json` has no line on choosing a home by its number.
 
 ### 2026-12-23, Everything at its best, and new packs by themselves (graphics-settings.md)
 

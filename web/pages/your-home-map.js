@@ -47,6 +47,8 @@
   let askedHome = true;
   /** What was taken in the last seven days. */
   let grown = {};
+  /** The home held for this person, which they do not live in, or -1; and whether homes are not open yet. */
+  let held = -1, closed = false;
   /** Whether the server has said which home is this person's, and whether they have picked one on the map. */
   let own = false, picked = false;
   /** The signed-in socket (/shared/relay-session.js), and when the map was last asked for. */
@@ -131,7 +133,8 @@
     at.placeSay.setAttribute('role', 'status');
     at.placeNote = el('p', 'game-note');
     at.placeKey = noKeyPart();
-    c.append(said, at.placeNote, row, at.placeSay, at.placeKey);
+    at.toHeld = button('find_held', 'secondary', () => { if (held >= 0) { choose(held); goTo(Math.max(M.STREETS, Math.round(view.z))); } });
+    c.append(said, at.toHeld, at.placeNote, row, at.placeSay, at.placeKey);
     return c;
   }
 
@@ -149,6 +152,7 @@
     at.address = el('h3', 'home-map-address');
     at.nthWords = el('p', 'home-map-line');
     at.nthWords.title = T('home_n_hint');
+    at.nthNote = el('p', 'game-note', T('numbers_may_change'));
     at.state = el('p', 'home-map-state');
     at.walk = el('p', 'home-map-line');
     at.live = button('live_here', 'primary', liveHere);
@@ -158,7 +162,7 @@
     // How long any home is kept: the rule alone, never that somebody is away (the app's chosen_card).
     at.held = el('p', 'game-note', T('held'));
     at.nokey = noKeyPart();
-    c.append(at.address, at.nthWords, at.state, at.walk, at.live, at.say, at.note, at.held, at.nokey);
+    c.append(at.address, at.nthWords, at.nthNote, at.state, at.walk, at.live, at.say, at.note, at.held, at.nokey);
     // What is picked, said aloud as it changes.
     at.aloud = el('p', 'home-map-aloud');
     at.aloud.setAttribute('aria-live', 'polite');
@@ -190,6 +194,9 @@
     at.nth.addEventListener('change', () => show(plan ? M.homeNumbered(plan, Math.round(+at.nth.value)) : -1));
     at.street.addEventListener('change', go);
     at.number.addEventListener('change', go);
+    // Whoever asks for a number that is not to be had is shown it all the same, and the free one nearest to it.
+    at.instead = button('nearest_number', 'secondary', () => show(plan ? nearNumber() : -1), '');
+    c.appendChild(at.instead);
     const step = el('div', 'home-map-steps');
     at.steps = [button('prev_free', 'secondary', () => nextFree(-1)), button('next_free', 'secondary', () => nextFree(1))];
     step.append(...at.steps);
@@ -210,10 +217,11 @@
     c.appendChild(el('h3', 'game-card-title', T('key')));
     const list = el('ul');
     const places = { park: 'p', commons: 'c', way: 's' };
-    ['free', 'taken', 'mine', 'park', 'commons', 'way', 'line', 'shut'].forEach((k) => {
+    ['free', 'taken', 'mine', 'park', 'commons', 'way', 'line', 'prize', 'shut'].forEach((k) => {
       const li = el('li', 'key-' + k, places[k] ? kind(places[k]) : T('key_' + k));
       list.appendChild(li);
       if (k === 'shut') at.keyShut = li;
+      if (k === 'prize') at.keyPrize = li;
     });
     c.append(list, el('p', 'game-note', T('private')));
     const keys = el('p', 'game-note home-map-keys', T('keyboard'));
@@ -225,7 +233,13 @@
   // ── What is picked ──────────────────────────────────────────────────────────
 
   const addressWords = (i) => T('address', M.address(plan, i));
-  const stateKey = (i) => ({ [M.FREE]: 'state_free', [M.TAKEN]: 'state_taken', [M.MINE]: 'state_mine', [M.SHUT]: 'state_shut' })[st[i]];
+  /** The same with its number: "2 Street 18, home 1". */
+  const homeWords = (i) => T(plan.ring ? 'address_ring_home' : 'address_home', { address: addressWords(i), ring: plan.ring + 1, n: M.homeNumber(plan, i) });
+  const stateKey = (i) => ({ [M.FREE]: 'state_free', [M.TAKEN]: 'state_taken', [M.MINE]: 'state_mine', [M.SHUT]: 'state_shut', [M.PRIZE]: 'state_prize', [M.NEVER]: 'state_never' })[st[i]];
+  /** Whether this person may move to home `i`: a free one, and while homes are not open only the one held for them. */
+  const canHave = (i) => st[i] === M.FREE && (!closed || i === held);
+  /** The free home whose number is nearest to the picked one's, or -1. */
+  const nearNumber = () => M.nearestFreeNumber(plan, st, M.homeNumber(plan, chosen));
 
   /** Pick home `i`; `stay` leaves the view where it is unless the home is out of it. */
   function choose(i) {
@@ -267,9 +281,11 @@
     const free = M.count(st, M.FREE), homes = free + M.count(st, M.TAKEN) + M.count(st, M.MINE);
     const signed = !!session && session.state.status === 'bound', noKey = !session || session.state.status === 'no_identity';
     // Until the server has said which home is theirs, somebody signing in is told nothing of where they live.
-    const o = own || noKey ? M.offer(room, mine >= 0, free) : { says: null, can: [] };
-    put(at.where, !o.says ? '' : T(o.says, { address: mine >= 0 ? addressWords(mine) : '', n: many(room ? room.number : 0) }));
-    put(at.better, o.better ? T(o.better) : '');
+    const o = own || noKey ? M.offer(room, mine >= 0, free, held >= 0, closed) : { says: null, can: [] };
+    const words = (key) => (key ? T(key, { address: mine >= 0 ? homeWords(mine) : '', held: held >= 0 ? homeWords(held) : '', n: many(room ? room.number : 0) }) : '');
+    put(at.where, words(o.says));
+    put(at.better, words(o.better));
+    at.toHeld.hidden = held < 0;
     put(at.placeNote, o.note ? T(o.note) : '');
     for (const [key, b] of Object.entries(at.can)) { b.hidden = !o.can.includes(key); b.disabled = busy || !signed; }
     at.offers.hidden = noKey || !o.can.length;
@@ -283,19 +299,25 @@
     put(at.growth, fresh.length ? T('growth', { what: fresh.join(' \u00b7 ') }) : '');
     at.steps.forEach((b) => { b.disabled = free === 0; });
     at.keyShut.hidden = M.count(st, M.SHUT) === 0;
+    at.keyPrize.hidden = M.count(st, M.PRIZE) === 0;
     if (chosen < 0) return;
-    const a = M.address(plan, chosen), wait = waitSeconds(), is = st[chosen];
+    const a = M.address(plan, chosen), wait = waitSeconds(), is = st[chosen], can = canHave(chosen);
+    const instead = is === M.FREE || is === M.MINE ? -1 : nearNumber();
+    at.instead.hidden = instead < 0;
+    if (instead >= 0) at.instead.textContent = T('nearest_number', { n: M.homeNumber(plan, instead) });
+    at.nthNote.hidden = !closed || plan.fixed;
     at.address.textContent = addressWords(chosen);
     at.nthWords.textContent = T('home_n', { n: M.homeNumber(plan, chosen) });
     at.state.textContent = T(stateKey(chosen));
     at.state.dataset.state = stateKey(chosen).slice(6);
     at.walk.textContent = i18n.tn('home_map.walk', M.walkMinutes(plan, chosen));
-    at.live.hidden = is !== M.FREE || noKey;
+    at.live.hidden = !can || noKey;
     at.live.disabled = busy || wait > 0 || !signed;
-    at.note.textContent = wait > 0 ? i18n.tn('home_map.wait', wait) : T(mine >= 0 ? 'move_note' : 'first_note');
-    at.note.hidden = noKey || !(is === M.FREE || is === M.MINE);
-    at.held.hidden = at.note.hidden;
-    at.nokey.hidden = !noKey || is !== M.FREE;
+    const notYet = is === M.FREE && !can;
+    at.note.textContent = notYet ? T('not_open') : wait > 0 ? i18n.tn('home_map.wait', wait) : T(mine >= 0 ? 'move_note' : 'first_note');
+    at.note.hidden = !notYet && (noKey || !(can || is === M.MINE));
+    at.held.hidden = notYet || at.note.hidden;
+    at.nokey.hidden = !noKey || !can;
     at.street.max = plan.streets; at.number.max = plan.numbers;
     at.street.value = a.street; at.number.value = a.number; at.nth.value = M.homeNumber(plan, chosen);
     const listed = M.freeOnStreet(plan, st, a.street, a.number, LISTED);
@@ -485,8 +507,9 @@
   function readMap(m) {
     if (!m || typeof m !== 'object' || typeof m.kinds !== 'string' || !Array.isArray(m.squares) || !m.squares.length) return null;
     const over = ['rows', 'cols', 'block', 'along_m', 'around_m', 'path_m'].every((k) => Number.isFinite(m[k]) && m[k] > 0);
-    const hall = Array.isArray(m.hall_m) && m.hall_m.length === 2 && m.hall_m.every(Number.isFinite) && Number.isInteger(m.homes_before) && m.homes_before >= 0;
-    return over && hall && Number.isFinite(m.cross_m) && m.kinds.length === m.rows * m.cols && m.squares.every((q) => Array.isArray(q) && q[0] >= 0 && q[0] < m.rows && q[1] >= 0 && q[1] < m.cols) ? m : null;
+    const hall = Array.isArray(m.hall_m) && m.hall_m.length === 2 && m.hall_m.every(Number.isFinite);
+    const written = m.written === undefined || (Array.isArray(m.written) && m.written.length === m.kinds.length && m.written.every((v) => Number.isInteger(v) && v >= 0));
+    return over && hall && written && Number.isFinite(m.cross_m) && m.kinds.length === m.rows * m.cols && m.squares.every((q) => Array.isArray(q) && q[0] >= 0 && q[0] < m.rows && q[1] >= 0 && q[1] < m.cols) ? m : null;
   }
 
   /** A whole number of the server's, or 0. */
@@ -499,20 +522,22 @@
 
   /**
    * The server's answer: the map when it was asked for, this person's home, and what the last ask came to.
-   * `open`: it is what anybody may read, so it knows nothing of this person.
+   * `anybody`: it is what anybody may read, so it knows nothing of this person.
    */
-  function take(msg, open) {
+  function take(msg, anybody) {
     const m = readMap(msg.map), first = !plan;
     if (m) plan = M.makePlan(m);
     if (!plan) return;
     // Two refusals say nothing of a home, so what is shown stays (home_plots.rs refused_alone).
     if (msg.refused !== 'again' && msg.refused !== 'no_ship') {
       mine = msg.plot ? M.plotOfId(plan, msg.plot.id) : -1;
+      held = M.plotOfId(plan, msg.held_for_you);
+      closed = msg.open === false;
       room = readRoom(msg.room);
       waitUntil = Date.now() + (msg.wait_s > 0 ? msg.wait_s : 0) * 1000;
       grown = Object.fromEntries(['homes', 'bunks', 'waiting'].map((k) => [k, n((msg.new_7_days || {})[k])]));
     }
-    own = own || !open;
+    own = own || !anybody;
     st = M.states(plan, mine);
     // The map comes by itself once a minute; a move's answer says that it moved, or why not.
     if (busy && (msg.moved === true || msg.refused || !askedHome)) {
@@ -520,9 +545,9 @@
       // The seconds left count down in the card's note, so that refusal is only spoken.
       if (msg.refused === 'too_soon') { say(''); at.aloud.textContent = refusedWords(msg); }
       else if (msg.refused) say(refusedWords(msg), 'no');
-      else say(askedHome ? T('moved', { address: addressWords(mine) }) : '', 'yes');
+      else say(askedHome ? T('moved', { address: homeWords(mine) }) : '', 'yes');
     }
-    if (chosen < 0 || (!picked && mine >= 0)) chosen = mine >= 0 ? mine : M.nearestSquare(plan, st);
+    if (chosen < 0 || (!picked && Math.max(mine, held) >= 0)) chosen = mine >= 0 ? mine : held >= 0 ? held : M.nearestSquare(plan, st);
     box.hidden = false;
     if (first) { look = colours(); size(); tip(); }
     paintWords();
@@ -541,7 +566,7 @@
   /** Why the server did not do it, in this site's words; one it has no words for as the server says it. */
   function refusedWords(msg) {
     if (msg.refused === 'too_soon') return i18n.tn('where_you_live.refused_too_soon', Math.max(1, waitSeconds()));
-    if (['not_a_home', 'taken', 'no_ship', 'full', 'home_free', 'no_bunk', 'bunk_free'].includes(msg.refused)) return i18n.t('where_you_live.refused_' + msg.refused);
+    if (['not_a_home', 'not_open', 'taken', 'no_ship', 'full', 'home_free', 'no_bunk', 'bunk_free'].includes(msg.refused)) return i18n.t('where_you_live.refused_' + msg.refused);
     return msg.refused !== 'again' && typeof msg.message === 'string' && msg.message ? msg.message : i18n.t('where_you_live.refused_again');
   }
 
@@ -553,7 +578,7 @@
   }
 
   function liveHere() {
-    if (chosen < 0 || st[chosen] !== M.FREE) return;
+    if (chosen < 0 || !canHave(chosen)) return;
     ask({ type: 'game_move_home', plot: M.idOf(plan, chosen) });
   }
 

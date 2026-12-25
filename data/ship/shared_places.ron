@@ -80,7 +80,7 @@
 // asked "is that intentional?": it was not). Room lighting takes the roof above to be
 // `roof_material`'s, the band's glass. The town hall's rooms have a roof of their own over them, slabs
 // on their walls (`floors`), as the homestead's house has. `finishes` names what lies on those slabs, options of
-// data/homes/finishes.ron by choice: sedum on the town hall, steel vaults over the mall, timber shingles on the
+// data/homes/finishes.ron by choice: sedum on the town hall over walls of brick, steel vaults over the mall, timber shingles on the
 // Commons and solar tiles on the South Commons.
 //
 // Materials: 0 = grid, 1 = steel/metal, 2 = concrete, 3 = wood, 4 = glass.
@@ -363,7 +363,7 @@
                     shell_material: 1,
                     roof_material: 4,
                     open_roof: true,
-                    finishes: {"roof": "green_roof", "tint": "bone"},
+                    finishes: {"roof": "green_roof", "tint": "bone", "walls": "brick_slips"},
                     open_shell: [
                         // Main Street's side: the town hall's own wall, then the square, open its whole
                         // length onto Main Street.
