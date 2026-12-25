@@ -2501,7 +2501,7 @@ pub(crate) fn draw_people(
             *away_s = 0.0;
             let garments = lib.dress_for(bi, p.wearer, figure_seed(p.key), &p.dress, &model_of);
             let plates = lib.plates_for(&p.dress, &model_of);
-            let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, plates: &plates, covers: rt.covers_on, soles: rt.soles_on };
+            let inputs = humanity_animation::PersonInputs { shape: &weights, detail: &p.detail, garments: &garments, plates: &plates, covers: rt.covers_on, soles: rt.soles_on, stands: true };
             let key = humanity_animation::look::look_key(bi, &inputs);
             own_key = Some(key);
             // A build that finished on its worker comes onto the GPU (even if their look moved on
@@ -2549,7 +2549,7 @@ pub(crate) fn draw_people(
                 let spawned = std::thread::Builder::new().name("look-build".into()).spawn(move || {
                     let body = &job_lib.bodies[bi];
                     let (Some(look), Some(base)) = (job_lib.look.as_ref(), body.base.as_ref()) else { return };
-                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles };
+                    let inputs = humanity_animation::PersonInputs { shape: &job_shape, detail: &job_detail, garments: &job_garments, plates: &job_plates, covers, soles, stands: true };
                     let t0 = std::time::Instant::now();
                     let mesh = humanity_animation::look::build_person(body, base, look, &job_lib.humanoid, &inputs, key);
                     let _ = tx.send((mesh, t0.elapsed().as_secs_f32() * 1000.0));
