@@ -325,7 +325,7 @@ fn a_number_that_is_not_to_be_had_has_the_nearest_free_one_beside_it() {
 }
 
 /// WHILE HOMES ARE NOT OPEN the page says so in place of "Live here", and that the numbers may still change; whoever a home is held for finds it by a
-/// button and can move there. (Seen red with `can_have` true for every free home.)
+/// button and can move there.
 #[test]
 fn a_held_home_can_be_moved_into_while_homes_are_not_open() {
     let mut w = Window::on(Day::First, 1200.0, STREETS);

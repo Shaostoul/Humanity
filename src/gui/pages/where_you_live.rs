@@ -569,7 +569,10 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
             } else {
                 ui.label(RichText::new(t("where_you_live.no_home_here")).strong().color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);
-                if a.open == Some(false) {
+                if let Some(held) = &a.held_for_you {
+                    say(ui, theme, &tf("home_map.held_for_you", &[("held", &humanity_ship::home_cells::home_words(held, None))]), theme.success());
+                    ui.add_space(theme.spacing_xs);
+                } else if a.open == Some(false) {
                     say(ui, theme, t("where_you_live.refused_not_open"), theme.warning());
                     ui.add_space(theme.spacing_xs);
                 }

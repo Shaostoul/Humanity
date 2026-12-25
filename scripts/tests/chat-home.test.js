@@ -150,7 +150,7 @@ function offer(s, free) {
   o.free = free;
   return o;
 }
-function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", open = null, away_days = 0, went = null } = {}) {
+function answer({ plot = null, starts = [], map = null, room = null, new_7_days = null, chose = false, moved = false, wait_s = null, refused = null, message = "", open = null, held_for_you = null, away_days = 0, went = null } = {}) {
   const a = { type: HOME_ANSWER, plot, starts };
   if (map) a.map = map;
   if (room) a.room = room;
@@ -161,6 +161,7 @@ function answer({ plot = null, starts = [], map = null, room = null, new_7_days 
   if (refused) a.refused = refused;
   if (message) a.message = message;
   if (open !== null) a.open = open;
+  if (held_for_you) a.held_for_you = held_for_you;
   if (away_days) a.away_days = away_days;
   if (went) a.went = went;
   return a;
@@ -275,7 +276,7 @@ function rowLines(page, row) { return page.dom.all(row).map((n) => n._text).filt
 // read and shown" (no "Where you live here" line; every test that reads an answer failed with it).
 test("the wire is starts.rs's: ask, choose and read the answer by its own names", () => {
   // The answers here carry exactly the Rust fields, the optional ones only when they say something.
-  const a = answer({ plot: held("c2", "cabin"), starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", open: true, away_days: 30, went: { days: 30, kept: 2 } });
+  const a = answer({ plot: { ...held("c2", "cabin"), number: 7 }, starts: offersOf({ cabin: 15 }), map: { ring: 0 }, room: { bunks: 0 }, new_7_days: { homes: 1 }, chose: true, moved: true, wait_s: 60, refused: "full", message: "x", open: true, held_for_you: "r0-33-0", away_days: 30, went: { days: 30, kept: 2 } });
   assert.deepEqual(Object.keys(a).filter((k) => k !== "type").sort(), Object.keys(FIELDS.HomeAnswer).sort(), "the answer's fields are HomeAnswer's");
   assert.deepEqual(Object.keys(a.went).sort(), Object.keys(rustFields("HomeWent")).sort(), "what became of a home is HomeWent's");
   assert.deepEqual(Object.keys(a.plot).sort(), Object.keys(FIELDS.HeldHome).sort(), "the held home's are HeldHome's");
@@ -329,6 +330,12 @@ test("while homes are not open it says so, counts none as taken, and nothing can
   assert.ok(page.text().includes("Homes on this server are not open yet."));
   assert.ok(!page.text().includes("none free"));
   assert.ok(page.chooseButtons().length > 0 && page.chooseButtons().every((b) => b.disabled));
+  // One held for this person is theirs all the same.
+  page.answer(answer({ starts: offersOf({ cabin: 1 }), open: false, held_for_you: "r0-33-0" }));
+  assert.ok(page.text().includes("A home is held for you: 2 Street 18.") && !page.text().includes("not open yet"), page.text());
+  assert.equal(page.chooseButtons().filter((b) => !b.disabled).length, 1);
+  page.answer(answer({ plot: { ...held("r0-33-0", "cabin"), number: 1 }, starts: offersOf({}) }));
+  assert.ok(page.text().includes("2 Street 18, home 1"), page.text());
   page.answer(answer({ starts: offersOf({ cabin: 1 }), open: true }));
   assert.ok(!page.text().includes("not open yet"));
 });

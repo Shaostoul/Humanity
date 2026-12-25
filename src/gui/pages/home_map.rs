@@ -334,7 +334,7 @@ fn place(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) -
     let held = ring.held;
     let o = plan::offer(ring.room.as_ref(), ring.mine.is_some(), count(&ring.st, Standing::Free), held.is_some(), ring.closed);
     let of = |home: Option<usize>| home.map(|i| ring.home_words(i)).unwrap_or_default();
-    let words = |key: &str| tf(key, &[("address", &of(ring.mine)), ("held", &of(held)), ("n", &many(ring.room.map_or(0, |r| r.number)))]);
+    let words = |key: &'static str| tf(key, &[("address", &of(ring.mine)), ("held", &of(held)), ("n", &many(ring.room.map_or(0, |r| r.number)))]);
     let says = words(o.says);
     live(&line(ui, &says, theme.font_size_body, theme.text_primary()));
     if let Some(key) = o.better {

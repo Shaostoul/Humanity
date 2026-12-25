@@ -1267,7 +1267,7 @@ impl GameWorld {
             // Whoever holds one keeps it; while homes are not open a new one goes only to the person it is held for.
             match db.claim_plot(&sp.ship_id, &owner, &all, &super::homes_away::homes_for(self, db, &asked.plot_kind, owner_key)) {
                 Ok(None) => {
-                    not_open = !super::homes_away::Rules::load(db).open;
+                    not_open = !<super::homes_away::Rules as crate::relay::owner_rules::OwnerRules>::load(db).open;
                     full = (!not_open).then(|| asked.id.clone());
                     None
                 }
