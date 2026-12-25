@@ -21,8 +21,8 @@
     name: "Community orchard and allotments",
     default_for: ["park"],
     zone: "park-green",
-    // The whole park in grass and soil (data/ship/looks.ron).
-    floor: Some("soil_on_steel_deck"),
+    // The whole park in mown grass (data/ship/looks.ron, data/ship/lawns.ron).
+    floor: Some("mown_lawn"),
     beds: [
         // The allotments left of the path.
         (machine: "grow_bed", crops: ["bean", "tomato", "lettuce"],

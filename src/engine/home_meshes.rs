@@ -1464,6 +1464,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
     crate::engine::stones::prepare(state);
+    crate::engine::lawns::prepare(state);
     crate::engine::hedges::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
     crate::engine::plot_gardens::far_gardens(state).hash(&mut h);

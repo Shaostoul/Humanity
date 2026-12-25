@@ -61,11 +61,11 @@
         (plant: "lemon", at: (57.5, 51.0), growth: Some(0.9)),
         (plant: "banana", at: (64.0, 51.0), growth: Some(0.85)),
     ],
-    // The four lawns, grass and soil in patches (data/ship/looks.ron).
+    // The four lawns, mown (data/ship/looks.ron; what grows on them is data/ship/lawns.ron).
     ground: [
-        (look: "soil_on_steel_deck", from: (0.6, 0.6), to: (32.6, 24.8)),
-        (look: "soil_on_steel_deck", from: (0.6, 30.2), to: (32.6, 54.4)),
-        (look: "soil_on_steel_deck", from: (45.0, 0.6), to: (67.4, 24.8)),
-        (look: "soil_on_steel_deck", from: (41.4, 30.2), to: (67.4, 54.4)),
+        (look: "mown_lawn", from: (0.6, 0.6), to: (32.6, 24.8)),
+        (look: "mown_lawn", from: (0.6, 30.2), to: (32.6, 54.4)),
+        (look: "mown_lawn", from: (45.0, 0.6), to: (67.4, 24.8)),
+        (look: "mown_lawn", from: (41.4, 30.2), to: (67.4, 54.4)),
     ],
 )

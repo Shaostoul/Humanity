@@ -25,14 +25,14 @@
         (plant: "orange", at: (26.0, 27.5), growth: Some(0.85)),
         (plant: "apple", at: (26.0, 44.0), growth: Some(0.9)),
     ],
-    // The ground: soil in each planter, 7 cm under its rim (`height`, metres over the floor); the
+    // The ground: a flower bed in each planter (data/ship/lawns.ron), 7 cm under its rim (`height`, metres over the floor); the
     // square round them stays paved.
     ground: [
-        (look: "soil_on_steel_deck", from: (11.4, 9.4), to: (14.6, 12.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (11.4, 25.9), to: (14.6, 29.1), height: 0.38),
-        (look: "soil_on_steel_deck", from: (11.4, 42.4), to: (14.6, 45.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (24.4, 9.4), to: (27.6, 12.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (24.4, 25.9), to: (27.6, 29.1), height: 0.38),
-        (look: "soil_on_steel_deck", from: (24.4, 42.4), to: (27.6, 45.6), height: 0.38),
+        (look: "flower_bed", from: (11.4, 9.4), to: (14.6, 12.6), height: 0.38),
+        (look: "flower_bed", from: (11.4, 25.9), to: (14.6, 29.1), height: 0.38),
+        (look: "flower_bed", from: (11.4, 42.4), to: (14.6, 45.6), height: 0.38),
+        (look: "flower_bed", from: (24.4, 9.4), to: (27.6, 12.6), height: 0.38),
+        (look: "flower_bed", from: (24.4, 25.9), to: (27.6, 29.1), height: 0.38),
+        (look: "flower_bed", from: (24.4, 42.4), to: (27.6, 45.6), height: 0.38),
     ],
 )

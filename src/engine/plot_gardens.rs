@@ -777,6 +777,8 @@ pub(crate) struct WorkedOut {
     every: BTreeSet<Garden>,
     /// Each look's ground, its mesh whole and in the plates' parts (`PlateParts::cut`).
     ground: Vec<(String, Mesh, Vec<(i64, Mesh)>)>,
+    /// The grass and the flowers that grow on it (`lawns::growing`).
+    lawns: Option<crate::engine::lawns::Lay>,
     looks: Result<ShipLooks, String>,
 }
 
@@ -791,12 +793,14 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
     let made = |(look, (v, i)): (String, (Vec<Vertex>, Vec<u32>))| {
         (look, Mesh::from_vertices(device, &v, &i), PlateParts::cut(device, ship.floor.as_ref(), &v, &i))
     };
+    let (ground, looks) = (ground_meshes(ship, &all, &plans), ShipLooks::load(data_dir));
     WorkedOut {
         built_from: (view, rooms_key(ship, &plans)),
         own_zone,
         every: gardens_of_kinds(ship, data_dir),
-        ground: ground_meshes(ship, &all, &plans).into_iter().map(made).collect(),
-        looks: ShipLooks::load(data_dir),
+        lawns: crate::engine::lawns::growing(&ground, looks.as_ref().ok(), data_dir),
+        ground: ground.into_iter().map(made).collect(),
+        looks,
         plans,
     }
 }
@@ -812,6 +816,7 @@ fn prepare_planted(state: &mut EngineState) {
             g.plans.clear();
             g.own_zone = None;
         });
+        crate::engine::lawns::lay(None);
         return;
     };
     let Some(view) = state.surroundings.view(&state.gui_state.build) else { return };
@@ -831,7 +836,8 @@ fn prepare_planted(state: &mut EngineState) {
 /// `again`: every garden's lone plants are read again, and their pictures' stands with them; else only those of a garden not
 /// met before, since which homes stand changes no garden.
 pub(crate) fn plant(state: &mut EngineState, made: WorkedOut, again: bool) {
-    let WorkedOut { built_from, plans, own_zone, every, ground, looks } = made;
+    let WorkedOut { built_from, plans, own_zone, every, ground, lawns, looks } = made;
+    crate::engine::lawns::lay(lawns);
     // Each garden's lone plants, once a garden whatever the plots it is dealt, as its far job draws
     // them (`lone_plants`).
     let known: BTreeSet<Garden> = PLANTED.with(|g| if again { BTreeSet::new() } else { g.borrow().lone.keys().cloned().collect() });
@@ -1880,7 +1886,7 @@ mod tests {
         let media = humanity_systems::grow_machines::load_grow_media(&data());
         let trees = plan_beds(&data(), &garden, &media);
         assert!(trees.len() >= 6, "the square's trees: {trees:?}");
-        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans).remove("soil_on_steel_deck").expect("soil").0;
+        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans).remove("flower_bed").expect("the planters' beds").0;
         for t in &trees {
             assert!(t.pos.y > 0.2, "the {:?} at {:?} stands on its planter's soil, not on the paving", t.crop, t.pos);
             let at = corner + t.pos;

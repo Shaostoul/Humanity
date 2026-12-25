@@ -474,6 +474,8 @@ pub mod plot_gardens;
 pub mod hedges;
 /// The dry-stone walls' stones, drawn one by one round the eye.
 pub mod stones;
+/// The grass and the flowers of the gardens' and shared places' grounds, round the eye.
+pub mod lawns;
 /// Settings > Graphics > Furniture detail (2026-11-09), the engine's half: the per-frame rebuild of
 /// the home's bodies when the level or the model packs change (the levels are gui::furniture_detail).
 pub mod furniture_detail;

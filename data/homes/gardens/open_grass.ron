@@ -9,5 +9,5 @@
     name: "Open grass",
     default_for: ["homestead"],
     zone: "room-grass",
-    floor: Some("soil_on_steel_deck"),
+    floor: Some("mown_lawn"),
 )

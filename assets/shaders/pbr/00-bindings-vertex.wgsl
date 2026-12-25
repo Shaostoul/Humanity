@@ -1547,6 +1547,7 @@ fn sea_cell_m(own_m: f32, mark: f32) -> f32 {
 // last frame's (camera.taa.w) for the motion target. Reads vs_model()/vs_rot(), so it is called
 // from vs_main only.
 fn wind_displace(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, wind_class: f32, t: f32) -> vec3<f32> {
+    if (is_lawn()) { return lawn_sway(vpos, t); }
     // ── PER-MESH HEIGHT NORMALISATION (v0.1089) ──────────────────────
     // Everything below is written in METRES, and the cantilever profile
     // `hn` divides by a 12 m reference. Object-space height is metres for
@@ -1727,6 +1728,34 @@ fn wind_displace(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, 
     return wind_pos;
 }
 
+// Blades of grass, or flowers, that stand in patches (engine/lawns.rs): of the grass's type, each patch a copy of its
+// mesh and not one tuft of the planet's.
+fn is_lawn() -> bool {
+    return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;
+}
+
+// Where the wind bends a patch's vertex to at clock `t`, in the patch's own measures. The patch stands one high and is
+// stretched to its height, so a vertex's own height says how far up its blade it is: the tip goes the farthest, the
+// foot stays. The gusts run over the lawn as they do over the planet's grass (`wind_displace`, whose numbers these are).
+fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+    var wind = camera.light7_cone_inner;
+    if (dot(wind.xyz, wind.xyz) < 0.25 || wind.w <= 0.0) { wind = vec4<f32>(0.86, 0.0, 0.32, 4.0); }
+    let up_m = vs_model()[1].xyz;
+    let tall = max(length(up_m), 1.0e-3);
+    let up = up_m / tall;
+    let blows = wind.xyz - up * dot(wind.xyz, up);
+    let way = blows / max(length(blows), 1.0e-3);
+    let at = (vs_model() * vec4<f32>(vpos.x, 0.0, vpos.z, 1.0)).xyz;
+    let k = 6.283185307 / 64.0;
+    let gust = 0.65 + 0.35 * sin(k * (at.x * 2.0 + at.z) - 2.236 * k * wind.w * t);
+    let ripple = sin(t * (1.9 + 0.06 * wind.w) + k * (at.x * 37.0 + at.z * 29.0));
+    let lean = min(6.0e-3 * wind.w * wind.w, 0.7);
+    let over = (lean + (0.05 + 0.5 * lean) * ripple) * gust * vpos.y * vpos.y;
+    let moved = (way * over - up * (0.5 * over * over)) * tall;
+    // The rotation of a copy goes by the inverse of its stretch, so turned round it takes the world back to the patch.
+    return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
+}
+
 // A lake's sheet: of the sea's type, flat, and no part of the ball of the sea (93-lakes.wgsl).
 fn is_lake() -> bool {
     return material.params.w > 0.5;
@@ -1760,7 +1789,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // instance is: rotate Y onto the local radial up, spin by yaw, scale by
     // the height it stands at, translate to its base. Assembled here as a
     // matrix so the wind + normal code below is shared verbatim with trees.
-    let is_grass = material.params.z >= 22.5 && material.params.z < 23.5;
+    let is_grass = material.params.z >= 22.5 && material.params.z < 23.5 && !is_lawn();
     if (is_grass) {
         let ground_up = normalize(vertex.inst_up_scale.xyz);
         let scl = max(vertex.inst_up_scale.w, 1.0e-4);
@@ -2027,6 +2056,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     }
     out.uv = vertex.uv;
     out.pack = vertex.uv;
+    // How far up its blade this is (90-fragment-main.wgsl, type 23).
+    if (is_lawn()) { out.uv = vec2<f32>(0.0, vertex.position.y); }
     // inst_data is the terrain-batch variant's per-patch transport. Grass is
     // never drawn through that variant, so for a grass instance the slot
     // carries the per-tiller ALBEDO instead - which is the only per-instance

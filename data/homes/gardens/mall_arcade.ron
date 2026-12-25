@@ -22,13 +22,13 @@
         (plant: "lemon", at: (4.0, 35.5), growth: Some(0.7)),
         (plant: "lemon", at: (4.0, 46.5), growth: Some(0.7)),
     ],
-    // The ground: soil in each planter, 7 cm under its rim (`height`, metres over the floor); the walk
+    // The ground: a flower bed in each planter (data/ship/lawns.ron), 7 cm under its rim (`height`, metres over the floor); the walk
     // round them stays paved.
     ground: [
-        (look: "soil_on_steel_deck", from: (3.3, 1.65), to: (4.7, 3.35), height: 0.38),
-        (look: "soil_on_steel_deck", from: (3.3, 12.65), to: (4.7, 14.35), height: 0.38),
-        (look: "soil_on_steel_deck", from: (3.3, 23.65), to: (4.7, 25.35), height: 0.38),
-        (look: "soil_on_steel_deck", from: (3.3, 34.65), to: (4.7, 36.35), height: 0.38),
-        (look: "soil_on_steel_deck", from: (3.3, 45.65), to: (4.7, 47.35), height: 0.38),
+        (look: "flower_bed", from: (3.3, 1.65), to: (4.7, 3.35), height: 0.38),
+        (look: "flower_bed", from: (3.3, 12.65), to: (4.7, 14.35), height: 0.38),
+        (look: "flower_bed", from: (3.3, 23.65), to: (4.7, 25.35), height: 0.38),
+        (look: "flower_bed", from: (3.3, 34.65), to: (4.7, 36.35), height: 0.38),
+        (look: "flower_bed", from: (3.3, 45.65), to: (4.7, 47.35), height: 0.38),
     ],
 )

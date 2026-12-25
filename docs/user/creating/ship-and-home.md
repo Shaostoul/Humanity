@@ -227,7 +227,8 @@ own on the ring, copy a plan file, change it, and add a line with its file name 
   every plot of the kind.
 - `zone`: the room the garden fills; every bed and plant stands inside it.
 - `floor`: what that whole room is laid in, whatever its shape: a row of `data/ship/looks.ron`, such
-  as `soil_on_steel_deck`, grass and soil. To see the garden in another look, name another row.
+  as `mown_lawn`, `meadow`, `flower_bed`, or `soil_on_steel_deck` for bare earth and grass. To see the garden in
+  another look, name another row. What grows on it is `data/ship/lawns.ron` (below).
 - `beds`: blocks of soil beds, one line each: `machine` (a soil bed type, such as `grow_bed`),
   `crops` (bed by bed in turn, along x first), `origin` (the first bed's centre), `rows`,
   `cols`, `spacing` (from one bed's centre to the next) and, if you like, `rotation` in degrees.
@@ -275,6 +276,18 @@ homes around you are drawn again when you save either one:
   how deep the dents, how many different ones there are, and their colours. Set every `deep_mm` to 0 for smooth
   stones, or `round_mm` to 30 for river stones. Save it while the game runs and the walls near you are
   laid again.
+
+`data/ship/lawns.ron` says what grows on the ground, in the gardens, the parks and the town centre. Save it while the
+game runs and the grass near you grows again.
+
+- `lawns` has a row for each ground, by its name in `data/ship/looks.ron`: how tall its blades are, how many there
+  are and how wide at each distance from you, and its `flowers`, each with how many to a square metre and how wide
+  its drifts are.
+- `flowers` says what each flower looks like: how tall, how wide its head, how many petals and in which colours.
+
+To have a lawn of nothing but poppies, leave one line in `mown_lawn`'s `flowers`:
+`(flower: "poppy", per_m2: 6, drift_m: 5)`. For a new flower, copy a line at the end of the file, change its `id` and its
+numbers, and name it in a lawn. More blades cost more of each frame: twice as many, twice the time.
 
 A design can name its own finish, for the buildings nobody deals one: `finishes: {"roof": "green_roof",
 "tint": "bone"}` in its `body`. What it leaves out stays as the design draws it. The neighbourhood halls (`data/homes/shipped/commons.ron`), the town hall
@@ -694,7 +707,8 @@ materials look draws; the zone colours come from `zone_kinds.ron` instead. The f
 
 - `pattern`, written without quote marks: `Plates` (rows of plates, each row moved half a plate
   along, with seams between), `Grid` (panels in a straight grid with lines between, like glass in
-  frames), `Mottle` (two colours in soft patches, like grass and soil), `Homes` (a `Mottle` with the
+  frames), `Mottle` (two colours in soft patches, like grass and soil), `Lawn` (a `Mottle` with tufts of grass
+  over it, for a ground that `data/ship/lawns.ron` has a row for), `Homes` (a `Mottle` with the
   far homes' pictures over it, for the ring's ground: `drums.ron`'s `far_plots`), `Smooth` (one
   colour, like water or painted steel) or `Void` (not drawn at all, like air). The `fallback` cannot be `Void`.
 - `colour`: red, green and blue, each 0 to 255, for example `(226, 228, 226)`. `second`: the lines'
@@ -730,5 +744,5 @@ under the ribs. Two rows
 for one material are refused like any other mistake.
 
 The gardens on the ring stand on these looks too. A garden plan's `ground` (Part 2b above) names a
-row by its `material`, `soil_on_steel_deck` today, so a row you add here is also a ground you can give
+row by its `material`, such as `mown_lawn`, so a row you add here is also a ground you can give
 a garden.
