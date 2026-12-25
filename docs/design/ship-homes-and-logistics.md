@@ -1531,6 +1531,10 @@ would rather not walk to the square.
 drawing, dark stone with thin inlaid metal and lights for the homes. A polished floor would mirror the lamps over the
 homes, and its reflections cost 0.5 to 1 ms.
 
+**After dark** the map dims with the daylight, from what it is at noon to 40 nits for its brightest line (`after_dark_nits`), and comes
+back with the morning. The lines painted on the streets glow at 16 nits and the square's screens at about 80. Until 2026-12-25 it
+shone as at noon all evening, a white hole beside the lamps (`shines` in `src/renderer/floor_map.rs`).
+
 **What a person can change in Notepad:** the look, the colours, the size, the stone, the hold's seconds and the server's minute, in
 `data/ship/floor_map.ron`. The words are in `data/i18n/en.json`.
 

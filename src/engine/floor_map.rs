@@ -546,7 +546,7 @@ pub(crate) fn push(state: &mut EngineState, out: &mut Vec<RenderObject>) {
         let (ring, row, col) = on_its_ring(&d.rings, k)?;
         Some((cell_id(&d.rings, ring, row, col)?, s))
     });
-    gpu.renderer.floor_map_now(d.face.1, &d.file, Moment { pointed, mist_s: state.floor_map.mist_s });
+    gpu.renderer.floor_map_now(d.face.1, &d.file, Moment { pointed, mist_s: state.floor_map.mist_s, lamps: state.zone_view.lamps_lit });
     for corner in state.floor_map.squares().iter().copied() {
         for (mesh, material) in [d.face, d.parts[0], d.parts[1], d.parts[2]] {
             out.push(RenderObject { position: corner, rotation: Quat::IDENTITY, scale: Vec3::ONE, mesh, material, fade: 0.0 });

@@ -5,6 +5,7 @@
 //! THE COST is the picture's 0.6 MB on the card with the mist's 1.4 MB, and the dots the map covers: no light, no
 //! shadow and no pass of its own. When somebody moves, the picture of plots is made again: a dot a plot round the ring, 304 high.
 
+use super::light::LUX_PER_UNIT;
 use super::model_materials::{colour_levels, halved, mean, Levels};
 use super::Renderer;
 use humanity_core::cosmos::parse_hex_rgb;
@@ -16,6 +17,16 @@ pub const MATERIAL_TYPE_FLOOR_MAP: f32 = 31.0;
 
 /// Empty rows between the picture's parts, so that the smaller copies of one never mix with the next.
 const GAP_ROWS: usize = 8;
+
+/// The light its brightest line gives off by day at a `glow` of 1, in the render's units: the shader's number too.
+const BRIGHTEST: f32 = 1.35;
+
+/// How much of its day's light the map gives off, with the street's lamps `lamps` of the way up (0 by day, 1 after dark): it
+/// falls with the daylight, as the eye opens, to the file's few nits. Without that it is a white hole in the evening's street.
+fn shines(file: &FloorMapFile, lamps: f32) -> f32 {
+    let dark = file.after_dark_nits / (BRIGHTEST * LUX_PER_UNIT);
+    1.0 + (dark - 1.0) * lamps.clamp(0.0, 1.0)
+}
 
 /// What a plot is, as the shader numbers it (`FM_*`), its colour, and the share of its light a whole plot gives off
 /// seen from afar.
@@ -76,6 +87,8 @@ pub struct Moment {
     pub pointed: Option<(f32, f32)>,
     /// The mist's clock, seconds; 0 stands still.
     pub mist_s: f32,
+    /// How far the street's lamps are up, 0 by day to 1 after dark (`Sunline::lamps_at`).
+    pub lamps: f32,
 }
 
 /// A plot's number in the picture of `rings`: its row counted through the rings before it, times the columns, plus its column.
@@ -108,7 +121,12 @@ impl Renderer {
     /// This frame's part of it.
     pub fn floor_map_now(&mut self, idx: usize, file: &FloorMapFile, now: Moment) {
         let (at, strength) = now.pointed.unwrap_or((-1.0, 0.0));
-        self.update_material_params2(idx, [at, strength, now.mist_s, file.mist]);
+        let shines = shines(file, now.lamps);
+        self.update_material_params2(idx, [at, strength, now.mist_s, file.mist * shines]);
+        if let Some(mat) = self.materials.get(idx) {
+            // params.w, after base_color (16 B) and params' other three.
+            self.queue.write_buffer(&mat.buffer, 28, bytemuck::bytes_of(&(file.glow * shines)));
+        }
     }
 }
 
@@ -157,6 +175,28 @@ mod tests {
         assert_eq!(dot(150, 7), [0; 4], "nothing between its parts");
         assert_eq!((cell_id(&rings, 0, 72, 0), cell_id(&rings, 2, 0, 0)), (None, None));
         assert_eq!(p.levels.last().map(Vec::len), Some(4), "with every smaller copy, for afar");
+    }
+
+    /// THE MAP DIMS WITH THE EVENING: as it was drawn by day, down with the daylight, and at the file's few nits after dark, so that
+    /// against the street round it it is never many times what it is at noon.
+    #[test]
+    fn the_map_dims_with_the_evening() {
+        let (file, _) = ship();
+        let day = humanity_ship::sunline::Sunline::load(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("sunline.ron");
+        let nits = |hour: f32| shines(&file, day.lamps_at(hour)) * BRIGHTEST * LUX_PER_UNIT;
+        // What falls on the street: the ship's own light, and the lamps' few lux.
+        let against = |hour: f32| nits(hour) / (day.light_at(hour).lux + 20.0 * day.lamps_at(hour));
+        let noon = BRIGHTEST * LUX_PER_UNIT;
+        assert!((nits(12.0) - noon).abs() < 1.0 && (nits(18.45) - noon).abs() < 1.0, "by day it is as it was drawn");
+        for hour in [19.5, 21.0, 0.0, 5.0] {
+            assert!((nits(hour) - file.after_dark_nits).abs() < 0.5, "{} nits at {hour}", nits(hour));
+        }
+        for minute in 0..=120 {
+            let hour = 18.0 + minute as f32 / 60.0;
+            assert!(against(hour) < against(12.0) * 1.5, "at {hour:.2} it is {:.1} times the street against {:.1} at noon", against(hour), against(12.0));
+        }
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-floor-map.wgsl"));
+        assert!(shader.contains(&format!("light * {BRIGHTEST} * material.params.w")), "the shader's brightest line");
     }
 
     /// The numbers written here and in the shader are the same ones.

@@ -33,9 +33,12 @@
         shaft: "#8F9CAB",
         town: "#FFD98A",
     ),
-    // How brightly the homes, the streets and the mist under them shine, 1 as it was drawn.
+    // How brightly the homes, the streets and the mist under them shine by day, 1 as it was drawn.
     glow: 1.0,
     mist: 1.0,
+    // How bright its brightest line is after dark, in nits; all of it dims with the day's light and comes back with it. The
+    // lines painted on the streets glow at 16, the square's screens at about 80.
+    after_dark_nits: 40.0,
     // How many times stronger the mist is close by, where you stand on the map; 1 is the same as from afar.
     mist_near: 2.5,
     // How far away a plot can be pointed at, in metres, and how long the key is held down to move there.

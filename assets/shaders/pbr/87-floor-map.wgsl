@@ -23,8 +23,8 @@
 //                    cross paths apart the tram lines run, how many plots lie between two, and how much
 //                    stronger the mist is round your feet, in 16ths
 // Material: base_color a plot's metres along, a street's, a plot's round and a cross path's;
-// params.x the map's metres in a ship metre; params2 the pointed plot (row x columns + column,
-// or -1), the pointing's strength, the mist's clock, the mist's strength.
+// params.x the map's metres in a ship metre, params.w how brightly it shines now; params2 the pointed plot (row x
+// columns + column, or -1), the pointing's strength, the mist's clock, the mist's strength now.
 const FM_SHUT: i32 = 0;
 const FM_FREE: i32 = 1;
 const FM_TAKEN: i32 = 2;
