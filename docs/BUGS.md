@@ -11818,3 +11818,15 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: a name two places share says where each stands ("First-aid room, The Commons"), and a station's pair of lifts,
   2.5 m apart, is listed once (`startNames` in `web/shared/ship-find.js`).
 - **Held by**: `scripts/tests/ship-find-web.test.js`, "no two places to start from read the same".
+
+## BUG-769: an arm or a leg held perfectly straight could be sent half a metre from where it should reach (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the poses' own test, on a made-up skeleton whose arms are quite straight. The bodies the game has bend
+  theirs by a few degrees even at rest, so nobody has met it; a body made from its bones could.
+- **Cause**: `two_bone` (`crates/humanity-animation/src/feet.rs`) turns a nearly straight limb about its own line until the
+  elbow is on the side it bends to. On a straight one the elbow is off the line by rounding alone, and that speck was taken
+  for a direction. It is not square to the line, so the turn carried the hand away.
+- **Fix**: an elbow or a knee less than a tenth of a millimetre off the line says nothing; the limb then bends the way it is
+  told to.
+- **Held by**: `a_perfectly_straight_limb_reaches_its_target` and `a_hand_reaches_the_place_its_row_says` in
+  humanity-animation.
