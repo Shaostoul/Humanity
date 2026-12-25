@@ -171,7 +171,7 @@ other, each at its own speed, so every floor has your full weight, within a hund
 ### Stacked evenly
 
 The operator, 2026-12-25: "it kind bugs me that they're not evenly stacked inside each other." The Orchestrator's answer: 64, 48, 32 and 16 blocks, each ring as long as it is wide in the same measure, all held round one still middle. `node spiral.js` works it out, and it holds.
-The pictures of this ship still show the first way, 64, 40 and 24.
+The pictures named `even-...` in `shots.js` show it; those named `nested-...` show the first way, 64, 40 and 24.
 
 | Blocks round | Across | Long | Homes in it | The floor moves at | A town centre every eight blocks |
 |---|---|---|---|---|---|
