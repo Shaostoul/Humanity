@@ -155,7 +155,8 @@ the desktop was shown as posted and never went; the website disabled the message
   `src/gui/pages/chat.rs send_composed_content`, the row states in `line_limit.rs`
   (`LineSend::Waiting`) and `engine/dm.rs reload_dm_channel`; website `web/chat/chat-outbox.js`, the
   send paths in `chat-ui.js sendComposedContent` and `app.js sendMessage`, the flush when the
-  mailbox was read and `socketGone` on close in `app.js`.
+  mailbox was read and `socketGone` on close in `app.js`. On the website the conversation a line goes
+  to is settled as Send is pressed, before any wait, and a message is drawn once (BUG-749, BUG-752).
 
 ## Tests
 

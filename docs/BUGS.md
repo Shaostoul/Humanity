@@ -11889,3 +11889,14 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: every pass draws the content. A press still counts once, since the events belong to the first pass.
 - **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
   `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.
+
+## BUG-752: on the website a direct message could be drawn twice (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers.
+- **What a person met**: a message sent just as the connection came back stood twice in their own conversation until it was opened
+  again. It had gone once. One arriving just as they opened the conversation could do the same.
+- **Cause**: a message is kept first and drawn a moment later. When the conversation was drawn again from the store in between, as the
+  mailbox was read or the conversation opened, it was there already and came a second time.
+- **Fix**: `web/chat/chat-dms.js` `addDmMessage` leaves a message that is on the screen already (`dmDrawn`: who, when and what).
+- **Held by**: "a message is drawn once, though its conversation is drawn again while it is kept" in
+  `scripts/tests/send-target-web.test.js`, seen red with two rows, as the real check had it.

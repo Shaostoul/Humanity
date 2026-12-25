@@ -2336,9 +2336,11 @@ test("review 7: a picture opened once is not downloaded again when its conversat
   const first = await shownPicture(page, cardBody(page.state.appended[0]));
   assert.ok(first && sameBytes(first.bytes, PNG), "shown");
   // The conversation drawn again: the same message, a new row.
+  page.fn("renderDmConversationFromStore")(fx.ben.key);
+  const at = page.state.appended.length;
   page.fn("addDmMessage")("Ben", markerText(meta), T0 + 600, fx.ben.key, fx.ann.key, true);
   await settle();
-  const again = await shownPicture(page, cardBody(page.state.appended[1]));
+  const again = await shownPicture(page, cardBody(page.state.appended[at]));
   assert.ok(again, "shown again");
   assert.equal(again.img.src, first.img.src, "the same opened picture");
   assert.equal(gets(page, meta.url), 1, "downloaded once");
