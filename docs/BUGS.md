@@ -12129,3 +12129,14 @@ day the ring's light drowned it.
 
 **Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
 Test: `only_a_far_homes_corners_are_read_as_light`.
+
+## BUG-NEW-11: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** walking a street round the ring past its last open home, a person was stopped at the far side of the next cross path, by
+nothing they could see. Only where the open homes end at a cross path, as they do with 48 columns of them open and not with the first two.
+
+**Cause:** a way's edges stop the walk except where another way opens them, and at both ends (BUG-NEW-10's paving). The streets come to the
+last cross path from the homes' side alone, so its other long side stayed shut, 2.6 km of it.
+
+**Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
+`a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.

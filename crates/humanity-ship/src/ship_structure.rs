@@ -1830,8 +1830,9 @@ impl ShipStructure {
             };
             cuts.push(end_mouth_cut(o, w, d, zone.body.height, g, end, other));
         }
-        cuts.extend(self.open_span_joins_by(at, zi).into_iter().map(|(_, c)| c));
-        cuts.extend(self.way_onward_cuts(zi));
+        let joins: Vec<ShellCut> = self.open_span_joins_by(at, zi).into_iter().map(|(_, c)| c).collect();
+        cuts.extend(self.way_onward_cuts(zi, &joins));
+        cuts.extend(joins);
         cuts.extend(self.platform_edge_cuts(zi));
         cuts
     }
@@ -1849,16 +1850,21 @@ impl ShipStructure {
     /// whose line is marked by more than a step (a fence, a front wall: `OpenSpan::height`) joins
     /// nothing: the walk keeps its line and goes round (BUG-687).
     pub fn open_span_cuts(&self, zi: usize) -> Vec<ShellCut> {
-        self.open_span_joins(zi).into_iter().map(|(_, c)| c).chain(self.way_onward_cuts(zi)).collect()
+        let mut joins: Vec<ShellCut> = self.open_span_joins(zi).into_iter().map(|(_, c)| c).collect();
+        joins.extend(self.way_onward_cuts(zi, &joins));
+        joins
     }
 
     /// A street of the ring ends where its last open home does, and the ring's own paving goes on past it, all the
     /// way round (`floor`): both ends of every street and of Main Street are open to the walk. Until 2026-12-23 a
-    /// wall nobody could see stood there.
-    fn way_onward_cuts(&self, zi: usize) -> Vec<ShellCut> {
+    /// wall nobody could see stood there. And so is the long side of a cross path that no open street comes to (`joins`:
+    /// where other zones open this one): the streets come to the last one from the homes' side alone, and go on past it
+    /// on the paving (BUG-NEW-11).
+    fn way_onward_cuts(&self, zi: usize, joins: &[ShellCut]) -> Vec<ShellCut> {
         let Some(b) = self.floor.and(self.zones.get(zi)).filter(|z| z.purpose == crate::ring_plots::STREET_PURPOSE).map(|z| &z.body) else { return Vec::new() };
         let (ends, width) = if b.depth > b.width { ([0, 2], b.width) } else { ([1, 3], b.depth) };
-        ends.map(|edge| ShellCut { edge, at: 0.0, width, base: 0.0, height: b.height }).to_vec()
+        let sides = [0, 2].into_iter().filter(|e| b.width >= b.depth && joins.iter().all(|j| j.edge != *e));
+        ends.into_iter().map(|e| (e, width)).chain(sides.map(|e| (e, b.width))).map(|(edge, width)| ShellCut { edge, at: 0.0, width, base: 0.0, height: b.height }).collect()
     }
 
     /// How far it is right round the ring's floor, metres; None on a ship with no such floor.

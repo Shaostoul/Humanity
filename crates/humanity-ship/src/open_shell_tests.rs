@@ -313,3 +313,22 @@ fn touching_zones_open_over_the_same_stretch_are_joined_for_the_walk() {
     assert!(!blocks(6.0), "the walk crosses where a and b are joined");
     assert!(blocks(3.0), "the walk does not cross where only a is open");
 }
+
+/// A STREET GOES ON PAST THE LAST OPEN HOMES (BUG-NEW-11): with eight columns open, and with the shipped file's, the last homes on
+/// each side end at a cross path. Down the middle of every street round the ring nothing stands across the way. (With two columns the
+/// squares' street ends at Main Street: past it nobody's door is on that street, only the stream and a park beside it.)
+#[test]
+fn a_street_goes_on_past_the_last_cross_path() {
+    let shipped = ShipStructure::load_ship_file(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");
+    for s in [crate::test_homes::ship_with_columns(8), shipped] {
+        let n = s.plots.len();
+        let walls = crate::wall_collision::ship_wall_segments(&s);
+        let streets: Vec<_> = s.zones.iter().filter(|z| crate::ring_plots::street_number(&z.id).is_some()).collect();
+        assert!(streets.len() > 30, "{} streets", streets.len());
+        for z in streets {
+            let x = z.origin.0 + z.body.width / 2.0;
+            let across = walls.iter().find(|w| w.y0 < 1.0 && w.y1 > 0.5 && w.a.0.min(w.b.0) < x - 0.1 && w.a.0.max(w.b.0) > x + 0.1);
+            assert!(across.is_none(), "{n} plots: {} is shut at {across:?}", z.id);
+        }
+    }
+}
