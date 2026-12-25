@@ -87,7 +87,7 @@ MakeHuman has photographed ones beside the skins.
 
 Checked against the code 2026-12-24:
 
-- It put the recipe in `data/bodies/`. `data/characters/bodies/` already means the body meshes, and the game already
+- It put the recipe in a folder of its own beside `data/characters/`. `data/characters/bodies/` already means the body meshes, and the game already
   watches `data/characters/` for changes, so recipes are in `data/characters/recipes/`.
 - It said there was one muscle slider for the whole body. There were eight more for parts of it, both sides at once.
 - It had the sliders on the Avatar page. They are on the character page, which Avatar opens.

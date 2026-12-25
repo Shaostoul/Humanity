@@ -1303,10 +1303,11 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             _ => continue,
         };
         // A skin is chosen by its age, and "none" of it is one plain colour, not nothing worn.
-        let (none, none_hint, each, each_hint) = if kind == "skin" {
-            ("characters.skin_plain", "characters.skin_plain_hint", "characters.skin_age_", "characters.skin_age_hint")
+        let skin = kind == "skin";
+        let (none, none_hint, each_hint) = if skin {
+            ("characters.skin_plain", "characters.skin_plain_hint", "characters.skin_age_hint")
         } else {
-            ("characters.none", "characters.none_hint", "characters.garment_", "characters.wear_hint")
+            ("characters.none", "characters.none_hint", "characters.wear_hint")
         };
         let mut chosen: Option<String> = None;
         ui.add_space(theme.spacing_xs);
@@ -1320,7 +1321,8 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 chosen = Some(WEAR_NONE.into());
             }
             for id in ids {
-                if ui.selectable_label(current == *id, t_dyn(&format!("{each}{id}"))).hint_dyn(each_hint).clicked() {
+                let word = if skin { format!("characters.skin_age_{id}") } else { format!("characters.garment_{id}") };
+                if ui.selectable_label(current == *id, t_dyn(&word)).hint_dyn(each_hint).clicked() {
                     chosen = Some(id.clone());
                 }
             }
