@@ -47,3 +47,14 @@ test('the tests typed never become the shell\'s own text, and only plain ones pa
   for (const good of ['cut_away', 'cut_away gui::pages::hud', ' --crate humanity-ship recipe ', '--crate humanity-ship']) assert.ok(ok.test(good), `taken: ${good}`);
   for (const bad of ['   ', 'x; id', 'x && id', '$(id)', '`id`', 'x|id', '--force', '--crate', 'a/b', 'a"b', "a'b", 'a\nb', 'a*']) assert.ok(!ok.test(bad), `refused: ${bad}`);
 });
+
+// 2026-12-25: a fetch of the code hung for an hour, until the job's own limit, and main's app tests stood in line behind it.
+// Seen red that day with one step's limit left out: "deploy.yml: 1 of 2 fetches have no limit of their own".
+test('a fetch of the code that hangs gives up its place in minutes', () => {
+  for (const f of ['verify.yml', 'deploy.yml', 'changed.yml']) {
+    const steps = fs.readFileSync(path.join(__dirname, '..', '..', '.github', 'workflows', f), 'utf8').replace(/\r\n/g, '\n').split(/\n(?=      - )/).filter((s) => s.startsWith('      - uses: actions/checkout@'));
+    const open = steps.filter((s) => !/^        timeout-minutes: 5$/m.test(s));
+    assert.ok(steps.length, `it reads the steps: ${f}`);
+    assert.strictEqual(open.length, 0, `${f}: ${open.length} of ${steps.length} fetches have no limit of their own`);
+  }
+});
