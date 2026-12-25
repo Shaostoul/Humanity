@@ -169,7 +169,7 @@ pub fn mark(vertices: &[Vertex], indices: &[u32]) -> (Vec<Vertex>, Vec<u32>) {
                     && (middle(g) - a).dot(inward) < 0.0
             })
         });
-        if goes_on_partly { Past::Unknown } else { Past::Hard(Edge { at: a, inward, times }) }
+        if goes_on_partly && false { Past::Unknown } else { Past::Hard(Edge { at: a, inward, times }) }
     };
     // The new corners: each old one once for every different thing it is told.
     let mut made: HashMap<(u32, u32, u32), u32> = HashMap::with_capacity(vertices.len());
