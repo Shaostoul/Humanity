@@ -143,8 +143,8 @@ the disc's own pass), and there is no skirt and no collar: the bow and the 80 m 
 rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
 still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
 a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
-own edge walls hold its air. The ship is 5,455 m long without its mast (6,275 with it) and 0.91 Gt: the hull 455 Mt, the floor and
-soil 305, the roof 101, the disc's frame 26, the spine 14 and the air 5. Question 39's
+own edge walls hold its air. The ship is 5,455 m long without its mast (6,275 with it) and 0.93 Gt: the hull 474 Mt, the floor and
+soil 310, the roof 103, the disc's frame 27, the spine 14 and the air 5 (0.91 Gt until the ring had 64 blocks, 2026-12-23). Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
 adds (1.14's hull to load 1.0): the hull carries 55.6 kPa, 722 mm of S690QL (5.67 t/m2), where
@@ -154,7 +154,7 @@ the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
 past the floor; then the ship is 5,465 m long, the disc, skirt and collar 233 Mt and the whole ship
-1.11 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
+1.15 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
 or the disc.
 
 **The spine, built 2026-12-23** (master plan 3.22.4, 1.19 and 1.26; `gen_rules.ron`'s `spine`): a

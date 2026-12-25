@@ -77,7 +77,7 @@
 //! never saved) and Report this crash (the Bugs page in a window of its own, its Send my log panel
 //! open). Where no icon shows, the base service says so in its log and ends with the game. When the
 //! version came with an update and has never once ended well, two crashes in a row also bring Go back to the
-//! version before (src/updater/way_back.rs), which asks first, in a program run of its own.
+//! version before (crates/humanity-first, way_back.rs), which asks first, in a program run of its own.
 //!
 //! EVERY GAME HAS ONE (piece 1f step 1, 2026-12-16). A game started by `--play` (a rig, `just
 //! launch-bg`, the dev tools, a shell) that finds no base service at its folder's address starts one
@@ -198,7 +198,7 @@ pub fn address() -> std::io::Result<Address> {
 /// launch started it (`--for-game`), so it ends with the game (the module notes). The exit code: 0
 /// after a stop, or when another base service already runs for this person (it keeps running); 1
 /// when it could not start.
-/// `person`: a person started it, or a launch a person made (main.rs reads it with the game's own focus
+/// `person`: a person started it, or a launch a person made (program.rs reads it with the game's own focus
 /// policy); a base service a script started shows nothing on the screen (piece 1d, notices.rs).
 pub fn run_background(for_game: bool, person: bool) -> i32 {
     crate::log_files::init(crate::log_files::BASE_LOGS);
@@ -554,7 +554,7 @@ struct BaseApp {
     crashes: u8,
     /// The log that says why the last crash happened.
     crash_log: Option<std::path::PathBuf>,
-    /// Going back to the version before this one can be offered (src/updater/way_back.rs), as it was when
+    /// Going back to the version before this one can be offered (crates/humanity-first, way_back.rs), as it was when
     /// the game last stopped unexpectedly.
     can_go_back: bool,
 }
@@ -665,7 +665,7 @@ impl BaseApp {
                 let log = crash_log(&crate::log_files::log_dir(), started);
                 log::warn!("[Base] the game (process {pid}) stopped unexpectedly, {how} ({} in a row): {} says why", self.crashes, log.display());
                 self.crash_log = Some(log);
-                self.can_go_back = std::env::current_exe().is_ok_and(|exe| crate::updater::way_back::can_go_back(&exe, VERSION));
+                self.can_go_back = humanity_first::way_back::can_go_back(&humanity_first::Place::here(), VERSION);
             }
         }
         self.end_if_done(event_loop);
@@ -891,8 +891,8 @@ impl BaseApp {
                 let _ = self.start_game(self.tray_show(), true);
             }
             Action::GoBack => {
-                // It asks first, and stops this base service on a yes (src/updater/way_back.rs).
-                let asking = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).arg(crate::updater::way_back::FLAG).spawn());
+                // It asks first, and stops this base service on a yes (crates/humanity-first, way_back.rs).
+                let asking = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).arg(humanity_first::way_back::FLAG).spawn());
                 if let Err(why) = asking {
                     log::error!("[Base] tray: going back to the version before could not be asked: {why}");
                 }

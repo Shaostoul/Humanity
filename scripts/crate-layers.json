@@ -70,6 +70,14 @@
       "uses": []
     },
     {
+      "name": "humanity-first",
+      "why": "The small program that starts first on Windows and loads all the rest (docs/design/updater.md, Two parts on Windows, 2026-12-23), and what it shares with the rest: where the program's files are, the record of the last update, and going back to the version before. It must work when nothing else does, so it uses the core alone.",
+      "dir": "crates/humanity-first",
+      "uses": [
+        "humanity-core"
+      ]
+    },
+    {
       "name": "humanity-ai-engine",
       "why": "The AI engine, humanity-ai.exe (docs/design/embeddable-ai.md, section 7.1; rung 1, 2026-11-09: the skeleton and the --fake mode): the one separate program that will run every AI model a person chooses. NOT a member of the app's workspace (\"workspace\": \"own\": its own [workspace] and Cargo.lock, listed in the root Cargo.toml's exclude, built only by `just ai-engine`), so no build of HumanityOS.exe can pull a model runtime in, and the C++ runtimes it will link never slow the app's build. Nothing may use it.",
       "dir": "crates/humanity-ai-engine",
@@ -170,6 +178,7 @@
       ],
       "uses": [
         "humanity-core",
+        "humanity-first",
         "humanity-protocol",
         "humanity-ship",
         "humanity-terrain",
@@ -216,6 +225,7 @@
       ],
       "uses": [
         "humanity-core",
+        "humanity-first",
         "humanity-protocol",
         "humanity-net",
         "humanity-gui",
@@ -224,12 +234,14 @@
     },
     {
       "name": "humanity-app",
-      "why": "The program file, main.rs: reads the command line and starts the base service, the game or the server (docs/design/base-service.md, section 8, code homes, 2026-12-15). The thin top: it may use every crate, and none uses it.",
+      "why": "The program file, main.rs, and program.rs behind it: reads the command line and starts the base service, the game or the server (docs/design/base-service.md, section 8, code homes, 2026-12-15). The thin top: it may use every crate, and none uses it.",
       "paths": [
-        "main.rs"
+        "main.rs",
+        "program.rs"
       ],
       "uses": [
         "humanity-core",
+        "humanity-first",
         "humanity-protocol",
         "humanity-ship",
         "humanity-terrain",
@@ -244,6 +256,15 @@
         "humanity-gui",
         "humanity-engine",
         "humanity-base"
+      ]
+    },
+    {
+      "name": "humanity-big-part",
+      "why": "All of HumanityOS as one library for Windows, which the small program that starts first loads (docs/design/updater.md, Two parts on Windows, 2026-12-24): one function and nothing else. A crate of its own so the engine is compiled once and linked twice, as a plain program and as this library.",
+      "dir": "crates/humanity-big-part",
+      "uses": [
+        "humanity-engine",
+        "humanity-app"
       ]
     }
   ],

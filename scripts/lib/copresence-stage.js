@@ -328,9 +328,9 @@ function crewInView(sites, at, viewM) {
 }
 
 /** Where the crew are looked for after the game came back at `from` (2026-12-24): there, when at least `least` of them
- *  work in view of it; else the first place on the way to `to` (the crew look) from which that many are. On the ring
- *  the second home stands 307 m from the nearest place they work, so a recording made at its door could show none of
- *  them, and nothing would have been asked for. { at, points (the walk there, empty when it is `from`), back (the same
+ *  work in view of it; else the first place on the way to `to` (the crew look) from which that many are. A home may
+ *  stand too far from where they work for a recording made at its door to show any of them, and then nothing would
+ *  have been asked for. { at, points (the walk there, empty when it is `from`), back (the same
  *  way home) } or { error }. Pure. */
 function crewWatch(report, from, to, sites, viewM, least = 3) {
   const named = (p) => crewInView(sites, p, viewM).length;

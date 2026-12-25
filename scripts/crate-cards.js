@@ -237,7 +237,7 @@ function testLine(c, a, names) {
     const line = c.workspace === 'own'
       ? (c.tests || `cargo test --manifest-path ${c.dir}/Cargo.toml --target-dir target/${c.name}`)
       : `just test-lib --crate ${c.name}`;
-    return { line, tests: own, extra: [], missed: [], empty: false, skips: 0 };
+    return { line, tests: own, extra: [], missed: [], empty: !own, skips: 0 };
   }
   // The rest are crates of the root package: its program only, and only its tests' names.
   names = names.filter(([, k]) => !a.cut.some((x) => x.name === k));

@@ -25,7 +25,7 @@ deploy takes.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `relay/relay.rs` 6,251 of 6,340, `relay/files.rs` 1,610 of 1,650, `relay/handlers/profile.rs` 634 of 650, `relay/handlers/msg_handlers.rs` 4,538 of 4,660, `relay/api.rs` 3,220 of 3,383, `relay/api_market.rs` 642 of 800, `relay/handlers/stream.rs` 432 of 550.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 6, `relay` 5, `mesh` 1.
 - **May use** (the plan): core, protocol, ship, systems; through those, also terrain. **Uses today** (references in non-test code): protocol 211, core 91, ship 65, systems 43.
-- **May be used by** (the plan): gui, engine, base, app. **Used today by:** gui 138, app 4, engine 3.
+- **May be used by** (the plan): gui, engine, base, app, big-part. **Used today by:** gui 138, engine 3.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,528 tests, and this runs exactly them, checked against every test's name (a libtest filter matches anywhere in a test's name, so each `--skip` drops another crate's module whose name holds a filter):
 
@@ -53,7 +53,7 @@ just test-lib --crate humanity-engine relay:: how_to:: --skip engine::call_relay
 | `relay::handlers::live_conns::is_placeholder_name` | 2 | gui 2 |
 | `relay::relay` | 2 | gui 2 |
 
-And 68 more items, 76 references (`node scripts/crate-cards.js --interface humanity-relay` lists them all).
+And 65 more items, 72 references (`node scripts/crate-cards.js --interface humanity-relay` lists them all).
 <!-- end generated -->
 
 ## Rules

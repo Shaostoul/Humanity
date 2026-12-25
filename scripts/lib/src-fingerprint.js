@@ -1,7 +1,7 @@
 // The source fingerprint: which tree a binary was compiled from (BUG-133).
 //
 // build.rs hashes every compiled-in source at build time and compiles the
-// result into the exe (src/main.rs SOURCE_STAMP). This module computes the same
+// result into the exe (src/program.rs SOURCE_STAMP). This module computes the same
 // thing from a tree on disk, reads the stamp back out of an exe's bytes, and
 // decides whether the two match. judgeFresh() is the gate itself: the command
 // line (scripts/check-fresh-exe.js) prints its verdict, and every rig runs it
@@ -130,7 +130,7 @@ function fingerprintTree(root, inputs = readInputs(root)) {
 }
 
 /** Parse one stamp's text (from its "HOS-SRC-STAMP v" to just past its END
- *  line). Returns { ok: true, fingerprint, files: Map, count, profile, features }
+ *  line). Returns { ok: true, text, fingerprint, files: Map, count, profile, features }
  *  or { ok: false, problem }. The manifest must hash to the fingerprint it
  *  carries, so a truncated or garbled read can never pass as a stamp. */
 function parseStamp(text) {
@@ -170,7 +170,7 @@ function parseStamp(text) {
   if (actual !== fingerprint) {
     return { ok: false, problem: `the manifest hashes to ${actual}, not to the fingerprint ${fingerprint} it carries` };
   }
-  return { ok: true, fingerprint, files, count: files.size, profile, features };
+  return { ok: true, text, fingerprint, files, count: files.size, profile, features };
 }
 
 /** Every stamp in the exe's bytes: { stamps: [parsed...], malformed: [problems],

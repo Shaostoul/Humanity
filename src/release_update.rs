@@ -59,7 +59,7 @@ fn b64() -> base64::engine::general_purpose::GeneralPurpose {
 
 // ── When a launch must NOT hand off to a newer local build (BUG-133) ─────────
 //
-// main.rs `find_newer_exe` hands a desktop launch over to a newer signed
+// program.rs `find_newer_exe` hands a desktop launch over to a newer signed
 // `v*_HumanityOS.exe` in C:\Humanity. That is right for a person double-
 // clicking an old exe and wrong for a boot that is VERIFYING a binary: the
 // rigs check one exe (scripts/check-fresh-exe.js, then a byte check of the
@@ -70,7 +70,7 @@ fn b64() -> base64::engine::general_purpose::GeneralPurpose {
 
 /// Set to anything but "" or "0" and this launch stays on its own exe. Every
 /// rig sets it, and so does `just launch-bg`.
-pub const NO_HANDOFF_ENV: &str = "HUMANITY_NO_HANDOFF";
+pub use humanity_first::way_back::NO_HANDOFF_ENV;
 
 /// Why a launch must stay on its own exe, or None when it may hand off.
 ///
