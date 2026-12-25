@@ -290,6 +290,9 @@ async function answerPuts(t, type = "dm_put_ok", reason = "rate") {
   await settle();
 }
 
+// `opts.real`: {seed, people: [[key, name, kyber]], server}, a page with the website's own post-quantum
+// code (scripts/lib/chat-pq-page.js) and the identity of the master seed `[seed; 32]`, nothing stubbed
+// on the sealing path, for the pair with the desktop app at the end of this file.
 async function loadChat(opts = {}) {
   const appended = [];
   const notified = [];
@@ -336,6 +339,7 @@ async function loadChat(opts = {}) {
   run("shared/key-card.js");
   run("shared/strict-json.js");
   run("shared/key-store.js");
+  if (opts.real) run("chat/pq.js");
   run("chat/crypto.js");
   run("chat/chat-dm-store.js");
   run("chat/chat-key-cards.js");
@@ -363,7 +367,8 @@ async function loadChat(opts = {}) {
   // The stand-in primitives (see the top of this file).
   const key = await globalThis.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   ctx.getDmStoreKey = async () => key;
-  ctx.pqAudience = () => AUD;
+  ctx.pqAudience = () => (opts.real ? opts.real.server : AUD);
+  if (!opts.real) {
   ctx.pqSignMessage = async (_secret, bytes) => new Uint8Array(bytes);
   ctx.pqVerifyMessage = async (_pk, bytes, sig) => Buffer.from(bytes).equals(Buffer.from(sig));
   ctx.pqDmSeal = async (pub, plaintext) => ({ ek_ct_b64: b64(pub), nonce_b64: "AAAA", ct_b64: b64(plaintext) });
@@ -373,13 +378,20 @@ async function loadChat(opts = {}) {
     myDilithiumPublicHex = me; myDilithiumSecret = new Uint8Array(4);
     myKyberPublicBase64 = '${MY_KYBER}'; myKyberSecret = new Uint8Array(4);
   }`, ctx)(fakeSocket(), ME);
+  } else {
+    vm.runInContext("(m, s) => { _pqMod = m; ws = s; myName = 'Me_1'; }", ctx)(await loadNoble(), fakeSocket());
+    vm.runInContext(`myIdentity = { seed32: new Uint8Array(32).fill(${Number(opts.real.seed)}) };`, ctx);
+    assert.ok(await vm.runInContext("attachPqIdentity", ctx)(), "the page's own identity");
+    vm.runInContext("myKey = myDilithiumPublicHex", ctx);
+    ctx.getPeerEcdhPublic = (key) => (opts.real.people.find(([k]) => k === key) || [])[2] || null;
+  }
   const sock = vm.runInContext("ws", ctx);
   const handle = (msg) => vm.runInContext("handleMessage", ctx)(msg);
   // The relay's challenge names the server; the member list carries names and DM keys.
   await handle({ type: "identify_challenge", nonce: "ab", server_did: SERVER });
   const store = vm.runInContext("hosDmStore", ctx);
-  assert.ok(await store.init(ME, "localhost"), "the store loads");
-  const users = [[ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"]].map(([k, name]) => ({ public_key: k, name, role: "", kyber_public: kyberOf(k) }));
+  assert.ok(await store.init(vm.runInContext("myKey", ctx), "localhost"), "the store loads");
+  const users = (opts.real ? opts.real.people : [[ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"]]).map(([k, name, kyber]) => ({ public_key: k, name, role: "", kyber_public: kyber || kyberOf(k) }));
   await handle(membersTold(ctx, users));
   await settle();
   sock.sent.length = 0;
@@ -773,6 +785,126 @@ test("a contact request goes out as a signed DM, flagged, carrying my name and m
 
   assert.deepEqual(store.certsSent[ANN], [{ serial: pass.serial, may: pass.may }], "they now hold my pass, so their reply gets in");
   assert.ok(store.following.has(ANN), "and I follow them, so their Accept completes the friendship");
+});
+
+// BUG-748: two people who follow each other are friends, whichever follow or request came first. The
+// desktop app's twins: a_request_from_somebody_i_follow_completes and
+// following_somebody_who_asked_is_accepting in src/engine/reach.rs.
+test("a contact request from somebody I follow makes us friends, with nothing to accept", async () => {
+  const t = await loadChat();
+  const { sock, store, appended, handle, fn } = t;
+  await fn("setFollowLocal")(ANN, true);
+  await refusedBy(t, ANN);
+  assert.equal(requestsTo(sock, ANN).length, 1, "her gate turned my follow away, so my request went");
+  await answerPuts(t);
+  sock.sent.length = appended.length = 0;
+  const hers = passFrom(ANN);
+  await handle({ type: "dm_new", id: 1, content: requestEnvelope(ANN, "Ann", hers) });
+  await settle();
+  assert.deepEqual(store.contactRequestList(), [], "nothing is listed to accept");
+  assert.ok(store.followers.has(ANN) && store.certFor(ANN) === hers, "her request is her follow, and its pass is kept");
+  assert.ok(store.isFriendPeer(ANN), "we are friends");
+  assert.ok(appended.map(textOf).join("\n").includes(wordFilled("chat.follow_web.friends_now", { name: "Ann" })), "and it says so");
+  assert.equal(sock.sent.filter((m) => m.type === "dm_put" && m.to === ANN).length, 0, "she has my pass already, from my request");
+
+  // Ben, followed while his gate was shut and never asked: my pass goes now, presenting his.
+  store.setFollowing(BEN, true);
+  await handle({ type: "dm_new", id: 2, content: requestEnvelope(BEN, "Ben", passFrom(BEN)) });
+  await settle();
+  const [toBen, ...more] = sock.sent.filter((m) => m.type === "dm_put" && m.to === BEN);
+  assert.deepEqual([JSON.parse(opened(toBen).plain).text, toBen.friend_cert, more.length], [CTL_FRIEND_CERT, passFrom(BEN), 0]);
+
+  // With the protected setup on my pass would be refused him, so Cy's is listed: its Accept needs the PIN.
+  store.setFollowing(CY, true);
+  t.ctx.protectedPassAllowed = () => false;
+  await handle({ type: "dm_new", id: 3, content: requestEnvelope(CY, "Cy", passFrom(CY)) });
+  await settle();
+  assert.deepEqual([store.contactRequestList().map((r) => r.key), store.isFriendPeer(CY)], [[CY], false]);
+});
+
+test("following somebody whose contact request is listed is accepting it", async () => {
+  const { sock, store, handle, fn } = await loadChat();
+  const hers = passFrom(ANN);
+  await handle({ type: "dm_new", id: 1, content: requestEnvelope(ANN, "Ann", hers) });
+  await handle({ type: "dm_new", id: 2, content: dmEnvelope(CY, "hello") });
+  await settle();
+  assert.deepEqual(store.contactRequestList().map((r) => r.key).sort(), [ANN, CY].sort(), "a stranger's is listed, as before");
+  sock.sent.length = 0;
+  await fn("setFollowLocal")(ANN, true);
+  await settle();
+  assert.deepEqual(store.contactRequestList().map((r) => r.key), [CY], "hers is answered");
+  assert.ok(store.isFriendPeer(ANN) && store.certFor(ANN) === hers);
+  const toAnn = sock.sent.filter((m) => m.type === "dm_put" && m.to === ANN);
+  assert.deepEqual(toAnn.map((m) => JSON.parse(opened(m).plain).text), [CTL_FOLLOW, CTL_FRIEND_CERT]);
+  assert.ok(toAnn.every((m) => m.friend_cert === hers), "each carries her pass past her gate");
+  // Cy only wrote to me: following him asks him, and makes no friend by itself.
+  await fn("setFollowLocal")(CY, true);
+  await settle();
+  assert.ok(!store.isFriendPeer(CY) && store.contactRequestList().length === 1);
+});
+
+test("asking somebody whose own request is waiting is accepting it, and no request goes", async () => {
+  const t = await loadChat({ outbox: true });
+  const { sock, store, handle, fn } = t;
+  await handle({ type: "dm_new", id: 1, content: requestEnvelope(ANN, "Ann", passFrom(ANN)) });
+  await handle({ type: "dm_new", id: 2, content: requestEnvelope(BEN, "Ben", passFrom(BEN)) });
+  await settle();
+  sock.sent.length = 0;
+  // The card's Add.
+  assert.equal(await fn("sendContactRequest")(ANN), false, "no request went, so the card does not say one did");
+  await settle();
+  assert.ok(store.isFriendPeer(ANN), "both have said yes");
+  assert.deepEqual(sock.sent.filter((m) => m.type === "dm_put" && m.to === ANN).map((m) => [JSON.parse(opened(m).plain).text, m.friend_cert]), [[CTL_FOLLOW, passFrom(ANN)], [CTL_FRIEND_CERT, passFrom(ANN)]]);
+  // The one that goes by itself when a message is refused.
+  await writeRefused(t, BEN, "are you there?");
+  await settle();
+  assert.deepEqual([requestsTo(sock, ANN).length, requestsTo(sock, BEN).length, store.isFriendPeer(BEN)], [0, 0, true]);
+  assert.deepEqual(store.contactRequestList(), []);
+});
+
+test("somebody I follow whose request was left waiting is settled once the mailbox is read", async () => {
+  const { ctx, sock, store, fn } = await loadChat();
+  // As a page before this kept them: followed, and their request listed.
+  for (const key of [ANN, BEN, CY]) {
+    store.setFollowing(key, true);
+    store.addContactRequest({ key, name: key.slice(0, 4), pass: passFrom(key), ts: 1 });
+  }
+  const DAN = "f6".repeat(32);
+  store.addContactRequest({ key: DAN, name: "Dan", pass: passFrom(DAN), ts: 1 });
+  store.passChangedElsewhere[CY] = 1; // my other device withdrew my pass to Cy
+  ctx.protectedPassAllowed = (key) => key !== BEN; // and the protected setup has not let Ben in
+  await fn("sweepFriendPasses")();
+  await settle();
+  assert.deepEqual([ANN, BEN, CY, DAN].map((k) => store.isFriendPeer(k)), [true, false, false, false]);
+  assert.deepEqual(store.contactRequestList().map((r) => r.key).sort(), [BEN, CY, DAN].sort(), "those wait for my own word");
+  assert.deepEqual(sock.sent.filter((m) => m.type === "dm_put" && m.to === ANN).map((m) => m.friend_cert), [passFrom(ANN)], "she gets my pass");
+});
+
+test("a pass from somebody I follow is their follow too", async () => {
+  // Whose request of mine was settled on their side: their follow was turned away long ago, and only their pass comes.
+  const { store, handle } = await loadChat();
+  store.setFollowing(ANN, true);
+  await handle({ type: "dm_new", id: 1, content: controlEnvelope(ANN, CTL_FRIEND_CERT, passFrom(ANN)) });
+  await settle();
+  assert.ok(store.certFor(ANN) && store.isFriendPeer(ANN), "we are friends, as it says");
+});
+
+test("a block on either side: a request, waiting or new, makes no friend", async () => {
+  const { sock, store, handle, fn } = await loadChat();
+  store.setFollowing(ANN, true);
+  await handle({ type: "dm_new", id: 1, content: requestEnvelope(BEN, "Ben", passFrom(BEN)) });
+  await settle();
+  await fn("blockKey")(ANN);
+  await fn("blockKey")(BEN); // his was waiting: it goes with the block
+  store.setFollowing(ANN, true); // a follow still standing beside the block
+  sock.sent.length = 0;
+  await handle({ type: "dm_new", id: 2, content: requestEnvelope(ANN, "Ann", passFrom(ANN)) });
+  store.contactRequests[ANN] = { key: ANN, name: "Ann", pass: passFrom(ANN), ts: 1 }; // or one listed before it
+  await fn("sweepFriendPasses")();
+  await settle();
+  assert.deepEqual([store.isFriendPeer(ANN), store.isFriendPeer(BEN), !!store.certFor(ANN)], [false, false, false]);
+  assert.ok(!store.contactRequests[BEN], "the block took his request off the list");
+  assert.equal(sock.sent.filter((m) => m.type === "dm_put" && (m.to === ANN || m.to === BEN)).length, 0, "and nothing goes to either");
 });
 
 test("receiving a request; a DM my settings refuse; Accept and Ignore", async () => {
@@ -1904,4 +2036,50 @@ test("voice messages meet their own row; a refused voice message has its own not
   await handle({ type: "reach_refused", kind: "message", to: ANN });
   const notice = appended.find((el) => el.className === "message system reach-refused");
   assert.ok(notice && textOf(notice).includes("Not delivered to Ann."), "a refused text after it draws the message notice");
+});
+
+// ── The pair: somebody on the website and somebody in the desktop app (BUG-748) ──
+//
+// scripts/tests/fixtures/contact-request-pair-v1.json holds one contact request each way, sealed and
+// signed by each app's own code: `web` (written here with HOS_WRITE_PAIR=1) and `app` (written by
+// src/engine/reach.rs write_the_apps_request, run on purpose). Each app's test follows the other's
+// person, has its own request go, and only then takes theirs in: the two asked at the same moment.
+// The desktop's half is src/engine/reach.rs asking_across_the_two_apps_makes_friends.
+const { loadNoble, keysOf } = require("../lib/chat-pq-page.js");
+const PAIR = path.join(__dirname, "fixtures", "contact-request-pair-v1.json");
+const pair = () => JSON.parse(fs.readFileSync(PAIR, "utf8"));
+
+test("somebody on the website and somebody in the app who ask each other at once are friends", async () => {
+  const fx = pair();
+  const app = await keysOf(fx.app.seed);
+  const page = () => loadChat({ real: { seed: fx.web.seed, server: fx.server, people: [[app.key, "Abe_App", app.kyber]] } });
+  const t = await page();
+  const { sock, store, handle, fn } = t;
+  await fn("setFollowLocal")(app.key, true);
+  await refusedBy(t, app.key);
+  const [mine] = requestsTo(sock, app.key);
+  assert.ok(mine, "my request goes to them");
+  if (process.env.HOS_WRITE_PAIR) {
+    fx.web.key = fn("myKey");
+    fx.web.content = mine.content;
+    fs.writeFileSync(PAIR, JSON.stringify(fx, null, 2) + "\n");
+  }
+  await answerPuts(t);
+  await handle({ type: "dm_new", id: 1, content: fx.app.content });
+  await settle();
+  assert.deepEqual([store.contactRequestList().length, store.isFriendPeer(app.key), !!store.certFor(app.key)], [0, true, true]);
+
+  // Listed first, then followed; and blocked, where nothing may change.
+  const later = await page();
+  await later.handle({ type: "dm_new", id: 1, content: fx.app.content });
+  await settle();
+  assert.deepEqual([later.store.contactRequestList().length, later.store.isFriendPeer(app.key)], [1, false]);
+  await later.fn("setFollowLocal")(app.key, true);
+  await settle();
+  assert.deepEqual([later.store.contactRequestList().length, later.store.isFriendPeer(app.key)], [0, true]);
+  const shut = await page();
+  await shut.fn("blockKey")(app.key);
+  await shut.handle({ type: "dm_new", id: 1, content: fx.app.content });
+  await settle();
+  assert.deepEqual([shut.store.contactRequestList().length, shut.store.isFriendPeer(app.key), !!shut.store.certFor(app.key)], [0, false, false]);
 });

@@ -58,6 +58,12 @@ one and from its own street where it does not, and Find names it by its address:
 the guides ship-and-home.md and how_big_a_ring_can_be.md, FEATURES.md. The mothership's master plan and ship-animals.md are the fleet
 design's own to update. Nothing known out of date.
 
+### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
+
+What a person sees: when you both follow each other you are friends, with nothing to accept, whoever followed first. Pressing
+Follow or Add on somebody whose contact request is waiting counts as Accept. A request from somebody you do not follow is still listed
+under Requests. Updated in the commit: the design. Left: any guide that says you must accept somebody you already follow.
+
 ### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
 
 What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its
