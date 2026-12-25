@@ -983,7 +983,7 @@
         // A terrace of three small tables under parasols where the square meets Main Street, clear of the way from the
         // street to the station's doors (x 34 to 39.7).
         (
-            id: "cafe_table_1",
+            id: "terrace_table_1",
             machine: "cafe_table",
             room: "town-square",
             offset: (41.0, 0.0, 3.2),
@@ -999,7 +999,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_chair_1",
+            id: "terrace_chair_1",
             machine: "cafe_chair",
             room: "town-square",
             offset: (41.0, 0.0, 3.92),
@@ -1007,7 +1007,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_chair_2",
+            id: "terrace_chair_2",
             machine: "cafe_chair",
             room: "town-square",
             offset: (41.0, 0.0, 2.48),
@@ -1015,7 +1015,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_table_2",
+            id: "terrace_table_2",
             machine: "cafe_table",
             room: "town-square",
             offset: (44.4, 0.0, 4.9),
@@ -1031,7 +1031,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_chair_3",
+            id: "terrace_chair_3",
             machine: "cafe_chair",
             room: "town-square",
             offset: (45.12, 0.0, 4.9),
@@ -1039,7 +1039,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_chair_4",
+            id: "terrace_chair_4",
             machine: "cafe_chair",
             room: "town-square",
             offset: (43.68, 0.0, 4.9),
@@ -1047,7 +1047,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_chair_5",
+            id: "terrace_chair_5",
             machine: "cafe_chair",
             room: "town-square",
             offset: (44.4, 0.0, 5.62),
@@ -1055,7 +1055,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_table_3",
+            id: "terrace_table_3",
             machine: "cafe_table",
             room: "town-square",
             offset: (41.2, 0.0, 6.9),
@@ -1071,7 +1071,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_chair_6",
+            id: "terrace_chair_6",
             machine: "cafe_chair",
             room: "town-square",
             offset: (41.709, 0.0, 7.409),
@@ -1079,7 +1079,7 @@
             zone: "town-centre",
         ),
         (
-            id: "cafe_chair_7",
+            id: "terrace_chair_7",
             machine: "cafe_chair",
             room: "town-square",
             offset: (40.691, 0.0, 6.391),

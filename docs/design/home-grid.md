@@ -1653,7 +1653,7 @@ Hence all the plants and art and animals."
   mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
   3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
   game. Ground cover or blade detail at 0 leaves it
-  out. The showcase switch `lawns` "0" does too, to compare, and the log says how much was drawn.
+  out. The showcase switch `lawns` "0" does too, to compare.
 - **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
 
