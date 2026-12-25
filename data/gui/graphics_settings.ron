@@ -170,6 +170,8 @@
         // Brightness and eyes that adapt (2026-12-22, renderer/exposure.rs): counting the picture's light.
         (id: "brightness_stops", cost: [Gpu(["gpu.exposure"])]),
         (id: "eyes_adapt_gradually", cost: [Gpu(["gpu.exposure"])]),
+        // The ship's glass roof by day (2026-12-25, data/ship/sunline.ron `roofs`): worked out inside the scene's own shading.
+        (id: "ship_roof", cost: [Shares(["gpu.scene"])]),
         (id: "eyes_adapt_colour", cost: [Free("graphics.free.shader_number")]),
         (id: "night_sight", cost: [Free("graphics.free.shader_number")]),
         // Anti-aliasing: the resolve and sharpen (gpu.taa, measured), the motion every opaque pass

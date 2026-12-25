@@ -542,6 +542,30 @@ pub(crate) fn draw_picture_look(ui: &mut egui::Ui, theme: &Theme, state: &mut Gu
     }
 }
 
+/// The glass roof over the ship's rings by day (2026-12-25): the rows of `roofs` in data/ship/sunline.ron, read as they stand
+/// while this is on the screen, so a row somebody adds in Notepad is here at once.
+fn draw_ship_roof(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    use humanity_ship::sunline::Sunline;
+    ui.label(RichText::new(t("graphics.ship_roof")).color(theme.text_secondary()).strong());
+    match Sunline::load(&humanity_core::storage::data_dir()) {
+        Ok(sunline) => {
+            ui.horizontal_wrapped(|ui| {
+                for roof in sunline.roofs {
+                    let sel = state.prefs.settings.ship_roof == roof.id;
+                    let name = roof.name.clone().unwrap_or_else(|| t_dyn(&format!("graphics.ship_roof_choice.{}", roof.id)).to_string());
+                    if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.ship_roof_choice_hint").clicked() && !sel {
+                        state.prefs.settings.ship_roof = roof.id;
+                        state.prefs.settings_dirty = true;
+                    }
+                }
+            });
+        }
+        Err(e) => warn(ui, theme, e),
+    }
+    graphics_hint(ui, theme, hint, "ship_roof");
+}
+
 /// HDR display (2026-12-23, renderer/hdr_display.rs, docs/design/hdr-display.md): what Windows says of the display, and
 /// what is done with it. A display in standard range is told what it would take, never left to wonder.
 fn draw_hdr_display(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1123,6 +1147,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_camera_blur(ui, theme, state, hint);
         super::pictures::draw_pictures(ui, theme, state, hint);
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
+        draw_ship_roof(ui, theme, state, hint);
         // Lighting passes (v0.907): the three surface-lighting features
         // gained user controls. All apply live next frame.
         if widgets::toggle(ui, theme, t("graphics.sun_shadows"), &mut state.prefs.settings.sun_shadows) {

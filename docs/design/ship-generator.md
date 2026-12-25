@@ -764,10 +764,11 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        The camera uniform's two `ring_light` rows carry the ring's axis, and each surface has the
        light from its own up (`key_light_dir`), so the far side is lit like the floor underfoot. Inside a ring there is no Moon fill, and the construction
        editor's own sun still wins. Vantage `far-side-up`.
-     - **By day the roof is a sky (2026-12-25).** Clear panes left space overhead at noon, so the brightest ground
-       lay under a black roof and the shade was black. The panes are now a little milky, as good greenhouse glass is, so
-       that light reaches a plant's lower leaves too: a tenth of the day's light leaves them in every direction (`sky` in
-       `data/ship/sunline.ron`: how much, and its colour, a pale blue), and the light straight down has what is left of
+     - **By day the roof can be a sky (2026-12-25).** The ship comes with clear panes, the homes overhead and the stars in
+       view, so at noon the brightest ground lies under a dark roof. Settings > Graphics > Light and sky > The ship's roof by
+       day offers each row of `roofs` in `data/ship/sunline.ron`: with a pale sky or milk glass the panes are a little milky,
+       as good greenhouse glass is, so that light reaches a plant's lower leaves too. A tenth of the day's light (`share`)
+       then leaves them in every direction, in the row's colour, and the light straight down has what is left of
        the day's colour, warmer. A surface has it from overhead by how open it stands (`ring_env`), the pane itself shows it
        (`ring_sky`, for a look with `milky` in `looks.ron`), and it hides the stars as a day on Earth does
        (`sky_frame::under_panes`), so by day none are drawn. In the evening and at night the panes are clear. Tests:

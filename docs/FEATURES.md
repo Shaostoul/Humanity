@@ -4450,7 +4450,7 @@ daylight under glass, the night as dark as the planet's moonless night. The hour
 change times, each level's strength, colour and lux are data/ship/sunline.ron, so a different day
 is a Notepad edit, seen within a second. Since 2026-12-24 the strip has a length: a house front, a wall or the
 disc's face that looks along the ship gets its share of the same white day (`along` in that file; 0 aims all
-of it at the floors). Since 2026-12-25 the roof is a pale blue sky by day (`sky` in that file) and clear at night, its light
+of it at the floors). Since 2026-12-25 the roof, clear as shipped, can be a pale blue sky or milk glass by day (`roofs` in that file; Settings > Graphics > Light and sky > The ship's roof by day), the strip's light
 is a noon's warm white, shade is soft and lit, and the streets and squares are paved in slabs that differ in tone, with bands
 of a darker stone in the town square. Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
