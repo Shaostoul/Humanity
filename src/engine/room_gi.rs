@@ -302,7 +302,7 @@ pub fn occluder_slabs(ship: Option<&ShipStructure>) -> Vec<OccluderSlab> {
             if x1 - x0 <= 0.0 || z1 - z0 <= 0.0 || y1 <= y0 {
                 continue;
             }
-            out.push(OccluderSlab { min: o + Vec3::new(x0, y0, z0), max: o + Vec3::new(x1, y1, z1) });
+            out.push(OccluderSlab::level(o + Vec3::new(x0, y0, z0), o + Vec3::new(x1, y1, z1)));
         }
     }
     merge_slabs(out)
@@ -797,6 +797,40 @@ mod tests {
         assert!(windows >= 12, "{windows} windows and doors");
     }
 
+    /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-785): the town hall's two roofs, 48 and 55 m along the
+    /// ring's curve, seen from the cross street beside them, from their own plate and from two plates on. All over them the
+    /// light from straight up falls on the roof and not on what is under it, and a lamp under the ceiling lights the floor under
+    /// it and not the roof. They and the station's roofs on the square lie in one plane, so they are one layer to walk.
+    #[test]
+    fn a_roof_on_another_plate_is_not_in_its_own_shade() {
+        use crate::renderer::room_probes::{layered_rows, run_blocks, run_plane, sun_walk};
+        use humanity_ship::home_frame::HomeFrame;
+        let ship = shipped_ship();
+        let floor = ship.floor.expect("the ring's floor");
+        let zone = ship.zones.iter().find(|z| z.id == "town-centre").expect("the town centre");
+        let o = zone.origin_vec();
+        let town = ShipStructure { zones: vec![zone.clone()], ..ship.clone() };
+        let everywhere = (Vec3::splat(-1.0e6), Vec3::splat(1.0e6));
+        for eye_z in [o.z - 4.0, o.z + 20.0, o.z + 130.0, o.z - 130.0] {
+            let home = HomeFrame { on: Some((floor, floor.plate_at(f64::from(eye_z)))), ..HomeFrame::at(Vec3::new(3.0, -2.0, 5.0)) };
+            let slabs: Vec<OccluderSlab> = occluder_slabs(Some(&town)).iter().filter_map(|s| s.laid(&|p| home.laid(p) - p + home.off)).collect();
+            let rows = layered_rows(&slabs, home.to_render(o));
+            assert!(slabs.len() >= 2 && rows.len() == slabs.len() + 1, "{} roofs in one layer, not {} rows, seen from {eye_z}", slabs.len(), rows.len());
+            for (x0, x1, long) in [(0.0, 18.0, 48.0), (18.0, 34.0, 55.0)] {
+                for k in 0..=20 {
+                    let (x, z) = (x0 + 0.5 + (x1 - x0 - 1.0) * (k % 3) as f32 / 2.0, 0.5 + (long - 1.0) * k as f32 / 20.0);
+                    let at = |y: f32| home.to_render(o + Vec3::new(x, y, z));
+                    let up = home.turn_at(o.z + z) * Vec3::Y;
+                    let shaded = |y: f32| sun_walk(&rows, everywhere, at(y), up).0;
+                    assert!(!shaded(3.6), "the roof is in its own shade at {x}, {z}, seen from {eye_z}");
+                    assert!(shaded(3.0), "the light comes through the roof at {x}, {z}, seen from {eye_z}");
+                    let lamp = |y: f32| run_blocks(&rows, run_plane(&rows), at(y), at(3.2)).0;
+                    assert!(!lamp(0.0) && lamp(3.6), "a lamp under the ceiling at {x}, {z}, seen from {eye_z}");
+                }
+            }
+        }
+    }
+
     /// WHERE NO WALL STANDS NOTHING COMES BACK (2026-12-23): a yard open on two sides beside a hall. Its box
     /// was taken for four walls, so the windows of a house on an open verge lit the house's own front.
     #[test]
@@ -1127,7 +1161,7 @@ mod tests {
     fn a_glass_floor_passes_lamp_light_and_sunlight() {
         let ship = two_storey_ship();
         let slabs = occluder_slabs(Some(&ship));
-        assert_eq!(slabs, vec![OccluderSlab { min: Vec3::new(0.0, 2.75, 0.0), max: Vec3::new(10.0, 3.0, 5.0) }], "only the solid slab occludes");
+        assert_eq!(slabs, vec![OccluderSlab::level(Vec3::new(0.0, 2.75, 0.0), Vec3::new(10.0, 3.0, 5.0))], "only the solid slab occludes");
         let run = |l: &RoomLight| slabs_touched(l, &slabs).iter().map(|&i| slabs[i]).collect::<Vec<_>>();
         // A lamp over the glass, 0.4 m under the roof.
         let over_glass = RoomLight::point(Vec3::new(7.5, 5.6, 7.5), [1.0, 0.95, 0.85], 9.0, 7.0);

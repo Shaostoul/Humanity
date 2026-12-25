@@ -303,6 +303,9 @@ A solid floor slab stops lamp light and sunlight, in the lighting and in the roo
   and an unlisted slab leaks.
 - **Lamps.** In frag_tail's light loop, after the range reject, a light with a run skips the
   fragment when the line to it crosses a slab of the run.
+- **On a ring** (2026-12-24, BUG-785): the floor is laid in flat plates, each turned a little to the next, and a slab on
+  another plate than the eye's is turned with what is drawn there (`OccluderSlab::laid`). A layer row carries its plane,
+  how much it leans and its height where z is 0, in the w of its two corners. A light's one-layer shortcut is for level layers only.
 - **The sun.** `sun_shadow_offset` asks the floors first (then the map, now `sun_map_offset`),
   ahead of the map's shadows-off return, so a floor stops the sun with sun shadows off; the tail's
   sun term and the four in-entry `sun_shadow` sites all go through it (the BUG-060 rule by
