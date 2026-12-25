@@ -12398,3 +12398,20 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: a post under each of them, on every plot of that design, and the balcony's lamp is on its wall (data/homes/).
 - **Left**: a lamp that a player places outdoors still hangs in the air.
 - **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
+## BUG-778: the name of whoever stands there was written across a card opened a second time (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the look with two players at giving by hand.
+- **What a person met**: the card with what you can give somebody opened well the first time. After a visit to a page, their name stood in
+  the middle of its list. The card for talking to the crew is drawn the same way.
+- **Cause**: of two layers of one kind, `plan` (`src/gui/layers.rs`) raised both when one of them opened again, in their old order, so
+  the HUD, which draws the names, stayed in front. For the same reason a pressed window did not come in front of another of its kind.
+- **Fix**: of one kind, the one that opens or is pressed goes in front.
+- **Held by**: `it_lies_over_the_names_in_the_world` (`src/gui/pages/person_card_tests.rs`), `the_plan_settles_any_order_in_one_frame_or_two`.
+
+## BUG-779: the list of what you can give somebody seemed to end after nine things (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the same look, with 24 things in the backpack.
+- **What a person met**: nine rows, the last one whole, and no sign that more follow. What was picked up last stands at the end, out of sight.
+- **Cause**: the list was 300 points high in every window, and its scroll bar was a thin line on the edges of the Give buttons.
+- **Fix**: the list takes up to half of the window's height, and the bar has a place of its own beside the buttons (`src/gui/pages/person_card.rs`).
+- **Held by**: `a_long_list_shows_that_it_goes_on` (`src/gui/pages/person_card_tests.rs`).
