@@ -4472,10 +4472,14 @@ before bedtime, and an 8-hour night (the crew health rules of master plan 3.13).
 drawn as an eye adapted to it sees it (the renderer has no eye adaptation yet): the day like
 daylight under glass, the night as dark as the planet's moonless night. The hours, the
 change times, each level's strength, colour and lux are data/ship/sunline.ron, so a different day
-is a Notepad edit, seen within a second. Outside the rings (flying round the ship, the other sizes
+is a Notepad edit, seen within a second. Since 2026-12-24 the strip has a length: a house front, a wall or the
+disc's face that looks along the ship gets its share of the same white day (`along` in that file; 0 aims all
+of it at the floors). Since 2026-12-25 the roof, clear as shipped, can be a pale blue sky or milk glass by day (`roofs` in that file; Settings > Graphics > Light and sky > The ship's roof by day), the strip's light
+is a noon's warm white, shade is soft and lit, and the streets and squares are paved in slabs that differ in tone, with bands
+of a darker stone in the town square. Outside the rings (flying round the ship, the other sizes
 in the lineup) the Sun lights as before, and the construction editor's own sun still wins.
 - Data: data/ship/sunline.ron, crates/humanity-ship/src/sunline.rs
-- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` in assets/shaders/pbr/80-fragment-shared.wgsl
+- Native: src/engine/zone_view.rs (`RingSpace`, `ring_light`), src/engine/frame_sky_light.rs; the camera's `ring_light` rows (src/renderer/camera.rs) and `key_light_dir` and `ring_along` in assets/shaders/pbr/80-fragment-shared.wgsl
 - Vantage: `far-side-up` (tests/visual/vantages.json)
 - Design: docs/design/ship-generator.md section 9, rung 3
 
@@ -5421,8 +5425,9 @@ A few parts in a hundred of every pixel's light lands round it, as in a lens and
 ### Light in Real Units, and Eyes That Adapt (2026-12-22)
 Every light has a measured strength: lamps in lumens (the number on the box), the Sun 128,000 lux above the air, a full Moon a quarter of a lux, the sky from its own model. The picture's exposure follows from the picture: a compute pass counts its light, and a curve says how bright a view of that much light is shown, so a night stays darker than a day. Step from a sunlit street into a dim room and it is dark for a moment, then clears. Settings > Graphics > Image: "Brightness", and "Eyes get used to the light gradually" (off: the right brightness at once).
 - Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- From a room by day the street outside keeps its light and its shade (2026-12-25): both are held back alike, as the few cells of an eye that look out of the window adapt by themselves (`sunlit` in `data/lighting/exposure.ron`).
 - Colours fade in the dark (2026-12-23): by starlight reds are nearly black and everything is a little blue, while a lit window keeps its colours (`src/renderer/eye_night.rs`, `night` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
-- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
+- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself, going by the bright things round each spot, so the room keeps its light and dark (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
 - Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
 - Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)

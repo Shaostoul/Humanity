@@ -93,7 +93,7 @@ fn block<'a>(src: &'a str, start: &str) -> &'a str {
 }
 
 /// The whole shader: the megashader's own text for what it shares with it, then its own.
-fn source() -> String {
+pub(super) fn source() -> String {
     let (bindings, water) = (BINDINGS.replace("\r\n", "\n"), WATER.replace("\r\n", "\n"));
     let mut out = String::new();
     for (src, start) in [

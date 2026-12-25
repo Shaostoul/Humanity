@@ -51,6 +51,17 @@ use daily joined the catalog by name (Steam, Discord, Firefox and others).
   the catalog's new entries.
 - Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
 
+### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
+
+What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer
+burnt white. Shade under tables and trees is soft, a room's window shows the garden outside instead of a white pane, and the
+Commons' mess hall is lit. At night yellow, red and green paints look yellow, red and green under the street lamps. New in Settings >
+Graphics > Light and sky: The ship's roof by day (Clear glass, as it comes; Pale blue sky; Milk glass).
+
+- Done in the same change: lighting.md, room-gi.md, ship-generator.md, home-grid.md, FEATURES.md, BUGS.md.
+- Out of date: pictures of the ship by day (white streets, dark rooms), any guide that lists the settings under Light and sky, and the
+  new setting's words in the other languages.
+
 ### 2026-12-25, a server without an owner says so in Server settings, not in the chat (server-owner.md 2.1)
 
 What a person sees: on a server nobody owns yet, signing in no longer brings a line about the claim code in the chat. Server

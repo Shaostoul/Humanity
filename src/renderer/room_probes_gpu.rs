@@ -209,7 +209,9 @@ pub struct RoomGi {
     pub last_slab_rows: u32,
     pub last_run_rows: u32,
     /// The room the eye is in and its lamps (indices into the scene's), while the rooms are kept up to date.
-    at_eye: Option<(usize, Vec<usize>)>,
+    at_eye: Option<usize>,
+    /// The lamps the light round the eye is counted from ([`Self::eye_lamps`]), of the frame's own list.
+    eye_lamps: Vec<usize>,
     /// Whether the eye is under the open air: in no room, or in one with no lid (a yard, a street on a ring).
     eye_outside: bool,
     /// When the dev drop (`debug/room_gi.json`) was last written.
@@ -459,6 +461,7 @@ impl RoomGi {
             last_slab_rows: 0,
             last_run_rows: 0,
             at_eye: None,
+            eye_lamps: Vec::new(),
             eye_outside: true,
             dumped_at: None,
         }
@@ -493,7 +496,7 @@ impl RoomGi {
 
     /// Where the atlas holds the colour of the light in the eye's room (exposure_meter.wgsl).
     pub(super) fn eye_texel(&self) -> Option<[u32; 2]> {
-        self.at_eye.as_ref().map(|(i, _)| [*i as u32, self.layout.amb_y0])
+        self.at_eye.map(|i| [i as u32, self.layout.amb_y0])
     }
 
     /// Whether the open air's light falls where the eye is.
@@ -501,9 +504,9 @@ impl RoomGi {
         self.eye_outside
     }
 
-    /// The lamps in the eye's room.
-    pub(super) fn eye_lamps(&self) -> Option<&[usize]> {
-        self.at_eye.as_ref().map(|(_, l)| l.as_slice())
+    /// The lamps in the eye's room, or in the open every lamp that stands in no closed one.
+    pub(super) fn eye_lamps(&self) -> &[usize] {
+        &self.eye_lamps
     }
 
     /// The Bounced light detail level's budget, as last set.
@@ -1003,8 +1006,19 @@ impl Renderer {
             slot_of[i] = slot as u32;
         }
         let owned = assign_lights(&render_rooms, &self.cur_lights);
-        gi.at_eye = cam_room.filter(|&i| on && i < MAX_AMBIENT_ROOMS).map(|i| (i, owned[i].clone()));
+        gi.at_eye = cam_room.filter(|&i| on && i < MAX_AMBIENT_ROOMS);
         gi.eye_outside = cam_room.map_or(true, |i| render_rooms[i].open);
+        gi.eye_lamps = match cam_room.filter(|_| !gi.eye_outside) {
+            Some(i) => owned[i].clone(),
+            None => {
+                // Every lamp that stands in no closed room.
+                let mut indoors = vec![false; self.cur_lights.len()];
+                for (room, lamps) in render_rooms.iter().zip(&owned) {
+                    lamps.iter().filter(|_| !room.open).for_each(|&k| indoors[k] = true);
+                }
+                (0..indoors.len()).filter(|&k| !indoors[k]).collect()
+            }
+        };
         // The neighbours' lamps (2026-11-14), in render space, each to the room it stands in; they
         // go LAST in that room's run and their count into its flags, so cs_ambient adds their first
         // arrival (the fragment loop never lights them).
@@ -1037,7 +1051,7 @@ impl Renderer {
         // offset by it before `set_point_lights` earlier this frame. Written
         // whether or not room GI is on: a floor is lighting, not bounce.
         let render_slabs: Vec<OccluderSlab> =
-            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().map(|s| s.shifted(shift((s.min + s.max) * 0.5))).collect() };
+            if gi.slabs_off { Vec::new() } else { gi.slabs.iter().filter_map(|s| s.laid(shift)).collect() };
         // The sun's list (`room_probes::layered_rows`): the slabs grouped into
         // layers behind a layer row each, so a fragment crosses each layer's
         // plane once and skips a layer its path misses (a low sun's), and
@@ -1603,7 +1617,7 @@ mod tests {
         // The glass room has a window onto a ring's deck in its -x wall and an open door to the hall in
         // its -z one (renderer/room_openings.rs).
         let (a, b) = (glass_room.min, glass_room.max);
-        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: 0 };
+        let way = |min: Vec3, max: Vec3, face, passes, beyond| RoomOpening { room: 1, min, max, face, passes, beyond, panel: Some(0) };
         let ways = [
             way(Vec3::new(a.x, a.y + 0.9, a.z + 1.0), Vec3::new(a.x, a.y + 2.1, a.z + 3.0), 0, 0.65, Beyond::OpenAir),
             way(Vec3::new(a.x + 1.0, a.y, a.z), Vec3::new(a.x + 2.0, a.y + 2.1, a.z), 4, 1.0, Beyond::Room(0)),

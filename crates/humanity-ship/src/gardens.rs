@@ -1087,6 +1087,7 @@ mod tests {
             let body = &shared.places.iter().find(|p| &p.zone.id == place).unwrap_or_else(|| panic!("{id}: no shared place {place}")).zone.body;
             let problems = plan.problems(&body.zones, &|m| defs.get(m).map(|d| (d.size.0, d.size.2)));
             assert!(problems.is_empty(), "{id} on {place}: {problems:#?}");
+            let paved = plan.floor.clone();
             let plan = plan.stood(&body.zones).expect("its room is there");
             for g in &plan.ground {
                 let row = looks.looks.iter().find(|l| l.material == g.look);
@@ -1107,7 +1108,7 @@ mod tests {
             let walks = PLACE_WALKS.iter().find(|(p, _)| p == place).unwrap_or_else(|| panic!("{id}: {place} has no walks in PLACE_WALKS")).1;
             for p in plan.placed() {
                 assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
-                let on_ground = plan.ground.iter().any(|g| {
+                let on_ground = plan.ground.iter().filter(|g| Some(&g.look) != paved.as_ref()).any(|g| {
                     let (x0, z0, x1, z1) = g.rect();
                     p.at.0 > x0 && p.at.0 < x1 && p.at.1 > z0 && p.at.1 < z1
                 });

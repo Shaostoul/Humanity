@@ -300,6 +300,7 @@ const KNOWN_VISUAL = new Set([
   "clear_vessels",
   "depth_of_field",
   "picture_look",
+  "ship_roof",
   "render_scale",
   "screens_light",
   "hdr_display",

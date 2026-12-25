@@ -741,7 +741,8 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      Sun stood round the station's orbit. Now the ship has its own light, `data/ship/sunline.ron`
      (`humanity_ship::sunline`), the shared day of master plan 3.13:
      - **The day:** 06:00 to 19:00 at the gardens' 28 mol a square metre a day: 598 umol a second,
-       30% of full sun; about 32,000 lux at 6,500 K.
+       30% of full sun; about 32,000 lux in the colour of a noon on Earth (5,500 K, Sun and sky
+       together; until 2026-12-25 a black body's at 6,500 K, a little pink on white stone).
      - **The evening:** to 22:00, the 3 hours before bedtime, at 10 lux and 2,700 K.
      - **The night:** 8 hours at a quarter of a lux and 2,200 K.
      - **How bright it is drawn:** the renderer has one fixed exposure and no eye adaptation yet
@@ -763,6 +764,24 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        The camera uniform's two `ring_light` rows carry the ring's axis, and each surface has the
        light from its own up (`key_light_dir`), so the far side is lit like the floor underfoot. Inside a ring there is no Moon fill, and the construction
        editor's own sun still wins. Vantage `far-side-up`.
+     - **By day the roof can be a sky (2026-12-25).** The ship comes with clear panes, the homes overhead and the stars in
+       view, so at noon the brightest ground lies under a dark roof. Settings > Graphics > Light and sky > The ship's roof by
+       day offers each row of `roofs` in `data/ship/sunline.ron`: with a pale sky or milk glass the panes are a little milky,
+       as good greenhouse glass is, so that light reaches a plant's lower leaves too. A tenth of the day's light (`share`)
+       then leaves them in every direction, in the row's colour, and the light straight down has what is left of
+       the day's colour, warmer. A surface has it from overhead by how open it stands (`ring_env`), the pane itself shows it
+       (`ring_sky`, for a look with `milky` in `looks.ron`), and it hides the stars as a day on Earth does
+       (`sky_frame::under_panes`), so by day none are drawn. In the evening and at night the panes are clear. A pale sky costs
+       what clear panes do: on an RTX 4070 at 2560 by 1387, everything at its best, noon took 0.1 ms less to 0.6 ms more of 35 to 43
+       (the town square, Main Street, a kitchen, the Commons). Tests:
+       `sunline_the_panes_are_a_sky_by_day_and_clear_at_night`, `the_roof_is_a_sky_from_under_it`,
+       `under_shining_panes_there_are_no_stars`.
+     - **Its shadows are as soft as it is wide (2026-12-25).** The lit strip is 300 m to either side of the axis, 2,286 m
+       up, so a shadow's edge blurs by 13 cm for each metre between the thing and what its shadow falls on
+       (`RingShade::strip_slope`; `shadow_soft` in 00-bindings-vertex.wgsl), in all the views that look down on the deck.
+       The looks round a place lie the denser the nearer it, so a cup still stands on its own dark spot. It costs 0.4 to 0.8 ms
+       in the same four places. Test:
+       `under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it`.
      - **Not yet:** the source drawn (a light strip on the axis, or lamps on the ribs: the discs' and
        hubs' pass, rung 5); the ring's own bounce as its ambient (a lit ring lights itself, the far
        side its sky); the crop light over the gardens brighter than over the paths (master plan
@@ -830,7 +849,10 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Their rooms are lit at night** (`plot_copies::lit`): each corner of a far home's walls carries
        what its own lamps send it past the walls between, worked out once as the pictures are baked.
      - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
-       plots, in the paving's own look, from where the near streets' slabs stop.
+       plots, in the paving's own look, from where the near streets' slabs stop. Which look that is stands in
+       one place for both, the `floor` of the zone type "street" (`data/blueprints/zone_types.ron`); the near
+       streets, the front walks and the paths of the shared places are laid in it by `paved_ways.rs`
+       (2026-12-24, BUG-783: until then the near ones were bare steel, white at noon).
      - **Neighbours differ** as their pictures do: each plot's own garden and tone. The odd rows' homes stand
        half round to their own street: the same meshes, so the homes take half the memory they did while the odd
        rows' were mirror images (2026-12-23).
@@ -929,9 +951,16 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        from the open bow, outside it, under the ship and in the hangar. The switch `behind_deck` "1"
        always works them out, for measuring.
      - **From outside the front wall** the ring's homes stand in the same two lights (`ring_seen_from`).
-     - **Not yet:** the light through leaves; and whether the
-       sunline is a point overhead or a line that shines on walls facing fore and aft too, which is
-       the operator's to choose.
+     - **The strip has a length (2026-12-24).** The sunline was one point of the axis straight overhead, so a wall
+       facing the bow or the stern had none of the ship's day, only the floor's light, green over gardens, and the
+       disc's face was the darkest thing in the ship. A strip that shines evenly all round lights such a wall
+       from its whole length in front of it: 18 to 32% of the floor's light down on the floor, 95% on the disc's
+       face a third of the way out (`ring_along` in 80-fragment-shared.wgsl, in closed form, nothing sampled). How open
+       the place is to the sky dims it as it dims the light from overhead; it has no shadows of its own. How
+       much goes that way is `along` in data/ship/sunline.ron: 0 aims all of it at the floors, as master plan
+       3.22.9 draws it. Which it is, is the operator's to choose by the pictures. Test:
+       `a_wall_that_faces_along_the_ship_has_its_share_of_the_strips_light`.
+     - **Not yet:** the light through leaves; a room's windows still take the strip as the one point overhead.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window

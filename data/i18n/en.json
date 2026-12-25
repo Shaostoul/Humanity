@@ -18165,7 +18165,7 @@
         "name": "Real materials"
       },
       "real_or_game": {
-        "line": "Your real home and your home in the game, side by side.",
+        "line": "Your real life and the game, each in a place of its own.",
         "name": "Real or game"
       },
       "real_places": {
@@ -24825,6 +24825,14 @@
     "ship_detail_hint": "Inside the big ship, the homes along the streets and their trees are built in 3D out to a distance. Past it, a home is a flat picture of itself on the ground. Higher: more of the town stands up as you look down a street. Lower: faster, with the flat pictures starting nearer to you. At 0, every home past the ones next to yours is flat.",
     "ship_detail_now": "Now: homes with windows and doors to {{windows}} m, plainer homes to {{homes}} m, trees to {{trees}} m.",
     "ship_detail_off": "Off: past the homes next to yours, the town is flat pictures on the ground.",
+    "ship_roof": "The ship's roof by day",
+    "ship_roof_choice": {
+      "clear": "Clear glass",
+      "milk_glass": "Milk glass",
+      "pale_sky": "Pale blue sky"
+    },
+    "ship_roof_choice_hint": "Make the glass roof over the ship's streets look like this by day.",
+    "ship_roof_hint": "How the glass roof over the ship's streets and gardens looks by day. Clear glass: you see the homes overhead and the stars. Pale blue sky or milk glass: the roof shines softly, the shade is lighter, and you hardly see through it until the evening. Only what you see changes; the plants get the same light.",
     "show_roof": "Show roof (R)",
     "show_roof_hint": "Off: the sky (stars and the real solar system) shows through the open top; on: the home is sealed, for an indoor look.",
     "trees": "Trees",

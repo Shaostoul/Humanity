@@ -99,8 +99,10 @@ struct CameraUniforms {
     lamp_reach: array<vec4<f32>, 2>,
     // THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22;
     // renderer/ring_shade.rs): row 0 = the light from overhead, w = the deck's radius from the axis
-    // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
-    // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
+    // (0 outside every ring); row 1 = the light from the ground, w = how much of row 0 the roof's panes
+    // send, 8 bits a colour (`ring_sky`); row 2 xy = the ring's ends along
+    // the axis from ring_light's point, z = how much of the strip's light goes out along the ship, w = its
+    // half width. 80-fragment-shared.wgsl `ring_env`, `ring_along`.
     ring_shade: array<vec4<f32>, 3>,
     // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
     // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
@@ -376,7 +378,8 @@ fn fs_impostor(in: VsOut) -> ImpostorOut {
     var lo = evaluate_light(
         key_dir, key.rgb, sun_shown(key.w),
         normal, view_dir, albedo, metallic, roughness, f0);
-    var color = albedo * max(ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)), AMBIENT_FLOOR * camera.exposure.y) + lo;
+    let shade = ring_env(surface, normal, vec4<f32>(RING_PLANT_SEEN)) + ring_along(surface, normal, key.rgb * sun_shown(key.w)) * RING_PLANT_SEEN;
+    var color = albedo * max(shade, AMBIENT_FLOOR * camera.exposure.y) + lo;
     // Light, as frag_tail writes it (07-tone-curve.wgsl, compiled in front of this file).
     var out: ImpostorOut;
     out.color = vec4<f32>(light_out(color * camera.exposure.x), 1.0);
@@ -481,6 +484,41 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     }
     let w = 0.5 + 0.5 * dot(n, up) / r;
     return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
+}
+
+// The strip of light has a length (80-fragment-shared.wgsl `ring_along`, the same).
+fn ring_along(p: vec3<f32>, n: vec3<f32>, key: vec3<f32>) -> vec3<f32> {
+    let strip = camera.ring_shade[2];
+    let deck = camera.ring_shade[0].w;
+    if (deck < 1.0 || strip.z <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let up = to_axis + along * t;
+    let r = max(length(up), 1.0e-3);
+    if (t < strip.x || t > strip.y || r > deck + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0)) {
+        return vec3<f32>(0.0);
+    }
+    let rise = dot(n, up) / r;
+    let ahead = dot(n, along);
+    // The stretch of it in front of the surface, in distances from the axis.
+    let off = max(r, strip.w);
+    var a = (strip.x - t) / off;
+    var b = (strip.y - t) / off;
+    if (ahead > 1.0e-4) {
+        a = max(a, -rise / ahead);
+    } else if (ahead < -1.0e-4) {
+        b = min(b, -rise / ahead);
+    }
+    if (b <= a) {
+        return vec3<f32>(0.0);
+    }
+    let wa = 1.0 / (1.0 + a * a);
+    let wb = 1.0 / (1.0 + b * b);
+    let all = 0.31831 * (rise * (b * wb + atan(b) - a * wa - atan(a)) + ahead * (wa - wb));
+    return key * (max(all - max(rise, 0.0), 0.0) * strip.z * min(deck / off, 100.0) / 3.14159265);
 }
 
 fn gsaa_roughness(roughness: f32) -> f32 {

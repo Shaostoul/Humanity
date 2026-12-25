@@ -47,6 +47,9 @@
 //              grazing (master plan 1.21). Left out: 0, alpha alone at every angle.
 //   coated     true: those surfaces carry a wide-angle graded coating, reflecting 2% at 20
 //              degrees up where bare glass reflects 16% (master plan 1.21). Left out: false.
+//   milky      true: over a ring's deck the panes send part of the day's light on in every direction, as
+//              greenhouse glass does, so the roof is a sky by day; how much, and its colour, is `sky` in
+//              data/ship/sunline.ron. Left out: false, clear glass.
 //
 // Where the numbers come from (2026-12-18):
 // - Heavy steel plate is rolled up to about 3 m wide and 12 to 18 m long; a hull is plated in
@@ -100,7 +103,7 @@
         // passes 25% at 5 degrees up, 86% at 15 and 93% at 20 (open-view.js), and straight on the
         // panes stop only what their 27 cm of clear glass takes (5%, judgement); the ribs and seams
         // are solid, a fifth of the roof.
-        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 400), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
+        (material: "glass_laminated", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 400), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true, milky: true),
         // The roof's ribs, gutters, columns and deep arches: steel finished dark bronze, as the frames of
         // glasshouses and glass walls are wherever people look out through them. A light frame
         // catches the light, and ribs 2 m apart over a vault 194 m in radius merge into one bright
@@ -121,8 +124,12 @@
         (material: "glass_front", pattern: Grid, colour: (22, 34, 40), second: Some((64, 58, 52)), roughness: 0.05, size_m: (3.0, 2.0), line_mm: (20, 160), variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
         // The observatory's ball: the roof's panes and coatings, its bars drawn as bars, so no lines.
         (material: "glass_dome", pattern: Smooth, colour: (22, 34, 40), roughness: 0.05, variation: 0.05, alpha: 0.05, surfaces: 4, coated: true),
-        // The promenade along the front wall: the streets' concrete, laid as 1 m slabs.
-        (material: "paving", pattern: Grid, colour: (164, 163, 158), second: Some((118, 117, 112)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.25, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        // The streets, the squares and the promenade along the front wall: 1 m slabs of warm pale stone that sends back 37% of
+        // the light, as dry pale concrete does (25 to 40%), no two quite alike, with sand in the joints.
+        (material: "paving", pattern: Grid, colour: (171, 163, 149), second: Some((94, 87, 77)), roughness: 0.85, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
+        // The bands in it, of a browner stone half as bright, so a square keeps its measure when its joints are too far off
+        // to see (the town square's plan, data/homes/gardens/town_square.ron).
+        (material: "paving_dark", pattern: Grid, colour: (136, 121, 104), second: Some((78, 70, 61)), roughness: 0.8, size_m: (1.0, 1.0), line_mm: (8, 8), variation: 0.85, joint_mm: 4, round_mm: 4, uneven_mm: 2, grain_mm: 0.4),
         // The ground: grass and soil over the deck's plate, in patches up to 30 m.
         (material: "soil_on_steel_deck", pattern: Mottle, colour: (74, 104, 48), second: Some((104, 84, 60)), roughness: 0.9, size_m: (30.0, 0.0), variation: 0.6, grain_mm: 6),
         // The grounds that grass and flowers grow on (data/ship/lawns.ron says what grows; the gardens' plans,
