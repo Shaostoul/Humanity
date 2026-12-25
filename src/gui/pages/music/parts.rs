@@ -36,6 +36,8 @@ pub const STRIP_W: f32 = 64.0;
 /// The fader's travel on a wide page, points (a phone's is shorter: [`FADER_H_NARROW`]).
 const FADER_H: f32 = 132.0;
 const FADER_H_NARROW: f32 = 96.0;
+/// About how tall the one-row form is, in points: its card, a column (`column`) and the hint under it.
+pub const ROW_H: f32 = FADER_H + 180.0;
 /// The live level bar's thickness, points: wide enough to read as the part's own bar beside its fader.
 const METER_W: f32 = 14.0;
 /// The fader's range, dB.

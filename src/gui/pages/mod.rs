@@ -87,6 +87,8 @@ pub mod home_map;
 /// Home > Animals: each farm animal, how it is and what it needs (2026-10-12, first-hour audit S6).
 pub mod herd;
 pub mod market;
+#[cfg(test)]
+mod large_text_tests;
 pub mod market_directory;
 pub mod market_publish;
 pub mod calculator;

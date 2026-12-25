@@ -12014,3 +12014,71 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
   unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
   there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").
+
+## BUG-759: with the text at 200%, Classifieds, Music and the title screen ran off the page or over themselves (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in pictures of forty pages at 2560 by 1440 with Font Size 200% and the four corners, taken to introduce the app.
+- **What a person met**: in the Market's Classifieds the right-hand cards ran under the right side, the price cut and View out of reach.
+  On the Music page the piano roll's room took half the page while nothing played, and on Now playing the sliders and texts were drawn
+  over each other. On the title screen Play and Society were cut off at the bottom.
+- **Cause**: each was laid out for a set size. Classifieds put three cards in a row whatever the width; the Music page docked the piano
+  roll and the parts row whatever the height; the title kept its spacing whatever the height.
+- **Fix**: Classifieds stand in as many columns as fit, a card 320 points wide at least (`src/gui/pages/market.rs`, `cards::Grid`). The roll
+  and the parts row are docked only where the page keeps a readable height above them, the roll only while a piece plays
+  (`src/gui/pages/music/mod.rs` `docks`). The title draws the same words closer together where they do not fit
+  (`src/gui/pages/title.rs` `corners_height`).
+- **Held by**: `src/gui/pages/large_text_tests.rs`, which draws the pages at that size with the corners and reads back what was painted.
+
+## BUG-760: at large text, buttons in one row stood at two heights, and a title and a tile's name were cut (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the same pictures at 2560 by 1440 with Font Size 200%.
+- **What a person met**: the Calendar's "<" stood higher than its ">"; Governance's "Open" and "All" stood lower than the filters before
+  them; the last letter of a note's title was cut in its box; the last tile of Your home read "How your home closes its lo...".
+- **Cause**: egui places an item in the middle of the row as tall as the row is by then, so what comes before the tall thing stands higher,
+  and a row inside a row starts one line tall and grows downward. The title's box was 300 points wide whatever the page's width. A tile's
+  name had one line.
+- **Fix**: the Calendar's row is as tall as the month's name from the start; a bar of tabs inside a page's own row draws its tabs as that
+  row's items (`widgets::tab_bar`); the note's title takes the page's width; a tile's long name takes two lines a size down
+  (`src/gui/widgets/stat_tile.rs`).
+- **Held by**: `what_is_in_one_row_stands_level` and `a_notes_title_and_a_tiles_name_are_whole` in `src/gui/pages/large_text_tests.rs`.
+
+## BUG-761: the Maps page's night sky had long lines across the whole sky, and most constellations were missing (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: in Maps, Night Sky, a few straight lines crossed the map from edge to edge. 48 constellations had no lines at
+  all and 37 only some of theirs: 97 of 602 lines were drawn. The level lines of the grid were missing too.
+- **Cause**: the map is the whole sky unrolled, so its left and right edges are the same place. A line between a star near one edge and
+  one near the other (in Pegasus and Grus) was drawn from end to end across the map. The missing ones: the lines name 451 stars that
+  the short list the map read (`data/stars-catalog.json`) does not have. The grid: 24 hours was folded back to 0, so each level line
+  ran from the left edge to the left edge.
+- **Fix**: `src/gui/pages/maps/night_figures.rs` looks the stars up in the catalog the 3D sky draws, with its own lookup, and draws each
+  line in short steps along the sky; a step over the edge goes on from the other one. The map now also shows every star to magnitude 5.5.
+- **Held by**: `gui::pages::maps::night_figures::tests`.
+
+## BUG-762: on the Solar System map "Open where I left it" ran over the buttons under it at large text (FIXED 2026-12-25, found 2026-12-25)
+
+- **Cause**: the map's top row left 300 points free on its right for a readout that is no longer there, so at Font Size 200% its words
+  went to two lines, over Orbits and Names.
+- **Fix**: the row has the map's whole width, and says how much taller than usual it came out; what lies under it moves down by that
+  (`src/gui/pages/maps/follow_row.rs`). The Find box, which stood on the edge of the Orbits button there, is as wide as the buttons
+  leave room for, or stands under them (`search::place`).
+- **Held by**: `the_maps_rows_stand_clear_of_each_other` in `src/gui/pages/large_text_tests.rs` and
+  `the_find_box_stands_clear_of_the_layers_buttons` in `src/gui/pages/maps/search_tests.rs`.
+
+## BUG-763: the app's guides lost every ">" sign (FIXED 2026-12-25, found 2026-12-24)
+
+- **What a person met**: a guide that says where a button is, such as "Settings > Export / Import > Export JSON", read "Settings  Export /
+  Import  Export JSON" in the app: in the page guides, the Menu page and the help panel. The website showed it right.
+- **Cause**: `strip_html` (`src/gui/widgets/help_modal.rs`) took every ">" for the end of a tag, inside one or not. A "<" would have taken
+  the rest of the paragraph with it.
+- **Fix**: it takes out `<strong>` and nothing else, the one tag the topics have (`scripts/tests/help-topics.test.js` holds them to it).
+- **Held by**: `gui::widgets::help_modal::tests::a_topic_keeps_its_arrows_and_loses_its_bold`.
+
+## BUG-764: Developer mode off did not shorten the menu (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: Settings > Basics > Developer mode says "turn it off for a shorter menu", and the four corners, the title
+  screen, the Menu page and the one row listed the Dev pages all the same.
+- **Cause**: the switch was asked where the old Dev row was drawn. The menus drawn since read their pages from `navigation::menu()`, which
+  did not know it.
+- **Fix**: the menu file marks the developer's pages and `navigation::menu()` leaves them out while the switch is off
+  (`src/gui/navigation/developer.rs`). Bugs and Cheats stay, and every page still opens by its address.
+- **Held by**: `gui::navigation::developer::tests`.
