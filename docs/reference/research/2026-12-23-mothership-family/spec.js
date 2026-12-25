@@ -3,7 +3,7 @@
 // The "In the game" column is the ship generator's: what it makes from data/ship/orders/steel_ship.ron, pinned by the tests in
 // crates/humanity-ship/src/ship_gen/tests.rs. GAME below holds the figures the sums here cannot give; the rest of that column is worked out
 // with the same ring() at 63 blocks and must agree with it.
-const fs = require('fs'), path = require('path'), G = require('./ships.js'), N = require('./nested.js'), V = require('./vanguard.js'), L = require('./sail.js'), O = require('../2026-12-18-fleet-train/observatory.js'), { f, S, OURS, BACK: B, WEIGHT: W } = G;
+const fs = require('fs'), path = require('path'), G = require('./ships.js'), N = require('./nested.js'), V = require('./vanguard.js'), L = require('./sail.js'), LO = require('./lotus.js'), O = require('../2026-12-18-fleet-train/observatory.js'), { f, S, OURS, BACK: B, WEIGHT: W } = G;
 const OUT = path.join(__dirname, '../../../design/mothership-spec-sheet.md'), bad = [], must = (ok, why) => { if (!ok) bad.push(why); };
 
 const GAME = { blocks: 63, homes: 16577, open: 112, long: 6275, disc: 4682, gt: { hull: 455, floor: 305, roof: 101, frame: 26, spine: 14, air: 5 }, wall: 722, reactors: 34 };   // the generator, main of 2026-12-24
@@ -64,7 +64,8 @@ table('The spine and the mast', 'Both stand still. Both are in the game.', ['', 
 
 table('Ideas for our ship', 'From the study. Not decided yet.', ['', 'What it is'], [
   ['No spokes and no cables', 'a still hoop between the two rings holds them with magnets, without touching them; eight still towers with lifts run from it to the spine. It weighs 17 million tonnes, and the spine can then lose about as much'],
-  ['A solar sail', `ribbons of film ${f(2 * L.RIM / 1e3)} km across that open like a jellyfish ahead of the ship: ${f(L.power / 1e9, 1)} GW near a star like the Sun, enough to rest every reactor`],
+  ['The lotus', `round the disc's rim, two crowns of towers that turn, so that people in them have weight, and long still petals that make ${f(LO.power / 1e9, 1)} GW near a star like the Sun, enough to rest every reactor while the homes have sunlight. Chosen as the look to go for`],
+  ['A sail', `three open wheels of thin blades, ${f(2 * L.RIM / 1e3)} km across, that open like a flower ahead of the bow: a sight, a landmark and a radio ear`],
 ]);
 
 const cols = [S.growing, S.port, F, g];

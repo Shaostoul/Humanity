@@ -103,7 +103,8 @@ From the study. Not decided yet.
 |  | What it is |
 |---|---|
 | No spokes and no cables | a still hoop between the two rings holds them with magnets, without touching them; eight still towers with lifts run from it to the spine. It weighs 17 million tonnes, and the spine can then lose about as much |
-| A solar sail | ribbons of film 15 km across that open like a jellyfish ahead of the ship: 20.6 GW near a star like the Sun, enough to rest every reactor |
+| The lotus | round the disc's rim, two crowns of towers that turn, so that people in them have weight, and long still petals that make 7.1 GW near a star like the Sun, enough to rest every reactor while the homes have sunlight. Chosen as the look to go for |
+| A sail | three open wheels of thin blades, 17 km across, that open like a flower ahead of the bow: a sight, a landmark and a radio ear |
 
 ## The other motherships (ideas)
 
