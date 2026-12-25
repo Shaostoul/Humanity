@@ -30,9 +30,8 @@
 // to 1), and the petals' and the middle's colours, red, green and blue from 0 to 255. Sizes are the real plants'.
 //
 // WHAT IT COSTS, measured in the game on 2026-12-25 with everything at its best (grass to 80 m), on an RTX 4070 at 2560 by
-// 1387: a mown lawn of 68 m, 2.0 ms a frame; the Commons' meadow, 10.2 ms. The triangles are the small part (580,000 in
-// view on a lawn with no end, 1.3 ms at the 2.3 ns each that the planet's grass was measured at). The rest is most likely
-// one blade drawn over another, as tall grass costs so much more than short; that is not measured on its own yet.
+// 1387: the Commons' meadow, 3.2 ms a frame; a mown lawn of 68 m, 2.0 ms at most. Nearly all of it is the light on the blades
+// you see; the hidden ones and the triangles cost little.
 (
     lawns: [
         (

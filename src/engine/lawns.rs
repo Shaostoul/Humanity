@@ -32,9 +32,12 @@
 //! meshes at the most. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.
 //!
-//! MEASURED the same day at Ultra's grass on an RTX 4070 at 2560 by 1387: 2.0 ms on a mown lawn of 68 m, and 10.2 ms in
-//! the Commons' meadow, over the budget. That is far more than its triangles; most likely its tall blades, one before
-//! another, are each lit before the next is drawn over them (not measured on its own yet).
+//! MEASURED the same day at Ultra's grass on an RTX 4070 at 2560 by 1387, in the Commons' meadow at noon: 10.2 ms at first,
+//! far more than its triangles, because its tall blades, one before another, were each lit before the next was drawn over
+//! them. 3.2 ms with a fragment entry of their own (`fs_grass`) and every blade drawn for its depth before the first is lit
+//! (renderer/copies.rs), and the same picture. What is left is their light: with their colour alone the grass costs next to
+//! nothing. Drawing each patch from the nearest on as well saved nothing more, so it is not done. A mown lawn of 68 m took
+//! 2.0 ms before either, and has not been measured since.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -209,8 +212,6 @@ struct Grown {
     /// What the settings say; None before the first frame.
     grass: Option<Grass>,
     off: bool,
-    /// Each mesh's copies are drawn from the nearest to the farthest.
-    sorted: bool,
     /// How many places, triangles and draws the last frame had.
     last: (usize, usize, usize),
 }
@@ -219,12 +220,11 @@ thread_local! {
     static GROWN: RefCell<Grown> = RefCell::new(Grown::default());
 }
 
-/// Leave the grass and the flowers out, or draw them again (the `lawns` pin), and how: `sorted` from the nearest on. Says what
-/// the last frame drew.
-pub(crate) fn set_off(off: bool, sorted: bool) -> String {
+/// Leave the grass and the flowers out, or draw them again (the `lawns` pin). Says what the last frame drew.
+pub(crate) fn set_off(off: bool) -> String {
     GROWN.with(|g| {
         let mut g = g.borrow_mut();
-        (g.off, g.sorted) = (off, sorted);
+        g.off = off;
         let (places, triangles, draws) = g.last;
         format!("the last frame had {places} patches and flowers, {triangles} triangles in {draws} draws")
     })
@@ -357,12 +357,6 @@ impl Grown {
             Part::Patch { lawn, row, full, .. } => lay.lawns.lawns[lawn].count(row, full, &how),
             Part::Flower { .. } => 0,
         });
-        if self.sorted {
-            let away = |c: &CopyInstance| Vec3::new(c.pos_fade[0], c.pos_fade[1], c.pos_fade[2]).distance_squared(from);
-            for group in out.values_mut() {
-                group.sort_unstable_by(|a, b| away(a).total_cmp(&away(b)));
-            }
-        }
         out
     }
 }

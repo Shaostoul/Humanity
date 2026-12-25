@@ -2190,12 +2190,9 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: stones -> {t}, {}", crate::engine::stones::set_off(t == "0"));
     }
     // {"lawns":"0"}: the lawns are their ground alone (the red twin, engine/lawns.rs); "1" grows their grass and
-    // flowers again. The log says what the last frame drew of them. A TRIAL (2026-12-25), to measure each on its own:
-    // "first" draws every blade for its depth before any is lit, "sorted" each mesh's patches from the nearest on, and
-    // "first sorted" both; "1" neither.
+    // flowers again. The log says what the last frame drew of them.
     if let Some(t) = grab("lawns") {
-        gpu!(state).renderer.copies.grass_first = t.contains("first");
-        log::info!("Showcase: lawns -> {t}, {}", crate::engine::lawns::set_off(t == "0", t.contains("sorted")));
+        log::info!("Showcase: lawns -> {t}, {}", crate::engine::lawns::set_off(t == "0"));
     }
     // {"film_v1":"1"}: the blur behind the film as merged on 2026-11-13 (its red twin for a same-boot
     // A/B, renderer/film_blur.rs): an encoder and submit of its own, no coverage (the outline borrows

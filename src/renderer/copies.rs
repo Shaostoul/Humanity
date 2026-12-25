@@ -65,8 +65,6 @@ pub struct Copies {
     pub off: bool,
     /// The solid ones are drawn before this place in the scene's list, whose rest they stand on.
     pub before: usize,
-    /// Every blade of the lawns is drawn for its depth before the first is lit (`Pipeline::grass_depth_pipeline`).
-    pub grass_first: bool,
     draws: Vec<CopyDraw>,
     placed: u32,
     buffer: Option<wgpu::Buffer>,
@@ -127,7 +125,7 @@ impl Renderer {
         }
         pass.set_bind_group(1, &self.object_bind_group, &[256 * slot as u32]);
         let mut bound: Option<ShaderClass> = None;
-        let mut first = self.copies.grass_first && !see_through;
+        let mut first = !see_through;
         for d in self.copies.draws.iter().filter(|d| d.see_through == see_through && !d.at.is_empty()) {
             let (Some(mesh), Some(material)) = (self.meshes.get(d.mesh), self.materials.get(d.material)) else { continue };
             let class = pipeline::shader_class(material.material_type);
@@ -155,7 +153,8 @@ impl Renderer {
         pass.draw_indexed(mesh.indices(), mesh.base_vertex, d.at.clone());
     }
 
-    /// Every solid copy of grass for its depth alone, so that of the blades one before another only the nearest is lit.
+    /// Every solid copy of grass for its depth alone, before the first of them is lit, so that of the blades one before another
+    /// only the nearest is. MEASURED 2026-12-25 in the Commons' meadow (engine/lawns.rs): 3.2 ms with it, 5.0 without.
     fn draw_grass_depth(&self, pass: &mut wgpu::RenderPass<'_>, buffer: &wgpu::Buffer) {
         pass.set_pipeline(&self.pipeline.grass_depth_pipeline);
         for d in self.copies.draws.iter().filter(|d| !d.see_through && !d.at.is_empty()) {
