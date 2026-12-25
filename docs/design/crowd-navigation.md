@@ -288,7 +288,7 @@ never networked.
 | Who walks | Simulated where | Rate | Network |
 |---|---|---|---|
 | Crew and NPCs with jobs (gameplay: they carry goods, staff the mess hall, answer you) | the relay, authoritative | path planned on the server when a job starts; avoidance at 10 Hz among the NPCs near any player, 1 Hz (path following only) far from everyone | the destination and the path's start time once (each client walks the same path with the same code), then a correction at 2 Hz only while avoidance has moved them off it: about 8 bytes a person an update (16-bit x and z, 8-bit facing, 8-bit state; from rung 7 one byte more for which way is up), to players within 250 m, and until they are 300 m away (`data/ship/shared_world.ron`, checked against the code 2026-12-23) |
-| Ambient people (shoppers, passers-by: atmosphere, no gameplay) | each client, on its own | full avoidance within 30 m of the camera, path following only past it, frozen and drawn as the cheapest LOD past 100 m | none: each client's mall has its own shoppers |
+| Ambient people (shoppers, passers-by: atmosphere, no gameplay) | each client works out the same ones from a file and the clock (changed 2026-12-24, [One town's day](crowd-simulation.md#one-towns-day-2026-12-24)) | planned half an hour ahead on a thread of its own, looked up each frame; nobody past 130 m of an eye or a camera | none, and still the same people for everybody. This said each client's mall would have its own shoppers: two players could then never point at the same one |
 | Other players | their own client | their own input | their position as today |
 
 Per-frame cost on a client, to hold (measured costs of rung 1 are in section 10):

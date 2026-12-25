@@ -54,6 +54,8 @@ pub(crate) fn tick(state: &mut EngineState) {
         // The dev crowd's walkers open doors as they come to them, as another player does (crowd
         // navigation rung 1, engine/crowd_walk.rs): the mesh walks them through automatic doors.
         .chain(crate::engine::crowd_walk::door_actors(state))
+        // And for the town's people (engine/town_life.rs).
+        .chain(state.town_life.at_the_doors())
         .collect();
     let others: Vec<Vec3> = others_moving.iter().map(|o| o.0).collect();
     let animals = animals_a_door_opens_for(&state.game_world.world);

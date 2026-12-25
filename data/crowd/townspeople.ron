@@ -1,0 +1,30 @@
+// The names of the people of the town squares (data/crowd/town_day.ron), and of those added to a picture.
+// Each person's is picked by their number, so they keep it for as long as the lists stay as long as they
+// are; a list made longer or shorter gives most people another. Saved while the game runs, the file is
+// read again at once. How they look and what they wear is "other" in data/characters/characters.ron, and
+// "crew" for the ones at work.
+(
+    first: [
+        "Abena", "Ada", "Adil", "Aiko", "Aisha", "Alejandra", "Amara", "Amir", "Ana", "Anders", "Anil", "Anja",
+        "Arjun", "Aroha", "Astrid", "Ayanda", "Bao", "Beatriz", "Benno", "Bilal", "Bruna", "Camille", "Carlos",
+        "Chidi", "Chiara", "Daniel", "Daria", "Diego", "Dilnoza", "Efua", "Elif", "Emil", "Enzo", "Esther",
+        "Fatou", "Femi", "Finn", "Gabriela", "Grace", "Hana", "Hassan", "Hoa", "Ibrahim", "Ines", "Ingrid",
+        "Isaac", "Ivana", "Jamal", "Jin", "Joana", "Jonas", "Kaya", "Keala", "Kofi", "Lan", "Layla", "Leilani",
+        "Lena", "Linh", "Luca", "Lucía", "Magda", "Malik", "Marek", "Maria", "Marisol", "Mateo", "Mei", "Mina",
+        "Miro", "Nadia", "Naveen", "Nkechi", "Noor", "Olena", "Omar", "Oona", "Pavel", "Pilar", "Priya", "Rafael",
+        "Rania", "Ravi", "Rosa", "Sakura", "Salma", "Samir", "Sana", "Sefa", "Sione", "Sofia", "Tala", "Tariq",
+        "Tevita", "Thandiwe", "Tomas", "Uma", "Viktor", "Wei", "Xiomara", "Yara", "Yusuf", "Zainab", "Zoltan",
+    ],
+    family: [
+        "Abebe", "Aguilar", "Ahmed", "Akande", "Almeida", "Amador", "Andersen", "Bakker", "Balogun", "Banerjee",
+        "Barros", "Begum", "Bello", "Berg", "Castillo", "Chanda", "Chen", "Cruz", "Dang", "Das", "Demir", "Diallo",
+        "Dlamini", "Dubois", "Duarte", "Eze", "Farouk", "Fernandez", "Ferrari", "Fischer", "Flores", "Fofanah",
+        "Garcia", "Goh", "Gomes", "Haddad", "Halvorsen", "Hoang", "Horvat", "Hughes", "Ibarra", "Ito", "Jansen",
+        "Jimenez", "Kaplan", "Karimov", "Kaur", "Keita", "Khalil", "Kim", "Kovac", "Kowalska", "Kumar", "Larsen",
+        "Lim", "Lopez", "Mahlangu", "Mensah", "Meyer", "Mohamud", "Morales", "Mori", "Mwangi", "Nair", "Nakata",
+        "Navarro", "Nguyen", "Novak", "Nyambura", "Okafor", "Okoye", "Olsen", "Ortega", "Osei", "Park", "Patel",
+        "Pereira", "Petrov", "Pham", "Popescu", "Quispe", "Rahman", "Ramos", "Reyes", "Rossi", "Saito", "Salazar",
+        "Santos", "Sato", "Sharma", "Silva", "Singh", "Sokolov", "Suarez", "Sy", "Tahir", "Tan", "Tavares",
+        "Tesfaye", "Tran", "Tupou", "Vargas", "Virtanen", "Walker", "Wang", "Yilmaz", "Zhang", "Zulu",
+    ],
+)

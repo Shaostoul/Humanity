@@ -5239,7 +5239,7 @@ Since 2026-09-05 the panel is a LEFT SIDEBAR (resizable egui SidePanel, default 
 - Data: `data/gui/dev_tests.json`
 
 ### Main-UI dev IPC: `debug/ui_request.json` (2026-09-18)
-Permanent dev tooling, the sibling of the in-world screens' `debug/screen_request.json` for the MAIN egui context: a rig can press the F10 sidebar's keys and click its widgets without a human at the keyboard, and read back what the cursor authority and egui think happened. Drop `{"action": "f10" | "escape" | "state" | "pointer_move" | "click" | "find", "pos": [x, y], "text": "...", "flag": "<name>"}` while the game runs. `find` answers where a drawn text is on the main frame (`found`, `text`, `matches`, `rect_px`, `pos_px` = the centre, ready to be a `click`'s `pos`) through the same `find_text_in_shapes` rule the screens use (exact, then prefix, then substring; clipped text skipped), scanned from that frame's shapes in lib.rs before tessellation, so a rig clicks a named toggle instead of guessing a pixel. `f10` and `escape` call the SAME functions the keys run (`engine::input`), so what they prove is the rule, not the winit layer between the key and the rule (that layer is covered by the headless harness and the operator's own key). `pointer_move` and `click` push `egui::Event::PointerMoved` / `PointerButton` into the main context's pending input, so egui's own hit-testing runs on the real panel; a click is move, press, release on three consecutive frames. `pos` is in window pixels (screenshot coordinates), converted with the live pixels-per-point. `flag` names any `GuiState` `cloud_dev_*` field (or `show_cloud_dev_panel` / `cloud_dev_collapsed`) and is reported before and after; an unknown name or a missing `pos` fails at once. Every request is consumed, and `debug/ui_request_done.json` answers after the frame the last event landed in, with: `ok`, `action`, `cursor_free` (winit side), `gui_cursor_free` (the GuiState mirror), `cursor_want_free` (what `reconcile_cursor` wants; the one to read in a background rig, where the window is never touched and `background_no_cursor` is true), `cloud_dev_sidebar_expanded`, `show_cloud_dev_panel`, `cloud_dev_collapsed`, `active_page`, `world_loaded`, egui's `wants_pointer_input` and `is_pointer_over_area`, `flag` / `flag_before` / `flag_after`, `pos_px` / `pos_points` / `pixels_per_point`, and `closed` for `escape`.
+Permanent dev tooling, the sibling of the in-world screens' `debug/screen_request.json` for the MAIN egui context: a rig can press the F10 sidebar's keys and click its widgets without a human at the keyboard, and read back what the cursor authority and egui think happened. Drop `{"action": "f10" | "escape" | "photo" | "state" | "pointer_move" | "click" | "find", "pos": [x, y], "text": "...", "flag": "<name>"}` while the game runs. `find` answers where a drawn text is on the main frame (`found`, `text`, `matches`, `rect_px`, `pos_px` = the centre, ready to be a `click`'s `pos`) through the same `find_text_in_shapes` rule the screens use (exact, then prefix, then substring; clipped text skipped), scanned from that frame's shapes in lib.rs before tessellation, so a rig clicks a named toggle instead of guessing a pixel. `photo` opens photo mode, or closes it, as its key does (`photo_mode::turn`). `f10` and `escape` call the SAME functions the keys run (`engine::input`), so what they prove is the rule, not the winit layer between the key and the rule (that layer is covered by the headless harness and the operator's own key). `pointer_move` and `click` push `egui::Event::PointerMoved` / `PointerButton` into the main context's pending input, so egui's own hit-testing runs on the real panel; a click is move, press, release on three consecutive frames. `pos` is in window pixels (screenshot coordinates), converted with the live pixels-per-point. `flag` names any `GuiState` `cloud_dev_*` field (or `show_cloud_dev_panel` / `cloud_dev_collapsed`) and is reported before and after; an unknown name or a missing `pos` fails at once. Every request is consumed, and `debug/ui_request_done.json` answers after the frame the last event landed in, with: `ok`, `action`, `cursor_free` (winit side), `gui_cursor_free` (the GuiState mirror), `cursor_want_free` (what `reconcile_cursor` wants; the one to read in a background rig, where the window is never touched and `background_no_cursor` is true), `cloud_dev_sidebar_expanded`, `show_cloud_dev_panel`, `cloud_dev_collapsed`, `active_page`, `world_loaded`, egui's `wants_pointer_input` and `is_pointer_over_area`, `flag` / `flag_before` / `flag_after`, `pos_px` / `pos_points` / `pixels_per_point`, and `closed` for `escape`.
 - Native: `src/engine/ipc.rs` (`UiIpc`, `poll_ui_request`, `ui_request_scan_shapes`, `complete_ui_request`), `src/engine/input.rs` (the rules and `cloud_dev_flag`), `src/lib.rs` (the update-phase poll beside `poll_screen_request`; the shape scan between `egui_ctx.run` and tessellation; the completion after the post-present `reconcile_cursor`)
 - Web: none (a native dev rig).
 - Docs: `docs/dev/performance-profiling.md` (the debug file protocol table), `docs/design/in-world-screens.md` (cross-reference from the screens IPC)
@@ -5432,10 +5432,10 @@ Press F12 anywhere in the game and what is on the screen is saved as a picture n
 - Design: docs/design/camera-blur.md section 5
 
 ### Photo Mode, and a Camera's Blur (2026-12-23)
-Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a picture without the interface on it. Your body stays where it was. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
-- Native: `src/engine/photo_mode.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`. Native only: it photographs the 3D world, which the website does not have.
+Press P in the world and a camera of its own opens beside you: fly it a few steps, choose the lens (14 to 200 mm), click on what should be sharp, make it brighter or darker, tilt it, leave yourself out, hold the world still, and save a picture without the interface on it. Your body stays where it was. Add made-up people to the picture and pose them: waving, dancing, carrying a crate, asleep on a bench, in a handstand, two in a high five (2026-12-24); they are gone when you close it, and new poses are written in Notepad. Settings > Graphics > Image has two blurs, both off until you turn them on: Depth of field (Off, Only in photographs, Always) and Motion blur (Off, Moving things, Everything, with a strength).
+- Native: `src/engine/photo_mode.rs`, `src/engine/photo_people.rs`, `src/gui/pages/photo.rs`, `src/renderer/camera_blur.rs`, `crates/humanity-animation/src/poses.rs`. Native only: it photographs the 3D world, which the website does not have.
 - Shaders: `assets/shaders/camera_blur.wgsl`
-- Data: `data/lighting/camera_blur.ron` (reloads live), `data/gui/photo_mode.ron`
+- Data: `data/lighting/camera_blur.ron` and `data/characters/poses.ron` (reload live), `data/gui/photo_mode.ron`
 - Design: docs/design/camera-blur.md
 
 ### Lakes and Rivers That Are Water (2026-12-23)
@@ -6852,6 +6852,26 @@ clamping reader at the relay and the app, left out when idle.
   `anim-lie-bed`, `anim-ladder-climb`, `anim-workbench`, `anim-door-hand`, `anim-fp-legs`, their
   red twins, `anim-fp-legs-no-body`, `anim-crowd-{near,middle}-2b-off`; the rig's judge
   `scripts/lib/anchor-probe-check.js`
+
+### A town square's people, living a day (town life rung 1, 2026-12-24)
+The town square has people on it all day: up from the trams and out of the mall, shopping, eating,
+meeting friends, taking a break and going home, about 120 at the evening's busiest, and the crew
+sweeping, watering and seeing to the lamps at three in the morning
+(`docs/design/crowd-simulation.md`, "One town's day", where the figures and their sources are). Every
+computer works out the same people at the same places from a text file, the ship's walls and the
+clock, so nothing is sent and the relay does nothing. Each person's whole visit is planned round
+everybody already planned: nobody walks through a wall, a door that stands open or another person. They step round a player who
+is in their way (worked out on each computer too). Near by each shows a name and what brings them, and
+doors open for them.
+- Settings > Graphics > Townspeople: Nobody, A few, As in life, Busy (the start: three times what a
+  town of this size would show, and it says so)
+- Data: `data/crowd/town_day.ron` (who comes for what at which hour, by which door, where they stop,
+  the shifts, the levels) and `data/crowd/townspeople.ron` (their names), both read again
+  when saved; how they look is the bodies' (`data/characters/characters.ron`)
+- Native: `crates/humanity-ship/src/town_life/` (the planner), `src/engine/town_life.rs` (whose eye or
+  camera sees the square, the thread, the clock; its cost is the stage `cpu.town_life` inside
+  `cpu.animation`). The website has no square to show
+- Dev: the showcase key `townspeople` (a level's id); tests `town_life::tests::*` in both
 
 ### Crowd navigation: people who walk somewhere (rung 1, 2026-11-13)
 People walk to destinations through doors, round furniture and round each other
