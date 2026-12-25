@@ -51,7 +51,7 @@ test("no script opens the browser's own box, and a page whose scripts say someth
 let server = null, browser = null;
 test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
 
-/** The Workshop, a page with no tabs of its own (Files shares the bar with Market since 2026-12-24), `width` wide, with the parts of the page the tests read as `N`. */
+/** The Workshop with the notices' script beside it: every page that has them today has tabs, and this one has no tabs of its own (Files shares the bar with Market since 2026-12-24), `width` wide, with the parts of the page the tests read as `N`. */
 async function open(width, height = 900, touch = false, still = false) {
   if (!server) server = await PW.serve();
   if (!browser) browser = await PW.openBrowser();
@@ -62,6 +62,8 @@ async function open(width, height = 900, touch = false, still = false) {
   await browser.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: still ? 'reduce' : 'no-preference' }] }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/workshop` }, sessionId);
   await PW.run(browser.cdp, sessionId, async () => {
+    for (let i = 0; i < 80 && document.readyState !== 'complete'; i++) await new Promise((r) => setTimeout(r, 100));
+    document.head.appendChild(Object.assign(document.createElement('script'), { src: '/shared/notices.js' }));
     for (let i = 0; i < 80 && !(window.hosNotice && document.querySelector('.hub-nav .hos-bar')); i++) await new Promise((r) => setTimeout(r, 100));
     // The page's letters first: on a busy computer they came after the notice was in its place, and the bar's
     // words, a little wider in them, moved the bell 4 px on (2026-12-23).
