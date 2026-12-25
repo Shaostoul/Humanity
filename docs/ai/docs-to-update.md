@@ -29,7 +29,7 @@ make sure you inform the duet to update docs as you develop them."
 
 ### 2026-12-25, walking through a copy of a home and posting it (docs/design/home-showcase.md)
 
-The Your home page in the app has a new card, Show your home: "Walk through a copy of my home" and "Walk through the example
+The Your home page in the app has a new card under the map of homes, Show your home: "Walk through a copy of my home" and "Walk through the example
 home". It puts you at the door of a copy; nothing you do there is kept, and H takes you back to where you
 stood. From inside the
 copy, "Put it in #showcase" takes a picture and opens the Files page's form with the copy: once sent, it is an item on the

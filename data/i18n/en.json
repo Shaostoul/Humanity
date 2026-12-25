@@ -26599,6 +26599,7 @@
     "example_name": "The example home",
     "file_name": "Home",
     "intro": "Walk through a copy of your home the way a visitor would see it: the house, the machines and what grows. A copy never holds your name, where you live, what you keep or anything you typed. From inside it you can put it in #showcase, for others to walk through.",
+    "item_title": "A home to walk through",
     "key_back": "This is a copy, so nothing you do here is kept. Press {{key}} to go back.",
     "looking": "Looking around: {{name}}",
     "members_note": "Anybody can read #showcase, even without signing up. Only members can open this home.",

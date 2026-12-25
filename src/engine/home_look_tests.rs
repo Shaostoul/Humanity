@@ -163,7 +163,7 @@ fn a_copy_to_post_waits_in_the_form_with_a_picture_of_dark_screens() {
     assert!(!gui.homes.look.screens_dark());
     assert_eq!(gui.shell.active_page, crate::gui::GuiPage::Files);
     let form = gui.tools.files.form.as_ref().expect("the form is open");
-    assert_eq!(form.file().0, "Home.home");
+    assert_eq!((form.file().0, form.title.as_str()), ("Home.home", "A home to walk through"), "the card says more than a file's name");
     let roles: Vec<_> = form.more.iter().map(|m| (m.name.as_str(), m.role)).collect();
     assert_eq!(roles, [("Home.png", crate::gui::pages::files::api_items::FileRole::Cover)]);
     assert!(form.post_on && form.post_to == "showcase" && !form.sending);

@@ -111,7 +111,7 @@ impl HomeLook {
     }
 }
 
-/// The card on the Your home page: a copy of your own home to walk through, or the example's.
+/// The card on the Your home page (pages/your_home.rs, the widget "show"): a copy of your own home to walk through, or the example's.
 pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut ask = None;
     // A home is walked through from inside the world, once it is there.
@@ -120,7 +120,7 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let mut posted = false;
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
-        if !widgets::section_disclosure(ui, theme, ("homes_sec", "show"), t("home_look.title"), None) { // i18n-exempt: a section id, never shown
+        if !widgets::section_disclosure(ui, theme, ("your_home_sec", "show"), t("home_look.title"), None) { // i18n-exempt: a section id, never shown
             return;
         }
         if let Some(l) = &state.homes.look.now {
@@ -269,6 +269,8 @@ pub fn open_form(state: &mut GuiState, home: PathBuf, picture: Option<PathBuf>) 
     let files: Vec<PathBuf> = std::iter::once(home).chain(picture).collect();
     crate::gui::pages::files::upload_dropped(state, &files, Some(SHOWCASE.into()));
     if let Some(form) = state.tools.files.form.as_mut() {
+        // A card with no title says its file's name.
+        form.title = t("home_look.item_title").to_string();
         for picture in &mut form.more {
             picture.role = crate::gui::pages::files::api_items::FileRole::Cover;
         }
@@ -292,6 +294,16 @@ mod tests {
     use super::*;
     use crate::gui::pages::test_clicks::Kit;
     use crate::gui::ChatUser;
+
+    /// THE CARD IS WHERE THE WORDS SAY: on Your home, under Play, as the shipped layout has it, and on no second page. (It stood on
+    /// Life's Home plans until a try in the game on 2026-12-25 looked for it on Your home and found none.)
+    #[test]
+    fn the_card_stands_on_your_home_and_nowhere_else() {
+        let mut state = GuiState::default();
+        let title = t("home_look.title");
+        assert!(Kit::new(crate::gui::pages::your_home::draw).shows(&mut state, title));
+        assert!(!Kit::new(crate::gui::pages::homes::draw).shows(&mut state, title));
+    }
 
     /// THE CARD OFFERS NO POSTING UNDER THE PROTECTED SETUP: it says why instead; and beside the button it says who can open what
     /// is posted.

@@ -6462,7 +6462,7 @@ fn snapshot_home_outside() {
     });
 }
 
-/// Show your home (gui/home_look.rs), on the Home page: before a copy is opened, and while one is looked around.
+/// Show your home (gui/home_look.rs), on the Your home page: before a copy is opened, and while one is looked around.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_home_show() {
