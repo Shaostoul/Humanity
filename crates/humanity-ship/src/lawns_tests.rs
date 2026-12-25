@@ -13,8 +13,8 @@ fn lawns() -> Lawns {
 }
 
 /// EVERY GREEN GROUND HAS ITS GRASS. Each lawn grows on a drawn row of looks.ron, and each row drawn as a lawn has
-/// one, or it would be a flat sheet close by; the Commons', the town square's and the mall's gardens and every
-/// homestead's open grass are laid in ground that something grows on.
+/// one, or it would be a flat sheet close by; the Commons', the town square's and the mall's gardens, every
+/// homestead's open grass and the strips along the streets are laid in ground that something grows on.
 #[test]
 fn every_green_ground_has_its_grass() {
     let (lawns, looks) = (lawns(), ShipLooks::load(&data()).expect("data/ship/looks.ron"));
@@ -25,6 +25,7 @@ fn every_green_ground_has_its_grass() {
     for r in looks.looks.iter().filter(|r| r.pattern == Pattern::Lawn) {
         assert!(lawns.on(&r.material).is_some(), "{} is drawn as a lawn, and nothing grows on it", r.material);
     }
+    assert!(lawns.on("street_strip").is_some(), "the streets' strips are bare soil");
     let plans = GardenPlan::load_all(&data());
     let green = [
         "commons_court",

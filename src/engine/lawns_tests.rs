@@ -30,7 +30,7 @@ const AS_IT_IS: Stands = &|_| (Quat::IDENTITY, Vec3::ZERO);
 fn a_lawn_keeps_to_its_budget() {
     let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
     for look in lawns.lawns.iter().map(|l| l.look.clone()) {
-        let side = if look == "flower_bed" { 4.0 } else { 90.0 };
+        let side = if ["flower_bed", "street_strip"].contains(&look.as_str()) { 4.0 } else { 90.0 };
         let mut g = grown(&look, Vec3::new(40.0 - side, 0.0, 40.0 - side), Vec3::new(40.0 + side, 0.0, 40.0 + side));
         let eye = Vec3::new(40.2, 1.7, 40.3);
         let to = Vec3::new(1.0, -0.35, 0.2).normalize();
@@ -57,6 +57,46 @@ fn a_lawn_keeps_to_its_budget() {
         g.grass = Some(SHIPPED);
         g.off = true;
         assert!(nothing(&g, eye), "{look} is drawn with the pin off");
+    }
+}
+
+/// THE STREETS ARE PLANTED, AND A STREET COSTS NO MORE THAN A LAWN. On the sidewalk of a street with a town centre, looking along it, with
+/// its two strips and those of the next street over as long as they can be seen: flowers of three kinds or more within twenty steps, leaves
+/// all along to where they end, and at the most the settings allow a third of a lawn's triangles, in no more places than one.
+#[test]
+fn the_streets_strips_are_planted() {
+    let streets = humanity_ship::streets::Streets::load(&data()).expect("data/ship/streets.ron");
+    let looks = streets.looks();
+    let mut quads: Vec<Vertex> = Vec::new();
+    for (way, wide, from) in [(humanity_ship::streets::Way::TownAvenue, 11.5, 0.0), (humanity_ship::streets::Way::Avenue, 7.5, 40.0)] {
+        for b in streets.laid(way, wide).iter().filter(|b| b.look.is_some_and(|l| looks[l] == "street_strip")) {
+            let (z0, z1) = (from + b.from as f32, from + b.to as f32);
+            for part in -6..6 {
+                // Open at the crossings, as the real ones are.
+                let (x0, x1) = (part as f32 * 37.0 + 8.0, (part + 1) as f32 * 37.0);
+                quads.extend([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(|[x, z]| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv: [x, z] }));
+            }
+        }
+    }
+    let shipped = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+    let mut g = Grown { lay: growing(&[("street_strip".to_string(), (quads, vec![]))].into(), Some(&shipped), &data()), ..Grown::default() };
+    let eye = Vec3::new(3.0, 1.7, 1.2);
+    let to = Vec3::new(1.0, -0.1, 0.15).normalize();
+    for (grass, most) in [(SHIPPED, 110_000), (ULTRA, 210_000), (THREEFOLD, 580_000)] {
+        g.grass = Some(grass);
+        let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
+        let lay = g.lay.as_ref().expect("the strips");
+        let triangles: usize = seen.iter().map(|(p, group)| lay.mesh(*p, &grass.making()).1.len() / 3 * group.len()).sum();
+        let places: usize = seen.values().map(Vec::len).sum();
+        eprintln!("a street to {} m, cover {}: {triangles} triangles in view, {places} places in {} draws", grass.far_m, grass.cover, seen.len());
+        assert!((8_000..most).contains(&triangles) && places < 8_000, "{triangles} triangles in {places} places at {grass:?}");
+        let near: BTreeSet<usize> = seen.iter().filter_map(|(p, group)| match p {
+            Part::Flower { flower, .. } if group.iter().any(|c| (Vec3::new(c.pos_fade[0], c.pos_fade[1], c.pos_fade[2]) - eye).length() < 15.0) => Some(*flower),
+            _ => None,
+        }).collect();
+        assert!(near.len() >= 3, "{} kinds of flowers within twenty steps", near.len());
+        let farthest = seen.iter().filter(|(p, _)| matches!(p, Part::Patch { .. })).flat_map(|(_, group)| group.iter().map(|c| c.pos_fade[0])).fold(0.0, f32::max);
+        assert!(farthest > grass.far_m.min(60.0) * 0.85, "the last leaves stand {farthest} m along at {grass:?}");
     }
 }
 
