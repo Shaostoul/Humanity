@@ -1564,10 +1564,11 @@ impl HomeStructure {
                 merge(by_mat.entry(material).or_default(), kept);
             }
         }
-        if let Some((f, _)) = finish {
+        if let Some((f, _)) = &finish {
             trims.extend(f.own_outside(self, shell_cuts));
         }
-        self.meshes_around(by_mat, open, trims)
+        let fences = finish.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, self, shell_cuts));
+        HomesteadMeshes { fences, ..self.meshes_around(by_mat, open, trims) }
     }
 
     /// The home's meshes round its walls, `by_mat` (a group a material), and its `trim`: its floors,
@@ -1833,6 +1834,7 @@ impl HomeStructure {
             ceilings_opaque: (Vec::new(), Vec::new()),
             roof_frame,
             room_info: self.detect_rooms(),
+            fences: Vec::new(),
         }
     }
 
