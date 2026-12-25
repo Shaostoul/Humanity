@@ -1604,6 +1604,17 @@ Checked against the code 2026-12-22.
      one; 2 MB of meshes for all 24 stones, one draw for each stone and level (about 90). A home's own mesh
      loses the 2 MB its walls' boxes took. The showcase switch `stones` "0" leaves them out, to
      compare, and the log says how many were drawn.
+   - **Cheaper far off (planned 2026-12-25, not built; first the measurement).** The orchestrator: "the shape only near the
+     viewer, the picture of it beyond, with no visible switch." A made-up stone pattern would give the switch away, since no
+     stone in it would stand where the real one does. So the picture is taken of the wall itself: as a wall is laid, the
+     processor also draws its stones flat, once, one dot a centimetre, each dot the stone's colour and how far it stands out
+     of the wall. The wall's core wears it, slope and dark joints from the heights, and from 12 to 14 m off the stones
+     dissolve into the same stones on the picture, a screen's dot or two to each of its own. Only the row on edge along
+     the top stays stones to 40 m, because it is the wall's outline against the garden. A picture is 2 MB for a wall of 55
+     m with both its faces, compressed as the models' pictures are, and eight walls keep one. It takes away the blocks from
+     14 to 40 m and their dark, by a sum over the stones about a fifth of what is drawn beside a wall and a third from 6 m
+     off. What is left is the shape close by, so if the walls prove dear next to one, the reach of the dents (4 m) is the
+     number to turn down, and this is not the cure.
 7. Families (13.4).
 
 ### 13.7 What grows on the ground (2026-12-24)
@@ -1707,6 +1718,32 @@ round and have an outside of their own now: their outer walls are marked `part: 
 house's are, so the side that looks out wears the place's own finish with painted frames round its doors and windows, and
 the rooms stay wood. The town hall is sunflower yellow, the mall coral, the Commons sky blue, the South Commons brick, and
 the neighbourhoods' commons barn red. Every one is a word in a text file.
+
+**Somewhere to sit (2026-12-25).** The square was bare paving round a fountain, and the greens had steel benches made for a
+refuge. The operator: "fun lively beautiful and morale boosting". Seven new kinds, made here in the way of blender-models.md
+and rows of `data/machines/catalog.ron`, so a home can have them too:
+
+| Kind | Where |
+|---|---|
+| Bench | three round the fountain and one at the reading room's wall; four in the mall's arcade, each with its back to a planter; four along the Commons' green, the flower beds behind them; three before the South Commons' lawn |
+| Café table, parasol, café chair | three tables and seven chairs where the square meets Main Street |
+| Picnic table | four on the Commons' terrace, in place of the mess hall's tables and the refuge benches; four on the playing field, between its trees |
+| Book box | one, by the reading room: take a book, leave a book |
+| Market stall | two on the square; six in the Commons' market, in turn with its tables |
+
+- **You sit on them** as on a chair or a couch: three on a bench, four on a picnic table, one on a café chair
+  (`data/characters/interactions.ron`). At a picnic table people sit facing out: sitting with your legs under the top takes a
+  step over the bench, and there is no movement for that yet.
+- **You walk under a parasol**: it is a piece of its own over the table's pole, its lowest edge 1.98 m up.
+- **Kept clear**: the way from Main Street to the station's doors and from there to the town hall, the camera's view of the
+  fountain, and the floor map's place from x 46.5 on (11.5).
+- **A stall is for giving**: nothing has a price. What is on it is only seen for now; the stores hatches between the stalls are where
+  food is really handed out.
+- **What it costs, stated before it was built** and not measured yet: 2,300 triangles for a chair, about 4,000 for a bench, a table
+  or the book box, 12,900 for a stall. On the square 86,000 in all, 0.2 ms a frame; on the Commons 124,000, 0.3 ms with every
+  one in view.
+- **Left**: the same in the other seven town centres, which stand as copies; the neighbourhoods' commons and parks; people of the
+  crew sitting on them through their day (crew with lives); a stall you can really put things on.
 
 **Murals (planned 2026-12-25, not built).** The big bare pieces of wall get paintings. What draws them is what draws the chalk
 and the paint on the streets (`crates/humanity-art` (planned) and `data/art/drawings.ron` (planned), by Visual effects, not on main yet), so there
