@@ -173,6 +173,25 @@ pub fn share(pieces: usize, hands: usize, work: &(dyn Fn(usize) + Sync)) {
     }
 }
 
+/// Where to cut a row of groups of these sizes into at most `pieces` pieces of about the same size, never inside a group: the
+/// group each piece starts with, and the row's end.
+pub fn cuts(sizes: &[usize], pieces: usize) -> Vec<usize> {
+    let all: usize = sizes.iter().sum();
+    let pieces = pieces.max(1);
+    let (mut out, mut before) = (vec![0], 0);
+    for (g, size) in sizes.iter().enumerate() {
+        // This group starts a piece where the ones before it have filled the last one.
+        if before > 0 && before * pieces >= all * out.len() && out.len() < pieces {
+            out.push(g);
+        }
+        before += size;
+    }
+    if !sizes.is_empty() {
+        out.push(sizes.len());
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -250,6 +269,24 @@ mod tests {
         assert_eq!(caught.downcast_ref::<&str>(), Some(&"piece eleven went wrong"));
         assert_eq!(others.load(Ordering::Relaxed), 29, "the others were done all the same");
         share(8, 4, &|_| ());
+    }
+
+    /// The pieces hold every group once, in order, none is much larger than the others, and there are no more than were asked for.
+    #[test]
+    fn a_row_of_groups_is_cut_into_even_pieces() {
+        assert_eq!(cuts(&[], 5), [0], "nothing to cut");
+        assert_eq!(cuts(&[7], 5), [0, 1]);
+        assert_eq!(cuts(&[1; 10], 5), [0, 2, 4, 6, 8, 10]);
+        let mixed: Vec<usize> = (0..200).map(|i| (i * 37) % 90).collect();
+        for sizes in [vec![0, 0, 0], vec![1000, 1, 1, 1], vec![1, 1, 1, 1000], mixed] {
+            for pieces in [0, 1, 2, 5, 10] {
+                let at = cuts(&sizes, pieces);
+                assert!(at[0] == 0 && at[at.len() - 1] == sizes.len() && at.windows(2).all(|w| w[0] < w[1]), "{sizes:?} in {pieces}: {at:?}");
+                assert!(at.len() <= pieces.max(1) + 1, "{sizes:?} in {pieces}: {at:?}");
+                let most = sizes.iter().sum::<usize>() / pieces.max(1) + sizes.iter().max().expect("some");
+                assert!(at.windows(2).all(|w| sizes[w[0]..w[1]].iter().sum::<usize>() <= most + 1), "{sizes:?} in {pieces}: {at:?}");
+            }
+        }
     }
 
     /// His share, on any processor: a whole core is left free, a frame uses five at the most, and with two cores there is
