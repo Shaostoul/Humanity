@@ -29,7 +29,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use glam::Vec3;
+use glam::{Mat4, Vec3};
 use humanity_core::faces::Faces;
 use humanity_core::hair_recipe::{self, HairRecipe};
 use humanity_core::look_data::{BaseShared, BodyBase, DetailTargets, GarmentData, DETAIL_UNIT_M};
@@ -337,9 +337,10 @@ pub struct Garment {
     /// Which piece of cloth each bound vertex belongs to (the lowest vertex of it): an outfit is a shirt and
     /// trousers in one file.
     pieces: Vec<u32>,
-    /// How far each bound vertex goes with both legs instead of its own (0 to 1): the middle of a skirt
-    /// (`round_both_legs`). Empty when nothing it has goes round both.
-    both_legs: Vec<f32>,
+    /// For each bound vertex of a piece of cloth that goes round both legs (a skirt, a shirt's hem), how far it goes
+    /// with both of them instead of its own: 1 in the middle, 0 at the sides (`round_both_legs`). None for the other
+    /// pieces, trousers say. Empty when nothing it has goes round both.
+    both_legs: Vec<Option<f32>>,
 }
 
 /// Cloth round both legs goes with both of them in its middle: all of it to 1.5 cm from the middle, none from 6 cm on
@@ -351,7 +352,7 @@ const BOTH_LEGS_M: (f32, f32) = (0.015, 0.06);
 
 /// `Garment::both_legs`: a piece of cloth goes round both legs when its lowest free edge does, and ends there (a pair
 /// of shorts ends in an edge round each leg, tights end in feet).
-fn round_both_legs(at: &[[f32; 3]], pieces: &[u32], free: &[(u32, u32)]) -> Vec<f32> {
+fn round_both_legs(at: &[[f32; 3]], pieces: &[u32], free: &[(u32, u32)]) -> Vec<Option<f32>> {
     // The free edges joined into rings: each vertex's lowest-numbered neighbour, until nothing changes.
     let mut ring: std::collections::BTreeMap<u32, u32> = free.iter().flat_map(|&(a, b)| [(a, a), (b, b)]).collect();
     loop {
@@ -391,7 +392,7 @@ fn round_both_legs(at: &[[f32; 3]], pieces: &[u32], free: &[(u32, u32)]) -> Vec<
         .zip(pieces)
         .map(|(p, piece)| {
             let t = ((p[0].abs() - all) / (none - all)).clamp(0.0, 1.0);
-            if round.contains(piece) { 1.0 - t * t * (3.0 - 2.0 * t) } else { 0.0 }
+            round.contains(piece).then_some(1.0 - t * t * (3.0 - 2.0 * t))
         })
         .collect()
 }
@@ -433,6 +434,54 @@ fn with_both_legs(joints: [u16; 4], weights: [u16; 4], both: f32, legs: &[(u16, 
     j4[0] = sums[0].0;
     w4[0] = rest;
     (j4, w4)
+}
+
+/// How cloth round both legs hangs on somebody who stands: the body and its clothes are made with the legs apart (the
+/// ankles 33 cm from each other), and nobody stands or walks like that. With the legs brought together its middle was
+/// squeezed into a step down the front and a gap at the back (seen 2026-12-25). So such cloth is stored the other way
+/// round: turned out by as much as standing turns it in, and it hangs as it was tailored once the legs are straight down.
+struct Hang {
+    legs: Vec<(u16, u16)>,
+    /// What brings each leg straight down under its hip, left and right.
+    turns: [Mat4; 2],
+    /// The hips' height, and how much narrower it hangs at a metre under them, as a share of its width.
+    hip: f32,
+    narrower: f32,
+}
+
+/// How far cloth round both legs comes in with them when they stand under the hips, of what the legs come in: half, so
+/// it neither stands off like a bell nor presses on them. (Worked out 2026-12-25 on female_elegantsuit01 with one foot
+/// 4 cm ahead: the sharpest crease standing puts in it went from 40 degrees to 12, no more of
+/// the legs came through, and with the thighs 0.6 radians apart it folds less than before too.)
+const HANGS_IN: f32 = 0.5;
+
+impl Hang {
+    fn new(skeleton: &Skeleton, humanoid: &HumanoidDef, legs: &[(u16, u16)]) -> Option<Self> {
+        let at = |role: &str| Some(skeleton.rest_position(skeleton.joint_by_role(humanoid, role)?));
+        let (hips, feet) = ([at("leftUpperLeg")?, at("rightUpperLeg")?], [at("leftFoot")?, at("rightFoot")?]);
+        let out = [0, 1].map(|s| (feet[s].x - hips[s].x).atan2(hips[s].y - feet[s].y));
+        let turns = [0, 1].map(|s| Mat4::from_translation(hips[s]) * Mat4::from_rotation_z(-out[s]) * Mat4::from_translation(-hips[s]));
+        let narrower = HANGS_IN * (out[0].tan() - out[1].tan()) * 0.5 / (hips[0].x - hips[1].x).abs().max(0.05);
+        Some(Hang { legs: legs.to_vec(), turns, hip: (hips[0].y + hips[1].y) * 0.5, narrower })
+    }
+
+    /// Where a point of the cloth is stored, and its normal, to hang at `p` when the legs are straight down.
+    fn stored(&self, p: Vec3, n: Vec3, joints: [u16; 4], weights: [u16; 4]) -> (Vec3, Vec3) {
+        let mut on = [0.0_f32; 2];
+        for (&j, &w) in joints.iter().zip(&weights) {
+            for &(l, r) in &self.legs {
+                on[0] += if j == l { w as f32 / 65535.0 } else { 0.0 };
+                on[1] += if j == r { w as f32 / 65535.0 } else { 0.0 };
+            }
+        }
+        let share = on[0] + on[1];
+        if share <= 0.0 {
+            return (p, n);
+        }
+        let hangs = Vec3::new(p.x * (1.0 - share * self.narrower * (self.hip - p.y).max(0.0)), p.y, p.z);
+        let back = (Mat4::IDENTITY * (1.0 - share) + self.turns[0] * on[0] + self.turns[1] * on[1]).inverse();
+        (back.transform_point3(hangs), back.transform_vector3(n).normalize_or_zero())
+    }
 }
 
 impl Garment {
@@ -1254,6 +1303,8 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         .filter_map(|part| Some((skeleton.joint_by_role(humanoid, &format!("left{part}"))? as u16, skeleton.joint_by_role(humanoid, &format!("right{part}"))? as u16)))
         .collect();
 
+    let hang = Hang::new(&skeleton, humanoid, &legs);
+
     // 3. The body's drawn vertices, primitive by primitive.
     let mut model = SkinnedModelData { joints: body.model.joints.clone(), ..Default::default() };
     let mut parts = Vec::new();
@@ -1392,11 +1443,17 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let (b, uv) = gar.data.drawn[k];
             let (joints, weights) = gar.data.skin[b as usize];
             let joints = joints.map(|j| j as u16);
-            let both = gar.both_legs.get(b as usize).copied().unwrap_or(0.0);
-            let (joints, weights) = if both > 0.0 { with_both_legs(joints, weights, both, &legs) } else { (joints, weights) };
-            let n = acc[b as usize].normalize_or_zero();
+            let both = gar.both_legs.get(b as usize).copied().flatten();
+            let (joints, weights) = match both {
+                Some(both) if both > 0.0 => with_both_legs(joints, weights, both, &legs),
+                _ => (joints, weights),
+            };
+            let (mut at, mut n) = (Vec3::from(placed[b as usize]), acc[b as usize].normalize_or_zero());
+            if let Some(hang) = hang.as_ref().filter(|_| both.is_some()) {
+                (at, n) = hang.stored(at, n, joints, weights);
+            }
             SkinnedVertex {
-                position: placed[b as usize],
+                position: at.to_array(),
                 normal: (if flip { -n } else { n }).to_array(),
                 uv,
                 joints,
@@ -1808,6 +1865,31 @@ mod tests {
         assert!((area(&more).iter().sum::<f32>() - 0.75).abs() < 1.0e-6 && (area(&less).iter().sum::<f32>() - 0.25).abs() < 1.0e-6);
         assert_eq!(verts.len(), 7, "one point on each edge the line crosses");
         assert!(verts[4..].iter().all(|v| (v.position[0] - 0.25).abs() < 1.0e-6 && v.uv[0] == v.position[0]));
+    }
+
+    /// A shirt over trousers, one outfit: the shirt's hem goes round both legs, the trousers don't, each leg has its own.
+    /// (Hung like a skirt by its middle, the trousers stood 8 cm off the legs in a first try, 2026-12-25.)
+    #[test]
+    fn a_shirts_hem_goes_with_both_legs_and_the_trousers_under_it_do_not() {
+        let (mut at, mut pieces, mut free) = (Vec::new(), Vec::new(), Vec::new());
+        // A ring of eight points round (x, y), an edge of a piece of cloth.
+        let mut ring = |x: f32, y: f32, r: f32, piece: u32| {
+            let first = at.len() as u32;
+            for k in 0..8u32 {
+                let (s, c) = (k as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+                at.push([x + r * s, y, r * c]);
+                pieces.push(piece);
+                free.push((first + k, first + (k + 1) % 8));
+            }
+        };
+        ring(0.0, 1.4, 0.15, 0);
+        ring(0.0, 0.8, 0.2, 0);
+        ring(0.0, 1.0, 0.15, 16);
+        ring(0.1, 0.1, 0.05, 16);
+        ring(-0.1, 0.1, 0.05, 16);
+        let both = round_both_legs(&at, &pieces, &free);
+        assert!((both[8].unwrap() - 1.0).abs() < 1e-6 && both[10].unwrap() < 1e-6, "the hem's middle and side: {:?}", &both[8..16]);
+        assert!(both[16..].iter().all(Option::is_none), "the trousers: {:?}", &both[16..]);
     }
 
     /// Seen red 2026-12-25 without the tries of `LAY_BACK`: "face [0, 1, 17] turned over".
