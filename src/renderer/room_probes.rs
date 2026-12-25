@@ -645,7 +645,7 @@ pub const SLAB_SUN_REACH_M: f32 = 1.0;
 ///
 /// A ring's floor is laid in flat plates, each turned a little to the next, and what stands on another
 /// plate than the eye's is drawn turned with it. So a slab there leans too: `lean` metres up for every
-/// metre along z, about its middle; `min` and `max` are then the box round it. (BUG-NEW-6: until
+/// metre along z, about its middle; `min` and `max` are then the box round it. (BUG-785: until
 /// 2026-12-24 it was only moved, so a wide roof counted one side of itself as under itself.)
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OccluderSlab {

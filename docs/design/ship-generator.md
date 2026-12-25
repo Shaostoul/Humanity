@@ -873,7 +873,7 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        plots, from where the near streets stop. Since 2026-12-24 a street is laid in bands, sidewalks, planted
        strips, road and grass (`data/ship/streets.ron`, home-grid.md 12.2), the near ones by `paved_ways.rs` and the far
        ones by the shader from the same file. The front walks and the paths of the shared places are laid in the look the
-       zone type "street" names (`data/blueprints/zone_types.ron`; BUG-NEW-4: until then the near ones were bare steel,
+       zone type "street" names (`data/blueprints/zone_types.ron`; BUG-783: until then the near ones were bare steel,
        white at noon).
      - **Neighbours differ** as their pictures do: each plot's own garden and tone. The odd rows' homes stand
        half round to their own street: the same meshes, so the homes take half the memory they did while the odd

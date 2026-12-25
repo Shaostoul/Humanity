@@ -882,7 +882,7 @@ mod tests {
         assert!(windows >= 12, "{windows} windows and doors");
     }
 
-    /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-NEW-6): the town hall's two roofs, 48 and 55 m along the
+    /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-785): the town hall's two roofs, 48 and 55 m along the
     /// ring's curve, seen from the cross street beside them, from their own plate and from two plates on. All over them the
     /// light from straight up falls on the roof and not on what is under it, and a lamp under the ceiling lights the floor under
     /// it and not the roof. They and the station's roofs on the square lie in one plane, so they are one layer to walk.

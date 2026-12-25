@@ -195,7 +195,7 @@ const BP2 = require("./lib/bed-probe-check.js");
 // The tree card gate (BUG-301): a vantage with `min_tree_cards` must draw its card stage, read from
 // the counter every screenshot's done file carries (`tree_cards`).
 const TC = require("./lib/tree-cards-check.js");
-// The ring clock gate (BUG-NEW-3): a vantage with `ring_clock` must find the ship's ring lit at the ship's
+// The ring clock gate (BUG-782): a vantage with `ring_clock` must find the ship's ring lit at the ship's
 // own hour, from its side of the glass, read from every screenshot's done file (`ring_light`).
 const RC = require("./lib/ring-clock-check.js");
 // The foot_probe vantage check (character animation rung 2a): every near body's drawn feet against
@@ -1251,7 +1251,7 @@ async function main() {
           rec.tree_cards = { judged: tcv.judged, ok: tcv.ok, message: tcv.message, reading: shot.tree_cards === undefined ? null : shot.tree_cards };
           if (tcv.judged) log(`  tree cards: ${tcv.message}`);
         }
-        // THE RING'S CLOCK (BUG-NEW-3): the hour the ship's ring is lit at, judged below.
+        // THE RING'S CLOCK (BUG-782): the hour the ship's ring is lit at, judged below.
         {
           const rcv = RC.judgeRingClock(v, shot);
           rec.ring_clock = rcv;

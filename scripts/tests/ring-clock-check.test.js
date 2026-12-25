@@ -3,7 +3,7 @@
 //
 // Run:  node --test scripts/tests/ring-clock-check.test.js
 //
-// BUG-NEW-3 (2026-12-24): the readings under "the fault" are data/ship/sunline.ron's light at the hours
+// BUG-782 (2026-12-24): the readings under "the fault" are data/ship/sunline.ron's light at the hours
 // v0.1600.0 lit the ring by from outside, when the ship itself had midnight and noon.
 
 const test = require("node:test");

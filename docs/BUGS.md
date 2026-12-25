@@ -12249,7 +12249,25 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Left**: a lamp that a player places outdoors still hangs in the air.
 - **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
 
-## BUG-NEW: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
+## BUG-778: the name of whoever stands there was written across a card opened a second time (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the look with two players at giving by hand.
+- **What a person met**: the card with what you can give somebody opened well the first time. After a visit to a page, their name stood in
+  the middle of its list. The card for talking to the crew is drawn the same way.
+- **Cause**: of two layers of one kind, `plan` (`src/gui/layers.rs`) raised both when one of them opened again, in their old order, so
+  the HUD, which draws the names, stayed in front. For the same reason a pressed window did not come in front of another of its kind.
+- **Fix**: of one kind, the one that opens or is pressed goes in front.
+- **Held by**: `it_lies_over_the_names_in_the_world` (`src/gui/pages/person_card_tests.rs`), `the_plan_settles_any_order_in_one_frame_or_two`.
+
+## BUG-779: the list of what you can give somebody seemed to end after nine things (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the same look, with 24 things in the backpack.
+- **What a person met**: nine rows, the last one whole, and no sign that more follow. What was picked up last stands at the end, out of sight.
+- **Cause**: the list was 300 points high in every window, and its scroll bar was a thin line on the edges of the Give buttons.
+- **Fix**: the list takes up to half of the window's height, and the bar has a place of its own beside the buttons (`src/gui/pages/person_card.rs`).
+- **Held by**: `a_long_list_shows_that_it_goes_on` (`src/gui/pages/person_card_tests.rs`).
+
+## BUG-780: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** at noon the walls and the middle of the ceiling of the mess hall were near black, the ceiling's edges white, and tables
 and people lit as they should be. By the homes' rooms, with the same numbers, all was right.
@@ -12263,7 +12281,7 @@ closed box for it with an opening where no wall stands (docs/design/room-gi.md, 
 `a_hall_open_on_one_side_is_found_by_its_roof`, `the_commons_mess_hall_is_one`,
 `a_hall_open_to_its_court_is_a_room_with_a_side_missing`.
 
-## BUG-NEW-2: the town square at noon was a white sheet under a black roof (FIXED 2026-12-24, found 2026-12-24)
+## BUG-781: the town square at noon was a white sheet under a black roof (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** at noon the square's ground was one even, glaring white with no joint or mark on it, and the roof over it, its columns and
 ribs, a black shape.
@@ -12277,7 +12295,7 @@ the place's floor does, over the station's stair), and by day the eye opens for 
 `data/lighting/exposure.ron`, docs/design/lighting.md section 2.8b). Tests: `a_dark_roof_over_a_sunlit_square_is_no_black_shape`,
 `by_day_the_dark_is_opened_for_and_at_night_it_is_not`, and the square's part of the ground's test in `plot_gardens.rs`.
 
-## BUG-NEW-3: seen from outside, the ring's day ran on another clock than inside (FIXED 2026-12-24, found 2026-12-24)
+## BUG-782: seen from outside, the ring's day ran on another clock than inside (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** with the camera outside the ship the ring stood in full daylight at the ship's midnight and brown as in the evening at its
 noon; inside, the hours were right. From v0.1599.0, the first in which a ring seen from outside has its own light (BUG-726).
@@ -12292,7 +12310,7 @@ Every screenshot now says what hour and light the ring had (`ring_light` in its 
 and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
 Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
 
-## BUG-NEW-4: the streets had no paving, and at noon were plain white (FIXED 2026-12-24, found 2026-12-24)
+## BUG-783: the streets had no paving, and at noon were plain white (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** at noon every street near by, the front walks and the paths of the Commons were one even white with no joint, stain or grain
 on it (231, 231, 235 out of 255, the same to within one step from two meters to forty), beside a stone wall and a lawn that looked right in
@@ -12300,14 +12318,14 @@ the same light. Far along the ring the same streets had their slabs.
 
 **Cause:** nothing was laid on them. A zone's floor is drawn in its shell's material, and a street has no file that says another, so it was
 the deck's bare steel, which sends back 0.55 of the light where the streets' slabs send back 0.37. Only the picture of the far floor, and what
-goes on past the last drawn home, was ever paved. The town square had the same fault (BUG-NEW-2) and was mended on its own.
+goes on past the last drawn home, was ever paved. The town square had the same fault (BUG-781) and was mended on its own.
 
 **Fix:** what people walk on out of doors is laid in one look: every street, the front walks, and what no room of an open shared place
 covers (`crates/humanity-ship/src/paved_ways.rs`, laid by `plot_gardens::ground_meshes` with the gardens' ground). The look is the `floor` of the
 zone type "street" in `data/blueprints/zone_types.ron`, and the far streets read the same line. Tests:
 `nobody_walks_on_the_bare_deck_out_of_doors`, and the ways' part of `every_planted_plot_stands_on_its_ground`.
 
-## BUG-NEW-5: a dark roof over a sunlit street opened the eye for the roof (FIXED 2026-12-24, found 2026-12-24)
+## BUG-784: a dark roof over a sunlit street opened the eye for the roof (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** by day on Main Street and the town square everything pale on the ground came out near white, where the same light on a forest
 floor or a garden looked right.
@@ -12319,7 +12337,7 @@ nothing. Worked back from two finished pictures, the eye read 1,195 and 1,272 ni
 **Fix:** by day out of doors all the light in view decides where that is more than the middle (`by_light` in `data/lighting/exposure.ron`,
 `exposure_curve::meter`). At night and in rooms nothing changes. Test: `a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it`.
 
-## BUG-NEW-6: from the street, part of a wide roof was black at noon, up to a straight line (FIXED 2026-12-24, found 2026-12-24)
+## BUG-785: from the street, part of a wide roof was black at noon, up to a straight line (FIXED 2026-12-24, found 2026-12-24)
 
 **Symptom:** from over Main Street at noon the town hall's two planted roofs were black for the first 7.5 and 11 m, and right beyond. Nothing
 stood over them. Found by Homesteads.
@@ -12332,7 +12350,7 @@ for the room below. Rooms were wrong the same way at night: at the other end the
 **Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
 `85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
 
-## BUG-NEW-7: from a room by day everything outside the window was one white sheet (FIXED 2026-12-25, found 2026-12-24)
+## BUG-786: from a room by day everything outside the window was one white sheet (FIXED 2026-12-25, found 2026-12-24)
 
 **Symptom:** at noon on the ship a room's window showed the street and the garden outside nearly white all over, with thin pale lines where
 the planks and beds are.
@@ -12345,7 +12363,7 @@ drawn several times as bright as the sunlit ground beside it, all of it past whi
 a lit room the limit is 2 instead of 4 (`sunlit` in `data/lighting/exposure.ron`). Test:
 `from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
 
-## BUG-NEW-12: at night yellow walls were green and coral ones purple (FIXED 2026-12-25, found 2026-12-25)
+## BUG-787: at night yellow walls were green and coral ones purple (FIXED 2026-12-25, found 2026-12-25)
 
 **Symptom:** on the ship's town square at midnight the yellow town hall was green, the coral mall purple and the red parasols
 magenta, beside paving and white frames that looked right; in the evening lawns were teal and a lamp had a blue ring. Rooms

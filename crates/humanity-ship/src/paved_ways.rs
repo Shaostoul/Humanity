@@ -1,4 +1,4 @@
-//! WHAT PEOPLE WALK ON OUT OF DOORS (2026-12-24, BUG-NEW-4): the streets, the front walks from them to the homes and
+//! WHAT PEOPLE WALK ON OUT OF DOORS (2026-12-24, BUG-783): the streets, the front walks from them to the homes and
 //! the shared places, and what no room of an open shared place covers, its paths. The ring's streets are laid band by band
 //! (streets.rs: sidewalks, planted strips, road), as the far ones are drawn (`plot_floor`), and all the rest in one look
 //! (`street_look`: the `floor` of the zone type "street", data/blueprints/zone_types.ron), over the zone's own floor.
@@ -84,7 +84,7 @@ mod tests {
     }
 
 
-    /// NOBODY WALKS ON THE BARE DECK OUT OF DOORS (BUG-NEW-4): every street is paved all over but for the ways up
+    /// NOBODY WALKS ON THE BARE DECK OUT OF DOORS (BUG-783): every street is paved all over but for the ways up
     /// through it, and so is all of an open shared place that no room of it covers; every front walk over open ground is
     /// paved from end to end; no two pieces lie over one another at one height; and the looks they are laid in are ones
     /// data/ship/looks.ron has.

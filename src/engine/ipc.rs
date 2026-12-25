@@ -3223,7 +3223,7 @@ pub(crate) fn execute_screenshot_capture(
         obj.insert("aboard_station".to_string(), serde_json::json!(state.aboard_station));
         // The tree card stage at this frame (BUG-301): probe-sweep's `min_tree_cards` gate reads it.
         obj.insert("tree_cards".to_string(), crate::engine::tree_card_stage::done_json());
-        // The ring's own hour and light at this frame (BUG-NEW-3): probe-sweep's `ring_clock` gate reads it.
+        // The ring's own hour and light at this frame (BUG-782): probe-sweep's `ring_clock` gate reads it.
         obj.insert("ring_light".to_string(), crate::engine::zone_view::ring_json(state));
         if let Some(settled) = settled {
             obj.insert("settled".to_string(), serde_json::json!(settled));
