@@ -67,7 +67,7 @@
   function mark(row) {
     if (marked) { clearTimeout(marked.timer); marked.row.classList.remove('s-marked'); }
     row.classList.add('s-marked');
-    row.scrollIntoView({ block: 'center' });
+    row.scrollIntoView({ block: 'center', behavior: 'instant' }); // at once, as in the app
     marked = { row, timer: setTimeout(() => { row.classList.remove('s-marked'); marked = null; }, MARKED_FOR) };
   }
 

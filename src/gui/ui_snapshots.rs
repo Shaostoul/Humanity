@@ -3427,9 +3427,14 @@ fn snapshot_apps() {
 /// The Apps page as it opens (2026-12-24): one list, A to Z, under its headings; `name`'s details;
 /// and this computer (an invented one, `this_computer::example`).
 fn apps_list_picture(name: &str, width: u32, height: u32, picked: Option<&str>, view: crate::gui::pages::apps::View) {
+    apps_list_picture_at(name, width, height, crate::gui::font_size::DEFAULT_PERCENT, picked, view);
+}
+
+/// [`apps_list_picture`] at a size of everything.
+fn apps_list_picture_at(name: &str, width: u32, height: u32, percent: f32, picked: Option<&str>, view: crate::gui::pages::apps::View) {
     use crate::gui::pages::apps;
     let fx = apps_snapshot(name);
-    render_page_png(name, width, height, |ctx, theme, state| {
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
         if state.tools.apps.games.found.is_none() {
             apps_fill(ctx, state, &fx, view.clone());
             state.tools.apps.selected = picked.map(|p| {
@@ -3464,6 +3469,16 @@ fn snapshot_apps_list_game() {
 #[ignore = "GPU snapshot; run via `just snapshots`"]
 fn snapshot_apps_list_universe() {
     apps_list_picture("apps_list_universe", 1920, 1080, Some("Project Universe"), Default::default());
+}
+
+/// THE PAGE ON A LARGE SCREEN, 2560 x 1440, as it comes and with everything twice the size: at 200% it is
+/// laid out in the 1280 x 720 points that are left.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_apps_large_screen() {
+    for percent in [100.0, 200.0] {
+        apps_list_picture_at(&format!("apps_large_screen_{percent}"), 2560, 1440, percent, Some("Project Universe"), Default::default());
+    }
 }
 
 /// Nothing picked, on a phone's width: the list alone.

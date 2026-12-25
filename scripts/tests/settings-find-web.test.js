@@ -39,6 +39,8 @@ async function open({ width = 1280, lang = 'en' } = {}) {
   await browser.cdp('Page.enable', {}, sessionId);
   await browser.cdp('Emulation.setDeviceMetricsOverride', { width, height: 800, deviceScaleFactor: 1, mobile: width < 768 }, sessionId);
   await browser.cdp('Emulation.setLocaleOverride', { locale: lang }, sessionId);
+  // Somebody who did not ask for less motion: the website's scrolling glides for them (theme.css).
+  await browser.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, sessionId);
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/settings` }, sessionId);
   const run = (fn, ...args) => PW.run(browser.cdp, sessionId, fn, ...args);
   await run(async (lang) => {
@@ -62,7 +64,7 @@ const SIZE = words('settings.font_size');
 
 // Seen red 2026-12-25, each break made in a copy of web/ (HOS_WEB_DIR): the other words left out of a setting (1,
 // "scale: ", and 4); the sections left showing (1, "the sections give way to it"); no ring, a ring that stays, a row not
-// brought into sight (2, on the phone) and an Escape that does nothing (2); nothing said when nothing is found (3); and 5
+// brought into sight, or gliding there (2, on the phone) and an Escape that does nothing (2); nothing said when nothing is found (3); and 5
 // with a setting and a section misspelt in the data file ("graphics.vsink", "[ 'wallet' ]").
 test('1. the size is found first by every word people have for it', { skip }, async () => {
   const run = await open();
