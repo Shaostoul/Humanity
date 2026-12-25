@@ -504,7 +504,7 @@ impl ScreenCore {
         let ctx = egui::Context::default();
         super::install_fonts(&ctx);
         theme.apply_to_egui(&ctx);
-        // A wall screen keeps one pixel per point whatever the person's Font Size (the main
+        // A wall screen keeps one pixel per point whatever the person's size of everything (the main
         // window's zoom, gui/font_size.rs), and egui's built-in Ctrl and + zoom, on in every new
         // context, would grow it from a key typed into the focused screen (and egui 0.34's Ctrl+Q
         // would ask to close the window).
@@ -2193,7 +2193,7 @@ mod tests {
         assert_eq!(text, "hi", "typed text reaches the focused field");
     }
 
-    /// A WALL SCREEN KEEPS ITS OWN SCALE (BUG-225, gui/font_size.rs). The person's Font Size is
+    /// A WALL SCREEN KEEPS ITS OWN SCALE (BUG-225, gui/font_size.rs). The person's size of everything is
     /// the main window's zoom; a screen in the world is drawn at one pixel per point whatever it
     /// is, and Ctrl and + typed into a focused screen do not zoom it either (egui's built-in
     /// keyboard zoom is on in every new context).

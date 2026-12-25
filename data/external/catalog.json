@@ -1,5 +1,5 @@
 {
-  "_comment": "The single catalog of EXTERNAL things: free software you install (kind \"software\") and real-world help services/websites (kind \"service\"). Rendered by the native Apps page (src/gui/pages/apps.rs: software as its Other programs, services as its Help and its Services, by each service category's \"section\", \"help\" for urgent and protective needs or \"services\" for everyday ones, 2026-10-19) and the website's Apps page (web/pages/apps.html, 2026-10-20), which shows them the same way. Add entries here, never in code (Infinite-of-X). Replaced data/tools/catalog.json, data/resources/catalog.json and data/resources.json on 2026-07-30. Since 2026-10-19 a software entry may also carry, as data: \"detect\" (\"display_name\", a regular expression for the name Windows keeps for the installed program, letter case ignored; \"exe\", its program file inside its install folder, one path or a list; \"shortcut\", a regular expression for its Start-menu shortcut's name, read when Windows' record names no program file), \"steam_appid\" (a copy Steam installed counts), \"winget\" (its package id in Windows' package manager, for Install) and \"download\" (the project's own download page). Also \"license_url\" (the licence's own page), \"install_interactive\" (true for a program whose licence is not a free-software licence: its own installer, with its own licence page, is shown) and \"website_only\" (why there is no Install, in plain words naming whose rule it is). And \"store_family\" (2026-10-20): the Microsoft Store package family name of the program's own Store listing, or a list when its maker has several (Blender's LTS versions), read from the Store's own manifest API; a copy installed from the Store is found by it (Windows' list of the person's Store apps, read only) and started through its own app id. Left out where the maker has no Store listing of its own. Leave a field out when it is not known for certain: the entry is then simply never found installed.",
+  "_comment": "The single catalog of EXTERNAL things: free software you install (kind \"software\") and real-world help services/websites (kind \"service\"). Rendered by the native Apps page (src/gui/pages/apps.rs: software as its Other programs, services as its Help and its Services, by each service category's \"section\", \"help\" for urgent and protective needs or \"services\" for everyday ones, 2026-10-19) and the website's Apps page (web/pages/apps.html, 2026-10-20), which shows them the same way. Add entries here, never in code (Infinite-of-X). Replaced data/tools/catalog.json, data/resources/catalog.json and data/resources.json on 2026-07-30. Since 2026-10-19 a software entry may also carry, as data: \"detect\" (\"display_name\", a regular expression for the name Windows keeps for the installed program, letter case ignored; \"exe\", its program file inside its install folder, one path or a list; \"shortcut\", a regular expression for its Start-menu shortcut's name, read when Windows' record names no program file), \"steam_appid\" (a copy Steam installed counts), \"winget\" (its package id in Windows' package manager, for Install) and \"download\" (the project's own download page). Also \"license_url\" (the licence's own page), \"install_interactive\" (true for a program whose licence is not a free-software licence: its own installer, with its own licence page, is shown) and \"website_only\" (why there is no Install, in plain words naming whose rule it is). And \"store_family\" (2026-10-20): the Microsoft Store package family name of the program's own Store listing, or a list when its maker has several (Blender's LTS versions), read from the Store's own manifest API; a copy installed from the Store is found by it (Windows' list of the person's Store apps, read only) and started through its own app id. Left out where the maker has no Store listing of its own. And \"needs\" (2026-12-24): what the program needs of a computer as its own maker says it (\"memory_mb\", \"video_memory_mb\", \"cores\", \"disk_mb\", each only when the maker gives that number, and \"from\", the page that says so), which the Apps page sets beside this computer's own parts; the numbers here were read on 2026-12-24. Leave a field out when it is not known for certain: the entry is then simply never found installed.",
   "version": 1,
   "kinds": [
     {
@@ -170,7 +170,11 @@
           },
           "steam_appid": 280680,
           "winget": "KDE.Krita",
-          "store_family": "49800KritaProject.Krita_n3kgb906j1zjg"
+          "store_family": "49800KritaProject.Krita_n3kgb906j1zjg",
+          "needs": {
+            "memory_mb": 2048,
+            "from": "https://docs.krita.org/en/KritaFAQ.html"
+          }
         },
         {
           "name": "Paint.NET",
@@ -189,7 +193,11 @@
           },
           "winget": "dotPDN.PaintDotNet",
           "store_family": "dotPDNLLC.paint.net_h55e3w7q8jbva",
-          "install_interactive": true
+          "install_interactive": true,
+          "needs": {
+            "cores": 4,
+            "from": "https://paint.net/download.html"
+          }
         },
         {
           "name": "Photopea",
@@ -296,7 +304,12 @@
             "display_name": "^LibreOffice \\d+(\\.\\d+)*$",
             "exe": "program/soffice.exe"
           },
-          "winget": "TheDocumentFoundation.LibreOffice"
+          "winget": "TheDocumentFoundation.LibreOffice",
+          "needs": {
+            "memory_mb": 512,
+            "disk_mb": 1536,
+            "from": "https://www.libreoffice.org/get-help/system-requirements/"
+          }
         },
         {
           "name": "OnlyOffice",
@@ -389,7 +402,12 @@
             "exe": "shotcut.exe"
           },
           "winget": "Meltytech.Shotcut",
-          "store_family": "63764Meltytech.Shotcut_n3ep7ff047466"
+          "store_family": "63764Meltytech.Shotcut_n3ep7ff047466",
+          "needs": {
+            "memory_mb": 8192,
+            "cores": 4,
+            "from": "https://www.shotcut.org/FAQ/"
+          }
         },
         {
           "name": "DaVinci Resolve",
@@ -515,7 +533,13 @@
             ]
           },
           "winget": "Musescore.Musescore",
-          "store_family": "64051MuseScoreBVBA.MuseScoreNotationSoftware_pz631wrhsw9tj"
+          "store_family": "64051MuseScoreBVBA.MuseScoreNotationSoftware_pz631wrhsw9tj",
+          "needs": {
+            "memory_mb": 8192,
+            "cores": 4,
+            "disk_mb": 500,
+            "from": "https://musescore.org/en/download"
+          }
         }
       ]
     },
@@ -559,7 +583,11 @@
             "exe": "Code.exe"
           },
           "winget": "Microsoft.VisualStudioCode",
-          "install_interactive": true
+          "install_interactive": true,
+          "needs": {
+            "memory_mb": 1024,
+            "from": "https://code.visualstudio.com/docs/supporting/requirements"
+          }
         },
         {
           "name": "Zed",
@@ -767,7 +795,12 @@
             "display_name": "^HandBrake\\b",
             "exe": "HandBrake.exe"
           },
-          "winget": "HandBrake.HandBrake"
+          "winget": "HandBrake.HandBrake",
+          "needs": {
+            "memory_mb": 16384,
+            "disk_mb": 150,
+            "from": "https://handbrake.fr/docs/en/latest/technical/system-requirements.html"
+          }
         },
         {
           "name": "ShareX",
@@ -872,6 +905,264 @@
           },
           "winget": "WinSCP.WinSCP",
           "store_family": "MartinPikryl.WinSCP_tvv458r3h9r5m"
+        }
+      ]
+    },
+    {
+      "id": "ai-assistants",
+      "name": "AI Assistants",
+      "kind": "software",
+      "extensions": [],
+      "entries": [
+        {
+          "name": "Claude",
+          "url": "https://claude.ai",
+          "description": "Anthropic's AI assistant as a program on your computer. Needs an account with Anthropic.",
+          "license": "Anthropic's own terms",
+          "license_url": "https://www.anthropic.com/legal/consumer-terms",
+          "platforms": [
+            "windows",
+            "mac"
+          ],
+          "size": "",
+          "download": "https://claude.ai/download",
+          "detect": {
+            "display_name": "^Claude$",
+            "shortcut": "^Claude$"
+          },
+          "winget": "Anthropic.Claude",
+          "install_interactive": true
+        },
+        {
+          "name": "Claude Code",
+          "url": "https://claude.com/product/claude-code",
+          "description": "Anthropic's AI for writing programs, used from a command window. Needs an account with Anthropic.",
+          "license": "Anthropic's own terms",
+          "license_url": "https://www.anthropic.com/legal/consumer-terms",
+          "platforms": [
+            "windows",
+            "mac",
+            "linux"
+          ],
+          "size": "",
+          "detect": {
+            "display_name": "^Claude Code\\b",
+            "exe": "claude.exe",
+            "file": "%USERPROFILE%\\.local\\bin\\claude.exe",
+            "start_in": "%USERPROFILE%"
+          },
+          "winget": "Anthropic.ClaudeCode",
+          "install_interactive": true
+        }
+      ]
+    },
+    {
+      "id": "chat-and-email",
+      "name": "Chat, Calls and Email",
+      "kind": "software",
+      "extensions": [],
+      "entries": [
+        {
+          "name": "Discord",
+          "url": "https://discord.com",
+          "description": "Voice, video and text chat in communities of your own. Needs an account with Discord.",
+          "license": "Discord's own terms",
+          "license_url": "https://discord.com/terms",
+          "platforms": [
+            "windows",
+            "mac",
+            "linux"
+          ],
+          "size": "",
+          "download": "https://discord.com/download",
+          "detect": {
+            "display_name": "^Discord$",
+            "shortcut": "^Discord$"
+          },
+          "winget": "Discord.Discord",
+          "install_interactive": true
+        },
+        {
+          "name": "Thunderbird",
+          "url": "https://www.thunderbird.net",
+          "description": "Email, calendars and contacts from any provider, in one program.",
+          "license": "MPL-2.0",
+          "license_url": "https://www.mozilla.org/MPL/2.0/",
+          "platforms": [
+            "windows",
+            "mac",
+            "linux"
+          ],
+          "size": "",
+          "download": "https://www.thunderbird.net/download/",
+          "detect": {
+            "display_name": "^Mozilla Thunderbird\\b",
+            "exe": "thunderbird.exe"
+          },
+          "winget": "Mozilla.Thunderbird"
+        },
+        {
+          "name": "Zoom",
+          "url": "https://www.zoom.com",
+          "description": "Video calls and meetings. Joining one needs no account.",
+          "license": "Zoom's own terms",
+          "license_url": "https://explore.zoom.us/en/terms/",
+          "platforms": [
+            "windows",
+            "mac",
+            "linux"
+          ],
+          "size": "",
+          "download": "https://zoom.us/download",
+          "detect": {
+            "display_name": "^Zoom Workplace\\b|^Zoom$",
+            "exe": "Zoom.exe"
+          },
+          "winget": "Zoom.Zoom",
+          "install_interactive": true
+        }
+      ]
+    },
+    {
+      "id": "game-stores",
+      "name": "Game Stores",
+      "kind": "software",
+      "extensions": [],
+      "entries": [
+        {
+          "name": "Epic Games Launcher",
+          "url": "https://store.epicgames.com",
+          "description": "The Epic Games Store, and the games you have from it. Needs an account with Epic.",
+          "license": "Epic's own terms",
+          "license_url": "https://epicgames.com/eula",
+          "platforms": [
+            "windows",
+            "mac"
+          ],
+          "size": "",
+          "download": "https://store.epicgames.com/download",
+          "detect": {
+            "display_name": "^Epic Games Launcher$",
+            "shortcut": "^Epic Games Launcher$"
+          },
+          "winget": "EpicGames.EpicGamesLauncher",
+          "install_interactive": true
+        },
+        {
+          "name": "Steam",
+          "url": "https://store.steampowered.com",
+          "description": "Valve's game store, and the games you have from it. Needs an account with Steam.",
+          "license": "Valve's own terms",
+          "license_url": "https://store.steampowered.com/subscriber_agreement/",
+          "platforms": [
+            "windows",
+            "mac",
+            "linux"
+          ],
+          "size": "",
+          "download": "https://store.steampowered.com/about/",
+          "detect": {
+            "display_name": "^Steam$",
+            "exe": "steam.exe"
+          },
+          "winget": "Valve.Steam",
+          "install_interactive": true
+        }
+      ]
+    },
+    {
+      "id": "music-and-video",
+      "name": "Music and Video",
+      "kind": "software",
+      "extensions": [
+        ".mp4",
+        ".mkv",
+        ".webm",
+        ".avi",
+        ".mp3",
+        ".flac",
+        ".ogg"
+      ],
+      "entries": [
+        {
+          "name": "Netflix",
+          "url": "https://www.netflix.com",
+          "description": "Films and series in your browser. Needs a paid subscription with Netflix.",
+          "license": "Paid subscription",
+          "platforms": [
+            "web"
+          ],
+          "size": "Web app"
+        },
+        {
+          "name": "VLC",
+          "url": "https://www.videolan.org/vlc/",
+          "description": "Plays almost any video or music file, with nothing else to install.",
+          "license": "GPL-2.0",
+          "platforms": [
+            "windows",
+            "mac",
+            "linux"
+          ],
+          "size": "",
+          "download": "https://www.videolan.org/vlc/#download",
+          "detect": {
+            "display_name": "^VLC media player\\b",
+            "exe": "vlc.exe"
+          },
+          "winget": "VideoLAN.VLC"
+        }
+      ]
+    },
+    {
+      "id": "shopping",
+      "name": "Shopping",
+      "kind": "software",
+      "extensions": [],
+      "entries": [
+        {
+          "name": "Amazon",
+          "url": "https://www.amazon.com",
+          "description": "The online shop, in your browser.",
+          "license": "Amazon's own terms",
+          "platforms": [
+            "web"
+          ],
+          "size": "Web app"
+        }
+      ]
+    },
+    {
+      "id": "web-browsers",
+      "name": "Web Browsers",
+      "kind": "software",
+      "extensions": [
+        ".html"
+      ],
+      "entries": [
+        {
+          "name": "Firefox",
+          "url": "https://www.firefox.com",
+          "description": "Mozilla's web browser, made by a non-profit.",
+          "license": "MPL-2.0",
+          "license_url": "https://www.mozilla.org/MPL/2.0/",
+          "platforms": [
+            "windows",
+            "mac",
+            "linux"
+          ],
+          "size": "",
+          "download": "https://www.firefox.com/download/all/",
+          "detect": {
+            "display_name": "^Mozilla Firefox\\b",
+            "exe": "firefox.exe"
+          },
+          "winget": "Mozilla.Firefox",
+          "needs": {
+            "memory_mb": 2048,
+            "disk_mb": 500,
+            "from": "https://www.firefox.com/en-US/firefox/system-requirements/"
+          }
         }
       ]
     },

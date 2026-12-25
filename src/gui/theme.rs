@@ -641,7 +641,7 @@ pub struct Theme {
     // The two rows' sizes, in points (navigation rung 2; docs/design/navigation.md section 7,
     // measured for the operator's 65-inch screen at 4 ft): the primary row and its buttons, their
     // icons (the words are `font_size_body`), the secondary row, its buttons and its words. In
-    // points, so the Font Size (the app's zoom, gui/font_size.rs) grows them with everything else.
+    // points, so the size of everything (the app's zoom, gui/font_size.rs) grows them with everything else.
     #[serde(default = "default_nav_primary_height")]
     pub nav_primary_height: f32,
     #[serde(default = "default_nav_primary_button_height")]

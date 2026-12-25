@@ -12417,6 +12417,32 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Left**: a lamp that a player places outdoors still hangs in the air.
 - **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
 
+## BUG-792: Settings listed Credits, and pressing it went nowhere (FIXED 2026-12-24, found 2026-12-11)
+
+- **What a person met**: Credits in the list of sections did nothing when pressed, and scrolling to the end of Settings never
+  reached it: HumanityOS's licences, the notices of the packages it is built from and the credits it owes could not be read in the app.
+- **Cause**: `src/gui/pages/settings.rs` had two lists, `SECTIONS` for the sidebar and one in the scroll, and Credits was added
+  to the first alone (2026-08-26). Written down on 2026-12-11 by the settings page's design doc.
+- **Fix**: the scroll draws `SECTIONS`.
+- **Held by**: `gui::pages::settings::find::tests::every_section_listed_is_on_the_page`.
+
+## BUG-793: visitors saw the ship's rooms without the heading they stand under (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the live website, minutes after the rooms went up: `/chat/read` listed #ship, #ring-1, #ring-2 and #town-1 in one row
+  with the others, with no "The ship" before them. The chat itself had it.
+- **Cause**: `GET /api/channels` (`src/relay/chat_access.rs`), the visitors' own list, was given each room's text and not its heading,
+  and the page's test answers with a list of its own.
+- **Fix**: the list says the heading.
+- **Held by**: `relay::chat_access::tests::a_visitor_reads_an_anyone_channel_since_it_opened_without_keys`, which asks a running relay.
+
+## BUG-794: at 200% the Apps page's pictures were read at half their size and stretched (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: looking at the page drawn at 2560 x 1440 with everything twice the size.
+- **Cause**: `src/gui/widgets/thumbnails.rs` reads a picture for a number of pixels, and the page gave it points, which are two
+  pixels each at 200%. Only the file picker counted the pixels itself.
+- **Fix**: the loader is told points and works out the pixels, for every page alike.
+- **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
+
 ## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
@@ -12545,3 +12571,17 @@ last cross path from the homes' side alone, so its other long side stayed shut, 
   (`KEEP_M`, src/engine/household_world.rs). A street between two gates is 6 m wide, so there the other never was.
 - **Fix**: 1.5 m. The gate opens about 2 m before you are at it, and walking along the middle of the street still opens one and keeps it.
 - **Held by**: `the_open_home_across_the_street_opens_as_i_come_to_its_gate` (src/engine/shared_build_tests.rs).
+
+## BUG-NEW-19: homes near you lost the walls between their windows, and their roofs (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** in the joined build of 7d35b34154 every home drawn as itself, yours and your neighbours', stood without the wall pieces
+between its doors and windows, without its roof's covering and with triangles out of its walls. Homes farther off, drawn as copies, were
+whole. No test and no log line said a word; it was seen in a picture. It never was on main.
+
+**Cause:** two changes that were each right. Soft edges keep a face's distances where a corner's direction was
+(`renderer/soft_edges.rs` `mark`). BUG-790's mend, made the same morning, asks each corner's direction to find the thing behind a face, so
+that a window frame goes with its house and not with the street (`by_plate`, frame_floor.rs), and it asks after `mark`. It read a distance
+as a direction, so a face went with a plate of the ring's floor that could be anywhere.
+
+**Fix:** `soft_edges::direction` gives the way a corner looks whether it has been told of its edges or not, and `by_plate` asks that. Test:
+`frame_floor_a_house_told_of_its_edges_stays_where_it_is`.

@@ -37,7 +37,7 @@ fn two_servers(active: &str) -> GuiState {
     s
 }
 
-/// A sidebar (`draw`: the left one, or the member list) drawn at a Font Size, in a window 420
+/// A sidebar (`draw`: the left one, or the member list) drawn at a size of everything, in a window 420
 /// points across, settled over three passes.
 fn draw_at(state: &mut GuiState, percent: f32, draw: fn(&mut egui::Ui, &Theme, &mut GuiState)) -> (Vec<egui::epaint::ClippedShape>, f32) {
     let ctx = crate::gui::headless::context();
@@ -104,7 +104,7 @@ fn same(a: f32, b: f32, ppp: f32) -> bool {
 
 /// A ROOM ROW UNDER THE ACTIVE SERVER AND ONE UNDER ANOTHER SERVER ARE THE SAME ROW: the same
 /// left edge (with or without a voice mark), the same height, the same step from the server's
-/// name and to the next room, at 100% and 200% Font Size, whichever of the two servers is active.
+/// name and to the next room, at 100% and 200% size, whichever of the two servers is active.
 ///
 /// Seen red 2026-11-03 on the two paths as they were (3a7e6eee5's left_panel.rs), at 100% with
 /// Home server active: "the active server's rooms (Home server) and another server's (Second
@@ -152,7 +152,7 @@ fn mid(shapes: &[egui::epaint::ClippedShape], text: &str) -> f32 {
 
 /// BUG-243: EVERY ROW OF THE CHAT'S SIDEBARS IS A LINE OF THE BODY TEXT TALL, the room row's rule
 /// (BUG-242, never less than the theme's row height): the scratchpad, the people in a room's voice,
-/// the Commons rooms, the Groups and the member list, at 100% and 200% Font Size. Each is measured
+/// the Commons rooms, the Groups and the member list, at 100% and 200% size. Each is measured
 /// against a room row drawn in the same frame: the scratchpad by its own ground, the others by the
 /// step from one row to the next (the member list keeps the theme's gap between rows).
 ///

@@ -141,7 +141,7 @@ game_actions! {
     /// the keyboard, where the same keys may move the cursor.
     HistoryBack => "history_back",
     HistoryForward => "history_forward",
-    /// The Font Size setting, which is the whole app's zoom (gui/font_size.rs).
+    /// The "Size of everything" setting, which is the whole app's zoom (gui/font_size.rs).
     FontLarger => "font_larger",
     FontSmaller => "font_smaller",
     FontReset => "font_reset",

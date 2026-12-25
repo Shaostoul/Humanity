@@ -86,7 +86,7 @@ Each frame the engine calls `engine::frame_ui_run::run` (`src/engine/frame_ui_ru
 
 1. The debug log is drained into `GuiState.shell.debug_log` (capped at 500 lines); the Garden data is
    built only on a frame that draws Inventory; the home view only for Your home or Play.
-2. Before the pass: the Font Size setting is applied as egui's zoom (`gui::font_size::before_frame`,
+2. Before the pass: the "Size of everything" setting is applied as egui's zoom (`gui::font_size::before_frame`,
    which also handles Ctrl and + / - / 0), the visible area is set (on a phone, the window less
    the system bars and keyboard: `gui::visible_area`), and a phone keyboard's text is fed in
    (`gui::text_input`).
@@ -221,7 +221,7 @@ page itself (what it draws, what a click does) is Rust.
   connection (park, unpark, Disconnect) is `gui/connections.rs`.
 - **Dev IPC:** reports and sets the page by its `dispatch::page_id`.
 - **Settings keys:** the boot page (`page_to_config_str`), the hint mode (`settings.hint_display`),
-  the menu's preview (`settings.nav_preview`), the Font Size, the language.
+  the menu's preview (`settings.nav_preview`), the size of everything, the language.
 
 ## 5. Rules that must stay true
 

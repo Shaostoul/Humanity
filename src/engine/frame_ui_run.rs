@@ -29,7 +29,7 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
     // Run egui frame
     let gpu = gpu!(state);
     let mut raw_input = gpu.egui_state.take_egui_input(&gpu.window);
-    // The Font Size is the whole app's zoom, set before the pass measures
+    // The size of everything is the whole app's zoom, set before the pass measures
     // anything; Ctrl and + / - / 0 change it here (gui/font_size.rs, BUG-225).
     if crate::gui::font_size::before_frame(&state.egui_ctx, &mut raw_input, &mut state.gui_state.prefs.settings.font_size, &state.gui_state.prefs.keybinds) {
         state.gui_state.prefs.settings_dirty = true;

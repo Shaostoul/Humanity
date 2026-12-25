@@ -11,6 +11,8 @@
 //!   person's Microsoft Store apps of the package families the catalog names, matched to the
 //!   catalog's entries by their DATA fields (`catalog`: `detect`, `steam_appid`, `store_family`).
 //!   Read only: no key or file is written.
+//!   And (2026-12-24, `start_menu`) every other app Windows' own Start menu lists, so a person's
+//!   Discord or Firefox is on the page too.
 //!   Read on the page's worker thread when the page opens and on Refresh, never every frame.
 //! - LAUNCH an installed program only when the person presses Launch, through the games' one
 //!   launcher (games/launch.rs: its own program, Steam's own link for a copy Steam installed, its
@@ -32,6 +34,7 @@ pub mod install;
 pub mod matcher;
 pub mod records;
 pub mod shortcuts;
+pub mod start_menu;
 pub mod store;
 
 use std::path::PathBuf;
@@ -47,6 +50,8 @@ pub struct Sources {
     pub records: records::Records,
     /// Steam's own folder, when Steam is installed.
     pub steam_root: Option<PathBuf>,
+    /// What of Windows' own list of apps is left out (`data/external/start_menu.json`).
+    pub left_out: start_menu::LeftOut,
 }
 
 impl Sources {
@@ -57,7 +62,7 @@ impl Sources {
         #[cfg(windows)]
         {
             let families: Vec<String> = catalog.iter().flat_map(|e| e.store_family.iter().cloned()).collect();
-            Self { records: records::this_computer(&families), steam_root: crate::games::steam::root_on_this_computer() }
+            Self { records: records::this_computer(&families), steam_root: crate::games::steam::root_on_this_computer(), left_out: start_menu::LeftOut::load(&humanity_core::storage::data_dir()) }
         }
         #[cfg(not(windows))]
         {
@@ -71,6 +76,8 @@ impl Sources {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Found {
     pub installed: Vec<Option<Installed>>,
+    /// Every other app Windows lists (start_menu.rs): not one of the catalog's found above.
+    pub others: Vec<start_menu::StartApp>,
 }
 
 impl Found {
@@ -88,8 +95,11 @@ impl Found {
 /// Which of `catalog`'s programs are installed, by `sources`. Help services are never installed.
 pub fn read(sources: &Sources, catalog: &[CatalogEntry]) -> Found {
     let steam = sources.steam_root.as_deref().filter(|p| p.is_dir()).map(crate::games::steam::installed).unwrap_or_default();
-    let installed = catalog.iter().map(|e| if e.is_software() { matcher::find_with_icon(e, &sources.records, &steam) } else { None }).collect();
-    Found { installed }
+    // What is left out is neither listed nor the way a program is started.
+    let records = records::Records { start_apps: sources.left_out.sift(&sources.records.start_apps), ..sources.records.clone() };
+    let installed = catalog.iter().map(|e| if e.is_software() { matcher::find_with_icon(e, &records, &steam) } else { None }).collect::<Vec<_>>();
+    let others = start_menu::others(records.start_apps, catalog, &installed);
+    Found { installed, others }
 }
 
 /// The detector against THIS computer, printed for a look by hand (the other tests read only their
