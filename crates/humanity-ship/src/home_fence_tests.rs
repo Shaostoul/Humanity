@@ -3,7 +3,7 @@
 use super::*;
 use crate::gardens::GardenPlan;
 use crate::home_variety::{Finishes, Finishing, Recipe, Surface, FENCE_CHOICE, TINT_CHOICE};
-use crate::ship_structure::HomeDesign;
+use crate::ship_structure::{HomeDesign, ShipStructure};
 use std::path::{Path, PathBuf};
 
 fn data() -> PathBuf {
@@ -39,13 +39,13 @@ fn area(v: &[Vertex], i: &[u32]) -> f32 {
 fn a_thick_fence_stands_on_every_edge_fence_and_nowhere_else() {
     let mut fences = 0;
     for (house, body) in houses() {
-        let runs = body.edge_fences(0.0, &[]);
+        let runs = body.edge_fences(0.0, &[], &[]);
         fences += runs.len();
         assert!(runs.iter().map(|r| r.len).sum::<f32>() > 50.0, "{house}: {} fences on its edges", runs.len());
         for shape in shapes() {
             for near in [true, false] {
                 let what = format!("{house}, {}, near {near}", shape.id);
-                let groups = body.bake_fence(&shape, &[], near);
+                let groups = body.bake_fence(&shape, &[], &[], near);
                 let [g] = groups.as_slice() else { panic!("{what}: {} groups", groups.len()) };
                 assert_eq!(g.part, ShellPart::Fence);
                 let half = shape.thick_m * 0.5;
@@ -102,11 +102,69 @@ fn a_thick_fence_stands_on_every_edge_fence_and_nowhere_else() {
 fn a_cut_leaves_a_gap_in_a_hedge() {
     let (_, body) = houses().next().expect("a house");
     // The fence on the edge x = 34, its first 34 m.
-    let runs = |cuts: &[ShellCut]| body.edge_fences(0.0, cuts).iter().filter(|r| r.from.x > 33.0 && r.along.x == 0.0).map(|r| (r.from.z, r.len)).collect::<Vec<_>>();
+    let runs = |cuts: &[ShellCut]| body.edge_fences(0.0, cuts, &[]).iter().filter(|r| r.from.x > 33.0 && r.along.x == 0.0).map(|r| (r.from.z, r.len)).collect::<Vec<_>>();
     let cut = |at: f32, width: f32| ShellCut { edge: 1, at, width, base: 0.0, height: 2.1 };
     assert_eq!(runs(&[]), [(0.0, 34.0)]);
     assert_eq!(runs(&[cut(10.0, 1.2)]), [(0.0, 10.0), (11.2, 34.0 - 11.2)]);
     assert_eq!(runs(&[cut(0.0, 55.0)]), [(0.0, 34.0)], "a cut over all of it is no gap");
+    // Where the next home's house stands there is no hedge, along all of it too.
+    let beside = |from: f32, to: f32| body.edge_fences(0.0, &[], &[(1, from, to)]).iter().filter(|r| r.from.x > 33.0 && r.along.x == 0.0).map(|r| (r.from.z, r.len)).collect::<Vec<_>>();
+    assert_eq!(beside(0.0, 21.0), [(21.0, 13.0)]);
+    assert!(beside(0.0, 34.0).is_empty());
+}
+
+/// NO HEDGE AND NO STONE WALL STANDS IN A HOUSE. The shipped ship as it is drawn, your home on a plot in its middle with
+/// each thick fence picked: nothing of any home's fence, neither what is drawn nor the line its leaves or stones are laid
+/// along, is under the roof of a house or a greenhouse, yours or a neighbour's; and between your garden and the one behind it
+/// the fence still stands.
+///
+/// The fault (BUG-NEW, 2026-12-25): the home behind stands its hedge along its whole back edge, 34 m, and 21 m of that are
+/// your house and your warm glass, whose backs are on the same line: it stood a quarter of a metre deep in both.
+///
+/// Seen red 2026-12-25 with every fence left whole: "hedge: a fence 34.0 m long from [34, 0, 0] stands at [34.2, 0.4,
+/// 0.25], in a house".
+#[test]
+fn no_thick_fence_stands_in_a_house() {
+    let f = Finishing::load(&data(), "test", std::iter::empty()).expect("the finishes read");
+    let rows: Vec<_> = f.finishes().fences.iter().filter(|r| r.shape.is_some()).cloned().collect();
+    let looks: Vec<_> = rows.iter().map(|r| f.look(&Surface { look: r.look.clone(), paint: None }).as_group()).collect();
+    assert!(rows.len() >= 2);
+    for row in &rows {
+        let mut ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-32-0")).expect("the shipped ship assembles");
+        let home = ship.home_zone_index();
+        ship.zones[home].body.finishes.insert(FENCE_CHOICE.into(), row.id.clone());
+        // The ground under every roof and greenhouse, 10 cm in from its edges (a hedge may run under a balcony).
+        let own = (ship.zones[home].origin, &ship.zones[home].body);
+        let theirs = crate::neighbours::designs_as_they_stand(&ship);
+        let roofed: Vec<(f32, f32, f32, f32)> = std::iter::once(own)
+            .chain(theirs.iter().filter(|(p, _)| p.kind == "homestead").map(|(p, d)| (p.origin, &d.body)))
+            .flat_map(|(o, body)| body.floors.iter().filter(|s| s.roof_eaves.is_some() || s.greenhouse.is_some()).map(move |s| (o, s.rect())))
+            .map(|(o, (x0, z0, x1, z1))| (o.0 + x0 + 0.1, o.2 + z0 + 0.1, o.0 + x1 - 0.1, o.2 + z1 - 0.1))
+            .collect();
+        assert!(roofed.len() > 200, "{} roofs", roofed.len());
+        let under = |p: Vec3| roofed.iter().any(|(x0, z0, x1, z1)| p.x > *x0 && p.x < *x1 && p.z > *z0 && p.z < *z1);
+        let m = ship.generate_meshes();
+        let mut looked = 0;
+        for run in m.fences.iter().map(|f| (&f.run, f.shape.thick_m * 0.4)) {
+            for t in 0..=(run.0.len / 0.25) as usize {
+                for side in [-run.1, run.1] {
+                    let p = run.0.at(t as f32 * 0.25, side, 0.4);
+                    looked += 1;
+                    assert!(!under(p), "{}: a fence {:.1} m long from {} stands at {p}, in a house", row.id, run.0.len, run.0.from);
+                }
+            }
+        }
+        let mut corners = 0;
+        for v in m.trim.iter().filter(|t| looks.contains(&t.look)).flat_map(|t| &t.verts).filter(|v| v.position[1] < 1.0) {
+            corners += 1;
+            assert!(!under(Vec3::from(v.position)), "{}: a corner of a fence is drawn at {:?}, in a house", row.id, v.position);
+        }
+        // Your own along the back of your garden: 21 m of it are the back of the house behind.
+        let yours: Vec<f32> = m.fences.iter().filter(|f| f.look == row.look && (f.run.from.x - 34.0).abs() < 0.01 && f.run.along.x == 0.0 && f.run.from.z.max(f.run.from.z + f.run.along.z * f.run.len) < 34.5 && f.run.from.z > -0.5).map(|f| f.run.len).collect();
+        eprintln!("{}: {looked} spots along {} fences and {corners} corners looked at; along your garden's back: {yours:?} m", row.id, m.fences.len());
+        assert!(yours.iter().any(|len| (12.5..14.0).contains(len)), "{}: along your garden's back stand {yours:?} m", row.id);
+        assert!(looked > 1_000 && corners > 1_000, "{looked} spots, {corners} corners");
+    }
 }
 
 /// A HOME WITH A HEDGE HAS IT ON ITS EDGES IN PLACE OF THE BOARDS, AND BOARDS WITHIN. The shipped
@@ -128,13 +186,13 @@ fn a_home_with_a_hedge_keeps_its_boards_inside_the_plot() {
             let look = |name: &str| f.look(&Surface { look: name.into(), paint: None }).as_group();
             let drawn = |fence: &str| {
                 let picks = [(FENCE_CHOICE, fence), (TINT_CHOICE, "bone")].into_iter().map(|(c, p)| (c.to_string(), p.to_string())).collect();
-                HomeStructure { finishes: picks, ..design.clone() }.generate_meshes_open(&[], &[], Some(&f)).trim
+                HomeStructure { finishes: picks, ..design.clone() }.generate_meshes_open(&[], &[], Some((&f, &[]))).trim
             };
             let with = drawn(&row.id);
             let of = |trim: &[crate::fibonacci::TrimGroup], name: &str| trim.iter().filter(|g| g.look == look(name)).map(|g| area(&g.verts, &g.indices)).sum::<f32>();
             // The hedge as it is made and nothing more in its look: no board stands inside it.
             let shape = f.finishes().fence_shape(row.shape.as_deref().expect("a shape")).expect("its row");
-            let made: f32 = design.bake_fence(shape, &[], true).iter().map(|g| area(&g.vertices, &g.indices)).sum();
+            let made: f32 = design.bake_fence(shape, &[], &[], true).iter().map(|g| area(&g.vertices, &g.indices)).sum();
             let shown = of(&with, &row.look);
             assert!(made > 90.0 && (shown - made).abs() < 1.0, "{id}: {shown:.0} m2 in the look of {}, whose faces are {made:.0}", row.id);
             let inside = of(&with, &within.look);
@@ -158,7 +216,7 @@ fn no_bed_or_plant_stands_in_a_thick_fence() {
     assert!(gardens.len() >= 5);
     let mut seen = 0;
     for (house, body) in houses() {
-        let runs = body.edge_fences(thick, &[]);
+        let runs = body.edge_fences(thick, &[], &[]);
         for garden in &gardens {
             for (id, plan) in GardenPlan::for_plot(&data(), "homestead", house, Some(garden)) {
                 let Some(plan) = plan.stood(&body.zones) else { continue };

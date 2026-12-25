@@ -29,7 +29,7 @@
 // Which pipeline sets what lives in ONE place, `PSO_REGISTRY` in
 // src/renderer/pipeline.rs, and tests there pin these declarations, the
 // guards and that table against each other. The table is organised by
-// MATERIAL CLASS (`shader_class` there, six classes since increment P3, each
+// MATERIAL CLASS (`shader_class` there, seven classes, each
 // with its OWN fragment entry in 90-fragment-main.wgsl): the surface,
 // terrain and vegetation pipelines compile all three switches off and their
 // entries contain no shell dispatch at all, the water pipelines keep the
