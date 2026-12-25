@@ -417,6 +417,29 @@ impl GrassSection {
     }
 }
 
+/// A row of cells right round a ring that holds no homes, kept for something that runs along it. Until that is there it is
+/// meadow, without herds or a fence.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeptRow {
+    pub id: String,
+    /// The smallest ring that has it, metres in radius.
+    pub from_radius_m: f64,
+    pub row: RowAt,
+    /// The shared cells (`SharedCell::id`) that may stand on it. With none the spread passes the row over; another kind dealt to it
+    /// stands in the row behind.
+    pub keeps: Vec<String>,
+}
+
+/// Which row, however many the ring has.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub enum RowAt {
+    /// Counted from the ring's fore end: 0 is the first.
+    Fore(u64),
+    /// Counted from the fore row of the middle pair, where the town squares stand: 1 is the aft row of the same pair.
+    Middle(i64),
+}
+
 /// The stack under the grass (home-grid.md section 7).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -666,6 +689,8 @@ pub struct GenRules {
     pub air: AirRules,
     pub discs: DiscRules,
     pub locomotive: LocomotiveRules,
+    /// The rows without homes.
+    pub kept_rows: Vec<KeptRow>,
     /// The rows that are grass for the herds, from the disc's end: data/ship/animal_sections.ron's, which `GenData::load`
     /// reads.
     #[serde(skip)]
@@ -691,6 +716,11 @@ impl GenRules {
         }
         rules.mast.check()?;
         rules.discs.check()?;
+        for row in &rules.kept_rows {
+            if let Some(k) = row.keeps.iter().find(|k| !rules.shared_cells.iter().any(|c| c.id == **k)) {
+                return Err(format!("kept row '{}' keeps '{k}', which the ring has no cells of", row.id));
+            }
+        }
         Ok(rules)
     }
 

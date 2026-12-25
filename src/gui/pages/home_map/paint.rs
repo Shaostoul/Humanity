@@ -28,7 +28,7 @@ fn fade(c: Color32, a: f64) -> Color32 {
 fn kind_colour(theme: &Theme, kind: u8) -> Color32 {
     match kind {
         b'c' => theme.map_home_shared(),
-        b'p' | b'a' => theme.map_home_park(),
+        b'p' | b'a' | b'm' => theme.map_home_park(),
         b's' => theme.map_reference(),
         _ => theme.map_label_minor(),
     }
@@ -39,6 +39,7 @@ pub fn kind_word(kind: u8) -> &'static str {
     match kind {
         b'p' => t("ship_gen.shared.park"),
         b'a' => t("home_map.kind_pasture"),
+        b'm' => t("home_map.kind_meadow"),
         b's' => t("ship_gen.shared.stair"),
         b'r' => t("ship_gen.shared.ramp"),
         b'l' => t("ship_gen.shared.shaft"),
@@ -223,7 +224,7 @@ impl Map<'_> {
             if homes < 0.01 {
                 continue;
             }
-            if matches!(kind, b'p' | b'a') {
+            if matches!(kind, b'p' | b'a' | b'm') {
                 let h = u64::from(plot_hash(*r, *c));
                 for n in 0..14u64 {
                     let at = self.to(s0 + 5.0 + (((h >> (n % 7)) * 5 + n * 17) % 45) as f64, x1 + 4.0 + (((h >> (n % 9)) * 7 + n * 11) % 26) as f64);

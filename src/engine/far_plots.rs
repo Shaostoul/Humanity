@@ -680,7 +680,7 @@ mod tests {
         }
         assert!(streets >= 12, "{streets} streets");
         // Half a metre in from Main Street's edge, away from the lowest point, where the way round starts again.
-        let walk = g.colour(floor.round_at(-7.5), 400.0);
+        let walk = g.colour(floor.round_at(-11.0), 400.0);
         assert!(ratio(walk)[1] > 2.0, "the sidewalk sends up {walk:?}, {:?} of the floor's average", ratio(walk));
         let all: Vec<[f32; 3]> = (0..400).map(|i| g.colour(7000.0 + f64::from(i) * 1.7, 400.0)).collect();
         assert!(all.iter().any(|c| c[1] > c[0] * 1.1), "gardens on the far side");

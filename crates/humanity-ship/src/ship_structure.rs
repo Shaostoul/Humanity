@@ -3774,7 +3774,7 @@ mod tests {
     /// Moving a home's plot by (dx, 0, dz) moves every room, collision segment, machine and the
     /// spawn by exactly that, and nothing of the home stays behind (increment 1a,
     /// docs/design/ship-homes-and-logistics.md section 7). Two moves, on the ring (2026-12-18): the
-    /// next plot along the axis, r0-30-0, and the one at the glass end, r0-0-0, each a cell of its own pair with its own
+    /// next plot along the axis, r0-30-0, and the one at the glass end, r0-4-0, each a cell of its own pair with its own
     /// street.
     ///
     /// Seen red 2026-12-24 at r0-32-1, whose far end is a verge from Main Street, with that end taken for an open garden's:
@@ -3799,7 +3799,7 @@ mod tests {
         // On the ring every home is a cell along the axis from r0-32-0, on this side of Main Street or across it,
         // all at one height.
         let (file, _) = shipped_files();
-        for id in ["r0-30-0", "r0-0-0", "r0-32-1"] {
+        for id in ["r0-30-0", "r0-4-0", "r0-32-1"] {
             let (p1, p) = (file.plots[0].origin, file.plots.iter().find(|p| p.id == id).expect("the plot").origin);
             let there = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(id)).unwrap_or_else(|e| panic!("the homestead assembles at {id}: {e}"));
             let (mut was, mut is) = (home_parts(&shipped_ship()), home_parts(&there));
@@ -3915,7 +3915,7 @@ mod tests {
         // Every home's cell on both sides of Main Street (2026-12-23, home_cells.rs), and what the grid shares among
         // them: three parks and two commons.
         let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
-        assert!(homes.len() >= 112, "{} homes", homes.len());
+        assert!(homes.len() >= 106, "{} homes", homes.len());
         assert_eq!(ship.plots.len() - homes.len(), 5, "three parks and two commons");
         assert_eq!(ship.default_plot_id().as_deref(), Some("r0-32-0"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {

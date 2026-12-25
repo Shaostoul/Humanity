@@ -31,6 +31,7 @@ fn old_cell() -> GenData {
     d.rules.grid.cell_around_m = 34.0;
     d.rules.grid.cell_along_m = 21.0;
     d.rules.sections.clear();
+    d.rules.kept_rows.clear();
     d.rules.centres = Default::default();
     (d.rules.power.near_star_all_on_mw, d.rules.power.near_star_average_mw, d.rules.power.food_under_lamps_mw) = (11.4, 1.0, 27.57);
     d
@@ -146,7 +147,7 @@ fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     // path make a block of at least 226 m, and two plots and a 6 m round path a row pair of 74 m.
     // 1.14: the steel ring, 2,322.4 m in radius at the floor since 2026-12-23 (2,286 m and 63 blocks before, so that eight town
     // centres stand evenly round it), holds 256 plots round (64 blocks of four) and 36 row pairs, and is 2,670 m long
-    // (36 x 74 m and a path). Its last row pair is the pasture belt (ship-animals.md section 3).
+    // (36 x 74 m and a path). Its last row pair is the pasture belt (ship-animals.md section 3), and three rows hold no homes (1.30).
     let d = data();
     let r = &d.rules;
     assert_eq!((r.grid.cell_along_m, r.grid.cell_around_m), (34.0, 55.0));
@@ -155,7 +156,7 @@ fn ship_gen_the_plot_and_the_steel_ring_match_master_plan_1_12_and_1_14() {
     assert_eq!(steel.length_m, 2670.0);
     assert_eq!(steel.pair_pitch_m, 74.0);
     assert_eq!((steel.blocks, steel.cells_around, steel.pairs), (64, 256, 36));
-    assert_eq!((steel.homes, steel.shared, steel.grass, steel.centre), (16_749, 1_083, 504, 96));
+    assert_eq!((steel.homes, steel.shared, steel.grass, steel.centre, steel.kept), (16_005, 1_080, 504, 96, 747));
     assert_eq!(steel.margin_m, 0.0, "the ring is its whole row pairs and a path, no floor left at its ends");
     // 1.2 radii is 2,786.9 m, room for a 37th pair, which the order leaves out. An order for more rows than spin steadily gets
     // those that do.
@@ -855,8 +856,9 @@ fn ship_gen_shared_cells_number_exactly_what_the_grid_keeps() {
 fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
     let mut d = data();
     let g = plan(&d, "steel_ship").rings[0].grid.clone();
-    // The town centres' cells are nobody's here, as if none stood.
+    // The town centres' cells are nobody's here, as if none stood, and no row is kept.
     d.rules.centres = Default::default();
+    d.rules.kept_rows.clear();
     let g = RingGrid::new(&d.rules, g.radius_m, g.length_m);
     let mut without = d.rules.clone();
     without.sections.clear();
@@ -870,7 +872,7 @@ fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
             CellKind::Home => homes += 1,
             CellKind::Shared(_) => shared += 1,
             CellKind::Grass(_) => grass += 1,
-            CellKind::Centre(_) => panic!("{cell:?} is a town centre's"),
+            CellKind::Centre(_) | CellKind::Kept(_) => panic!("{cell:?} is {now:?}"),
         }
         let stays = cell.0 < 70 || was.shared().is_some_and(keeps);
         assert_eq!(now, if stays { was } else { CellKind::Grass(0) }, "{cell:?} was {was:?}");
@@ -890,6 +892,54 @@ fn ship_gen_the_belt_is_grass_and_moves_no_other_cell() {
     assert_eq!((g.section_rows(&two, 0), g.section_rows(&two, 1)), (70..72, 66..70));
     let err = GrassSection::from_ron("(sections: [(id: \"a\", from_radius_m: 0.0, row_pairs: 1, keeps: [\"barn\"], herds: [(id: \"b\")])])", &d.rules.shared_cells);
     assert!(err.as_ref().is_err_and(|e| e.contains("keeps 'barn'")), "{err:?}");
+}
+
+/// THE ROWS WITHOUT HOMES (master plan 1.30, 2026-12-24). On the steel ship the two rows at the fore end and the aft row of the
+/// middle pair are meadow: the first two without a single shared cell, whose share stands on the other rows; the middle one with
+/// its commons, parks, stairs and shafts, its ramps in the row behind it, and the town centres. No kind has fewer cells for it. A
+/// longer or a shorter ring keeps the same ones, counted from its own end and its own middle, and a small ring none.
+#[test]
+fn ship_gen_three_rows_hold_no_homes() {
+    let d = data();
+    let g = plan(&d, "steel_ship").rings[0].grid.clone();
+    assert_eq!(g.kept_rows, [(0, 0), (1, 1), (35, 2)]);
+    assert_eq!(d.rules.kept_rows.iter().map(|k| k.id.as_str()).collect::<Vec<_>>(), ["race_track", "sea", "stream"]);
+    let kinds = g.cell_kinds(&d.rules);
+    let in_row = |row: u64| kinds.iter().filter(move |((r, _), _)| *r == row).map(|(_, k)| *k);
+    assert!(in_row(0).all(|k| k == CellKind::Kept(0)) && in_row(1).all(|k| k == CellKind::Kept(1)), "the first two rows are bare from end to end");
+    let named = |k: CellKind| k.shared().map(|k| d.rules.shared_cells[k].id.as_str());
+    let mut along = std::collections::BTreeMap::<&str, u32>::new();
+    for k in in_row(35) {
+        assert!(!matches!(k, CellKind::Home | CellKind::Grass(_)), "{k:?} in the stream's row");
+        if let Some(name) = named(k) {
+            assert_ne!(name, "ramp", "a ramp stands in the stream");
+            *along.entry(name).or_default() += 1;
+        }
+    }
+    assert_eq!(in_row(35).filter(|k| matches!(k, CellKind::Centre(_))).count(), 8, "the stream runs through every town centre");
+    // What the row lets nobody have stands behind it, and no kind numbers fewer than on a ring whose every row is open, but for
+    // what the town centres and the belt take.
+    let count = |rules: &GenRules| -> Vec<u64> {
+        let mut bare = rules.clone();
+        (bare.centres, bare.sections) = Default::default();
+        let g = RingGrid::new(&bare, g.radius_m, g.length_m);
+        let mut out = vec![0; bare.shared_cells.len()];
+        g.cell_kinds(&bare).into_iter().filter_map(|(_, k)| k.shared()).for_each(|k| out[k] += 1);
+        assert_eq!(out.iter().sum::<u64>(), g.shared);
+        assert_eq!(g.homes + g.shared + g.kept, g.cells);
+        out
+    };
+    let mut open = d.rules.clone();
+    open.kept_rows.clear();
+    assert_eq!(count(&d.rules), count(&open), "each kind numbers what it did");
+    let tally = |want: fn(&CellKind) -> bool| kinds.iter().filter(|(_, k)| want(k)).count() as u64;
+    let held = [tally(|k| *k == CellKind::Home), tally(|k| k.shared().is_some()), tally(|k| k.grass().is_some()), tally(|k| matches!(k, CellKind::Centre(_))), tally(|k| matches!(k, CellKind::Kept(_)))];
+    assert_eq!(held, [g.homes, g.shared, g.grass, g.centre, g.kept], "the ring's counts are what its cells hold");
+    println!("{} homes a ring; the stream's row keeps {along:?}", g.homes);
+    for (r, pairs, want) in [(2322.4, 20, vec![0, 1, 19]), (3000.0, 41, vec![0, 1, 41]), (2300.0, 36, vec![])] {
+        let g = RingGrid::new(&d.rules, r, ring_length(&d.rules, r, Some(pairs)));
+        assert_eq!(g.kept_rows.iter().map(|k| k.0).collect::<Vec<_>>(), want, "{pairs} pairs on {r} m");
+    }
 }
 
 /// THE TRAMS AND THEIR STAIRS (home-grid.md 12.6, 2026-12-22). On the steel ship: 16 lines, one
@@ -918,9 +968,10 @@ fn ship_gen_a_public_stair_stands_over_every_tram_stop() {
         assert_eq!((col / 4 + 1) % 4, 0, "column {col} is in the block before a line's path");
         assert!(col % 4 >= 2, "column {col} is one of the two plots nearest the path");
     }
-    // Without the stops: the even spread, before any town centre takes its cells.
+    // Without the stops: the even spread, before any town centre or kept row takes its cells.
     let mut rules = d.rules.clone();
     rules.centres = Default::default();
+    rules.kept_rows.clear();
     let g = &RingGrid::new(&rules, g.radius_m, g.length_m);
     let mut even = rules.clone();
     even.shared_cells[stair].at_tram_stops = false;
@@ -1096,6 +1147,12 @@ fn ship_gen_every_part_names_a_zone_kind_and_every_word_exists() {
     }
     for s in &d.rules.sections {
         let key = format!("ship_gen.sections.{}", s.id);
+        if !has(&key) {
+            missing.push(key);
+        }
+    }
+    for k in &d.rules.kept_rows {
+        let key = format!("ship_gen.kept.{}", k.id);
         if !has(&key) {
             missing.push(key);
         }

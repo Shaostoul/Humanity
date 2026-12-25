@@ -19153,6 +19153,11 @@ window.HOS_I18N_EN = {
   },
   "ship_gen": {
     "centre": "Town centre",
+    "kept": {
+      "race_track": "Meadow, kept for the race track",
+      "sea": "Meadow, kept for the sea",
+      "stream": "Meadow, kept for the stream"
+    },
     "kinds": {
       "hangars": "Hangars and docks",
       "hangars_covers": "Where spacecraft land, park and dock.",
@@ -26623,6 +26628,7 @@ window.HOS_I18N_EN = {
     "key_shut": "Not ready yet",
     "key_taken": "Taken",
     "keyboard": "With the keyboard, on the map: the arrow keys go from home to home, + and - go closer and further away, N goes to the next free home, Enter goes closer and Escape goes back.",
+    "kind_meadow": "Meadow",
     "kind_pasture": "Pasture",
     "leave_list": "Leave the list",
     "leave_list_hint": "Takes you off the emergency transport list. If you join again, you start at the end.",

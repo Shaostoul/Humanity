@@ -373,7 +373,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     let k = match holds {
                         CellKind::Home => kind,
                         CellKind::Shared(s) => rules.shared_cells.get(s).map_or(kind, |s| s.zone.as_str()),
-                        CellKind::Grass(_) | CellKind::Centre(_) => OPEN_LAND,
+                        CellKind::Grass(_) | CellKind::Centre(_) | CellKind::Kept(_) => OPEN_LAND,
                     };
                     layers[1].push(CutRect { x0: a, x1: a + along, r0: r_in, r1: r_out, kind: k, part: i, shell: false, cell: Some(holds) });
                 }
@@ -696,8 +696,10 @@ fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellK
     let shared = cell.and_then(CellKind::shared).and_then(|s| data.rules.shared_cells.get(s));
     let grass = cell.and_then(CellKind::grass).and_then(|s| data.rules.sections.get(s));
     let centre = matches!(cell, Some(CellKind::Centre(_)));
+    let kept = cell.and_then(|c| if let CellKind::Kept(i) = c { data.rules.kept_rows.get(i) } else { None });
     let (name, kind) = match (grass, shared) {
         _ if centre => (t("ship_gen.centre"), OPEN_LAND),
+        _ if kept.is_some() => (t_dyn(&format!("ship_gen.kept.{}", kept.map_or("", |k| k.id.as_str()))), OPEN_LAND),
         (Some(s), _) => (t_dyn(&format!("ship_gen.sections.{}", s.id)), OPEN_LAND),
         (_, Some(c)) => (t_dyn(&format!("ship_gen.shared.{}", c.id)), c.zone.as_str()),
         (None, None) => (t_dyn(&format!("ship_gen.parts.{}", p.role)), p.kind.as_str()),

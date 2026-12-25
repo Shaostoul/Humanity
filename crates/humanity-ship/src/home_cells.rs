@@ -216,7 +216,7 @@ pub struct RingMap {
     /// The row and column of each town square: the first at Main Street.
     pub squares: Vec<(u64, u64)>,
     /// One letter a plot, row by row: [`FREE`], [`TAKEN`] or [`SHUT`] for a home; c for a place everybody shares, p a park,
-    /// s the stairs down, r a ramp down, l an air shaft, a the herds' grass.
+    /// s the stairs down, r a ramp down, l an air shaft, a the herds' grass, m a meadow kept free of homes.
     pub kinds: String,
 }
 
@@ -234,6 +234,7 @@ impl RingMap {
                 _ => 'c',
             },
             CellKind::Grass(_) => 'a',
+            CellKind::Kept(_) => 'm',
             CellKind::Centre(_) => 'c',
             CellKind::Home if shared.contains(&(row, col)) => 'c',
             CellKind::Home => char::from(if open(PlotKey::at(ring, row, col, g.cells_around)) { FREE } else { SHUT }),
@@ -293,7 +294,7 @@ mod tests {
         for (row, col, what) in [(34, 0, b'c'), (36, 0, b'c'), (26, 0, b'c'), (23, 251, b'p'), (0, 1, SHUT)] {
             assert_eq!(char::from(at(map, row, col)), char::from(what), "row {row}, column {col}");
         }
-        for letter in [b's', b'r', b'l', b'a'] {
+        for letter in [b's', b'r', b'l', b'a', b'm'] {
             assert!(all(map, letter).len() > 50, "{} is on the map", char::from(letter));
         }
         assert!(all(map, TAKEN).is_empty() && all(&ship.rings[1], FREE).is_empty(), "nobody lives here yet, and nobody can on the second ring");

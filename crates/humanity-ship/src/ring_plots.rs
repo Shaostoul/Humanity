@@ -480,7 +480,7 @@ fn layout(plan: &ShipPlan, rules: &GenRules, door: (f32, f32), shared: &SharedPl
     // The row pairs something stands on.
     let mut used: std::collections::BTreeSet<u64> = stands.iter().map(|&(pair, _)| pair).collect();
     // The homes: every cell of the open columns the grid gives to nobody else (a town centre's
-    // cell, a shared cell and the herds' grass hold none), by its row and its column in the grid, the nearest to the town square first (the
+    // cell, a shared cell, the herds' grass and a kept row hold none), by its row and its column in the grid, the nearest to the town square first (the
     // fore one on a tie, then in the file's order of columns), which is the order they are given out in, so
     // the first to come live near each other. But the very first is the file's first
     // column's own nearest, whatever opens beside it: the ship's metres are measured from its corner.
@@ -758,7 +758,7 @@ mod tests {
     /// How many homes the steel ship's level ground holds: the rows of the two columns beside Main
     /// Street, less the shared places, the pasture and the crossing stairs. (54 until 2026-12-23, when only
     /// the even rows' could be lived in. Worked out apart from this code, from the ring's 16,749 homes; the ring of 63 blocks had as many here, 58 and 54.)
-    const HOMES: usize = 112;
+    const HOMES: usize = 106;
 
     /// The file's homes with the two columns beside Main Street open and no more.
     fn beside_main_street() -> Homes {
@@ -1054,7 +1054,7 @@ mod tests {
         let ship = of_plan(&plan, &data.rules, design.door, &shared, &beside_main_street(), &pod, &designs).expect("the ship with its parks");
         let parks: Vec<&Plot> = ship.plots.iter().filter(|p| p.kind != PLOT_KIND).collect();
         let ids: Vec<&str> = parks.iter().map(|p| p.id.as_str()).collect();
-        assert_eq!(ids, ["commons-r0-47-0", "commons-r0-58-0", "park-r0-13-1", "park-r0-24-1", "park-r0-35-1"], "what the steel ship shares on either side of Main Street");
+        assert_eq!(ids, ["commons-r0-41-1", "commons-r0-46-1", "park-r0-21-1", "park-r0-26-1", "park-r0-31-1", "park-r0-36-1"], "what the steel ship shares on either side of Main Street");
         assert_eq!(ship.plots.iter().filter(|p| p.kind == PLOT_KIND).count(), HOMES, "the homes as before");
         assert_eq!(ship.default_plot.as_deref(), Some("r0-32-0"));
         let starts = crate::starts::Starts::load(&data_dir());

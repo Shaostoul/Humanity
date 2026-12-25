@@ -76,6 +76,7 @@ use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ring_plots::centre_of;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
+use humanity_ship::streets::Streets;
 use humanity_ship::zone_finder::Zones;
 
 use crate::engine::frame_floor::PlateParts;
@@ -802,6 +803,7 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
     let plans = plot_plans(ship, data_dir);
     let own_plan = ship.home_plot().and_then(|p| plans.get(&p.id)?.first());
     let own_zone = own_plan.and_then(|(own, _)| all.iter().find(|(id, _)| id == own)).map(|(_, plan)| plan.zone.clone());
+    let streets = Streets::load(data_dir).map_err(|e| log::warn!("the ring's streets are laid in one look: {e}")).ok();
     let made = |(look, (v, i)): (String, (Vec<Vertex>, Vec<u32>))| {
         // Its hard edges are told before it is cut (`make_shell`).
         let (v, i) = crate::renderer::soft_edges::mark(&v, &i);
@@ -811,7 +813,7 @@ pub(crate) fn work_out(device: &wgpu::Device, ship: &ShipStructure, data_dir: &s
         built_from: (view, rooms_key(ship, &plans)),
         own_zone,
         every: gardens_of_kinds(ship, data_dir),
-        ground: ground_meshes(ship, &all, &plans).into_iter().map(made).collect(),
+        ground: ground_meshes(ship, &all, &plans, streets.as_ref()).into_iter().map(made).collect(),
         looks: ShipLooks::load(data_dir),
         plans,
     }
@@ -1896,7 +1898,7 @@ mod tests {
         let media = humanity_systems::grow_machines::load_grow_media(&data());
         let trees = plan_beds(&data(), &garden, &media);
         assert!(trees.len() >= 6, "the square's trees: {trees:?}");
-        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans).remove("soil_on_steel_deck").expect("soil").0;
+        let soil = ground_meshes(&ship, &GardenPlan::load_all(&data()), &plans, None).remove("soil_on_steel_deck").expect("soil").0;
         for t in &trees {
             assert!(t.pos.y > 0.2, "the {:?} at {:?} stands on its planter's soil, not on the paving", t.crop, t.pos);
             let at = corner + t.pos;
@@ -1922,9 +1924,10 @@ mod tests {
         let mut ship = ship_on_p1();
         let plans = GardenPlan::load_all(&data());
         let dealt = plot_plans(&ship, &data());
+        let streets = Streets::load(&data()).expect("streets.ron");
         let quads = |ship: &ShipStructure| -> Vec<(f32, f32, f32, f32, f32)> {
             let mut out = Vec::new();
-            for (vs, is) in ground_meshes(ship, &plans, &dealt).values() {
+            for (vs, is) in ground_meshes(ship, &plans, &dealt, Some(&streets)).values() {
                 assert_eq!(is.len() * 4, vs.len() * 6, "two triangles a quad");
                 out.extend(vs.chunks(4).map(|q| {
                     for v in q {
@@ -1980,7 +1983,7 @@ mod tests {
         let holes = humanity_ship::lifts::floor_openings(zones, zi);
         let open: f32 = holes.iter().map(|h| (h.2 - h.0) * (h.3 - h.1)).sum();
         assert!(open > 4.0 && (paved + open - square.size.0 * square.size.2).abs() < 0.1, "{paved} m2 are paved and {open} open of {}", square.size.0 * square.size.2);
-        let ways = humanity_ship::paved_ways::paved_ways(&ship, &view, Some(&Streets::load(&data()).expect("streets.ron")));
+        let ways = humanity_ship::paved_ways::paved_ways(&ship, &view, Some(&streets));
         let of_a_way = |q: &(f32, f32, f32, f32, f32)| ways.iter().any(|humanity_ship::paved_ways::Paved { lo, hi, .. }| [lo.x - q.0, lo.z - q.1, hi.x - q.2, hi.z - q.3].iter().all(|d| d.abs() < 1e-3));
         assert_eq!(all.iter().filter(|q| of_a_way(q)).count(), ways.len(), "every way is paved, once");
         for q in all.iter().filter(|q| !of_a_way(q)) {

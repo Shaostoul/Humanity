@@ -158,7 +158,7 @@ impl PlotFloor {
                     Some(place) => ((place.as_str(), Some(row as usize % 2)), false),
                     None => continue,
                 },
-                CellKind::Grass(_) => continue,
+                CellKind::Grass(_) | CellKind::Kept(_) => continue,
             };
             // Past the most there is room for, a new picture's cells stand bare.
             let n = pictures.iter().position(|(k, m)| (k.as_str(), *m) == picture).or_else(|| {
@@ -458,13 +458,13 @@ mod tests {
                     }
                 }
                 CellKind::Shared(k) => assert_eq!(shows.map(|(kind, _)| kind), shared_cell_faces(g, &d.rules, &designs, k, row, col).map(|(c, _)| c.kind.clone()), "({row}, {col})"),
-                CellKind::Grass(_) => {
-                    assert_eq!(shows, None, "({row}, {col}) is the herds' grass");
+                CellKind::Grass(_) | CellKind::Kept(_) => {
+                    assert_eq!(shows, None, "({row}, {col}) is grass");
                     grass += 1;
                 }
             }
         }
-        assert_eq!(grass, g.grass, "every cell of the herds' grass is bare ground");
+        assert_eq!(grass, g.grass + g.kept, "every cell of the herds' grass and of the kept rows is bare ground");
         assert_eq!((each.len(), same), (recipe.models, ids.len()), "every model stands somewhere, and every plot of the ship's was looked at");
     }
 

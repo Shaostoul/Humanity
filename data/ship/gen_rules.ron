@@ -60,6 +60,20 @@
         (id: "shaft", zone: "life_support", weight: 1),
     ],
 
+    // THE ROWS WITHOUT HOMES (master plan 1.30, 2026-12-24): each a row of cells right round every ring, 34 m along it, that
+    // something which runs round the ring will lie on. Until it does the row is meadow, with no herds and no fence.
+    //   from_radius_m  the smallest ring that has it, as for the pasture belt (animal_sections.ron)
+    //   row     which one, on a ring of any length: Fore(0) is the first from the ring's fore end, Middle(1) the aft row of the
+    //           middle pair, where the town squares stand (Middle(0) is its fore row)
+    //   keeps   the shared cells above that may stand on it. An empty list keeps none, and the rows between take them; a kind that
+    //           is not named stands in the row behind it instead. The town centres stand on it whatever it says.
+    kept_rows: [
+        (id: "race_track", from_radius_m: 2302.0, row: Fore(0), keeps: []),
+        (id: "sea", from_radius_m: 2302.0, row: Fore(1), keeps: []),
+        // It runs along the squares' street, through all eight town centres. No way down for vehicles stands in its bed.
+        (id: "stream", from_radius_m: 2302.0, row: Middle(1), keeps: ["commons", "park", "stair", "shaft"]),
+    ],
+
     // THE STACK, outward from the grass (home-grid.md section 7; master plan 3.20.2): the deck (soil,
     // deck plate and trusses with every main line), the underside clear, the floor zone (an inner
     // bottom over the hull's frames, with tanks), then the hull.

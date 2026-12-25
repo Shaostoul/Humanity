@@ -658,7 +658,7 @@ mod tests {
         }
     }
 
-    /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Homes::stand`): of the ship's 112, the twelve nearest to
+    /// WHICH HOMES STAND WHOLE (2026-12-23, home_cells.rs `Homes::stand`): of the ship's 106, the twelve nearest to
     /// where you are, the few nearest parks and commons, and an open plot however far; the rest are copies. Nobody having said
     /// where you are, that is your own plot. Down the ring they are the twelve there, with your own home, and not
     /// one of those round it.
@@ -666,11 +666,11 @@ mod tests {
     fn which_homes_stand_whole() {
         let stands = |ship: &ShipStructure| -> BTreeSet<String> { ship.standing_neighbours().iter().map(|p| p.id.clone()).collect() };
         let homes = |set: &BTreeSet<String>| set.iter().filter(|id| crate::home_cells::PlotKey::of(id).is_some()).count();
-        let (mut ship, end) = (on("r0-32-0"), on("r0-0-0"));
+        let (mut ship, end) = (on("r0-32-0"), on("r0-4-0"));
         let (at_middle, at_end) = (stands(&ship), stands(&end));
         assert_eq!((homes(&at_middle), homes(&at_end)), (12, 12), "{at_middle:?} and {at_end:?}");
         assert!(at_middle.contains("r0-31-0") && at_middle.contains("r0-33-0") && at_middle.contains("r0-32-1"), "across the street, back to back and across Main Street: {at_middle:?}");
-        assert!(at_end.contains("r0-1-0") && !at_end.contains("r0-32-0"), "{at_end:?}");
+        assert!(at_end.contains("r0-5-0") && !at_end.contains("r0-32-0"), "{at_end:?}");
         // Of the parks and commons as many as the file says, the nearest too.
         let few = ship.stand.expect("the shipped ship says how many").shared;
         let all: BTreeSet<&str> = ship.plots.iter().map(|p| p.id.as_str()).filter(|id| crate::ring_plots::shared_cell_plot(id).is_some()).collect();
@@ -679,21 +679,21 @@ mod tests {
         }
         ship.stand = ship.stand.map(|s| crate::home_cells::Stand { shared: 1, ..s });
         let one: Vec<String> = stands(&ship).into_iter().filter(|id| all.contains(id.as_str())).collect();
-        assert_eq!(one, ["park-r0-35-1"], "with one to stand, the nearest");
+        assert_eq!(one, ["park-r0-31-1"], "with one to stand, the nearest");
         ship.stand = ship.stand.map(|s| crate::home_cells::Stand { shared: few, ..s });
         // On the ring's end's own plot: the same twelve but for that plot itself, which is a neighbour's here.
         ship.around = Some(end.stands_round());
         let there = stands(&ship);
         assert_eq!(homes(&there), 12);
-        assert!(there.contains("r0-0-0") && !there.contains("r0-31-0"), "{there:?}");
+        assert!(there.contains("r0-4-0") && !there.contains("r0-31-0"), "{there:?}");
         assert_eq!(at_end.difference(&there).count(), 1, "one gave its place: {there:?}");
         // The whole way round is no way at all.
         let round = ship.floor.expect("the ring's floor").round_m() as f32;
         ship.around = ship.around.map(|(x, z)| (x, z - round));
         assert_eq!(stands(&ship), there);
         ship.around = None;
-        ship.open.plots.insert("r0-0-0".into());
-        assert_eq!(stands(&ship).difference(&at_middle).collect::<Vec<_>>(), ["r0-0-0"], "a home you may walk into stands");
+        ship.open.plots.insert("r0-4-0".into());
+        assert_eq!(stands(&ship).difference(&at_middle).collect::<Vec<_>>(), ["r0-4-0"], "a home you may walk into stands");
     }
 
     /// AS YOU WALK the homes round you are baked again only when others stand, and one made on another thread is taken as
@@ -926,11 +926,11 @@ mod tests {
         assert!(view.design_lights_of("r0-30-0").is_none(), "the home's own plot is no neighbour's");
         assert_eq!(views_made() - before, 0);
         // A home too far to stand here (a copy) must be built before anyone walks into it: one view.
-        assert!(view.on_plot("r0-0-0").is_none(), "the ring's last home stands from its middle");
-        ship.open.plots.insert("r0-0-0".into());
+        assert!(view.on_plot("r0-4-0").is_none(), "the ring's last home stands from its middle");
+        ship.open.plots.insert("r0-4-0".into());
         rebuild(&ship);
         assert_eq!(views_made() - before, 1, "opening a home that was a copy builds it");
-        assert!(neighbour_view(&ship).on_plot("r0-0-0").is_some());
+        assert!(neighbour_view(&ship).on_plot("r0-4-0").is_some());
     }
 
     /// Each shipped design is parsed once per process (finding 6): `built_in_ref` hands back the

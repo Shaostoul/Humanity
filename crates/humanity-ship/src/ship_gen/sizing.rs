@@ -7,7 +7,7 @@
 
 use serde::Serialize;
 
-use super::{BowPer, BowProgram, GenRules, GrassSection, Head, Order, Parking, Refusal, SharedCell, Shield, Tail, VaultLayout, Vaults, VaultsRun};
+use super::{BowPer, BowProgram, GenRules, GrassSection, Head, Order, Parking, Refusal, RowAt, SharedCell, Shield, Tail, VaultLayout, Vaults, VaultsRun};
 use crate::det_math;
 
 const PI: f64 = std::f64::consts::PI;
@@ -25,7 +25,8 @@ const PI: f64 = std::f64::consts::PI;
 ///
 /// Some of the rows at the disc's end may be grass for the ring's herds (`GenRules::sections`): their homes, parks
 /// and commons are grass, and the shared cells the section keeps stay where they are. And the ring's town centres stand on
-/// some (`GenRules::centres`), whatever the spread dealt them.
+/// some (`GenRules::centres`), whatever the spread dealt them. A few rows right round the ring are kept for something that
+/// runs along it (`GenRules::kept_rows`): meadow, with no home on it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RingGrid {
     pub radius_m: f64,
@@ -48,13 +49,17 @@ pub struct RingGrid {
     pub round_path_m: f64,
     /// What is left at each end of the ring after whole row pairs and their paths.
     pub margin_m: f64,
-    /// Every cell: a home, a shared cell, a section's grass or a town centre's (`homes` + `shared` + `grass` + `centre`).
+    /// Every cell: a home, a shared cell, a section's grass, a town centre's or a kept row's (`homes` + `shared` + `grass` +
+    /// `centre` + `kept`).
     pub cells: u64,
     pub homes: u64,
     pub shared: u64,
     pub grass: u64,
     pub centre: u64,
-    /// The cells the even spread leaves for homes, those that are a section's grass or a town centre's among them. What goes by the deck
+    pub kept: u64,
+    /// The rows kept free of homes: each one's number, and which of `GenRules::kept_rows` it is.
+    pub kept_rows: Vec<(u64, usize)>,
+    /// The cells the even spread leaves for homes, those that are a section's grass, a town centre's or a kept row's among them. What goes by the deck
     /// under a plot, home or none, counts these; the rest of `cells` are the shared cells it deals out.
     pub plots: u64,
 }
@@ -69,6 +74,8 @@ pub enum CellKind {
     Grass(usize),
     /// A town centre's: of its place `centres.places[i]`.
     Centre(usize),
+    /// Meadow, kept for the rules' `kept_rows[i]`.
+    Kept(usize),
 }
 
 impl CellKind {
@@ -76,7 +83,7 @@ impl CellKind {
     pub fn shared(self) -> Option<usize> {
         match self {
             CellKind::Shared(k) => Some(k),
-            CellKind::Home | CellKind::Grass(_) | CellKind::Centre(_) => None,
+            CellKind::Home | CellKind::Grass(_) | CellKind::Centre(_) | CellKind::Kept(_) => None,
         }
     }
 
@@ -84,7 +91,7 @@ impl CellKind {
     pub fn grass(self) -> Option<usize> {
         match self {
             CellKind::Grass(s) => Some(s),
-            CellKind::Home | CellKind::Shared(_) | CellKind::Centre(_) => None,
+            CellKind::Home | CellKind::Shared(_) | CellKind::Centre(_) | CellKind::Kept(_) => None,
         }
     }
 }
@@ -107,10 +114,21 @@ impl RingGrid {
                 grid.centre += 1;
             }
         }
+        // A kept row, and the other row of its pair, which may have taken a cell from it.
+        let beside: std::collections::BTreeSet<u64> = grid.kept_rows.iter().flat_map(|&(row, _)| [row, row ^ 1]).collect();
+        for (row, col) in beside.into_iter().flat_map(|r| (0..grid.cells_around).map(move |c| (r, c))) {
+            let shared = grid.under_the_grass(rules, &stops, row, col).is_some();
+            match (shared, grid.kind_with(rules, &stops, &columns, row, col)) {
+                (false, CellKind::Kept(_)) => (grid.homes, grid.kept) = (grid.homes - 1, grid.kept + 1),
+                (true, CellKind::Kept(_)) => (grid.shared, grid.kept) = (grid.shared - 1, grid.kept + 1),
+                (false, CellKind::Shared(_)) => (grid.homes, grid.shared) = (grid.homes - 1, grid.shared + 1),
+                _ => {}
+            }
+        }
         grid
     }
 
-    /// The same grid with a home wherever a section has grass or a town centre stands: more homes than `new`'s, and quick to make.
+    /// The same grid with a home wherever a section has grass, a town centre stands or a row is kept: more homes than `new`'s, and quick to make.
     fn without_sections(rules: &GenRules, radius_m: f64, length_m: f64) -> RingGrid {
         let g = &rules.grid;
         let circumference = 2.0 * PI * radius_m;
@@ -132,7 +150,7 @@ impl RingGrid {
         let margin_m = ((length_m - used) * 0.5).max(0.0);
         let cells = cells_around * rows;
         let homes = (cells as f64 * (1.0 - g.shared_fraction)).floor() as u64;
-        RingGrid {
+        let mut grid = RingGrid {
             radius_m,
             length_m,
             blocks,
@@ -151,8 +169,39 @@ impl RingGrid {
             shared: cells - homes,
             grass: 0,
             centre: 0,
+            kept: 0,
+            kept_rows: Vec::new(),
             plots: homes,
+        };
+        grid.kept_rows = grid.rows_kept(rules);
+        grid
+    }
+
+    /// The rows `GenRules::kept_rows` asks for on a ring of this size, each once: one a section has for its grass is the herds',
+    /// and one past the ring's end is none.
+    fn rows_kept(&self, rules: &GenRules) -> Vec<(u64, usize)> {
+        let mut out: Vec<(u64, usize)> = Vec::new();
+        for (i, k) in rules.kept_rows.iter().enumerate().filter(|(_, k)| self.radius_m >= k.from_radius_m) {
+            let row = match k.row {
+                RowAt::Fore(n) => Some(n),
+                RowAt::Middle(n) => (self.mid_pair() * 2).checked_add_signed(n),
+            };
+            let free = |row: &u64| *row < self.rows && self.section_of(rules, *row).is_none() && out.iter().all(|(r, _)| r != row);
+            if let Some(row) = row.filter(free) {
+                out.push((row, i));
+            }
         }
+        out
+    }
+
+    /// Which of `GenRules::kept_rows` `row` is.
+    fn kept_for(&self, row: u64) -> Option<usize> {
+        self.kept_rows.iter().find(|(r, _)| *r == row).map(|&(_, i)| i)
+    }
+
+    /// The rows the spread of shared cells passes over: a kept row that lets none stand on it.
+    fn passed_over<'a>(&'a self, rules: &'a GenRules) -> impl Iterator<Item = u64> + 'a {
+        self.kept_rows.iter().filter(|&&(_, i)| rules.kept_rows[i].keeps.is_empty()).map(|&(row, _)| row)
     }
 
     /// The shared cells of the even spread, those in a section's rows among them.
@@ -319,7 +368,9 @@ impl RingGrid {
         if n == 0 {
             return Vec::new();
         }
-        let mut pairs: Vec<u64> = (0..self.pairs).filter(|&p| if p <= mid { (mid - p) % n == 0 } else { (p - mid - 1) % n == 0 }).collect();
+        // Its stair stands in the pair's fore row.
+        let kept = |p: u64| self.kept_for(p * 2).is_some_and(|i| !rules.shared_cells.iter().any(|c| c.at_tram_stops && rules.kept_rows[i].keeps.contains(&c.id)));
+        let mut pairs: Vec<u64> = (0..self.pairs).filter(|&p| if p <= mid { (mid - p) % n == 0 } else { (p - mid - 1) % n == 0 }).filter(|&p| !kept(p)).collect();
         pairs.sort_by_key(|&p| (p.abs_diff(mid), p));
         pairs
     }
@@ -349,8 +400,9 @@ impl RingGrid {
     /// What cell (`row`, `col`) holds. The shared cells' kinds are dealt by weight and spread evenly
     /// (`spread`); but the kind that stands `at_tram_stops` takes the stops' cells first
     /// (`stop_cells`), and of its evenly spread cells only as many stay as its share has left. In a section's
-    /// rows every cell is grass but the shared kinds it keeps, so no cell outside them moves for it. And a town centre takes its
-    /// cells, whatever was dealt them.
+    /// rows every cell is grass but the shared kinds it keeps, so no cell outside them moves for it. A town centre takes its
+    /// cells, whatever was dealt them. And of a kept row every other cell is meadow but the shared kinds it keeps; one it does not
+    /// keep stands in the other row of its pair, behind it, where a home would.
     pub fn cell_kind(&self, rules: &GenRules, row: u64, col: u64) -> CellKind {
         self.kind_with(rules, &self.stop_cells(rules), &self.centre_columns(rules), row, col)
     }
@@ -370,11 +422,26 @@ impl RingGrid {
         match (kind, self.section_of(rules, row)) {
             (Some(k), Some(s)) if rules.sections[s].keeps.contains(&rules.shared_cells[k].id) => CellKind::Shared(k),
             (_, Some(s)) => CellKind::Grass(s),
-            (kind, None) => place.map(CellKind::Centre).or(kind.map(CellKind::Shared)).unwrap_or(CellKind::Home),
+            (kind, None) => match (place, self.kept_for(row)) {
+                (Some(place), _) => CellKind::Centre(place),
+                (None, Some(i)) => kind.filter(|&k| self.keeps(rules, i, k)).map_or(CellKind::Kept(i), CellKind::Shared),
+                (None, None) => kind.or_else(|| self.from_behind(rules, stops, row, col)).map_or(CellKind::Home, CellKind::Shared),
+            },
         }
     }
 
-    /// What the cell holds before any section has its grass and any town centre stands: None for a home, Some(i) for a shared cell.
+    /// Whether shared cells of the kind `kind` may stand on `GenRules::kept_rows[i]`.
+    fn keeps(&self, rules: &GenRules, i: usize, kind: usize) -> bool {
+        rules.kept_rows[i].keeps.contains(&rules.shared_cells[kind].id)
+    }
+
+    /// The shared cell that comes to (`row`, `col`) from the kept row behind it, which does not keep its kind.
+    fn from_behind(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> Option<usize> {
+        let i = self.kept_for(row ^ 1)?;
+        self.under_the_grass(rules, stops, row ^ 1, col).filter(|&k| !self.keeps(rules, i, k))
+    }
+
+    /// What the cell holds before any section has its grass, any town centre stands and any row is kept: None for a home, Some(i) for a shared cell.
     /// `stops` is `stop_cells`, which a caller asking about many cells makes once.
     fn under_the_grass(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> Option<usize> {
         let spread = self.spread(rules, row, col);
@@ -415,13 +482,22 @@ impl RingGrid {
 
     /// The even spread, before the tram's stops: every cell in turn, a cell shared when the running
     /// count of shared cells steps up at it, the kinds taking turns by weight. The kind, and how many
-    /// shared cells come before this one.
+    /// shared cells come before this one. A kept row where none may stand is passed over, and what would have been there is
+    /// spread over the others.
     fn spread(&self, rules: &GenRules, row: u64, col: u64) -> Option<(usize, u64)> {
         if self.cells == 0 || self.dealt() == 0 || row >= self.rows || col >= self.cells_around {
             return None;
         }
-        let i = row as u128 * self.cells_around as u128 + col as u128;
-        let (s, n) = (self.dealt() as u128, self.cells as u128);
+        let (mut before_it, mut passed) = (0, 0);
+        for r in self.passed_over(rules) {
+            if r == row {
+                return None;
+            }
+            (before_it, passed) = (before_it + u64::from(r < row), passed + 1);
+        }
+        let around = self.cells_around as u128;
+        let i = (row - before_it) as u128 * around + col as u128;
+        let (s, n) = (self.dealt() as u128, (self.rows - passed) as u128 * around);
         let before = i * s / n;
         let through = (i + 1) * s / n;
         if through == before {
