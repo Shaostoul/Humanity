@@ -202,6 +202,8 @@ pub struct SolBody {
     /// source said (the Sun, the giants). A body with none in the data is a
     /// neutral grey at its albedo here too, so a new body needs no code.
     pub map_color: [u8; 3],
+    /// The share of all sunlight falling on it that it sends back (sol.json's `physical.albedo`, 0.3 with none).
+    pub albedo: f64,
 }
 
 /// A body's rotation as the IAU Working Group on Cartographic Coordinates and
@@ -598,13 +600,12 @@ fn parse_sol_bodies(json: &str) -> Vec<SolBody> {
                 })
                 .unwrap_or_default();
             let description = body.get("description").and_then(|v| v.as_str()).unwrap_or("").to_string();
+            let albedo = physical.and_then(|p| p.get("albedo")).and_then(|v| v.as_f64()).unwrap_or(0.3);
             let map_color = body
                 .get("map_color")
                 .and_then(|v| v.as_str())
                 .and_then(parse_hex_rgb)
-                .unwrap_or_else(|| {
-                    grey_at_albedo(physical.and_then(|p| p.get("albedo")).and_then(|v| v.as_f64()).unwrap_or(0.3))
-                });
+                .unwrap_or_else(|| grey_at_albedo(albedo));
             let (discovery_year, discoverer) = body.get("discovery")
                 .and_then(|d| {
                     let y = d.get("year").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
@@ -626,6 +627,7 @@ fn parse_sol_bodies(json: &str) -> Vec<SolBody> {
                 children: Vec::new(), // populated in second pass below
                 rotation_period_hours, axial_tilt_deg, rotation,
                 map_color,
+                albedo,
             });
         }
     }
