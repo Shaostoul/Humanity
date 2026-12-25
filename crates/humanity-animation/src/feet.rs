@@ -1117,7 +1117,7 @@ pub fn two_bone(a: Vec3, b: Vec3, c: Vec3, t: Vec3, ra: Quat, rb: Quat, pole: Ve
 
 /// Bend one leg so its ankle reaches `ankle_t` and its foot ends turned `foot_rot` (model space),
 /// writing the local rotations into `pose` and refreshing `model`.
-fn solve_leg(skel: &Skeleton, pose: &mut Pose, model: &mut Vec<Mat4>, leg: Leg, ankle_t: Vec3, foot_rot: Quat) {
+pub(crate) fn solve_leg(skel: &Skeleton, pose: &mut Pose, model: &mut Vec<Mat4>, leg: Leg, ankle_t: Vec3, foot_rot: Quat) {
     let pos = |m: &[Mat4], k: usize| m[k].w_axis.truncate();
     let rot = |m: &[Mat4], k: usize| m[k].to_scale_rotation_translation().1.normalize();
     let (a, b, c) = (pos(model, leg.upper), pos(model, leg.lower), pos(model, leg.foot));

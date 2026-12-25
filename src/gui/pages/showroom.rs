@@ -42,6 +42,8 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, cards, Hint};
 use crate::gui::{GuiState, LauncherWhere};
 
+mod faces;
+
 // Wardrobe slots come from data/inventory/equipment_slots.json (v0.942
 // infinite-of-x: was a hardcoded array duplicating that registry). The
 // Avatar page and this wardrobe now share the one slot list via
@@ -475,9 +477,9 @@ fn draw_who_column(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         state.player.launcher_who.clear();
         state.player.launcher_selected_world.clear();
         state.player.character_name = t("characters.default_name").to_string();
-        // A new character starts from the default body, not the last one you
-        // previewed, so the stage shows what you are actually about to be.
-        state.player.appearance = Default::default();
+        // A new character is anybody from the wall of faces, somebody else each time, not the last one
+        // you previewed: nobody is the default person. (Before the character data loads, the plain one.)
+        state.player.appearance = state.player.characters.faces.as_ref().and_then(|f| f.anybody(faces::fresh_seed())).unwrap_or_default();
         state.player.outfit = Default::default();
         state.player.appearance_dirty = true;
         state.player.outfit_dirty = true;
@@ -1178,6 +1180,7 @@ fn last_played(timestamp: u64) -> String {
 }
 
 fn draw_appearance(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    faces::draw(ui, theme, state);
     ui.label(RichText::new(t("characters.appearance")).strong().color(theme.text_primary()));
     ui.horizontal(|ui| {
         ui.label(RichText::new(t("characters.skin")).color(theme.text_secondary()));
@@ -1284,7 +1287,7 @@ fn draw_body_shape(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 /// not words).
 const WEAR_NONE: &str = "none";
 
-/// THE HAIR, BROWS AND LASHES (2026-11-09, the look; docs/design/character-animation.md section 16):
+/// THE HAIR, BROWS, LASHES AND THE SKIN'S AGE (2026-11-09, the look; docs/design/character-animation.md section 16):
 /// MakeHuman's own, fitted to the body whatever its shape, chosen by id (data/characters/garments.ron)
 /// and coloured by the hair colour above. "Default" leaves the choice to the wearer's defaults,
 /// "None" wears none. Everyone you meet sees what you choose.
@@ -1299,7 +1302,15 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             "hair" => state.player.appearance.hair_style.clone(),
             "brows" => state.player.appearance.brows.clone(),
             "lashes" => state.player.appearance.lashes.clone(),
+            "skin" => state.player.appearance.skin_age.clone(),
             _ => continue,
+        };
+        // A skin is chosen by its age, and "none" of it is one plain colour, not nothing worn.
+        let skin = kind == "skin";
+        let (none, none_hint, each_hint) = if skin {
+            ("characters.skin_plain", "characters.skin_plain_hint", "characters.skin_age_hint")
+        } else {
+            ("characters.none", "characters.none_hint", "characters.wear_hint")
         };
         let mut chosen: Option<String> = None;
         ui.add_space(theme.spacing_xs);
@@ -1309,11 +1320,12 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             if ui.selectable_label(!known, t("characters.wear_default")).hint("characters.wear_default_hint").clicked() {
                 chosen = Some(String::new());
             }
-            if ui.selectable_label(current == WEAR_NONE, t("characters.none")).hint("characters.none_hint").clicked() {
+            if ui.selectable_label(current == WEAR_NONE, t_dyn(none)).hint_dyn(none_hint).clicked() {
                 chosen = Some(WEAR_NONE.into());
             }
             for id in ids {
-                if ui.selectable_label(current == *id, t_dyn(&format!("characters.garment_{id}"))).hint("characters.wear_hint").clicked() {
+                let word = if skin { format!("characters.skin_age_{id}") } else { format!("characters.garment_{id}") };
+                if ui.selectable_label(current == *id, t_dyn(&word)).hint_dyn(each_hint).clicked() {
                     chosen = Some(id.clone());
                 }
             }
@@ -1322,6 +1334,7 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             match kind.as_str() {
                 "hair" => state.player.appearance.hair_style = c,
                 "brows" => state.player.appearance.brows = c,
+                "skin" => state.player.appearance.skin_age = c,
                 _ => state.player.appearance.lashes = c,
             }
             state.player.appearance_dirty = true;
@@ -1331,7 +1344,8 @@ fn draw_wearables(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
 /// THE FACE AND BODY, FEATURE BY FEATURE (2026-11-09, the look; docs/design/character-animation.md
 /// section 16): the chosen body's detail sliders (data/characters/details.ron, MakeHuman's detail
-/// targets), one group at a time, each folded until opened (open when a slider in it is moved off the
+/// targets) and the muscles of people's recipe (data/characters/recipes/person.ron,
+/// docs/design/bodies-from-bones.md), one group at a time, each folded until opened (open when a slider in it is moved off the
 /// middle, with how many in its heading). A slider with two ends runs from one to
 /// the other with the body as made in the middle; one with a single end from none to full. The
 /// values go into `appearance.detail` by slider id (and to everyone you meet in your look, when Done
@@ -1345,22 +1359,51 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("characters.detail")).strong().color(theme.text_primary()));
     widgets::glossary_words(ui, theme, t_marked("characters.detail_note"), theme.font_size_small, theme.text_muted());
-    for block in &blocks {
+    // The hair's sliders are for the styles grown from the recipe.
+    let grown = state.player.characters.grown_hair.contains(&state.player.appearance.hair_style);
+    for block in blocks.iter().filter(|b| grown || b.group != humanity_core::player_look::HAIR) {
         let hint_key = format!("characters.detail_group_{}_hint", block.group);
-        let set = block.sliders.iter().filter(|s| state.player.appearance.detail.get(&s.id).is_some_and(|v| *v != 0.0)).count();
+        let detail = &state.player.appearance.detail;
+        let of = |id: &String| detail.get(id).copied().unwrap_or(0.0);
+        let set = block.sliders.iter().filter(|s| s.value_ids().iter().any(|id| of(id) != 0.0)).count();
+        let muscles = block.group == humanity_core::player_look::MUSCLES;
+        // Two different sides are shown as two sliders, whatever the switch says.
+        let differ = block.sliders.iter().any(|s| s.paired && s.value_ids().windows(2).any(|w| of(&w[0]) != of(&w[1])));
         let mut title = t_dyn(&format!("characters.detail_group_{}", block.group)).to_string();
         if set > 0 {
             title = tf("characters.detail_group_set", &[("group", &title), ("n", &set)]);
         }
         let r = egui::CollapsingHeader::new(title).id_salt(("detail_group", &block.group)).default_open(set > 0).show(ui, |ui| {
+            let mut same = !state.player.characters.sides_apart && !differ;
+            if muscles && widgets::with_hint(ui, "characters.muscle_same_sides_hint", |ui| widgets::toggle(ui, theme, t("characters.muscle_same_sides"), &mut same)) {
+                state.player.characters.sides_apart = !same;
+                if same {
+                    // Both sides take the left's value.
+                    for ids in block.sliders.iter().filter(|s| s.paired).map(|s| s.value_ids()) {
+                        let v = state.player.appearance.detail.get(&ids[0]).copied().unwrap_or(0.0);
+                        set_detail(state, &ids, v);
+                    }
+                }
+            }
             for s in &block.sliders {
-                draw_detail_slider(ui, theme, state, s, &hint_key);
+                if !muscles {
+                    draw_detail_slider(ui, theme, state, s, &[s.id.clone()], t_dyn(&format!("characters.detail_{}", s.id)), &hint_key);
+                    continue;
+                }
+                let (name, hint) = (t_dyn(&format!("characters.muscle_{}", s.id)), format!("characters.muscle_{}_hint", s.id));
+                let ids = s.value_ids();
+                if same || !s.paired {
+                    draw_detail_slider(ui, theme, state, s, &ids, name, &hint);
+                } else {
+                    for (id, side) in ids.iter().zip(["characters.muscle_left", "characters.muscle_right"]) {
+                        draw_detail_slider(ui, theme, state, s, std::slice::from_ref(id), &tf(side, &[("muscle", &name)]), &hint);
+                    }
+                }
             }
             if ui.button(t("characters.detail_reset_group")).hint("characters.detail_reset_group_hint").clicked() {
                 for s in &block.sliders {
-                    state.player.appearance.detail.remove(&s.id);
+                    set_detail(state, &s.value_ids(), 0.0);
                 }
-                state.player.appearance_dirty = true;
             }
         });
         r.header_response.hint_dyn(&hint_key);
@@ -1372,14 +1415,29 @@ fn draw_details(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// One detail slider: its name, its low end's words, the track, its high end's words. The group's
-/// hint explains it (one hint a group, the brief's "a hint per group").
-fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s: &humanity_core::player_look::DetailSliderView, hint_key: &str) {
+/// Put one value into these detail ids of the look, to a hundredth as the look carries it; 0 is the body
+/// as made and leaves the look.
+fn set_detail(state: &mut GuiState, ids: &[String], v: f32) {
+    let q = (v * 100.0).round() / 100.0;
+    for id in ids {
+        if q == 0.0 {
+            state.player.appearance.detail.remove(id);
+        } else {
+            state.player.appearance.detail.insert(id.clone(), q);
+        }
+    }
+    state.player.appearance_dirty = true;
+}
+
+/// One detail slider: its name, its low end's words, the track, its high end's words. It shows the first
+/// of `ids` and moves them all. A group's hint explains its sliders (the brief's "a hint per group"); a
+/// muscle has its own.
+fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s: &humanity_core::player_look::DetailSliderView, ids: &[String], name: &str, hint_key: &str) {
     use humanity_core::i18n::t_dyn;
     let range = if s.single { 0.0..=1.0 } else { -1.0..=1.0 };
-    let mut v = state.player.appearance.detail.get(&s.id).copied().unwrap_or(0.0);
+    let mut v = state.player.appearance.detail.get(&ids[0]).copied().unwrap_or(0.0);
     let mut changed = false;
-    widgets::settings_row(ui, theme, t_dyn(&format!("characters.detail_{}", s.id)), |ui| {
+    widgets::settings_row(ui, theme, name, |ui| {
         let gap = ui.spacing().item_spacing.x;
         let avail = ui.available_width();
         let end = (avail * 0.22).min(theme.settings_label_width * 0.45);
@@ -1393,14 +1451,7 @@ fn draw_detail_slider(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, s:
         ui.add(egui::Label::new(RichText::new(t_dyn(&format!("characters.detail_end_{}", s.high))).size(theme.font_size_small).color(theme.text_muted())).truncate());
     });
     if changed {
-        // To a hundredth, as the look carries it; 0 is the body as made and leaves the look.
-        let q = (v * 100.0).round() / 100.0;
-        if q == 0.0 {
-            state.player.appearance.detail.remove(&s.id);
-        } else {
-            state.player.appearance.detail.insert(s.id.clone(), q);
-        }
-        state.player.appearance_dirty = true;
+        set_detail(state, ids, v);
     }
 }
 
@@ -1490,11 +1541,19 @@ pub(crate) fn rebalance_shares(shares: &mut [f32], k: usize, v: f32) {
 fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.label(RichText::new(t("characters.wardrobe")).strong().color(theme.text_primary()));
     let slot_ids: Vec<String> = state.prefs.equipment_slots.iter().map(|(id, _)| id.clone()).collect();
-    for slot in slot_ids.iter().map(|s| s.as_str()) {
+    // Then the space suit's mounts for armor (data/characters/layers.ron), in the catalog's order.
+    let mut slots: Vec<(&str, bool)> = slot_ids.iter().map(|s| (s.as_str(), false)).collect();
+    let list = state.player.cosmetics_list.clone();
+    for (_, _, s) in &list {
+        if !slots.iter().any(|(id, _)| id == s) {
+            slots.push((s.as_str(), true));
+        }
+    }
+    let mut armor = false;
+    for (slot, mount) in slots {
         let current = state.player.outfit.equipped.get(slot).cloned();
         // Cosmetics available for this slot (id, name).
-        let items: Vec<(String, String)> = state
-            .player.cosmetics_list
+        let items: Vec<(String, String)> = list
             .iter()
             .filter(|(_, _, s)| s == slot)
             .map(|(id, name, _)| (id.clone(), name.clone()))
@@ -1502,10 +1561,17 @@ fn draw_wardrobe(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if items.is_empty() {
             continue;
         }
+        if mount && !armor {
+            armor = true;
+            ui.add_space(theme.spacing_sm);
+            ui.label(RichText::new(t("characters.armor")).strong().color(theme.text_primary()));
+            ui.label(RichText::new(t("characters.armor_note")).size(theme.font_size_small).color(theme.text_muted()));
+        }
         ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(cap(slot)).color(theme.text_secondary()));
+        let name = if mount { humanity_core::i18n::t_dyn(&format!("characters.mount_{slot}")).to_string() } else { cap(slot) };
+        ui.label(RichText::new(name).color(theme.text_secondary()));
         ui.horizontal_wrapped(|ui| {
-            if ui.selectable_label(current.is_none(), t("characters.none")).hint("characters.none_hint").clicked() {
+            if ui.selectable_label(current.is_none(), t("characters.none")).hint("characters.take_off_hint").clicked() {
                 state.player.outfit.equipped.remove(slot);
                 state.player.outfit_dirty = true;
             }

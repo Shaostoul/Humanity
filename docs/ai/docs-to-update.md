@@ -99,6 +99,22 @@ time deletes at once, and the room says its time. A room made again by hand come
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
   backups and linked servers still hold.
+### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
+
+In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
+chosen, and Face and body details starts with a Muscles group (thirteen muscles, both sides together or each side on its
+own). Crew members no longer all have one skin colour. Everybody wears a skin-tight space suit as the lowest layer: None in
+the wardrobe shows it, it cannot be taken off, and bare feet have toes. Every body slider is on both bodies. Skin colours
+are those of measured skin (they were far too light), people stand with their feet together and their hands half open, and
+nobody is seen through at a collar or a sleeve. Eight hairstyles are grown from a recipe, from long and straight to an afro,
+and while one is worn a Hair group has sliders for its length, curl, fullness, frizz, parting and hairline. The look editor
+opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
+their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
+suit" puts plates on the suit's mounts, over any clothes; it is looks only so far, and the page says so. The crew and the
+people of a town wear the grown hair too. Out of date:
+- `docs/user/getting-started.md`, where it lists what the look editor changes;
+- `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
+- `docs/STATUS.md`, the people's row.
 
 ### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
 

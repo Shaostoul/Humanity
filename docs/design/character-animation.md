@@ -67,7 +67,8 @@ core game (decision 1, section 12).
 | The two MakeHuman bodies, Quaternius's clips, the state machine, the walking pace | built, rung 1 | 2.3, 13, 14 |
 | Body shape sliders: build, proportions, ancestry | built | 14 |
 | Feet on the world, crouch, jump | built, rung 2a | 4, 15 |
-| The look: each near person's own mesh, 248 face and body sliders, clothes, shoes, hats, hair | built | 2.4, 16 |
+| The look: each near person's own mesh, 239 face and body sliders, clothes, shoes, hats, hair | built | 2.4, 16 |
+| A slider for each muscle, left and right; photographed skin | built 2026-12-24 | [bodies-from-bones.md](bodies-from-bones.md) |
 | Sit, lie, climb, a workbench, a door; grips; look-at; your own body in first person | built, rung 2b | 3.3, 5, 17 |
 | Stance, pitch and act over the network | built | 8.5 |
 | Strafing, swimming, zero-g and carrying as movement of their own; limps, shivers, slumps | not built | 3.2 |
@@ -370,7 +371,8 @@ specifications).
 - **Each near person's own mesh**: about 2 MB of GPU for a dressed person (21,184 vertices), 3.9 MB for
   the largest dressed person (40,389 vertices and 203,916 indices). They live in the own-mesh pool,
   allocated once at world entry for 17 people all at the largest: 65.6 MB of buffers, and 16.9 MB
-  more for the shared bodies' near places made with it, 82.5 MB in all. Typical people fill about
+  more for the shared bodies' near places made with it, 82.5 MB in all; 90.8 MB since everybody wears
+  the space suit (2026-12-24). Typical people fill about
   half; the rest keeps meshes for people who just left the near tier.
 - **Garment textures**, in pools allocated once and sized for the near tier's worst case, never more
   than the library: 30.7 MB at 512, 90.7 MB at 1K (the default), 282.7 MB at 2K, and four times each on
@@ -478,7 +480,9 @@ garments' mean colours. Decided by measurement (2026-11-09); MakeHuman's proxy m
     crew's ranges of shape and height);
   - `skeletons/*.ron`, `role_maps/*.ron`, `joint_maps/*.ron`;
   - `bodies/*.ron`: a body's mesh, its skeleton, and which shape targets the look drives;
-  - `clips.ron`: each clip's file, tags, loop flag, speed and its credit id in `data/credits.ron`;
+  - `clips.ron`: each clip's file, tags, loop flag, speed and its credit id in `data/credits.ron`, and
+    since 2026-12-24 how a body stands in it (`feet`) and whose fingers its own open toward (`hands`),
+    applied once at load (`ease.rs`): the library's idle and walk are a fighter's;
   - `locomotion.ron`: the state machine;
   - `interactions.ron` and `grips.ron`: the anchors and the hands;
   - `poses.ron`: how the people you add to a photograph stand ([`camera-blur.md`](camera-blur.md) section 4);
@@ -828,7 +832,8 @@ fitted to that shape (decisions 10 and 13).
 
 - **The detail targets are data**: `scripts/gen-makehuman-look.js` (our own converter, none of MakeHuman's
   AGPL code) reads MakeHuman's detail targets and slider list and writes `makehuman_details.bin` and
-  `data/characters/details.ron`: 248 sliders in 21 groups. A left and a right target are ONE slider moving
+  `data/characters/details.ron`: 239 sliders in 21 groups (the muscles' own shapes are divided by
+  `recipes/person.ron` instead, [bodies-from-bones.md](bodies-from-bones.md)). A left and a right target are ONE slider moving
   both sides together (a person shapes a face, not half of one); the asymmetry targets move one side on
   purpose. The measurement targets are sliders too ("Bust, around", "Waist, around", "Forearm length").
 - **The page**: "Face and body details", one group at a time, each slider a row with a word at each end, a
@@ -839,8 +844,8 @@ fitted to that shape (decisions 10 and 13).
 
 ### Over the network
 
-`PlayerLook` carries `detail` (only the nonzero values, at most 128), `wear` (the hair, brows and lashes by
-garment id, the outfit's cosmetics by slot, at most 8) and `eyes`, each left out when empty. ONE reader,
+`PlayerLook` carries `detail` (only the nonzero values, muscles among them, at most 128), `wear` (the hair, brows and
+lashes by garment id, the skin's age, the outfit's cosmetics by slot, at most 8) and `eyes`, each left out when empty. ONE reader,
 `PlayerLook::from_json`, at the relay and in the app: an unknown slider, garment or cosmetic is dropped, a
 value is clamped to its slider's range, the counts are capped (`LookIds::shipped()`). The look goes out when
 Done is pressed, never per drag (`game_look`), at most once every 10 s (`LOOK_EVERY_S`; a change sooner waits
@@ -916,7 +921,8 @@ written whole, and both are planned again whenever the library is read again.
 - With anti-aliasing Off, the player's own hair fringe is not blended on a planet (their body stands in render
   space there, which has no transparent list; the solid core is drawn).
 - Hair has no strand-depth occlusion or deep shadow map (next rungs: Yuksel and Keyser 2008, then strands).
-- The generated eyes stay (MakeHuman's eye meshes, teeth and tongue are converted nowhere yet).
+- The generated eyes stay (MakeHuman's eye meshes, teeth and tongue are converted nowhere yet; the skins are, since
+  2026-12-24).
 - A single-ended detail slider such as a head shape adds its whole shape at full, so several at once can be
   extreme (MakeHuman's own behaviour).
 - Measurement sliders do not yet read back in centimetres (it needs MakeHuman's measuring loops), and the

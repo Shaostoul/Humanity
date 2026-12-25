@@ -127,7 +127,6 @@ pub(crate) fn stand(list: &[PhotoPerson], me: (Vec3, Vec3, f32), eye: Vec3, lib:
     let (feet, up, facing) = me;
     let own = body_rotation(up, facing);
     let ground = PersonGround { world, reference: feet.y };
-    let folk = humanity_ship::town_life::told().folk;
     let mut posing = Posing::default();
     let mut add = |who: u32, crew: bool, def: &PoseDef, left: f32, ahead: f32, over_m: f32, turned_deg: f32| {
         let turned_deg = turned_deg % 360.0;
@@ -136,18 +135,21 @@ pub(crate) fn stand(list: &[PhotoPerson], me: (Vec3, Vec3, f32), eye: Vec3, lib:
         let stands = floor + up * over_m;
         let facing = facing + turned_deg.to_radians();
         let key = FigureKey::Posed(who);
-        let colours = folk.colours(FOLK_SEED, who);
+        let seed = crate::engine::animation::figure_seed(key);
+        let wearer = if crew { "crew" } else { "other" };
+        // The measured colours that go with their face, as everybody aboard has.
+        let colours = lib.wearer(wearer).map(|w| w.varied_complexion(seed));
         people.push(Person {
             key,
             feet: stands,
             facing,
             height: 1.0,
-            shape: ShapeValues::Varied(crate::engine::animation::figure_seed(key)),
-            wearer: if crew { "crew" } else { "other" },
+            shape: ShapeValues::Varied(seed),
+            wearer,
             body: None,
-            skin: colours.map(|c| c.0),
-            hair: colours.map(|c| c.1),
-            eyes: None,
+            skin: colours.map(|c| c.skin),
+            hair: colours.map(|c| c.hair),
+            eyes: colours.map(|c| c.eyes),
             outfit: None,
             up,
             crouch: false,

@@ -36,7 +36,7 @@
       text_on_accent: ['text-on-accent'],
       text_primary: ['text'], text_secondary: ['text-secondary'], text_muted: ['text-muted'], text_strong: ['text-strong'],
       success: ['success'], warning: ['warning'], warning_bg: ['warning-bg'], danger: ['danger'], danger_bg: ['danger-bg'], info: ['info'],
-      orbit_line: [], constellation_line: [], badge_admin: ['badge-admin'], badge_mod: ['badge-mod'], badge_verified: ['badge-verified'],
+      orbit_line: [], constellation_line: [], badge_owner: ['badge-owner'], badge_admin: ['badge-admin'], badge_mod: ['badge-mod'], badge_verified: ['badge-verified'],
     },
     inspector: { axis_x: ['axis-x'], axis_y: ['axis-y'], axis_z: ['axis-z'], inspect_bounds: ['inspect-bounds'], inspect_box: ['inspect-box'], inspect_collision: ['inspect-collision'] },
     emoji: { emoji_outline: ['emoji-outline'] },

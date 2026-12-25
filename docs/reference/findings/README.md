@@ -1159,3 +1159,7 @@ what we will say about it.
   whether anybody holds a patent on the way we plan to draw clouds (blocks of density with distances, from our own simulation, finer
   noise near the eye). Nothing found in the way; a pending Chinese application and three live patents each need a step we leave out,
   and the four steps are listed. A search by hand on the web, not a professional one. Not legal advice.
+- [`2026-12-25-measured-skin-tones.md`](2026-12-25-measured-skin-tones.md),
+  whether the game may set its African skin tones by the International Skin Spectra Archive (147
+  African people, 2025). Yes, from the article and its figures (CC BY 4.0, with credit); the
+  archive's own table states no licence and is not used.
