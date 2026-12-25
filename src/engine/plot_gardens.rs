@@ -80,6 +80,7 @@ use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GAR
 use humanity_ship::neighbours::NeighbourView;
 use humanity_ship::ship_looks::ShipLooks;
 use humanity_ship::ship_structure::{Plot, ShipStructure, HOME_ZONE_ID};
+use humanity_ship::shown_home::House;
 use humanity_ship::zone_finder::Zones;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
@@ -327,7 +328,8 @@ pub fn plot_plans(ship: &ShipStructure, data_dir: &std::path::Path) -> SitePlans
     let mut dealt: BTreeMap<(&str, Option<&str>), Vec<(String, GardenPlan)>> = BTreeMap::new();
     let mut out = SitePlans::new();
     let view = humanity_ship::neighbours::neighbour_view(ship);
-    let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), false));
+    // A home shown as its owner built it has its owner's machines and crops in its greenhouses, as your own has.
+    let theirs = view.neighbours.iter().map(|n| (&n.plot, n.design_id, n.design.body.zones.as_slice(), matches!(n.design, House::Shown(_))));
     let own = own_rooms(ship).map(|(p, home)| (p, p.kind.as_str(), home.body.zones.as_slice(), true));
     for (p, design, zones, own) in theirs.chain(own) {
         let rooms = Site::of_plot(p, zones).rooms();
@@ -2185,7 +2187,7 @@ mod tests {
         let own_design = HomeDesign::built_in_ref("homestead").expect("the shipped homestead");
         let all = quads(&ship);
         for p in &homesteads {
-            let design = view.neighbours.iter().find(|n| n.plot.id == p.id).map_or(own_design, |n| n.design);
+            let design = view.neighbours.iter().find(|n| n.plot.id == p.id).map_or(own_design, |n| &*n.design);
             for room in design.body.zones.iter().filter(|z| ["room-garden", "room-grass", "room-grass-part-2", "room-coop"].contains(&z.id.as_str())) {
                 let share = covered(&all, p, (room.origin.0, room.origin.2, room.origin.0 + room.size.0, room.origin.2 + room.size.2));
                 assert!(whole(share), "plot {}'s {} stands on the bare deck: {share} of it is covered", p.id, room.id);

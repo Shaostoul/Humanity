@@ -992,6 +992,8 @@ pub(crate) struct EngineState {
     pub(crate) death_packs: crate::engine::death_pack::PackEngine,
     /// The boards at the gates of the open houses near you (engine/home_sign.rs, 2026-12-25).
     pub(crate) home_signs: crate::engine::home_sign::HomeSigns,
+    /// The real rooms of the open home near you, on their way or standing (engine/shown_home.rs).
+    pub(crate) shown_homes: crate::engine::shown_home::ShownHomes,
     /// Live screenshot command counter (v0.639): monotonic per session, names
     /// `debug/screenshot_N.png` so repeated requests never collide.
     pub(crate) screenshot_counter: u32,

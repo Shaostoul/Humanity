@@ -1,0 +1,343 @@
+//! THE REAL ROOMS OF THE OPEN HOME NEAR YOU (docs/design/who-may-come-in.md, rung 3): when you come near a home that is open to
+//! everybody, the copy its owner's app sent is fetched from the server, its furniture made ready, and the house they built put in
+//! place of the plain one of its kind, furnished. You look, walk and use its doors. Nothing in it runs, holds or gives anything.
+//!
+//! WITHOUT A STUTTER. The copy is fetched and read, and the furniture's models are read, on threads of their own; the pieces go to
+//! the graphics card a few a frame (`MAKE_FOR`); and the walls are made with the homes round you, on their thread
+//! (engine/surroundings.rs), which puts the house, its doors and its furniture in place in one frame. Until then the plain home stands.
+//!
+//! ONE HOME AT A TIME, the one that is open (engine/household_world.rs `near_open`), however many are open aboard. Kept in memory
+//! only, and let go once you are away from it: come back, and it is as it is then.
+
+use std::collections::{HashMap, HashSet};
+use std::sync::mpsc::{channel, Receiver, TryRecvError};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use glam::{Quat, Vec3};
+use humanity_ship::crowd_nav::Footprint;
+use humanity_ship::shown_home::{Shown, ShownHome};
+use humanity_systems::home_copy::HomeCopy;
+
+use crate::engine::home_meshes::{machine_body_mesh, new_slot, park_slot, Slot};
+use crate::engine::machine_models::{keep_materials, part_key, part_mesh, read_models, ReadModel};
+use crate::engine::state::EngineState;
+use crate::net::open_rooms::{fetch, To};
+use crate::renderer::mesh::Mesh;
+use crate::renderer::RenderObject;
+
+/// How long of one frame may go to putting furniture on the graphics card.
+const MAKE_FOR: Duration = Duration::from_millis(2);
+/// A home whose copy the server has not got is asked for again after this long: its owner may only just have opened it.
+const ASK_AGAIN: Duration = Duration::from_secs(60);
+/// How far from its plot you may go before a home you have left is a plain one again, metres: too far to tell.
+const GONE_M: f32 = 90.0;
+
+type Models = HashMap<String, Result<ReadModel, String>>;
+
+#[derive(Default)]
+pub(crate) struct ShownHomes {
+    near: Option<Near>,
+    made: Option<Made>,
+    /// The mesh and material slots its furniture is drawn with: the next home's takes them over.
+    slots: Vec<Slot>,
+    /// Dev tooling: a copy that stands on a plot in place of what a server has of it (`show`).
+    given: Option<(String, HomeCopy)>,
+}
+
+/// The open home near you, and how far it has come.
+struct Near {
+    server: String,
+    plot: String,
+    stage: Stage,
+}
+
+enum Stage {
+    Coming(Receiver<Result<HomeCopy, String>>),
+    /// Read, and waiting for the last one to be gone.
+    Here(Box<HomeCopy>),
+    Reading(Arc<ShownHome>, Receiver<Models>),
+    /// On the graphics card, or on its way there (`Made`).
+    Making,
+    /// There is none to show; asked for again then.
+    None(Instant),
+}
+
+/// The furniture of one home as it is drawn.
+struct Made {
+    home: Arc<ShownHome>,
+    models: Models,
+    towers: Vec<crate::gui::TowerConfig>,
+    /// The bodies made so far, each piece like another drawn with the same ones.
+    bodies: HashMap<String, Vec<Body>>,
+    solid: Vec<RenderObject>,
+    clear: Vec<RenderObject>,
+    /// How many of its pieces are made, and how many slots they took.
+    pieces: usize,
+    slots: usize,
+}
+
+#[derive(Clone, Copy)]
+struct Body {
+    slot: Slot,
+    clear: bool,
+}
+
+impl Made {
+    fn done(&self) -> bool {
+        self.pieces >= self.home.furniture.len()
+    }
+}
+
+impl ShownHomes {
+    /// The home that is ready to stand on its plot, if one is (engine/surroundings.rs).
+    pub(crate) fn ready(&self) -> Option<Arc<ShownHome>> {
+        let near = self.near.as_ref().filter(|n| matches!(n.stage, Stage::Making))?;
+        self.made.as_ref().filter(|m| m.done() && m.home.plot == near.plot).map(|m| m.home.clone())
+    }
+
+    /// One is being made ready: a picture asked for now waits for it (engine/ipc.rs).
+    pub(crate) fn on_its_way(&self) -> bool {
+        self.near.as_ref().is_some_and(|n| match n.stage {
+            Stage::Making => self.ready().is_none(),
+            Stage::None(_) => false,
+            _ => true,
+        })
+    }
+}
+
+/// Which open home is to be shown, with this session's token at its server: the one near you, and once you have left it the same until
+/// another is near, you are `GONE_M` from it or it is open no more. None while there is none, or not aboard, or not signed in there yet.
+fn wanted(state: &EngineState) -> Option<To> {
+    let gs = &state.gui_state;
+    if !crate::engine::home_plot::aboard(state) {
+        return None;
+    }
+    let (household, ship) = (&gs.homes.household, gs.build.ship_structure.as_ref()?);
+    let at = (state.camera.position.x, state.camera.position.z);
+    let still = |plot: &String| ship.plots.iter().find(|p| p.id == *plot).is_some_and(|p| ship.off_plot(p, at) < GONE_M * GONE_M);
+    let left = || state.shown_homes.near.as_ref().map(|n| &n.plot).filter(|p| still(p));
+    let open = |p: &&String| household.open_homes.contains(*p);
+    let plot = household.near.as_ref().filter(open).or_else(left).filter(open)?.clone();
+    let server = crate::gui::pages::chat::norm_server_url(&gs.servers.server_url);
+    let given = state.shown_homes.given.as_ref().is_some_and(|(at, _)| *at == plot);
+    let token = crate::gui::pages::chat::upload_token_here(gs).or_else(|| given.then(String::new))?;
+    Some(To { server, token, plot })
+}
+
+/// Once a frame, before the homes round you are looked at (engine/hot_reload_gates.rs).
+pub(crate) fn step(state: &mut EngineState) {
+    let want = wanted(state);
+    let now = Instant::now();
+    if state.shown_homes.near.is_none() && want.is_none() && state.shown_homes.made.is_none() {
+        return;
+    }
+    let _cost = humanity_core::frame_costs::stage("cpu.shown_home");
+    let same = matches!((&state.shown_homes.near, &want), (Some(n), Some(to)) if n.server == to.server && n.plot == to.plot);
+    if !same {
+        state.shown_homes.near = want.as_ref().map(|to| Near { server: to.server.clone(), plot: to.plot.clone(), stage: ask(state, to) });
+    }
+    let_go(state);
+    let Some(mut near) = state.shown_homes.near.take() else { return };
+    near.stage = match near.stage {
+        Stage::Coming(from) => match from.try_recv() {
+            Err(TryRecvError::Empty) => Stage::Coming(from),
+            Ok(Ok(copy)) => Stage::Here(Box::new(copy)),
+            Ok(Err(why)) => {
+                log::info!("Homes: an open home near you stands as a plain one: {why}");
+                Stage::None(now + ASK_AGAIN)
+            }
+            Err(TryRecvError::Disconnected) => Stage::None(now + ASK_AGAIN),
+        },
+        Stage::Here(copy) if state.shown_homes.made.is_none() => match place(state, &near.plot, *copy) {
+            Some(home) => {
+                let from = read(state, &home);
+                Stage::Reading(home, from)
+            }
+            None => Stage::None(now + ASK_AGAIN),
+        },
+        Stage::Reading(home, from) => match from.try_recv() {
+            Err(TryRecvError::Empty) => Stage::Reading(home, from),
+            Err(TryRecvError::Disconnected) => Stage::None(now + ASK_AGAIN),
+            Ok(models) => {
+                keep_materials(state, &models, divisor(state));
+                let towers = crate::gui::load_tower_configs(state.asset_manager.data_dir());
+                let (bodies, solid, clear) = Default::default();
+                state.shown_homes.made = Some(Made { home, models, towers, bodies, solid, clear, pieces: 0, slots: 0 });
+                Stage::Making
+            }
+        },
+        Stage::None(again) if now >= again => match &want {
+            Some(to) => ask(state, to),
+            None => Stage::None(again),
+        },
+        stage => stage,
+    };
+    state.shown_homes.near = Some(near);
+    make(state, now);
+}
+
+/// Ask for the copy of a home.
+fn ask(state: &EngineState, to: &To) -> Stage {
+    if let Some((_, copy)) = state.shown_homes.given.as_ref().filter(|(at, _)| *at == to.plot) {
+        return Stage::Here(Box::new(copy.clone()));
+    }
+    let to = to.clone();
+    let (done, from) = channel();
+    // A thread that does not start drops its end, and it is asked for again.
+    let _ = std::thread::Builder::new().name("open_home_fetch".into()).spawn(move || done.send(fetch(&to)));
+    Stage::Coming(from)
+}
+
+/// Where everything of the copy stands on its plot.
+fn place(state: &EngineState, plot: &str, copy: HomeCopy) -> Option<Arc<ShownHome>> {
+    let gui = &state.gui_state;
+    let (ship, mine) = (gui.build.ship_structure.as_ref()?, gui.homes.home_machines.as_ref()?);
+    let home = copy.home();
+    ShownHome::on(ship, plot, &home.design, home.machines, mine).map(Arc::new)
+}
+
+/// What Furniture detail divides a model's pictures by; 0: everything is drawn as plain boxes.
+fn divisor(state: &EngineState) -> u32 {
+    crate::gui::furniture_detail::texture_divisor(&state.gui_state.prefs.settings.furniture_detail, crate::renderer::bounced_light_detail::adapter_memory())
+}
+
+/// Read the furniture's models on a thread of its own, without the pictures of those that are on the graphics card already.
+fn read(state: &EngineState, home: &Arc<ShownHome>) -> Receiver<Models> {
+    let (done, from) = channel();
+    let (home, divisor, reuse) = (home.clone(), divisor(state), humanity_core::reuse::enabled());
+    let kept: HashSet<String> = state.machine_model_materials.iter().filter(|(_, k)| crate::engine::home_reuse::model_material_kept(k.drawn_at, divisor, reuse)).map(|(m, _)| m.clone()).collect();
+    let data = state.asset_manager.data_dir().to_path_buf();
+    let work = move || {
+        let wanted: HashSet<&str> = home.furniture.iter().filter(|_| divisor > 0).filter_map(|f| f.placed.model.as_deref()).collect();
+        let kept = wanted.iter().copied().filter(|m| kept.contains(*m)).collect();
+        done.send(read_models(&crate::assets::AssetManager::new(data), &wanted, &kept, divisor))
+    };
+    let _ = std::thread::Builder::new().name("open_home_models".into()).spawn(work);
+    from
+}
+
+/// Let the last home's furniture go, once its house does not stand any more and another, or none, is near.
+fn let_go(state: &mut EngineState) {
+    let Some(made) = &state.shown_homes.made else { return };
+    let stands = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.shown.as_ref()).is_some_and(|s| s.n == made.home.n);
+    let near = state.shown_homes.near.as_ref().is_some_and(|n| matches!(n.stage, Stage::Making) && n.plot == made.home.plot);
+    if stands || near {
+        return;
+    }
+    let took = made.slots;
+    state.shown_homes.made = None;
+    for i in 0..took {
+        let slot = state.shown_homes.slots[i];
+        park_slot(&mut gpu!(state).renderer, &mut state.plate_parts, slot);
+    }
+}
+
+/// Put pieces on the graphics card, for `MAKE_FOR` of this frame.
+fn make(state: &mut EngineState, start: Instant) {
+    let Some(mut made) = state.shown_homes.made.take() else { return };
+    while !made.done() && start.elapsed() < MAKE_FOR {
+        let home = made.home.clone();
+        let piece = &home.furniture[made.pieces];
+        let bodies = bodies(state, &mut made, piece);
+        let p = &piece.placed;
+        for body in bodies {
+            let (mesh, material) = body.slot;
+            let list = if body.clear { &mut made.clear } else { &mut made.solid };
+            list.push(RenderObject { position: p.pos.into(), rotation: Quat::from_rotation_y(p.rotation.to_radians()), scale: Vec3::ONE, mesh, material, fade: 0.0 });
+        }
+        made.pieces += 1;
+        if made.done() {
+            made.models.clear();
+            log::info!("Homes: the open home near you is ready: {} pieces, {} meshes", home.furniture.len(), made.slots);
+        }
+    }
+    state.shown_homes.made = Some(made);
+}
+
+/// What `piece` is drawn with: its model's parts, or its plain shape.
+fn bodies(state: &mut EngineState, made: &mut Made, piece: &Shown) -> Vec<Body> {
+    let p = &piece.placed;
+    let key = format!("{}|{:?}|{:?}|{}|{:?}|{:?}", piece.kind, p.model, p.shape, p.model_yaw, p.size, p.color);
+    if let Some(have) = made.bodies.get(&key) {
+        return have.clone();
+    }
+    let model = p.model.as_ref().and_then(|m| Some((m, made.models.get(m)?.as_ref().ok()?)));
+    let color = [p.color.0, p.color.1, p.color.2, 1.0];
+    let mut out: Vec<(Mesh, Option<usize>, bool)> = Vec::new();
+    if let Some((path, model)) = model {
+        let mut cpu = model.mesh.clone();
+        cpu.fit_for_machine(p.size.1, p.model_yaw);
+        for (i, part) in model.parts.iter().enumerate() {
+            let look = state.machine_model_materials.get(&part_key(path, i)).map(|k| k.slot);
+            out.push((part_mesh(&gpu_ref!(state).renderer.device, &cpu, part), look, part.clear));
+        }
+    } else {
+        let tower = crate::engine::grow_tower::Helix::of_machine(&made.towers, &piece.kind);
+        out.push((machine_body_mesh(&gpu_ref!(state).renderer.device, &state.gui_state.homes.grow_media, tower, &piece.kind, &p.shape, p.size), None, false));
+    }
+    let mut got = Vec::with_capacity(out.len());
+    for (mesh, look, clear) in out {
+        if made.slots == state.shown_homes.slots.len() {
+            let slot = new_slot(&mut gpu!(state).renderer);
+            state.shown_homes.slots.push(slot);
+        }
+        let (mi, own) = state.shown_homes.slots[made.slots];
+        made.slots += 1;
+        let r = &mut gpu!(state).renderer;
+        r.replace_mesh(mi, mesh);
+        let material = look.unwrap_or_else(|| {
+            r.update_material_typed(own, color, 0.1, 0.7, 0.0);
+            own
+        });
+        got.push(Body { slot: (mi, material), clear });
+    }
+    made.bodies.insert(key, got.clone());
+    got
+}
+
+/// The furniture of the home that stands as its owner built it.
+fn standing(state: &EngineState) -> Option<&Made> {
+    let shown = state.gui_state.build.ship_structure.as_ref()?.shown.as_ref()?;
+    state.shown_homes.made.as_ref().filter(|m| m.home.n == shown.n)
+}
+
+/// Its furniture into this frame's draw lists, in ship metres (engine/frame_floor.rs lays it on the ring's floor).
+pub(crate) fn push_render_objects(state: &EngineState, out: &mut Vec<RenderObject>, clear: &mut Vec<RenderObject>) {
+    if let Some(made) = standing(state) {
+        out.extend(made.solid.iter().cloned());
+        clear.extend(made.clear.iter().cloned());
+    }
+}
+
+/// Its furniture as what stops whoever walks there (engine/crowd_walk.rs `furniture_of`).
+pub(crate) fn footprints(state: &EngineState) -> Vec<Footprint> {
+    standing(state).map_or_else(Vec::new, |made| made.home.furniture.iter().map(|f| Footprint::of_placed(&f.placed)).collect())
+}
+
+/// Dev tooling (the showcase's `shown_home`): your own home's copy, but for your closed rooms, stands on `plot` as an open home there
+/// would, in any world; an empty plot takes it away again.
+pub(crate) fn show(state: &mut EngineState, plot: &str) {
+    if let Some((was, _)) = state.shown_homes.given.take() {
+        state.gui_state.homes.household.open_homes.remove(&was);
+        state.shown_homes.near = None;
+    }
+    if plot.is_empty() {
+        return;
+    }
+    match crate::engine::home_look::as_it_stands(state).and_then(|home| home.copy("")) {
+        Ok(copy) => {
+            state.shown_homes.given = Some((plot.to_string(), copy));
+            state.gui_state.homes.household.open_homes.insert(plot.to_string());
+        }
+        Err(why) => log::warn!("Showcase: shown_home: {why}"),
+    }
+}
+
+/// What a rig reads (engine/ipc.rs): the plot whose own house and furniture stand, and how many pieces.
+pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
+    match standing(state) {
+        Some(made) => serde_json::json!({ "plot": made.home.plot, "pieces": made.home.furniture.len(), "walls": made.home.design.body.walls.len() }),
+        None => serde_json::Value::Null,
+    }
+}

@@ -77,6 +77,21 @@ fn my_open_home_goes_to_the_server_when_it_changed() {
     assert!(matches!(look(&mut rooms, 0.5), Went::Kept(_)), "opened again, the same home goes again");
     assert_eq!(kept(), Some(wide(0.5)));
 
+    // Whoever is signed in there and near it gets the same home; once it is shut, nobody does.
+    relay.upload_tokens.try_write().expect("nobody holds the tokens").insert("tim's".into(), "tim".into());
+    let visitor = To { token: "tim's".into(), ..to.clone() };
+    let theirs = fetch(&visitor).expect("an open home");
+    assert_eq!((theirs.design.body.walls[0].b.0, theirs.name.as_str()), (wide(0.5), ""), "nameless");
+    assert!(fetch(&To { token: "nobody's".into(), ..to.clone() }).is_err());
+    // Later each time, or it is refused for being too soon.
+    clock.advance(EVERY);
+    assert!(fetch(&To { plot: "r0-33-0".into(), ..visitor.clone() }).is_err(), "no such open home");
+    clock.advance(EVERY);
+    assert!(fetch(&visitor).is_ok());
+    relay.db.set_home_guests(&ship, &owner, HomeGuests::Nobody).unwrap();
+    clock.advance(EVERY);
+    assert!(fetch(&visitor).is_err(), "shut");
+
     // A home that cannot be copied, and a server that is not there.
     now += EVERY;
     rooms.look(to.clone(), now, || None);

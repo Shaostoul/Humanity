@@ -379,13 +379,13 @@ fn stand_in_mesh(device: &wgpu::Device) -> Mesh {
 }
 
 /// A new mesh and material slot from the renderer, holding a stand-in until it is filled.
-fn new_slot(r: &mut crate::renderer::Renderer) -> Slot {
+pub(crate) fn new_slot(r: &mut crate::renderer::Renderer) -> Slot {
     let mesh = stand_in_mesh(&r.device);
     (r.add_mesh(mesh), r.add_material_full([1.0; 4], 0.0, 1.0, 0.0, 0.0))
 }
 
 /// Put a slot nothing uses to rest: its mesh becomes a stand-in (the buffers it held are freed).
-fn park_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, _): Slot) {
+pub(crate) fn park_slot(r: &mut crate::renderer::Renderer, parts: &mut PlateParts, (mi, _): Slot) {
     parts.let_go(r, mi);
     let mesh = stand_in_mesh(&r.device);
     r.replace_mesh(mi, mesh);
@@ -605,7 +605,8 @@ pub(crate) fn auto_room_lights(
 /// - The walking colliders (`wall_collision::ship_wall_segments`): an open plot's corridor and
 ///   home walls stop this player, and its street or Commons wall lets them through.
 /// - The door placements (`door_panels::ship_panel_placements`): an open plot's corridor doors
-///   open for this player. The list keeps its length and order whatever is open, so each door is
+///   open for this player. The list keeps its length and order whatever is open, but for the doors
+///   inside a home shown, which are its last (engine/shown_home.rs), so each door is
 ///   swapped in place and keeps its open fraction, its manual-open flag and its live lock states.
 ///   (`rebuild_door_panels` resets the last two, which is right after a structure edit and wrong
 ///   here: this runs while walking, as the player steps onto or off a plot.)
@@ -617,7 +618,7 @@ pub(crate) fn auto_room_lights(
 /// eye meets there, is the same open or not, and the neighbours' view is not made again
 /// (`neighbours::neighbour_view_at` finds it by the homes that stand; when a plot opens that stood as a copy,
 /// `surroundings::draw_changed` draws them first). Call it once after setting
-/// `ship.open`, only when it changed.
+/// `ship.open` or `ship.shown`, only when it changed.
 pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let Some(ship) = state.gui_state.build.ship_structure.as_ref() else {
         return;
@@ -626,28 +627,44 @@ pub(crate) fn open_plots_changed(state: &mut EngineState) {
     let placements = humanity_ship::door_panels::ship_panel_placements(ship);
     let auto = || auto_room_lights(Some(ship), state.gui_state.world.room_bounds.iter().map(|r| ((r.min + r.max) * 0.5, r.max - r.min)));
     state.room_lights = home_lights(Some(ship), auto, state.gui_state.world_dev.gi_enabled);
+    let inside = ship.shown.as_ref().map_or(0, |s| s.panels(ship).len());
     set_walls(state, walls);
-    if !swap_door_placements(&mut state.door_panels, placements) {
-        // A different door count means the structure changed under us: the full rebuild.
+    let locks: Vec<Vec<humanity_ship::lock_types::LockState>> = placements.iter().map(|p| p.locks.iter().map(|l| l.state).collect()).collect();
+    let Some(kept) = swap_door_placements(&mut state.door_panels, placements, inside) else {
+        // Other doors than there were means the structure changed under us: the full rebuild.
         rebuild_door_panels(state);
-    } else {
-        note_landing_doors(state);
-    }
+        return;
+    };
+    // The doors inside a home shown (engine/shown_home.rs) come and go at the end of the list: shut, and their locks as they were set.
+    let doors = state.door_panels.len();
+    state.door_manual_open.truncate(kept);
+    state.door_manual_open.resize(doors, false);
+    state.door_locks.truncate(kept);
+    state.door_locks.extend(locks.into_iter().skip(kept));
+    state.door_swing.truncate(kept);
+    state.door_swing.resize(doors, Default::default());
+    note_landing_doors(state);
 }
 
-/// Put `placements` in place of the doors' placements, each door keeping its open fraction, when
-/// the count is the same (true); else change nothing (false). `open_plots_changed`.
+/// Put `placements` in place of the doors' placements, each door that stands where it stood keeping its open fraction, and how many
+/// of them do. The last `inside` of the placements are the doors inside a home shown, which may be others or none; when any
+/// before those is another door, None, and nothing changes. `open_plots_changed`.
 fn swap_door_placements(
-    doors: &mut [(humanity_ship::door_panels::PanelPlacement, f32)],
+    doors: &mut Vec<(humanity_ship::door_panels::PanelPlacement, f32)>,
     placements: Vec<humanity_ship::door_panels::PanelPlacement>,
-) -> bool {
-    if placements.len() != doors.len() {
-        return false;
+    inside: usize,
+) -> Option<usize> {
+    let kept = doors.iter().zip(&placements).take_while(|(d, p)| d.0.center == p.center).count();
+    if kept < placements.len() - inside {
+        return None;
     }
-    for (d, p) in doors.iter_mut().zip(placements) {
+    doors.truncate(kept);
+    let mut placements = placements.into_iter();
+    for (d, p) in doors.iter_mut().zip(placements.by_ref()) {
         d.0 = p;
     }
-    true
+    doors.extend(placements.map(|p| (p, 0.0)));
+    Some(kept)
 }
 
 /// Build a machine's primitive mesh from its shape + size. Shared by load_world (initial spawn)
@@ -1110,22 +1127,10 @@ pub(crate) fn build_machine_bodies(state: &mut EngineState, placements: &[humani
         .filter(|m| state.machine_model_materials.get(*m).is_some_and(|k| crate::engine::home_reuse::model_material_kept(k.drawn_at, divisor, reuse)))
         .collect();
     let read = crate::engine::machine_models::read_models(&state.asset_manager, &wanted, &kept, divisor);
-    // Each model's shared material, made once: instances of the same model share it, so the
-    // slot-reuse path never repaints it. The one time its pictures change is a change of Furniture
-    // detail level, and then they are REPLACED in place (`Renderer::set_model_material`): the old
-    // size's textures are freed with their bind group, so Simple really gives the memory back, and
-    // every sibling, rebuilt in this same pass (`furniture_detail::before_scene` forces the full
+    // Each model's shared material, so the slot-reuse path never repaints it. After a change of Furniture detail
+    // level every sibling, rebuilt in this same pass (`furniture_detail::before_scene` forces the full
     // rebuild), draws the new size.
-    for (path, model) in &read {
-        for (i, part) in model.iter().flat_map(|m| m.parts.iter().enumerate()) {
-            let Some(look) = &part.look else { continue };
-            let key = part_key(path, i);
-            let had = state.machine_model_materials.get(&key).map(|k| k.slot);
-            let slot = gpu!(state).renderer.set_model_material(had, look);
-            let made = crate::engine::machine_models::ModelMaterial { slot, drawn_at: divisor, bytes: look.bytes() };
-            state.machine_model_materials.insert(key, made);
-        }
-    }
+    crate::engine::machine_models::keep_materials(state, &read, divisor);
     let texture_bytes: u64 = read
         .iter()
         .flat_map(|(path, model)| (0..model.as_ref().map_or(0, |m| m.parts.len())).map(move |i| part_key(path, i)))

@@ -41,6 +41,7 @@ use std::rc::Rc;
 
 use glam::Vec3;
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
+use humanity_ship::shown_home::House;
 
 use crate::engine::state::EngineState;
 use crate::renderer::light::RoomLight;
@@ -94,7 +95,7 @@ fn lit_neighbours(view: &humanity_ship::neighbours::NeighbourView, eye: Vec3, he
     let mut rooms = 0usize;
     let mut out = Vec::new();
     for (_, i) in near {
-        let n = design_rooms(view.neighbours[i].design).len();
+        let n = design_rooms(&view.neighbours[i].design).len();
         if rooms + n > MAX_NEIGHBOUR_ROOMS {
             continue;
         }
@@ -114,7 +115,7 @@ pub fn neighbour_light(ship: &ShipStructure, eye: Vec3, held: &[String]) -> Neig
     for i in lit_neighbours(&view, eye, held) {
         let n = &view.neighbours[i];
         let o = Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
-        let rooms = design_rooms(n.design);
+        let rooms = design_rooms(&n.design);
         out.boxes.extend(rooms.iter().map(|b| b.shifted(o)));
         if lit_open != Some(n.plot.id.as_str()) {
             out.lamps.extend(crate::engine::home_meshes::placed_room_lights(&n.design.body.lights, o));
@@ -128,11 +129,15 @@ pub fn neighbour_light(ship: &ShipStructure, eye: Vec3, held: &[String]) -> Neig
 /// for the process: a shipped design is parsed once and never changes while the game runs
 /// (`HomeDesign::built_in_ref`), so they cannot go stale; found again on every call while the
 /// "turn off all reuse" switch is off (CLAUDE.md's no-caches rule, `humanity_core::reuse`).
-fn design_rooms(design: &'static HomeDesign) -> Rc<Vec<RoomBox>> {
+fn design_rooms(design: &House) -> Rc<Vec<RoomBox>> {
     thread_local! {
-        static ROOMS: RefCell<HashMap<usize, Rc<Vec<RoomBox>>>> = RefCell::new(HashMap::new());
+        static ROOMS: RefCell<HashMap<(usize, u64), Rc<Vec<RoomBox>>>> = RefCell::new(HashMap::new());
     }
-    let key = design as *const HomeDesign as usize;
+    // A home shown as its owner built it goes again, and another may stand where it was in memory: it goes by its number.
+    let key = match design {
+        House::Shipped(design) => (std::ptr::from_ref::<HomeDesign>(design) as usize, 0),
+        House::Shown(shown) => (0, shown.n),
+    };
     let reuse = humanity_core::reuse::enabled();
     if reuse {
         if let Some(r) = ROOMS.with(|m| m.borrow().get(&key).cloned()) {

@@ -1,6 +1,7 @@
 //! MY REAL ROOMS, SENT WHILE MY HOME IS OPEN TO EVERYBODY (docs/design/who-may-come-in.md, rung 3): when a copy of it is made,
 //! what is sent of it and what the server said. Whose home it is and what stands in it is engine/open_rooms.rs; what the
-//! server does with it is relay/home_copies.rs.
+//! server does with it is relay/home_copies.rs. And the copy of somebody else's open home, asked for ([`fetch`]), which
+//! engine/shown_home.rs shows.
 //!
 //! LOOKED AT ONCE A MINUTE, and sent only when it is not what was sent last: a home nobody changes is sent once. The copy is
 //! made, packed and sent on a thread of its own. Nothing of it is written to this computer's disk.
@@ -11,7 +12,7 @@ use std::time::{Duration, Instant};
 use humanity_systems::home_copy::HomeCopy;
 
 use crate::net::http::{self, Failed, RequestExt};
-use crate::relay::home_copies::{pack, MOST_PACKED, PATH};
+use crate::relay::home_copies::{pack, unpack, MOST_PACKED, PATH};
 
 /// How often the home is looked at. No shorter than the server lets one person send (`home_copies::SEND_EVERY_MS`).
 pub const EVERY: Duration = Duration::from_secs(60);
@@ -121,6 +122,15 @@ fn send(to: &To, packed: &[u8], last: Option<u64>) -> Went {
             Went::Not
         }
     }
+}
+
+/// The copy a server keeps of the open home `to.plot`, read. Err: why there is none to show, for the log. It is somebody else's, and
+/// so may the server be: nothing larger than a home may be is taken, and what comes is read by the copy's own rules.
+pub fn fetch(to: &To) -> Result<HomeCopy, String> {
+    let header = Some((crate::net::upload_auth::HEADER, to.token.as_str()));
+    let url = format!("{}{PATH}/{}", to.server, to.plot);
+    let packed = crate::gui::model_view::fetch_at_most(&url, header, MOST_PACKED, |n| format!("{n} bytes is more than a home may be"), |why| why)?;
+    unpack(&packed).map_err(|why| format!("{why:?}"))
 }
 
 #[cfg(test)]

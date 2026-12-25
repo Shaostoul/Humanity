@@ -36,6 +36,7 @@
 use glam::Vec3;
 
 use crate::home_structure::{storey_index, HomeStructure, STOREY_EPS};
+use crate::shown_home::House;
 use crate::ship_structure::{ShipMeshes, ShipStructure};
 use crate::storey_edits::CutAway;
 use humanity_core::words;
@@ -90,8 +91,12 @@ pub fn standing_bodies(ship: &ShipStructure) -> Vec<(Vec3, &HomeStructure)> {
         .collect();
     let view = crate::neighbours::neighbour_view(ship);
     for n in &view.neighbours {
-        let design: &'static crate::ship_structure::HomeDesign = n.design;
-        out.push((Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2), &design.body));
+        let body = match (&n.design, &ship.shown) {
+            (House::Shipped(design), _) => &design.body,
+            (House::Shown(_), Some(shown)) => &shown.design.body,
+            (House::Shown(_), None) => continue,
+        };
+        out.push((Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2), body));
     }
     out
 }

@@ -125,6 +125,7 @@ pub(crate) fn apply_open(state: &mut crate::engine::state::EngineState) {
 pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_json::Value {
     let mut v = probe_core(&state.gui_state, &state.door_panels);
     v["signs"] = crate::engine::home_sign::near_you(state).into();
+    v["shown_home"] = crate::engine::shown_home::probe_json(state);
     v
 }
 
@@ -254,7 +255,9 @@ fn mouths_json(ship: &humanity_ship::ship_structure::ShipStructure, doors: &[(hu
     use humanity_ship::ship_structure::CorridorAxis;
     let view = humanity_ship::neighbours::neighbour_view(ship);
     let tail_len = humanity_ship::door_panels::neighbour_panel_placements(ship).len();
-    let tail = &doors[doors.len().saturating_sub(tail_len)..];
+    // But for those inside a home shown (engine/shown_home.rs), which come after them.
+    let end = doors.len().saturating_sub(ship.shown.as_ref().map_or(0, |s| s.panels(ship).len()));
+    let tail = &doors[end.saturating_sub(tail_len)..end];
     let mut out: std::collections::BTreeMap<String, Vec<serde_json::Value>> =
         view.neighbours.iter().filter(|n| n.tube.is_some()).map(|n| (n.plot.id.clone(), Vec::new())).collect();
     for (plot, m) in view.mouths_by_plot(ship) {

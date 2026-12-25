@@ -840,6 +840,10 @@ pub struct ShipStructure {
     /// so opening one rebakes nothing.
     #[serde(skip)]
     pub open: OpenPlots,
+    /// The one home of somebody else that stands here as they built it, while they show it (shown_home.rs): put in place with the
+    /// homes round you (engine/surroundings.rs). Never saved, never in the hash.
+    #[serde(skip)]
+    pub shown: Option<std::sync::Arc<crate::shown_home::ShownHome>>,
     /// Where these metres are in the ring they are the floor of (`ring_plots`, which makes it from the
     /// plan each time; None for a ship made by hand, whose metres are its own).
     #[serde(skip)]

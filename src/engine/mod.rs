@@ -276,6 +276,8 @@ pub mod wake;
 /// Knocking at a home (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press, the messages.
 pub(crate) mod home_door;
 pub(crate) mod home_sign;
+/// The real rooms of the open home near you: its copy fetched, its furniture made ready and drawn.
+pub(crate) mod shown_home;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;
 /// Looking round a copy of a home, and back (the home showcase; what the person sees: gui/home_look.rs).

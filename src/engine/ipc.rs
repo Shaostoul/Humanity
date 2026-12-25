@@ -552,7 +552,7 @@ fn capture_waits(state: &EngineState) -> bool {
 fn capture_settled(state: &EngineState) -> bool {
     let Some(r) = state.gpu.as_ref().map(|g| &g.renderer) else { return true };
     // And for the homes round you when others are on their way (engine/surroundings.rs).
-    if state.surroundings.on_their_way() {
+    if state.surroundings.on_their_way() || state.shown_homes.on_its_way() {
         return false;
     }
     let taa = r.taa_settled() || !capture_waits_for_taa(r.taa_on(), humanity_core::reuse::enabled());
@@ -1596,6 +1596,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // down (engine/shared_room.rs), as its buttons ask for it. Permanent dev tooling.
     if let Some(what) = grab("shared_room") {
         state.gui_state.homes.shared_room = Some(what == "build");
+    }
+    // {"shown_home":"r0-34-0"}, or "" to take it away (2026-12-25): the home you stand in, but for its closed rooms, on that plot as
+    // an open home there is shown (engine/shown_home.rs), in any world. Permanent dev tooling.
+    if let Some(plot) = grab("shown_home") {
+        crate::engine::shown_home::show(state, &plot);
     }
     // {"dev_home":"own"} or "shared" (2026-12-23): in the Dev mode, which home stands on the plot, as the
     // Home page's two buttons ask for it (engine/own_home.rs). Permanent dev tooling.

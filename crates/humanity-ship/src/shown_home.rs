@@ -5,12 +5,39 @@
 //! EACH STANDS WHERE IT STANDS IN THEIR OWN GAME: laid from the same point, turned with the home in an odd row, by the rules
 //! that lay one's own (`ShipStructure::zone_rects`, `MachineHome::place`). Nothing here runs, holds or makes anything: it is to look at.
 
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Arc;
+
+use crate::door_panels::PanelPlacement;
 use crate::machines::{resolve_zone_rect, HouseholdMachines, MachineHome, PlacedMachine, ZoneRect};
 use crate::ship_structure::{design_fits_plot, HomeDesign, Plot, ShipStructure, HOME_POD_ZONE_ID, HOME_ZONE_ID};
+
+/// The house that stands on a neighbour's plot.
+#[derive(Debug, Clone)]
+pub enum House {
+    /// One of its kind's shipped designs, the one its plot was dealt.
+    Shipped(&'static HomeDesign),
+    /// Its owner's own.
+    Shown(Arc<ShownHome>),
+}
+
+impl std::ops::Deref for House {
+    type Target = HomeDesign;
+    fn deref(&self) -> &HomeDesign {
+        match self {
+            House::Shipped(d) => d,
+            House::Shown(s) => &s.design,
+        }
+    }
+}
+
+/// Numbers each home shown in this run, so that what is worked out of one is never taken for another's.
+static NEXT: AtomicU64 = AtomicU64::new(1);
 
 /// A home as it stands on a plot that is somebody else's.
 #[derive(Debug, Clone)]
 pub struct ShownHome {
+    pub n: u64,
     pub plot: String,
     /// The house as it stands there: turned half round in an odd row.
     pub design: HomeDesign,
@@ -45,7 +72,18 @@ impl ShownHome {
             Some(Shown { kind: i.machine, placed })
         };
         let furniture = theirs.all_instances().into_iter().filter(|i| stands(&i.zone)).filter_map(place).collect();
-        Some(ShownHome { plot: plot.id.clone(), design, furniture })
+        Some(ShownHome { n: NEXT.fetch_add(1, Ordering::Relaxed), plot: plot.id.clone(), design, furniture })
+    }
+
+    /// The home shown on `plot` of `ship`, if one is.
+    pub fn at<'a>(ship: &'a ShipStructure, plot: &str) -> Option<&'a Arc<ShownHome>> {
+        ship.shown.as_ref().filter(|s| s.plot == plot)
+    }
+
+    /// The doors and windows inside it, where they are on the ship: a visitor uses them as they use their own.
+    pub fn panels(&self, ship: &ShipStructure) -> Vec<PanelPlacement> {
+        let Some(plot) = ship.plots.iter().find(|p| p.id == self.plot) else { return Vec::new() };
+        crate::door_panels::panels_at(&self.design.body, plot.origin.into())
     }
 }
 
@@ -87,7 +125,7 @@ mod tests {
     fn a_shown_home_s_furniture_stands_where_its_owner_has_it() {
         let ship_at = |plot: &str| ShipStructure::load_and_assemble_shipped(&data(), Some(plot)).expect("the shipped ship assembles");
         let mine = MachineHome::load(&data().join("machines/home.ron")).expect("the household's machines");
-        let visitor = ship_at("r0-34-0");
+        let visitor = ship_at("r0-30-0");
         for plot in ["r0-32-0", "r0-33-0"] {
             let owner = ship_at(plot);
             let (own, design) = (owner.zone_rects(), owner.home_design().expect("the owner's home"));
@@ -111,10 +149,43 @@ mod tests {
         }
     }
 
+    /// THE HOUSE ITSELF STANDS THERE, in place of the plain one of its kind: its walls to the eye and to a body, and its doors, after every
+    /// other door aboard, so that none of those changes its place in the list. Shown no longer, the plain one stands again.
+    #[test]
+    fn a_shown_home_stands_in_place_of_the_plain_one() {
+        use crate::door_panels::ship_panel_placements;
+        use crate::neighbours::neighbour_view;
+        use crate::wall_collision::ship_wall_segments;
+        let mine = MachineHome::load(&data().join("machines/home.ron")).expect("the household's machines");
+        for plot in ["r0-32-0", "r0-33-0"] {
+            let mut ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-30-0")).expect("the shipped ship assembles");
+            ship.open.plots.insert(plot.into());
+            let stands = |ship: &ShipStructure| {
+                let view = neighbour_view(ship);
+                (view.on_plot(plot).expect("it stands").design.body.walls.len(), view.meshes().material_walls.iter().map(|w| w.0.len()).sum::<usize>())
+            };
+            let (plain, doors, solid) = (stands(&ship), ship_panel_placements(&ship), ship_wall_segments(&ship).len());
+            // Theirs has one wall inside it less, one with a doorway.
+            let mut design = HomeDesign::built_in(&ship.plots.iter().find(|p| p.id == plot).unwrap().kind).expect("a home's kind");
+            let taken = design.body.walls.iter().position(|w| w.openings.len() == 1).expect("a wall with one doorway");
+            design.body.walls.remove(taken);
+            let shown = ShownHome::on(&ship, plot, &design, HouseholdMachines::default(), &mine).expect("a home that fits");
+            ship.shown = Some(Arc::new(shown));
+            let theirs = stands(&ship);
+            assert_eq!(theirs.0, design.body.walls.len(), "{plot}: the walls they have");
+            assert!(theirs.1 != plain.1 && ship_wall_segments(&ship).len() < solid, "{plot}: to the eye and to a body");
+            let now = ship_panel_placements(&ship);
+            assert_eq!(now.len(), doors.len() + crate::door_panels::panel_placements(&design.body).len(), "{plot}: and their doors");
+            assert!(doors.iter().zip(&now).all(|(a, b)| a.center == b.center), "{plot}: after every other");
+            ship.shown = None;
+            assert_eq!(stands(&ship), plain, "{plot}: shown no longer");
+        }
+    }
+
     /// A house larger than its plot is not shown, nor one on a plot the ship does not have.
     #[test]
     fn a_home_that_does_not_fit_is_not_shown() {
-        let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-34-0")).expect("the shipped ship assembles");
+        let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-30-0")).expect("the shipped ship assembles");
         let mine = MachineHome::load(&data().join("machines/home.ron")).expect("the household's machines");
         let mut design = HomeDesign::built_in("homestead").expect("the homestead");
         let on = |design: &HomeDesign, plot: &str| ShownHome::on(&ship, plot, design, HouseholdMachines::default(), &mine).is_some();
