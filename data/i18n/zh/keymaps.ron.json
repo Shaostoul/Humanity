@@ -11,6 +11,8 @@
     "action/Interact / talk / pin info card": "互动 / 交谈 / 固定信息卡",
     "keys/{interact} (look at a target)": "{interact}（看着目标）",
     "action/Swing tool / attack": "挥动工具 / 攻击",
+    "action/Put down what is in your hand / pick it up again": "放下手里的东西 / 再捡起来",
+    "keys/{drop_thing} (hold) / {drop_thing}": "{drop_thing}（按住）/ {drop_thing}",
     "action/Inventory": "物品栏",
     "action/Light on / off": "开灯 / 关灯",
     "action/Back to where you were, from a copy of a home you look around": "从你参观的家的副本，回到你原来的地方",

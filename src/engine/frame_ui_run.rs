@@ -355,6 +355,11 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             hud::draw_npc_talk_card(ctx, &state.theme, &mut state.gui_state);
         }
 
+        // The card of another person: what one can give them, and trading with them (engine/giving.rs).
+        if state.gui_state.shell.active_page == GuiPage::None && state.gui_state.world.giving.person.is_some() {
+            crate::gui::pages::person_card::draw(ctx, &state.theme, &mut state.gui_state);
+        }
+
         // A kept identity offered back at start (widgets/identity_restore.rs), before the passphrase
         // window its Restore opens.
         crate::gui::widgets::identity_restore::draw(ctx, &state.theme, &mut state.gui_state);

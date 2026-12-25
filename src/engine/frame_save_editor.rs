@@ -19,15 +19,17 @@ pub(crate) fn run(state: &mut EngineState) {
     // to every 2 minutes; robust to any exit path (in-app quit, crash)
     // where the graceful close-save would not fire. The character's own
     // home goes in as it stands (engine/own_home.rs).
-    if crate::save_load::periodic_save_due(120) {
+    // And at once when something was given or taken in a server's world (engine/giving.rs).
+    if crate::save_load::periodic_save_due(120) || state.giving.wants_save(state.clock.elapsed_s) {
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);
-        crate::save_load::save_active_home(
+        let saved = crate::save_load::save_active_home(
             &mut state.game_world.world,
             &state.gui_state.build.placed_items,
             &state.data_store,
             !state.gui_state.prefs.settings.fresh_world_each_launch,
             state.gui_state.world.own_home.as_ref(),
         );
+        state.giving.on_saved(saved, state.clock.elapsed_s);
     }
     // Ship-structure autosave (v0.791): build edits used to persist
     // ONLY through the explicit Save button; this + the close flush
@@ -509,7 +511,8 @@ pub(crate) fn run(state: &mut EngineState) {
         )>() {
             n.0 = cname.clone();
             *a = app.clone();
-            *o = outfit.clone();
+            humanity_core::cosmetics::change_looks(o, &outfit);
+            state.gui_state.player.outfit = o.clone();
             break;
         }
         crate::engine::own_home::refresh_own_home(&mut state.gui_state);

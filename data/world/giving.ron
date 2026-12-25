@@ -1,0 +1,32 @@
+// Putting a thing down so that somebody else can have it, picking one up, and holding one out to somebody (docs/design/game-modes.md, section 7.6).
+//
+// Your game reads this file, and a server reads its own: how long a thing lies there, how many lie about and how far
+// somebody can reach are then the server's.
+(
+    // How long the key is held before the thing leaves your hand, in seconds: so that no slip of the finger drops it.
+    hold_s: 0.5,
+    // How far ahead of your feet it is put down, in metres. A wall keeps it on your side.
+    ahead_m: 0.5,
+    // How far from your eyes you can pick one up, in metres, and how directly you must face it: the cosine of the widest
+    // angle between where you look and the thing (0.7 is about 45 degrees).
+    reach_m: 3.0,
+    facing_cos: 0.7,
+    // A tap on the same key picks up again what you dropped last, for this many seconds.
+    again_s: 60.0,
+    // What nobody picks up is brought to its owner's storage after this many minutes.
+    lies_minutes: 10.0,
+    // What you hold out to somebody is back with you after this many seconds, if they have not taken it.
+    offer_s: 60.0,
+    // Where people can be hurt: what somebody who is down had in their hands can be borrowed until the attack is over. With no attack
+    // on, for so many minutes.
+    lend_minutes: 10.0,
+    // The most things of one person's that lie about at once, and of everybody's on a server. One more sends the oldest home.
+    most_own: 20,
+    most_all: 200,
+    // The most one person can put down in a day on a server.
+    most_a_day: 300,
+    // How many days a server remembers what you put down and picked up, so that a game whose older save was put back can put
+    // itself right. What came to you is remembered until your game has saved it, however long you are away. It is remembered
+    // for each person by themselves, never who gave it to whom.
+    remember_days: 14,
+)

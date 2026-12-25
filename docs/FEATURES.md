@@ -6600,6 +6600,21 @@ player. On a Combat server it takes health, friend or not; on a Peaceful one it 
 server judges reach, speed and walls. Nobody can be hurt at a home, whosever it is, nor for ten seconds after they come in,
 come back or wake up; and whoever cannot be hurt hurts nobody. Nothing comes through from somebody you have blocked. Data: `data/combat/people.ron`; code: `crates/humanity-systems/src/people_blows.rs`,
 `src/engine/people_blows.rs`, `src/relay/handlers/attacks.rs`.
+**Put a thing down for somebody (2026-12-23, game-modes.md 7.6):** hold T to put down what is in your hand, or press Drop at a stack on
+the backpack's page. Anybody who comes up to it can pick it up with E, and reads first how worn and how good it is and who
+put it down. A tap on T within a minute takes it back. What nobody picks up is in your home storage after ten minutes, and nothing is
+lost if the line is cut or the game stops. On a server everybody sees it, and one person gets it. Data: `data/world/giving.ron`; code:
+`crates/humanity-systems/src/giving.rs`, `src/engine/giving.rs`, `src/relay/handlers/lying.rs`, `src/relay/storage/lying.rs`.
+**Hold a thing out to somebody (2026-12-23, game-modes.md 7.6):** in a shared world, face a person and press E. Their card lists what you
+carry, with Give at each thing. They read on their screen what it is, how worn and from whom, and take it with E or
+tap T for no thanks. Not taken within a minute, it is back in your backpack. Only the two of you hear of it, and it follows who may
+hold something out to them (friends, until they choose otherwise). Code: `src/gui/pages/person_card.rs` and the files above.
+**Borrow what a downed player held (2026-12-23, game-modes.md 7.7):** on a Combat server, what somebody had in their hands when they went down
+lies where they fell, and anybody can press E and use it: a weapon, a tool, a shield. It is never theirs to keep. It is back in its owner's hand
+when the attack is over, after ten minutes when none is on, or as soon as the borrower goes down, leaves or lets go of it. Both are
+told. Data: `data/world/giving.ron`; code: `src/engine/lending.rs`, `src/relay/handlers/lending.rs`.
+**A tool stays as worn as it is (2026-12-23):** taking a tool into the hand and putting it back no longer makes it new, and keeps its
+grade.
 **Peaceful or Combat (2026-12-23, docs/design/game-modes.md section 7):** whether a fight can hurt people. Settings >
 Gameplay for your own world, and one setting for everybody on a server (Server Settings, Gameplay rules, above the presets),
 which its card says before anybody joins. In Peaceful, the one to start with, blows are felt and take nothing: too many and

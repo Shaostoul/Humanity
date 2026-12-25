@@ -156,14 +156,14 @@ fn chords_need_their_modifiers_and_lone_keys_do_not() {
     assert_eq!(kb.actions_for("KeyD", shift, true), vec![GameAction::MoveRight], "no chord: the key alone");
 }
 
-/// THE REBIND TEST: after binding Inventory to T the map answers T and stops answering I.
+/// THE REBIND TEST: after binding Inventory to N (a key nothing has) the map answers N and stops answering I.
 #[test]
 fn a_change_moves_what_the_key_does() {
     let mut kb = Keybinds::default();
-    assert_eq!(kb.try_bind(GameAction::Inventory, false, "KeyT"), BindOutcome::Bound);
-    assert!(kb.is(GameAction::Inventory, "KeyT"), "new bind must resolve");
+    assert_eq!(kb.try_bind(GameAction::Inventory, false, "KeyN"), BindOutcome::Bound);
+    assert!(kb.is(GameAction::Inventory, "KeyN"), "new bind must resolve");
     assert!(!kb.is(GameAction::Inventory, "KeyI"), "old default must stop resolving");
-    assert_eq!(kb.actions_for("KeyT", Mods::NONE, true), vec![GameAction::Inventory]);
+    assert_eq!(kb.actions_for("KeyN", Mods::NONE, true), vec![GameAction::Inventory]);
     assert!(kb.actions_for("KeyI", Mods::NONE, true).is_empty());
 }
 
