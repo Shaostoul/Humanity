@@ -381,7 +381,7 @@ fn a_home_one_player_posts_is_walked_through_by_another() {
     assert_eq!(got.to_bytes(), copy.clone().called("The blue house").to_bytes(), "the same home, by the name Ann gave it");
 
     // For members only: Ben is one, a visitor without an account is not.
-    crate::relay::files::visibility_core(&r.state.db, r.dirs.folders(), 1, &ann.profile.profile_public_key, "members").unwrap();
+    let _ = crate::relay::files::visibility_core(&r.state.db, r.dirs.folders(), 1, &ann.profile.profile_public_key, "members").unwrap();
     let item = shown(1);
     assert!(walk(&mut ben, &item).is_ok(), "a member walks through it");
     let mut visitor = GuiState::default();

@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2593 Rust files (1,149,875 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,128 lines) under `web/`.
+2593 Rust files (1,149,890 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,128 lines) under `web/`.
 
 ## Folders
 
@@ -575,7 +575,7 @@
 - `harm.rs` (110): PEACEFUL OR COMBAT: what a blow does (2026-12-23; docs/design/game-modes.md, "Peaceful and Combat"). Main items: Harm, on_a_person, SETTING, KEY, SPENT.
 - `hauler.rs` (227): A HOME'S SHARE OF THE SHIP'S HAULER (docs/design/ore-to-parts.md section 4.5, 2026-12-22). Main items: Hauler, Load, Share, Shown, register, share, set_share, ask_for (+5 more).
 - `hit_feel.rs` (404): HOW A HIT FEELS (alien invasions, 2026-12-23; docs/design/alien-invasions.md, section 14): what a blow does to the picture, to the bodies and to the ear, worked out from the hits the game already k... Main items: Size, What, SizeRow, EventRow, HitFeel, Hit, Heard, Mark (+6 more).
-- `home_copy.rs` (393): A COPY OF A HOME, TO SHOW TO OTHERS (the home showcase, docs/design/home-showcase.md). Main items: HomeCopy, ShownCrop, Refused, ENDING, MOST_BYTES, MOST_MACHINES, LARGEST_NUMBER, LONGEST_NAME.
+- `home_copy.rs` (392): A COPY OF A HOME, TO SHOW TO OTHERS (the home showcase, docs/design/home-showcase.md). Main items: HomeCopy, ShownCrop, Refused, ENDING, MOST_BYTES, MOST_MACHINES, LARGEST_NUMBER, LONGEST_NAME.
 - `hydrology.rs` (467): Hydrological system -- water cycle simulation. Main items: WaterBodyType, WaterBody, HydrologySystem.
 - `illness.rs` (604): Illness: what an illness does to the body's water, and what helps (BUG-162, 2026-10-05). Main items: Mode, Shares, Illness, DrinksWhileIll, Illnesses, duration_words, mode_hint, MODE_KEY (+1 more).
 - `intake.rs` (141): The intake ledger (2026-11-20, engine piece P3 of docs/design/quest-chains.md, sections 2.10 and 4.2): what the body took in over the last game day, hour by hour. Main items: Intake, IntakeHour, IntakeLedger, hour_of, WINDOW_H.
@@ -703,7 +703,7 @@
 
 ## crates/humanity-systems/src/home_copy/
 
-- `shut.rs` (99): ROOMS LEFT OUT OF A COPY. Main items: rooms_to_shut.
+- `shut.rs` (102): ROOMS LEFT OUT OF A COPY. Main items: rooms_to_shut.
 - `words.rs` (113): THE GAME'S OWN WORDS, for a copy of a home (home_copy.rs): every name a home's data may hold, read from the files the app is built with.
 - tests: `tests.rs`
 

@@ -92,7 +92,8 @@ A home's guests ("who may come in", planned by the homestead session) need the s
 built from a list of what may go in. `HomeCopy` is that copy for both, so there is never a second format.
 
 - **Shut rooms** are built (`HomeCopy::but_for`): a shut room's door is there, and its walls inside, furniture, machines and
-  plants are not in the copy at all.
+  plants are not in the copy at all. Nothing left in it speaks of them either: a cable, a pipe, a plant or a place for a
+  piece goes with the machine it belongs to, even where that machine has a name of the game's own.
 - **The animals** are the ones every homestead starts with, standing where the home has a place for them. How many the
   owner has left is not in the copy: it would tell strangers which of them died.
 

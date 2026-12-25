@@ -200,7 +200,8 @@ impl HomeCopy {
             z.room_type = z.room_type.take().filter(|t| words::known(t));
             tidy_finish(&mut z.finish);
         }
-        let room = |r: &mut String| *r = rooms.now(r).unwrap_or_default();
+        // (The rooms of the hangar below are the ship's: no zone of the house has them.)
+        let room = |r: &mut String| *r = rooms.now(r).or_else(|| Some(r.clone()).filter(|r| words::known(r))).unwrap_or_default();
         self.machines.instances.iter_mut().for_each(|m| room(&mut m.room));
         self.machines.arrays.iter_mut().for_each(|a| room(&mut a.room));
         self.machines.screen_walls.iter_mut().for_each(|w| room(&mut w.room));
@@ -338,17 +339,15 @@ impl Names {
         name
     }
 
-    /// What the thing once called `id` is called now: a thing of the copy, one of a numbered row, or a word of the game's own
-    /// (a tower's design, one of the ship's machines). None: it is not there.
+    /// What the thing once called `id` is called now: a thing of the copy, or one of a numbered row. None: it is not there, and
+    /// nothing may speak of it, not even by a name of the game's own: that would tell what stands in a room left out.
     fn now(&self, id: &str) -> Option<String> {
         if let Some(name) = self.now.get(id) {
             return Some(name.clone());
         }
-        let in_row = id.rsplit_once('_').filter(|(row, n)| self.groups.contains(*row) && !n.is_empty() && n.len() < 5 && n.bytes().all(|b| b.is_ascii_digit()));
-        match in_row {
-            Some((row, n)) => self.now.get(row).map(|row| format!("{row}_{n}")),
-            None => Some(id.to_string()).filter(|id| !id.is_empty() && words::known(id)),
-        }
+        let (row, n) = id.rsplit_once('_')?;
+        let numbered = self.groups.contains(row) && (1..5).contains(&n.len()) && n.bytes().all(|b| b.is_ascii_digit());
+        self.now.get(row).filter(|_| numbered).map(|row| format!("{row}_{n}"))
     }
 }
 

@@ -72,6 +72,9 @@ pub(super) fn leave_out(design: &mut HomeDesign, machines: &mut HouseholdMachine
     // A line's end goes with its machine or its meeting point (`HomeCopy::tidy_machines`).
     machines.conduit_nodes.retain(|n| !inside(local(frame, n.pos)));
 
+    // Where a piece would stand in there is not told either.
+    design.spots.retain(|s| !named(&s.room));
+
     let body = &mut design.body;
     body.lights.retain(|l| !inside(point(l.pos)));
     body.structures.retain(|s| !inside(point(s.pos)));
