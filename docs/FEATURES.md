@@ -3425,6 +3425,14 @@ Immediate-mode UI with theme.ron, 13 reusable widgets, 20+ pages.
 13 widgets: badge, detail_row, search_bar, sidebar_nav, category_filter, stat_card, button, data_table, icons, item_list, modal, row, toolbar.
 - Native: `src/gui/widgets/` (button.rs, data_table.rs, icons.rs, item_list.rs, modal.rs, row.rs, search_bar.rs, stat_display.rs, toolbar.rs, mod.rs)
 
+### Every page's guide, on the page (2026-12-24)
+
+A page's guide stands beside it: in the empty strip right of a one-column page, or down the right side of a page
+with things side by side. Where there is no room it starts folded. A folded guide leaves a "Guide" tab at the
+page's right edge, in a strip of its own, which opens it again; each page remembers which. The words are
+`data/help/topics.json`, the sizes `data/help/page_guides.json`. Code: `src/gui/widgets/page_guide.rs`,
+`web/shared/page-guide.js`. Design: `docs/design/page-guides.md`.
+
 ### The Theme page (2026-12-23)
 How the whole app looks, in one place (docs/design/theme-page.md, src/gui/pages/theme_page/), in the
 System corner beside Settings, with a button at the top of Settings. Eleven parts: Buttons and sizes,
@@ -5191,6 +5199,13 @@ Two more things a wall screen can show, both chosen from the data file alone. `w
 - Native: `src/engine/screens/live.rs` (`LiveProvider`, `letterbox_rect`, `letterbox_into`), `src/engine/screens/camera.rs` (`CameraProvider`, `pick_due`, `camera_from_pose`, `EngineWorld`), `src/gui/screen_surface.rs` (`WorldRender`, `WorldRenderState`, `surface_format`, `new_with_format`), `src/engine/screens.rs` (`camera_posts_from`, the scheduler in `frame_surfaces`), `src/engine/ipc.rs` (`render_view_onto`, `ViewPasses`, the status merge), `crates/humanity-ship/src/machines.rs` (`MachineDef.camera`, `CameraPose`, `PlacedMachine::camera_pose`)
 - Web: none by design (the screens live in the 3D world the native renderer draws).
 - Data: `data/machines/home.ron`, `data/machines/home_solo.ron` (`camera_post`)
+
+### The ship's cameras (2026-12-23)
+Three cameras stand in the ship's public places: `camera_square`, a 14 m mast over the town square's floor map, `camera_fountain` at eye height by the town hall's main door, and `camera_mess_hall` over the Commons' kitchen, each with a small red lamp that says it films. A 100-inch screen on the town hall's wall shows the square from the mast, and any screen can show any of them: its cog's "A camera" lists the ship's by name, then the household's own posts. A test holds every one of them to public places, with nobody in a garden more than 12 of the picture's 360 lines tall. From more than about 250 m away the picture still lacks people and more ("What a camera far away needs" in the design). The square's fountain (its basin, nozzle and measuring rod; `docs/design/home-grid.md` 11.9) stands where that camera sees its water lean to spinward. Not seen in the game yet when written.
+- Native: `src/gui/pages/screen_settings.rs` (`cameras`, `camera_name`), `src/engine/screens/camera.rs`
+- Web: none by design (the screens live in the 3D world the native renderer draws).
+- Data: `data/machines/ship.ron` ("THE SHIP'S CAMERAS"), `data/machines/catalog.ron` (`camera_mast`, `camera_small`, `camera_post`), `data/lighting/light_types.ron` (`camera_lamp`), `data/ship/shared_places.ron`, `data/i18n/en.json` (`ship_cameras.*`)
+- Docs: `docs/design/in-world-screens.md` ("The ship's cameras")
 
 ### A live screen names its own wall, and a test publisher to prove it (2026-09-18)
 `live::live_status(server, stream, last_error)` is one pure decision returning both the words and whether to connect, so a `watch:` screen with no server set says "No server set" and where to set one and opens NO socket (it used to compose a host-less URL and retry "No host name in the URL" forever, which the operator photographed in the screens den), a name nobody is publishing says "Stream offline / No one is streaming as ... Trying again shortly.", and a real socket failure keeps its reason; the case is chosen on `net::live_viewer::EndReason` rather than by matching English. Two defects the new rig caught and fixed: a stopped publisher left every viewer hanging on a dead broadcast channel (teardown now sends a zero-length sentinel frame and `viewer_loop` closes on it), and a memoized status page could not be searched by the dev IPC's `find` (it now runs when `core.find_pending()`). `scripts/live-publish.js` publishes a moving test pattern to a LOCAL relay (it refuses a non-loopback server without `--allow-remote`), authenticating exactly as the native publisher does and claiming its stream name through the ordinary identify challenge; `scripts/verify-live-screen.js` starts its own relay, publishes, and proves the wall live (99.4% of pixels changed in a second against a 0.00% static control), then proves both messages, with the no-socket claim read out of the log rather than taken on trust.

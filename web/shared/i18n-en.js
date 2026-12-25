@@ -17868,13 +17868,15 @@ window.HOS_I18N_EN = {
     "show_page_hint": "This screen always shows one of the app's pages, the same page you open from the top bar.",
     "no_source": "No source named \"{{source}}\"",
     "not_wired": "{{kind}} source \"{{source}}\" is not wired yet",
+    "own_cameras": "Your own cameras",
     "page_hint": "Chooses which page this screen shows.",
     "page_item_hint": "Shows this page on the screen.",
+    "ships_cameras": "The ship's cameras",
     "show_camera": "A camera",
-    "show_camera_hint": "This screen always shows what one of your camera posts sees.",
+    "show_camera_hint": "This screen always shows what one camera sees: one of the ship's, or a camera post you placed.",
     "no_camera": "Place a camera post first (Displays, in the build menu).",
-    "camera_hint": "Chooses which camera post this screen shows.",
-    "camera_item_hint": "Shows what this camera post sees.",
+    "camera_hint": "Chooses which camera this screen shows.",
+    "camera_item_hint": "Shows what this camera sees.",
     "show_other": "It shows something else now ({{source}}). Choose a page or a camera to change it.",
     "close_hint": "Closes this panel. Your changes are kept; Save home in the build menu writes them to your home file."
   },
@@ -19194,6 +19196,11 @@ window.HOS_I18N_EN = {
       "good": "Good",
       "watch": "Watch"
     }
+  },
+  "ship_cameras": {
+    "camera_fountain": "The fountain on the town square",
+    "camera_mess_hall": "The mess hall's kitchen",
+    "camera_square": "The town square, from above"
   },
   "ship_gen": {
     "kinds": {
@@ -21712,6 +21719,13 @@ window.HOS_I18N_EN = {
     "successor_line": "Successor: {{name}}",
     "title": "Ownership",
     "waiting": "Sent. Waiting for the server to check it..."
+  },
+  "page_guide": {
+    "fold": "Fold",
+    "fold_hint": "Folds this guide to a tab at the page's edge.",
+    "label": "Guide to this page",
+    "tab": "Guide",
+    "tab_hint": "Opens the guide to this page."
   },
   "page_meta": {
     "image_alt": "HumanityOS: software to unite humanity in peaceful harmony.",

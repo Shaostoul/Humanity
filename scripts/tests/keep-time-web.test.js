@@ -13,7 +13,7 @@
 //
 // Run: node --test scripts/tests/keep-time-web.test.js (in `just rig-tests`). HOS_WEB_DIR points it
 // at another copy of web/. Seen red 2026-12-24, one break at a time: a room's own time passed over (1);
-// a change from ten years to forever read as shorter, and one from forever as longer (1); a time said in
+// going from forever to ten years not read as shorter (1); a time said in
 // its smallest unit (1 and 2); an empty box read as forever, a change not told (2); the chat not
 // listening (4).
 
