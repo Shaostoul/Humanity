@@ -15,7 +15,7 @@
 use egui::{Color32, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use humanity_core::i18n::{t, tf};
 
-use super::{games, own_tools, programs, Act, AppsState, Picked, Section, SortBy, View};
+use super::{games, own_game, own_tools, programs, Act, AppsState, Picked, Section, SortBy, View};
 use crate::games::{Game, Store};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::shelf::{self, Layout};
@@ -192,7 +192,9 @@ pub(super) fn chips(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &mut Vie
             view.section = None;
         }
         for s in Section::ALL {
-            if chip(ui, theme, &format!("{} {}", s.words(), count(state, s)), view.section == Some(s), Some(colours(theme, s)), s.tip()) {
+            // The parts' colours are the Grid's: in the List the headings have colours of their own.
+            let colour = (view.shown_as == Layout::Grid).then(|| colours(theme, s));
+            if chip(ui, theme, &format!("{} {}", s.words(), count(state, s)), view.section == Some(s), colour, s.tip()) {
                 view.section = if view.section == Some(s) { None } else { Some(s) };
             }
         }
@@ -540,6 +542,7 @@ fn tools_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
 /// The Open button of one of HumanityOS's own tools.
 fn open_button(ui: &mut Ui, theme: &Theme, tool: &own_tools::OwnTool, size: widgets::ButtonSize, acts: &mut Vec<Act>) {
     match tool.gui_page() {
+        Some(_) if tool.is_the_game() => own_game::play_button(ui, theme, size, acts),
         Some(page) => {
             if widgets::Button::primary(t("settings.data.open")).size(size).tooltip(t("apps_shelf.tool_open_hint")).show(ui, theme) {
                 acts.push(Act::OpenPage(page));
@@ -568,9 +571,14 @@ fn tool_tile(ui: &mut Ui, theme: &Theme, page: &AppsState, i: usize, width: f32,
 }
 
 /// One of HumanityOS's own tools' plain cover: its name, and its page's own icon where the large
-/// first letter would be (the letter, when its page has no icon).
+/// first letter would be (the letter, when its page has no icon). One with a picture (the game) wears
+/// that under its name's band.
 pub(super) fn paint_tool_cover(painter: &egui::Painter, theme: &Theme, rect: Rect, tool: &own_tools::OwnTool, title_size: f32, radius: f32) {
-    match tool.gui_page().and_then(icons::nav_icon) {
+    if let Some(picture) = tool.picture_path().and_then(|p| crate::gui::widgets::thumbnails::get(painter.ctx(), &p, rect.width())) {
+        cover_tile::paint_named_picture(painter, theme, rect, picture, &tool.name, title_size, radius);
+        return;
+    }
+    match tool.mark() {
         Some(icon) => {
             cover_tile::paint_cover_without_letter(painter, theme, rect, &tool.name, &tool.page, title_size, radius);
             let side = (rect.height() * 0.34).round();

@@ -19,6 +19,7 @@ use egui::{Id, Rect, Sense, Stroke, Ui, Vec2};
 use humanity_core::i18n::{t, tf};
 
 use super::icons;
+use super::tint_section::{self, Tint};
 use crate::gui::theme::Theme;
 
 /// One heading and how many rows are under it.
@@ -32,6 +33,9 @@ pub struct Group<'a> {
     pub folds: bool,
     /// Said in place of the rows when there are none.
     pub empty: &'a str,
+    /// Its colour: the heading's ground and a bar at its left, and a thin line beside its rows. None:
+    /// the theme's own greys.
+    pub tint: Option<Tint>,
 }
 
 /// What a press did. Groups and rows by their place.
@@ -122,6 +126,12 @@ pub fn show(
                 ui.painter().galley(egui::pos2(r.left() + theme.spacing_md, r.center().y - words.size().y / 2.0), words, theme.text_muted());
                 continue;
             }
+            // The rows' own line: which heading they are under, told quietly.
+            if let Some(tint) = group.tint {
+                let whole = at(first, group.rows as f32 * row);
+                let line = Rect::from_min_size(whole.min, Vec2::new(theme.spacing_xs / 2.0, whole.height()));
+                ui.painter().rect_filled(line, 0.0, tint_section::edge(theme, tint).gamma_multiply(0.45));
+            }
             // The rows between the view's edges.
             let from = ((view.min.y - first) / row).floor().max(0.0) as usize;
             let to = (((view.max.y - first) / row).ceil().max(0.0) as usize).min(group.rows);
@@ -179,7 +189,15 @@ pub fn show(
             // Its ground hides the rows that pass under it.
             ui.painter().rect_filled(rect, 0.0, theme.bg_card());
             let bar = rect.shrink2(Vec2::new(0.0, theme.spacing_xs / 2.0));
-            ui.painter().rect(bar, radius, theme.bg_secondary(), Stroke::new(1.0_f32, if resp.hovered() || resp.has_focus() { theme.accent() } else { theme.border() }), egui::StrokeKind::Inside);
+            let (fill, edge) = group.tint.map_or((theme.bg_secondary(), theme.text_muted()), |tint| (tint_section::color(theme, tint), tint_section::edge(theme, tint)));
+            let border = match (resp.hovered() || resp.has_focus(), group.tint) {
+                (true, _) => theme.accent(),
+                (_, Some(_)) => edge.gamma_multiply(0.45),
+                _ => theme.border(),
+            };
+            ui.painter().rect(bar, radius, fill, Stroke::new(1.0_f32, border), egui::StrokeKind::Inside);
+            let left = Rect::from_min_size(bar.min, Vec2::new(theme.spacing_xs, bar.height()));
+            ui.painter().rect_filled(left, egui::CornerRadius { ne: 0, se: 0, ..radius }, edge);
             let side = theme.font_size_small;
             let mark = Rect::from_center_size(egui::pos2(bar.left() + theme.spacing_md + side / 2.0, bar.center().y), Vec2::splat(side));
             if !group.folds {
@@ -227,7 +245,7 @@ mod tests {
     use super::*;
 
     fn group(rows: usize, open: bool) -> Group<'static> {
-        Group { title: "", rows, open, folds: true, empty: "" }
+        Group { title: "", rows, open, folds: true, empty: "", tint: None }
     }
 
     /// EVERY HEADING IS IN SIGHT AT EVERY SCROLL, in order and never over another: three groups of

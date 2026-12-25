@@ -13,8 +13,9 @@
 //!   (the dated findings 2026-10-13-game-stores-and-a-games-library.md and
 //!   2026-10-19-games-page-art-stats-and-links.md). Epic's covers can be fetched from Epic's
 //!   servers, only when the person turns that on (apps/covers.rs).
-//! - GREEN, HumanityOS tools (apps/own_tools.rs): the app's own pages a person uses (Maps, Tasks,
-//!   Crafting...), from data/gui/humanityos_tools.json, each opening its page here.
+//! - GREEN, HumanityOS tools (apps/own_tools.rs): the game first (its details: apps/own_game.rs),
+//!   then the app's own pages a person uses (Maps, Tasks, Crafting...), from
+//!   data/gui/humanityos_tools.json, each opening its page here.
 //! - BLUE, Other programs (apps/programs.rs): the free programs of the external catalog
 //!   (data/external/catalog.json, "software"): which are installed (Windows' records, the Start
 //!   menu's shortcuts and Steam's, read only), Launch, Show in folder, and Install through winget
@@ -77,6 +78,7 @@ mod entry_detail;
 mod game_detail;
 pub mod games;
 mod library;
+mod own_game;
 pub mod own_tools;
 pub mod programs;
 
@@ -302,6 +304,8 @@ pub struct AppsState {
     pub programs: programs::ProgramsPart,
     /// HumanityOS's own tools, read from data/gui/humanityos_tools.json at startup.
     pub own_tools: Vec<own_tools::OwnTool>,
+    /// How much of the disk HumanityOS takes, for the game's details.
+    pub own_size: own_game::OwnSize,
     /// Epic's covers, fetched only when the person turns that on.
     pub covers: covers::EpicCovers,
     /// This computer, for the List's right column.
@@ -377,6 +381,8 @@ pub(crate) enum Act {
     CancelInstall,
     /// One of HumanityOS's own tools: go to its page.
     OpenPage(GuiPage),
+    /// The game's Play: into the world, as Enter the world does.
+    EnterWorld,
     /// Launch, for another app Windows lists.
     StartApp(String),
     /// The List's one column: back from the details, or from this computer.
@@ -423,6 +429,7 @@ fn apply(ctx: &egui::Context, state: &mut GuiState, act: Act) {
         Act::Agree(i) => programs::agree(state, i),
         Act::CancelInstall => programs::cancel_install(state),
         Act::OpenPage(page) => state.go(page, crate::gui::How::From),
+        Act::EnterWorld => crate::gui::pages::avatar::enter_world(state, false),
         Act::StartApp(id) => programs::launch_listed(state, &id),
         Act::BackToList => {
             state.tools.apps.selected = None;
@@ -491,6 +498,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     programs::poll(ctx, state);
     computer::poll(ctx, state);
     programs::poll_install(ctx, state);
+    own_game::poll(ctx, state);
     games::ensure_icons(ctx, &mut state.tools.apps.games);
     programs::ensure_icons(ctx, &mut state.tools.apps.programs);
     covers::update(ctx, state);
@@ -505,12 +513,14 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
     games::draw_picker(ctx, theme, state);
 }
 
-/// Read everything again: the stores, the programs and this computer, each on its own worker.
+/// Read everything again: the stores, the programs, this computer and, once its details are shown, the
+/// game's own size, each on its own worker.
 fn refresh(state: &mut GuiState) {
     state.tools.apps.status = None;
     games::start_reading(state);
     programs::start_reading(state);
     computer::start_reading(state);
+    own_game::forget(state);
 }
 
 /// A phone app may start only its own code (Android rung A1): said where the Launch and Install

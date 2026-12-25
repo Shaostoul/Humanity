@@ -498,7 +498,9 @@ test("4. every tool of the shipped file has a tile; each opens the website's pag
     assert.ok(Object.prototype.hasOwnProperty.call(apps.TOOL_PAGES, t.page), "every page id in the data is in the table: " + t.page);
     // Its icon is the menu's (you in the game, which the menu's rows leave out, has the game's).
     const inMenu = NAVIGATION.categories.flatMap((c) => [c].concat(c.items || [])).find((b) => b.page === t.page && !b.section);
-    assert.strictEqual(apps.TOOL_PAGES[t.page].icon, inMenu ? inMenu.icon : t.page === "avatar" ? "games" : null, t.page + "'s icon is the menu's");
+    // The game brings its own, from data/gui/icons/.
+    if (t.icon) assert.ok(fs.existsSync(path.join(ROOT, "data", "gui", "icons", t.icon + ".svg")), t.name + "'s own icon");
+    else assert.strictEqual(apps.TOOL_PAGES[t.page].icon, inMenu ? inMenu.icon : t.page === "avatar" ? "games" : null, t.page + "'s icon is the menu's");
   }
   const desktopOnly = [];
   for (const tile of tiles) {
@@ -521,7 +523,7 @@ test("4. every tool of the shipped file has a tile; each opens the website's pag
     }
   }
   // Quests was the other until 2026-12-19, when it folded into Play (the website's /avatar).
-  assert.deepStrictEqual(desktopOnly.sort(), ["Studio"], "the one the website has no page for");
+  assert.deepStrictEqual(desktopOnly.sort(), ["Project Universe", "Studio"], "the game, and the one the website has no page for");
   assert.strictEqual(openButton(host, "Maps").parentNode.querySelector(".app-btn").getAttribute("href"), "/maps", "Maps opens /maps");
   assert.strictEqual(openButton(host, "Websites").parentNode.querySelector(".app-btn").getAttribute("href"), "/websites", "Websites opens the website's Websites page");
 
@@ -608,7 +610,8 @@ test("6b. search: every word, letter case ignored; a catalog entry's name, categ
   assert.deepStrictEqual(find("windows"), [], "not the platforms");
   const tools = apps.toolsOf(TOOLS);
   const tnames = (q) => apps.toolsOrder(tools, q).map((i) => tools[i].name);
-  const all = tnames("");
+  const [first, ...all] = tnames("");
+  assert.strictEqual(first, "Project Universe", "the game above them");
   assert.ok(all.every((n, k) => k === 0 || all[k - 1].toLowerCase() <= n.toLowerCase()), "the tools by name: " + all);
   assert.deepStrictEqual(tnames("THIS COMPUTER"), ["Studio"], "a tool by its line");
   assert.deepStrictEqual(tnames("maps"), ["Maps"]);
@@ -1183,6 +1186,39 @@ test("13a. a first visit shows the List: ours, on this computer, other programs,
   heading(host, "ours").click();
   assert.deepStrictEqual(page.state.view.folded, ["ours"]);
   assert.strictEqual(heading(host, "ours").getAttribute("aria-expanded"), "false");
+});
+
+// Seen red 2026-12-24 (HOS_WEB_DIR): see the note under 13h.
+test("13g. the game is the first row of all; its details show it, say what Play needs, and open its pages", async () => {
+  const { doc, host, page } = await boot(storage(), SAMPLE, TOOLS);
+  const game = TOOLS.tools.find((t) => t.page === "none");
+  assert.strictEqual(game.name, EN["base.game_title"]);
+  const ours = rowsUnder(host, "ours");
+  assert.deepStrictEqual([ours[0], ours[1]], [game.name, "Avatar"], "above the A to Z");
+  row(host, game.name).click();
+  const details = host.querySelector("#apps-details");
+  assert.strictEqual(picked(host), game.name);
+  assert.strictEqual(details.querySelector("img").getAttribute("src"), "/data/gui/pictures/" + game.picture);
+  assert.ok(fs.existsSync(path.join(ROOT, "data", "gui", "pictures", game.picture)), "a picture that is there");
+  assert.ok(details.textContent.includes(game.line) && details.textContent.includes(EN["apps_shelf.web.game_needs"]));
+  const [play, ...pages] = details.querySelector(".app-pages").children;
+  assert.deepStrictEqual([play.textContent, play.getAttribute("disabled"), play.getAttribute("aria-describedby")], [EN["apps_shelf.play"], "", "apps-game-needs"], "Play is greyed, and says why");
+  assert.strictEqual(details.querySelector("#apps-game-needs").querySelector("a").getAttribute("href"), "/download");
+  assert.deepStrictEqual(pages.map((a) => a.textContent), game.pages.map((id) => EN["nav." + id]));
+  for (const a of pages) assert.ok(webPageExists(a.getAttribute("href")), a.getAttribute("href"));
+  assert.strictEqual(details.querySelector(".app-links"), null, "Enter on it opens no page behind the person's back");
+  row(host, game.name).dispatch("click", { detail: 0 });
+  page.parts.search.value = "calculator";
+  page.parts.search.dispatch("input");
+  assert.deepStrictEqual(rowsUnder(host, "ours"), ["Calculator"], "a search narrows it as any other");
+  assert.strictEqual(apps.toolsOf({ tools: [{ name: "Bad", page: "none", picture: "../../secret.jpg" }] })[0].picture, null, "a picture's name stays in its folder");
+});
+
+test("13h. the headings are cyan, magenta and yellow, the websites plain; the List's chips carry no second meaning", async () => {
+  const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
+  const heads = partsOf(host).querySelectorAll(".contents-head").map((h) => (h.className.match(/apps-tint-(\w+)/) || [])[1] || null);
+  assert.deepStrictEqual(heads, ["cyan", "magenta", "yellow", null], "the app's order (contents::Heading::tint)");
+  assert.ok(!page.parts.chipsRow.children.some((c) => /apps-tint-/.test(c.className)));
 });
 
 test("13b. a search or a chip leaves only the headings with a find, folded or not", async () => {

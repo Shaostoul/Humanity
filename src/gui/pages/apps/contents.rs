@@ -5,11 +5,13 @@
 //! device, like my PC and its connected peripherals and what not."
 //!
 //! - LEFT, one list under four headings that never leave it (widgets/contents_list.rs), A to Z under
-//!   each: HumanityOS's own apps; what is on this computer (games, programs, what the person added,
-//!   and every other app Windows lists); what is not installed yet; and websites (the catalog's web
-//!   apps, Help and Services), which are no apps to install and so stand apart, last and folded
-//!   until they are wanted. A search or a chip opens every heading it finds something under and
-//!   leaves the others out. A row is its icon, its name and a small mark for its kind.
+//!   each: HumanityOS's own apps, the game above them all so it is always easy to find; what is on
+//!   this computer (games, programs, what the person added, and every other app Windows lists); what is
+//!   not installed yet; and websites (the catalog's web apps, Help and Services), which are no apps to
+//!   install and so stand apart, last and folded until they are wanted. A search or a chip opens every heading it finds something under and
+//!   leaves the others out. A row is its icon, its name and a small mark for its kind. The first three
+//!   headings are cyan, magenta and yellow (the operator: "We could do the RGB theme again with the
+//!   sections or we could try CMY"): red, green and blue already say where a thing lives.
 //! - MIDDLE, the picked one's details: the same ones the Grid opens at its right.
 //! - RIGHT, this computer (apps/computer.rs), which closes.
 //!
@@ -25,11 +27,12 @@ use egui::{Rect, RichText, Ui, Vec2};
 use humanity_core::i18n::{t, tf};
 use serde::{Deserialize, Serialize};
 
-use super::{computer, detail, entry_detail, game_detail, games, library, programs, Act, AppsState, Picked, Section};
+use super::{computer, detail, entry_detail, game_detail, games, library, own_game, programs, Act, AppsState, Picked, Section};
 use crate::games::{Launch, Store};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::contents_list::{self, Did, Group};
 use crate::gui::widgets::panes::{self, Arrange};
+use crate::gui::widgets::tint_section::Tint;
 use crate::gui::widgets::{self, cover_tile, icons, thumbnails};
 use crate::gui::GuiState;
 
@@ -56,6 +59,16 @@ impl Heading {
             Heading::Here => t("apps_shelf.list_here"),
             Heading::NotHere => t("apps_shelf.list_not_here"),
             Heading::Websites => t("apps_shelf.list_websites"),
+        }
+    }
+
+    /// Its colour; none for the websites, which are no apps.
+    pub fn tint(self) -> Option<Tint> {
+        match self {
+            Heading::Ours => Some(Tint::Cyan),
+            Heading::Here => Some(Tint::Magenta),
+            Heading::NotHere => Some(Tint::Yellow),
+            Heading::Websites => None,
         }
     }
 }
@@ -118,8 +131,8 @@ pub(super) fn name_of<'a>(state: &'a GuiState, picked: &Picked) -> &'a str {
     .unwrap_or_default()
 }
 
-/// Everything the list holds under each heading, A to Z, from the parts' own orders (which the
-/// search and the chips narrowed already).
+/// Everything the list holds under each heading, A to Z after what stands first (the game), from the
+/// parts' own orders (which the search and the chips narrowed already).
 pub(super) fn gather(state: &GuiState, orders: &library::Orders) -> [Vec<Picked>; 4] {
     let apps = &state.tools.apps;
     let view = &state.prefs.settings.apps_view;
@@ -146,8 +159,9 @@ pub(super) fn gather(state: &GuiState, orders: &library::Orders) -> [Vec<Picked>
             out[3].extend(orders.of(part).iter().map(|i| Picked::Entry(*i)));
         }
     }
+    let first = |p: &Picked| matches!(p, Picked::Tool(i) if apps.own_tools.get(*i).is_some_and(|t| t.first));
     for list in &mut out {
-        list.sort_by_cached_key(|p| name_of(state, p).to_lowercase());
+        list.sort_by_cached_key(|p| (!first(p), name_of(state, p).to_lowercase()));
     }
     out
 }
@@ -173,7 +187,10 @@ fn headings(state: &GuiState) -> Vec<(Heading, &[Picked], bool)> {
 pub(super) fn open_act(state: &GuiState, picked: &Picked) -> Option<Act> {
     let apps = &state.tools.apps;
     match picked {
-        Picked::Tool(i) => apps.own_tools.get(*i)?.gui_page().map(Act::OpenPage),
+        Picked::Tool(i) => match apps.own_tools.get(*i)? {
+            game if game.is_the_game() => humanity_core::platform::device::has(humanity_core::platform::device::Capability::World3d).then_some(Act::EnterWorld),
+            tool => tool.gui_page().map(Act::OpenPage),
+        },
         Picked::Game(store, id) => apps.games.find(*store, id).filter(|g| g.play.is_some()).map(|g| Act::Play(g.clone())),
         Picked::App(id) => Some(Act::StartApp(id.clone())),
         Picked::Entry(i) => {
@@ -324,7 +341,7 @@ fn list(ui: &mut Ui, theme: &Theme, state: &GuiState, bring: bool, acts: &mut Ve
     }
     let empty = if reading { t("apps_shelf.programs_reading") } else { t("apps_shelf.list_empty") };
     let folds = !searching(state);
-    let groups: Vec<Group> = shown.iter().map(|(h, l, open)| Group { title: h.words(), rows: l.len(), open: *open, folds, empty }).collect();
+    let groups: Vec<Group> = shown.iter().map(|(h, l, open)| Group { title: h.words(), rows: l.len(), open: *open, folds, empty, tint: h.tint() }).collect();
     let chosen = page.selected.as_ref().and_then(|p| shown.iter().enumerate().find_map(|(g, (_, l, _))| l.iter().position(|x| x == p).map(|r| (g, r))));
     let did = contents_list::show(
         ui,
@@ -379,7 +396,7 @@ fn row_icon(ui: &Ui, theme: &Theme, state: &GuiState, rect: Rect, picked: &Picke
     };
     match picked {
         Picked::Tool(i) => {
-            let icon = apps.own_tools.get(*i).and_then(|t| t.gui_page()).and_then(icons::nav_icon).or_else(|| icons::named("humanity"));
+            let icon = apps.own_tools.get(*i).and_then(|t| t.mark()).or_else(|| icons::named("humanity"));
             if let Some(icon) = icon {
                 icon.paint(ui.painter(), rect, theme.accent());
             }
@@ -421,11 +438,11 @@ fn details(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>) {
             ui.set_max_width(ui.available_width().min(READABLE));
             match &page.selected {
                 None => welcome(ui, theme, state, acts),
-                Some(Picked::Tool(i)) => {
-                    if let Some(tool) = page.own_tools.get(*i) {
-                        detail::tool_body(ui, theme, tool, acts);
-                    }
-                }
+                Some(Picked::Tool(i)) => match page.own_tools.get(*i) {
+                    Some(game) if game.is_the_game() => own_game::body(ui, theme, page, game, acts),
+                    Some(tool) => detail::tool_body(ui, theme, tool, acts),
+                    None => {}
+                },
                 Some(Picked::Game(..)) => {
                     if let Some(game) = page.selected_game() {
                         game_detail::body(ui, theme, page, game, acts);

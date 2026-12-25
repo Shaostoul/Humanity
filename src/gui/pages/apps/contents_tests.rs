@@ -98,16 +98,18 @@ fn ours_on_top_then_what_is_here_then_what_is_not() {
     let tops: Vec<f32> = contents::Heading::ALL.iter().map(|h| at(&out, h.words()).unwrap_or_else(|| panic!("{} is in sight", h.words())).top()).collect();
     assert!(tops.windows(2).all(|w| w[0] < w[1]), "in that order: {tops:?}");
     let lists = p.lists();
-    for l in &lists {
-        let mut sorted = l.clone();
+    assert_eq!(lists[0][0], "Project Universe", "the game above them all");
+    for (i, l) in lists.iter().enumerate() {
+        let l = &l[usize::from(i == 0)..];
+        let mut sorted = l.to_vec();
         sorted.sort_by_key(|n| n.to_lowercase());
-        assert_eq!(l, &sorted, "A to Z");
+        assert_eq!(l, sorted, "A to Z");
     }
     let [ours, here, not_here, web] = [&lists[0], &lists[1], &lists[2], &lists[3]];
     let has = |l: &[String], n: &str| l.iter().filter(|x| *x == n).count();
     assert_eq!(ours.len(), p.state.tools.apps.own_tools.len());
     for tool in &p.state.tools.apps.own_tools {
-        assert!(tool.gui_page().and_then(crate::gui::widgets::icons::nav_icon).is_some(), "{}: the menu's own icon", tool.name);
+        assert!(tool.mark().is_some(), "{}: the menu's own icon", tool.name);
     }
     for name in ["Blender", "GIMP", "Notepad++", "Orbital Farmstead", "Easel", "Pocket Notes", "Weather"] {
         assert_eq!((has(here, name), has(not_here, name)), (1, 0), "{name} is on this computer, once");
@@ -154,7 +156,8 @@ fn the_arrow_keys_move_and_enter_opens() {
     assert!(asked.iter().all(|plan| !plan.installs()), "nothing installed: {asked:?}");
     // On one of our own pages, Enter still held down from before opens nothing; pressed, it does.
     p.state.tools.apps.search.clear();
-    p.state.tools.apps.selected = Some(Picked::Tool(0));
+    let maps = p.state.tools.apps.own_tools.iter().position(|t| t.name == "Maps").unwrap();
+    p.state.tools.apps.selected = Some(Picked::Tool(maps));
     p.settle();
     // egui itself marks a press as a repeat when the key is down already.
     let enter = |pressed| egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
@@ -165,7 +168,86 @@ fn the_arrow_keys_move_and_enter_opens() {
     assert_eq!(p.state.shell.active_page, GuiPage::Apps, "held down it opens nothing");
     p.draw(0.0, vec![enter(false)]);
     p.draw(1.0, vec![enter(true)]);
-    assert_ne!(p.state.shell.active_page, GuiPage::Apps, "pressed, it opens the page");
+    assert_eq!(p.state.shell.active_page, GuiPage::Maps, "pressed, it opens the page");
+}
+
+/// THE GAME IS THE FIRST ROW OF ALL (the operator, 2026-12-24: "Let's add Project Universe as the game
+/// into the HOS apps section. At the top of the list so it's always easy to find."): its details say
+/// what it is, its version and its size, with a button to each page that belongs to it, and Play goes
+/// into the world. A search narrows it as any other.
+#[test]
+fn the_game_is_on_top_and_play_enters_it() {
+    use humanity_core::i18n::t;
+    let mut p = page("list_game", WIDE);
+    let game = t("base.game_title");
+    let out = p.settle();
+    let ours = p.lists()[0].clone();
+    let top = at(&out, game).expect("the game's row").top();
+    assert!(top < at(&out, &ours[1]).expect("the next row").top() && top > at(&out, contents::Heading::Ours.words()).unwrap().top());
+    p.click(game);
+    let mut out = p.settle();
+    for _ in 0..200 {
+        if exact(&out, "1.5 GB") {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+        out = p.settle();
+    }
+    let line = p.state.tools.apps.own_tools.iter().find(|t| t.is_the_game()).unwrap().line.clone();
+    for words in [line.as_str(), crate::gui::VERSION, "1.5 GB", t("nav.avatar"), t("nav.your_home"), t("nav.maps")] {
+        assert!(exact(&out, words), "{words:?} is in its details: {:?}", texts(&out));
+    }
+    p.click(t("nav.your_home"));
+    assert_eq!(p.state.shell.active_page, GuiPage::YourHome, "its pages have a button");
+    p.state.shell.active_page = GuiPage::Apps;
+    p.click(t("apps_shelf.play"));
+    assert_eq!(p.state.shell.active_page, GuiPage::None, "in the world");
+    assert!(p.state.player.launcher_open_select, "nobody played here yet, so who to be is asked first");
+    p.state.shell.active_page = GuiPage::Apps;
+    p.state.tools.apps.search = "calculator".into();
+    p.settle();
+    assert!(!p.lists()[0].contains(&ours[0]), "{:?}", p.lists()[0]);
+    p.state.tools.apps.search = "universe".into();
+    p.settle();
+    assert_eq!(p.lists()[0], [game], "found by its name");
+}
+
+/// WHERE THE 3D WORLD CANNOT RUN the game is still listed, Play does nothing and the page says what the
+/// world needs and what works instead (CLAUDE.md's hardware-notice rule); its pages still open.
+#[test]
+fn without_a_3d_world_the_game_says_what_it_needs() {
+    use humanity_core::i18n::t;
+    use humanity_core::platform::device::{set_missing_here, Capability};
+    set_missing_here(Some(&[Capability::World3d]));
+    let mut p = page("list_game_flat", WIDE);
+    p.state.tools.apps.selected = p.state.tools.apps.own_tools.iter().position(|t| t.is_the_game()).map(Picked::Tool);
+    let out = p.settle();
+    let notice = t(humanity_core::platform::device::notice_key(Capability::World3d));
+    assert!(exact(&out, notice), "what it needs: {:?}", texts(&out));
+    p.click(t("apps_shelf.play"));
+    p.press(egui::Key::Enter);
+    assert_eq!(p.state.shell.active_page, GuiPage::Apps, "Play goes nowhere");
+    p.click(t("nav.your_home"));
+    assert_eq!(p.state.shell.active_page, GuiPage::YourHome, "its pages work here");
+    set_missing_here(None);
+}
+
+/// THE HEADINGS' COLOURS (the operator, 2026-12-24: "we could try CMY"): cyan, magenta, yellow and none,
+/// in the list's order; in every ready-made look their words can be read on them and their edge is seen.
+#[test]
+fn the_headings_colours_can_be_read_in_every_look() {
+    use widgets::tint_section::{color, edge, Tint};
+    assert_eq!(contents::Heading::ALL.map(|h| h.tint()), [Some(Tint::Cyan), Some(Tint::Magenta), Some(Tint::Yellow), None]);
+    for made in crate::gui::theme::share::all().iter() {
+        let look = &made.worn.look;
+        for tint in contents::Heading::ALL.iter().filter_map(|h| h.tint()) {
+            let (fill, edge) = (color(look, tint), edge(look, tint));
+            for (what, ink, least) in [("title", look.text_strong(), 7.0), ("count", look.text_muted(), 4.5), ("edge", edge, 3.0)] {
+                let r = Theme::contrast(ink, fill);
+                assert!(r >= least, "{} {tint:?}: the {what} stands {r:.1} to 1 on its ground", made.id);
+            }
+        }
+    }
 }
 
 /// A SEARCH LEAVES ONLY THE HEADINGS IT FINDS SOMETHING UNDER, and opens them, the folded websites

@@ -6,7 +6,11 @@
 
    A LIST FIRST (2026-12-24, the app's apps/contents.rs): one list like a book's table of contents at
    the left, its headings always in sight, A to Z under each; the picked one's details in the middle;
-   this device at the right. A web page cannot see what is installed, so "On this computer" says the
+   this device at the right. The game stands first of all (2026-12-24; the operator: "Let's add Project
+   Universe as the game into the HOS apps section. At the top of the list so it's always easy to find."):
+   its details have its picture, its line, Play greyed with what it needs, and a button to each of its
+   pages the website has. The headings are cyan, magenta and yellow, the last gray ("we could try CMY").
+   A web page cannot see what is installed, so "On this computer" says the
    desktop app lists it, and what the app calls "Not installed yet" is called Other programs here:
    the page does not know. What it can say of the device is little (/shared/this-device.js); it is read here,
    shown to this person and sent nowhere. On a phone one column shows at a time, with Back.
@@ -127,6 +131,8 @@
     // The app's `apps_shelf.where_from` up to its Install, which a web page does not have (the line above says
     // what the desktop app does).
     get whereFrom() { return say('apps_shelf.web.where_from'); },
+    // web: Play is greyed here, and this says what it needs and what works instead.
+    get gameNeeds() { return say('apps_shelf.web.game_needs'); },
     get toolOpensHere() { return say('apps_shelf.web.tool_opens_here'); },
     get toolDesktopOnly() { return say('apps_shelf.web.tool_desktop_only'); },
     get tipOpen() { return say('apps_shelf.web.open_hint'); },
@@ -180,12 +186,12 @@
     { id: 'list', words: say('shelf.list'), tip: say('apps_shelf.list_hint') },
     { id: 'grid', words: say('shelf.grid'), tip: say('apps_shelf.grid_hint') },
   ];
-  /** The List's headings, in the app's order (its contents::Heading). `desktop`: the website cannot
-      see what is under it. */
+  /** The List's headings, in the app's order (its contents::Heading) and its colours. `desktop`: the
+      website cannot see what is under it. */
   const HEADINGS = [
-    { id: 'ours', words: say('apps_shelf.list_ours'), section: 'tools' },
-    { id: 'here', words: say('apps_shelf.list_here'), desktop: true },
-    { id: 'programs', words: say('apps_shelf.part_programs'), section: 'programs' },
+    { id: 'ours', words: say('apps_shelf.list_ours'), section: 'tools', tint: 'cyan' },
+    { id: 'here', words: say('apps_shelf.list_here'), desktop: true, tint: 'magenta' },
+    { id: 'programs', words: say('apps_shelf.part_programs'), section: 'programs', tint: 'yellow' },
     { id: 'websites', words: say('apps_shelf.list_websites') },
   ];
 
@@ -194,8 +200,11 @@
       its icon (/shared/icons.js), the one the menu file gives that page (data/gui/navigation.json;
       apps-web.test.js holds them together). `href` null:
       the website has no page for it, and the tile says "In the desktop app". A tool the data file
-      gains and this table lacks is shown the same way until its web page is added here. */
+      gains and this table lacks is shown the same way until its web page is added here. `none` is the
+      game's 3D world, which only the desktop app has; your_home is one of the game's own buttons. */
   const TOOL_PAGES = {
+    none: { href: null, icon: null },
+    your_home: { href: '/your-home', icon: 'home' },
     maps: { href: '/maps', icon: 'map' },
     tasks: { href: '/tasks', icon: 'tasklist' },
     avatar: { href: '/avatar', icon: 'games' },
@@ -249,20 +258,29 @@
     return out;
   }
 
+  const pageOf = (id) => (Object.prototype.hasOwnProperty.call(TOOL_PAGES, id) ? TOOL_PAGES[id] : null);
+  /** Where one of data/gui/pictures/ is served; null for a name that would leave that folder. */
+  const pictureUrl = (name) => (/^[\w-]+\.(?:jpg|png|webp)$/.test(String(name || '')) ? '/data/gui/pictures/' + name : null);
+
   /** HumanityOS's own tools in the data file's order (the app's own_tools::parse), each with its
-      web page and icon (TOOL_PAGES). `i` is its place in the list. */
+      web page and icon (TOOL_PAGES, or the icon the file gives it). `i` is its place in the list;
+      `game`: it opens the 3D world; `first`: it stands above the others. */
   function toolsOf(file) {
     const list = (file && Array.isArray(file.tools)) ? file.tools : [];
     return list.map((t, i) => {
       const page = String((t && t.page) || '');
-      const known = Object.prototype.hasOwnProperty.call(TOOL_PAGES, page) ? TOOL_PAGES[page] : null;
+      const known = pageOf(page);
       return {
         i,
         name: String((t && t.name) || ''),
         page,
         line: String((t && t.line) || ''),
         href: known ? known.href : null,
-        icon: known ? known.icon : null,
+        icon: t && t.icon ? String(t.icon) : known ? known.icon : null,
+        first: !!(t && t.first === true),
+        game: page === 'none',
+        picture: pictureUrl(t && t.picture),
+        pages: t && Array.isArray(t.pages) ? t.pages.map(String).filter((id) => (pageOf(id) || {}).href) : [],
       };
     });
   }
@@ -356,7 +374,7 @@
   }
 
   /** HumanityOS's own tools' order (the app's own_tools::order_of): those whose name or line
-      holds every word of `search`, by name. */
+      holds every word of `search`, by name, after the ones that stand first. */
   function toolsOrder(tools, search) {
     const words = wordsOf(search);
     return tools
@@ -365,10 +383,10 @@
         return words.every((w) => text.indexOf(w) >= 0);
       })
       .map((t) => t.i)
-      .sort((a, b) => cmp(tools[a].name.toLowerCase(), tools[b].name.toLowerCase()) || a - b);
+      .sort((a, b) => (tools[b].first ? 1 : 0) - (tools[a].first ? 1 : 0) || cmp(tools[a].name.toLowerCase(), tools[b].name.toLowerCase()) || a - b);
   }
 
-  /** The List's rows under each heading, A to Z (the app's contents::gather), narrowed to `search`
+  /** The List's rows under each heading, A to Z after what stands first (the app's contents::gather), narrowed to `search`
       and to the part a chip chose (null: every one). A heading the website cannot see into has
       none. `narrowed`: a search or a chip is on, so only the headings with a find are shown, open. */
   function contentsOf(tools, entries, search, section) {
@@ -385,7 +403,7 @@
       const site = !isSoftware(e) || webOnly(e);
       (site ? websites : programs).push({ key: 'e' + e.i, name: e.name, icon: null, seed: e.categoryId, mark: site ? 'website' : 'window', words: say(site ? 'apps_shelf.kind_website' : 'apps_shelf.kind_program') });
     }
-    const rows = { ours: mine.sort(byName), here: [], programs: programs.sort(byName), websites: websites.sort(byName) };
+    const rows = { ours: mine, here: [], programs: programs.sort(byName), websites: websites.sort(byName) };
     const desktopChip = section != null && !!(sectionOf(section) || {}).desktop && !words.length;
     return HEADINGS
       .filter((h) => !narrowed || rows[h.id].length > 0 || (h.desktop && desktopChip))
@@ -690,8 +708,9 @@
       // The chips: All, and a part each in its colour with its name and how many.
       const counts = SECTIONS.map((s) => countOf(st, s));
       const total = counts.reduce((n, c) => n + (c || 0), 0);
+      // The parts' colours are the Grid's: the List's headings have colours of their own.
       const options = [{ part: null, words: WORDS.all + ' ' + total, tip: WORDS.tipAll }]
-        .concat(SECTIONS.map((s, k) => ({ part: s.id, tint: s.tint, words: counts[k] == null ? s.words : s.words + ' ' + counts[k], tip: s.tip })));
+        .concat(SECTIONS.map((s, k) => ({ part: s.id, tint: list ? null : s.tint, words: counts[k] == null ? s.words : s.words + ' ' + counts[k], tip: s.tip })));
       pills(chipsRow, options, Math.max(0, options.findIndex((o) => o.part === v.section)), (n) => {
         const id = options[n].part;
         // A chip pressed again lets go of its part, as the app's does.
@@ -721,7 +740,11 @@
       return el('a', { class: 'apps-why', href: '/library#' + WHY.slug, title: WHY.tip, text: WHY.words });
     }
 
-    function cover(name, seed, cls, iconName) {
+    /** A picture of data/gui/pictures/: what is beside it says what it is of. */
+    const pictureEl = (url, cls) => el('img', { class: cls, src: url, alt: '', loading: 'lazy', decoding: 'async' });
+
+    function cover(name, seed, cls, iconName, picture) {
+      if (picture) return el('span', { class: cls, 'aria-hidden': 'true' }, [pictureEl(picture, 'app-cover-picture'), el('span', { class: 'app-cover-band', text: name })]);
       const img = iconImage(icon, iconName);
       const c = el('span', { class: cls + (img ? ' has-icon' : ''), 'aria-hidden': 'true' }, [
         img ? el('span', { class: 'app-cover-icon' }) : el('span', { class: 'app-cover-letter', text: monogram(name) }),
@@ -759,12 +782,12 @@
 
     /** A tile: its cover, a button that opens the details (named by its name, then its line); its
         line; and its button row (the button at the left, one fact at the right). */
-    function tile(key, name, seed, meta, iconName, button, fact) {
+    function tile(key, name, seed, meta, iconName, button, fact, picture) {
       const chosen = st.selected === key;
       const open = el('button', {
         type: 'button', class: 'app-open', 'data-open': key, 'aria-controls': DETAILS_ID,
         'aria-expanded': chosen ? 'true' : 'false', 'aria-label': name + ', ' + meta + (fact ? ', ' + fact : ''),
-      }, [cover(name, seed, 'app-cover', iconName)]);
+      }, [cover(name, seed, 'app-cover', iconName, picture)]);
       open.addEventListener('click', () => select(key));
       return el('article', { class: 'app-tile' + (chosen ? ' selected' : ''), 'data-key': key }, [
         open,
@@ -778,7 +801,7 @@
     }
 
     function toolTile(tool) {
-      return tile('t' + tool.i, tool.name, tool.page, tool.line, tool.icon, toolButton(tool, ' sm'), null);
+      return tile('t' + tool.i, tool.name, tool.page, tool.line, tool.icon, toolButton(tool, ' sm'), null, tool.picture);
     }
 
     function grid(nodes) {
@@ -798,11 +821,12 @@
         const b = el('button', { type: 'button', class: 'contents-heading', 'data-heading': h.id, 'data-focus': 'heading:' + h.id, 'aria-expanded': open ? 'true' : 'false', title: say(g.narrowed ? 'contents_list.go_hint' : open ? 'contents_list.fold_hint' : 'contents_list.unfold_hint') }, [
           g.narrowed ? null : el('span', { class: 'contents-arrow', 'aria-hidden': 'true' }), el('span', { class: 'contents-title', text: h.words }), count == null ? null : el('span', { class: 'contents-count', text: String(count) }),
         ]);
-        const head = el('h2', { class: 'contents-head' }, [b]);
+        const tint = h.tint ? ' apps-tint-' + h.tint : '';
+        const head = el('h2', { class: 'contents-head' + tint }, [b]);
         setVar(head, '--before', n);
         setVar(head, '--after', groups.length - 1 - n);
         box.appendChild(head);
-        const under = el('ul', { class: 'contents-rows', 'data-rows': h.id, hidden: !open });
+        const under = el('ul', { class: 'contents-rows' + tint, 'data-rows': h.id, hidden: !open });
         if (h.desktop) under.appendChild(el('li', { class: 'contents-line' }, [desktopLine(say('apps_shelf.web.here_line'))]));
         else if (h.section === 'programs' && !st.entries) under.appendChild(el('li', { class: 'contents-line', text: st.failedCatalog ? WORDS.loadFailed : WORDS.loading }));
         else if (h.section === 'tools' && !st.tools) under.appendChild(el('li', { class: 'contents-line', text: st.failedTools ? WORDS.loadFailed : WORDS.loading }));
@@ -1035,7 +1059,30 @@
       ]);
     }
 
+    /** The game's own details (the app's apps/own_game.rs): its picture, its name with its icon, what
+        it is, Play greyed with what it needs, and its pages. Those are no `.app-links`: Enter on the
+        row starts the thing picked, and here nothing can start it. */
+    function gameDetails(game) {
+      const img = iconImage(icon, game.icon);
+      const mark = img ? el('span', { class: 'app-game-mark', 'aria-hidden': 'true' }) : null;
+      if (mark) setVar(mark, '--app-icon', img);
+      const closeBtn = el('button', { type: 'button', class: 'app-close hos-button ghost sm', title: WORDS.tipClose, 'aria-label': WORDS.close + ' ' + game.name, text: WORDS.close });
+      closeBtn.addEventListener('click', close);
+      const needs = desktopLine(WORDS.gameNeeds);
+      needs.setAttribute('id', 'apps-game-needs');
+      return [
+        game.picture ? pictureEl(game.picture, 'app-game-picture') : null,
+        el('div', { class: 'app-game-head' }, [mark, el('h2', { id: DETAILS_TITLE_ID, text: game.name }), closeBtn]),
+        el('p', { class: 'app-desc', text: game.line }),
+        needs,
+        el('div', { class: 'app-pages' }, [
+          el('button', { type: 'button', class: 'app-btn hos-button primary app-large', disabled: true, 'aria-describedby': 'apps-game-needs', text: say('apps_shelf.play') }),
+        ].concat(game.pages.map((id) => el('a', { class: 'app-btn hos-button secondary app-large', href: pageOf(id).href, title: say(`nav.${id}_hint`), 'data-page': id, text: say(`nav.${id}`) })))),
+      ];
+    }
+
     function toolDetails(tool) {
+      if (tool.game) return gameDetails(tool);
       const tools = sectionOf('tools');
       return detailsHead(tool.name, tool.page, tool.icon, tools.words, null).concat([
         el('p', { class: 'app-desc', text: tool.line }),
