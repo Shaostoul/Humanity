@@ -129,51 +129,42 @@ fn a_copy_goes_before_your_own_world_until_you_go_back() {
     assert!(gui.homes.look.now.is_none() && gui.homes.look.returning.is_none() && gui.world_people.copresence_solo);
 }
 
-/// BACK TO WHERE YOU STOOD: the engine with no window and the frame's own walk. A person walks across their garden, opens the
-/// example and stands at its front door, walks about in it, and is back where they had walked to, not where their body last
-/// appeared (walking moves the eye and leaves the body's own place behind, BUG-664).
+/// BACK TO WHERE YOU STOOD: the engine with no window and the frame's own walk. A person walks across their garden and opens the
+/// example; back again they stand where they had walked to, not where their body last appeared (walking moves the eye and leaves
+/// the body's own place behind, BUG-664). The copy's house itself is not built here: that needs a graphics card.
 #[test]
-fn a_copy_opens_at_its_door_and_going_back_stands_you_where_you_had_walked_to() {
+fn going_back_stands_you_where_you_had_walked_to() {
     use crate::engine::creature_ground::player_eye;
-    use crate::engine::sim_verbs::Session;
-    let mut s = Session::boot(&data()).expect("the homestead entered with no GPU");
-    // What the swap writes first goes to the session's own folder.
-    set_active_home(ActiveHome { path: s.state.saves_dir.join("offline_home.json"), ..ActiveHome::offline() });
-    s.state.gui_state.player.launcher_last_world = "home:Mine".into();
-    let say = |s: &mut Session, verbs: &str| {
+    use humanity_core::ecs::components::{Controllable, Transform};
+    let mut s = crate::engine::sim_verbs::Session::boot(&data()).expect("the homestead entered with no GPU");
+    let say = |s: &mut crate::engine::sim_verbs::Session, verbs: &str| {
         let (r, _) = s.handle(&format!("{{\"do\":\"verbs\",\"verbs\":{verbs}}}"));
         assert_eq!(r["ok"], true, "{r}");
-    };
-    let walk = |s: &mut Session| {
-        say(s, r#"{"hold":"forward","hold_s":"1.0"}"#);
-        s.step_for(1.5);
-        player_eye(&s.state)
-    };
-    // As the frame does it (engine/frame_copresence.rs).
-    let ask = |s: &mut Session, what: Ask| {
-        s.state.gui_state.homes.look.ask = Some(what);
-        poll(&mut s.state);
-        crate::engine::save_slot::follow(&mut s.state);
-        s.step_for(0.5);
-        player_eye(&s.state)
     };
     let apart = |a: glam::Vec3, b: glam::Vec3| glam::Vec2::new(a.x - b.x, a.z - b.z).length();
 
     let appeared = glam::Vec3::new(31.5, 1.7, 28.0);
     say(&mut s, r#"{"walk":"1","cam":"31.5,1.7,28.0,0,0"}"#);
-    let stood = walk(&mut s);
+    say(&mut s, r#"{"hold":"forward","hold_s":"1.0"}"#);
+    s.step_for(1.5);
+    let stood = player_eye(&s.state);
     assert!(apart(stood, appeared) > 1.0, "the test means nothing unless they walked: from {appeared} to {stood}");
+    let body = s.state.game_world.world.query::<(&Transform, &Controllable)>().iter().next().map(|(t, _)| t.position).expect("a player");
+    assert!(apart(body, appeared) < 0.1, "nor unless the body's own place stayed behind: {body}");
 
-    let arrived = ask(&mut s, Ask::Example);
-    assert!(by_itself(&s.state.gui_state), "the example did not open: {:?}", s.state.gui_state.shell.pending_notices);
-    assert!(matches!(active_home().slot, SaveSlot::Shown { .. }), "the copy is not the world that stands");
-    let door = crate::engine::home_plot::own_door(s.state.gui_state.build.ship_structure.as_ref().unwrap()).unwrap();
-    assert!(apart(arrived, door) < 0.5, "at {arrived}, and the copy's door is at {door}");
-    walk(&mut s);
+    open(&mut s.state, example(&data()).unwrap(), false).expect("the example opens");
+    // Somewhere else in the copy.
+    say(&mut s, r#"{"cam":"30.4,1.7,37.0,0,0"}"#);
+    s.step_for(0.1);
+    assert!(apart(player_eye(&s.state), stood) > 5.0);
 
-    let home_again = ask(&mut s, Ask::Back);
-    assert!(!by_itself(&s.state.gui_state) && active_home().slot == SaveSlot::Offline, "still in the copy");
-    assert!(apart(home_again, stood) < 0.3 && (home_again.y - stood.y).abs() < 0.3, "back at {home_again}, having stood at {stood}");
+    leave(&mut s.state.gui_state, true);
+    let own = s.state.gui_state.player.save_slot.clone();
+    settled(&mut s.state, &own);
+    s.step_for(0.5);
+    let back = player_eye(&s.state);
+    assert!(apart(back, stood) < 0.3 && (back.y - stood.y).abs() < 0.3, "back at {back}, having stood at {stood}");
+    assert!(s.state.gui_state.homes.look.returning.is_none(), "once");
     s.finish();
 }
 
