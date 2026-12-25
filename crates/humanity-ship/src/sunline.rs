@@ -30,10 +30,15 @@ pub struct Level {
     pub lux: f32,
 }
 
-/// The light the roof's panes send on in every direction by day, as a sky does.
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+/// How the roof's panes are by day: the light they send on in every direction, as a sky does.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct Sky {
+pub struct Roof {
+    /// What the setting keeps (`AppConfig::ship_roof`).
+    pub id: String,
+    /// The name a row of somebody's own shows.
+    #[serde(default)]
+    pub name: Option<String>,
     /// How much of the day's light it is, 0 to `MOST_SKY`.
     pub share: f32,
     /// Linear RGB, the brightest channel 1.
@@ -42,6 +47,8 @@ pub struct Sky {
 
 /// More than this would be a white ceiling.
 pub const MOST_SKY: f32 = 0.5;
+/// The roof the ship comes with: clear glass.
+pub const CLEAR_ROOF: &str = "clear";
 
 /// The sunline's day.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -60,7 +67,8 @@ pub struct Sunline {
     pub along: f32,
     /// Half the lit strip's width, metres: nearer the axis than this nothing gets brighter.
     pub strip_half_m: f32,
-    pub sky: Sky,
+    /// What the roof can be like by day, [`CLEAR_ROOF`] among them.
+    pub roofs: Vec<Roof>,
     pub day: Level,
     pub evening: Level,
     pub night: Level,
@@ -145,9 +153,14 @@ impl Sunline {
                 return Err(format!("{SUNLINE_FILE}: the {name}'s lux must be 0 or more and its colour 0 to 1"));
             }
         }
-        let c = self.sky.colour;
-        if !(0.0..=MOST_SKY).contains(&self.sky.share) || [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v)) || luminance([c.0, c.1, c.2]) < 0.01 {
-            return Err(format!("{SUNLINE_FILE}: the sky's share must be 0 to {MOST_SKY} and its colour 0 to 1, not black"));
+        for r in &self.roofs {
+            let c = [r.colour.0, r.colour.1, r.colour.2];
+            if !(0.0..=MOST_SKY).contains(&r.share) || c.iter().any(|v| !(0.0..=1.0).contains(v)) || luminance(c) < 0.01 {
+                return Err(format!("{SUNLINE_FILE}: the {} roof's share must be 0 to {MOST_SKY} and its colour 0 to 1, not black", r.id));
+            }
+        }
+        if !self.roofs.iter().any(|r| r.id == CLEAR_ROOF && r.share == 0.0) {
+            return Err(format!("{SUNLINE_FILE}: roofs needs a \"{CLEAR_ROOF}\" one with a share of 0"));
         }
         if !(self.day.lux >= self.evening.lux && self.evening.lux >= self.night.lux) {
             return Err(format!("{SUNLINE_FILE}: the light must fall from the day to the evening to the night"));
@@ -163,14 +176,19 @@ impl Sunline {
         share(self.evening.lux)
     }
 
-    /// The light at `hour` (a 24-hour dial): each level, eased into the next over `ramp_h` centred
+    /// The light at `hour` (a 24-hour dial) under a clear roof: each level, eased into the next over `ramp_h` centred
     /// on the hour it changes, colour and lux together.
     pub fn light_at(&self, hour: f32) -> Light {
+        self.light_under(CLEAR_ROOF, hour)
+    }
+
+    /// The same under the roof of this id; an unknown one is clear.
+    pub fn light_under(&self, roof: &str, hour: f32) -> Light {
         let (lux, colour) = self.level_at(hour);
         // The panes clear as the day goes, and are clear in the evening's light.
         let day = if self.day.lux > self.evening.lux { ((lux - self.evening.lux) / (self.day.lux - self.evening.lux)).clamp(0.0, 1.0) } else { 0.0 };
-        let c = self.sky.colour;
-        Light { lux, colour, sky_lux: self.sky.share * self.day.lux * day, sky_colour: [c.0, c.1, c.2] }
+        let (share, c) = self.roofs.iter().find(|r| r.id == roof).map_or((0.0, (1.0, 1.0, 1.0)), |r| (r.share, r.colour));
+        Light { lux, colour, sky_lux: share * self.day.lux * day, sky_colour: [c.0, c.1, c.2] }
     }
 
     /// How much light, and its colour.
@@ -256,27 +274,32 @@ mod tests {
         assert!((27.0..30.0).contains(&mol), "the day gives the gardens 28 mol a day, not {mol:.1}");
     }
 
-    /// BY DAY THE ROOF IS A SKY, and the floor has no more light for it (2026-12-25): a share of the day's light comes from the panes,
-    /// cooler than what comes straight down; in the evening and at night there is none, and its share never jumps.
+    /// BY DAY A MILKY ROOF IS A SKY, and the floor has no more light for it (2026-12-25): a share of the day's light comes from the
+    /// panes, cooler than what comes straight down; in the evening and at night there is none, and its share never jumps. The ship
+    /// comes with a clear one, and so is one nobody knows.
     /// Seen red 2026-12-25 with the panes left milky all night: "clear at 19.5", left [19.4, 8.0, 1.9].
     #[test]
     fn sunline_the_panes_are_a_sky_by_day_and_clear_at_night() {
         let s = shipped();
-        let noon = s.light_at(12.0);
-        let (down, sky) = noon.parts();
+        for clear in [CLEAR_ROOF, "no such roof"] {
+            assert_eq!(s.light_under(clear, 12.0).parts().1, [0.0; 3], "{clear}");
+        }
+        let (down, sky) = s.light_under("pale_sky", 12.0).parts();
         let whole: [f32; 3] = std::array::from_fn(|i| down[i] + sky[i]);
         assert!((luminance(whole) - s.day.lux).abs() < 1.0, "the floor has {} lux at noon", luminance(whole));
-        assert!((luminance(sky) / s.day.lux - s.sky.share).abs() < 1.0e-3 && s.sky.share > 0.02, "the panes send {}", luminance(sky) / s.day.lux);
+        let share = s.roofs.iter().find(|r| r.id == "pale_sky").expect("a pale sky").share;
+        assert!((luminance(sky) / s.day.lux - share).abs() < 1.0e-3 && share > 0.02, "the panes send {}", luminance(sky) / s.day.lux);
         assert!(sky[2] / sky[0] > 1.2 * (down[2] / down[0]), "the shade is cooler than the sunlit floor: {sky:?}, {down:?}");
         for hour in [s.dusk_h + s.ramp_h, 20.5, s.night_h, 0.0, s.dawn_h - s.ramp_h] {
-            assert_eq!(s.light_at(hour).parts().1, [0.0; 3], "clear at {hour}");
+            assert_eq!(s.light_under("pale_sky", hour).parts().1, [0.0; 3], "clear at {hour}");
         }
         for m in 0..24 * 60 {
-            let l = s.light_at(m as f32 / 60.0);
-            assert!(l.sky_lux <= s.sky.share * l.lux + 1.0 && l.parts().0.iter().all(|v| *v >= 0.0), "minute {m}: {l:?}");
+            let l = s.light_under("pale_sky", m as f32 / 60.0);
+            assert!(l.sky_lux <= share * l.lux + 1.0 && l.parts().0.iter().all(|v| *v >= 0.0), "minute {m}: {l:?}");
         }
         let good = std::fs::read_to_string(data_dir().join(SUNLINE_FILE)).unwrap();
-        assert!(Sunline::from_ron(&good.replace("share: 0.1,", "share: 0.9,")).unwrap_err().contains("sky's share"));
+        assert!(Sunline::from_ron(&good.replace("share: 0.1,", "share: 0.9,")).unwrap_err().contains("roof's share"));
+        assert!(Sunline::from_ron(&good.replace("share: 0.0,", "share: 0.1,")).unwrap_err().contains("needs a \"clear\" one"));
     }
 
     /// Noon is the day, midnight the night, nine in the evening the evening, and every change is
