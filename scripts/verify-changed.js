@@ -7,6 +7,8 @@
 //   node scripts/verify-changed.js --base <ref>    measure against another ref (default origin/main)
 //   node scripts/verify-changed.js --paths a b ... plan for these paths instead of git's (what WOULD
 //                                                  a change to src/gui/x.rs run?)
+//   node scripts/verify-changed.js --part scripts  one of three parts (scripts, data, tests), for three
+//                                                  machines side by side (.github/workflows/changed.yml)
 //
 // WHY. Six or seven sessions share one PC, and each ran `just verify` before every push: up to 40
 // minutes, most of it waiting in the build slot for memory, re-running tests of code the change
@@ -587,9 +589,23 @@ function describe(p, { changed, header }) {
   return lines.join("\n");
 }
 
+/** The three parts a check can be split into, one machine each (.github/workflows/changed.yml): the
+ *  node steps, the cargo steps that are no full test run, and the lib tests, by far the longest. */
+const PARTS = ["scripts", "data", "tests"];
+const partOf = (s) => (!s.cargo ? "scripts" : s.id === "lib-tests" ? "tests" : "data");
+
+/** The plan with only one part's steps; the others are named as left to the other parts. */
+function onlyPart(p, part) {
+  const left = p.steps.filter((s) => partOf(s) !== part);
+  return {
+    steps: p.steps.filter((s) => partOf(s) === part),
+    skipped: [...p.skipped, ...left.map((s) => ({ id: s.id, title: s.title, why: `left to the part "${partOf(s)}"` }))],
+  };
+}
+
 // ── running it ───────────────────────────────────────────────────────────────────
 
-function run(p, root) {
+function run(p, root, part) {
   const results = [];
   let cargoFailed = null;
   // Node steps first (all of them), cargo steps after.
@@ -619,6 +635,10 @@ function run(p, root) {
     console.log("Fix what the step above printed, then run `just verify-changed` again. A red here would turn the push's GitHub Verify red too.");
     return 1;
   }
+  if (part) {
+    console.log(`\nverify-changed: OK, its part "${part}" only. Push when all of them are green: ${PARTS.join(", ")}.`);
+    return 0;
+  }
   console.log("\nverify-changed: OK. Push, then watch the commit's Verify on GitHub (`just ci`) and fix a red one at once:");
   console.log("it runs every member's lib tests, which this run did not. A release still runs `just verify` whole.");
   return 0;
@@ -628,16 +648,18 @@ function main(argv) {
   let base = "origin/main";
   let onlyPlan = false;
   let given = null;
+  let part = null;
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--plan") onlyPlan = true;
     else if (a === "--base" && argv[i + 1]) base = argv[++i];
+    else if (a === "--part" && PARTS.includes(argv[i + 1])) part = argv[++i];
     else if (a === "--paths") {
       // Everything after --paths is a path.
       given = argv.slice(i + 1).map(norm);
       break;
     } else {
-      console.error(`verify-changed: unknown option ${a}. Usage: node scripts/verify-changed.js [--plan] [--base <ref>] [--paths <path>...]`);
+      console.error(`verify-changed: unknown option ${a}. Usage: node scripts/verify-changed.js [--plan] [--part ${PARTS.join("|")}] [--base <ref>] [--paths <path>...]`);
       return 2;
     }
   }
@@ -658,12 +680,13 @@ function main(argv) {
     changed = c.paths;
     header = `verify-changed: ${changed.length} changed path(s) against ${base} (merge base ${c.mergeBase.slice(0, 9)}; \`git fetch\` refreshes ${base})`;
   }
-  const p = plan(changed, readContext(ROOT));
+  const whole = plan(changed, readContext(ROOT));
+  const p = part ? onlyPart(whole, part) : whole;
   console.log(describe(p, { changed, header }));
   if (onlyPlan) return 0;
-  return run(p, ROOT);
+  return run(p, ROOT, part);
 }
 
 if (require.main === module) process.exit(main(process.argv.slice(2)));
 
-module.exports = { norm, changedPaths, membersFromMetadata, membersOfPath, affectedMembers, scriptInputs, librarySources, isDataPath, memberSourceFiles, dataIndex, dataReadersOf, dataReaders, readContext, ratchetHits, plan, describe, run, KATS };
+module.exports = { norm, changedPaths, membersFromMetadata, membersOfPath, affectedMembers, scriptInputs, librarySources, isDataPath, memberSourceFiles, dataIndex, dataReadersOf, dataReaders, readContext, ratchetHits, plan, onlyPart, PARTS, describe, run, KATS };
