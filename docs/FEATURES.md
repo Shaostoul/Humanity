@@ -5244,6 +5244,15 @@ The operator, 2026-11-21: "We can treat the bedroom as the battlestation/command
 - Web: none by design (the screens live in the 3D world; the Ship status page is game state, and no game runs in a browser).
 - Docs: `docs/design/in-world-screens.md` section 6 and "The rungs" item 3, `docs/design/home-grid.md` section 17.4 (the screens' decisions)
 
+### Clouds with bodies of their own (2026-12-25, at Ultra)
+
+A heaped cloud is no longer twenty balls melted together. Its shape comes from the physics of rising damp air, worked out ahead by a
+tool of our own (`tools/cloud-bodies`) and shipped as pictures: three bodies for each of the four kinds (fair-weather puffs, towers,
+broken sheets, thunderstorm towers). Every cloud in the sky takes one, turned and stretched its own way, and its billows get finer as
+you come near. More bodies are a picture and a name in `data/clouds/archetypes.ron`. Next: light worked out ahead inside each body,
+then High draws them too. Code: `src/renderer/cloud_bodies.rs`, `assets/shaders/pbr/41-cloud-bodies.wgsl`;
+[clouds.md](design/clouds.md), section 2.4.
+
 ### Cloud dev panel (F10) with data-driven test markers (v0.1289)
 Live cloud-renderer switches (every probe-rig pin: caches, step economy, bisect channels, resolution). `data/gui/dev_tests.json` names the rows the operator is being asked to test; the panel lists them at the top and paints a red TEST tag beside each named row, re-read live while the panel is open, so the chat and the panel name the same switch.
 Since 2026-09-05 the panel is a LEFT SIDEBAR (resizable egui SidePanel, default 420 px) whose whole body scrolls with an always-visible bar, with a slim collapse tab on its right edge (painted arrow, `icons::paint_arrow_left/right`). F10 opens it expanded and FREES the cursor for as long as it is expanded (the held-Alt rule made sticky: `GuiState::cloud_dev_sidebar_expanded` feeds `reconcile_cursor` and the mouse-look gate in `lib.rs`), so no key needs holding to scroll or click; F10 again, or the tab, closes/collapses it and the cursor returns to whatever the game would have (grabbed in first person). Collapsed = only the tab remains at the screen edge, and only while the cursor is free (menu page, Alt held): with the cursor grabbed the tab is not drawn at all, because the hidden cursor drifts to the window edge on a long turn and a click target there would eat the next fire click; F10 expands a collapsed sidebar in that state. The tab also carries a painted close cross (closes the sidebar outright, same as F10 on an expanded one), so the panel can be closed from the UI as well as the key. Slider rows show their value as a plain label rather than egui's click-to-type box (a focused number box makes egui swallow every key event, which would freeze WASD mid-flight), so nothing on the panel can take keyboard focus. The collapsed flag and the cursor mirror (`GuiState.shell.cursor_free`, written only by `reconcile_cursor`) are session-only, like every switch on the panel.
@@ -5313,7 +5322,7 @@ The operator, 2026-12-23: "I want everything on my PC. If we add new instrument 
 - Design: `docs/design/graphics-settings.md`, "Everything at its best"
 
 ### Graphics presets: Ultra (reference) and Extreme (v0.1289)
-Settings > Graphics > Presets applies a named preset from data. "Ultra (reference)" is what the probe rig measures and what every performance number in PRIORITIES means by Ultra (cloud march at half resolution, constructed bodies, every surface and lighting feature at its physical strength); "Extreme" is every slider at its limit (full-resolution cloud march, 4x the reference). Unknown keys are logged and skipped so the file can grow ahead of the code.
+Settings > Graphics > Presets applies a named preset from data. "Ultra (reference)" is what the probe rig measures and what every performance number in PRIORITIES means by Ultra (cloud march at half resolution, clouds with made bodies, every surface and lighting feature at its physical strength); "Extreme" is every slider at its limit (full-resolution cloud march, 4x the reference). Unknown keys are logged and skipped so the file can grow ahead of the code.
 - Native: `src/gui/graphics_presets.rs` (`listed`, `choose`)
 - Data: `data/gui/graphics_presets.json`
 

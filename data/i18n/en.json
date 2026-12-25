@@ -238,8 +238,6 @@
     "music_hint": "Explore the game's music: endless pieces in each genre, tune them, keep the ones you love and save them as audio files."
   },
   "cloud_dev": {
-    "body_cache": "Body cluster cache (per ray; off = rebuild the lobes at every sample, for A/B)",
-    "body_rind": "body rind m",
     "carve_floor": "Carve normaliser floor (low-coverage stencil becomes a 450 m ramp)",
     "ch_ambient": "Ambient",
     "ch_burial": "Burial",
@@ -284,7 +282,6 @@
     "no_detail": "detail erosion off",
     "no_fray": "fray off",
     "no_puff": "puff erosion off",
-    "old_chord": "Old chord detail scale (on = pre-v0.1268, sun rosette returns)",
     "profile_auto": "Auto",
     "profile_hard": "Hard",
     "profile_level": "Profile level",
@@ -297,7 +294,6 @@
     "resolution_line": "The cloud march runs BELOW screen resolution - this is why cloud edges read as blocky pixels next to full-res terrain. Higher costs frames roughly with pixel count.",
     "ring_cure": "Per-pixel mip dither (default OFF: measured never better, worse inside the deck)",
     "sample_anchored": "Sample-anchored march (default ON since v0.1272; off = the OLD under-counting march for A/B only: see-through, misses whole bodies, glittery)",
-    "shape": "Cloud shape frame (off = old round balls, for comparison)",
     "sharp_base": "sharp base (0.5% of band, not 3%)",
     "source_legend": "White = the fine cache window, grey = the coarse window, dark = the analytic column beyond both. With the cache off every pixel is dark.",
     "step_economy": "step economy (footprint floors + deep relaxation)",
@@ -309,7 +305,6 @@
     "top_bound": "Built-body top bound (D3: the march finds thin built clouds from above; off = today's 928 m comb, for A/B)",
     "uniform_step": "Uniform march step (distance-only; no verticality term)",
     "wall_wander": "wall wander km per 1.3 km of height",
-    "warp_band": "Warp band-limited to its own tile (default ON since v0.1272; off = 3-20 m silhouette hash)",
     "wide_edge": "Wide cloud edge (~300 m ramp, radiative smoothing scale)",
     "world_shape": "World-anchored cloud shape (shape detail stops following camera distance)"
   },
@@ -24585,7 +24580,7 @@
       "high": "High",
       "ultra": "Ultra"
     },
-    "cloud_quality_hint": "Low: a flat painted cloud deck, for weak graphics cards. Medium: a lighter layered march through the clouds. High: 3D cloud shapes marched with sunlight scattering through them ([[raymarching]]). Ultra: cloud bodies built from shapes (flat bases, cauliflower tops, real variety in size) instead of carved from noise; in development. Each step up costs more of the cloud passes' time.",
+    "cloud_quality_hint": "Low: a flat painted cloud deck, for weak graphics cards. Medium: a lighter layered march through the clouds. High: 3D cloud shapes marched with sunlight scattering through them ([[raymarching]]). Ultra: heaped clouds whose shapes were worked out ahead by the physics of rising damp air, with billows that get finer as you come near; in development. Each step up costs more of the cloud passes' time.",
     "planet_surface_detail": "Surface detail",
     "planet_surface_detail_hint": "Up close, oceans get moving waves and sun sparkle, and land keeps showing finer texture as you descend. The view from orbit looks the same either way.",
     "water_clarity": "Underwater clarity",

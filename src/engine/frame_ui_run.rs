@@ -451,8 +451,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_map_diag as f32;
             r.cloud_clock_pin =
                 state.gui_state.world_dev.cloud_dev_clock_pin;
-            r.cloud_chord_foot =
-                state.gui_state.world_dev.cloud_dev_chord_foot;
             r.cloud_world_shape_lod =
                 state.gui_state.world_dev.cloud_dev_world_shape_lod;
             r.cloud_ring_cure_off =
@@ -463,8 +461,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_wide_edge;
             r.cloud_edge_mul =
                 state.gui_state.world_dev.cloud_dev_edge_mul;
-            r.cloud_rind_wide_m =
-                state.gui_state.world_dev.cloud_dev_rind_wide_m;
             r.cloud_step_m =
                 state.gui_state.world_dev.cloud_dev_step_m;
             r.cloud_shear =
@@ -475,8 +471,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
                 state.gui_state.world_dev.cloud_dev_sigma_mul;
             r.cloud_est =
                 state.gui_state.world_dev.cloud_dev_est;
-            r.cloud_warp_bl =
-                state.gui_state.world_dev.cloud_dev_warp_bl;
             r.cloud_norm_floor =
                 state.gui_state.world_dev.cloud_dev_norm_floor;
             r.cloud_iso_step =
@@ -496,7 +490,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             r.cloud_checker = state.gui_state.world_dev.cloud_dev_checker;
             r.cloud_ms = state.gui_state.world_dev.cloud_dev_ms;
             r.cloud_field = state.gui_state.world_dev.cloud_dev_field;
-            r.cloud_body_cache = state.gui_state.world_dev.cloud_dev_body_cache;
             r.cloud_step_eco = state.gui_state.world_dev.cloud_dev_step_eco;
             r.cloud_light = state.gui_state.world_dev.cloud_dev_light;
             r.cloud_profile_knob = state.gui_state.world_dev.cloud_dev_profile_knob;
@@ -506,8 +499,6 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
             r.cloud_ms_gain = state.gui_state.world_dev.cloud_dev_ms_gain;
             r.cloud_res_div =
                 state.gui_state.world_dev.cloud_dev_res_div;
-            r.cloud_shape_off =
-                state.gui_state.world_dev.cloud_dev_shape_off;
             r.cloud_discard_diag =
                 state.gui_state.world_dev.cloud_dev_discard_diag;
         }

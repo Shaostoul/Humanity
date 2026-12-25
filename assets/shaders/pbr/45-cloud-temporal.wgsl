@@ -520,10 +520,8 @@ fn fs_cloud_light_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // Constructed bodies (Ultra) are welcome, as in the screen march: the
     // profile body the ladder taps IS the built cluster at that tier.
     g_v2_allowed = true;
-    // The body's surface-displacement mip is SHAPE and must not depend on a
-    // viewer; the lattice has none, so the world-anchored value the
-    // cloud_world_shape experiment uses stands in for every lattice point.
-    g_v2_disp_lod = CLOUD_V2_SHAPE_LOD_WORLD;
+    // The lattice has no eye to be a picture point wide for.
+    g_v2_pix_m = CLOUD_V2_PIX_WORLD_M;
     // Rungs 2-11 from this lattice point, rung 0-1 depth 0: the per-pixel
     // rungs are added by the reader. No view footprint enters (v0.1264:
     // each tap band-limits by its own segment), so the stored quantity is
@@ -787,7 +785,7 @@ fn fs_cloud_profile_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         g_sun_profile = 0.0;
         g_lod_jitter = 0.0;
         let lodb_pt = log2(max(cell_km_lat / f32(CLOUD_FR_REF_K), 1.0e-4));
-        g_v2_disp_lod = lodb_pt;
+        g_v2_pix_m = exp2(lodb_pt) * 1000.0;
         // The 64 point directions' weather alphas, once (height-independent).
         var wa_pts: array<f32, 64>;
         for (var n = 0; n < 64; n = n + 1) {
@@ -842,7 +840,6 @@ fn fs_cloud_profile_bake(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         g_v2_allowed = false;
         g_sun_profile = 0.0;
         g_lod_jitter = 0.0;
-        g_v2_disp_lod = CLOUD_V2_SHAPE_LOD_WORLD;
         for (var k = k_lo; k <= k_hi; k = k + 1) {
             var f_n = 0.0;
             var G_n = 0.0;
@@ -1174,12 +1171,11 @@ fn fs_cloud_profile_mip(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
 // ── THE CALIBRATION (A1, contract "Calibration") ───────────────────────────
 //
 // The built part of the profile bake replaces every placed cloud by an
-// ELLIPSE per height instead of point-testing its SDF, which needs, per
+// ELLIPSE per height instead of looking at its body, which needs, per
 // archetype and cloud-relative height, the equivalent-circle radius of the
 // cloud's cross-section as a fraction of its width (rho) and the mean
 // in-cloud density across that cross-section (Dbar). Both are measured HERE,
-// once, on the shipped SDF and the shipped density law (cv2_cloud_sdf with
-// every lobe built, cv2_density_tail with every zero-mean field at its mean),
+// once, on the bodies and the density law the near march uses (cv2_body, cv2_thick; the skin adds nothing on average),
 // over eight canonical clouds per archetype whose size draws are stratified
 // over the power-law (so the eight ARE the size distribution), and averaged.
 // Re-run by Rust whenever the tier, the interior saturation, the wide-edge
@@ -1231,12 +1227,9 @@ fn fs_cloud_profile_calib(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
     // body rejects samples above height * sy + br, and 1.5 covers that for
     // every archetype).
     let y_local = (f32(row) + 0.5) / f32(CLOUD_FR_CALIB_ROWS) * CLOUD_FR_CALIB_YMAX * height_m;
-    // The EYE's density law: every lobe built (g_sun_profile = 0), the domain
-    // warp fetched at the world shape LOD (shape is viewer-independent), the
-    // interior saturation as the march reads it.
+    // As the near march sees one where this takes over: from far off.
     g_sun_profile = 0.0;
-    g_v2_disp_lod = CLOUD_V2_SHAPE_LOD_WORLD;
-    let sat = clamp(camera.light5_color.w, 0.0, 1.0);
+    g_v2_pix_m = 250.0;
     var n_in = 0;
     var dsum = 0.0;
     let n_grid = CLOUD_FR_CALIB_GRID;
@@ -1245,10 +1238,8 @@ fn fs_cloud_profile_calib(in: CloudScreenVsOut) -> @location(0) vec4<f32> {
         for (var gx = 0; gx < n_grid; gx = gx + 1) {
             let pxm = -br + (f32(gx) + 0.5) / f32(n_grid) * 2.0 * br;
             let local_m = vec3<f32>(pxm, y_local, pz);
-            let d = cv2_cloud_sdf(local_m, seed, arch);
-            // Displacement zero-mean (0), Worley mean 0.5, turbulence mean
-            // 0.5, the eye's rind, the march's saturation.
-            let dens = cv2_density_tail(d, y_local, height_m, 0.0, 0.5, 0.5, CLOUD_V2_RIND_M, sat);
+            let b = cv2_body(local_m, seed, arch, arch_i);
+            let dens = cv2_thick(b.deep_m, b.water);
             if (dens > CLOUD_STEP_INTERIOR_GATE) {
                 n_in = n_in + 1;
                 dsum = dsum + dens;

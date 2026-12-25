@@ -74,7 +74,7 @@ pub mod capture;
 #[cfg(feature = "native")]
 pub mod stream_capture;
 pub mod cloud_noise;
-pub mod cloud_primitives;
+pub mod cloud_bodies;
 pub mod cloud_composite;
 pub mod cloud_resolve;
 pub mod cloud_reference;
@@ -583,6 +583,7 @@ pub struct Renderer {
     /// can include them in every bind group it makes.
     cloud_shape_view: wgpu::TextureView,
     cloud_detail_view: wgpu::TextureView,
+    cloud_bodies_view: wgpu::TextureView,
     cloud_tile_sampler: wgpu::Sampler,
     /// Live weather map (v0.874): RG8 equirect, R = NASA cloud fraction,
     /// G = validity. Zero = procedural sky; update_weather_map overwrites.
@@ -736,14 +737,6 @@ pub struct Renderer {
     /// is the "solid pixels" look and the binary opaque/clear edges.
     /// 2 = half, 1 = full. The accumulation pair follows at half this.
     pub cloud_res_div: u32,
-    /// F10 A/B: disable the per-cloud shape frame (squash + wind stretch),
-    /// rendering the old isotropic ball cluster. Pad light7_color.w bit 1.
-    pub cloud_shape_off: bool,
-    /// Restore the pre-v0.1268 detail scale: freeze the body scale once per
-    /// ray from the slab CHORD (a function of viewing angle) instead of
-    /// tracking each sample own footprint. Comparison switch only - it turns
-    /// the sun-channel rosette back on, which is the point of having it.
-    pub cloud_chord_foot: bool,
     /// Evaluate the SHAPE-defining cloud fields (domain warp, displacement
     /// octaves) at a fixed WORLD level of detail instead of one chosen from
     /// camera distance. The invariant is already written above
@@ -771,8 +764,6 @@ pub struct Renderer {
     pub cloud_wide_edge: bool,
     /// Runtime edge-width multiplier on the carve hinge (0 = shader constant).
     pub cloud_edge_mul: f32,
-    /// Runtime wide rind in metres for the constructed bodies (0 = constant).
-    pub cloud_rind_wide_m: f32,
     /// Fixed march step in metres for the estimator test (0 = off).
     pub cloud_step_m: f32,
     /// Uniform eastward lean, metres per metre of height above the deck
@@ -784,8 +775,6 @@ pub struct Renderer {
     pub cloud_sigma_mul: f32,
     /// Dev pad bit 7: the sample-anchored march (v0.1272).
     pub cloud_est: bool,
-    /// Dev pad bit 8: warp band-limited to its own tile + rind/4 refine.
-    pub cloud_warp_bl: bool,
     /// Dev pad bit 10: carve normaliser floor (design item 2A, v0.1273).
     pub cloud_norm_floor: bool,
     /// Dev pad bit 9: isotropic near step + bounded far angle term (v0.1274).
@@ -814,9 +803,6 @@ pub struct Renderer {
     /// Dev pad bit 23 (the last exact f32 bit): increment B 2.1, the
     /// three-octave domain warp on the noise path.
     pub cloud_field: bool,
-    /// reuse: kept within one ray: Dev pad bit 17 (perf increment 3, v0.1287), the per-ray
-    /// body cluster cache in cloud_v2_body (cell weather + built lobes kept per ray).
-    pub cloud_body_cache: bool,
     /// Perf increment 2 (v0.1288): step-economy strength 0..1 in
     /// light7_color.y (footprint step floors + deep relaxation).
     pub cloud_step_eco: f32,
@@ -1665,6 +1651,7 @@ impl Renderer {
             make_volume("Cloud Shape Noise", cloud_noise::SHAPE_SIZE, shape_chain);
         let cloud_detail_view =
             make_volume("Cloud Detail Noise", cloud_noise::DETAIL_SIZE, detail_chain);
+        let cloud_bodies_view = cloud_bodies::load(&device, &queue);
         let cloud_tile_sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("Cloud Noise Tile Sampler"),
             address_mode_u: wgpu::AddressMode::Repeat,
@@ -1852,6 +1839,10 @@ impl Renderer {
                     resource: wgpu::BindingResource::TextureView(&ground_textures.view),
                 },
                 wgpu::BindGroupEntry {
+                    binding: 12,
+                    resource: wgpu::BindingResource::TextureView(&cloud_bodies_view),
+                },
+                wgpu::BindGroupEntry {
                     binding: 13,
                     resource: wgpu::BindingResource::TextureView(&sky_view_pass.target_view),
                 },
@@ -1917,6 +1908,10 @@ impl Renderer {
                 wgpu::BindGroupEntry {
                     binding: 11,
                     resource: wgpu::BindingResource::TextureView(&ground_textures.view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 12,
+                    resource: wgpu::BindingResource::TextureView(&cloud_bodies_view),
                 },
                 wgpu::BindGroupEntry {
                     binding: 13,
@@ -2022,20 +2017,16 @@ impl Renderer {
             cloud_temporal_off: false,
             cloud_dither_off: false,
             cloud_res_div: 4,
-            cloud_shape_off: false,
-            cloud_chord_foot: false,
             cloud_world_shape_lod: false,
             cloud_ring_cure_off: true,
             cloud_uniform_step: false,
             cloud_wide_edge: false,
             cloud_edge_mul: 0.0,
-            cloud_rind_wide_m: 0.0,
             cloud_step_m: 0.0,
             cloud_shear: 0.0,
             cloud_hv_km: 0.0,
             cloud_sigma_mul: 0.0,
             cloud_est: true,
-            cloud_warp_bl: true,
             cloud_norm_floor: false,
             cloud_iso_step: false,
             cloud_thin_deck: false,
@@ -2051,7 +2042,6 @@ impl Renderer {
             cloud_checker: false,
             cloud_ms: true,
             cloud_field: false,
-            cloud_body_cache: true,
             cloud_step_eco: 1.0,
             cloud_light: true,
             cloud_shade: true,
@@ -2143,6 +2133,7 @@ impl Renderer {
             default_texture_bind_group,
             cloud_shape_view,
             cloud_detail_view,
+            cloud_bodies_view,
             cloud_tile_sampler,
             weather_map_tex,
             weather_map_view,

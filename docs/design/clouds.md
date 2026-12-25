@@ -9,18 +9,22 @@ raymarch (v0.815), the volumetric High tier, the physical slab (v0.1156), tempor
 renderer at every altitude (v0.1250; the direction-indexed "octa" map retired, its texture deleted by
 v0.1260), the sun-shadow cache (v0.1286, on by default), footprint-widened edges (v0.1326, BUG-079
 partly fixed) and weather as a positioned region (v0.1329, BUG-080 fixed in v0.1330). Built but OFF:
-the far rung (a prefiltered cloud profile for orbit; dev knob 0). In development: "Ultra", cloud
-bodies constructed from shapes instead of carved from noise. Planned: environment program increments
-13 to 18, including making the constructed bodies the default.
+the far rung (a prefiltered cloud profile for orbit; dev knob 0). In development: "Ultra", cumulus
+clouds whose bodies are made ahead by the physics of moist air instead of carved from noise (since
+2026-12-25; section 2.4). Planned: light worked out ahead inside those bodies, then High drawing them
+too, and environment program increments 13, 17 and 18.
+
+Checked against the code 2026-12-25 for the made bodies (sections 2.1, 2.2, 2.4, 3, 7 and 8).
 **Code:** `src/renderer/clouds.rs`, `cloud_temporal.rs`, `cloud_resolve.rs`, `cloud_composite.rs`,
-`cloud_noise.rs`, `cloud_primitives.rs`, `cloud_reference.rs`, `env_regions.rs`; the shaders
+`cloud_noise.rs`, `cloud_bodies.rs`, `cloud_reference.rs`, `env_regions.rs`; the shaders
 `assets/shaders/pbr/40-clouds.wgsl`, `41-cloud-bodies.wgsl`, `45-cloud-temporal.wgsl`,
 `assets/shaders/cloud_resolve.wgsl`, `cloud_composite.wgsl`; the frame stage
 `src/engine/frame_shells.rs`, with `frame_lock.rs` and `frame_lists_world.rs`; the live map
-`src/net/live_weather.rs`; the F10 panel `src/gui/pages/cloud_dev.rs`.
+`src/net/live_weather.rs`; the F10 panel `src/gui/pages/cloud_dev.rs`; the tool that makes the bodies,
+`tools/cloud-bodies/`.
 **Data:** `data/planets/*.ron` (`cloud_coverage`, `cloud_base_km`, `cloud_top_km`),
-`data/environment/region_kinds.ron`, `data/weather/events.ron`, `data/clouds/archetypes.ron` (see
-section 3: the renderer does not read it).
+`data/environment/region_kinds.ron`, `data/weather/events.ron`, `data/clouds/archetypes.ron` and the
+pictures in `data/clouds/bodies/`.
 **Related:** [environment-program.md](environment-program.md), [clouds-depth.md](clouds-depth.md),
 [cloud-sun-shadow-cache.md](cloud-sun-shadow-cache.md), [cloud-far-rung.md](cloud-far-rung.md),
 [environment-fields.md](environment-fields.md), [weather-spatial-extent.md](weather-spatial-extent.md),
@@ -71,9 +75,9 @@ the machinery below exists to get a converged, stable picture without paying for
   `cloud_noise.rs`: SHAPE 384 cubed (Perlin-Worley plus Worley octaves) and DETAIL 256 cubed
   (Worley erosion plus a ridged filament channel), tiling on every axis, with variance-renormalized
   mips, about 320 MiB of video memory. They are generated each run from integer hashes, identical on
-  every machine, never stored on disk. At Ultra, cumulus-type families are instead CONSTRUCTED per
-  planet-fixed cell (`41-cloud-bodies.wgsl`): a flat condensation base, smoothly unioned lobes with
-  power-law sizes, per-genus proportions, with the noise demoted to eroding the surface.
+  every machine, never stored on disk. At Ultra, each cumulus-type cloud is instead one MADE BODY
+  standing in its planet-fixed cell (`41-cloud-bodies.wgsl`, section 2.4); the noise only gives its skin
+  the fine billows.
 - **Light.** A per-sample sun optical depth (a geometric ladder of taps toward the sun, or one tap
   into the sun-shadow cache), a dual-lobe Henyey-Greenstein phase (forward g 0.80), a multiple
   scattering floor and Beer-powder edges; aerial perspective is applied at the cloud's first-hit
@@ -89,7 +93,7 @@ cloud material through `clouds::quality_param` (`clouds.rs:247`); an unknown str
 | Low (0) | `cloud_layer_flat`: one field sample per shell fragment, a painted deck. Never temporal. |
 | Medium (1) | its own 10-sample march on the shell (`cloud_layer_march`) when the screen march is not armed; when it is armed, the same screen march as High (section 6) |
 | High (2) | the volumetric march (`cloud_march_core`), noise body |
-| Ultra (3) | the same march with constructed bodies for the cumulus-type families (`params.y >= 2.5`) |
+| Ultra (3) | the same march with made bodies for the cumulus-type families (`params.y >= 2.5`) |
 
 ### 2.3 One frame of clouds
 
@@ -202,6 +206,28 @@ cloud-far-rung.md baseline); a rolling sun-cache refresh 3.0 ms (2026-11-13). Th
 program's per-vantage frame budgets on that card are 55 ms flight, 66 ms Ultra, 40 ms blue marble.
 The march resolution is the largest single lever: half resolution costs about four times quarter.
 
+### 2.4 A cloud's body is made ahead (Ultra)
+
+- **Why.** Up to 2026-12-25 a cloud at Ultra was about twenty smooth balls melted together, with noise eating at their edge. From a
+  distance that passed; close to, the balls were what you saw ("they turned to spheres when I approached", the operator).
+- **The tool.** `tools/cloud-bodies` runs warm, damp air over a patch of ground: it rises, cools, and its water condenses and warms it
+  further. These are the equations of the usual large-eddy models of cumulus (anelastic, what is kept are the liquid-water potential
+  temperature and the total water), without rain and ice: it makes shapes, not weather. Twelve recipes
+  (`tools/cloud-bodies/recipes.txt`) give three bodies for each of the four kinds.
+- **The picture.** The biggest cloud of a run is stored as 64 by 64 by 64 places in one 512 by 512 picture of 16 bits: red its water, in
+  shares of the most it holds; green how deep the place lies under the skin, in shares of the cloud's width (the middle of the scale is
+  the skin). The game puts all of them into one volume texture (`src/renderer/cloud_bodies.rs`, group 3 binding 12, two half floats a
+  place: 1 MiB a body).
+- **In the sky.** The clouds stand on the floor of the layer, level, and end where their own top is: the height band of section 2.1 shapes
+  the noise alone. Each planet-fixed cell that holds a cloud takes one body of its kind, turned its own way, stretched a little with the
+  wind (up to 1.3) and in height (0.88 to 1.12). The depth is a distance, so the march steps by it: fast through clear air, and
+  within half an edge's width beside a cloud.
+- **The skin.** A body's cells are 1/51 of its width, so close to it has billows of its own put on: the ridged channel of the
+  DETAIL volume at a tenth of the cloud's width, then 7 and 50 times finer, each coming in as its size passes what a picture point
+  covers. That goes by the distance to the eye alone, never by the angle or the step, or rings appear round the point under the camera.
+- **The edge** is as wide as a picture point covers at that distance, from 12 to 90 m; the Sun's march uses 260 m and only the biggest
+  billows.
+
 ## 3. Data and modding
 
 - **`data/planets/<id>.ron`**: `cloud_coverage` (0 to 1, `None` = no deck), `cloud_base_km`,
@@ -214,11 +240,13 @@ The march resolution is the largest single lever: half resolution costs about fo
   (disk first, the built-in copy otherwise): restart to apply.
 - **`data/weather/lightning.ron`**: which storms flash and how ([lightning.md](lightning.md)).
 - **`data/weather/events.ron`**: each event's `cloud: (coverage_boost, tint)`. Loaded at startup.
-- **`data/clouds/archetypes.ron`**: the four constructed genera (humilis, congestus, stratocumulus,
-  cumulonimbus): width, aspect, lobe count, size exponent, base flatness, crown bias, blend. **Only the
-  CPU unit tests read it.** The shader's copy is the hardcoded arrays in `cv2_arch`
-  (`41-cloud-bodies.wgsl:329`), whose comment says it "Mirrors data/clouds/archetypes.ron"; no test
-  holds the two together, and the lobe counts already differ. Editing the file does not change the sky.
+- **`data/clouds/archetypes.ron`**: the four kinds of heaped clouds (humilis, congestus, stratocumulus,
+  cumulonimbus): their width, their height for that width, and the list of their bodies
+  (`data/clouds/bodies/*.png`). The bodies are read at startup from the data folder; a kind
+  whose pictures cannot be read is drawn as plain domes, and the log names the file.
+  The widths and heights are also written in the shader (`cv2_arch`, `cv2_elem_table_m`,
+  `cv2_body_aspect`); the test `the_shader_goes_by_the_same_kinds` holds the two together, so changing a
+  size means changing both.
 - **Not data:** the seven family tables, the step law, the phase constants. They are code in
   `40-clouds.wgsl` with Rust mirrors, and the shader files hot-reload from disk, so a developer can
   tune them live.
@@ -280,10 +308,9 @@ The march resolution is the largest single lever: half resolution costs about fo
   shell fragment discards for both, and the screen march calls `cloud_march_core`, whose only quality
   test I found is the Ultra one (`params.y >= 2.5`). So the "lighter march" the Settings hint
   promises for Medium applies only below 160 px. Not measured for this document.
-- **Ultra is unfinished:** the Settings hint says "in development"; the promotion to High waits on the
-  program's increments 14 to 16. Cumulonimbus width is capped at 8 km by the cell grid's reach (the
+- **Ultra is unfinished:** the Settings hint says "in development"; High takes the made bodies once their
+  light is worked out ahead (section 7). Cumulonimbus width is capped at 8 km by the cell grid's reach (the
   `cv2_arch` comment logs the permanent fix as a coarse storm-scale grid).
-- **The archetype file is not read by the renderer** (section 3).
 - **Octa-era machinery is still running.** The slab regime, the map anchor and its re-anchor counter
   are computed every frame and written into camera pads for an octa pass that no longer exists
   (`celestial.rs:223-236`); `CloudTemporal` (`cloud_temporal.rs:52`) is defined and never constructed
@@ -302,10 +329,11 @@ The march resolution is the largest single lever: half resolution costs about fo
 
 Written plans:
 
-- **Clouds that hold together up close** (approved 2026-12-23, "Clouds need a lot of work"): at High the body is noise whose
-  finest cells are 0.5 to 1.8 km, so from a few hundred metres one cell fills the view and is a ball. Next come bodies from our own simulation of
-  rising moist air, light worked out ahead inside each, and a skin whose billows go down to about a metre. One cloud right first, then the family. It takes the
-  place of increments 14 to 16 below.
+- **Clouds that hold together up close** (approved 2026-12-23, "Clouds need a lot of work"). At High the body is noise whose
+  finest cells are 0.5 to 1.8 km, so from a few hundred metres one cell fills the view and is a ball. The first step is built, at
+  Ultra: bodies from our own simulation of rising moist air (section 2.4). Next: light worked out ahead inside each body, then
+  High draws them too and its noise body stays for cirrus and altocumulus alone. This takes the place of increments 14 to 16
+  below.
 - **Environment program increments 13 to 18** ([environment-program.md](environment-program.md)):
   cloud streets (13), the constructed-body segment march with a hard cost gate (14), the far-field
   crossfade and an operator acceptance sitting (15), promotion of constructed bodies to High and
@@ -315,8 +343,7 @@ Written plans:
   pass, else 0".
 - **Sky in every band** ([sky-spectrum-and-senses.md](sky-spectrum-and-senses.md)), unbuilt.
 
-Suggestions (mine, not plans): load `archetypes.ron` into the shader's table or delete the file
-(Infinite-of-X says load it); remove the octa-era anchor, pads and `CloudTemporal` once their readers
+Suggestions (mine, not plans): remove the octa-era anchor, pads and `CloudTemporal` once their readers
 are confirmed gone; measure Medium against High at a ground vantage and fix either the march or the
 Settings words.
 
@@ -327,11 +354,12 @@ Settings words.
 - `src/renderer/cloud_temporal.rs`: the screen buffers, the sun-shadow cache, the far rung; 26 tests.
 - `src/renderer/cloud_resolve.rs`, `cloud_composite.rs`: the resolve and composite passes.
 - `src/renderer/cloud_noise.rs`: the baked noise volumes; 13 tests.
-- `src/renderer/cloud_primitives.rs`: the constructed-body model on the CPU, tested against `archetypes.ron`.
+- `src/renderer/cloud_bodies.rs`: reads the made bodies and puts them in one texture; its tests hold data, shader and tool together.
+- `tools/cloud-bodies/`: makes the bodies (`recipes.txt`, `src/air.rs` the moist air, `src/main.rs` the picture).
 - `src/renderer/cloud_reference.rs`: the converged CPU reference march.
 - `src/renderer/env_regions.rs`: environment regions; `data/environment/region_kinds.ron`.
 - `src/renderer/celestial.rs`: the cloud passes inside the celestial render.
-- `assets/shaders/pbr/40-clouds.wgsl` (the march), `41-cloud-bodies.wgsl` (constructed bodies), `45-cloud-temporal.wgsl` (screen march, cache and profile bakes), `assets/shaders/cloud_resolve.wgsl`, `cloud_composite.wgsl`.
+- `assets/shaders/pbr/40-clouds.wgsl` (the march), `41-cloud-bodies.wgsl` (made bodies), `45-cloud-temporal.wgsl` (screen march, cache and profile bakes), `assets/shaders/cloud_resolve.wgsl`, `cloud_composite.wgsl`.
 - `src/engine/frame_lock.rs`: `cloud_ground_params`, `sun_cloud_alpha`.
 - `src/net/live_weather.rs`: the MODIS fetcher.
 - `src/gui/pages/cloud_dev.rs`: the F10 panel.

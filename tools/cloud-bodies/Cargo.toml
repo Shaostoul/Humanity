@@ -1,0 +1,17 @@
+# Makes the bodies of the game's clouds (docs/design/clouds.md, "A cloud's body is made ahead").
+#
+# Standalone: not a workspace member, not used by the engine, invisible to `cargo check` at the repository root. The game reads only
+# what it writes: data/clouds/bodies/*.png.
+[package]
+name = "cloud-bodies"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+image = { version = "0.25", default-features = false, features = ["png"] }
+
+[profile.release]
+opt-level = 3
+
+[workspace]

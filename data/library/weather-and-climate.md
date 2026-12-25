@@ -36,7 +36,7 @@ A fourth file shapes how big a stretch of sky each kind of weather covers.
 | `environment/climate.ron` | Each world's temperature, air pressure and prevailing wind at the place you stand. | Yes |
 | `environment/region_kinds.ron` | How large and how soft-edged a storm, rain, snow, cloud, fog or sandstorm area is, and the aurora. | Yes |
 | `biomes.ron` | Nothing. | **No.** No code reads it. |
-| `clouds/archetypes.ron` | Nothing yet (the shapes of cloud types). | **No.** Only the project's tests read it. |
+| `clouds/archetypes.ron` | The heaped clouds: which bodies each kind has (`clouds/bodies/*.png`). Drawn at Ultra. | Yes, the list of bodies. The sizes in it must also be changed in the shader. |
 | `locales/silverdale_wa/climate.json` | Nothing in the game (real climate figures for the town the simulation is set in). | **No.** Only a script that writes documents reads it. |
 
 There is no `sky` folder.

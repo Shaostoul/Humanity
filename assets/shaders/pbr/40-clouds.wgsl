@@ -172,10 +172,6 @@ const CLOUD_SILVER_GAIN: f32 = 0.3;
 // representation.
 const CLOUD_V2_FADE_LO: f32 = 3.9;
 const CLOUD_V2_FADE_HI: f32 = 4.0;
-// How dark a fully down-facing cloud surface goes, and how much the crevices
-// between buds darken. Both act on the constructed path only.
-const CLOUD_V2_SKY_FLOOR: f32 = 0.80;
-const CLOUD_V2_SEAM_AO: f32 = 0.16;
 // Ambient skylight floor on the day side (shadowed cloud flanks stay
 // visibly white, not gray mush) and the night-side floor (near-black but
 // not absolute zero, matching the surface shader's ambient posture).
@@ -327,29 +323,6 @@ var<private> g_march_amb_acc: f32 = 0.0;
 // once - which is what turns the both-whales blend band into near-pays-
 // only-for-near. The map path leaves it huge (unbounded).
 var<private> g_march_max_km: f32 = 1.0e9;
-// The v2 constructed body's soft-rind width in METRES, frozen ONCE per
-// ray by cloud_march_core (2026-08-25, the operator's "rings extending
-// from their center... like eyeballs").
-//
-// THE BUG IT KILLS: cloud_v2_body derived its rind from whatever `lodb`
-// its caller passed - and cloud_sun_tau calls the density function EIGHT
-// times per shading evaluation with a different per-tap `lod_t` (the
-// geometric shadow ladder: 30/57/108/206/391/743 m segments). Because
-// the v2 body is a DISTANCE FIELD, the rind is a metric radius, so each
-// tap shaded a concentrically SHRUNKEN copy of the same lobe, and each
-// tap's optical-depth riser printed that copy's boundary as a hard
-// bright-or-dark ring: six nested rings per lobe, offset sunward (the
-// "pupil"), breathing as the coverage threshold drifted past. The noise
-// body was immune because a mip level has no radius; a distance field
-// has one. The view march's own step-driven footprint latch added a
-// seventh ring at every silhouette.
-//
-// Freezing it per ray keeps the band-limiting intent (the rind still
-// widens with distance, one value per pixel, continuous across the
-// screen) while making a ring centred on a lobe impossible: nothing
-// downstream can vary the body's scale within one shading evaluation.
-var<private> g_v2_foot_m: f32 = 0.0;
-
 // May this march build CONSTRUCTED cloud bodies (Ultra)?
 //
 // Defaults to FALSE and each screen-march entry opts IN, which is the safe
@@ -358,38 +331,23 @@ var<private> g_v2_foot_m: f32 = 0.0;
 // gate in cloud_carve for what happens when the bodies run in the octa map.
 var<private> g_v2_allowed: bool = false;
 
-// The mip the v2 surface DISPLACEMENT is sampled at, frozen once per ray
-// alongside g_v2_foot_m. Displacement is SHAPE, so every evaluation that
-// reaches a given point in the world must agree on it. See the taps in
-// 41-cloud-bodies.wgsl for what went wrong when it did not.
-var<private> g_v2_disp_lod: f32 = 0.0;
+// How wide a picture point is at the place looked at, metres: what a made cloud's skin and edge are as fine as. It goes by the way to
+// the eye and nothing else, so the eye and the Sun's march see one shape at a place; anything the step or the angle has a say in
+// prints rings round the eye (v0.1233, v0.1268).
+var<private> g_v2_pix_m: f32 = 8.0;
 
-// Sun-PROFILE flag (v0.1252.2, the sandblast bisect + 3-agent audit). The
-// speck-sun channel convicted the direct term (Laplacian 2.57-3.54 vs
-// alpha 0.78), and the mechanism audit convicted its dominant source:
-// mid-ladder sun taps multiply POINT samples of the built body's
-// sub-MFP fields (interior turbulence +-42% at ~4 m content via the
-// frozen g_v2_disp_lod, the fine displacement octave, Worley erosion)
-// by 200-400 m segments - delta_tau 1.5-4 rms between adjacent pixels,
-// 2-5x direct swings through the exp octaves. Real clouds launder
-// structure below one light mean-free-path (~22 m at 45/km) via
-// LATERAL multiple scattering, and every production renderer therefore
-// feeds the sun march a LOWER-frequency density than the eye ray (HZD
-// 2015 "cheap" light samples; Nubis3 profile-based light volume, first
-// two taps per-pixel only). When this flag is 1, cv2_cloud_sdf
-// substitutes each sub-MFP field's MEAN (0.5 for the FBMs - which
-// zeroes the fine displacement and makes the interior factor exactly
-// 1.0) - the mip-infinity limit, IDENTICAL for every tap, so the
-// per-tap-lod eyeball-ring class (v0.1230) cannot return. Coarse
-// relief (the lobe SDF, the 2 km displacement octave) stays: lobes
-// still self-shadow. Detail erodes alpha, never deep sun transmittance.
+// 1 while the Sun's light marches through the made clouds, 0 for the eye. Light spreads sideways between droplets over a few hundred
+// metres, so its march sees a cloud's body and the biggest of its billows, with a wide edge (`cv2_edge_m`, `cv2_skin`): what is finer
+// would print as bright and dark specks a real cloud does not have (v0.1252.2). The outline keeps all of it.
 var<private> g_sun_profile: f32 = 0.0;
 
-// Signed distance in METRES from the last constructed-body evaluation to the
-// lobe cluster surface. Large positive = nothing near. Stays at this sentinel
+// How far the last place looked at is from anything a made cloud reaches, skin and all, METRES: never more than the truth, so a
+// ray may step that far. Below 0 in and about a cloud, large = nothing near. Stays at this sentinel
 // on tiers that do not build bodies, which is how the march knows not to
 // steer by it.
 var<private> g_v2_sdf_m: f32 = 1.0e9;
+// How deep the last place looked at lies under a made cloud's skin, metres; 0 outside.
+var<private> g_v2_deep_m: f32 = 0.0;
 // ── INCREMENT A globals (v0.1280, the in-cloud light) ──
 // Sun optical depth over the first two ladder rungs only (87 m on-axis):
 // the local burial cue.
@@ -414,16 +372,6 @@ var<private> g_v2_up_m: f32 = 0.0;
 // (adiabatic profile without turb), for the built-path source column.
 var<private> g_v2_int_dens: f32 = 0.0;
 
-// Peak domain-warp displacement in metres for the last body evaluated. The
-// warp bends the space the distance field is measured in, so it is exactly
-// how far the true surface can sit from where the raw distance says.
-var<private> g_v2_warp_m: f32 = 0.0;
-
-// Vertical component of the constructed surface normal, and the smooth-union
-// seam strength, from the last body evaluated. See the smin loop in
-// 41-cloud-bodies.wgsl. Neutral defaults so the noise path is untouched.
-var<private> g_v2_ny: f32 = 0.0;
-var<private> g_v2_seam: f32 = 0.0;
 // Drawn-shell units per kilometre (clouds depth increment): converts the
 // metre-expressed noise ladder + fade constants below into the march's
 // coordinate space, so feature sizes are anchored to physical lengths
@@ -520,11 +468,8 @@ const CLOUD_STEP_VERT_FRAC: f32 = 0.08;
 // march - the sampling law must not smuggle it in). 1/48 = the old
 // full-budget density as a per-ray floor.
 const CLOUD_STEP_SEG_FRAC: f32 = 0.020833;
-// Fixed WORLD level of detail for shape-defining fields, as log2 of a
-// footprint in km: -7.0 is about 8 m of world detail. Every evaluation that
-// reaches a world point agrees on it regardless of camera distance, which is
-// the invariant the g_v2_disp_lod comment already demands.
-const CLOUD_V2_SHAPE_LOD_WORLD: f32 = -7.0;
+// The width of a picture point, metres, for what has no eye (the light's own grid) and for the "one shape for all" test switch.
+const CLOUD_V2_PIX_WORLD_M: f32 = 8.0;
 // INTERIOR mean-free-path refinement (increment 10): once the march is
 // INSIDE cloud (previous sample's density above the gate), the step may
 // not exceed TAU_MAX optical depths - cumulus (45/km) refines to ~22 m,
@@ -879,13 +824,6 @@ fn cloud_edge_foot_ramp(lodb: f32) -> f32 {
     return smoothstep(CLOUD_EDGE_FOOT_LODB_LO, CLOUD_EDGE_FOOT_LODB_HI, lodb);
 }
 
-/// The ramp for THIS sample, published by `cloud_v2_body` for the skirt in
-/// 41-cloud-bodies.wgsl, which is several calls deep and has no `lodb` of its
-/// own. It must not compute one from `g_v2_disp_lod`: that was tried, and it
-/// silently evaluated to zero, so the skirt never widened and the static
-/// survived a carve hinge widened twenty-fold. The two halves are useless
-/// apart, so they must read ONE footprint.
-///
 // 20 was an experiment's upper bound. 3 is what the 873 km A/B needs: x3, x6
 // and x20 are indistinguishable there and x20 flattens the deck into a sheet.
 const CLOUD_EDGE_WIDE_MUL: f32 = 3.0;
@@ -2606,7 +2544,9 @@ fn cloud_carve(
     // regime can occupy): the true tower amount needs the shape texture,
     // which we must not pay for in clear sky.
     let h_hi_max = min(reg.h_hi + 0.8 * (reg.h_hi - reg.h_lo), 1.0);
-    if (cloud_height_band(h, reg.h_lo, h_hi_max) <= 0.002 || wa <= 0.003) {
+    // A made cloud has its own base and top: the band is the noise's alone.
+    let made = material.params.y >= 2.5 && g_v2_allowed;
+    if ((!made && cloud_height_band(h, reg.h_lo, h_hi_max) <= 0.002) || wa <= 0.003) {
         return CloudSample(0.0, p, h, 0.0, 1.0, 0.0, 0.0);
     }
     // Drift at the sample's own family wind for its band height (phase 7
@@ -2766,8 +2706,28 @@ fn cloud_carve(
     // proven by the flower-nadir vantage). Dithered, the handoff becomes a
     // sub-noise-floor speckle band. g_lod_jitter defaults to 0.0 on paths
     // that never set it (Medium direct), which keeps the old exact edge.
+    // Towering (v0.880), re-keyed in phase 3: v0.880 drove the tower from
+    // COVERAGE, so pinning/raising coverage extended EVERY column to the
+    // slab top - the cumulus band became 0.7-12 km and its 30%-of-band
+    // lower knee floated the deck to 4-8 km (fidelity finding 2). The
+    // tower now keys on the column's own low-frequency convective support
+    // (lofi): strong cells tower, the rest of the field keeps the flat
+    // family band, at every coverage. The light march shares this
+    // function, so tower shadows stay consistent.
+    let tower = smoothstep(0.62, 0.92, lofi);
+    // THIN DECK experiment (v0.1275, dev pad bit 11): the band height scaled
+    // by CLOUD_THIN_DECK_SCALE toward physical thickness. The residual hunt
+    // named the rosette as perspective of vertical-walled prisms - coverage
+    // fields with horizontal correlation (5.6 km finest) larger than the band
+    // height (cumulus 5.2 km) - and a thin deck is the direct test: walls
+    // 3x shorter should print a fan 3x weaker at the nadir.
+    let thin_deck = fract(camera.light7_color.w * 0.000244140625) >= 0.5;
+    let h_span = select(reg.h_hi - reg.h_lo, (reg.h_hi - reg.h_lo) * CLOUD_THIN_DECK_SCALE, thin_deck);
+    let h_hi_thin = reg.h_lo + h_span;
+    let h_hi_eff = min(h_hi_thin + tower * 0.8 * h_span, 1.0);
+    let band = cloud_height_band(h, reg.h_lo, h_hi_eff);
     let lodf = lodb + g_lod_jitter * 0.35;
-    if (material.params.y >= 2.5 && g_v2_allowed && lodf < CLOUD_V2_FADE_HI) {
+    if (made && lodf < CLOUD_V2_FADE_HI) {
         let tc_v2 = cloud_type_coord(normalize(p), t, seed);
         // THIN-GENUS BLEND (increment 6, the promised-but-missing half):
         // grape clusters cannot be wisps, so cirrus/altocumulus keep the
@@ -2811,32 +2771,14 @@ fn cloud_carve(
         // coverage pushed it under the visibility threshold and punched holes -
         // the operator's "very holey swiss cheese" sheets. A sheet that exists
         // should exist at full density; what fades in is how much of it joins.
-        let fused = mix(built, max(built, body), sheet_w);
+        let fused = mix(built, max(built, body * band), sheet_w);
         body = mix(body, fused, w_built);
         if (body <= 0.001) {
             return CloudSample(0.0, ps, h, 0.0, 1.0, 0.0, 0.0);
         }
     }
-    // Towering (v0.880), re-keyed in phase 3: v0.880 drove the tower from
-    // COVERAGE, so pinning/raising coverage extended EVERY column to the
-    // slab top - the cumulus band became 0.7-12 km and its 30%-of-band
-    // lower knee floated the deck to 4-8 km (fidelity finding 2). The
-    // tower now keys on the column's own low-frequency convective support
-    // (lofi): strong cells tower, the rest of the field keeps the flat
-    // family band, at every coverage. The light march shares this
-    // function, so tower shadows stay consistent.
-    let tower = smoothstep(0.62, 0.92, lofi);
-    // THIN DECK experiment (v0.1275, dev pad bit 11): the band height scaled
-    // by CLOUD_THIN_DECK_SCALE toward physical thickness. The residual hunt
-    // named the rosette as perspective of vertical-walled prisms - coverage
-    // fields with horizontal correlation (5.6 km finest) larger than the band
-    // height (cumulus 5.2 km) - and a thin deck is the direct test: walls
-    // 3x shorter should print a fan 3x weaker at the nadir.
-    let thin_deck = fract(camera.light7_color.w * 0.000244140625) >= 0.5;
-    let h_span = select(reg.h_hi - reg.h_lo, (reg.h_hi - reg.h_lo) * CLOUD_THIN_DECK_SCALE, thin_deck);
-    let h_hi_thin = reg.h_lo + h_span;
-    let h_hi_eff = min(h_hi_thin + tower * 0.8 * h_span, 1.0);
-    let env = cloud_height_band(h, reg.h_lo, h_hi_eff);
+    // The band shapes the noise; a made cloud's own body says where it begins and ends.
+    let env = mix(band, 1.0, v2_w);
     if (env <= 0.002) {
         return CloudSample(0.0, ps, h, 0.0, 1.0, 0.0, 0.0);
     }
@@ -2906,7 +2848,8 @@ fn cloud_carve(
     // was the bulk of the ambient channel's residual grain). Density and
     // alpha keep the full carve.
     var cell_term = 0.0;
-    if (cell_amt > 0.01) {
+    // A made cloud is one cloud already: nothing splits it.
+    if (cell_amt * shape_w > 0.01) {
         // The cell split follows the warped walls (increment B 2.1).
         let c = textureSampleLevel(
             cloud_shape_tex, cloud_tile_sampler, (CLOUD_ROT_CELL * select(ps, ps_b, field_on)) * g_cell_freq,
@@ -2917,7 +2860,7 @@ fn cloud_carve(
         // (mean - c.g) raises the threshold in the gaps between cells and
         // lowers it slightly at the cores, zero-mean by construction.
         // 0.481 = the baked g-channel mean (bake_stats probe).
-        cell_term = CLOUD_CELL_SPLIT * cell_amt * reg.fine * (0.481 - c.g);
+        cell_term = CLOUD_CELL_SPLIT * cell_amt * shape_w * reg.fine * (0.481 - c.g);
         thr = thr + cell_term;
         cell_g = c.g;
     }
@@ -3087,10 +3030,12 @@ fn cloud_carve(
     let pouch = mix(clamp(
         sqrt(max(body - thr_base, 0.0) / max(bd_wt, 1.0e-3)), 0.0, 1.0),
         0.0, ring_off);
-    g_cloud_bandtop = h_hi_eff;
+    // A made cloud's top is its own, for the light that comes from above as well.
+    let own_top = clamp(g_v2_top_m * 0.001 * g_cloud_upkm / max(g_cloud_rt - g_cloud_rb, 1.0e-9), 0.0, 1.0);
+    g_cloud_bandtop = mix(h_hi_eff, own_top, v2_w);
     // Increment A: the column's OWN top, from the crown the carve already
     // solves for (u_crown = how far up this column reaches, band fractions).
-    g_cloud_coltop = reg.h_lo + clamp(u_crown, 0.0, 1.0) * (h_hi_eff - reg.h_lo);
+    g_cloud_coltop = mix(reg.h_lo + clamp(u_crown, 0.0, 1.0) * (h_hi_eff - reg.h_lo), own_top, v2_w);
     g_cloud_pouch = pouch;
     g_cloud_carve = carve_env;
     return CloudSample(carve, ps, h, crown, lwp, pouch, v2_w);
@@ -4156,8 +4101,6 @@ const CLOUD_FR_LOD_HI: f32 = 0.0;
 const CLOUD_FR_F_EPS: f32 = 0.02;
 // horizontal element size, non-built families, km
 const CLOUD_FR_ELEM_THIN_KM: f32 = 8.0;
-// vertical element factor on the archetype aspect
-const CLOUD_FR_ELEM_SQUASH: f32 = 0.65;
 // cell-stratified ellipse test points per (bin, height), fine levels (4x4)
 const CLOUD_FR_PTS: i32 = 16;
 // heights per bin in the bake
@@ -4668,7 +4611,7 @@ fn cloud_profile_tap(dirp: vec3<f32>, h: f32, lodb: f32, knob: i32) -> ProfileTa
 // sees its whole depth, not a mean) and random beyond it. It needs the
 // element's horizontal and vertical size per family. Built families
 // (cv2_arch_index(tc) >= 0): the archetype's own geometric-mean width and
-// the squashed height (cv2_elem_table_m, 41-cloud-bodies.wgsl), the vertical
+// its height (cv2_elem_table_m, 41-cloud-bodies.wgsl), the vertical
 // size capped at the regime's band height. Thin families (cirrus, altocu,
 // index < 0): CLOUD_FR_ELEM_THIN_KM across and the band height tall (a sheet
 // is one element vertically). Returns (L_h, L_v) in km; callers convert to
@@ -5165,75 +5108,13 @@ fn cloud_march_core(
     // regime itself is the same call it always was.
     let tc_ray = cloud_type_coord(mid_dir, t, seed);
     let reg = cloud_regime(tc_ray);
-    // Freeze the v2 body's rind for this ray (see g_v2_foot_m): the ray's
-    // own footprint at the segment midpoint, in metres. Every density
-    // call in this invocation - view samples AND all eight sun-shadow
-    // taps - now sees ONE body scale.
-    // ── THE HORIZON SEAM, THE ACTUAL CHANNEL (v0.1233) ──
-    //
-    // This midpoint is where the seam came from, and it took a wrong guess
-    // first: the segment-relative STEP law was blamed, but the step is identical
-    // on both sides of the tangent for the first ~109 km of every ray. This is
-    // the line that jumps for EVERY sample.
-    //
-    // seg is clipped at the base shell, so it steps 245 -> 619 km across the
-    // base-shell tangent (2.201 degrees below horizontal at 5.7 km altitude,
-    // 2.315 at 6.2 km - exactly where the operator photographed a hard line).
-    // The midpoint therefore steps by the same 2.53x, and it is frozen into the
-    // per-ray footprint that sets the rind AND the displacement mip - so the
-    // surface DETAIL of every cloud on the ray changes by 1.34 mip levels along
-    // one screen row. Coarser above where the segment is long, finer below where
-    // it is short, which is the way round it was reported.
-    //
-    // seg_step is the UNCLIPPED top-shell chord, continuous in d2 and therefore
-    // across the tangent. The march still stops at the clipped m1; only the
-    // detail scale is taken from the continuous one.
-    // ── THE CHORD MUST NOT SET THE DETAIL SCALE (v0.1267) ──
-    // This froze the per-ray footprint at the segment MIDPOINT, and the
-    // comment above admits what that costs: "the surface DETAIL of every
-    // cloud on the ray changes by 1.34 mip levels along one screen row.
-    // Coarser above where the segment is long, finer below where it is
-    // short." That IS a radial gradient - and INSIDE the deck it is the
-    // whole term, because m0 collapses to ~0 in every direction while
-    // the chord runs from a few km straight down to hundreds of km near
-    // the horizon. The operator: "It still exists very strongly while
-    // inside the cloud layer... I don't understand why it keeps pinching
-    // at the bottom." This is why.
-    //
-    // The chord tells you how much SLAB the ray crosses; it does not
-    // tell you where the visible surface is, which is what the detail
-    // scale should track. Capping its contribution at a cloud-scale
-    // distance keeps the useful part (a nearby surface is resolved
-    // finely) and drops the part that only encodes the viewing angle.
-    // OUTSIDE the deck this changes almost nothing - m0 dominates by
-    // orders of magnitude there, which is why the artifact was always
-    // strongest inside. The per-RAY freeze itself is preserved: the eye
-    // and all its sun taps still shade one surface (the v0.1234 rule).
-    // ── THE CHORD IS GONE FROM THE DETAIL SCALE ENTIRELY (v0.1268) ──
-    // v0.1267 CAPPED the chord contribution instead of removing it, which
-    // bounded the angular sweep but did not end it: from nadir out to the
-    // angle where the cap engages the footprint still grew smoothly with
-    // viewing angle, and AT the cap it stopped - a bowl with a rim, both
-    // centred on the view axis. Measured in the rig at the operator state
-    // (3.4 km inside the deck, down-look): the COVERAGE channel is clean
-    // and round while the DIRECT SUN channel carries the radial slivers.
-    // That split is the proof of where the term acts - the view density
-    // call already takes its mip per sample from lodb (an honest
-    // camera-to-sample distance), so only the frozen value the eight sun
-    // taps read still carried the chord.
-    //
-    // This is now just a seed for anything sampled before the first march
-    // step; the loop overwrites it per sample from that sample own
-    // footprint, right beside g_v2_disp_lod, so the sun taps shade the
-    // surface the eye sees at THAT sample (the v0.1234 rule, kept) with
-    // no angular term at all.
-    // Bit 2 of the dev pad restores the old chord-frozen scale so ONE run
-    // can capture both sides (the rig cannot A/B across builds honestly -
-    // see cloud_clock_pin).
+    // How fine a made cloud's skin is drawn goes by the distance to the place alone, never by the
+    // angle of the ray or the length of its way through the layer: both once put rings round the
+    // point under the camera. Every sample sets its own below; this is for anything looked at
+    // before the first one.
     // Dev pad bits, each tested as a BIT. Magnitude tests ("w < 1.5",
     // "w >= 3.5") break the moment a higher bit is added - that already
     // caught the shape-frame flag once this arc.
-    let chord_foot = fract(camera.light7_color.w * 0.125) >= 0.5;
     let world_shape_lod = fract(camera.light7_color.w * 0.0625) >= 0.5;
     // Bit 5 (v0.1271 experiment): UNIFORM STEP - the march step depends on
     // distance from the camera only, never on the angle between the ray
@@ -5276,9 +5157,6 @@ fn cloud_march_core(
     // interior step at half the sample footprint (so far rays stop taking
     // 22 m steps at 300 km) and relaxes the step as the ray goes opaque.
     let eco = clamp(camera.light7_color.y, 0.0, 1.0);
-    // Bit 8: band-limit the domain warp to its own tile (see
-    // 41-cloud-bodies.wgsl) and refine at surfaces to rind/4.
-    let warp_bl = fract(camera.light7_color.w * 0.001953125) >= 0.5;
     // ── ISOTROPIC NEAR STEP + BOUNDED FAR ANGLE TERM (v0.1274, bit 9) ──
     // Design items 1B + 1C. Inside 27 km the step carries NO term in the
     // angle to the local vertical except distance itself: dt = clamp(cone,
@@ -5296,15 +5174,7 @@ fn cloud_march_core(
     // more than 81 deg from vertical, the horizon band, never a ring
     // about the nadir.
     let iso_step = fract(camera.light7_color.w * 0.0009765625) >= 0.5;
-    g_v2_foot_m = select(
-        m0 * pix_ang / max(g_cloud_upkm, 1.0e-9) * 1000.0,
-        (m0 + seg_step * 0.5) * pix_ang / max(g_cloud_upkm, 1.0e-9) * 1000.0,
-        chord_foot,
-    );
-    // Same freeze for the displacement mip, in the same units as `lodb`
-    // (log2 of the footprint in km). The rind was frozen back in v0.1213 for
-    // exactly this reason and the displacement was left behind.
-    g_v2_disp_lod = log2(max(g_v2_foot_m * 0.001, 1.0e-4));
+    g_v2_pix_m = m0 * pix_ang / max(g_cloud_upkm, 1.0e-9) * 1000.0;
     // Placement moves at the family's BASE wind (phase 7 motion, the
     // v0.1021 coherence rule: silhouettes must not slide through
     // interiors - the carve's own drift mixes up from this same value).
@@ -5513,7 +5383,7 @@ fn cloud_march_core(
         let dirp0 = normalize(p0);
         let foot0 = max(step_near * 0.25, 1.0e-6);
         let lodb0 = log2(max(foot0 / g_cloud_upkm, 1.0e-4));
-        g_v2_disp_lod = select(lodb0, CLOUD_V2_SHAPE_LOD_WORLD, world_shape_lod);
+        g_v2_pix_m = select(0.0, CLOUD_V2_PIX_WORLD_M, world_shape_lod);
         let wlod0 = max(log2(max(foot0 / g_cloud_upkm / 27.8, 1.0)), 0.0);
         let wa0 = clamp(
             cloud_weather_alpha(
@@ -5600,31 +5470,19 @@ fn cloud_march_core(
         // fixed step); within reach of a surface, refine to a fraction of the
         // rind so the edge is measured rather than guessed.
         //
-        // The safety margin is subtracted because the field is NOT a strict
-        // distance bound once shaped: surface displacement can push the boundary
-        // out by up to DISP + DISP2, the rind widens it further, and the domain
-        // warp bends the space it is measured in. Stride less than the true
-        // distance and the worst case is wasted work; stride more and clouds get
-        // skipped, which is the bug being fixed.
         if (sdf_prev < 1.0e8) {
-            // Erosion amplitude included (v0.1242): the one-sided carve only
-            // deepens the surface, so the outer approach stays safe, but the
-            // refine/backtrack now hunts a boundary that can recede by the
-            // full carve depth - keep the margin conservative.
-            let margin_m = CLOUD_V2_RIND_M + CLOUD_V2_DISP_M + CLOUD_V2_DISP2_M
-                + g_v2_warp_m + CLOUD_V2_ERODE_M + CLOUD_V2_ERODE2_M * 0.4;
             // A lean is not an isometry: the SDF is measured in the leaned
             // domain, so the clear-air stride is bounded by 1/sqrt(1+s^2).
             let lean_k = inverseSqrt(1.0 + camera.light6_color.w * camera.light6_color.w);
-            let safe_m = sdf_prev * lean_k - margin_m;
+            let safe_m = sdf_prev * lean_k;
             let to_draw = 0.001 * g_cloud_upkm;
             if (safe_m > 0.0) {
                 dt = max(dt, safe_m * to_draw);
             } else {
-                // Inside or near a body: a quarter-rind step, but never below the
+                // Inside or near a body: half the way its edge takes, but never below the
                 // sample footprint (increment 2): a 22 m step at 300 km is waste.
                 // D3 (b), floor site 3 of 3 (the inside-body rule): foot_floor_in.
-                dt = min(dt, max(CLOUD_V2_RIND_M * select(0.5, 0.25, est || warp_bl) * to_draw, foot_floor_in));
+                dt = min(dt, max(cv2_edge_m() * 0.5 * to_draw, foot_floor_in));
             }
             dt = min(dt, m1 - t_cur);
         }
@@ -5657,9 +5515,7 @@ fn cloud_march_core(
             // angle-driven, and 1A depends on them.
             dt = min(min(dt, dt_iso), m1 - t_cur);
             if (sdf_prev < 1.0e8) {
-                let margin_i = CLOUD_V2_RIND_M + CLOUD_V2_DISP_M + CLOUD_V2_DISP2_M
-                    + g_v2_warp_m + CLOUD_V2_ERODE_M + CLOUD_V2_ERODE2_M * 0.4;
-                let safe_i = sdf_prev - margin_i;
+                let safe_i = sdf_prev;
                 if (safe_i > 0.0) {
                     dt = max(dt, min(safe_i * 0.001 * g_cloud_upkm, m1 - t_cur));
                 }
@@ -5853,43 +5709,10 @@ fn cloud_march_core(
             tau_below_in = min(pf.tau_below / f_floor, sigma_v * max(r_pf - g_cloud_rb, 0.0));
             D_in_pf = clamp(pf.G / f_floor, 0.0, 1.0);
         }
-        // Surface-detail mip frozen PER SAMPLE, not per ray (v0.1234). The
-        // per-ray freeze took the footprint at the SEGMENT MIDPOINT, and inside
-        // the slab the unclipped chord runs ~600 km - so a cloud 500 m from the
-        // camera was surfaced at the mip of a point 300 km away, which is why
-        // the NEAREST clouds were the smooth melted ones while mid-distance
-        // ones kept their detail (backwards from any honest mip ladder). The
-        // freeze exists so the eight sun-shadow taps shade the SAME surface the
-        // eye sees; setting it here, from this sample's own footprint, before
-        // the view density call, preserves exactly that - the sun march that
-        // follows reuses the value - while giving near clouds near detail.
-        // ── SHAPE LOD: WORLD-ANCHORED OR CAMERA-ANCHORED (v0.1269 test) ──
-        // The comment on g_v2_disp_lod states the invariant plainly:
-        // "Displacement is SHAPE, so every evaluation that reaches a given
-        // point in the world must agree on it." Assigning it from lodb
-        // VIOLATES that - lodb is log2 of the footprint, and the footprint is
-        // camera distance times the pixel angle. So a cloud is shaped
-        // differently depending on how far away you are standing.
-        //
-        // That is a nadir-anchored artifact by geometry: looking at a shell,
-        // lines of equal distance-to-camera project to circles centred on the
-        // point straight below the camera. The fine displacement octave rides
-        // CLOUD_V2_INT_LODC = -9.56, whose mip ramp spans roughly 1.7 km to
-        // 425 km - precisely the near field - gaining a level per doubling of
-        // distance. Clouds at the nadir are nearest, so they get the most
-        // shape detail, and it thins with angle. Operator, flying it: "the
-        // further the clouds get from my feet the more normal the clouds look.
-        // The closer we get to my feet the worse the warping effect becomes."
-        g_v2_disp_lod = select(lodb, CLOUD_V2_SHAPE_LOD_WORLD, world_shape_lod);
-        // The sun taps read g_v2_foot_m for the body rind. Set it from THIS
-        // sample footprint, exactly as disp_lod is, so the eye and its eight
-        // sun taps share one body scale that depends on distance to the
-        // surface and nothing else (v0.1268; was frozen from the ray chord,
-        // which is a function of viewing angle - the rosette in the sun
-        // channel).
-        if (!chord_foot) {
-            g_v2_foot_m = foot / max(g_cloud_upkm, 1.0e-9) * 1000.0;
-        }
+        // The skin's fineness at this place, from its distance to the eye; the Sun's march from here
+        // keeps it, so the light falls on the surface the eye sees. The switch draws every place as
+        // if from one distance.
+        g_v2_pix_m = select(tm * pix_ang / max(g_cloud_upkm, 1.0e-9) * 1000.0, CLOUD_V2_PIX_WORLD_M, world_shape_lod);
         let wlod = max(log2(max(foot / g_cloud_upkm / 27.8, 1.0)), 0.0);
         // DISTANCE FADES DELETED (increment 11, far-field truth): the
         // detail/puff/cell amounts used to fade out at 193/51/30 km, which
@@ -5930,14 +5753,9 @@ fn cloud_march_core(
         // overwrites these globals. Neutral when the density call is skipped.
         var s_pouch = 0.0;
         var s_v2_w = 0.0;
-        var s_v2_ny = 0.0;
-        var s_v2_seam = 0.0;
         var s_btop = 1.0;
         var s_carve = 0.0;
-        // Hygiene (v0.1275, design 1a): the sun ladder re-enters the body
-        // and overwrites g_v2_warp_m with its 6-lobe value; the NEXT
-        // iteration reads it in margin_m. Restore the eye value after.
-        var s_warp = 0.0;
+        // The Sun's march looks at the bodies too: what the eye saw is put back after it.
         var s_sdf = 1.0e9;
         // D3 (b): the eye tap's winning cloud top, snapshotted and restored
         // around the sun ladder exactly as s_sdf is (the ladder's density
@@ -5964,11 +5782,8 @@ fn cloud_march_core(
             }
             s_pouch = g_cloud_pouch;
             s_v2_w = g_v2_w;
-            s_v2_ny = g_v2_ny;
-            s_v2_seam = g_v2_seam;
             s_btop = g_cloud_bandtop;
             s_carve = g_cloud_carve;
-            s_warp = g_v2_warp_m;
             s_sdf = g_v2_sdf_m;
             s_top = g_v2_top_m;    // D3 (b)
         }
@@ -6178,7 +5993,7 @@ fn cloud_march_core(
             max(s_carve * col_above, g_v2_int_dens * col_above_b), sat_a1);
         let tau_below = sigma_v * mix(s_carve * col_below,
             max(s_carve * col_below, g_v2_int_dens * col_below_b), sat_a1);
-        let tau_built = sigma_v * max(-g_v2_sdf_m, 0.0) * 0.001 * g_cloud_upkm;
+        let tau_built = sigma_v * g_v2_deep_m * 0.001 * g_cloud_upkm;
         // ── IN-STEP LIGHT (CLOUD_STEP_LIGHT, see cloud_step_avg) ── this
         // step's view optical depth on the field's share (arm A), and the
         // point inside it where the eye receives its light: back along the
@@ -6254,7 +6069,6 @@ fn cloud_march_core(
             }
             sun_prev = tau;
             sun_prev_t = tm;
-            g_v2_warp_m = s_warp;
             g_v2_sdf_m = s_sdf;
             // D3 (b): restore the eye value after the ladder, the invariant
             // s_sdf keeps. top_prev itself never reads a post-ladder value

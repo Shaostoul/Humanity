@@ -554,6 +554,8 @@ fn obj_told() -> f32 { return object.model[1].w; }
 @group(3) @binding(2) var cloud_shape_tex: texture_3d<f32>;
 @group(3) @binding(3) var cloud_detail_tex: texture_3d<f32>;
 @group(3) @binding(4) var cloud_tile_sampler: sampler;
+// The made clouds (renderer/cloud_bodies.rs): how deep each place lies in its cloud, and its water; 41-cloud-bodies.wgsl reads it.
+@group(3) @binding(12) var cloud_bodies_tex: texture_3d<f32>;
 // Live weather map (v0.874): equirect RG8 from NASA GIBS MODIS cloud
 // fraction. R = real cloud fraction 0..1, G = validity (0 = no data ->
 // pure procedural coverage). Zero-filled until the fetcher delivers, so

@@ -704,14 +704,25 @@ impl Pipeline {
                     // renderer/plot_pictures.rs), three layers a garden. Only the ring floors' own
                     // materials carry them; every other group binds the ground array, unread. Until
                     // that day the atmosphere's two tables rode here and at 12, read by no shader
-                    // of this layout (the sky-view pass has a layout of its own), so 12 is gone:
-                    // 14 sampled textures of the 16 a stage may have.
+                    // of this layout (the sky-view pass has a layout of its own); 12 is the clouds' now.
                     wgpu::BindGroupLayoutEntry {
                         binding: 11,
                         visibility: wgpu::ShaderStages::FRAGMENT,
                         ty: wgpu::BindingType::Texture {
                             sample_type: wgpu::TextureSampleType::Float { filterable: true },
                             view_dimension: wgpu::TextureViewDimension::D2Array,
+                            multisampled: false,
+                        },
+                        count: None,
+                    },
+                    // The clouds' bodies (renderer/cloud_bodies.rs), read by 41-cloud-bodies.wgsl: 15 sampled
+                    // textures of the 16 a stage may have.
+                    wgpu::BindGroupLayoutEntry {
+                        binding: 12,
+                        visibility: wgpu::ShaderStages::FRAGMENT,
+                        ty: wgpu::BindingType::Texture {
+                            sample_type: wgpu::TextureSampleType::Float { filterable: true },
+                            view_dimension: wgpu::TextureViewDimension::D3,
                             multisampled: false,
                         },
                         count: None,
