@@ -13,6 +13,9 @@
 //! ([`plan::offer`]). The totals say how many homes, bunks and people waiting there are, and how fast
 //! they fill.
 //!
+//! NOT YET OPEN (the operator, 2026-12-24): until Flood Day nobody can choose a home. Until the ship says
+//! that they can, the map may be looked at, and the hens' [`sign`] stands where the offers would.
+//!
 //! WHO SEES WHAT (rule P7): the map says that a home is taken and never by whom, and its card says so.
 //!
 //! WITHOUT THE MAP. A street and a house number, the previous and the next free home, and a list of
@@ -34,6 +37,7 @@ use crate::gui::widgets::{self, Button, Hint};
 
 pub mod paint;
 pub mod plan;
+mod sign;
 
 use plan::{count, Address, New7Days, Plan, Room, Standing, Step, Told, View, ONE, STREETS, WHOLE};
 
@@ -59,6 +63,8 @@ pub enum Ask {
 #[derive(Default)]
 pub struct HomeMap {
     ring: Option<Homes>,
+    /// Homes can be chosen; until the ship says so they cannot.
+    open: bool,
     chosen: usize,
     under: Option<usize>,
     view: Option<View>,
@@ -128,6 +134,7 @@ impl HomeMap {
         if self.ring.is_none() {
             self.chosen = mine.or_else(|| plan.nearest_square(&st)).or_else(|| plan.squares().next()).unwrap_or(0);
         }
+        self.open = told.open.unwrap_or(self.open);
         self.wait_until = (told.wait_s > 0).then(|| Instant::now() + Duration::from_secs(told.wait_s));
         self.ring = Some(Homes { plan, st, mine, room: told.room, new_7_days: told.new_7_days });
     }
@@ -277,7 +284,7 @@ pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
         return;
     }
     let now = ui.input(|i| i.time);
-    line(ui, t("where_you_live.heading"), theme.font_size_heading, theme.text_strong()).hint("home_map.hint");
+    line(ui, t("where_you_live.heading"), theme.font_size_heading, theme.text_strong()).hint_dyn(if map.open { "home_map.hint" } else { "flood_day.hint" });
     let where_ = place(ui, theme, map);
     ui.add_space(theme.spacing_xs);
     bar(ui, theme, map, still, now);
@@ -302,8 +309,18 @@ pub fn draw(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool) {
 /// words that say where, for the map's own name.
 fn place(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) -> String {
     let Some(ring) = &map.ring else { return String::new() };
-    let o = plan::offer(ring.room.as_ref(), ring.mine.is_some(), count(&ring.st, Standing::Free));
     let address = ring.mine.map(|m| address_words(ring.plan.address(m))).unwrap_or_default();
+    if !map.open {
+        sign::draw(ui, theme);
+        if ring.mine.is_none() {
+            return t("flood_day.when").to_string();
+        }
+        ui.add_space(theme.spacing_xs);
+        let says = tf("home_map.you_live", &[("address", &address)]);
+        line(ui, &says, theme.font_size_body, theme.text_primary());
+        return says;
+    }
+    let o = plan::offer(ring.room.as_ref(), ring.mine.is_some(), count(&ring.st, Standing::Free));
     let says = tf(o.says, &[("address", &address), ("n", &many(ring.room.map_or(0, |r| r.number)))]);
     live(&line(ui, &says, theme.font_size_body, theme.text_primary()));
     if let Some(key) = o.better {
@@ -579,6 +596,14 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     line(ui, standing_words(standing), theme.font_size_body, colour);
     line(ui, &walk_words(&ring.plan, map.chosen), theme.font_size_body, theme.text_secondary());
     ui.add_space(theme.spacing_sm);
+    if !map.open {
+        match standing {
+            Standing::Free => line(ui, t("flood_day.when"), theme.font_size_body, theme.text_secondary()),
+            Standing::Mine => line(ui, t("home_map.held"), theme.font_size_small, theme.text_secondary()),
+            _ => return,
+        };
+        return;
+    }
     let wait = map.wait_s();
     if standing == Standing::Free && Button::primary(t("home_map.live_here")).disabled(map.asking || wait > 0).hint("home_map.live_here_hint").show(ui, theme) {
         map.ask_for(Ask::Home { row, col });

@@ -80,7 +80,7 @@ function page(open = null) {
 
 /** A small ring, the letters as the server gives them: row 0 has a free home, a lived in one, one not ready and a park. */
 const MAP = { ring: 0, rows: 4, cols: 4, block: 4, along_m: 34, around_m: 55, path_m: 6, cross_m: 8, margin_m: 0, line_every: 1, squares: [[1, 0]], kinds: "htxp" + "ctxx" + "htxx" + "xxxx" };
-const answer = (more) => ({ type: "game_home", plot: null, starts: [], map: MAP, ...more });
+const answer = (more) => ({ type: "game_home", plot: null, starts: [], map: MAP, open: true, ...more });
 function signedIn(more) {
   const p = page();
   p.status("bound");
@@ -110,7 +110,7 @@ test("it asks for the ring once signed in, and shows nothing until there is a ma
 
 /** Let what was asked of the open read come in. */
 const settle = () => new Promise((done) => setImmediate(done));
-const OPEN = { map: MAP, room: { bunks: 0, bunks_free: 0, waiting: 3 }, free: 2, taken: 3, new_7_days: { homes: 11, bunks: 0, waiting: 1 } };
+const OPEN = { open: true, map: MAP, room: { bunks: 0, bunks_free: 0, waiting: 3 }, free: 2, taken: 3, new_7_days: { homes: 11, bunks: 0, waiting: 1 } };
 
 test("without a key the map shows all the same, with how to get a key and no button that needs one", async () => {
   const p = page(OPEN);
@@ -205,6 +205,54 @@ test("a full ship offers a bunk, then the transport list, and only where the ser
   assert.ok(p.text().includes(word("home_map.list_mine", { n: 214 })), p.text());
   p.press("home_map.leave_list");
   assert.deepStrictEqual(p.sent.pop(), { type: "game_transport_list", join: false });
+});
+
+/** The hens' sign, in full. */
+const SIGN = ["title", "when", "hens", "snacks"].map((k) => word("flood_day." + k));
+const signed = (p) => SIGN.every((w) => p.text().includes(w)) && [...p.box.seen()].some((e) => e.tag === "img" && e.alt === word("flood_day.picture"));
+
+test("before Flood Day the map is there to look at, the hens' sign stands on it, and nothing can be asked for", () => {
+  // An answer that does not say is a no: a home is never offered by mistake.
+  for (const open of [false, undefined, "yes"]) {
+    const p = signedIn({ open, room: { bunks: 144, bunks_free: 5, waiting: 3, bunk: false, number: 0 } });
+    assert.ok(signed(p), open + ": " + p.text());
+    assert.strictEqual(p.tip.textContent, word("flood_day.tip"));
+    p.press("home_map.next_free");
+    assert.ok(p.text().includes(word("home_map.state_free")) && p.text().includes(word("home_map.address", { number: 1, street: 2 })), "a home can still be looked at: " + p.text());
+    for (const key of ["live_here", "take_bunk", "join_list", "leave_list"]) assert.ok(!p.button("home_map." + key), key);
+    for (const key of ["no_home", "first_note", "held"]) assert.ok(!p.text().includes(word("home_map." + key)), key);
+    assert.deepStrictEqual(p.sent.filter((f) => f.type !== "game_home_request"), []);
+  }
+});
+
+test("the sign goes and the homes are offered as soon as the server opens them, and comes back when it closes them", () => {
+  const p = signedIn({ open: false });
+  p.say(answer());
+  assert.ok(!SIGN.some((w) => p.text().includes(w)), p.text());
+  assert.strictEqual(p.tip.textContent, word("home_map.tip"));
+  assert.ok(p.button("home_map.live_here"));
+  // A refusal that says nothing of the homes does not close them again.
+  p.press("home_map.live_here");
+  p.say({ type: "game_home", plot: null, starts: [], refused: "again", message: "x" });
+  assert.ok(p.button("home_map.live_here") && !p.text().includes(SIGN[0]), p.text());
+  // One that says they are closed now does, and the sign says why.
+  p.press("home_map.live_here");
+  p.say(answer({ map: undefined, open: false, refused: "not_open", message: "x" }));
+  assert.ok(signed(p) && !p.button("home_map.live_here") && !p.text().includes("x |"), p.text());
+});
+
+test("before Flood Day a person who has a home reads where it is, and nothing of moving", () => {
+  const p = signedIn({ open: false, plot: { id: "r0-2-2", kind: "homestead", start: "homestead" } });
+  const lives = word("home_map.you_live", { address: word("home_map.address", p.M.address(p.M.makePlan(MAP), 9)) });
+  assert.ok(signed(p) && p.text().includes(lives) && p.text().includes(word("home_map.held")), p.text());
+  assert.ok(!p.text().includes(word("home_map.move_note")), p.text());
+});
+
+test("before Flood Day somebody without a key sees the map and the sign, and is not sent to make one", async () => {
+  const p = page({ ...OPEN, open: false });
+  p.status("no_identity");
+  await settle();
+  assert.ok(!p.box.hidden && signed(p) && !p.text().includes(word("home_map.no_key")), p.text());
 });
 
 test("nobody's name reaches the page, whatever an answer carries", () => {

@@ -1253,7 +1253,11 @@ open question 13's recommendation, small cars on the streets at walking pace. Wh
 hangar by the ramp cells (12.3), the berth moves there: one line of the design file. A home in an odd
 row stands turned half round, its berth with it (`crates/humanity-ship/src/half_turn.rs`).
 
-### 12.11 A sale's route: from the seller's berth to the buyer's
+### 12.11 A vehicle's route from one home's berth to another's
+
+**Nothing is sold in the game (the operator, 2026-12-24; [ship-stores.md](ship-stores.md)).** This was written as the route of a
+sale. It stands as the route of a vehicle one person gives another by hand, or has made at the Workshop for a home elsewhere:
+no price, no fee and no collateral.
 
 The market and its goods are planned in [ship-homes-and-logistics.md](ship-homes-and-logistics.md)
 section 5 (goods travel without you, a shipment with a carrier, four kinds of carrier: you, the
@@ -1263,21 +1267,20 @@ person). A vehicle or a mech is one more size class there, beyond the container:
 **packed as a kit** on pallets, as `data/vehicles/kits.ron` already deploys a pickup or a rover from
 a kit.
 
-| Buyer | The route |
+| Where it goes | The route |
 |---|---|
-| **The same ring** | driven from the seller's berth along its hall road, down a lane along the axis if the buyer's hall is another, along the buyer's hall to their berth: at most about half a lap at 7 m/s round and the lanes' speed along. Half the ring round is 7.2 km, about 17 minutes at 7 m/s, and the ring's whole 2,670 m along at 40 km/h is 4 minutes, so a car crosses the ring in at most about 21. A mech walks at its own pace: at 5 km/h (judgement; Mononofu manages under 1 km/h, and the Menzi M5x drives at 15 km/h on its wheels) half a lap takes 86 minutes, which is why a driver from the crew, or a kit, often makes more sense |
-| **The other ring** | through the still hub only (12.7): a vehicle that fits the hub's freight lift rides it, assembled; a mech too big for it goes packed as a kit on pallets, and the buyer's berth assembles it again |
-| **Another ship** | packed or assembled, by craft: from the seller's hall lock in the outer hull, dropping out at the rim's speed, to the other ship's hangar ([crowd-simulation.md](crowd-simulation.md), "The busy hangar feed"; master plan 3.22.16) |
+| **The same ring** | driven from the giver's berth along its hall road, down a lane along the axis if the receiver's hall is another, along the receiver's hall to their berth: at most about half a lap at 7 m/s round and the lanes' speed along. Half the ring round is 7.2 km, about 17 minutes at 7 m/s, and the ring's whole 2,670 m along at 40 km/h is 4 minutes, so a car crosses the ring in at most about 21. A mech walks at its own pace: at 5 km/h (judgement; Mononofu manages under 1 km/h, and the Menzi M5x drives at 15 km/h on its wheels) half a lap takes 86 minutes, which is why a driver from the crew, or a kit, often makes more sense |
+| **The other ring** | through the still hub only (12.7): a vehicle that fits the hub's freight lift rides it, assembled; a mech too big for it goes packed as a kit on pallets, and the receiver's berth assembles it again |
+| **Another ship** | packed or assembled, by craft: from the giver's hall lock in the outer hull, dropping out at the rim's speed, to the other ship's hangar ([crowd-simulation.md](crowd-simulation.md), "The busy hangar feed"; master plan 3.22.16) |
 
-**Who drives it.** The buyer comes and takes it home, or someone drives it for them:
-- **a crew member**, doing a player's job with a player's actions: walking to the seller's berth,
+**Who drives it.** Whoever it is for comes and takes it home, or someone drives it for them:
+- **a crew member**, doing a player's job with a player's actions: walking to the giver's berth,
   entering the mech with the same enter action, driving the same roads at the same limits
   (crowd-simulation.md, "One set of actions": no action exists only for crew);
-- **another player**, on a courier contract with the goods sealed and collateral held
-  (ship-homes-and-logistics.md 5.5);
-- **the ship's freight**, packed as a kit, for a fee.
+- **another player** who offers to, with the goods sealed (ship-homes-and-logistics.md 5.5);
+- **the ship's freight**, packed as a kit.
 
-The time and the price are shown before the sale, as for every shipment (5.6).
+The time it takes is shown before it leaves, as for every shipment (5.6).
 
 ### 12.12 Shorter trips: bicycles and cabs (designed 2026-12-23, not built)
 
@@ -1694,7 +1697,7 @@ working before many"):
    stair and two lifts; a ramp cell's helix; one along line with one tram and its stops; the round
    line; the hub crossing to the other ring; one hall road and one lane along the axis, driven,
    with their doors through the fire walls; a mech built in a berth and walked to another, then a
-   sale's route with a crew driver (sections 12.9 to 12.11).
+   route from one home's berth to another's with a crew driver (sections 12.9 to 12.11).
    **The first public stair and lifts: built 2026-12-22**, from the town centre's square down to the
    central station (section 12.6): six flights of 17 risers with a landing every 3 m, and two lifts
    at 1.6 m/s, 18 m in all, under a glass head on the square. Not yet: the stair's

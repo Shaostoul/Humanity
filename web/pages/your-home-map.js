@@ -11,6 +11,9 @@
 // with those full a place on the emergency transport list for the next mothership (`M.offer`). The totals say
 // how many homes, bunks and people waiting there are and how fast they fill, and never a name.
 //
+// NOT YET OPEN (the operator, 2026-12-24): until Flood Day nobody can choose a home. While the server says so
+// (`open` is not true) the map may be looked at, and the hens' sign stands where the offers would (`sign`).
+//
 // THE WIRE. Anybody may read `GET /api/ship/homes?ring=0`: the map, the barracks and the list, once a minute
 // at most; a server without it has no map, and the page shows none. Signed in, the page asks `game_home_request` with the ring, and again once a minute while somebody
 // looks at it (the server tells all changes together, once a minute); the server answers this person alone
@@ -47,6 +50,8 @@
   let askedHome = true;
   /** What was taken in the last seven days. */
   let grown = {};
+  /** Whether homes can be chosen at all: only once the server says so. */
+  let homesOpen = false;
   /** Whether the server has said which home is this person's, and whether they have picked one on the map. */
   let own = false, picked = false;
   /** The signed-in socket (/shared/relay-session.js), and when the map was last asked for. */
@@ -71,8 +76,10 @@
 
   function build() {
     box.textContent = '';
-    box.appendChild(i18n.hint(el('h2', 'game-widget-title', i18n.t('where_you_live.heading')), 'home_map.hint'));
-    box.appendChild(placePart());
+    at.heading = el('h2', 'game-widget-title', i18n.t('where_you_live.heading'));
+    box.appendChild(at.heading);
+    at.sign = sign();
+    box.append(at.sign, placePart());
 
     const bar = el('div', 'home-map-bar');
     const stops = el('div', 'view-toggle');
@@ -112,6 +119,16 @@
     listen();
   }
 
+  /** The hens' sign, while homes cannot be chosen yet. Its words are words, so they translate and grow with the text. */
+  function sign() {
+    const c = el('div', 'home-map-closed'), board = el('div', 'home-map-board'), hens = el('img', 'home-map-hens');
+    ['title', 'when', 'hens', 'snacks'].forEach((k) => board.appendChild(el('p', 'home-map-board-' + k, i18n.t('flood_day.' + k))));
+    hens.src = '/data/gui/pictures/flood_day_hens.svg';
+    hens.alt = i18n.t('flood_day.picture');
+    c.append(board, hens);
+    return c;
+  }
+
   /** Where this person lives or waits, and what the page offers them when no home is free. */
   function placePart() {
     const c = el('div', 'home-map-place'), said = el('div');
@@ -149,6 +166,7 @@
     at.address = el('h3', 'home-map-address');
     at.state = el('p', 'home-map-state');
     at.walk = el('p', 'home-map-line');
+    at.closed = el('p', 'home-map-line', i18n.t('flood_day.when'));
     at.live = button('live_here', 'primary', liveHere);
     at.say = el('p', 'home-map-say');
     at.say.setAttribute('role', 'status');
@@ -156,7 +174,7 @@
     // How long any home is kept: the rule alone, never that somebody is away (the app's chosen_card).
     at.held = el('p', 'game-note', T('held'));
     at.nokey = noKeyPart();
-    c.append(at.address, at.state, at.walk, at.live, at.say, at.note, at.held, at.nokey);
+    c.append(at.address, at.state, at.walk, at.closed, at.live, at.say, at.note, at.held, at.nokey);
     // What is picked, said aloud as it changes.
     at.aloud = el('p', 'home-map-aloud');
     at.aloud.setAttribute('aria-live', 'polite');
@@ -264,7 +282,9 @@
     const free = M.count(st, M.FREE), homes = free + M.count(st, M.TAKEN) + M.count(st, M.MINE);
     const signed = !!session && session.state.status === 'bound', noKey = !session || session.state.status === 'no_identity';
     // Until the server has said which home is theirs, somebody signing in is told nothing of where they live.
-    const o = own || noKey ? M.offer(room, mine >= 0, free) : { says: null, can: [] };
+    const o = homesOpen ? (own || noKey ? M.offer(room, mine >= 0, free) : { says: null, can: [] }) : { says: mine >= 0 ? 'you_live' : null, can: [] };
+    at.sign.hidden = homesOpen;
+    i18n.hint(at.heading, homesOpen ? 'home_map.hint' : 'flood_day.hint');
     put(at.where, !o.says ? '' : T(o.says, { address: mine >= 0 ? addressWords(mine) : '', n: many(room ? room.number : 0) }));
     put(at.better, o.better ? T(o.better) : '');
     put(at.placeNote, o.note ? T(o.note) : '');
@@ -286,12 +306,14 @@
     at.state.textContent = T(stateKey(chosen));
     at.state.dataset.state = stateKey(chosen).slice(6);
     at.walk.textContent = i18n.tn('home_map.walk', M.walkMinutes(plan, chosen));
-    at.live.hidden = is !== M.FREE || noKey;
+    at.live.hidden = !homesOpen || is !== M.FREE || noKey;
     at.live.disabled = busy || wait > 0 || !signed;
     at.note.textContent = wait > 0 ? i18n.tn('home_map.wait', wait) : T(mine >= 0 ? 'move_note' : 'first_note');
-    at.note.hidden = noKey || !(is === M.FREE || is === M.MINE);
-    at.held.hidden = at.note.hidden;
-    at.nokey.hidden = !noKey || is !== M.FREE;
+    // Moving is only spoken of where it can be done, and how long a home is kept where one is held or offered.
+    at.held.hidden = noKey || !(is === M.MINE || (homesOpen && is === M.FREE));
+    at.note.hidden = at.held.hidden || !homesOpen;
+    at.closed.hidden = homesOpen || is !== M.FREE;
+    at.nokey.hidden = !homesOpen || !noKey || is !== M.FREE;
     at.street.max = plan.streets; at.number.max = plan.numbers;
     at.street.value = a.street; at.number.value = a.number;
     const listed = M.freeOnStreet(plan, st, a.street, a.number, LISTED);
@@ -307,7 +329,7 @@
       li.appendChild(b);
       at.list.appendChild(li);
     });
-    const label = T('map_label', { free: many(free), all: many(homes), where: at.where.textContent });
+    const label = T('map_label', { free: many(free), all: many(homes), where: at.where.textContent || (homesOpen ? '' : i18n.t('flood_day.when')) });
     at.map.setAttribute('aria-label', label);
   }
 
@@ -494,9 +516,9 @@
 
   /**
    * The server's answer: the map when it was asked for, this person's home, and what the last ask came to.
-   * `open`: it is what anybody may read, so it knows nothing of this person.
+   * `anybody`: it is what anybody may read, so it knows nothing of this person.
    */
-  function take(msg, open) {
+  function take(msg, anybody) {
     const m = readMap(msg.map), first = !plan;
     if (m) plan = M.makePlan(m);
     if (!plan) return;
@@ -507,34 +529,39 @@
       waitUntil = Date.now() + (msg.wait_s > 0 ? msg.wait_s : 0) * 1000;
       grown = Object.fromEntries(['homes', 'bunks', 'waiting'].map((k) => [k, n((msg.new_7_days || {})[k])]));
     }
-    own = own || !open;
+    // An answer that says nothing of homes does not say this either (starts.rs HomeAnswer `open`).
+    if (typeof msg.open === 'boolean') homesOpen = msg.open;
+    own = own || !anybody;
     st = M.states(plan, mine);
     // The map comes by itself once a minute; a move's answer says that it moved, or why not.
     if (busy && (msg.moved === true || msg.refused || !askedHome)) {
       answered();
-      // The seconds left count down in the card's note, so that refusal is only spoken.
-      if (msg.refused === 'too_soon') { say(''); at.aloud.textContent = refusedWords(msg); }
+      // The seconds left count down in the card's note, and the sign says that homes are not open: those are only spoken.
+      if (['too_soon', 'not_open'].includes(msg.refused)) { say(''); at.aloud.textContent = refusedWords(msg); }
       else if (msg.refused) say(refusedWords(msg), 'no');
       else say(askedHome ? T('moved', { address: addressWords(mine) }) : '', 'yes');
     }
     if (chosen < 0 || (!picked && mine >= 0)) chosen = mine >= 0 ? mine : M.nearestSquare(plan, st);
     box.hidden = false;
-    if (first) { look = colours(); size(); tip(); }
+    if (first) { look = colours(); size(); }
+    tip();
     paintWords();
     paint();
     tickWait();
   }
 
-  /** The page's tip speaks of the map only once there is one. */
+  /** The page's tip speaks of the map only once there is one, and of picking a home once that is open. */
   function tip() {
     const e = document.querySelector('.eli5-simple');
     if (!e) return;
-    e.setAttribute('data-i18n', 'home_map.tip');
-    e.textContent = T('tip');
+    const key = homesOpen ? 'home_map.tip' : 'flood_day.tip';
+    e.setAttribute('data-i18n', key);
+    put(e, i18n.t(key));
   }
 
   /** Why the server did not do it, in this site's words; one it has no words for as the server says it. */
   function refusedWords(msg) {
+    if (msg.refused === 'not_open') return i18n.t('flood_day.when');
     if (msg.refused === 'too_soon') return i18n.tn('where_you_live.refused_too_soon', Math.max(1, waitSeconds()));
     if (['not_a_home', 'taken', 'no_ship', 'full', 'home_free', 'no_bunk', 'bunk_free'].includes(msg.refused)) return i18n.t('where_you_live.refused_' + msg.refused);
     return msg.refused !== 'again' && typeof msg.message === 'string' && msg.message ? msg.message : i18n.t('where_you_live.refused_again');
@@ -548,7 +575,7 @@
   }
 
   function liveHere() {
-    if (chosen < 0 || st[chosen] !== M.FREE) return;
+    if (!homesOpen || chosen < 0 || st[chosen] !== M.FREE) return;
     ask({ type: 'game_move_home', plot: M.idOf(plan, chosen) });
   }
 
