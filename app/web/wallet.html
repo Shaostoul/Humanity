@@ -18,19 +18,20 @@
   <meta name="twitter:card" content="summary_large_image">
   <!-- /page-meta -->
   <link rel="stylesheet" href="/shared/theme.css">
+  <link rel="stylesheet" href="/shared/coin-facts.css">
   <style>
     body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
     a{color:var(--accent)} button{cursor:pointer;font-family:inherit}
-    input,select{font-family:inherit;color:var(--text);background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:var(--space-sm) var(--space-lg);outline:none}
+    input,select{font-family:inherit;color:var(--text);background:var(--bg-input);border:var(--line);border-radius:6px;padding:var(--space-sm) var(--space-lg);outline:none}
     input:focus,select:focus{border-color:var(--accent)}
-    .panel{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);margin-bottom:var(--space-xl)}
+    .panel{background:var(--bg-card);border:var(--line);border-radius:12px;padding:var(--space-2xl);margin-bottom:var(--space-xl)}
 
     #page-app{flex:1}
 
     /* Warning banner */
-    .wallet-warning{background:rgba(202,170,51,0.15);border:1px solid var(--warning);border-radius:var(--radius-lg);padding:var(--space-md) var(--space-xl);margin-bottom:var(--space-xl);display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap;font-size:0.85rem;line-height:1.5}
+    .wallet-warning{background:rgba(202,170,51,0.15);border:var(--line-edge) var(--line-style) var(--warning);border-radius:var(--radius-lg);padding:var(--space-md) var(--space-xl);margin-bottom:var(--space-xl);display:flex;align-items:center;gap:var(--space-md);flex-wrap:wrap;font-size:0.85rem;line-height:1.5}
     .wallet-warning strong{color:var(--warning)}
-    .wallet-warning .dismiss-btn{margin-left:auto;background:none;border:1px solid var(--border);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.75rem}
+    .wallet-warning .dismiss-btn{margin-left:auto;background:none;border:var(--line);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.75rem}
     .wallet-warning .dismiss-btn:hover{border-color:var(--text-muted)}
 
     /* No identity state */
@@ -38,7 +39,7 @@
     .wallet-no-identity h2{color:var(--text);margin-bottom:var(--space-lg);font-size:1.2rem}
 
     /* Tab bar */
-    .wallet-tabs{display:flex;gap:var(--space-sm);margin-bottom:var(--space-xl);flex-wrap:wrap;border-bottom:1px solid var(--border);padding-bottom:var(--space-sm)}
+    .wallet-tabs{display:flex;gap:var(--space-sm);margin-bottom:var(--space-xl);flex-wrap:wrap;border-bottom:var(--line);padding-bottom:var(--space-sm)}
     .wallet-tab{background:none;border:none;color:var(--text-muted);padding:var(--space-sm) var(--space-lg);font-size:0.85rem;border-radius:6px 6px 0 0;transition:color 0.2s,background 0.2s}
     .wallet-tab:hover{color:var(--text);background:var(--bg-card)}
     .wallet-tab.active{color:var(--accent);background:var(--bg-card);border-bottom:2px solid var(--accent)}
@@ -46,14 +47,14 @@
     .tab-panel.active{display:block}
 
     /* Address display */
-    .address-row{display:flex;align-items:center;gap:var(--space-md);background:var(--bg-input);border:1px solid var(--border);border-radius:6px;padding:var(--space-sm) var(--space-md);font-family:monospace;font-size:0.85rem;word-break:break-all}
-    .address-row .copy-btn{flex-shrink:0;background:none;border:1px solid var(--border);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.75rem;white-space:nowrap}
+    .address-row{display:flex;align-items:center;gap:var(--space-md);background:var(--bg-input);border:var(--line);border-radius:6px;padding:var(--space-sm) var(--space-md);font-family:monospace;font-size:0.85rem;word-break:break-all}
+    .address-row .copy-btn{flex-shrink:0;background:none;border:var(--line);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.75rem;white-space:nowrap}
     .address-row .copy-btn:hover{border-color:var(--accent);color:var(--accent)}
 
     /* Balance display */
     .balance-main{font-size:2rem;font-weight:700;color:var(--text);line-height:1.2}
     .balance-usd{font-size:1rem;color:var(--text-muted);margin-top:var(--space-xs)}
-    .balance-row{display:flex;justify-content:space-between;align-items:center;padding:var(--space-md) 0;border-bottom:1px solid var(--border)}
+    .balance-row{display:flex;justify-content:space-between;align-items:center;padding:var(--space-md) 0;border-bottom:var(--line)}
     .balance-row:last-child{border-bottom:none}
     .balance-token{font-weight:600;font-size:0.9rem}
     .balance-amount{text-align:right}
@@ -65,7 +66,7 @@
     .btn-action{padding:var(--space-md) var(--space-2xl);border:none;border-radius:var(--radius-lg);font-size:0.85rem;font-weight:600;transition:opacity 0.2s}
     .btn-action:hover{opacity:0.85}
     .btn-send{background:var(--accent);color:var(--text-on-accent)}
-    .btn-receive{background:var(--bg-card);color:var(--accent);border:1px solid var(--accent)}
+    .btn-receive{background:var(--bg-card);color:var(--accent);border:var(--line-edge) var(--line-style) var(--accent)}
 
     /* Transaction list */
     .tx-list{list-style:none;padding:0;margin:0}
@@ -93,31 +94,31 @@
     .input-row{display:flex;gap:var(--space-sm);align-items:center}
     .input-row input{flex:1}
     .input-row select{width:auto;min-width:90px}
-    .input-row .btn-small{flex-shrink:0;background:none;border:1px solid var(--border);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.75rem}
+    .input-row .btn-small{flex-shrink:0;background:none;border:var(--line);color:var(--text-muted);padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.75rem}
     .input-row .btn-small:hover{border-color:var(--accent);color:var(--accent)}
     .send-estimate{font-size:0.8rem;color:var(--text-muted);margin-top:var(--space-sm)}
     .send-fee{font-size:0.8rem;color:var(--text-muted);margin-top:var(--space-xs)}
     .btn-confirm{margin-top:var(--space-xl);padding:var(--space-md) var(--space-2xl);background:var(--accent);color:var(--text-on-accent);border:none;border-radius:var(--radius-lg);font-size:0.9rem;font-weight:600;width:100%}
     .btn-confirm:hover{background:var(--accent-hover)}
-    .btn-confirm:disabled{opacity:0.5;cursor:not-allowed}
+    .btn-confirm:disabled{opacity:var(--off-solid);cursor:not-allowed}
 
     /* Swap card */
 
     /* Stake section */
     .stake-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-lg);margin-bottom:var(--space-xl)}
-    .stake-stat{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:var(--space-lg);text-align:center}
+    .stake-stat{background:var(--bg-card);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-lg);text-align:center}
     .stake-stat .label{font-size:0.75rem;color:var(--text-muted)}
     .stake-stat .value{font-size:1.3rem;font-weight:700;margin-top:var(--space-xs)}
     .validator-list{margin-top:var(--space-xl)}
     .validator-item{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-md) var(--space-lg);border-radius:6px;cursor:pointer;font-size:0.85rem}
     .validator-item:nth-child(odd){background:var(--bg-card)}
     .validator-item:nth-child(even){background:var(--bg-secondary,var(--bg-input))}
-    .validator-item:hover{outline:1px solid var(--accent)}
+    .validator-item:hover{outline:var(--line-edge) var(--line-style) var(--accent)}
     .validator-item .v-name{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .validator-item .v-commission{color:var(--text-muted);min-width:60px;text-align:right}
     .validator-item .v-stake{color:var(--text-muted);min-width:80px;text-align:right}
     .stake-accounts{margin-top:var(--space-xl)}
-    .stake-account{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-md) var(--space-lg);background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);margin-bottom:var(--space-md);font-size:0.85rem;flex-wrap:wrap}
+    .stake-account{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-md) var(--space-lg);background:var(--bg-card);border:var(--line);border-radius:var(--radius-lg);margin-bottom:var(--space-md);font-size:0.85rem;flex-wrap:wrap}
     .stake-account .sa-status{padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.7rem;font-weight:600;text-transform:uppercase}
     .sa-status.active{background:rgba(68,170,153,0.15);color:var(--success)}
     .sa-status.activating{background:rgba(202,170,51,0.15);color:var(--warning)}
@@ -125,7 +126,7 @@
 
     /* NFT grid */
     .nft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--space-lg)}
-    .nft-card{background:var(--bg-card);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color 0.2s}
+    .nft-card{background:var(--bg-card);border:var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color 0.2s}
     .nft-card:hover{border-color:var(--accent)}
     .nft-card .nft-name{padding:var(--space-md);font-size:0.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .nft-empty{text-align:center;padding:3rem var(--space-xl);color:var(--text-muted);font-style:italic}
@@ -133,15 +134,15 @@
     /* Modal */
     .wallet-modal-overlay{position:fixed;inset:0;z-index:var(--z-shade);background:var(--bg-modal);backdrop-filter:blur(4px);overflow-y:auto;display:none}
     .wallet-modal-overlay.open{display:flex;align-items:center;justify-content:center}
-    .wallet-modal{max-width:500px;width:calc(100% - 2rem);background:var(--bg-card);border:1px solid var(--border);border-radius:12px;padding:var(--space-2xl);margin:2rem}
+    .wallet-modal{max-width:500px;width:calc(100% - 2rem);background:var(--bg-card);border:var(--line);border-radius:12px;padding:var(--space-2xl);margin:2rem}
     .wallet-modal h3{margin:0 0 var(--space-xl);color:var(--accent);font-size:1rem}
-    .modal-row{display:flex;justify-content:space-between;padding:var(--space-sm) 0;font-size:0.85rem;border-bottom:1px solid var(--border)}
+    .modal-row{display:flex;justify-content:space-between;padding:var(--space-sm) 0;font-size:0.85rem;border-bottom:var(--line)}
     .modal-row:last-of-type{border-bottom:none}
     .modal-row .label{color:var(--text-muted)}
     .modal-row .value{font-weight:600;text-align:right;overflow-wrap:anywhere;max-width:60%}
     .modal-actions{display:flex;gap:var(--space-md);margin-top:var(--space-xl)}
     .modal-actions button{flex:1;padding:var(--space-md);border-radius:var(--radius-lg);font-size:0.85rem;font-weight:600}
-    .btn-cancel{background:var(--bg-input);border:1px solid var(--border);color:var(--text)}
+    .btn-cancel{background:var(--bg-input);border:var(--line);color:var(--text)}
     .btn-cancel:hover{border-color:var(--text-muted)}
 
     /* Tx status */
@@ -153,7 +154,6 @@
     /* Spinner */
     .spinner{display:inline-block;width:18px;height:18px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:middle;margin-right:var(--space-sm)}
     @keyframes spin{to{transform:rotate(360deg)}}
-    @media (prefers-reduced-motion: reduce){.spinner{animation:none}}
 
     /* Responsive */
     @media(max-width:600px){
@@ -171,8 +171,10 @@
 <script src="/shared/i18n-en.js"></script>
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
+<script src="/shared/notices.js?v=3"></script>
 <script src="/shared/shell.js" data-active="wallet"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <script src="/shared/eli5.js"></script>
 <main id="page-app" class="hos-page column">
@@ -206,6 +208,7 @@
       <button class="wallet-tab" data-tab="swap" data-on-click="switchTab('swap')" data-i18n="wallet.swap" data-i18n-tip="wallet.tab_swap_hint" data-tip-desc="Says why coins cannot be traded for one another here.">Swap</button>
       <button class="wallet-tab" data-tab="stake" data-on-click="switchTab('stake')" data-i18n="wallet.stake" data-i18n-tip="wallet.tab_stake_hint" data-tip-desc="Shows staking: lending your SOL to a validator, a computer that helps run the Solana network, for a small reward.">Stake</button>
       <button class="wallet-tab" data-tab="nfts" data-on-click="switchTab('nfts')" data-i18n="wallet.nfts" data-i18n-tip="wallet.tab_nfts_hint" data-tip-desc="Shows the NFTs this wallet holds.">NFTs</button>
+      <button class="wallet-tab" data-tab="check" data-on-click="switchTab('check')" data-i18n="coin_check.title" data-i18n-tip="coin_check.tab_hint" data-tip-desc="Shows what the blockchain says about any coin: who can make more of it, freeze it, or take a fee from it.">Check a coin</button>
     </div>
 
     <!-- What becomes of a payment, seen from every tab: it goes on whichever is open -->
@@ -233,7 +236,7 @@
             <div style="font-size:1.3rem;font-weight:700" id="portfolio-total">-</div>
           </div>
         </div>
-        <div style="margin-top:var(--space-lg);border-top:1px solid var(--border);padding-top:var(--space-md)">
+        <div style="margin-top:var(--space-lg);border-top:var(--line);padding-top:var(--space-md)">
           <div class="balance-row" id="balance-usdc-row">
             <span class="balance-token" translate="no">USDC</span>
             <span class="balance-amount"><span class="amt" id="balance-usdc">-</span></span>
@@ -356,6 +359,37 @@
       </div>
     </div>
   </div>
+
+  <!-- ═══════════════════ CHECK A COIN ═══════════════════ -->
+  <!-- Outside the wallet: it needs no key, so it is here for somebody without one too. -->
+  <div id="tab-check" class="tab-panel">
+    <div class="panel coin-facts">
+      <h3 data-i18n="coin_check.title">Check a coin</h3>
+      <p data-i18n="coin_check.intro">Paste a coin's address to see what the <span data-term="Solana">Solana</span> <span data-term="blockchain">blockchain</span> says about who can change it. These are facts, not advice: there is no score here.</p>
+      <p id="coin-line" data-i18n="coin_check.maker">Shaostoul, who makes HumanityOS, earns from one coin: HOS, a meme coin somebody else made and named after HumanityOS. He gets a commission on every trade in it that goes through Pump.fun, and holds some. It is checked here in the same way as every other coin.</p>
+      <form id="coin-form">
+        <label for="coin-address" data-i18n="coin_check.address">The coin's address</label>
+        <div class="input-row">
+          <input id="coin-address" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste the coin's address" data-i18n-placeholder="coin_check.address_placeholder" data-i18n-tip="coin_check.address_hint" data-tip-desc="The long line of letters and numbers that names one coin on Solana, also called its mint address or contract address. Copy it from wherever you came across the coin.">
+          <button class="hos-button primary" id="coin-go" type="submit" data-i18n="coin_check.check" data-i18n-tip="coin_check.check_hint" data-tip-desc="Asks your server to read this coin from the blockchain, and shows what it found. Nothing is bought, sold or sent, and it needs no wallet.">Check</button>
+        </div>
+        <div class="action-row">
+          <button class="hos-button secondary" id="coin-another" type="button" data-i18n="coin_check.another" data-i18n-tip="coin_check.another_hint" data-tip-desc="Empties the box and puts the cursor in it, ready for you to paste the address of any other coin. The answers below stay until you check it.">Check another coin</button>
+        </div>
+      </form>
+      <p id="coin-example" style="display:none" data-i18n="coin_check.example">This coin is only an example. You can check any other: press &quot;Check another coin&quot;, paste its address and press Check.</p>
+      <p id="coin-why" role="status"></p>
+    </div>
+    <div class="panel" id="coin-told" style="display:none">
+      <div class="coin-facts"><p id="coin-example-told" style="display:none" data-i18n="coin_check.example_told">You are looking at an example of a check, done on one coin. Each heading below asks one question about the coin, such as who can change it, and the answer stands under it. Your server read the answers from the Solana blockchain, a public record that anybody can read.</p></div>
+      <div class="coin-facts"><p id="coin-fresh" data-i18n="coin_check.kept_fresh">While you look at this, it is read again about once a minute.</p></div>
+      <div id="coin-report"></div>
+      <div class="action-row">
+        <button class="hos-button secondary" id="coin-instead" type="button" style="display:none" data-i18n="coin_check.check_that" data-i18n-tip="coin_check.check_that_hint" data-tip-desc="Checks the coin this address holds, instead of the address itself.">Check that coin</button>
+        <a class="hos-button secondary" href="/bugs" data-i18n="coin_check.report" data-i18n-tip="coin_check.report_hint" data-tip-desc="Opens the Bugs page, where you can say which coin it was and what is wrong.">Report a wrong answer</a>
+      </div>
+    </div>
+  </div>
 </main>
 
 <!-- Receive Modal -->
@@ -407,12 +441,13 @@
 </div>
 
 <script src="/shared/wallet.js"></script>
+<script src="/shared/coin-facts.js"></script>
 <script src="/shared/qrcode.js"></script>
-<script src="/shared/hold-confirm.js?v=2026122247"></script>
+<script src="/shared/hold-confirm.js?v=2026122301"></script>
 <!-- The identity seed the wallet key is derived from (getPqRecoverySeed) -->
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <script src="/pages/wallet-app.js"></script>
 </body>
 </html>

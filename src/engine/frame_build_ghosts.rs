@@ -211,18 +211,18 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         }
         if state.construction_node_mat.is_none() {
             // theme-exempt: editor gizmo overlay, emissive so it stands out.
-            let m = gpu!(state).renderer.add_material_full([1.0, 0.82, 0.2, 1.0], 0.0, 0.4, 0.0, 0.6);
+            let m = gpu!(state).renderer.add_material_full([1.0, 0.82, 0.2, 1.0], 0.0, 0.4, 0.0, crate::renderer::light::mark(0.6));
             state.construction_node_mat = Some(m);
         }
         if state.construction_node_mat_hot.is_none() {
             // theme-exempt: grabbed-gizmo highlight.
-            let m = gpu!(state).renderer.add_material_full([1.0, 1.0, 1.0, 1.0], 0.0, 0.3, 0.0, 1.0);
+            let m = gpu!(state).renderer.add_material_full([1.0, 1.0, 1.0, 1.0], 0.0, 0.3, 0.0, crate::renderer::light::mark(1.0));
             state.construction_node_mat_hot = Some(m);
         }
         if state.construction_node_mat_hover.is_none() {
             // theme-exempt: hover highlight -- brighter/whiter than idle, calmer than the
             // active RGB cycle (idle yellow -> hover cream -> active RGB).
-            let m = gpu!(state).renderer.add_material_full([1.0, 0.96, 0.62, 1.0], 0.0, 0.35, 0.0, 0.95);
+            let m = gpu!(state).renderer.add_material_full([1.0, 0.96, 0.62, 1.0], 0.0, 0.35, 0.0, crate::renderer::light::mark(0.95));
             state.construction_node_mat_hover = Some(m);
         }
         let node_mesh = state.construction_node_mesh.unwrap();
@@ -234,7 +234,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // their colour. door_anim_time advances each build-mode frame (with doors).
         let hue = (state.door_anim_time * 0.25).rem_euclid(1.0);
         let (rr, gg, bb) = hsv_rgb(hue, 0.85, 1.0);
-        gpu!(state).renderer.update_material_full(hot_mat, [rr, gg, bb, 1.0], 0.0, 0.3, 0.0, 1.2);
+        gpu!(state).renderer.update_material_full(hot_mat, [rr, gg, bb, 1.0], 0.0, 0.3, 0.0, crate::renderer::light::mark(1.2));
         let grabbed = state.construction_node_grab;
         // The ACTIVE zone's origin shifts every gizmo into world space (v0.754).
         let zo = active_zone_origin(state);
@@ -287,7 +287,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // it shifts colour like the header menu buttons.
         if state.construction_wall_mat.is_none() {
             // theme-exempt: wall-select gizmo, red emissive.
-            let m = gpu!(state).renderer.add_material_full([1.0, 0.2, 0.2, 1.0], 0.0, 0.4, 0.0, 0.8);
+            let m = gpu!(state).renderer.add_material_full([1.0, 0.2, 0.2, 1.0], 0.0, 0.4, 0.0, crate::renderer::light::mark(0.8));
             state.construction_wall_mat = Some(m);
         }
         let wall_mat = state.construction_wall_mat.unwrap();

@@ -7,11 +7,11 @@ use crate::levels;
 use crate::room_types::{RoomBounds, RoomTypeRegistry};
 use crate::ship_structure::ShipStructure;
 
-fn shipped() -> (ShipStructure, Vec<RoomBounds>) {
+fn shipped() -> (ShipStructure, Vec<RoomBounds>, bool) {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    let ship = ShipStructure::load_and_assemble_shipped(&data, Some("p1")).expect("the shipped ship assembles at p1");
+    let (ship, partly) = crate::ring_plots::web_ship(&data).expect("the website's part of the ship");
     let rooms = RoomTypeRegistry::load(&data).room_bounds(&ship.generate_meshes().room_info);
-    (ship, rooms)
+    (ship, rooms, partly)
 }
 
 /// The web Maps page's copy of the ship's plan (Maps increment 3, the web mirror): the levels,
@@ -21,7 +21,7 @@ fn shipped() -> (ShipStructure, Vec<RoomBounds>) {
 /// web cannot read RON (the deploy copies only JSON), so the app writes it. A body carries no name:
 /// the plan names rooms, and a place's words are Find's (`finds::place_words`, ship_find.json).
 fn web_ship_plan() -> serde_json::Value {
-    let (ship, rooms) = shipped();
+    let (ship, rooms, partly) = shipped();
     let r2 = |v: f32| ((v as f64) * 100.0).round() / 100.0;
     let levels = levels::ship_levels(&ship);
     let body_json = |o: glam::Vec3, b: &crate::home_structure::HomeStructure| {
@@ -69,6 +69,8 @@ fn web_ship_plan() -> serde_json::Value {
         "ship": ship.id,
         "name": crate::station::home(&crate::station::load_all(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data"))).name,
         "home_plot": ship.home_plot().map(|p| p.id.clone()),
+        // More homes are open than the plan shows (`ring_plots::web_ship`): the page says so.
+        "partly": partly,
         "levels": levels.iter().map(|l| serde_json::json!({ "ordinal": l.ordinal, "name": l.name(), "short": l.short_name(), "floor": r2(l.floor), "top": r2(l.top) })).collect::<Vec<_>>(),
         "bodies": bodies,
         "designs": designs,

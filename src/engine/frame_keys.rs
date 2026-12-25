@@ -18,7 +18,7 @@ pub(crate) fn keeps_tab(state: &EngineState, event: &winit::event::WindowEvent) 
     let winit::event::WindowEvent::KeyboardInput { event: key, .. } = event else {
         return false;
     };
-    key.physical_key == PhysicalKey::Code(KeyCode::Tab)
+    is_focus_key(&key.logical_key)
         && (state.gui_state.shell.active_page == GuiPage::None
             || (key.repeat && key.state.is_pressed() && crate::gui::widgets::hint::all::showing(&state.egui_ctx)))
 }
@@ -192,6 +192,10 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             }
         }
 
+        // Photo mode (engine/photo_mode.rs) has the keys while it is open.
+        if crate::engine::photo_mode::key(state, &acts, pressed, event.repeat) {
+            return;
+        }
         // A built piece in hand (engine/build_place.rs): E builds, R turns, Esc stops.
         if pressed && crate::engine::build_place::key(state, &acts, event.repeat) {
             return;
@@ -414,7 +418,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 state.gui_state.build.showroom_confirm = false;
                 state.controller.showroom_lock = false;
                 state.camera.switch_mode(crate::renderer::camera::CameraMode::FirstPerson);
-                state.camera.position = state.showroom_return_pos;
+                state.put_eye(state.showroom_return_pos);
                 if was_picker {
                     state.gui_state.leave_world();
                 }
@@ -691,7 +695,7 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                 // so the station works wherever the card says "Here: Change
                 // Outfit", against a wall included (review of ship homes
                 // increment 7: a room box stops short of its walls).
-                let pages = crate::gui::pages::hud::room_at(&state.gui_state.world.room_bounds, state.camera.position)
+                let pages = crate::gui::pages::hud::room_here(&state.gui_state, state.camera.position)
                     .map(|r| r.action_pages.clone())
                     .unwrap_or_default();
                 let opens = |page: &str| pages.iter().any(|x| x == page);
@@ -783,6 +787,15 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             return;
         }
 
+        // L turns the light you carry on and off (2026-12-23, engine/held_light.rs).
+        if does(GA::HeldLight) && pressed
+            && state.gui_state.shell.active_page == GuiPage::None
+            && !state.gui_state.build.showroom_active
+        {
+            crate::engine::held_light::toggle(state);
+            return;
+        }
+
         // Z steps the ship generator's ZONE VIEW (2026-12-18, engine/zone_view.rs): your ship
         // alone, every size beside it, all cut in half along the spin axis, all cut across, and
         // round again. Also Settings > Graphics.
@@ -857,6 +870,13 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
         }
         state.data_store.insert("input_state", input);
     }
+}
+
+/// The key egui walks a page's controls with. It is Tab, by egui's own choice and not by a key binding, and
+/// egui goes by the key's meaning before its place on the keyboard. What Tab does in HumanityOS is the
+/// keymap's (`reveal_peek`).
+fn is_focus_key(key: &winit::keyboard::Key) -> bool {
+    matches!(key, winit::keyboard::Key::Named(winit::keyboard::NamedKey::Tab))
 }
 
 /// The "go back" key: Android's own Back button as winit delivers it (a logical key with no

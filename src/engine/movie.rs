@@ -479,7 +479,15 @@ pub(crate) fn steer(state: &mut EngineState) {
     // frame, and the hold's descent would sink the frame-lock anchor under it.
     let descend = rec.spec.descends().then_some((rec.spec.descend_half_life_s, rec.spec.descend_floor_m));
     if let Some(p) = pose {
-        let at = state.home_frame().to_render(Vec3::new(p[0], p[1], p[2]));
+        let at = Vec3::new(p[0], p[1], p[2]);
+        // Aboard, the path is in ship metres and the eye lands on whichever plate is there; off the ship it is where
+        // the ship is drawn.
+        let at = if state.station_ride {
+            state.put_eye(at);
+            at
+        } else {
+            state.home_frame().to_render(at)
+        };
         for (tr, _c) in state
             .game_world
             .world

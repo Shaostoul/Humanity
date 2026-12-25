@@ -27,6 +27,8 @@ const assert = require("node:assert");
 
 const sp = require("../second-player.js");
 const NAMES = require("../../web/shared/names.js");
+const BLAKE3 = require("../../web/shared/blake3.js");
+const ADD_LINK = require("../../web/shared/add-link.js");
 const { bankedAllowanceM } = require("../lib/copresence-judge.js");
 const fs = require("fs");
 const path = require("path");
@@ -294,10 +296,10 @@ test("other players' joins and moves are logged for the rig, never our own, neve
   const stop = sp.logOthers(client, 9, (s) => lines.push(s));
   const emit = (g) => listeners.forEach((fn) => fn(g));
   emit({ type: "game_player_joined", player_id: 4, name: "Rig", position: [53.5, 1.7, 40.5] });
-  emit({ type: "game_position_update", player_id: 4, position: [53.5, 1.7, 40.5] });
-  emit({ type: "game_position_update", player_id: 4, position: [53.6, 1.7, 40.5] }); // 0.1 m: not logged
-  emit({ type: "game_position_update", player_id: 4, position: [53.5, 1.7, 41.5] }); // 1 m: logged
-  emit({ type: "game_position_update", player_id: 9, position: [1, 2, 3] }); // our own: never
+  const moves = (...rows) => emit({ type: "game_moves", moves: rows.map(([player_id, ...position]) => ({ player_id, position })) });
+  moves([4, 53.5, 1.7, 40.5]);
+  moves([4, 53.6, 1.7, 40.5]); // 0.1 m: not logged
+  moves([9, 1, 2, 3], [4, 53.5, 1.7, 41.5]); // our own: never; 1 m: logged
   emit({ type: "game_player_joined", player_id: 9, name: "Me", position: [1, 2, 3] });
   emit({ type: "game_player_left", player_id: 4 });
   stop();
@@ -466,6 +468,23 @@ test("--forwarded-for takes an address and only an address", () => {
   for (const bad of ["10.0.0.1\r\nX-Evil: 1", "not an address", "10.0.0.1, 10.0.0.2", ""]) {
     assert.throws(() => sp.parseOptions(["--forwarded-for", bad]), /--forwarded-for must be an address/, JSON.stringify(bad));
   }
+});
+
+// Since 2026-11-21 the relay takes 127.0.0.1 as its own name only from this computer, and a
+// connection with X-Forwarded-For is not that: the guest order's extra players were all refused
+// (first real run, 2026-12-24). They sign for a name in the relay's PUBLIC_HOSTS, and the rig's
+// every use of --forwarded-for gives one, to a relay that has it.
+test("--as-host names the server a player signs for, and the rig gives one beside every address", () => {
+  assert.equal(sp.parseOptions(["--as-host", "Crowd.Example"]).asHost, "crowd.example");
+  assert.equal(sp.parseOptions([]).asHost, null, "none given: the address opened");
+  for (const bad of ["https://crowd.example", "crowd.example/ws", "a b", ""]) {
+    assert.throws(() => sp.parseOptions(["--as-host", bad]), /--as-host must be a host/, JSON.stringify(bad));
+  }
+  const rig = require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "verify-copresence.js"), "utf8").split(/\r?\n/).filter((l) => !/^\s*(\/\/|\*)/.test(l)).join("\n");
+  const addresses = rig.match(/"--forwarded-for", [^,\]]+,?\s*[^,\]]*/g);
+  assert.equal(addresses.length, 3, "the uses this test knows");
+  for (const use of addresses) assert.match(use, /"--as-host"/, use);
+  assert.equal(rig.match(/PUBLIC_HOSTS: OUTSIDE_HOST/g).length, 2, "the plots relay and the starts relay");
 });
 
 // ── Building in the shared world (ship homes increment 5, 2026-10-05) ──────────────────────────
@@ -719,7 +738,7 @@ test("the build lines are logged in the patterns the rig reads", () => {
   emit({ type: "game_build_refused", req_id: 4, action: "build", reason: "not_allowed", why: "not_your_plot", message: "Wood Wall not built: this is someone else's plot." });
   emit({ type: "game_build_refused", req_id: 5, action: "unbuild", reason: "no_such_piece", message: "Piece not taken down: it is already gone." });
   emit({ type: "game_pieces", frame: "zone:commons", seq: 6, server_time: 1759680002, part: 1, parts: 1, pieces: [piece(11, { mine: true })] });
-  emit({ type: "game_frame_out_of_view", frame: "plot:p4" });
+  emit({ type: "game_view", gone: ["plot:p4"] });
   stop();
   emit({ type: "game_unbuilt", frame: "plot:p1", seq: 5, piece_id: 8 });
   const find = (re) => lines.map((l) => l.match(re)).filter(Boolean);
@@ -1053,7 +1072,7 @@ test("the walker's permit note is the game's", async (t) => {
 });
 
 // Each member's DM key comes only from their key card, checked here (key cards, 2026-10-22):
-// the member lists carry the card's time, the walker asks for the card, and keeps the key only
+// the member list carries the card's time, the walker asks for the card, and keeps the key only
 // from a card signed by that very member. Red check run 2026-10-22, restored afterwards: the
 // `KEY_CARD.cardFor` check in noteKeyCards replaced by `KEY_CARD.shapeOk`. FAILED at "a card
 // whose key the server swapped gives no key": actual: the swapped key, expected: undefined.
@@ -1074,8 +1093,24 @@ test("each member's DM key comes only from a key card checked here", async () =>
   assert.equal(client.kyber.get(game.publicKeyHex), undefined, "a card whose key the server swapped gives no key");
   await deliver({ type: "key_cards", to: "me", cards: [sp.keyCardOf(game, 5)], missing: [] });
   assert.equal(client.kyber.get(game.publicKeyHex), game.kyberPublicB64, "the member's own card gives their key");
-  await deliver({ type: "peer_joined", public_key: game.publicKeyHex, display_name: "Game", key_card_at: 5 });
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "members_list"), [{ type: "members_list", open: true, search: "", from: 0 }], "the list is opened as it signs in");
+  // The list names people by an id: their whole key is asked for, and taken only when it has that id.
+  const id = (who) => ADD_LINK.idOfKey(who.publicKeyHex, BLAKE3.hash);
+  await deliver({ type: "members_page", search: "", from: 0, more: true, total: 3, online: 2, rows: [{ id: id(game), name: "Game", online: true, card: 5 }, { id: id(cy), name: "Cy", online: true, card: 7 }] });
+  assert.deepEqual(fakeWs.sent.at(-1), { type: "members_list", open: true, search: "", from: 2 }, "and its next page");
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "member_key").map((f) => f.id), [id(game), id(cy)], "each one's whole key is asked for");
+  await deliver({ type: "member_key", id: id(game), public_key: game.publicKeyHex });
   assert.equal(fakeWs.sent.filter((f) => f.type === "key_card_request").length, 1, "a key once kept is not asked for again");
+  await deliver({ type: "member_key", id: id(cy), public_key: game.publicKeyHex });
+  assert.equal(client.named.get("cy"), cy.publicKeyHex, "from the sign-in: somebody else's key under Cy's id is not taken");
+  assert.equal(client.members.get(id(cy)).key, undefined);
+  await deliver({ type: "member_key", id: id(cy), public_key: cy.publicKeyHex });
+  assert.deepEqual(fakeWs.sent.filter((f) => f.type === "key_card_request").at(-1).keys, [cy.publicKeyHex], "Cy has a card since: it is asked for");
+  // Somebody who comes later.
+  const dee = sp.deriveIdentity(noble, sp.masterSeedFrom(noble, "cards dee", "Dee"));
+  await deliver({ type: "members", rows: [{ id: id(dee), name: "Dee", online: true }], gone: [], total: 4, online: 3 });
+  await deliver({ type: "member_key", id: id(dee), public_key: dee.publicKeyHex });
+  assert.equal(client.named.get("dee"), dee.publicKeyHex, "a newcomer is known by name");
 });
 
 /** A whole cast for the DM tests: the walker Ada (makeDms, as main() makes her), and the game and

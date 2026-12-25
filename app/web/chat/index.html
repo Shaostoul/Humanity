@@ -27,11 +27,11 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="icon" type="image/png" href="/favicon.png">
   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-  <link rel="stylesheet" href="/shared/theme.css?v=2026122102">
+  <link rel="stylesheet" href="/shared/theme.css?v=2026122313">
   <link rel="stylesheet" href="/chat/base.css?v=5">
   <link rel="stylesheet" href="/chat/layout.css?v=13">
-  <link rel="stylesheet" href="/chat/sidebar.css?v=11">
-  <link rel="stylesheet" href="/chat/messages.css?v=2026122252">
+  <link rel="stylesheet" href="/chat/sidebar.css?v=12">
+  <link rel="stylesheet" href="/chat/messages.css?v=2026122301">
   <!-- A file's type, always shown just before its name (2026-10-17): the badge /shared/file-risk.js draws. -->
   <link rel="stylesheet" href="/shared/file-badge.css?v=2026122102">
   <!-- The attach step's parts in the chat sidebar's colours, darker (2026-10-17). -->
@@ -41,11 +41,11 @@
   <!-- The upload window: the Media page's Add to Media in a window over the chat, opened by files
        dropped on a channel (2026-10-17, /shared/upload-window.js). -->
   <link rel="stylesheet" href="/shared/upload-window.css?v=1">
-  <link rel="stylesheet" href="/chat/modals.css?v=8">
+  <link rel="stylesheet" href="/chat/modals.css?v=9">
   <link rel="stylesheet" href="/chat/voice.css?v=5">
   <link rel="stylesheet" href="/chat/inputs.css?v=2026120802">
   <link rel="stylesheet" href="/chat/phone.css?v=2026121801">
-  <link rel="stylesheet" href="/chat/people.css?v=1">
+  <link rel="stylesheet" href="/chat/people.css?v=2">
   <link rel="stylesheet" href="/shared/over-limit.css?v=2">
   <link rel="stylesheet" href="/shared/logo-tile.css?v=1">
   <!-- Emoji pictures from this server's own copies (2026-11-20): OpenMoji's SVGs in
@@ -81,17 +81,21 @@
        visitor it sends on to /chat/read does not fetch every word first. -->
   <script src="/shared/i18n-en.js"></script>
   <script src="/shared/i18n.js"></script>
-  <script src="/shared/icons.js?v=9"></script>
+  <script src="/shared/icons.js?v=2026122310"></script>
+  <script src="/shared/notices.js?v=3"></script>
   <script src="/shared/events.js?v=1"></script>
-  <script src="/shared/hold-confirm.js?v=2026122247"></script>
-  <script src="/shared/shell.js?v=2026122302" data-active="chat"></script>
+  <script src="/shared/hold-confirm.js?v=2026122301"></script>
+  <script src="/shared/shell.js?v=2026122404" data-active="chat"></script>
   <!-- Which server this page is on, held under the nav (media-round-5-plan.md 3.11). Needs nothing
        from the chat scripts; asks Chat's protectedHidesRooms only when Switch opens, long after load. -->
-  <script src="/shared/server-strip.js?v=2026122220"></script>
+  <script src="/shared/server-strip.js?v=2026122306"></script>
   <script src="/shared/defaults.js"></script>
-  <script src="/shared/settings.js?v=9"></script>
+  <script src="/shared/theme-values.js?v=7"></script>
+  <script src="/shared/settings.js?v=24"></script>
   <!-- What volume a video posted in chat starts at (Settings > Audio & Video > Videos, 2026-11-06). -->
   <script src="/shared/video-volume.js?v=1"></script>
+  <!-- No video or moving picture flashes more than about once in a second (2026-12-23). -->
+  <script src="/shared/flash-limit.js?v=2026122301"></script>
 
   <!-- Login Screen -->
   <div id="login-screen">
@@ -103,13 +107,13 @@
     <input type="text" id="invite-code-input" data-i18n-placeholder="chat.login.invite_code_placeholder" placeholder="Invite code (optional)" style="margin-top:0.5rem; display:block;">
     <button data-on-click="connect('enter')" data-i18n="chat.login.enter">Enter</button>
     <div style="display:flex;align-items:center;gap:0.5rem;margin:0.6rem 0 0.3rem;width:100%;max-width:280px;">
-      <hr style="flex:1;border:none;border-top:1px solid var(--border);margin:0">
+      <hr style="flex:1;border:none;border-top:var(--line);margin:0">
       <span style="font-size:0.72rem;color:var(--text-muted);white-space:nowrap" data-i18n="chat.login.or_recover">or recover</span>
-      <hr style="flex:1;border:none;border-top:1px solid var(--border);margin:0">
+      <hr style="flex:1;border:none;border-top:var(--line);margin:0">
     </div>
     <div style="display:flex;flex-direction:column;align-items:center;gap:0.4rem;">
-      <button data-on-click="hosOn.byId('import-file-input').click()" style="background:var(--bg-input);color:var(--text-muted);border:1px solid var(--border);padding:0.5rem 1.5rem;border-radius:6px;font-size:0.85rem;cursor:pointer;width:100%;max-width:280px;"><span class="pg-ico" data-icon="download" data-size="16"></span> <span data-i18n="chat.login.import_backup">Import Identity Backup</span></button>
-      <button data-on-click="openLoginSeedRecovery()" style="background:none;color:var(--text-muted);border:1px solid var(--border);padding:0.5rem 1.5rem;border-radius:6px;font-size:0.85rem;cursor:pointer;width:100%;max-width:280px;">🔑 <span data-i18n="front_door.welcome_restore">Restore from recovery phrase</span></button>
+      <button data-on-click="hosOn.byId('import-file-input').click()" style="background:var(--bg-input);color:var(--text-muted);border:var(--line);padding:0.5rem 1.5rem;border-radius:6px;font-size:0.85rem;cursor:pointer;width:100%;max-width:280px;"><span class="pg-ico" data-icon="download" data-size="16"></span> <span data-i18n="chat.login.import_backup">Import Identity Backup</span></button>
+      <button data-on-click="openLoginSeedRecovery()" style="background:none;color:var(--text-muted);border:var(--line);padding:0.5rem 1.5rem;border-radius:6px;font-size:0.85rem;cursor:pointer;width:100%;max-width:280px;">🔑 <span data-i18n="front_door.welcome_restore">Restore from recovery phrase</span></button>
     </div>
     <input type="file" id="import-file-input" accept=".json" style="display:none;" data-on-change="handleImportFile(event)">
     <p class="subtitle" id="login-error" style="color:var(--danger,#e64033); display:none;"></p>
@@ -146,10 +150,10 @@
           style="background:none;border:none;color:var(--text);cursor:pointer;font-size:1.1rem;padding:0.2rem;">👤 <span id="account-name" style="font-size:0.85rem;"></span></button>
         <div id="status" class="disconnected"><span class="dot"></span><span id="status-text"><span data-i18n="chat.disconnected">Disconnected</span></span></div>
       </div>
-      <div id="sound-menu" style="display:none;position:absolute;top:3rem;right:5rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+      <div id="sound-menu" style="display:none;position:absolute;top:3rem;right:5rem;background:var(--bg-secondary);border:var(--line);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:200px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
         <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.4rem;font-weight:600;" data-i18n="chat.sound_menu.title">NOTIFICATION SOUND</div>
         <div id="sound-options" style="display:flex;flex-direction:column;gap:0.25rem;"></div>
-        <div style="border-top:1px solid var(--border);margin-top:0.5rem;padding-top:0.4rem;">
+        <div style="border-top:var(--line);margin-top:0.5rem;padding-top:0.4rem;">
           <label style="font-size:0.75rem;color:var(--text);display:flex;align-items:center;gap:0.4rem;cursor:pointer;">
             <input type="checkbox" id="sound-enabled" checked data-on-change="toggleSoundEnabled()" style="accent-color:var(--accent);">
             <span data-i18n="chat.sound_menu.enabled">Sounds enabled</span>
@@ -160,7 +164,7 @@
            #sidebar) is relocated here at runtime by relocateIdentityToMenu()
            in chat-ui.js, matching native's clean left rail (no identity
            header in the channel list). -->
-      <div id="identity-menu" style="display:none;position:absolute;top:3rem;right:1rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:264px;max-width:340px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
+      <div id="identity-menu" style="display:none;position:absolute;top:3rem;right:1rem;background:var(--bg-secondary);border:var(--line);border-radius:8px;padding:0.6rem;z-index:var(--z-page-float);min-width:264px;max-width:340px;box-shadow:0 4px 12px rgba(0,0,0,0.3);">
         <div style="font-size:0.75rem;color:var(--text-muted);margin-bottom:0.45rem;font-weight:600;" data-i18n="chat.identity_menu.title">ACCOUNT &amp; IDENTITY</div>
       </div>
     </header>
@@ -206,7 +210,7 @@
           <div style="display:flex;gap:0.2rem;margin-top:0.2rem;">
             <button data-on-click="syncAllPeers()" data-i18n="chat.p2p_sync_button" data-i18n-tip="chat.p2p_sync_button_hint"
               data-tip-desc="Copies your homes, notes, skills, quests and map data between this browser and your other devices connected right now. Only your own devices, never anyone else, and you are asked before anything is merged."
-              style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">Sync</button>
+              style="flex:1;background:var(--bg-input);border:var(--line);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:4px;font-size:0.62rem;cursor:pointer;">Sync</button>
           </div>
           <!-- Security & Recovery: the ONLY always-available entry points to the recovery phrase and
                the encrypted identity backup. Previously both were reachable only from onboarding
@@ -214,17 +218,17 @@
                available. Both buttons reuse the existing modals in chat-profile.js; no key
                handling happens here. The seed reveal goes through confirmRevealSeedPhrase() so a
                stray click cannot paint 24 words on screen mid-stream. -->
-          <div id="identity-security" style="margin-top:var(--space-sm);padding-top:var(--space-sm);border-top:1px solid var(--border);">
+          <div id="identity-security" style="margin-top:var(--space-sm);padding-top:var(--space-sm);border-top:var(--line);">
             <div style="font-size:0.6rem;color:var(--text-muted);font-weight:600;letter-spacing:0.05em;margin-bottom:0.25rem;" data-i18n="chat.identity_menu.security_title">SECURITY &amp; RECOVERY</div>
             <div style="display:flex;gap:0.2rem;">
               <button data-on-click="confirmRevealSeedPhrase()" id="seed-phrase-btn"
                 data-i18n-aria-label="chat.identity_menu.recovery_label" aria-label="Reveal your 24 word recovery phrase"
                 data-i18n-tip-title="chat.identity_menu.recovery_phrase" data-tip-title="Recovery Phrase" data-i18n-tip="chat.identity_menu.recovery_phrase_hint" data-tip-desc="Reveal your 24-word recovery phrase. Anyone who reads it controls your identity."
-                style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:var(--radius);font-size:0.62rem;cursor:pointer;">🔑 <span data-i18n="chat.identity_menu.recovery">Recovery</span></button>
+                style="flex:1;background:var(--bg-input);border:var(--line);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:var(--radius);font-size:0.62rem;cursor:pointer;">🔑 <span data-i18n="chat.identity_menu.recovery">Recovery</span></button>
               <button data-on-click="openEncryptedBackupModal()" id="encrypted-backup-btn"
                 data-i18n-aria-label="chat.identity_menu.backup_label" aria-label="Download an encrypted backup of your identity"
                 data-i18n-tip-title="chat.identity_menu.encrypted_backup" data-tip-title="Encrypted Backup" data-i18n-tip="chat.identity_menu.encrypted_backup_hint" data-tip-desc="Download a passphrase-encrypted backup file of your identity."
-                style="flex:1;background:var(--bg-input);border:1px solid var(--border);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:var(--radius);font-size:0.62rem;cursor:pointer;">🔑 <span data-i18n="chat.identity_menu.backup">Backup</span></button>
+                style="flex:1;background:var(--bg-input);border:var(--line);color:var(--text-muted);padding:0.2rem 0.3rem;border-radius:var(--radius);font-size:0.62rem;cursor:pointer;">🔑 <span data-i18n="chat.identity_menu.backup">Backup</span></button>
             </div>
           </div>
         </div>
@@ -527,7 +531,7 @@
       <button id="help-close" data-on-click="toggleHelpModal()" data-i18n-aria-label="common.close" aria-label="Close" data-i18n-tip="chat.phone.info_close_hint" data-tip-desc="Closes this window and goes back to the conversation.">✕</button>
       <h2>📖 <span data-i18n="chat.help.title">Commands &amp; Help</span></h2>
 
-      <div style="background:var(--bg-input);border:1px solid var(--border);border-radius:8px;padding:.65rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem">
+      <div style="background:var(--bg-input);border:var(--line);border-radius:8px;padding:.65rem 1rem;margin-bottom:1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem">
         <div>
           <p style="margin:0;font-size:.82rem;font-weight:600;color:var(--text)">🌱 <span data-i18n="chat.help.new_here">New here?</span></p>
           <p style="margin:.15rem 0 0;font-size:.74rem;color:var(--text-muted)" data-i18n="chat.help.new_here_body">See the plain-English intro to identities, recovery phrases, and how Humanity works.</p>
@@ -605,15 +609,15 @@
       <p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:0.5rem" data-i18n="chat.devices.intro">Keys linked to your account. Label them to remember which device is which.</p>
       <div id="device-list"></div>
       <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
-        <button data-on-click="requestDeviceList()" style="font-size:0.8rem;padding:0.3rem 0.6rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">↻ <span data-i18n="common.refresh">Refresh</span></button>
+        <button data-on-click="requestDeviceList()" style="font-size:0.8rem;padding:0.3rem 0.6rem;background:var(--bg-secondary);border:var(--line);border-radius:4px;color:var(--text);cursor:pointer">↻ <span data-i18n="common.refresh">Refresh</span></button>
         <button id="show-identity-btn" data-on-click="openLinkDeviceModal()"
           data-i18n-tip-title="chat.devices.show_identity_title" data-tip-title="Link New Device"
           data-i18n-tip="chat.devices.show_identity_title_hint" data-tip-desc="Shows a QR + code THIS device's identity, so ANOTHER device can scan/paste it to become you."
-          style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text-muted);cursor:pointer;">📱 <span data-i18n="chat.devices.show_identity">Show my identity (link a device)</span></button>
+          style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-input);border:var(--line);border-radius:4px;color:var(--text-muted);cursor:pointer;">📱 <span data-i18n="chat.devices.show_identity">Show my identity (link a device)</span></button>
         <button id="link-this-device-btn" data-on-click="openLinkThisDeviceModal()"
           data-i18n-tip-title="chat.devices.link_this_title" data-tip-title="Link this device"
           data-i18n-tip="chat.devices.link_this_title_hint" data-tip-desc="Bring your existing identity TO this device: scan a QR, paste a code, or enter your recovery phrase."
-          style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text-muted);cursor:pointer;">🔗 <span data-i18n="chat.devices.link_this">Link this device to me</span></button>
+          style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-input);border:var(--line);border-radius:4px;color:var(--text-muted);cursor:pointer;">🔗 <span data-i18n="chat.devices.link_this">Link this device to me</span></button>
       </div>
     </div>
   </div>
@@ -627,15 +631,15 @@
       <div id="system-info-detected"></div>
       <div style="margin-top:0.75rem">
         <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-bottom:0.2rem" data-i18n="chat.system_info.gpu_memory">GPU Memory (GB)</label>
-        <input type="text" id="sys-gpu-vram" data-i18n-placeholder="chat.system_info.gpu_memory_example" placeholder="e.g. 12" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;box-sizing:border-box;">
+        <input type="text" id="sys-gpu-vram" data-i18n-placeholder="chat.system_info.gpu_memory_example" placeholder="e.g. 12" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:var(--line);border-radius:4px;color:var(--text);font-size:0.8rem;box-sizing:border-box;">
         <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-top:0.5rem;margin-bottom:0.2rem" data-i18n="chat.system_info.disk_size">Disk Size (GB)</label>
-        <input type="text" id="sys-disk-gb" data-i18n-placeholder="chat.system_info.disk_size_example" placeholder="e.g. 1000" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;box-sizing:border-box;">
+        <input type="text" id="sys-disk-gb" data-i18n-placeholder="chat.system_info.disk_size_example" placeholder="e.g. 1000" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:var(--line);border-radius:4px;color:var(--text);font-size:0.8rem;box-sizing:border-box;">
         <label style="font-size:0.75rem;color:var(--text-muted);display:block;margin-top:0.5rem;margin-bottom:0.2rem" data-i18n="chat.system_info.notes">Notes</label>
-        <textarea id="sys-notes" rows="2" data-i18n-placeholder="chat.system_info.notes_example" placeholder="e.g. dual monitor, streaming PC" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:1px solid var(--border);border-radius:4px;color:var(--text);font-size:0.8rem;resize:vertical;box-sizing:border-box;"></textarea>
+        <textarea id="sys-notes" rows="2" data-i18n-placeholder="chat.system_info.notes_example" placeholder="e.g. dual monitor, streaming PC" style="width:100%;padding:0.3rem 0.5rem;background:var(--bg-input);border:var(--line);border-radius:4px;color:var(--text);font-size:0.8rem;resize:vertical;box-sizing:border-box;"></textarea>
       </div>
       <div style="display:flex;gap:0.5rem;margin-top:0.75rem;flex-wrap:wrap">
-        <button data-on-click="copySystemContext()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">📋 <span data-i18n="chat.system_info.copy_ai">Copy for AI</span></button>
-        <button data-on-click="syncSystemProfile()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-secondary);border:1px solid var(--border);border-radius:4px;color:var(--text);cursor:pointer">☁️ <span data-i18n="chat.system_info.sync">Sync to Server</span></button>
+        <button data-on-click="copySystemContext()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-secondary);border:var(--line);border-radius:4px;color:var(--text);cursor:pointer">📋 <span data-i18n="chat.system_info.copy_ai">Copy for AI</span></button>
+        <button data-on-click="syncSystemProfile()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--bg-secondary);border:var(--line);border-radius:4px;color:var(--text);cursor:pointer">☁️ <span data-i18n="chat.system_info.sync">Sync to Server</span></button>
         <button data-on-click="saveSystemOverrides()" style="font-size:0.8rem;padding:0.3rem 0.7rem;background:var(--accent);border:none;border-radius:4px;color:var(--text);cursor:pointer;margin-left:auto" data-i18n="common.save">Save</button>
       </div>
     </div>
@@ -706,7 +710,7 @@
   <!-- phrase-cover.js: the recovery phrase and the device-link code start covered wherever they
        appear, until the person shows them (2026-10-16: livestreams, signing up in public). Before
        crypto.js (the device-link code), chat-profile.js and chat-onboarding.js. -->
-  <script src="/shared/phrase-cover.js?v=4"></script>
+  <script src="/shared/phrase-cover.js?v=10"></script>
   <!-- admin-erase.js: an admin erases another person's data (10i, 2026-10-10): who is offered
        it, the name check, the frame, the receipt and the erased person's words, shared with Node
        tests. Before app.js (account_erased) and chat-ui.js (the member menu and its confirm). -->
@@ -794,15 +798,15 @@
        shows it. -->
   <script src="/chat/chat-storage-card.js?v=1"></script>
   <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-  <script src="/shared/key-store.js?v=2"></script>
-  <script src="/chat/crypto.js?v=2026122241"></script>
+  <script src="/shared/key-store.js?v=9"></script>
+  <script src="/chat/crypto.js?v=2026122317"></script>
   <!-- pq.js: post-quantum (Dilithium3) identity, derived from the same
        BIP39 seed as the Ed25519 key. Must load before app.js calls
        attachPqIdentity(). Self-loads the vendored same-origin bundle. -->
   <script src="/chat/pq.js?v=2026121301"></script>
   <!-- pq-relay-auth.js: the identity, storage and DM keys the organisation engine reads
        (window.getPqIdentity, getPqOrgsKey, getPqDmKeys), as on the Organisations page (rung 3g). -->
-  <script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+  <script src="/shared/pq-relay-auth.js?v=2026122290"></script>
   <!-- notes-store.js: your notes and log, sealed, which the own-device sync carries as they are
        (chat-p2p.js NOTES_SYNC_KEY, 2026-12-18). -->
   <script src="/shared/notes-store.js?v=2026121801"></script>
@@ -826,9 +830,9 @@
   <!-- chat-files-card.js: a Media item posted in chat as a card under the words (2026-10-17), its
        Open bringing up the item's own page in the upload window's frame. Before app.js and
        chat-dms.js, which ask it while they draw a message. -->
-  <script src="/chat/chat-files-card.js?v=2026122206"></script>
+  <script src="/chat/chat-files-card.js?v=2026122401"></script>
   <!-- Who can read and post in a channel (2026-11-02): the twin of the relay's rules; before app.js. -->
-  <script src="/shared/chat-access.js?v=2026121101"></script>
+  <script src="/shared/chat-access.js?v=2026122401"></script>
   <!-- Links to channels (2026-11-03): which channel /chat#<channel> names, and a channel's address. -->
   <script src="/shared/chat-links.js?v=1"></script>
   <!-- message-links.js: which part of a message is a link, and the site a named link opens
@@ -852,22 +856,25 @@
   <script src="/shared/ogg-opus.js?v=1"></script>
   <script src="/chat/chat-voice-notes.js?v=3"></script>
   <script src="/shared/chat-commands.js?v=1"></script>
-  <script src="/chat/app.js?v=2026122251"></script>
+  <!-- Who is on the server, as far as this page asked (2026-12-24): ids are the codes of add links. -->
+  <script src="/shared/add-link.js?v=2"></script>
+  <script src="/chat/chat-members.js?v=1"></script>
+  <script src="/chat/app.js?v=2026122402"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=2026122302"></script>
-  <script src="/chat/chat-messages.js?v=2026122201"></script>
+  <script src="/chat/chat-messages.js?v=2026122401"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
   <script src="/chat/chat-room-history.js?v=2026122002"></script>
-  <script src="/chat/chat-dms.js?v=2026122201"></script>
-  <script src="/chat/chat-social.js?v=2026122251"></script>
+  <script src="/chat/chat-dms.js?v=2026122401"></script>
+  <script src="/chat/chat-social.js?v=2026122401"></script>
   <script src="/chat/chat-groups-p2p.js?v=2026122201"></script>
   <!-- Organisations rung 3g: each organisation's chat and announcements in this Chat. The engine
        (/shared/org-engine.js, on its own relay session, as on the Organisations and Calendar pages)
        keeps and sends; chat-orgs.js draws the Groups rows and the conversation. After
        chat-groups-p2p.js (its view closes when a group opens) and before chat-ui.js (whose send
        wrapper hands an organisation's line on to this one). -->
-  <script src="/shared/relay-session.js?v=2026122201"></script>
+  <script src="/shared/relay-session.js?v=2026122401"></script>
   <script src="/shared/org-engine.js?v=2026122245"></script>
   <script src="/chat/chat-orgs.js?v=2026122201"></script>
   <script src="/shared/over-limit.js?v=1"></script>
@@ -881,7 +888,7 @@
   <!-- widgets.js (2026-12-20): the shared sliders' filled part (the sound levels' sliders). -->
   <script src="/shared/widgets.js?v=1"></script>
   <script src="/shared/sound-levels.js?v=2"></script>
-  <script src="/chat/chat-notify.js?v=2026122230"></script>
+  <script src="/chat/chat-notify.js?v=2026122301"></script>
   <!-- The Calendar's reminders (organisations rung 3f, 2026-12-14): this tab rings them, one Chat tab
        at a time (chat-reminders.js). My events' sealed record (calendar-event.js, calendar-remind.js,
        calendar-mine.js); the identity's keys as the Calendar page reads them (pq-relay-auth.js) and the
@@ -896,29 +903,28 @@
        calls them. -->
   <script src="/shared/text-find.js?v=1"></script>
   <script src="/chat/chat-local-search.js?v=1"></script>
-  <script src="/chat/chat-ui.js?v=2026122251"></script>
-  <script src="/chat/chat-voice-rooms.js?v=2026122250"></script>
+  <script src="/chat/chat-ui.js?v=2026122401"></script>
+  <script src="/chat/chat-voice-rooms.js?v=2026122401"></script>
   <script src="/chat/chat-voice-calls.js?v=2026122250"></script>
   <script src="/chat/chat-voice-webrtc.js?v=3"></script>
-  <script src="/chat/chat-voice-streaming.js?v=4"></script>
+  <script src="/chat/chat-voice-streaming.js?v=11"></script>
   <!-- (The live-now list, chat-live.js, left the chat page 2026-11-23 with the native live strip:
        live streams are listed on /watch, and Go Live is the desktop Studio page's.) -->
   <!-- Per-user voice control modal: volume/mute/squelch + role-tiered actions -->
   <script src="/chat/chat-voice-modal.js?v=6"></script>
-  <script src="/chat/chat-profile.js?v=2026122251"></script>
+  <script src="/chat/chat-profile.js?v=2026122317"></script>
   <!-- chat-privacy.js: privacy tiers (2026-08-23) — first-connect chooser
        (default: maximum privacy) + tier application. Needs chat-profile.js
        (profile privacy merge) and /shared/privacy-tiers.js loaded first. -->
-  <script src="/chat/chat-privacy.js?v=2026122251"></script>
+  <script src="/chat/chat-privacy.js?v=2026122306"></script>
   <!-- Game Admin: game-world bans (separate from chat moderation), admin-only -->
-  <script src="/chat/chat-funding-admin.js?v=1"></script>
-  <script src="/chat/chat-game-admin.js?v=6"></script>
+  <script src="/chat/chat-game-admin.js?v=2026122391"></script>
   <!-- Reports (step D, 2026-10-09): the Report dialog and the Reports view for admins
        and moderators. After chat-privacy.js (Block, which the dialog can run). -->
-  <script src="/chat/chat-reports.js?v=2026122246"></script>
+  <script src="/chat/chat-reports.js?v=2026122306"></script>
   <!-- Hide and keep (2026-11-20, docs/design/hide-and-keep.md rung 5): the signed decision on a
        report and Held copies for admins, built as DOM. After chat-reports.js, which it decorates. -->
-  <script src="/chat/chat-held.js?v=2026122246"></script>
+  <script src="/chat/chat-held.js?v=2026122306"></script>
   <!-- The server owner (2026-11-20): Claim ownership while the server has none, and in Held copies
        who the owner and the successor are and the owner log, read only (owner changes happen only
        in the desktop app), built as DOM. After chat-held.js, whose view it draws into. -->
@@ -930,22 +936,22 @@
   <!-- Device-to-device big files (2026-10-11): a file over my private limit in a DM goes straight to
        the other person's device once they say yes; the offer, the question, the rows and the
        connection. Wraps the frame handler, so before chat-protected.js, which stays the last. -->
-  <script src="/chat/chat-file-transfer.js?v=2026122201"></script>
+  <script src="/chat/chat-file-transfer.js?v=2026122401"></script>
   <!-- The protected setup (step G, 2026-10-10): the Safety section, its steps, the PIN prompt, the
        always-visible line, public rooms hidden and pictures from non-friends not shown. After
        chat-privacy.js (the Safety page it draws into) and chat-warnings.js (the recovery phrase
        behind "Forgot the PIN?"); last of the scripts that wrap the frame handler, so a hidden
        room's post is dropped before any of them sees it. -->
-  <script src="/chat/chat-protected.js?v=6"></script>
+  <script src="/chat/chat-protected.js?v=12"></script>
   <!-- Your fleet ledger: the player's own used/given ledger from the server, read-only (command palette) -->
   <script src="/shared/amount.js?v=3"></script>
   <script src="/chat/chat-fleet.js?v=3"></script>
   <!-- Where you live (ship homes increment 6): your own home on this server's ship, or the kinds of
        home it offers with how many are free and a Choose for each; every name and sentence is the
        server's own (command palette). Like chat-fleet.js, it builds its window when first opened. -->
-  <script src="/chat/chat-home.js?v=3"></script>
+  <script src="/chat/chat-home.js?v=5"></script>
   <!-- Onboarding wizard: first-time user guide (ELI5 identity + recovery phrase) -->
-  <script src="/chat/chat-onboarding.js?v=2026122242"></script>
+  <script src="/chat/chat-onboarding.js?v=2026122306"></script>
   <!-- qrcode-generator (public domain, ~18 KB), used by chat-p2p.js (the device link) and chat-people.js (My code) -->
   <script src="/shared/qrcode.js?v=4"></script>
   <script src="/chat/chat-p2p.js?v=2026122201"></script>
@@ -955,8 +961,7 @@
   <script src="/chat/chat-phone.js?v=2026113021"></script>
   <!-- Finding and adding people (2026-11-30): the People list, My code (its link's format is
        /shared/add-link.js) and the card's Add and Invite (the desktop app's chat/people.rs). -->
-  <script src="/shared/add-link.js?v=1"></script>
-  <script src="/chat/chat-people.js?v=2026120830"></script>
+  <script src="/chat/chat-people.js?v=2026122401"></script>
 
   <!-- Populate pg-ico spans once icons.js is loaded (shell.js loads it dynamically) -->
   <script src="/chat/index-icons.js"></script>

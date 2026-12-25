@@ -18,7 +18,7 @@ use crate::gui::{GuiPage, GuiState, LauncherWhere};
 /// aboard, with the server's own save live: everything a join waits for except the player's
 /// own solo choice.
 fn in_world_gate(solo: bool) -> JoinGate {
-    JoinGate { in_world: true, joined: false, identified: true, solo, aboard: true, refused_here: false, world_loaded: true, has_ship: true, slot_ready: true }
+    JoinGate { in_world: true, joined: false, identified: true, solo, aboard: true, refused_here: false, world_loaded: true, has_ship: true, slot_ready: true, in_line: false }
 }
 
 /// The config as the next start reads it: config.json written from `state` and read back as

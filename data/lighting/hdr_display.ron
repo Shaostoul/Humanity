@@ -1,0 +1,15 @@
+// HumanityOS HDR DISPLAY (Settings > Graphics > Image > HDR display).
+// docs/design/hdr-display.md. Read by src/renderer/hdr_display.rs; a save here is taken up while the game runs.
+//
+// On a display that shows more than white, the Sun, lamps and their shine on things are drawn as bright as it can.
+// A nit is a unit of brightness: a monitor's white is around 200, a bright HDR display's brightest spot 1000 or more.
+(
+    // How many times brighter than white the display must get for it to be worth it.
+    least_room: 1.2,
+    // Used where Windows does not say.
+    unknown_peak: 600.0,
+    unknown_white: 200.0,
+    // What the two sliders in Settings go between.
+    peak_range: (200.0, 4000.0),
+    white_range: (80.0, 500.0),
+)

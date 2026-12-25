@@ -69,7 +69,7 @@
     .howto-tabs { margin: var(--space-sm) 0; }
     .howto-card {
       display: block; width: 100%; box-sizing: border-box; margin-bottom: var(--space-sm); padding: var(--space-sm);
-      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--bg-card); border: var(--line); border-radius: var(--radius);
       color: var(--text); font: inherit; line-height: inherit; text-align: left; cursor: pointer;
     }
     .howto-card:hover { border-color: var(--accent); }
@@ -100,7 +100,7 @@
     .howto-need { list-style: none; margin: 0; padding: 0; }
     .howto-need > li::before { content: '· '; }
     /* What belongs to the line above it, set in beside a thin rule, as the app indents. */
-    .howto-in { margin-left: var(--space-sm); padding-left: var(--space-sm); border-left: 1px solid var(--border); }
+    .howto-in { margin-left: var(--space-sm); padding-left: var(--space-sm); border-left: var(--line); }
     .howto-progress { color: var(--accent); }
     .howto-steps { list-style: none; padding: 0; margin: 0; }
     .howto-step { padding: var(--space-xs) 0; }
@@ -118,7 +118,7 @@
     .howto-timer { font-family: monospace; color: var(--accent); }
     .howto-up { color: var(--success); }
     .howto-command { font-family: monospace; color: var(--text); overflow-wrap: anywhere; }
-    .howto-problem { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-sm); margin: 0 0 var(--space-sm); }
+    .howto-problem { border: var(--line); border-radius: var(--radius); padding: var(--space-sm); margin: 0 0 var(--space-sm); }
     .howto-problem-lit { border: 2px solid var(--warning); }
     .howto-fix { font-size: var(--text-sm); }
     .howto-help { color: var(--danger); font-size: var(--text-sm); }
@@ -137,6 +137,9 @@
 <script src="/shared/i18n.js"></script>
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="how_to"></script>
+<script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
+<script src="/shared/settings.js"></script>
 <script src="/shared/how-it-works.js"></script>
 <script src="/pages/files-panes.js"></script>
 <script src="/shared/plain-words.js"></script>

@@ -63,8 +63,8 @@ fn heading_for(body: &str, groups: &Groups) -> Option<markdown::Heading> {
     best.checked_sub(1).map(|i| heads[i].clone())
 }
 
-/// Type `words` into the page's search, for a test or a page picture.
-#[cfg(test)]
+/// Type `words` into the page's search: for a page that hands its own search over (How-to's), and for a
+/// test or a page picture.
 pub(crate) fn type_words(words: &str) {
     super::lib_state(|s| s.search = words.to_string());
 }

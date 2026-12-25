@@ -446,6 +446,67 @@ async fn under_attack_a_newcomer_needs_the_answer_and_known_members_are_not_aske
     }
 }
 
+/// THE SIXTH NEW ACCOUNT IN AN HOUR FROM ONE ADDRESS COMES IN WITH A PUZZLE (2026-12-24, handlers/sign_ups.rs), with no
+/// attack under way: until then it was refused, and with it the rest of a class or of a phone company's customers.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_sixth_new_account_from_an_address_answers_a_puzzle_and_is_in() {
+    let r = relay("new_accounts", 500, FloodSettings::default()).await;
+    let ip = "192.0.2.61";
+    let mut in_already = Vec::new();
+    for seed in 101..=105u8 {
+        let (kp, key) = keypair(seed);
+        let mut sock = open_from(&r, ip).await;
+        let ch = identify(&mut sock, &key).await;
+        assert!(ch["puzzle"].is_null(), "new account {} is asked for nothing: {ch}", seed - 100);
+        let got = respond(&r, &mut sock, &kp, &key, &ch, None).await;
+        assert!(signed_in(&got), "{got}");
+        in_already.push(sock);
+    }
+    let (kp, key) = keypair(106);
+    let mut sock = open_from(&r, ip).await;
+    let ch = identify(&mut sock, &key).await;
+    assert_eq!(ch["puzzle"]["bits"], 12, "the sixth is asked: {ch}");
+    let got = respond(&r, &mut sock, &kp, &key, &ch, None).await;
+    assert_eq!(got["message"], NO_ANSWER, "and not in without the answer: {got}");
+    let ch = identify(&mut sock, &key).await;
+    let got = respond(&r, &mut sock, &kp, &key, &ch, Some(solve(&ch))).await;
+    assert!(signed_in(&got), "with it, in: {got}");
+    // Somebody else's address is not asked, nor is one of the five when they come back.
+    let (_, elsewhere) = sign_in_from(&r, "192.0.2.62", 107).await;
+    assert!(signed_in(&elsewhere));
+    let (_, key) = keypair(101);
+    let mut again = open_from(&r, ip).await;
+    assert!(identify(&mut again, &key).await["puzzle"].is_null());
+}
+
+/// TWO AT THE SAME MOMENT: both are asked for their proof before either has made an account, so neither with a puzzle.
+/// The second is asked for one after its proof, on the same socket, and is in with the answer. Past the most an
+/// address makes in an hour, nobody new is.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn whoever_loses_the_race_is_asked_again_and_not_refused() {
+    let r = relay("new_accounts_race", 500, FloodSettings { new_accounts_per_hour: 1, new_accounts_most_per_hour: 2, ..Default::default() }).await;
+    let ip = "192.0.2.71";
+    let ((kp1, key1), (kp2, key2), (kp3, key3)) = (keypair(111), keypair(112), keypair(113));
+    let (mut first, mut second) = (open_from(&r, ip).await, open_from(&r, ip).await);
+    let (ch1, ch2) = (identify(&mut first, &key1).await, identify(&mut second, &key2).await);
+    assert!(ch1["puzzle"].is_null() && ch2["puzzle"].is_null(), "neither is asked: {ch1} {ch2}");
+    assert!(signed_in(&respond(&r, &mut first, &kp1, &key1, &ch1, None).await));
+
+    let proof = crate::relay::audience::test_identify_response(&kp2, HOST, ch2["nonce"].as_str().unwrap(), &key2);
+    second.send(WsMsg::Text(proof.to_string().into())).await.unwrap();
+    let now = next_where(&mut second, |f| f["type"] == "identify_challenge" || signed_in(f) || f["type"] == "system").await.expect("an answer");
+    assert_eq!((&now["type"], &now["puzzle"]["bits"]), (&json!("identify_challenge"), &json!(13)), "asked again, with the puzzle: {now}");
+    assert_ne!(now["nonce"], ch2["nonce"], "for a new proof");
+    let got = respond(&r, &mut second, &kp2, &key2, &now, Some(solve(&now))).await;
+    assert!(signed_in(&got), "{got}");
+
+    let mut third = open_from(&r, ip).await;
+    let ch3 = identify(&mut third, &key3).await;
+    assert!(ch3["puzzle"].is_null(), "nobody's device works for a refusal: {ch3}");
+    let got = respond(&r, &mut third, &kp3, &key3, &ch3, None).await;
+    assert_eq!(got["message"], crate::relay::handlers::sign_ups::TOO_MANY_NEW_ACCOUNTS, "{got}");
+}
+
 /// An answer is good once, for its own challenge, in time: another socket's answer is refused (a
 /// replay), and so is an answer for this socket's earlier challenge.
 /// Red evidence (2026-11-27, relay.rs issuing one fixed nonce for every challenge, so an answer
@@ -779,6 +840,43 @@ fn a_mark_adds_a_puzzle_never_a_refusal() {
     for _ in 0..5 {
         assert_eq!(flood.open(&door, 10, t).map(|o| o.lane).ok(), Some(Lane::Door), "the owner's door, with the server full");
     }
+}
+
+/// WHOEVER IS NEXT IN THE WORLD'S LINE GETS A CONNECTION WHILE THE CHAT IS FULL (2026-12-23, world_line.rs): places in
+/// the open share are kept for them, and past it they prove themselves in the pool as a member does. Another
+/// newcomer still has no room, and half the room kept for members stays theirs.
+#[test]
+fn whoever_is_next_in_the_worlds_line_gets_a_connection() {
+    let db = Storage::open_temp("flood_world_line");
+    let t = Instant::now();
+    // 20 slots: open share 16, room kept 4, pool 4. Six places in the world are free for people in line.
+    let flood = Flood::default();
+    let next: Vec<String> = (1..=4).map(fake_key).collect();
+    flood.world_has(6, next.iter().map(|k| key_id(k)).collect());
+    let mut chatting = 0;
+    while let Opened { id, lane: Lane::Open, .. } = flood.open(&format!("10.1.{chatting}.1"), 20, t).unwrap() {
+        flood.signed_in("10.1.0.1", &fake_key(100 + chatting), Tier::New, id, Lane::Open, 20, t).unwrap();
+        chatting += 1;
+    }
+    assert_eq!(chatting, 10, "of the open share's 16, six are kept for them");
+    let come = |key: &str, address: &str| {
+        let o = flood.open(address, 20, t).unwrap();
+        match flood.at_identify(&db, address, key, o.lane, 1, 20, t) {
+            Gate::Go { tier, .. } => flood.signed_in(address, key, tier, o.id, o.lane, 20, t).map_err(|e| e.unwrap_or_default()),
+            Gate::Refuse { words, .. } => Err(words),
+        }
+    };
+    assert_eq!(come(&fake_key(50), "10.2.0.1"), Err(NO_ROOM.to_string()), "nobody else gets one of those");
+    assert_eq!(come(&next[0], "10.2.0.2"), Ok(Lane::Newcomer), "she is next");
+    // The chat had filled the whole open share before anybody waited: half the room kept for members is lent.
+    flood.world_has(0, HashSet::new());
+    for n in 0..5 {
+        assert_eq!(come(&fake_key(200 + n), &format!("10.3.{n}.1")), Ok(Lane::Newcomer));
+    }
+    flood.world_has(1, next.iter().map(|k| key_id(k)).collect());
+    assert_eq!(come(&next[1], "10.2.0.3"), Ok(Lane::Newcomer));
+    assert_eq!(come(&next[2], "10.2.0.4"), Ok(Lane::Newcomer));
+    assert_eq!(come(&next[3], "10.2.0.5"), Err(NO_ROOM.to_string()), "the other half is the members'");
 }
 
 /// With no room kept there is no proving pool, and a socket past the open share is told the server

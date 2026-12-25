@@ -760,16 +760,38 @@ pub struct AppConfig {
     /// default, the operator's answer of 2026-11-12) or "off". An unknown id falls back to Temporal.
     #[serde(default = "default_anti_aliasing")]
     pub anti_aliasing: String,
+    /// Shade under roofs and trees on a planet (2026-12-22, Settings > Graphics > Light and sky,
+    /// renderer/open_sky.rs): true = each place is lit by the part of the sky it sees (the default),
+    /// false = by the whole of it, indoors too.
+    #[serde(default = "default_true")]
+    pub open_sky: bool,
+    /// Skin, cloth and paint (2026-12-23, Settings > Graphics > Light and sky, renderer/surface_finishes.rs): true =
+    /// light soaks into skin, cloth shines at its edges, paint and eyes have a clear layer (the default),
+    /// false = each is its colour and gloss alone.
+    #[serde(default = "default_true")]
+    pub surface_finishes: bool,
     /// Frosted plastic (2026-11-13, Settings > Graphics > Image, renderer/film_blur.rs): true =
     /// Blurred (what is behind a fruiting tent's cover reads as soft shapes, softer the farther
     /// behind it, the default), false = Simple (the cover a plain milky veil over a sharp view).
     #[serde(default = "default_true")]
     pub film_blur: bool,
+    /// Light in the air (2026-12-23, Settings > Graphics > Light and sky, renderer/lit_air.rs): a level id
+    /// from data/air/levels.ron. An id the file does not list is the default.
+    #[serde(default = "default_lit_air")]
+    pub lit_air: String,
+    /// Surface marks (2026-12-23, Settings > Graphics > Light and sky, renderer/surface_marks.rs): a level
+    /// id from data/marks/levels.ron. An id the file does not list is the default.
+    #[serde(default = "default_surface_marks")]
+    pub surface_marks: String,
     /// Far gardens (2026-12-21, Settings > Graphics > View distances, renderer/plant_impostors.rs):
     /// true = past the gardens' 3D models their trees and bushes go on as pictures (the default),
     /// false = a garden there is its soil and beds only.
     #[serde(default = "default_true")]
     pub far_gardens: bool,
+    /// How far the ship's detail is drawn (2026-12-23, Settings > Graphics > View distances,
+    /// engine/zone_view.rs): times the distances of data/ship/drums.ron, 1 as they are, 0 none.
+    #[serde(default = "default_ship_detail")]
+    pub ship_detail: f32,
     /// Mirror reflections (2026-11-21, Settings > Graphics > Light and sky, renderer/mirror.rs): a
     /// level id from data/gui/mirror_levels.json (Off, Low, High). An id the file does not list draws
     /// as High (`renderer::mirror::DEFAULT_LEVEL`) and is kept.
@@ -778,6 +800,23 @@ pub struct AppConfig {
     /// Sharpening after the temporal blend, 0..1 (renderer/taa.rs `DEFAULT_SHARPENING`).
     #[serde(default = "default_sharpening")]
     pub sharpening: f32,
+    /// Glow around bright lights (2026-12-22, Settings > Graphics > Image, renderer/bloom.rs), 0..2:
+    /// 1 is a camera lens's own (data/lighting/bloom.ron), 0 is off.
+    #[serde(default = "default_bloom_strength")]
+    pub bloom_strength: f32,
+    /// Eyes that adapt (2026-12-22, Settings > Graphics > Image, renderer/exposure.rs): true walks to
+    /// a darker or brighter place's exposure over a moment, false takes it at once.
+    #[serde(default = "default_true")]
+    pub eyes_adapt_gradually: bool,
+    /// Eyes get used to a light's colour (2026-12-23, the same place, renderer/eye_white.rs).
+    #[serde(default = "default_true")]
+    pub eyes_adapt_colour: bool,
+    /// Colours fade in the dark (2026-12-23, the same place, renderer/eye_night.rs).
+    #[serde(default = "default_true")]
+    pub night_sight: bool,
+    /// The whole picture brighter or darker, in stops (1 is twice the light), -2 to 2.
+    #[serde(default)]
+    pub brightness_stops: f32,
     #[serde(default = "default_shadow_strength")]
     pub shadow_strength: f32,
     /// The camera aperture the Sun's glare is the diffraction of, millimetres (Settings > Graphics
@@ -826,9 +865,50 @@ pub struct AppConfig {
     /// Aerial perspective strength (v0.916; 0 = off, 1 = earthlike haze).
     #[serde(default = "default_aerial_strength")]
     pub aerial_strength: f32,
-    /// Ambient-occlusion strength (v0.907 slider; 0 disables the pass).
-    #[serde(default = "default_ssao_strength")]
-    pub ssao_strength: f32,
+    /// The dark close to things (2026-12-23, Settings > Graphics > Light and sky, renderer/near_shade.rs): a level id
+    /// of data/lighting/near_shade.ron.
+    #[serde(default = "default_near_shade")]
+    pub near_shade: String,
+    /// Raised stones, bark, bricks and boards (2026-12-23, Settings > Graphics > Light and sky,
+    /// renderer/surface_relief.rs): a level id of data/materials/surface_relief.ron.
+    #[serde(default = "default_surface_relief")]
+    pub surface_relief: String,
+    /// Screens light the room (2026-12-23, Settings > Graphics > Light and sky, renderer/screen_light.rs).
+    #[serde(default = "default_true")]
+    pub screens_light: bool,
+    /// HDR displays (2026-12-23, Settings > Graphics > Image, renderer/hdr_display.rs): used when the display is in HDR;
+    /// its brightest and its white as Windows says them, or as the two numbers say, in nits.
+    #[serde(default = "default_true")]
+    pub hdr_display: bool,
+    #[serde(default = "default_true")]
+    pub hdr_from_display: bool,
+    #[serde(default = "default_hdr_peak_nits")]
+    pub hdr_peak_nits: f32,
+    #[serde(default = "default_hdr_white_nits")]
+    pub hdr_white_nits: f32,
+    /// How large the world is drawn, under Temporal anti-aliasing (2026-12-23, Settings > Graphics > Image,
+    /// renderer/render_scale.rs): a level id of data/lighting/render_scale.ron. "native" draws every pixel.
+    #[serde(default = "default_render_scale")]
+    pub render_scale: String,
+    /// The look of the picture (2026-12-23, Settings > Graphics > Image, renderer/picture_look.rs): an id of
+    /// data/lighting/picture_looks.ron, or "natural", and how much of it is laid on, 0 to 1.
+    #[serde(default = "default_picture_look")]
+    pub picture_look: String,
+    #[serde(default = "default_picture_look_strength")]
+    pub picture_look_strength: f32,
+    /// What a camera blurs (2026-12-23, Settings > Graphics > Image, renderer/camera_blur.rs), both off until a person
+    /// turns them on: when what is out of focus is blurred, and what motion is, by id.
+    #[serde(default = "default_camera_blur")]
+    pub depth_of_field: String,
+    #[serde(default = "default_camera_blur")]
+    pub motion_blur: String,
+    /// How long the shutter stays open, 0 to 2: 1 is data/lighting/camera_blur.ron's.
+    #[serde(default = "default_motion_blur_strength")]
+    pub motion_blur_strength: f32,
+    /// The sea near the eye (2026-12-23, Settings > Graphics > Light and sky, renderer/clear_water.rs): a level id
+    /// of data/water/clear_water.ron.
+    #[serde(default = "default_clear_water")]
+    pub clear_water: String,
     /// Patch mesh builds per frame: how fast terrain streams in during a
     /// descent. Higher = faster refinement, a few ms more per frame while
     /// streaming.
@@ -861,6 +941,9 @@ pub struct AppConfig {
     /// coherent pattern at every altitude. Turn on to match real Earth.
     #[serde(default)]
     pub live_weather: bool,
+    /// Lightning and thunder in storms (2026-12-23, engine/lightning.rs).
+    #[serde(default = "default_true")]
+    pub lightning: bool,
     /// Read websites inside HumanityOS (the readable web, 2026-09-16).
     /// Default OFF: a person who never turns this on never has the app
     /// fetch a web page. Independent of the privacy tier. On, Websites-page
@@ -968,12 +1051,9 @@ pub struct AppConfig {
     /// material flag. serde-defaulted true so old configs gain the effect.
     #[serde(default = "default_true")]
     pub planet_surface_detail: bool,
-    /// FFT ocean (v0.1029, water-fft.md increment 1): replace the three
-    /// anchored chop trains with a JONSWAP-spectrum FFT field (~16k
-    /// simultaneous waves on a 64 m tile). Experimental; default OFF -
-    /// the wave trains stay the shipped look until increment 2.
+    /// Real waves (2026-12-23, engine/sea.rs): the sea a wind raises, in place of the simple one's few waves.
     #[serde(default)]
-    pub water_fft: bool,
+    pub real_waves: bool,
     /// Underwater clarity 0..1 (v0.1054): 0 = physical seawater extinction,
     /// 1 = the old unlimited visibility, kept on purpose for exploration.
     #[serde(default = "default_water_clarity_cfg")]
@@ -1371,9 +1451,12 @@ fn kept_level(what: &str, saved: &str, listed: bool, default: fn() -> String) ->
 
 fn default_bounced_light_detail() -> String { crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string() }
 fn default_local_shadows() -> String { crate::renderer::local_shadows::DEFAULT_LEVEL.to_string() }
+fn default_lit_air() -> String { crate::renderer::lit_air::DEFAULT_LEVEL.to_string() }
+fn default_surface_marks() -> String { crate::renderer::surface_marks::DEFAULT_LEVEL.to_string() }
 fn default_mirror_reflections() -> String { crate::renderer::mirror::DEFAULT_LEVEL.to_string() }
 fn default_anti_aliasing() -> String { crate::renderer::taa::DEFAULT_MODE.to_string() }
 fn default_sharpening() -> f32 { crate::renderer::taa::DEFAULT_SHARPENING }
+fn default_bloom_strength() -> f32 { crate::renderer::bloom::DEFAULT_STRENGTH }
 fn default_furniture_detail() -> String { crate::gui::furniture_detail::DEFAULT_LEVEL.to_string() }
 fn default_garment_textures() -> String { crate::gui::garment_textures::DEFAULT_LEVEL.to_string() }
 fn default_vitals_drain() -> f32 { 1.0 }
@@ -1412,6 +1495,9 @@ fn default_garden_update_s() -> f32 { humanity_systems::farming::clock::DEFAULT_
 /// budget runs out first) and is here so the budget, not the UI, is the thing
 /// the operator measures.
 pub const TREE_MODEL_MAX_M: f32 = 2000.0;
+/// Ceiling for `ship_detail`: three times data/ship/drums.ron's distances, where the homes stand on
+/// the whole of a ring's floor you can see from one place on it.
+pub const SHIP_DETAIL_MAX: f32 = 3.0;
 /// Ceiling for `veg_tree_card_m`. Cards only exist on terrain patches built at
 /// the 215 m detail level (terrain::planet_chunks::TREE_MIN_DEPTH), so pushing
 /// this past where that level reaches does nothing on its own; the Settings
@@ -1434,6 +1520,7 @@ pub const GRASS_HARVEST_CAP_DEFAULT: f32 = 200_000.0;
 pub const GRASS_HARVEST_CAP_MAX: f32 = 2_000_000.0;
 
 fn default_tree_model_distance() -> f32 { 120.0 }
+fn default_ship_detail() -> f32 { 1.0 }
 fn default_near_tree_budget() -> f32 { NEAR_TREE_BUDGET_DEFAULT }
 /// The shipped ramp end, so the default is the shipped picture exactly.
 fn default_grass_far_m() -> f32 { humanity_terrain::grass::GRASS_FAR_M }
@@ -1446,7 +1533,16 @@ fn default_grass_detail() -> f32 { 0.6 }
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
-fn default_ssao_strength() -> f32 { 0.55 }
+fn default_near_shade() -> String { crate::renderer::near_shade::DEFAULT_LEVEL.to_string() }
+fn default_surface_relief() -> String { crate::renderer::surface_relief::DEFAULT_LEVEL.to_string() }
+fn default_hdr_peak_nits() -> f32 { crate::renderer::scene_target::hdr_display::limits().unknown_peak }
+fn default_hdr_white_nits() -> f32 { crate::renderer::scene_target::hdr_display::limits().unknown_white }
+fn default_render_scale() -> String { crate::renderer::taa::render_scale::NATIVE.to_string() }
+fn default_picture_look() -> String { crate::renderer::picture_look::NATURAL.to_string() }
+fn default_picture_look_strength() -> f32 { crate::renderer::picture_look::DEFAULT_STRENGTH }
+fn default_camera_blur() -> String { crate::renderer::camera_blur::DEFAULT_CHOICE.to_string() }
+fn default_motion_blur_strength() -> f32 { crate::renderer::camera_blur::DEFAULT_STRENGTH }
+fn default_clear_water() -> String { crate::renderer::clear_water::DEFAULT_LEVEL.to_string() }
 fn default_terrain_builds_per_frame() -> f32 { 64.0 }
 fn default_panel_width() -> f32 { 220.0 }
 // In-world chat panel message-list height (unified-chat increment 1c).
@@ -1895,12 +1991,22 @@ impl AppConfig {
             grass_detail: state.prefs.settings.grass_detail,
             veg_tree_card_m: state.prefs.settings.veg_tree_card_m,
             sun_shadows: state.prefs.settings.sun_shadows,
+            open_sky: state.prefs.settings.open_sky,
+            surface_finishes: state.prefs.settings.surface_finishes,
             local_shadows: state.prefs.settings.local_shadows.clone(),
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
             far_gardens: state.prefs.settings.far_gardens,
+            ship_detail: state.prefs.settings.ship_detail,
+            surface_marks: state.prefs.settings.surface_marks.clone(),
+            lit_air: state.prefs.settings.lit_air.clone(),
             mirror_reflections: state.prefs.settings.mirror_reflections.clone(),
             sharpening: state.prefs.settings.sharpening,
+            bloom_strength: state.prefs.settings.bloom_strength,
+            eyes_adapt_gradually: state.prefs.settings.eyes_adapt_gradually,
+            eyes_adapt_colour: state.prefs.settings.eyes_adapt_colour,
+            night_sight: state.prefs.settings.night_sight,
+            brightness_stops: state.prefs.settings.brightness_stops,
             shadow_strength: state.prefs.settings.shadow_strength,
             sun_aperture_mm: state.prefs.settings.sun_aperture_mm,
             time_speed: state.prefs.settings.time_speed,
@@ -1913,7 +2019,20 @@ impl AppConfig {
             dev_own_home: state.prefs.settings.dev_own_home,
             godray_intensity: state.prefs.settings.godray_intensity,
             aerial_strength: state.prefs.settings.aerial_strength,
-            ssao_strength: state.prefs.settings.ssao_strength,
+            near_shade: state.prefs.settings.near_shade.clone(),
+            surface_relief: state.prefs.settings.surface_relief.clone(),
+            clear_water: state.prefs.settings.clear_water.clone(),
+            screens_light: state.prefs.settings.screens_light,
+            hdr_display: state.prefs.settings.hdr_display,
+            hdr_from_display: state.prefs.settings.hdr_from_display,
+            hdr_peak_nits: state.prefs.settings.hdr_peak_nits,
+            hdr_white_nits: state.prefs.settings.hdr_white_nits,
+            render_scale: state.prefs.settings.render_scale.clone(),
+            picture_look: state.prefs.settings.picture_look.clone(),
+            picture_look_strength: state.prefs.settings.picture_look_strength,
+            depth_of_field: state.prefs.settings.depth_of_field.clone(),
+            motion_blur: state.prefs.settings.motion_blur.clone(),
+            motion_blur_strength: state.prefs.settings.motion_blur_strength,
             terrain_builds_per_frame: state.prefs.settings.terrain_builds_per_frame,
             planet_max_subdiv: state.prefs.settings.planet_max_subdiv,
             planet_chunked: state.prefs.settings.planet_chunked,
@@ -1921,6 +2040,7 @@ impl AppConfig {
             planet_atmo_scatter: state.prefs.settings.planet_atmo_scatter,
             planet_clouds: state.prefs.settings.planet_clouds,
             live_weather: state.prefs.settings.live_weather,
+            lightning: state.prefs.settings.lightning,
             readable_web: state.prefs.settings.readable_web,
             call_connection: state.prefs.settings.call_connection.id().to_string(),
             call_public_stun: state.prefs.settings.call_public_stun.clone(),
@@ -1942,7 +2062,7 @@ impl AppConfig {
             update_world_files: state.updates.updater.world_files.clone(),
             update_holds: state.updates.updater.holds.clone(),
             planet_surface_detail: state.prefs.settings.planet_surface_detail,
-            water_fft: state.prefs.settings.water_fft,
+            real_waves: state.prefs.settings.real_waves,
             water_clarity: state.prefs.settings.water_clarity,
             precip_density: state.prefs.settings.precip_density,
             fog_density: state.prefs.settings.fog_density,
@@ -2265,10 +2385,18 @@ impl AppConfig {
         state.prefs.settings.grass_detail = self.grass_detail.clamp(0.0, 1.0);
         state.prefs.settings.veg_tree_card_m = self.veg_tree_card_m.clamp(100.0, TREE_CARD_MAX_M);
         state.prefs.settings.sun_shadows = self.sun_shadows;
+        state.prefs.settings.open_sky = self.open_sky;
+        state.prefs.settings.surface_finishes = self.surface_finishes;
         state.prefs.settings.film_blur = self.film_blur;
         state.prefs.settings.far_gardens = self.far_gardens;
+        state.prefs.settings.ship_detail = self.ship_detail.clamp(0.0, SHIP_DETAIL_MAX);
         state.prefs.settings.mirror_reflections = kept_level("mirror_reflections", &self.mirror_reflections, crate::renderer::mirror::is_level(&self.mirror_reflections), default_mirror_reflections);
         state.prefs.settings.local_shadows = kept_level("local_shadows", &self.local_shadows, crate::renderer::local_shadows::is_level(&self.local_shadows), default_local_shadows);
+        // The marks on surfaces and the light in the air: levels from their own files, kept the same way.
+        let listed = crate::renderer::surface_marks::levels().iter().any(|l| l.id == self.surface_marks);
+        state.prefs.settings.surface_marks = kept_level("surface_marks", &self.surface_marks, listed, default_surface_marks);
+        let listed = crate::renderer::lit_air::levels().iter().any(|l| l.id == self.lit_air);
+        state.prefs.settings.lit_air = kept_level("lit_air", &self.lit_air, listed, default_lit_air);
         state.prefs.settings.anti_aliasing = if crate::renderer::taa::is_mode(&self.anti_aliasing) {
             self.anti_aliasing.clone()
         } else {
@@ -2276,6 +2404,11 @@ impl AppConfig {
             default_anti_aliasing()
         };
         state.prefs.settings.sharpening = self.sharpening.clamp(0.0, 1.0);
+        state.prefs.settings.bloom_strength = self.bloom_strength.clamp(0.0, crate::renderer::bloom::MAX_STRENGTH);
+        state.prefs.settings.eyes_adapt_gradually = self.eyes_adapt_gradually;
+        state.prefs.settings.eyes_adapt_colour = self.eyes_adapt_colour;
+        state.prefs.settings.night_sight = self.night_sight;
+        state.prefs.settings.brightness_stops = self.brightness_stops.clamp(-crate::renderer::exposure::MAX_STOPS, crate::renderer::exposure::MAX_STOPS);
         state.prefs.settings.shadow_strength = self.shadow_strength;
         // Held to what the glare takes; a hand-edited config's nonsense back to the default.
         state.prefs.settings.sun_aperture_mm = if self.sun_aperture_mm.is_finite() {
@@ -2298,7 +2431,21 @@ impl AppConfig {
         state.prefs.settings.dev_own_home = self.dev_own_home;
         state.prefs.settings.godray_intensity = self.godray_intensity.clamp(0.0, 1.5);
         state.prefs.settings.aerial_strength = self.aerial_strength.clamp(0.0, 2.0);
-        state.prefs.settings.ssao_strength = self.ssao_strength.clamp(0.0, 1.5);
+        state.prefs.settings.near_shade = self.near_shade.clone();
+        state.prefs.settings.surface_relief = self.surface_relief.clone();
+        state.prefs.settings.clear_water = self.clear_water.clone();
+        let nits = crate::renderer::scene_target::hdr_display::limits();
+        state.prefs.settings.screens_light = self.screens_light;
+        state.prefs.settings.hdr_display = self.hdr_display;
+        state.prefs.settings.hdr_from_display = self.hdr_from_display;
+        state.prefs.settings.hdr_peak_nits = self.hdr_peak_nits.clamp(nits.peak_range.0, nits.peak_range.1);
+        state.prefs.settings.hdr_white_nits = self.hdr_white_nits.clamp(nits.white_range.0, nits.white_range.1);
+        state.prefs.settings.render_scale = self.render_scale.clone();
+        state.prefs.settings.picture_look = self.picture_look.clone();
+        state.prefs.settings.picture_look_strength = self.picture_look_strength.clamp(0.0, 1.0);
+        state.prefs.settings.depth_of_field = self.depth_of_field.clone();
+        state.prefs.settings.motion_blur = self.motion_blur.clone();
+        state.prefs.settings.motion_blur_strength = self.motion_blur_strength.clamp(0.0, crate::renderer::camera_blur::MAX_STRENGTH);
         state.prefs.settings.terrain_builds_per_frame =
             self.terrain_builds_per_frame.clamp(6.0, 64.0);
         state.prefs.settings.planet_chunked = self.planet_chunked;
@@ -2306,6 +2453,7 @@ impl AppConfig {
         state.prefs.settings.planet_atmo_scatter = self.planet_atmo_scatter;
         state.prefs.settings.planet_clouds = self.planet_clouds;
         state.prefs.settings.live_weather = self.live_weather;
+        state.prefs.settings.lightning = self.lightning;
         state.prefs.settings.readable_web = self.readable_web;
         state.prefs.settings.call_connection = crate::net::call_connection::CallConnection::from_id(&self.call_connection);
         state.prefs.settings.call_public_stun = self.call_public_stun.clone();
@@ -2329,7 +2477,7 @@ impl AppConfig {
         state.updates.updater.world_files = self.update_world_files.clone();
         state.updates.updater.holds = self.update_holds.clone();
         state.prefs.settings.planet_surface_detail = self.planet_surface_detail;
-        state.prefs.settings.water_fft = self.water_fft;
+        state.prefs.settings.real_waves = self.real_waves;
         state.prefs.settings.water_clarity = self.water_clarity;
         state.prefs.settings.precip_density = self.precip_density;
         state.prefs.settings.fog_density = self.fog_density;
@@ -2943,6 +3091,9 @@ mod play_mode_tests {
     /// The server is the official one, as in his file (read 2026-10-05). It was `""` here, a
     /// stand-in the load used to replace with the official server; since BUG-160's second fix
     /// an empty saved address is no server and stays so, which is not what this test is about.
+    ///
+    /// Seen red 2026-12-23 with the pick not read back: "which home the Dev mode stands on the plot comes
+    /// through a load".
     #[test]
     fn a_config_holding_dev_and_the_default_home_keeps_them_through_a_load_and_a_save() {
         let json = r#"{"server_url":"https://united-humanity.us","user_name":"","public_key_hex":"","completed_onboarding":true,"play_mode":"Dev","fresh_world_each_launch":true,"dev_own_home":true}"#;

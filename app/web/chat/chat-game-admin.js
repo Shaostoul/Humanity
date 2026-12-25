@@ -81,6 +81,7 @@
       '  <h3 class="gameadmin-section" data-i18n="server_rules.title"></h3>' +
       '  <p class="gameadmin-hint" data-i18n="server_rules.explainer"></p>' +
       '  <p class="gameadmin-hint" id="gameadmin-rules-now"></p>' +
+      '  <div id="gameadmin-rules-apart"></div>' +
       '  <div class="gameadmin-toolbar" id="gameadmin-rules-presets"></div>' +
       '  <p class="gameadmin-hint" id="gameadmin-rules-says"></p>' +
       '  <div id="gameadmin-rules-custom"></div>' +
@@ -103,8 +104,6 @@
     buildClockControls(overlay);
     buildFleetControls(overlay);
     buildRulesControls(overlay);
-    // The funding figures editor (2026-11-22, chat-funding-admin.js).
-    if (typeof window.buildFundingAdmin === 'function') window.buildFundingAdmin(overlay);
     return overlay;
   }
 
@@ -140,13 +139,51 @@
     for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
     return null;
   }
-  function rulesName(id) { var p = rulesPreset(id); return T(p ? p.words : 'gameplay.preset.custom'); }
-  // The levels a ruleset plays: a preset's own, or Custom's (a setting not named plays at its default).
-  function rulesLevels(r) { var p = rulesPreset(r.preset); return Object.assign({}, p ? (p.levels || {}) : (r.levels || {})); }
+  // The settings an admin picks beside the preset, whichever it is: Peaceful or Combat (2026-12-23).
+  function rulesApart() { return (rulesFiles.levels.settings || []).filter(function (s) { return s.apart; }); }
+  function rulesLevel(levels, s) { return s.levels.filter(function (l) { return l.id === (levels || {})[s.id]; })[0] || s.levels.filter(function (l) { return l.id === s.default; })[0]; }
+  function rulesKept(r) {
+    var kept = {};
+    rulesApart().forEach(function (s) { if ((r.levels || {})[s.id]) kept[s.id] = r.levels[s.id]; });
+    return kept;
+  }
+  // "Peaceful, Forgiving".
+  function rulesName(r) {
+    var p = rulesPreset(r.preset);
+    return rulesApart().map(function (s) { return T(rulesLevel(r.levels, s).words); }).concat([T(p ? p.words : 'gameplay.preset.custom')]).join(T('common.list_separator'));
+  }
+  // The levels a ruleset plays: a preset's own with those that stand apart, or Custom's (a setting not named plays at its default).
+  function rulesLevels(r) { var p = rulesPreset(r.preset); return Object.assign({}, p ? (p.levels || {}) : {}, r.levels || {}); }
   function rulesKey(r) {
-    if (rulesPreset(r.preset)) return r.preset;
     var lv = r.levels || {};
-    return 'custom:' + Object.keys(lv).sort().map(function (k) { return k + '=' + lv[k]; }).join(',');
+    return (rulesPreset(r.preset) ? r.preset : 'custom') + ':' + Object.keys(lv).sort().map(function (k) { return k + '=' + lv[k]; }).join(',');
+  }
+
+  // One setting of the chosen rules: its name, and a button for each of its levels.
+  function rulesRow(box, chosen, s) {
+    var name = document.createElement('p');
+    name.className = 'gameadmin-hint';
+    name.textContent = T(s.words);
+    box.appendChild(name);
+    var row = document.createElement('div');
+    row.className = 'gameadmin-toolbar';
+    var at = rulesLevel(chosen.levels, s);
+    s.levels.forEach(function (l) {
+      var b = document.createElement('button');
+      b.className = 'gameadmin-refresh-btn';
+      b.textContent = T(l.words);
+      b.dataset.tipDesc = T(l.says);
+      b.classList.toggle('active', at === l);
+      b.addEventListener('click', function () {
+        var next = Object.assign({}, chosen.levels || {});
+        next[s.id] = l.id;
+        rulesDraft = { preset: rulesPreset(chosen.preset) ? chosen.preset : 'custom', levels: next };
+        renderGameAdminRules();
+      });
+      row.appendChild(b);
+    });
+    box.appendChild(row);
+    return at;
   }
 
   // Paint the rules section: the server's rules, the admin's pick, Custom's levels.
@@ -155,8 +192,17 @@
     if (!now || !rulesFiles) return; // window not built, or the files not read yet
     var cur = window.gameplayRules && typeof window.gameplayRules.preset === 'string' ? window.gameplayRules : null;
     if (rulesDraft && cur && rulesKey(rulesDraft) === rulesKey(cur)) rulesDraft = null;
-    now.textContent = cur ? T('server_rules.now', { preset: rulesName(cur.preset) }) : T('server_rules.not_connected');
+    now.textContent = cur ? T('server_rules.now', { preset: rulesName(cur) }) : T('server_rules.not_connected');
     var chosen = rulesDraft || cur || { preset: rulesFiles.presets.default, levels: {} };
+    // What stands apart from every preset, first, each saying what it changes.
+    var apart = document.getElementById('gameadmin-rules-apart');
+    apart.textContent = '';
+    rulesApart().forEach(function (s) {
+      var says = document.createElement('p');
+      says.className = 'gameadmin-hint';
+      says.textContent = T(rulesRow(apart, chosen, s).says);
+      apart.appendChild(says);
+    });
     var box = document.getElementById('gameadmin-rules-presets');
     box.textContent = '';
     var picks = rulesFiles.presets.presets.map(function (p) { return [p.id, p.words]; }).concat([['custom', 'gameplay.preset.custom']]);
@@ -168,7 +214,7 @@
       b.classList.toggle('active', (rulesPreset(chosen.preset) ? chosen.preset : 'custom') === pick[0]);
       b.addEventListener('click', function () {
         // Custom starts from the levels in play, so it changes nothing until a level is picked.
-        rulesDraft = pick[0] === 'custom' ? { preset: 'custom', levels: rulesLevels(chosen) } : { preset: pick[0], levels: {} };
+        rulesDraft = pick[0] === 'custom' ? { preset: 'custom', levels: rulesLevels(chosen) } : { preset: pick[0], levels: rulesKept(chosen) };
         renderGameAdminRules();
       });
       box.appendChild(b);
@@ -178,31 +224,7 @@
     var custom = document.getElementById('gameadmin-rules-custom');
     custom.textContent = '';
     if (!p) {
-      (rulesFiles.levels.settings || []).filter(function (s) { return !s.personal; }).forEach(function (s) {
-        var name = document.createElement('p');
-        name.className = 'gameadmin-hint';
-        name.textContent = T(s.words);
-        custom.appendChild(name);
-        var row = document.createElement('div');
-        row.className = 'gameadmin-toolbar';
-        var lv = chosen.levels || {};
-        var at = s.levels.some(function (l) { return l.id === lv[s.id]; }) ? lv[s.id] : s.default;
-        s.levels.forEach(function (l) {
-          var b = document.createElement('button');
-          b.className = 'gameadmin-refresh-btn';
-          b.textContent = T(l.words);
-          b.dataset.tipDesc = T(l.says);
-          b.classList.toggle('active', at === l.id);
-          b.addEventListener('click', function () {
-            var next = Object.assign({}, chosen.levels || {});
-            next[s.id] = l.id;
-            rulesDraft = { preset: 'custom', levels: next };
-            renderGameAdminRules();
-          });
-          row.appendChild(b);
-        });
-        custom.appendChild(row);
-      });
+      (rulesFiles.levels.settings || []).filter(function (s) { return !s.personal && !s.apart; }).forEach(function (s) { rulesRow(custom, chosen, s); });
       var note = document.createElement('p');
       note.className = 'gameadmin-hint';
       note.textContent = T('server_rules.personal_note');
@@ -219,9 +241,9 @@
     var chosen = rulesDraft || cur;
     if (!chosen) return;
     if (typeof ws === 'undefined' || !ws || ws.readyState !== WebSocket.OPEN) { setStatus(T('server_rules.not_sent')); return; }
-    var rules = rulesPreset(chosen.preset) ? { preset: chosen.preset, levels: {} } : { preset: 'custom', levels: chosen.levels || {} };
+    var rules = rulesPreset(chosen.preset) ? { preset: chosen.preset, levels: rulesKept(chosen) } : { preset: 'custom', levels: chosen.levels || {} };
     ws.send(JSON.stringify({ type: 'server_settings_update', gameplay_rules: rules }));
-    setStatus(T('server_rules.asked', { preset: rulesName(chosen.preset) }));
+    setStatus(T('server_rules.asked', { preset: rulesName(chosen) }));
   }
 
   // ── Fleet supply (2026-10-04; the native original is draw_admin in

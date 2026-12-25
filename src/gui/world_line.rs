@@ -1,0 +1,310 @@
+//! The line for a server's shared world, as the person in it sees it (2026-12-23, docs/design/flood-defense.md
+//! section 15): "You are number 1,356 in line", "about 25 minutes", their turn, and "are you still there?". While they
+//! wait they play in their own world. The HUD says where they stand ([`Line::hud_lines`]); their turn and the question
+//! open a small panel in the world ([`draw_panel`]); the Avatar page has the same words with every button
+//! ([`draw_card`]). What a button asks for is done by `engine/world_line.rs`.
+
+use std::sync::mpsc::Receiver;
+use std::time::{Duration, Instant};
+
+use egui::RichText;
+use humanity_core::i18n::{t, tf, tn};
+use serde_json::Value;
+
+use super::model_view::load::thousands;
+use super::theme::Theme;
+use super::widgets::Button;
+use super::GuiState;
+
+/// A place in line, as the server says it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Place {
+    pub place: u64,
+    pub of: u64,
+    /// The least and the most it may take; None when nobody can tell.
+    pub minutes: Option<(u64, u64)>,
+    /// The place is among the people of this internet address, which has all the places it may.
+    pub address: bool,
+    /// Whether a friend in the world brought them ahead. None: on this server nobody goes ahead for a friend.
+    pub friend: Option<bool>,
+}
+
+/// What stands between this person and the shared world.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Wait {
+    InLine(Place),
+    /// It is their turn, until then.
+    Turn { until: Instant },
+    /// In their own world, and in no line until they ask for the shared one again.
+    Out(Why),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Why {
+    /// They left the line.
+    Left,
+    /// They did nothing in the shared world while others waited.
+    Quiet,
+    /// They did not answer when it was their turn.
+    Missed,
+    /// The line itself is full.
+    Full,
+    /// Nobody new until that day (days since 1970): the server's traffic for the month is nearly used up.
+    Closed(i64),
+}
+
+/// What a button asks of `engine/world_line.rs`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Ask {
+    GoIn,
+    Leave,
+    Join,
+    Here,
+}
+
+/// What the server answered about a place.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Heard {
+    Said(Value),
+    /// It knows no such place (any more).
+    Gone,
+    /// No answer: ask again later.
+    Nothing,
+}
+
+#[derive(Default)]
+pub struct Line {
+    pub wait: Option<Wait>,
+    /// The server it is about, its address on the web, and what to ask it with.
+    pub server: String,
+    pub base: String,
+    pub ticket: String,
+    pub next_ask: Option<Instant>,
+    pub answer: Option<Receiver<Heard>>,
+    /// "Are you still there?" until then.
+    pub still_there: Option<Instant>,
+    /// When the person last pressed a key or a button of the mouse, on any page.
+    pub last_input: Option<Instant>,
+    pub asked: Option<Ask>,
+    /// Since when they have been in the world without a signed-in connection to the server.
+    pub alone_since: Option<Instant>,
+    /// In the shared world, on a server that lets them bring friends ahead of the line (the welcome says so).
+    pub friends_ahead: bool,
+    /// The key of a friend to bring ahead (the button on their card).
+    pub bring: Option<String>,
+}
+
+/// What a `game_line`, or the answer about a ticket, says, and how long until the next question. None for words this
+/// app does not know.
+pub fn read(v: &Value, now: Instant) -> Option<(Wait, Duration)> {
+    let n = |name: &str| v[name].as_u64();
+    if v["full"] == true {
+        return Some((Wait::Out(Why::Full), Duration::ZERO));
+    }
+    if v["closed"] == true {
+        return Some((Wait::Out(Why::Closed(humanity_protocol::calendar::parse_date(v["until"].as_str()?)?)), Duration::ZERO));
+    }
+    if v["turn"] == true {
+        let left = n("seconds")?;
+        return Some((Wait::Turn { until: now + Duration::from_secs(left) }, Duration::from_secs(left.min(10) + 1)));
+    }
+    let minutes = v["minutes"].as_array().and_then(|m| Some((m.first()?.as_u64()?, m.get(1)?.as_u64()?)));
+    let place = Place { place: n("place")?, of: n("of")?, minutes, address: v["why"] == "address", friend: v["friend"].as_bool() };
+    Some((Wait::InLine(place), Duration::from_secs(n("again_s").unwrap_or(10).clamp(2, 600))))
+}
+
+/// "You are number 1,356 of 4,210 in line".
+pub fn place_words(p: &Place) -> String {
+    let count = |n: u64| thousands(n as usize);
+    tf("line.number", &[("place", &count(p.place)), ("of", &count(p.of))])
+}
+
+/// "About 25 minutes", "20 to 45 minutes", "3 to 5 hours", or that nobody can tell.
+pub fn time_words(minutes: Option<(u64, u64)>) -> String {
+    let Some((least, most)) = minutes else { return t("line.time_unknown").to_string() };
+    let hours = most >= 180;
+    let of = |m: u64| if hours { ((m + 30) / 60).max(1) } else { m };
+    let (least, most) = (of(least), of(most));
+    match (hours, least == most) {
+        (false, true) => tn("line.about_minutes", most as i64, &[]),
+        (true, true) => tn("line.about_hours", most as i64, &[]),
+        (false, false) => tf("line.range_minutes", &[("least", &least), ("most", &most)]),
+        (true, false) => tf("line.range_hours", &[("least", &least), ("most", &most)]),
+    }
+}
+
+fn why_words(why: Why) -> String {
+    t(match why {
+        Why::Left => "line.out_left",
+        Why::Quiet => "line.out_quiet",
+        Why::Missed => "line.out_missed",
+        Why::Full => "line.out_full",
+        Why::Closed(day) => return tf("line.out_closed", &[("date", &crate::net::household::date_words(day.max(0) as u64 * 86_400))]),
+    })
+    .to_string()
+}
+
+/// `1:42` until `then`.
+fn left(then: Instant, now: Instant) -> String {
+    let s = then.saturating_duration_since(now).as_secs();
+    format!("{}:{:02}", s / 60, s % 60)
+}
+
+/// Beside a place in line, where friends may go ahead: that one brought them, or that one can.
+pub fn friend_words(p: &Place) -> Option<&'static str> {
+    p.friend.map(|brought| t(if brought { "line.friend_ahead" } else { "line.friend_may" }))
+}
+
+/// What came of bringing a friend ahead (`game_brought`).
+pub fn brought_words(why_not: Option<&str>) -> &'static str {
+    t(match why_not {
+        None => "line.bring_done",
+        Some("off") => "line.bring_off",
+        Some("enough") => "line.bring_enough",
+        Some("full") => "line.bring_full",
+        // "outside", or a word this app does not know.
+        Some(_) => "line.bring_outside",
+    })
+}
+
+impl Line {
+    /// Something here needs an answer now, so the panel opens in the world.
+    pub fn asks(&self) -> bool {
+        matches!(self.wait, Some(Wait::Turn { .. })) || self.still_there.is_some()
+    }
+
+    /// The HUD's lines: a heading and what goes under it. Their turn is the panel's to say.
+    pub fn hud_lines(&self) -> Option<(&'static str, Vec<String>)> {
+        match self.wait.as_ref()? {
+            Wait::InLine(p) => Some((t("line.title"), vec![place_words(p), time_words(p.minutes), t("line.meanwhile").to_string()])),
+            Wait::Turn { .. } => None,
+            Wait::Out(why) => Some((t("line.own_world"), vec![why_words(*why), t("line.back_on_page").to_string()])),
+        }
+    }
+
+    /// For the dev channel (engine/ipc.rs): where the person stands.
+    pub fn told(&self) -> Value {
+        match &self.wait {
+            None => Value::Null,
+            Some(Wait::InLine(p)) => serde_json::json!({ "place": p.place, "of": p.of, "minutes": p.minutes }),
+            Some(Wait::Turn { .. }) => serde_json::json!({ "turn": true }),
+            Some(Wait::Out(why)) => serde_json::json!({ "out": format!("{why:?}") }),
+        }
+    }
+}
+
+/// The words and the buttons, for the panel and the card. What was pressed, if anything.
+fn body(ui: &mut egui::Ui, theme: &Theme, line: &Line) -> Option<Ask> {
+    let now = Instant::now();
+    let mut asked = None;
+    let title = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_heading).strong().color(theme.accent()));
+    let text = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_body).color(theme.text_primary()));
+    let small = |ui: &mut egui::Ui, words: &str| ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
+    if let Some(until) = line.still_there {
+        title(ui, t("line.here_title"));
+        text(ui, &tf("line.here_body", &[("time", &left(until, now))]));
+        if Button::primary(t("line.here")).hint("line.here_hint").show(ui, theme) {
+            asked = Some(Ask::Here);
+        }
+        return asked;
+    }
+    let leave = |ui: &mut egui::Ui| Button::secondary(t("line.leave")).hint("line.leave_hint").show(ui, theme).then_some(Ask::Leave);
+    match line.wait.as_ref()? {
+        Wait::InLine(p) => {
+            title(ui, &place_words(p));
+            text(ui, &time_words(p.minutes));
+            if p.address {
+                small(ui, t("line.address"));
+            }
+            if let Some(words) = friend_words(p) {
+                small(ui, words);
+            }
+            small(ui, t("line.meanwhile"));
+            asked = leave(ui);
+        }
+        Wait::Turn { until } => {
+            title(ui, t("line.turn_title"));
+            text(ui, &tf("line.turn_left", &[("time", &left(*until, now))]));
+            ui.horizontal_wrapped(|ui| {
+                if Button::primary(t("line.go_in")).hint("line.go_in_hint").show(ui, theme) {
+                    asked = Some(Ask::GoIn);
+                }
+                asked = asked.or(leave(ui));
+            });
+        }
+        Wait::Out(why) => {
+            title(ui, t("line.own_world"));
+            text(ui, &why_words(*why));
+            if Button::primary(t("line.join")).hint("line.join_hint").show(ui, theme) {
+                asked = Some(Ask::Join);
+            }
+        }
+    }
+    asked
+}
+
+/// In the world: their turn, or "are you still there?". The mouse is free while it is open and walking goes on
+/// (`GuiState::in_world_panel_open`).
+pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
+    let line = &mut state.world_people.line;
+    let mut asked = None;
+    super::layers::area(ctx, egui::Id::unique("world_line_panel"), super::layers::Layer::PageFloat).anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, 72.0)).show(ctx, |ui| {
+        egui::Frame::popup(ui.style()).inner_margin(egui::Margin::same(12)).show(ui, |ui| {
+            ui.set_width(360.0_f32.min(ctx.content_rect().width() - 48.0));
+            asked = body(ui, theme, line);
+        });
+    });
+    line.asked = asked.or(line.asked);
+    // The seconds left are shown.
+    ctx.request_repaint_after(Duration::from_millis(500));
+}
+
+/// On the Avatar page, above its columns, while there is anything to say.
+pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let line = &mut state.world_people.line;
+    if line.wait.is_none() && line.still_there.is_none() {
+        return;
+    }
+    let mut asked = None;
+    super::widgets::tint_section::show(ui, theme, super::pages::avatar::WORLD_TINT, t("line.title"), |ui| asked = body(ui, theme, line));
+    ui.add_space(theme.spacing_sm);
+    line.asked = asked.or(line.asked);
+    ui.ctx().request_repaint_after(Duration::from_millis(500));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    /// THE SERVER'S WORDS ARE READ AS THEY ARE SENT (relay/world_line.rs `Answer::json`), and said as a person would.
+    #[test]
+    fn a_place_a_turn_and_a_full_line_are_read_and_said() {
+        let now = Instant::now();
+        let answer = |v: Value| read(&v, now);
+        let (wait, again) = answer(json!({ "place": 1356, "of": 4210, "again_s": 60, "minutes": [25, 25], "why": "full", "ticket": "ab" })).unwrap();
+        let Wait::InLine(p) = wait else { panic!("not in line: {wait:?}") };
+        assert_eq!((place_words(&p).as_str(), time_words(p.minutes).as_str(), again.as_secs()), ("You are number 1,356 of 4,210 in line", "About 25 minutes", 60));
+        let (wait, _) = answer(json!({ "place": 2, "of": 3, "again_s": 5, "minutes": null, "why": "address" })).unwrap();
+        assert!(matches!(wait, Wait::InLine(Place { address: true, minutes: None, .. })));
+        assert!(time_words(None).contains("can't tell"), "{}", time_words(None));
+        for (m, says) in [((1, 1), "About 1 minute"), ((20, 45), "20 to 45 minutes"), ((90, 150), "90 to 150 minutes"), ((100, 300), "2 to 5 hours"), ((180, 180), "About 3 hours")] {
+            assert_eq!(time_words(Some(m)), says);
+        }
+        assert_eq!(answer(json!({ "turn": true, "seconds": 120 })), Some((Wait::Turn { until: now + Duration::from_secs(120) }, Duration::from_secs(11))));
+        assert_eq!(answer(json!({ "full": true })).unwrap().0, Wait::Out(Why::Full));
+        let (wait, _) = answer(json!({ "closed": true, "until": "2027-01-01", "message": "..." })).unwrap();
+        let Wait::Out(why) = wait else { panic!("not out: {wait:?}") };
+        assert!(why_words(why).starts_with("The shared world takes nobody new until 1 January 2027:"), "{}", why_words(why));
+        assert_eq!(answer(json!({ "something": "new" })), None);
+        // Friends who may go ahead: nothing said where nobody does.
+        for (sent, says) in [(json!(null), None), (json!(false), Some("line.friend_may")), (json!(true), Some("line.friend_ahead"))] {
+            let (wait, _) = answer(json!({ "place": 1, "of": 1, "friend": sent })).unwrap();
+            let Wait::InLine(p) = wait else { panic!("not in line: {wait:?}") };
+            assert_eq!(friend_words(&p), says.map(t));
+        }
+        // Each reason the relay gives (world_line.rs `NotAhead`) has words of its own.
+        let said: std::collections::HashSet<_> = [None, Some("off"), Some("enough"), Some("full"), Some("outside")].into_iter().map(brought_words).collect();
+        assert_eq!(said.len(), 5);
+    }
+}

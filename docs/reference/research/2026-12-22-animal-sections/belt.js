@@ -3,13 +3,12 @@
 const f = (x, d = 0) => x.toFixed(d);
 
 // ---- The ring (data/ship/gen_rules.ron, home-grid.md section 8) ----------------------------
-const blocks = 63, cellsRound = 4, cellRound = 55, cellAlong = 34, homes = 17055;
+const blocks = 63, cellsRound = 4, cellRound = 55, cellAlong = 34;
 const cells = blocks * cellsRound * 2;              // one row pair, both rows
-const sharedShare = 0.06;                           // cells that are shared places, not homes
-const waysShare = sharedShare * 4 / 10;             // of those, stairs, ramps and shafts, which stay
-const homesLost = cells * (1 - sharedShare);
-const grassHa = cells * (1 - waysShare) * cellRound * cellAlong / 1e4;
-console.log(`One row pair: ${cells} cells, about ${f(homesLost)} homes (${f(100 * homesLost / homes, 1)}% of the ring's), ${f(grassHa)} ha of grass once the stairs, ramps and shafts keep theirs`);
+const homesLost = 478, stay_cells = 8;              // counted by the ship generator (RingGrid::gives_way, 2026-12-23): a stair, 4 ramps and 3 shafts stay
+const homes = 17055 - homesLost;                    // people left on the ring, one a home
+const grassHa = (cells - stay_cells) * cellRound * cellAlong / 1e4;
+console.log(`One row pair: ${cells} cells, ${homesLost} homes (${f(100 * homesLost / 17055, 1)}% of the ring's), ${f(grassHa)} ha of grass once the stairs, ramps and shafts keep theirs`);
 
 // ---- What it feeds --------------------------------------------------------------------------
 const growth = 20;                                  // t of dry matter a ha a year, roots and all (12.4)
@@ -43,4 +42,4 @@ console.log(`Wool ${f(sheep * 8 / 1000, 1)} t a year at the game's 8 kg a sheep:
 // ---- What it does to the air ---------------------------------------------------------------
 const co2 = (sheep * 0.94 + goats * 0.76 + cattle * 13.8 * cattleUnitHa / 0.87) / 1000;  // young by their feed
 const ch4 = (sheep * 9 + goats * 9) / 365 + cattle * 215 / 500;
-console.log(`CO2 ${f(co2, 1)} t a day beside the plants' and soil's 710; methane ${f(ch4)} kg a day, ${f(39 * ch4 / 15)} ppm in ten years with none removed`);
+console.log(`CO2 ${f(co2, 1)} t a day beside the plants' 712; methane ${f(ch4)} kg a day, ${f(39 * ch4 / 15)} ppm in ten years with none removed`);

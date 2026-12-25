@@ -1293,13 +1293,13 @@
        2026-12-24, the operator: "Color code the tooltips to its button."): --tip, --tip-ink and --tip-quiet
        are tipColours' (below), --tip-edge the control's, its corner's colour or its yellow. */
     .hos-sec, .hos-col, .hos-bar-tabs, .hos-band-back, .hos-band-forward { --tip-edge: var(--realm); }
-    .hos-tip-line { position: fixed; z-index: var(--z-tooltip); pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: max-content; padding: 6px 14px; font-size: 13px; line-height: 1.35; background: var(--tip, var(--bg-card)); border: 1px solid var(--tip-edge, var(--border)); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.55); } /* theme-exempt: a hint is dark in both themes */
+    .hos-tip-line { position: fixed; z-index: var(--z-tooltip); pointer-events: none; box-sizing: border-box; display: flex; align-items: center; gap: 14px; width: max-content; padding: 6px 14px; font-size: 13px; line-height: 1.35; --tip: var(--bg-card); --tip-ink: var(--text-strong); --tip-quiet: var(--text-secondary); background: var(--tip); border: 1px solid var(--tip-edge, var(--border)); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,0.55); } /* theme-exempt: a hint is dark in both themes */
     .hos-tip-line[hidden] { display: none; }
     .hos-tip-line.hos-tip-right { flex-direction: row-reverse; text-align: right; }
     .hos-tip-line.hos-tip-col { min-height: var(--hos-row-h); box-shadow: none; border-radius: 0 var(--radius) var(--radius) 0; }
     .hos-tip-line.hos-tip-col.hos-tip-right { border-radius: var(--radius) 0 0 var(--radius); }
-    .hos-tip-line b, .hos-names-list b { flex: none; font-size: 15px; font-weight: 700; color: var(--tip-ink, var(--text-strong)); white-space: nowrap; }
-    .hos-tip-line span, .hos-names-list span { max-width: min(880px, 45vw); color: var(--tip-quiet, var(--text-secondary)); }
+    .hos-tip-line b, .hos-names-list b { flex: none; font-size: 15px; font-weight: 700; color: var(--tip-ink); white-space: nowrap; }
+    .hos-tip-line span, .hos-names-list span { max-width: min(880px, 45vw); color: var(--tip-quiet); }
     /* EVERY NAME AT ONCE, WHILE TAB IS HELD (13.31; namesShow, the app's widgets/hint/all.rs): each icon's
        line beside it, as many rows of words as its button is tall, and a list for each corner of what stands
        in its bar: its picture, its name, what it does. The top left's hangs from the bar in the middle; the
@@ -3508,7 +3508,7 @@
     function sideWidth(s) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hos-side-' + s)) || 0; }
     // What `el`'s line says: its name, unless its button shows it, and what it does, `off` with hints off.
     function lineWords(el, off) {
-      var word = el.querySelector('.hos-corner-page-word, .hos-corner-word, time');
+      var word = el.querySelector('.hos-corner-page-word, .hos-corner-word, .hos-w, time');
       return {
         name: word && word.offsetWidth > 1 ? '' : el.getAttribute('data-tip') || '',
         desc: off ? '' : el.getAttribute('data-tip-desc') || '',
@@ -4512,7 +4512,7 @@
   // WHY: Light up the download button with RGB when a new version is available
   // so the user knows at a glance. Checks GitHub releases once per session.
   (function updateChecker() {
-    var CURRENT_VERSION = '0.1598.0';
+    var CURRENT_VERSION = '0.1600.0';
     var CACHE_KEY = 'hos_latest_version';
     var CACHE_TS_KEY = 'hos_latest_version_ts';
     var CHECK_INTERVAL = 30 * 60 * 1000; // 30 min

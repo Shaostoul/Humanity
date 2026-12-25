@@ -53,6 +53,10 @@ pub(crate) fn pump_background_connections(gs: &mut GuiState, dt: f32, notices: &
     for (ci, raw) in inbox {
         handle_bg_message(gs, ci, &raw, notices);
     }
+    // Who this person writes with on each of them; and the notices that waited for a sender's name.
+    let now = std::time::Instant::now();
+    crate::engine::member_rows::pump_behind(gs, now);
+    notices.extend(crate::engine::member_rows::named_by_now(gs, now));
 
     pump_carrier_history(gs);
     // Each signed-in server's federation list: which of my servers a Commons room may merge.
@@ -642,7 +646,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
         }
         Some("peer_list") => {
             // First post-bind message: the handshake is complete.
-            let users = parse_users(val.get("peers"), "display_name", None, gs);
+            let users = parse_users(val.get("peers"), gs);
             // A new sign-in: this server's own copy from before may be stale; the fresh one follows.
             if !gs.chat.connections[ci].identified {
                 let url = gs.chat.connections[ci].url.clone();
@@ -655,12 +659,10 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
             conn.reconnect_delay = 5.0;
             conn.rate_limited = false;
             conn.users = users;
+            conn.members = Default::default();
             log::info!("Background connect: {} identified", conn.url);
         }
-        Some("full_user_list") => {
-            let users = parse_users(val.get("users"), "name", Some("online"), gs);
-            gs.chat.connections[ci].users = users;
-        }
+        Some("members") => crate::engine::member_rows::on_members_of(gs, ci, &val),
         Some("channel_list") => {
             let Some(channels) = val.get("channels").and_then(|v| v.as_array()) else {
                 return;
@@ -848,9 +850,8 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
         // its read position only once that fetch is done (10o O1), and only to the very next
         // number; one past that fetches again (BUG-466).
         Some("dm_new") => {
-            if let Some(c) = bg_dm_new(gs, ci, &val) {
-                notices.push(c);
-            }
+            let notice = bg_dm_new(gs, ci, &val);
+            notices.extend(notice.and_then(|c| crate::engine::member_rows::when_named(gs, c)));
         }
         Some("dm_batch") => bg_dm_batch(gs, ci, &val),
         // That relay skipped frames this link fell behind on (BUG-466): its mailbox is fetched again.
@@ -934,46 +935,20 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
     }
 }
 
-/// Shared roster parse for peer_list ("display_name", all online) and
-/// full_user_list ("name" + an `online` flag). Also notes each person's key
-/// card time (engine/key_cards.rs), so a card newer than the one pinned is
-/// fetched: a card is good from any server, so this link's lists count too.
-fn parse_users(
-    arr: Option<&serde_json::Value>,
-    name_field: &str,
-    online_field: Option<&str>,
-    gs: &mut GuiState,
-) -> Vec<crate::gui::ChatUser> {
+/// The people a sign-in is told of (`peer_list`): ourselves and the server's owner. Also notes each
+/// one's key card time (engine/key_cards.rs), so a card newer than the one pinned is
+/// fetched: a card is good from any server, so this link's word counts too.
+pub(crate) fn parse_users(arr: Option<&serde_json::Value>, gs: &mut GuiState) -> Vec<crate::gui::ChatUser> {
     let mut users = Vec::new();
-    let Some(list) = arr.and_then(|v| v.as_array()) else {
-        return users;
-    };
-    for user in list {
-        let key = user
-            .get("public_key")
-            .and_then(|v| v.as_str())
-            .unwrap_or("")
-            .to_string();
+    for user in arr.and_then(|v| v.as_array()).into_iter().flatten() {
+        let text = |k: &str| user.get(k).and_then(|v| v.as_str());
+        let key = text("public_key").unwrap_or("").to_string();
         crate::engine::key_cards::note_listed(gs, &key, user.get("key_card_at").and_then(|v| v.as_u64()));
-        let status = match online_field {
-            Some(f) if !user.get(f).and_then(|v| v.as_bool()).unwrap_or(false) => {
-                "offline".to_string()
-            }
-            _ => user
-                .get("status")
-                .and_then(|v| v.as_str())
-                .unwrap_or("online")
-                .to_string(),
-        };
         users.push(crate::gui::ChatUser {
-            name: user
-                .get(name_field)
-                .and_then(|v| v.as_str())
-                .unwrap_or("Anonymous")
-                .to_string(),
+            name: text("display_name").unwrap_or("Anonymous").to_string(),
             public_key: key,
-            role: user.get("role").and_then(|v| v.as_str()).unwrap_or("").to_string(),
-            status,
+            role: text("role").unwrap_or("").to_string(),
+            status: text("status").unwrap_or("online").to_string(),
         });
     }
     users

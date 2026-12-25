@@ -37,7 +37,7 @@ function manifest(vantages, extra = {}) {
       contaminated: vantages.filter((v) => v.contaminated).length,
       graphics_source: "operator-mirrored",
       graphics: {
-        ssao_strength: 1,
+        near_shade: "full",
         veg_density: 1,
         fog_density: 1,
         render_distance: 2000,

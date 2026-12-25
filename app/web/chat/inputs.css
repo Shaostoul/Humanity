@@ -7,7 +7,7 @@
    with the text and its controls in a row. Its bottom keeps the site footer's
    tab clear of the box (web only: the app has no footer). */
 #input-area {
-  border-top: 1px solid var(--border);
+  border-top: var(--line);
   padding: var(--space-xs) 16px var(--space-3xl);
   background: var(--bg-sidebar-dark);
 }
@@ -17,7 +17,7 @@
   gap: var(--space-sm);
   padding: 8px 12px;
   background: var(--bg-tertiary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-lg);
 }
 #composer-box:focus-within { border-color: var(--border-focus); }
@@ -26,7 +26,7 @@
   flex: 1;
   min-width: 0;
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius);
@@ -72,7 +72,7 @@
   max-height: 420px;
   overflow-y: auto;
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
+  border: var(--line);
   border-radius: var(--radius-lg);
   box-shadow: 0 -4px 24px rgba(0,0,0,0.5);
   padding: var(--space-md) 0;
@@ -141,7 +141,7 @@
    ground, just over the box, with an X to drop it (chat.rs, the input bar). */
 #reply-bar {
   background: var(--bg-sidebar-dark);
-  border-top: 1px solid var(--border);
+  border-top: var(--line);
   padding: var(--space-xs) 16px;
   display: flex;
   align-items: center;
@@ -183,7 +183,7 @@
   align-items: center;
   height: 34px;
   background: var(--bg-input);
-  border: 1px solid var(--border);
+  border: var(--line);
   color: var(--text);
   padding: 0 var(--space-md);
   border-radius: var(--radius);
@@ -226,7 +226,7 @@
   min-height: 28px;
   padding: 0 var(--space-md);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: var(--line);
   font: inherit;
   font-size: var(--text-sm);
   cursor: pointer;

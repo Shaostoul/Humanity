@@ -1854,12 +1854,12 @@
     function outsideHelpBlock(r) {
       const v = R.outsideHelpView(r.help, r.reason, r.country);
       if (!v) return null;
-      const select = h('select', { className: 'hos-text files-select', id: 'files-report-country', attrs: { 'aria-label': wordsOf('files.web.page.country') } },
+      const select = h('select', { className: 'hos-text files-select', id: 'files-report-country', attrs: { 'aria-label': wordsOf('chat.report_web.country') } },
         v.choices.map((c) => h('option', { value: c.code, text: c.name, selected: c.code === v.code })));
       select.addEventListener('change', () => { r.country = select.value; saveCountry(select.value); renderReport(); });
       const kids = [
         h('strong', { text: v.title }),
-        h('label', { className: 'files-field' }, [wordsOf('files.web.page.country'), select]),
+        h('label', { className: 'files-field' }, [wordsOf('chat.report_web.country'), select]),
         v.emergency ? h('p', { className: 'files-report-emergency', text: wordsOf('outside_help.emergency', { number: v.emergency }) }) : h('p', { className: 'files-report-emergency', text: v.emergencyText }),
       ];
       for (const a of v.also) kids.push(h('p', { className: 'files-hint', text: a.for ? wordsOf('files.web.named_line', { name: a.number, words: a.for }) : a.number }));

@@ -1,0 +1,15 @@
+// THE HOMES ON THIS SERVER'S SHIP: how long one is kept for somebody who stays away.
+//
+// Nobody loses a home while any is free. Only when somebody asks for a home and every home is taken does the server
+// look for one whose key (the account it belongs to) has not signed in here for longer than this, and gives them the
+// one away longest: one home for each person who asks. What its owner had built is packed and kept for them, and they
+// get a home again, with their things in it, when they come back and one can be had.
+//
+// Read by the server (src/relay/handlers/homes_away.rs) each time somebody asks for a home, no restart needed. Also in
+// Server Settings > Homes of people who stay away: a number changed there is kept in the server's database and wins over this file
+// until it is set back. The operator's decision of 2026-12-24: docs/design/ship-homes-and-logistics.md, question 19.
+(
+    // How many days a home is kept for somebody who does not sign in, once the ship is full. Any signed sign-in to
+    // this server counts: the game, the chat in the app, on the website or on a phone. 0: for good.
+    away_days: 30,
+)

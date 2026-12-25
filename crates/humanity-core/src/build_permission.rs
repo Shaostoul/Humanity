@@ -43,7 +43,7 @@ pub struct Permit {
     /// audience, `signed_request::audience_of`). Good on that server only: one person often holds
     /// the same plot id on several servers.
     pub aud: String,
-    /// The plot it is for, by its ship-file id (`p3`, not `plot:p3`).
+    /// The plot it is for, by its ship-file id (`r0-38-0`, not `plot:r0-38-0`).
     pub plot: String,
     /// Who it lets build: the grantee's id as a relay holds plots under it (`did:hum:...`,
     /// `relay::storage::plots::plot_owner_id`).

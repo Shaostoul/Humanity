@@ -219,7 +219,7 @@ For hot-reload iteration, the screenshot protocol and the overlays are in
 
 Separate passes with their own WGSL live in `assets/shaders/`, each compiled into the exe by
 `include_str!` from a file under `src/renderer/`: `bloom.wgsl`, `taa.wgsl`, `present.wgsl`,
-`ssao.wgsl`, `godrays.wgsl`, `stars.wgsl`, `star_halo.wgsl`, `sun_vis.wgsl`,
+`near_shade.wgsl`, `view_distance.wgsl`, `godrays.wgsl`, `stars.wgsl`, `star_halo.wgsl`, `sun_vis.wgsl`,
 `particle_pool.wgsl`, `particle_sprites.wgsl`, the `effect_*.wgsl` files, `sky_view_lut.wgsl`, `cloud_composite.wgsl`, `cloud_resolve.wgsl`, the shadow
 atlas and culling shaders, `skinning.wgsl`, `room_probes_update.wgsl` and others. The same verify
 bar applies. **Many older files in `assets/shaders/` are named by no code** (2026-12-11: the

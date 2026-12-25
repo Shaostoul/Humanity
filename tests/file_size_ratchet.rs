@@ -303,7 +303,7 @@ fn repo() -> &'static Path {
 ///       each other; splitting it would have made this a refactor.
 ///     * `renderer/scene_draw.rs` (627) - the near-world draw loops, from
 ///       `upload_object_uniforms` through the opaque, transparent and overlay
-///       lists to god rays and SSAO, plus the whole-frame wrappers.
+///       lists to god rays, plus the whole-frame wrappers.
 ///     * `renderer/overlay_draw.rs` (390) - the post-passes: orbit lines
 ///       (both far planes) and effects.
 ///     * `renderer/surface.rs` (260) - the swapchain and render-target

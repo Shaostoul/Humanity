@@ -1,4 +1,4 @@
-// The web Settings page's script (pages/settings.html): preferences, theme, accessibility, keybinds, devices, notifications, wallet, Vault and backup.
+// The web Settings page's script (pages/settings.html): preferences, accessibility, keybinds, devices, notifications, wallet, Vault and backup.
 // Preferences live in localStorage; the Vault (once vault.html) encrypts in the page and syncs through /api/vault/sync.
 // The version in its footer line is stamped by scripts/bump-version.js.
 const DEFAULTS = window.HOS_DEFAULTS || {};
@@ -44,19 +44,21 @@ function saveEli5Pref() {
   if (window.__hos_eli5_update) window.__hos_eli5_update();
 }
 
+/** Keep what every control here says: each only while it differs from the website's own, over what is kept now,
+ *  so a choice made on the Theme page or in another tab stays. */
 function savePref() {
-  // Read all inputs
+  let kept = {};
+  try { kept = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch (e) { /* nothing readable kept */ }
   Object.keys(DEFAULTS).forEach(k => {
     const el = document.getElementById('pref-' + k);
     if (!el) return;
-    if (el.type === 'checkbox') prefs[k] = el.checked;
-    else prefs[k] = el.value;
+    const v = el.type === 'checkbox' ? el.checked : typeof DEFAULTS[k] === 'number' ? Number(el.value) : el.value;
+    prefs[k] = v;
+    if (v === DEFAULTS[k]) delete kept[k]; else kept[k] = v;
   });
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-  // Apply the colour scheme now, on this page (shell.js owns it; every other
-  // page reads the same stored choice when it opens).
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(kept));
+  // Show it now, on this page (shared/settings.js; every other page reads the same choices as it opens).
   if (typeof window.hosApplySettings === 'function') window.hosApplySettings();
-  else if (typeof window.hosApplyTheme === 'function') window.hosApplyTheme(prefs.theme);
   // Reflect debug-panel toggle: remove instantly; enable after brief delay (shell.js needs reload to inject)
   const dbgExisting = document.getElementById('hos-debug-overlay');
   if (!prefs['debug-panel'] && dbgExisting) dbgExisting.remove();
@@ -75,62 +77,15 @@ function applyPrefs() {
   var ee = document.getElementById('pref-show-expert');
   if (es) es.checked = localStorage.getItem('hos_show_simple') !== '0';
   if (ee) ee.checked = localStorage.getItem('hos_show_expert') === '1';
-  // Load customizer values from the unified prefs store
-  try {
-    var iwSlider = document.getElementById('pref-icon-weight');
-    if (iwSlider) {
-      var iw = prefs.iconWeight != null ? prefs.iconWeight : (window.hosGetIconWeight ? hosGetIconWeight() : 3);
-      iwSlider.value = iw;
-      document.getElementById('icon-weight-val').textContent = iw;
-    }
-    var isSlider = document.getElementById('pref-icon-size');
-    if (isSlider) {
-      var is = prefs.iconSize != null ? prefs.iconSize : 20;
-      isSlider.value = is;
-      document.getElementById('icon-size-val').textContent = is + 'px'; // i18n-exempt: a unit
-    }
-    var fsSlider = document.getElementById('pref-font-size-slider');
-    if (fsSlider) {
-      var fs = prefs.fontSizePx != null ? prefs.fontSizePx : 16;
-      fsSlider.value = fs;
-      document.getElementById('font-size-val').textContent = fs + 'px'; // i18n-exempt: a unit
-    }
-    var brSlider = document.getElementById('pref-border-radius');
-    if (brSlider) {
-      var br = prefs.cornerRadius != null ? prefs.cornerRadius : themeNumber('--radius');
-      brSlider.value = br;
-      document.getElementById('border-radius-val').textContent = br + 'px'; // i18n-exempt: a unit
-    }
-    var cwSlider = document.getElementById('pref-content-width');
-    if (cwSlider) {
-      var cw = prefs.contentWidth != null ? prefs.contentWidth : 0;
-      cwSlider.value = cw;
-      document.getElementById('content-width-val').textContent = cw === 0 ? i18n.t('settings.web.look.width_full') : cw + 'px'; // i18n-exempt: 'px' is a unit
-    }
-    var lhSlider = document.getElementById('pref-line-height');
-    if (lhSlider) {
-      var lh = prefs.lineSpacing != null ? prefs.lineSpacing : themeNumber('--line-height');
-      lhSlider.value = lh;
-      document.getElementById('line-height-val').textContent = parseFloat(lh).toFixed(1);
-    }
-    var compactCb = document.getElementById('pref-compact');
-    if (compactCb) compactCb.checked = !!prefs.compact;
-    var ssSlider = document.getElementById('pref-spacing-scale');
-    if (ssSlider) {
-      var ss = prefs.spacingScale != null ? prefs.spacingScale : 100;
-      ssSlider.value = ss;
-      document.getElementById('spacing-scale-val').textContent = ss + '%';
-    }
-    document.getElementById('pref-success-color').value = prefs.successColour || themeValue('--success');
-    document.getElementById('pref-danger-color').value = prefs.dangerColour || themeValue('--danger');
-    document.getElementById('pref-warning-color').value = prefs.warningColour || themeValue('--warning');
-  } catch(e) {}
-  // Update accent hex display
-  var accentEl = document.getElementById('pref-accent');
-  var accentHex = document.getElementById('accent-hex');
-  if (accentEl && accentHex) accentHex.textContent = accentEl.value;
-  renderIconPreview();
+  showTextSize();
 }
+
+/** The text size beside its slider (also on the Theme page, in Text). */
+function showTextSize() {
+  const slider = document.getElementById('pref-fontSizePx');
+  document.getElementById('font-size-val').textContent = slider.value + 'px'; // i18n-exempt: a unit
+}
+function saveTextSize() { savePref(); showTextSize(); }
 
 function showSection(id) {
   document.querySelectorAll('.settings-section').forEach(el => el.classList.remove('active'));
@@ -141,7 +96,7 @@ function showSection(id) {
 
 // The section an address names (2026-12-19): /settings#privacy opens Privacy, as the People page's
 // "Your listing" and the chat's notifications link (/settings#notifications) mean it to. Until then
-// the page always opened on Appearance whatever the address said. A name that is not a section is
+// the page always opened on its first section whatever the address said. A name that is not a section is
 // left alone.
 function showSectionFromAddress() {
   const id = String(location.hash || '').replace(/^#/, '');
@@ -154,8 +109,7 @@ window.addEventListener('hashchange', showSectionFromAddress);
 // The Accessibility toggles used to only write into the `humanity_settings`
 // blob, which NOTHING read, so they were inert. The real engine is
 // shared/accessibility.js (window.a11y), loaded site-wide by shell.js. It owns
-// its own localStorage keys (a11y_high_contrast / a11y_reduced_motion /
-// a11y_colorblind_mode) and applies modes by toggling data-* attributes on
+// its own localStorage keys (a11y_high_contrast / a11y_reduced_motion) and applies modes by toggling data-* attributes on
 // <body> (theme.css has the matching rules). These bridges push the control
 // state THROUGH the module so the setting both persists in the module's keys
 // and takes effect instantly on this page and every other page.
@@ -163,24 +117,21 @@ function applyA11yPrefs() {
   if (!window.a11y) return;
   var hc = document.getElementById('pref-high-contrast');
   var rm = document.getElementById('pref-reduce-motion');
-  var cb = document.getElementById('pref-colorblind');
   if (hc) window.a11y.setHighContrast(hc.checked);
-  if (rm) window.a11y.setReducedMotion(rm.checked);
-  if (cb) window.a11y.setColorblindMode(cb.value);
+  // Only when it was this one that changed: it follows the device until the person chooses.
+  if (rm && rm.checked !== window.a11y.getReducedMotion()) window.a11y.setReducedMotion(rm.checked);
 }
 
 // Mirror the module's persisted state back into the controls on load, so the
 // switches reflect what is actually applied (a value may have been set on a
 // different page before the settings blob knew about it). Module keys are the
-// source of truth for the three a11y modes.
+// source of truth for both a11y modes.
 function reflectA11yPrefs() {
   if (!window.a11y) return;
   var hc = document.getElementById('pref-high-contrast');
   var rm = document.getElementById('pref-reduce-motion');
-  var cb = document.getElementById('pref-colorblind');
   if (hc) hc.checked = window.a11y.getHighContrast();
   if (rm) rm.checked = window.a11y.getReducedMotion();
-  if (cb) cb.value = window.a11y.getColorblindMode();
 }
 
 // ── Language bridge ───────────────────────────────────────────────────────
@@ -225,8 +176,7 @@ function reflectLanguagePref() {
 }
 
 // ── Extra accessibility toggles (no dedicated module) ─────────────────────
-// Disable RGB Effects, Large Cursor Focus, and Dyslexia-Friendly Font are
-// driven by data-* attributes on <html> with CSS backing in theme.css. The
+// Large Cursor Focus (and the Theme page's Hold the changing colors still) is driven by data-* attributes on <html> with CSS backing in theme.css. The
 // site-wide applier lives in shell.js (window.hosApplyA11yToggles) so the
 // choice takes effect on every page; here we just persist via savePref() (the
 // inline handler already did) and re-run the applier so it updates instantly.
@@ -234,161 +184,14 @@ function applyExtraA11yToggles() {
   if (typeof window.hosApplyA11yToggles === 'function') window.hosApplyA11yToggles();
 }
 
-// ── Theme Customizer live updates ──
+// Reading Comfort opens out the Theme page's own spacing (shared/settings.js), so the two never disagree.
+function showReadingComfort() { document.getElementById('reading-comfort').checked = window.hosSettings.readingComfort(); }
+document.getElementById('reading-comfort').addEventListener('change', (e) => { window.hosSettings.readingComfort(e.target.checked); showReadingComfort(); });
+showReadingComfort();
+
 /** The shared sliders' filled part follows a value this page sets in code (theme.css .hos-slider,
  *  /shared/widgets.js; rung 4 of "The website looks like the app", 2026-12-20). */
 function fillSliders() { if (window.HosWidgets) window.HosWidgets.fillAll(); }
-
-function applyCustomizerLive() {
-  fillSliders();
-  var doc = document.documentElement;
-  // Icon weight
-  var iw = parseFloat(document.getElementById('pref-icon-weight').value);
-  document.getElementById('icon-weight-val').textContent = iw;
-  doc.style.setProperty('--icon-weight', iw);
-  if (window.hosSetIconWeight) window.hosSetIconWeight(iw);
-  // Icon size
-  var is = parseInt(document.getElementById('pref-icon-size').value);
-  document.getElementById('icon-size-val').textContent = is + 'px'; // i18n-exempt: a unit
-  doc.style.setProperty('--icon-size', is + 'px');
-  // Font size
-  var fs = parseInt(document.getElementById('pref-font-size-slider').value);
-  document.getElementById('font-size-val').textContent = fs + 'px'; // i18n-exempt: a unit
-  doc.style.setProperty('--font-size-base', fs + 'px');
-  doc.style.setProperty('font-size', fs + 'px');
-  // Border radius, update all scale levels proportionally
-  var br = parseInt(document.getElementById('pref-border-radius').value);
-  document.getElementById('border-radius-val').textContent = br + 'px'; // i18n-exempt: a unit
-  if (br === themeNumber('--radius')) {
-    ['--radius', '--radius-sm', '--radius-lg'].forEach(function (v) { doc.style.removeProperty(v); });
-  } else {
-    doc.style.setProperty('--radius', br + 'px');
-    doc.style.setProperty('--radius-sm', Math.max(1, Math.round(br * 0.5)) + 'px');
-    doc.style.setProperty('--radius-lg', Math.round(br * 1.5) + 'px');
-  }
-  // Content width
-  var cw = parseInt(document.getElementById('pref-content-width').value);
-  document.getElementById('content-width-val').textContent = cw === 0 ? i18n.t('settings.web.look.width_full') : cw + 'px'; // i18n-exempt: 'px' is a unit
-  doc.style.setProperty('--content-width', cw === 0 ? 'none' : cw + 'px');
-  // Line height
-  var lh = parseFloat(document.getElementById('pref-line-height').value);
-  document.getElementById('line-height-val').textContent = lh.toFixed(1);
-  if (lh === themeNumber('--line-height')) {
-    doc.style.removeProperty('--line-height');
-    doc.style.removeProperty('line-height');
-  } else {
-    doc.style.setProperty('--line-height', lh);
-    doc.style.setProperty('line-height', lh);
-  }
-  // UI Spacing scale
-  var ss = parseInt(document.getElementById('pref-spacing-scale').value);
-  document.getElementById('spacing-scale-val').textContent = ss + '%';
-  var scale = ss / 100;
-  doc.style.setProperty('--space-xs', (0.15 * scale).toFixed(3) + 'rem');
-  doc.style.setProperty('--space-sm', (0.3 * scale).toFixed(3) + 'rem');
-  doc.style.setProperty('--space-md', (0.5 * scale).toFixed(3) + 'rem');
-  doc.style.setProperty('--space-lg', (0.75 * scale).toFixed(3) + 'rem');
-  doc.style.setProperty('--space-xl', (1.0 * scale).toFixed(3) + 'rem');
-  doc.style.setProperty('--space-2xl', (1.5 * scale).toFixed(3) + 'rem');
-  doc.style.setProperty('--space-3xl', (2.0 * scale).toFixed(3) + 'rem');
-  // Compact mode
-  var compact = document.getElementById('pref-compact').checked;
-  if (compact) doc.setAttribute('data-compact', '');
-  else doc.removeAttribute('data-compact');
-  // Semantic colors
-  var sc = document.getElementById('pref-success-color').value;
-  var dc = document.getElementById('pref-danger-color').value;
-  var wc = document.getElementById('pref-warning-color').value;
-  [['--success', sc], ['--danger', dc], ['--warning', wc]].forEach(function (p) {
-    if (sameColour(p[1], themeValue(p[0]))) doc.style.removeProperty(p[0]);
-    else doc.style.setProperty(p[0], p[1]);
-  });
-  renderIconPreview();
-  saveCustomizer();
-}
-
-function saveCustomizer() {
-  // Persist customizer values into the unified prefs store
-  prefs.iconWeight = parseFloat(document.getElementById('pref-icon-weight').value);
-  prefs.iconSize = parseInt(document.getElementById('pref-icon-size').value);
-  prefs.fontSizePx = parseInt(document.getElementById('pref-font-size-slider').value);
-  keepIfChanged('cornerRadius', parseInt(document.getElementById('pref-border-radius').value), themeNumber('--radius'));
-  prefs.contentWidth = parseInt(document.getElementById('pref-content-width').value);
-  keepIfChanged('lineSpacing', parseFloat(document.getElementById('pref-line-height').value), themeNumber('--line-height'));
-  prefs.compact = document.getElementById('pref-compact').checked;
-  prefs.spacingScale = parseInt(document.getElementById('pref-spacing-scale').value);
-  [['successColour', 'pref-success-color', '--success'], ['dangerColour', 'pref-danger-color', '--danger'], ['warningColour', 'pref-warning-color', '--warning']].forEach(function (c) {
-    var v = document.getElementById(c[1]).value;
-    if (sameColour(v, themeValue(c[2]))) delete prefs[c[0]]; else prefs[c[0]] = v;
-  });
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
-}
-
-// ── The theme's own values (2026-12-19, the website looks like the app) ──
-// The corners, the line spacing and the three state colours start as the theme's (theme.css, made
-// from theme.ron by gen-theme-css.js), the same as the app's; a person's choice is kept only while
-// it differs from the theme. Until then this page wrote its own numbers (8 px corners, 1.6 lines,
-// #44aa99 and two more colours) over the theme whenever any slider here moved.
-
-/** A variable as theme.css itself sets it (the light theme's block first while it is on), whatever
- *  a person's choices put over it. */
-function themeValue(name) {
-  var light = document.documentElement.getAttribute('data-theme') === 'light';
-  var found = '';
-  for (var i = 0; i < document.styleSheets.length; i++) {
-    var sheet = document.styleSheets[i];
-    if (!sheet.href || !/\/shared\/theme\.css/.test(sheet.href)) continue;
-    var rules;
-    try { rules = sheet.cssRules; } catch (e) { continue; }
-    for (var j = 0; j < rules.length; j++) {
-      var sel = rules[j].selectorText;
-      if (sel !== ':root' && sel !== ':root[data-theme="light"]') continue;
-      if (sel !== ':root' && !light) continue;
-      var v = rules[j].style.getPropertyValue(name).trim();
-      if (v && (sel !== ':root' || !found)) found = v;
-    }
-  }
-  return found;
-}
-function themeNumber(name) { return parseFloat(themeValue(name)); }
-function sameColour(a, b) { return String(a || '').toLowerCase() === String(b || '').toLowerCase(); }
-/** Keep a choice only while it differs from the theme's. */
-function keepIfChanged(key, value, theme) {
-  if (value === theme || isNaN(value)) delete prefs[key]; else prefs[key] = value;
-}
-
-/** A state colour's Reset: back to the theme's (`success-color` is --success). */
-function resetColor(id) {
-  var el = document.getElementById('pref-' + id);
-  if (el) { el.value = themeValue('--' + id.replace(/-color$/, '')); applyCustomizerLive(); }
-}
-
-function resetThemeDefaults() {
-  document.getElementById('pref-icon-weight').value = 3;
-  document.getElementById('pref-icon-size').value = 20;
-  document.getElementById('pref-font-size-slider').value = 16;
-  document.getElementById('pref-border-radius').value = themeNumber('--radius');
-  document.getElementById('pref-content-width').value = 0;
-  document.getElementById('pref-line-height').value = themeNumber('--line-height');
-  document.getElementById('pref-spacing-scale').value = 100;
-  document.getElementById('pref-success-color').value = themeValue('--success');
-  document.getElementById('pref-danger-color').value = themeValue('--danger');
-  document.getElementById('pref-warning-color').value = themeValue('--warning');
-  document.getElementById('pref-accent').value = themeValue('--accent');
-  applyCustomizerLive();
-  savePref();
-}
-
-function renderIconPreview() {
-  var el = document.getElementById('icon-weight-preview');
-  if (!el || !window.hosIcon) return;
-  var sz = parseInt(document.getElementById('pref-icon-size').value) || 20;
-  var names = ['home', 'chat', 'settings', 'lock', 'bell', 'search', 'star', 'user'];
-  el.innerHTML = names.map(function(n) { return hosIcon(n, sz); }).join('');
-  // Update top preview strip
-  var tp = document.getElementById('tp-icons');
-  if (tp) tp.innerHTML = ['network','games','profile','tasklist','calendar','map'].map(function(n){ return hosIcon(n, sz); }).join(''); // i18n-exempt: icon names
-}
 
 /** The words of a sentence with an element inside it (a command in code, a phrase in bold): one key,
  *  whose {{name}} is where the element's own [data-word="name"] goes, so each language puts it
@@ -491,14 +294,16 @@ async function clearAllData() {
   keys.forEach(k => localStorage.removeItem(k));
   // The Notes page's notes and log, sealed in their own database since BUG-534 (/shared/notes-store.js).
   try { indexedDB.deleteDatabase('humanity_notes'); } catch (e) { /* no IndexedDB here: nothing kept */ }
-  alert(i18n.t('settings.web.account.cleared'));
+  hosNotice(i18n.t('settings.web.account.cleared'), 'success');
 }
 
 function resetSettings() {
   if (!confirm(i18n.t('settings.web.account.reset_confirm'))) return;
   prefs = Object.assign({}, DEFAULTS);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(prefs));
+  localStorage.removeItem(STORAGE_KEY);
   applyPrefs();
+  fillSliders();
+  window.hosApplySettings();
 }
 
 async function exportData() {
@@ -563,9 +368,9 @@ function importData(e) {
         if (data[k] !== null) localStorage.setItem(k, JSON.stringify(data[k]));
       });
       const notes = await importBackupNotes(data[NOTES_BACKUP_KEY]);
-      alert([i18n.t('settings.web.advanced.imported')].concat(notes).join('\n\n'));
+      hosNotice([i18n.t('settings.web.advanced.imported')].concat(notes).join('\n\n'), 'info');
       loadPrefs(); applyPrefs(); fillSliders();
-    } catch(err) { alert(i18n.t('settings.web.advanced.import_failed')); }
+    } catch(err) { hosNotice(i18n.t('settings.web.advanced.import_failed'), 'error'); }
   };
   reader.readAsText(file);
 }
@@ -744,7 +549,7 @@ async function testMic() {
     }
     draw();
   } catch (e) {
-    alert(i18n.t('settings.web.av.mic_failed', { error: e.message }));
+    hosNotice(i18n.t('settings.web.av.mic_failed', { error: e.message }), 'error');
   }
 }
 
@@ -770,7 +575,7 @@ async function toggleCameraPreview() {
     video.style.display = 'block';
     if (btn) btn.textContent = i18n.t('music_page.listen_stop');
   } catch (e) {
-    alert(i18n.t('settings.web.av.camera_failed', { error: e.message }));
+    hosNotice(i18n.t('settings.web.av.camera_failed', { error: e.message }), 'error');
   }
 }
 
@@ -872,13 +677,12 @@ savePref = function() { _origSavePref(); updateRangeLabels(); };
 // Version tag
 try {
   const vEl = document.getElementById('version-tag');
-  if (vEl) vEl.textContent = 'HumanityOS, v0.1598.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
+  if (vEl) vEl.textContent = 'HumanityOS, v0.1600.0 · ' + new Date().getFullYear(); // i18n-exempt: the name and the version, which scripts/bump-version.js stamps here
 } catch(e) {}
 
 // Inject hosIcon SVGs into action bar buttons
 if (window.hosIcon) {
   document.getElementById('save-icon').innerHTML = hosIcon('save', 16);
-  document.getElementById('reset-icon').innerHTML = hosIcon('refresh', 14);
 } else {
   document.getElementById('settings-save').textContent = i18n.t('settings.web.page.save');
 }
@@ -1576,9 +1380,6 @@ loadPushPrefs();
       if (localStorage.getItem('a11y_reduced_motion') === null && prefs['reduce-motion']) {
         window.a11y.setReducedMotion(true);
       }
-      if (localStorage.getItem('a11y_colorblind_mode') === null && prefs['colorblind'] && prefs['colorblind'] !== 'none') {
-        window.a11y.setColorblindMode(prefs['colorblind']);
-      }
       reflectA11yPrefs();
     }
     if (window.i18n) reflectLanguagePref();
@@ -2215,7 +2016,7 @@ function serverFigures(info, health) {
 
   function vault_export() {
     const stored = localStorage.getItem(VAULT_LS_KEY);
-    if (!stored) { alert(i18n.t('settings.web.vault.export_none')); return; }
+    if (!stored) { hosNotice(i18n.t('settings.web.vault.export_none'), 'info'); return; }
     const a = document.createElement('a');
     a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(stored);
     a.download = 'humanity-vault-backup.json';
@@ -2364,9 +2165,9 @@ function serverFigures(info, health) {
 
   async function vault_syncToCloud() {
     const stored = localStorage.getItem(VAULT_LS_KEY);
-    if (!stored) { alert(i18n.t('settings.web.vault.sync_none')); return; }
+    if (!stored) { hosNotice(i18n.t('settings.web.vault.sync_none'), 'info'); return; }
     const auth = await vault_signSyncRequest('PUT', stored);
-    if (!auth) { alert(i18n.t('settings.web.vault.sync_no_identity')); return; }
+    if (!auth) { hosNotice(i18n.t('settings.web.vault.sync_no_identity'), 'error'); return; }
     const btn = document.getElementById('vault-sec-cloud-sync-btn');
     if (btn) { btn.disabled = true; btn.textContent = i18n.t('settings.web.vault.syncing'); }
     try {
@@ -2378,7 +2179,7 @@ function serverFigures(info, health) {
       if (!res.ok) { const t = await res.text(); throw new Error(t); }
       if (btn) { btn.textContent = '☁ ' + i18n.t('settings.web.vault.synced') + ' ✓'; setTimeout(() => { btn.disabled = false; btn.textContent = '☁ ' + i18n.t('chat.p2p_sync_button'); }, 3000); }
     } catch(e) {
-      alert(i18n.t('settings.web.vault.sync_failed', { error: e.message }));
+      hosNotice(i18n.t('settings.web.vault.sync_failed', { error: e.message }), 'error');
       if (btn) { btn.disabled = false; btn.textContent = '☁ ' + i18n.t('chat.p2p_sync_button'); }
     }
   }
@@ -2386,7 +2187,7 @@ function serverFigures(info, health) {
 
   async function vault_restoreFromCloud() {
     const auth = await vault_signSyncRequest('POST');
-    if (!auth) { alert(i18n.t('settings.web.vault.sync_no_identity')); return; }
+    if (!auth) { hosNotice(i18n.t('settings.web.vault.sync_no_identity'), 'error'); return; }
     if (!await holdConfirm(i18n.t('settings.web.vault.cloud_confirm'), { seconds: 5 })) return;
     try {
       // A POST with the signed fields in the body: in the address they make about 10 KB, which nginx
@@ -2396,7 +2197,7 @@ function serverFigures(info, health) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(auth)
       });
-      if (res.status === 404) { alert(i18n.t('settings.web.vault.cloud_none')); return; }
+      if (res.status === 404) { hosNotice(i18n.t('settings.web.vault.cloud_none'), 'info'); return; }
       if (!res.ok) { const t = await res.text(); throw new Error(t); }
       const { blob, updated_at } = await res.json();
       const date = new Date(updated_at).toLocaleString();
@@ -2404,7 +2205,7 @@ function serverFigures(info, health) {
       localStorage.setItem(VAULT_LS_KEY, blob);
       location.reload();
     } catch(e) {
-      alert(i18n.t('settings.web.vault.cloud_failed', { error: e.message }));
+      hosNotice(i18n.t('settings.web.vault.cloud_failed', { error: e.message }), 'error');
     }
   }
   window.vault_restoreFromCloud = vault_restoreFromCloud;

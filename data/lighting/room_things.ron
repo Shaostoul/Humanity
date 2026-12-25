@@ -1,0 +1,14 @@
+// WHAT STANDS IN A ROOM, IN ITS BOUNCED LIGHT (2026-12-23, src/renderer/room_blocks.rs, docs/design/room-gi.md): furniture,
+// machines, plants and people keep the light off what is behind them and send some back in their own colour. Which
+// levels of Bounced light detail do this is in data/gui/bounced_light_detail.json. Save the file and the game reads
+// it again.
+(
+    // Anything this near a room's own wall, floor or ceiling is taken for the wall, metres: a picture, a skirting board.
+    wall_m: 0.15,
+    // A lamp's own body does not shade it: nothing this near a lamp is asked about, metres.
+    lamp_m: 0.3,
+    // What a person sends back of red, green and blue light, clothes and all.
+    person: (0.36, 0.30, 0.27),
+    // The same for a thing whose picture's own mean is not known.
+    pictured: (0.5, 0.5, 0.5),
+)

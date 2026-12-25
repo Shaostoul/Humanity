@@ -44,9 +44,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             let (hv, hi) = crate::engine::net_route::figure_head_mesh_data(FIGURE_HEAD_MESH_R_M);
             let gpu = gpu!(state);
             let head = gpu.renderer.add_mesh(Mesh::from_vertices(&gpu.renderer.device, &hv, &hi));
-            // Teal, slightly emissive so a remote player reads at a glance.
+            // Teal, so a remote player reads at a glance.
             let mat = gpu!(state).renderer.add_material_full(
-                [0.15, 0.75, 0.85, 1.0], 0.0, 0.5, 1.0, 0.25);
+                [0.15, 0.75, 0.85, 1.0], 0.0, 0.5, 1.0, 0.0);
             state.remote_avatar = Some((body, head, mat));
         }
         if let Some((body, head, mat)) = state.remote_avatar {
@@ -68,7 +68,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     let key = crate::engine::net_route::look_material_key(l);
                     *state.remote_look_materials.entry(key).or_insert_with(|| {
                         let skin = gpu!(state).renderer.add_material_full(
-                            [l.skin[0], l.skin[1], l.skin[2], 1.0], 0.0, 0.6, 1.0, 0.1);
+                            [l.skin[0], l.skin[1], l.skin[2], 1.0], 0.0, 0.6, 1.0, 0.0);
                         let hair = gpu!(state).renderer.add_material_full(
                             [l.hair[0], l.hair[1], l.hair[2], 1.0], 0.0, 0.8, 1.0, 0.0);
                         (skin, hair)
@@ -100,10 +100,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // the body). It reuses the player figure's meshes, built just above.
         if state.remote_npc_avatar.is_none() {
             if let Some((body, head, _)) = state.remote_avatar {
-                // Amber, slightly emissive, so crew read distinctly from
+                // Amber, so crew read distinctly from
                 // the teal remote players at a glance.
                 let mat = gpu!(state).renderer.add_material_full(
-                    [0.92, 0.62, 0.18, 1.0], 0.0, 0.55, 1.0, 0.22);
+                    [0.92, 0.62, 0.18, 1.0], 0.0, 0.55, 1.0, 0.0);
                 state.remote_npc_avatar = Some((body, head, mat));
             }
         }

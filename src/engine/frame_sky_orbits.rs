@@ -6,6 +6,9 @@ use crate::engine::frame_prelude::*;
 
 /// Draws the orbit lines for this frame.
 pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, sim_t: f64, earth_helio_au: glam::DVec3, sun_rel_earth_m: glam::DVec3) {
+    if crate::engine::zone_view::at_a_stop(state) {
+        return; // no planets to go round between two stars
+    }
     let showroom = f.showroom;
     humanity_core::frame_costs::span("cpu.span.sky_orbits");
     // ── Orbit paths (v0.262.20 — thin world lines) ──

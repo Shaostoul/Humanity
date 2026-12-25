@@ -88,6 +88,7 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
             },
         );
 
+        let (menus, under) = gpu!(state).renderer.menus_view(view); // by themselves on an HDR display
         // egui_wgpu::Renderer::render takes a `RenderPass<'static>`; `forget_lifetime` gives one
         // safely (wgpu checks at run time that the pass ends before the encoder finishes), as
         // screen_surface.rs and ui_snapshots.rs do. Until 2026-12-06 this was an unsafe transmute.
@@ -98,10 +99,10 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
                     timestamp_writes: gpu!(state).renderer.pass_timer("gpu.ui"),
                     color_attachments: &[Some(
                         wgpu::RenderPassColorAttachment {
-                            view: &view, depth_slice: None,
+                            view: &menus, depth_slice: None,
                             resolve_target: None,
                             ops: wgpu::Operations {
-                                load: wgpu::LoadOp::Load,
+                                load: under,
                                 store: wgpu::StoreOp::Store,
                             },
                         },
@@ -121,6 +122,7 @@ pub(crate) fn run(state: &mut EngineState, mut full_output: egui::FullOutput, vi
 
         humanity_core::frame_costs::lap("lap.ui_paint_submit");
         gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+        gpu!(state).renderer.show_menus();
     }
     // `cpu.frame_total` does NOT close here: the egui submit
     // is not the frame's last. The screenshot captures, the

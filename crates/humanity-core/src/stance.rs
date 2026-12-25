@@ -3,8 +3,8 @@
 //!
 //! Poses never cross the network: each client animates every body it draws from its interpolated
 //! positions. But a crouch cannot be read from positions, and neither, reliably, can a jump (a
-//! position rising may be a stair). So the 15-a-second movement message (`game_position_update`)
-//! carries one small number beside the position: the person's STANCE and whether they are OFF THE
+//! position rising may be a stair). So the 15-a-second movement message (`game_position_update`, and
+//! its row in the relay's `game_moves`, move_row.rs) carries one small number beside the position: the person's STANCE and whether they are OFF THE
 //! GROUND. Plan 8.5's budget: "a stance byte (stand, crouch, sit, climb, swim, fly, zero-g)".
 //!
 //! THE WIRE: `"stance": n`, a whole number, the stance's code plus 128 when off the ground; LEFT OUT

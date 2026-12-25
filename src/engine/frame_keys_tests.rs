@@ -4,7 +4,7 @@
 // platform_impl/android/keycodes.rs, not seen on a device: the phone must confirm it); `run` sends
 // that key to the Menu's `phone_back` (whose order is tested in pages/menu/menu_tests.rs).
 
-use super::is_go_back;
+use super::{is_focus_key, is_go_back};
 use winit::keyboard::{Key, NamedKey, SmolStr};
 
 /// THE GO-BACK KEY IS ANDROID'S BACK BUTTON, AND NO OTHER KEY IS. Seen red 2026-11-30 with the
@@ -18,10 +18,19 @@ fn the_go_back_key_is_androids_back_button_and_nothing_else() {
     }
 }
 
+/// THE KEY KEPT FROM EGUI IS THE ONE EGUI WALKS THE PAGE WITH, AND NO OTHER (navigation-redesign.md 13.31).
+#[test]
+fn the_focus_key_is_tab_and_nothing_else() {
+    assert!(is_focus_key(&Key::Named(NamedKey::Tab)), "egui moves the keyboard on Tab");
+    for other in [Key::Named(NamedKey::Enter), Key::Named(NamedKey::Alt), Key::Named(NamedKey::ArrowRight), Key::Character(SmolStr::new("\t"))] {
+        assert!(!is_focus_key(&other), "{other:?} does not");
+    }
+}
+
 /// NO KEY IS COMPARED BY NAME IN THE KEY HANDLER (2026-12-08): every key goes through the keymap
 /// (data/keybinds.toml and the person's own key file), so a `KeyCode::` here may only be one of the
 /// modifier trackers, which say what is HELD with a key, never what a key does. (The phone's Back
-/// button above is the operating system's, as the Windows key is on a desktop.)
+/// button above is the operating system's, as the Windows key is on a desktop, and the focus key is egui's.)
 ///
 /// Seen red 2026-12-08 against the handler as it was (576c4ff38's frame_keys.rs): "the key handler
 /// compares a key by name: KeyCode::Escape".

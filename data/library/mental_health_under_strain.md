@@ -1,43 +1,5 @@
 # Mental Health Under Strain
 
-Some stretches of life are simply hard, and they stay hard for months: a
-job lost in November, a long illness, a year of caring for a parent, a
-flood that takes the ground floor, a winter of short wet days with
-nobody to talk to. A body under that kind of load wears down, and so
-does a mind. The Centers for Disease Control and Prevention (CDC)
-describes stress as the body's physical and emotional response to new or
-challenging situations, and warns that when it goes on for a long time,
-chronic stress, it can lead to worsening health problems.
-
-This guide is about getting through a stretch like that: keeping
-yourself going (sleep, routine, food, movement and other people),
-telling when strain has become something a professional should see,
-noticing when someone near you is in danger, asking them directly
-whether they are thinking about suicide and staying with them while help
-comes, and knowing where that help is. It does not diagnose or treat
-anything. It says plainly where your part stops.
-
-It sits beside [How Your Body Works](/library#how-your-body-works), which
-places the mind among the body's systems and the 988 Lifeline among the
-three numbers to keep on the wall. [Handling Conflict](/library#handling-conflict)
-covers the arguments that strain makes worse. The Humanity Accord's
-[Human Needs](/library#human-needs) lists rest and sleep among
-the survival needs and says of social connection: "Isolation is harmful
-even in materially abundant environments."
-
-Its sources are the National Institute of Mental Health (NIMH), the
-Substance Abuse and Mental Health Services Administration (SAMHSA), the
-CDC, the National Institute on Aging, the National Institute on Alcohol
-Abuse and Alcoholism, the Surgeon General's 2023 advisory on loneliness
-and the Department of Veterans Affairs (VA), all US federal and public
-domain; and, for Washington and the worked example, Washington's Health
-Care Authority, the Revised Code of Washington, Kitsap County and Kitsap
-911, restated in our own words. The numbers for other places come from
-their own official pages, listed under Sources. Local details were read
-on 4 and 5 October 2026 and can change. Where something is general practice or our
-reading, the text says so. Where it touches the law, it is not legal
-advice.
-
 ## If someone may be in danger now
 
 This part comes first because it is the part that saves lives.
@@ -133,6 +95,46 @@ use it. Spanish speakers have their own option on the 988 menu,
 interpreters cover more than 240 other languages, and Deaf and hard of
 hearing callers can dial 988 on a videophone to reach counselors who
 sign in American Sign Language (SAMHSA).
+
+## About this guide
+
+Some stretches of life are simply hard, and they stay hard for months: a
+job lost in November, a long illness, a year of caring for a parent, a
+flood that takes the ground floor, a winter of short wet days with
+nobody to talk to. A body under that kind of load wears down, and so
+does a mind. The Centers for Disease Control and Prevention (CDC)
+describes stress as the body's physical and emotional response to new or
+challenging situations, and warns that when it goes on for a long time,
+chronic stress, it can lead to worsening health problems.
+
+This guide is about getting through a stretch like that: keeping
+yourself going (sleep, routine, food, movement and other people),
+telling when strain has become something a professional should see,
+noticing when someone near you is in danger, asking them directly
+whether they are thinking about suicide and staying with them while help
+comes, and knowing where that help is. It does not diagnose or treat
+anything. It says plainly where your part stops.
+
+It sits beside [How Your Body Works](/library#how-your-body-works), which
+places the mind among the body's systems and the 988 Lifeline among the
+three numbers to keep on the wall. [Handling Conflict](/library#handling-conflict)
+covers the arguments that strain makes worse. The Humanity Accord's
+[Human Needs](/library#human-needs) lists rest and sleep among
+the survival needs and says of social connection: "Isolation is harmful
+even in materially abundant environments."
+
+Its sources are the National Institute of Mental Health (NIMH), the
+Substance Abuse and Mental Health Services Administration (SAMHSA), the
+CDC, the National Institute on Aging, the National Institute on Alcohol
+Abuse and Alcoholism, the Surgeon General's 2023 advisory on loneliness
+and the Department of Veterans Affairs (VA), all US federal and public
+domain; and, for Washington and the worked example, Washington's Health
+Care Authority, the Revised Code of Washington, Kitsap County and Kitsap
+911, restated in our own words. The numbers for other places come from
+their own official pages, listed under Sources. Local details were read
+on 4 and 5 October 2026 and can change. Where something is general practice or our
+reading, the text says so. Where it touches the law, it is not legal
+advice.
 
 ## What strain does
 

@@ -22,10 +22,10 @@ document.addEventListener('DOMContentLoaded', async () => {
       ? decodeDeviceLinkPayload(raw)
       : JSON.parse(raw);
     const result = await importIdentityBackup(parsed);
-    alert(result && result.name ? i18n.t('identity.link.now_named', { name: result.name }) : i18n.t('identity.link.now_unnamed'));
-    setTimeout(() => location.reload(), 1000);
+    hosNotice(result && result.name ? i18n.t('identity.link.now_named', { name: result.name }) : i18n.t('identity.link.now_unnamed'), 'success');
+    setTimeout(() => location.reload(), 2600); // once the notice has been read
   } catch (e) {
-    alert(i18n.t('identity.link.scanned_failed', { error: e.message }));
+    hosNotice(i18n.t('identity.link.scanned_failed', { error: e.message }), 'error');
   }
 });
 
@@ -530,7 +530,7 @@ function buildLinkPreviewCard(p) {
     html += `<button type="button" class="lp-load-picture" data-lp-picture="${esc(pic.url)}"`
       + ` title="${esc(i18n.t('chat.link_preview.picture_hint', { site: pic.site }))}"`
       + ` style="width:80px;min-height:60px;flex-shrink:0;align-self:center;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;`
-      + `padding:var(--space-xs);background:var(--bg-hover);border:1px solid var(--border);border-radius:var(--radius-sm);`
+      + `padding:var(--space-xs);background:var(--bg-hover);border:var(--line);border-radius:var(--radius-sm);`
       + `color:var(--accent);font-size:var(--text-xs);cursor:pointer;">`
       + `<span>${hosIcon('image', 12)} ${esc(i18n.t('chat.link_preview.load_picture'))}</span>`
       + `<span style="color:var(--text-muted);word-break:break-all;">${esc(pic.site)}</span></button>`;
@@ -560,17 +560,31 @@ function mentionName(p) {
   return HosNames.folded(String((p && (p.display_name || p.name)) || '').replace(/ /g, '-'));
 }
 
-/** The key of the person a mention names, in any capitals; null when nobody here goes by it, so a
- *  mention of a stranger does nothing on click. */
-function resolveMentionKey(name) {
-  const target = name ? HosNames.folded(name) : '';
-  if (!target) return null;
-  return Object.keys(peerData).find((key) => mentionName(peerData[key]) === target) || null;
+/** Whether somebody here goes by `name`, given folded: of the people this page has been told of. Nobody is asked
+ *  about here (chat-members.js askNames): the text may be a private message's. */
+function goesByHere(name) {
+  return !!(window.hosMembers && hosMembers.called(name));
 }
 
-/** Whether somebody here goes by `name`, given folded. */
-function goesByHere(name) {
-  return resolveMentionKey(name) !== null;
+/** The @names of people the server has just told of light up in the lines already drawn (chat-members.js). */
+function markMentions() {
+  for (const body of document.querySelectorAll('#messages .message .body')) {
+    if (!body.textContent.includes('@')) continue;
+    const walk = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    while (walk.nextNode()) if (!walk.currentNode.parentElement.closest('.mention, a, code, pre')) texts.push(walk.currentNode);
+    for (const text of texts) {
+      for (const m of HosNames.mentions(text.data, goesByHere).reverse()) {
+        const said = text.splitText(m.start);
+        said.splitText(m.end - m.start);
+        const el = document.createElement('span');
+        el.className = 'mention';
+        el.dataset.mention = m.name;
+        el.textContent = said.data;
+        said.replaceWith(el);
+      }
+    }
+  }
 }
 
 // On mobile data with Tap to load, a room picture's placeholder says its name and size
@@ -588,14 +602,11 @@ document.getElementById('messages').addEventListener('click', function(e) {
     return;
   }
   // Click an @mention → open that user (native parity: native opens the user's
-  // modal). Resolve the name to a known peer; unknown names are inert.
+  // modal), once their key is here; a name nobody goes by is inert.
   const mention = e.target.closest('.mention');
   if (mention && mention.dataset.mention) {
-    const name = mention.dataset.mention;
-    const key = resolveMentionKey(name);
-    if (key) {
-      showUserContextMenu(e, peerData[key].display_name || peerData[key].name || name, key);
-    }
+    const person = hosMembers.called(mention.dataset.mention);
+    if (person) openMemberMenu(e, person);
     return;
   }
   // Handle clicks on reaction badges (data-target-from).
@@ -656,7 +667,7 @@ async function connect(how) {
   // is mandatory; if it fails we do not connect (no Ed25519 fallback).
   const pqOk = await attachPqIdentity();
   if (!pqOk) {
-    alert(i18n.t('chat.login.pq_failed'));
+    hosNotice(i18n.t('chat.login.pq_failed'), 'error');
     return;
   }
   myKey = myIdentity.publicKeyHex; // now the Dilithium3 public-key hex
@@ -1136,9 +1147,26 @@ function chatLevelBadgeHtml(ch) {
   return '<span class="ch-badge ch-level" data-level="' + esc(b.read) + '" role="img" aria-label="' + esc(b.tip) + '" data-tip-desc="' + esc(b.tip) + '">' + svg + '</span>';
 }
 
+/** How many days this server keeps room messages (GET /api/server-operator), or null until it says. */
+let roomMessageDays = null;
+let roomDaysAsked = false;
+
+/** Ask that once, the first time a room is shown; the line above the box then says it. */
+function askRoomDays() {
+  if (roomDaysAsked) return;
+  roomDaysAsked = true;
+  fetch('/api/server-operator').then((r) => (r.ok ? r.json() : null)).then((d) => {
+    const days = d && d.keeps ? d.keeps.room_message_days : null;
+    if (typeof days !== 'number') return;
+    roomMessageDays = days;
+    renderAudienceLine();
+  }).catch(() => {}); // no answer: the line says only who can read
+}
+
 /**
  * The line above the box you type in: who can read this channel, then why I cannot post here or,
- * below verified, the one-link rule with the Verified glossary card. Empty for a direct message, a
+ * below verified, the one-link rule with the Verified glossary card, then how long the room keeps
+ * its messages (BUG-469). Empty for a direct message, a
  * group or the scratch pad, which nobody else reads. The desktop app draws the same
  * (src/gui/pages/chat/access.rs).
  */
@@ -1171,7 +1199,15 @@ function renderAudienceLine() {
     el.appendChild(document.createTextNode(' '));
     el.appendChild(more);
   }
+  const kept = A.keptWords(ch.id, roomMessageDays);
+  if (kept) {
+    const words = document.createElement('span');
+    words.textContent = i18n.t(kept.key, kept.vars);
+    el.appendChild(document.createTextNode(' '));
+    el.appendChild(words);
+  }
   el.hidden = false;
+  askRoomDays();
 }
 
 /**
@@ -1475,6 +1511,8 @@ async function handleDmNew(msg) {
   // follow notice, a pass, a contact request) is dropped here, before it is
   // stored or notified (chat-privacy.js).
   if (typeof blockScreenDm === 'function' && blockScreenDm(inner)) return;
+  // Everything below says who it is from: by name, once the server has said it (chat-members.js).
+  await hosMembers.named(inner.from);
   // Social control messages (follows removal 2026-08-24): act, never render.
   if (typeof ingestDmControl === 'function' && await ingestDmControl(inner)) return;
   // A contact request (step B, 2026-10-09): its pass checked, listed under Requests by the
@@ -1570,6 +1608,7 @@ async function handleDmBatch(msg) {
     const inner = await pqOpenDmEnvelope(item.content);
     if (!inner) continue; // undecryptable/spoofed — skip, high-water still advances
     if (typeof blockScreenDm === 'function' && blockScreenDm(inner)) continue;
+    await hosMembers.named(inner.from);
     if (typeof ingestDmControl === 'function' && await ingestDmControl(inner)) continue;
     if (typeof ingestContactRequest === 'function' && await ingestContactRequest(inner)) continue;
     if (typeof ingestGroupReport === 'function' && await ingestGroupReport(inner)) continue;
@@ -1663,23 +1702,9 @@ async function handleMessage(msg) {
       }
       break;
     }
-    case 'peer_joined':
-      // Update peerData with new peer info, sidebar handles visibility. No DM
-      // key comes from here any more: only their key card's time, so a newer
-      // card is fetched and checked (chat-key-cards.js, 2026-10-22).
-      peerData[msg.public_key] = { public_key: msg.public_key, display_name: msg.display_name, role: msg.role || '' };
-      if (typeof hosKeyCards !== 'undefined') hosKeyCards.noteListed(msg.public_key, msg.key_card_at);
-      updateStats();
-      break;
     case 'key_cards':
       // Key cards I asked for: each checked before its key is sealed to (chat-key-cards.js).
       if (typeof hosKeyCards !== 'undefined') await hosKeyCards.onFrame(msg);
-      break;
-    case 'peer_left':
-      if (peerData[msg.public_key]) {
-        peerData[msg.public_key]._offline = true;
-      }
-      updateStats();
       break;
     case 'channel_list':
       // The server sends my own profile, when it has one, before this: by now it has been heard.
@@ -1743,7 +1768,7 @@ async function handleMessage(msg) {
         // the audience, the nonce, the key), never one the server names: a server passing another
         // server's challenge through gets nothing that server takes (2026-11-21).
         const sock = ws;
-        // Under heavy load the server may ask a newcomer for a short calculation first
+        // Under heavy load, or past its address's new accounts, the server may ask a newcomer for a short calculation first
         // (/shared/puzzle.js, docs/design/flood-defense.md): solved off the page, with a
         // notice and Cancel; known members are never asked.
         const answerP = (msg.puzzle && window.HosPuzzle) ? window.HosPuzzle.forChallenge(msg) : Promise.resolve(undefined);
@@ -1817,12 +1842,21 @@ async function handleMessage(msg) {
       document.getElementById('send-btn').disabled = false;
       document.getElementById('msg-input').focus();
       updateStats();
-      updatePeerList(msg.peers);
+      hosMembers.onSignedIn(msg);
+      noteOwnEntry(msg.peers);
       break;
-    case 'full_user_list':
-      updateUserList(msg.users || []);
-      // A pass owed to a friend whose key card is pinned can go now.
-      if (typeof sweepFriendPasses === 'function') sweepFriendPasses();
+    // Who is on the server, as far as this page asked (chat-members.js).
+    case 'members':
+      hosMembers.onMembers(msg);
+      break;
+    case 'members_page':
+      hosMembers.onPage(msg);
+      break;
+    case 'members_named':
+      hosMembers.onNamed(msg);
+      break;
+    case 'member_key':
+      hosMembers.onKey(msg);
       break;
     case 'cert_revoked':
       // The relay confirmed a friendship pass withdrawal (chat-social.js).
@@ -1955,6 +1989,7 @@ async function handleMessage(msg) {
       // the mail, and the open room, its lines, reactions, edits and pins (chat-room-history.js;
       // not in the mail's queue, which its read would hold up).
       if (typeof catchUpRoom === 'function') catchUpRoom();
+      hosMembers.onResync();
       await dmInOrder(() => dmResync());
       break;
     // (account_export_data removed 2026-09-06: the export is an authenticated
@@ -2185,11 +2220,6 @@ async function handleMessage(msg) {
       if (msg.settings && msg.settings.gameplay_rules && typeof msg.settings.gameplay_rules.preset === 'string') {
         window.gameplayRules = msg.settings.gameplay_rules;
         if (typeof renderGameAdminRules === 'function') renderGameAdminRules();
-      }
-      // And the funding figures this server publishes (2026-11-22), for the window's Funding figures section.
-      if (msg.settings && msg.settings.funding_figures && Array.isArray(msg.settings.funding_figures.channels)) {
-        window.fundingFigures = msg.settings.funding_figures;
-        if (typeof renderFundingAdmin === 'function') renderFundingAdmin();
       }
       break;
     case 'account_erased': {
@@ -2523,7 +2553,7 @@ function handleSkillVerifyResponse(d) {
  * @param {number} level - Current level of the skill
  */
 function requestSkillEndorsement(peerName, skillId, level) {
-  if (!ws || ws.readyState !== WebSocket.OPEN) { alert(i18n.t('chat.composer_note.not_connected')); return; }
+  if (!ws || ws.readyState !== WebSocket.OPEN) { hosNotice(i18n.t('chat.composer_note.not_connected'), 'error'); return; }
   ws.send(JSON.stringify({ type: 'skill_verify_request', to_name: peerName, skill_id: skillId, level }));
   // The name is the relay's to list: shown only when honest (the eighth review's low finding).
   addSystemMessage(i18n.t('chat.composer_note.endorsement_asked', { name: shownName(peerName), skill: skillId }));
@@ -2704,6 +2734,8 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   // Look up role for author badge.
   const peerRole = (peerData[fromKey] && peerData[fromKey].role) ? peerData[fromKey].role : '';
   const badge = roleBadge(peerRole);
+  // What it was drawn for: whoever the server has not told of yet is drawn again (chat-messages.js writersLearned).
+  if (!isFed && !isBotMsg && !(opts && opts.privateRow)) el.dataset.role = peerRole;
 
   // Check for todo-channel special rendering.
   let bodyHtml;
@@ -2721,6 +2753,8 @@ function addChatMessage(author, body, timestamp, fromKey, isHistory, signed, rep
   } else {
     bodyHtml = formatBody(media ? media.words : body, fromKey);
   }
+  // The @names of a room's line this page does not know, never a private line's: the server learns no word of those.
+  if (window.hosMembers && !(opts && opts.privateRow)) hosMembers.askNames(body);
 
   // Reply indicator HTML.
   let replyIndicatorHtml = '';
@@ -3260,12 +3294,9 @@ function appendMessage(el) {
 }
 
 let myUploadToken = '';
-function updatePeerList(peers) {
-  // Update peerData from peer_list (online peers only, for backwards compat).
-  for (const p of peers) {
-    peerData[p.public_key] = p;
-    // Their key card's time: fetch the card when newer than the pinned one (chat-key-cards.js).
-    if (typeof hosKeyCards !== 'undefined') hosKeyCards.noteListed(p.public_key, p.key_card_at);
+/** My own entry in `peer_list`: what this server lets me do. */
+function noteOwnEntry(peers) {
+  for (const p of peers || []) {
     // M-4: Capture our upload token.
     if (p.public_key === myKey && p.upload_token) {
       myUploadToken = p.upload_token;
@@ -3288,55 +3319,6 @@ function updatePeerList(peers) {
       window.myPeerRole = p.role;
     }
   }
-}
-
-function updateUserList(users) {
-  const list = document.getElementById('peer-list');
-
-  // Update peerData from full user list.
-  for (const u of users) {
-    // "Streaming live now" (2026-11-29): the server puts the "I'm live" time of a person's PUBLIC
-    // links on their row (`live`); shown while it is under 12 hours old (/shared/profile-links.js).
-    // `streaming_live` is what the LIVE badge in the people list reads (chat-ui.js streamingBadge).
-    u.streaming_live = !!(window.HosProfileLinks && HosProfileLinks.liveShown(u.live, Date.now()));
-    peerData[u.public_key] = { public_key: u.public_key, display_name: u.name, role: u.role || '', live: typeof u.live === 'number' ? u.live : null, streaming_live: u.streaming_live };
-    // No DM key comes from the list (key cards, 2026-10-22): only the card's time.
-    if (typeof hosKeyCards !== 'undefined') hosKeyCards.noteListed(u.public_key, u.key_card_at);
-  }
-
-  const online = users.filter(u => u.online);
-  const offline = users.filter(u => !u.online);
-
-  function renderUser(u) {
-    const isMe = u.name === myName;
-    const isBot = u.public_key && u.public_key.startsWith('bot_');
-    const icon = isBot ? '<span style="font-size:14px;vertical-align:middle;">🤖</span>' : (u.public_key ? `<img src="${generateIdenticon(u.public_key, 16)}" class="identicon" style="width:14px;height:14px;">` : '');
-    // The feather, drawn by hosEmoji.parse(list) below from our own copy (it was the one Twemoji
-    // picture fetched from cdn.jsdelivr.net @latest; 10px text makes the 1.2em picture 12px).
-    const badge = isBot ? ' <span style="font-size:10px;vertical-align:middle;">🪶</span> ' : roleBadge(u.role);
-    const escapedName = esc(u.name);
-    const escapedKey = esc(u.public_key);
-    const deviceCount = (!isBot && u.key_count > 1) ? ` <span style="font-size:0.6rem;color:var(--text-muted)">${esc(i18n.t('chat.member_list.devices', { count: u.key_count }))}</span>` : '';
-    const blocked = isBlockedKey(u.public_key);
-    const blockIndicator = blocked ? ' <span class="block-indicator" title="' + esc(i18n.t('chat.people.blocked')) + '" style="font-size:0.65rem;">' + hosIcon('block', 14) + '</span>' : '';
-    const dimStyle = u.online ? (blocked ? ' style="opacity:0.5;text-decoration:line-through"' : '') : (blocked ? ' style="opacity:0.5;text-decoration:line-through"' : ' style="opacity:0.5"');
-    const botClass = isBot ? ' is-bot' : '';
-    return `<div class="peer${isMe ? ' is-you' : ''}${botClass}" data-username="${escapedName}" data-pubkey="${escapedKey}"${dimStyle}>
-      ${icon} ${escapedName}${badge}${isMe ? ' ' + esc(i18n.t('chat.left_panel.voice_you')) : ''}${deviceCount}${blockIndicator}
-    </div>`;
-  }
-
-  let html = '';
-  html += `<div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:var(--space-sm);">${esc(i18n.t('chat.member_list.online', { count: online.length }))}</div>`;
-  html += online.map(renderUser).join('');
-  if (offline.length > 0) {
-    html += `<div style="height:1px;background:var(--border);margin:var(--space-md) 0;"></div>`;
-    html += `<div style="font-size:0.6rem;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.08em;margin-bottom:var(--space-sm);">${esc(i18n.t('chat.member_list.offline', { count: offline.length }))}</div>`;
-    html += offline.map(renderUser).join('');
-  }
-
-  list.innerHTML = html;
-  if (window.hosEmoji) hosEmoji.parse(list);
 }
 
 function updateChannelList(channels) {
@@ -3490,7 +3472,7 @@ function updateRulesBanner() {
   if (!banner) {
     banner = document.createElement('div');
     banner.id = 'rules-agree-banner';
-    banner.style.cssText = 'padding:var(--space-xl) var(--space-xl);border-top:1px solid var(--border);background:var(--bg-panel,#141414);display:flex;align-items:center;gap:var(--space-xl);flex-wrap:wrap;flex-shrink:0;';
+    banner.style.cssText = 'padding:var(--space-xl) var(--space-xl);border-top:var(--line);background:var(--bg-panel,#141414);display:flex;align-items:center;gap:var(--space-xl);flex-wrap:wrap;flex-shrink:0;';
     const inputArea = document.getElementById('input-area');
     if (inputArea && inputArea.parentNode) inputArea.parentNode.insertBefore(banner, inputArea);
   }
@@ -3507,7 +3489,7 @@ function updateRulesBanner() {
       '<button ' + hosOn.attr('click', 'rulesDisagree()') + ' style="margin-left:auto;background:rgba(220,50,50,0.15);border:1px solid rgba(220,50,50,0.4);color:var(--danger);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('close', 14) + ' ' + esc(i18n.t('chat.rules_banner.withdraw')) + '</button>';
   } else if (agreed === 'false') {
     banner.innerHTML = '<span style="color:var(--danger);font-size:0.85rem;">' + hosIcon('close', 14) + ' ' + esc(i18n.t('chat.rules_banner.not_agreed')) + '</span>'+ readLink +
-      '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.15);border:1px solid var(--success);color:var(--success);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agree')) + '</button>';
+      '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.15);border:var(--line-edge) var(--line-style) var(--success);color:var(--success);padding:var(--space-sm) var(--space-xl);border-radius:var(--radius);cursor:pointer;font-size:0.78rem;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agree')) + '</button>';
   } else {
     banner.innerHTML = '<span style="font-size:0.85rem;font-weight:600;">' + esc(i18n.t('chat.rules_banner.ask')) + '</span>' + readLink +
       '<button ' + hosOn.attr('click', 'rulesAgree()') + ' style="background:rgba(34,170,102,0.9);border:none;color:#fff;padding:var(--space-sm) var(--space-2xl);border-radius:var(--radius);cursor:pointer;font-size:0.85rem;font-weight:600;">' + hosIcon('check', 14) + ' ' + esc(i18n.t('chat.rules_banner.agree')) + '</button>' +

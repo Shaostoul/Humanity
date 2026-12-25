@@ -48,17 +48,23 @@ stopped, because `docs/PRIORITIES.md` never named it. It does now.
 | Rung | State |
 |---|---|
 | 1a, 1b Temporal anti-aliasing, hashed alpha | **Built** |
-| 1c Edges only (SMAA) | Not built |
-| 2 Render scale and upscaling | Not built |
+| 1c Edges only | **Built** (2026-12-23): `edges_only.rs`, with the shares worked out in the shader, so no lookup pictures (section 3.5) |
+| 2 Render scale and upscaling | **Built** (2026-12-23, [render-scale.md](render-scale.md)): our own, native resolution unless a person chooses otherwise |
 | 0 A model file's own material | **Built 2026-12-22** for the home's machines and furniture ([blender-models.md](blender-models.md) section 3). Not yet: glow, see-through glass, plants and decorations |
 | 3 Reflections | **Mirrors, and the room's shell for models** (2026-12-22): a model's metal and gloss reflect its room as an empty box, its ceiling panels as squares, and the ring's open deck (`86-shiny.wgsl`). Polished walls and floors, wet ground, the sky on metal outdoors, and other furniture in a reflection wait for 3a to 3c |
-| 4 Skin, cloth, clearcoat, eyes, teeth | Not built |
+| 4 Skin, cloth, clearcoat, eyes, teeth | **Built** (2026-12-23, [surface-finishes.md](surface-finishes.md)) but for light that crosses from one feature of a face to the next (it waits for rung 3b's targets) and teeth |
 | 5 One tone curve | **Built** (2026-12-22): the scene target holds light and the present pass shows it ([hdr-scene-target.md](hdr-scene-target.md) section 8) |
-| 5 Real light units, eye adaptation, bloom, HDR output | Not built. `bloom.rs` is compiled and never applied. Bloom is next, then units and adaptation |
-| 6 Decals | Not built (the "decal" in the terrain code is a road's height above the ground) |
-| 7 Surface relief | Not built |
-| 8 Depth of field, motion blur, photo mode | Not built |
-| 9 Ambient occlusion indoors, volumetric fog, order-independent transparency, colour grading | Not built |
+| 5b Glow round bright lights (bloom) | **Built** (2026-12-22, section 6.2) |
+| 5a Real light units, eye adaptation | **Built** (2026-12-22, [lighting.md](lighting.md) 2.1 and 2.8) |
+| 5 The sky's real twilight (BUG-141) | **Built** (2026-12-22, [atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2), rows O2 and O4 with it |
+| 5c HDR output | **Built** (2026-12-23, [hdr-display.md](hdr-display.md)); not yet seen on an HDR display |
+| 6 Decals | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): stains, scorches, prints and scuffs as shapes in data, laid on before the light. Pictures (posters, signs) are not built |
+| 7 Surface relief | **Built** (2026-12-23, [surface-relief.md](surface-relief.md)): the near ground, bark, bricks, boards, slabs and panels. Stones as real shapes, whose outline shows, are not built |
+| 8 Depth of field, motion blur, photo mode | **Built** (2026-12-23, [camera-blur.md](camera-blur.md)); both blurs are off until turned on |
+| 9 Volumetric fog and smoke | **Built** (2026-12-23, [lit-air.md](lit-air.md)): dust, fog and a fire's smoke hold the light of lamps and the Sun |
+| 9 Ambient occlusion indoors | **Built** (2026-12-23, [near-shade.md](near-shade.md)): corners, under furniture and at the foot of small things, for the ship and a planet's ground alike |
+| 9 Colour grading | **Built** (2026-12-23, [picture-looks.md](picture-looks.md)): looks as data, laid on the light before the tone curve |
+| 9 See-through things in their true order | **Built** (2026-12-23, [see-through-order.md](see-through-order.md)): farthest first, pane by pane, in place of an order-free blend |
 
 **Everything is to be built, starting now** (the operator, 2026-12-22, on the list of what is missing:
 "Let's implement everything. Keep blur off by default."). So depth of field and motion blur are choices a
@@ -88,12 +94,12 @@ has a design of its own elsewhere, which this plan had not named.
 | 1 | Furniture, crops and near trees sparkle far away and blur up close: a model's picture has no smaller copies (`src/renderer/materials.rs`, `mip_level_count: 1`) and is held to 1,024 pixels (`src/assets/mod.rs`) | **Built 2026-12-22 but for BC7** (`src/renderer/model_materials.rs`, `picture_levels`): smaller copies, 8x anisotropy, and leaves that keep their cover, for every model, plant and photographed tree. BC7: [blender-models.md](blender-models.md), rung 4 | about 0 ms, a third more picture memory before BC7 | Nothing |
 | 2* | A lit campfire warms you, and since 2026-12-23 shows flames, sparks, smoke and light (one effect); the fire is not simulated | F3 to F6 of `docs/design/fire-props-and-combustion.md` | 0.3 to 0.6 ms | General particles (`docs/design/visual-effects.md`, block 2) |
 | 3 | On a planet, rain falls through a roof: only the surface mode and the height stop it (`src/engine/frame_particles.rs`) | A height map from above; drops stop at it | about 0.1 ms | Nothing |
-| 4 | A hut on a planet is lit inside by the whole sky, and sunlit ground throws no light up (`sky_ambient`) | How much sky each place sees, from row 3's map; a sun-on-ground term; light probes later | 0.1 ms, probes 0.5 to 1 ms | Row 3 |
-| 5* | Rain never wets the ground and snow never settles (`docs/design/weather-water-roadmap.md`) | Darker, glossier wet ground, puddles in hollows, snow by slope | 0.1 to 0.2 ms | Row 3, rung 3a |
+| 4 | **Built** (2026-12-23, [open-sky.md](open-sky.md)): each place on a planet is lit by the sky it sees, and sunlit ground lights what is over it. Light probes are not built | | | |
+| 5* | **Built** (2026-12-23, [open-sky.md](open-sky.md)): rain wets what is open to the sky, fills hollows and dries; snow settles and melts | | | |
 | 6 | Smoke, steam and dust ignore lamps and cut hard lines into walls | Soft edges, and light from the lamps | 0.2 to 0.6 ms | Block 2 |
-| 7* | The sea mirrors only the sky, the seabed never bends, and clear glass bends nothing (`docs/design/water-rendering.md`) | Refraction and reflection from the scene's copy; caustics | 0.3 to 0.8 ms | Block 5 |
-| 8* | Small objects seem to float (`docs/design/local-light-shadows.md`) | Contact shadows, a short march through the depth | 0.1 to 0.2 ms | A depth pre-pass |
-| 9 | Grass does not part around feet | A small map of who is walking where | under 0.1 ms | Nothing |
+| 7* | Clear glass bends nothing. The sea: **built** 2026-12-23 ([water-rendering.md](water-rendering.md) 2.7): it bends and mirrors what is there, with a net of light on a shallow bottom | The same copy of the scene, read by glass | 1.3 to 1.9 ms beside the sea | the ship's glass is another session's |
+| 8* | Small objects seem to float (`docs/design/local-light-shadows.md`): **built** 2026-12-23 ([near-shade.md](near-shade.md)) | Contact shadows, a short march through the depth | 0.8 to 2.1 ms | nothing more: it works on the finished picture |
+| 9 | **Built** (2026-12-23, [surface-marks.md](surface-marks.md)): grass leans away from feet, springs back, and keeps a path for some minutes | | | |
 
 Row 1 joins rung 0, since both are about how a model's pictures are read. Rows 3, 4 and 5 are one piece of
 work on one map, and come after rung 5. Unreal effects (teleports, shields, holograms, portals, cartoon
@@ -107,18 +113,17 @@ none of them finished. Ordered by how much a person would notice for the least w
 
 | # | What is wrong or missing | How | Cost | Needs | How to tell it works |
 |---|---|---|---|---|---|
-| O1 | **Clouds never dim the Sun.** A storm keeps full sunlight and crisp shadows; only textured ground darkens, by up to 35% (`fs_terrain`), and the sea, trees, homes and people not at all | The cover overhead dims the Sun and greys the sky's light; then a cloud shadow map everything reads | 0, then 0.1 to 0.2 ms | one of two free picture slots | noon in a storm: no crisp shadows |
-| O2 | **Moonlight never reaches flat ground at night**, a fault: `fill_gate` in `80-fragment-shared.wgsl` multiplies it by the Sun's height, so it is 0 once the Sun is down. Trees still get it | Gate it by night and by the Moon being up at that place | 0 | nothing | a full Moon shades the dunes, and the sea stays dark from orbit |
-| O3 | The Moon casts no shadow and shines through roofs | The Moon takes over the Sun's shadow maps after dusk | as by day | O2 | a tree's shadow points away from the Moon |
-| O4 | Twilight is too dark and never blue overhead (part of BUG-141): `sky_view_lut.wgsl` treats the air as flat, stops with the Sun 8.6 degrees down, and has no ozone | Curved air and ozone (Hillaire 2020) | under 0.05 ms | rung 5 for the full effect | Sun 8 degrees down: an orange arch under a blue sky |
-| O5 | Thunderstorms have no lightning | The cloud lit from inside, the ground lit for a moment, thunder that comes late | 0.05 ms | the flash limit in `docs/design/visual-effects.md` | a cloud glows from inside |
-| O6 | Light shafts ignore clouds: `godrays.wgsl` reads depth, and clouds write none | Shafts read the clouds' cover | 0.05 ms | nothing | beams through the gaps |
-| O7 | No silver path under the Moon; clouds and sky take no moonlight | The Sun's own terms, for the Moon | 0.1 ms | O2 | the path is there |
+| O5 | Thunderstorms had no lightning | Built 2026-12-23 ([lightning.md](lightning.md)): the cloud lit from inside, a bolt now and then, the land and the rain lit for a moment, and thunder that comes late | LIGHTNING_MEASURED, and only while there is a flash | nothing | a cloud glows from inside |
 | O8 | **Earth has no tilt, so no seasons** (`body_world_rot` turns it about one upright axis): Silverdale's noon Sun stands at 42 degrees all year, when the real one goes from 19 to 66. A game that teaches must not show that | The real tilt, in every place that asks where the Sun is | 0 | the clock, crops and solar power agree | noon Sun at 19 degrees in December |
-| O9 | Underwater is a tint over the screen (`draw_underwater_tint`), not light lost with depth | Light by depth, caustics, shafts, the bright circle overhead | 0.3 to 0.6 ms | the scene's copy (gap 7) | a hand lamp stays bright at depth |
-| O10 | People and furniture past 16 m cast no shadow, and no edge softens with distance | More near tiles to 240 m (`docs/design/sun-cascades.md`, increments 2 and 3), softer edges (Fernando 2005) | 0.5 to 1 ms | nothing | a person at 50 m has a shadow |
-| O11 | The real wave spectrum is built and off: it runs on the main thread, its wind never turns, and it repeats every 64 and 208 m | Three or four sizes of wave on the graphics card (Tessendorf 2001, Bruneton 2010), the same heights for swimming | 0.3 to 0.6 ms | his word on which sea is the default, asked with both as pictures | no repeat seen from 150 m up |
-| O12 | Lakes are flat sheets | The sea's shading, a lake class in the ocean mask | 0.1 ms | nothing | a lake mirrors the sky and ripples |
+| O9 | **Built** 2026-12-23 ([water-rendering.md](water-rendering.md) 2.5 and 2.7): daylight fails with depth and a lamp keeps its colours, the net of light, the bright circle overhead. Shafts under water are not built | | | | |
+| O10 | **Built** (2026-12-23): people and furniture cast the Sun's shadow out to 240 m on a planet, 128 m on a ring's deck ([sun-cascades.md](sun-cascades.md) section 5); soft edges are I9 | `renderer/sun_steps.rs`, `data/gui/shadow_levels.json` | 0 to 2 ms | nothing | a person at 50 m has a shadow |
+| O11 | Built 2026-12-23, off by default ([sea-waves.md](sea-waves.md)): the waves a wind raises, on four sizes of water, that turn with it, draw their crests together and break | done on the graphics card; the same water holds a swimmer | 0.1 ms, which the simpler water gives back | his word on which sea is the default, asked with both as pictures | no repeat seen from 150 m up |
+| O12 | Lakes are flat sheets | Built 2026-12-23 ([water-rendering.md](water-rendering.md) 2.8), on the map's own sheets: no lake class in the mask was needed | 0.1 ms | nothing | a lake mirrors its shore and ripples, and its bottom shows |
+
+Built 2026-12-22, with rung 5: O1, the clouds' shade on everything under them ([clouds.md](clouds.md)); O2, O3
+and O7, the Moon leading by night, with shadows, lit clouds and a path on the sea; O4, the curved air and ozone
+of a real twilight; O6, light shafts that stop at clouds ([lighting.md](lighting.md) 2.2,
+[atmosphere-and-sky.md](atmosphere-and-sky.md) 2.2).
 
 Also missing, smaller: distant rain curtains, rainbows, Saturn's rings, other planets' moons, haze coloured by
 direction, waves that break on a shore. Constructed clouds ("Ultra") wait for increments 14 to 16 of the
@@ -132,17 +137,17 @@ light work with limits a person meets. Costs are estimates.
 
 | # | What is wrong or missing | How | Cost | Needs | How to tell it works |
 |---|---|---|---|---|---|
-| I1 | The pictures that prove lamp shadows and bounced light were taken in a home deleted on 2026-12-18, so nothing checks either today (`tests/visual/vantages.json`) | New places to look from: the home, the square and the street at night | 0 | nothing | the check goes red with the shadow maps off |
-| I2 | A post lamp's shadows stop 5.3 m away while its light reaches 16 m (`shadow_reach`) | The reach comes from the light's real brightness | 0.1 to 0.3 ms | nothing | a person 4 m from a post casts a shadow |
-| I3 | The mirror has jagged edges and hard-cut hair, black windows, no sky and no ring in it, and things behind you can lose their lamp shadow in the glass | The main view's jitter and hashed hair, then its sky | about 0 | nothing | smooth edges in `home-mirror` |
-| I4 | Moving things that share one shape can leave a trail: doors, farm animals, vehicle parts (`MotionBook::turn`) | Movement kept for each object, not each shape | 0 | nothing | an opening door leaves no trail |
-| I5 | **No daylight bounces in through windows or doorways;** only a glass roof passes light (`gi_sun_path`), so a roofed room's bounced light is the same at noon and at midnight. Settings says "lamps and windows", which this makes true | Openings in each room's box | 0.05 to 0.15 ms | nothing | the kitchen at noon is brightest by its window |
-| I6 | **A flashlight, headlamp or lantern gives no light at all;** they are only rows in `data/items.csv` | A held light with a beam and a shadow, its reach and life as data | 0.1 to 0.2 ms | nothing | a beam and a shadow on a wall |
-| I7 | **Lamps shine through walls.** Eight lamps have shadows (`data/gui/shadow_levels.json`); every other lamp passes walls and shut doors | Shadow maps of what stands still, kept for every near lamp, as another layer of the same atlas, made again when something moves and obeying the one off switch for reuse | 0.5 to 1 ms, 64 MB | nothing | a dark room beside a lit one stays dark |
+| I1 | **Built** (2026-12-23): six places aboard photograph themselves with the light in question on and off and fail when too little changes: the home's lamps, its bounced light, its windows by day, the square, the street at night, a light you carry | `scripts/lib/off-check.js`, `off_probe` in `tests/visual/vantages.json` | 0 | nothing | the check goes red with the shadow maps off |
+| I2 | **Built** (2026-12-23): a lamp's shadows go as far as its light is 2 lux (`shadow_reach`, `least_lux` in `data/gui/shadow_levels.json`): 11 m for a post lamp, where they stopped at 5.3 m | | | | a person 9 m from a post casts a shadow |
+| I3 | **Built but for the sky** (2026-12-23): the mirror has the main view's smooth edges and hair, and the shadows of the lamps behind you. Windows in it are still black: no sky and no ring | The picture of the open air that rung 3a makes for metal | about 0 | 3a | the ring through the window in `home-mirror` |
+| I4 | **Built** (2026-12-23): things that share one shape (doors, farm animals, vehicle parts) each keep their own movement (`MotionBook`), so they leave no trail | | | | an opening door leaves no trail |
+| I5 | **Built** (2026-12-23, [room-gi.md](room-gi.md)): daylight comes in by the windows and open doors, and a lit room lights the next through its doorway | Openings in each room's box (`renderer/room_openings.rs`) | nothing above the noise | nothing | the kitchen at noon is brightest by its window |
+| I6 | **Built** (2026-12-23, [lighting.md](lighting.md) "A light you carry"): the light key turns on the headlamp, flashlight or lantern you carry, a real beam with shadows that also lights the room by its bounce. Batteries do not run down, and other players do not see it yet | `engine/held_light.rs`, `data/lighting/held_lights.ron` | I6_MEASURED | nothing | a beam and a shadow on a wall |
+| I7 | **Built** (2026-12-23, [local-light-shadows.md](local-light-shadows.md) "A small map kept for every near lamp"): the 160 lamps nearest you (40 on Simplified) each have a small shadow map of the walls, doors and furniture round them, in a second layer of the atlas, drawn again in turn. A strip longer than 3 m still shines through walls | `renderer/kept_lamps.rs`, `data/gui/shadow_levels.json` | 0.7 to 0.95 ms, 64 MB | nothing | a dark room beside a lit one stays dark |
 | I8 | Streets have no lamps, and near neighbours' gardens stay dark while far ones show their lamps | Street lamps and window glow (Colony spaceship, after the standing homes) | 0.2 to 0.5 ms | I7 to keep them out of rooms | pools of light on the street |
-| I9 | Shadows are as sharp far from a thing as beside it | Softer with distance (Fernando 2005) | 0.3 to 0.5 ms | each lamp's size | a chair leg's shadow is sharp only at the floor |
-| I10 | Screens light nothing, and panel lamps make round highlights | Screens as lights; panel-shaped highlights (Heitz 2016, BSD-style code) | 0.3 to 0.5 ms | I7 | the room takes the screen's colour |
-| I11 | Furniture and people neither block nor bounce light in a room | The room's contents as small blocks (Majercik 2021) | 0.2 to 0.4 ms | indoor contact shading | darker under a table |
+| I9 | **Built** (2026-12-23, [local-light-shadows.md](local-light-shadows.md) "Shadows that soften with distance"): on Full, a lamp's and the near Sun's shadows blur by how large the light is and how far the shadow falls | `shadow_soft` in `00-bindings-vertex.wgsl`, `data/gui/shadow_levels.json` | 0.2 to 1 ms | nothing | a chair leg's shadow is sharp only at the floor |
+| I10 | **Built** (2026-12-23, [lighting.md](lighting.md) 2.4c): the 8 nearest screens each light the room with the mean colour of their picture, as a flat sheet that throws shadows; smooth surfaces show ceiling panels and screens in their own shape | `renderer/screen_light.rs`, `86-shiny.wgsl` | 0.1 to 0.6 ms | I7 | the room takes the screen's colour |
+| I11 | **Built** (2026-12-23, [room-gi.md](room-gi.md) "Rung 2"): on High and Ultra, what stands in a room and who is in it block the bounced light and send some back in their own colour | `renderer/room_blocks.rs`, `room_blocks.wgsl`, `data/lighting/room_things.ron` | 0.6 ms | indoor contact shading | darker under a table |
 | I12 | Ray-traced lamp shadows | A choice for cards that can (his can): the pinned wgpu offers it on DirectX 12 as an experiment, with `dxcompiler.dll` beside the exe | 2 to 3 ms | a finding on that file's licence first | every lamp casts a shadow |
 
 ## 1. What the renderer has, and what it lacks (read from the code, 2026-11-12)
@@ -155,18 +160,20 @@ four corrections (marked).
 | Anti-aliasing | **none** (temporal anti-aliasing built 2026-11-13, rung 1a: section 12): no MSAA in the 3D world, no TAA, no FXAA or SMAA, no motion vectors, no render scale | every world pipeline `sample_count: 1`; `billboard_bake.rs`: "this engine has no MSAA anywhere"; only the Settings model preview (`gui/model_view/gpu.rs`) multisamples |
 | Temporal history | clouds only, and indexed by direction, not screen | `45-cloud-temporal.wgsl`: "No previous view-proj plumbing, no disocclusion vectors" |
 | Indirect specular (reflections) | **none anywhere except the water** (correction: not only indoors) | `80-fragment-shared.wgsl`: `ambient = albedo * indirect * ao`, diffuse only; outdoors a metal or a wet surface reflects no sky; room probes carry irradiance only (`room_probes.rs`); the water samples the sky table itself |
-| Material lobes | one GGX lobe plus foliage transmission and the hair's Marschner lobes; no subsurface, sheen, clearcoat or anisotropy | `50-brdf.wgsl`; grep finds none of them |
+| Material lobes | one GGX lobe, foliage transmission, the hair's Marschner lobes, and since 2026-12-23 soft skin, cloth sheen and a clear coat; no anisotropy | `50-brdf.wgsl`, [surface-finishes.md](surface-finishes.md) |
 | Material textures | the ground (colour and normal layers), garments and hair (colour and normal packed side by side); most surfaces are procedural types with one albedo slot | `00-bindings-vertex.wgsl`, `materials.rs` |
-| Decals | none | grep |
-| Light units | intensity is a multiplier; `light_types.ron` carries electrical `watts` but light is `intensity: 9.0` beside them; colour is RGB, not a temperature | `light.rs` ("Brightness multiplier"), `data/lighting/light_types.ron` |
-| Exposure | **fixed constants per shader** (correction: there is no exposure control or eye adaptation) | `30-atmosphere.wgsl` `ATMO_EXPOSURE: f32 = 4.0`, `20-surface-detail.wgsl` `WATER_SKY_LUT_EXPOSURE: f32 = 15.0` |
+| Decals | `renderer/surface_marks.rs`, `87-marks.wgsl` | [surface-marks.md](surface-marks.md) |
+| Light units | real since 2026-12-22: lamps in lumens, the Sun in lux; colour is RGB, not a temperature | `light.rs` (`units`), `data/lighting/light_types.ron` |
+| Exposure | from the picture itself, by a histogram, since 2026-12-22 (until then fixed constants per shader) | `exposure.rs`, `data/lighting/exposure.ron` |
+| White | from the light where the eye is, part of the way, since 2026-12-23 (until then every light kept its full colour) | `eye_white.rs`, the same file |
+| Colour by night | fades below 5 nits and is gone at 0.005, since 2026-12-23 | `eye_night.rs`, the same file |
 | Tonemap | once, in the present pass; the scene target holds light (built 2026-12-22; until then each shader tone-mapped its own output) | `pbr/07-tone-curve.wgsl`, `present.wgsl` |
-| Bloom | **built but dormant** (correction: the audit listed it as present) | `performance.rs`: "DORMANT: nothing calls `apply` today" |
-| HDR display output | none: the swapchain is the first sRGB format offered | `renderer/mod.rs` `surface_caps ... find(\|f\| f.is_srgb())` |
-| Parallax, displacement | none; the ground textures derive a height for blending only | `ground_textures.rs` `derive_height` |
-| Depth of field, motion blur | none | grep |
-| Eyes, teeth, tongue | the generated eyes stay; MakeHuman's eye meshes, teeth and tongue are "converted nowhere yet" | character-animation.md, known limits |
-| Ambient occlusion | **covers the celestial layer only** (correction): SSAO multiplies the colour target before the scene pass, so the homes, furniture and people drawn after it get none; materials carry an albedo-based occlusion | `ssao.rs` header; frame order in `lib.rs` (atlas, celestial, god rays, SSAO, scene, transparent, overlay, lines, particles, present) |
+| Bloom | built 2026-12-22 (the first version was never applied) | `bloom.rs`, `data/lighting/bloom.ron` |
+| HDR display output | on a display in HDR, light up to its own brightest (2026-12-23, [hdr-display.md](hdr-display.md)); elsewhere the first sRGB format offered | `hdr_display.rs`, `data/lighting/hdr_display.ron` |
+| Parallax, displacement | parallax with its own shade within 15 m (2026-12-23, [surface-relief.md](surface-relief.md)); no displacement | `89-surface-relief.wgsl`, `surface_relief.rs` |
+| Depth of field, motion blur | both, off by default, and photo mode (2026-12-23, [camera-blur.md](camera-blur.md)) | `camera_blur.rs`, `photo_mode.rs` |
+| Eyes, teeth, tongue | the generated eyeballs, drawn by the shader with an iris behind a cornea; teeth and tongue are "converted nowhere yet" | [surface-finishes.md](surface-finishes.md); character-animation.md, known limits |
+| Ambient occlusion | the near shade (2026-12-23), over everything that is not see-through; it dims a pixel's light from everywhere and its strongest lamp's by their own shares; materials carry an albedo-based occlusion | `near_shade.rs`, [near-shade.md](near-shade.md) |
 | Present | sun shadows with cascades, room light shadows (rung 1), light shafts, room GI rung 1, atmosphere, clouds, ocean, particles, the float scene target with one dither | the plans above |
 
 ### The constraints every rung lives in
@@ -339,9 +346,15 @@ bound it from above.
 
 - **Temporal** (Full, the default): TAA with motion vectors and sharpening; hair in one pass with
   hashed alpha; the render scale offered.
-- **Edges only** (Simplified): SMAA 1x (Jimenez et al. 2012, "SMAA: Enhanced Subpixel Morphological
-  Antialiasing", Eurographics), no history, so no ghosting and no softness; edges smooth, but thin
-  hair, grass and highlights still shimmer, and the hair keeps its two passes.
+- **Edges only** (Simplified): no history, so no ghosting and no softness; edges smooth, but thin
+  hair, grass and highlights still shimmer, and the hair keeps its two passes. **Built 2026-12-23**
+  (`edges_only.rs`, `edges_only.wgsl`) after Reshetov 2009 ("Morphological Antialiasing", HPG) and Jimenez
+  et al. 2012 ("SMAA: Enhanced Subpixel Morphological Antialiasing", Eurographics): the contrast test, the
+  corners kept, one of the two ways blended. The share of each pixel is worked out exactly where SMAA looks
+  it up in two pictures, so nothing is copied from it. Its diagonal shapes are not there: a line at 45
+  degrees is right as it is, one near it keeps a little of its steps. It takes Temporal's place in the frame,
+  12 bytes a pixel (44 MB at 2560 x 1440) and gives back Temporal's 59. It costs 0.39 ms on the RTX 4070 at 2560 x 1440 (`gpu.edges_only`), as much as
+  Temporal's `gpu.taa`.
 - **Off**: as today. Low impact (`HUMANITY_LOW_IMPACT`) keeps Temporal: it is cheap and the rigs need
   their pictures to match the player's.
 
@@ -359,8 +372,8 @@ checklist, step 2; the ratchet fails on an id nothing records).
   "gpu.celestial"])` for the motion vectors, `Memory(["taa.history"])`.
 - **Sharpening** (a slider, shown under Temporal): "Restores the crispness the blending softens; too
   much draws bright edges." `Gpu(["gpu.taa"])` (it runs inside the resolve).
-- **Render scale**, levels as data (`data/gui/render_scale_levels.json`: Native, Quality 67%,
-  Balanced 59%, Performance 50%): each level's line names the pixels it renders and the size it is
+- **Render scale** (**built 2026-12-23**, [render-scale.md](render-scale.md)), levels as data
+  (`data/lighting/render_scale.ron`: Native, Quality 67%, Balanced 59%, Performance 50%): each level's line names the pixels it renders and the size it is
   shown at ("renders 1707 x 960, shown at 2560 x 1440"), computed from the window; the measured line
   shows the scene and surface passes at the current level, so picking each and reading the line
   compares them. A level that would render under 720 lines says it is blurry rather than hiding it.
@@ -496,6 +509,9 @@ and water.
 
 ## 5. Skin, cloth, clearcoat, eyes and teeth (third)
 
+**Built 2026-12-23** as [surface-finishes.md](surface-finishes.md) says: the pre-integrated form for everyone, with an
+on and off in Settings. Left of this section: screen-space scattering, anisotropy, teeth and tongue.
+
 ### 5.1 The 2030 technique
 
 - **Skin**: screen-space subsurface scattering with a measured diffusion profile, separable (Jimenez
@@ -590,44 +606,25 @@ since 2026-12-22 (hdr-scene-target.md section 8).
   downsample and a tent upsample (Jimenez 2014, "Next Generation Post Processing in Call of Duty:
   Advanced Warfare", SIGGRAPH Advances), weak by default: it is the glow a real lens and eye give
   bright things, not a filter.
-- **How it fits**: `bloom.rs` exists, wired for timing (`gpu.bloom`), dormant since its threshold-and-
-  Gaussian form was switched off. It is rebuilt in this form after the one tonemap and runs before the
-  present.
+- **Built 2026-12-23**: `bloom.rs` and `bloom.wgsl`, a compute pass over the finished light just before
+  the present, which mixes it in. No threshold: every pixel gives the same share away, so an evenly lit
+  wall is unchanged. Its share, spread and ceiling are `data/lighting/bloom.ron`, read again when saved.
 - **Cost**: 0.2 to 0.4 ms (4070), 0.3 to 0.6 ms (RX 580); about 10 and 6 MB.
 - **Settings > Image > Glow around bright lights** (Off, a strength slider): measured `Gpu(["gpu.bloom"])`.
 
 ### 6.3 HDR display output
 
-- **The technique**: a 16-bit float swapchain in scRGB on Windows (linear, sRGB primaries, 1.0 = 80
-  nits), the scene tonemapped toward the display's own peak brightness (ITU-R BT.2390's EETF or a
-  hue-preserving curve) instead of toward 1.0, and the interface drawn at the person's SDR reference
-  white (Fry 2017, "High Dynamic Range Color Grading and Display in Frostbite", GDC).
-- **How it fits**: wgpu's DirectX 12 surface offers `Rgba16Float` (it did in wgpu 24 when this was
-  written, and still does in wgpu 30), and Microsoft's documentation
-  (updated 2025-09-19) says a float swap chain is "treated as if it uses the
-  DXGI_COLOR_SPACE_RGB_FULL_G10_NONE_P709 color space", that is scRGB, so no colour-space call is
-  needed. wgpu 30 (since 2026-12-07) also makes the colour space explicit: each surface format lists
-  its colour spaces, `Rgba16Float` with `SurfaceColorSpaces::EXTENDED_SRGB_LINEAR` (scRGB) and
-  `Rgb10a2Unorm` with `BT2100_PQ` (HDR10), and `SurfaceConfiguration::color_space` picks one, which
-  wgpu applies with `SetColorSpace1` (wgpu-hal 30.0.2 `dx12/adapter.rs`). Whether the display is in
-  HDR is not in wgpu 30 (that source calls the display-HDR query "upcoming", wgpu issue #9739), so
-  the display's peak and its HDR state still come from Windows (`IDXGIOutput6::GetDesc1`), the SDR
-  white from `QueryDisplayConfig` ("SDR reference white levels are typically set to around 200 nits",
-  the same page). The present pass does the HDR tonemap; egui draws into its own 8-bit target that the
-  present composites at the SDR white, because egui draws after the present today and would otherwise
-  be written as 80-nit scRGB.
-- **Cost**: the present about 0.05 ms more; the float swapchain about 30 to 45 MB more at 2560 x 1440.
-- **Settings > Image > HDR display** (Off, Automatic; with peak brightness and interface brightness
-  sliders read from Windows): "Uses your display's full brightness range: the sun and lamps can be
-  truly bright while dark corners keep their detail. Needs an HDR display with HDR turned on in
-  Windows." `Memory(["swapchain"])`, `Gpu(["gpu.present"])`.
-- **Hardware notice**: an HDR10 display with Windows HDR on, and (Microsoft's list) "AMD Radeon RX 400
-  series (Polaris), or newer" or an NVIDIA GeForce 10 series or newer, so the RX 580 qualifies. Where
-  Windows reports SDR, the control is greyed with the reason: "Your display, or Windows, is in
-  standard range now. Turn on HDR in Windows' display settings if your display supports it." Never a
-  silent failure.
+**Built 2026-12-23**: [hdr-display.md](hdr-display.md). The plan was a float swapchain in scRGB, the scene shown
+toward the display's own brightest instead of toward 1.0, and the interface at the person's own white (Fry 2017, "High
+Dynamic Range Color Grading and Display in Frostbite", GDC), and that is what was built. Two things came out simpler
+than planned: wgpu 30 itself says whether the display is in HDR, its brightest and its white
+(`Surface::display_hdr_info`), so there is no Windows code of ours; and the ordinary picture is still made beside it,
+so screenshots and recordings did not have to change. It has not been seen on an HDR display yet.
 
 ## 7. Decals
+
+Built 2026-12-23 another way than planned below ([surface-marks.md](surface-marks.md)): the shapes are worked
+out instead of read from an atlas, and found through a hashed grid of the world instead of the light tiles.
 
 - **The 2030 technique**: **clustered decals** evaluated in the forward pass before lighting, binned in
   the same grid as the lights, from one atlas (Persson 2013, "Practical Clustered Shading",
@@ -650,6 +647,8 @@ since 2026-12-22 (hdr-scene-target.md section 8).
 
 ## 8. Surface relief: parallax and displacement
 
+**Built 2026-12-23** but for displacement: [surface-relief.md](surface-relief.md) says how, on what and how deep.
+
 - **The 2030 technique**: virtualized geometry with real displacement for relief you can see the
   silhouette of (Karis, Stubbe and Wihlidal 2021, "Nanite: A Deep Dive", SIGGRAPH Advances; Unreal 5.3's
   displaced Nanite), and parallax occlusion mapping with self-shadowing for the sub-centimetre relief
@@ -669,6 +668,9 @@ since 2026-12-22 (hdr-scene-target.md section 8).
 - **Hardware**: none past core.
 
 ## 9. Depth of field and motion blur
+
+Built 2026-12-23: [camera-blur.md](camera-blur.md) says how it works now. Below is the plan it was built from; the
+timers are `gpu.depth_of_field` and `gpu.motion_blur`.
 
 - **The technique**: both from Jimenez 2014 (the Call of Duty post-processing talk): a scatter-as-gather
   bokeh depth of field at half resolution, and per-object motion blur reconstructed from the motion
@@ -691,19 +693,18 @@ since 2026-12-22 (hdr-scene-target.md section 8).
 
 ## 10. Smaller gaps found on the way
 
-- **Ambient occlusion for the scene layer.** Ground-truth ambient occlusion (Jimenez et al. 2016, the
-  same course as 4.1) computed from the depth before the scene is shaded (the local shadow plan's
-  rung 1b pre-pass), applied to the indirect light only, with specular occlusion from the same
-  horizons; it replaces today's SSAO, which shades only the celestial layer and darkens direct light
-  too. It can ride a channel of rung 1b's shadow mask, so it needs no binding.
-- **Volumetric fog for room lights and smoke**: froxel-based scattering (Wronski 2014, "Volumetric Fog",
+- **Ambient occlusion for the scene layer** (built 2026-12-23, [near-shade.md](near-shade.md)): it needed no pass
+  before the shading, for each surface writes down how much of its light came from everywhere. Still to come:
+  the same answer for the mirrored light (specular occlusion).
+- **Volumetric fog for room lights and smoke** (built 2026-12-23, [lit-air.md](lit-air.md)): froxel-based scattering (Wronski 2014, "Volumetric Fog",
   SIGGRAPH Advances; Hillaire 2015, "Physically Based and Unified Volumetric Rendering in Frostbite"),
   so lamps in dusty air and the fire props' smoke catch light; it needs temporal history, so after
   section 3. The fire props design (fire-props-and-combustion.md) sets the smoke's own budget.
-- **Order-independent transparency** for glass behind glass, particles and the hair fringe in the
-  Off mode: weighted blended OIT (McGuire and Bavoil 2013, JCGT 2(2)).
-- **Colour grading** as a look-up table in the one tonemap (hdr-scene-target.md increment 5), so a
-  grade is data and the HDR output grades the same way.
+- **Glass behind glass** (built 2026-12-23, [see-through-order.md](see-through-order.md)): every see-through thing
+  is drawn farthest first, pane by pane, where the plan was an order-free blend (McGuire and Bavoil 2013, JCGT 2(2)),
+  which averages colours and so loses a clear pane's one bright glint.
+- **Colour grading** (built 2026-12-23, [picture-looks.md](picture-looks.md)): sums on the light just before the one
+  tone curve rather than a look-up table, so a look is four numbers in a text file and the HDR output will show the same.
 
 ## 11. Budgets together (estimates)
 
@@ -758,7 +759,7 @@ same-boot A/B, adds its Settings row with its cost line, and ships its red-twin 
   a parked room 4 pixels of false motion, caught in the Dev page's motion view); wind-moved vegetation evaluates the wind at the
   previous clock as well (`wind_displace`, moved out of `vs_main`); the ocean its displacement at the
   previous clock (the depth-writing water PSO); an object that moved its previous model matrix
-  (`MotionBook`: kept by mesh for meshes drawn once a frame, which includes every near body's region
+  (`MotionBook`: kept for each thing drawn, by its mesh and where it stood, which includes every near body's region
   meshes, so a person's walk is in it). BODIES, all drawn tiers: a PREVIOUS PALETTE (`skin_upload_prev`)
   holds each person's rows from the last frame, found by their key, their placement carried into this
   frame's render space; the near tier's compute pass skins every vertex by it as well into a last-frame
@@ -913,7 +914,7 @@ needs the models to fade out over the same distance band). And 1c, "Edges only".
    4d. Eyes, teeth and tongue converted, with the eye shading and the occlusion shell.
 5. **Light and image** (section 6), after hdr-scene-target.md's increments 5 and 6.
    5a. Photometric units and the physical camera with eye adaptation; the one re-tune.
-   5b. Bloom rebuilt.
+   5b. Bloom rebuilt. **Built 2026-12-23.**
    5c. HDR display output.
 6. **Decals** (section 7): clustered decals and their data; then the systems that place them.
 7. **Surface relief** (section 8): parallax on the near ground, then on textured home materials, then

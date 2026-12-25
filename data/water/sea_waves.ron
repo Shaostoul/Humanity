@@ -1,0 +1,23 @@
+// HumanityOS THE SEA'S WAVES, where Settings > Graphics > Real waves is on (docs/design/sea-waves.md). Read by
+// crates/humanity-terrain/src/sea_waves.rs; a running game reads it again when it is saved.
+(
+    // How far the wind has blown over water before it reaches you, kilometres: the farther, the higher and longer the
+    // waves it raises, up to the highest that wind can raise anywhere.
+    fetch_km: 300.0,
+    // How much water moves sideways as well as up and down: 0 round hills, 1 the sharp crests of real water.
+    sideways: 1.0,
+    // Waves from storms far away: how high (the third highest, metres), how many seconds from one to the next, and
+    // the way they travel, degrees from north towards east. An estimate of a quiet day on an open coast.
+    swell: (height_m: 0.5, period_s: 10.0, toward_deg: 80.0),
+    // The four sizes of water the waves are worked out on, each repeating after `every_m` metres; it carries the waves
+    // from `shortest_m` long up to the next one's shortest. The four lengths have no common divisor, so the sea as a
+    // whole never repeats. Always four.
+    sizes: (
+        (every_m: 1543.0, shortest_m: 60.0),
+        (every_m: 311.0, shortest_m: 12.0),
+        (every_m: 61.0, shortest_m: 2.4),
+        (every_m: 13.0, shortest_m: 0.16),
+    ),
+    // How many seconds foam stays after a wave has broken.
+    foam_s: 4.0,
+)

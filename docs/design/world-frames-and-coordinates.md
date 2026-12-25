@@ -17,7 +17,8 @@ floating-origin rebase of the camera**: section 6. The container model of
 **Checked against the code 2026-12-18:** the ship's files. The hand-made seed ship (`data/blueprints/ship_structure.ron` (removed)) and its hull wrap are gone; the ship is generated from `data/ship/` at every load ([ship-generator.md](ship-generator.md)).
 
 **Data:** `data/stations/home.ron`, `data/star_systems/sol.json`, `data/planets/<id>.ron`,
-`data/ship/drums.ron` (the ship frame: its `home_at`). **Related:** [docs/ai/renderer.md](../ai/renderer.md)
+`data/ship/drums.ron` (which ship stands in the world). The ship frame is the ring's floor laid flat from plot
+p1's corner, and is drawn as the ring it is ([ship-generator.md](ship-generator.md) section 11). **Related:** [docs/ai/renderer.md](../ai/renderer.md)
 ("f32 at planet scale", the worked example), [home-and-ship-structure.md](home-and-ship-structure.md),
 [world-load-sequence.md](world-load-sequence.md), [leaving-the-ship.md](leaving-the-ship.md),
 [universe-scale.md](universe-scale.md), [gravity-and-movement.md](gravity-and-movement.md).
@@ -259,8 +260,8 @@ direction since v0.1012, because an f32 unit vector quantizes ground position at
   gizmos) shifted by `station_off`, with the camera's projection (reverse-Z, `renderer/camera.rs`). It
   loads the colour the celestial pass left and clears depth.
 - **Shader anchors** keep sub-metre detail on a planet: `frame_lock::ground_anchor` sends the camera's
-  planet-frame position modulo 64 m, and `ocean_anchor256` modulo the ocean's tile
-  (`ocean_fft::FFT_B_ANCHOR_MOD_M`), so a shader works in small numbers and an anchor re-snap shifts
+  planet-frame position modulo 64 m, and `camera.waves` its place in each of the real waves' four
+  squares (`SeaWaves::rows`), so a shader works in small numbers and an anchor re-snap shifts
   every pattern by whole periods.
 - **Temporal anti-aliasing** re-expresses last frame's matrices in this frame's render space:
   `taa_begin_frame(&camera, station_off)` aboard, `taa_note_body(render_off, rot)` for the body a
@@ -284,7 +285,7 @@ restored riding.
   the home stands now (`home_plot::carry_saved_pieces`).
 - **Co-presence** positions are f32 ship metres. The game joins a shared world only while aboard, never
   from a planet or dev travel, "where its camera is not in ship metres" (`home_plot.rs` module docs).
-- A **guest's home put away** stands at (-1000, -200, 0) ship metres, "inside the 2 km where f32 still
+- A **guest's home put away** stands at (-1500, -200, 0) ship metres, "inside the 2 km where f32 still
   resolves a tenth of a millimetre" (`ship_structure.rs`, `HOME_AWAY_ORIGIN`).
 - Proximity systems read a **home-local camera**, `camera.position - station_off`, from the data store
   key `camera_position` (`frame_look_env.rs`).

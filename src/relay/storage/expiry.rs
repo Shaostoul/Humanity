@@ -3,8 +3,8 @@
 //! the erased-accounts cull was wired into two places by hand, nothing showed the wiring, and
 //! a settings change culled nothing until the next six-hour pass):
 //!   - sealed DM envelopes past `dm_mailbox_ttl_days` (storage/dms.rs);
-//!   - public messages past `message_retention_days` (0 = keep forever; pins always kept;
-//!     storage/channels.rs);
+//!   - public messages past `message_retention_days` (one year unless the owner says otherwise,
+//!     BUG-469; 0 = keep forever; pins and #announcements always kept; storage/channels.rs);
 //!   - erased accounts past their window or over the cap (storage/erased_accounts.rs);
 //!   - reports decided more than 90 days ago (storage/reports.rs; open reports are kept);
 //!   - the name, contact and statement of copyright reports decided more than 90 days ago,

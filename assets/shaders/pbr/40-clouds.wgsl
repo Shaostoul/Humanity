@@ -1678,10 +1678,9 @@ fn cloud_layer_flat_profile(
     // (position - center), not the interpolated mesh normal, so the level-3
     // icosphere facets never show in the shading.
     let n = normalize(world_position - center);
-    let sun = normalize(camera.sun_direction.xyz);
+    let sun = layer_sun_dir();
     let ndl = dot(n, sun);
-    // Soft terminator; the night side fades to near-black (clouds are lit by
-    // the sun alone -- moonlight/city glow are future increments).
+    // Soft terminator: the side turned from the light fades to near-black.
     let day = smoothstep(-0.05, 0.3, ndl);
 
     // Cheap self-shadow from the COLUMN: the pooled column Tp a short
@@ -1714,7 +1713,7 @@ fn cloud_layer_flat_profile(
     let lit = clamp(ndl, 0.0, 1.0);
     var radiance = material.base_color.rgb
         * (sun_energy * (CLOUD_AMBIENT + lit * shade) * day
-            + vec3<f32>(CLOUD_NIGHT_FLOOR));
+            + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
     radiance = radiance + sun_energy * silver;
 
     // Limb fade: near the disc edge the shell is seen almost edge-on and
@@ -1726,7 +1725,7 @@ fn cloud_layer_flat_profile(
     // The element law already IS the density ramp: alpha is the real
     // transmittance loss, so dense columns approach opaque and thin cloud
     // stays translucent without the old field's re-shaping.
-    return vec4<f32>(light_out(radiance), alpha * limb * low_haze * 0.97);
+    return vec4<f32>(light_seen(radiance), alpha * limb * low_haze * 0.97);
 }
 
 fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> {
@@ -1809,10 +1808,9 @@ fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> 
     // (position - center), not the interpolated mesh normal, so the level-3
     // icosphere facets never show in the shading.
     let n = normalize(world_position - center);
-    let sun = normalize(camera.sun_direction.xyz);
+    let sun = layer_sun_dir();
     let ndl = dot(n, sun);
-    // Soft terminator; the night side fades to near-black (clouds are lit by
-    // the sun alone -- moonlight/city glow are future increments).
+    // Soft terminator: the side turned from the light fades to near-black.
     let day = smoothstep(-0.05, 0.3, ndl);
 
     // Cheap self-shadow: re-sample the field a short great-circle step
@@ -1845,7 +1843,7 @@ fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> 
     let lit = clamp(ndl, 0.0, 1.0);
     var radiance = material.base_color.rgb
         * (sun_energy * (CLOUD_AMBIENT + lit * shade) * day
-            + vec3<f32>(CLOUD_NIGHT_FLOOR));
+            + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
     radiance = radiance + sun_energy * silver;
 
     // Density ramp (2026-07-11 orbital field test): `body` saturates within
@@ -1865,7 +1863,7 @@ fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> 
     // Dense cores approach opaque (a real deck from orbit hides the ground);
     // thin cloud keeps the CLOUD_MAX_ALPHA cap.
     let cap = mix(CLOUD_MAX_ALPHA, 0.97, t_core);
-    return vec4<f32>(light_out(radiance), body * density * limb * low_haze * cap);
+    return vec4<f32>(light_seen(radiance), body * density * limb * low_haze * cap);
 }
 
 // Increment-2 raymarch: real thickness, parallax, and volumetric
@@ -1964,7 +1962,7 @@ fn cloud_layer_march(world_position: vec3<f32>, front_facing: bool) -> vec4<f32>
         return vec4<f32>(0.0);
     }
 
-    let sun = normalize(camera.sun_direction.xyz);
+    let sun = layer_sun_dir();
     let sun_local = normalize((inv_model * vec4<f32>(sun, 0.0)).xyz);
     let sun_energy = layer_sun_energy();
 
@@ -2004,7 +2002,7 @@ fn cloud_layer_march(world_position: vec3<f32>, front_facing: bool) -> vec4<f32>
         let grad = mix(CLOUD_BASE_DARKEN, 1.0, u_h);
         let c_i = material.base_color.rgb
             * (sun_energy * (CLOUD_AMBIENT + lit * shade * grad) * day
-                + vec3<f32>(CLOUD_NIGHT_FLOOR));
+                + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
         acc = acc + c_i * (trans * a_i);
         acc_w = acc_w + trans * a_i;
         trans = trans * (1.0 - a_i);
@@ -2033,7 +2031,7 @@ fn cloud_layer_march(world_position: vec3<f32>, front_facing: bool) -> vec4<f32>
     let mu = clamp(abs(dot(rd_w, n_frag)), 0.0, 1.0);
     let limb = mix(0.55, 1.0, smoothstep(0.0, 0.35, mu));
     let low_haze = cloud_low_cam_haze(world_position, cam_inside, center, shell_r);
-    return vec4<f32>(light_out(radiance), body_total * limb * low_haze * CLOUD_MAX_ALPHA);
+    return vec4<f32>(light_seen(radiance), body_total * limb * low_haze * CLOUD_MAX_ALPHA);
 }
 
 // ── Increment-3 volumetric helpers (Rust mirrors: renderer::clouds) ──
@@ -4757,6 +4755,14 @@ struct FrShadeIn {
     dirp: vec3<f32>,    // the sample's sphere normal
     sun_energy: vec3<f32>,
 };
+// The colour of the sky's light on a cloud's shaded side, its brightest channel 1, from the sky's light
+// on level ground (sky_level, 08-sky-light.wgsl): orange at dusk, blue by day. Where the camera has no
+// sky over it (from orbit) it is a clear day's. Rust twin: clouds::cloud_sky_hue.
+const CLOUD_SKY_HUE: vec3<f32> = vec3<f32>(0.73, 0.86, 1.0);
+fn cloud_sky_hue(level: vec3<f32>) -> vec3<f32> {
+    let l = level + CLOUD_SKY_HUE * 1.0e-9;
+    return l / max(l.x, max(l.y, l.z));
+}
 struct FrShade {
     c: vec3<f32>,       // the sample's radiance (before the trans * a_i weight)
     sun_l: f32,         // luminance of the direct term (map_diag sun channel)
@@ -4841,19 +4847,12 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // undersides warm-grey from ground bounce. The old scalar amb
     // multiplied the sun's own colour, so shadow and light differed
     // only in brightness. The sky term now takes its HUE from the
-    // aerial sky colour (light2_cone_inner.yzw - the same
-    // transmittance-tinted, weather-tinted, day-faded sky the haze
-    // uses, so dusk ambient goes orange and night goes dark for
-    // free); the ground bounce keeps a fixed warm hue. Magnitudes
+    // sky's own light (sky_level, 08-sky-light.wgsl), so dusk ambient
+    // goes orange; the ground bounce keeps a fixed warm hue. Magnitudes
     // are hue-normalized so overall energy matches the old scalar.
     let amb_h = mix(CLOUD_AMB_BASE, CLOUD_AMB_TOP, a.h)
         * (0.25 + 0.75 / (1.0 + 0.10 * tau_vert));
-    let sky_aer = vec3<f32>(
-        camera.light2_cone_inner.y,
-        camera.light2_cone_inner.z,
-        camera.light2_cone_inner.w,
-    );
-    let sky_peak = max(max(sky_aer.x, sky_aer.y), max(sky_aer.z, 1.0e-4));
+    let sky_light = sky_level();
     // 12f ground bounce: bounce is ground albedo times the DOWNWELLING
     // irradiance at the surface, which IS the cloud's own diffuse
     // transmittance - a fixed warm 0.05 was 57-63% of the base
@@ -4871,7 +4870,7 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     // Increment A4: blue is a 150-300 m surface phenomenon; deep interior
     // is achromatic and lit by the solar diffuse field (e_ms), so the sky
     // and bounce ambient fade with burial.
-    let sky_hue = mix(mix(vec3<f32>(1.0), sky_aer / sky_peak, 0.55), vec3<f32>(1.0), prof);
+    let sky_hue = mix(mix(vec3<f32>(1.0), cloud_sky_hue(sky_light), 0.55), vec3<f32>(1.0), prof);
     let amb_col = (sky_hue * amb_h
         + vec3<f32>(0.98, 0.94, 0.88)
             * (CLOUD_AMB_BOUNCE * (1.0 - a.h) * bounce_t)) * (1.0 - prof);
@@ -4978,12 +4977,15 @@ fn cloud_fr_shade(a: FrShadeIn) -> FrShade {
     let pouch_amb = mix(1.0, a.pouch_shade, 0.35 * relief_w);
     let cav_amb = (1.0 - CLOUD_PUFF_AO * a.cav_dc * 0.35 * relief_w);
     let ao_amb = cav_amb * crown_amb * pouch_amb;
-    let sun_lum = dot(a.sun_energy, vec3<f32>(0.2126, 0.7152, 0.0722));
+    // With the Sun down at the camera the sky still lights a cloud: its top shows at least what a
+    // white level surface does under that sky (2026-12-22, BUG-141).
+    let lum_sky = dot(sky_light, vec3<f32>(0.2126, 0.7152, 0.0722)) / CLOUD_AMB_TOP;
+    let sun_lum = max(dot(a.sun_energy, vec3<f32>(0.2126, 0.7152, 0.0722)) * a.day, lum_sky);
 
     let c_i = material.base_color.rgb
         * (a.sun_energy * (direct_lit * a.day)
-            + amb_col * (sun_lum * ao_amb * a.day)
-            + vec3<f32>(CLOUD_NIGHT_FLOOR));
+            + amb_col * (sun_lum * ao_amb)
+            + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
     // Rosette-bisect channels (v0.1249): the direct and ambient
     // luminances, weighted by the caller exactly as the colour is.
     let lum_w = vec3<f32>(0.2126, 0.7152, 0.0722);
@@ -5325,7 +5327,7 @@ fn cloud_march_core(
         return vec4<f32>(0.0);
     }
 
-    let sun = normalize(camera.sun_direction.xyz);
+    let sun = layer_sun_dir();
     let sun_local = normalize((inv_model * vec4<f32>(sun, 0.0)).xyz);
     let sun_energy = layer_sun_energy();
 
@@ -6464,6 +6466,6 @@ fn cloud_march_core(
     // store the un-limbed march so the composite can apply the CURRENT
     // fragment's grazing angle.)
     let a_body = body_total * CLOUD_HI_MAX_ALPHA;
-    return vec4<f32>(light_out(radiance), clamp(1.0 - (1.0 - a_body) * t_aer, 0.0, 1.0));
+    return vec4<f32>(light_seen(radiance), clamp(1.0 - (1.0 - a_body) * t_aer, 0.0, 1.0));
 }
 

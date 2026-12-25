@@ -49,7 +49,7 @@ pub(crate) fn map_cuts(g: &GuiState) -> Cuts {
 }
 
 /// The home's shell for the Maps page's level (`levels::level_meshes`), None for the whole ship.
-pub(crate) fn map_level_meshes(g: &GuiState) -> Option<humanity_ship::fibonacci::HomesteadMeshes> {
+pub(crate) fn map_level_meshes(g: &GuiState) -> Option<humanity_ship::ship_structure::ShipMeshes> {
     let level = map_level(g)?;
     levels::level_meshes(g.build.ship_structure.as_ref()?, &level)
 }
@@ -60,7 +60,7 @@ pub(crate) fn map_level_meshes(g: &GuiState) -> Option<humanity_ship::fibonacci:
 /// None when no level is shown: the frame's lists as they are.
 pub(crate) fn inside_lists(state: &EngineState, opaque: &[RenderObject], transparent: &[RenderObject], overlay: &[RenderObject]) -> Option<[Vec<RenderObject>; 3]> {
     crate::gui::pages::maps::ship_view::shown_level(&state.gui_state.tools.maps)?;
-    let lid: Vec<usize> = [state.homestead_ceiling, state.homestead_ceiling_opaque, state.homestead_roof_frame].into_iter().flatten().map(|(m, _)| m).collect();
+    let lid: Vec<usize> = state.shells.iter().flatten().filter(|p| p.of_a_roof()).map(|p| p.slot.0).collect();
     let cut = &state.home_draw.cut;
     let keep = |o: &&RenderObject| !lid.contains(&o.mesh) && (o.position == glam::Vec3::ZERO || !cut.hides(o.position));
     let take = |list: &[RenderObject]| list.iter().filter(keep).cloned().collect::<Vec<_>>();

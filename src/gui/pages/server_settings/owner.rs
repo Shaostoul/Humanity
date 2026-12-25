@@ -20,6 +20,7 @@
 
 use egui::RichText;
 
+use crate::engine::member_rows;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::hint::Hint;
 use crate::gui::{widgets, GuiState};
@@ -209,24 +210,20 @@ fn draw_picker(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             .hint_text(t("owner.find")),
     )
     .hint("owner.find_hint");
-    let needle = state.chat.reports.owner.search.trim().to_lowercase();
-    let members: Vec<(String, String)> = state
-        .chat.chat_users
-        .iter()
-        .filter(|u| u.public_key != state.profile.profile_public_key && !u.public_key.is_empty())
-        .filter(|u| needle.is_empty() || u.name.to_lowercase().contains(&needle))
-        .take(PICK_ROWS)
-        .map(|u| (u.public_key.clone(), u.name.clone()))
-        .collect();
+    let search = state.chat.reports.owner.search.clone();
+    member_rows::shows(state, &search);
+    let me = member_rows::id_of(&state.profile.profile_public_key);
+    let members: Vec<member_rows::Row> = member_rows::listed(state, &search).into_iter().filter(|m| m.id != me).take(PICK_ROWS).collect();
     if members.is_empty() {
         widgets::body_hint(ui, theme, t("owner.no_members"));
     }
     let picked = state.chat.reports.owner.picked.as_ref().map(|(k, _)| k.clone());
     ui.horizontal_wrapped(|ui| {
-        for (key, name) in &members {
-            let shown = crate::net::owner::shown_name(name);
-            if ui.selectable_label(picked.as_deref() == Some(key.as_str()), RichText::new(shown)).hint("owner.pick_hint").clicked() {
-                crate::engine::owner::pick(state, key, name);
+        for member in &members {
+            let shown = crate::net::owner::shown_name(&member.name);
+            let is_picked = picked.as_ref().is_some_and(|key| *key == member.key);
+            if ui.selectable_label(is_picked, RichText::new(shown)).hint("owner.pick_hint").clicked() {
+                member_rows::open(state, member, member_rows::For::Successor);
             }
         }
     });

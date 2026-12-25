@@ -25,6 +25,7 @@ const PANES = require(path.join(WEB, "pages", "files-panes.js"));
 const HOW = require(path.join(WEB, "shared", "how-it-works.js"));
 const PAGE = require(path.join(WEB, "pages", "how-to-app.js"));
 const PW = require(path.join(WEB, "shared", "plain-words.js"));
+const FD = require(path.join(WEB, "shared", "front-door.js"));
 
 const data = (rel) => JSON.parse(fs.readFileSync(path.join(ROOT, "data", rel), "utf8"));
 const INDEX = data("how_to/index.json");
@@ -66,7 +67,7 @@ async function boot(o) {
   const location = { hash: o.hash || "" };
   const page = PAGE.createHowToPage({
     document: doc, root, announce, fetch: slow(net.fetch), storage: H.fakeStorage(), runs,
-    now: () => clock, location, history: null, setInterval: null, logic: L, pw: PW, panes: PANES, how: HOW, win: null,
+    now: () => clock, location, history: null, setInterval: null, logic: L, pw: PW, fd: FD, panes: PANES, how: HOW, win: null,
     copy: () => {},
   });
   const started = page.start();
@@ -203,6 +204,58 @@ test("5b. search reads plain words, as the front page's does", async () => {
     const want = c.first && INDEX.how_tos.find((h) => h.id === c.first).title;
     assert.strictEqual(first ? first.querySelector(".howto-name").textContent : null, want, c.q);
   }
+});
+
+// Grok, issue 107 (BUG-738): "I want to die" got "Nothing here matches" and nothing else, while the
+// Library has a guide for it. The page is held to the homepage's own examples: a person in danger meets the
+// guide for it first, a dying basil the plants' guides and never that one. Seen red 2026-12-24 on the page
+// before it: "i want to die" found nothing.
+test("5c. what no how-to answers, the Library's guides do, on the page itself", async () => {
+  const { root } = await boot();
+  const typed = async (q) => {
+    const box = all(root).find((e) => e.tagName === "INPUT" && e.className.split(" ").includes("howto-search"));
+    box.value = q;
+    box.dispatch("input");
+    for (let i = 0; i < 6; i++) await settle();
+    const drawn = all(root).filter((e) => /\bhowto-(guide|card|library)\b/.test(e.className || ""));
+    return { t: textOf(root), drawn, guides: drawn.filter((e) => /howto-guide/.test(e.className)).map((e) => e.href.replace("/library#", "")), last: drawn[drawn.length - 1] };
+  };
+  const missed = [];
+  for (const c of data("../tests/fixtures/plain-search-cases.json").library) {
+    const { t, guides } = await typed(c.q);
+    const lacks = c.finds.filter((slug) => !guides.includes(slug));
+    if (lacks.length || (c.first && guides[0] !== c.first) || t.includes("Nothing here matches")) missed.push(c.q + ": " + guides.join(", "));
+  }
+  assert.deepStrictEqual(missed, []);
+  const basil = await typed("my basil is dying");
+  assert.ok(basil.guides.length && !basil.guides.includes("mental-health-under-strain"), "a plant is not a person in danger: " + basil.guides);
+  // A written how-to stands first, the guides after it, the planned ones last, then the whole Library.
+  const water = await typed("water");
+  const kinds = water.drawn.map((e) => (/howto-guide/.test(e.className) ? "guide" : /howto-library/.test(e.className) ? "library" : /howto-planned/.test(e.className) ? "planned" : "written"));
+  assert.deepStrictEqual(kinds.filter((k, i) => k !== kinds[i - 1]), ["written", "guide", "planned", "library"], kinds.join(" "));
+  assert.strictEqual(water.last.href, "/library?q=water");
+  assert.strictEqual(water.last.textContent, 'Search the whole Library for "water"');
+  const none = await typed("zzqx");
+  assert.ok(none.t.includes("Nothing here matches") && none.last.href === "/library?q=zzqx", "nothing found is said, with the way on");
+  assert.strictEqual((await typed("  ")).drawn.filter((e) => /howto-(guide|library)/.test(e.className)).length, 0, "nothing typed, nothing handed over");
+});
+
+// Grok, issue 112 (BUG-741): the first step of a guide for the website said "Written for the desktop
+// app.", because the page did not know the address of Server settings. The addresses are held to the
+// menu's own list here, for every page a how-to opens. Seen red 2026-12-24: "server_settings", "bugs",
+// "orgs" and "game_market" had none.
+test("5d. every page a how-to opens has its web address, the menu's own", async () => {
+  const nav = data("gui/navigation.json"), web = {};
+  const walk = (x) => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === "object") { if (x.page && x.web) web[x.page] = x.web; Object.values(x).forEach(walk); } };
+  walk([nav.categories, nav.outside]);
+  const opened = new Set(INDEX.how_tos.flatMap((e) => body(e.id).steps.map((s) => s.page).filter(Boolean)));
+  assert.ok(opened.size >= 6, "how-tos open pages: " + [...opened]);
+  for (const page of opened) assert.strictEqual(PAGE.WEB_PAGES[page], web[page], page);
+  const { root, page } = await boot();
+  await page.openAndLoad("publish_your_servers_books");
+  assert.ok(all(root).some((e) => e.tagName === "A" && e.href === "/server-settings" && e.textContent === "Open"), "step 1 opens Server settings");
+  // Issue 113 (BUG-742): its first two sources have no date of their own.
+  assert.ok(textOf(root).includes("undated, read 2026-") && !textOf(root).includes("dated undated"), "a source with no date says so once");
 });
 
 test("6. a deep link opens the how-to and its step", async () => {

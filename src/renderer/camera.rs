@@ -133,14 +133,14 @@ pub struct CameraUniforms {
     pub light_cone_inner: [[f32; 4]; 8],
     /// x = number of active point lights, yzw = unused.
     pub light_count: [f32; 4],
-    /// Directional sun light: xyz = direction (toward light), w = intensity.
+    /// The leading light, the Sun or by night the Moon: xyz = direction (toward it), w = intensity.
     pub sun_direction: [f32; 4],
-    /// Sun light color: rgb, w = unused.
+    /// Its color through the air: rgb, w = the clouds' clock.
     pub sun_color: [f32; 4],
-    /// Fill light: xyz = direction (toward light), w = intensity.
-    pub fill_direction: [f32; 4],
-    /// Fill light color: rgb, w = unused.
-    pub fill_color: [f32; 4],
+    /// The Sun itself: xyz = direction (toward it), w = 1 while the Moon leads.
+    pub true_sun: [f32; 4],
+    /// The Moon's light above the air while it leads: rgb, w = the sea's state.
+    pub moonlight: [f32; 4],
     /// Ocean disaster events (ABYSSAL adoption rung 2, v0.1239): the analytic
     /// tsunami/rogue/maelstrom/hurricane field uniforms. Rows 0..10 =
     /// ocean_events::OceanEvents::to_uniform_vec4s (4 vortices, 2x2 solitons,
@@ -156,7 +156,8 @@ pub struct CameraUniforms {
     /// target (renderer/taa.rs, 2026-11-13). The camera fills it with `view_proj` (no motion); the
     /// renderer stamps the real one for the main view's colour passes (`Renderer::taa_camera`).
     pub prev_view_proj: [[f32; 4]; 4],
-    /// xy = the jitter in NDC, z = 1 while motion is meaningful, w = last frame's animation clock.
+    /// xy = the jitter in NDC, z = 2 while temporal anti-aliasing runs and 1 while motion is written only for
+    /// motion blur (0: nobody reads it), w = last frame's animation clock.
     pub taa: [f32; 4],
     /// Hashed alpha (renderer roadmap rung 1b, renderer/hashed_alpha.rs): x = the jitter phase (0 to
     /// 7), y = 1 while hashed alpha replaces the hard cutouts and the hair's blended fringe (the main
@@ -164,9 +165,9 @@ pub struct CameraUniforms {
     /// stamps it.
     pub taa_hash: [f32; 4],
     /// THE SUNLINE (ship generator rung 3, 2026-12-19): row 0 = the point of a ring's axis nearest
-    /// the camera, the render frame, w = 1 while the camera is inside a ring of the world ship (0:
-    /// the Sun lights as everywhere else); row 1 = the axis's direction. The shader points the key
-    /// light at each fragment's own up from it (80-fragment-shared.wgsl `key_light_dir`). The camera
+    /// the camera, the render frame, w = 1 while the camera is inside a ring of the world ship; row 1 =
+    /// the axis's direction, w = 1 while the shadow views look along the ring's light. The shader points the key
+    /// light at each fragment's own up from it (80-fragment-shared.wgsl `ring_up`). The camera
     /// fills zeros; `Renderer::lit_uniform` stamps `Renderer::ring_light`.
     pub ring_light: [[f32; 4]; 2],
     /// THE LAMPS' REACH (2026-12-22): one box round every scene light's range (`light::reach_rows`):
@@ -179,6 +180,48 @@ pub struct CameraUniforms {
     /// the axis (0 while there is none); row 1 = from the ground; row 2 = the ring's two ends along
     /// the axis from `ring_light`'s point. The camera fills zeros; `Renderer::lit_uniform` stamps it.
     pub ring_shade: [[f32; 4]; 3],
+    /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and
+    /// engine/zone_view.rs `lamp_rows`): row 0 = colour times strength, w = the reach (0 by day and off
+    /// the ring); row 1 = straight down at the camera, w = the lamps' height; rows 2 to 5 = the lines of
+    /// lamps. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::street_lamps`.
+    pub street_lamps: [[f32; 4]; 6],
+    /// THE ROOF'S FRAME FROM AFAR (ship generator rung 3h, 2026-12-22): what the glass needs to paint the
+    /// world ship's bars where they are too far off to be drawn: engine/zone_view.rs `ship_lines` says
+    /// what each row holds. The camera fills zeros; `Renderer::lit_uniform` stamps `Renderer::ship_lines`.
+    pub ship_lines: [[f32; 4]; 4],
+    /// THE EXPOSURE (2026-12-22, renderer/exposure.rs), from `Camera::exposure`: x = what this frame's
+    /// light is multiplied by before it is written, y = one over it (a colour chosen for the screen
+    /// times this lands as it was chosen), z = the light a glowing material of strength 1 gives, w = the
+    /// most a white surface in full sun is shown at (0: no such limit).
+    pub exposure: [f32; 4],
+    /// WET GROUND AND SNOW on a planet (2026-12-22, engine/frame_ground_cover.rs), from `Camera::cover`:
+    /// row 0 = how wet, how full the hollows, the snow's depth in metres, how hard it rains; row 1 = the eye
+    /// in the planet's frame, every 64 m the same, w = 1 where there is any of it; row 2 = the turn from
+    /// the render frame into that one, a quaternion.
+    pub cover: [[f32; 4]; 3],
+    /// RAISED SURFACES (2026-12-23, renderer/surface_relief.rs), from `Camera::relief`: the steps down into a
+    /// surface, the least of them, the reach in metres, the steps of its shade; then how deep each ground
+    /// material goes, metres.
+    pub relief: [[f32; 4]; 3],
+    /// CLEAR WATER (2026-12-23, renderer/clear_water.rs `SeaHere::rows`): straight up at the camera and how high
+    /// the eye is over the calm sea, metres; then the strength of the net of light on the bottom, the steps of the
+    /// mirrored ray, 1 while there is a sea.
+    pub sea: [[f32; 4]; 2],
+    /// THE SEA'S WAVES (2026-12-23, `humanity_terrain::sea_waves::SeaWaves::rows`): the eye's place in each of the four
+    /// squares of water, the sheet they lie on (row 4's w: 1 while there are waves to read; row 5's: which half of the
+    /// movement layers is this frame's), and how much of the sea's steepness is in waves of each length.
+    pub waves: [[f32; 4]; 8],
+    /// WHOSE LIGHT A PLACE HAS near the world ship (2026-12-23, `ring_shade::RingLights`): row 0 = the key light on
+    /// the other side of a ring's glass from the camera, rgb and how strong; row 1 = the deck's radius (0: no ring
+    /// near), from where to where along the axis its own light is, the hull's radius. The camera fills zeros;
+    /// `Renderer::lit_uniform` stamps it.
+    pub ring_key: [[f32; 4]; 2],
+}
+
+/// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
+pub fn exposure_row(x: f32, sunlit: f32) -> [f32; 4] {
+    let x = if x.is_finite() && x > 0.0 { x } else { 1.0 };
+    [x, 1.0 / x, super::light::GLOW_UNITS, sunlit.max(0.0)]
 }
 
 // ── Camera mode enum ─────────────────────────────────────────
@@ -229,6 +272,57 @@ struct CameraTransition {
     from: CameraSnapshot,
     elapsed: f32,
     duration: f32,
+}
+
+/// A PHOTOGRAPH'S VIEW (2026-12-23, engine/photo_mode.rs): where the picture is taken from and which way it looks,
+/// while the body stays where it stands and looks where it looked (`Camera::position`, `yaw`, `pitch`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PhotoView {
+    /// From `position` to the lens, metres, on render space's axes.
+    pub offset: Vec3,
+    pub yaw: f32,
+    pub pitch: f32,
+    /// The lean to one side, radians.
+    pub roll: f32,
+}
+
+/// The keys and the mouse while photo mode has them: the body gets none of them.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct PhotoKeys {
+    pub forward: bool,
+    pub back: bool,
+    pub left: bool,
+    pub right: bool,
+    pub up: bool,
+    pub down: bool,
+    pub fast: bool,
+    /// How far the mouse turned the view since it was last read, radians: yaw, pitch.
+    pub turn: (f32, f32),
+    /// Notches of the wheel since then.
+    pub wheel: f32,
+}
+
+impl PhotoKeys {
+    #[cfg(feature = "native")]
+    fn take(&mut self, action: humanity_core::input::bindings::GameAction, pressed: bool) {
+        use humanity_core::input::bindings::GameAction as A;
+        let key = match action {
+            A::MoveForward => &mut self.forward,
+            A::MoveBack => &mut self.back,
+            A::MoveLeft => &mut self.left,
+            A::MoveRight => &mut self.right,
+            A::Jump => &mut self.up,
+            A::Crouch => &mut self.down,
+            A::Sprint => &mut self.fast,
+            _ => return,
+        };
+        *key = pressed;
+    }
+
+    /// 1 with only `plus` held, -1 with only `minus`.
+    pub fn along(&self, plus: bool, minus: bool) -> f32 {
+        f32::from(i8::from(plus) - i8::from(minus))
+    }
 }
 
 /// A view given by its matrices rather than by angles (2026-11-21): a mirror's reflection camera,
@@ -282,6 +376,26 @@ pub struct Camera {
     /// the picker's columns rather than of the window (2026-11-02,
     /// docs/design/top-menu-and-game-pages.md section 5; gui/pages/showroom.rs `stage_shift`).
     pub lens_shift_x: f32,
+    /// What this view's light is multiplied by before it is written (renderer/exposure.rs): 1 is a
+    /// noon scene. The engine sets it each frame from the renderer's eye; a view that shares the
+    /// window's picture (a mirror) takes the window's, a page's picture (a map tile, the showroom)
+    /// keeps 1.
+    pub exposure: f32,
+    /// The most a white surface in full sun is shown at (`data/lighting/exposure.ron` `sunlit`); 0 for
+    /// no limit, as a page's picture has.
+    pub sunlit: f32,
+    /// Straight up where this view stands under a planet's sky, for what the scene pass draws beside the
+    /// eye there (your own body, the piece in hand); zero indoors, aboard and in space, where no sky lights
+    /// anything. The celestial pass has its own (`aerial_up`).
+    pub sky_up: Vec3,
+    /// What rain and snow left on the ground here (`CameraUniforms::cover`); zeros off a planet.
+    pub cover: [[f32; 4]; 3],
+    /// How raised surfaces are drawn (`CameraUniforms::relief`); zeros: flat.
+    pub relief: [[f32; 4]; 3],
+    /// The sea the eye is at (`CameraUniforms::sea`); None away from one.
+    pub sea: Option<super::clear_water::SeaHere>,
+    /// The waves that are drawn (`CameraUniforms::waves`); zeros: the simple ones, or none.
+    pub waves: [[f32; 4]; 8],
     /// How far under `position` the first-person eye is drawn from, metres (character animation
     /// rung 2a, 2026-11-09: a crouch lowers the view, eased by the controller). A VIEW offset only:
     /// `position` stays the standing body's eye, which the walk, the footing, the walls and reach
@@ -298,10 +412,17 @@ pub struct Camera {
     /// `effective_position` and every way of looking stay as they are, so nothing that aims, reaches or
     /// walks ever hears of it.
     pub hit_shift: Vec3,
+    /// How the picture still leans from the last change of the floor's slope under the eye (2026-12-23,
+    /// engine/eye_plate.rs): the ring's floor is flat plates, and stepping onto the next one turns the view by
+    /// a degree over half a second, not in one frame. The look goes with it (`forward`), so what you aim at is
+    /// what you see. The identity but for that half second.
+    pub tilt: Quat,
     /// An OFF-AXIS view (2026-11-21, a mirror's reflection camera, renderer/mirror.rs): when set,
     /// the view and projection matrices and the eye are these, whatever the angles and the field
     /// of view say. None for every other camera.
     pub off_axis: Option<OffAxis>,
+    /// The photograph's view, while photo mode is open: what is drawn is seen from there.
+    pub photo: Option<PhotoView>,
 
     /// Absolute world position in meters (f64 precision).
     /// Updated each frame by accumulating the f32 `position` delta.
@@ -359,10 +480,16 @@ impl Camera {
             far: 1_000_000_000_000.0,
             projection: Projection::Perspective,
             lens_shift_x: 0.0,
+            exposure: 1.0,
+            sunlit: 0.0,
+            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: None, waves: [[0.0; 4]; 8],
+            sky_up: Vec3::ZERO,
             view_drop: 0.0,
             view_offset: Vec3::ZERO,
             hit_shift: Vec3::ZERO,
+            tilt: Quat::IDENTITY,
             off_axis: None,
+            photo: None,
 
             mode: CameraMode::FirstPerson,
 
@@ -391,15 +518,41 @@ impl Camera {
     /// pitch tilts toward/away from the ground); otherwise it uses the default
     /// world-Y basis (yaw about world Y, pitch about world X).
     pub fn forward(&self) -> Vec3 {
+        self.toward(self.yaw, self.pitch)
+    }
+
+    /// Which way the picture looks: `forward`, or the photograph's own way while one is being made.
+    pub fn view_dir(&self) -> Vec3 {
+        self.photo.map_or_else(|| self.forward(), |p| self.toward(p.yaw, p.pitch))
+    }
+
+    /// The direction of these angles in the active basis.
+    fn toward(&self, yaw: f32, pitch: f32) -> Vec3 {
         if self.surface_mode {
-            return humanity_core::camera_angles::surface_forward(self.surface_up, self.yaw, self.pitch);
+            return humanity_core::camera_angles::surface_forward(self.surface_up, yaw, pitch);
         }
-        Vec3::new(
-            self.yaw.sin() * self.pitch.cos(),
-            self.pitch.sin(),
-            -self.yaw.cos() * self.pitch.cos(),
-        )
-        .normalize()
+        self.tilt * Vec3::new(yaw.sin() * pitch.cos(), pitch.sin(), -yaw.cos() * pitch.cos()).normalize()
+    }
+
+    /// Give the photograph's view the angles that look along `dir` in the active basis: called with where it
+    /// looked before, whenever the basis changed under it.
+    fn photo_looks(&mut self, dir: Option<Vec3>) {
+        let (Some(view), Some(dir)) = (&mut self.photo, dir) else { return };
+        if dir.dot(self.up).abs() < 0.999 {
+            (view.yaw, view.pitch) = if self.surface_mode {
+                humanity_core::camera_angles::surface_look_angles(self.up, dir)
+            } else {
+                humanity_core::camera_angles::world_look_angles(self.tilt.inverse() * dir)
+            };
+        }
+    }
+
+    /// Lean the picture by `tilt` (`Camera::tilt`). A planet's ground has its own up.
+    pub fn set_tilt(&mut self, tilt: Quat) {
+        self.tilt = tilt;
+        if !self.surface_mode {
+            self.up = tilt * Vec3::Y;
+        }
     }
 
     /// Engage (or update) surface FPS mode with the given local radial `up`.
@@ -412,6 +565,7 @@ impl Camera {
         if up.length_squared() < 0.5 {
             return;
         }
+        let seen = self.photo.map(|_| self.view_dir());
         if self.surface_mode {
             // v0.909 (operator: "the transitions between the cameras keep
             // making me lose track of where I was aiming"): an up-vector
@@ -438,6 +592,7 @@ impl Camera {
             self.yaw = yaw;
             self.pitch = pitch;
         }
+        self.photo_looks(seen);
     }
 
     /// Rotate the current LOOK direction by `rot`, re-deriving yaw/pitch in
@@ -450,6 +605,11 @@ impl Camera {
     /// frame-lock caller passes the spin DELTA for this frame.
     pub fn co_rotate_look(&mut self, rot: glam::Quat) {
         let fwd = rot * self.forward();
+        let seen = self.photo.map(|_| rot * self.view_dir());
+        if let Some(p) = &mut self.photo {
+            p.offset = rot * p.offset;
+        }
+        self.photo_looks(seen);
         if self.surface_mode {
             if fwd.dot(self.up).abs() < 0.999 {
                 let (yaw, pitch) = humanity_core::camera_angles::surface_look_angles(self.up, fwd);
@@ -471,11 +631,13 @@ impl Camera {
             return;
         }
         let fwd = self.forward(); // surface basis
+        let seen = self.photo.map(|_| self.view_dir());
         self.surface_mode = false;
         self.up = Vec3::Y;
         let (yaw, pitch) = humanity_core::camera_angles::world_look_angles(fwd);
         self.yaw = yaw;
         self.pitch = pitch;
+        self.photo_looks(seen);
     }
 
     /// Right vector (perpendicular to forward and up).
@@ -492,6 +654,9 @@ impl Camera {
     pub(crate) fn effective_position(&self) -> Vec3 {
         if let Some(o) = &self.off_axis {
             return o.eye;
+        }
+        if let Some(p) = &self.photo {
+            return self.position + p.offset;
         }
         match self.mode {
             // A crouch lowers the eye we see from along the local up (rung 2a, `view_drop`).
@@ -569,7 +734,7 @@ impl Camera {
         // step (a review measured mouse-look moving in steps of up to 3.6 degrees at 750 km). Orbit
         // looks at its target, which is near.
         let dir = match self.mode {
-            CameraMode::FirstPerson | CameraMode::ThirdPerson => self.forward(),
+            CameraMode::FirstPerson | CameraMode::ThirdPerson => self.view_dir(),
             CameraMode::Orbit => (self.orbit_target - pos).normalize(),
         };
         glam::camera::rh::view::look_to_mat4(self.drawn_from(), dir, self.rolled_up(dir))
@@ -579,10 +744,11 @@ impl Camera {
     /// look axis so the horizon banks. Identity when roll is 0 (the usual
     /// case) or the look axis is degenerate.
     fn rolled_up(&self, fwd: Vec3) -> Vec3 {
-        if self.roll.abs() < 1e-4 || fwd.length_squared() < 1e-8 {
+        let roll = self.photo.map_or(self.roll, |p| p.roll);
+        if roll.abs() < 1e-4 || fwd.length_squared() < 1e-8 {
             return self.up;
         }
-        Quat::from_axis_angle(fwd.normalize(), self.roll) * self.up
+        Quat::from_axis_angle(fwd.normalize(), roll) * self.up
     }
 
     /// Projection matrix, moved sideways by `lens_shift_x` when it is set.
@@ -644,7 +810,7 @@ impl Camera {
     }
 
     /// Build GPU uniform data from current state (no point lights).
-    /// Uses default directional sun/fill lights matching the former shader constants.
+    /// Uses a default directional sun matching the former shader constants.
     pub fn uniforms(&self) -> CameraUniforms {
         let pos = self.drawn_from();
         let vp = self.view_projection_matrix().to_cols_array_2d();
@@ -659,9 +825,8 @@ impl Camera {
             // Default sun: warm sunlight from upper-right (same as former shader constants)
             sun_direction: [0.3, 1.0, 0.5, 2.5],
             sun_color: [1.0, 0.95, 0.9, 0.0],
-            // Default fill: cool, from lower-left
-            fill_direction: [-0.5, 0.3, -0.3, 0.6],
-            fill_color: [0.4, 0.5, 0.7, 0.0],
+            true_sun: [0.3, 1.0, 0.5, 0.0],
+            moonlight: [0.0; 4],
             // Ocean disaster events: dead calm until the renderer pokes the
             // live rows (row 11 w = 0 means the shader skips the field).
             ocean_event: [[0.0; 4]; 14],
@@ -671,6 +836,14 @@ impl Camera {
             ring_light: [[0.0; 4]; 2],
             lamp_reach: [[0.0; 4]; 2],
             ring_shade: [[0.0; 4]; 3],
+            street_lamps: [[0.0; 4]; 6],
+            ship_lines: [[0.0; 4]; 4],
+            exposure: exposure_row(self.exposure, self.sunlit),
+            cover: self.cover,
+            relief: self.relief,
+            sea: self.sea.map(|s| s.rows(self.drawn_from().as_dvec3())).unwrap_or_default(),
+            waves: self.waves,
+            ring_key: [[0.0; 4]; 2],
         }
     }
 
@@ -912,6 +1085,8 @@ pub struct CameraController {
     /// its last step stood on the ground (`surface_step`): `airborne` on a planet (rung 2a).
     on_planet_walk: bool,
     surface_grounded: bool,
+    /// The keys of the photograph's view while photo mode is open (engine/photo_mode.rs), instead of the body's.
+    pub photo: Option<PhotoKeys>,
 }
 
 /// How much slower crouching walks than walking until the walking pace applies data/game.csv's
@@ -991,7 +1166,17 @@ impl CameraController {
             crouch_factor: CROUCH_FACTOR,
             on_planet_walk: false,
             surface_grounded: true,
+            photo: None,
         }
+    }
+
+    /// What the keys and the mouse asked of the photograph's view since this was last asked, while photo mode is
+    /// open (`photo`): the held keys stay held.
+    pub fn take_photo_keys(&mut self) -> Option<PhotoKeys> {
+        let keys = self.photo.as_mut()?;
+        let asked = *keys;
+        (keys.turn, keys.wheel) = ((0.0, 0.0), 0.0);
+        Some(asked)
     }
 
     /// The landing waiting to be given to the player's body (falls, 2026-10-20), m/s: lib.rs
@@ -1050,6 +1235,10 @@ impl CameraController {
     #[cfg(feature = "native")]
     pub fn apply_action(&mut self, action: humanity_core::input::bindings::GameAction, pressed: bool) {
         use humanity_core::input::bindings::GameAction as A;
+        if let Some(keys) = &mut self.photo {
+            keys.take(action, pressed);
+            return;
+        }
         match action {
             A::MoveForward => self.forward = pressed,
             A::MoveBack => self.backward = pressed,
@@ -1269,10 +1458,18 @@ impl CameraController {
         camera.update_transition(dt);
 
         // Consume deltas
-        let (dx, dy) = self.mouse_delta;
-        self.mouse_delta = (0.0, 0.0);
-        let scroll = self.scroll_delta;
-        self.scroll_delta = 0.0;
+        let (mut dx, mut dy) = std::mem::take(&mut self.mouse_delta);
+        let mut scroll = std::mem::take(&mut self.scroll_delta);
+        if let Some(keys) = &mut self.photo {
+            // Photo mode: the mouse turns the photograph's view while the right button is held, never the body.
+            if self.mouse_right {
+                let k = self.mouse_sensitivity * 0.01;
+                keys.turn.0 += dx as f32 * k;
+                keys.turn.1 += dy as f32 * if self.invert_y { k } else { -k };
+            }
+            keys.wheel += scroll;
+            (dx, dy, scroll) = (0.0, 0.0, 0.0);
+        }
 
         match camera.mode {
             // Third person walks the same body as first person (character animation rung 1,
@@ -1886,7 +2083,7 @@ mod uniform_layout_tests {
 
     /// The renderer pokes pads by BYTE OFFSET (renderer/mod.rs
     /// render_celestial_onto), so the ocean_event block appended at the
-    /// struct tail must start exactly where those pokes end (fill_color ends
+    /// struct tail must start exactly where those pokes end (moonlight ends
     /// at 672) and the total size must grow by exactly 14 vec4s. If this
     /// fails, a field was inserted mid-struct and every poke offset after it
     /// is silently corrupt - fix the field order, never the offsets.
@@ -1895,8 +2092,11 @@ mod uniform_layout_tests {
         assert_eq!(std::mem::offset_of!(CameraUniforms, ocean_event), 672);
         // + the TAA tail (2026-11-13): the previous view-projection (64), the jitter row (16) and
         // the hashed-alpha row (16, rung 1b); + the sunline's two rows (32, 2026-12-19); + the
-        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48);
+        // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
+        // (96, 2026-12-23); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
+        // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
+        // (128, 2026-12-23); + whose light a place has (32, 2026-12-23).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 96 + 64 + 16 + 48 + 48 + 32 + 128 + 32);
     }
 }
 
