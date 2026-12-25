@@ -318,6 +318,11 @@ The operator, 2026-12-24: "We should also make sure all channels have the perfec
 that defaults shown at the top of the channel. The channel messages appear south of the pinned
 message originating from the bottom of the page next the text entry box."
 
+Of the texts themselves, the same day: "Works for me. If you can ever think of ways of improve them.
+Possibly adding widgets relevant to the channel, let me know. We want simple, clean, and if possible,
+beautiful. We don't want everything to look like a sterile lab." So the texts stand as they are, and
+the look comes next: a small widget of the room's own between its text and its messages. Not built.
+
 - **What it is.** A few lines saying what the room is for and how to use it, above its messages: a
   row of the channel (`pinned_text`, at most 1,000 characters,
   `humanity_protocol::chat_access::PINNED_TEXT_CEILING`), not a message, so nobody has to post one

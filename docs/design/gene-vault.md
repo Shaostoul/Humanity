@@ -9,7 +9,7 @@ DNA of all the creatures of Earth. Heavily shielded from radiation and damage. T
 shield water anywhere), [ship-life-support.md](ship-life-support.md) section 13 (sealing a holed ship),
 [ship-animals.md](ship-animals.md) (the living herds), [alien-invasions.md](alien-invasions.md) (what an
 attack can and cannot destroy for good). Every figure's source and sum is in the
-[gene vault research](../reference/research/2026-12-22-gene-vault/README.md) and its `vault.js`. (J) marks a
+[gene vault research](../reference/research/2026-12-22-gene-vault/README.md), and its `vault.js`. (J) marks a
 judgement.
 
 ## 1. The answer in short
@@ -91,15 +91,23 @@ everyone on Earth lives with, where the ring's floor has 85 to 150.
 
 - **In a ring: on the underside, below the town centre, mid-length** (J), so people can walk down to it. Its twin
   is exactly half-way round. The floor above and the hull below are already part of its shield, so its top
-  and bottom need 1.8 m of steel instead of 2.4. The block is 31 x 31 m and 13 m tall, in an 18 m high level.
+  and bottom need 1.8 m of steel instead of 2.4. The block is 31.4 x 31.4 m and 13 m tall, as tall as the underside is clear.
+- **On the steel ship: in the middle hall, under Street 19,** between the town square and the mall. Both are shared
+  places, so no home stands over it. In metres: 18.8 to 50.2 round the ring from Main Street's middle, over a girder, and from 12.35 fore to
+  19.05 aft of the middle of Street 19, between the round tram line and the road.
 - **It must be two, or something as heavy opposite.** One alone pulls the ring's balance point 26 cm off the
   axle. Since the shield is 99% of the weight, a second real copy costs hardly more than a dead weight.
-- **Its weight needs its own cradle.** It presses 51 t on each square metre of a hull meant to carry 4.27. Spread
-  out to that, it needs a patch 31 m wide and 374 m along the ring with nothing else on it. That cradle is
-  ship-gen's to design with the ring's ribs, and is not in the 50,000 t.
+- **The homes round it stay, and the hangars too** (2026-12-23). It stands on the ring's own frame, the girders under the halls' floor
+  that hold the hull against the air ([the ring's frame](../reference/research/2026-12-23-ring-frame/README.md)). The hull round it is
+  up to 16% thicker and the frame there stronger, about 38,000 t of steel a vault, not in the 50,000 t. *Until 2026-12-23 this said the
+  vault needs 374 m of hull with nothing else on it. That was wrong: the load there is the soil, homes and deck above, not the
+  hangars, so emptying them would not help.*
+- **Its twin is half-way round,** and what is over it are two homes facing each other across Street 19. It takes 31.4 m of the 55 m of hangar
+  they share. *Recommendation:* make those two plots shared, as at the town centre, so that no home loses its hangar and people have a
+  place to walk down from.
 - **In the disc: a cube 23 m a side, near the axle**, where it weighs almost nothing. When the disc flies off, its
   copy goes too, and the rings keep four.
-- **All five: 251,000 t, 0.03% of the ship**, before the cradles.
+- **All five: 251,000 t, 0.03% of the ship**, and about 150,000 t of thicker hull and frame under the four in the rings.
 
 ## 6. What it survives
 
@@ -141,7 +149,7 @@ tick, and what is stored is one shared answer from the server.
 |---|---|---|
 | 1 | The dose behind the real layers, from OLTARIS (its account and use are the operator's) | steel set from it, not from the scaled curve |
 | 2, **built 2026-12-22** | The vault as data: groups, kinds, what each needs to live again | every plant and animal in the game has an answer |
-| 3 | One vault on the player's ring, to walk into, with its door and its pages | with ship-gen: block, cradle, twin |
+| 3 | One vault on the player's ring, to walk into, with its door and its pages | with ship-gen: the block on the ring's frame, the twin |
 | 4 | Bringing back a crop, then a herd (needs ship-animals.md rung 2) | a lost flock returns only if a mother is alive |
 | 5 | The other four, their tests and refills | one vault emptied is refilled from the others |
 | 6 | Collecting: what is missing, and how it is filled | the shown count only ever comes from real entries |

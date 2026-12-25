@@ -8483,6 +8483,14 @@ each kind of ground gets. **Data only: the ship stands by a star, and nothing dr
 - Data: `data/ship/lamps.ron`
 - Tests: in the same file (`the_ground_goes_dim_in_the_file_s_order`)
 
+### How Many the Barracks Hold (2026-12-23)
+For when every home is taken: 144 bunks to live in for good in one barracks, and 676 more people in an emergency. Bunks count only where a barracks
+stands, and never beyond the people the ship can feed. **Numbers only: no barracks stands yet, and no server hands out a bunk.**
+docs/design/home-grid.md section 11.7.
+- Native: `crates/humanity-ship/src/barracks.rs` (`Barracks`)
+- Data: `data/ship/barracks.ron`
+- Tests: in the same file
+
 ### Home Machine Layout
 The data-driven machine layout for the 3D home: a catalog of machine types, placed instances + arrays
 (row x col grids), connections, conduit nodes/edges, and self-sufficiency loops. Machines carry a power
