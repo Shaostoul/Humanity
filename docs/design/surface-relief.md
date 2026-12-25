@@ -56,23 +56,51 @@ out at the pixel from the place on the thing itself, so it never repeats, needs 
 copies of one stone each has its own. A size fades out before it is as small as a pixel. The one height leans the light, lightens the
 tops and polishes them, since a real top is worn where its hollow is not.
 
+## Lived in, by rule
+
+What years leave on a thing has reasons, so the shader looks for the reasons instead of having marks placed by hand
+(`91-lived-in.wgsl`, 2026-12-24):
+
+| What | Where it comes | It reads |
+|---|---|---|
+| moss | joints, the foot, hollows and corners little sky reaches, and from there over tops; on a floor its joints alone | which way the surface faces, its edges' and joints' distances, the map from above |
+| lichen | lobed colonies on bare stone in the open, each on one stone | whether the sky is open over it, its edges' distances |
+| splashed soil | the lowest 20 cm of what stands out of doors | how high it is over the ground 45 cm beside it |
+| streaks | down from an upper edge the rain reaches | the edges' distances |
+| worn paint | outer edges | the edges' distances |
+| dust | tops and inner corners, indoors | the same, and that something is overhead |
+
+The view from above that the sky's light and the rain already have (`stands_over`, 82-from-above.wgsl) tells both how
+high a spot is over the ground beside it and whether anything covers it, on a ring and on a planet alike. Two sizes of
+noise break every border up, so no rule shows as a line; where the surface has bumps of its own that wide, they are the smaller
+one, so moss lies in the very hollows the light shows, and nothing is worked out twice. How much of each a material has is `lived` in its row, 0 to 1.
+
+The place is well kept (operator, 2026-12-25), so moss is a detail in the joints and not a cover: where people walk, a slab's middle stays clean
+whatever its row says. Close by, moss is cushions about 1 cm wide with creases between them, whole up to a ragged edge; until that day it
+was a thin green wash over the middles of tops, and it lay over whole squares because nothing told it where the joints between plates were (`g_joint`).
+
+Not there yet: one number for a whole home, from new to lived in; hands and feet (a door's handle side, the middle of a step).
+
 ## Settings and modes
 
 Settings > Graphics > Surface relief: Full (8 to 32 steps down, 8 back out to the Sun), Simplified (4 to 8, no
-shade between the stones) and Off (flat pictures, as before). Soft edges and detail come with Full. The dev request `{"surface_relief":"off"}` is the red
-twin; `{"soft_edges":"0"}` and `{"fine_detail":"0"}` leave out one of them. It needs no memory: the heights were there.
+shade between the stones) and Off (flat pictures, as before). Soft edges, detail and what time leaves come with Full. The dev request `{"surface_relief":"off"}` is the red
+twin; `{"soft_edges":"0"}` and `{"fine_detail":"0"}` leave out one of them, `{"lived_in":"0"}` what time leaves. It needs no memory: the heights were there.
 
 ## Checks
 
 `surface_relief_tests.rs` runs the shader's own functions on a graphics card and compares them with shapes worked
 out by hand: the bottom of a joint seen at 45 degrees, its far wall facing you, the shade its near wall throws, a
 25 mm seam hiding the sheet behind it, a 40 mm step in the ground, and the way a picture's coordinates run over a
-surface. Each was seen failing with a fault put in.
+surface; and what time leaves, at eight places where something belongs and eleven where nothing does (moss on a top and not indoors, in a slab's
+joint and not on its middle, soil at the foot and not a metre up). Each was seen failing with a fault put in.
 
 **Cost** on the RTX 4070 at 2560 x 1440, on and off in one running game: 0.1 to 0.2 ms on the front promenade, in a room at
 night and in a forest.
 
 Soft edges and detail: SOFT_MEASURED.
+
+Lived in: LIVED_MEASURED.
 
 ## Limits
 

@@ -2412,7 +2412,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: surface_relief -> {t}");
     }
-    // {"soft_edges":"0"}, {"fine_detail":"0"}: without them, whatever the level; "auto" is the level's own.
+    // {"soft_edges":"0"}, {"fine_detail":"0"}, {"lived_in":"0"}: without them, whatever the level; "auto" is the level's own.
     if let Some(t) = grab("soft_edges") {
         gpu!(state).renderer.surface_relief.no_edges = t == "0";
         log::info!("Showcase: soft_edges -> {t}");
@@ -2420,6 +2420,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("fine_detail") {
         gpu!(state).renderer.surface_relief.no_detail = t == "0";
         log::info!("Showcase: fine_detail -> {t}");
+    }
+    if let Some(t) = grab("lived_in") {
+        gpu!(state).renderer.surface_relief.no_lived = t == "0";
+        log::info!("Showcase: lived_in -> {t}");
     }
     // {"room_things":"0"}: the bounced light sees bare rooms, as before 2026-12-23 (the red twin); "1" or "auto" puts
     // furniture and people back in it (renderer/room_blocks.rs).

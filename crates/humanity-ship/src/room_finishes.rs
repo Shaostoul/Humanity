@@ -125,13 +125,13 @@ pub struct TrimLook {
     pub params2: [f32; 4],
     /// The shader's `material.relief`, a ship look's own (`Look::shader_relief`): all 0 for a material without
     /// one, whose kind says how raised it is (data/materials/surface_relief.ron).
-    pub relief: [[f32; 4]; 3],
+    pub relief: humanity_core::surface_fineness::Rows,
 }
 
 impl TrimLook {
     /// A matt colour with no pattern (metallic 0.1: `TrimMaterial::trim_look` says why).
     pub fn plain(rgb: [f32; 3]) -> Self {
-        TrimLook { rgba: [rgb[0], rgb[1], rgb[2], 1.0], metallic: 0.1, roughness: 0.8, material_type: 0.0, params2: [0.0; 4], relief: [[0.0; 4]; 3] }
+        TrimLook { rgba: [rgb[0], rgb[1], rgb[2], 1.0], metallic: 0.1, roughness: 0.8, material_type: 0.0, params2: [0.0; 4], relief: Default::default() }
     }
 }
 
@@ -148,7 +148,7 @@ impl TrimMaterial {
             TrimLookKind::Wood => (0.0, 3.0),
             TrimLookKind::Metal => (self.metallic, 1.0),
         };
-        TrimLook { rgba, metallic, roughness: self.roughness, material_type: ty, params2: [0.0; 4], relief: [[0.0; 4]; 3] }
+        TrimLook { rgba, metallic, roughness: self.roughness, material_type: ty, params2: [0.0; 4], relief: Default::default() }
     }
 }
 

@@ -214,6 +214,13 @@ opens it again, and each page remembers the choice. A phone still has it in the 
 see-through, so the picture behind the page shows softly; the Theme page's "How solid boxes are" sets it, and works over the
 website's own sky too. Out of date: guides that say help opens from the ? button only, and the Theme guide where it says boxes
 are solid until a picture is chosen.
+What a person sees: hard edges of stones, bricks, boards, doors, machines and trams are a little rounded and catch the light, and stone,
+brick, plaster, concrete, soil and rust keep their grain however close one stands. It belongs to the setting "Surface relief", whose words say
+so already; "Simplified" is without. A lit window seen from the street at night shows the room behind it. By day one can see into the dark under a
+roof from a sunlit square. The town square is paved like the streets; the Commons' mess hall is light by day.
+Old things look used, in "Full" only: moss and lichen on stone, soil on the lowest 20 cm of what stands out of doors, streaks under edges,
+paint worn off the edges, dust indoors.
+Out of date: the pictures of the town square and of a dry-stone wall in any guide, once new ones are taken.
 
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 

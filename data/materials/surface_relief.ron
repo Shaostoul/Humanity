@@ -21,10 +21,11 @@
     //   edges         whether hard edges are rounded up close
     //   sizes         how many sizes of bumps a surface with a `detail` has at the most, each 2.17 times smaller
     //                 than the one before. Only those a pixel can show are worked out. 0: none.
+    //   lived         whether time shows: moss, splashed soil, worn paint, dust (it needs `edges`)
     levels: [
-        (id: "off", most: 0, least: 0, shade: 0, edges: false, sizes: 0),
-        (id: "simplified", most: 8, least: 4, shade: 0, edges: false, sizes: 0),
-        (id: "full", most: 32, least: 8, shade: 8, edges: true, sizes: 8),
+        (id: "off", most: 0, least: 0, shade: 0, edges: false, sizes: 0, lived: false),
+        (id: "simplified", most: 8, least: 4, shade: 0, edges: false, sizes: 0, lived: false),
+        (id: "full", most: 32, least: 8, shade: 8, edges: true, sizes: 8, lived: true),
     ],
 
     // From the highest to the lowest point of each ground material (data/ground/materials.ron), millimetres.
@@ -45,16 +46,17 @@
     //   grain_mm    how high its grain is: bumps 25 times as wide as they are high, and half of those on them
     //   edge_mm     how wide its hard edges are rounded
     //   detail      bumps on bumps, as data/ship/looks.ron says them
+    //   lived       what years of use and weather have left on it, the same
     kinds: {
         // The home's painted panels, 1 m across (material type 0).
         "panels": (joint_mm: 3.0, round_mm: 3.0, edge_mm: Some(2.5),
             // The faint skin a paint roller leaves.
             detail: Some((high_mm: 0.05, widest_mm: 7, falls: 0.5, worn: 0, colour: 0.015, gloss: 0))),
         // Concrete as it leaves the form.
-        "concrete": (edge_mm: Some(6.0),
+        "concrete": (edge_mm: Some(6.0), lived: Some((moss: 0.12, splash: 0.5, streaks: 0.5, dust: 0.3)),
             detail: Some((high_mm: 0.8, widest_mm: 60, falls: 0.52, worn: 0.4, colour: 0.16, gloss: 0.1))),
         // Sawn and sanded wood.
-        "wood": (grain_mm: 0.12, edge_mm: Some(3.0)),
+        "wood": (grain_mm: 0.12, edge_mm: Some(3.0), lived: Some((dust: 0.5))),
         "leather": (grain_mm: 0.2, edge_mm: Some(6.0)),
         "rust": (edge_mm: Some(3.0),
             detail: Some((high_mm: 0.5, widest_mm: 14, falls: 0.6, worn: 0.3, colour: 0.5, gloss: 0.1))),
