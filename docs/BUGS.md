@@ -11954,6 +11954,17 @@ for the room below. Rooms were wrong the same way at night: at the other end the
   `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
   sealed and signed by each, in `contact-request-pair-v1.json`.
 
+## BUG-NEW-10: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** a street is walked on past its last open home since 2026-12-23, along the ring's own paving, and a person who did was
+outside the hull as far as the game knew: no air to breathe, and the cold of space, under the ring's roof.
+
+**Cause:** whose air a person breathes is asked of the ship's rooms, streets and plots (`AirSpaces`), and the paving past the last open
+home is none of them. Found by the garden's test once it stood at the last of the open columns, with 48 of them open: "no air at (-3.50, 55.40)".
+
+**Fix:** over the ring's floor there is the ship's air the whole way round, as high as over a plot (`AirSpaces::ring`). Tests:
+`each_home_breathes_its_own_air` and `the_garden_is_walked_onto_from_its_streets`.
+
 ## BUG-NEW-9: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
 
 **Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with

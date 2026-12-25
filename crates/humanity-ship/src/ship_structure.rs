@@ -4238,8 +4238,10 @@ mod plot_handout_tests {
         assert!(door.is_some(), "the shipped home design names its door");
         // The homes: the plots a start offers (nobody is handed a park).
         let starts = crate::starts::Starts::load(&data_dir());
-        for p in plots.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some()) {
-            let ship = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(&p.id)).expect("assembles");
+        let file = ShipStructure::load_ship_file(&data_dir()).expect("the generated ship");
+        let of_each = crate::test_homes::one_of_each_kind(&file);
+        for p in plots.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some() && of_each.contains(&p.id)) {
+            let ship = file.clone().assemble(HomeDesign::built_in(&p.kind).expect("the shipped design"), &p.id).expect("assembles");
             let cam = ship.home_spawn_world().expect("the design has a spawn");
             let door = HomeDesign::built_in(&p.kind).and_then(|d| d.body.spawn);
             assert!(door.is_some(), "the shipped {} design names its door", p.kind);
@@ -4278,7 +4280,8 @@ mod plot_handout_tests {
         ship.zones[home].body.spawn = Some((12.5, 30.0)); // the player moved their door
         let door = ship.home_arrival_local().expect("an assembled home has a door");
         assert_eq!(door, (12.5, 30.0));
-        for p in plots.plots.iter().filter(|p| p.kind == "homestead") {
+        let of_each = crate::test_homes::one_of_each_kind(&ship);
+        for p in plots.plots.iter().filter(|p| of_each.contains(&p.id)) {
             let there = ship.ship_file().assemble(ship.home_design().unwrap(), &p.id).expect("fits");
             let cam = there.home_spawn_world().unwrap();
             assert!((p.arrival(Some(door)) - cam).length() < 1e-4, "{}: relay {:?}, game {cam:?}", p.id, p.arrival(Some(door)));
@@ -4344,8 +4347,7 @@ mod plot_handout_tests {
     /// minutes (386 m) from the South Commons.
     #[test]
     fn every_home_reaches_a_mess_hall_in_time() {
-        let mut file = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
-        file.plots.retain(|p| crate::home_cells::PlotKey::of(&p.id).is_none_or(|k| k.out < 2));
+        let file = crate::test_homes::ship_with_columns(2);
         let walks = minutes_to_a_mess_hall(&file);
         assert_eq!(walks.len(), file.plots.len(), "every plot's door is on the corridor graph: {walks:?}");
         let cooks = |id: &str| file.plots.iter().any(|p| p.id == id && p.kind == crate::ring_plots::PLOT_KIND);

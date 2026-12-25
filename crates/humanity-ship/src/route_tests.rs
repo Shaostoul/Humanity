@@ -5,9 +5,10 @@ use super::*;
 use crate::ship_structure::HomeDesign;
 use crate::wall_collision::EYE_HEIGHT_M;
 
+/// Your home on r0-32-0 on the ship with the homes beside Main Street alone: what these walk is there, and each asks for its ways over and over.
 fn shipped() -> ShipStructure {
-    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-    ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles at r0-32-0")
+    let home = HomeDesign::built_in("homestead").expect("the homestead is built in");
+    crate::test_homes::ship_with_columns(2).assemble(home, "r0-32-0").expect("the shipped ship assembles at r0-32-0")
 }
 
 /// Where you arrive in your home on r0-32-0: its front door (the design's spawn, on the plot).

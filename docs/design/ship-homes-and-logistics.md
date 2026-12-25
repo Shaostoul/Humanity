@@ -1361,8 +1361,8 @@ invites people to the server, and with twelve homes the thirteenth person is a g
 - The steel ship's grid has 18,432 plots a ring: 256 round it by 72 rows along it. 16,005 of them are homes; the rest
   are eight town centres, parks, commons, tram stops, ramps, lifts, the pasture and three rows kept free for a race track, a sea and
   a stream. Two rings make 32,010 homes.
-- 112 can be lived in since 2026-12-23: every home's plot on both sides of Main Street (`data/ship/homes.ron`'s
-  `columns`; twelve until that day, listed by hand as `p1` to `p12`, then the 56 of the even rows). The others are drawn as copies nobody can own
+- 3,003 can be lived in since 2026-12-25: every home's plot in the 48 columns nearest to Main Street on the first ring (`data/ship/homes.ron`'s
+  `columns`; twelve homes until 2026-12-23, listed by hand as `p1` to `p12`, then those beside Main Street). The others are drawn as copies nobody can own
   (`plot_copies.rs`).
 - The relay hands out the first free one (`claim_plot`, `src/relay/storage/plots.rs`). Nobody can choose which, and
   nobody can move. The app can already move a home with its machines, pieces, vehicles and berth when the relay's
@@ -1386,7 +1386,7 @@ old ids go outright (the names rule).
   along the ship and round its floor, every plot is level on one plane, and only the picture is curved. The first
   plan here, a frame for each column with everything moved from one to the next at the line between two plots, is not
   built.
-- The floor is written (ship-generator.md 11.3, F1 and F2). Two columns stay open until more have been measured in the game.
+- The floor is written (ship-generator.md 11.3, F1 and F2), and 48 columns are open. How many more is for the game's own measurements to say.
 
 **3. Odd rows face the other way.** Their street is on their far side.
 - *The answer:* the same home turned half round about the middle of its plot, its pod, lift and trunks with it. Every box

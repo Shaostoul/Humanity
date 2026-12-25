@@ -661,8 +661,8 @@ the far side 7,296 m. Each is a village of about 2,100 homes ("copies now and va
   a screen shows its own square's camera, on a cable of its own, and a tram calls at its own stops.
 - **A place can name the centres that have it** (`centres: [1, 5]` in its row: Main Street's and the one opposite). In the others its
   cells are the ring's again, homes and all, no machine of it stands there and no tram calls. Main Street's has every place.
-- **One stands once its column can be lived in** (`columns` in `data/ship/homes.ron`), so with the two columns beside Main Street
-  open there is one. Until then its cells are a picture seen from across the ring and bare ground from beside them.
+- **One stands once its column can be lived in** (`columns` in `data/ship/homes.ron`), so with 48 columns
+  open there is one: the next stand 32 columns round. Until then its cells are a picture seen from across the ring and bare ground from beside them.
 - **Each feeds its own people:** its counters have food stores of their own on the server (`mess-hall-stores-avenue-15`), with
   its own farms filling them.
 - **Main Street's is the first:** a guest arrives there, the crew work there, the attackers come in there, and the first quest

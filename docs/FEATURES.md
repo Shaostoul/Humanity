@@ -4369,7 +4369,7 @@ ring on both sides, the glass roof's panes letting the sky and the sun through, 
   ring's air to be lost for real (docs/design/ship-life-support.md, section 13.9, rung 3).
   Rules held by crates/humanity-ship/src/refuge_tests.rs.
 - **The ship's places** (crates/humanity-ship/src/ring_plots.rs): the homestead plots people can live on, every
-  one beside Main Street on both its sides (112 on the steel ship since 2026-12-23, twelve until then; the odd
+  one in the 48 columns nearest to Main Street (3,003 homes since 2026-12-25; those beside it alone until then; the odd
   rows' homes are the same home turned half round, facing the even rows' across their street;
   data/ship/homes.ron says how many columns), each with its street (the path round the ring) and
   front walk. A plot is named by its cell, `r0-32-0`, and a person reads its address, "1 Street 17"

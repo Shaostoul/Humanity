@@ -1185,8 +1185,8 @@ F9 comes last.
   column. The game counts from the home's own block. *Proof:* one save lived in at column 0, then at column 126,
   with nothing in the home moved.
   **The place written 2026-12-23, seen in no game yet: any number of columns, one number in `data/ship/homes.ron`
-  (`columns`).** Homes are given out from the town square outward. Two columns are open: 112 homes, 58 this side of
-  Main Street and 54 across it. All 252 make 16,571 homes and shared cells and 9,046 rooms, nearly all of them stretches of street.
+  (`columns`).** Homes are given out from the town square outward. 48 columns are open since 2026-12-25 (two until then): 3,003 homes on
+  the first ring. All 252 make 16,571 homes and shared cells and 9,046 rooms, nearly all of them stretches of street.
   - *What stood in the way was looking things up:* each room, door and home was looked for in the whole list, so the work grew with
     the square of the homes. `crates/humanity-ship/src/zone_finder.rs` notes once where every room is, by its name and by
     64 m squares of floor. The game keeps that until the ship changes (`BuildArea::ship_zones`).

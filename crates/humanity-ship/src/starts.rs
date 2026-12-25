@@ -594,10 +594,11 @@ mod tests {
         use crate::ship_structure::{HomeDesign, ShipStructure};
         let starts = the_file();
         let ship = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
+        let of_each = crate::test_homes::one_of_each_kind(&ship);
         let types = crate::structure::zone_types();
         // The drafts for developers too (`dev`): a Dev game makes them, so they must stand.
         for s in starts.starts.iter().filter(|s| s.offered) {
-            let plots: Vec<&str> = ship.plots.iter().filter(|p| p.kind == s.plot_kind).map(|p| p.id.as_str()).collect();
+            let plots: Vec<&str> = ship.plots.iter().filter(|p| p.kind == s.plot_kind && of_each.contains(&p.id)).map(|p| p.id.as_str()).collect();
             assert!(!plots.is_empty(), "the {} start lives on {} plots, and the shipped ship has none", s.id, s.plot_kind);
             let design = HomeDesign::built_in(&s.design).expect("the design is built in");
             for id in &plots {
