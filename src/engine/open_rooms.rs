@@ -113,7 +113,7 @@ mod tests {
         let me = crate::net::keys::IdentityKeys::from_seed(&[241; 32]).expect("32 bytes");
         gs.chat.dm_store = Some(crate::net::dm_store::DmStore::load(&me, &me.public_key_hex(), &format!("https://open-rooms-{}.example", std::process::id())));
         let i_open_it = |gs: &mut GuiState, who| gs.chat.dm_store.as_mut().unwrap().open_home_to(who);
-        let plot = HeldHome { id: "r0-32-0".into(), kind: "homestead".into(), start: "homestead".into() };
+        let plot = HeldHome { id: "r0-32-0".into(), kind: "homestead".into(), start: "homestead".into(), number: None };
         gs.homes.household.my_plot = Some("r0-32-0".into());
         for mine in HomeGuests::ALL {
             i_open_it(&mut gs, mine);

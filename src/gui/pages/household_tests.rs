@@ -528,7 +528,7 @@ fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     gs.build.ship_structure = Some(humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles"));
     gs.homes.household.my_plot = Some("r0-32-0".into());
-    let held = humanity_ship::starts::HeldHome { id: "r0-32-0".into(), kind: "homestead".into(), start: "homestead".into() };
+    let held = humanity_ship::starts::HeldHome { id: "r0-32-0".into(), kind: "homestead".into(), start: "homestead".into(), number: None };
     let open = |gs: &mut GuiState, who| {
         gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { plot: Some(held.clone()), ..open_to(who) });
         store(gs).open_home_to(who);

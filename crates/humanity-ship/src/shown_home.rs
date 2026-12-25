@@ -31,6 +31,16 @@ impl std::ops::Deref for House {
     }
 }
 
+impl House {
+    /// Its design for as long as the ship is lent, not only the view it was found in. None for a home the ship shows no longer.
+    pub fn of<'a>(&self, ship: &'a ShipStructure) -> Option<&'a HomeDesign> {
+        match self {
+            House::Shipped(d) => Some(*d),
+            House::Shown(_) => ship.shown.as_ref().map(|s| &s.design),
+        }
+    }
+}
+
 /// Numbers each home shown in this run, so that what is worked out of one is never taken for another's.
 static NEXT: AtomicU64 = AtomicU64::new(1);
 
