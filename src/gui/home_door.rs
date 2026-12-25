@@ -62,8 +62,10 @@ pub struct HomeDoor {
     pub inside: Vec<(String, String)>,
     /// Whom I showed out since I came into the world.
     pub shown_out: Vec<(String, String)>,
-    /// When somebody I blocked was last looked for in my home.
-    pub blocked_looked: Option<Instant>,
+    /// Whom I saw in my home since I came into the world, for the count on the Household card. It is told to nobody and written nowhere.
+    pub visited: std::collections::BTreeSet<String>,
+    /// When who is in my home was last looked for.
+    pub home_looked: Option<Instant>,
 }
 
 impl HomeDoor {

@@ -81,9 +81,9 @@ fn a_door_opens_to_me_only_where_i_knocked() {
     assert_eq!(gs.shell.pending_toasts.len(), 1);
 }
 
-/// SOMEBODY I BLOCKED IS SHOWN OUT OF MY HOME when I see them there: not on the street, not in another home, and nobody else.
+/// WHO IS IN MY HOME, for the count of visitors and for showing out whoever I blocked: not who stands in another home.
 #[test]
-fn somebody_i_blocked_is_found_in_my_home_only() {
+fn who_is_in_my_home_is_seen_there_only() {
     let ship = ShipStructure::load_and_assemble_shipped(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), Some(MINE)).expect("the shipped ship");
     let garden = |id: &str| {
         let p = ship.plots.iter().find(|p| p.id == id).expect("a plot of the ship");
@@ -108,18 +108,15 @@ fn somebody_i_blocked_is_found_in_my_home_only() {
             doing: Default::default(),
         },));
     };
-    stands(1, "bad1", home);
-    stands(2, "bad2", next);
-    stands(3, "good", home);
+    stands(1, "bo", home);
+    stands(2, "cy", next);
+    stands(3, "dee", home);
     let mut gs = GuiState::default();
     gs.build.ship_structure = Some(ship.clone());
     gs.homes.household.my_plot = Some(MINE.into());
-    assert!(blocked_in_my_home(&world, &gs).is_empty(), "nobody is blocked");
-    let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[67; 32]).expect("a seed"), "me", "home");
-    assert!(list.block("bad1", 1) && list.block("bad2", 1));
-    list.remove_file_for_test();
-    gs.chat.block_list = Some(list);
-    assert_eq!(blocked_in_my_home(&world, &gs), ["bad1"]);
+    let mut there = in_my_home(&world, &gs);
+    there.sort();
+    assert_eq!(there, ["bo", "dee"]);
     gs.homes.household.my_plot = None;
-    assert!(blocked_in_my_home(&world, &gs).is_empty(), "a guest has no home here");
+    assert!(in_my_home(&world, &gs).is_empty(), "a guest has no home here");
 }

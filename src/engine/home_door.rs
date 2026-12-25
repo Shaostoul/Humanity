@@ -23,8 +23,8 @@ const REACH_M: f32 = 3.0;
 const FACING: f32 = 0.5;
 /// The home before the player is looked for this often: there may be 16,600 to look through.
 const LOOK_EVERY: Duration = Duration::from_millis(250);
-/// Somebody I blocked is looked for in my home this often.
-const BLOCKED_EVERY: Duration = Duration::from_secs(2);
+/// Who is in my home is looked for this often.
+const HOME_EVERY: Duration = Duration::from_secs(2);
 
 /// The home whose gate somebody stands at (`at`, ship metres) and looks through (`looks`), when it is not open to them: its plot.
 fn gate_before(ship: &ShipStructure, household: &Household, at: Vec3, looks: Vec3) -> Option<String> {
@@ -51,11 +51,13 @@ pub(crate) fn frame(state: &mut EngineState) {
     }
     let now = Instant::now();
     after(&mut state.gui_state, now);
-    if state.gui_state.homes.door.blocked_looked.is_none_or(|at| now.duration_since(at) >= BLOCKED_EVERY) {
-        state.gui_state.homes.door.blocked_looked = Some(now);
-        for key in blocked_in_my_home(&state.game_world.world, &state.gui_state) {
+    if state.gui_state.homes.door.home_looked.is_none_or(|at| now.duration_since(at) >= HOME_EVERY) {
+        state.gui_state.homes.door.home_looked = Some(now);
+        let (blocked, guests): (Vec<_>, Vec<_>) = in_my_home(&state.game_world.world, &state.gui_state).into_iter().partition(|k| crate::engine::block::is_blocked(&state.gui_state, k));
+        for key in blocked {
             let _ = crate::engine::household::show_out(&state.gui_state, &key, true);
         }
+        state.gui_state.homes.door.visited.extend(guests);
     }
     // Whatever the use key does first, the crosshair says first (engine/frame_keys.rs).
     let gs = &state.gui_state;
@@ -75,17 +77,14 @@ pub(crate) fn frame(state: &mut EngineState) {
     (door.gate, door.prompt, door.looked) = (gate, prompt, Some(now));
 }
 
-/// Whoever I blocked and see in my home. Nobody else is ever told whom I blocked, the server neither: it hears that I show
-/// this one out, and only when they are there.
-fn blocked_in_my_home(world: &hecs::World, gs: &GuiState) -> Vec<String> {
-    if gs.chat.block_list.as_ref().is_none_or(|l| l.is_empty()) {
-        return Vec::new();
-    }
+/// Whom I see in my home: their keys. Whoever of them I blocked is shown out, and nobody is told that I blocked them, the server
+/// neither: it hears that I show this one out, and only when they are there. The rest are counted, for me alone.
+fn in_my_home(world: &hecs::World, gs: &GuiState) -> Vec<String> {
     let Some((ship, mine)) = gs.build.ship_structure.as_ref().zip(gs.homes.household.my_plot.as_ref()) else { return Vec::new() };
     let Some(plot) = ship.plots.iter().find(|p| p.id == *mine) else { return Vec::new() };
     let mut there = world.query::<&RemotePlayer>();
     let there = there.iter().filter(|p| ship.off_plot(plot, (p.target_position.x, p.target_position.z)) == 0.0);
-    there.filter_map(|p| p.key.clone()).filter(|k| crate::engine::block::is_blocked(gs, k)).collect()
+    there.filter_map(|p| p.key.clone()).collect()
 }
 
 /// What time and the card's buttons ask for.

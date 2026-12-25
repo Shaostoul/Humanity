@@ -545,8 +545,11 @@ fn no_security_words_on_the_card() {
     with_draft(|d| d.confirm = None);
     gs.homes.door.inside = vec![("k-zoe".into(), "Zoe".into())];
     gs.homes.door.shown_out = vec![("k-ned".into(), "Ned".into())];
+    gs.homes.door.visited = ["k-zoe".into(), "k-ned".into()].into();
     let there = texts(&body_frame(&ctx, &theme, &mut gs));
-    assert!(there.iter().any(|t| t == "Ned was shown out."), "{there:?}");
+    for said in ["Ned was shown out.", "You have seen 2 visitors since you came aboard."] {
+        assert!(there.iter().any(|t| t == said), "{said}: {there:?}");
+    }
     all.extend(there);
     gs.world_people.copresence_active = false;
     all.extend(texts(&body_frame(&ctx, &theme, &mut gs)));

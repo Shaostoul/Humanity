@@ -121,7 +121,9 @@ pub(crate) fn apply_open(state: &mut crate::engine::state::EngineState) {
 /// The probe's `household` (engine/ipc.rs's recorder, done JSON; scripts/verify-copresence.js
 /// --household reads it).
 pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_json::Value {
-    probe_core(&state.gui_state, &state.door_panels)
+    let mut v = probe_core(&state.gui_state, &state.door_panels);
+    v["signs"] = crate::engine::home_sign::near_you(state).into();
+    v
 }
 
 /// [`probe_json`] on its parts: `doors` are the door panels with their open fractions
@@ -139,7 +141,8 @@ pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_jso
 /// - `mouths`: each neighbour plot's corridor door mouths, both ends (none where its front walk is a
 ///   path over open ground), with `others_only` (true:
 ///   shut to this player) and `open` (the doors' largest open fraction);
-/// - `checks_waiting`, `sending`, `withdrawals_waiting` and `line`.
+/// - `checks_waiting`, `sending`, `withdrawals_waiting` and `line`;
+/// - `signs` ([`probe_json`] alone): how many boards stand at the gates of open houses near you.
 pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::PanelPlacement, f32)]) -> serde_json::Value {
     use serde_json::json;
     let store = gs.chat.dm_store.as_ref();

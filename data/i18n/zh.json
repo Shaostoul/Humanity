@@ -16123,9 +16123,13 @@
     "taking_back_line": "正在收回 {{name}} 的许可……",
     "title": "家庭",
     "unconfirmed": "服务器没有说明 {{name}} 是否收到了许可。为了确保收到，请再发放一次。",
+    "visited": {
+      "one": "你上船以来见到了 1 位访客。",
+      "other": "你上船以来见到了 {{n}} 位访客。"
+    },
     "was_shown_out": "{{name}} 被请了出去。",
     "who_everybody": "所有人",
-    "who_everybody_hint": "这台服务器上的所有人都可以进来看看。他们不能拿走、挪动或建造任何东西。大家会知道这是你的家。",
+    "who_everybody_hint": "这台服务器上的所有人都可以进来看看。他们不能拿走、挪动或建造任何东西。你家门口会立一块牌子，大家会知道这是你的家。",
     "who_friends": "好友",
     "who_friends_hint": "你在这台服务器上的好友，以及你发送过联系请求的人，都可以进来看看。他们不能拿走、挪动或建造任何东西。他们会知道你住在哪里。",
     "who_no_answer": "服务器没有回答。请再试一次。",
@@ -26532,6 +26536,8 @@
     "nobody": "没有人应门。",
     "not_now": "现在不行",
     "not_now_hint": "他们会看到“没有人应门”，就像你不在家一样。十分钟内你不会再听到他们敲门。",
+    "sign_line": "请进来看看",
+    "sign_title": "欢迎参观",
     "title": "有人在你家门口",
     "you_knocked": "你敲了门。"
   },
@@ -42860,9 +42866,13 @@
       "taking_back_line": "9e50e8",
       "title": "8cc081",
       "unconfirmed": "f206d0",
+      "visited": {
+        "one": "33e55f",
+        "other": "2cef08"
+      },
       "was_shown_out": "fda7e0",
       "who_everybody": "a927f1",
-      "who_everybody_hint": "4e3372",
+      "who_everybody_hint": "6bd5b7",
       "who_friends": "cc7b19",
       "who_friends_hint": "4e4174",
       "who_no_answer": "225685",
@@ -53269,6 +53279,8 @@
       "nobody": "0a7bfc",
       "not_now": "3d6fe2",
       "not_now_hint": "61a5cf",
+      "sign_line": "8a2bb3",
+      "sign_title": "d41409",
       "title": "459b2f",
       "you_knocked": "12c686"
     },

@@ -6216,9 +6216,9 @@ everybody which homes are open to all, never whose they are; a friend's game fin
 Only the nearest open home is built in full. At any other gate the use key knocks: the person who lives there reads who it is and
 lets them in for an hour or says "Not now", and whoever knocked reads "Nobody answers" after half a minute, the same whether the person is
 away, busy or said no. Whoever is in your home is named on the card, and "Show out" stands them on the street at once and keeps them out for a
-day, whatever else would let them in; somebody you blocked is shown out when your game sees them there. Not yet: the furniture of the real home, a sign by the door, the website's card.
+day, whatever else would let them in; somebody you blocked is shown out when your game sees them there. A folding board at the gate of every open house says so, and never whose it is. Not yet: the furniture of the real home, a sign by the door, the website's card.
 - App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`); knocking: `src/engine/home_door.rs`, `src/gui/home_door.rs`
-- Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/handlers/home_knocks.rs`, `src/relay/handlers/home_show_out.rs`, `src/relay/storage/home_guests.rs`
+- Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/handlers/home_knocks.rs`, `src/relay/handlers/home_show_out.rs`, `src/engine/home_sign.rs`, `data/ship/open_house_sign.ron`, `src/relay/storage/home_guests.rs`
 **Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
 /api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
 grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is

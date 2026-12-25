@@ -1,6 +1,6 @@
 # Who may come into your home
 
-A plan (2026-12-25). Rungs 1 and 2, the choice and knocking, are written, and so is showing somebody out (from rung 4). None of it has been walked
+A plan (2026-12-25). Rungs 1 and 2, the choice and knocking, are written, and so are showing somebody out and the sign at the gate (from rung 4). None of it has been walked
 by two players yet; the rest is not built. It is for one choice every person makes about their home on a server: who may walk
 in, which rooms they see, and how somebody at the door asks. The operator wants their own home on the ship "fully unlocked and
 explorable" for everybody, so **home number 1 is the first open house**. The list of who decides what gives this choice to the person who
@@ -12,6 +12,7 @@ It builds on the household permits, which exist: [ship-homes-increment-5b-plan.m
 `src/relay/handlers/home_guests.rs` and `src/relay/storage/home_guests.rs` (the choice: who is told, and what is kept),
 `src/engine/home_door.rs`, `src/gui/home_door.rs` and `src/relay/handlers/home_knocks.rs` (knocking),
 `src/relay/handlers/home_show_out.rs` (showing somebody out),
+`src/engine/home_sign.rs` and `data/ship/open_house_sign.ron` (the sign at the gate),
 `crates/humanity-protocol/src/pq_crypto.rs` (`build_plot_permit`), `data/ship/household.ron`.
 
 ## 1. What there was before
@@ -35,7 +36,7 @@ One line on the Home page, in the Household card: **Who may come in**.
 | **Friends** | and whoever holds a friendship pass from you: the people you follow who follow you back here, and anybody you sent a contact request | that they can look round, take, move and build nothing, and will know where you live |
 | **Everybody** | and anyone on this server | the same, and that people will know whose home it is |
 
-The words are `household.who_*` in `data/i18n/en.json`. They promise only what is built: the sign joins them with its rung.
+The words are `household.who_*` in `data/i18n/en.json`. They promise only what is built.
 
 **Everybody is asked once more before it is on**, in one sentence with two buttons: "People will know that this is your home. Open it
 to everybody?"
@@ -140,9 +141,13 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
 
 ## 7. What is shown elsewhere
 
-- **A small sign by the door**, "Open house, come in", at a home open to everybody, and a small open door at its place on the map of
-  homes. Neither says a name. A home open to friends has no sign: only its owner sees, on the panel by the door, that it is.
-- **How many came**: a number for you alone, "4 people visited this week", counted by your own app while you are there, never by the server.
+- **A small sign by the gate** of a home open to everybody (written 2026-12-25): a folding board such as a cafe puts out, on the strip before
+  the home, with an open door and "Open house. Come in and look around" on both faces. Lit as anything else there is, by the day and by the
+  street's lamps. The nearest twelve within 90 m are drawn, so a street of open homes costs what twelve do; its place, its
+  size and its colours are `data/ship/open_house_sign.ron`, read live (`src/engine/home_sign.rs`). And a small open door at its place on
+  the map of homes: to come, on the Play pages' map, which has `open_homes` to read. Neither says a name. A home open to friends has no sign: only its owner sees, on the panel by the door, that it is.
+- **How many came**: a number for you alone on the Household card, "You have seen 4 visitors since you came aboard", counted by your own app
+  while you are near enough to see them, written nowhere, and never counted by the server.
 
 ## 8. What it costs
 
@@ -170,8 +175,8 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
 3. **Your real rooms**, with the home showcase's copy. Proof: a home with a marker word in every private place, copied, and the bytes searched for
    the markers; a shut room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the
    street and through every room but the shut ones, with the frame rate read outside, at the gate and inside.
-4. **Showing somebody out** (written 2026-12-25, ahead of its turn: a door open to strangers needs it), the sign by the door and on the map, your own
-   count of visitors.
+4. **Showing somebody out** (written 2026-12-25, ahead of its turn: a door open to strangers needs it), the sign at the gate and your own count of visitors
+   (both written the same day), and the mark on the map.
 
 Rung 1 is worth having alone. Rung 2 is the one people will notice. Homes that are joined (joined-homes.md (planned)) use the same permit: those
 who live together hold one of each other's.

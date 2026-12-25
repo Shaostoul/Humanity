@@ -268,6 +268,7 @@ pub mod medbay;
 pub mod wake;
 /// Knocking at a home (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press, the messages.
 pub(crate) mod home_door;
+pub(crate) mod home_sign;
 /// Waiting for a place in a server's shared world (docs/design/flood-defense.md section 15).
 pub(crate) mod world_line;
 /// The world's systems held still and quiet until the person enters a world (BUG-253): the frame's

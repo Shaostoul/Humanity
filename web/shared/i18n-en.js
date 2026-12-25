@@ -16125,9 +16125,13 @@ window.HOS_I18N_EN = {
     "taking_back_line": "Taking back {{name}}'s permit...",
     "title": "Household",
     "unconfirmed": "The server did not say whether {{name}} got the permit. Give it again to be sure.",
+    "visited": {
+      "one": "You have seen 1 visitor since you came aboard.",
+      "other": "You have seen {{n}} visitors since you came aboard."
+    },
     "was_shown_out": "{{name}} was shown out.",
     "who_everybody": "Everybody",
-    "who_everybody_hint": "Everybody on this server can walk in and look round. They can take, move and build nothing. People will know that this is your home.",
+    "who_everybody_hint": "Everybody on this server can walk in and look round. They can take, move and build nothing. A sign stands at your gate, and people will know that this is your home.",
     "who_friends": "Friends",
     "who_friends_hint": "Your friends on this server, and anybody you sent a contact request, can walk in and look round. They can take, move and build nothing. They will know where you live.",
     "who_no_answer": "The server did not answer. Try again.",
@@ -26544,6 +26548,8 @@ window.HOS_I18N_EN = {
     "nobody": "Nobody answers.",
     "not_now": "Not now",
     "not_now_hint": "They read \"Nobody answers\", as when you are out. You hear no knock of theirs for ten minutes.",
+    "sign_line": "Come in and look around",
+    "sign_title": "Open house",
     "title": "At your door",
     "you_knocked": "You knocked."
   },

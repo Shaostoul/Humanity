@@ -283,7 +283,7 @@ fn draw_who(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 }
 
 /// WHO IS IN MY HOME NOW, and "Show out" (docs/design/who-may-come-in.md, section 6), with those I showed out since I came
-/// into the world, who may come again if I say so. Nothing while nobody is and nobody was.
+/// into the world, who may come again if I say so; and how many came since. Nothing while nobody is and nobody was.
 fn draw_inside(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     if state.homes.household.my_plot.is_none() {
         return;
@@ -299,6 +299,9 @@ fn draw_inside(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
     ui.ctx().request_repaint_after(std::time::Duration::from_secs_f64(INSIDE_EVERY_S));
     let door = &state.homes.door;
+    if !door.visited.is_empty() {
+        ui.label(RichText::new(tn("household.visited", door.visited.len() as i64, &[])).size(theme.font_size_small).color(theme.text_secondary()));
+    }
     if door.inside.is_empty() && door.shown_out.is_empty() {
         return;
     }
