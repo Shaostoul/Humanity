@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2587 Rust files (1,152,128 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,160 lines) under `web/`.
+2587 Rust files (1,152,131 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,160 lines) under `web/`.
 
 ## Folders
 
@@ -667,7 +667,7 @@
 
 ## crates/humanity-systems/src/crossing_tests/
 
-- `build_frames.rs` (223): From ship/build_frames.rs's tests: the shipped ship's build frames, and where a piece placed by the simulation's build rules (`placement_pose`) lands against a plot's line.
+- `build_frames.rs` (225): From ship/build_frames.rs's tests: the shipped ship's build frames, and where a piece placed by the simulation's build rules (`placement_pose`) lands against a plot's line.
 - `door_panels.rs` (37): From ship/door_panels.rs's tests: a corridor mouth's two half panels, opened by how the simulation moves a door (`door_anim::panel_motion`).
 - `drawn_surface_pack.rs` (66): From terrain/drawn_surface_pack_tests.rs (BUG-156): the player's feet in Silverdale, stood by the simulation's walk clamp (`surface_walk`) on the ground the terrain draws, inside the home map pack...
 - `machines.rs` (211): From machines.rs's tests: every shipped home against the starter quests, read through the recipes, blueprints, the ship's stores, quests and food the simulation owns.

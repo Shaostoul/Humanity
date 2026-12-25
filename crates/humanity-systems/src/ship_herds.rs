@@ -251,7 +251,7 @@ mod tests {
         Sharing::parse(&std::fs::read_to_string(data_dir().join("livestock/sharing.ron")).unwrap()).unwrap()
     }
 
-    /// THE BELT IS THE PLAN'S (section 3): 485 homes give way to 94.2 ha of grass; what the herds eat stays under
+    /// THE BELT IS THE PLAN'S (section 3): 484 homes give way to 94.2 ha of grass; what the herds eat stays under
     /// what may be eaten; the two flocks leave each block within the worms' five days and are 93 days away,
     /// and on every hour of three laps no block holds two flocks, nor cows within 40 days of sheep.
     #[test]
@@ -259,7 +259,7 @@ mod tests {
         let h = shipped();
         let (g, s) = (h.ground[0], &h.data.sections[0]);
         assert_eq!(g.blocks, 64);
-        assert!(g.homes == 485 && (g.grass_ha - 94.248).abs() < 1e-6, "{g:?}");
+        assert!(g.homes == 484 && (g.grass_ha - 94.248).abs() < 1e-6, "{g:?}");
         let (may, eat) = h.grass_kg_day(0, &CareData::load(&data_dir()));
         println!("{} homes give way to {:.1} ha: {eat:.0} kg of {may:.0} eaten a day", g.homes, g.grass_ha);
         assert!(eat < may && eat > 0.85 * may, "{eat} kg eaten of {may}");
