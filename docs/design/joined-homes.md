@@ -20,8 +20,9 @@ of a home for ten people, and what is below.
 3. **It grows with the number of people**: 13 m wide, and 6 m and one more a person deep. Two people: 13 x 8 m. Ten: 13 x 16.
 4. **Further homes join by a glass street**, a warm, planted walk 2.4 m wide along the backs of the gardens.
 5. **Whoever wants the shortest ways sleeps in the middle**, in a bedroom beside the kitchen, and their own house stands
-   ready. How many bedrooms that is, is one number.
-6. **Leaving is shutting a door.** A person who moves out has their whole home still, and takes what is theirs.
+   ready. How many bedrooms that is, and which of them are for two, is a list.
+6. **Two people can share a bedroom or a house** and each keeps their own plot, home and things (section 5).
+7. **Leaving is shutting a door.** A person who moves out has their whole home still, and takes what is theirs.
 
 ## 2. Why the gap is there
 
@@ -39,7 +40,7 @@ their gardens meet, seen from one end of a plot (metres round the ring):
 Checked against `data/homes/homestead.ron` (the front wall at 34 m, its door) and
 `crates/humanity-ship/src/half_turn.rs`, 2026-12-25. The other four designs keep the lift, the trunk and the garden where
 the first has them, but their house may stand elsewhere (home-grid.md 13.3): the first joined home uses the first design,
-and the rule for the others is rung 5.
+and the rule for the others is rung 6.
 
 ## 3. The rule, for two, four or ten
 
@@ -80,15 +81,62 @@ x 2.4 m of one greenhouse a plot. No glass is lost otherwise, and one person's f
 **Recommended: layout 2.** The three are one design with 0, 4 or 8 bedrooms in the middle, so a home begun as layout 2 can
 become either of the others later: a bedroom more or less is a change of that number.
 
-**Which ten plots.** The pair of rows across the street from the first town hall and its square, from Main Street on:
-home number 1 is the one nearest the square. The drawings put the middle on the second plot from Main Street in layouts 2 and
-3, and on the third in layout 1, where the ways are shortest.
+**With couples it holds more**: the four bedrooms of layout 2 are for one each. The same 18 m beside the court are three
+bedrooms for two (section 5), and each of the two houses that touch the shared room may be shared too. So layout 2 has
+room for six to ten people in the middle, by who shares with whom.
+
+**Which ten plots.** They need not be five pairs in a row. Layouts 2 and 3 need three pairs back to back in one block, with
+no cross path between them; the other four plots may stand beside those or straight across the street, each whole, with its
+house, its lift and its garden. Layout 1 needs all five in a row. The drawings show five in a row.
 
 **It has been done before.** The Green House Project builds elder homes as "small intentional communities of 10 to 12 elders",
 each with a private room and bathroom round a living room, a kitchen and an open dining area
 ([Wikipedia](https://en.wikipedia.org/wiki/Green_House_Project), read 2026-12-25).
 
-## 5. Easy for somebody who can't walk well
+## 5. Two people, one bedroom
+
+In a home of ten several will want to share a bed, and two people alone may want to live in one house. Nobody is asked
+what they are to each other: a couple, sisters, a parent and a child, somebody and the person who helps them.
+
+**A bedroom comes in two sizes**, a row each in `data/homes/joined.ron` (planned):
+
+| | For one | For two |
+|---|---|---|
+| Wide and deep, with its bath | 4.5 x 6.5 m | 6 x 6.5 m |
+| Without the bath | 17.6 m2 | 23.4 m2; England's standard for a new home asks 11.5 m2 of a double bedroom ([space standard](https://assets.publishing.service.gov.uk/media/6123c60e8fa8f53dd1f9b04d/160519_Nationally_Described_Space_Standard.pdf)), and 13.5 m2 of a wheelchair user's |
+| The bed | 1.2 m wide | the homes' own, 1.73 m wide, or two single ones of 0.9 m |
+| Clear beside it | 1 m on both sides | 1.5 m on both sides, so a wheelchair turns at either; beside two single beds 1.2 m each |
+| Wardrobe and lamp | one | one each, so that one can read while the other sleeps |
+| The hoist's rail | over the bed, into the bath | over both sides of it |
+
+A court's side is 18 m long: four bedrooms for one, or three for two, or two for two and one for one.
+
+**A house can be shared by two as it is.** Its bed is 1.73 m wide already. But its 40 m2 are a home for one: the same
+standard asks 50 m2 of a home with one bedroom for two people. So two who share a house have two answers, and may take both:
+
+- **Their two houses are one home.** They sleep in one and the other is the study, the workshop, the guests' house or the
+  quiet place when somebody snores. Back to back they are one door apart, by the shared room for two (section 3).
+- **The house grows by 3 m** into its own garden, from 40 to 55 m2, a bedroom with a door. It is a choice of the house's
+  own on the Home page, and going back gives the garden back.
+
+**How two share, and what stays each one's own:**
+
+- **Each still has a home of their own.** Sharing is a second thing beside it: "I live with", and no plot, house, lift or
+  line changes hands. The home of the one who sleeps elsewhere stays theirs, tended as when they are out, and is on the map
+  as taken. The month after which a server may free a home counts from when a person last came to the server, not from
+  when they last slept at home.
+- **Both say yes, each with their own key**: the permit that household members give each other today, with "may live here"
+  beside "may build here". The server keeps no more than it does for that one, and nobody else is told.
+- **You wake where you live**: after a rest or a death in the shared house, or at your own, as you choose it there.
+- **A thing is whose it was.** What either brings stays theirs, wherever it stands; what the two make in the shared home
+  belongs to whoever made it, and giving is one press.
+- **Ending it takes one of them, and one press**, with nothing to explain. Whoever slept there wakes at their own home
+  again, and their things go to their own pod by themselves, as when a home moves. Nobody can keep what is somebody
+  else's, and nobody is ever without a home.
+
+It works between any two homes of the ship, not only in a joined one, so it is the first rung.
+
+## 6. Easy for somebody who can't walk well
 
 England's standard for wheelchair users' homes, [Approved Document M volume 1](https://assets.publishing.service.gov.uk/government/uploads/system/uploads/attachment_data/file/540330/BR_PDF_AD_M1_2015_with_2016_amendments_V3.pdf)
 (2015 edition with 2016 amendments), category M4(3), read 2026-12-25, beside the plan:
@@ -112,14 +160,14 @@ England's standard for wheelchair users' homes, [Approved Document M volume 1](h
 - **The lift is the one every home has**: a wheelchair turns inside it (home-grid.md section 4). Every lift of the joined home
   answers to everybody in it.
 
-## 6. The lines
+## 7. The lines
 
 A home's water, power and drains are sized for one person (home-grid.md section 5), and a kitchen for ten is not one person's.
 So the trunks are joined: **a duct under the floor of the glass street, or under the garden path where there is none, ties
 the ten trunks together.** Each still carries its own person's share, and when one is shut for repair the others carry it.
 Wired and shielded, like every line of the ship.
 
-## 7. Below
+## 8. Below
 
 - **One long garage**: the strip under the backs is 19 m wide and 13 m tall, and the pods stand in it by turns, one at each side. The
   spaces between them are 12.4 m and 21 m long, by turns. Joined, they are a workshop of 21 x 19 m right under the shared room,
@@ -128,11 +176,11 @@ Wired and shielded, like every line of the ship.
 - **The hangars stay as they are**, shared with the neighbours across the street.
 - The lane along the axis under the cross path stays open: past it the garage goes on as a second room.
 
-## 8. Joining and leaving
+## 9. Joining and leaving
 
 - **Joining is agreed by each**: everyone whose home it is signs it with their own key, and the server keeps the list of the
   homes that are one. Nobody else is told who lives there: on the map the plots are taken, no more.
-- **A room in the middle belongs to whoever sleeps in it** for as long as they do. It is asked for and given up the same way.
+- **A room in the middle belongs to whoever sleeps in it**, one or two, for as long as they do. It is asked for and given up the same way.
 - **What each brought stays theirs**, wherever in the home it stands; the game already knows whose a thing is. What was made or
   got together belongs to the home.
 - **Leaving needs nobody's leave.** The door to the glass street is shut, and the plot is a home by itself. What is theirs in the
@@ -144,20 +192,23 @@ Wired and shielded, like every line of the ship.
 - **A home of somebody who stays away** is kept or freed by the server's rule for every home. The plots of a joined home are the
   last to be given to a stranger.
 
-## 9. The rungs
+## 10. The rungs
 
-1. **A home for two**: the shared room between two homes back to back, from `data/homes/joined.ron`, walked into in the game. One
+1. **Two people share a house** (section 5): the permit's "may live here", waking there, and each one's things going home when
+   it ends. Nothing to build, and it works for everybody. Proof: two players share a house, one ends it, and both have
+   their own home and every thing they had.
+2. **A home for two**: the shared room between two homes back to back, from `data/homes/joined.ron`, walked into in the game. One
    working before many.
-2. **The middle for ten and the glass street**, with the side rooms, and the drawing on the Home page.
-3. **Bedrooms in the middle** and their courts: the number.
-4. **Joining and leaving**, signed, on the server and in the app.
-5. **The other designs**, and side by side.
-6. **The garage below**, and the trunks tied together.
+3. **The middle for ten and the glass street**, with the side rooms, and the drawing on the Home page.
+4. **Bedrooms in the middle** and their courts, for one and for two: the list. And the house that grows by a room.
+5. **Joining and leaving**, signed, on the server and in the app.
+6. **The other designs**, and side by side.
+7. **The garage below**, and the trunks tied together.
 
-**What it costs to draw** is measured at rung 1. The middle for ten is one building of about 500 m2 with seven rooms, drawn as a home's
+**What it costs to draw** is measured at rung 2. The middle for ten is one building of about 500 m2 with seven rooms, drawn as a home's
 house is, and it stands where ten homes stand; far off it is part of the plots' pictures. The glass street is drawn as a
 greenhouse's glass is.
 
-## 10. Open question
+## 11. Open question
 
 **Which layout is the first?** *Recommended: 2*, four bedrooms in the middle and six houses beside them.

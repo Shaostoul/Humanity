@@ -260,7 +260,7 @@ function sheet(L) {
   const far = Math.max(...beds.map((x) => x.d)), mean = beds.reduce((n, x) => n + x.d, 0) / beds.length;
   const suites = beds.filter((x) => x.suite);
   const lost = (() => { const t = L.wings.includes(false) ? 1 : 0, bt = L.wings.includes(true) ? 1 : 0; return [10 * 7.6 + 12.5 * 2.4 + 13 * 8 + t * (18 * 6.5 + 20.1 * 2.1 + 11 * 2.1), 20.5 * 9 + 13 * 8 + bt * (18 * 6.5 + 20.1 * 2.1 + 11 * 2.1)]; })();
-  const foot = [...L.points, 'The town hall is across the street, top left.', '', `From bed to table: ${Math.round(Math.min(...beds.map((x) => x.d)))} to ${Math.round(far)} m,`, `${Math.round(mean)} m on average.`];
+  const foot = [...L.points, 'A bedroom here is for one; three for two fit in place of four.', '', `From bed to table: ${Math.round(Math.min(...beds.map((x) => x.d)))} to ${Math.round(far)} m,`, `${Math.round(mean)} m on average.`];
   const kyEnd = ky + 288 * s;
   const left = `<text x="24" y="${Y0 + 20}" font-size="17" font-weight="700" fill="#2b2a28">The ten plots, and the way to the table</text>` + turned + marks.join('') +
     `<text x="${kx + 34 * s}" y="${f(ky + 8.6)}" font-size="0" />` +
