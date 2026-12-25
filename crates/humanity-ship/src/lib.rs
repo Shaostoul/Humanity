@@ -62,6 +62,8 @@ pub mod hedge_leaves;
 pub mod stones;
 /// A dry-stone wall laid of them, stone by stone.
 pub mod stone_wall;
+/// The grass and the flowers that grow on a ground, in patches (data/ship/lawns.ron).
+pub mod lawns;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).

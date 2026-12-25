@@ -50,12 +50,12 @@
         (plant: "fig", at: (10.5, 12.5), growth: Some(0.9)),
         (plant: "orange", at: (23.0, 19.5), growth: Some(0.9)),
     ],
-    // The ground: grass and soil under the trees and the two borders, the lawn between them and out to
+    // The ground: a meadow under the trees and round the two borders, the lawn between them and out to
     // the house. The areas lie side by side, none over another.
     ground: [
-        (look: "soil_on_steel_deck", from: (0.0, 0.0), to: (34.0, 6.0)),
-        (look: "soil_on_steel_deck", from: (0.0, 6.0), to: (5.0, 27.0)),
-        (look: "soil_on_steel_deck", from: (29.0, 6.0), to: (34.0, 27.0)),
+        (look: "meadow", from: (0.0, 0.0), to: (34.0, 6.0)),
+        (look: "meadow", from: (0.0, 6.0), to: (5.0, 27.0)),
+        (look: "meadow", from: (29.0, 6.0), to: (34.0, 27.0)),
         (look: "mown_lawn", from: (5.0, 6.0), to: (29.0, 27.0)),
         (look: "mown_lawn", from: (0.0, 27.0), to: (34.0, 34.0)),
     ],

@@ -322,7 +322,8 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     let renderer = &mut gpu!(state).renderer;
     zv.far.copies.groves.clear();
     let world = zv.world_rings().filter(|_| drawn && !maps && !renderer.copies.off);
-    // The dry-stone walls' stones near the eye go in the same list, and first: they are nearer than any far home.
+    // The dry-stone walls' stones near the eye, and the lawns' grass and flowers, go in the same list, and first: they
+    // are nearer than any far home.
     let (mut placed, mut draws) = (Vec::new(), Vec::new());
     if !maps {
         let back = to_render.back();
@@ -330,8 +331,9 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
         // And the beads in the home's clear pipes.
         crate::engine::clear_pipes::place(&state.clear_vessels.pipes, &mut placed, &mut draws);
+        crate::engine::lawns::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
     }
-    let stones = draws.len();
+    let near = draws.len();
     let Some((rings, reach)) = world else {
         renderer.set_copies(&placed, draws);
         zv.far.copies.report = CopiesReport::default();
@@ -433,7 +435,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
             draws.push(CopyDraw { mesh, material, at: first..placed.len() as u32, see_through });
         }
     }
-    (report.draws, report.groves) = (draws.len() - stones, c.groves.len());
+    (report.draws, report.groves) = (draws.len() - near, c.groves.len());
     renderer.set_copies(&placed, draws);
     report.place_ms = start.elapsed().as_secs_f64() * 1000.0;
     c.report = report;

@@ -1601,6 +1601,51 @@ Checked against the code 2026-12-22.
      compare, and the log says how many were drawn.
 7. Families (13.4).
 
+### 13.7 What grows on the ground (2026-12-24)
+
+The lawns were a flat sheet in browns and greens, on the Commons at noon a brown field without a blade. The
+operator: "We're living our entire lives on here so we want it to be fun lively beautiful and morale boosting.
+Hence all the plants and art and animals."
+
+- **Three grounds that things grow on**, rows of `data/ship/looks.ron` a garden plan names: `mown_lawn`, to sit and
+  play on; `meadow`, long grass and wild flowers, under the fruit trees; `flower_bed`, in the planters of the
+  town square, the mall and the courtyards. Kitchen beds and market gardens keep `soil_on_steel_deck`.
+- **What grows on each is `data/ship/lawns.ron`**: how tall the blades are, how many to a square metre at each
+  distance, which flowers and how thick, and the flowers themselves, eleven kinds in their real sizes. It is
+  read again when it is saved.
+- **Near you, blades** (`crates/humanity-ship/src/lawns.rs`, `src/engine/lawns.rs`). A ground is cut into squares of half
+  a metre, and each near you is a copy of one of three patches of blades, turned, stretched to its height and
+  coloured as the ground is there: 2,200 blades to a square metre within 4 m of you on a lawn, 700 wider ones to
+  9 m, 120 to 24 m, each row dissolving into the next. The wind bends them. A lawn ends where its ground does.
+- **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
+  32 cm down to 4, each size left out where it would be smaller than a pixel.
+- **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
+  stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
+  flower has its petals, to 34 m it is a dot of its colour.
+- **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle (frame-cost-arc.md),
+  1 ms a frame at most in the middle of a lawn; with the shipped numbers about 330,000 triangles are in view on a
+  mown lawn, 0.8 ms, 280,000 in a meadow and 100,000 beside a planter (a sum over the file's numbers, not a count
+  from the game). Settings > Graphics' ground cover and blade detail thin it as they do the planet's grass, and
+  0 leaves it out. The showcase switch `lawns` "0" does too, to compare, and the log says how much was drawn.
+- **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
+  and camera screens (they show the ground, as no copies are drawn there).
+
+**The trees have full crowns (2026-12-25).** They were five sticks with a dozen leaves, or a low-polygon apple;
+the orchestrator's note on the Commons at noon: "thin small trees". Now:
+
+- **They grow as the planet's trees do** (`src/renderer/tree_garden.rs`, on `tree_species.rs`'s trunk and branches),
+  two to three metres tall, with leaves of their own size instead of a forest tree's pictures of twigs, flowers while
+  they flower and fruit once they bear. Which trees, and how many leaves and fruits, is `crown` in
+  `data/plants_visual.ron`: apple, orange, lemon, fig, olive (which had no look at all and was drawn as a herb) and a
+  cherry in blossom. Banana and palm keep theirs: neither has such a crown.
+- **Near you each tree is drawn by itself**, whole within 14 m and plain beyond, a leaf in four twice as large;
+  farther off it is part of its garden's one mesh, and then a picture, as before. Every one is turned its own way
+  and up to 7% taller or shorter, the same at each distance.
+- **The town square's planters**: in the middle of each row a cherry in blossom, between the oranges and the apples.
+- **What it costs, stated before it was built** and not measured yet: 0.3 million triangles at most in an orchard
+  set five metres apart, 0.7 ms a frame and their shadows; 1.3 MB a kind of tree.
+- **Left**: round bushes in place of the low-polygon berry bushes; a real banana.
+
 ## 14. What this changes elsewhere
 
 Each in its own lane's files, sent through the orchestrator (2026-12-20):
@@ -1730,7 +1775,7 @@ working before many"):
    the same boot; a clean measure waits for a quiet machine.
    **The ground: built 2026-12-20.** The plants stood on the design's own floor, white-grey steel,
    so a garden read as a pavement (the orchestrator, from the rig picture). A plan's `ground` names
-   areas of the design's floor, each in a look of `data/ship/looks.ron` (`soil_on_steel_deck`, grass
+   areas of the design's floor, each in a look of `data/ship/looks.ron` (`soil_on_steel_deck` then, lawns, meadows and flower beds since 13.7; grass
    and soil), allowed only over the design's open gardens (room type `garden`). Every planted plot's
    ground, the player's own included, is drawn at every distance as one mesh a look, a centimetre
    over the floor, its texture in ship metres so the patches do not repeat plot by plot

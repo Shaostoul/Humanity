@@ -20,7 +20,7 @@
     name: "Wild garden",
     default_for: [],
     zone: "room-garden",
-    floor: Some("soil_on_steel_deck"),
+    floor: Some("meadow"),
     beds: [
         // The kitchen beds, near the door.
         (machine: "grow_bed", crops: ["lettuce", "bean", "strawberry", "garlic"], origin: (7.0, 24.9), rows: 2, cols: 8, spacing: (2.6, 1.6)),

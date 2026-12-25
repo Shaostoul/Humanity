@@ -102,6 +102,12 @@ explain each value. You can even edit this file while the game is running:
 when you save it, every plant is rebuilt on the next frame, so you watch the
 plants change live.
 
+A small tree can have a full crown: add a `crown` line to its recipe, as the
+apple has. It says how long and how wide one leaf is, how many leaves are
+drawn, how much of the tree flowers, and how many fruits hang in it. The game
+then grows the tree branch by branch, wherever it stands in the ground, as
+tall and as wide as `height_m` and `spread_m` say.
+
 ## Seeing it in the game
 
 1. Save your edits.

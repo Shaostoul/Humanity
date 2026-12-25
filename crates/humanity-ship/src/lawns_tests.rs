@@ -1,0 +1,133 @@
+//! The lawns of data/ship/lawns.ron, their patches of blades and their flowers (lawns.rs).
+
+use super::*;
+use crate::gardens::GardenPlan;
+use crate::ship_looks::{Pattern, ShipLooks};
+
+fn data() -> std::path::PathBuf {
+    Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+}
+
+fn lawns() -> Lawns {
+    Lawns::load(&data()).expect("data/ship/lawns.ron")
+}
+
+/// EVERY GREEN GROUND HAS ITS GRASS. Each lawn grows on a drawn row of looks.ron, and each row drawn as a lawn has
+/// one, or it would be a flat sheet close by; the Commons', the town square's and the mall's gardens and every
+/// homestead's open grass are laid in ground that something grows on.
+#[test]
+fn every_green_ground_has_its_grass() {
+    let (lawns, looks) = (lawns(), ShipLooks::load(&data()).expect("data/ship/looks.ron"));
+    for l in &lawns.lawns {
+        let row = looks.looks.iter().find(|r| r.material == l.look);
+        assert!(row.is_some_and(|r| r.pattern != Pattern::Void), "a lawn grows on {}, which looks.ron does not draw", l.look);
+    }
+    for r in looks.looks.iter().filter(|r| r.pattern == Pattern::Lawn) {
+        assert!(lawns.on(&r.material).is_some(), "{} is drawn as a lawn, and nothing grows on it", r.material);
+    }
+    let plans = GardenPlan::load_all(&data());
+    let green = [
+        "commons_court",
+        "commons_green",
+        "fore_green",
+        "hub_green",
+        "lawn_and_beds",
+        "mall_arcade",
+        "open_grass",
+        "orchard",
+        "park_orchard",
+        "south_orchard",
+        "town_square",
+        "wild_garden",
+    ];
+    for id in green {
+        let plan = &plans.iter().find(|(p, _)| p == id).unwrap_or_else(|| panic!("no garden plan {id}")).1;
+        let grows = plan.ground.iter().map(|g| &g.look).chain(&plan.floor).any(|look| lawns.on(look).is_some());
+        assert!(grows, "{id} lays nothing that grows");
+    }
+}
+
+/// A PATCH IS BLADES THAT STAND. In every row and variant: as many blades as the row says, fewer and wider with a
+/// smaller share; each with its foot on the ground inside the patch, no higher than the patch; every triangle seen
+/// from the side its normal is on; and the feet spread evenly, about a quarter of them in a quarter of the patch.
+#[test]
+fn a_patch_is_blades_that_stand() {
+    for lawn in &lawns().lawns {
+        for (row, of) in lawn.blades.iter().enumerate() {
+            let quad = if of.between.is_some() { 2 } else { 0 };
+            let each = if of.bent { 3 } else { 1 };
+            for variant in 0..VARIANTS {
+                let (vs, is) = lawn.patch(row, variant, 1.0);
+                let blades = (of.per_m2 as f32 * PATCH_M * PATCH_M).round() as usize;
+                assert_eq!(is.len() / 3, blades * each + quad, "{} row {row}", lawn.look);
+                faces_as_it_is_lit(&vs, &is, lawn.tall_m());
+                let feet: Vec<&Vertex> = vs.iter().skip(quad * 2).step_by(if of.bent { 5 } else { 3 }).collect();
+                assert_eq!(feet.len(), blades);
+                let inside = PATCH_M * 0.5 + of.wide_mm * 0.001;
+                assert!(feet.iter().all(|v| v.position[1] == 0.0 && v.position[0].abs() <= inside && v.position[2].abs() <= inside), "a foot outside its patch");
+                assert!(vs.iter().all(|v| (0.0..=1.0).contains(&v.position[1])), "a blade higher than its patch");
+                let quarter = feet.iter().filter(|v| v.position[0] > 0.0 && v.position[2] > 0.0).count() as f32 / blades as f32;
+                assert!((0.1..0.4).contains(&quarter), "{} row {row}: {quarter} of the blades stand in a quarter of the patch", lawn.look);
+            }
+            let (few, _) = lawn.patch(row, 0, 0.25);
+            let (all, _) = lawn.patch(row, 0, 1.0);
+            let wide = |vs: &[Vertex]| (Vec3::from(vs[quad * 2].position) - Vec3::from(vs[quad * 2 + 1].position)).length();
+            assert!(few.len() < all.len() && (wide(&few) / wide(&all) - 2.0).abs() < 0.01, "a quarter of the blades are twice as wide");
+        }
+        let blades = |variant: u32| lawn.patch(0, variant, 1.0).0.iter().map(|v| v.position).collect::<Vec<_>>();
+        assert_ne!(blades(0), blades(1), "every patch is the same one");
+    }
+}
+
+/// Every triangle of a mesh one high, stretched to `tall_m`, is seen from the side it is lit on.
+fn faces_as_it_is_lit(vs: &[Vertex], is: &[u32], tall_m: f32) {
+    let stretch = Vec3::new(1.0, tall_m, 1.0);
+    for t in is.chunks(3) {
+        let [a, b, c] = [t[0], t[1], t[2]].map(|k| Vec3::from(vs[k as usize].position) * stretch);
+        let faces = (b - a).cross(c - a);
+        // Its normals go by the inverse of the stretch, as the vertex stage has it.
+        let lit = Vec3::from(vs[t[0] as usize].normal) / stretch;
+        assert!(faces.dot(lit) > 0.0, "a triangle is seen from behind: {a} {b} {c}, lit from {lit}");
+    }
+}
+
+/// A FLOWER STANDS AS TALL AS IT IS SAID, both ways it is drawn: its head at the top and about as wide as its row says,
+/// every triangle seen from the side it is lit on, and the far one no more than 12 triangles.
+#[test]
+fn a_flower_has_its_head_on_top() {
+    for f in &lawns().flowers {
+        for row in 0..2 {
+            let (vs, is) = f.mesh(row);
+            let tall = (f.tall_cm.0 + f.tall_cm.1) * 0.005;
+            let of = |k: usize| vs.iter().map(move |v| v.position[k]);
+            let (top, wide) = (of(1).fold(0.0, f32::max), of(0).fold(0.0, |a: f32, x| a.max(x.abs())));
+            assert!((0.85..=1.0).contains(&top) && of(1).all(|y| y >= 0.0), "{} row {row} reaches from the ground to {top}", f.id);
+            let r = f.head_mm * 0.0005;
+            assert!(wide <= r * 1.001 && wide > r * 0.6, "{}'s head is {} mm wide, not {}", f.id, wide * 2000.0, f.head_mm);
+            faces_as_it_is_lit(&vs, &is, tall);
+            assert!(row == 0 || is.len() / 3 <= 12, "{} far off is {} triangles", f.id, is.len() / 3);
+        }
+    }
+}
+
+/// A SLIP IN THE FILE IS SAID, not drawn: a flower that is no row, blades from far to near, a tint that would turn
+/// one black, more blades than a card can draw, a lawn or a flower twice.
+#[test]
+fn a_slip_in_the_file_is_said() {
+    let text = std::fs::read_to_string(data().join(LAWNS_FILE)).expect("the file");
+    let slips = [
+        ("flower: \"clover\"", "flower: \"clove\"", "clove"),
+        ("to_m: 9,", "to_m: 3,", "nearest to the farthest"),
+        ("(0.86, 0.96, 0.84)", "(0.0, 0.96, 0.84)", "a tint"),
+        ("per_m2: 2200", "per_m2: 220000", "per_m2"),
+        ("look: \"meadow\"", "look: \"mown_lawn\"", "two lawns"),
+        ("tall_cm: (4, 9)", "tall_cm: (9, 4)", "less to more"),
+        ("flowers_to_m: (9, 34)", "flowers_to_m: (9, 340)", "flowers_to_m"),
+        ("(id: \"poppy\",", "(id: \"poppy\", tall_cm: (1, 2), head_mm: 9, petals: 0, colour: (1, 1, 1), middle: (1, 1, 1)), (id: \"poppy\",", "two flowers are named poppy"),
+    ];
+    for (was, now, says) in slips {
+        assert!(text.contains(was), "the file has no {was}");
+        let wrong = Lawns::parse(&text.replacen(was, now, 1)).expect_err(now);
+        assert!(wrong.contains(says), "{now}: {wrong}");
+    }
+}

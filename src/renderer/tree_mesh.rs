@@ -192,6 +192,9 @@ pub(crate) struct TreeParts {
     pub wood_packed: PlantMeshBuilder,
     /// Metres per bark texture tile for this species.
     tile_m: f32,
+    /// Wood thinner than this is not drawn, metres of radius: 0 but for a garden's tree seen from farther
+    /// off (`tree_garden`). The branches grow the same whatever it is.
+    leave_out_m: f32,
     /// Shaft radius above which a junction earns extra flare rings and a
     /// two-strip collar. Scales with the INSTANCE height, not the species
     /// default, so a sapling's small junctions are not resolved as if they were
@@ -271,6 +274,7 @@ impl TreeParts {
             wood: PlantMeshBuilder::new(),
             wood_packed: PlantMeshBuilder::new(),
             tile_m: bark_tile_m(def),
+            leave_out_m: 0.0,
             flare_min_r: height_m.max(0.5) * FLARE_RING_MIN_H_FRAC,
             flare_tris: 0,
             forks: Vec::new(),
@@ -354,6 +358,9 @@ impl TreeParts {
         color: [f32; 3],
         seg: BarkSeg,
     ) {
+        if r0.max(r1) < self.leave_out_m {
+            return;
+        }
         let axis = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
         let alen = (axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2])
             .sqrt()
@@ -451,7 +458,7 @@ impl TreeParts {
         color: [f32; 3],
         flare: Option<FlareAt>,
     ) {
-        if r <= 1e-5 {
+        if r <= 1e-5 || r < self.leave_out_m {
             return;
         }
         let (side, up) = ring_basis(ax);
@@ -579,7 +586,8 @@ impl TreeParts {
                 rows[k].push((pos[k], nrm[k], vt[k]));
             }
         }
-        for k in 0..steps {
+        let drawn = if s.r0 < self.leave_out_m { 0 } else { steps };
+        for k in 0..drawn {
             for i in 0..n as usize {
                 let ii = (i + 1) % n as usize;
                 let (a0, a1) = (rows[k][i], rows[k][ii]);
@@ -1100,7 +1108,18 @@ fn build_at_density(
     density: f32,
     twigs: &mut Vec<Twig>,
 ) -> TreeParts {
-    let mut b = TreeParts::new(def, h);
+    build_parts(TreeParts::new(def, h), def, h, seed, density, twigs)
+}
+
+/// `build_at_density` into parts made ready by the caller.
+fn build_parts(
+    mut b: TreeParts,
+    def: &TreeDef,
+    h: f32,
+    seed: u32,
+    density: f32,
+    twigs: &mut Vec<Twig>,
+) -> TreeParts {
     let mut rng = Rng::new(seed as u64 ^ 0x7ee_5eed);
     match def.form.as_str() {
         // EVERY form records its twigs (v0.1102). Through v0.1101 only
@@ -2002,8 +2021,8 @@ fn foliage_of(def: &TreeDef, h: f32, density: f32) -> Foliage {
         },
         _ => Foliage {
             clump: h * 0.092,
-            leaf: (h * 0.011).clamp(0.09, 0.22),
-            wid: 0.70,
+            leaf: def.leaf.map_or((h * 0.011).clamp(0.09, 0.22), |(long_m, _)| long_m),
+            wid: def.leaf.map_or(0.70, |(_, wide)| wide),
             per_sprig: 3,
             density,
             var,
@@ -2866,6 +2885,12 @@ use tree_allometry::*;
 /// widening any of it.
 #[path = "tree_species.rs"]
 mod tree_species;
+
+/// The small trees of the gardens, squares and greens (2026-12-25): the same trunk and branches, hung
+/// with leaves, flowers and fruit. A CHILD module for the same reason.
+#[path = "tree_garden.rs"]
+mod tree_garden;
+pub use tree_garden::{garden_tree, stage as garden_tree_stage, Detail};
 
 /// The foliage-card arrangement (v0.1110). A CHILD module for the same
 /// reason `tree_species` is - `emit_sleeve` needs the kernel's vector

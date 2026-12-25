@@ -23,7 +23,7 @@
     name: "Orchard",
     default_for: [],
     zone: "room-garden",
-    floor: Some("soil_on_steel_deck"),
+    floor: Some("mown_lawn"),
     beds: [
         // Salad and strawberries by the walk to the door.
         (machine: "grow_bed", crops: ["strawberry", "lettuce"], origin: (8.0, 27.5), rows: 1, cols: 8, spacing: (2.8, 1.7)),

@@ -1,0 +1,381 @@
+//! LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7).
+//!
+//! WHY. A lawn was a flat sheet in two browns and a green. The operator: "We're living our entire lives on here
+//! so we want it to be fun lively beautiful and morale boosting. Hence all the plants and art and animals."
+//!
+//! HOW. What grows on a ground is a row of data/ship/lawns.ron, named by the ground's look (data/ship/looks.ron):
+//! its blades, a row for each distance they are drawn to, and its flowers. The blades stand in PATCHES, squares of
+//! `PATCH_M`: a patch is one mesh for each detail and variant, made once (`Lawn::patch`) and laid many times over
+//! the ground, each time turned, stretched to its place and coloured as the ground is there (src/engine/lawns.rs).
+//! A patch stands one high and is stretched to its height, so a vertex's own height says how far up its blade it
+//! is: the shader darkens it toward the foot and bends it in the wind by that.
+//!
+//! A blade is seen from one side only, the side it leans away from, and each faces its own way: a blade with two
+//! sides costs twice as much and shows half of itself to anyone.
+
+use std::path::Path;
+
+use glam::Vec3;
+use humanity_core::vertex::Vertex;
+use serde::{Deserialize, Serialize};
+
+use crate::det_math::{cos, sin};
+use crate::home_fence::{Chance, Mesh};
+
+/// The file, under data/.
+pub const LAWNS_FILE: &str = "ship/lawns.ron";
+/// A patch's side, metres.
+pub const PATCH_M: f32 = 0.5;
+/// How many different patches there are of each detail.
+pub const VARIANTS: u32 = 3;
+/// The bit of a vertex's packed colour by which the shader knows living leaf, which light shines through
+/// (humanity-terrain's `PlantOrgan::Leaf`).
+const LEAF: f32 = 524_288.0;
+
+/// The file (`LAWNS_FILE`).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lawns {
+    pub lawns: Vec<Lawn>,
+    pub flowers: Vec<Flower>,
+    /// How far from the eye a flower is drawn petal by petal, and as a dot of its colour, metres.
+    pub flowers_to_m: (f32, f32),
+}
+
+/// What grows on one ground.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Lawn {
+    /// The ground: a row of data/ship/looks.ron.
+    pub look: String,
+    /// Its shortest blades and its tallest, centimetres.
+    pub tall_cm: (f32, f32),
+    /// How far a blade's tip falls over, at most: a share of its height.
+    pub lean: f32,
+    /// What a blade's colour is multiplied by, each blade dealt one. (1, 1, 1) is the ground's own.
+    pub tints: Vec<(f32, f32, f32)>,
+    /// Its blades, a row for each distance, nearest first.
+    pub blades: Vec<Blades>,
+    #[serde(default)]
+    pub flowers: Vec<Growing>,
+}
+
+/// The blades drawn up to a distance.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Blades {
+    pub to_m: f32,
+    /// How many to a square metre, with Grass detail at its most.
+    pub per_m2: u32,
+    /// How wide a blade is at its foot, millimetres.
+    pub wide_mm: f32,
+    /// Whether it bends halfway up (three triangles) or is one.
+    pub bent: bool,
+    /// How dark the ground between them is, 0 black to 1 as it is; left out, the ground's own shows.
+    #[serde(default)]
+    pub between: Option<f32>,
+}
+
+/// A flower that grows in a lawn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Growing {
+    /// A row of `Lawns::flowers`.
+    pub flower: String,
+    /// How many to a square metre, on average.
+    pub per_m2: f32,
+    /// And how many more within a metre of the lawn's edge.
+    #[serde(default)]
+    pub at_edge: f32,
+    /// How wide the drifts are that it grows in, metres.
+    pub drift_m: f32,
+}
+
+/// One kind of flower.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Flower {
+    pub id: String,
+    pub tall_cm: (f32, f32),
+    /// Its head's width, millimetres.
+    pub head_mm: f32,
+    /// How many petals; 0 is a round head, as clover's.
+    pub petals: u32,
+    /// How far the petals stand up, 0 flat to 1 a cup.
+    #[serde(default)]
+    pub cup: f32,
+    /// Its petals' colour and its middle's, sRGB 0 to 255.
+    pub colour: (u8, u8, u8),
+    pub middle: (u8, u8, u8),
+}
+
+impl Lawns {
+    /// Parse the file's text and check that all of it can be drawn.
+    pub fn parse(text: &str) -> Result<Self, String> {
+        let l: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        for (n, lawn) in l.lawns.iter().enumerate() {
+            if l.lawns[..n].iter().any(|o| o.look == lawn.look) {
+                return Err(format!("two lawns grow on {}", lawn.look));
+            }
+            if let Some(wrong) = lawn.wrong() {
+                return Err(format!("the lawn on {}: {wrong}", lawn.look));
+            }
+            if let Some(g) = lawn.flowers.iter().find(|g| l.flower(&g.flower).is_none()) {
+                return Err(format!("the lawn on {} grows {}, which is no row of flowers", lawn.look, g.flower));
+            }
+        }
+        for (n, f) in l.flowers.iter().enumerate() {
+            if l.flowers[..n].iter().any(|o| o.id == f.id) {
+                return Err(format!("two flowers are named {}", f.id));
+            }
+            if let Some(wrong) = f.wrong() {
+                return Err(format!("the flower {}: {wrong}", f.id));
+            }
+        }
+        if !(0.0 < l.flowers_to_m.0 && l.flowers_to_m.0 < l.flowers_to_m.1 && l.flowers_to_m.1 <= FAR_M) {
+            return Err(format!("flowers_to_m must go from near to far, {FAR_M} m at most, not {:?}", l.flowers_to_m));
+        }
+        Ok(l)
+    }
+
+    /// The file from `data_dir`; one this version cannot read is the copy built into the exe, and the log and
+    /// the screen say so.
+    pub fn load(data_dir: &Path) -> Result<Self, String> {
+        humanity_core::embedded_data::load_text_or_embedded(data_dir, LAWNS_FILE, Self::parse)
+    }
+
+    /// Which lawn grows on the look `look`.
+    pub fn on(&self, look: &str) -> Option<usize> {
+        self.lawns.iter().position(|l| l.look == look)
+    }
+
+    /// Which flower is `id`.
+    pub fn flower(&self, id: &str) -> Option<usize> {
+        self.flowers.iter().position(|f| f.id == id)
+    }
+}
+
+/// The farthest anything of a lawn may be drawn, metres.
+const FAR_M: f32 = 60.0;
+/// The most blades a square metre may have.
+const MOST_BLADES: u32 = 12_000;
+
+/// Said when `v` is not from `lo` to `hi`.
+fn within(what: &str, v: f32, lo: f32, hi: f32) -> Option<String> {
+    (!(lo..=hi).contains(&v)).then(|| format!("{what} must be {lo} to {hi}, not {v}"))
+}
+
+/// The same of a pair that goes from less to more.
+fn pair(what: &str, v: (f32, f32), lo: f32, hi: f32) -> Option<String> {
+    let backwards = (v.0 > v.1).then(|| format!("{what} must go from less to more, not {v:?}"));
+    backwards.or_else(|| within(what, v.0, lo, hi)).or_else(|| within(what, v.1, lo, hi))
+}
+
+impl Lawn {
+    fn wrong(&self) -> Option<String> {
+        if self.tints.is_empty() || self.blades.is_empty() {
+            return Some("it needs a tint and a row of blades".into());
+        }
+        if self.blades.windows(2).any(|w| w[0].to_m >= w[1].to_m) {
+            return Some("its blades must go from the nearest to the farthest".into());
+        }
+        let own = [pair("tall_cm", self.tall_cm, 1.0, 200.0), within("lean", self.lean, 0.0, 1.0)];
+        let tints = self.tints.iter().flat_map(|&(r, g, b)| [r, g, b].map(|v| within("a tint", v, 0.05, 2.0)));
+        let blades = self.blades.iter().flat_map(|b| {
+            [
+                within("to_m", b.to_m, 0.5, FAR_M),
+                within("per_m2", b.per_m2 as f32, 0.0, MOST_BLADES as f32),
+                within("wide_mm", b.wide_mm, 0.5, 100.0),
+                within("between", b.between.unwrap_or(1.0), 0.0, 1.0),
+            ]
+        });
+        let flowers = self.flowers.iter().flat_map(|g| {
+            [within("per_m2", g.per_m2, 0.0, 200.0), within("at_edge", g.at_edge, 0.0, 200.0), within("drift_m", g.drift_m, 0.5, 500.0)]
+        });
+        own.into_iter().chain(tints).chain(blades).chain(flowers).flatten().next()
+    }
+
+    /// Its tallest blade, metres.
+    pub fn tall_m(&self) -> f32 {
+        self.tall_cm.1 * 0.01
+    }
+
+    /// How far from the eye any of its blades are drawn, metres.
+    pub fn reach_m(&self) -> f32 {
+        self.blades.last().map_or(0.0, |b| b.to_m)
+    }
+
+    /// Patch `variant` of its row `row` of blades, middle at the origin and one high, with `share` of the row's
+    /// blades, 0 to 1: with fewer, each is wider, so that they cover the ground as well.
+    pub fn patch(&self, row: usize, variant: u32, share: f32) -> Mesh {
+        let of = &self.blades[row];
+        let mut out: Mesh = (Vec::new(), Vec::new());
+        if let Some(dark) = of.between {
+            ground(&mut out, dark);
+        }
+        let count = (of.per_m2 as f32 * PATCH_M * PATCH_M * share).round() as usize;
+        let wide = of.wide_mm * 0.001 / share.clamp(0.1, 1.0).sqrt();
+        // Its own dice: the look's name, the row and the variant, mixed (FNV-1a).
+        let name = format!("{}/{row}/{variant}", self.look);
+        let mut chance = Chance(name.bytes().fold(0x811c_9dc5, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193)));
+        for n in 0..count {
+            // An even spread with no rows in it: each blade steps on by the plastic number's two shares
+            // (M. Roberts' R2 sequence), and a little to a side.
+            let step = |by: f32, c: &mut Chance| ((n as f32 + 0.5) * by + c.next() * 0.02).fract() - 0.5;
+            let root = Vec3::new(step(0.754_877_7, &mut chance), 0.0, step(0.569_840_3, &mut chance)) * PATCH_M;
+            let low = self.tall_cm.0 / self.tall_cm.1;
+            let high = low + (1.0 - low) * chance.next();
+            let way = chance.next() * std::f32::consts::TAU;
+            let over = self.lean * high * self.tall_m() * chance.next();
+            let (r, g, b) = self.tints[(chance.next() * self.tints.len() as f32) as usize % self.tints.len()];
+            // Each a little lighter or darker than its tint, which is a share of 1 at most.
+            let most = self.tints.iter().flat_map(|t| [t.0, t.1, t.2]).fold(1.0, f32::max);
+            let light = (0.8 + 0.2 * chance.next()) / most;
+            let blade = Blade { root, way, high, over, wide, bent: of.bent, uv: packed([r * light, g * light, b * light], true) };
+            blade.stand(&mut out, self.tall_m());
+        }
+        out
+    }
+}
+
+/// One blade of a patch: where its foot is, the way it leans, how high it is (a share of the patch's height),
+/// how far over its tip is and how wide its foot, metres.
+struct Blade {
+    root: Vec3,
+    way: f32,
+    high: f32,
+    over: f32,
+    wide: f32,
+    bent: bool,
+    uv: [f32; 2],
+}
+
+impl Blade {
+    fn stand(&self, (vs, is): &mut Mesh, tall_m: f32) {
+        let leans = Vec3::new(cos(self.way), 0.0, sin(self.way));
+        // It is seen from the side it leans away from, where its upper face is.
+        let faces = -leans;
+        let across = Vec3::Y.cross(faces) * (self.wide * 0.5);
+        let normal = lit_by_the_sky(faces, tall_m);
+        let at = |up: f32, over: f32| self.root + leans * (self.over * over) + Vec3::Y * (self.high * up);
+        let first = vs.len() as u32;
+        let mut put = |p: Vec3| vs.push(Vertex { position: p.to_array(), normal, uv: self.uv });
+        put(at(0.0, 0.0) - across);
+        put(at(0.0, 0.0) + across);
+        if self.bent {
+            put(at(0.55, 0.3) - across * 0.8);
+            put(at(0.55, 0.3) + across * 0.8);
+        }
+        put(at(1.0, 1.0));
+        let faces: &[u32] = if self.bent { &[0, 1, 3, 2, 0, 3, 4, 2, 3] } else { &[0, 1, 2] };
+        is.extend(faces.iter().map(|k| first + k));
+    }
+}
+
+/// The normal of a blade or a petal that faces `faces`: mostly the sky's, as the ground's under it, so that a lawn
+/// is as light where its blades end as where they stand. A patch is stretched to its height and its normals go by
+/// the inverse (the vertex stage), which `tall_m` undoes here.
+fn lit_by_the_sky(faces: Vec3, tall_m: f32) -> [f32; 3] {
+    let n = (Vec3::Y + faces * 0.45).normalize();
+    (n * Vec3::new(1.0, tall_m, 1.0)).normalize().to_array()
+}
+
+/// The dark between a patch's blades, on the ground under them.
+fn ground((vs, is): &mut Mesh, dark: f32) {
+    let first = vs.len() as u32;
+    let h = PATCH_M * 0.5;
+    let uv = packed([dark; 3], false);
+    vs.extend([(-h, -h), (h, -h), (h, h), (-h, h)].map(|(x, z)| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv }));
+    is.extend([0, 2, 1, 0, 3, 2].map(|k| first + k));
+}
+
+/// A colour, linear and 0 to 1, as the vertices of living things carry it (`planet_surface::pack_color_to_uv`,
+/// which this crate does not know of): red and green in one whole number, blue beside it.
+fn packed(c: [f32; 3], leaf: bool) -> [f32; 2] {
+    let whole = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round();
+    [whole(c[0]) * 256.0 + whole(c[1]) + if leaf { LEAF } else { 0.0 }, c[2].clamp(0.0, 1.0)]
+}
+
+impl Flower {
+    fn wrong(&self) -> Option<String> {
+        let numbers = [pair("tall_cm", self.tall_cm, 1.0, 200.0), within("head_mm", self.head_mm, 2.0, 400.0), within("petals", self.petals as f32, 0.0, 40.0), within("cup", self.cup, 0.0, 1.0)];
+        numbers.into_iter().flatten().next()
+    }
+
+    /// The flower `row` of the two distances, one high, its foot at the origin: petal by petal on its stalk, or a
+    /// dot of its colour where its head is.
+    pub fn mesh(&self, row: usize) -> Mesh {
+        let mut out: Mesh = (Vec::new(), Vec::new());
+        let tall = (self.tall_cm.0 + self.tall_cm.1) * 0.005;
+        let r = self.head_mm * 0.0005;
+        let colour = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(humanity_core::run_materials::srgb_to_linear);
+        let (petal, middle, stalk) = (colour(self.colour), colour(self.middle), colour((74, 112, 46)));
+        // All of it a little lower than its middle, so that nothing stands over one.
+        let head = 1.0 - (r * 0.5 / tall).min(0.4);
+        // Far off the stalk is thinner than a pixel.
+        if row == 0 {
+            cone(&mut out, Ring { at: 0.0, r: 0.0012, sides: 3 }, Ring { at: head, r: 0.0008, sides: 3 }, stalk, tall);
+        }
+        if row > 0 || self.petals == 0 {
+            // A ball: its widest at its middle.
+            let sides = if row > 0 { 4 } else { 7 };
+            let (low, wide, top) = (head - r * 0.6 / tall, head, (head + r * 0.6 / tall).min(1.0));
+            cone(&mut out, Ring { at: low.max(0.0), r: r * 0.35, sides }, Ring { at: wide, r, sides }, petal, tall);
+            cone(&mut out, Ring { at: wide, r, sides }, Ring { at: top, r: 0.0, sides }, if self.petals == 0 { middle } else { petal }, tall);
+            return out;
+        }
+        let turn = std::f32::consts::TAU / self.petals as f32;
+        for n in 0..self.petals {
+            // A kite: from the middle out to its shoulders and its tip, each petal a little higher or lower.
+            let (way, wide) = (turn * n as f32, turn * 0.55);
+            let up = |out: f32| head + (self.cup * out + if n % 2 == 0 { 0.08 } else { 0.0 }) * r / tall;
+            let on = |a: f32, out: f32| Vec3::new(cos(a) * r * out, up(out).min(1.0), sin(a) * r * out);
+            let faces = Vec3::new(-cos(way), 0.0, -sin(way)) * self.cup;
+            let normal = lit_by_the_sky(faces, tall);
+            let uv = packed(petal, true);
+            let first = out.0.len() as u32;
+            out.0.extend([Vec3::new(0.0, head, 0.0), on(way + wide, 0.65), on(way, 1.0), on(way - wide, 0.65)].map(|p| Vertex { position: p.to_array(), normal, uv }));
+            out.1.extend([0, 1, 2, 0, 2, 3].map(|k| first + k));
+        }
+        let top = (head + r * 0.3 / tall).min(1.0);
+        cone(&mut out, Ring { at: head, r: r * 0.32, sides: 6 }, Ring { at: top, r: 0.0, sides: 6 }, middle, tall);
+        out
+    }
+}
+
+/// A ring of a flower's stalk or head: how high it is, a share of the flower's height, and how wide, metres.
+#[derive(Clone, Copy)]
+struct Ring {
+    at: f32,
+    r: f32,
+    sides: u32,
+}
+
+/// The skin from a lower ring to a higher one of as many sides; a ring of no width is a point.
+fn cone((vs, is): &mut Mesh, low: Ring, high: Ring, colour: [f32; 3], tall_m: f32) {
+    let uv = packed(colour, true);
+    let point = |ring: Ring, a: f32| Vec3::new(cos(a) * ring.r, ring.at, sin(a) * ring.r);
+    for n in 0..low.sides {
+        let step = std::f32::consts::TAU / low.sides as f32;
+        let (a, b) = (step * n as f32, step * (n + 1) as f32);
+        let out = Vec3::new(cos((a + b) * 0.5), 0.0, sin((a + b) * 0.5));
+        // What widens upward is its underside, and the sky is not over it.
+        let normal = if high.r > low.r { out.to_array() } else { lit_by_the_sky(out, tall_m) };
+        let first = vs.len() as u32;
+        let mut put = |p: Vec3| vs.push(Vertex { position: p.to_array(), normal, uv });
+        put(point(low, a));
+        put(point(low, b));
+        put(point(high, a));
+        if high.r > 0.0 {
+            put(point(high, b));
+        }
+        is.extend([0, 2, 1].map(|k| first + k));
+        if high.r > 0.0 {
+            is.extend([1, 2, 3].map(|k| first + k));
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "lawns_tests.rs"]
+mod tests;

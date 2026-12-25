@@ -74,6 +74,26 @@ pub struct PlantVisualDef {
     pub fruit_color_ripe: [f32; 3],
     /// Aeroponic net-cup roots hanging below the plant base.
     pub show_roots: bool,
+    /// A tree with a full crown (2026-12-25): standing in the ground it is grown branch by branch like the
+    /// planet's trees and hung with leaves, flowers and fruit (`renderer/tree_garden.rs`), instead of by its
+    /// `form` or a stage model.
+    #[serde(default)]
+    pub crown: Option<Crown>,
+}
+
+/// What a full crown is made of, at its full height; a younger tree has less of it.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+pub struct Crown {
+    /// One leaf's length in metres, and its width as a share of that.
+    pub leaf: (f32, f32),
+    /// How many leaves are drawn. Each is a triangle seen from both sides, so two triangles a leaf.
+    pub leaves: u32,
+    /// The share of its twigs in flower while it flowers (`flower_at` to `fruit_at`), 0 to 1.
+    #[serde(default)]
+    pub blossom: f32,
+    /// How many fruits hang in it once it bears (`fruit_at`).
+    #[serde(default)]
+    pub fruit: u32,
 }
 
 /// Generic visual for crops without a hand-authored recipe (v0.903): a
@@ -108,6 +128,7 @@ pub fn generic_visual(def_id: &str) -> PlantVisualDef {
         fruit_color_unripe: [0.5, 0.6, 0.3],
         fruit_color_ripe: [0.7, 0.45, 0.2],
         show_roots: false,
+        crown: None,
     }
 }
 
@@ -553,7 +574,7 @@ impl PlantMeshBuilder {
     }
 
     /// Low-poly fruit sphere (octahedron subdivided once = 32 faces).
-    fn fruit_sphere(&mut self, center: [f32; 3], r: f32, squash: f32, color: [f32; 3]) {
+    pub fn fruit_sphere(&mut self, center: [f32; 3], r: f32, squash: f32, color: [f32; 3]) {
         self.organ = Organ::Fruit;
         let ico = octa_sub1();
         for f in ico.chunks(3) {
@@ -672,7 +693,7 @@ fn octa_sub1() -> Vec<[f32; 3]> {
 // ── The generator ─────────────────────────────────────────────────────────
 
 /// Wilt/senescence color shift: pull toward a dry brown as wilt rises.
-fn wilted(c: [f32; 3], wilt: f32) -> [f32; 3] {
+pub fn wilted(c: [f32; 3], wilt: f32) -> [f32; 3] {
     lerp3(c, [0.45, 0.33, 0.15], wilt * 0.8)
 }
 
@@ -987,6 +1008,7 @@ mod tests {
             fruit_color_unripe: [0.55, 0.7, 0.4],
             fruit_color_ripe: [0.85, 0.12, 0.15],
             show_roots: true,
+            crown: None,
         }
     }
 

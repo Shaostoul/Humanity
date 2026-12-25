@@ -78,15 +78,16 @@
         (plant: "apple", at: (58.2, 42.6), growth: Some(0.9)),
         (plant: "orange", at: (63.8, 42.6), growth: Some(0.9)),
     ],
-    // Grass and soil in patches (data/ship/looks.ron).
+    // Mown grass for sitting and playing on, a meadow under the fruit trees, and the earth of the kitchen's beds
+    // (data/ship/looks.ron; what grows on each is data/ship/lawns.ron).
     ground: [
-        (look: "soil_on_steel_deck", from: (0.6, 3.0), to: (9.6, 11.4)),
-        (look: "soil_on_steel_deck", from: (12.4, 3.0), to: (21.4, 11.4)),
+        (look: "mown_lawn", from: (0.6, 3.0), to: (9.6, 11.4)),
+        (look: "mown_lawn", from: (12.4, 3.0), to: (21.4, 11.4)),
         (look: "soil_on_steel_deck", from: (0.6, 24.8), to: (10.0, 34.6)),
-        (look: "soil_on_steel_deck", from: (12.4, 24.8), to: (21.4, 34.6)),
-        (look: "soil_on_steel_deck", from: (12.0, 42.0), to: (21.8, 46.6)),
-        (look: "soil_on_steel_deck", from: (26.2, 42.0), to: (35.4, 46.6)),
-        (look: "soil_on_steel_deck", from: (39.0, -7.4), to: (67.0, 17.8)),
-        (look: "soil_on_steel_deck", from: (39.0, 21.2), to: (67.0, 46.6)),
+        (look: "meadow", from: (12.4, 24.8), to: (21.4, 34.6)),
+        (look: "meadow", from: (12.0, 42.0), to: (21.8, 46.6)),
+        (look: "meadow", from: (26.2, 42.0), to: (35.4, 46.6)),
+        (look: "mown_lawn", from: (39.0, -7.4), to: (67.0, 17.8)),
+        (look: "meadow", from: (39.0, 21.2), to: (67.0, 46.6)),
     ],
 )

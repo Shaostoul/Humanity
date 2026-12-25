@@ -5,6 +5,17 @@
 //
 // forms: rosette | herb | vine | tree | bulb | bromeliad (unknown -> rosette)
 // flower_at / fruit_at: growth fraction (0..1) where flowers/fruit appear.
+//
+// crown: a tree with a full crown (2026-12-25, src/renderer/tree_garden.rs). Wherever such a plant stands in
+// the ground it is grown branch by branch, as the planet's trees are, to height_m and spread_m, in four sizes
+// from a sapling to the full tree, and neither its form nor a stage model is used; in a tower's net cup it is
+// still drawn by its form. Its own numbers, all for the full-grown tree:
+//   leaf     how long one leaf is, in metres, and how wide as a share of that
+//   leaves   how many are drawn. Far fewer than a real tree has, so each is drawn as large as the largest of
+//            its kind, and some larger: a likeness, not a count. A leaf is 2 triangles; under 4,000 leaves
+//            a tree is within its budget.
+//   blossom  the share of its twigs in flower from flower_at until fruit_at, 0 to 1
+//   fruit    how many fruits hang in it from fruit_at on
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
     // holds as many plants as its floor fits at the crop's spacing
@@ -77,6 +88,7 @@
             fruit_kind: "sphere", fruit_size: 0.08, fruit_count: 4,
             fruit_color_unripe: (0.5, 0.65, 0.3), fruit_color_ripe: (0.8, 0.15, 0.12),
             show_roots: false,
+            crown: Some((leaf: (0.1, 0.65), leaves: 2800, blossom: 0.7, fruit: 26)),
         ),
         // Orange: rounder evergreen crown, orange spheres.
         "orange": (
@@ -88,6 +100,7 @@
             fruit_kind: "sphere", fruit_size: 0.075, fruit_count: 5,
             fruit_color_unripe: (0.35, 0.55, 0.25), fruit_color_ripe: (0.95, 0.55, 0.1),
             show_roots: false,
+            crown: Some((leaf: (0.09, 0.6), leaves: 2800, blossom: 0.4, fruit: 24)),
         ),
         // Lemon: like orange but lighter foliage and yellow fruit.
         "lemon": (
@@ -99,6 +112,33 @@
             fruit_kind: "sphere", fruit_size: 0.06, fruit_count: 5,
             fruit_color_unripe: (0.4, 0.58, 0.25), fruit_color_ripe: (0.95, 0.85, 0.15),
             show_roots: false,
+            crown: Some((leaf: (0.09, 0.55), leaves: 2600, blossom: 0.4, fruit: 24)),
+        ),
+        // Olive: an evergreen kept low enough to pick by hand, its crown airy and grey-green, the leaves narrow and drawn
+        // about as long as an olive's longest. The sizes and the colours are judgement.
+        "olive": (
+            form: "tree", height_m: 2.6, spread_m: 2.1, stem_radius: 0.07,
+            stem_color: (0.34, 0.31, 0.27),
+            leaf_count: 24, leaf_color: (0.27, 0.36, 0.22), leaf_droop_deg: 5.0,
+            petal_count: 4, flower_color: (0.93, 0.92, 0.82), flower_center_color: (0.9, 0.85, 0.5),
+            flower_at: 0.45, fruit_at: 0.7,
+            fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
+            fruit_color_unripe: (0.38, 0.45, 0.18), fruit_color_ripe: (0.12, 0.07, 0.12),
+            show_roots: false,
+            crown: Some((leaf: (0.09, 0.42), leaves: 3600, blossom: 0.4, fruit: 40)),
+        ),
+        // Cherry blossom: a flowering cherry of a small garden, wider than it is tall, in flower whenever it is grown: it
+        // is planted for its blossom and bears nothing to pick. The sizes and the colours are judgement.
+        "cherry_blossom": (
+            form: "tree", height_m: 2.9, spread_m: 2.8, stem_radius: 0.075,
+            stem_color: (0.27, 0.19, 0.17),
+            leaf_count: 24, leaf_color: (0.24, 0.4, 0.2), leaf_droop_deg: 10.0,
+            petal_count: 5, flower_color: (0.96, 0.7, 0.78), flower_center_color: (0.85, 0.45, 0.5),
+            flower_at: 0.4, fruit_at: 2.0,
+            fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
+            fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
+            show_roots: false,
+            crown: Some((leaf: (0.105, 0.75), leaves: 3400, blossom: 0.88, fruit: 0)),
         ),
         // Fig: a dwarf fig grown in the ground, 'Petite Negri', the garden
         // square's fig (docs/design/minimum-home.md, section 11). It "grows to
@@ -128,6 +168,8 @@
         // each of its five branches (crates/humanity-terrain/src/plant_mesh.rs), so 30 draws 75, a
         // full crown seen from a path. A likeness, not a count (10 drew 25 and read as a sapling in
         // the home-garden-noon vantage, 2026-12-20).
+        // All of that is the form's, which the fig in the ground no longer goes by: since 2026-12-25 it has a
+        // crown, with fewer and larger leaves than the other trees, plain where a real one's are lobed.
         "fig": (
             form: "tree", height_m: 1.8, spread_m: 1.5, stem_radius: 0.04,
             stem_color: (0.48, 0.46, 0.42),
@@ -137,6 +179,7 @@
             fruit_kind: "sphere", fruit_size: 0.05, fruit_count: 5,
             fruit_color_unripe: (0.42, 0.55, 0.28), fruit_color_ripe: (0.28, 0.12, 0.16),
             show_roots: false,
+            crown: Some((leaf: (0.17, 0.8), leaves: 1100, blossom: 0, fruit: 16)),
         ),
         // Banana: a Dwarf Cavendish grown in the ground, the garden square's
         // banana (docs/design/minimum-home.md, section 11). The RHS: "An

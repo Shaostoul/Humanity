@@ -1,0 +1,269 @@
+//! A GARDEN'S TREE WITH A FULL CROWN (2026-12-25, docs/design/home-grid.md section 13.7): the small fruit
+//! trees and the blossoming ones of the homes, squares and greens, two or three metres tall, grown by the
+//! same trunk and branches as the planet's trees (`tree_species::broadleaf`) and hung with their leaves,
+//! their flowers and their fruit.
+//!
+//! WHAT IT REPLACES: `plant_mesh::build_plant`'s form "tree", five straight sticks with a dozen leaves,
+//! and for apples and oranges the low-polygon stage models. A recipe of data/plants_visual.ron with a
+//! `crown` is drawn by this instead, wherever a plant stands in the ground; in a tower's net cup it stays
+//! the little plant it was.
+//!
+//! LEAVES, NOT CARDS. A forest tree's leaf area needs pictures of twigs (`emit_cluster_cards`); a crown
+//! of a metre and a half is covered by its own leaves within the same triangles. `Detail::Plain` is the
+//! same tree for farther off: one leaf in `ONE_IN`, twice as long and as wide, so that the crown stays as
+//! full, and no wood thinner than `THIN_M`, a line or two of pixels in among the leaves there.
+//!
+//! A CHILD of `tree_mesh`, as `tree_species` is and for the same reason.
+
+use super::*;
+use humanity_terrain::plant_mesh::{wilted, Crown, PlantVisualDef};
+
+/// How a garden tree is built: whole, or for farther off (see the top of the file).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Detail {
+    Full,
+    Plain,
+}
+
+/// Of how many leaves a plain tree keeps one, each as many times as large.
+const ONE_IN: usize = 4;
+/// Wood thinner than this across its half is left out of a plain tree, metres: two pixels wide 14 m off, and hung with
+/// leaves.
+const THIN_M: f32 = 0.01;
+/// A leaf is a triangle seen from both sides (`blade`): so many vertices.
+const LEAF_VERTICES: usize = 6;
+
+/// Which of its four stages a tree at growth `t` is drawn at: the quarters the stage models go by
+/// (`plant_pass::stage_model_name`), so that few different trees are made and pictured.
+pub fn stage(t: f32) -> u32 {
+    ((t * 4.0).ceil() as u32).clamp(1, 4)
+}
+
+/// The tree `id` of data/plants_visual.ron, its recipe `def` with a `crown`, at one of its four stages: its
+/// foot at the origin, +y up, in the packed colours of the garden plants' material (type 20). The same
+/// tree every time, at every stage the same branches grown further.
+pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wilt: f32, detail: Detail) -> PlantMeshBuilder {
+    let t = stage as f32 * 0.25;
+    // Fast at first and then slower, as `build_plant`.
+    let g = t.sqrt();
+    let h = def.height_m * g;
+    let in_flower = def.petal_count > 0 && t >= def.flower_at && t < def.fruit_at;
+    let tree = TreeDef {
+        form: "broadleaf".into(),
+        height_m: def.height_m,
+        slenderness: def.height_m / (2.0 * def.stem_radius).max(1.0e-3),
+        trunk_color: wilted(def.stem_color, wilt),
+        leaf_color: wilted(def.leaf_color, wilt),
+        blossom_color: wilted(def.flower_color, wilt),
+        // Never quite none: a tree that may flower throws a coin a twig, and its branches are to be the same in every
+        // stage.
+        blossom_frac: if in_flower { crown.blossom.max(1.0e-6) } else { 1.0e-6 },
+        leaf: Some(crown.leaf),
+        ..TreeDef::default()
+    };
+    let seed = id.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193));
+
+    // As many leaves as the recipe says: how many there are is in proportion to the density, and the wood the
+    // same at every density (`build_tree`), so one build tells it.
+    let mut twigs = Vec::new();
+    let first = build_at_density(&tree, h, seed, 1.0, &mut twigs);
+    let want = crown.leaves as f32 * g * g * 2.0;
+    let density = (want / leaf_tri_count(&first.foliage).max(1) as f32).clamp(0.34, 8.0);
+    twigs.clear();
+    let mut parts = build_at_density(&tree, h, seed, density, &mut twigs);
+    let mut leaves = std::mem::replace(&mut parts.foliage, PlantMeshBuilder::new());
+    let mut wood = parts.wood_packed;
+    if detail == Detail::Plain {
+        let mut thick = TreeParts::new(&tree, h);
+        thick.leave_out_m = THIN_M;
+        wood = build_parts(thick, &tree, h, seed, 0.34, &mut Vec::new()).wood_packed;
+        leaves = fewer_larger(&leaves);
+    }
+
+    // As wide as the recipe says: the crown's own reach, both ways across, drawn out or in to it.
+    let across = |axis: usize| {
+        let (lo, hi) = leaves.vertices.iter().fold((0.0f32, 0.0f32), |(lo, hi), v| (lo.min(v.position[axis]), hi.max(v.position[axis])));
+        hi - lo
+    };
+    let widen = (2.0 * def.spread_m * g / (across(0) + across(2)).max(0.1)).clamp(0.5, 2.0);
+    let mut out = PlantMeshBuilder::new();
+    for part in [wood, leaves] {
+        let base = out.vertices.len() as u32;
+        out.vertices.extend(part.vertices.iter().map(|v| {
+            let mut v = *v;
+            v.position[0] *= widen;
+            v.position[2] *= widen;
+            v
+        }));
+        out.indices.extend(part.indices.iter().map(|i| i + base));
+    }
+
+    if t >= def.fruit_at && def.fruit_kind != "none" {
+        let ripe = ((t - def.fruit_at) / (1.0 - def.fruit_at).max(0.05)).clamp(0.0, 1.0);
+        let count = (crown.fruit as f32 * g * g).round() as usize;
+        hang_fruit(&mut out, def, &twigs, count, ripe, wilt, h * 0.05, widen, seed, detail);
+    }
+    out
+}
+
+/// One leaf in `ONE_IN`, as many times as large about its own middle, so that they cover as much.
+fn fewer_larger(leaves: &PlantMeshBuilder) -> PlantMeshBuilder {
+    let k = (ONE_IN as f32).sqrt();
+    let mut out = PlantMeshBuilder::new();
+    for leaf in leaves.vertices.chunks_exact(LEAF_VERTICES).step_by(ONE_IN) {
+        let mid = leaf.iter().fold([0.0f32; 3], |m, v| add(m, v.position, 1.0 / LEAF_VERTICES as f32));
+        for v in leaf {
+            let mut v = *v;
+            v.position = add(mid, sub(v.position, mid), k);
+            out.indices.push(out.vertices.len() as u32);
+            out.vertices.push(v);
+        }
+    }
+    out
+}
+
+/// `count` fruits at the crown's outside, each under the end of a twig and `past` metres out from it, where they are
+/// seen.
+#[allow(clippy::too_many_arguments)]
+fn hang_fruit(b: &mut PlantMeshBuilder, def: &PlantVisualDef, twigs: &[Twig], count: usize, ripe: f32, wilt: f32, past: f32, widen: f32, seed: u32, detail: Detail) {
+    let tips: Vec<&Twig> = twigs.iter().filter(|t| t.tip).collect();
+    if tips.is_empty() {
+        return;
+    }
+    let middle = crown_of(twigs).centre;
+    let mut rng = Rng::new(seed as u64 ^ 0xF2_017);
+    // Round the tips in steps that share no factor with most counts, so that they hang all over the crown.
+    for i in 0..count {
+        let end = tips[(i * 7) % tips.len()].end;
+        let out = norm(sub(end, middle));
+        let own = (ripe + rng.range(-0.25, 0.15)).clamp(0.0, 1.0);
+        let r = def.fruit_size * 0.5 * (0.6 + 0.4 * own);
+        let at = add(end, [out[0], out[1] * 0.4, out[2]], past * rng.range(0.8, 1.6));
+        let at = [at[0] * widen, (at[1] - r).max(r), at[2] * widen];
+        let colour = wilted(mix3(def.fruit_color_unripe, def.fruit_color_ripe, own), wilt);
+        match detail {
+            Detail::Full => b.fruit_sphere(at, r, 1.0, colour),
+            Detail::Plain => eight_sides(b, at, r, colour),
+        }
+    }
+}
+
+/// A fruit seen from far off: a sphere of eight triangles.
+fn eight_sides(b: &mut PlantMeshBuilder, at: [f32; 3], r: f32, colour: [f32; 3]) {
+    b.set_organ(Organ::Fruit);
+    let round = [[r, 0.0, 0.0], [0.0, 0.0, r], [-r, 0.0, 0.0], [0.0, 0.0, -r]];
+    let p = |v: [f32; 3]| add(at, v, 1.0);
+    for i in 0..4 {
+        let (a, c) = (round[i], round[(i + 1) % 4]);
+        b.tri(p(a), p([0.0, r, 0.0]), p(c), colour);
+        b.tri(p(c), p([0.0, -r, 0.0]), p(a), colour);
+    }
+    b.set_organ(Organ::Stem);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use humanity_terrain::plant_mesh::{build_plant, PlantVisualRegistry};
+
+    /// Every recipe of the file with a crown.
+    fn crowned() -> Vec<(String, PlantVisualDef, Crown)> {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("data/plants_visual.ron");
+        let all = PlantVisualRegistry::from_ron(&text).expect("data/plants_visual.ron parses");
+        let mut out: Vec<_> = all.plants.into_iter().filter_map(|(id, def)| def.crown.clone().map(|c| (id, def, c))).collect();
+        out.sort_by(|a, b| a.0.cmp(&b.0));
+        assert!(out.len() >= 5, "the gardens' trees have crowns: {}", out.len());
+        out
+    }
+
+    /// The lowest and the highest of a mesh along each axis.
+    fn bounds(b: &PlantMeshBuilder) -> ([f32; 3], [f32; 3]) {
+        b.vertices.iter().fold(([f32::MAX; 3], [f32::MIN; 3]), |(lo, hi), v| {
+            let p = v.position;
+            ([0, 1, 2].map(|k| lo[k].min(p[k])), [0, 1, 2].map(|k| hi[k].max(p[k])))
+        })
+    }
+
+    /// How much of its crown a tree covers, seen level from 4 sides: the share of a grid over the middle half of the
+    /// crown's width, from `lo` to `hi` of its height, that some triangle lies over.
+    fn covered(b: &PlantMeshBuilder, wide: f32, lo: f32, hi: f32) -> f32 {
+        const N: usize = 24;
+        let mut over = 0;
+        for side in 0..4 {
+            let (s, c) = (side as f32 * std::f32::consts::FRAC_PI_4).sin_cos();
+            let flat: Vec<[[f32; 2]; 3]> = b.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| {
+                let p = b.vertices[t[k] as usize].position;
+                [p[0] * c + p[2] * s, p[1]]
+            })).collect();
+            for at in 0..N * N {
+                let x = ((at % N) as f32 + 0.5) / N as f32 * wide * 0.5 - wide * 0.25;
+                let y = lo + ((at / N) as f32 + 0.5) / N as f32 * (hi - lo);
+                let hit = flat.iter().any(|t| {
+                    let turn = |a: [f32; 2], b: [f32; 2]| (b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0]);
+                    let e = [turn(t[0], t[1]), turn(t[1], t[2]), turn(t[2], t[0])];
+                    e.iter().all(|v| *v > 0.0) || e.iter().all(|v| *v < 0.0)
+                });
+                over += hit as usize;
+            }
+        }
+        over as f32 / (4 * N * N) as f32
+    }
+
+    /// A GARDEN TREE HAS A FULL CROWN: as tall and as wide as its recipe says, from the ground up, and the middle of its
+    /// crown is leaves and not sky, near and far; within the triangles that its budget counts on
+    /// (`plot_gardens::TREE_NEAR_M`). The old tree of five sticks covers less than two thirds as much. Every tree is looked at before the
+    /// test speaks, so that one run tells of them all.
+    #[test]
+    fn a_garden_tree_has_a_full_crown() {
+        let (mut all, mut wrong) = (String::new(), 0);
+        for (id, def, crown) in crowned() {
+            let full = garden_tree(&id, &def, &crown, 4, 0.0, Detail::Full);
+            let plain = garden_tree(&id, &def, &crown, 4, 0.0, Detail::Plain);
+            let tris = |b: &PlantMeshBuilder| b.indices.len() / 3;
+            let mut good = (2_500..=10_000).contains(&tris(&full)) && (700..=3_000).contains(&tris(&plain));
+            let mut sizes = String::new();
+            for (what, b) in [("near", &full), ("far off", &plain)] {
+                let (lo, hi) = bounds(b);
+                let wide = (hi[0] - lo[0] + hi[2] - lo[2]) * 0.5;
+                good &= lo[1] > -0.12 && lo[1] < 0.05 && (hi[1] / def.height_m - 1.0).abs() < 0.25 && (wide / def.spread_m - 1.0).abs() < 0.2;
+                sizes += &format!(" {what} from {:.2} to {:.2} m tall (of {}), {wide:.2} m wide (of {}), {} triangles;", lo[1], hi[1], def.height_m, def.spread_m, tris(b));
+            }
+            let crown_of = |b: &PlantMeshBuilder| covered(b, def.spread_m, def.height_m * 0.45, def.height_m * 0.85);
+            let (near, far) = (crown_of(&full), crown_of(&plain));
+            let mut sticks = PlantMeshBuilder::new();
+            build_plant(&mut sticks, &def, [0.0; 3], [0.7, 0.0, 0.7], 1.0, 0.0, 7);
+            let old = crown_of(&sticks);
+            good &= near > 0.6 && far > 0.5 && (near - far).abs() < 0.25 && old < near * 0.67;
+            wrong += !good as usize;
+            all += &format!("\n{} {id}:{sizes} covers {near:.2} near and {far:.2} far off, {old:.2} the old way", if good { "good " } else { "WRONG" });
+        }
+        assert_eq!(wrong, 0, "{all}");
+    }
+
+    /// A tree is the same one every time; it flowers while its recipe says so and bears fruit after; and a smaller stage
+    /// is a smaller tree of fewer leaves.
+    #[test]
+    fn a_garden_tree_flowers_and_then_bears() {
+        let organ = |b: &PlantMeshBuilder, bit: u32| b.vertices.iter().filter(|v| v.uv[0] as u32 & bit != 0).count();
+        const FRUIT: u32 = 1_048_576;
+        let mut bore = 0;
+        for (id, def, crown) in crowned() {
+            let at = |stage: u32| garden_tree(&id, &def, &crown, stage, 0.0, Detail::Full);
+            let again = at(4);
+            assert!(at(4).vertices.iter().zip(&again.vertices).all(|(a, b)| a.position == b.position), "{id}: another tree the second time");
+            let (small, tall) = (bounds(&at(2)).1[1], bounds(&again).1[1]);
+            assert!(small < tall * 0.85 && at(2).indices.len() < again.indices.len(), "{id}: half grown it is {small} m of {tall}");
+            let bears = def.fruit_kind != "none" && def.fruit_at <= 1.0;
+            assert_eq!(organ(&again, FRUIT) > 0, bears, "{id}: fruit when full grown");
+            bore += bears as usize;
+            for stage in 1..=4 {
+                let t = stage as f32 * 0.25;
+                let lone = |frac: f32| garden_tree(&id, &def, &Crown { blossom: frac, ..crown.clone() }, stage, 0.0, Detail::Plain);
+                let in_flower = def.petal_count > 0 && (def.flower_at..def.fruit_at).contains(&t);
+                let same = lone(0.0).vertices.iter().zip(&lone(1.0).vertices).all(|(a, b)| a.uv == b.uv);
+                assert_eq!(!same, in_flower, "{id} at stage {stage}: in flower");
+            }
+        }
+        assert!(bore >= 4, "{bore} of the trees bear fruit");
+    }
+}

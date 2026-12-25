@@ -25,6 +25,7 @@ use crate::engine::fungus_mesh::{self, Growth};
 use crate::engine::grow_tower::Helix;
 use crate::engine::plant_layout::{bake_copy, plot_draw_cap, plot_plants, PlotRect};
 use crate::renderer::model_materials::{picture_levels, Levels, Picture};
+use crate::renderer::tree_mesh::{garden_tree, garden_tree_stage, Detail};
 use humanity_terrain::plant_mesh::{build_plant, generic_visual, PlantMeshBuilder, PlantVisualRegistry};
 
 /// Where one machine's crops stand.
@@ -35,6 +36,9 @@ pub(crate) enum GroupLayout {
     /// A bed, tray, rack or field: its plots (`plant_layout::plot_rects`)
     /// in the machine's frame, placed at `pos` turned `yaw_deg`.
     Plots { pos: Vec3, yaw_deg: f32, rects: Vec<PlotRect> },
+    /// One tree with a full crown (`PlantVisualDef::crown`), its foot at the origin and unturned: for what draws it
+    /// many times, or takes its picture.
+    Alone,
 }
 
 /// One crop as it is drawn, resolved on the main thread from its
@@ -49,6 +53,9 @@ pub(crate) struct CropDraw {
     pub dead: bool,
     /// Plants the crop's plot holds (`farming::units::plants_in_plot`).
     pub holds: u32,
+    /// A tree with a full crown is left out of its group's mesh: whoever asks for the group draws it by itself
+    /// (`plot_gardens::tree_draws`).
+    pub apart: bool,
 }
 
 /// Everything one machine's plants are built from.
@@ -308,6 +315,9 @@ pub(crate) fn build_group(
     // and each model's authored size, measured once.
     let mut tower_model_verts = 0usize;
     let mut dims: HashMap<String, (f32, f32, f32)> = HashMap::new();
+    // Each tree with a full crown as this group draws it, grown once.
+    let mut trees: HashMap<(String, u32, u32), PlantMeshBuilder> = HashMap::new();
+    let detail = if job.cap_share < 1.0 { Detail::Plain } else { Detail::Full };
     for c in &job.crops {
         // A mushroom crop (2026-09-27) is its substrate and the fruit on it,
         // drawn by `fungus_mesh` into the rigid mesh; never a plant recipe
@@ -327,7 +337,7 @@ pub(crate) fn build_group(
                     let at = *pos + Quat::from_rotation_y(yaw) * Vec3::new(rect.center[0], rect.floor, rect.center[1]);
                     (at, yaw, rect.size, c.holds)
                 }
-                GroupLayout::Plots { .. } => continue,
+                GroupLayout::Plots { .. } | GroupLayout::Alone => continue,
                 // A net cup holds one unit, at the cup.
                 GroupLayout::Tower { helix, base } => {
                     // In its cup, turned so its front (+z) faces out from the column.
@@ -366,7 +376,25 @@ pub(crate) fn build_group(
             }
         };
         let seed = slot_seed(&job.key, c.slot);
+        // A tree with a full crown, wherever it stands in the ground; a dead one is its bare recipe.
+        let crowned = vis.crown.as_ref().filter(|_| !c.dead && !matches!(job.layout, GroupLayout::Tower { .. }));
+        if crowned.is_some() && c.apart {
+            continue;
+        }
+        let tree: Option<&PlantMeshBuilder> = match crowned {
+            Some(crown) => {
+                let stage = garden_tree_stage(c.t);
+                Some(trees.entry((c.def_id.clone(), stage, c.wilt.to_bits())).or_insert_with(|| garden_tree(&c.def_id, vis, crown, stage, c.wilt, detail)))
+            }
+            None => None,
+        };
         match &job.layout {
+            GroupLayout::Alone => {
+                let Some(tree) = tree else { continue };
+                bake_copy(&mut b.vertices, &mut b.indices, &tree.vertices, &tree.indices, Vec3::ZERO, Quat::IDENTITY, 1.0, 1.0);
+                drawn += 1;
+                meant += 1;
+            }
             GroupLayout::Tower { helix, base } => {
                 // In its cup up the column, facing outward.
                 let ang = helix.angle(c.slot);
@@ -420,12 +448,13 @@ pub(crate) fn build_group(
                 let turn = Quat::from_rotation_y(yaw_deg.to_radians());
                 // Hero crop models (v0.992): the real 3D model at the stage
                 // quartile instead of the procedural recipe (`stage_model`).
-                let hit = stage_model(c, visuals, model);
+                let hit = if tree.is_some() { None } else { stage_model(c, visuals, model) };
                 // One plant's vertices at this stage, for the plot's vertex
                 // budget: the model's, or one procedural plant built to count.
-                let per_plant = match &hit {
-                    Some((_, cpu)) => cpu.vertices.len(),
-                    None => {
+                let per_plant = match (&hit, tree) {
+                    (Some((_, cpu)), _) => cpu.vertices.len(),
+                    (None, Some(tree)) => tree.vertices.len(),
+                    (None, None) => {
                         let mut probe = PlantMeshBuilder::new();
                         build_plant(&mut probe, vis, [0.0; 3], [0.7, 0.0, 0.7], c.t, c.wilt, seed);
                         probe.vertices.len()
@@ -452,6 +481,11 @@ pub(crate) fn build_group(
                         let (yaw, tall) = model_turn(plant_seed);
                         let mesh = hero.entry(name.clone()).or_insert_with(PlantMeshBuilder::new);
                         bake_copy(&mut mesh.vertices, &mut mesh.indices, &cpu.vertices, &cpu.indices, at, Quat::from_rotation_y(yaw), layout.widen, tall);
+                    } else if let Some(tree) = tree {
+                        // Turned and heightened as a stage model is, so that its picture and the tree drawn by
+                        // itself stand as it does (`plot_gardens::far_placement`).
+                        let (yaw, tall) = model_turn(plant_seed);
+                        bake_copy(&mut b.vertices, &mut b.indices, &tree.vertices, &tree.indices, at, Quat::from_rotation_y(yaw), layout.widen, tall);
                     } else {
                         build_plant(&mut b, &vis_clump, at.to_array(), [0.7, 0.0, 0.7], c.t, c.wilt, plant_seed);
                     }
@@ -527,7 +561,40 @@ mod tests {
     }
 
     fn crop(def_id: &str, slot: u32, t: f32, holds: u32) -> CropDraw {
-        CropDraw { def_id: def_id.to_string(), slot, t, wilt: 0.0, dead: false, holds }
+        CropDraw { def_id: def_id.to_string(), slot, t, wilt: 0.0, dead: false, holds, apart: false }
+    }
+
+    /// A TREE WITH A FULL CROWN STANDS IN THE GROUND (2026-12-25): its group draws it, once grown however many of it
+    /// stand, and asks for no stage model; the same tree by itself (`Alone`) has as many corners, its foot at the
+    /// origin; a far garden's is the plain one; and a crop marked `apart` leaves its own trees out and nothing else.
+    #[test]
+    fn plant_pass_draws_trees_with_full_crowns() {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("plants_visual.ron");
+        let vis = PlantVisualRegistry::from_ron(&text).expect("plants_visual.ron parses");
+        let rect = |x: f32| PlotRect { center: [x, 0.0], size: [1.0, 1.0], floor: 0.5 };
+        let job = |apart: bool, cap_share: f32| GroupJob {
+            key: "trees".into(),
+            sig: 1,
+            layout: GroupLayout::Plots { pos: Vec3::ZERO, yaw_deg: 0.0, rects: vec![rect(0.0), rect(9.0), rect(18.0)] },
+            crops: vec![CropDraw { apart, ..crop("apple", 0, 0.9, 1) }, CropDraw { apart, ..crop("apple", 1, 0.8, 1) }, CropDraw { apart, ..crop("potato", 2, 0.9, 1) }],
+            cap_share,
+        };
+        let build = |job: &GroupJob| {
+            let mut asked = Vec::new();
+            let got = build_group(job, &vis, &mut |name| {
+                asked.push(name.to_string());
+                None
+            });
+            assert_eq!(asked, if matches!(job.layout, GroupLayout::Alone) { vec![] } else { vec!["potato_4".to_string()] }, "only the potato has a stage model to ask for");
+            got.procedural
+        };
+        let alone = build(&GroupJob { key: "one".into(), sig: 1, layout: GroupLayout::Alone, crops: vec![crop("apple", 0, 0.9, 1)], cap_share: 1.0 });
+        let (whole, apart, far) = (build(&job(false, 1.0)), build(&job(true, 1.0)), build(&job(false, 0.25)));
+        assert!(!apart.vertices.is_empty() && apart.vertices.iter().all(|v| v.position[0] > 15.0), "apart from its trees the potato stands alone");
+        assert_eq!(whole.vertices.len(), apart.vertices.len() + 2 * alone.vertices.len(), "two apple trees and the potato");
+        assert!(far.vertices.len() * 2 < whole.vertices.len(), "a far garden's trees are plain ones: {} of {}", far.vertices.len(), whole.vertices.len());
+        let foot = |m: &PlantMeshBuilder| m.vertices.iter().filter(|v| v.position[0] < 15.0).map(|v| v.position[1]).fold(f32::MAX, f32::min);
+        assert!((foot(&whole) - foot(&alone) - 0.5).abs() < 0.05, "the trees stand on the ground at 0.5 m: {} against {}", foot(&whole), foot(&alone));
     }
 
     fn tower(n: u32) -> GroupJob {
