@@ -6,7 +6,7 @@
 //! - macOS:   `~/Library/Application Support/HumanityOS/saves/`
 
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 use humanity_core::atomic_write::write_atomic;
@@ -85,6 +85,10 @@ pub struct WorldSave {
     /// respawner (engine/wake.rs); the death screen lists it first.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wake_at: Option<String>,
+    /// The rooms of this home its owner closed to visitors (true) or opened to them (false), by id; a room not in it goes by
+    /// its kind (`home_copy::closed_rooms`). One list for everything a visitor can see: a copy of the home, and the home itself.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub closed_to_visitors: BTreeMap<String, bool>,
     /// Whether the ship stands by a star or at a stop between two (docs/design/ship-lamps.md, section 6).
     #[serde(default, skip_serializing_if = "humanity_ship::ship_lamps::Stands::is_by_a_star")]
     pub ship_stands: humanity_ship::ship_lamps::Stands,
@@ -379,6 +383,8 @@ pub enum SaveSlot {
         /// The identity's public key, hex.
         identity: String,
     },
+    /// A copy of a home being looked round (engine/home_look.rs): never written to disk. `n` tells one look from the next.
+    Shown { n: u64 },
 }
 
 /// Your own home's save file, in the saves folder.
@@ -390,11 +396,12 @@ pub const SERVER_SAVES_DIR: &str = "servers";
 /// The file of a save slot under `saves_dir`. A server save's name is the first 16 hex digits of
 /// the BLAKE3 hash of the server's address, then the first 16 hex digits of the identity: one
 /// file per server and identity, and no address in a file name (a file list says nothing about
-/// where you play). Native only: only the game names its own save files.
+/// where you play). Native only: only the game names its own save files. A copy looked round has a name and no file.
 #[cfg(feature = "native")]
 pub fn slot_path(saves_dir: &Path, slot: &SaveSlot) -> PathBuf {
     match slot {
         SaveSlot::Offline => saves_dir.join(OFFLINE_SAVE_FILE),
+        SaveSlot::Shown { n } => saves_dir.join("shown").join(format!("{n}.json")),
         SaveSlot::Server { server, identity } => {
             let server_tag = blake3::hash(server.as_bytes()).to_hex();
             let who: String = identity.chars().filter(|c| c.is_ascii_hexdigit()).take(16).collect::<String>().to_ascii_lowercase();
@@ -467,6 +474,7 @@ impl WorldSave {
             server: String::new(),
             ship_place: None,
             wake_at: None,
+            closed_to_visitors: Default::default(),
             ship_stands: Default::default(),
             ship_meals: ShipMeals::default(),
             character_name: default_character_name(),
@@ -1122,6 +1130,7 @@ mod tests {
             server: String::new(),
             ship_place: Some(ShipPlace { ship_id: "mothership-1".into(), ship_hash: "abc".into(), plot: "c2".into() }),
             wake_at: Some("town-centre".into()),
+            closed_to_visitors: [("room-wet".to_string(), false), ("room-command".to_string(), true)].into(),
             ship_stands: humanity_ship::ship_lamps::Stands::BetweenTheStars,
             ship_meals: ShipMeals { taken: 2, next_at_game_s: 28_800.0, water_l: 1.5 },
             character_name: "Test Character".to_string(),
@@ -1268,6 +1277,7 @@ mod tests {
         assert_eq!(loaded.ship_place, save.ship_place);
         assert_eq!(loaded.ship_meals, save.ship_meals);
         assert_eq!(loaded.ship_stands, save.ship_stands);
+        assert_eq!((loaded.closed_to_visitors.len(), &loaded.closed_to_visitors), (2, &save.closed_to_visitors));
         // Where the character wakes after a death (game-setting-and-intro.md rung 2).
         assert_eq!(loaded.wake_at.as_deref(), Some("town-centre"));
 

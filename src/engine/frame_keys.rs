@@ -787,6 +787,12 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
             return;
         }
 
+        // H goes back from a copy of a home you look round (engine/home_look.rs).
+        if does(GA::GoBackHome) && pressed && state.gui_state.shell.active_page == GuiPage::None && state.gui_state.homes.look.now.is_some() {
+            state.gui_state.homes.look.ask = Some(crate::gui::home_look::Ask::Back);
+            return;
+        }
+
         // Z steps the ship generator's ZONE VIEW (2026-12-18, engine/zone_view.rs): your ship
         // alone, every size beside it, all cut in half along the spin axis, all cut across, and
         // round again. Also Settings > Graphics.

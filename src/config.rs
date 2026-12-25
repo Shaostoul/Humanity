@@ -226,9 +226,11 @@ pub fn ship_editing_for(gui: &crate::gui::GuiState) -> bool {
 }
 
 /// Whether the home everyone starts with is the one to stand on the plot, to be built on there: the
-/// Dev mode, unless its own home was picked instead (`SettingsState::dev_own_home`).
+/// Dev mode, unless its own home was picked instead (`SettingsState::dev_own_home`), and never while a copy of a home is
+/// looked round (engine/home_look.rs): what is built there is nobody's.
 pub fn stands_the_default_home(gui: &crate::gui::GuiState) -> bool {
-    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.prefs.settings.dev_own_home
+    let copy = matches!(gui.player.save_slot, humanity_systems::persistence::SaveSlot::Shown { .. });
+    gui.prefs.settings.play_mode.allows(Capability::DefaultHomeAuthoring) && !gui.prefs.settings.dev_own_home && !copy
 }
 
 /// Whether build edits are written to the shared data files (the Dev mode) or kept in the character's
@@ -499,6 +501,10 @@ pub struct AppConfig {
     /// each place is, folded until the person opens it. A config without it has it closed.
     #[serde(default)]
     pub files_how_open: bool,
+    /// The Roadmap as a plain list instead of a path of worlds (2026-12-25, pages/roadmap.rs). A config
+    /// without it has the path.
+    #[serde(default)]
+    pub roadmap_list: bool,
     /// The How-to page's Short or Full (2026-10-23, pages/how_to.rs), remembered for the person,
     /// not per how-to. A config without it reads Full.
     #[serde(default)]
@@ -1904,6 +1910,7 @@ impl AppConfig {
             apps_epic_covers: state.prefs.settings.apps_epic_covers,
             apps_how_open: state.prefs.settings.apps_how_open,
             files_how_open: state.prefs.settings.files_how_open,
+            roadmap_list: state.prefs.settings.roadmap_list,
             how_to_view: state.prefs.settings.how_to_view,
             how_to_how_open: state.prefs.settings.how_to_how_open,
             page_guides: state.prefs.settings.page_guides.clone(),
@@ -2222,6 +2229,7 @@ impl AppConfig {
         state.prefs.settings.apps_epic_covers = self.apps_epic_covers;
         state.prefs.settings.apps_how_open = self.apps_how_open;
         state.prefs.settings.files_how_open = self.files_how_open;
+        state.prefs.settings.roadmap_list = self.roadmap_list;
         state.prefs.settings.how_to_view = self.how_to_view;
         state.prefs.settings.how_to_how_open = self.how_to_how_open;
         state.prefs.settings.page_guides = self.page_guides.clone();

@@ -62,11 +62,14 @@ can be added later (the engine already anticipates one: `fibonacci.rs::room_colo
 
 ## The 12-room registry
 
+Checked against the code 2026-12-25: `access: "private"` in data/rooms.ron is a kind of room visitors to a home find closed until
+its owner opens it (home-showcase.md section 7): bathrooms, bedrooms, the dressing room. A kind that says nothing is "shared".
+
 | Room | Purpose (game feature) | Hosts (system) | Access | Status |
 |---|---|---|---|---|
-| computer | In-game OS desktop / dashboard / tasks terminal | Mission Dashboard, Tasks, saves, settings, AI | private | exists |
-| network | Comms + federation + market access | Chat, market, federation, identity | private | exists |
-| respawner | Spawn + character SELECT + respawn + vitals | spawn flag, NEW select menu, Health/Vitals | private | partial |
+| computer | In-game OS desktop / dashboard / tasks terminal | Mission Dashboard, Tasks, saves, settings, AI | shared | exists |
+| network | Comms + federation + market access | Chat, market, federation, identity | shared | exists |
+| respawner | Spawn + character SELECT + respawn + vitals | spawn flag, NEW select menu, Health/Vitals | shared | partial |
 | wetroom | Appearance customization at the mirror + hygiene + greywater | NEW appearance editor, vitals, greywater loop | private | partial |
 | bedroom | Cosmetic OUTFIT wardrobe + sleep + personal storage | NEW outfit layer, avatar, time/sleep, inventory | private | new |
 | kitchen | Cooking + nutrition | cooking, farming output, vitals/food, inventory | shared | exists |

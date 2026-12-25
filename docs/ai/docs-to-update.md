@@ -27,6 +27,43 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, a server without an owner says so in Server settings, not in the chat (server-owner.md 2.1)
+
+What a person sees: on a server nobody owns yet, signing in no longer brings a line about the claim code in the chat. Server
+settings offers Claim ownership, on the website too, where its button opens the window for the code.
+
+- Done in the same change: server-owner.md, hide-and-keep.md, SELF-HOSTING.md.
+- Out of date: any guide or picture that sends a server's owner to a line in the chat.
+
+### 2026-12-25, walking through a copy of a home and posting it (docs/design/home-showcase.md)
+
+The Your home page in the app has a new card under the map of homes, Show your home: "Walk through a copy of my home" and "Walk through the example
+home". It puts you at the door of a copy; nothing you do there is kept, and H takes you back to where you
+stood. From inside the
+copy, "Put it in #showcase" takes a picture and opens the Files page's form with the copy: once sent, it is an item on the
+Files page (a fifth kind, Homes) with a card in #showcase, and anybody in the desktop app presses Walk through on it. The
+website shows the card and says where it can be walked through. A file ending in `.home` is taken only when it is one.
+"Rooms visitors find closed" on that card is one list, saved with the home: the bathroom and any bedroom are closed until their
+owner unticks them. "Homes you posted" opens the Files page on the person's own homes, each with its Remove. Everybody in #showcase can open a
+posted copy, somebody the owner has blocked too. Under the protected setup no copy of a home can be posted or sent.
+
+- `docs/FEATURES.md` and `docs/STATUS.md` have no line for it.
+- What is written about the protected setup (Settings > Safety) doesn't say that a copy of a home stays on the device.
+- `docs/user/` guides about the home and `data/how_to/humanityos/` say nothing of it.
+- The Files page's guides and `docs/design/files-*.md` name four kinds of item; Homes is the fifth.
+- `data/i18n/zh.json` has no words yet for `home_look.*` and `controls.action.go_back_home`, and `data/i18n/zh/keymaps.ron.json`
+  none for the key list's new row, "Back to where you were, from a copy of a home you look around".
+
+### 2026-12-25, the Roadmap is a path to fly along (docs/design/roadmap-flight.md)
+
+What a person sees, in the app and on the website: every item of the roadmap is a world on a road through space. A finished one is alive,
+one being built is half done with ships at work, a planned one is only lines. Press one for its name, its status and one plain line; Read
+more opens the whole text. Done, Now, Next and Later jump, and the mouse wheel, a drag, the arrow keys and the buttons fly along. "As a list"
+shows the same as plain text, as it was, and so does a window with no room for the path. The page's guide starts folded there. For whoever
+edits `docs/ROADMAP.md`: every item has an id and an icon after its status and its name and line in `data/i18n/en.json`
+(roadmap-flight.md, 6). Updated in the commit: roadmap-flight.md, PAGES.md, FEATURES.md, navigation.md, the page's guide. Left: any guide that
+tells how to read the Roadmap; the Chinese of the new words.
+
 ### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
 
 What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,

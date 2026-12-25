@@ -1065,43 +1065,40 @@ mod tests {
         assert!(tokens_of(key.clone()).await.is_empty(), "no token of theirs is left");
     }
 
-    /// W9 (2026-10-11). THE "NO OWNER YET" NOTICE GOES TO THE SOCKET THAT SIGNED IN, ONLY: on a
-    /// server nobody has claimed, a second socket of the same person (a standalone page, or a
-    /// reconnect) is told, and the first socket is not told again.
+    /// A SERVER NOBODY OWNS YET TELLS THE APPS, AND WRITES NOTHING IN THE CHAT (BUG-771, 2026-12-25).
+    /// Signing in brings `owner_state`, which is what makes the apps offer Claim ownership, and no line of
+    /// words: everybody who signed in read how to claim the server, in the channel they had open, at each
+    /// connect. /api/server-info says the same, for the website's Server settings page.
     ///
-    /// Seen red 2026-10-11 with the notice sent as a Private to the key again (as merged): "the
-    /// first socket is not told again: [\"This server has no admin yet. ...\"]".
+    /// Seen red 2026-12-25 with the line still sent: "nothing about it in the chat: [This server has no
+    /// owner yet. If it is YOUR server, read the claim code ...]".
     #[tokio::test]
-    async fn the_unclaimed_notice_goes_to_the_signing_in_socket_only() {
-        let (state, port) = spawn_relay("unclaimed_once", Features::default()).await;
-        *state.claim_code.write().await = Some("claim-test".into());
-        let seed = [54u8; 32];
-        /// The notices a socket is sent within 0.8 s.
-        async fn notices(sock: &mut TestSocket) -> Vec<String> {
-            use futures::StreamExt;
-            let mut heard = Vec::new();
-            let mut signed_in = false;
-            let _ = tokio::time::timeout(std::time::Duration::from_millis(800), async {
-                while let Some(Ok(msg)) = sock.next().await {
-                    if let Ok(text) = msg.into_text() {
-                        signed_in |= text.contains("\"type\":\"peer_list\"");
-                        if text.contains("has no owner yet") {
-                            // A page takes a System line before the peer list for a refusal (BUG-611).
-                            assert!(signed_in, "the notice came before the peer list");
-                            heard.push(text.to_string());
-                        }
-                    }
+    async fn a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat() {
+        use futures::StreamExt;
+        let (state, port) = spawn_relay("unclaimed", Features::default()).await;
+        let mut open = Vec::new(); // each stays signed in, so the next is one more
+        for (live, has_owner) in [(1, false), (2, true)] {
+            *state.claim_code.write().await = (!has_owner).then(|| "claim-test".to_string());
+            let (mut sock, _) = bind_socket(&state, port, [54u8; 32], Some("Unclaimed"), live).await;
+            let (mut told, mut lines) = (None, Vec::new());
+            // The channel list comes after everything a sign-in is told about the server.
+            loop {
+                let next = tokio::time::timeout(std::time::Duration::from_secs(20), sock.next()).await;
+                let msg = next.expect("the channel list comes").expect("the socket stays open").unwrap();
+                let Ok(frame) = serde_json::from_str::<Value>(msg.to_text().unwrap_or("")) else { continue };
+                match frame["type"].as_str() {
+                    Some("owner_state") => told = frame["has_owner"].as_bool(),
+                    Some("system" | "private") => lines.push(frame["message"].to_string()),
+                    Some("channel_list") => break,
+                    _ => {}
                 }
-            })
-            .await;
-            heard
+            }
+            assert_eq!(told, Some(has_owner), "the app is told whether there is an owner");
+            assert!(!lines.iter().any(|l| l.contains("owner")), "nothing about it in the chat: {lines:?}");
+            let info = humanity_protocol::http_client::client().get(format!("http://127.0.0.1:{port}/api/server-info")).send().await.unwrap();
+            assert_eq!(info.json::<Value>().await.unwrap()["has_owner"], has_owner, "and so is a page that asks");
+            open.push(sock);
         }
-        let (mut first, _) = bind_socket(&state, port, seed, Some("Unclaimed"), 1).await;
-        assert_eq!(notices(&mut first).await.len(), 1, "the first socket is told");
-        let (mut second, _) = bind_socket(&state, port, seed, Some("Unclaimed"), 2).await;
-        assert_eq!(notices(&mut second).await.len(), 1, "the second socket is told");
-        let again = notices(&mut first).await;
-        assert!(again.is_empty(), "the first socket is not told again: {again:?}");
     }
 
     type TestSocket =

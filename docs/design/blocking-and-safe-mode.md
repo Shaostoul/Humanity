@@ -1284,6 +1284,8 @@ who can reach this device. Unblock is not locked either.
 - `routes_line`, in Settings > Safety while the setup is on, names the routes that stay open: groups
   kept at the review, read-only rooms, and the notices of the server's admins.
 - Calls are always Private (10p).
+- Nobody new is let into this person's home: no household permit is given, and no copy of a home is posted or sent
+  (`net/protected.rs` `permit_allowed`, `home_copy_allowed`). Refused outright, with or without the PIN.
 
 **Forgot the PIN.** "Forgot the PIN?" asks for this identity's recovery phrase; when it matches
 the phrase this device derives, a new PIN may be chosen (the setup stays on). The screen says before

@@ -14,6 +14,8 @@
 //! - [`finish_file_as`]: where a video was filmed removed from it, in place (BUG-190), and a
 //!   HEIC or AVIF photo's Exif and XMP zeroed in place (2026-10-11; refused only when it cannot
 //!   be read through, R7), unless the person chose to keep everything (B4);
+//! - [`Whole`]: the two kinds of file that are read whole and written anew before they are stored, a
+//!   picture and a copy of a home;
 //! - [`FileLimit`], [`allowance_at_start`], [`allowance_at_store`], [`allowance_for_piece`] and
 //!   [`count_upload`]: the size limits (the role's, a private file's, a Media file's) and the
 //!   day's and the hour's allowances (B1 to B3, 2026-10-11), checked and counted together under
@@ -31,6 +33,9 @@ use crate::relay::relay::RelayState;
 use crate::relay::storage::{RoleDef, ServerSettings, Storage};
 
 type Refused = (StatusCode, String);
+
+/// What the file of a home's copy ends in.
+const HOME: &str = humanity_systems::home_copy::ENDING;
 
 /// Declared types an upload may have. `application/octet-stream` is the fallback a client sends
 /// when it does not know: such a file is judged by its extension instead.
@@ -54,6 +59,8 @@ pub(crate) const ALLOWED_EXTENSIONS: &[&str] = &[
     "mp3", "ogg", "wav", "mp4", "webm",
     "pdf", "txt", "md", "json", "zip", "tar.gz", "gz",
     "blend", "stl", "obj", "gltf", "glb",
+    // A copy of a home (docs/design/home-showcase.md), written anew before it is stored (`Whole::Home`).
+    HOME,
     // NOTE: "svg" is deliberately NOT allowed. SVG is an active-content
     // format (can carry <script>/event handlers) and our /uploads is
     // served same-origin, so an uploaded SVG opened directly executes in
@@ -187,6 +194,14 @@ impl FileKind {
         }
     }
 
+    /// What the file is when it is read whole and written anew: a picture, or a copy of a home.
+    pub(crate) fn whole(&self, content_type: &str, encrypted: bool) -> Option<Whole> {
+        match self.picture(content_type, encrypted) {
+            Some(picture) => Some(Whole::Picture(picture)),
+            None => (self.stored_ext(content_type, encrypted) == HOME).then_some(Whole::Home),
+        }
+    }
+
     /// True when the upload says it is a HEIC or AVIF photo: by its declared type, or by its
     /// extension when the declared type says nothing else (`application/octet-stream`, or a
     /// type not on the allowed list). A `.heic` declared `image/jpeg` is judged as a JPEG, and
@@ -232,6 +247,44 @@ impl FileKind {
         known.into()
     }
 }
+
+/// A file that is read whole, checked and written anew, so what is stored is never the bytes that were sent.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) enum Whole {
+    /// A picture of this type ([`finish_picture_as`]).
+    Picture(&'static str),
+    /// A copy of a home (docs/design/home-showcase.md): the game reads it, by the same rules that made it, and what the game
+    /// writes from that is stored. A word somebody hid in the file, or a detail of their own the app they use left in it,
+    /// goes with the bytes they sent, whatever they chose to keep.
+    Home,
+}
+
+impl Whole {
+    /// Refused when a file of `len` bytes is too large to be read into memory.
+    pub(crate) fn fits(self, len: u64) -> Result<(), Refused> {
+        use humanity_systems::home_copy::MOST_BYTES;
+        match self {
+            Whole::Picture(_) if len > super::upload_limits::PICTURE_MAX_BYTES as u64 => Err(super::upload_limits::picture_too_large(len)),
+            Whole::Home if len > MOST_BYTES as u64 => Err((StatusCode::PAYLOAD_TOO_LARGE, format!("This home is too large to share: a copy of one can be at most {} MB.", MOST_BYTES >> 20))),
+            _ => Ok(()),
+        }
+    }
+
+    /// The bytes to store for `data`. BLOCKING: it reads and writes the whole file, so a route calls it in `spawn_blocking`.
+    pub(crate) fn finish(self, data: Vec<u8>, keep_metadata: bool) -> Result<Vec<u8>, Refused> {
+        match self {
+            Whole::Picture(picture) => finish_picture_as(picture, data, keep_metadata),
+            Whole::Home => {
+                self.fits(data.len() as u64)?;
+                let copy = humanity_systems::home_copy::HomeCopy::read(&data);
+                copy.map(|c| c.to_bytes()).map_err(|_| (StatusCode::BAD_REQUEST, HOME_UNREADABLE.to_string()))
+            }
+        }
+    }
+}
+
+/// What is said for a file named as a home's copy that the game cannot read as one. It is not stored.
+pub(crate) const HOME_UNREADABLE: &str = "This file is not a copy of a home the game can read, so it was not stored.";
 
 /// The kind the upload's answer reports (`type`): what the apps show it as. A HEIC or AVIF
 /// photo is a "document", a plain file to download, like any other file the apps do not show

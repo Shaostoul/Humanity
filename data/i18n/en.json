@@ -8139,6 +8139,8 @@
       "font_smaller_hint": "Makes everything in the app smaller.",
       "free_cursor": "Free the mouse (hold)",
       "free_cursor_hint": "While held in the world, frees the mouse pointer so you can click buttons.",
+      "go_back_home": "Go back from a copy of a home",
+      "go_back_home_hint": "Takes you out of a copy of a home you're looking around, back to where you stood.",
       "held_light": "Light on / off",
       "held_light_hint": "Turns on the best light you carry: a headlamp, a flashlight or a lantern. With none in your pack you still get a small flashlight.",
       "history_back": "Back a page",
@@ -17585,6 +17587,13 @@
     "received": "Report received. This server's admins and moderators will look at it. The person is not told who reported them."
   },
   "roadmap": {
+    "as_list": "As a list",
+    "as_list_hint": "Shows the same things as a plain list, with the newest updates.",
+    "as_path": "As a path",
+    "as_path_hint": "Shows the same things as worlds along a path you can fly along.",
+    "back": "The world before",
+    "back_hint": "Goes one world back along the path.",
+    "count": "{{n}} of {{total}} done",
     "done_count": "{{n}} done",
     "every_update": "Every update",
     "every_update_hint": "Opens the Devlog: every release of HumanityOS, newest first.",
@@ -17596,10 +17605,582 @@
     "filter_future_hint": "Shows only ideas for further ahead.",
     "filter_next_hint": "Shows only what is planned to be built next.",
     "filter_planned_hint": "Shows only what is planned for later.",
+    "fly_note": "Press a world to see what it is. Turn the mouse wheel to fly along.",
     "intro": "Where HumanityOS is going, by theme. This is the same list the people building it work from: when their to-do list changes, this page changes.",
+    "item_hint": "Opens everything there is to say about it, or folds it away.",
+    "items": {
+      "abuse": {
+        "line": "Limits that stop floods of messages and false requests.",
+        "name": "Keeping abuse out"
+      },
+      "accord": {
+        "line": "What we promise each other, for anyone to read and use.",
+        "name": "The Humanity Accord"
+      },
+      "ai_helper": {
+        "line": "An AI on your own computer, only if you choose to download one.",
+        "name": "A helper, if you want"
+      },
+      "ai_rules": {
+        "line": "AIs that take part follow rules, and can ask for a second look.",
+        "name": "Rules for AI"
+      },
+      "android": {
+        "line": "HumanityOS as an app on your phone.",
+        "name": "On Android"
+      },
+      "app_video": {
+        "line": "Share your camera and your screen from the app too.",
+        "name": "Video in the app"
+      },
+      "app_words": {
+        "line": "Point at a marked word in the app to see what it means.",
+        "name": "Words in the app"
+      },
+      "arena": {
+        "line": "A place to practice shooting and to compete.",
+        "name": "An arena"
+      },
+      "asteroid_mining": {
+        "line": "Send a drone to an asteroid and bring back what it digs.",
+        "name": "Asteroid mining"
+      },
+      "better_builder": {
+        "line": "Put walls where you like, with doors that slide, swing or fold.",
+        "name": "A better builder"
+      },
+      "better_files": {
+        "line": "Older versions, shared folders and your photos in one place.",
+        "name": "Better files"
+      },
+      "better_voice": {
+        "line": "Turn one person up or down, or mute them.",
+        "name": "Better voice rooms"
+      },
+      "between_planets": {
+        "line": "Messages that can wait for hours, as they would on Mars.",
+        "name": "Between planets"
+      },
+      "big_files": {
+        "line": "Send large files from device to device, and go on where you stopped.",
+        "name": "Big files"
+      },
+      "big_picture": {
+        "line": "What you are doing, and what we are doing together.",
+        "name": "The big picture"
+      },
+      "body_heat": {
+        "line": "Cold, wind and wet clothes matter, as much or as little as you like.",
+        "name": "Body heat"
+      },
+      "build_inside": {
+        "line": "Move walls, doors and windows, seen from above or from inside.",
+        "name": "Build your home"
+      },
+      "buy_together": {
+        "line": "Neighbors share one order when one part alone can't be bought.",
+        "name": "Buying together"
+      },
+      "by_hand": {
+        "line": "Carry your things on a stick, by radio or as a picture to scan.",
+        "name": "Without internet"
+      },
+      "characters": {
+        "line": "Keep your character with you, or on a server you choose.",
+        "name": "Your character"
+      },
+      "chat": {
+        "line": "Talk in channels, answer in threads and write to one person.",
+        "name": "Chat"
+      },
+      "cooking": {
+        "line": "Cook, eat and stay well fed.",
+        "name": "Cooking"
+      },
+      "crafting": {
+        "line": "Dig up ore, melt it down and make things from it.",
+        "name": "Crafting"
+      },
+      "deep_gardening": {
+        "line": "Light, soil, pests and damp air all change your harvest.",
+        "name": "Deeper gardening"
+      },
+      "disasters": {
+        "line": "A plan for storms, floods and long power cuts where you live.",
+        "name": "Ready for disasters"
+      },
+      "earned_trust": {
+        "line": "People who know your work can sign for your skills.",
+        "name": "Earned trust"
+      },
+      "easy_eyes": {
+        "line": "Stronger contrast, less movement and colors that stay apart.",
+        "name": "Easy on the eyes"
+      },
+      "edit_documents": {
+        "line": "Write and count in the app, then save or print.",
+        "name": "Edit office files"
+      },
+      "email": {
+        "line": "Read the mailbox you already have, inside the app.",
+        "name": "Email"
+      },
+      "engine": {
+        "line": "The program that draws the world and runs everything in it.",
+        "name": "Our own engine"
+      },
+      "everyone": {
+        "line": "Made to work with no server, with one small one, or with many.",
+        "name": "Everyone on Earth"
+      },
+      "family": {
+        "line": "Time limits, and a map that only your family can see.",
+        "name": "Family safety"
+      },
+      "first_day": {
+        "line": "A first day with help, and a second chance when it goes wrong.",
+        "name": "Your first day"
+      },
+      "first_minutes": {
+        "line": "A short tour when you open the app for the first time.",
+        "name": "The first minutes"
+      },
+      "forms": {
+        "line": "Ask questions, and only you can read the answers.",
+        "name": "Forms and surveys"
+      },
+      "gardening": {
+        "line": "Plant, water and harvest your own food.",
+        "name": "Gardening"
+      },
+      "give_and_take": {
+        "line": "See what everyone aboard makes and what they use.",
+        "name": "Giving and taking"
+      },
+      "group_reports": {
+        "line": "A group's creator sees reports and can remove someone.",
+        "name": "Safer groups"
+      },
+      "group_votes": {
+        "line": "Every vote is signed, so anyone can check the count.",
+        "name": "Voting in groups"
+      },
+      "groups": {
+        "line": "Groups that only their members can read.",
+        "name": "Private groups"
+      },
+      "groups_alone": {
+        "line": "Groups that go on even when their server is gone.",
+        "name": "Groups on their own"
+      },
+      "grow_towers": {
+        "line": "Grow plants without soil, with a list of parts for building one for real.",
+        "name": "Growing towers"
+      },
+      "guarded_code": {
+        "line": "Only signed changes reach the program people use.",
+        "name": "Guarded code"
+      },
+      "hand_over": {
+        "line": "People you trust can take over when you no longer can.",
+        "name": "Handing it on"
+      },
+      "heals_itself": {
+        "line": "Copies in more than one place, and a server that restarts itself.",
+        "name": "It heals itself"
+      },
+      "hidden_unlock": {
+        "line": "Unlock without anyone seeing what you type.",
+        "name": "Unlock on camera"
+      },
+      "hints": {
+        "line": "Point at any button to see what it does.",
+        "name": "A hint on everything"
+      },
+      "home_designs": {
+        "line": "A home that makes its own power, water and food.",
+        "name": "Home designs"
+      },
+      "home_power": {
+        "line": "Sun, batteries and machines that share what there is.",
+        "name": "Home power"
+      },
+      "home_sensors": {
+        "line": "A small, cheap part shows your real water and temperature here.",
+        "name": "Home sensors"
+      },
+      "hours": {
+        "line": "Help someone for an hour, and get an hour of help back.",
+        "name": "Hours for hours"
+      },
+      "in_background": {
+        "line": "Messages and calls keep coming while the big window is closed.",
+        "name": "Always there"
+      },
+      "iphone": {
+        "line": "The same app for iPhone and iPad.",
+        "name": "On iPhone"
+      },
+      "languages": {
+        "line": "English, Spanish, French, Japanese and Chinese, some only in part.",
+        "name": "Five languages"
+      },
+      "learning_paths": {
+        "line": "Learn one thing, have someone confirm it, go on to the next.",
+        "name": "Learning paths"
+      },
+      "less_kept": {
+        "line": "The server doesn't keep who wrote to whom.",
+        "name": "Less kept about you"
+      },
+      "library_guides": {
+        "line": "Plain guides to real skills, with where each fact comes from.",
+        "name": "Library guides"
+      },
+      "linked_servers": {
+        "line": "Servers run by different people, joined together.",
+        "name": "Linked servers"
+      },
+      "live_backup": {
+        "line": "Every change copied within seconds, sealed, and easy to bring back.",
+        "name": "Constant copies"
+      },
+      "live_shows": {
+        "line": "Watch HumanityOS being made, live from our own server.",
+        "name": "Live shows"
+      },
+      "locked_keys": {
+        "line": "Your keys are locked on your device until you open them.",
+        "name": "Keys kept locked"
+      },
+      "looks_real": {
+        "line": "Light, soil and surfaces like the real thing.",
+        "name": "Looking real"
+      },
+      "make_a_thing": {
+        "line": "Add a plant, a recipe or a lesson by filling in a form.",
+        "name": "Make a thing"
+      },
+      "many_sites": {
+        "line": "One server that shows more than one website.",
+        "name": "Many websites"
+      },
+      "market": {
+        "line": "Offer and find things, with pictures and reviews.",
+        "name": "Market"
+      },
+      "mission_pulse": {
+        "line": "Totals from every server, and never one person's own data.",
+        "name": "How we are doing"
+      },
+      "more_languages": {
+        "line": "Arabic, Hindi, Portuguese, Russian, German, Swahili and others.",
+        "name": "More languages"
+      },
+      "more_shops": {
+        "line": "More places to download it from.",
+        "name": "More ways to get it"
+      },
+      "more_world": {
+        "line": "More places, people and things that change each other.",
+        "name": "More to find"
+      },
+      "mothership": {
+        "line": "From one home to a whole ship, with trains between its parts.",
+        "name": "The mothership"
+      },
+      "my_devices": {
+        "line": "Your own devices keep copies for each other.",
+        "name": "My devices"
+      },
+      "needs_money": {
+        "line": "Keeping everyone's email and files takes paid people and big computers.",
+        "name": "When there is money"
+      },
+      "now_by_hand": {
+        "line": "A few steps that only the person who holds the keys can take.",
+        "name": "Steps by hand"
+      },
+      "now_people": {
+        "line": "Crew who live their own days, and room for a dozen players.",
+        "name": "People aboard"
+      },
+      "now_playable": {
+        "line": "What you build and grow is kept, and the game tells you what is happening.",
+        "name": "A game you can follow"
+      },
+      "now_screens": {
+        "line": "The app's own pages, and video, on walls in the game.",
+        "name": "Screens in the world"
+      },
+      "now_talk": {
+        "line": "Calls and phones, then groups that plan and vote together.",
+        "name": "Talking first"
+      },
+      "now_together": {
+        "line": "Seeing each other in the same world, and choosing a character.",
+        "name": "Two in one world"
+      },
+      "now_worlds": {
+        "line": "Skies, seas, clouds and light, as you would see them from orbit.",
+        "name": "Worlds that look real"
+      },
+      "one_crew": {
+        "line": "A ship that only works when everyone looks after it.",
+        "name": "One crew"
+      },
+      "one_look": {
+        "line": "The same buttons and menus on every page.",
+        "name": "One look"
+      },
+      "one_program": {
+        "line": "The app and the server are the same download.",
+        "name": "One program"
+      },
+      "open_documents": {
+        "line": "Read documents, sheets and slides without another program.",
+        "name": "Open office files"
+      },
+      "open_to_all": {
+        "line": "A full check that people with disabilities can use every page.",
+        "name": "Open to all"
+      },
+      "opponents": {
+        "line": "Computer players that learn by playing each other.",
+        "name": "Clever opponents"
+      },
+      "parts_checked": {
+        "line": "The parts we build on, checked for known weak spots.",
+        "name": "Parts, checked"
+      },
+      "parts_lists": {
+        "line": "Everything you need to build a thing for real.",
+        "name": "Real parts lists"
+      },
+      "passwords": {
+        "line": "Your passwords and sign-in codes, locked on your own device.",
+        "name": "A password safe"
+      },
+      "pipes": {
+        "line": "Power, water and air only go where you lay them.",
+        "name": "Wires and pipes"
+      },
+      "private_messages": {
+        "line": "Sealed on your device, so the server can't read them.",
+        "name": "Private messages"
+      },
+      "profile_copies": {
+        "line": "Linked servers each hold a copy, so you never depend on one.",
+        "name": "Your profile, kept"
+      },
+      "proof": {
+        "line": "The server asks for proof, so nobody can pass for you.",
+        "name": "Proof it's you"
+      },
+      "prove_part": {
+        "line": "Prove one fact about yourself without showing the rest.",
+        "name": "Prove, don't show"
+      },
+      "radio": {
+        "line": "Messages from radio to radio, with no network between.",
+        "name": "Radio"
+      },
+      "real_home": {
+        "line": "Watch and run a real home's water, power and plants from here.",
+        "name": "Your real home"
+      },
+      "real_materials": {
+        "line": "Metal, plastic and glass counted by weight, and recycled at home.",
+        "name": "Real materials"
+      },
+      "real_or_game": {
+        "line": "Your real home and your home in the game, side by side.",
+        "name": "Real or game"
+      },
+      "real_places": {
+        "line": "The hills and valleys where you live, from real maps.",
+        "name": "Real places"
+      },
+      "recovery_phrase": {
+        "line": "24 words bring your account back if you lose your device.",
+        "name": "Getting back in"
+      },
+      "run_a_group": {
+        "line": "Members, events, sign-ups and files for a club, a class or a team.",
+        "name": "Run a group together"
+      },
+      "run_from_app": {
+        "line": "Everything a server's owner does, as buttons in the app.",
+        "name": "Run it from the app"
+      },
+      "sage": {
+        "line": "Someone on the ship who answers and shows you how.",
+        "name": "A teacher aboard"
+      },
+      "same_website": {
+        "line": "Made to look and work like the app.",
+        "name": "The website"
+      },
+      "sandbox": {
+        "line": "Grow, make, learn and stay alive, all in one world.",
+        "name": "A world to live in"
+      },
+      "saving": {
+        "line": "What you carry and what you learned are there when you come back.",
+        "name": "Saving your game"
+      },
+      "screens": {
+        "line": "Use the app, watch video and read the web on walls in the game.",
+        "name": "Screens in the world"
+      },
+      "second_device": {
+        "line": "Add another device by scanning a code.",
+        "name": "A second device"
+      },
+      "seeds": {
+        "line": "Every harvest gives you seeds for the next one.",
+        "name": "Seeds"
+      },
+      "shared_calendar": {
+        "line": "The same calendar on all your devices, and invitations to events.",
+        "name": "A shared calendar"
+      },
+      "shared_notes": {
+        "line": "Notes on all your devices, and a board to draw on together.",
+        "name": "Shared notes"
+      },
+      "ship_air": {
+        "line": "The ship cleans its own air and water, as a real one has to.",
+        "name": "Air and water"
+      },
+      "signed_updates": {
+        "line": "The app only takes updates that carry our signature.",
+        "name": "Safe updates"
+      },
+      "skill_passport": {
+        "line": "Show what you can do anywhere, even without internet.",
+        "name": "Skill passport"
+      },
+      "skills": {
+        "line": "Get better at what you do, and unlock new things to make.",
+        "name": "Skills"
+      },
+      "stairs": {
+        "line": "Stairs, ladders, lifts and roads that you can really use.",
+        "name": "Stairs and lifts"
+      },
+      "start_guides": {
+        "line": "One for everyone, one for people who run a server, one for AI.",
+        "name": "Guides for starting"
+      },
+      "staying_safe": {
+        "line": "Choose who can reach you, and block or report anyone.",
+        "name": "Staying safe"
+      },
+      "strength": {
+        "line": "The sums that tell whether a building will stand.",
+        "name": "Buildings that hold"
+      },
+      "survival_book": {
+        "line": "Facts and sums about food, water and land, without internet.",
+        "name": "Survival book"
+      },
+      "tasks": {
+        "line": "One board for work of any size, from one person's to everybody's.",
+        "name": "Tasks"
+      },
+      "ten_billion": {
+        "line": "A ship for ten billion people, to see what it would take.",
+        "name": "Room for everyone"
+      },
+      "time_away": {
+        "line": "Sleep the night and store your things. Your home goes on while you are away.",
+        "name": "Beds and chests"
+      },
+      "together": {
+        "line": "Meet other people in the same world.",
+        "name": "Playing together"
+      },
+      "trading": {
+        "line": "Offer something you carry, agree, and swap.",
+        "name": "Trading"
+      },
+      "trusted_people": {
+        "line": "A few friends you choose can help you get back in.",
+        "name": "Trusted people"
+      },
+      "two_homes": {
+        "line": "The program is kept in two places, one of them our own.",
+        "name": "Two places to get it"
+      },
+      "update_check": {
+        "line": "A check that each update can really reach you.",
+        "name": "Updates, checked"
+      },
+      "vehicles": {
+        "line": "Printed at the dock from real materials. They can drive themselves to you.",
+        "name": "Vehicles"
+      },
+      "voice_rooms": {
+        "line": "Talk with everyone in a channel, with less of the noise around you.",
+        "name": "Voice rooms"
+      },
+      "vr": {
+        "line": "Put on a headset and step in.",
+        "name": "Virtual reality"
+      },
+      "walk_up": {
+        "line": "Walk up to a thing and use it, with someone to show you how.",
+        "name": "Easy to start"
+      },
+      "ways_to_grow": {
+        "line": "Towers, trays, beds and tanks. You can add your own in a text file.",
+        "name": "Ways to grow"
+      },
+      "web_calls": {
+        "line": "Talk, see each other and share your screen from a browser.",
+        "name": "Calls on the website"
+      },
+      "word_list": {
+        "line": "Point at a hard word on the website to see what it means.",
+        "name": "Words explained"
+      },
+      "worlds": {
+        "line": "Whole worlds to see and visit from the ship.",
+        "name": "Planets and asteroids"
+      },
+      "write_together": {
+        "line": "Several people in one document, even without internet.",
+        "name": "Writing together"
+      },
+      "your_gear": {
+        "line": "Set up your mouse and keyboard without their own programs.",
+        "name": "Your gear"
+      },
+      "your_key": {
+        "line": "Your account is a key on your own device, made to hold against quantum computers.",
+        "name": "Your own key"
+      }
+    },
     "loading": "Loading the roadmap...",
     "now_sub": "what is being worked on next",
     "now_title": "Right now",
+    "on": "The next world",
+    "on_hint": "Goes one world on along the path.",
+    "part_done": "Done",
+    "part_done_hint": "Flies to the newest finished worlds.",
+    "part_later": "Later",
+    "part_later_hint": "Flies to what comes later.",
+    "part_next": "Next",
+    "part_next_hint": "Flies to what comes next.",
+    "part_now": "Now",
+    "part_now_hint": "Flies to what is being built.",
+    "path_label": "The roadmap as a path of worlds. The arrow keys go from world to world, and Enter reads more. The same things are in the list.",
+    "path_value": "{{name}}, {{status}}. {{line}} {{n}} of {{total}}.",
+    "read_less": "Close",
+    "read_less_hint": "Folds the long text away.",
+    "read_more": "Read more",
+    "read_more_hint": "Opens everything there is to say about it.",
     "recent_title": "Recently shipped",
     "status_building": "Building",
     "status_done": "Done",
@@ -26120,6 +26701,10 @@
         "map_orbit_moon": "Maps: moon orbits",
         "map_orbit_planet": "Maps: planet orbits",
         "map_reference": "Maps: reference rings and Lagrange points",
+        "map_road_done": "Roadmap: finished",
+        "map_road_later": "Roadmap: later",
+        "map_road_next": "Roadmap: next",
+        "map_road_now": "Roadmap: being built",
         "map_room_edge": "Maps: room edges and walls",
         "map_room_fill": "Maps: room fill (a room with no type color)",
         "map_space": "Maps: space",
@@ -26819,6 +27404,46 @@
     "sign_title": "Open house",
     "title": "At your door",
     "you_knocked": "You knocked."
+  },
+  "home_look": {
+    "back": "Go back",
+    "back_hint": "Takes you back to where you stood.",
+    "broken": "it's damaged, or it isn't a home this game knows.",
+    "coming": "Fetching {{name}}. You walk through it as soon as it's here.",
+    "does_not_fit": "its house doesn't fit on a plot of this ship.",
+    "example": "Walk through the example home",
+    "example_hint": "Puts you at the door of a furnished homestead with every room, the garage and the garden open.",
+    "example_name": "The example home",
+    "file_name": "Home",
+    "intro": "Walk through a copy of your home the way a visitor would see it: the house, the machines and what grows. A copy never holds your name, where you live, what you keep or anything you typed. From inside it you can put it in #showcase, for others to walk through.",
+    "item_title": "A home to walk through",
+    "key_back": "This is a copy, so nothing you do here is kept. Press {{key}} to go back.",
+    "looking": "Looking around: {{name}}",
+    "members_note": "Anybody can read #showcase, even without signing up. Only members can open this home.",
+    "mine": "Walk through a copy of my home",
+    "mine_hint": "Makes a copy of your home as it is now and puts you at its door. Your own home is saved first and stays as it is.",
+    "mine_name": "A copy of your home",
+    "no_home": "there's no home to copy right now.",
+    "not_fetched": "it couldn't be fetched ({{why}}).",
+    "not_now": "go aboard the ship and close the build editor first.",
+    "not_opened": "The copy didn't open: {{why}}",
+    "not_posted": "The copy couldn't be made ready: {{why}}",
+    "nothing_kept": "This is a copy. Nothing you do in it is kept, and your own home waits as you left it.",
+    "play_first": "Press Play first. You walk through a copy inside the world.",
+    "post": "Put it in #showcase",
+    "post_hint": "Takes a picture from where you stand, then opens the form that puts this copy on the Files page with a card in #showcase. Nothing is sent until you send the form.",
+    "post_note": "Everybody in #showcase can open this copy, even somebody you've blocked. It opens the copy, never your own home. For the picture on the card, stand where the home looks its best first. The screens in the home go dark for it.",
+    "post_unverified": "On this server you aren't [[verified|verified_member]] yet, so others would see a plain link and no card to walk through. An admin of this server verifies people.",
+    "posted": "Homes you posted",
+    "posted_hint": "Opens the Files page on the homes you put there. Remove takes one back, and its card in #showcase then says it isn't there anymore.",
+    "protected": "The protected setup is on, so this device doesn't send a copy of a home to anybody: a copy lets other people walk through it.",
+    "shut": "Rooms visitors find closed:",
+    "shut_hint": "Ticked, visitors find this room closed: a copy of your home has its door and nothing behind it. A copy you put in #showcase before stays as it was.",
+    "title": "Show your home",
+    "too_large": "it's larger than a home may be.",
+    "walk": "Walk through",
+    "walk_hint": "Puts you at the door of a copy of this home, in the game, with nobody else there. One key takes you back to where you were.",
+    "walk_in_app": "You can walk through this home in the HumanityOS app on a computer."
   },
   "home_map": {
     "address": "{{number}} Street {{street}}",

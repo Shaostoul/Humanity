@@ -229,7 +229,11 @@ pub fn draw(
             // see you're in the VPS shared session and watch when someone else
             // joins. The roster comes from GuiState, mirrored from the ECS each
             // frame by the multiplayer block in lib.rs.
-            if state.world_people.copresence_active {
+            if let Some((whose, key)) = state.homes.look.hud_lines(&crate::gui::home_look::keys(state)) {
+                // In a copy of a home (gui/home_look.rs): whose, and the way back.
+                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &whose, 12.0, theme.accent());
+                text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &key, 11.0, theme.text_secondary());
+            } else if state.world_people.copresence_active {
                 // One shared URL-to-display-name formatter (v0.779): the launcher
                 // row and chat sidebar use server_display_name; a third inline
                 // trim chain here would drift on the next URL-shape change.

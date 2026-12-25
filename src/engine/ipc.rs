@@ -1602,6 +1602,29 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(which) = grab("dev_home") {
         state.gui_state.homes.dev_home = Some(which == "own");
     }
+    // {"home_look":"mine"}, "example", "back" or "post" (2026-12-25): the buttons of the Your home page's Show
+    // your home card (gui/home_look.rs); "walk:<id>" is Walk through on that item of the Files page's list.
+    // Permanent dev tooling.
+    if let Some(what) = grab("home_look") {
+        use crate::gui::home_look::{walk_through, Ask};
+        let gui = &mut state.gui_state;
+        match what.strip_prefix("walk:").map(str::parse::<i64>) {
+            Some(id) => match gui.tools.files.list.items.iter().find(|i| Ok(i.id) == id).cloned() {
+                Some(item) => walk_through(gui, &item),
+                None => log::warn!("Showcase: home_look: no such item in the Files page's list: {what:?}"),
+            },
+            None => gui.homes.look.ask = match what.as_str() {
+                "mine" => Some(Ask::Mine),
+                "example" => Some(Ask::Example),
+                "back" => Some(Ask::Back),
+                "post" => Some(Ask::Post),
+                _ => {
+                    log::warn!("Showcase: home_look wants mine, example, back, post or walk:<id>, not {what:?}");
+                    None
+                }
+            },
+        }
+    }
     // {"page":"homes"} (ship homes 5b, 2026-10-12): open that page, as its nav item does (the
     // history keeps it as a step beside the page before). verify-copresence --household opens the
     // Home page, whose Household card it then clicks through. Permanent dev tooling.
@@ -5871,6 +5894,7 @@ pub(crate) fn home_session_core(
     let word = |s: &SaveSlot| match s {
         SaveSlot::Offline => "offline",
         SaveSlot::Server { .. } => "server",
+        SaveSlot::Shown { .. } => "shown",
     };
     let active = humanity_systems::persistence::live_save::active_home();
     // The character as the live world holds it, as a save would write it.

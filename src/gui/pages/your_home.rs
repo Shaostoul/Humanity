@@ -233,17 +233,22 @@ fn draw_page(ui: &mut Ui, theme: &Theme, state: &mut GuiState, sends: &mut Vec<A
             ui.add_space(theme.spacing_sm);
         }
     }
-    // The widgets in the layout file's order. The dashboard's read the home's view; Your things and
-    // the map of the homes change what GuiState holds, so they are drawn between the runs of the
-    // others, and show even before the view is built (neither comes from it).
+    // The widgets in the layout file's order. The dashboard's read the home's view; Your things, the
+    // map of the homes and Show your home change what GuiState holds, so they are drawn between the
+    // runs of the others, and show even before the view is built (none comes from it).
     let shown: Vec<&layout::Slot> = layout.widgets.iter().filter(|s| s.show).collect();
-    for run in shown.split_inclusive(|s| s.id == "things" || s.id == "where") {
+    for run in shown.split_inclusive(|s| matches!(s.id.as_str(), "things" | "where" | "show")) {
         if let Some(view) = state.homes.home_view.as_ref() {
             dashboard(ui, theme, state, view, &layout, run, sends);
         }
         match run.last().map(|s| s.id.as_str()) {
             Some("things") => things(ui, theme, state, &layout, acts),
             Some("where") => where_you_live(ui, theme, state),
+            // A copy of the home to walk through, and to put in #showcase (gui/home_look.rs).
+            Some("show") => {
+                let r = ui.scope(|ui| crate::gui::home_look::draw_card(ui, theme, state)).response.rect;
+                mark_target(ui, theme, "show", r);
+            }
             _ => {}
         }
     }

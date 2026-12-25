@@ -1,6 +1,7 @@
 //! A PICTURE ON A PAGE (2026-12-24): one vector file of `data/gui/pictures/`, drawn by resvg (the emoji's
 //! rasteriser) at the exact number of screen pixels it takes, so it is sharp at any size. The website shows
-//! the same files. The first two are the hens' sign on the map of homes (pages/home_map/sign.rs).
+//! the same files. The first two are the hens' sign on the map of homes (pages/home_map/sign.rs). A picture
+//! of pixels (`<name>.webp`, the planets of widgets/space.rs) is read once, at its own size ([`texture`]).
 //!
 //! REUSE (CLAUDE.md, the no-caches rule): a drawn picture is kept in memory for its size and tagged with
 //! [`VERSION`], which a saved change in the folder bumps (engine/hot_reload_gates.rs), so an edit in a text
@@ -45,19 +46,56 @@ struct Kept {
     texture: Option<TextureHandle>,
 }
 
-/// One context's pictures, by name, fit and size in pixels.
+/// One context's pictures: the drawn ones by name, fit and size in pixels, and the others by name.
 // reuse: site: each picture on a page, tagged with VERSION; with the switch off every ask reads its file again.
 #[derive(Clone, Default)]
-struct Drawings(Arc<Mutex<HashMap<(&'static str, Fit, [u32; 2]), Kept>>>);
+struct Drawings(Arc<Mutex<(HashMap<(String, Fit, [u32; 2]), Kept>, HashMap<String, Kept>)>>);
 
 /// `data/gui/pictures/<name>.svg` as it stands in `rect`, or nothing without the file.
-pub fn shape(ctx: &egui::Context, rect: Rect, name: &'static str, fit: Fit) -> Shape {
-    let px = (rect.size() * ctx.pixels_per_point()).round().clamp(Vec2::splat(1.0), Vec2::splat(MOST_PX));
+pub fn shape(ctx: &egui::Context, rect: Rect, name: &str, fit: Fit) -> Shape {
+    let whole = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
+    kept(ctx, name, fit, rect.size()).map_or(Shape::Noop, |t| Shape::image(t.id(), rect, whole, Color32::WHITE))
+}
+
+/// `data/gui/pictures/<name>.svg`, all of it in `points` of the page, for a caller that places it itself.
+pub fn drawn(ctx: &egui::Context, name: &str, points: Vec2) -> Option<TextureHandle> {
+    kept(ctx, name, Fit::Stand, points)
+}
+
+/// `data/gui/pictures/<name>.webp` at its own size, or None without it.
+pub fn texture(ctx: &egui::Context, name: &str) -> Option<TextureHandle> {
+    let drawings = ctx.data_mut(|d| d.get_temp_mut_or_default::<Drawings>(egui::Id::NULL).clone());
+    let mut all = drawings.0.lock().unwrap_or_else(|e| e.into_inner());
+    let version = VERSION.load(Ordering::Relaxed);
+    if let Some(k) = all.1.get(name).filter(|k| reuse::keeps(Some(k.version), version, reuse::enabled())) {
+        return k.texture.clone();
+    }
+    let path = humanity_core::storage::data_dir().join(FOLDER).join(format!("{name}.webp"));
+    let texture = match std::fs::read(&path).map_err(|e| e.to_string()).and_then(|bytes| read(&bytes)) {
+        Ok(image) => Some(ctx.load_texture(format!("picture {name}"), image, TextureOptions::LINEAR)),
+        Err(why) => {
+            log::warn!("Pictures: data/{FOLDER}/{name}.webp is not shown: {why}");
+            None
+        }
+    };
+    all.1.insert(name.to_string(), Kept { version, texture: texture.clone() });
+    texture
+}
+
+fn read(bytes: &[u8]) -> Result<ColorImage, String> {
+    use humanity_protocol::picture_decode::{decode_picture_within, OWN_PHOTO_DECODE_BYTES};
+    let picture = decode_picture_within(bytes, OWN_PHOTO_DECODE_BYTES).map_err(|e| e.to_string())?.to_rgba8();
+    Ok(ColorImage::from_rgba_unmultiplied([picture.width() as usize, picture.height() as usize], picture.as_raw()))
+}
+
+fn kept(ctx: &egui::Context, name: &str, fit: Fit, points: Vec2) -> Option<TextureHandle> {
+    let px = (points * ctx.pixels_per_point()).round().clamp(Vec2::splat(1.0), Vec2::splat(MOST_PX));
     let size = [px.x as u32, px.y as u32];
     let drawings = ctx.data_mut(|d| d.get_temp_mut_or_default::<Drawings>(egui::Id::NULL).clone());
-    let mut kept = drawings.0.lock().unwrap_or_else(|e| e.into_inner());
-    let (key, version) = ((name, fit, size), VERSION.load(Ordering::Relaxed));
-    let texture = match kept.get(&key).filter(|k| reuse::keeps(Some(k.version), version, reuse::enabled())) {
+    let mut all = drawings.0.lock().unwrap_or_else(|e| e.into_inner());
+    let kept = &mut all.0;
+    let (key, version) = ((name.to_string(), fit, size), VERSION.load(Ordering::Relaxed));
+    match kept.get(&key).filter(|k| reuse::keeps(Some(k.version), version, reuse::enabled())) {
         Some(k) => k.texture.clone(),
         None => {
             let path = humanity_core::storage::data_dir().join(FOLDER).join(format!("{name}.svg"));
@@ -76,9 +114,7 @@ pub fn shape(ctx: &egui::Context, rect: Rect, name: &'static str, fit: Fit) -> S
             kept.insert(key, Kept { version, texture: texture.clone() });
             texture
         }
-    };
-    let whole = Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0));
-    texture.map_or(Shape::Noop, |t| Shape::image(t.id(), rect, whole, Color32::WHITE))
+    }
 }
 
 /// The file's picture in a box of `size` pixels.
@@ -121,9 +157,10 @@ mod tests {
         let folder = humanity_core::storage::data_dir().join(FOLDER);
         let mut seen = 0;
         for file in std::fs::read_dir(&folder).unwrap().flatten() {
-            let svg = std::fs::read(file.path()).unwrap();
-            assert!(!String::from_utf8_lossy(&svg).contains("<text"), "{file:?} holds words");
-            let image = draw(&svg, [200, 120], Fit::Stand).unwrap_or_else(|e| panic!("{file:?}: {e}"));
+            let bytes = std::fs::read(file.path()).unwrap();
+            assert!(!String::from_utf8_lossy(&bytes).contains("<text"), "{file:?} holds words");
+            let pixels = file.path().extension().is_some_and(|e| e == "webp");
+            let image = if pixels { read(&bytes) } else { draw(&bytes, [200, 120], Fit::Stand) }.unwrap_or_else(|e| panic!("{file:?}: {e}"));
             assert!(image.pixels().iter().any(|p| p.a() > 200), "{file:?} draws nothing");
             seen += 1;
         }

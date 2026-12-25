@@ -12155,3 +12155,39 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   told to.
 - **Held by**: `a_perfectly_straight_limb_reaches_its_target` and `a_hand_reaches_the_place_its_row_says` in
   humanity-animation.
+
+## BUG-770: the OpenStreetMap credit stayed on the screen aboard the ship (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: after a visit to a place on Earth, "Map data (c) OpenStreetMap contributors (ODbL)" stayed at the bottom right
+  back aboard the ship, with no map in view, until you were near Earth's ground again.
+- **Cause**: the list of map packs drawn is written where Earth's ground is drawn (`src/engine/frame_sky_body.rs`), which only happens near
+  Earth. Going from the ground straight to the ship left the last list standing.
+- **Fix**: every frame starts with no pack drawn (`src/engine/frame_sky.rs`), and the ground names its packs when it is drawn. The credit
+  still shows wherever the map does.
+- **Held by**: `engine::frame_sky::tests::the_map_credit_goes_when_the_ground_is_out_of_view`.
+
+## BUG-771: everybody on a server without an owner read how to claim it, in the channel they had open (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Your home lane, on its own test server.
+- **What a person met**: at each connect a long line in the chat, "This server has no owner yet. If it is YOUR server, read
+  the claim code from the server's log ...". It looked like a message in that channel, about something they could not do. On the
+  website a second, shorter line with a Claim ownership button stood under it.
+- **Cause**: the server sent the line to every connection while nobody owned it (since v0.936), from before the apps had a place
+  for the claim. They have had one since 2026-11-20, and the website wrote its own line into everybody's chat for want of one.
+- **Fix**: neither line. The apps are told whether there is an owner (`owner_state`), and Claim ownership is offered in Server
+  settings: in the app as before, on the website on the card somebody who is no admin meets there, whose button opens the window in
+  the chat (`/chat#owner=claim`). `/api/server-info` says `has_owner` for it, which anybody who signed in was told already. The
+  server's log, the code's file and the guide say where to go.
+- **Held by**: `a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat` (src/relay/features.rs),
+  `scripts/tests/owner-chat-web.test.js` and `scripts/tests/server-settings-look-web.test.js`, each seen red first.
+
+## BUG-772: the website's Roadmap had empty boxes where its planets belong (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: on united-humanity.us/roadmap every world, the band of gas behind them and the ship were empty boxes. The two
+  drawings of a flood day on Your home's map were missing the same way, and a score's Download on the Music page answered "not found".
+- **Found**: by looking at the live page after its deploy. Every test and every picture before it read the repo's own files.
+- **Cause**: `scripts/sync-web-root.sh` names the files of `data/` the website gets, and neither `data/gui/pictures` nor the scores were
+  among them.
+- **Fix**: they are.
+- **Held by**: `scripts/tests/web-root-retired.test.js`, which reads every address under `/data/` out of the website's code and asks
+  whether the site gets the file.

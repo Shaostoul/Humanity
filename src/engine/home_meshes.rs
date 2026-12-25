@@ -523,6 +523,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // The function join (rooms.ron) and the boxes the grow rooms' air is published from
     // (RoomTypeRegistry::room_bounds, shared with world entry and the life-support tests).
     state.gui_state.world.room_bounds = room_types.room_bounds(&room_info);
+    state.gui_state.homes.private_kinds = room_types.private_kinds();
     parts.part("cpu.home_rebuild.rooms");
     // Room geometry changed, so the machines in those rooms must follow (a moved/resized room
     // carries its machines). Refresh the machine meshes from the new room bounds. (v0.525)
@@ -3476,7 +3477,10 @@ pub(crate) fn push_home_machines(state: &EngineState, out: &mut Vec<RenderObject
     // In-world screens (rung 2): the display quad of every placed machine with a `screen` def,
     // drawn with the body's own position + yaw. Hidden with the machines, since each sits on one.
     let first = out.len();
-    state.screens.push_render_objects(out);
+    // Dark while a copy of a home is pictured for others: a screen shows the pages of whoever stands there.
+    if !state.gui_state.homes.look.screens_dark() {
+        state.screens.push_render_objects(out);
+    }
     // And each mirror's glass (2026-11-21, engine/mirrors.rs), cut away with the machines too.
     crate::engine::mirrors::push_render_objects(&state.mirrors, out);
     if !cut.is_empty() {

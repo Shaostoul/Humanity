@@ -517,6 +517,8 @@ pub struct SettingsState {
     pub apps_how_open: bool,
     /// Whether the Files page's "How this page works" is open (2026-10-20, closed until opened).
     pub files_how_open: bool,
+    /// The Roadmap as a plain list instead of a path of worlds (2026-12-25, pages/roadmap.rs).
+    pub roadmap_list: bool,
     /// The How-to page (2026-10-23, pages/how_to.rs): Short or Full, whether its "How this page
     /// works" is open, and the split of its three panes.
     pub how_to_view: crate::how_to::view::View,
@@ -688,6 +690,7 @@ impl Default for SettingsState {
             apps_epic_covers: false,
             apps_how_open: false,
             files_how_open: false,
+            roadmap_list: false,
             how_to_view: Default::default(),
             how_to_how_open: false,
             page_guides: Default::default(),

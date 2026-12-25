@@ -69,6 +69,7 @@
       map_belt: ['map-belt'], map_belt_outer: ['map-belt-outer'], map_room_fill: ['map-room-fill'], map_room_edge: ['map-room-edge'],
       map_home_free: ['map-home-free'], map_home_taken: ['map-home-taken'], map_home_yours: ['map-home-yours'], map_home_park: ['map-home-park'],
       map_home_shared: ['map-home-shared'], map_home_street: ['map-home-street'], map_home_cloud: ['map-home-cloud'], map_home_cloud_2: ['map-home-cloud-2'],
+      map_road_done: ['map-road-done'], map_road_now: ['map-road-now'], map_road_next: ['map-road-next'], map_road_later: ['map-road-later'],
     },
     // Buttons and sizes, Menu and corners, and Lines and borders (controls.rs, corners.rs, lines.rs).
     pointed: { hover_fill: ['hover-fill', 'bg-hover', 'bg-card-hover'], hover_outline: ['hover-outline'], hover_glow_color: ['hover-glow-color'], pressed_fill: ['pressed-fill'] },

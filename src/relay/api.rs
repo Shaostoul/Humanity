@@ -8,7 +8,7 @@
 //! - GET  /api/messages — poll recent message history
 //! - GET  /api/peers   — list connected peers
 
-use super::upload_limits::{picture_too_large, stream_to_part, UploadBody, PICTURE_MAX_BYTES, UPLOAD_PART_DIR};
+use super::upload_limits::{stream_to_part, UploadBody, UPLOAD_PART_DIR};
 pub use super::upload_limits::{UPLOAD_BODY_LIMIT, UPLOAD_HARD_CEILING};
 use axum::{
     Json,
@@ -390,7 +390,7 @@ pub(crate) async fn upload_file_in(
     headers: axum::http::HeaderMap,
     mut multipart: axum::extract::Multipart,
 ) -> Result<Json<serde_json::Value>, (StatusCode, String)> {
-    use super::upload_rules::{check_type, file_type, finish_file_as, finish_picture_as, sharing_check, stored_name, token_key, uploader_role};
+    use super::upload_rules::{check_type, file_type, finish_file_as, sharing_check, stored_name, token_key, uploader_role};
     // Server settings drive the upload limits (v0.237; per-role FIFO
     // v0.238). The total disk cap is server-wide (read now). The per-user
     // FIFO retention is per-role, so it's resolved AFTER the uploader's
@@ -512,25 +512,24 @@ pub(crate) async fn upload_file_in(
             false
         };
 
-        // A picture is read back for the magic check and the metadata strip (upload_rules.rs
-        // `finish_picture`); anything else is moved into place as it arrived. A picture is known
+        // A picture is read back for the magic check and the metadata strip, and a copy of a home to be
+        // written anew (upload_rules.rs `Whole`); anything else is moved into place as it arrived. A picture is known
         // by its type OR its extension (the desktop's Files page used to send every file as
         // application/octet-stream, so a photo skipped the strip and kept its GPS position), and
-        // is held to PICTURE_MAX_BYTES, since it is read into memory (twice, with the strip) on a
+        // is held to a size (`Whole::fits`), since it is read into memory (twice, with the strip) on a
         // worker thread.
-        let image_type = kind.picture(&content_type, is_encrypted);
-        let is_image = image_type.is_some();
-        let data = if let Some(picture) = image_type {
-            if part.len > PICTURE_MAX_BYTES {
+        let whole = kind.whole(&content_type, is_encrypted);
+        let data = if let Some(whole) = whole {
+            if let Err(refused) = whole.fits(part.len as u64) {
                 let _ = tokio::fs::remove_file(&part.path).await;
-                return Err(picture_too_large(part.len as u64));
+                return Err(refused);
             }
             let path = part.path.clone();
             let stripped = tokio::task::spawn_blocking(move || {
                 let read = std::fs::read(&path);
                 let _ = std::fs::remove_file(&path);
                 let bytes = read.map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Failed to read the upload back: {e}")))?;
-                finish_picture_as(picture, bytes, keep_metadata)
+                whole.finish(bytes, keep_metadata)
             })
             .await
             .map_err(|e| (StatusCode::INTERNAL_SERVER_ERROR, format!("Upload task failed: {e}")))??;
@@ -572,10 +571,10 @@ pub(crate) async fn upload_file_in(
         // URL. record_upload (DB) + remove_file (cleanup) keep their
         // log-on-error-but-don't-fail-the-request semantics. A panicked task
         // fails closed as a 500 (it never silently "succeeds").
-        // What goes to disk: an image's (stripped) bytes, or anything else's part file, moved.
-        let body = if is_image { UploadBody::Bytes(data) } else { UploadBody::Part(part.path.clone()) };
+        // What goes to disk: the bytes a picture or a home was written anew as, or anything else's part file, moved.
+        let body = if whole.is_some() { UploadBody::Bytes(data) } else { UploadBody::Part(part.path.clone()) };
         let part_path_after = part.path.clone();
-        let data_len = if is_image { body.len_hint() } else { part.len };
+        let data_len = if whole.is_some() { body.len_hint() } else { part.len };
         let state_fs = state.clone();
         let public_key_fs = public_key.clone();
         let unique_name_fs = unique_name.clone();
@@ -1462,6 +1461,9 @@ pub struct ServerInfoResponse {
     /// them was ML-DSA-65.
     pub server_did: String,
     pub owner_key: String,
+    /// Whether a key holds the owner role (`owner_state` says the same to an app that signs in). While
+    /// none does, the website's Server settings page offers Claim ownership.
+    pub has_owner: bool,
     pub member_count: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub funding: Option<serde_json::Value>,
@@ -1566,6 +1568,7 @@ pub async fn get_server_info(
         server_did: state.db.server_did().unwrap_or_default(),
         public_key: pk,
         owner_key,
+        has_owner: crate::relay::handlers::owner::has_owner(&state).await,
         member_count,
         funding,
         features: state.features.as_json(),

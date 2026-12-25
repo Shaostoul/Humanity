@@ -198,5 +198,10 @@ tests/snapshots/*.??.png
 # Python bytecode (Blender writes it beside scripts/blender/hos_model.py)
 __pycache__/
 
+# Somebody's home: a copy made to be posted, and the folder it waits in with its picture (src/net/file_clean.rs
+# `posted_homes_dir`, in the person's own folder). Never committed, wherever either lies.
+*.home
+posted-homes/
+
 # Pictures of HumanityOS for sharing (the operator's catalogue, 2026-12-24): his PC only, too big for git.
 /images/
