@@ -91,6 +91,9 @@ The **example home** is the homestead a new person starts with, with every bed a
 A home's guests ("who may come in", planned by the homestead session) need the same thing: a copy of the home as it stands,
 built from a list of what may go in. `HomeCopy` is that copy for both, so there is never a second format.
 
+- **Which rooms are closed is one list per home**, whatever a visitor comes to see: the bathrooms and bedrooms to begin with
+  (`access: "private"` in data/rooms.ron), then as the owner ticks them on the Your home page. It is saved with the home
+  (`WorldSave.closed_to_visitors`, read through `home_copy::closed_rooms`). The example home has nothing closed.
 - **Shut rooms** are built (`HomeCopy::but_for`): a shut room's door is there, and its walls inside, furniture, machines and
   plants are not in the copy at all. Nothing left in it speaks of them either: a cable, a pipe, a plant or a place for a
   piece goes with the machine it belongs to, even where that machine has a name of the game's own.

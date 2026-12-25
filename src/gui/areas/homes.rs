@@ -156,6 +156,10 @@ pub struct HomesArea {
     pub household: crate::net::household::Household,
     /// Where the dead player may wake and which they chose (gui/wake_view.rs, engine/wake.rs).
     pub wake: crate::gui::wake_view::WakeView,
+    /// The rooms you closed or opened to visitors, by id (`WorldSave.closed_to_visitors`; `home_look::closed` for all of them).
+    pub closed_to_visitors: std::collections::BTreeMap<String, bool>,
+    /// The kinds of room closed to visitors until you open one (data/rooms.ron, `access`).
+    pub private_kinds: std::collections::BTreeSet<String>,
     /// The copy of a home looked round, and the way back (gui/home_look.rs, engine/home_look.rs). Never saved.
     pub look: crate::gui::home_look::HomeLook,
 }
@@ -213,6 +217,8 @@ impl Default for HomesArea {
             fleet: Default::default(),
             household: Default::default(),
             wake: Default::default(),
+            closed_to_visitors: Default::default(),
+            private_kinds: Default::default(),
             look: Default::default(),
         }
     }

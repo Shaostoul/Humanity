@@ -3,6 +3,7 @@
 use super::*;
 use crate::config::{stands_the_default_home, PlayMode};
 use crate::engine::save_slot::{slot_ready, wanted};
+use humanity_core::hot_reload::data_store::DataStore;
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_systems::persistence::live_save::{set_active_home, ActiveHome};
 
@@ -61,7 +62,7 @@ fn a_copy_looked_round_is_never_written() {
     std::fs::create_dir_all(&dir).unwrap();
     let mut world = hecs::World::new();
     crate::save_load::spawn_player_of_start(&mut world, Starts::load(&data()).default_start());
-    let store = humanity_core::hot_reload::data_store::DataStore::new();
+    let store = DataStore::new();
     let mut written = |slot: SaveSlot| {
         let path = slot_path(&dir, &slot);
         set_active_home(ActiveHome { slot, path: path.clone(), ..ActiveHome::offline() });
@@ -202,6 +203,37 @@ fn a_posted_home_opens_when_it_is_here_and_the_world_stands() {
     let (send, mut look) = coming();
     drop(send);
     assert!(arrived(&mut look, false).is_some_and(|c| c.is_err()), "its thread is gone and nothing will come");
+}
+
+/// THE ROOMS CLOSED TO VISITORS ARE SAVED WITH THE HOME, and come back with it: the whole save, and one of the character alone.
+#[test]
+fn the_rooms_closed_to_visitors_are_there_again_after_a_restart() {
+    let dir = std::env::temp_dir().join(format!("humanity_closed_rooms_{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("home.json");
+    let chosen: std::collections::BTreeMap<String, bool> = [("room-wet".to_string(), false), ("room-command".to_string(), true)].into();
+    let restarted = |progress: bool| {
+        let mut world = hecs::World::new();
+        crate::save_load::spawn_player_of_start(&mut world, Starts::load(&data()).default_start());
+        let (mut data_store, mut gui) = (DataStore::new(), GuiState::default());
+        let save = humanity_systems::persistence::load_world(&path).expect("the save");
+        crate::save_load::put_save_on_world(&mut world, &mut data_store, &mut gui, &data(), &save, progress);
+        assert_eq!(crate::save_load::closed_to_visitors(&data_store), Some(&gui.homes.closed_to_visitors), "the page and the save hold the same");
+        gui.homes.closed_to_visitors
+    };
+    let mut world = hecs::World::new();
+    crate::save_load::spawn_player_of_start(&mut world, Starts::load(&data()).default_start());
+    let mut store = DataStore::new();
+    crate::save_load::put_closed_to_visitors(&mut store, chosen.clone());
+    crate::save_load::save_home_at(&path, &world, &[], &store, true, None);
+    assert_eq!((restarted(true), restarted(false)), (chosen.clone(), chosen.clone()));
+    // The character alone, saved over it with one more room closed; and a game that never heard of the list keeps the file's.
+    let more = chosen.into_iter().chain([("room-cool".to_string(), true)]).collect::<std::collections::BTreeMap<_, _>>();
+    crate::save_load::put_closed_to_visitors(&mut store, more.clone());
+    crate::save_load::save_home_at(&path, &world, &[], &store, false, None);
+    crate::save_load::save_home_at(&path, &world, &[], &DataStore::new(), true, None);
+    assert_eq!(restarted(true), more);
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 /// THE COPY DOES NOT SAY WHERE THE HOME IS: the same house on two plots of the ship, one across the ring from the other,

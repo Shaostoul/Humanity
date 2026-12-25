@@ -31,12 +31,17 @@ use humanity_ship::home_cells::Homes;
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
 use humanity_ship::starts::{Growing, Start, Starts};
 use humanity_systems::farming::PlantRegistry;
-use humanity_systems::home_copy::{HomeCopy, ENDING};
+use humanity_systems::home_copy::{closed_rooms, HomeCopy, ENDING};
 use humanity_systems::persistence::live_save::{active_home, restored_save_waiting};
 use humanity_systems::persistence::{slot_path, SaveSlot, SavedHome, WorldSave};
 
 /// Every frame before the save follows the world picked (engine/frame_copresence.rs): open the copy asked for, or go back.
 pub(crate) fn poll(state: &mut EngineState) {
+    // The rooms ticked on the page go into the next save.
+    let ticked = &state.gui_state.homes.closed_to_visitors;
+    if crate::save_load::closed_to_visitors(&state.data_store).map_or(!ticked.is_empty(), |kept| kept != ticked) {
+        crate::save_load::put_closed_to_visitors(&mut state.data_store, ticked.clone());
+    }
     let ask = state.gui_state.homes.look.ask.take();
     let standing = state.world_loaded && !restored_save_waiting();
     let came = arrived(&mut state.gui_state.homes.look, standing);
@@ -132,7 +137,8 @@ fn mine(state: &EngineState) -> Result<HomeCopy, String> {
     let home = home.ok_or_else(|| i18n::t("home_look.no_home").to_string())?;
     let mut growing = state.game_world.world.query::<&CropInstance>();
     let crops: Vec<CropInstance> = growing.iter().cloned().collect();
-    HomeCopy::but_for(&gui.homes.look.shut, i18n::t("home_look.mine_name"), &active_home().start, &home, &crops).map_err(words)
+    let closed = closed_rooms(&home.design, &gui.homes.private_kinds, &gui.homes.closed_to_visitors);
+    HomeCopy::but_for(&closed, i18n::t("home_look.mine_name"), &active_home().start, &home, &crops).map_err(words)
 }
 
 /// What grows in the example home (data/homes/example.ron).

@@ -196,6 +196,22 @@ fn nothing_of_a_room_left_out_is_in_the_copy() {
     assert!(bare.crops.iter().all(|c| left.contains(&c.at)), "a plant in nothing");
 }
 
+/// WHICH ROOMS ARE CLOSED: to begin with the bathroom and no other room of the homestead; then as its owner chose, room by
+/// room; and a bedroom built later is closed without anybody closing it. A garden cannot be closed.
+#[test]
+fn a_bathroom_and_a_bedroom_are_closed_until_their_owner_opens_them() {
+    let (mut home, _) = homestead();
+    let private = humanity_ship::room_types::RoomTypeRegistry::load(&data()).private_kinds();
+    let closed = |home: &SavedHome, chosen: &[(&str, bool)]| -> Vec<String> {
+        closed_rooms(&home.design, &private, &chosen.iter().map(|(r, c)| (r.to_string(), *c)).collect()).into_iter().collect()
+    };
+    assert_eq!(closed(&home, &[]), ["room-wet"]);
+    assert_eq!(closed(&home, &[("room-wet", false)]), Vec::<String>::new());
+    assert_eq!(closed(&home, &[("room-command", true), ("room-garden", true), ("room-gone", true)]), ["room-command", "room-wet"]);
+    home.design.body.zones.iter_mut().find(|z| z.id == "room-command").unwrap().room_type = Some("bedroom".into());
+    assert_eq!(closed(&home, &[("room-wet", false)]), ["room-command"], "a bedroom built since");
+}
+
 /// The first place of every kind of text in `v`: "/a/0/b" for "a/*/b".
 fn places(v: &Value, at: &str, kind: &str, into: &mut BTreeMap<String, String>) {
     match v {

@@ -1,7 +1,7 @@
 //! ROOMS LEFT OUT OF A COPY. A room its owner leaves out is there as a closed door: what stands, hangs, grows or was chosen
 //! in it is not in the copy at all, so there is nothing to find behind the door, however the copy is opened.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use glam::Vec3;
 use humanity_ship::home_structure::{InteriorWall, OpeningKind, Zone};
@@ -52,6 +52,14 @@ pub fn rooms_to_shut(design: &HomeDesign) -> Vec<&Zone> {
     };
     let mut seen = BTreeSet::new();
     body.zones.iter().filter(|z| Some(room_of(&z.id)) != arrive && with_a_door.contains(room_of(&z.id)) && roofed(z) && seen.insert(room_of(&z.id))).collect()
+}
+
+/// The rooms of `design` its owner keeps closed to visitors, by id: as they chose for each (`chosen`: a room and whether it is
+/// closed), and one they never chose for as its kind is (`private`, `RoomTypeRegistry::private_kinds`), so a bathroom built
+/// tomorrow is closed too.
+pub fn closed_rooms(design: &HomeDesign, private: &BTreeSet<String>, chosen: &BTreeMap<String, bool>) -> BTreeSet<String> {
+    let closed = |z: &&Zone| chosen.get(room_of(&z.id)).copied().unwrap_or_else(|| z.room_type.as_ref().is_some_and(|k| private.contains(k)));
+    rooms_to_shut(design).into_iter().filter(closed).map(|z| room_of(&z.id).to_string()).collect()
 }
 
 /// Take the rooms `shut` out of a home about to be copied, and close their doors.

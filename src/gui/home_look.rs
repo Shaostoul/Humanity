@@ -2,7 +2,7 @@
 //! Your home page that opens one or posts it, Walk through on a home somebody posted ([`walk_through`]), and what the game
 //! keeps of it (`GuiState.homes.look`). What a button asks for is done by engine/home_look.rs.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::mpsc::Receiver;
 
@@ -14,7 +14,7 @@ use humanity_core::platform::device::{has, Capability};
 use humanity_protocol::chat_access as access;
 use humanity_ship::house_move::room_of;
 use humanity_ship::ship_structure::HomeDesign;
-use humanity_systems::home_copy::{rooms_to_shut, HomeCopy, Refused, ENDING, MOST_BYTES};
+use humanity_systems::home_copy::{closed_rooms, rooms_to_shut, HomeCopy, Refused, ENDING, MOST_BYTES};
 use humanity_systems::persistence::{SaveSlot, WorldSave};
 
 use crate::gui::pages::chat::access::rank_of;
@@ -42,8 +42,6 @@ pub enum Ask {
 #[derive(Default)]
 pub struct HomeLook {
     pub ask: Option<Ask>,
-    /// The rooms of your own home left out of the copy (`rooms_to_shut`), by id.
-    pub shut: BTreeSet<String>,
     /// The copy looked round now.
     pub now: Option<Looking>,
     /// Your own world on its way back, until it stands again.
@@ -150,7 +148,7 @@ pub fn draw_card(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         if !ready {
             widgets::body_hint(ui, theme, t("home_look.play_first"));
         } else if let Some(home) = state.build.ship_structure.as_ref().and_then(|s| s.home_design()) {
-            draw_shut(ui, theme, &home, &mut state.homes.look.shut);
+            draw_closed(ui, theme, &home, &state.homes.private_kinds, &mut state.homes.closed_to_visitors);
         }
     });
     ui.add_space(theme.spacing_sm);
@@ -167,21 +165,23 @@ fn only_the_address(state: &GuiState) -> bool {
     state.chat.chat_users.iter().any(|u| &u.public_key == me) && !access::shows_links(rank_of(state, me))
 }
 
-/// The rooms of `home` that can be left out of the copy, each with a tick.
-fn draw_shut(ui: &mut egui::Ui, theme: &Theme, home: &HomeDesign, shut: &mut BTreeSet<String>) {
+/// The rooms of `home` that can be closed to visitors, each with a tick: one list, whatever a visitor comes to see
+/// (`home_copy::closed_rooms`). What is ticked or not by hand goes into `chosen`, which is saved with the home.
+pub fn draw_closed(ui: &mut egui::Ui, theme: &Theme, home: &HomeDesign, private: &BTreeSet<String>, chosen: &mut BTreeMap<String, bool>) {
     let rooms = rooms_to_shut(home);
     if rooms.is_empty() {
         return;
     }
     ui.add_space(theme.spacing_sm);
     ui.label(RichText::new(t("home_look.shut")).size(theme.font_size_body).color(theme.text_primary()));
+    let closed = closed_rooms(home, private, chosen);
     ui.horizontal_wrapped(|ui| {
         for z in rooms {
             let id = room_of(&z.id);
-            let mut ticked = shut.contains(id);
+            let mut ticked = closed.contains(id);
             let name = if z.label.is_empty() { id } else { &z.label };
             if ui.checkbox(&mut ticked, name).hint("home_look.shut_hint").changed() {
-                if ticked { shut.insert(id.to_string()) } else { shut.remove(id) };
+                chosen.insert(id.to_string(), ticked);
             }
         }
     });

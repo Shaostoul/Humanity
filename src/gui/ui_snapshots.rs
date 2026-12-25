@@ -6469,6 +6469,7 @@ fn snapshot_home_show() {
     use crate::gui::home_look::{Back, Looking};
     render_page_png("home_show", 1280, 420, |ctx, theme, state| {
         state.world.world_entered = true;
+        state.homes.private_kinds = humanity_ship::room_types::RoomTypeRegistry::load(std::path::Path::new("data")).private_kinds();
         if state.build.ship_structure.is_none() {
             state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("r0-32-0")).ok();
         }

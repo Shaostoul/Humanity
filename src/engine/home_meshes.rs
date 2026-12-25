@@ -520,6 +520,7 @@ pub(crate) fn rebuild_homestead(state: &mut EngineState) {
     // The function join (rooms.ron) and the boxes the grow rooms' air is published from
     // (RoomTypeRegistry::room_bounds, shared with world entry and the life-support tests).
     state.gui_state.world.room_bounds = room_types.room_bounds(&room_info);
+    state.gui_state.homes.private_kinds = room_types.private_kinds();
     parts.part("cpu.home_rebuild.rooms");
     // Room geometry changed, so the machines in those rooms must follow (a moved/resized room
     // carries its machines). Refresh the machine meshes from the new room bounds. (v0.525)

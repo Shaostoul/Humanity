@@ -28,7 +28,7 @@ use serde_json::Value;
 
 use crate::farming::{progress_at, PlantRegistry};
 use crate::persistence::SavedHome;
-pub use shut::rooms_to_shut;
+pub use shut::{closed_rooms, rooms_to_shut};
 
 mod shut;
 mod words;
