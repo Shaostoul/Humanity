@@ -471,7 +471,10 @@ Ship homes increment 6 gave every world its own game save (docs/design/ship-home
   beside the claim (`game_home_guests`). It does not learn who your friends are: a friend's app shows the pass you gave them
   when it asks at the door, and the server remembers only until that friend leaves the shared world that they may step in. Homes open to
   everybody are named to everybody in the world, by address and never by whose they are. The word goes when you choose "Nobody", and with
-  the home and the account.
+  the home and the account. While it says "Everybody", the server also keeps the copy of your home that visitors are shown
+  (`game_home_copies`): the house, what stands in it and what grows there, with no name of yours, nothing of what is in your cupboards
+  and nothing of the rooms you keep closed. It is replaced when you change something, and deleted when the home is open to
+  friends only or to nobody, when you lose or give up the home, and with the account.
 - **A bunk, or your place on the emergency transport list,** when no home is free, is one `game_waiting` row under the
   same id as a home's claim, deleted when you pick a home, leave the list or erase the account. `game_homes_by_day`
   keeps only each day's totals.
