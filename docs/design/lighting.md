@@ -256,6 +256,14 @@ count, and nothing dimmer than a third of where it begins is touched. It costs n
 the pixel alone, which left a quarter of the contrast too: seen from the street, rooms were flat bright panels.) Showcase
 `{"eye_own":"0"}` shows bright things as a camera does.
 
+**And what is much darker, by day** (2026-12-24). At noon on the town square the roof's dark steel gets five to nine hundredths of the
+light the ground does. That is right, but a screen shows it as black, where a person there sees ribs and bolts: the cells that look at the
+roof have opened. So by day what is under `own.dark.below` (0.25) times what the eye is used to is lifted by half of what it lacks
+(`keeps` 0.5 of every halving is left), at most 2.5 times (`most`). It goes by the dark things round a spot, as above, so the sky beside a
+beam puts no rim on it and a rib stays darker than its plate. It begins where the eye is used to 300 nits and is in full from 1,500
+(`by_day`): out of doors by day. In rooms and at night nothing is lifted, nor are the stars. Showcase `{"eye_own":"bright"}` leaves only the
+first half on.
+
 ### 2.9 What an eye takes for white
 
 Until 2026-12-23 a street under its lamps at midnight was orange all over, and a kitchen under grow lights yellow: right for a
