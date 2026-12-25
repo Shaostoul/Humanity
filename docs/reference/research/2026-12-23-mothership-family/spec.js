@@ -1,5 +1,5 @@
-// spec.js (2026-12-24): writes docs/design/mothership-spec-sheet.md from the sums beside it, so that no number of a planned ship is typed
-// twice. Run: node spec.js (writes the sheet), node spec.js --check (says whether the sheet on disk is what the sums give; exit 1 if not).
+// spec.js (2026-12-24): writes docs/design/mothership-spec-sheet.md from the sums beside it, and with spec-parts.js the sheets of a ring, the disc and the
+// ship under full sail, so that no number of a planned ship is typed twice. Run: node spec.js (writes the sheets), node spec.js --check (says whether the sheets on disk are what the sums give; exit 1 if not).
 // The "In the game" column is the ship generator's: what it makes from data/ship/orders/steel_ship.ron, pinned by the tests in
 // crates/humanity-ship/src/ship_gen/tests.rs. GAME below holds the figures the sums here cannot give; the rest of that column is worked out
 // with the same ring() at 63 blocks and must agree with it.
@@ -7,6 +7,7 @@ const fs = require('fs'), path = require('path'), G = require('./ships.js'), N =
 const OUT = path.join(__dirname, '../../../design/mothership-spec-sheet.md'), bad = [], must = (ok, why) => { if (!ok) bad.push(why); };
 
 const GAME = { blocks: 63, homes: 16577, open: 112, long: 6275, disc: 4682, gt: { hull: 455, floor: 305, roof: 101, frame: 26, spine: 14, air: 5 }, wall: 722, reactors: 34 };   // the generator, main of 2026-12-24
+const PLAN = { homes: 16749, shared: 1083 };                                                                                                                  // the generator's ring of 64 blocks with its eight town centres (branch claude/ring-centres, 2026-12-24): they take 92 homes' plots, which the sums here do not
 const old = G.ring(GAME.blocks, 36), gt = Object.values(GAME.gt).reduce((a, b) => a + b, 0);
 must(Math.abs(old.wall * 1e3 - GAME.wall) < 2, `the wall of 63 blocks is ${old.wall * 1e3}`); must(Math.abs(old.mass * 1e3 * 2 - (GAME.gt.hull + GAME.gt.floor + GAME.gt.roof + GAME.gt.air)) < 6, `two rings of 63 blocks weigh ${old.mass * 2e3}`);
 
@@ -17,13 +18,14 @@ md.push('# The mothership: spec sheet', '',
   'Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.', '',
   'The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). '
   + 'This page is written by that study\'s `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand.', '',
+  'Its parts have sheets of their own: [a ring](ring-spec-sheet.md), [a town](town-spec-sheet.md), [the disc](disc-spec-sheet.md) and, as an idea, [the ship under full sail](full-sail-spec-sheet.md).', '',
   '**Checked 2026-12-24** against the ship generator on main (`data/ship/orders/steel_ship.ron`, `gen_rules.ron`, and the tests that pin them), against the generator\'s ring of 64 blocks (branch `claude/ring-centres`), and against the sums of the study.', '');
 
 table('The mothership', 'A home that travels between the stars: two rings that turn, one still spine through the middle, a disc behind and a mast in front.', ['', 'In the game', 'Planned, with eight towns a ring'], [
   ['Length, tip to tip', `${km(GAME.long)} km, without the docks`, `${long(S.ours)} km`],
   ['Across', `${km(GAME.disc)} km`, `${km(S.ours.wide)} km, with everything on the disc`],
-  ['Homes', `${f(2 * GAME.homes)}, of which ${GAME.open} can be lived in`, f(S.ours.homes)],
-  ['People, if every plot grows food', `about ${people(2 * GAME.homes)}`, `about ${people(S.ours.homes)}`],
+  ['Homes', `${f(2 * GAME.homes)}, of which ${GAME.open} can be lived in`, f(2 * PLAN.homes)],
+  ['People, if every plot grows food', `about ${people(2 * GAME.homes)}`, `about ${people(2 * PLAN.homes)}`],
   ['Weight', `${f(gt / 1e3, 2)} billion tonnes`, `${f(W.all / 1e3, 2)} billion tonnes, its tanks full`],
   ['Built of', 'S690QL, a strong structural steel', 'the same'],
   ['Towns', 'one town center', `${2 * OURS.centres}, eight on each ring, evenly spaced`],
@@ -39,7 +41,7 @@ table('Its ring', 'Two of them, turning opposite ways, 80 m apart.', ['', 'In th
   ['Across, floor to floor', `${f(2 * old.R)} m`, `${f(2 * OURS.R)} m`], ['Across, over the hull', `${f(2 * old.hull)} m`, `${f(2 * OURS.hull)} m`], ['Along the ship', `${f(old.len)} m`, `${f(OURS.len)} m`],
   ['Blocks around it', f(GAME.blocks), f(OURS.blocks)], ['One turn', `${f(old.turn)} seconds`, `${f(OURS.turn)} seconds`], ['Weight you feel on the floor', 'the same as on Earth', 'the same'],
   ['Speed of the floor', `about ${f(old.w * old.R)} m a second (${f(Math.round(old.w * old.R * 3.6 / 10) * 10)} km an hour)`, `about ${f(OURS.w * OURS.R)} m a second`],
-  ['Walking with the spin', `makes you ${f(old.walk * 100, 1)}% heavier`, 'the same'], ['Hull', `${GAME.wall} mm of steel`, `${f(OURS.wall * 1e3)} mm of steel`], ['Homes', f(GAME.homes), f(OURS.homes)],
+  ['Walking with the spin', `makes you ${f(old.walk * 100, 1)}% heavier`, 'the same'], ['Hull', `${GAME.wall} mm of steel`, `${f(OURS.wall * 1e3)} mm of steel`], ['Homes', f(GAME.homes), f(PLAN.homes)],
   ['Plot for one person', '34 x 55 m', 'the same, with a 55 x 55 m hangar below that it shares with the home across the street'],
   ['Power', 'every home draws on the ship\'s reactors', `${GAME.reactors} helium reactors of 302 MW on each ring; 28 of them give the whole ring an ordinary day between the stars, gardens, lawns and streets`],
 ]);
@@ -57,7 +59,7 @@ table('The disc', 'It stands still behind the rings. It carries the docks, the y
 
 table('The spine and the mast', 'Both stand still. Both are in the game.', ['', 'Size'], [
   ['Spine', `300 m across, through both rings; its wall is 350 mm of steel in the game and ${f(1e3 * 0.46)} mm in the plan`], ['Mast', '785 m long and 40 m across, ahead of the open bow'],
-  ['Mirror', '600 x 849 m at 45 degrees, with a hole for the mast; it sends sunlight down the middle of the ship'], ['Observatory', `a glass ball 50 m across on the tip; planned for ${O.usual} people at once, ${O.event} at an event`],
+  ['Mirror', '600 x 849 m at 45 degrees, with a hole for the mast. It is there to send sunlight down the middle of the ship; in the game it sends none yet'], ['Observatory', `a glass ball 50 m across on the tip; planned for ${O.usual} people at once, ${O.event} at an event`],
 ]);
 
 table('Ideas for our ship', 'From the study. Not decided yet.', ['', 'What it is'], [
@@ -73,7 +75,7 @@ table('The other motherships (ideas)', 'Made from the same rings as ours.', ['',
 ]);
 md.push('Nothing like this has ever been built. The steel, the reactors and the magnets are real or designed today. The jump is made up for the story.', '');
 
+const sheets = [[OUT, md.join('\n')], ...require('./spec-parts.js')(GAME, PLAN, must)];
 if (bad.length) { console.log('DOES NOT FIT:\n  ' + bad.join('\n  ')); process.exit(1); }
-const text = md.join('\n');
-if (process.argv[2] === '--check') { const same = fs.existsSync(OUT) && fs.readFileSync(OUT, 'utf8').replace(/\r\n/g, '\n') === text; console.log(same ? 'the spec sheet is what the sums give' : 'the spec sheet is not what the sums give: run node spec.js'); process.exit(same ? 0 : 1); }
-fs.writeFileSync(OUT, text); console.log(`written: ${path.relative(process.cwd(), OUT)}`);
+if (process.argv[2] === '--check') { const off = sheets.filter(([p, text]) => !fs.existsSync(p) || fs.readFileSync(p, 'utf8').replace(/\r\n/g, '\n') !== text).map(([p]) => path.basename(p)); console.log(off.length ? `not what the sums give: ${off.join(', ')}. Run node spec.js` : `the ${sheets.length} spec sheets are what the sums give`); process.exit(off.length ? 1 : 0); }
+for (const [p, text] of sheets) { fs.writeFileSync(p, text); console.log(`written: ${path.basename(p)}`); }

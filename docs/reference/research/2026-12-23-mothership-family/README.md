@@ -11,7 +11,14 @@ kinda the size it is but, I'm trying to figure out how our designs could change 
 2000 out.png [moment]` makes the pictures, `node ground.js <nested|innermost|mars|moon> 1600 out.png` the views from a street, and `node clip.js <sail|link> <folder>` two short films. Three independent checks found
 many faults, all mended here (the list is near the end). All of it is a proposal: the generator has one size of ring to an order today, and no still body but the disc.
 
-`node shots.js <folder> 2560 4 [ours-|growing-|port-|factory-|nested-]` draws the 52 named pictures of the five ships and their key parts (one row each in `shots.js`), and `node drawings.js <folder> [ship]` one technical drawing of each. `node spec.js` writes [the spec sheet](../../../design/mothership-spec-sheet.md) from these sums, and `node spec.js --check` says whether it still agrees.
+`node shots.js <folder> 2560 4 [ours-|growing-|port-|factory-|nested-]` draws the 52 named pictures of the five ships and their key parts (one row each in `shots.js`), and `node drawings.js <folder> [ship]` one technical drawing of each. `node spec.js` writes [the ship's spec sheet](../../../design/mothership-spec-sheet.md), [a ring's](../../../design/ring-spec-sheet.md), [the disc's](../../../design/disc-spec-sheet.md) and, as an idea, [the ship's under full sail](../../../design/full-sail-spec-sheet.md) from these sums, and `node spec.js --check` says whether they still agree.
+
+**Close up, things are real things.** The operator, 2026-12-24, on the picture of the cargo hall: "The blocks don't really look like anything. Could we make them look like real stuff? Like oh, this is a corrugated steel shipping container.", and
+of pipes and tanks: "could we make the pipes and stuff mostly transparent so we can see liquids and stuff sloshing around for fun? We'd still have opaque mounting and decorations". So the pictures where a person stands close to things have a
+second way of drawing: `trace.js` follows light through real shapes, with soft shadows, and water that bends what is behind it. `props.js` is the one set of parts for all of them, true to size: 20 and 40 foot containers with ribs, corner castings, door
+bars and a number of their own (four letters, six figures and a check figure, as real boxes have, but ending in F, which no real box does), the jaws that hold them, a loader's arm, a tug, tanks in frames, tall tanks and pipes with clear walls, crates, cases, a freighter
+and people in suits. What stands in a box and where it goes are two lists at the top of that file. **In the still hall nothing has weight,** so water does not lie at the bottom: it clings to a tank's wall round a hollow of air, or drifts in balls.
+`node cargo.js hall 2560 24 out.png 5` draws the port's cargo hall (about 50 minutes on five cores), `tank` the tanks close up, and `parts` every part once on a floor.
 
 ## The answers
 
@@ -69,7 +76,7 @@ harbour would have to spin so fast that it would burst. (The two bodies' weights
 | | Ours | The growing ship | The port | The factory ship |
 |---|---|---|---|---|
 | What it is for | a home that travels | a ship whose yard never stops | where other ships load, trade and are mended | makes the parts of rings from an asteroid |
-| Homes | 33,682 | 21,048 | 7,220 | 360 |
+| Homes, before the town centres' plots are taken off (ours has 33,498 with them) | 33,682 | 21,048 | 7,220 | 360 |
 | People, if every plot grows food | about 127,000 | 79,000 | 27,000 | 1,400 |
 | Rings | 2 of 64 blocks | 2 of 24, 2 of 40, 2 of 64 | 2 of 40, thin | 2 of 8 |
 | Long and across, tip to tip | 6.8 by 5.1 km | 6.4 by 5.1 | 3.3 by 2.9 | 3.0 by 4.3 with its wings |

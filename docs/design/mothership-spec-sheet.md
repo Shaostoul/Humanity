@@ -4,6 +4,8 @@ Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Pl
 
 The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). This page is written by that study's `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand.
 
+Its parts have sheets of their own: [a ring](ring-spec-sheet.md), [a town](town-spec-sheet.md), [the disc](disc-spec-sheet.md) and, as an idea, [the ship under full sail](full-sail-spec-sheet.md).
+
 **Checked 2026-12-24** against the ship generator on main (`data/ship/orders/steel_ship.ron`, `gen_rules.ron`, and the tests that pin them), against the generator's ring of 64 blocks (branch `claude/ring-centres`), and against the sums of the study.
 
 ## The mothership
@@ -14,8 +16,8 @@ A home that travels between the stars: two rings that turn, one still spine thro
 |---|---|---|
 | Length, tip to tip | 6.3 km, without the docks | 6.8 km |
 | Across | 4.7 km | 5.1 km, with everything on the disc |
-| Homes | 33,154, of which 112 can be lived in | 33,682 |
-| People, if every plot grows food | about 125,000 | about 127,000 |
+| Homes | 33,154, of which 112 can be lived in | 33,498 |
+| People, if every plot grows food | about 125,000 | about 126,000 |
 | Weight | 0.91 billion tonnes | 0.95 billion tonnes, its tanks full |
 | Built of | S690QL, a strong structural steel | the same |
 | Towns | one town center | 16, eight on each ring, evenly spaced |
@@ -47,7 +49,7 @@ Two of them, turning opposite ways, 80 m apart.
 | Speed of the floor | about 150 m a second (540 km an hour) | about 151 m a second |
 | Walking with the spin | makes you 1.9% heavier | the same |
 | Hull | 722 mm of steel | 745 mm of steel |
-| Homes | 16,577 | 16,841 |
+| Homes | 16,577 | 16,749 |
 | Plot for one person | 34 x 55 m | the same, with a 55 x 55 m hangar below that it shares with the home across the street |
 | Power | every home draws on the ship's reactors | 34 helium reactors of 302 MW on each ring; 28 of them give the whole ring an ordinary day between the stars, gardens, lawns and streets |
 
@@ -91,7 +93,7 @@ Both stand still. Both are in the game.
 |---|---|
 | Spine | 300 m across, through both rings; its wall is 350 mm of steel in the game and 460 mm in the plan |
 | Mast | 785 m long and 40 m across, ahead of the open bow |
-| Mirror | 600 x 849 m at 45 degrees, with a hole for the mast; it sends sunlight down the middle of the ship |
+| Mirror | 600 x 849 m at 45 degrees, with a hole for the mast. It is there to send sunlight down the middle of the ship; in the game it sends none yet |
 | Observatory | a glass ball 50 m across on the tip; planned for 300 people at once, 500 at an event |
 
 ## Ideas for our ship

@@ -58,7 +58,7 @@ function shape(t) {
     return pts; };
   return { mast, tendril, turn: (i) => LAYERS[i].way * 2 * PI * 0.9 * t, light: 0, day: [sm(0.88, 1.02, t), sm(0.93, 1.07, t)], open: sm(0.5, 0.8, t), wide, calm };
 }
-module.exports = { HOLE, RIM, CONE, LAYERS, NU, REEL, R0, shape, sailFor, inYear, film, tonnes, SHIP, need, TAIL, radiusAt, power, LAMPS, WANT, comes, payOut, TURN, solve };
+module.exports = { clear, HOLE, RIM, CONE, LAYERS, NU, REEL, R0, shape, sailFor, inYear, film, tonnes, SHIP, need, TAIL, radiusAt, power, LAMPS, WANT, comes, payOut, TURN, solve };
 if (require.main === module) {
   const say = (t) => console.log(t), km = (v, d = 0) => f(v / 1000, d);
   say('THE TENDRILS'); say(`  to give what all ${REACTORS} reactors give, ${f(WANT / 1e9, 1)} GW, ${f(need / 1e6)} km2 of cells have to stand in the light outside the disc's shadow (${f(HOLE)} m out); ${km(2 * RIM, 1)} km across they do`);

@@ -1410,7 +1410,8 @@ ring ship. Spaced evenly." What a centre holds and how the trips come out: home-
 
 - **64 cross paths instead of 63.** 63 does not divide by eight; 64 divides by 2, 4, 8, 16 and 32. The block, the plots and the paths keep their size, so the ring grows to
   fit: the floor from 2,286 to 2,322 m in radius, 14,592 m round. The generator, tried with it the same day, gives
-  **16,841 homes a ring and 33,682 on the ship**, 264 more a ring, and refuses nothing.
+  **16,841 homes a ring and 33,682 on the ship**, 264 more a ring, and refuses nothing. *(2026-12-24: with the eight centres themselves in it, which take 92 homes' plots, it gives **16,749 a ring and
+  33,498 on the ship.**)*
 - **Its length stays,** 36 row pairs and 2,670 m. At this radius the rule of 1.2 radii would let in a 37th pair. That would move the middle street off the middle, and the
   roof's vaults, one to every three streets, would no longer come out even.
 - **It is still a steel ring.** 1.13 takes half the length a rope of the steel could hang; this hull, at 2,342 m, is 50.8% of it. The working stress stays the same.
@@ -1444,7 +1445,7 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 |---|---|---|---|---|
 | What it is for | a home that travels | a ship whose yard never stops | where ships load, trade and are mended | makes the parts of rings from an asteroid |
 | Rings, in blocks round | 2 of 64 | 2 of 24, 2 of 40, 2 of 64 | 2 of 40, thin | 2 of 8 |
-| Homes | 33,682 | 21,048 | 7,220 | 360 |
+| Homes (before the town centres' plots are taken off; ours has 33,498 with them) | 33,682 | 21,048 | 7,220 | 360 |
 | Still body across | 300 m | 60, 80, then 200 m | 520 m, with a hall of 70 berths inside | 770 m, with a rock of 589 m inside |
 
 - **What sets the body's thickness is what the ship does:** the pull of a pair of rings when the ship turns, or the ships in it, or the asteroid.
@@ -1465,13 +1466,13 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
 - **One way to hold every ring** ("Couldn't we also like standardized the distances between rings. Use giant magnetic gears/docking clamps to keep everything perfectly separated and stable during maneuvers."). A still hoop stands in the 80 m gap between the
   two rims. Each ring's plate runs in a slot of it on permanent magnets and superconductors, 30 cm clear; copper loops and then rollers catch it if they fail; clamps close only on a ring that stands still; 16 magnetic wheels tie the
   two rings' speeds. The same slot, gap and turn do for every size.
-  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 112 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%.
+  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%.
   - **The ship gets a standard turn, once a day,** by leaning its two rings 2.7 m at the rim, opposite ways, with no fuel. Floors sway by 0.22% of your weight. Half a turn in an hour would sway them by 2.7% and is past the magnets.
   - **Sizes stay whole pieces of eight** (24, 40 and 64 blocks). A gear of 5 to 4 would want 26.2, 41.0 and 64.
   - **What it would change above:** the spokes, hubs and bearings of 1.19 (its 436,000 t-force a bearing is this same daily turn, held at the hub) and about 18 million t of the spine's steel, for about 17 million t of hoop, plates and magnets; the light's way
     through the gap (1.26); and the way to the other ring, where 23 of the 32 minutes become a crossing of 5 at the rim.
 - **A sail of tendrils** ("almost like a jellyfish"; "if we can use the sails for anything we should"): 110 ribbons in three layers turning opposite ways, 15 km across, with no cables. Its broad parts are solar cells: 20.6 GW near a star, as much as
-  all 68 reactors (1.25), so they can rest or a jump's store fills in 17 hours. It takes most of a day to come out, and it is rolled in before any turn, any jump, or the disc's leaving. **Not gold:** aluminium and the film's own amber do better. As an
+  all 68 reactors (1.25), so they can rest, or a jump's store fills in 16 hours if the sail does nothing else. It takes most of a day to come out, and it is rolled in before any turn, any jump, or the disc's leaving. **Not gold:** aluminium and the film's own amber do better. As an
   engine it would need to be 2,152 km across for 1 km a second a year.
 - **A beefier disc** ("Make it an instrument of war/exploration/recon/etc."): as wide as today, 620 m deep at the core, 113 million t, 8 reactors, 16 docks inside, 360 homes at 1 g in two small rings, a 300 m mirror that sees and burns. A scout and a fighter that
   meets danger far from the homes, and no shield for them. A jump of the whole ship costs 8% more. The rings stay linked without it.
