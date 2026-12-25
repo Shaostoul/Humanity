@@ -74,7 +74,7 @@ fn the_meter_leaves_out_what_was_chosen_for_the_screen() {
         let mut eye = Eye::new(device);
         let mut encoder = device.create_command_encoder(&Default::default());
         // A new eye's exposure is 1: this much sunlight is drawn at an eighth.
-        let sun = 8.0 * look.sunlit * std::f32::consts::PI;
+        let sun = 8.0 * look.sunlit_at(1.0) * std::f32::consts::PI;
         assert!(pass.encode(device, queue, &mut encoder, &scene, &motion, (w, h), &eye, &look, sun, (&glare.0, &glare.1), (&sky, &rooms, Some([200, 3])), None));
         queue.submit(std::iter::once(encoder.finish()));
         eye.sent();
