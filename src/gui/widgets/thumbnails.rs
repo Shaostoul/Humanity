@@ -262,7 +262,8 @@ mod tests {
     /// screen's pixels, so it comes 256 pixels wide where it came 128, and is not stretched.
     #[test]
     fn a_picture_is_read_for_the_screens_own_pixels() {
-        let png = humanity_core::test_temp::dir("thumbs_200").join("wide.png");
+        let dir = humanity_core::test_temp::dir("thumbs_200");
+        let png = dir.join("wide.png");
         image::RgbaImage::from_pixel(400, 200, image::Rgba([90, 90, 160, 255])).save(&png).unwrap();
         for (scale, wide) in [(1.0, 128.0), (2.0, 256.0)] {
             let ctx = crate::gui::headless::context();
