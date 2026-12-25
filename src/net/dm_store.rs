@@ -181,13 +181,14 @@ struct StoreBody {
     file_offers: Vec<super::file_offer::OfferRecord>,
     // ── Household permits (ship homes 5b, 2026-10-12, net/household.rs) ──
     /// Permits friends gave me on this server, each checked when it arrived: one per (giver,
-    /// plot), the one given later winning. The relay keeps none, so this is the only copy. (v3
-    /// keys, 2026-11-21: v2 permits named the server's did:hum; see the passes above.)
-    #[serde(default, rename = "permits_held_v3")]
+    /// plot), the one given later winning. The relay keeps none, so this is the only copy. (v4
+    /// keys, 2026-12-25: a permit says what it lets its holder do; v3 keys, 2026-11-21: v2 permits
+    /// named the server's did:hum; see the passes above.)
+    #[serde(default, rename = "permits_held_v4")]
     permits_held: Vec<super::household::HeldPermit>,
     /// Permits I gave on this server, one row per serial: what the Household card lists, and the
     /// serial taking one back names.
-    #[serde(default, rename = "permits_given_v3")]
+    #[serde(default, rename = "permits_given_v4")]
     permits_given: Vec<super::household::GivenPermit>,
     /// Direct messages written that the server has not taken yet (the outbox, 2026-11-30,
     /// gui/pages/chat/outbox.rs), oldest first: only their two SEALED puts, never their words
@@ -1297,7 +1298,7 @@ mod tests {
 
     /// A given permit row, for the household tests below.
     fn given_row(to: &str, serial: &str, state: crate::net::household::GivenState) -> crate::net::household::GivenPermit {
-        crate::net::household::GivenPermit { to: to.into(), plot: "r0-30-0".into(), serial: serial.into(), expiry: 1_900_000_000, at: 7, state }
+        crate::net::household::GivenPermit { to: to.into(), plot: "r0-30-0".into(), may: humanity_core::build_permission::PermitMay::Build, serial: serial.into(), expiry: 1_900_000_000, at: 7, state }
     }
 
     /// HOUSEHOLD PERMITS ARE KEPT PER SERVER (ship homes 5b, plan section 3.2). A permit Ada gave

@@ -62,7 +62,7 @@ use crate::net::household::{self as hh, Arrival, GivenPermit, GivenState, HeldPe
 use crate::net::put_answers::{Answer, ANSWER_WAIT};
 use crate::relay::storage::plot_owner_id;
 use humanity_ship::home_cells::address_words;
-use humanity_core::build_permission::{Permit, Why, PERMIT_MAX_DAYS};
+use humanity_core::build_permission::{Permit, PermitMay, Why, PERMIT_MAX_DAYS};
 
 /// Seconds in a day.
 const DAY: u64 = 86_400;
@@ -146,6 +146,7 @@ fn save_pruned(store: &mut DmStore) {
 struct TakenBackRow {
     to: String,
     plot: String,
+    may: PermitMay,
     serial: String,
     expiry: u64,
     at: u64,
@@ -157,13 +158,13 @@ struct TakenBackNote {
 }
 
 /// The text of the note to myself saying I took back `rows`: the permit marker, then
-/// `{"taken_back":[{"to","plot","serial","expiry","at"},...]}`. It starts with the permit marker so
+/// `{"taken_back":[{"to","plot","may","serial","expiry","at"},...]}`. It starts with the permit marker so
 /// the website, which swallows every text that does, never shows it.
 pub fn take_back_note_text(rows: &[GivenPermit]) -> String {
     let note = TakenBackNote {
         taken_back: rows
             .iter()
-            .map(|g| TakenBackRow { to: g.to.clone(), plot: g.plot.clone(), serial: g.serial.clone(), expiry: g.expiry, at: g.at })
+            .map(|g| TakenBackRow { to: g.to.clone(), plot: g.plot.clone(), may: g.may, serial: g.serial.clone(), expiry: g.expiry, at: g.at })
             .collect(),
     };
     format!("{CTL_PERMIT}{}", serde_json::to_string(&note).unwrap_or_default())
@@ -227,7 +228,7 @@ pub fn take_note(store: &mut DmStore, me: &str, inner: &DmInner, now_s: u64, to_
         // A note to myself, so only my own devices can have written it.
         let Some(rows) = parse_take_back(&inner.text) else { return Arrived::Dropped(Dropped::Unreadable) };
         for r in &rows {
-            let row = GivenPermit { to: r.to.clone(), plot: r.plot.clone(), serial: r.serial.clone(), expiry: r.expiry, at: r.at, state: GivenState::TakenBack };
+            let row = GivenPermit { to: r.to.clone(), plot: r.plot.clone(), may: r.may, serial: r.serial.clone(), expiry: r.expiry, at: r.at, state: GivenState::TakenBack };
             store.record_given(row, now_s);
         }
         return Arrived::TakenBack(rows.len());
@@ -240,7 +241,7 @@ pub fn take_note(store: &mut DmStore, me: &str, inner: &DmInner, now_s: u64, to_
         if let Err(why) = hh::judge_arrival(&p, me, &plot_owner_id(&inner.to), inner.ts / 1000) {
             return Arrived::Dropped(Dropped::NotMine(why));
         }
-        let row = GivenPermit { to: inner.to.clone(), plot: p.plot.clone(), serial: p.serial.clone(), expiry: p.expiry, at: inner.ts, state: GivenState::Taken };
+        let row = GivenPermit { to: inner.to.clone(), plot: p.plot.clone(), may: p.may, serial: p.serial.clone(), expiry: p.expiry, at: inner.ts, state: GivenState::Taken };
         let new = store.record_given(row, now_s);
         if to_blocked {
             store.take_back_permits(&inner.to, |_| false);
@@ -287,8 +288,12 @@ pub fn ingest(gs: &mut GuiState, inner: &DmInner) -> bool {
     match arrived {
         Arrived::Held(h, _) => {
             let name = crate::engine::dm::dm_display_name(gs, &h.from);
+            let words = match h.permit.may {
+                PermitMay::ComeIn => "household.came",
+                PermitMay::Build => "household.came_build",
+            };
             gs.shell.pending_notices.push(i18n::tf(
-                "household.came",
+                words,
                 &[("name", &name), ("plot", &address_words(&h.permit.plot)), ("date", &hh::date_words(h.permit.expiry))],
             ));
             // Ask the server about it at once when in the shared world (plan 3.4, lane 2A's checks).
@@ -321,20 +326,20 @@ pub fn screens_dm_parked(gs: &mut GuiState, store: &mut DmStore, inner: &DmInner
 
 // ── Giving ─────────────────────────────────────────────────────────────────────────────────────
 
-/// Give `peer` a household permit for my plot on this server for `days` days (the card's Give).
+/// Give `peer` a household permit to do `may` on my plot on this server for `days` days (the card's Give).
 /// Err with the sentence the card shows when it cannot go now (plan 3.3). Ok once it is on its way:
 /// it counts as given only on the server's `dm_put_ok` ([`on_answer`]).
-pub fn give(gs: &mut GuiState, peer: &str, days: u64) -> Result<(), String> {
+pub fn give(gs: &mut GuiState, peer: &str, may: PermitMay, days: u64) -> Result<(), String> {
     if !gs.chat.protected.setup.permit_allowed() {
         return Err(protected().into());
     }
     let expiry = now_s() + days.saturating_mul(DAY);
-    give_until(gs, peer, days, expiry)
+    give_until(gs, peer, may, days, expiry)
 }
 
 /// [`give`] with its end date worked out: `days` is the length (checked and remembered for Renew),
 /// `expiry` when it runs out.
-fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(), String> {
+fn give_until(gs: &mut GuiState, peer: &str, may: PermitMay, days: u64, expiry: u64) -> Result<(), String> {
     let name = crate::engine::dm::dm_display_name(gs, peer);
     if gs.identity.identity_keys.is_none() || gs.profile.profile_public_key.is_empty() {
         return Err(locked().into());
@@ -369,11 +374,11 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     let Some(keys) = gs.identity.identity_keys.clone() else { return Err(not_made().into()) };
     let Some(serial) = humanity_protocol::pq_crypto::new_friend_cert_serial() else { return Err(not_made().into()) };
     let grantee = plot_owner_id(peer);
-    let sig = keys.lend_secret(crate::net::keys::Signing::Pass, |s| humanity_protocol::pq_crypto::build_plot_permit(s, &aud, &plot, &grantee, &serial, expiry, now)).map_err(|e| {
+    let sig = keys.lend_secret(crate::net::keys::Signing::Pass, |s| humanity_protocol::pq_crypto::build_plot_permit(s, &aud, &plot, &grantee, may.as_str(), &serial, expiry, now)).map_err(|e| {
         log::warn!("Household: a permit for {plot} was not made ({e:?})");
         not_made().to_string()
     })?;
-    let permit = Permit { issuer: gs.profile.profile_public_key.clone(), aud, plot: plot.clone(), grantee, serial: serial.clone(), expiry, sig };
+    let permit = Permit { issuer: gs.profile.profile_public_key.clone(), aud, plot: plot.clone(), grantee, may, serial: serial.clone(), expiry, sig };
     // Theirs carries the pass they gave me, so it rides the friend lane past their gate; ours,
     // the self-copy, waits for the server's answer.
     let Some((mut theirs, ours)) = crate::engine::dm::control_puts_at(gs, peer, &hh::note_text(&permit), None, at) else {
@@ -384,7 +389,7 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     let Some(client) = gs.chat.ws_client.as_ref().filter(|c| c.is_connected()) else { return Err(not_connected().into()) };
     client.send(&theirs.to_string());
     if let Some(store) = gs.chat.dm_store.as_mut() {
-        let row = GivenPermit { to: peer.to_string(), plot: plot.clone(), serial: serial.clone(), expiry, at, state: GivenState::OnItsWay { reference: reference.clone() } };
+        let row = GivenPermit { to: peer.to_string(), plot: plot.clone(), may, serial: serial.clone(), expiry, at, state: GivenState::OnItsWay { reference: reference.clone() } };
         store.record_given(row, now);
         save_pruned(store);
     }
@@ -402,8 +407,8 @@ fn give_until(gs: &mut GuiState, peer: &str, days: u64, expiry: u64) -> Result<(
     Ok(())
 }
 
-/// Renew the permit given to `peer` (the card's Renew): a new permit for the same length, counted
-/// from today, with a new serial; once the server took it, the old one is taken back
+/// Renew the permit given to `peer` (the card's Renew): a new permit to do the same for the same length,
+/// counted from today, with a new serial; once the server took it, the old one is taken back
 /// ([`on_answer`]), so one permit per friend and plot is ever live. Refused with a sentence when
 /// nothing was given to them, or when it was for a plot that is no longer mine here.
 pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
@@ -430,11 +435,28 @@ pub fn renew(gs: &mut GuiState, peer: &str) -> Result<(), String> {
     }
     let days = length_days(&row);
     let expiry = now_s() + days * DAY;
-    give_until(gs, peer, days, expiry)
+    give_until(gs, peer, row.may, days, expiry)
+}
+
+/// Let `peer`, whose permit for my plot stands, do `may` from now on instead (the card's Let them build
+/// too, and Only let them in): a new permit to the same end date. The one it replaces is taken back once
+/// the server took the new one ([`on_answer`]), as a renewal's is.
+pub fn change(gs: &mut GuiState, peer: &str, may: PermitMay) -> Result<(), String> {
+    if !gs.chat.protected.setup.permit_allowed() {
+        return Err(protected().into());
+    }
+    let now = now_s();
+    let mine = gs.homes.household.my_plot.as_deref();
+    let stands = |g: &&GivenPermit| g.to == peer && Some(g.plot.as_str()) == mine && g.state == GivenState::Taken && g.expiry > now;
+    let expiry = gs.chat.dm_store.as_ref().and_then(|s| s.permits_given().iter().filter(stands).map(|g| g.expiry).max());
+    let Some(expiry) = expiry else {
+        return Err(i18n::tf("household.holds_none", &[("name", &crate::engine::dm::dm_display_name(gs, peer))]));
+    };
+    give_until(gs, peer, may, days_left(expiry, now).clamp(1, PERMIT_MAX_DAYS), expiry)
 }
 
 /// MY HOME MOVED to the plot `plot` (engine/home_address.rs): it is mine now for building and for permits, and
-/// each friend whose permit still stands is given one for the new address, to the same end date (a permit
+/// each friend whose permit still stands is given one to do the same at the new address, to the same end date (a permit
 /// names its plot, so theirs opens nothing now). Some(sentence) naming those who could not be given one
 /// now: the card gives it again. A person's own world has no permits.
 pub(crate) fn house_moved(gs: &mut GuiState, plot: &str) -> Option<String> {
@@ -443,18 +465,20 @@ pub(crate) fn house_moved(gs: &mut GuiState, plot: &str) -> Option<String> {
     }
     let old = gs.homes.household.my_plot.replace(plot.to_string())?;
     let now = now_s();
-    let mut standing: std::collections::BTreeMap<String, u64> = Default::default();
+    let mut standing: std::collections::BTreeMap<String, (u64, PermitMay)> = Default::default();
     for g in gs.chat.dm_store.as_ref()?.permits_given() {
         if g.plot == old && g.state.may_stand() && g.expiry > now {
-            let until = standing.entry(g.to.clone()).or_default();
-            *until = g.expiry.max(*until);
+            let last = standing.entry(g.to.clone()).or_insert((g.expiry, g.may));
+            if g.expiry > last.0 {
+                *last = (g.expiry, g.may);
+            }
         }
     }
     let allowed = gs.chat.protected.setup.permit_allowed();
     let mut left_out = Vec::new();
-    for (peer, expiry) in standing {
+    for (peer, (expiry, may)) in standing {
         let days = days_left(expiry, now).clamp(1, PERMIT_MAX_DAYS);
-        if !allowed || give_until(gs, &peer, days, expiry).is_err() {
+        if !allowed || give_until(gs, &peer, may, days, expiry).is_err() {
             left_out.push(crate::engine::dm::dm_display_name(gs, &peer));
         }
     }
@@ -616,8 +640,8 @@ pub enum Standing {
     None,
     /// On its way this run: "Sending the permit...".
     Sending { expiry: u64 },
-    /// The server took it and it has not run out: until `expiry`; Renew gives `days` again.
-    Stands { expiry: u64, days: u64 },
+    /// The server took it and it has not run out: they may do `may` until `expiry`; Renew gives `days` again.
+    Stands { may: PermitMay, expiry: u64, days: u64 },
     /// No answer came: the friend may or may not have it ("Give it again to be sure").
     Unconfirmed { expiry: u64 },
     /// The server did not take it, for `reason` (`reach`, `rate`, ...).
@@ -640,7 +664,7 @@ pub fn standing(household: &hh::Household, rows: &[&GivenPermit], pending: &[Str
         return Standing::Sending { expiry: g.expiry };
     }
     if let Some(g) = rows.iter().filter(|g| g.state == GivenState::Taken && g.expiry > now_s).max_by_key(|g| g.expiry) {
-        return Standing::Stands { expiry: g.expiry, days: length_days(g) };
+        return Standing::Stands { may: g.may, expiry: g.expiry, days: length_days(g) };
     }
     if let Some(g) = rows.iter().filter(|g| state(g) == GivenState::Unconfirmed && g.expiry > now_s).max_by_key(|g| g.at) {
         return Standing::Unconfirmed { expiry: g.expiry };
@@ -706,13 +730,15 @@ pub fn friends(gs: &GuiState) -> Vec<FriendRow> {
     rows
 }
 
-/// One permit on the card's "Plots you may build on" list.
+/// One permit on the card's "Homes you may walk into" list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HeldRow {
     /// The giver's key and name.
     pub from: String,
     pub name: String,
     pub plot: String,
+    /// What it lets me do there.
+    pub may: PermitMay,
     pub expiry: u64,
     /// It has run out by my clock.
     pub ran_out: bool,
@@ -720,7 +746,7 @@ pub struct HeldRow {
     pub verdict: Option<Verdict>,
 }
 
-/// The card's "Plots you may build on" rows: each permit held on this server, by giver name then
+/// The card's "Homes you may walk into" rows: each permit held on this server, by giver name then
 /// plot. Whether its plot is on this ship is the card's question (it has the ship).
 pub fn held_rows(gs: &GuiState) -> Vec<HeldRow> {
     let Some(store) = gs.chat.dm_store.as_ref() else { return Vec::new() };
@@ -732,6 +758,7 @@ pub fn held_rows(gs: &GuiState) -> Vec<HeldRow> {
             from: h.from.clone(),
             name: crate::engine::dm::dm_display_name(gs, &h.from),
             plot: h.permit.plot.clone(),
+            may: h.permit.may,
             expiry: h.permit.expiry,
             ran_out: h.permit.expiry <= now,
             verdict: gs.homes.household.verdict(h),
@@ -743,7 +770,7 @@ pub fn held_rows(gs: &GuiState) -> Vec<HeldRow> {
 
 /// The permit to show with a build on, or a take-down of my own piece on, `plot` (lane 2A's
 /// `send_next`): the held permit for that plot that has not run out, one the relay said works this
-/// session first, then the latest-ending. None when I hold none.
+/// session first, then one to build, then the latest-ending. None when I hold none.
 pub fn permit_for(gs: &GuiState, plot: &str) -> Option<Permit> {
     permit_for_at(gs, plot, now_s())
 }
@@ -764,7 +791,7 @@ fn held_for_at<'a>(gs: &'a GuiState, plot: &str, now_s: u64) -> Option<&'a HeldP
         .permits_held()
         .iter()
         .filter(|h| h.permit.plot == plot && h.permit.expiry > now_s)
-        .max_by_key(|h| (gs.homes.household.verdict(h) == Some(Verdict::Works), h.permit.expiry))
+        .max_by_key(|h| (gs.homes.household.verdict(h) == Some(Verdict::Works), h.permit.may, h.permit.expiry))
 }
 
 // ── This session in the shared world (lane 2A, the game's glue) ───────────────────────────────
@@ -780,7 +807,7 @@ fn held_for_at<'a>(gs: &'a GuiState, plot: &str, now_s: u64) -> Option<&'a HeldP
 // a new permit, with a new serial, and is asked about as one.
 //
 // WHAT OPENS (plan 3.7, engine/household_world.rs `open_for`, run every frame by `apply_open`). A
-// plot this game may build on now (`Household::usable_plots`: the relay said works this session,
+// plot a permit lets this game into now (`Household::usable_plots`: the relay said works this session,
 // not run out, a neighbour's plot of this ship) is walkable; so is the plot the player stands in,
 // or in the corridor of, while it was walkable the frame before, so nobody is ever walled in when a
 // permit stops working or the session ends. The walkable plot the player stands in is lit.
@@ -977,7 +1004,7 @@ fn no_longer_works(gs: &GuiState, key: &hh::PermitKey, why: Why) -> String {
 pub(crate) enum PlotPermit {
     /// No permit held for it.
     None,
-    /// A permit the relay said works this session ([`Household::usable`](hh::Household)).
+    /// A permit to build that the relay said works this session ([`Household::may_build`](hh::Household)).
     Usable,
     /// A permit not yet answered for, or one the relay could not judge yet.
     Checking,
@@ -986,10 +1013,12 @@ pub(crate) enum PlotPermit {
 }
 
 /// [`PlotPermit`] for `plot` from the session's state and the permits `held`, at `now_s` (Unix
-/// seconds). A usable one first; then one still being checked (or not yet asked); then why the
-/// latest-ending one does not work. Pure.
+/// seconds). One to build that works first; then one still being checked (or not yet asked); then, on a plot
+/// whose home it may walk into, that its permit is only for that; then why the latest-ending one does not
+/// work. Pure.
 pub(crate) fn plot_permit(household: &hh::Household, held: &[HeldPermit], plot: &str, now_s: u64) -> PlotPermit {
-    if household.usable.contains(plot) {
+    let open = household.usable.contains(plot);
+    if open && household.may_build(held, plot) {
         return PlotPermit::Usable;
     }
     let mine: Vec<&HeldPermit> = held.iter().filter(|h| h.permit.plot == plot).collect();
@@ -997,8 +1026,12 @@ pub(crate) fn plot_permit(household: &hh::Household, held: &[HeldPermit], plot: 
         return PlotPermit::None;
     }
     let asking = |h: &HeldPermit| matches!(household.verdict(h), None | Some(Verdict::Checking | Verdict::Later));
-    if mine.iter().any(|h| h.permit.expiry > now_s && asking(h)) {
+    // One known to be only for coming in need not be waited for.
+    if mine.iter().any(|h| h.permit.expiry > now_s && asking(h) && h.permit.may == PermitMay::Build) {
         return PlotPermit::Checking;
+    }
+    if open || mine.iter().any(|h| h.permit.expiry > now_s && asking(h)) {
+        return PlotPermit::Refused(Why::PermitOnlyToComeIn);
     }
     let latest = mine.iter().max_by_key(|h| h.permit.expiry).copied();
     match latest.map(|h| (h.permit.expiry > now_s, household.verdict(h))) {

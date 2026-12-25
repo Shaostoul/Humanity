@@ -149,6 +149,7 @@ pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::Pa
                     json!({
                         "from": h.from,
                         "plot": h.permit.plot,
+                        "may": h.permit.may,
                         "serial": h.permit.serial,
                         "expiry": h.permit.expiry,
                         "at": h.at,
@@ -187,7 +188,7 @@ fn standing_json(s: &Standing) -> serde_json::Value {
     match s {
         Standing::None => json!({ "state": "none" }),
         Standing::Sending { expiry } => json!({ "state": "sending", "expiry": expiry }),
-        Standing::Stands { expiry, days } => json!({ "state": "stands", "expiry": expiry, "days": days }),
+        Standing::Stands { may, expiry, days } => json!({ "state": "stands", "may": may, "expiry": expiry, "days": days }),
         Standing::Unconfirmed { expiry } => json!({ "state": "unconfirmed", "expiry": expiry }),
         Standing::Refused { reason } => json!({ "state": "refused", "reason": reason }),
         Standing::RanOut { expiry } => json!({ "state": "ran_out", "expiry": expiry }),

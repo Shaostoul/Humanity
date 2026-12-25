@@ -1,18 +1,20 @@
 //! Home > Household (ship homes increment 5b, lane 2B, 2026-10-12;
 //! docs/design/ship-homes-increment-5b-plan.md section 3.9, with the amendments in its section 8,
 //! which win where they differ): the card at the top of the Home page where a person gives a
-//! friend a household permit for their plot on this server, renews one, or takes one back, and
-//! sees the permits friends gave them.
+//! friend a household permit for their home on this server (to come in, or to come in and build,
+//! docs/design/who-may-come-in.md rung 1), renews one, changes which it is, or takes one back, and sees the
+//! permits friends gave them.
 //!
 //! WHAT IT SHOWS.
 //! - "Your plot": the plot this session's welcome gave (or why there is none), then one row per
 //!   friend on this server (mutual follows, offline ones too) and anyone else holding a permit
-//!   from me, each saying where their permit stands, with the buttons that fit: the lengths from
-//!   data/ship/household.ron and Give a permit (which asks first), Renew, Give again, and Take
-//!   back (which asks first). A row being taken back says "Taking it back..." until the server
+//!   from me, each saying where their permit stands and what it lets them do, with the buttons that fit:
+//!   "May build here too" (off until ticked), the lengths from data/ship/household.ron and Give a permit
+//!   (which asks first), Renew, Let them build too or Only let them in, Give again, and Take back (which
+//!   asks first). A row being taken back says "Taking it back..." until the server
 //!   confirms.
-//! - "Plots you may build on": each permit friends gave me on this server, and whether the server
-//!   says it works this session.
+//! - "Homes you may walk into": each permit friends gave me on this server, whether the server says it
+//!   works this session, and whether I may build there.
 //!
 //! WHAT IT DOES NOT DO. Every action is one call into src/engine/household.rs (`give`, `renew`,
 //! `take_back`), which returns the sentence to show when it cannot; the page never builds a
@@ -24,7 +26,7 @@
 //! verify (the plan's rule, and a test). Colours are theme tokens only.
 
 use std::cell::RefCell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use egui::{Color32, RichText};
@@ -34,7 +36,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::{self, Button};
 use crate::gui::GuiState;
 use crate::net::household::{self as hh, Lengths, Verdict};
-use humanity_core::build_permission::Why;
+use humanity_core::build_permission::{PermitMay, Why};
 use humanity_core::i18n::{t, tf, tn};
 use humanity_ship::home_cells::address_words;
 
@@ -61,10 +63,14 @@ fn left_words(expiry: u64, now_s: u64) -> String {
     tf("household.days_left", &[("days", &days_words(eh::days_left(expiry, now_s)))])
 }
 
-/// The question asked before giving `name` a permit for `plot` running out at `expiry` (plan 3.9,
+/// The question asked before giving `name` a permit to do `may` on `plot` running out at `expiry` (plan 3.9,
 /// amendment A1: the no-take-back sentence is gone).
-pub fn give_question(name: &str, plot: &str, expiry: u64) -> String {
-    tf("household.give_question", &[("name", &name), ("plot", &address_words(plot)), ("date", &hh::date_words(expiry))])
+pub fn give_question(name: &str, plot: &str, may: PermitMay, expiry: u64) -> String {
+    let question = match may {
+        PermitMay::ComeIn => "household.give_question",
+        PermitMay::Build => "household.give_question_build",
+    };
+    tf(question, &[("name", &name), ("plot", &address_words(plot)), ("date", &hh::date_words(expiry))])
 }
 
 /// The question asked before taking back `name`'s permit for `plot` (amendment A1).
@@ -77,8 +83,8 @@ pub fn take_back_question(name: &str, plot: &str) -> String {
 /// The one question open on the card.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Confirm {
-    /// "Give Bo a household permit ...?" for `days` days.
-    Give { key: String, days: u64 },
+    /// "Give Bo a household permit ...?" to do `may` for `days` days.
+    Give { key: String, may: PermitMay, days: u64 },
     /// "Take back Bo's household permit for plot p2?"
     TakeBack { key: String, plot: String },
 }
@@ -88,6 +94,8 @@ enum Confirm {
 struct Draft {
     /// The length picked on each friend's row, days (the data file's default until one is picked).
     picked: BTreeMap<String, u64>,
+    /// The friends whose "May build here too" is ticked: everyone's is off until it is.
+    building: BTreeSet<String>,
     /// The question open, if any (one at a time).
     confirm: Option<Confirm>,
     /// The lengths as last read, and from which data folder.
@@ -125,9 +133,11 @@ fn lengths(data_dir: &Path, now: f64) -> Lengths {
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Act {
     Pick(String, u64),
-    AskGive(String, u64),
-    Give(String, u64),
+    LetBuild(String, bool),
+    AskGive(String, PermitMay, u64),
+    Give(String, PermitMay, u64),
     Renew(String),
+    Change(String, PermitMay),
     AskTakeBack(String, String),
     TakeBack(String),
     Cancel,
@@ -159,7 +169,7 @@ fn say(ui: &mut egui::Ui, theme: &Theme, text: &str, color: Color32) {
     ui.label(RichText::new(text).size(theme.font_size_small).color(color));
 }
 
-/// The card's body: the intro, then "Your plot" and "Plots you may build on".
+/// The card's body: the intro, then "Your plot" and "Homes you may walk into".
 fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &Lengths) {
     widgets::body_hint(ui, theme, t("household.intro"));
     ui.add_space(theme.spacing_xs);
@@ -175,7 +185,7 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, lengths: &L
     widgets::subsection_label(ui, theme, t("household.your_plot"));
     draw_your_plot(ui, theme, state, lengths);
     ui.add_space(theme.spacing_sm);
-    widgets::subsection_label(ui, theme, t("household.may_build_on"));
+    widgets::subsection_label(ui, theme, t("household.may_walk_into"));
     draw_held(ui, theme, state);
 }
 
@@ -240,7 +250,7 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
     } else {
         shown.iter().filter_map(|r| standing_plot(state, &r.key, now).map(|p| (r.key.clone(), p))).collect()
     };
-    let (confirm, picked) = with_draft(|d| (d.confirm.clone(), d.picked.clone()));
+    let (confirm, picked, building) = with_draft(|d| (d.confirm.clone(), d.picked.clone(), d.building.clone()));
     let cx = RowCx { giving, my_plot: my_plot.as_deref(), now, lengths, confirm: confirm.as_ref() };
     let mut act = None;
     let mut busy = false;
@@ -249,9 +259,10 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
             widgets::themed_separator(ui, theme);
         }
         let days = picked.get(&row.key).copied().filter(|d| lengths.lengths_days.contains(d)).unwrap_or(lengths.default_days);
+        let may = if building.contains(&row.key) { PermitMay::Build } else { PermitMay::ComeIn };
         let plot = plots.get(&row.key).map(String::as_str);
         busy |= matches!(row.permit, Standing::Sending { .. } | Standing::TakingBack { .. });
-        ui.push_id(("household_row", &row.key), |ui| draw_friend(ui, theme, row, &cx, days, plot, &mut act));
+        ui.push_id(("household_row", &row.key), |ui| draw_friend(ui, theme, row, &cx, (may, days), plot, &mut act));
     }
     if busy {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
@@ -265,8 +276,9 @@ fn draw_your_plot(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, length
     }
 }
 
-/// One person on "Your plot": their name, where their permit stands, and the buttons that fit.
-fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, days: u64, plot: Option<&str>, act: &mut Option<Act>) {
+/// One person on "Your plot": their name, where their permit stands, and the buttons that fit. `(may, days)`:
+/// what the row has ticked and picked for a permit it would give.
+fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, (may, days): (PermitMay, u64), plot: Option<&str>, act: &mut Option<Act>) {
     let n = row.name.as_str();
     ui.label(RichText::new(n).size(theme.font_size_body).strong().color(theme.text_primary()));
     // Give and Renew go only to a friend, never to someone blocked, and only in a giving session.
@@ -278,11 +290,18 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
     let mut offer: Option<&str> = None;
     // One press, no question: Renew for N days, or Give again.
     let mut again: Option<String> = None;
+    // What a standing permit could let them do instead, one press too.
+    let mut instead: Option<PermitMay> = None;
     match &row.permit {
         Standing::None => offer = Some(t("household.give_permit")),
         Standing::Sending { .. } => say(ui, theme, t("household.sending"), theme.text_muted()),
-        Standing::Stands { expiry, days } => {
-            let text = tf("household.can_build_until", &[("date", &hh::date_words(*expiry)), ("left", &left_words(*expiry, cx.now))]);
+        Standing::Stands { may, expiry, days } => {
+            let (words, other) = match may {
+                PermitMay::ComeIn => ("household.can_come_in_until", PermitMay::Build),
+                PermitMay::Build => ("household.can_build_until", PermitMay::ComeIn),
+            };
+            instead = Some(other);
+            let text = tf(words, &[("date", &hh::date_words(*expiry)), ("left", &left_words(*expiry, cx.now))]);
             say(ui, theme, &text, theme.text_primary());
             again = Some(tf("household.renew_for", &[("days", &days_words(*days))]));
         }
@@ -316,12 +335,12 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
         Confirm::TakeBack { key, .. } => key == &row.key && standing,
     });
     match asking {
-        Some(Confirm::Give { days, .. }) => {
+        Some(Confirm::Give { may, days, .. }) => {
             let plot = cx.my_plot.unwrap_or_default();
-            say(ui, theme, &give_question(n, plot, cx.now + days * DAY), theme.text_primary());
+            say(ui, theme, &give_question(n, plot, *may, cx.now + days * DAY), theme.text_primary());
             ui.horizontal_wrapped(|ui| {
                 if Button::primary(t("fleet.give_label")).show(ui, theme) {
-                    *act = Some(Act::Give(row.key.clone(), *days));
+                    *act = Some(Act::Give(row.key.clone(), *may, *days));
                 }
                 if Button::secondary(t("common.cancel")).show(ui, theme) {
                     *act = Some(Act::Cancel);
@@ -341,6 +360,10 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
         }
         None => {
             if let Some(label) = offer.filter(|_| can_seal) {
+                let mut build = may == PermitMay::Build;
+                if widgets::with_hint(ui, "household.build_too_hint", |ui| widgets::toggle(ui, theme, t("household.build_too"), &mut build)) {
+                    *act = Some(Act::LetBuild(row.key.clone(), build));
+                }
                 ui.horizontal_wrapped(|ui| {
                     for &d in &cx.lengths.lengths_days {
                         if Button::secondary(&days_words(d)).active(d == days).show(ui, theme) {
@@ -350,7 +373,7 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
                     // A gap, so the action does not read as one more length.
                     ui.add_space(theme.spacing_md);
                     if Button::primary(label).show(ui, theme) {
-                        *act = Some(Act::AskGive(row.key.clone(), days));
+                        *act = Some(Act::AskGive(row.key.clone(), may, days));
                     }
                 });
             }
@@ -360,6 +383,15 @@ fn draw_friend(ui: &mut egui::Ui, theme: &Theme, row: &FriendRow, cx: &RowCx, da
                     if let Some(label) = renew {
                         if Button::secondary(label).show(ui, theme) {
                             *act = Some(Act::Renew(row.key.clone()));
+                        }
+                    }
+                    if let Some(other) = instead.filter(|_| can_seal) {
+                        let (label, hint) = match other {
+                            PermitMay::Build => ("household.let_build", "household.let_build_hint"),
+                            PermitMay::ComeIn => ("household.only_let_in", "household.only_let_in_hint"),
+                        };
+                        if Button::secondary(t(label)).hint(hint).show(ui, theme) {
+                            *act = Some(Act::Change(row.key.clone(), other));
                         }
                     }
                     if standing && Button::secondary(t("household.take_back")).show(ui, theme) {
@@ -391,8 +423,12 @@ fn apply(state: &mut GuiState, act: Act) {
             with_draft(|dr| dr.picked.insert(key, d));
             Ok(())
         }
-        Act::AskGive(key, days) => {
-            with_draft(|dr| dr.confirm = Some(Confirm::Give { key, days }));
+        Act::LetBuild(key, on) => {
+            with_draft(|dr| if on { dr.building.insert(key) } else { dr.building.remove(&key) });
+            Ok(())
+        }
+        Act::AskGive(key, may, days) => {
+            with_draft(|dr| dr.confirm = Some(Confirm::Give { key, may, days }));
             Ok(())
         }
         Act::AskTakeBack(key, plot) => {
@@ -403,10 +439,11 @@ fn apply(state: &mut GuiState, act: Act) {
             with_draft(|dr| dr.confirm = None);
             Ok(())
         }
-        Act::Give(key, days) => {
+        Act::Give(key, may, days) => {
             with_draft(|dr| dr.confirm = None);
-            eh::give(state, &key, days)
+            eh::give(state, &key, may, days)
         }
+        Act::Change(key, may) => eh::change(state, &key, may),
         Act::Renew(key) => eh::renew(state, &key),
         Act::TakeBack(key) => {
             with_draft(|dr| dr.confirm = None);
@@ -426,8 +463,7 @@ enum Tone {
     Bad,
 }
 
-/// The line under a permit I hold (plan 3.9 "Plots you may build on", amendment A1 for one taken
-/// back): `in_world` is whether this session is in the server's shared world, `on_ship` whether
+/// The line under a permit I hold (plan 3.9, amendment A1 for one taken back): `in_world` is whether this session is in the server's shared world, `on_ship` whether
 /// the plot is one of this ship's.
 fn held_line(r: &HeldRow, in_world: bool, on_ship: bool, my_plot: Option<&str>) -> (String, Tone) {
     let (n, p) = (r.name.as_str(), r.plot.as_str());
@@ -450,10 +486,13 @@ fn held_line(r: &HeldRow, in_world: bool, on_ship: bool, my_plot: Option<&str>) 
         // this server's shared world.", even for a permit the server had just said was taken back
         // (what it said is forgotten when you leave; 2026-10-12 review).
         _ if !in_world => (t("household.works_outside").to_string(), Tone::Plain),
-        Some(Verdict::Works) => (
-            tf("household.works", &[("plot", &address_words(p))]),
-            Tone::Good,
-        ),
+        Some(Verdict::Works) => {
+            let words = match r.may {
+                PermitMay::ComeIn => "household.works",
+                PermitMay::Build => "household.works_build",
+            };
+            (tf(words, &[("plot", &address_words(p))]), Tone::Good)
+        }
         Some(Verdict::Checking | Verdict::Later) | None => (t("household.checking").to_string(), Tone::Plain),
     }
 }

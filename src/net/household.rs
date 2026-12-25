@@ -7,8 +7,9 @@
 //! systems/construction/shared.rs `Permit`, and the signed words are
 //! relay/core/pq_crypto.rs `plot_permit_preimage`.
 //!
-//! WHAT A PERMIT IS. A plot's holder lets one friend build on their plot on one server, and walk
-//! into their home there, until a date at most 90 days ahead. It names a random serial, so the
+//! WHAT A PERMIT IS. A plot's holder lets one friend walk into their home on one server, or walk in
+//! and build on their plot too (`PermitMay`, v4, 2026-12-25, docs/design/who-may-come-in.md), until a
+//! date at most 90 days ahead. It names a random serial, so the
 //! holder can take it back sooner (amendment A1: `cert_revoke {serial}`, the withdrawal list
 //! friendship passes use; Block takes back every permit given to the blocked person). The relay
 //! keeps no permit: the grantee keeps it, on their devices, and shows it with each build there.
@@ -31,7 +32,7 @@ use serde::{Deserialize, Serialize};
 
 use super::dm_pq::CTL_PERMIT;
 use humanity_protocol::pq_crypto::{friend_cert_serial_ok, verify_plot_permit, PlotPermitError, PLOT_PERMIT_FIELD_MAX_LEN};
-use humanity_core::build_permission::{Permit, Why, PERMIT_MAX_DAYS};
+use humanity_core::build_permission::{Permit, PermitMay, Why, PERMIT_MAX_DAYS};
 
 /// Permits held (from friends) kept per server at most. Past it, the earliest-ended go first.
 pub const HELD_MAX: usize = 64;
@@ -51,7 +52,7 @@ pub const LENGTHS_FILE: &str = "ship/household.ron";
 // ── The note ──────────────────────────────────────────────────────────────
 
 /// The text of the DM that gives `p`: the marker, then the permit's JSON in its field order
-/// (issuer, server, plot, grantee, serial, expiry, sig), nothing between.
+/// (issuer, server, plot, grantee, may, serial, expiry, sig), nothing between.
 pub fn note_text(p: &Permit) -> String {
     format!("{CTL_PERMIT}{}", serde_json::to_string(p).unwrap_or_default())
 }
@@ -115,7 +116,7 @@ pub fn judge_arrival(p: &Permit, sender: &str, my_did: &str, now_s: u64) -> Resu
     if p.grantee != my_did {
         return Err(Arrival::NotForMe);
     }
-    verify_plot_permit(sender, &p.aud, &p.plot, my_did, &p.serial, p.expiry, &p.sig, now_s).map_err(|e| match e {
+    verify_plot_permit(sender, &p.aud, &p.plot, my_did, p.may.as_str(), &p.serial, p.expiry, &p.sig, now_s).map_err(|e| match e {
         PlotPermitError::Expired => Arrival::RanOut,
         PlotPermitError::TooLong => Arrival::TooLong,
         PlotPermitError::Malformed | PlotPermitError::BadSerial | PlotPermitError::BadSignature => Arrival::DoesNotCheckOut,
@@ -141,6 +142,8 @@ pub struct GivenPermit {
     pub to: String,
     /// My plot it is for, by its ship-file id.
     pub plot: String,
+    /// What it lets them do there.
+    pub may: PermitMay,
     /// Its serial: what taking it back names.
     pub serial: String,
     /// When it runs out, Unix seconds.
@@ -300,7 +303,7 @@ impl PermitKey {
 pub enum Verdict {
     /// Asked; no answer yet.
     Checking,
-    /// It lets me build on that plot now.
+    /// It lets me into that home now, and lets me build there when it says so (`Permit::may`).
     Works,
     /// It does not, for this reason.
     Refused(Why),
@@ -343,9 +346,9 @@ pub struct Household {
     pub welcomed: bool,
     /// What the relay said of each held permit this session.
     pub verdicts: BTreeMap<PermitKey, Judged>,
-    /// Plots I may build on now: [`Household::usable_plots`].
+    /// Plots whose homes I may walk into by a permit now: [`Household::usable_plots`].
     pub usable: BTreeSet<String>,
-    /// Plots I may walk into now (the usable ones, and one I still stand in).
+    /// Plots I may walk on now (the usable ones, and one I still stand in).
     pub walkable: BTreeSet<String>,
     /// The open plot I stand in, whose lights are on.
     pub lit: Option<String>,
@@ -367,7 +370,7 @@ impl Household {
         self.verdicts.get(&PermitKey::of(h)).map(|j| j.verdict)
     }
 
-    /// The plots `held` lets me build on now: each permit whose plot is a plot of this ship
+    /// The plots `held` lets me walk into now, whatever else they allow: each permit whose plot is a plot of this ship
     /// (`is_ship_plot`) and not my own, that has not run out at `now_s`, and that the relay said
     /// works this session.
     pub fn usable_plots(&self, held: &[HeldPermit], is_ship_plot: impl Fn(&str) -> bool, now_s: u64) -> BTreeSet<String> {
@@ -377,6 +380,12 @@ impl Household {
             .filter(|h| self.verdict(h) == Some(Verdict::Works))
             .map(|h| h.permit.plot.clone())
             .collect()
+    }
+
+    /// May I build on `plot` by a permit in `held` that the relay said works this session? One plot has one
+    /// holder, but a permit an earlier holder gave may be held beside theirs, so each is looked at.
+    pub fn may_build(&self, held: &[HeldPermit], plot: &str) -> bool {
+        held.iter().any(|h| h.permit.plot == plot && h.permit.may == PermitMay::Build && self.verdict(h) == Some(Verdict::Works))
     }
 
     /// Where `g` stands as the page shows it: one on its way whose send is no longer in memory
@@ -475,7 +484,7 @@ pub(crate) mod tests {
 
     /// A given row for the keeping rules.
     pub(crate) fn given(to: &str, plot: &str, serial: &str, expiry: u64, state: GivenState) -> GivenPermit {
-        GivenPermit { to: to.into(), plot: plot.into(), serial: serial.into(), expiry, at: 1, state }
+        GivenPermit { to: to.into(), plot: plot.into(), may: PermitMay::Build, serial: serial.into(), expiry, at: 1, state }
     }
 
     /// A PERMIT TAKEN BACK STAYS TAKEN BACK (amendment A1). Given rows are one per serial: an
