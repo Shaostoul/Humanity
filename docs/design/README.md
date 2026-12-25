@@ -150,6 +150,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Ship superstructure: from one home box to a mothership](ship-superstructure.md)
 - [Ship geometry: shapes as recipes, levels, real structure and real damage](ship-geometry.md)
 - [The home grid: one person, one plot, one lift](home-grid.md)
+- [Who may come into your home: permits, knocking, an open house (a plan)](who-may-come-in.md)
 - [Structural building pieces (stairs, ladders, elevators, teleporters, trains, roads)](structure-pieces.md)
 - [Utility grid hierarchy -- home -> substation -> generator -> fleet (vision, 2026-06-29)](grid-hierarchy.md)
 - [Habitat generation: spines and drums](habitat-generation.md)
