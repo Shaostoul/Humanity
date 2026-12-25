@@ -1313,9 +1313,13 @@ mod tests {
         assert_eq!(now.iter().filter(shows).count(), 3 * rows.iter().filter(shows).count());
         assert!(rows.iter().filter(shows).count() > 0, "the ship's screens that show a camera are read");
         // The list for the website's map, on a ship whose further columns are shut: Main Street's machines and nobody else's.
-        let shut = world_ship(&data_dir()).expect("the ship with 2 columns open");
-        let (things, prints) = crate::finds::things_of(&all, &shut);
-        assert_eq!((things.len(), prints.len()), { let (a, b) = crate::finds::things_of(&one, &shut); (a.len(), b.len()) });
+        // The app makes that list; a server's build has no `finds`.
+        #[cfg(feature = "native")]
+        {
+            let shut = world_ship(&data_dir()).expect("the ship with 2 columns open");
+            let (things, prints) = crate::finds::things_of(&all, &shut);
+            assert_eq!((things.len(), prints.len()), { let (a, b) = crate::finds::things_of(&one, &shut); (a.len(), b.len()) });
+        }
     }
 
     /// A SHARED PLACE'S OPEN SIDE MEETS THE STREET PAST IT: the Commons' green, the square and the mall each lie open to the next
