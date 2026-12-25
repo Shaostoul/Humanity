@@ -1,6 +1,7 @@
 # Surface finishes: skin, cloth, clear coats, eyes and hair
 
-Code: `src/renderer/surface_finishes.rs`, `assets/shaders/pbr/88-surface-finishes.wgsl`.
+Code: `src/renderer/surface_finishes.rs`, `src/engine/eyes.rs`, `crates/humanity-animation/src/eyes.rs`,
+`assets/shaders/pbr/88-surface-finishes.wgsl`.
 Data: `data/materials/surface_finishes.ron`; a body's regions name theirs in `data/characters/bodies/*.ron`.
 Checked against the code: 2026-12-25.
 
@@ -25,9 +26,18 @@ names one or none. (A room's trim and wall choices are "room finishes", a differ
   [Filament writes it](https://google.github.io/filament/Filament.md.html). What a garment is made of goes by
   its kind (clothes cotton, hats felt, shoes leather) or by its own id.
 - **Clear coat.** A clear layer with a reflection of its own over the colour: a car's paint, polished shoes.
-- **Eye.** The whole eye is worked out in the shader: the white, the ring round the iris, fibres that run out
-  from the pupil, all of it set back behind a clear dome that bends the look on its way in, and a wet front
-  that mirrors the room. The dome's curve, 7.83 mm, is from
+- **Eye.** The whole eye is worked out in the shader, so it is as fine as the screen and there is no picture to load. The
+  iris follows a recipe: fibres in four sizes that run out from the pupil and wander, a raised zigzag a third of the
+  way out with a colour of its own, openings beside it where the fibres part, specks, folds near the rim, a brown ruff round
+  the pupil and a dark rim that melts into the white. Everybody has one of 1,024 irises in the colour they chose, and
+  a second one for their other eye; a player's comes from their identity key, so everybody sees the same eyes. What is finer
+  than a pixel gives way to its average, and the whole iris keeps the chosen colour (within a tenth, measured, but for a gold
+  ring round some). It lies behind a clear dome that bends the look on its way in, and a wet front that mirrors the
+  room. The white is not white: fine vessels run in from the corners.
+  Where somebody is near enough to have a body mesh of their own, the opening between their lids is measured on it
+  (`eyes::Ball::opening`), so the shader draws what lies along it: the upper lid's shade, tears along the lower lid that
+  catch the light, and the pink corner by the nose. Until 2026-12-25 the iris was drawn for a ball of 12 mm on
+  eyeballs of 15 to 16 mm, so it was about a quarter too wide, and people looked like dolls. The dome's curve, 7.83 mm, is from
   [Navarro's review](https://pmc.ncbi.nlm.nih.gov/articles/PMC3972707). Pupils are wide in the dark and small
   in the Sun, by how bright the picture is.
 - **Hair**, brows and lashes. A strand is a clear, tinted cylinder: light comes off its outside, goes through it, or goes in, off
@@ -45,7 +55,8 @@ says so beside each.
 `Renderer::set_finish` puts the row's numbers, worked out once for that person's colour, into the material's own
 block. The surface shader asks `material.finish[0].x` and nothing else when there is none, and the whole part is
 behind the switch `HAS_FINISHES`, so ground, water, plants and clouds are compiled without it. No pictures, no
-extra pass, no video memory past 80 bytes a material.
+extra pass, no video memory past 112 bytes a material. Eyes near you have materials nobody shares, handed on when their
+person has gone.
 
 The softness is a short formula in place of a look-up picture: light's flat edge run through the published
 profile. `surface_finishes_tests.rs` lays the profile over a ball the long way and compares. It also adds up a
@@ -63,7 +74,8 @@ Settings > Graphics > Skin, cloth and paint: on, or off (colour and gloss alone,
 
 - Light that crosses from one feature to the next (a nostril's edge into the cheek) needs the skin's light in a
   picture of its own, blurred. It waits for the reflections' targets (roadmap rung 3b).
-- The shade of the lids on the eye comes with contact shadows (rung 9).
+- The men's upper lid lies low, 1.7 mm over the middle of the eye where the women's has 3.4 mm: it comes up with the lids that
+  blink. Until then the shade of a lid does not follow it when it moves.
 - Teeth and tongue: the bodies have no inside of a mouth.
 - Varnish on wood and lacquer on furniture: the coat is there, but no furniture names it.
 

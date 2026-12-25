@@ -1472,3 +1472,53 @@ fn each_muscle_moves_its_own_skin_and_no_bone() {
         }
     }
 }
+
+/// THE LIDS LIE WHERE THE SKIN LEAVES THE EYE OPEN (2026-12-25, `humanity_animation::eyes`), on both bodies and with the
+/// eyes' own sliders far to both sides. Asked another way than they are found: rays from the middle of each drawn
+/// eyeball, just inside the opening and just outside it, against the skin as it is drawn.
+#[test]
+fn the_lids_lie_where_the_skin_leaves_the_eye_open() {
+    let lib = read_library(&repo_data()).unwrap();
+    let mut seen = Vec::new();
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        for (what, v) in [("as made", 0.0), ("wide", 0.8), ("narrow", -0.35)] {
+            let detail = std::collections::BTreeMap::from(["eye_height1", "eye_height2", "eye_height3"].map(|id| (id.to_string(), v)));
+            let m = build(&lib, bi, &detail, &[], true, true);
+            let lids = m.lids.unwrap_or_else(|| panic!("{choice}, {what}: no lids found"));
+            let of = |finish: &str| -> Vec<&humanity_core::skin_data::SkinnedPrimitiveData> {
+                m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| matches!(p, Part::Region(r) if b.def.regions[*r].finish == finish)).map(|(_, prim)| prim).collect()
+            };
+            let skin: Vec<[Vec3; 3]> = of("skin").iter().flat_map(|p| p.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| Vec3::from(p.vertices[t[k] as usize].position)))).collect();
+            for side in [1.0_f32, -1.0] {
+                let ball: Vec<(f32, Vec3, f32)> = of("eye").iter().flat_map(|p| &p.vertices).filter(|v| v.position[0] * side > 0.0).map(|v| ((v.uv[0] - 0.5).hypot(v.uv[1] - 0.5), Vec3::from(v.position), v.uv[0] - 0.5)).collect();
+                let front = ball.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+                let back = ball.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+                let (middle, radius) = ((front + back) * 0.5, (front - back).length() * 0.5);
+                // The map's x goes to the nose on both eyes.
+                assert!(ball.iter().filter(|q| q.2.abs() > 0.02 && q.0 < 0.3).all(|q| (q.2 > 0.0) == ((middle.x - q.1.x) * side > 0.0)), "{choice}, {what}: an eye's picture lies the wrong way round");
+                // Is there skin before the ball at that place on it (x to the nose, y up, radians)?
+                let covered = |x: f32, y: f32| {
+                    let a = x.hypot(y);
+                    let d = Vec3::new(-side * x / a * a.sin(), y / a * a.sin(), a.cos());
+                    skin.iter().any(|t| (t[0] - middle).length() < 0.04 && ray_hit(middle, d, t[0], t[1], t[2]).is_some_and(|t| t > radius && t < 1.6 * radius))
+                };
+                let (past, inside) = (0.05, 0.03);
+                for (edge, out, at) in [("upper", 1.0, lids.up), ("lower", -1.0, lids.low)] {
+                    assert!(!covered(at.x, at.y - out * inside), "{choice}, {what}, side {side}: skin inside the {edge} lid at {at:?}");
+                    assert!(covered(at.x, at.y + out * past), "{choice}, {what}, side {side}: no skin outside the {edge} lid at {at:?}");
+                }
+                for (edge, out, at) in [("nose", 1.0, lids.nose), ("temple", -1.0, lids.far)] {
+                    assert!(covered(at.x + out * past, at.y), "{choice}, {what}, side {side}: no skin past the corner by the {edge} at {at:?}");
+                }
+            }
+            if debug() {
+                eprintln!("{choice}, {what}: {lids:?}");
+            }
+            seen.push(lids);
+        }
+        let [made, wide, narrow] = seen[seen.len() - 3..] else { unreachable!() };
+        assert!(wide.up.y > made.up.y + 0.1 && narrow.up.y < made.up.y - 0.03, "{choice}: the upper lid goes with its slider: {:?}, {:?}, {:?}", narrow.up, made.up, wide.up);
+    }
+}

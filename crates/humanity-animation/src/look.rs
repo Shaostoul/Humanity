@@ -1033,6 +1033,8 @@ pub struct PersonMesh {
     /// (rung 2b): the interaction probe and the seat's contact measure them.
     pub seat_vertices: Vec<(usize, usize)>,
     pub hand_vertices: [Vec<(usize, usize)>; 2],
+    /// Where the opening between their lids lies on their eyeballs.
+    pub lids: Option<crate::eyes::Lids>,
     /// The version it was built for (`look_key`).
     pub key: u64,
 }
@@ -1432,6 +1434,28 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         prims.push((region, verts, indices));
         g0 += prim.vertices.len();
     }
+    // THE EYES (`eyes`): each ball from its front to its back (the uv is the ball laid flat round its front), and what
+    // the skin leaves open over it. The left eye's map is turned round, so that x goes to the nose on both.
+    let mut balls = [[(f32::MAX, Vec3::ZERO), (f32::MIN, Vec3::ZERO)]; 2];
+    for (_, verts, _) in prims.iter_mut().filter(|(r, _, _)| body.def.regions.get(*r).is_some_and(|r| r.finish == "eye")) {
+        for v in verts {
+            let at = Vec3::from(v.position);
+            let [front, back] = &mut balls[usize::from(at.x < 0.0)];
+            let out = (v.uv[0] - 0.5).hypot(v.uv[1] - 0.5);
+            if out < front.0 {
+                *front = (out, at);
+            }
+            if out > back.0 {
+                *back = (out, at);
+            }
+            if at.x > 0.0 {
+                v.uv[0] = 1.0 - v.uv[0];
+            }
+        }
+    }
+    let balls: Vec<crate::eyes::Ball> = balls.iter().filter(|[f, b]| f.0 < 0.01 && b.0 > 0.49).map(|[f, b]| crate::eyes::Ball::new(f.1, b.1)).collect();
+    let near: Vec<[Vec3; 3]> = skin_tris.iter().map(|t| t.map(|k| shaped[k as usize])).filter(|t| balls.iter().any(|b| (t[0] - b.middle).length() < b.radius * 2.0)).collect();
+    let lids = crate::eyes::both(&balls, &near);
     // Grown hair has a hairline of its own: the painted scalp is cut along it, and what lies outside is drawn as skin.
     let line = inputs.garments.iter().any(|&g| look.garments.get(g).is_some_and(|x| x.grown.is_some())).then(|| hair_recipe::HairValues::of(inputs.detail));
     let skin = body.def.regions.iter().position(|r| r.material == "skin").unwrap_or(0);
@@ -1581,7 +1605,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // 7. What rests on a seat and each hand (rung 2b), drawn vertices only.
     let seat_vertices = crate::library::vertices_bound_to(&model, &crate::library::seat_joints(&skeleton, humanoid));
     let hand_vertices = [0, 1].map(|side| crate::library::vertices_bound_to(&model, &crate::library::hand_joints(&skeleton, humanoid, side)));
-    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, key }
+    PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, lids, key }
 }
 
 /// Which way the limb runs at each joint: from it towards its farthest child on an arm or a leg, straight up on the

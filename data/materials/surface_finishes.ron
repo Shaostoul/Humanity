@@ -16,7 +16,7 @@
 //     a clear layer: how much of the surface has it, how rough it is, and what share of light it throws back
 //     head on (0.04 for varnish and paint)
 // Eye(...)
-//     lengths in millimetres
+//     lengths in millimetres, on a ball as large as "ball": a larger or smaller one has all of it in proportion
 (
     finishes: {
         // Measured on an arm, "Skin1" in Jensen and others 2001, "A Practical Model for Subsurface Light
@@ -33,11 +33,14 @@
         // Polished shoes: wax over most of the leather.
         "leather": Coat( clear: 0.5, roughness: 0.35, reflects: 0.04 ),
         "paint": Coat( clear: 1.0, roughness: 0.08, reflects: 0.04 ),
-        // The ball is 24 mm across, the clear cornea over the iris curves with a 7.83 mm radius (Navarro
-        // 2010, https://pmc.ncbi.nlm.nih.gov/articles/PMC3972707) and holds water that bends light by
-        // 1.336. The iris is 11.8 mm across, a pupil 2 mm in the Sun to 7 mm in the dark; the white's
-        // colour and how far light spreads in it (mm) are estimates.
-        "eye": Eye( ball: 12.0, iris: 5.9, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.80, 0.76, 0.72), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
+        // The bodies' eyeballs are 15.4 mm from the middle to the front (people's are 12), and their lids leave
+        // 21 to 23 mm open from corner to corner (people's 28 to 30). So the iris is 10.4 mm across, at the small
+        // end of what people have (10.2 to 13): until 2026-12-25 it was drawn for a ball of 12 and came out 15 mm wide.
+        // The clear cornea over it curves with a 7.83 mm radius (Navarro 2010,
+        // https://pmc.ncbi.nlm.nih.gov/articles/PMC3972707) and holds water that bends light by 1.336. A pupil is
+        // 2 mm in the Sun to 7 mm in the dark; the white's colour (no eye is as white as paper) and how far light
+        // spreads in it (mm) are estimates.
+        "eye": Eye( ball: 15.4, iris: 5.2, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.66, 0.61, 0.57), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
     },
     // What people's clothes are made of, by the kind of thing, and by its id where one is different.
     garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Suit": "knit" },

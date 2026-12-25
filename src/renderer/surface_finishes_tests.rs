@@ -255,7 +255,7 @@ fn the_shipped_file_reads_and_a_bad_row_is_refused() {
         Finishes::parse(&text.replace(from, to)).expect_err("refused")
     };
     assert!(bad("rough: 0.6", "rough: 0.01").contains("cotton"));
-    assert!(bad("iris: 5.9", "iris: 9.0").contains("eye"));
+    assert!(bad("iris: 5.2", "iris: 9.0").contains("eye"));
     assert!(bad("\"Shoes\": \"leather\"", "\"Shoes\": \"lether\"").contains("lether"));
 }
 
@@ -267,13 +267,32 @@ fn a_finish_keeps_its_number() {
     let eye = t.number("eye");
     assert_eq!((t.number(""), t.number("skin"), t.number("eye")), (0, skin, eye));
     assert!(t.is_eye(eye) && !t.is_eye(skin) && !t.is_eye(0));
-    t.given.insert(3, (skin, [0.5; 3]));
+    let own = Own { colour: [0.5; 3], ..Own::default() };
+    t.given.insert(3, (skin, own));
     let nothing = t.number("not a finish");
-    t.given.insert(4, (nothing, [0.5; 3]));
+    t.given.insert(4, (nothing, own));
     assert_eq!(t.packed(3)[0][0], 1.0);
     assert_eq!((t.packed(4), t.packed(5)), (Packed::default(), Packed::default()));
     t.shown = false;
     assert_eq!(t.packed(3), Packed::default(), "off: colour and gloss alone");
+}
+
+/// AN EYE IS ITS PERSON'S OWN: the shader gets their colour, which iris it is and where their lids lie, each in the
+/// place `eye_look` reads it from, and nobody else's finish has any of it.
+#[test]
+fn an_eye_brings_its_iris_and_its_lids() {
+    let mut t = FinishTable::default();
+    let (eye, skin) = (t.number("eye"), t.number("skin"));
+    let own = Own { colour: [0.1, 0.2, 0.3], iris: 700, lids: [[0.7, -0.1, -0.8, 0.0], [0.1, 0.2, 0.0, -0.3]] };
+    t.given.insert(1, (eye, own));
+    t.given.insert(2, (skin, own));
+    let (e, s) = (t.packed(1), t.packed(2));
+    assert_eq!((e[4], e[5], e[6]), ([0.1, 0.2, 0.3, 700.0], own.lids[0], own.lids[1]));
+    assert_eq!(s[4..], [[0.0; 4]; 3]);
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"));
+    for reads in ["material.finish[4].rgb", "i32(material.finish[4].w)", "material.finish[5].xy", "material.finish[5].zw", "material.finish[6].xy", "material.finish[6].zw"] {
+        assert!(shader.contains(reads), "the shader no longer reads {reads}");
+    }
 }
 
 /// Every finish a body or a garment names is in the file.

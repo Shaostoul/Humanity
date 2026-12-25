@@ -239,10 +239,141 @@ fn finish_ambient(chalk: vec3<f32>, p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32
     return out;
 }
 
-// ── AN EYE ──
-// The ball is generated (scripts/gen-makehuman-body.js), its uv the ball laid flat round its front: the way
-// out from the middle, half a unit to the back. Everything on it is worked out here: the white, the edge of
-// the iris, the iris set back behind the clear dome of the cornea, and the pupil, wide in the dark.
+// ── AN IRIS ── (2026-12-25; the operator: "the iris look rather simple instead of high res".) Everybody's own, worked out
+// here from a number and the colour they chose, so it is as fine as the screen shows it, at any size of the pupil,
+// and there is no picture to load. From the pupil out: a brown ruff, fibres that run outward and wander, the
+// collarette (a raised zigzag a third of the way out, often of another colour), openings beside it where the fibres
+// part, specks of pigment, folds round the rim from opening and closing, and a dark rim that melts into the white.
+// Which iris this is: a person's number twice, and one more for the other eye, whose fibres are its own.
+var<private> g_iris: i32 = 0;
+
+// A pattern round a ring that meets itself: `turn` is 0 to 1 once round, with `k` cells round it, `y` goes outward.
+fn ring_noise(turn: f32, k: i32, y: f32, which: i32) -> f32 {
+    let x = turn * f32(k);
+    let i = floor(x);
+    let j = floor(y);
+    let f = vec2<f32>(x - i, y - j);
+    let u = f * f * (3.0 - 2.0 * f);
+    let a = ((i32(i) % k) + k) % k;
+    let b = (a + 1) % k;
+    let c = vec2<i32>(g_iris * 1024, i32(j) + which * 64);
+    return mix(mix(lattice_hash(c + vec2<i32>(a, 0)), lattice_hash(c + vec2<i32>(b, 0)), u.x),
+        mix(lattice_hash(c + vec2<i32>(a, 1)), lattice_hash(c + vec2<i32>(b, 1)), u.x), u.y);
+}
+fn ridge(v: f32) -> f32 {
+    return 1.0 - abs(2.0 * v - 1.0);
+}
+// Threads, `k` cells round, as sharp as `power`; their average where they are finer than a pixel.
+fn iris_threads(turn: f32, k: i32, y: f32, which: i32, power: f32, average: f32, px_turn: f32) -> f32 {
+    let fine = smoothstep(0.35, 0.9, px_turn * f32(k));
+    if (fine >= 1.0) {
+        return average;
+    }
+    return mix(pow(ridge(ring_noise(turn, k, y, which)), power), average, fine);
+}
+
+struct Iris {
+    // How high it stands, how much of a pale thread is here, how far inside the collarette, how open.
+    high: f32,
+    thread: f32,
+    inner: f32,
+    hole: f32,
+    // Beside the collarette's own line, `t` from it.
+    off: f32,
+}
+
+// At `turn` round and `t` out, 0 the pupil's edge and 1 the rim. A pixel is `px_turn` wide and `px_t` high there.
+fn iris_at(turn: f32, t: f32, px_turn: f32, px_t: f32) -> Iris {
+    var o: Iris;
+    let line = 0.33 + 0.10 * (ring_noise(turn, 16, 0.5, 1) - 0.5) + 0.08 * (ring_noise(turn, 44, 0.5, 2) - 0.5);
+    let to = turn + 0.010 * (ring_noise(turn, 14, t * 3.0, 3) - 0.5) + 0.004 * (ring_noise(turn, 38, t * 7.0, 4) - 0.5);
+    let s = 0.22 * iris_threads(to, 26, t * 1.2, 5, 1.6, 0.58, px_turn) + 0.30 * iris_threads(to, 70, t * 1.6, 6, 2.2, 0.47, px_turn)
+        + 0.28 * iris_threads(to + 0.0024 * t, 150, t * 2.4, 7, 1.8, 0.54, px_turn) + 0.20 * iris_threads(to, 330, t * 4.0, 8, 1.0, 0.67, px_turn);
+    let soft = max(px_t, 0.0);
+    o.thread = s;
+    o.off = t - line;
+    o.inner = 1.0 - smoothstep(-0.03 - soft, 0.03 + soft, o.off);
+    var z = s * (0.55 + 0.45 * smoothstep(0.0, 0.2, t));
+    let edge = 0.045 + soft;
+    z = z + 0.55 * (0.045 / edge) * exp(-o.off * o.off / (edge * edge)) * (0.5 + 0.8 * ring_noise(turn, 60, t * 5.0, 9));
+    z = z - o.inner * 0.16;
+    // Openings where the fibres part: large ones just outside the line, small ones inside it.
+    let beside = (o.off - 0.10) / 0.13;
+    let large = smoothstep(0.60, 0.74, ring_noise(to, 26, t * 3.2, 10)) * exp(-beside * beside) * (1.0 - smoothstep(0.3, 0.8, px_turn * 26.0));
+    let small = 0.5 * smoothstep(0.66, 0.78, ring_noise(to, 60, t * 7.0, 11)) * o.inner * (1.0 - smoothstep(0.3, 0.8, px_turn * 60.0));
+    o.hole = large;
+    z = z - 0.8 * large - 0.6 * small;
+    for (var k = 0; k < 3; k = k + 1) {
+        let here = smoothstep(0.42, 0.60, ring_noise(turn, 7, 0.5, 12 + k));
+        let w = 0.014 + soft;
+        let fold = (t - 0.66 - 0.10 * f32(k) - 0.02 * (ring_noise(turn, 9, 0.5, 15 + k) - 0.5)) / w;
+        z = z - 0.20 * (0.014 / w) * here * exp(-fold * fold);
+    }
+    o.high = z;
+    return o;
+}
+
+// Its colour, and how its relief leans it, round and outward. `q` is the place on it, millimetres from its middle.
+fn iris_look(q: vec2<f32>, pupil: f32, rim: f32, tint: vec3<f32>, px: f32, lean: ptr<function, vec2<f32>>) -> vec3<f32> {
+    let r = max(length(q), 1.0e-3);
+    let turn = atan2(q.y, q.x) / 6.2831853 + 0.5;
+    let wide = rim - pupil;
+    let t = (r - pupil) / wide;
+    let px_turn = px / (6.2831853 * r);
+    let px_t = px / wide;
+    let i = iris_at(turn, t, px_turn, px_t);
+    let e = max(0.004, 0.5 * px_t);
+    let e_turn = e * wide / (6.2831853 * r);
+    let per_mm = 1.0 / (e * wide);
+    *lean = vec2<f32>(iris_at(turn + e_turn, t, px_turn, px_t).high - i.high, iris_at(turn, t + e, px_turn, px_t).high - i.high) * per_mm;
+
+    // Everybody's own: how far the colour inside the line goes to gold, how many specks, how deep the openings, how dark the rim.
+    let own = vec4<f32>(lattice_hash(vec2<i32>(g_iris >> 1u, 9001)), lattice_hash(vec2<i32>(g_iris >> 1u, 9002)), lattice_hash(vec2<i32>(g_iris >> 1u, 9003)), lattice_hash(vec2<i32>(g_iris >> 1u, 9004)));
+    let grey = dot(tint, vec3<f32>(0.2126, 0.7152, 0.0722));
+    let under = tint * 0.60;
+    let pale = mix(tint, vec3<f32>(grey), 0.12) * 1.75;
+    let gold = pale * vec3<f32>(1.25, 0.80, 0.42);
+    var c = mix(under, pale, clamp(i.thread * 1.3 - 0.12, 0.0, 1.0));
+    c = mix(c, tint * 0.30, 0.45 * smoothstep(0.55, 1.0, t));
+    let near = i.off / 0.10;
+    c = mix(c, gold, (0.15 + 0.85 * own.x * own.x) * clamp(i.inner * 0.85 + 0.5 * exp(-near * near), 0.0, 1.0) * (0.55 + 0.45 * ring_noise(turn, 40, t * 4.0, 18)));
+    let speck = value_noise(q * 2.2 + vec2<f32>(f32(g_iris % 64) * 17.0, 3.0)) * 0.75 + ring_noise(turn, 120, t * 14.0, 19) * 0.25;
+    c = mix(c, pale * vec3<f32>(0.42, 0.24, 0.12), smoothstep(0.66, 0.86, speck) * own.y * 0.8 * (1.0 - smoothstep(0.12, 0.45, px)));
+    c = mix(c, tint * 0.10, (0.35 + 0.5 * own.z) * i.hole);
+    c = c * (0.45 + 0.95 * clamp(i.high, -0.4, 1.3));
+    // The rim, and the ruff round the pupil.
+    c = c * (1.0 - (0.70 + 0.2 * own.w) * smoothstep(0.78, 1.0, r / rim + 0.03 * (ring_noise(turn, 30, 0.5, 20) - 0.5)));
+    let beads = r - pupil * (1.0 + 0.02 * (ring_noise(turn, 90, 0.5, 21) - 0.5));
+    let ruff = (beads - 0.07) / (0.08 + 0.5 * px);
+    c = mix(c, vec3<f32>(0.030, 0.016, 0.009) * (0.5 + 1.1 * ring_noise(turn, 130, 0.5, 22)), 0.9 * (0.08 / (0.08 + 0.5 * px)) * exp(-ruff * ruff));
+    let blur = 0.05 + 0.5 * px;
+    return c * smoothstep(-blur, blur, beads);
+}
+
+// The white is never white: fine vessels run in from the corners, and beside the iris it is greyer.
+fn eye_white(mm: vec2<f32>, off: f32, rim: f32, white: vec3<f32>, px: f32) -> vec3<f32> {
+    let own = 0.5 + lattice_hash(vec2<i32>(g_iris >> 1u, 9005));
+    let at = mm * vec2<f32>(0.52, 0.72) + vec2<f32>(f32(g_iris % 64) * 31.0, 0.0);
+    let bend = value_noise(at * 0.55 + 7.0) * 2.6;
+    let large = pow(ridge(value_noise(at + vec2<f32>(bend, bend * 0.6))), 22.0);
+    let small = pow(ridge(value_noise(at * 2.3 + vec2<f32>(bend * 1.4, 5.0))), 18.0);
+    let far = smoothstep(1.05, 1.75, off / rim);
+    // Finer than a pixel they are a blush.
+    let red = mix(large * 0.36 + small * 0.20, 0.07, smoothstep(0.15, 0.6, px)) * own * (0.2 + 0.8 * far);
+    return white * (vec3<f32>(1.0) - red * vec3<f32>(0.22, 0.75, 0.75)) * (1.0 - 0.22 * (1.0 - smoothstep(0.98, 1.35, off / rim)));
+}
+
+// How far `m` lies above a lid's edge, millimetres: the edge is flat at its furthest point and falls away to the corner.
+fn lid_off(m: vec2<f32>, most: vec2<f32>, corner: vec2<f32>, power: f32) -> f32 {
+    let s = clamp((m.x - most.x) / (corner.x - most.x), 0.0, 1.2);
+    let fall = pow(s, power - 1.0) * (corner.y - most.y);
+    let slope = power * fall / (corner.x - most.x);
+    return (m.y - most.y - fall * s) / sqrt(1.0 + slope * slope);
+}
+
+// An eye's own picture. The uv is the ball laid flat round its front (scripts/gen-makehuman-body.js), so how far
+// out a point lies says how far round the ball it is; a near person's x goes to the nose on both eyes
+// (crates/humanity-animation/src/eyes.rs).
 fn eye_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>,
     n: vec3<f32>, v: vec3<f32>) -> Finished {
     let ball = material.finish[2].x; // millimetres, like every length here
@@ -254,14 +385,20 @@ fn eye_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>,
     let away = off * 2.0 * PI;
     let across = ball * sin(min(away, PI * 0.5));
     let toward = flat / max(off, 1.0e-6);
+    let px = max(length(uv_dx), length(uv_dy)) * 2.0 * PI * ball;
     // Where the ball goes as the flat map goes out from the middle (the map's own two ways, from what one
     // pixel across and one down change; both times the same number, which falls out).
-    let det = uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x;
-    var out_n = ((wp_dx * uv_dy.y - wp_dy * uv_dx.y) * toward.x + (wp_dy * uv_dx.x - wp_dx * uv_dy.x) * toward.y) * sign(det);
+    let along_u = wp_dx * uv_dy.y - wp_dy * uv_dx.y;
+    let along_v = wp_dy * uv_dx.x - wp_dx * uv_dy.x;
+    var out_n = (along_u * toward.x + along_v * toward.y) * sign(uv_dx.x * uv_dy.y - uv_dx.y * uv_dy.x);
     out_n = out_n - n * dot(out_n, n);
     out_n = out_n / max(length(out_n), 1.0e-9);
     let ahead = normalize(n * cos(away) - out_n * sin(away));
     let outward = normalize(n * sin(away) + out_n * cos(away));
+    // The map of one of the two eyes lies the other way round.
+    let hand = select(-1.0, 1.0, dot(cross(along_u, along_v), n) > 0.0);
+    let side = cross(ahead, outward) * hand;
+    g_iris = i32(material.finish[4].w) * 2 + select(0i, 1i, hand > 0.0);
 
     // The cornea bulges: a smaller ball, met with the white over a millimetre.
     let on = 1.0 - smoothstep(iris - 0.6, iris + 0.6, across);
@@ -273,28 +410,54 @@ fn eye_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f32>,
     let bent = refract(-v, dome, 1.0 / material.finish[2].w);
     let deep = max(sqrt(max(cornea * cornea - across * across, 0.0)) - sqrt(max(cornea * cornea - iris * iris, 0.0)), 0.0) + 0.3;
     let run = deep / max(-dot(bent, ahead), 0.2);
-    let q = vec2<f32>(across + dot(bent, outward) * run, dot(bent, cross(ahead, outward)) * run);
-    let r = length(q);
-    let way = (toward * q.x + vec2<f32>(-toward.y, toward.x) * q.y) / max(r, 1.0e-4);
+    let q = vec2<f32>(across + dot(bent, outward) * run, dot(bent, side) * run);
+    let r = max(length(q), 1.0e-3);
 
     // The pupil, between its two sizes in surface_finishes.ron by how bright what the eyes see is: half way at 1
     // candela a square metre, a dim room (one unit of light here is white paper of 16,300).
     let bright = log2(max(camera.exposure.y, 1.0e-9)) * 0.30103 + 4.2;
     let pupil = mix(material.finish[3].w, material.finish[1].w, 0.5 + 0.5 * tanh(0.4 * bright)) * 0.5;
 
-    // Its fibres run out from the pupil, and a ruff goes round a third of the way.
-    let fine = 1.0 - smoothstep(0.1, 0.5, max(length(wp_dx), length(wp_dy)) * 1000.0);
-    let threads = mix(0.5, value_noise(way * 19.0 + vec2<f32>(r * 0.35)) * 0.65 + value_noise(way * 47.0 - vec2<f32>(r * 0.2)) * 0.35, fine);
-    let ruff = exp(-pow((r - mix(pupil, iris, 0.35)) / 0.6, 2.0));
-    var colour = tint * (0.55 + 0.9 * threads + 0.25 * ruff);
-    colour = colour * (1.0 - 0.75 * smoothstep(iris - 1.1, iris, r));
-    colour = colour * smoothstep(pupil - 0.12, pupil + 0.12, r);
+    let arc = flat * 2.0 * PI * ball;
+    var colour = eye_white(arc, across, iris, material.finish[3].rgb, px);
+    var facing = n;
+    if (on > 0.0) {
+        var raised = vec2<f32>(0.0);
+        let seen = iris_look(toward * q.x + vec2<f32>(-toward.y, toward.x) * q.y, pupil, iris, tint, px, &raised);
+        // The iris is a shallow dish: light from one side lights the other. Its fibres stand up from it.
+        let outer = (outward * q.x + side * q.y) / r;
+        let around = (side * q.x - outward * q.y) / r;
+        let dish = normalize(ahead - outer * (0.25 * smoothstep(0.0, 1.0, r) + 0.1 * raised.y) - around * 0.1 * raised.x);
+        colour = mix(colour, seen, on);
+        facing = normalize(mix(n, dish, on));
+    }
 
-    // The iris is a shallow dish: light from one side lights the other.
-    let dish = normalize(ahead - (outward * q.x + cross(ahead, outward) * q.y) / max(r, 0.01) * 0.25 * smoothstep(0.0, 1.0, r));
+    // Between the lids, where their opening is known (a near person's): the upper lid and its lashes keep the light
+    // off, the lower one a little; tears stand along the lower lid and catch the light from above; and in the corner
+    // by the nose the eye is pink.
+    let nose = material.finish[5].xy * ball;
+    if (nose.x > 0.0) {
+        let far = material.finish[5].zw * ball;
+        let up = material.finish[6].xy * ball;
+        let low = material.finish[6].zw * ball;
+        let under = max(-lid_off(arc, up, select(far, nose, arc.x > up.x), 2.6), 0.0);
+        let over = max(lid_off(arc, low, select(far, nose, arc.x > low.x), 3.2), 0.0);
+        let bed = arc - nose + vec2<f32>(1.2, 0.0);
+        let pink = 1.0 - smoothstep(0.8, 2.1, length(bed * vec2<f32>(0.8, 1.1)));
+        let fold = 0.4 * (1.0 - smoothstep(1.5, 5.0, nose.x - arc.x));
+        colour = mix(colour, material.finish[3].rgb * vec3<f32>(0.92, 0.66, 0.62), fold * (1.0 - pink));
+        colour = mix(colour, vec3<f32>(0.46, 0.18, 0.15) * (0.75 + 0.5 * value_noise(arc * 2.6)), 0.9 * pink);
+        let lash = exp(-under / 2.3);
+        colour = colour * (1.0 - 0.72 * lash) * (1.0 - 0.35 * exp(-over / 0.9));
+        let thin = max(0.2, 0.5 * px);
+        let tears = 0.2 / thin * exp(-(over - 0.2) * (over - 0.2) / (thin * thin));
+        g_coat_n = normalize(g_coat_n + (outward * toward.y + side * toward.x) * 0.9 * tears);
+        g_coat.x = g_coat.x * (1.0 - 0.7 * exp(-under / 1.2));
+    }
+
     g_spread = material.finish[1].xyz * (1.0 - on);
     g_soft = min(g_spread * g_bend, vec3<f32>(0.15));
     g_soft_out = 0.004;
     g_soft_low = 0.05;
-    return Finished(mix(material.finish[3].rgb, colour, on), normalize(mix(n, dish, on)), 0.6, 0.0);
+    return Finished(colour, facing, 0.6, 0.0);
 }

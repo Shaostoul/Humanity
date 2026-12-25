@@ -115,6 +115,9 @@ pub(crate) struct Person {
     pub skin: Option<[f32; 3]>,
     pub hair: Option<[f32; 3]>,
     pub eyes: Option<[f32; 3]>,
+    /// The number their irises are made from, where every computer must draw the same (a player's identity key); None:
+    /// their figure's own.
+    pub iris: Option<u64>,
     pub outfit: Option<humanity_core::cosmetics::OutfitColors>,
     /// The way up where they stand, world (rung 2a): +Y aboard, the local radial on a planet, so a
     /// body there stands upright on the ground and its feet are measured along it.
@@ -587,6 +590,8 @@ pub(crate) struct AnimationRuntime {
     /// Region materials by colour, roughness (64 steps each) and finish: a GPU allocation keyed by its own
     /// value, so it can never be stale; made once each, like the remote looks' materials.
     materials: HashMap<PlainKey, usize>,
+    /// The materials of near people's eyes, handed on from one to the next (engine/eyes.rs).
+    eyes: super::eyes::Eyes,
     frame: u64,
     clock: f32,
     /// The A/B switch (showcase `figures`): false draws the old box figures, for a same-boot
@@ -672,6 +677,7 @@ impl Default for AnimationRuntime {
             figures: HashMap::new(),
             gestures: HashMap::new(),
             materials: HashMap::new(),
+            eyes: Default::default(),
             frame: 0,
             clock: 0.0,
             bodies_on: true,
@@ -1623,6 +1629,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             skin: Some(app.skin_tone),
             hair: Some(app.hair_color),
             eyes: Some(app.eye_color),
+            iris: Some(super::eyes::number_of_key(&state.gui_state.profile.profile_public_key)),
             outfit: Some(outfit),
             up,
             crouch,
@@ -1693,6 +1700,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             skin: r.look.as_ref().map(|l| l.skin),
             hair: r.look.as_ref().map(|l| l.hair),
             eyes: r.look.as_ref().and_then(|l| l.eyes),
+            iris: r.key.as_deref().map(super::eyes::number_of_key),
             outfit: None,
             up: Vec3::Y,
             // How they stand, as their newest update said (rung 2a).
@@ -1737,6 +1745,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             skin: None,
             hair: None,
             eyes: None,
+            iris: None,
             outfit: None,
             up: Vec3::Y,
             crouch: false,
@@ -1762,7 +1771,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             Some(l) => (ShapeValues::Look(l.shape.clone()), Some(l.body.clone()), l.detail.clone(), l.dress.clone()),
             None => (no_look(key), None, Default::default(), Default::default()),
         };
-        let mut p = Person { key, feet, facing, height: 1.0, shape, wearer: "other", body, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: c.crouch, airborne: false, detail, dress, act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None };
+        let mut p = Person { key, feet, facing, height: 1.0, shape, wearer: "other", body, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: c.crouch, airborne: false, detail, dress, act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None };
         if let Some(lib) = lib.as_deref().filter(|_| state.interact.rung2b_on) {
             p.act = crowd_act_in(state, lib, c, clock, &mut p);
         }
@@ -1784,12 +1793,12 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         let ahead = Vec3::new(p.facing.sin(), 0.0, p.facing.cos());
         let look = (to_me.length() < CREW_LOOK_M && to_me.normalize_or_zero().dot(ahead) > 0.2).then_some(my_head);
         let wearer = if p.at_work { "crew" } else { "other" };
-        out.push(Person { key, feet: p.feet, facing: p.facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+        out.push(Person { key, feet: p.feet, facing: p.facing, height: 1.0, shape: no_look(key), wearer, body: None, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
     }
     // Crew playing the attackers in a drill, in bright tops (`raider` in characters.ron).
     for (e, t, _) in world.query::<(hecs::Entity, &humanity_core::ecs::components::Transform, &humanity_systems::ai::Raider)>().iter() {
         let key = raider_key(e);
-        out.push(Person { key, feet: t.position, facing: facing_of_turn(t.rotation), height: 1.0, shape: no_look(key), wearer: "raider", body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
+        out.push(Person { key, feet: t.position, facing: facing_of_turn(t.rotation), height: 1.0, shape: no_look(key), wearer: "raider", body: None, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None });
     }
     // The crew who were hurt in an attack, sitting where they were taken (engine/attack_jobs.rs). There
     // is no server to move them: each has been in the seat a long while.
@@ -1798,7 +1807,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
             let key = FigureKey::Crew(who);
             let c = CrowdFigure { motion: CrowdMotion::Turn { at: placed.origin, rate: 0.0 }, phase: 0.0, born: clock - 1000.0, look: None, crouch: false, act: Some(CrowdAct { placed, hold_s: None }) };
             let (feet, facing) = crowd_place(&c, clock);
-            let mut p = Person { key, feet, facing, height: 1.0, shape: no_look(key), wearer: "crew", body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None };
+            let mut p = Person { key, feet, facing, height: 1.0, shape: no_look(key), wearer: "crew", body: None, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None };
             p.act = crowd_act_in(state, lib, &c, clock, &mut p);
             out.push(p);
         }
@@ -3123,7 +3132,13 @@ pub(crate) fn draw_people(
                                 Some(at) if region.finish == "skin" || scalp || bare(lib, region, p, under, c) => skin_material(&mut rt.garment_materials, renderer, &look.garments[at.0].def, at, own),
                                 _ => {
                                     let finish = region_finish(renderer, lib, region, p, under, c);
-                                    tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
+                                    if renderer.surface_finishes.is_eye(finish.0) {
+                                        let iris = super::eyes::iris_of(p.iris.unwrap_or_else(|| figure_seed(p.key)));
+                                        let own = crate::renderer::surface_finishes::Own { colour: finish.1, iris, lids: o.mesh.lids.map(|l| l.rows()).unwrap_or_default() };
+                                        rt.eyes.material(renderer, p.key, rt.clock, r, (c, region.roughness), finish.0, own)
+                                    } else {
+                                        tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
+                                    }
                                 }
                             }
                         }

@@ -17,7 +17,16 @@ use humanity_core::embedded_data::load_data_or_embedded;
 pub const FILE: &str = "materials/surface_finishes.ron";
 
 /// What the shader is given: `material.finish`. All zero is no finish.
-pub type Packed = [[f32; 4]; 5];
+pub type Packed = [[f32; 4]; 7];
+
+/// What is somebody's own in a finish: their colour there (a skin's, an iris's), and for an eye which iris it is and
+/// where the opening between the lids lies on the ball (`humanity_animation::eyes::Lids::rows`; zero = not known).
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Own {
+    pub colour: [f32; 3],
+    pub iris: u16,
+    pub lids: [[f32; 4]; 2],
+}
 
 type Rgb = (f32, f32, f32);
 
@@ -56,16 +65,17 @@ fn under_the_shine(read: [f32; 3], shine: f32) -> [f32; 3] {
 }
 
 impl Finish {
-    fn pack(&self, colour: [f32; 3]) -> Packed {
+    fn pack(&self, own: &Own) -> Packed {
         const NONE: [f32; 4] = [0.0; 4];
+        let colour = own.colour;
         match *self {
             Self::Skin { scatters: s, absorbs: a, reflects, oil, oil_roughness } => {
                 let d = |s, a, c| spread_m(s, a, c);
                 let far = [d(s.0, a.0, colour[0]), d(s.1, a.1, colour[1]), d(s.2, a.2, colour[2]), oil];
-                [[1.0, 0.0, 0.0, 0.0], far, [oil_roughness, reflects, 0.0, 0.0], NONE, NONE]
+                [[1.0, 0.0, 0.0, 0.0], far, [oil_roughness, reflects, 0.0, 0.0], NONE, NONE, NONE, NONE]
             }
-            Self::Cloth { shine, own, rough } => [[2.0, 0.0, 0.0, 0.0], NONE, [shine, own, rough, 0.0], NONE, NONE],
-            Self::Coat { clear, roughness, reflects } => [[3.0, clear, roughness, reflects], NONE, NONE, NONE, NONE],
+            Self::Cloth { shine, own: by_tone, rough } => [[2.0, 0.0, 0.0, 0.0], NONE, [shine, by_tone, rough, 0.0], NONE, NONE, NONE, NONE],
+            Self::Coat { clear, roughness, reflects } => [[3.0, clear, roughness, reflects], NONE, NONE, NONE, NONE, NONE, NONE],
             Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
                 // What the wet front of it throws back, from how much it bends light.
                 let back = ((bends - 1.0) / (bends + 1.0)).powi(2);
@@ -75,7 +85,9 @@ impl Finish {
                     [far.x, far.y, far.z, pupil.0],
                     [ball, iris, cornea, bends],
                     [white.0, white.1, white.2, pupil.1],
-                    [colour[0], colour[1], colour[2], 0.0],
+                    [colour[0], colour[1], colour[2], f32::from(own.iris)],
+                    own.lids[0],
+                    own.lids[1],
                 ]
             }
         }
@@ -132,7 +144,7 @@ impl Finishes {
 pub struct FinishTable {
     rows: Finishes,
     names: Vec<String>,
-    given: BTreeMap<usize, (u16, [f32; 3])>,
+    given: BTreeMap<usize, (u16, Own)>,
     shown: bool,
     /// The showcase pin `surface_finishes`: on or off whatever Settings says.
     pub pin: Option<bool>,
@@ -177,8 +189,8 @@ impl FinishTable {
     }
 
     fn packed(&self, idx: usize) -> Packed {
-        let Some(&(number, colour)) = self.given.get(&idx).filter(|_| self.shown) else { return Packed::default() };
-        self.row(number).map(|f| f.pack(colour)).unwrap_or_default()
+        let Some((number, own)) = self.given.get(&idx).filter(|_| self.shown) else { return Packed::default() };
+        self.row(*number).map(|f| f.pack(own)).unwrap_or_default()
     }
 }
 
@@ -186,8 +198,13 @@ impl Renderer {
     /// Give material `idx` a finish ([`FinishTable::number`]). `colour` is the person's own there: a skin's
     /// colour, an eye's iris.
     pub fn set_finish(&mut self, idx: usize, finish: u16, colour: [f32; 3]) {
+        self.set_finish_of(idx, finish, Own { colour, ..Own::default() });
+    }
+
+    /// The same with everything of the person's own there, which an eye has more of.
+    pub fn set_finish_of(&mut self, idx: usize, finish: u16, own: Own) {
         if finish > 0 {
-            self.surface_finishes.given.insert(idx, (finish, colour));
+            self.surface_finishes.given.insert(idx, (finish, own));
         } else {
             self.surface_finishes.given.remove(&idx);
         }

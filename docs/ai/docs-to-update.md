@@ -888,6 +888,10 @@ smallest first, keeps each reviewable.
 
 ## Coming (still on a branch: leave these docs alone)
 
+- **People up close** (`claude/hair-light`, `claude/eyes`): hair shines by every lamp and in the shade, waves and ringlets
+  are round, and everybody has an iris of their own. When they land: the player guide of the character page
+  (eyes, hair) and `docs/FEATURES.md`.
+
 - **Bug fixes**: each fix adds its own entry when it lands.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one
   page opening it straight from its corner, and the title menu drawn as the four corners for

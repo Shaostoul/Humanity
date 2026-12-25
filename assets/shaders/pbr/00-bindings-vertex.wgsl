@@ -160,7 +160,7 @@ struct MaterialUniforms {
     params2: vec4<f32>,
     // How it takes light past its colour and gloss: skin, cloth, a clear coat, an eye (renderer/surface_finishes.rs
     // `Packed`, read by 88-surface-finishes.wgsl alone). finish[0].x says which; 0 = none.
-    finish: array<vec4<f32>, 5>,
+    finish: array<vec4<f32>, 7>,
     // How raised it is (renderer/surface_relief.rs, 89-surface-relief.wgsl), metres: a joint's depth, an edge's
     // width, how unevenly the plates lie, the grain's height.
     relief: vec4<f32>,
