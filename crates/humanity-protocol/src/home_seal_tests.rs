@@ -28,6 +28,7 @@ fn sealed_by(ada: &Person, people: &[KyberKeypair], home: &Home, copy: &[u8]) ->
 }
 
 /// Each of the people it is for opens it, and nobody else; what the server keeps has nothing of the copy or of whose home it is in it.
+/// Seen red 2026-12-25 with a key that is not random: "assertion `left != right` failed: the same key twice".
 #[test]
 fn each_friend_opens_it_and_nobody_else() {
     let (ada, people) = (person(1), friends(3));
@@ -51,6 +52,7 @@ fn each_friend_opens_it_and_nobody_else() {
 
 /// A parcel is of one home of one person: shown as another's, on another plot, or on another server that has a plot of that name, it does
 /// not open.
+/// Seen red 2026-12-25 with the signature read and not asked for: "right: Err('its person did not sign it')".
 #[test]
 fn it_is_that_home_and_no_other() {
     let (ada, bo, people) = (person(1), person(2), friends(1));
@@ -70,6 +72,7 @@ fn it_is_that_home_and_no_other() {
 }
 
 /// Changed anywhere, or cut short anywhere, it does not open, and nothing panics.
+/// Seen red 2026-12-25 with what comes before the seal left out of it: "byte 10 changed".
 #[test]
 fn a_changed_or_shortened_parcel_does_not_open() {
     let (ada, people) = (person(1), friends(1));
@@ -89,6 +92,7 @@ fn a_changed_or_shortened_parcel_does_not_open() {
 
 /// ONE BAD CARD SPOILS NOTHING FOR THE OTHERS: somebody whose card has bytes of the right length that are no key gets no place, and
 /// everybody else opens it as before.
+/// Seen red 2026-12-25 with one bad card stopping the rest: "sealed to the two: 'encapsulate: invalid public key: invalid Kyber768 key'".
 #[test]
 fn a_card_with_no_key_on_it_keeps_nobody_else_out() {
     let (ada, people) = (person(1), friends(2));
@@ -121,6 +125,7 @@ fn what_has_not_its_shape_is_told_apart() {
 }
 
 /// How many people it is for is told only as up to so many.
+/// Seen red 2026-12-25 with as many places as people: "left: (7908, 9044), right: (7908, 12452)".
 #[test]
 fn the_number_of_people_is_told_only_roughly() {
     let ada = person(1);

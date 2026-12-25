@@ -60,6 +60,7 @@ fn relay(tag: &str) -> (tokio::runtime::Runtime, Arc<RelayState>, Arc<ManualCloc
 /// to does not, even with the server's help, nor does the friend take it for another person's. Sealed anew each time, it goes again only
 /// when the home or those who may come in are others, or an hour later; once nobody is left the server has none; and once it is open to
 /// everybody it goes at once and as it is.
+/// Seen red 2026-12-25 with the friends' keys left out of what counts as a change: "one more may come in".
 #[test]
 fn a_home_open_to_friends_goes_sealed_to_them() {
     let (rt, relay, clock, to) = relay("open_rooms_sealed");
@@ -119,6 +120,7 @@ fn a_home_open_to_friends_goes_sealed_to_them() {
 
 /// A HOME IS SENT WHEN IT IS NOT WHAT WENT LAST: at once when it opens, looked at once a minute and sent again only once it
 /// changed; one the server does not take is tried again; and after the door was shut it goes again, for the server let go of it.
+/// Seen red 2026-12-25 with ten hours between two sendings: "sent again within the hour".
 #[test]
 fn my_open_home_goes_to_the_server_when_it_changed() {
     let (rt, relay, clock, to) = relay("open_rooms");

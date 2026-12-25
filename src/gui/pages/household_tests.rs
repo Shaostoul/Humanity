@@ -520,6 +520,7 @@ fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
 /// WHICH ROOMS VISITORS FIND CLOSED (rung 3): before I open my home to everybody, and while it is open, to them or to friends, the card
 /// says what the server keeps of it and has a tick for each room that can be closed, the same list as in the home showcase. With another
 /// home standing in the world it has none, and with a home that is shut it says nothing of it.
+/// Seen red 2026-12-25 with the ticks only for a home open to everybody: "open to friends: ['Rooms visitors find closed:', ...".
 #[test]
 fn an_open_home_has_its_closed_rooms_ticked_on_the_card() {
     crate::config::keep_saves_off_disk();

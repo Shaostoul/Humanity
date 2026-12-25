@@ -156,6 +156,7 @@ fn a_permit_taken_back_stops_though_nobody_asks() {
 
 /// EVERYTHING THAT LETS SOMEBODY IN IS READ AGAIN AT ONCE: Bo has a pass of Ann's and a permit for her home and she takes both back, so his
 /// next step in finds the gate shut, not the one after it.
+/// Seen red 2026-12-25 with one of the two a step: "assertion failed: !step(&mut world)".
 #[test]
 fn a_pass_and_a_permit_taken_back_stop_at_one_step() {
     let db = Storage::open_temp("home_doors_two");

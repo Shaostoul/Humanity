@@ -80,6 +80,7 @@ mod tests {
     /// MY HOME LEAVES THIS COMPUTER ONLY AS FAR AS I OPENED IT HERE, whatever a server says, and only while it is the one standing here;
     /// looking round a copy of somebody's home, that is not sent as mine. (Whom it goes to: household_tests.rs
     /// `my_rooms_are_sealed_to_those_who_may_come_in`.)
+    /// Seen red 2026-12-25 with the server's word taken for it: "I chose Nobody, the server says Friends".
     #[test]
     fn a_home_goes_only_as_far_as_i_opened_it() {
         crate::config::keep_saves_off_disk();

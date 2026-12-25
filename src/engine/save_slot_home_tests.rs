@@ -278,6 +278,7 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
 
 /// OTHERS MAY COME IN THAN BEFORE, SAYS THE SERVER, and it has let go of the copy of my home that it showed them: the next one goes at
 /// once, though two answers come in one frame and the second says what was so before the first.
+/// Seen red 2026-12-25 with the new choice passed over: "looked at again at once".
 #[test]
 fn another_choice_of_who_may_come_in_sends_my_rooms_again() {
     use humanity_core::build_permission::HomeGuests;

@@ -82,6 +82,7 @@ fn home(name: &str, chairs: usize) -> HomeCopy {
 
 /// ONLY A HOME OPEN TO EVERYBODY IS SHOWN. Hers is while its door is, to anybody signed in and with no name of a person's in
 /// it, changed when she changed it; and the database holds nothing of it from the moment the door shuts, or the home is let go.
+/// Seen red 2026-12-25 with its person's name for it left on: "left: ('Ann's place', 1), right: ('', 1)".
 #[tokio::test]
 async fn an_open_home_is_shown_and_a_shut_one_is_gone() {
     let r = Relay::new("open").await;
@@ -133,6 +134,7 @@ fn sealed(copy: usize) -> Vec<u8> {
 
 /// A HOME THAT IS NOT OPEN TO EVERYBODY IS KEPT ONLY SEALED, and handed only to somebody in the shared world whom its gate lets in: not to
 /// somebody who is signed in and no more, nor to anybody else there, who hear what they would of a home with nothing to show.
+/// Seen red 2026-12-25 with the gate not asked: "signed in, and not in the world".
 #[tokio::test]
 async fn a_sealed_home_goes_only_to_whom_its_gate_lets_in() {
     let r = Relay::new("sealed").await;
@@ -179,6 +181,7 @@ async fn a_sealed_home_goes_only_to_whom_its_gate_lets_in() {
 }
 
 /// WHOEVER WAS ONLY LET IN AFTER A KNOCK HEARS NOTHING of a sealed home, not even that there is one.
+/// Seen red 2026-12-25 with a knock counted as an invitation: "right: Err(404)".
 #[tokio::test]
 async fn a_knock_opens_the_gate_and_shows_no_rooms() {
     let r = Relay::new("knocked").await;
@@ -202,6 +205,7 @@ async fn a_knock_opens_the_gate_and_shows_no_rooms() {
 
 /// WHAT COMES IS NOT TRUSTED: nobody without a session is answered, nothing that is no home is kept, what would unpack to more
 /// than a home may be is refused, and nobody sends twice in a moment.
+/// Seen red 2026-12-25 with no limit on its size: "left: 400, right: 413".
 #[tokio::test]
 async fn what_is_no_home_is_refused() {
     let r = Relay::new("refused").await;
@@ -224,6 +228,7 @@ async fn what_is_no_home_is_refused() {
 }
 
 /// A furnished home goes over well inside the limit.
+/// Seen red 2026-12-25 with nothing packed: "59575 bytes pack to 59591".
 #[test]
 fn a_home_packs_to_a_tenth() {
     let copy = home("", 400);

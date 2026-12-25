@@ -727,6 +727,7 @@ mod tests {
     /// that stands there (flax, hundreds of them, with as many as `plot_visual_cap` says; peas, carrots and radishes, which stand close,
     /// with as many as `plot_vertex_budget` allows, two in five of them or more), within that budget. Every one of them stands on the
     /// bed's top. A far garden's costs less than half. A tower holds one a cup, and full of ripe ones costs at most two plots.
+    /// Seen red 2026-12-25 with the corners of a plant not counted: "potato: a tower of 50 is 169500 corners".
     #[test]
     fn the_beds_crops_are_drawn_one_by_one() {
         let root = std::path::Path::new(env!("HUMANITY_REPO_ROOT"));

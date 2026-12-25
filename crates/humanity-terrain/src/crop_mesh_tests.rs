@@ -25,6 +25,7 @@ fn organ(b: &PlantMeshBuilder, i: u32) -> u32 {
 /// EVERY CROP CAN BE DRAWN AT EVERY AGE: sick or well, whole or plain, its corners are there, of finite places and of
 /// length-one normals; a face's three corners are of one colour (the packed colour is a whole number, and one between
 /// two others is none of them); and a face is lit from the side it is seen from.
+/// Seen red 2026-12-25 with the two sides of a leaf changed over: "faces are lit from behind: arugula at 0.05, wilted 0, whole true: 240 of 300 ...".
 #[test]
 fn every_crop_is_drawn_at_every_age() {
     let mut behind = Vec::new();
@@ -62,6 +63,7 @@ fn every_crop_is_drawn_at_every_age() {
 /// came out of the bed's side. Full grown, each is between a hand and a little over a person high and no wider than its vines reach;
 /// nothing goes further than 5 cm into the soil; and what lies on the ground lies on the soil it has, also where its foot is near the
 /// edge.
+/// Seen red 2026-12-25 with vines let over the edge: "cucumber, seed 0: 0.097647265 m off its soil".
 #[test]
 fn a_crop_is_as_large_as_the_plant_and_stays_in_its_bed() {
     for (id, look) in shipped() {
@@ -100,6 +102,7 @@ fn a_crop_is_as_large_as_the_plant_and_stays_in_its_bed() {
 
 /// IT GROWS: older, a crop is taller and has more of everything; its fruit shows only once it bears and turns from green to ripe; and a
 /// dead one hangs lower than it stood and is browner.
+/// Seen red 2026-12-25 with fruit that stays green: "green, then red: 0.6732238 and 1.9924124".
 #[test]
 fn a_crop_grows_bears_and_wilts() {
     let tall = |b: &PlantMeshBuilder| b.vertices.iter().map(|v| v.position[1]).fold(0.0, f32::max);
@@ -138,6 +141,7 @@ fn a_crop_grows_bears_and_wilts() {
 }
 
 /// NO TWO ARE ALIKE, AND ONE STAYS THE SAME: the same seed gives the same plant to the last bit; another gives another.
+/// Seen red 2026-12-25 with one seed for all: "assertion `left != right` failed: arugula".
 #[test]
 fn the_same_seed_gives_the_same_crop() {
     let places = |look: &CropLook, seed: u64| built(look, HEALTHY, seed).vertices.iter().map(|v| v.position).collect::<Vec<_>>();
@@ -148,6 +152,7 @@ fn the_same_seed_gives_the_same_crop() {
 }
 
 /// FARTHER OFF IT COSTS LESS: built plain, a crop has at most two thirds of its corners, and stands as tall as it does.
+/// Seen red 2026-12-25 with every leaf kept: "bean: 1599 corners plain, 2127 whole".
 #[test]
 fn a_plain_crop_costs_less() {
     for (id, look) in shipped() {

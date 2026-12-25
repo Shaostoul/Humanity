@@ -1728,6 +1728,7 @@ mod storey_tests {
     /// THE STAIR IN SOMEBODY ELSE'S HOME IS CLIMBED: a tower house, two storeys, shown on a neighbour's plot, in an even row and in an odd
     /// one, where it stands turned half round. Its upstairs is a floor to stand on, its stair a tread to step up to, and its
     /// ground floor's ceiling stops a jump; with the home shown no more there is no such floor.
+    /// Seen red 2026-12-25 with its rooms unknown to the feet: "r0-32-0: the floor upstairs, left: Some(0.0), right: Some(3.0)".
     #[test]
     fn the_stairs_of_a_shown_home_are_climbed() {
         use humanity_ship::ship_structure::HomeDesign;

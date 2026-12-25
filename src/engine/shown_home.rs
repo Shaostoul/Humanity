@@ -467,6 +467,7 @@ mod tests {
     /// grows in where the copy stands on somebody's plot, by an id that no machine of the visitor's own has, though they live in the same kind of home; a plant whose machine
     /// did not come along, as the mushrooms under the deck or one in a closed room do not, is left out; and one sown by its tower's
     /// design is in a tower of it.
+    /// Seen red 2026-12-25 with their beds under the names of your own: "cool_bed_0 may be a machine of the visitor's".
     #[test]
     fn a_shown_home_s_plants_stand_in_its_machines() {
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");

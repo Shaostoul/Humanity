@@ -264,6 +264,7 @@ fn the_cut_away_toggled_again_and_again_keeps_the_shells_slots() {
 
 /// THE DOORS INSIDE A HOME SHOWN COME AND GO, AND NO OTHER DOOR NOTICES (engine/shown_home.rs): one that stands open stays so when a
 /// visitor comes to an open home and when they leave it, and so does one inside it while they walk about in it.
+/// Seen red 2026-12-25 with the last home's doors kept: "left: (232, 1.0), right: (213, 1.0)".
 #[test]
 fn the_doors_inside_a_shown_home_come_and_go() {
     use humanity_ship::door_panels::ship_panel_placements;

@@ -1888,6 +1888,7 @@ fn a_home_open_to_everybody_opens_when_i_am_near_it() {
 
 /// TWO OPEN HOMES ACROSS ONE STREET (BUG-NEW-24): whichever gate I come to is the open one, though I come from the other's; and along the
 /// middle of the street neither takes over from the other.
+/// Seen red 2026-12-25 with a home kept 8 m past where you left it: "second 2, 0 of the way to hers".
 #[test]
 fn the_open_home_across_the_street_opens_as_i_come_to_its_gate() {
     let mut g = Game::at("r0-30-0");

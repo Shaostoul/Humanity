@@ -134,6 +134,7 @@ mod tests {
 
     /// A VISITOR SEES EACH PIECE WHERE ITS OWNER HAS IT, on a plot of an even row and on one of an odd row, where the home stands
     /// turned half round: the owner's own game, with the home on its plot, and the visitor's, with their own home elsewhere.
+    /// Seen red 2026-12-25 with a turned plot not turned: "r0-33-0, its lower deck built".
     #[test]
     fn a_shown_home_s_furniture_stands_where_its_owner_has_it() {
         let ship_at = |plot: &str| ShipStructure::load_and_assemble_shipped(&data(), Some(plot)).expect("the shipped ship assembles");
@@ -164,6 +165,7 @@ mod tests {
 
     /// THE HOUSE ITSELF STANDS THERE, in place of the plain one of its kind: its walls to the eye and to a body, and its doors, after every
     /// other door aboard, so that none of those changes its place in the list. Shown no longer, the plain one stands again.
+    /// Seen red 2026-12-25 with the plain house drawn in its place: "r0-32-0: the walls they have, left: 25, right: 24".
     #[test]
     fn a_shown_home_stands_in_place_of_the_plain_one() {
         use crate::door_panels::ship_panel_placements;
@@ -217,6 +219,7 @@ mod tests {
     }
 
     /// A house larger than its plot is not shown, nor one on a plot the ship does not have.
+    /// Seen red 2026-12-25 with its size not asked: "assertion failed: !on(&design, 'r0-32-0')".
     #[test]
     fn a_home_that_does_not_fit_is_not_shown() {
         let ship = ShipStructure::load_and_assemble_shipped(&data(), Some("r0-30-0")).expect("the shipped ship assembles");

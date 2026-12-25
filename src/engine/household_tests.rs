@@ -887,6 +887,7 @@ fn the_cards_rows_say_where_each_permit_stands() {
 /// MY ROOMS ARE SEALED TO THOSE WHO MAY COME IN: while my home is open to friends, to whoever holds a friendship pass or a permit of mine
 /// for it that works, each once; while it is open to nobody, to the holders alone. Never to somebody I blocked, whose permit ran out, was
 /// taken back or is for another plot, or whose key card this app has not checked. Open to everybody it is not sealed at all.
+/// Seen red 2026-12-25 with a blocked person left in: "nor to Cy, by the list alone".
 #[test]
 fn my_rooms_are_sealed_to_those_who_may_come_in() {
     use humanity_core::build_permission::HomeGuests;
