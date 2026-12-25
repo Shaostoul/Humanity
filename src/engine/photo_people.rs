@@ -113,7 +113,7 @@ pub(crate) fn tell_the_panel(state: &mut EngineState) {
     let two = |q: &PhotoPerson| poses.get(&q.pose).is_some_and(|d| d.with.is_some());
     p.full = p.people.iter().map(|q| 1 + usize::from(two(q))).sum::<usize>() >= p.most_people;
     if p.people.iter().any(|q| q.name.is_empty()) {
-        let folk = crate::engine::town_life::told().folk;
+        let folk = humanity_ship::town_life::told().folk;
         for q in p.people.iter_mut().filter(|q| q.name.is_empty()) {
             let two = two(q);
             let name = |who| folk.name(FOLK_SEED, who);
@@ -127,7 +127,7 @@ pub(crate) fn stand(list: &[PhotoPerson], me: (Vec3, Vec3, f32), eye: Vec3, lib:
     let (feet, up, facing) = me;
     let own = body_rotation(up, facing);
     let ground = PersonGround { world, reference: feet.y };
-    let folk = crate::engine::town_life::told().folk;
+    let folk = humanity_ship::town_life::told().folk;
     let mut posing = Posing::default();
     let mut add = |who: u32, crew: bool, def: &PoseDef, left: f32, ahead: f32, over_m: f32, turned_deg: f32| {
         let turned_deg = turned_deg % 360.0;
