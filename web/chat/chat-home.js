@@ -54,7 +54,7 @@
     var cell = /^r(\d+)-(\d+)-(\d+)$/.exec(id);
     if (!cell) return id;
     var row = Number(cell[2]), column = Number(cell[3]);
-    var street = T('ship_zones.street_n', { n: Math.floor(row / 2) + 1 });
+    var street = T('ship_zones.street_n', { n: Math.ceil(row / 2) + 1 });
     return T('maps.find.address', { n: column * 2 + row % 2 + 1, street: street });
   }
 

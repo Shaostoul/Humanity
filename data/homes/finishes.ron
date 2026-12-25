@@ -27,7 +27,10 @@
 // A fence shape's `form` is Hedge (a clipped, leafy body) or DryStone (stones laid without mortar, the
 // wall narrower at its top). It stands on the plot's edges, as tall as the house's design has its fence
 // there. `thick_m` is how thick it is at its foot, 0.2 to 0.7, half on each side of the line you share
-// with a neighbour. A dry-stone wall's `stones` are how it is laid near you, stone by stone: `of` which
+// with a neighbour. A hedge's `leaves` are what you see of it within a few steps: `long_cm` its
+// shortest and longest leaf, `wide` a leaf's width for each unit of its length, `per_m2` how many leaves
+// a square metre has (more of them cost more drawing), and `inside` the look of the dark between them.
+// A dry-stone wall's `stones` are how it is laid near you, stone by stone: `of` which
 // stones (data/homes/stones.ron), `course_cm` how tall its courses are at the foot and at the top,
 // `joint_mm` the gaps between the stones, `through_m` how far apart the long stones are that go right
 // through it, `on_edge_cm` how tall the stones on edge along its top are, and `inside` the look of the dark
@@ -37,7 +40,10 @@
 // degrees and up, which over this house's 5 m is a rise of 1.75 m; a standing-seam steel roof or
 // solar tiles lie on far less. A roof of sedum grows in 6 to 15 cm of light soil and is laid nearly
 // flat. A hedge clipped low is kept about half a metre thick; a dry-stone field wall is 60 to 70 cm
-// at its foot for 1.2 m of height, so 50 for one of 0.9 m. The tints are judgement: lime paints, linseed oil paints and earth colours.
+// at its foot for 1.2 m of height, so 50 for one of 0.9 m. A hornbeam's leaves are 4 to 9 cm long and
+// a little over half as wide; how many a square metre has is judgement, so that seen straight on they
+// hide three quarters of what is behind them. The tints are judgement: lime paints, linseed oil
+// paints and earth colours.
 //
 // A house stands half in the shade of the ring's own frames, and a dark paint on a whole wall reads
 // as black there. So every paint a neighbour's wall or fence is dealt throws back at least as much
@@ -91,7 +97,7 @@
         (id: "barrel", form: Barrel, rise_m: 1.25),
     ],
     fence_shapes: [
-        (id: "hedge", form: Hedge, thick_m: 0.5),
+        (id: "hedge", form: Hedge, thick_m: 0.5, leaves: Some((long_cm: (5.0, 8.0), wide: 0.58, per_m2: 1600, inside: "hedge_inside"))),
         (id: "dry_stone", form: DryStone, thick_m: 0.5, stones: Some((of: "field", course_cm: (16.5, 9.0), joint_mm: 7.0, through_m: 1.1, on_edge_cm: 18.0, inside: "stone_inside"))),
     ],
     houses: [

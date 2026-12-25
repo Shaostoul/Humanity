@@ -11923,3 +11923,14 @@ for the room below. Rooms were wrong the same way at night: at the other end the
 
 **Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
 `85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
+
+## BUG-NEW: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
+  street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
+  stood where it should and faced the other way.
+- **Cause**: `Storage::unpack_pieces` wrote a piece's place back and not its turn. Found while moving house was joined with it.
+- **Fix**: one statement writes both (`src/relay/storage/world_pieces.rs` `stand_at`), and moving house uses the same.
+- **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
+  unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
+  there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").

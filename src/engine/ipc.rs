@@ -2149,6 +2149,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: impostors -> {t} ({:?})", gpu!(state).renderer.plant_impostors.pin);
     }
+    // {"hedge_leaves":"0"}: a hedge close by is its body alone, as before (the red twin, engine/hedges.rs);
+    // "1" lays its leaves again.
+    if let Some(t) = grab("hedge_leaves") {
+        crate::engine::hedges::set_off(t == "0");
+        log::info!("Showcase: hedge_leaves -> {t}");
+    }
     // {"stones":"0"}: a dry-stone wall near you is its core alone (the red twin, engine/stones.rs); "1" lays its
     // stones again. The log says what the last frame drew of them.
     if let Some(t) = grab("stones") {

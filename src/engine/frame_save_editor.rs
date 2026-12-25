@@ -344,6 +344,7 @@ pub(crate) fn run(state: &mut EngineState) {
     }
     crate::engine::own_home::stand_asked_home(state); // the two homes of the Dev mode
     crate::engine::moving_house::poll(state); // the Home page's "Move into this house"
+    crate::engine::home_address::poll(state); // and its "Move house"
     // Undo-history tick (v0.575): checkpoint at the dirty-flag choke point, BEFORE the
     // rebuild blocks below consume the flags. Coalesces a drag into one undo step.
     {

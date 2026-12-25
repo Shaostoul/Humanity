@@ -23,7 +23,7 @@ core, ship and terrain, draws nothing, and the server compiles it too.
 - **Line budgets** (`tests/file_size_ratchet.rs`, in `just lints`; lines now of the budget, closest first): `crates/humanity-systems/src/surface_walk.rs` 462 of 474.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): `native` 9, `test-support` 8.
 - **May use** (the plan): core, ship, terrain. **Uses today** (references in non-test code): core 651, ship 73, terrain 7.
-- **May be used by** (the plan): relay, gui, engine, base, app, big-part. **Used today by:** engine 867, gui 270, relay 43.
+- **May be used by** (the plan): relay, gui, engine, base, app, big-part. **Used today by:** engine 872, gui 271, relay 43.
 - **Wrong-way references:** 0 in code; 0 in test code. `node scripts/check-crate-layers.js` fails on any that appears.
 - **Its lib tests:** 1,188 tests, and this runs exactly them, checked against every test's name:
 
@@ -37,21 +37,21 @@ just test-lib --crate humanity-systems
 |---|---:|---|
 | `inventory::ItemRegistry` | 38 | engine 28, gui 9, relay 1 |
 | `inventory::placed::PlacedItem` | 25 | engine 17, gui 8 |
-| `persistence::live_save::active_home` | 17 | engine 13, gui 4 |
+| `persistence::live_save::active_home` | 18 | engine 14, gui 4 |
 | `construction` | 12 | engine 12 |
 | `inventory::Inventory` | 12 | engine 12 |
+| `persistence::saves_dir` | 12 | engine 7, gui 4, relay 1 |
 | `construction::BlueprintRegistry` | 11 | engine 10, relay 1 |
-| `persistence::saves_dir` | 11 | engine 6, gui 4, relay 1 |
 | `grow_machines::GrowMedium` | 10 | engine 7, gui 3 |
 | `persistence::live_save::active_home_machines_path` | 10 | engine 10 |
+| `persistence::slot_path` | 10 | engine 9, gui 1 |
 | `inventory::TransferOp` | 9 | gui 5, engine 4 |
 | `inventory::containers::Container` | 9 | engine 9 |
 | `livestock::CreatureRegistry` | 9 | engine 7, gui 1, relay 1 |
-| `persistence::slot_path` | 9 | engine 8, gui 1 |
 | `skills::practice` | 9 | engine 9 |
 | `time::GameTime` | 9 | engine 9 |
 
-And 565 more items, 980 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
+And 565 more items, 983 references (`node scripts/crate-cards.js --interface humanity-systems` lists them all).
 <!-- end generated -->
 
 ## Rules

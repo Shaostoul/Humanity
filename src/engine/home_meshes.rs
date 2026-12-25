@@ -118,8 +118,8 @@ pub(crate) struct HomeDraw {
     pub(crate) landing_doors: Vec<bool>,
     /// The thick fences on your own home's edges as last drawn.
     pub(crate) own_fences: Vec<humanity_ship::home_fence::FenceRun>,
-    /// Those and the homes' round you, each stretch of ground once: what a wall's stones are laid along near the
-    /// eye (stones.rs). `surroundings::gather_fences` puts them together.
+    /// Those and the homes' round you, each stretch of ground once: what a wall's stones and a hedge's leaves are
+    /// laid along near the eye (stones.rs, hedges.rs). `surroundings::gather_fences` puts them together.
     pub(crate) fences: Vec<humanity_ship::home_fence::FenceRun>,
     /// Counts every upload of the home's shell and every rebuild of its machines (Maps increment
     /// 3): the plan tiles (engine/map_tiles.rs) look for what an edit touched only when it moves.
@@ -1472,6 +1472,7 @@ pub(crate) fn rebuild_plant_meshes(state: &mut EngineState) {
     // them off, plan again (`plot_gardens::jobs`). `prepare` works out each plot's garden first.
     crate::engine::plot_gardens::prepare(state);
     crate::engine::stones::prepare(state);
+    crate::engine::hedges::prepare(state);
     crate::engine::plot_gardens::planted_gardens_now(state).hash(&mut h);
     crate::engine::plot_gardens::far_gardens(state).hash(&mut h);
     gpu!(state).renderer.room_gi.neighbours_off.hash(&mut h);
@@ -2572,6 +2573,7 @@ pub(crate) fn push_home_plants(state: &EngineState, out: &mut Vec<RenderObject>)
     let cut = &state.home_draw.cut;
     out.extend(plant_draws(&state.plant_objects, cut.clone()));
     crate::engine::plot_gardens::push_draws(state, out);
+    crate::engine::hedges::push_draws(out);
     for &(mesh, material, pos, yaw, scl, _anchor) in &state.decoration_objects {
         if !cut.hides(pos) {
             out.push(RenderObject {

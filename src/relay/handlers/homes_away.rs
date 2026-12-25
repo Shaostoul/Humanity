@@ -150,6 +150,7 @@ fn try_make_room(state: &RelayState, world: &mut GameWorld, key: &str, kind: &st
         // None: they signed in this very moment, so the next one goes.
         if let Some(packed) = db.let_home_go(&ship, &plot, &frame, &holder, kind, days, today() - i64::from(days))? {
             shared_build::forget_frame(state, world, &frame);
+            world.lived_in.read_again();
             // No key beside a plot id: the log would say who lives where (increment 6 plan 3.11).
             tracing::info!("Game: the ship is full, and the holder of plot {plot} has been away more than {days} days: it goes to somebody who asks, {packed} piece(s) packed");
             return Ok(());
