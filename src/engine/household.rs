@@ -847,6 +847,7 @@ pub(crate) fn session_began(gs: &mut GuiState, welcome: &serde_json::Value) {
     hh.welcomed = true;
     hh.verdicts.clear();
     hh.usable.clear();
+    hh.building.clear();
     hh.asked.clear();
     hh.next_check_at = 0.0;
 }
@@ -863,6 +864,7 @@ pub(crate) fn session_ended(gs: &mut GuiState) {
     hh.welcomed = false;
     hh.verdicts.clear();
     hh.usable.clear();
+    hh.building.clear();
     hh.asked.clear();
     hh.next_check_at = 0.0;
 }
@@ -1004,7 +1006,7 @@ fn no_longer_works(gs: &GuiState, key: &hh::PermitKey, why: Why) -> String {
 pub(crate) enum PlotPermit {
     /// No permit held for it.
     None,
-    /// A permit to build that the relay said works this session ([`Household::may_build`](hh::Household)).
+    /// A permit to build that the relay said works this session ([`Household::building`](hh::Household)).
     Usable,
     /// A permit not yet answered for, or one the relay could not judge yet.
     Checking,
@@ -1017,8 +1019,7 @@ pub(crate) enum PlotPermit {
 /// whose home it may walk into, that its permit is only for that; then why the latest-ending one does not
 /// work. Pure.
 pub(crate) fn plot_permit(household: &hh::Household, held: &[HeldPermit], plot: &str, now_s: u64) -> PlotPermit {
-    let open = household.usable.contains(plot);
-    if open && household.may_build(held, plot) {
+    if household.building.contains(plot) {
         return PlotPermit::Usable;
     }
     let mine: Vec<&HeldPermit> = held.iter().filter(|h| h.permit.plot == plot).collect();
@@ -1030,7 +1031,7 @@ pub(crate) fn plot_permit(household: &hh::Household, held: &[HeldPermit], plot: 
     if mine.iter().any(|h| h.permit.expiry > now_s && asking(h) && h.permit.may == PermitMay::Build) {
         return PlotPermit::Checking;
     }
-    if open || mine.iter().any(|h| h.permit.expiry > now_s && asking(h)) {
+    if household.usable.contains(plot) || mine.iter().any(|h| h.permit.expiry > now_s && asking(h)) {
         return PlotPermit::Refused(Why::PermitOnlyToComeIn);
     }
     let latest = mine.iter().max_by_key(|h| h.permit.expiry).copied();

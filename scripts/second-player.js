@@ -75,9 +75,10 @@
 //                                         from the frame's corner, quarter turns
 //   unbuild 12                            game_unbuild: take piece 12 down
 //   permit r0-32-0 did:hum:... 30         mint a household permit for r0-32-0 (it must
-//                                         be our plot) for that person, 30 days,
-//                                         good on this relay only (its own did:hum,
-//                                         from /api/server-info, is in the words)
+//                                         be our plot) for that person, 30 days, to
+//                                         come in and build ("come_in" after the days:
+//                                         to come in alone), good on this relay only
+//                                         (the address this walker opened is in the words)
 //   ... permit {json}                     either of the first two, carrying a permit
 // It sends the pose as the relay's checks want it: the turn exactly as the
 // game's placement makes it (`quarterTurn`, placement.rs `quarter_turn`) and
@@ -98,7 +99,9 @@
 //                                          website builds one (/shared/reach.js,
 //                                          with its pass from /shared/friend-pass.js)
 //   give-permit <key> <plot> <days>        mint a household permit for that
-//                                          person and send it as a sealed note,
+//                                          person, to come in and build (or, with
+//                                          "come_in" after the days, to come in
+//                                          alone), and send it as a sealed note,
 //                                          [[hum:permit:v1]] then its JSON, carrying
 //                                          the pass they gave this walker
 // and logs what arrives, in the patterns this module exports (`makeDms`):
@@ -283,8 +286,9 @@ Lines on its input also build in the shared world (ship homes increment 5):
                     (frame plot:<id> or zone:<id>; x,y,z metres from its corner;
                     turns 0 to 3 quarter turns about the vertical)
   unbuild <piece number>                          take a piece down
-  permit <plot id> <grantee did:hum> <days>       mint a household permit (90 days at most),
-                    good on this relay only: it names the relay's own did:hum
+  permit <plot id> <grantee did:hum> <days> [may]  mint a household permit (90 days at most)
+                    to build there, or with come_in as the last word only to walk in; good on
+                    this relay only: it names the address this walker opened
 and a build or an unbuild may end with "permit <the JSON a permit line logged>".
 What the relay answers is logged, one line each.
 
@@ -295,9 +299,10 @@ And in private messages (ship homes 5b), sealed and signed as the apps do:
   befriend @<name>                  the same, to the member of that display name in the member
                     lists this walker has been sent (one a directory lists or not: a rig's
                     fresh identity is in no directory)
-  give-permit <key> <plot id> <days>  give that member a household permit for this
-                    walker's plot (90 days at most), as a sealed note carrying the pass
-                    they gave this walker
+  give-permit <key> <plot id> <days> [may]  give that member a household permit for this
+                    walker's plot (90 days at most) to build there, or with come_in as the
+                    last word only to walk in, as a sealed note carrying the pass they gave
+                    this walker
 What arrives is logged: a friend pass, a follow, a permit and whether it checks out.
 
 And where it lives on the ship, and a meal (ship homes increment 6):
@@ -1336,8 +1341,10 @@ const MEMBER_KEY_RULE = /^(?:[0-9a-fA-F]{2}){32,4096}$/;
  *  pq_crypto.rs PLOT_PERMIT_MAX_DAYS (the operator, 2026-10-05: no endless permits). */
 const PERMIT_MAX_DAYS = 90;
 /** The permit's signature domain: pq_crypto.rs PLOT_PERMIT_DOMAIN (v2 since ship homes 5b: the
- *  words name a serial, so the giver can take a permit back). */
-const PERMIT_DOMAIN = "hum/permit/v3";
+ *  words name a serial, so the giver can take a permit back; v4: they say what it lets its holder do). */
+const PERMIT_DOMAIN = "hum/permit/v4";
+/** What a permit may let its holder do: pq_crypto.rs PLOT_PERMIT_MAY. */
+const PERMIT_MAY = ["come_in", "build"];
 /** A permit's serial: 16 bytes in lowercase hex (pq_crypto.rs `friend_cert_serial_ok`, the
  *  friendship pass's shape: both are withdrawn through the same list). */
 const PERMIT_SERIAL_RULE = /^[0-9a-f]{32}$/;
@@ -1454,7 +1461,7 @@ function turnOf(q) {
 }
 
 /** A permit as a build or an unbuild carries it: the JSON a `permit` line logged (shared.rs
- *  `Permit`: issuer, aud, plot, grantee, serial, expiry, sig). */
+ *  `Permit`: issuer, aud, plot, grantee, may, serial, expiry, sig). */
 function parsePermitJson(text) {
   let p = null;
   try {
@@ -1467,17 +1474,18 @@ function parsePermitJson(text) {
     typeof p.aud === "string" &&
     typeof p.plot === "string" &&
     typeof p.grantee === "string" &&
+    PERMIT_MAY.includes(p.may) &&
     typeof p.serial === "string" &&
     Number.isInteger(p.expiry) &&
     p.expiry >= 0 &&
     typeof p.sig === "string";
-  if (!ok) throw new Error(`a permit must be the JSON a "permit" line logged: {"issuer", "aud", "plot", "grantee", "serial", "expiry", "sig"}, got ${text}`);
-  return { issuer: p.issuer, aud: p.aud, plot: p.plot, grantee: p.grantee, serial: p.serial, expiry: p.expiry, sig: p.sig };
+  if (!ok) throw new Error(`a permit must be the JSON a "permit" line logged: {"issuer", "aud", "plot", "grantee", "may", "serial", "expiry", "sig"}, got ${text}`);
+  return { issuer: p.issuer, aud: p.aud, plot: p.plot, grantee: p.grantee, may: p.may, serial: p.serial, expiry: p.expiry, sig: p.sig };
 }
 
 /** One line of the walker's input, as a command: { kind: "build", blueprint, frame, local:
  *  [x, y, z], turns, permit }, { kind: "unbuild", pieceId, permit }, { kind: "permit", plot,
- *  grantee, days }, { kind: "befriend", key }, { kind: "give-permit", key, plot, days }, { kind:
+ *  grantee, days, may }, { kind: "befriend", key }, { kind: "give-permit", key, plot, days, may }, { kind:
  *  "home" }, { kind: "choose-home", start }, { kind: "move-home", plot }, { kind: "take-meal" }, { kind: "stop" }, or null for
  *  an empty line. Throws, saying what it wants, for anything else (see the
  *  HELP text). Pure. */
@@ -1514,13 +1522,13 @@ function parseCommand(line) {
     return { kind: "unbuild", pieceId: Number(words[1]), permit };
   }
   if (verb === "permit" && !permit) {
-    const [, plot, grantee, daysText] = words;
+    const [, plot, grantee, daysText, may = "build"] = words;
     const days = Number(daysText);
-    if (words.length !== 4 || !PLOT_ID_RULE.test(plot || "") || !grantee || !Number.isFinite(days)) {
-      throw new Error(`permit wants "permit <plot id> <grantee did:hum> <days>" (the plot's own id, r0-32-0, not plot:r0-32-0), got "${head}"`);
+    if (words.length < 4 || words.length > 5 || !PLOT_ID_RULE.test(plot || "") || !grantee || !Number.isFinite(days) || !PERMIT_MAY.includes(may)) {
+      throw new Error(`permit wants "permit <plot id> <grantee did:hum> <days> [${PERMIT_MAY.join("|")}]" (the plot's own id, r0-32-0, not plot:r0-32-0), got "${head}"`);
     }
     if (!(days > 0 && days <= PERMIT_MAX_DAYS)) throw new Error(`a household permit lasts at most ${PERMIT_MAX_DAYS} days (and more than none), got ${daysText}`);
-    return { kind: "permit", plot, grantee, days };
+    return { kind: "permit", plot, grantee, days, may };
   }
   // Private messages (ship homes 5b): a member is named by their identity key in hex, as the
   // relay's member list names them; it is kept in lowercase, the way every app writes it. Or by
@@ -1533,13 +1541,13 @@ function parseCommand(line) {
     return { kind: "befriend", key: words[1].toLowerCase() };
   }
   if (verb === "give-permit" && !permit) {
-    const [, key, plot, daysText] = words;
+    const [, key, plot, daysText, may = "build"] = words;
     const days = Number(daysText);
-    if (words.length !== 4 || !MEMBER_KEY_RULE.test(key || "") || !PLOT_ID_RULE.test(plot || "") || !Number.isFinite(days)) {
-      throw new Error(`give-permit wants "give-permit <their identity key in hex> <plot id> <days>" (the plot's own id, r0-32-0, not plot:r0-32-0), got "${head.slice(0, 80)}${head.length > 80 ? "..." : ""}"`);
+    if (words.length < 4 || words.length > 5 || !MEMBER_KEY_RULE.test(key || "") || !PLOT_ID_RULE.test(plot || "") || !Number.isFinite(days) || !PERMIT_MAY.includes(may)) {
+      throw new Error(`give-permit wants "give-permit <their identity key in hex> <plot id> <days> [${PERMIT_MAY.join("|")}]" (the plot's own id, r0-32-0, not plot:r0-32-0), got "${head.slice(0, 80)}${head.length > 80 ? "..." : ""}"`);
     }
     if (!(days > 0 && days <= PERMIT_MAX_DAYS)) throw new Error(`a household permit lasts at most ${PERMIT_MAX_DAYS} days (and more than none), got ${daysText}`);
-    return { kind: "give-permit", key: key.toLowerCase(), plot, days };
+    return { kind: "give-permit", key: key.toLowerCase(), plot, days, may };
   }
   // Where it lives, and a meal (ship homes increment 6).
   if (verb === "home" && !permit) {
@@ -1724,25 +1732,28 @@ function makeRequests({ send, log, now = () => performance.now(), setTimer = set
  *  (`audienceOf` of the URL; v3, 2026-11-21: v2 named the server's did:hum, which the server itself
  *  claimed): every server hands out its plots in the ship file's order, so one person often holds
  *  the same plot id on several, and a permit is good on its own server only (Wave 0's 6e0174cd7).
- *  `serial` names the permit, so its giver can take it back (v2, ship homes 5b). */
-function permitPreimage(aud, plot, grantee, serial, expiry) {
-  return `${PERMIT_DOMAIN}\n${aud}\n${plot}\n${grantee}\n${serial}\n${expiry}`;
+ *  `may` is what it lets its holder do (`PERMIT_MAY`; v4), and `serial` names the permit, so its giver can
+ *  take it back (v2, ship homes 5b). */
+function permitPreimage(aud, plot, grantee, may, serial, expiry) {
+  return `${PERMIT_DOMAIN}\n${aud}\n${plot}\n${grantee}\n${may}\n${serial}\n${expiry}`;
 }
 
 /** A household permit `identity` (`deriveIdentity`) signs for `grantee` (their did:hum, `didFor`)
  *  on `plot` (its own id, r0-32-0) of the server this walker opened as `aud` (`audienceOf`) until
- *  `expiry` (Unix seconds), named `serial` (16 random bytes in lowercase hex, fresh when not given):
- *  { issuer, aud, plot, grantee, serial, expiry, sig }, the contract's `Permit` in its field
+ *  `expiry` (Unix seconds) to do `may` (to build, when not said), named `serial` (16 random bytes in
+ *  lowercase hex, fresh when not given):
+ *  { issuer, aud, plot, grantee, may, serial, expiry, sig }, the contract's `Permit` in its field
  *  order, its signature base64. Whether `plot` is the issuer's to give is the relay's question,
  *  and it answers it. */
-function mintPermit(identity, { aud, plot, grantee, expiry, serial = require("crypto").randomBytes(16).toString("hex") }) {
+function mintPermit(identity, { aud, plot, grantee, may = "build", expiry, serial = require("crypto").randomBytes(16).toString("hex") }) {
   const fit = (s) => typeof s === "string" && s.length > 0 && !/[\r\n]/.test(s);
   if (!FRIEND_PASS.passAudienceOk(aud) || !PLOT_ID_RULE.test(String(plot)) || !fit(grantee) || !Number.isSafeInteger(expiry) || expiry < 1) {
     throw new Error(`a permit needs the server's address, a plot id, a grantee and an end date in Unix seconds, got ${JSON.stringify({ aud, plot, grantee, expiry })}`);
   }
+  if (!PERMIT_MAY.includes(may)) throw new Error(`a permit lets its holder ${PERMIT_MAY.join(" or ")}, got ${JSON.stringify(may)}`);
   if (!PERMIT_SERIAL_RULE.test(String(serial))) throw new Error(`a permit's serial is 16 bytes in lowercase hex, got ${JSON.stringify(serial)}`);
-  const sig = identity.sign(new TextEncoder().encode(permitPreimage(aud, plot, grantee, serial, expiry)));
-  return { issuer: identity.publicKeyHex, aud, plot, grantee, serial, expiry, sig: Buffer.from(sig).toString("base64") };
+  const sig = identity.sign(new TextEncoder().encode(permitPreimage(aud, plot, grantee, may, serial, expiry)));
+  return { issuer: identity.publicKeyHex, aud, plot, grantee, may, serial, expiry, sig: Buffer.from(sig).toString("base64") };
 }
 
 /** The relay's own did:hum (its /api/server-info `server_did`, src/relay/api.rs): the walker
@@ -1941,7 +1952,7 @@ function judgePermit(noble, permit, { sender, myDid, nowS }) {
   try {
     const pk = new Uint8Array(Buffer.from(sender, "hex"));
     const sig = new Uint8Array(Buffer.from(permit.sig, "base64"));
-    const words = new TextEncoder().encode(permitPreimage(permit.aud, permit.plot, myDid, permit.serial, permit.expiry));
+    const words = new TextEncoder().encode(permitPreimage(permit.aud, permit.plot, myDid, permit.may, permit.serial, permit.expiry));
     return noble.ml_dsa65.verify(sig, words, pk) ? null : "does_not_check_out";
   } catch {
     return "does_not_check_out";
@@ -2000,7 +2011,7 @@ const DM_PUT_REFUSED_RE = /dm put refused: ref ([0-9a-f]+) \(([a-z_]+)\)/;
  * `newRef` are the clock and the put ids (a test passes its own). Returns:
  *  - received(msg): every relay message; opens a `dm_new` and acts on what it carries, and settles
  *    a put on its `dm_put_ok` or `dm_put_refused`. True when the message was one of those.
- *  - befriend(key) and givePermit(key, plot, days): build, seal and send, as the apps do: the
+ *  - befriend(key) and givePermit(key, plot, days, may): build, seal and send, as the apps do: the
  *    copy for them goes at once with a `ref`, and my own copy (for my other devices) only once the
  *    server took theirs (the apps' rule since 10l). Each throws, sending nothing, with a sentence
  *    saying why it cannot go.
@@ -2139,15 +2150,15 @@ function makeDms({ noble, identity, name, serverDid, audience, kyberOf, send, lo
     return { ref, cert, serial, may, puts };
   }
 
-  /** A household permit for `key` on my plot `plot` of this server, `days` long, as a sealed note
+  /** A household permit for `key` on my plot `plot` of this server to do `may`, `days` long, as a sealed note
    *  ([[hum:permit:v1]] then its JSON), carrying the pass they gave me so it gets past their own
    *  "who can reach me" gate. Without one it still goes, and their server may refuse it. */
-  function givePermit(key, plot, days) {
+  function givePermit(key, plot, days, may = "build") {
     if (key === me) throw new Error("a walker gives itself no permit");
     if (!serverDid) throw new Error("the relay named no did:hum at /api/server-info, so no permit can name the server it is good on");
     const toKyber = sealable(key);
     const expiry = Math.floor(now() / 1000) + Math.round(days * 86400);
-    const permit = mintPermit(identity, { aud: audience, plot, grantee: didFor(noble, key), expiry });
+    const permit = mintPermit(identity, { aud: audience, plot, grantee: didFor(noble, key), may, expiry });
     const friendCert = passFrom(key);
     const ref = newRef();
     const puts = DM.dmPuts(noble, identity, { to: key, toKyberB64: toKyber, text: permitNoteText(permit), ts: now(), friendCert, ref });
@@ -2357,13 +2368,13 @@ async function main() {
       } else if (cmd.kind === "permit") {
         if (!serverDid) throw new Error("the relay named no did:hum at /api/server-info, so no permit can name the server it is good on");
         const expiry = Math.floor(Date.now() / 1000) + Math.round(cmd.days * 86400);
-        log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceFor(opts), plot: cmd.plot, grantee: cmd.grantee, expiry }))}`);
+        log(`permit: ${JSON.stringify(mintPermit(identity, { aud: audienceFor(opts), plot: cmd.plot, grantee: cmd.grantee, may: cmd.may, expiry }))}`);
       } else if (cmd.kind === "befriend") {
         const key = cmd.key || client.named.get(cmd.name.toLowerCase());
         if (!key) throw new Error(`no member named ${cmd.name} in the member list this walker was sent`);
         dms.befriend(key);
       } else if (cmd.kind === "give-permit") {
-        dms.givePermit(cmd.key, cmd.plot, cmd.days);
+        dms.givePermit(cmd.key, cmd.plot, cmd.days, cmd.may);
       } else if (cmd.kind === "home") {
         client.send(homeRequestMessage());
       } else if (cmd.kind === "choose-home") {

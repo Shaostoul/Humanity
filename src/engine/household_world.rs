@@ -12,9 +12,10 @@ use crate::engine::household::{friends, now_s, Standing};
 use crate::gui::GuiState;
 use crate::net::household::{self as hh, GivenPermit, HeldPermit, Verdict};
 use crate::relay::storage::plot_owner_id;
+use humanity_core::build_permission::PermitMay;
 
 /// THE OPEN PLOTS NOW (plan 3.7; [`apply_open`]'s core, pure on its parts). Sets `household.usable`
-/// from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
+/// (and `building`, those of them that may be built on) from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
 /// `ship`), then `walkable` = usable, plus the plot the player stands in or in the corridor of
 /// (`standing`, ship metres; None while not aboard) when it was walkable already, and `lit` = that
 /// plot when walkable. Standing somewhere never opens a plot that was shut, so nobody opens a home
@@ -28,11 +29,12 @@ pub(crate) fn open_for(
     now_s: u64,
 ) -> humanity_ship::ship_structure::OpenPlots {
     // Nothing held: nothing usable, and no set of the ship's plots built every frame for it.
-    household.usable = if held.is_empty() {
-        BTreeSet::new()
+    (household.usable, household.building) = if held.is_empty() {
+        Default::default()
     } else {
         let neighbours: BTreeSet<&str> = ship.neighbour_plots().map(|p| p.id.as_str()).collect();
-        household.usable_plots(held, |p| neighbours.contains(p), now_s)
+        let may = |may: PermitMay| household.usable_plots(held, may, |p| neighbours.contains(p), now_s);
+        (may(PermitMay::ComeIn), may(PermitMay::Build))
     };
     // Where the player stands matters only when something is or was open.
     let here: Option<String> = if household.usable.is_empty() && household.walkable.is_empty() {
@@ -98,7 +100,7 @@ pub(crate) fn probe_json(state: &crate::engine::state::EngineState) -> serde_jso
 /// - `given` and `held`: every permit given and held on this server, `given` with its state as the
 ///   card reads it, `held` with what the relay said this session (`verdict`: works, checking,
 ///   later, refused, or null; `why` for refused);
-/// - `usable`, `walkable`, `lit`, `open_plots` (what the ship has open now) and `open_lights` (how
+/// - `usable`, `building` (those of them that may be built on), `walkable`, `lit`, `open_plots` (what the ship has open now) and `open_lights` (how
 ///   many lights the lit open plot adds);
 /// - `mouths`: each neighbour plot's corridor door mouths, both ends (none where its front walk is a
 ///   path over open ground), with `others_only` (true:
@@ -170,6 +172,7 @@ pub(crate) fn probe_core(gs: &GuiState, doors: &[(humanity_ship::door_panels::Pa
         "given": given,
         "held": held,
         "usable": household.usable,
+        "building": household.building,
         "walkable": household.walkable,
         "lit": household.lit,
         "open_plots": ship.map(|s| s.open.plots.clone()).unwrap_or_default(),

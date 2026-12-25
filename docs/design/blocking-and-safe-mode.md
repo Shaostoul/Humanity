@@ -297,7 +297,7 @@ When you block someone:
 - Their group messages are hidden in groups you share.
 - In the game, their figure and name are not drawn for you.
 - The pass you gave them stops working, so they lose the friend's way to you and any friends-only
-  profile fields. So does a permit to build on your plot.
+  profile fields. So does a permit to walk into your home or to build there.
 - Your own settings decide whether they can still deliver anything at all (section 4.4).
 
 What a block cannot do, said plainly on screen (section 6.5): it cannot stop them seeing your public
@@ -403,8 +403,9 @@ in. The block in your own app does the second.
 
 ### 5.6 Household permits
 
-A permit to build on your plot works the same way since 2026-10-12: it carries a serial
-(`hum/permit/v3\n{audience}\n{plot}\n{grantee}\n{serial}\n{expiry}`), is withdrawn by the same
+A permit to walk into your home, or also to build there (`may`, since 2026-12-25), works the same way since
+2026-10-12: it carries a serial
+(`hum/permit/v4\n{audience}\n{plot}\n{grantee}\n{may}\n{serial}\n{expiry}`), is withdrawn by the same
 message and list, and still has an end date, because lending your plot is a temporary thing. The
 Household card has Take back. **Block takes back every permit the blocked person holds**
 (`take_back_from_blocked` in `src/engine/household.rs`): someone you let build on your plot who then

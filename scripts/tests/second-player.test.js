@@ -524,9 +524,10 @@ test("build and unbuild commands parse", () => {
   assert.deepEqual(sp.parseCommand("unbuild 12"), { kind: "unbuild", pieceId: 12, permit: null });
   assert.deepEqual(sp.parseCommand("stop"), { kind: "stop" });
   assert.equal(sp.parseCommand("   "), null, "an empty line is no command");
-  assert.deepEqual(sp.parseCommand("permit p1 did:hum:4dQe1bVHyiHm1Vh8rWbx2F 30"), { kind: "permit", plot: "p1", grantee: "did:hum:4dQe1bVHyiHm1Vh8rWbx2F", days: 30 });
+  assert.deepEqual(sp.parseCommand("permit p1 did:hum:4dQe1bVHyiHm1Vh8rWbx2F 30"), { kind: "permit", plot: "p1", grantee: "did:hum:4dQe1bVHyiHm1Vh8rWbx2F", days: 30, may: "build" });
+  assert.equal(sp.parseCommand("permit p1 did:hum:4dQe1bVHyiHm1Vh8rWbx2F 30 come_in").may, "come_in", "to walk in and build nothing");
   // A permit rides along as the JSON the walker that minted it logged.
-  const permit = { issuer: "ab12", aud: "relay.example", plot: "p1", grantee: "did:hum:x", serial: "00112233445566778899aabbccddeeff", expiry: 1900000000, sig: "c2ln" };
+  const permit = { issuer: "ab12", aud: "relay.example", plot: "p1", grantee: "did:hum:x", may: "build", serial: "00112233445566778899aabbccddeeff", expiry: 1900000000, sig: "c2ln" };
   assert.deepEqual(sp.parseCommand(`build wood_wall@plot:p1:46,0.2,36,1 permit ${JSON.stringify(permit)}`).permit, permit);
   assert.deepEqual(sp.parseCommand(`unbuild 7 permit ${JSON.stringify(permit)}`), { kind: "unbuild", pieceId: 7, permit });
   for (const [bad, why] of [
@@ -544,6 +545,10 @@ test("build and unbuild commands parse", () => {
     [`unbuild 7 permit ${JSON.stringify({ ...permit, aud: undefined })}`, /permit must be/],
     // Nor one that names no serial (v1, before ship homes 5b).
     [`unbuild 7 permit ${JSON.stringify({ ...permit, serial: undefined })}`, /permit must be/],
+    // Nor one that does not say what it allows, or says something no app knows (v4).
+    [`unbuild 7 permit ${JSON.stringify({ ...permit, may: undefined })}`, /permit must be/],
+    [`unbuild 7 permit ${JSON.stringify({ ...permit, may: "move_in" })}`, /permit must be/],
+    ["permit p1 did:hum:x 30 move_in", /permit wants/],
     ["permit plot:p1 did:hum:x 30", /permit wants/],
     ["permit p1 did:hum:x 91", /at most 90 days/],
     ["dance", /unknown command/],
@@ -673,13 +678,19 @@ test("permitPreimage equals the Rust KAT string", async () => {
   assert.equal(permit.issuer, issuer.publicKeyHex);
   assert.equal(permit.aud, aud);
   assert.match(permit.serial, /^[0-9a-f]{32}$/, "a fresh serial: 16 bytes in lowercase hex");
-  const words = (srv, plot, serial = permit.serial) => new TextEncoder().encode(sp.permitPreimage(srv, plot, permit.grantee, serial, expiry));
+  assert.equal(permit.may, "build", "to build, when nothing else is said");
+  const words = (srv, plot, serial = permit.serial, may = "build") => new TextEncoder().encode(sp.permitPreimage(srv, plot, permit.grantee, may, serial, expiry));
   const pk = new Uint8Array(Buffer.from(issuer.publicKeyHex, "hex"));
   const sig = new Uint8Array(Buffer.from(permit.sig, "base64"));
   assert.ok(noble.ml_dsa65.verify(sig, words(aud, "p1"), pk), "the issuer's signature over the permit's words");
   assert.ok(!noble.ml_dsa65.verify(sig, words(aud, "p2"), pk), "and not over another plot's");
   assert.ok(!noble.ml_dsa65.verify(sig, words("another.example", "p1"), pk), "nor over the same plot on another server");
   assert.ok(!noble.ml_dsa65.verify(sig, words(aud, "p1", "ffeeddccbbaa99887766554433221100"), pk), "nor under another serial");
+  const enter = sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, may: "come_in", expiry, serial: permit.serial });
+  const enterSig = new Uint8Array(Buffer.from(enter.sig, "base64"));
+  assert.ok(noble.ml_dsa65.verify(enterSig, words(aud, "p1", permit.serial, "come_in"), pk), "leave to come in is signed as that");
+  assert.ok(!noble.ml_dsa65.verify(enterSig, words(aud, "p1"), pk), "and never good for building");
+  assert.throws(() => sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, may: "move_in", expiry }), /lets its holder come_in or build/, "no permit for what no app knows");
   const again = sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, expiry });
   assert.notEqual(again.serial, permit.serial, "each permit gets a serial of its own");
   const named = sp.mintPermit(issuer, { aud, plot: "p1", grantee: permit.grantee, expiry, serial: "00112233445566778899aabbccddeeff" });
@@ -991,12 +1002,13 @@ test("befriend and give-permit parse", () => {
   assert.deepEqual(sp.parseCommand(`befriend ${key}`), { kind: "befriend", key });
   assert.deepEqual(sp.parseCommand(`  befriend ${key.toUpperCase()}  `), { kind: "befriend", key }, "kept in lowercase, as every app writes keys");
   assert.deepEqual(sp.parseCommand("befriend @FootprintRig"), { kind: "befriend", name: "FootprintRig" }, "by display name, looked up when it runs");
-  assert.deepEqual(sp.parseCommand(`give-permit ${key} p1 30`), { kind: "give-permit", key, plot: "p1", days: 30 });
-  assert.deepEqual(sp.parseCommand(`give-permit ${key} p12 0.5`), { kind: "give-permit", key, plot: "p12", days: 0.5 });
+  assert.deepEqual(sp.parseCommand(`give-permit ${key} p1 30`), { kind: "give-permit", key, plot: "p1", days: 30, may: "build" });
+  assert.deepEqual(sp.parseCommand(`give-permit ${key} p1 30 come_in`), { kind: "give-permit", key, plot: "p1", days: 30, may: "come_in" });
+  assert.deepEqual(sp.parseCommand(`give-permit ${key} p12 0.5`), { kind: "give-permit", key, plot: "p12", days: 0.5, may: "build" });
   for (const bad of ["befriend", "befriend abc", "befriend @", "befriend @Ann @Bo", `befriend ${key}0`, `befriend ${key} ${key}`, `befriend did:hum:EyQ6f83mX2rGSTAXfKF6AN`, `befriend ${key.slice(0, 62)}`]) {
     assert.throws(() => sp.parseCommand(bad), /befriend wants/, bad.slice(0, 40));
   }
-  for (const bad of [`give-permit ${key} plot:p1 30`, `give-permit ${key} p1`, `give-permit ${key} p1 thirty`, `give-permit p1 30`, `give-permit ${key.slice(1)} p1 30`]) {
+  for (const bad of [`give-permit ${key} p1 30 move_in`, `give-permit ${key} plot:p1 30`, `give-permit ${key} p1`, `give-permit ${key} p1 thirty`, `give-permit p1 30`, `give-permit ${key.slice(1)} p1 30`]) {
     assert.throws(() => sp.parseCommand(bad), /give-permit wants/, bad.slice(0, 40));
   }
   for (const days of ["0", "91", "-3"]) {
@@ -1050,6 +1062,8 @@ test("the walker's permit note is the game's", async (t) => {
     "a server named by a did:hum, not an address": variant((v) => (v.aud = SERVER_DID)),
     "a body over 16,384 bytes": variant((v) => (v.sig = "A".repeat(16400))),
     "no expiry": variant((v) => delete v.expiry),
+    "no word of what it allows": variant((v) => delete v.may),
+    "a word for what it allows that no app knows": variant((v) => (v.may = "move_in")),
   };
   for (const [what, text] of Object.entries(bad)) {
     assert.equal(sp.parsePermitNote(text), null, what);
@@ -1249,6 +1263,7 @@ test("a permit that does not check out is refused, saying why, and never held", 
     ["one that ran out", c.game, { ...good, expiry: c.nowS - 1 }, "ran_out"],
     ["one 92 days long", c.game, { ...good, expiry: c.nowS + 92 * 86400 }, "too_long"],
     ["one whose signature is not its words'", c.game, { ...good, plot: "p3" }, "does_not_check_out"],
+    ["one to come in, made into one to build", c.game, { ...mint(c.game, { may: "come_in" }), may: "build" }, "does_not_check_out"],
   ];
   for (const [what, sender, permit, why] of rows) {
     assert.equal(sp.judgePermit(c.noble, permit, { sender: sender.publicKeyHex, myDid: adaDid, nowS: c.nowS }), why, what);

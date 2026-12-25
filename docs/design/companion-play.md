@@ -285,7 +285,8 @@ each action: the host is the authority acting on its own records, nobody needs t
 later, and an ML-DSA-65 signature is about 3.3 KB, which every press would carry while proving
 nothing the sign-in has not. The one signed thing an action may carry is a household permit, when a
 permit holder acts (rung 13), checked exactly as building checks one
-(`pq_crypto::verify_plot_permit`, given the relay's own facts, never what the permit claims).
+(`pq_crypto::verify_plot_permit`, given the relay's own facts, never what the permit claims; one to
+build, never one that only lets its holder come in).
 
 ### 4.4 How the host checks an action
 

@@ -348,6 +348,8 @@ pub struct Household {
     pub verdicts: BTreeMap<PermitKey, Judged>,
     /// Plots whose homes I may walk into by a permit now: [`Household::usable_plots`].
     pub usable: BTreeSet<String>,
+    /// Those among them I may build on too.
+    pub building: BTreeSet<String>,
     /// Plots I may walk on now (the usable ones, and one I still stand in).
     pub walkable: BTreeSet<String>,
     /// The open plot I stand in, whose lights are on.
@@ -370,22 +372,17 @@ impl Household {
         self.verdicts.get(&PermitKey::of(h)).map(|j| j.verdict)
     }
 
-    /// The plots `held` lets me walk into now, whatever else they allow: each permit whose plot is a plot of this ship
+    /// The plots `held` lets me do `may` on now (a permit to build lets me come in): each permit whose plot is a plot of this ship
     /// (`is_ship_plot`) and not my own, that has not run out at `now_s`, and that the relay said
     /// works this session.
-    pub fn usable_plots(&self, held: &[HeldPermit], is_ship_plot: impl Fn(&str) -> bool, now_s: u64) -> BTreeSet<String> {
+    pub fn usable_plots(&self, held: &[HeldPermit], may: PermitMay, is_ship_plot: impl Fn(&str) -> bool, now_s: u64) -> BTreeSet<String> {
         held.iter()
+            .filter(|h| h.permit.may >= may)
             .filter(|h| self.my_plot.as_deref() != Some(h.permit.plot.as_str()))
             .filter(|h| is_ship_plot(&h.permit.plot) && h.permit.expiry > now_s)
             .filter(|h| self.verdict(h) == Some(Verdict::Works))
             .map(|h| h.permit.plot.clone())
             .collect()
-    }
-
-    /// May I build on `plot` by a permit in `held` that the relay said works this session? One plot has one
-    /// holder, but a permit an earlier holder gave may be held beside theirs, so each is looked at.
-    pub fn may_build(&self, held: &[HeldPermit], plot: &str) -> bool {
-        held.iter().any(|h| h.permit.plot == plot && h.permit.may == PermitMay::Build && self.verdict(h) == Some(Verdict::Works))
     }
 
     /// Where `g` stands as the page shows it: one on its way whose send is no longer in memory

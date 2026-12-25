@@ -54,7 +54,7 @@ fn who(world: &GameWorld, n: u8, ranks: Ranks) -> Asker {
 /// The serial these tests' permits are named by, unless a test names another.
 const SERIAL: &str = "00112233445566778899aabbccddeeff";
 
-/// A household permit the holder with seed `issuer` signs, on this relay, for the player with
+/// A household permit to build that the holder with seed `issuer` signs, on this relay, for the player with
 /// seed `grantee` on `plot`, running out at `expiry`, minted at `minted` (the minting refuses an
 /// end date already past at that time), named [`SERIAL`].
 fn permit(world: &GameWorld, issuer: u8, plot: &str, grantee: u8, expiry: u64, minted: u64) -> Permit {
@@ -63,9 +63,14 @@ fn permit(world: &GameWorld, issuer: u8, plot: &str, grantee: u8, expiry: u64, m
 
 /// [`permit`], named `serial`.
 fn permit_named(_world: &GameWorld, issuer: u8, plot: &str, grantee: u8, serial: &str, expiry: u64, minted: u64) -> Permit {
+    permit_to(PermitMay::Build, issuer, plot, grantee, serial, expiry, minted)
+}
+
+/// [`permit_named`], to do `may`.
+fn permit_to(may: PermitMay, issuer: u8, plot: &str, grantee: u8, serial: &str, expiry: u64, minted: u64) -> Permit {
     let grantee = plot_owner_id(&key(grantee));
-    let sig = build_plot_permit(&[issuer; 32], HERE, plot, &grantee, serial, expiry, minted).expect("minted");
-    Permit { issuer: key(issuer), aud: HERE.into(), plot: plot.into(), grantee, serial: serial.into(), expiry, sig }
+    let sig = build_plot_permit(&[issuer; 32], HERE, plot, &grantee, may.as_str(), serial, expiry, minted).expect("minted");
+    Permit { issuer: key(issuer), aud: HERE.into(), plot: plot.into(), grantee, may, serial: serial.into(), expiry, sig }
 }
 
 /// A piece of `blueprint` in `frame` at `at` (frame metres), built by `owner`, for the book alone.
@@ -135,7 +140,7 @@ fn who_may_build_where() {
     let other_server = {
         let mut p = permit(&world, 1, "r0-32-0", 2, NOW + 30 * DAY, NOW);
         let elsewhere = "elsewhere.example";
-        p.sig = build_plot_permit(&[1; 32], elsewhere, "r0-32-0", &p.grantee, &p.serial, p.expiry, NOW).unwrap();
+        p.sig = build_plot_permit(&[1; 32], elsewhere, "r0-32-0", &p.grantee, p.may.as_str(), &p.serial, p.expiry, NOW).unwrap();
         p.aud = elsewhere.into();
         p
     };
@@ -144,9 +149,10 @@ fn who_may_build_where() {
         let mut p = good.clone();
         p.expiry = NOW + 92 * DAY;
         let issuer = DilithiumKeypair::from_seed(&derive_dilithium_seed(&[1; 32]));
-        p.sig = B64.encode(issuer.sign(plot_permit_preimage(HERE, "r0-32-0", &p.grantee, &p.serial, p.expiry).as_bytes()));
+        p.sig = B64.encode(issuer.sign(plot_permit_preimage(HERE, "r0-32-0", &p.grantee, p.may.as_str(), &p.serial, p.expiry).as_bytes()));
         p
     };
+    let to_come_in = permit_to(PermitMay::ComeIn, 1, "r0-32-0", 2, SERIAL, NOW + 30 * DAY, NOW);
     let not_a_signature = Permit { sig: "bm90LWEtc2ln".into(), ..good.clone() };
     // The street r0-32-0's door opens on (First Street, `zone:street-1`, until the seed ship was
     // deleted on 2026-12-18; each plot has a street of its own on the generated ship).
@@ -156,6 +162,8 @@ fn who_may_build_where() {
         ("Bo on Ann's plot", who(&world, 2, plain), "plot:r0-32-0", None, Some(Why::NotYourPlot)),
         ("Gil the guest on Ann's plot", who(&world, 4, plain), "plot:r0-32-0", None, Some(Why::Guest)),
         ("Bo with Ann's permit", who(&world, 2, plain), "plot:r0-32-0", Some(good.clone()), None),
+        ("Bo, whom Ann lets in and not build", who(&world, 2, plain), "plot:r0-32-0", Some(to_come_in.clone()), Some(Why::PermitOnlyToComeIn)),
+        ("Bo, whom Ann lets in, his permit rewritten to build", who(&world, 2, plain), "plot:r0-32-0", Some(Permit { may: PermitMay::Build, ..to_come_in }), Some(Why::PermitBad)),
         ("Gil with a permit from Ann", who(&world, 4, plain), "plot:r0-32-0", Some(permit(&world, 1, "r0-32-0", 4, NOW + DAY, NOW)), None),
         ("Bo with Ann's r0-32-0 permit on Cy's r0-38-0", who(&world, 2, plain), "plot:r0-38-0", Some(good.clone()), Some(Why::PermitBad)),
         ("Cy with the permit Ann gave Bo", who(&world, 3, plain), "plot:r0-32-0", Some(good.clone()), Some(Why::PermitBad)),
@@ -190,7 +198,7 @@ fn who_may_build_where() {
 /// foundation and a wall Bo put up with her permit; Ray put a wall up in the Commons. Ann takes
 /// down anything on her plot, Bo's wall too; Bo, with his permit, only his own wall (Ann's
 /// foundation is not his piece), and without it nothing; with a permit run out, nothing; Cy, a
-/// visitor, and Gil, a guest, nothing. Ada, an admin, takes down anything anywhere. In the
+/// visitor, and Gil, a guest, nothing; Bo again, once Ann only lets him in, not even his own wall. Ada, an admin, takes down anything anywhere. In the
 /// Commons whoever has the rank takes down any piece, and Ann, without it, none.
 ///
 /// Seen red 2026-10-05 with the builder check removed from `may_remove` (a permit let its holder
@@ -212,12 +220,14 @@ fn who_may_take_down_what() {
     let admin = Ranks { can_edit_ship: true, take_down_any: true };
     let good = permit(&world, 1, "r0-32-0", 2, NOW + 30 * DAY, NOW);
     let run_out = permit(&world, 1, "r0-32-0", 2, NOW - DAY, NOW - 10 * DAY);
+    let to_come_in = permit_to(PermitMay::ComeIn, 1, "r0-32-0", 2, SERIAL, NOW + 30 * DAY, NOW);
     let rows: Vec<(&str, Asker, &StoredPiece, Option<Permit>, Option<Why>)> = vec![
         ("Ann, her own foundation", who(&world, 1, plain), &anns, None, None),
         ("Ann, Bo's wall on her plot", who(&world, 1, plain), &bos, None, None),
         ("Bo with Ann's permit, his own wall", who(&world, 2, plain), &bos, Some(good.clone()), None),
         ("Bo with Ann's permit, Ann's foundation", who(&world, 2, plain), &anns, Some(good.clone()), Some(Why::NotYourPiece)),
         ("Bo without the permit, his own wall", who(&world, 2, plain), &bos, None, Some(Why::NotYourPlot)),
+        ("Bo, whom Ann only lets in now, his own wall", who(&world, 2, plain), &bos, Some(to_come_in), Some(Why::PermitOnlyToComeIn)),
         ("Bo with a permit that has run out, his own wall", who(&world, 2, plain), &bos, Some(run_out), Some(Why::PermitExpired)),
         ("Cy, a visitor, Ann's foundation", who(&world, 3, plain), &anns, None, Some(Why::NotYourPlot)),
         ("Gil, a guest, Ann's foundation", who(&world, 4, plain), &anns, None, Some(Why::NotYourPlot)),
@@ -337,13 +347,13 @@ fn a_permit_check_answers_as_a_build_would() {
         let mut p = good.clone();
         p.expiry = NOW + 92 * DAY;
         let issuer = DilithiumKeypair::from_seed(&derive_dilithium_seed(&[1; 32]));
-        p.sig = B64.encode(issuer.sign(plot_permit_preimage(HERE, "r0-32-0", &p.grantee, &p.serial, p.expiry).as_bytes()));
+        p.sig = B64.encode(issuer.sign(plot_permit_preimage(HERE, "r0-32-0", &p.grantee, p.may.as_str(), &p.serial, p.expiry).as_bytes()));
         p
     };
     let other_server = {
         let mut p = good.clone();
         p.aud = "elsewhere.example".into();
-        p.sig = build_plot_permit(&[1; 32], &p.aud, "r0-32-0", &p.grantee, &p.serial, p.expiry, NOW).unwrap();
+        p.sig = build_plot_permit(&[1; 32], &p.aud, "r0-32-0", &p.grantee, p.may.as_str(), &p.serial, p.expiry, NOW).unwrap();
         p
     };
     let renamed = |plot: &str| Permit { plot: plot.into(), ..good.clone() };
@@ -397,6 +407,14 @@ fn a_permit_check_answers_as_a_build_would() {
         wrong.push(format!("Bo, a permit for p99: {nowhere:?}, expected PermitBad"));
     }
     assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+
+    // One to come in opens the door and builds nothing (who-may-come-in.md, rung 1).
+    let (bo, to_come_in) = (who(&world, 2, plain), permit_to(PermitMay::ComeIn, 1, "r0-32-0", 2, SERIAL, NOW + DAY, NOW));
+    assert!(judge_permit_check(&world.pieces, &db, &ship_id, &bo, &to_come_in, NOW).is_ok(), "a permit to come in works");
+    let mut wall = ask(&world, "plot:r0-32-0", "wood_wall", [10.0, 0.2, 18.0], 0);
+    wall.permit = Some(to_come_in);
+    let built = judge_build(&world, &db, &bo, &wall, 1_000, NOW).map(|_| ()).map_err(|r| r.refusal.why);
+    assert_eq!(built, Err(Some(Why::PermitOnlyToComeIn)), "and builds nothing");
 
     // Not judged this time: ask again, with no why and no words.
     for (what, r) in [
@@ -663,7 +681,7 @@ fn a_permit_is_taken_only_for_this_relays_own_names() {
     let p1 = world.pieces.frames.get("plot:r0-32-0").expect("r0-32-0 is a frame of the ship");
     let made_for = |aud: &str| {
         let mut p = permit(&world, 1, "r0-32-0", 2, NOW + DAY, NOW);
-        p.sig = build_plot_permit(&[1; 32], aud, "r0-32-0", &p.grantee, &p.serial, p.expiry, NOW).unwrap();
+        p.sig = build_plot_permit(&[1; 32], aud, "r0-32-0", &p.grantee, p.may.as_str(), &p.serial, p.expiry, NOW).unwrap();
         p.aud = aud.into();
         p
     };

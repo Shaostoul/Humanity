@@ -1320,6 +1320,7 @@ mod tests {
             aud: "relay.example".into(),
             plot: "r0-32-0".into(),
             grantee: "did:hum:me".into(),
+            may: humanity_core::build_permission::PermitMay::ComeIn,
             serial: "00112233445566778899aabbccddeeff".into(),
             expiry: 1_900_000_000,
             sig: "c2ln".into(),

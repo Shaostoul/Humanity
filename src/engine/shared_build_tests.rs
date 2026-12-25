@@ -1068,10 +1068,10 @@ fn a_rank_given_mid_session_reaches_the_gate() {
     g.hear_json(check(serde_json::json!({}), serde_json::json!({ "can_edit_ship": true, "take_down_any": false })));
     let now = gate_now(&g);
     assert_eq!(now, Gate::Shared("zone:commons".into()), "the check's rank never reached the gate: left: {now:?}");
-    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household.usable), Ok(()), "and F there too");
+    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household), Ok(()), "and F there too");
     g.hear_json(check(serde_json::json!({}), serde_json::json!({ "can_edit_ship": false, "take_down_any": false })));
     assert_eq!(gate_now(&g), rank_words, "taken away: refused again");
-    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household.usable), Err(Why::ShipRank));
+    assert_eq!(take_down_gate(&in_commons, g.gui.build.ship_structure.as_ref(), g.sb.ranks, &g.gui.homes.household), Err(Why::ShipRank));
 }
 
 /// A LIST STILL ARRIVING AT THE CHECK'S SEQ IS LEFT TO ITS PARTS. A list the player asked for goes
@@ -1222,7 +1222,7 @@ fn what_waits_for_another_server_holds_nothing_up_here() {
 use crate::engine::household::{self as household_glue, PlotPermit};
 use crate::engine::household_world::{open_for, set_open};
 use crate::net::household::{HeldPermit, Household, Judged, PermitKey, Verdict};
-use humanity_core::build_permission::Permit;
+use humanity_core::build_permission::{Permit, PermitMay};
 
 const DAY: u64 = 86_400;
 
@@ -1231,7 +1231,7 @@ fn unix_now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
-/// A permit `from` gave this game for `plot`, named `serial`, running out at `expiry` (Unix
+/// A permit to build that `from` gave this game for `plot`, named `serial`, running out at `expiry` (Unix
 /// seconds). The game never checks a held permit's signature itself (it was checked when it
 /// arrived, engine/household.rs `ingest`, and the relay checks it again), so these carry a
 /// stand-in one.
@@ -1241,6 +1241,7 @@ fn held(from: &str, plot: &str, serial: &str, expiry: u64) -> HeldPermit {
         aud: "relay.example".into(),
         plot: plot.into(),
         grantee: "did:hum:ThisGame".into(),
+        may: PermitMay::Build,
         serial: serial.into(),
         expiry,
         sig: "c2ln".into(),
@@ -1470,10 +1471,15 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
         let at = in_plot(homes[n - 1], 10.0, 17.0);
         (at.x, at.z)
     };
-    let permits: Vec<HeldPermit> =
+    let mut permits: Vec<HeldPermit> =
         (2..=7usize).map(|n| held("ada", homes[n - 1], &serial(n as u8), if n == 5 { now - 60 } else { now + 30 * DAY })).collect();
+    // And one to come in, which opens the home and builds nothing.
+    let mut enter = held("ada", "r0-46-0", &serial(8), now + 30 * DAY);
+    enter.permit.may = PermitMay::ComeIn;
+    permits.push(enter);
     let mut hh = Household { my_plot: Some("r0-32-0".into()), ..Default::default() };
     let verdicts = [
+        ("r0-46-0", Verdict::Works),
         ("r0-30-0", Verdict::Works),
         ("r0-38-0", Verdict::Checking),
         ("r0-28-0", Verdict::Later),
@@ -1485,7 +1491,8 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
         let h = permits.iter().find(|h| h.permit.plot == plot).unwrap();
         hh.verdicts.insert(PermitKey::of(h), Judged { verdict: v, at: 0.0 });
     }
-    hh.usable = hh.usable_plots(&permits, |p| p != "r0-32-0", now);
+    let mine = |may: PermitMay| hh.usable_plots(&permits, may, |p| p != "r0-32-0", now);
+    (hh.usable, hh.building) = (mine(PermitMay::ComeIn), mine(PermitMay::Build));
     let why = |w: Why| Gate::Refused(shared::why_words(Action::Build, Reason::NotAllowed, Some(w)));
     let checking = Gate::Refused(household_glue::checking_words().into());
     let rows: Vec<(&str, bool, &ShipStructure, &str, (f32, f32), Gate)> = vec![
@@ -1498,6 +1505,7 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
         ("r0-40-0, ran out", true, &p1, "wood_wall", at_plot(5), why(Why::PermitExpired)),
         ("r0-24-0, not from the holder", true, &p1, "wood_wall", at_plot(6), why(Why::PermitNotFromHolder)),
         ("r0-44-0, taken back", true, &p1, "wood_wall", at_plot(7), why(Why::PermitWithdrawn)),
+        ("r0-46-0, only to come in", true, &p1, "wood_wall", { let at = in_plot("r0-46-0", 10.0, 17.0); (at.x, at.z) }, why(Why::PermitOnlyToComeIn)),
         ("r0-22-0, no permit", true, &p1, "wood_wall", at_plot(8), why(Why::NotYourPlot)),
         ("a guest, a wall on r0-30-0", true, &guest, "wood_wall", at_plot(2), Gate::Shared("plot:r0-30-0".into())),
         ("offline, a wall on r0-30-0", false, &p1, "wood_wall", at_plot(2), Gate::Refused(build_place::off_plot_reason(false).into())),
@@ -1544,17 +1552,19 @@ fn the_gate_opens_a_plot_you_hold_a_working_permit_for() {
 #[test]
 fn take_down_gate_lets_a_permit_holder_take_down_only_their_own() {
     let p1 = ship("r0-32-0");
-    let usable = BTreeSet::from(["r0-30-0".to_string()]);
+    let [open, building] = [vec!["r0-30-0", "r0-46-0"], vec!["r0-30-0"]].map(|p| p.into_iter().map(String::from).collect::<BTreeSet<String>>());
+    let household = Household { usable: open, building, ..Default::default() };
     let kept = |frame: &str, mine: bool| SharedPiece { piece_id: 7, frame: frame.into(), mine };
     let rows: Vec<(&str, SharedPiece, Result<(), Why>)> = vec![
         ("my piece on r0-30-0", kept("plot:r0-30-0", true), Ok(())),
         ("Ada's piece on r0-30-0", kept("plot:r0-30-0", false), Err(Why::NotYourPiece)),
+        ("my piece on r0-46-0, where I am only let in now", kept("plot:r0-46-0", true), Err(Why::PermitOnlyToComeIn)),
         ("my piece on r0-38-0, no permit", kept("plot:r0-38-0", true), Err(Why::NotYourPlot)),
         ("a piece on my own plot", kept("plot:r0-32-0", false), Ok(())),
     ];
     let mut wrong = Vec::new();
     for (what, k, want) in &rows {
-        let got = take_down_gate(k, Some(&p1), Ranks::default(), &usable);
+        let got = take_down_gate(k, Some(&p1), Ranks::default(), &household);
         if got != *want {
             wrong.push(format!("{what}: want {want:?}, got {got:?}"));
         }
