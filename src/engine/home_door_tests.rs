@@ -47,24 +47,29 @@ fn a_knock_i_do_not_want_to_hear_is_not_heard() {
     let now = Instant::now();
     let bo = json!({ "type": KNOCK, "by": "b0b0", "name": "Bo" });
     let at_door = |gs: &GuiState| gs.homes.door.at_mine().map(|(a, _)| (a.key.clone(), a.name.clone()));
-    let mut gs = GuiState::default();
+    // One at a time: a debug build's stack does not hold two of the app's whole state.
+    let mut gs = Box::new(GuiState::default());
     assert!(heard(&mut gs, &bo, now));
     assert_eq!(at_door(&gs), Some(("b0b0".into(), "Bo".into())));
     assert!(!heard(&mut gs, &json!({ "type": KNOCK }), now), "from nobody");
+    gs.homes.door = Default::default();
 
-    let mut off = GuiState::default();
-    off.prefs.settings.hear_knocks = false;
-    let mut protected = GuiState::default();
-    protected.chat.protected.setup.on = true;
-    let mut blocked = GuiState::default();
     let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[66; 32]).expect("a seed"), "me", "knock");
     assert!(list.block("b0b0", 1));
     list.remove_file_for_test();
-    blocked.chat.block_list = Some(list);
-    for (mut gs, why) in [(off, "knocks are off"), (protected, "the protected setup"), (blocked, "I blocked him")] {
+    let mut list = Some(list);
+    let said = |gs: &GuiState| (gs.shell.pending_toasts.len(), gs.shell.pending_notices.len());
+    let before = said(&gs);
+    for why in ["knocks are off", "the protected setup", "I blocked him"] {
+        gs.prefs.settings.hear_knocks = why != "knocks are off";
+        gs.chat.protected.setup.on = why == "the protected setup";
+        gs.chat.block_list = if why == "I blocked him" { list.take() } else { None };
         assert!(!heard(&mut gs, &bo, now) && at_door(&gs).is_none(), "{why}");
-        assert!(gs.shell.pending_toasts.is_empty() && gs.shell.pending_notices.is_empty());
+        assert_eq!(said(&gs), before, "{why}");
     }
+    // With none of them in the way he is heard again.
+    gs.chat.block_list = None;
+    assert!(heard(&mut gs, &bo, now));
 }
 
 /// THE DOOR I KNOCKED AT OPENS for an hour, and no other does, whatever the server says of it.
