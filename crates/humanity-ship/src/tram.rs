@@ -600,7 +600,9 @@ impl ShipStructure {
                     .iter()
                     .map(|s| {
                         let id = platform_id(s);
-                        let z = self.zones.iter().find(|z| z.id == id)?;
+                        // From the end: the platforms are among the last places laid (`ring_plots::of_plan`), past a whole
+                        // ring's streets and parks, and every frame asks this several times (0.3 ms each from the front).
+                        let z = self.zones.iter().rev().find(|z| z.id == id)?;
                         Some(z.origin_vec() + Vec3::new(z.body.width * 0.5, 0.0, -(line.car.width_m * 0.5 + GAP_M)))
                     })
                     .collect();

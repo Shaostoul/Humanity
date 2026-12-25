@@ -165,6 +165,8 @@ pub struct Ways {
     walls: Vec<WallSegment>,
     /// Which walls are where.
     wall_near: Near,
+    /// Which places are where: a whole ring has 27,000, and every home's lift asks for its own (`place_at`).
+    place_near: Near,
     /// How far it is right round the ring's floor (`ShipStructure::round_m`), whose numbers start again half way round.
     pub round_m: Option<f32>,
     footprints: Vec<Footprint>,
@@ -395,7 +397,8 @@ impl Ways {
             by_id.entry(p.id.clone()).or_insert(i);
         }
         let of_place = vec![Vec::new(); places.len()];
-        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), of_place, by_id, walls, wall_near, round_m: ship.round_m(), footprints: footprints.to_vec(), ground };
+        let place_near = Near::of(places.iter().map(|p| [p.min.x, p.min.z, p.max.x, p.max.z]));
+        let mut ways = Ways { meshes, places, nodes: Vec::new(), edges: Vec::new(), of_place, by_id, walls, wall_near, place_near, round_m: ship.round_m(), footprints: footprints.to_vec(), ground };
         // Through every door: a step a metre inside each end, on the floor, and the line between them
         // through the door's two mouths. The line is counted on from the first end, where the far one may be past
         // half way round and stand among its own place's numbers.
@@ -486,7 +489,7 @@ impl Ways {
 
     /// The place `p` stands in (the smallest holding it), if any.
     pub fn place_at(&self, p: Vec3) -> Option<usize> {
-        (0..self.places.len()).filter(|&i| self.places[i].holds(p)).min_by(|&a, &b| self.places[a].area().total_cmp(&self.places[b].area()))
+        self.place_near.around([p.x, p.z, p.x, p.z]).into_iter().filter(|&i| self.places[i].holds(p)).min_by(|&a, &b| self.places[a].area().total_cmp(&self.places[b].area()))
     }
 
     /// Whether feet at `p` stand on a floor of the place they are in, not on a stair, in a lift's moving
