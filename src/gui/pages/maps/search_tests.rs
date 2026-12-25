@@ -295,7 +295,7 @@ fn guide_me_leads_into_the_world_and_one_button_stops_it() {
     let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(1280.0, 900.0));
     let frame = |state: &mut GuiState, events: Vec<egui::Event>| {
         ctx.run_pass(egui::RawInput { screen_rect: Some(screen), events, ..Default::default() }, |ctx| {
-            ctx.root_ui(|ui| draw_panel(ui, &theme, state, screen));
+            ctx.root_ui(|ui| draw_panel(ui, &theme, state, screen, Rect::NOTHING));
         })
     };
     let click = |state: &mut GuiState, words: &str| {
@@ -350,7 +350,7 @@ fn every_line_and_button_of_the_find_box_is_inside_it() {
         let screen = Rect::from_min_size(Pos2::ZERO, Vec2::new(width, 900.0));
         let whole = |state: &mut GuiState, what: &str| {
             let out = ctx.run_pass(egui::RawInput { screen_rect: Some(screen), ..Default::default() }, |ctx| {
-                ctx.root_ui(|ui| draw_panel(ui, &theme, state, screen));
+                ctx.root_ui(|ui| draw_panel(ui, &theme, state, screen, Rect::NOTHING));
             });
             assert_eq!(floating_card::not_whole(&ctx, &out, CARD), Vec::<String>::new(), "{what}, on a map {width} wide");
         };
@@ -509,4 +509,20 @@ fn the_web_ship_plan_finds_are_current() {
         Err(_) => "missing",
     };
     panic!("data/maps/ship_find.json is not the app's finds on the shipped ship ({why}); write it again with HUMANITY_WRITE_SHIP_PLAN=1");
+}
+
+/// The Find panel never stands on the layers' buttons: narrower beside them where they reach far to the
+/// left (the operator's screen with the text at 200%, his numbers), under them where even that is too
+/// narrow (BUG-762).
+///
+/// Seen red 2026-12-25 with the panel placed by the map's width alone: "buttons from 550.5: the panel is at [362.0 243.0], 194 wide".
+#[test]
+fn the_find_box_stands_clear_of_the_layers_buttons() {
+    let canvas = Rect::from_min_size(Pos2::new(354.0, 205.0), Vec2::new(600.0, 467.0));
+    for left in [900.0, 550.5, 480.0] {
+        let bar = Rect::from_min_max(Pos2::new(left, 243.0), Pos2::new(946.0, 265.0));
+        let (at, width) = place(canvas, bar);
+        let clear = at.x + width <= bar.left() || at.y >= bar.bottom();
+        assert!(clear && width >= 180.0, "buttons from {left}: the panel is at {at:?}, {width} wide");
+    }
 }

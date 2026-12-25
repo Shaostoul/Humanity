@@ -755,8 +755,11 @@ pub(crate) fn draw_account_content(ui: &mut egui::Ui, theme: &Theme, state: &mut
             use crate::gui::widgets::Hint;
             let menu = crate::gui::navigation::menu();
             let choices = menu.boot_pages();
-            // A page written into config.json by hand that is not a choice shows its id.
-            let current = choices
+            // A page written into config.json by hand that is not a choice shows its id. A developer's
+            // page chosen before Developer mode was turned off still has its name.
+            let current = menu
+                .whole()
+                .boot_pages()
                 .iter()
                 .find(|b| b.page == state.shell.default_page)
                 .map(|b| humanity_core::i18n::t_dyn(&b.label).to_string())

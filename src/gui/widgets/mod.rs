@@ -2020,7 +2020,7 @@ pub fn section_nav_wrapped(ui: &mut Ui, theme: &Theme, items: &[SectionNavItem],
 /// chat channel switcher, all of them.
 pub fn tab_bar(ui: &mut Ui, theme: &Theme, tabs: &[&str], active: &mut usize) -> bool {
     let mut changed = false;
-    ui.horizontal(|ui| {
+    let mut draw = |ui: &mut Ui| {
         for (i, tab) in tabs.iter().enumerate() {
             let is_active = i == *active;
             if Button::tab(tab, is_active).show(ui, theme) && !is_active {
@@ -2028,7 +2028,14 @@ pub fn tab_bar(ui: &mut Ui, theme: &Theme, tabs: &[&str], active: &mut usize) ->
                 changed = true;
             }
         }
-    });
+    };
+    // In a row of the page's own the tabs are that row's items: a row inside a row starts one line
+    // tall and grows downward, so a second bar beside the first stood 4 points lower (BUG-760).
+    if ui.layout().main_dir() == egui::Direction::LeftToRight {
+        draw(ui);
+    } else {
+        ui.horizontal(draw);
+    }
     changed
 }
 

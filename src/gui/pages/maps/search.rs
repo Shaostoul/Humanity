@@ -15,7 +15,7 @@
 //! and ways written into data/maps/ship_find.json. The way itself, its words and its line on the decks
 //! are in directions.rs.
 
-use egui::{Rect, RichText, Vec2};
+use egui::{Pos2, Rect, RichText, Vec2};
 use glam::{DVec3, Vec3};
 use humanity_core::i18n::t;
 use humanity_ship::finds::{self, Find, FindInputs, MOST_RESULTS};
@@ -31,8 +31,9 @@ use super::directions::{directions, refresh_ways, walk_words};
 use super::ship_view::{INSIDE_PITCH_RAD, INSIDE_VIEW_M};
 use super::MapView;
 
-/// The panel's widest, its top (under the follow row) and the Find box's height, px.
+/// The panel's widest and narrowest, its top (under the follow row) and the Find box's height, px.
 const PANEL_W: f32 = 300.0;
+const PANEL_LEAST_W: f32 = 180.0;
 const PANEL_TOP: f32 = 38.0;
 const BOX_H: f32 = 20.0;
 /// The panel's card (`floating_card::drawn_rect` says where it stands, for the names to keep off it).
@@ -124,12 +125,24 @@ pub fn search(state: &mut GuiState) {
 }
 
 /// THE PANEL: the Find box, then what it found, or the find chosen with its Directions and Clear.
-pub(super) fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, canvas: Rect) {
+pub(super) fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, canvas: Rect, bar: Rect) {
     if !shown(&state.tools.maps) {
         return;
     }
-    let width = PANEL_W.min(canvas.width() * 0.35 - 16.0).max(180.0);
-    floating_card::show(ui, theme, CARD, canvas.min + Vec2::new(8.0, PANEL_TOP), width, |ui| draw_find(ui, theme, state));
+    let (at, width) = place(canvas, bar);
+    floating_card::show(ui, theme, CARD, at, width, |ui| draw_find(ui, theme, state));
+}
+
+/// Where the panel stands and how wide: beside the layers' buttons (`bar`, where they were drawn) as
+/// far as they leave room, under them where that is too narrow to type in (BUG-762).
+pub(super) fn place(canvas: Rect, bar: Rect) -> (Pos2, f32) {
+    let width = PANEL_W.min(canvas.width() * 0.35 - 16.0).max(PANEL_LEAST_W);
+    let beside = bar.left() - canvas.left() - 16.0;
+    if beside >= PANEL_LEAST_W {
+        (canvas.min + Vec2::new(8.0, PANEL_TOP), width.min(beside))
+    } else {
+        (Pos2::new(canvas.left() + 8.0, bar.bottom() + 4.0), width)
+    }
 }
 
 fn draw_find(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
