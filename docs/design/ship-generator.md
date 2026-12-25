@@ -132,18 +132,30 @@ walls, 30.5 m long. They are 13 m tall, `stack.underside_m`, which is still home
 the cross paths.
 
 **The disc at the stern** (master plan 3.22.5, 1.14, 1.16 and 1.18; the order's `tail: Disc`): one
-still disc past the steel ship's last ring, 30 m off it, its rim 55 m past the rings' floor (4,682 m
+still disc past the steel ship's last ring, 30 m off it, 60 m deep, its rim 55 m past the rings' floor (4,755 m
 across), and the bow open. One disc a train since 2026-12-20 (master plan 1.18, question 37, the
 operator: "Also, let's only have one disc. That way one side of the ship is always open with a place
 to see stars or the planet."); a dry disc stood at each end from 2026-12-19 until then. Since 1.16
 no ship of the fleet carries shield water (the operator: "Let's go ahead and get rid of it. Since we
 got rid of the main shields."), so the disc is its steel frame alone (`stern_disc.disc_frame`, 1.5 t
-a square metre: 0.19 m of S690QL drawn as a plate, the size it had for 10 t/m2 of water, kept until
-the disc's own pass), and there is no skirt and no collar: the bow and the 80 m gap between the
-rings are open. The disc is where the yard, the docks, the drive, the jump core, the hub and the
-still homes are to stand (1.18), and none of that is designed in the generator yet, so the frame is
-a plain plate until the disc's own pass (section 9, rung 5). It is no air closure, since each ring's
-own edge walls hold its air. The ship is 5,455 m long without its mast (6,275 with it) and 0.91 Gt: the hull 455 Mt, the floor and
+a square metre: 0.19 m of S690QL were it one plate, the size it had for 10 t/m2 of water), and there is
+no skirt and no collar: the bow and the 80 m gap between the
+rings are open. It is no air closure, since each ring's
+own edge walls hold its air.
+
+*Its back, built 2026-12-24* (`ship_gen/fittings.rs`; the sizes are the fleet study's,
+`docs/reference/research/2026-12-23-mothership-family`): the main hub and its dome, eight piers with 16 berths
+and 16 cranes, eight tanks of water and eight of liquid air, eight main engines, the repair bay, eight rows of
+still homes, eight cooling blades, the thrusters, three dishes, the rails, the hatches, the painted figures and
+the yard's 64 arms. **They are a list in data**, `gen_rules.ron`'s `discs.back`: a form (a box, a drum, a ball, a
+dome, a dish, a track round the disc, a painted figure), its sizes, how many, how far out from the axis or the
+rim, and which way round. A new thing is a new row there, a look in `drums.ron`'s `materials` and a name in
+`en.json`. Budget, stated before it was built: under 20,000 faces, 0.1 ms a frame with the whole disc in view and
+nothing from aboard. Not yet: ships at the berths, lights at night, the cranes at work, the disc standing still
+while the rings turn, and what is inside it (the jump core, the reactors). Not seen in the game yet.
+
+The ship is 5,515 m long without its mast and the cooling blades (6,770 from the tip of one to the tips of the
+others) and 0.91 Gt without what fills the disc's tanks, 12 Mt: the hull 455 Mt, the floor and
 soil 305, the roof 101, the disc's frame 26, the spine 14 and the air 5. Question 39's
 roof, 2 m panes on round bars over deep arches, weighs 1,240 kg a square metre of roof, 1.32 t a
 square metre of floor where the judgement before it was 0.3, and the hull carries what the roof
@@ -153,7 +165,7 @@ panes at 0.79 to 0.84 Gt counting the thicker glass alone (`rib-view.js`); the g
 the bars and the deep arches as well. Every size is a value in `gen_rules.ron`'s `discs`. Raising `water_m` to 3.22.5's
 10 m gives the disc its water back: a water face outward (`disc_water`), a skirt of water 120 m back
 from the disc over the last ring and a 120 m collar over the gap between the rings, both 45 to 55 m
-past the floor; then the ship is 5,465 m long, the disc, skirt and collar 233 Mt and the whole ship
+past the floor; then the ship is 5,525 m long, the disc, skirt and collar 233 Mt and the whole ship
 1.11 Gt. The Compare ships form's "Head" row picks none, a mast or a locomotive, its "Tail" row none
 or the disc.
 
@@ -1038,10 +1050,10 @@ cells across and along, never one size in code. Rung 2 below waits for the third
    uncouple (3.17.5).
    - **Built 2026-12-19:** the hangars under the homes (section 3) and the discs as dry plates.
      **2026-12-20:** one disc a train, at the stern (`tail: Disc`, the paragraph in section 3).
-   - **Still to build: the disc's own design.** A disc carries no water (master plan 1.16, the
-     operator's question 31 finished), but it stays: the yard, the docks, the drive, the jump core,
-     the hub and the still homes stand on it (1.18), and the frame is sized from what it carries
-     then, in place of 1.16's kept 1.5 t/m2. With it, the light mast on the bow end (1.19).
+   - **Built 2026-12-24: what stands on the disc's back** (section 3): the hub, the docks, the drive, the
+     tanks and the rest, a list in data.
+   - **Still to build:** what is inside the disc (the jump core, its three reactors), and its frame sized
+     from what it carries, in place of 1.16's kept 1.5 t/m2.
 
 ## 10. Risks
 

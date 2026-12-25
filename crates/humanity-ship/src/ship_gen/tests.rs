@@ -459,9 +459,9 @@ fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
 /// one still disc past its last ring, 4,755 m across (the floor's radius and 55 m), 30 m off it, and
 /// its bow is open (the operator: "Also, let's only have one disc. That way one side of the ship is
 /// always open with a place to see stars or the planet."). As the rules ship, 1.16's: dry, the disc
-/// its steel frame alone, 1.5 t a square metre (0.19 m of S690QL, the size it had for 10 t/m2 of
-/// water, kept until the disc's own pass), with no skirt and no collar. 5,455 m long without its mast, the
-/// frame 26 Mt, the spine 14, the ship 0.91 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21: the
+/// its steel frame alone, 1.5 t a square metre (0.19 m of S690QL were it one plate, the size it had for 10 t/m2 of
+/// water), 60 m deep since 2026-12-24, with no skirt and no collar. 5,515 m long without its mast and the
+/// cooling blades on its back, the frame 26 Mt, the spine 14, the ship 0.91 Gt (1.18: 0.72, before question 39's roof). Measured 2026-12-21: the
 /// hull 455 Mt, its band's end walls up to the gutters included, the floor and soil 305, the roof
 /// 101 (question 39's 2 m panes on round bars over deep arches, 1,240 kg a square metre of roof),
 /// the air 5. Until question 39 the roof was a judgement of 0.3 t a square metre of floor, 23 Mt,
@@ -472,7 +472,7 @@ fn ship_gen_the_steel_ships_vaults_run_round_the_ring() {
 /// With 3.22.5's 10 m of water (the rules' `discs.water_m`, a value a modder may set) the disc's
 /// water face is its own part and outward, its frame behind it, with a skirt from the disc back over
 /// the last ring and a 120 m collar over the gap between the rings, 2,367 to 2,377 m round the axis:
-/// 5,465 m long with the glass front's bow, the disc, skirt and collar 240 Mt and the ship 1.15 Gt.
+/// 5,525 m long with the glass front's bow, the disc, skirt and collar 240 Mt and the ship 1.15 Gt.
 #[test]
 fn ship_gen_the_steel_ship_ends_in_one_disc() {
     let d = data();
@@ -496,13 +496,20 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     // The first ring begins the ship behind the mast's 825 m, its glass front bowed out 4.71 m: the bow is open.
     assert!((dry.rings[0].x0 - reach).abs() < 1e-9 && dry.extent().0.abs() < 1e-9, "the mast, then the first ring: {} {}", dry.rings[0].x0, dry.extent().0);
     let (a0, a1, ai, ao) = ring_of(&dry, "stern_disc.disc_frame");
-    assert!(ai == 0.0 && (ao - 2377.4).abs() < 1e-9 && (dry.figures.width_m - 4754.8).abs() < 1e-6, "the disc's frame, 2,377 m in radius");
-    assert!((a1 - a0 - 0.191).abs() < 0.001, "the frame: 1.5 t a square metre of steel, {} m", a1 - a0);
-    assert!((a0 - dry.rings[1].x1 - 30.0).abs() < 1e-9 && (a1 - dry.extent().1).abs() < 1e-9, "the disc's frame ends the ship, 30 m past the last ring");
-    assert_eq!(dry.figures.length_without_head_m.round(), 5455.0, "the glass front's bow, the rings, the 30 m gap and the frame");
+    assert!(ai == 0.0 && (ao - 2377.4).abs() < 1e-9, "the disc's frame, 2,377 m in radius");
+    assert!((a1 - a0 - 60.0).abs() < 1e-9, "the disc is 60 m deep, not {} m", a1 - a0);
+    assert!((a0 - dry.rings[1].x1 - 30.0).abs() < 1e-9, "30 m past the last ring");
+    // Behind it only what stands on its back: the cooling blades reach 435 m off the plate. And out past its
+    // rim only the dishes on their masts, 155 m.
+    let blades = d.rules.discs.back.iter().find(|f| f.role == "disc_blade").expect("the cooling blades");
+    assert_eq!(blades.foot_m, 60.0);
+    assert!((dry.extent().1 - a1 - 435.0).abs() < 1e-9, "the blades end the ship: {} m behind the plate", dry.extent().1 - a1);
+    assert!((dry.figures.width_m / 2.0 - (2377.4f64 + 155.0).hypot(35.0)).abs() < 1e-6, "to the tips of the dishes: {} m", dry.figures.width_m);
+    assert_eq!((dry.figures.length_without_head_m - 435.0).round(), 5515.0, "the glass front's bow, the rings, the 30 m gap and the disc");
     assert_eq!(dry.figures.mass.discs_water_t, 0.0);
     assert_eq!((dry.figures.mass.discs_frame_t / 1e6).round(), 27.0, "the frame: {} t", dry.figures.mass.discs_frame_t);
     let m = &dry.figures.mass;
+    assert_eq!(m.discs_back_t, 8.0 * (1_112_500.0 + 400_000.0), "eight tanks of water and eight of liquid air");
     let all = m.hull_t + m.shield_t + m.floor_and_soil_t + m.air_t + m.roof_t + m.discs_water_t + m.discs_frame_t + m.spine_t;
     assert!((all / 1e6 - 906.0).abs() < 4.0, "the ship: {all} t");
 
@@ -518,13 +525,13 @@ fn ship_gen_the_steel_ship_ends_in_one_disc() {
     let (af0, af1, _, afo) = ring("stern_disc.disc_frame");
     let (aw0, aw1, awi, awo) = ring("stern_disc.disc_water");
     assert!((afo - 2377.4).abs() < 1e-9 && (awo - 2377.4).abs() < 1e-9 && awi == 0.0, "the disc 2,377 m in radius");
-    assert!((af0 - r1.x1 - 30.0).abs() < 1e-9 && (aw0 - af1).abs() < 1e-12 && (aw1 - aw0 - 10.0).abs() < 1e-9 && (aw1 - p.extent().1).abs() < 1e-9, "the disc ends the ship, its water outward");
+    assert!((af0 - r1.x1 - 30.0).abs() < 1e-9 && (aw0 - af1).abs() < 1e-12 && (aw1 - aw0 - 10.0).abs() < 1e-9 && (aw1 + 435.0 - p.extent().1).abs() < 1e-9, "the disc's water outward, and what stands on its back past that");
     let (s0, s1, si, so) = ring("stern_disc.skirt");
     assert!((s1 - af0).abs() < 1e-9 && (s1 - s0 - 120.0).abs() < 1e-9 && (si - 2367.4).abs() < 1e-9 && (so - 2377.4).abs() < 1e-9, "the skirt back over the last ring");
     let (c0, c1, ci, co) = ring("collar0.collar");
     assert!(((c0 + c1) / 2.0 - (r0.x1 + r1.x0) / 2.0).abs() < 1e-9 && (c1 - c0 - 120.0).abs() < 1e-9 && (ci, co) == (si, so), "the collar over the gap between the rings");
-    assert!((f.ship_length_m - (p.rings[1].x1 - p.rings[0].x0) - reach - (aw1 - r1.x1)).abs() < 1e-9, "the mast, the rings and the disc: {} m", f.ship_length_m);
-    assert_eq!(f.length_without_head_m.round(), 5465.0, "the disc is no head: it counts in the length");
+    assert!((f.ship_length_m - (p.rings[1].x1 - p.rings[0].x0) - reach - (aw1 + 435.0 - r1.x1)).abs() < 1e-9, "the mast, the rings, the disc and its blades: {} m", f.ship_length_m);
+    assert_eq!((f.length_without_head_m - 435.0).round(), 5525.0, "the disc is no head: it counts in the length");
     let discs = f.mass.discs_water_t + f.mass.discs_frame_t;
     assert_eq!((discs / 1e6).round(), 240.0, "the disc, skirt and collar: {discs} t");
     let all = f.mass.hull_t + f.mass.shield_t + f.mass.floor_and_soil_t + f.mass.air_t + f.mass.roof_t + discs + f.mass.spine_t;

@@ -157,6 +157,18 @@
         // The mast's turning mirror: silvered facets, each turned to its own piece of the film (master
         // plan 1.26). The facets' size is judgement.
         (material: "silver_mirror", pattern: Grid, colour: (246, 244, 240), second: Some((40, 42, 46)), roughness: 0.03, metallic: 1.0, size_m: (10.0, 10.0), line_mm: (50, 50), variation: 0.03),
+        // WHAT STANDS ON THE DISC'S BACK (gen_rules.ron's discs.back, 2026-12-24), its colours the ones ports
+        // and yards on Earth paint theirs: water blue, cranes and rails yellow, marks white, what keeps
+        // people out or lets them in red. The engines' faces are grids of dark cells 10 m across.
+        // Piers and thrusters are a darker steel than the disc's plate, so a pilot sees where they end.
+        (material: "dock_steel", pattern: Plates, colour: (80, 85, 94), second: Some((58, 61, 68)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.2),
+        (material: "tank_blue", pattern: Plates, colour: (58, 104, 152), second: Some((44, 80, 118)), roughness: 0.5, size_m: (12.0, 2.5), line_mm: (12, 12), variation: 0.1),
+        (material: "crane_yellow", pattern: Smooth, colour: (214, 158, 40), roughness: 0.5),
+        (material: "marking_white", pattern: Smooth, colour: (238, 238, 234), roughness: 0.8),
+        (material: "marking_red", pattern: Smooth, colour: (184, 48, 36), roughness: 0.6),
+        (material: "engine_bank", pattern: Grid, colour: (92, 122, 146), second: Some((34, 36, 42)), roughness: 0.4, size_m: (10.0, 10.0), line_mm: (900, 900), variation: 0.15),
+        // The disc's homes, from outside: rows of windows in a pale wall.
+        (material: "window_wall", pattern: Grid, colour: (34, 44, 58), second: Some((226, 218, 198)), roughness: 0.3, size_m: (5.0, 4.0), line_mm: (900, 990), variation: 0.3),
         // Everything else (frames, the hub, the bearing, ribs, rails): painted steel.
         (material: "steel_panel", pattern: Plates, colour: (138, 140, 144), second: Some((100, 102, 106)), roughness: 0.6, size_m: (6.0, 2.0), line_mm: (10, 10), variation: 0.3, joint_mm: 2, round_mm: 2),
 

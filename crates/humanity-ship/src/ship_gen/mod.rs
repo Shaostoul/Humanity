@@ -24,11 +24,13 @@
 //!   search, spin, the hull wall, the air, the shield, spin-up, power, the locomotive).
 //! - `parts.rs`: the parts every ring, hub and head is made of.
 //! - `mast.rs`: the mast on the bow end of a spine: its mirror, its pole and its observatory.
+//! - `fittings.rs`: what stands on the disc's back, a list in data.
 //! - `tests.rs`: the master plan's numbers, pinned.
 
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
+pub mod fittings;
 pub mod mast;
 pub mod sizing;
 mod parts;
@@ -556,6 +558,8 @@ pub struct AirRules {
 pub struct DiscRules {
     pub gap_m: f64,
     pub past_floor_m: f64,
+    /// How deep the disc is, its two plates and the frame and halls between them.
+    pub deep_m: f64,
     pub water_m: f64,
     /// Each disc's frame, tonnes a square metre of its face, in `frame_material`.
     pub frame_t_m2: f64,
@@ -563,6 +567,8 @@ pub struct DiscRules {
     pub skirt_m: f64,
     pub collar_m: f64,
     pub collar_past_floor_m: f64,
+    /// What stands on its back, the side away from the rings.
+    pub back: Vec<fittings::Fitting>,
 }
 
 impl DiscRules {
@@ -575,13 +581,17 @@ impl DiscRules {
         }
     }
 
-    /// Each disc's frame plate: as thick as `frame_t_m2` of `frame` (0 when the material is not in
-    /// the rules' list).
-    pub fn frame_m(&self, frame: Option<&HullMaterial>) -> f64 {
-        match frame {
-            Some(m) if m.density_kg_m3 > 0.0 => self.frame_t_m2.max(0.0) * 1e3 / m.density_kg_m3,
-            _ => 0.0,
+    /// What the things on a disc `disc_r` in radius weigh, tonnes.
+    pub fn back_t(&self, disc_r: f64) -> f64 {
+        self.back.iter().filter(|f| f.shape(0.0, disc_r).is_some()).map(|f| f.each_t * f.count as f64).sum()
+    }
+
+    /// Err when the disc cannot be made.
+    pub fn check(&self) -> Result<(), String> {
+        if !(self.deep_m > 0.0) {
+            return Err(format!("discs.deep_m: {} m", self.deep_m));
         }
+        self.back.iter().try_for_each(fittings::Fitting::check)
     }
 }
 
@@ -646,6 +656,7 @@ impl GenRules {
             return Err(format!("spine: a wall of {} m does not fit in a radius of {} m", spine.wall_m, spine.radius_m));
         }
         rules.mast.check()?;
+        rules.discs.check()?;
         Ok(rules)
     }
 
@@ -847,6 +858,9 @@ pub enum Shape {
     Leaning { x: f64, r_in: f64, r_out: f64, thick_m: f64, film: f64 },
     /// `count` struts `width_m` square lying in such a plate, evenly round from `r_in` to `r_out` out.
     Struts { x: f64, r_in: f64, r_out: f64, count: u64, width_m: f64, thick_m: f64, film: f64 },
+    /// `count` of one thing on the disc's back, whose plate is at `x` (or where they stand off it): their middles
+    /// `out_m` from the axis, evenly round from `turned` of a step past straight down (fittings.rs).
+    Fittings { x: f64, form: fittings::Form, count: u64, out_m: f64, turned: f64, beside_m: f64 },
     /// Part of a ball round `x` on the axis: from `from` to `to` radians round it from dead ahead.
     Ball { x: f64, radius_m: f64, from: f64, to: f64 },
     /// Round bars `width_m` across along the edges of a ball of triangles (`mast::ball_edges`), their
@@ -930,6 +944,19 @@ impl VaultLayout {
 pub fn arch_height(w: f64, span_m: f64, rise_m: f64) -> f64 {
     let rho = sizing::vault_radius(span_m, rise_m);
     (((rho * rho - w * w).max(0.0)).sqrt() - (rho - rise_m)).max(0.0)
+}
+
+/// A role written in a data file, as a part holds it. Each name is kept once for as long as the program runs: there
+/// are only as many as the files name.
+fn role_named(name: &str) -> &'static str {
+    static NAMES: std::sync::Mutex<std::collections::BTreeSet<&'static str>> = std::sync::Mutex::new(std::collections::BTreeSet::new());
+    let mut names = NAMES.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(known) = names.get(name) {
+        return known;
+    }
+    let kept: &'static str = Box::leak(name.to_string().into_boxed_str());
+    names.insert(kept);
+    kept
 }
 
 /// One part of a plan: a stable id ("car0.ring1.hull"), its ROLE (what it is: `ship_gen.parts.<role>`

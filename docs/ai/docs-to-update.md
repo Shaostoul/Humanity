@@ -27,6 +27,13 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, what stands on the back of the ship's disc (ship-generator.md section 3)
+
+What a person sees: from behind, the ship ends in a disc 60 m deep with its docks (eight piers, 16 berths, 16 cranes), eight tanks of
+water and eight of liquid air, engines, cooling blades, a repair bay, homes, dishes, rails, hatches and painted numbers, where it was a
+bare circle. Compare ships names each of them. The ship is 6,770 m long from the mast's tip to the blades' (6,275 before). Updated in the
+commit: ship-generator.md, FEATURES.md. The master plan's length is the fleet design's own to update. Nothing known out of date.
+
 ### 2026-12-24, a park in every column, and eight town centres round a ring (ship-generator.md 11.3)
 
 What a person sees: the ring is 36 m wider across (2,322 m from its axis to the floor) and has 64 cross paths, so its trams, stops and

@@ -65,6 +65,8 @@ use glam::DVec3;
 use humanity_core::surface_patches::{PatchKey, PatchSurface};
 use humanity_core::vertex::Vertex;
 
+use super::fittings::Quad;
+
 use super::shafts::{closed_off, TallWall};
 use super::{sizing, Shape, ShipPlan, VaultLayout};
 use crate::det_math;
@@ -824,8 +826,9 @@ pub struct Shell {
     pub grid: u32,
     /// Every opening through a surface.
     pub cuts: Vec<Cut>,
-    /// Every opening's side walls, flat quads facing into it (`SurfaceShape::Walls` ranges).
-    pub walls: Vec<[DVec3; 4]>,
+    /// Faces drawn one by one (`SurfaceShape::Walls` ranges): every opening's side walls, facing into it, the mast's
+    /// struts, and what stands on the disc's back (fittings.rs).
+    pub walls: Vec<Quad>,
     /// How many ships' plans it holds.
     pub ships: usize,
 }
@@ -1353,7 +1356,7 @@ fn merge_runs(mut runs: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
 /// angle, through the cap and the cap's shield. Marks each opening on the discs it passes through
 /// and adds its four side walls through each plate. Openings the cutaway takes away (not wholly
 /// inside `theta` range) are left out.
-fn lift_openings(plan: &ShipPlan, surfaces: &mut Vec<ShellSurface>, walls: &mut Vec<[DVec3; 4]>, (t0, t1): (f64, f64)) -> Vec<Cut> {
+fn lift_openings(plan: &ShipPlan, surfaces: &mut Vec<ShellSurface>, walls: &mut Vec<Quad>, (t0, t1): (f64, f64)) -> Vec<Cut> {
     /// How far out from the bearing's middle its ring reaches (parts.rs: the bearing is 2 m either side).
     const BEARING_HALF_M: f64 = 2.0;
     let mut cuts = Vec::new();
@@ -1395,7 +1398,7 @@ fn lift_openings(plan: &ShipPlan, surfaces: &mut Vec<ShellSurface>, walls: &mut 
                     // Corners in the order that faces the wall into the opening.
                     let own = (p[1] - p[0]).cross(p[3] - p[0]);
                     let toward = DVec3::new((x0 + x1) / 2.0, cy, cz) - (p[0] + p[2]) / 2.0;
-                    walls.push(if own.dot(toward) >= 0.0 { p } else { [p[0], p[3], p[2], p[1]] });
+                    walls.push(Quad::flat(if own.dot(toward) >= 0.0 { p } else { [p[0], p[3], p[2], p[1]] }));
                 }
             }
             if walls.len() > first_wall {
@@ -1655,8 +1658,8 @@ impl Shell {
                     s.two_sided = true;
                     surfaces.push(s);
                 }
-                // The struts are flat sides, added with the openings' walls below.
-                Shape::Struts { .. } => {}
+                // The struts and the disc's fittings are faces of their own, added with the openings' walls below.
+                Shape::Struts { .. } | Shape::Fittings { .. } => {}
                 // Members (rung 4: drawn below when drums.ron names their role), paths and cores
                 // (rung 2).
                 Shape::BallBars { .. } | Shape::FrontBars { .. } | Shape::RingsAlong { .. } | Shape::BarsAround { .. } | Shape::UnderPaths { .. } | Shape::Posts { .. } | Shape::Arches { .. } | Shape::CellCores { .. } => {}
@@ -1666,17 +1669,22 @@ impl Shell {
         lay_floors(plan, &mut surfaces);
         let mut walls = Vec::new();
         let cuts = lift_openings(plan, &mut surfaces, &mut walls, (t0, t1));
-        // The struts of the mast's mirror: flat sides that need no splitting, drawn as an opening's
-        // walls are.
+        // The struts of the mast's mirror and what stands on the disc's back: faces that need no splitting,
+        // drawn as an opening's walls are. An across cut ahead of one takes it away.
         for (i, part) in plan.parts.iter().enumerate() {
-            let Shape::Struts { x, r_out, width_m, .. } = part.shape else { continue };
-            if leave_out(part.role) || clip_x1(x + r_out) < x + r_out - 1e-9 {
+            let (aft, r_out, deep_m, faces) = match part.shape {
+                _ if leave_out(part.role) => continue,
+                Shape::Struts { x, r_out, width_m, .. } => (x + r_out, r_out, width_m, super::mast::strut_sides(&part.shape, (t0, t1)).into_iter().map(Quad::flat).collect()),
+                Shape::Fittings { x, out_m, .. } => (x, out_m, 1.0, super::fittings::quads(&part.shape, (t0, t1))),
+                _ => continue,
+            };
+            if clip_x1(aft) < aft - 1e-9 {
                 continue;
             }
             let first = walls.len();
-            walls.extend(super::mast::strut_sides(&part.shape, (t0, t1)));
+            walls.extend(faces);
             if walls.len() > first {
-                let mut s = ShellSurface::revolved(i, &part.kind, (x, r_out, x, r_out), (t0, t1), 1.0, Face::Side, width_m);
+                let mut s = ShellSurface::revolved(i, &part.kind, (aft, r_out, aft, r_out), (t0, t1), 1.0, Face::Side, deep_m);
                 s.shape = SurfaceShape::Walls { first, last: walls.len() };
                 s.roots_u = 1;
                 s.roots_v = 1;
@@ -1895,16 +1903,15 @@ impl Shell {
             return Some(PatchMesh { anchor: world_anchor, kind: surf.kind.clone(), surface: s, vertices: mesh.vertices, indices: mesh.indices });
         }
         if let SurfaceShape::Walls { first, last } = surf.shape {
-            // Each wall two triangles, facing into its opening (the corners are in that order).
+            // Each face two triangles, seen from the side its corners go round (their order).
             let mut vertices = Vec::with_capacity((last - first) * 4);
             let mut indices = Vec::with_capacity((last - first) * 6);
-            for p in &self.walls[first..last] {
-                let n = (p[1] - p[0]).cross(p[3] - p[0]).normalize_or_zero();
+            for Quad { at: p, normals } in &self.walls[first..last] {
                 let base = vertices.len() as u32;
                 // Texture coordinates in metres along the wall's own two sides.
                 let (w, h) = ((p[1] - p[0]).length(), (p[3] - p[0]).length());
                 for (k, q) in p.iter().enumerate() {
-                    vertices.push(vertex(*q - anchor, n, (k == 1 || k == 2) as u8 as f64 * w, (k >= 2) as u8 as f64 * h));
+                    vertices.push(vertex(*q - anchor, normals[k], (k == 1 || k == 2) as u8 as f64 * w, (k >= 2) as u8 as f64 * h));
                 }
                 indices.extend_from_slice(&[base, base + 1, base + 2, base, base + 2, base + 3]);
             }
@@ -2086,7 +2093,7 @@ impl PatchSurface for Shell {
         let surf = &self.surfaces[s];
         if let SurfaceShape::Walls { first, last } = surf.shape {
             // Every corner of every wall.
-            let corners: Vec<DVec3> = self.walls[first..last].iter().flatten().map(|p| *p + surf.at).collect();
+            let corners: Vec<DVec3> = self.walls[first..last].iter().flat_map(|q| q.at).map(|p| p + surf.at).collect();
             let c = corners.iter().fold(DVec3::ZERO, |a, p| a + *p) / corners.len().max(1) as f64;
             let r = corners.iter().map(|p| (*p - c).length()).fold(0.0, f64::max);
             return (c, r);

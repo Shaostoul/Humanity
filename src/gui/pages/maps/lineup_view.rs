@@ -195,6 +195,9 @@ fn figure_lines(plan: &ShipPlan, data: &GenData) -> (Vec<String>, Vec<String>) {
         // Dry discs (master plan 1.16): their frames alone.
         lines.push(tf("ship_gen.lineup.figures.discs_dry", &[("frame", &commas(f.mass.discs_frame_t))]));
     }
+    if f.mass.discs_back_t > 0.0 {
+        lines.push(tf("ship_gen.lineup.figures.discs_back", &[("t", &commas(f.mass.discs_back_t))]));
+    }
     if f.mass.spine_t > 0.0 {
         lines.push(tf("ship_gen.lineup.figures.spine", &[("t", &commas(f.mass.spine_t))]));
     }
@@ -289,7 +292,8 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                     layers[0].push(CutRect { x0: at - min_m, x1: at, r0: a, r1: b, kind, part: i, shell: true, cell: None });
                 }
             }
-            Shape::FrontBars { .. } | Shape::BallBars { .. } => {}
+            // What stands on the disc's back is not one cut's: it stands here and there round it.
+            Shape::FrontBars { .. } | Shape::BallBars { .. } | Shape::Fittings { .. } => {}
             // The mast's cone and its ball lie in the cut as slanted and round lines, drawn in steps along.
             Shape::Cone { x0, x1, r0, r1, .. } => {
                 const STEPS: usize = 12;

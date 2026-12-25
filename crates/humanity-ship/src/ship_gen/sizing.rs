@@ -787,6 +787,8 @@ pub struct MassFigures {
     /// and the disc's steel frame (3.22.5 and 1.18; none without a disc, `Tail::None`).
     pub discs_water_t: f64,
     pub discs_frame_t: f64,
+    /// What stands on the disc's back, its tanks full (gen_rules.ron's `discs.back`).
+    pub discs_back_t: f64,
     /// The still tube down the axis (master plan 1.19 and 1.26; none without a disc), measured from its
     /// parts (`generate`).
     pub spine_t: f64,
@@ -1068,6 +1070,7 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
             roof_t: (roof_kg * ring_count + front_kg) / 1e3,
             discs_water_t: discs_water_kg / 1e3,
             discs_frame_t: discs_frame_kg / 1e3,
+            discs_back_t: if order.tail == Tail::Disc { rules.discs.back_t(radius_m + rules.discs.past_floor_m) } else { 0.0 },
             spine_t: 0.0,
         },
         power,

@@ -361,15 +361,93 @@
     //                        along the axis (3.22.5: 120 m collars; 200 m would cut the dose under a
     //                        collar from 0.5 to under 0.1 mSv a year for 39 Mt more water each)
     //   collar_past_floor_m  the skirts' and the collars' inner radius past the floor (COLLAR_PAST)
+    //   deep_m               how deep the disc is, its two plates and what is between them (the fleet
+    //                        study's ships.js, a judgement)
+    //   back                 what stands on its back, the side away from the rings: a list, a new thing a
+    //                        new row (and a row in drums.ron's materials for its look). The sizes are the
+    //                        fleet study's (docs/reference/research/2026-12-23-mothership-family, "What
+    //                        stands on our disc and spine", which says why each is that size).
+    //     role      its look (drums.ron) and its name (en.json's ship_gen.parts)
+    //     form      Box(out_m, round_m, high_m), Drum(radius_m, high_m), Ball(radius_m), Dome(radius_m),
+    //               Dish(radius_m, deep_m), Hoop(wide_m, high_m) a track round the whole disc,
+    //               Figure(tall_m, stroke_m) a painted number, 1 on the first
+    //     count     how many, evenly round. The first stands out from the axis toward the middle of the
+    //               first town centre: eight of nearly everything, one for each town centre of a ring
+    //     out       Axis(m): its middle this far from the axis; Rim(m): this far out from the rim, under 0 in
+    //     turned    how much of the way to the next one the first stands past there: 0.5 is half way
+    //     beside_m  how far to one side of its own line
+    //     foot_m    how far off the plate its foot is; under 0, down the rim
+    //     each_t    what one weighs besides the frame, tonnes
     discs: (
         gap_m: 30.0,
         past_floor_m: 55.0,
+        deep_m: 60.0,
         water_m: 0.0,
         frame_t_m2: 1.5,
         frame_material: "steel_s690ql",
         skirt_m: 120.0,
         collar_m: 120.0,
         collar_past_floor_m: 45.0,
+        back: [
+            // The main hub over the spine's end: arrivals, and the rail to the rings.
+            (role: "disc_hub", form: Drum(radius_m: 150.0, high_m: 80.0), count: 1, out: Axis(0.0)),
+            (role: "disc_hub_dome", form: Dome(radius_m: 60.0), count: 1, out: Axis(0.0), foot_m: 80.0),
+            // Eight piers with a berth on each side, for a ship 400 m long; two cranes a pier, each on a
+            // rail at one edge, reaching 75 m across a whole ship.
+            (role: "disc_pier", form: Box(out_m: 530.0, round_m: 40.0, high_m: 60.0), count: 8, out: Axis(415.0)),
+            (role: "disc_figure", form: Figure(tall_m: 50.0, stroke_m: 6.0), count: 8, out: Axis(640.0), foot_m: 60.0),
+            (role: "disc_crane", form: Box(out_m: 10.0, round_m: 10.0, high_m: 30.0), count: 8, out: Axis(330.0), beside_m: 15.0, foot_m: 60.0),
+            (role: "disc_crane", form: Box(out_m: 5.0, round_m: 75.0, high_m: 5.0), count: 8, out: Axis(330.0), beside_m: 57.5, foot_m: 85.0),
+            (role: "disc_crane", form: Box(out_m: 10.0, round_m: 10.0, high_m: 30.0), count: 8, out: Axis(560.0), beside_m: -15.0, foot_m: 60.0),
+            (role: "disc_crane", form: Box(out_m: 5.0, round_m: 75.0, high_m: 5.0), count: 8, out: Axis(560.0), beside_m: -57.5, foot_m: 85.0),
+            // Eight tanks of water: a jump stopped halfway puts its charge in them as heat, 30 C warmer.
+            (role: "disc_cradle", form: Drum(radius_m: 40.0, high_m: 24.0), count: 8, out: Axis(1000.0), turned: 0.5),
+            (role: "disc_water_tank", form: Ball(radius_m: 65.0), count: 8, out: Axis(1000.0), turned: 0.5, foot_m: 5.0, each_t: 1112500.0),
+            // Eight tanks of liquid air: together one ring's whole air, to fill a ring again.
+            (role: "disc_cradle", form: Drum(radius_m: 32.0, high_m: 20.0), count: 8, out: Axis(1240.0), turned: 0.5),
+            (role: "disc_air_tank", form: Ball(radius_m: 50.0), count: 8, out: Axis(1240.0), turned: 0.5, foot_m: 5.0, each_t: 400000.0),
+            (role: "disc_pipe", form: Box(out_m: 1060.0, round_m: 5.0, high_m: 5.0), count: 8, out: Axis(680.0), turned: 0.5),
+            // Eight main engines, flat banks of electric engines, which push the ship very gently.
+            (role: "disc_engine", form: Box(out_m: 110.0, round_m: 110.0, high_m: 40.0), count: 8, out: Axis(1480.0), turned: 0.5),
+            (role: "disc_engine_face", form: Box(out_m: 100.0, round_m: 100.0, high_m: 1.0), count: 8, out: Axis(1480.0), turned: 0.5, foot_m: 40.0),
+            // The repair bay, the one hall here that holds air: a whole ship goes in through its roof.
+            (role: "disc_bay", form: Box(out_m: 110.0, round_m: 480.0, high_m: 100.0), count: 1, out: Axis(1480.0)),
+            (role: "disc_bay_door", form: Box(out_m: 90.0, round_m: 450.0, high_m: 2.0), count: 1, out: Axis(1480.0), foot_m: 100.0),
+            // Eight rows of still homes for the disc's crew, looking out over the docks.
+            (role: "disc_homes", form: Box(out_m: 40.0, round_m: 360.0, high_m: 60.0), count: 8, out: Axis(1700.0)),
+            // Eight cooling blades for the disc's own three reactors, which charge the jump, and their stalks.
+            (role: "disc_blade", form: Box(out_m: 260.0, round_m: 4.0, high_m: 375.0), count: 8, out: Rim(-140.0), turned: 0.5, foot_m: 60.0),
+            (role: "disc_cradle", form: Box(out_m: 12.0, round_m: 12.0, high_m: 60.0), count: 8, out: Rim(-40.0), turned: 0.5),
+            (role: "disc_cradle", form: Box(out_m: 12.0, round_m: 12.0, high_m: 60.0), count: 8, out: Rim(-240.0), turned: 0.5),
+            // Eight groups of thrusters at the rim, where a small push turns the ship best, and the red bar
+            // that keeps people out.
+            (role: "disc_thruster", form: Box(out_m: 70.0, round_m: 200.0, high_m: 40.0), count: 8, out: Rim(-130.0)),
+            (role: "disc_nozzle", form: Drum(radius_m: 17.0, high_m: 12.0), count: 8, out: Rim(-130.0), beside_m: 67.0, foot_m: 40.0),
+            (role: "disc_nozzle", form: Drum(radius_m: 17.0, high_m: 12.0), count: 8, out: Rim(-130.0), beside_m: -67.0, foot_m: 40.0),
+            (role: "disc_barrier", form: Box(out_m: 12.0, round_m: 200.0, high_m: 3.0), count: 8, out: Rim(-185.0)),
+            // Three dishes 70 m across on masts of 120, so they see past the rings and one of them can always
+            // see any place round the ship.
+            (role: "disc_dish_mast", form: Box(out_m: 120.0, round_m: 5.0, high_m: 5.0), count: 3, out: Rim(55.0), turned: 0.1),
+            (role: "disc_dish", form: Dish(radius_m: 35.0, deep_m: 9.0), count: 3, out: Rim(120.0), turned: 0.1, foot_m: 6.0),
+            // The figures, 200 m tall: a pilot can read which eighth it is from 70 km away.
+            (role: "disc_figure", form: Figure(tall_m: 200.0, stroke_m: 24.0), count: 8, out: Axis(1980.0)),
+            // Rails: four hoops of track, and 64 out from the docks.
+            (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(680.0)),
+            (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(1220.0)),
+            (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(1760.0)),
+            (role: "disc_rail", form: Hoop(wide_m: 4.0, high_m: 1.0), count: 1, out: Axis(2300.0)),
+            (role: "disc_rail", form: Box(out_m: 1660.0, round_m: 3.0, high_m: 1.0), count: 64, out: Axis(1530.0), turned: 0.5),
+            // 184 hatches: nobody outside is ever more than 243 m from one, 27 minutes hand over hand, where a
+            // suit's spare oxygen lasts 30 (a test measures it, and that none opens under something).
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 8, out: Axis(350.0), turned: 0.25),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 16, out: Axis(760.0), turned: 0.5),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 40, out: Axis(1150.0)),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 32, out: Axis(1550.0), turned: 0.15),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 48, out: Axis(1940.0), turned: 0.5),
+            (role: "disc_hatch", form: Box(out_m: 8.0, round_m: 8.0, high_m: 2.0), count: 40, out: Axis(2310.0), turned: 0.7),
+            // The yard's 64 arms, folded round the rim: they build the next ring on the other side.
+            (role: "disc_yard_arm", form: Box(out_m: 20.0, round_m: 70.0, high_m: 40.0), count: 64, out: Rim(10.0), turned: 0.5, foot_m: -50.0),
+        ],
     ),
 
     // THE LOCOMOTIVE (master plan 3.19.3; colony-locomotive.js): the space program's bow rows
