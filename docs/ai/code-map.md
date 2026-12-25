@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2561 Rust files (1,141,778 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,171 lines) under `web/`.
+2561 Rust files (1,141,778 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,187 lines) under `web/`.
 
 ## Folders
 
@@ -2459,7 +2459,7 @@
 
 ## web/chat/
 
-- `app.js` (4340): Parse static emoji on page load, skip hub-nav so emoji match other pages Main items: getStripeClass, resetMsgStripe, showErasedNote, signUpAgainChoice, endCallBeforeLeaving, isScratchPad, scratchPadOpen, roomViewOpen (+143 more).
+- `app.js` (4346): Parse static emoji on page load, skip hub-nav so emoji match other pages Main items: getStripeClass, resetMsgStripe, showErasedNote, signUpAgainChoice, endCallBeforeLeaving, isScratchPad, scratchPadOpen, roomViewOpen (+143 more).
 - `bip39-english.js` (189): BIP39 English wordlist -- the canonical 2048-word list, byte-identical to the
 - `chat-data-saving.js` (312): ── chat-data-saving.js ─────────────────────────────────────────────────── Main items: sniff, moves, headerSize, mayShrink, renamed, fitted, worthIt, shrinkPicture (+14 more).
 - `chat-dm-store.js` (1245): ── chat-dm-store.js ──────────────────────────────────────────────────────
@@ -2468,17 +2468,17 @@
 - `chat-files-card.js` (805): ── chat-files-card.js ──────────────────────────────────────────────────── Main items: atBottom, say, sayN, splitTail, addressId, links, onThisSite, itemLinks (+27 more).
 - `chat-fleet.js` (164): Your fleet ledger (2026-10-04): the web's read-only mirror of the game's Inventory > The fleet Main items: measured, standingLine, amountText, whenText, el, buildOverlay, setStatus, requestLedger (+3 more).
 - `chat-game-admin.js` (573): Game Admin overlay (web mirror of the native Game Admin page, v0.477.x). Main items: gameAdminAmAdmin, buildOverlay, T, Tn, buildRulesControls, rulesPreset, rulesApart, rulesLevel (+30 more).
-- `chat-groups-p2p.js` (1256): chat-groups-p2p.js, P2P groups create / invite / join (Phase 1). Main items: mods, hexToBytes, pqReady, groupRead, authorPub, signer, notReady, postObject (+43 more).
+- `chat-groups-p2p.js` (1254): chat-groups-p2p.js, P2P groups create / invite / join (Phase 1). Main items: mods, hexToBytes, pqReady, groupRead, authorPub, signer, notReady, postObject (+43 more).
 - `chat-held.js` (614): chat-held.js: hide and keep in the website's chat (2026-11-20, docs/design/hide-and-keep.md rung 5), Main items: mods, t, hint, say, make, button, myRole, amAdmin (+30 more).
 - `chat-home.js` (313): Where you live (ship homes increment 6, lane 1F, 2026-10-12): the website's mirror of the game's Main items: T, aOrAn, freeText, addressOf, text, whole, readAnswer, inThisLanguage (+14 more).
 - `chat-key-cards.js` (315): ── chat-key-cards.js ─────────────────────────────────────────────────────
 - `chat-local-search.js` (449): ── chat-local-search.js ────────────────────────────────────────────────── Main items: TF, searchDue, sameTag, linkHolder, wordsOf, readsStore, readsList, tagOf (+25 more).
 - `chat-members.js` (597): ── chat-members.js ─────────────────────────────────────────────────────── Main items: askedAs, create, settle, peopleHere, onScreen, shownWith, pump, draw (+9 more).
-- `chat-messages.js` (1572): ── chat-messages.js ────────────────────────────────────────────────────── Main items: privateViewOpen, sendReaction, fromBlockedKey, applyReaction, renderReactions, applyReactionSync, takeRoomReactions, loadReactionsForChannel (+63 more).
+- `chat-messages.js` (1580): ── chat-messages.js ────────────────────────────────────────────────────── Main items: privateViewOpen, sendReaction, fromBlockedKey, applyReaction, renderReactions, applyReactionSync, takeRoomReactions, loadReactionsForChannel (+63 more).
 - `chat-my-name.js` (100): chat-my-name.js: who you are here (2026-12-21, GitHub #87 and #89; docs/design/ Main items: takeMyName, sayRefused, showMyName, takeRoomCommand, stopPrivateCommand.
 - `chat-notify.js` (1197): ── chat-notify.js ────────────────────────────────────────────────────────── Main items: T, nowSecs, rules, esc, rerender, server, loadJson, saveJson (+80 more).
 - `chat-onboarding.js` (546): ── First-Time Onboarding Wizard ── Main items: showOnboardingWizard, render, finish, onboardSteps, obEsc, stepLanguage, wireStepLanguage, preselectLanguage (+10 more).
-- `chat-orgs.js` (377): An organisation's chat and announcements in the website's Chat (organisations rung 3g, 2026-12-14, Main items: foldOf, esc, shownWord, refreshRows, orgChatRowsHtml, wireOrgChatRows, openMenu, openOrgChat (+10 more).
+- `chat-orgs.js` (378): An organisation's chat and announcements in the website's Chat (organisations rung 3g, 2026-12-14, Main items: foldOf, esc, shownWord, refreshRows, orgChatRowsHtml, wireOrgChatRows, openMenu, openOrgChat (+10 more).
 - `chat-outbox.js` (381): ── chat-outbox.js ──────────────────────────────────────────────────────── Main items: newRef, rowOf, statusOf, mark, show, notSentWords.
 - `chat-owner.js` (380): chat-owner.js: the server's owner in the website's chat (2026-11-20, docs/design/hide-and-keep.md, Main items: hashMod, t, hint, marked, fromServer, make, button, muted (+25 more).
 - `chat-p2p.js` (662): ── P2P: inject overlay modal CSS (no style.css dependency) ── Main items: renderQrCode, sameKeyHex, mayLinkDirectly, ownDeviceRtcConfig, initDataChannel, mayAnswerDirectOffer, handleDCOffer, handleDCAnswer (+13 more).
@@ -2492,7 +2492,7 @@
 - `chat-room-history.js` (456): ── chat-room-history.js ────────────────────────────────────────────────── Main items: roomOpenBegin, roomOpenCurrent, roomOpenRetryCancel, roomRetryAfter, roomOpenFailed, roomShown, roomHoldLive, roomCatchUpCancel (+12 more).
 - `chat-social.js` (1138): ── chat-social.js ──────────────────────────────────────────────────────── Main items: isFriend, sendFriendCodeRequest, takeFriendCodeAsk, redeemFriendCode, isFollowing, updateFriendIndicators, renderGroupList, _p2pgHistoryOption (+31 more).
 - `chat-storage-card.js` (86): ── chat-storage-card.js ────────────────────────────────────────────────── Main items: T, storageCardWanted, showStorageCard.
-- `chat-ui.js` (2996): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, fillTipDetails, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu (+84 more).
+- `chat-ui.js` (2999): ── chat-ui.js ──────────────────────────────────────────────────────────── Main items: toggleChannelVoice, fillTipDetails, startTitleFlash, stopTitleFlash, playNotificationChime, toggleSoundMenu, closeSoundMenuOutside, toggleIdentityMenu (+84 more).
 - `chat-voice-calls.js` (694): ── chat-voice-calls.js ─────────────────────────────────────────────────── Main items: callCredentialsFor, dropCallConnection, waitForCall, callConnectionLost, dialAgain, resumeCall, callResumed, callFound (+28 more).
 - `chat-voice-modal.js` (343): Per-user voice control modal (v0.484). Opened by clicking a person in a voice Main items: peerPrefKey, loadPeerPrefs, savePeerPrefs, applyPeerGain, ensureSquelchPoll, myRole, withTarget, row (+5 more).
 - `chat-voice-notes.js` (1022): ── chat-voice-notes.js ─────────────────────────────────────────────────── Main items: ogg, rulesFrom, currentRules, loadRules, levelOf, readLevelSetting, writeLevelSetting, clock (+21 more).
