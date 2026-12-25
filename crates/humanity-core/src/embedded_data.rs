@@ -316,6 +316,8 @@ pub const SHIP_GENE_VAULT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_R
 pub const SHIP_PARTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/parts.ron"));
 /// The refuge's own air: its valve, canisters and oxygen (2026-12-22, systems::sealing::refuge).
 pub const SHIP_REFUGE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/refuge.ron"));
+/// The barracks: bunks for good, and how many more in an emergency (humanity_ship::barracks).
+pub const SHIP_BARRACKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/barracks.ron"));
 pub const SHIP_SPACE_PROGRAM_TOML: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/space_program.toml"));
 pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/shared_places.ron"));
 /// What every tram stop is built from (tram.rs `TramStop`, 2026-12-23).
@@ -597,6 +599,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/air.ron" => Some(SHIP_AIR_RON),
         "ship/parts.ron" => Some(SHIP_PARTS_RON),
         "ship/refuge.ron" => Some(SHIP_REFUGE_RON),
+        "ship/barracks.ron" => Some(SHIP_BARRACKS_RON),
         "ship/gene_vault.ron" => Some(SHIP_GENE_VAULT_RON),
         "creatures.csv" => Some(CREATURES_CSV),
         "entities/livestock.ron" => Some(LIVESTOCK_RON),
@@ -1511,6 +1514,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/air.ron",
     "ship/parts.ron",
     "ship/refuge.ron",
+    "ship/barracks.ron",
     "ship/gene_vault.ron",
     "crowd/creatures.ron",
     "attacks/schedule.ron",

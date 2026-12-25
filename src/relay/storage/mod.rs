@@ -803,6 +803,29 @@ impl Storage {
             );"
         )?;
 
+        // Who has a bunk in the barracks, and who is on the emergency transport list in the order they came
+        // (storage/plots.rs `Waiting`). A row goes when its person gets a home.
+        conn.execute_batch(
+            "CREATE TABLE IF NOT EXISTS game_waiting (
+                place     INTEGER PRIMARY KEY AUTOINCREMENT,
+                world_id  TEXT NOT NULL,
+                owner_did TEXT NOT NULL,
+                bunk      INTEGER NOT NULL DEFAULT 0,
+                since     INTEGER NOT NULL DEFAULT 0,
+                UNIQUE (world_id, owner_did)
+            );
+            -- How many homes and bunks were taken and how many people waited at the end of each day (days since
+            -- 1970, UTC): totals for everybody to see, nothing of any person.
+            CREATE TABLE IF NOT EXISTS game_homes_by_day (
+                world_id  TEXT NOT NULL,
+                day       INTEGER NOT NULL,
+                homes     INTEGER NOT NULL,
+                bunks     INTEGER NOT NULL,
+                waiting   INTEGER NOT NULL,
+                PRIMARY KEY (world_id, day)
+            );"
+        )?;
+
         // The building pieces the server keeps in its shared world (ship homes increment 5,
         // storage/world_pieces.rs): one row per piece, in a FRAME (`plot:r0-38-0`, `zone:commons`),
         // its pose measured from the frame's corner, and its builder's `did:hum:`, which is
@@ -3521,7 +3544,7 @@ mod reputation;
 mod game_persistence;
 mod game_bans;
 mod plots;
-pub use plots::plot_owner_id;
+pub use plots::{plot_owner_id, wait_left_ms, PlotMove, WaitFor, Waiting};
 pub mod homes_away;
 // The building pieces the server keeps in its shared world (ship homes increment 5).
 mod world_pieces;

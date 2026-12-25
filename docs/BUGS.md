@@ -11832,3 +11832,14 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
+
+## BUG-NEW: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
+  street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
+  stood where it should and faced the other way.
+- **Cause**: `Storage::unpack_pieces` wrote a piece's place back and not its turn. Found while moving house was joined with it.
+- **Fix**: one statement writes both (`src/relay/storage/world_pieces.rs` `stand_at`), and moving house uses the same.
+- **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
+  unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
+  there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").

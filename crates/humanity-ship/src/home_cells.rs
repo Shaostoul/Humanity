@@ -24,10 +24,15 @@
 //! only the few nearest to where you are stand whole ([`Homes::stand`], `ShipStructure::standing_plots`), and
 //! as you walk others take their place (engine/surroundings.rs). It is a matter of drawing alone: every
 //! open home is as real to the server, and the number is not in the ship's hash.
+//!
+//! THE MAP ([`RingMap`]): a ring in one letter a plot, what a person choosing where to live is shown
+//! (`game_home`'s `map`, starts.rs). It says that a home is lived in and never by whom.
 
 use std::path::Path;
 
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize};
+
+use crate::ship_gen::CellKind;
 
 /// The file, relative to the data dir.
 pub const HOMES_FILE: &str = "ship/homes.ron";
@@ -70,6 +75,16 @@ impl PlotKey {
         (parts.next().is_none() && key.to_string() == id).then_some(key)
     }
 
+    /// The cell a person names: by its id, or by its address in English as [`plain_address`] writes it ("3
+    /// Street 17", in small letters or capitals), which is on the ring people live in.
+    pub fn named(text: &str) -> Option<PlotKey> {
+        let words: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
+        match words.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+            [house, "street", street] => PlotKey::at_address(0, street.parse().ok()?, house.parse().ok()?),
+            _ => PlotKey::of(text.trim()),
+        }
+    }
+
     /// The number of its street: the round path its row faces, counted from 1 at the ring's glass end. An even
     /// row has it on its fore side and an odd row on its aft, so Street 18 runs between rows 33 and 34.
     pub fn street(&self) -> u64 {
@@ -94,6 +109,12 @@ impl std::fmt::Display for PlotKey {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "r{}-{}-{}", self.ring, self.row, self.out)
     }
+}
+
+/// A plot's address in English, for what a server says itself ("You already have a home on this ship: a
+/// homestead, 1 Street 17."): the server has no word files. An id that is no cell's is given back as it is.
+pub fn plain_address(plot: &str) -> String {
+    PlotKey::of(plot).map_or_else(|| plot.to_string(), |key| format!("{} Street {}", key.house(), key.street()))
 }
 
 /// A plot's address as a person reads it: "1 Street 17" (`maps.find.address`; the map's "Home 1, Street 17" names the
@@ -148,9 +169,124 @@ impl Homes {
     }
 }
 
+/// A HOME'S LETTER in [`RingMap::kinds`]: nobody lives there and you can.
+pub const FREE: u8 = b'h';
+/// Somebody lives there. Never who.
+pub const TAKEN: u8 = b't';
+/// A home nobody can live in yet.
+pub const SHUT: u8 = b'x';
+
+/// THE MAP OF A RING'S HOMES: the ring laid flat, its measures in metres, and what each of its plots is. The
+/// map on the page Your home, the website's, and the one on the town square's floor are all drawn from it.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct RingMap {
+    pub ring: u64,
+    /// Rows along the ring from its glass end, and plots round it from Main Street.
+    pub rows: u64,
+    pub cols: u64,
+    /// Plots side by side between two cross paths.
+    pub block: u64,
+    pub along_m: f64,
+    pub around_m: f64,
+    /// The width of a street, and of a cross path.
+    pub path_m: f64,
+    pub cross_m: f64,
+    /// From the ring's end to its first street.
+    pub margin_m: f64,
+    /// A tram line runs under every so many blocks' cross path.
+    pub line_every: u64,
+    /// The row and column of each town square: the first at Main Street.
+    pub squares: Vec<(u64, u64)>,
+    /// One letter a plot, row by row: [`FREE`], [`TAKEN`] or [`SHUT`] for a home; c for a place everybody shares, p a park,
+    /// s the stairs down, r a ramp down, l an air shaft, a the herds' grass.
+    pub kinds: String,
+}
+
+impl RingMap {
+    /// The ring `ring` of the grid `g` with nobody living on it. `open`: can people live on this cell;
+    /// `shared`: do the shared places stand on it.
+    pub fn of(rules: &crate::ship_gen::GenRules, g: &crate::ship_gen::RingGrid, ring: u64, squares: Vec<(u64, u64)>, open: impl Fn(PlotKey) -> bool, shared: &std::collections::BTreeSet<(u64, u64)>) -> RingMap {
+        let block = g.cells_around / g.blocks.max(1);
+        let letter = |(row, col): (u64, u64), kind: CellKind| match kind {
+            CellKind::Shared(k) => match rules.shared_cells[k].id.as_str() {
+                "park" => 'p',
+                "stair" => 's',
+                "ramp" => 'r',
+                "shaft" => 'l',
+                _ => 'c',
+            },
+            CellKind::Grass(_) => 'a',
+            CellKind::Home if shared.contains(&(row, col)) => 'c',
+            CellKind::Home => char::from(if open(PlotKey::at(ring, row, col, g.cells_around)) { FREE } else { SHUT }),
+        };
+        RingMap {
+            ring,
+            rows: g.rows,
+            cols: g.cells_around,
+            block,
+            along_m: rules.grid.cell_along_m,
+            around_m: (g.block_pitch_m - g.path_around_m) / block.max(1) as f64,
+            path_m: g.round_path_m,
+            cross_m: g.path_around_m,
+            margin_m: g.margin_m,
+            line_every: g.tram_every(rules),
+            squares,
+            kinds: g.cell_kinds(rules).into_iter().map(|(cell, kind)| letter(cell, kind)).collect(),
+        }
+    }
+
+    /// The same ring with somebody living on each of `plots`; one that is no home of it changes nothing.
+    pub fn lived_in<'a>(&self, plots: impl IntoIterator<Item = &'a str>) -> RingMap {
+        let mut kinds = self.kinds.clone().into_bytes();
+        for key in plots.into_iter().filter_map(PlotKey::of).filter(|k| k.ring == self.ring) {
+            let Some(col) = key.column(self.cols) else { continue };
+            if let Some(k) = kinds.get_mut((key.row * self.cols + col) as usize).filter(|k| matches!(**k, FREE | SHUT)) {
+                *k = TAKEN;
+            }
+        }
+        RingMap { kinds: String::from_utf8(kinds).unwrap_or_default(), ..self.clone() }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// THE MAP OF THE SHIP AS IT STANDS: a letter for each of a ring's plots; the homes people can live in and no
+    /// others free; the shared places, and the town square among them, everybody's; and nobody living anywhere until
+    /// it is said, when only that home changes. The second ring is all shut.
+    #[cfg(feature = "native")]
+    #[test]
+    fn the_map_says_what_every_plot_of_the_ring_is() {
+        let ship = crate::ring_plots::world_ship(&Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("the world ship");
+        assert_eq!(ship.rings.len(), 2);
+        let map = &ship.rings[0];
+        assert_eq!((map.ring, map.rows, map.cols, map.block, map.kinds.len()), (0, 72, 252, 4, 18_144));
+        assert_eq!((map.along_m, map.around_m, map.path_m, map.line_every), (34.0, 55.0, 6.0, 3));
+        let at = |map: &RingMap, row: u64, col: u64| map.kinds.as_bytes()[(row * map.cols + col) as usize];
+        let all = |map: &RingMap, letter: u8| map.kinds.bytes().enumerate().filter(|(_, k)| *k == letter).map(|(i, _)| PlotKey::at(map.ring, i as u64 / map.cols, i as u64 % map.cols, map.cols).to_string()).collect::<std::collections::BTreeSet<_>>();
+        let homes: std::collections::BTreeSet<String> = ship.plots.iter().filter(|p| PlotKey::of(&p.id).is_some()).map(|p| p.id.clone()).collect();
+        assert_eq!(all(map, FREE), homes, "the homes that can be lived in");
+        assert_eq!(map.squares, [(35, 0)]);
+        for (row, col) in &map.squares {
+            assert_eq!(at(map, *row, *col), b'c', "the town square at row {row}, column {col}");
+        }
+        for (row, col, what) in [(34, 0, b'c'), (36, 0, b'c'), (26, 0, b'c'), (23, 251, b'p'), (0, 1, SHUT)] {
+            assert_eq!(char::from(at(map, row, col)), char::from(what), "row {row}, column {col}");
+        }
+        for letter in [b's', b'r', b'l', b'a'] {
+            assert!(all(map, letter).len() > 50, "{} is on the map", char::from(letter));
+        }
+        assert!(all(map, TAKEN).is_empty() && all(&ship.rings[1], FREE).is_empty(), "nobody lives here yet, and nobody can on the second ring");
+
+        let lived = map.lived_in(["r0-30-0", "r0-32-1", "park-r23", "r1-30-0", "r0-34-0", "r9-9-999", "r0-9-999", "p1"]);
+        assert_eq!(all(&lived, TAKEN).into_iter().collect::<Vec<_>>(), ["r0-30-0", "r0-32-1"]);
+        assert_eq!((at(&lived, 30, 0), at(&lived, 32, 251)), (TAKEN, TAKEN), "each side of Main Street");
+        assert_eq!(all(&lived, FREE).len(), homes.len() - 2);
+        assert_eq!(RingMap { kinds: map.kinds.clone(), ..lived }, *map, "and nothing else changed");
+        let sent: RingMap = serde_json::from_str(&serde_json::to_string(map).unwrap()).unwrap();
+        assert_eq!(sent, *map, "as it is sent");
+    }
 
     /// Every cell of the steel ship's two rings, there and back again: by its id, and by its address.
     #[test]
@@ -199,9 +335,15 @@ mod tests {
     #[cfg(feature = "native")]
     #[test]
     fn a_person_reads_an_address() {
-        assert_eq!(address_words("r0-32-0"), "1 Street 17");
-        assert_eq!(address_words("r0-32-1"), "3 Street 17");
-        assert_eq!(address_words("p2"), "p2");
+        for (plot, address) in [("r0-32-0", "1 Street 17"), ("r0-32-1", "3 Street 17"), ("p2", "p2")] {
+            assert_eq!((address_words(plot).as_str(), plain_address(plot).as_str()), (address, address));
+        }
+        for text in ["3 Street 17", " 3  street 17 ", "r0-32-1"] {
+            assert_eq!(PlotKey::named(text).map(|k| k.to_string()).as_deref(), Some("r0-32-1"), "{text:?}");
+        }
+        for text in ["3 Street", "Street 17", "0 Street 17", "3 Road 17", "a1b2c3d4", ""] {
+            assert_eq!(PlotKey::named(text), None, "{text:?}");
+        }
     }
 
     /// One plot, one name: another spelling of it, a park's plot and the old ids name no cell.
@@ -211,6 +353,7 @@ mod tests {
             assert_eq!(PlotKey::of(id), None, "{id:?}");
         }
         assert_eq!((PlotKey::at_address(0, 0, 1), PlotKey::at_address(0, 1, 0)), (None, None), "no street 0 and no house 0");
+        assert_eq!(PlotKey::at_address(0, 1, 2), None, "the first street has homes on one side only");
     }
 
     #[test]
