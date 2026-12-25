@@ -12181,7 +12181,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat` (src/relay/features.rs),
   `scripts/tests/owner-chat-web.test.js` and `scripts/tests/server-settings-look-web.test.js`, each seen red first.
 
-## BUG-NEW-4: the open home across the street stayed shut to whoever came from the open home opposite (FIXED 2026-12-25, found 2026-12-25)
+## BUG-NEW-24: the open home across the street stayed shut to whoever came from the open home opposite (FIXED 2026-12-25, found 2026-12-25)
 
 - **Found**: by reading, while friends' homes were given their real rooms. Nobody has met it: two homes that face each other were never both open.
 - **What a person would have met**: out of the gate of one open home and across the street to the gate of another that is open too, and that gate

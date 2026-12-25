@@ -933,6 +933,9 @@ fn my_rooms_are_sealed_to_those_who_may_come_in() {
     assert_eq!(names(&gs, HomeGuests::Everybody), Some(vec![99]), "not sealed");
     crate::engine::block::block(&mut gs, &bo.1);
     assert_eq!(names(&gs, HomeGuests::Friends), Some(vec![2, 3, 4]), "not to Bo, whom I blocked");
+    // Blocked on another device of mine: the list says so, and this one has not taken back the pass yet.
+    gs.chat.block_list.as_mut().expect("a list since Bo").block(&cy.1, "Cy", now() * 1000);
+    assert_eq!(names(&gs, HomeGuests::Friends), Some(vec![3, 4]), "nor to Cy, by the list alone");
     gs.identity.peer_kyber_keys.clear();
     assert_eq!(names(&gs, HomeGuests::Friends), None, "nobody it can be sealed to yet");
     // The last pass and the last permit are taken back: the server is to have none. As it is on an app set up to protect a person.

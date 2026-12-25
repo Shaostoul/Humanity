@@ -68,7 +68,7 @@ pub(crate) fn open_for(
 const NEAR_M: f32 = 30.0;
 /// The one that is open stays so until another is nearer by this much, or it is this much farther than [`NEAR_M`]
 /// away, metres: walking along the middle of a street must not open two in turn, and yet the gate across the street must open
-/// before you are at it, and a street is 6 m wide (BUG-NEW-4: at 8 m it never did).
+/// before you are at it, and a street is 6 m wide (BUG-NEW-24: at 8 m it never did).
 const KEEP_M: f32 = 1.5;
 
 /// Whether the home on plot `id` is one that friends or everybody may come into, whose person let me in, or for which I hold a permit; and I

@@ -463,7 +463,7 @@ mod tests {
     use humanity_ship::ship_structure::ShipStructure;
 
     /// WHAT ITS OWNER GROWS STANDS IN THEIR HOME: every plant of the example home, whose beds and towers are all planted, finds the machine it
-    /// grows in where the copy stands on somebody's plot, by an id that no machine of the visitor's own has; a plant whose machine
+    /// grows in where the copy stands on somebody's plot, by an id that no machine of the visitor's own has, though they live in the same kind of home; a plant whose machine
     /// did not come along, as the mushrooms under the deck or one in a closed room do not, is left out; and one sown by its tower's
     /// design is in a tower of it.
     #[test]
@@ -483,8 +483,10 @@ mod tests {
         assert!(copy.crops.len() > 100, "the example grows {} plants", copy.crops.len());
         assert_eq!(grown.iter().map(|g| g.crops.len()).sum::<usize>(), copy.crops.len() - below, "each in its machine");
         let plot = ship.plots.iter().find(|p| p.id == "r0-32-0").expect("the plot");
+        // The visitor may have the very same home: its machines' ids are theirs too.
+        let theirs: Vec<String> = home.furniture.iter().map(|f| f.placed.id.clone()).collect();
         for g in &grown {
-            assert!(mine.all_instances().iter().all(|i| i.id != g.spot.id), "{} is a machine of the visitor's", g.spot.id);
+            assert!(!theirs.contains(&g.spot.id), "{} may be a machine of the visitor's", g.spot.id);
             let off = ship.off_plot(plot, (g.spot.pos.x, g.spot.pos.z));
             assert_eq!(off, 0.0, "{} stands off its plot", g.spot.id);
             assert!(g.plot_m2.is_some() != g.spot.helix.is_some(), "{}: cups, or plots with a floor", g.spot.id);

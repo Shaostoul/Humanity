@@ -114,6 +114,10 @@ fn what_has_not_its_shape_is_told_apart() {
     for bad in [b"MZ".to_vec(), MAGIC.to_vec(), parcel[..10 + 4 * PLACE + 100].to_vec(), with(0), with(3), with(512), with(u16::MAX)] {
         assert!(!well_made(&bad, 1 << 20), "{} bytes", bad.len());
     }
+    // Places come in fours, eights, sixteens: six are none of these, though the bytes for them are there.
+    let eight = sealed_by(&ada, &friends(5), &home, COPY);
+    let six = [MAGIC.as_slice(), &6u16.to_be_bytes(), &eight[10..]].concat();
+    assert!(well_made(&eight, 1 << 20) && !well_made(&six, 1 << 20));
 }
 
 /// How many people it is for is told only as up to so many.
