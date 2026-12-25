@@ -110,6 +110,8 @@ pub struct ShellArea {
     pub texts_language: &'static str,
     /// ID of the currently-open help topic, if any. Setting this opens the help modal.
     pub active_help_topic: Option<String>,
+    /// The spec sheet open over the page (widgets/spec_sheet.rs); None when none is.
+    pub spec_sheet: Option<crate::gui::widgets::spec_sheet::SpecSheet>,
     /// Map of "chain_id:step_id" -> done?. Persisted via
     /// `AppConfig::onboarding_quest_progress`, written the moment a step is
     /// ticked. (This comment claimed persistence from v0.415 until v0.1066
@@ -159,6 +161,7 @@ impl Default for ShellArea {
             help_registry: crate::gui::widgets::help_modal::HelpRegistry::new(),
             texts_language: "en",
             active_help_topic: None,
+            spec_sheet: None,
             onboarding_quest_progress: std::collections::HashMap::new(),
             avatar_focus: None,
             your_home_focus: None,

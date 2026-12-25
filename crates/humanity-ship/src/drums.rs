@@ -12,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::ship_gen::shell::{Cutaway, Face, Shell};
 use crate::ship_gen::ShipPlan;
 use crate::ship_looks::{Pattern, ShipLooks};
+use crate::ship_model::SmallModel;
 
 /// Where the file lives under the data folder.
 pub const DRUMS_FILE: &str = "ship/drums.ron";
@@ -129,6 +130,8 @@ pub struct Drums {
     pub members: Vec<DrawnMember>,
     pub materials: Vec<RoleMaterial>,
     pub other_material: String,
+    /// The whole ship as one small model, for its spec sheet's picture.
+    pub small_model: SmallModel,
 }
 
 impl Drums {
@@ -147,6 +150,7 @@ impl Drums {
         if d.patches.max_leaves == 0 || d.patches.split_px <= 0.0 || d.patches.max_angle_deg <= 0.0 || d.patches.member_side_per_width < 1.0 {
             return Err(format!("{DRUMS_FILE}: patches needs max_leaves, split_px and max_angle_deg above 0, and member_side_per_width of 1 or more"));
         }
+        d.small_model.check().map_err(|e| format!("{DRUMS_FILE}: {e}"))?;
         if d.lineup.gap_m < 0.0 {
             return Err(format!("{DRUMS_FILE}: lineup.gap_m must not be below 0"));
         }
