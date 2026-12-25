@@ -7,7 +7,7 @@
 
 use serde::Serialize;
 
-use super::{BowPer, BowProgram, GenRules, GrassSection, Head, Order, Parking, Refusal, SharedCell, Shield, Tail, VaultLayout, Vaults, VaultsRun};
+use super::{BowPer, BowProgram, GenRules, GrassSection, Head, Order, Parking, Refusal, RowAt, SharedCell, Shield, Tail, VaultLayout, Vaults, VaultsRun};
 use crate::det_math;
 
 const PI: f64 = std::f64::consts::PI;
@@ -24,15 +24,21 @@ const PI: f64 = std::f64::consts::PI;
 /// after whole blocks, so the circle closes exactly.
 ///
 /// Some of the rows at the disc's end may be grass for the ring's herds (`GenRules::sections`): their homes, parks
-/// and commons are grass, and the shared cells the section keeps stay where they are.
+/// and commons are grass, and the shared cells the section keeps stay where they are. And the ring's town centres stand on
+/// some (`GenRules::centres`), whatever the spread dealt them. A few rows right round the ring are kept for something that
+/// runs along it (`GenRules::kept_rows`): meadow, with no home on it.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct RingGrid {
     pub radius_m: f64,
     pub length_m: f64,
     pub blocks: u64,
     pub cells_around: u64,
-    /// Each cross path's width (the rule's minimum or a little more).
+    /// Each cross path's width (the rule's minimum or a little more), but for the town centres'.
     pub path_around_m: f64,
+    /// The width of a town centre's cross path (`TownCentres::path_m`), Main Street's among them, and how many blocks it is from one of
+    /// them to the next. On a ring without them every path is as wide as the next, and each is its own group of one.
+    pub town_path_m: f64,
+    pub town_every: u64,
     /// A block and its cross path, round the floor.
     pub block_pitch_m: f64,
     pub pairs: u64,
@@ -43,12 +49,17 @@ pub struct RingGrid {
     pub round_path_m: f64,
     /// What is left at each end of the ring after whole row pairs and their paths.
     pub margin_m: f64,
-    /// Every cell: a home, a shared cell or a section's grass (`homes` + `shared` + `grass`).
+    /// Every cell: a home, a shared cell, a section's grass, a town centre's or a kept row's (`homes` + `shared` + `grass` +
+    /// `centre` + `kept`).
     pub cells: u64,
     pub homes: u64,
     pub shared: u64,
     pub grass: u64,
-    /// The cells the even spread leaves for homes, those that are a section's grass among them. What goes by the deck
+    pub centre: u64,
+    pub kept: u64,
+    /// The rows kept free of homes: each one's number, and which of `GenRules::kept_rows` it is.
+    pub kept_rows: Vec<(u64, usize)>,
+    /// The cells the even spread leaves for homes, those that are a section's grass, a town centre's or a kept row's among them. What goes by the deck
     /// under a plot, home or none, counts these; the rest of `cells` are the shared cells it deals out.
     pub plots: u64,
 }
@@ -61,6 +72,10 @@ pub enum CellKind {
     Shared(usize),
     /// Grass of the section `sections[i]`.
     Grass(usize),
+    /// A town centre's: of its place `centres.places[i]`.
+    Centre(usize),
+    /// Meadow, kept for the rules' `kept_rows[i]`.
+    Kept(usize),
 }
 
 impl CellKind {
@@ -68,7 +83,7 @@ impl CellKind {
     pub fn shared(self) -> Option<usize> {
         match self {
             CellKind::Shared(k) => Some(k),
-            CellKind::Home | CellKind::Grass(_) => None,
+            CellKind::Home | CellKind::Grass(_) | CellKind::Centre(_) | CellKind::Kept(_) => None,
         }
     }
 
@@ -76,7 +91,7 @@ impl CellKind {
     pub fn grass(self) -> Option<usize> {
         match self {
             CellKind::Grass(s) => Some(s),
-            CellKind::Home | CellKind::Shared(_) => None,
+            CellKind::Home | CellKind::Shared(_) | CellKind::Centre(_) | CellKind::Kept(_) => None,
         }
     }
 }
@@ -91,21 +106,43 @@ impl RingGrid {
             grid.shared -= given.shared;
             grid.grass += given.homes + given.shared;
         }
+        let (stops, columns) = (grid.stop_cells(rules), grid.centre_columns(rules));
+        for (row, col) in (0..grid.rows).flat_map(|r| columns.iter().map(move |&c| (r, c))) {
+            if matches!(grid.kind_with(rules, &stops, &columns, row, col), CellKind::Centre(_)) {
+                let was = if grid.under_the_grass(rules, &stops, row, col).is_none() { &mut grid.homes } else { &mut grid.shared };
+                *was -= 1;
+                grid.centre += 1;
+            }
+        }
+        // A kept row, and the other row of its pair, which may have taken a cell from it.
+        let beside: std::collections::BTreeSet<u64> = grid.kept_rows.iter().flat_map(|&(row, _)| [row, row ^ 1]).collect();
+        for (row, col) in beside.into_iter().flat_map(|r| (0..grid.cells_around).map(move |c| (r, c))) {
+            let dealt = grid.under_the_grass(rules, &stops, row, col);
+            match (dealt.is_some(), grid.kind_over(rules, &stops, &columns, row, col, dealt)) {
+                (false, CellKind::Kept(_)) => (grid.homes, grid.kept) = (grid.homes - 1, grid.kept + 1),
+                (true, CellKind::Kept(_)) => (grid.shared, grid.kept) = (grid.shared - 1, grid.kept + 1),
+                (false, CellKind::Shared(_)) => (grid.homes, grid.shared) = (grid.homes - 1, grid.shared + 1),
+                _ => {}
+            }
+        }
         grid
     }
 
-    /// The same grid with a home wherever a section has grass: more homes than `new`'s, and quick to make.
+    /// The same grid with a home wherever a section has grass, a town centre stands or a row is kept: more homes than `new`'s, and quick to make.
     fn without_sections(rules: &GenRules, radius_m: f64, length_m: f64) -> RingGrid {
         let g = &rules.grid;
         let circumference = 2.0 * PI * radius_m;
         let block_min = g.block_cells as f64 * g.cell_around_m + g.path_min_m;
         let blocks = (circumference / block_min).floor().max(0.0) as u64;
         let cells_around = blocks * g.block_cells as u64;
-        let path_around_m = if blocks > 0 {
-            (circumference - cells_around as f64 * g.cell_around_m) / blocks as f64
-        } else {
-            0.0
-        };
+        let left = circumference - cells_around as f64 * g.cell_around_m;
+        let even = if blocks > 0 { left / blocks as f64 } else { 0.0 };
+        // The town centres' paths as wide as they ask, and the others share what is left, unless that is too little for them.
+        let towns = rules.centres.round(radius_m, blocks);
+        let wide = rules.centres.path_m;
+        let narrow = if towns > 0 && blocks > towns { (left - towns as f64 * wide) / (blocks - towns) as f64 } else { even };
+        let (path_around_m, town_path_m, town_every) =
+            if wide > even && narrow < even && narrow >= g.path_min_m { (narrow, wide, blocks / towns) } else { (even, even, 1) };
         let pair_pitch_m = 2.0 * g.cell_along_m + g.path_min_m;
         let pairs = ((length_m - g.path_min_m) / pair_pitch_m).floor().max(0.0) as u64;
         let rows = pairs * 2;
@@ -113,12 +150,14 @@ impl RingGrid {
         let margin_m = ((length_m - used) * 0.5).max(0.0);
         let cells = cells_around * rows;
         let homes = (cells as f64 * (1.0 - g.shared_fraction)).floor() as u64;
-        RingGrid {
+        let mut grid = RingGrid {
             radius_m,
             length_m,
             blocks,
             cells_around,
             path_around_m,
+            town_path_m,
+            town_every,
             block_pitch_m: g.block_cells as f64 * g.cell_around_m + path_around_m,
             pairs,
             rows,
@@ -129,8 +168,40 @@ impl RingGrid {
             homes,
             shared: cells - homes,
             grass: 0,
+            centre: 0,
+            kept: 0,
+            kept_rows: Vec::new(),
             plots: homes,
+        };
+        grid.kept_rows = grid.rows_kept(rules);
+        grid
+    }
+
+    /// The rows `GenRules::kept_rows` asks for on a ring of this size, each once: one a section has for its grass is the herds',
+    /// and one past the ring's end is none.
+    fn rows_kept(&self, rules: &GenRules) -> Vec<(u64, usize)> {
+        let mut out: Vec<(u64, usize)> = Vec::new();
+        for (i, k) in rules.kept_rows.iter().enumerate().filter(|(_, k)| self.radius_m >= k.from_radius_m) {
+            let row = match k.row {
+                RowAt::Fore(n) => Some(n),
+                RowAt::Middle(n) => (self.mid_pair() * 2).checked_add_signed(n),
+            };
+            let free = |row: &u64| *row < self.rows && self.section_of(rules, *row).is_none() && out.iter().all(|(r, _)| r != row);
+            if let Some(row) = row.filter(free) {
+                out.push((row, i));
+            }
         }
+        out
+    }
+
+    /// Which of `GenRules::kept_rows` `row` is.
+    fn kept_for(&self, row: u64) -> Option<usize> {
+        self.kept_rows.iter().find(|(r, _)| *r == row).map(|&(_, i)| i)
+    }
+
+    /// The rows the spread of shared cells passes over: a kept row that lets none stand on it.
+    fn passed_over<'a>(&'a self, rules: &'a GenRules) -> impl Iterator<Item = u64> + 'a {
+        self.kept_rows.iter().filter(|&&(_, i)| rules.kept_rows[i].keeps.is_empty()).map(|&(row, _)| row)
     }
 
     /// The shared cells of the even spread, those in a section's rows among them.
@@ -171,6 +242,37 @@ impl RingGrid {
         out
     }
 
+    /// The columns the ring's town centres stand in (`GenRules::centres`), each the first past a cross path and all as far from the next:
+    /// Main Street's, then on round the ring.
+    pub fn centre_columns(&self, rules: &GenRules) -> Vec<u64> {
+        let n = rules.centres.round(self.radius_m, self.blocks);
+        (0..n).map(|k| k * (self.cells_around / n)).collect()
+    }
+
+    /// The ways round the ring and the cells between them, on the circle: metres from cross path 0's first edge.
+    pub fn ways_round(&self) -> WaysRound {
+        let per = (self.cells_around / self.blocks.max(1)).max(1);
+        WaysRound {
+            town: self.town_path_m,
+            path: self.path_around_m,
+            cell: (self.block_pitch_m - self.path_around_m) / per as f64,
+            per: per as i64,
+            every: self.town_every.max(1) as i64,
+        }
+    }
+
+    /// Cross path `k`: where its first edge is, metres round the floor from its lowest point, and how wide it is. Main Street's (0)
+    /// middle is the lowest point.
+    pub fn path_at(&self, k: u64) -> (f64, f64) {
+        let (from, wide) = self.ways_round().path(k as i64);
+        (from - self.town_path_m / 2.0, wide)
+    }
+
+    /// The width of a path of every kind taken together: what the paths share evenly.
+    pub fn mean_path_m(&self) -> f64 {
+        self.path_around_m + (self.town_path_m - self.path_around_m) / self.town_every.max(1) as f64
+    }
+
     /// The fore edge of row `row` (0 is nearest the ring's fore end), metres from the ring's fore end.
     pub fn row_x(&self, rules: &GenRules, row: u64) -> f64 {
         let g = &rules.grid;
@@ -178,14 +280,12 @@ impl RingGrid {
         self.margin_m + g.path_min_m + pair as f64 * self.pair_pitch_m + (row % 2) as f64 * g.cell_along_m
     }
 
-    /// Where column `col` starts round the floor, metres from the floor's lowest point. Cross path k is centred k blocks round from that point, the
-    /// first straight down, as the spoke lifts are (`Shape::BarsAround`: the first bar on the
-    /// angle 0), so a block's first cell starts half a cross path past its path
-    /// (crates/humanity-ship/src/ring_plots.rs stands the homes on these).
+    /// Where column `col` starts round the floor, metres from the floor's lowest point. Cross path 0 is centred straight
+    /// down, as the first spoke lift is (`Shape::BarsAround`: the first bar on the angle 0), and every block's first cell
+    /// starts at its path's far edge (crates/humanity-ship/src/ring_plots.rs stands the homes on these).
     pub fn cell_s(&self, col: u64) -> f64 {
-        let per = (self.cells_around / self.blocks.max(1)).max(1);
-        let cell = (self.block_pitch_m - self.path_around_m) / per as f64;
-        (col / per) as f64 * self.block_pitch_m + self.path_around_m / 2.0 + (col % per) as f64 * cell
+        let w = self.ways_round();
+        w.start((col as i64 / w.per) * (w.per + 1) + 1 + col as i64 % w.per).0 - self.town_path_m / 2.0
     }
 
     /// The fore edge of round path `k` (0 to `pairs`), metres from the ring's fore end.
@@ -268,7 +368,9 @@ impl RingGrid {
         if n == 0 {
             return Vec::new();
         }
-        let mut pairs: Vec<u64> = (0..self.pairs).filter(|&p| if p <= mid { (mid - p) % n == 0 } else { (p - mid - 1) % n == 0 }).collect();
+        // Its stair stands in the pair's fore row.
+        let kept = |p: u64| self.kept_for(p * 2).is_some_and(|i| !rules.shared_cells.iter().any(|c| c.at_tram_stops && rules.kept_rows[i].keeps.contains(&c.id)));
+        let mut pairs: Vec<u64> = (0..self.pairs).filter(|&p| if p <= mid { (mid - p) % n == 0 } else { (p - mid - 1) % n == 0 }).filter(|&p| !kept(p)).collect();
         pairs.sort_by_key(|&p| (p.abs_diff(mid), p));
         pairs
     }
@@ -298,29 +400,52 @@ impl RingGrid {
     /// What cell (`row`, `col`) holds. The shared cells' kinds are dealt by weight and spread evenly
     /// (`spread`); but the kind that stands `at_tram_stops` takes the stops' cells first
     /// (`stop_cells`), and of its evenly spread cells only as many stay as its share has left. In a section's
-    /// rows every cell is grass but the shared kinds it keeps, so no cell outside them moves for it.
+    /// rows every cell is grass but the shared kinds it keeps, so no cell outside them moves for it. A town centre takes its
+    /// cells, whatever was dealt them. And of a kept row every other cell is meadow but the shared kinds it keeps; one it does not
+    /// keep stands in the other row of its pair, behind it, where a home would.
     pub fn cell_kind(&self, rules: &GenRules, row: u64, col: u64) -> CellKind {
-        self.kind_with(rules, &self.stop_cells(rules), row, col)
+        self.kind_with(rules, &self.stop_cells(rules), &self.centre_columns(rules), row, col)
     }
 
     /// Every cell of the grid and what it holds, row by row.
     pub fn cell_kinds(&self, rules: &GenRules) -> Vec<((u64, u64), CellKind)> {
-        let stops = self.stop_cells(rules);
+        let (stops, centres) = (self.stop_cells(rules), self.centre_columns(rules));
         let cells = (0..self.rows).flat_map(|r| (0..self.cells_around).map(move |c| (r, c)));
-        cells.map(|(r, c)| ((r, c), self.kind_with(rules, &stops, r, c))).collect()
+        cells.map(|(r, c)| ((r, c), self.kind_with(rules, &stops, &centres, r, c))).collect()
     }
 
-    fn kind_with(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> CellKind {
-        let kind = self.under_the_grass(rules, stops, row, col);
+    /// `cell_kind`, with `stop_cells` and `centre_columns`, which a caller asking about many cells makes once.
+    fn kind_with(&self, rules: &GenRules, stops: &[(u64, u64)], centres: &[u64], row: u64, col: u64) -> CellKind {
+        self.kind_over(rules, stops, centres, row, col, self.under_the_grass(rules, stops, row, col))
+    }
+
+    /// `kind_with`, with what `under_the_grass` says of the cell.
+    fn kind_over(&self, rules: &GenRules, stops: &[(u64, u64)], centres: &[u64], row: u64, col: u64, kind: Option<usize>) -> CellKind {
+        let offset = (row / 2) as i64 - self.mid_pair() as i64;
+        let place = centres.iter().position(|&c| c == col).and_then(|k| rules.centres.places.iter().position(|p| p.pair == offset && p.stands_in(k)));
         match (kind, self.section_of(rules, row)) {
             (Some(k), Some(s)) if rules.sections[s].keeps.contains(&rules.shared_cells[k].id) => CellKind::Shared(k),
             (_, Some(s)) => CellKind::Grass(s),
-            (Some(k), None) => CellKind::Shared(k),
-            (None, None) => CellKind::Home,
+            (kind, None) => match (place, self.kept_for(row)) {
+                (Some(place), _) => CellKind::Centre(place),
+                (None, Some(i)) => kind.filter(|&k| self.keeps(rules, i, k)).map_or(CellKind::Kept(i), CellKind::Shared),
+                (None, None) => kind.or_else(|| self.from_behind(rules, stops, row, col)).map_or(CellKind::Home, CellKind::Shared),
+            },
         }
     }
 
-    /// What the cell holds before any section has its grass: None for a home, Some(i) for a shared cell.
+    /// Whether shared cells of the kind `kind` may stand on `GenRules::kept_rows[i]`.
+    fn keeps(&self, rules: &GenRules, i: usize, kind: usize) -> bool {
+        rules.kept_rows[i].keeps.contains(&rules.shared_cells[kind].id)
+    }
+
+    /// The shared cell that comes to (`row`, `col`) from the kept row behind it, which does not keep its kind.
+    fn from_behind(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> Option<usize> {
+        let i = self.kept_for(row ^ 1)?;
+        self.under_the_grass(rules, stops, row ^ 1, col).filter(|&k| !self.keeps(rules, i, k))
+    }
+
+    /// What the cell holds before any section has its grass, any town centre stands and any row is kept: None for a home, Some(i) for a shared cell.
     /// `stops` is `stop_cells`, which a caller asking about many cells makes once.
     fn under_the_grass(&self, rules: &GenRules, stops: &[(u64, u64)], row: u64, col: u64) -> Option<usize> {
         let spread = self.spread(rules, row, col);
@@ -361,13 +486,22 @@ impl RingGrid {
 
     /// The even spread, before the tram's stops: every cell in turn, a cell shared when the running
     /// count of shared cells steps up at it, the kinds taking turns by weight. The kind, and how many
-    /// shared cells come before this one.
+    /// shared cells come before this one. A kept row where none may stand is passed over, and what would have been there is
+    /// spread over the others.
     fn spread(&self, rules: &GenRules, row: u64, col: u64) -> Option<(usize, u64)> {
         if self.cells == 0 || self.dealt() == 0 || row >= self.rows || col >= self.cells_around {
             return None;
         }
-        let i = row as u128 * self.cells_around as u128 + col as u128;
-        let (s, n) = (self.dealt() as u128, self.cells as u128);
+        let (mut before_it, mut passed) = (0, 0);
+        for r in self.passed_over(rules) {
+            if r == row {
+                return None;
+            }
+            (before_it, passed) = (before_it + u64::from(r < row), passed + 1);
+        }
+        let around = self.cells_around as u128;
+        let i = (row - before_it) as u128 * around + col as u128;
+        let (s, n) = (self.dealt() as u128, (self.rows - passed) as u128 * around);
         let before = i * s / n;
         let through = (i + 1) * s / n;
         if through == before {
@@ -388,6 +522,78 @@ impl RingGrid {
     }
 }
 
+/// THE CROSS PATHS AND THE CELLS ROUND A RING, numbered as the floor's plates are (floor.rs): each block's path, then its
+/// cells. All lengths in one measure, metres on the circle or on the plane, or radians, from cross path 0's first edge. Every
+/// `every`th path is a town centre's, `town` wide; the others are `path` wide. The plot shader does the same steps
+/// (`ring_evened`, assets/shaders/pbr/90-fragment-main.wgsl).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct WaysRound {
+    pub town: f64,
+    pub path: f64,
+    pub cell: f64,
+    pub per: i64,
+    pub every: i64,
+}
+
+impl WaysRound {
+    /// A block whose path is a plain one.
+    pub fn block(&self) -> f64 {
+        self.path + self.cell * self.per as f64
+    }
+
+    /// From one town centre's path to the next.
+    pub fn group(&self) -> f64 {
+        self.town - self.path + self.block() * self.every as f64
+    }
+
+    /// Whether cross path `k` is a town centre's, wider than the others: none on a ring whose paths are all alike.
+    pub fn is_town(&self, k: i64) -> bool {
+        self.town > self.path && k.rem_euclid(self.every) == 0
+    }
+
+    /// EVENED OUT: `s`, counted from the middle of cross path 0, with what a town centre's path is wider than the others
+    /// taken out of its middle. So counted every block is as long as the next: cross path `k`'s middle is `k` blocks along.
+    pub fn evened(&self, s: f64) -> f64 {
+        let (group, half) = ((s / self.group()).round(), (self.town - self.path) / 2.0);
+        let u = s - group * self.group();
+        group * self.every as f64 * self.block() + u - u.clamp(-half, half)
+    }
+
+    /// The way back: where `v` of `evened` is, from the middle of cross path 0. The middle of a town centre's path for that.
+    pub fn from_evened(&self, v: f64) -> f64 {
+        let (long, half) = (self.every as f64 * self.block(), (self.town - self.path) / 2.0);
+        let group = (v / long).round();
+        let u = v - group * long;
+        group * self.group() + u + if u == 0.0 { 0.0 } else { half.copysign(u) }
+    }
+
+    /// Cross path `k`: its first edge, and how wide it is.
+    pub fn path(&self, k: i64) -> (f64, f64) {
+        self.start(k * (self.per + 1))
+    }
+
+    /// Plate `n`: its first edge, and how wide it is.
+    pub fn start(&self, n: i64) -> (f64, f64) {
+        let (block, nth) = (n.div_euclid(self.per + 1), n.rem_euclid(self.per + 1));
+        let (group, j) = (block.div_euclid(self.every), block.rem_euclid(self.every));
+        let from = group as f64 * self.group();
+        let (path, wide) = if j == 0 { (from, self.town) } else { (from + self.town - self.path + j as f64 * self.block(), self.path) };
+        if nth == 0 { (path, wide) } else { (path + wide + (nth - 1) as f64 * self.cell, self.cell) }
+    }
+
+    /// The plate `into` lies on. A joint is the next plate's.
+    pub fn plate_at(&self, into: f64) -> i64 {
+        let group = (into / self.group()).floor();
+        let past = into - group * self.group();
+        // Counted from where the town's path would begin were it as wide as the others.
+        let on = past - (self.town - self.path);
+        let j = ((on / self.block()).floor() as i64).clamp(0, self.every - 1);
+        let cells = on - j as f64 * self.block() - self.path;
+        let nth = if cells < 0.0 { 0 } else { 1 + ((cells / self.cell) as i64).min(self.per - 1) };
+        (group as i64 * self.every + j) * (self.per + 1) + nth
+    }
+}
+
 /// What a section's grass took the place of (`RingGrid::gives_way`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GivesWay {
@@ -398,18 +604,23 @@ pub struct GivesWay {
 /// A ring's length for its radius: the whole row pairs that fit in `length_over_radius` radii, and
 /// the round path after the last of them, so no floor is left over at its ends (master plan 1.13
 /// and 1.14; material-rings.js: `rp = floor((1.2 R - lane) / 74)`, the ring `rp x 74 + lane`).
-/// A ring too short for one pair is the steady-spin length itself, with no homes on it.
-pub fn ring_length(rules: &GenRules, radius_m: f64) -> f64 {
+/// A ring too short for one pair is the steady-spin length itself, with no homes on it. `row_pairs`: the most the order wants
+/// (`RingSize::row_pairs`).
+pub fn ring_length(rules: &GenRules, radius_m: f64, row_pairs: Option<u64>) -> f64 {
     let g = &rules.grid;
-    let widest = radius_m * rules.length_over_radius;
-    let pitch = 2.0 * g.cell_along_m + g.path_min_m;
+    let pairs = row_pairs_that_fit(rules, radius_m).min(row_pairs.unwrap_or(u64::MAX).max(1));
+    if pairs < 1 {
+        return radius_m * rules.length_over_radius;
+    }
+    pairs as f64 * (2.0 * g.cell_along_m + g.path_min_m) + g.path_min_m
+}
+
+/// How many row pairs a ring of `radius_m` holds and still spins steadily.
+pub fn row_pairs_that_fit(rules: &GenRules, radius_m: f64) -> u64 {
+    let g = &rules.grid;
     // The small step up keeps a whole number of pairs that is exact in decimal (1.2 x 250 = 300,
     // a hair under in binary) from losing its last pair.
-    let pairs = ((widest - g.path_min_m) / pitch + 1e-9).floor();
-    if pairs < 1.0 {
-        return widest;
-    }
-    pairs * pitch + g.path_min_m
+    ((radius_m * rules.length_over_radius - g.path_min_m) / (2.0 * g.cell_along_m + g.path_min_m) + 1e-9).floor().max(0.0) as u64
 }
 
 /// The smallest radius, in the rules' steps, whose grid holds `homes` homes on one ring
@@ -423,7 +634,7 @@ pub fn radius_for_homes(rules: &GenRules, homes: u64) -> Option<f64> {
             return None;
         }
         // A section's grass only takes homes, so most sizes are told apart without counting it.
-        let length = ring_length(rules, r);
+        let length = ring_length(rules, r, None);
         if RingGrid::without_sections(rules, r, length).homes >= homes && RingGrid::new(rules, r, length).homes >= homes {
             return Some(r);
         }
@@ -578,7 +789,7 @@ pub fn edge_wall_top(v: Vaults, layout: VaultLayout, radius_m: f64) -> f64 {
 /// the valley streets, where every home keeps part of its street to itself (its car berth and its
 /// gate's walk, `roof_column_clear_m`, metres round from each cell's start). So the columns stand
 /// evenly round, as many to a block as leaves them at least `roof_column_every_m` apart and every
-/// one outside every span of every cell, each block alike (the cells repeat with the blocks), with
+/// one outside every span of every cell (the cells repeat from one town centre's path to the next), with
 /// the first where the nearest stands farthest from a span. Returns how many stand round, where the
 /// first stands (metres round the floor from the lowest point, the way `RingGrid::cell_s` counts)
 /// and how far the nearest stands from a span, metres. With no spans, or none that every count
@@ -597,15 +808,16 @@ pub fn round_columns(rules: &GenRules, grid: &RingGrid) -> (u64, f64, f64) {
         return (plain, 0.0, f64::INFINITY);
     }
     let per = (grid.cells_around / grid.blocks).max(1);
-    let cell = (grid.block_pitch_m - grid.path_around_m) / per as f64;
+    // As many stand to every block on average, so a town centre's group of blocks holds whole steps of them.
+    let block = grid.ways_round().group() / grid.town_every as f64;
     let hw = s.roof_column_width_m / 2.0;
-    let most = ((grid.block_pitch_m / every).floor() as u64).max(1);
+    let most = ((block / every).floor() as u64).max(1);
     for n in (1..=most).rev() {
-        let p = grid.block_pitch_m / n as f64;
+        let p = block / n as f64;
         let mut shut: Vec<(f64, f64)> = Vec::new();
         let mut all = false;
-        for i in 0..per {
-            let start = grid.path_around_m / 2.0 + i as f64 * cell;
+        for i in 0..per * grid.town_every {
+            let start = grid.cell_s(i);
             for &(a, b) in &s.roof_column_clear_m {
                 let (lo, hi) = (start + a.min(b) - hw, start + a.max(b) + hw);
                 if hi - lo >= p {
@@ -755,6 +967,8 @@ pub struct MassFigures {
     /// and the disc's steel frame (3.22.5 and 1.18; none without a disc, `Tail::None`).
     pub discs_water_t: f64,
     pub discs_frame_t: f64,
+    /// What stands on the disc's back, its tanks full (gen_rules.ron's `discs.back`).
+    pub discs_back_t: f64,
     /// The still tube down the axis (master plan 1.19 and 1.26; none without a disc), measured from its
     /// parts (`generate`).
     pub spine_t: f64,
@@ -871,7 +1085,7 @@ pub fn locomotive(rules: &GenRules, bow: &BowProgram, people: u64, diameter_m: f
 /// by `generate` once the parts are laid out). Refusals found on the way go into `refusals`.
 pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64, refusals: &mut Vec<Refusal>) -> Figures {
     let g = rules.gravity_m_s2;
-    let length_m = ring_length(rules, radius_m);
+    let length_m = ring_length(rules, radius_m, order.size.row_pairs());
     let grid = RingGrid::new(rules, radius_m, length_m);
     let rings = order.rings_per_car * order.cars;
     let homes = grid.homes * rings as u64;
@@ -1036,6 +1250,7 @@ pub fn figures(order: &Order, rules: &GenRules, bow: &BowProgram, radius_m: f64,
             roof_t: (roof_kg * ring_count + front_kg) / 1e3,
             discs_water_t: discs_water_kg / 1e3,
             discs_frame_t: discs_frame_kg / 1e3,
+            discs_back_t: if order.tail == Tail::Disc { rules.discs.back_t(radius_m + rules.discs.past_floor_m) } else { 0.0 },
             spine_t: 0.0,
         },
         power,

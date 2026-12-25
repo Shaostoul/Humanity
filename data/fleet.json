@@ -1,7 +1,7 @@
 [
   {
-    "id": "uhs-mothership",
-    "name": "UHS Mothership",
+    "id": "home",
+    "name": "UHS Kintsugi",
     "status": "in design",
     "orbit_body": "earth",
     "note": "First vessel of the server fleet. Currently being designed in the HumanityOS shipyard; the native game world is this ship in Earth orbit."

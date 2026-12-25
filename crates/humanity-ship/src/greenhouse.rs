@@ -207,14 +207,19 @@ fn quad(mesh: &mut Mesh, c: [Vec3; 4], n: Vec3) {
     let base = mesh.0.len() as u32;
     let normal = n.to_array();
     mesh.0.extend(c.map(|p| Vertex { position: p.to_array(), normal, uv: crate::home_structure::planar_uv(p.to_array(), normal) }));
-    let toward = (c[1] - c[0]).cross(c[2] - c[0]).dot(n);
-    let order = if toward > 0.0 { [0, 1, 2, 0, 2, 3] } else { [0, 2, 1, 0, 3, 2] };
+    let order = if across(&c).dot(n) > 0.0 { [0, 1, 2, 0, 2, 3] } else { [0, 2, 1, 0, 3, 2] };
     mesh.1.extend(order.map(|i: u32| base + i));
+}
+
+/// Which way four corners in order round a face look: from its two diagonals, so that a face with two
+/// corners in one place (the pane in a gable's tip) looks somewhere too (BUG-800).
+fn across(c: &[Vec3; 4]) -> Vec3 {
+    (c[2] - c[0]).cross(c[3] - c[1])
 }
 
 /// A pane, seen from both sides.
 fn pane(mesh: &mut Mesh, c: [Vec3; 4]) {
-    let n = (c[1] - c[0]).cross(c[2] - c[0]).normalize_or_zero();
+    let n = across(&c).normalize_or_zero();
     quad(mesh, c, n);
     quad(mesh, c, -n);
 }

@@ -1170,3 +1170,8 @@ what we will say about it.
   whether the game may set its African skin tones by the International Skin Spectra Archive (147
   African people, 2025). Yes, from the article and its figures (CC BY 4.0, with credit); the
   archive's own table states no licence and is not used.
+
+- [`2026-12-24-stored-cloud-light-patents.md`](2026-12-24-stored-cloud-light-patents.md),
+  the same question for light worked out ahead and kept in the cloud. The Microsoft patent that describes it lapsed in 2019; six
+  neighbours are over too. Two live Chinese patents and an application each need a step we leave out: no sky light kept by the hour
+  and blended by the clock. A search by hand on the web, not a professional one. Not legal advice.

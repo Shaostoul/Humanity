@@ -704,7 +704,7 @@ fn a_permit_is_taken_only_for_this_relays_own_names() {
 fn what_was_packed_stands_on_another_plot_as_it_stood() {
     let (mut world, _db) = ship("that_fit", &[]);
     let homes: Vec<String> = world.plot_ids_of_kind("homestead").into_iter().map(str::to_string).collect();
-    let (even, odd): (Vec<&String>, Vec<&String>) = homes.iter().partition(|p| !humanity_ship::half_turn::turns(p));
+    let (even, odd): (Vec<&String>, Vec<&String>) = homes.iter().partition(|p| !humanity_ship::home_cells::PlotKey::of(p).expect("a home's plot").home_turned());
     let [here, there, turned] = [even[0], even[1], odd[0]].map(|p| plot_frame_id(p));
     let size = world.pieces.frames.get(&here).expect("a frame of the ship").size;
     let old = |id: u64, x: f32| stored(id, &here, "wood_foundation", [x, 0.0, 20.0], "did:hum:ann");
