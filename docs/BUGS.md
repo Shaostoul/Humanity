@@ -12134,3 +12134,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the line keeps the room it needs (`mark_room`, src/gui/pages/chat/outbox.rs), also while the message is still on
   its way, so the words do not move when the server answers.
 - **Test**: `the_sent_mark_has_room_of_its_own` (src/gui/pages/chat/outbox_tests.rs).
+
+## BUG-768: `just verify-changed` failed after any change to the app (FIXED 2026-12-25, found 2026-12-25)
+
+- **What happened**: the check before a push ended with "humanity-big-part is not a member of the workspace" and ran no lib tests, so it
+  was red whatever the change was.
+- **Cause**: `crates/humanity-big-part` (the whole program as one file for Windows, 2026-12-24) depends on the engine and has no tests.
+  `scripts/verify-changed.js` counted every crate of the workspace, and `scripts/lib-tests.js` only those with tests.
+- **Fix**: both read the one list (`membersOf`, `scripts/lib/lib-test-programs.js`).
+- **Held by**: `scripts/tests/verify-changed.test.js`, whose workspace has the crate now.
