@@ -14,7 +14,7 @@ const km = (m) => f(m / 1000, 1), people = (homes) => f(Math.round(homes * 12500
 const md = [], table = (h, note, cols, rows) => { md.push(`## ${h}`, ''); if (note) md.push(note, ''); md.push(`| ${cols.join(' | ')} |`, `|${cols.map(() => '---').join('|')}|`, ...rows.map((r) => { must(r.length === cols.length, `${h}: ${r[0]} has ${r.length} cells`); return `| ${r.join(' | ')} |`; }), ''); };
 
 md.push('# The mothership: spec sheet', '',
-  'Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Planned" is decided or drawn up, but not built yet. "Idea" is a study the operator has not decided on.', '',
+  'Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.', '',
   'The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). '
   + 'This page is written by that study\'s `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand.', '',
   '**Checked 2026-12-24** against the ship generator on main (`data/ship/orders/steel_ship.ron`, `gen_rules.ron`, and the tests that pin them), against the generator\'s ring of 64 blocks (branch `claude/ring-centres`), and against the sums of the study.', '');
@@ -60,7 +60,7 @@ table('The spine and the mast', 'Both stand still. Both are in the game.', ['', 
   ['Mirror', '600 x 849 m at 45 degrees, with a hole for the mast; it sends sunlight down the middle of the ship'], ['Observatory', 'a glass ball 50 m across on the tip'],
 ]);
 
-table('Ideas for our ship', 'From the study. The operator asked for them and has not decided on them.', ['', 'What it is'], [
+table('Ideas for our ship', 'From the study. Not decided yet.', ['', 'What it is'], [
   ['No spokes and no cables', 'a still hoop between the two rings holds them with magnets, without touching them; eight still towers with lifts run from it to the spine. It weighs 17 million tonnes, and the spine can then lose about as much'],
   ['A solar sail', `ribbons of film ${f(2 * L.RIM / 1e3)} km across that open like a jellyfish ahead of the ship: ${f(L.power / 1e9, 1)} GW near a star like the Sun, enough to rest every reactor`],
 ]);

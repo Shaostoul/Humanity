@@ -1,6 +1,6 @@
 # The mothership: spec sheet
 
-Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Planned" is decided or drawn up, but not built yet. "Idea" is a study the operator has not decided on.
+Every size of the ship in one place. "In the game" is what v0.1600.0 builds. "Planned" is decided or drawn up, but not built yet. "Idea" is a study, not decided yet.
 
 The why behind each number is in [the master plan](mothership-master-plan.md) (1.14, 1.18, 1.23 to 1.29) and in [the study of the family of motherships](../reference/research/2026-12-23-mothership-family/README.md). This page is written by that study's `spec.js` from its sums: change a sum or a row there and run it again, never this page by hand.
 
@@ -96,7 +96,7 @@ Both stand still. Both are in the game.
 
 ## Ideas for our ship
 
-From the study. The operator asked for them and has not decided on them.
+From the study. Not decided yet.
 
 |  | What it is |
 |---|---|
