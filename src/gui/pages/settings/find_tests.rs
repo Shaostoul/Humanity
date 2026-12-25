@@ -110,11 +110,13 @@ fn a_press_goes_to_the_setting_and_marks_it() {
         assert!(row.top() > 0.0 && row.bottom() < size.y, "the setting is in sight at {size:?}: {row:?}");
         assert!(texts(&out).iter().any(|(w, r)| w == name && row.contains(r.center())), "and drawn there");
         assert!(ring(&p), "marked");
+        assert_eq!(p.state.prefs.settings.category, SettingsCategory::Controls, "its section is the current one");
         assert!(p.state.back(), "a step of the history");
         p.look_for("scale");
         p.frame(0.0, vec![egui::Event::Key { key: egui::Key::Enter, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE }]);
         p.draw(10, 0.0);
         assert_eq!(p.state.prefs.settings.find.marked.as_ref().map(|m| m.name.as_str()), Some(t("settings.font_size")), "Enter goes to the first");
+        assert_eq!(p.state.prefs.settings.category, SettingsCategory::Basics, "a setting close under its section's title too, at {size:?}");
         p.draw(3, MARKED_FOR);
         assert!(!ring(&p), "the mark goes");
     }

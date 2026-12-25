@@ -389,8 +389,11 @@ fn jump_to_section(ui: &mut egui::Ui, state: &mut GuiState, section_rects: &[(Se
         ui.ctx().data_mut(|d| d.remove::<Hold>(id));
         return;
     }
+    let title = section_rects.iter().find(|(c, _)| *c == target).map(|(_, r)| *r);
+    // The room over a setting stops at its section's title, so the section named as current is its own.
     let row = setting.as_deref().and_then(|name| state.prefs.settings.find.place_of(target, name));
-    if let Some(rect) = row.or_else(|| section_rects.iter().find(|(c, _)| *c == target).map(|(_, r)| *r)) {
+    let row = row.map(|r| egui::Rect::from_min_max(egui::pos2(r.min.x, r.min.y.max(title.map_or(r.min.y, |t| t.min.y))), r.max));
+    if let Some(rect) = row.or(title) {
         ui.scroll_to_rect_animation(rect, Some(egui::Align::TOP), egui::style::ScrollAnimation::none());
     }
     ui.ctx().request_repaint();
