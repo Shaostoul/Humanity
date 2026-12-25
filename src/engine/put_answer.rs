@@ -123,7 +123,7 @@ fn taken(gs: &mut GuiState, put: PendingPut) {
         // A contact request counts as following them only now that the server took it (10m R1,
         // as on the web's `contactRequestAnswered`): refused or unanswered, we follow no one.
         if put.held == Held::Request {
-            store.set_following(&put.peer, true);
+            store.follow(&put.peer, put.pass.at);
         }
         // An older pass whose answer was lost may be standing with them too: the server may
         // have stored it. They hold this one now, so that one goes.

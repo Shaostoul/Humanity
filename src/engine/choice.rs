@@ -19,7 +19,7 @@
 //!   replaces the stored choice only when newer, an equal time going to the larger `may` text; one
 //!   about someone we blocked is ignored; one from anyone else is dropped unread. None is ever
 //!   shown as a message.
-//! - N3: an Unfollow whose notice could not go out waits the same way (`flush`).
+//! - N3: a follow or an Unfollow whose notice could not go out waits the same way (`flush`).
 //! - N4: whenever the choice changes, here or by a note, every pass beyond it is withdrawn at once
 //!   (engine/dm.rs `withdraw_beyond_choice`); the pass sweep gives a pass carrying it.
 //! - N6: a note about a friend marked "changed on my other device" (10m R3) clears the mark.
@@ -35,8 +35,9 @@ use crate::net::dm_store::DmStore;
 /// kept with its time, the note goes to my other devices (or waits), and then the passes follow
 /// it: those beyond it withdrawn at once, and one carrying it sent when none stands.
 pub(crate) fn make(gs: &mut GuiState, peer: &str, may: &str) {
+    let now = crate::engine::block::date_for(gs, peer);
     let Some(store) = gs.chat.dm_store.as_mut() else { return };
-    let at = store.choose(peer, may);
+    let at = store.choose(peer, may, now);
     store.save();
     send_or_queue(gs, &ChoiceNote::new(peer, may), at);
     crate::engine::dm::follow_choice(gs, peer);
@@ -74,25 +75,29 @@ fn send_note(gs: &mut GuiState, note: &ChoiceNote, at: u64) -> usize {
 }
 
 /// N1 and N3, first thing in every pass sweep (so on every connection, once its mailbox was read):
-/// the choice notes made while not connected, oldest first, then the Unfollows whose notice could
-/// not go out, both copies each, signed with the time the person made them. Any that still cannot
-/// go out wait for the next one. An Unfollow of someone followed again, or blocked, since is void.
+/// the choice notes made while not connected, oldest first, then the follows and Unfollows whose
+/// notice could not go out, both copies each, signed with the time the person made them. Any that
+/// still cannot go out wait for the next one. An Unfollow of someone followed again since, a follow
+/// of someone unfollowed since, or either of someone blocked since is void.
 pub(crate) fn flush(gs: &mut GuiState) {
     let waiting = gs.chat.dm_store.as_mut().map(|s| s.take_pending_choices()).unwrap_or_default();
     for p in waiting {
         send_or_queue(gs, &ChoiceNote::new(&p.peer, &p.may), p.at);
     }
-    let unfollows = gs.chat.dm_store.as_mut().map(|s| s.take_pending_unfollows()).unwrap_or_default();
-    for u in unfollows {
-        // Followed again since: void. Blocked since: nothing is ever sent to them (10d, 4.7), and
-        // the block's own note already tells my other devices to stop following them.
-        if gs.chat.dm_store.as_ref().is_some_and(|s| s.is_following(&u.peer)) || crate::engine::block::is_blocked(gs, &u.peer) {
+    let follows = gs.chat.dm_store.as_mut().map(|s| s.take_pending_follows()).unwrap_or_default();
+    for f in follows {
+        // Otherwise by now: void. Blocked since: nothing is ever sent to them (10d, 4.7), and
+        // the block list already tells my other devices to stop following them.
+        if gs.chat.dm_store.as_ref().is_some_and(|s| s.is_following(&f.peer) != f.on) || crate::engine::block::is_blocked(gs, &f.peer) {
             continue;
         }
-        if !crate::engine::dm::send_dm_control_at(gs, &u.peer, crate::net::dm_pq::CTL_UNFOLLOW, None, u.at) {
+        let text = if f.on { crate::net::dm_pq::CTL_FOLLOW } else { crate::net::dm_pq::CTL_UNFOLLOW };
+        if !crate::engine::dm::send_dm_control_at(gs, &f.peer, text, None, f.at) {
             if let Some(store) = gs.chat.dm_store.as_mut() {
-                store.queue_unfollow(&u.peer, u.at);
+                store.queue_follow(&f.peer, f.on, f.at);
             }
+        } else if f.on {
+            crate::engine::reach::wants_request(gs, &f.peer); // as `set_follow` does for one made while connected
         }
     }
     if let Some(store) = gs.chat.dm_store.as_ref() {
@@ -109,7 +114,7 @@ pub(crate) fn screens_dm(gs: &mut GuiState, inner: &DmInner) -> bool {
         return false;
     }
     let me = gs.profile.profile_public_key.clone();
-    let blocked = ChoiceNote::parse(&inner.text).is_some_and(|n| crate::engine::block::is_blocked(gs, &n.key));
+    let blocked = ChoiceNote::parse(&inner.text).is_some_and(|n| crate::engine::block::blocked_since(gs, &n.key, inner.ts));
     let Some(store) = gs.chat.dm_store.as_mut() else { return true };
     if apply_in(store, &me, inner, blocked) {
         store.save();
@@ -127,14 +132,14 @@ pub(crate) fn screens_dm_parked(gs: &mut GuiState, store: &mut DmStore, inner: &
         return false;
     }
     crate::engine::block::ensure_block_list(gs);
-    let blocked = ChoiceNote::parse(&inner.text).is_some_and(|n| crate::engine::block::is_blocked(gs, &n.key));
+    let blocked = ChoiceNote::parse(&inner.text).is_some_and(|n| crate::engine::block::blocked_since(gs, &n.key, inner.ts));
     apply_in(store, &gs.profile.profile_public_key, inner, blocked);
     true
 }
 
 /// Apply a choice note to one server's store (N2, N4, N6). Only a note from us AND to us counts
 /// (signed by us, so only our own devices can write one); any other is dropped unread. A note
-/// that does not parse, names ourselves, or names someone we blocked (`blocked`) changes nothing.
+/// that does not parse, names ourselves, or names someone we blocked since (`blocked`) changes nothing.
 /// Each note is applied once, by its signature. A note about a friend clears their "changed on my
 /// other device" mark (N6), and a choice newer than the stored one replaces it and withdraws at
 /// once every pass to them, on record or on its way, that allows more (N4); the pass carrying it

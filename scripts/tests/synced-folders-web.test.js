@@ -40,10 +40,10 @@ test("the website's marker is the desktop's", () => {
 
 test("the chat swallows a synced-folder note, whoever sent it", async () => {
   const src = fs.readFileSync(path.join(WEB, "chat", "chat-social.js"), "utf8").replace(/\r\n/g, "\n");
-  const start = src.indexOf("async function ingestDmControl(inner)");
-  assert.ok(start >= 0, "chat-social.js has ingestDmControl");
-  // The function's own text, up to the next top-level function.
-  const end = src.indexOf("\n}\n", start);
+  const at = src.indexOf("async function ingestDmControl(inner)"), start = src.indexOf("function isUnknownNote(inner)");
+  assert.ok(start >= 0 && at > start, "chat-social.js has ingestDmControl after what it asks");
+  // Its own text and that of the small functions it asks, up to the next top-level function.
+  const end = src.indexOf("\n}\n", at);
   const fn = src.slice(start, end + 3);
   const ctx = {
     CTL_PERMIT: "[[hum:permit:v1]]",

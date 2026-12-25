@@ -6,8 +6,8 @@
 //! - **Nobody is on it until the person adds them** (a conversation's menu, "Always allow during
 //!   quiet hours"), and it names people by their identity key, the same on every server.
 //! - **Client-held, never on a server:** who may wake you is a social edge, so it travels between
-//!   the person's own devices as notes to oneself, the way the block list does
-//!   (`net/block_list.rs`): a sealed DM from me to me whose text is exactly
+//!   the person's own devices as notes to oneself: a
+//!   sealed DM from me to me whose text is exactly
 //!   `[[hum:quiet-allow:v1]]<key>/on` or `/off` ([`note_text`], `CTL_QUIET_ALLOW`; the website
 //!   builds the same bytes, `web/shared/notify-rules.js`, and both hold the test vector).
 //! - **The newest note wins, per person** ([`QuietAllow::apply`], by the note's signed time), so a

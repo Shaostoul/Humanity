@@ -490,7 +490,7 @@ mod tests {
     use super::*;
 
     fn pass(may: &str) -> SentPass {
-        SentPass { serial: "00".repeat(16), may: may.into() }
+        SentPass { serial: "00".repeat(16), may: may.into(), at: 0 }
     }
 
     /// The settings model: safe defaults with nothing said; the relay's frame read whole or not

@@ -8870,13 +8870,43 @@ he noticed the "2+ hour task".
   - *The Profile page signed in as "user"* when Chat had saved no name, and "user" is no placeholder, so the relay registered it to the key: it sends no name now and is signed in under the one already registered.
   - Wording: the profile request's comment and the technical page ("per person": the limit is per key) say what is true. The cross-device gap the critic raised is BUG-437.
 
-## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (OPEN, the words shipped 2026-11-29)
+## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (blocks between devices with one recovery phrase FIXED 2026-12-24; a device added with a link code still OPEN)
 
 - **Found**: the sixth review of BUG-436 (2026-11-29), older than it but widened by the profile check trying every key of a name.
 - **What happens**: each device linked to a name by a link code has a key of its own and gives friendship passes of its own (passes are shared only among devices holding the same key, through that key's own mailbox; storage/friend_passes.rs says why a withdrawal is its key's). Ann blocks or unfollows Bob on her phone: the phone's passes are taken back, but the pass her laptop gave still unlocks her friends-only links, location and personal details on her profile (handlers/profile.rs tries every key of her name), and Bob's messages and calls to the laptop stay in the friends lane until she unfollows or blocks him on the laptop too.
 - **Said now** (2026-11-29): both apps say so where Unfollow and Block are, when the server's device list shows the account has other devices, naming them: under Block on the desktop's profile card (`own_profile.rs other_devices_words`, `blocking.rs`), and as a notice after an Unfollow or a Block on the website (`web/shared/other-devices.js`, `chat-privacy.js sayOtherDevicesKeepPasses`); words by key with a hint (`person.other_devices_note`, `person.other_devices_hint`). Held by `own_profile::tests::the_other_devices_are_named_under_unfollow_and_block` and `scripts/tests/name-held-web.test.js` ("the other devices are named").
-- **The fix, not built**: the person's devices telling each other about blocks, unfollows and withdrawals, verified as the same person, which is what the device cards of `docs/design/dm-forward-secrecy.md` rung 1 make possible (each device's card signed by the person's identity). No cross-key sync is built before them (the coordinator, 2026-11-29).
-- **Waits (2026-12-17, the bug lane)**: on the device cards of `docs/design/dm-forward-secrecy.md` rung 1, which let a person's devices tell each other about blocks and withdrawals as the same person; the coordinator ruled out any cross-key sync before them (2026-11-29). What happens is said in both apps meanwhile.
+- **Looked at again (2026-12-24)**: a person has two kinds of second device. One restored from the
+  recovery phrase has the same key, and a block reached it only as a note in the person's own mailbox,
+  gone after 30 days: a device that was off for longer never heard of it, and a new one started with
+  nobody blocked. One added with a link code has a key of its own, and hears nothing at all. The two
+  bullets that stood here said the device cards of `docs/design/dm-forward-secrecy.md` rung 1 would cure
+  this. They do not: a device card is signed by the identity it belongs to, so it joins the devices of
+  ONE identity, the first kind.
+- **Fixed for the first kind (2026-12-24)**: one sealed block list, held by every server the person uses
+  and joined on every device (`docs/design/blocking-and-safe-mode.md` 10d): `src/net/block_list.rs`,
+  `src/engine/block.rs`, `src/relay/handlers/block_lists.rs`, `web/shared/block.js`. A device back after
+  months, or set up from the phrase, knows whom the person blocked before it takes in any mail, and takes
+  back what it gave them itself.
+- **Open for the second kind**: what a device added with a link code gave stays until the person blocks
+  there too, and both apps go on saying so. Whether link codes stay is the operator's to decide.
+- **Five reviews of the fix before it landed** found, among others, and each has a test now: a list the
+  server could not read was taken for an empty one; a friendship begun again after an Unblock was taken
+  back on the person's second server; a building permit outlived Block and Unblock; a pass read later in
+  the mailbox was dropped without being withdrawn; a server that could read the list but not write it was
+  asked again for ever; a device that heard late of a block since lifted took back the friendship begun
+  again after it, because a follow had no date (it has one now, `befriended_at`), and later because a
+  pass had none (it has one now, `SentPass.at`); a direct message that waited for a connection went to
+  somebody blocked meanwhile; a request or a pass still being sealed when Block was pressed went out on the
+  website; a pass marked "changed on my other device" by the block's own withdrawal was never given again;
+  a file's note waiting for somebody blocked held up, on the website, the notes to everybody after them;
+  and the website let somebody blocked be followed.
+- **Held by**: `src/net/block_list_tests.rs`, `src/engine/block.rs`, `src/engine/household_tests.rs`,
+  `what_is_given_after_an_unblock_counts_on_every_device` (src/engine/crossing_tests/put_answer_parity.rs),
+  `a_block_list_reaches_every_device_of_its_owner_and_nobody_else` (src/relay/features.rs),
+  `scripts/tests/block-web.test.js`, and `nothing_that_waited_goes_to_somebody_i_blocked`
+  (src/gui/pages/chat/outbox_tests.rs) with its twin in `scripts/tests/chat-outbox-web.test.js`. The rules were broken on purpose one by one, and each break turned a
+  test red.
+
 ## BUG-438: the website's person card Follow button did nothing (FIXED 2026-11-30, found 2026-11-30)
 
 - **Symptom**: on the website, a person's card (web/chat/chat-profile.js `showViewProfileCard`) offered Follow or Unfollow; pressing it closed the card and nothing happened: no follow notice went, and the person never heard.
@@ -11266,7 +11296,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the server could still stream video through it. Both were asked only by the older screen-sharing messages, which no app
   sends any more.
 - **Fix**: Go Live asks both, when a stream starts and every 2 seconds while it runs, so turning one off also ends a stream
-  already going (`src/relay/handlers/stream.rs` `stream_refusal`, asked by `src/relay/live.rs` `kept_off`). Whoever is
+  already going (`src/relay/live.rs` `stream_refusal`, asked by its `kept_off`). Whoever is
   refused is told which of the two it was: "Live streaming is turned off on this server" or "Your role on this server,
   Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
 - **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
@@ -11890,7 +11920,91 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
   `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.
 
-## BUG-752: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+## BUG-752: on the website a direct message could be drawn twice (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers.
+- **What a person met**: a message sent just as the connection came back stood twice in their own conversation until it was opened
+  again. It had gone once. One arriving just as they opened the conversation could do the same.
+- **Cause**: a message is kept first and drawn a moment later. When the conversation was drawn again from the store in between, as the
+  mailbox was read or the conversation opened, it was there already and came a second time.
+- **Fix**: `web/chat/chat-dms.js` `addDmMessage` leaves a message that is on the screen already (`dmDrawn`: who, when and what).
+- **Held by**: "a message is drawn once, though its conversation is drawn again while it is kept" in
+  `scripts/tests/send-target-web.test.js`, seen red with two rows, as the real check had it.
+
+## BUG-754: on the website, opening the chat box and closing it at once could mark notices seen that nobody saw (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: a message that came just as they opened and closed the chat box put no number on the bell.
+- **Cause**: the page around the box tells the chat inside that the box is open, or that the bell was pressed, by a message that comes a
+  moment later. The chat marked everything seen on that word, though the box could be closed again by then (BUG-723's fix asked only as
+  a notice arrives).
+- **Fix**: `web/chat/chat-notify.js` `markSeen` does nothing while the Notices are not on the screen; opening the box tells it again.
+- **Held by**: `scripts/tests/notify-list-web.test.js`, test 11, seen red for each of the two words. The bell's browser test
+  (`scripts/tests/top-bar-web.test.js`), which failed now and then on GitHub, failed for this: on a busy machine 14 times of 75 before the
+  fix and 0 of 75 after it.
+
+## BUG-753: a follow or a friendship pass that came over a server you were not looking at was filed as a message and lost (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: reading how a block reaches the servers the desktop app is parked on (BUG-437).
+- **What a person met**: with two servers saved in the desktop app and the other one open, somebody following them, giving
+  them a pass or unfollowing them there changed nothing. The conversation in the sidebar showed `[[hum:follow]]` as if
+  the person had written it, and the read position had moved on, so opening that server never made it good. Their own
+  follows and unfollows made on another device went the same way: a pass that device had withdrawn still counted as given.
+- **Cause**: the parked path (`src/engine/bg_connections.rs` `bg_screen`) asked for every other kind of note, and not for
+  these three.
+- **Fix**: both paths take them in with one function (`src/engine/dm.rs` `apply_control`). What is left to send, a pass
+  owed or a withdrawal, waits in that server's store until the app is on it (`ingest_control_parked`).
+- **The website** has one server open at a time and is not touched by it.
+- **Held by**: `a_parked_server_takes_in_follows_and_passes` (src/engine/crossing_tests/put_answer_parity.rs).
+
+## BUG-755: a profile's bio was cut at a "<" (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: "I <3 cats" was saved as "I ", and nothing said so.
+- **Cause**: the server took tags out of a bio by dropping everything from a "<" to the next ">", also where no tag was and where no
+  ">" came (`src/relay/handlers/profile.rs`).
+- **Fix**: every word is kept. A "<" that could start a tag, one with a letter, "/", "!" or "?" right after it, gets a space after it, so
+  no page can take it for one (`no_tags`).
+- **Held by**: `a_bio_keeps_every_word_and_holds_no_tag` (src/relay/handlers/profile_tests.rs).
+
+## BUG-756: the server kept a record of who streamed and when, from a screen sharing no app uses any more (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading what still asks for the Stream switches after BUG-702. The operator, asked whether the
+  old messages and the stream history should be permanently deleted from the server: "Yes, delete them".
+- **What it was**: the first screen sharing (one stream at a time for a whole server) left eleven messages in the server's code,
+  and two tables: `streams` (whose key, the title, when it started and ended) and `stream_chat` (what was said beside it,
+  under a name). Neither app had sent the messages for a long time, but the server still answered anyone who did, and
+  whoever had streamed that way stayed on record.
+- **And in the log**: today's live streams keep nothing in the database, but the server wrote "live: '<name>' went live" and
+  "ended after" in its log, which nothing deletes. The check that keeps names out of that log knew the
+  word `streamer_name`, not that a stream's id is its streamer's name.
+- **Fix**: the messages, their code and the two tables are gone. A server that still has the tables drops them when it
+  starts, and the rows leave its file too (docs/ai/storage.md, "Removed tables"). A stream's start and end are logged
+  without a name. Go Live, Watch and `/api/live` never read any of it; the one function they shared with it, whether a role
+  may stream (`stream_refusal`), lives in `src/relay/live.rs` now. A muted person still cannot go live (`kept_off`).
+- **Tests**: `a_server_sheds_the_old_screen_sharings_tables` (the database of an older server with a stream and its chat in
+  it), `organisations_leave_no_trace_on_the_relay` (a fresh one never makes them), `the_scanner_finds_what_it_looks_for` and
+  `the_relay_log_names_nobody_at_routine_events` for the log.
+
+## BUG-757: somebody followed while you were offline was never told (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading how a block and a follow wait for a connection (BUG-437).
+- **What a person met**: following somebody with no connection showed them as followed, in both apps, and that was all.
+  The notice was dropped: the other person never saw "follows you", so they could not follow back, the two never became
+  friends, and a phone or a second computer with the same recovery phrase did not follow them either. It came right only
+  by unfollowing and following again while connected.
+- **Cause**: an Unfollow that cannot go out waits for the next connection (section 10n of
+  docs/design/blocking-and-safe-mode.md); a follow was sent or lost.
+- **Fix**: a follow waits the same way, on the website and in the desktop app, and is signed with when it was made. One of
+  the two waits for each person, the last word. It is dropped when they were unfollowed or blocked before it went.
+- **Beside it**: an older follow or Unfollow of yours, made on another device and read in the mailbox at the next
+  connection, undid the newer one still waiting here. The later word stands now.
+- **Tests**: "a follow made offline waits, both copies, and goes on the next connection; an Unfollow after it replaces it"
+  and "a follow or an Unfollow still waiting is not undone by an older one of mine read in the mailbox"
+  (scripts/tests/choice-web.test.js), each seen red with its half taken out; `sequence_a_follow_made_offline`
+  (src/engine/choice_tests.rs).
+
+## BUG-758: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
 
 - **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
   street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece

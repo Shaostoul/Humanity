@@ -1464,7 +1464,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
                 store.set_following(key, true);
                 store.set_follower(key, true);
                 store.set_ticks(key, chosen);
-                store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: intended_may_wire(given) });
+                store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: intended_may_wire(given), at: 0 });
                 state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
             }
             state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
@@ -1479,7 +1479,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
 }
 
 // Settings > Safety > Blocked people (step C of docs/design/blocking-and-safe-mode.md 10d,
-// 2026-10-09): two people blocked, one the member list names and one not on it right now, each
+// 2026-10-09): two people blocked, one whose name was known and one whose was not, each
 // with the date blocked and Unblock, then the line saying what blocking cannot do. The list is
 // built in memory and never saved, so nothing lands on disk.
 #[test]
@@ -1489,10 +1489,9 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
         if state.chat.block_list.is_none() {
             state.profile.profile_public_key = "me".to_string();
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "snapshot");
-            list.block("dana", 1_791_504_000_000); // 2026-10-09
-            list.block("e1f2a3b4c5d6", 1_790_726_400_000); // 2026-09-30
+            list.block("dana", "Dana Okafor", 1_791_504_000_000); // 2026-10-09
+            list.block("e1f2a3b4c5d6", "", 1_790_726_400_000); // 2026-09-30
             state.chat.block_list = Some(list);
-            state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety::draw_blocked_people(ui, theme, state, theme.info())
@@ -1519,7 +1518,7 @@ fn protected_fixture(state: &mut GuiState, on: bool) {
     for (key, name) in [("ann", "Ann"), ("ben", "Ben")] {
         store.set_following(key, true);
         store.set_follower(key, true);
-        store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "give,invite,message,voice_message".into() });
+        store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "give,invite,message,voice_message".into(), at: 0 });
         state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
     }
     state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
@@ -2317,7 +2316,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
                 is_creator: true,
             }];
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), &me, "snapshot-group-reports");
-            list.block(&dee, 1_791_417_600_000);
+            list.block(&dee, "Dee", 1_791_417_600_000);
             state.chat.block_list = Some(list);
             let item = |n: u8, ts: u64, text: &str, found: bool| CheckedItem {
                 id: format!("{n:02x}").repeat(32),
@@ -5835,7 +5834,7 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
         let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), &me, "wss://snapshot-profile.invalid");
         store.set_following(&target, true);
         store.set_follower(&target, true);
-        store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "give,invite,message,voice_message".into() });
+        store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
         state.chat.dm_store = Some(store);
     }
     state.prefs.settings.person_controls.set(&me, &target, crate::net::person_controls::Controls {

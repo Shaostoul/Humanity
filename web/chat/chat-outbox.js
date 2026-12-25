@@ -101,6 +101,7 @@
     if (reason === 'rate') return T('chat.line_not_sent_dm_rate');
     if (reason === 'reach') return T('chat.line_not_sent_dm_reach');
     if (reason === 'size') return T('chat.line_not_sent_dm_size');
+    if (reason === 'blocked') return T('chat.line_not_sent_dm_blocked'); // before it went (dropBlocked)
     return T('chat.line_not_sent');
   }
 
@@ -150,15 +151,17 @@
 
     /**
      * Keep a sealed direct message to `peer` (`built`: pqBuildDmPuts's answer): its words in the
-     * history, its two sealed puts in the outbox, the recipient's with a fresh ref. False when the
-     * DM store is not ready (nothing kept).
+     * history, its two sealed puts in the outbox, the recipient's with a fresh ref. `at`, when it was
+     * kept, is dated after the last block of them, so a later block is told from one before it even where
+     * that was dated by a clock running ahead; the message itself keeps the real time. False when the DM
+     * store is not ready (nothing kept).
      */
     async keepDm(peer, built) {
       const s = store();
       if (!s) return false;
       const ref = newRef();
       const toThem = Object.assign({}, built.recipientPut, { ref });
-      s.keepOutgoing({ ref, peer, ts: built.inner.ts, toThem: JSON.stringify(toThem), toMe: JSON.stringify(built.selfPut) });
+      s.keepOutgoing({ ref, peer, ts: built.inner.ts, toThem: JSON.stringify(toThem), toMe: JSON.stringify(built.selfPut), at: s.dateFor(peer) });
       await s.insert(built.inner);
       s.markRead(peer, built.inner.ts);
       await s._persistMeta();
@@ -194,6 +197,7 @@
      */
     flush(send, o) {
       const opts = o || {};
+      this.dropBlocked();
       const put = send || ((frame) => ws.send(frame));
       const now = Number.isFinite(opts.now) ? opts.now : Date.now();
       if (!send && !signedIn()) {
@@ -225,6 +229,21 @@
         this.went.push({ ref: e.ref, peer: e.peer, ts: e.ts });
         show(e.ts, 'sending');
       }
+    },
+
+    /** Nothing that waited for somebody goes to them once I blocked them, unblocked since or not (section
+     *  10d of docs/design/blocking-and-safe-mode.md): it reads "Not sent" with why. One on its way when I
+     *  did has gone; without an answer it waits again, and is dropped then. */
+    dropBlocked() {
+      const s = store();
+      if (!s) return;
+      const gone = s.outbox.filter((e) => s.blockedSince(e.peer, e.at || 0) && !this.went.some((w) => w.ref === e.ref));
+      for (const e of gone) {
+        s.takeOutgoing(e.ref);
+        s.markNotSent(e.peer, e.ts, 'blocked');
+        show(e.ts, { notSent: 'blocked' });
+      }
+      if (gone.length) s._persistMeta();
     },
 
     /** Send the next room line that waits, if the one before was answered and the pace allows.

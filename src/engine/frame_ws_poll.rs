@@ -305,6 +305,8 @@ pub(crate) fn on_frame(
             crate::engine::member_rows::signed_in(gs, &val);
         }
         Some("channel_list") => {
+            let server = gs.active_server_key();
+            crate::engine::block::on_signed_in(gs, &server);
             if let Some(channels) = val.get("channels").and_then(|v| v.as_array()) {
                 // Rebuilt from scratch; the marks the client keeps
                 // are carried over below (`carry_channel_marks`).
@@ -533,6 +535,11 @@ pub(crate) fn on_frame(
         // Key cards asked for (2026-10-22): each checked here before its key is used.
         Some("key_cards") => crate::engine::key_cards::on_key_cards_frame(gs, &val),
         Some("reach_settings") | Some("reach_refused") => crate::engine::reach::on_frame(gs, &val), // who can reach me (step B)
+        // Whom I blocked, on any of my devices (BUG-437).
+        Some("block_list") => {
+            let server = gs.active_server_key();
+            crate::engine::block::on_held(gs, &server, &val);
+        }
         // How long my lines may be here, and a line of mine the server refused (2026-10-24,
         // gui/pages/chat/line_limit.rs).
         Some("my_limits") => {

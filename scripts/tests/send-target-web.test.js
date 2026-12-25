@@ -1,4 +1,4 @@
-// A LINE GOES WHERE IT WAS WRITTEN (2026-12-25, BUG-749 in docs/BUGS.md):
+// A LINE GOES WHERE IT WAS WRITTEN, AND IS DRAWN THERE ONCE (2026-12-25, BUG-749 and BUG-752 in docs/BUGS.md):
 // the website's chat scripts as in the browser (chat-send-harness.js), held at each wait between Send and the
 // socket (the recovery-phrase check, their key card, the seal, the signature) while another conversation opens.
 // Run: node --test scripts/tests/send-target-web.test.js   (in `just rig-tests`)
@@ -153,5 +153,36 @@ test("a public file uploaded for a room is not sent in the conversation opened m
     await p.go("uploadImage");
     assert.deepEqual([p.sealed, texts(p, "chat")], [[], other ? [] : [["general", "/uploads/1_a.png"]]], String(other));
     assert.equal(p.notices.filter((n) => n.includes("another conversation was opened")).length, other ? 1 : 0);
+  }
+});
+
+test("a message is drawn once, though its conversation is drawn again while it is kept", async () => {
+  // Kept first and drawn a moment later: a mailbox read, or a click on the conversation, in between
+  // draws the whole conversation from the store, that message with it.
+  for (const from of ["me", "bea"]) {
+    const p = loadChat({ realDms: true });
+    const rows = [], store = [];
+    let kept = null;
+    p.ctx.appendMessage = (el) => rows.push(el.dataset.from + " " + el.dataset.timestamp);
+    const keep = (m) => { store.push(m); return new Promise((go) => { kept = () => go(true); }); };
+    const real = p.set("hosDmStore");
+    for (const [k, value] of Object.entries({ ready: true, readOnly: true, conversation: () => store, insert: keep, markRead() {}, summaries: () => [], isFriendPeer: () => true })) Object.defineProperty(real, k, { value });
+    Object.assign(p.ctx, {
+      recoveryPhraseGuardStops: async () => false, getPeerEcdhPublic: () => "their key", dmMailboxFetching: () => false,
+      pqBuildDmPuts: async (text, to, ts) => ({ inner: { from: "me", to, ts, text } }),
+      pqOpenDmEnvelope: async () => ({ from: "bea", to: "me", ts: 77, text: "hello" }),
+      hosOutbox: { keepDm: (peer, built) => keep(built.inner), flush() {}, showDm() {} },
+    });
+    for (const f of ["blockScreenDm", "ingestDmControl", "ingestContactRequest", "ingestGroupReport", "reachScreenDm"]) p.ctx[f] = () => false;
+    p.set("identityConfirmed = true; activeDmPartner = 'bea'; activeDmPartnerName = 'Bea';");
+    if (from === "me") { p.input.value = "hello"; p.set("sendMessage()"); } else p.set("handleDmNew({ type: 'dm_new', id: 1, content: 'sealed' })");
+    await settle();
+    assert.equal(store.length, 1, from + ": it is being kept");
+    p.set("renderDmConversationFromStore('bea')");
+    kept();
+    await settle();
+    assert.equal(rows.length, 1, from + ": drawn once, " + rows.join("; "));
+    p.set("renderDmConversationFromStore('bea')");
+    assert.equal(rows.length, 2, from + ": and drawn again with the conversation");
   }
 });

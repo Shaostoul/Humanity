@@ -67,6 +67,7 @@ keep a day or less.
 | Encrypted settings sync (`user_data`) | Notes, to-dos, garden, settings, sealed with a key from the recovery phrase; never sent or kept unsealed (`web/chat/app.js` `encryptSyncData`, the relay's `is_sealed_sync_blob`, BUG-283) | The person | Until erased | Yes, and exported (BUG-279) |
 | Computer specs (`system_profiles`) | OS, CPU, GPU, memory, only when the person presses Save | The person | Until the person deletes it | Yes, and exported (BUG-279) |
 | Vault backup | Sealed by the person's app | Nobody else | Until erased | Yes |
+| Block list (`block_lists`, 2026-12-24) | Whom the person has blocked, sealed with a key from the recovery phrase; the server sees that there is a list, when it changes, and its size to the next power of two (`src/relay/storage/block_lists.rs`) | The person | Until erased | Yes, and exported |
 | Push subscriptions | The browser's push address and keys (the `push_subscriptions` table in `src/relay/storage/mod.rs`) | The server | Until the push service says it is gone, a 404 or 410 (`src/relay/push_send.rs` `send_push_notification`) | Yes |
 | Key cards | The public key others seal messages to | Anyone, and linked servers | Until erased | Yes here; linked servers keep theirs |
 | Bans, mutes | Key, name, reason | Admins | Kept, on purpose (`src/relay/storage/account.rs`, the test `sanctions_are_visible_in_the_export_and_survive_erasure`) | No, by design |

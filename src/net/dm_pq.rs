@@ -209,9 +209,8 @@ pub struct DmInner {
     pub ts: u64,
     /// The message text. Control messages (follows-graph removal,
     /// 2026-08-24) use reserved markers: `[[hum:follow]]`,
-    /// `[[hum:unfollow]]`, `[[hum:friend-cert]]`, and the notes to
-    /// oneself `[[hum:block:v1]]<key>` / `[[hum:unblock:v1]]<key>`
-    /// (2026-10-09), `[[hum:choice:v1]]<key>/<may>` (2026-10-10) and a
+    /// `[[hum:unfollow]]`, `[[hum:friend-cert]]`, the note to
+    /// oneself `[[hum:choice:v1]]<key>/<may>` (2026-10-10) and a
     /// household permit `[[hum:permit:v1]]<permit JSON>` (2026-10-12).
     /// Clients act on them instead of rendering them.
     pub text: String,
@@ -224,19 +223,19 @@ pub struct DmInner {
     pub cert: Option<String>,
 }
 
+/// A note from this person to themselves that this version does not know: an older version's, or a
+/// newer one's on their other device. Never kept or shown, asked once every known kind has been.
+pub fn is_unknown_note(inner: &DmInner) -> bool {
+    inner.from == inner.to && inner.text.starts_with("[[hum:") && !inner.text.starts_with(FILE_MARKER)
+}
+
 /// Reserved control-message texts (must match web chat-privacy/dms).
 pub const CTL_FOLLOW: &str = "[[hum:follow]]";
 pub const CTL_UNFOLLOW: &str = "[[hum:unfollow]]";
 pub const CTL_FRIEND_CERT: &str = "[[hum:friend-cert]]";
-/// Block, step C of docs/design/blocking-and-safe-mode.md (10d, 2026-10-09): notes a person
-/// sends ONLY to themselves (sealed to their own key, `to` = their own key), so their other
-/// devices learn the block list without the server knowing it. The blocked person's identity
-/// key follows the marker directly: `[[hum:block:v1]]<key>`. The blocked person is never sent
-/// anything. Must match the web client exactly.
-pub const CTL_BLOCK: &str = "[[hum:block:v1]]";
-pub const CTL_UNBLOCK: &str = "[[hum:unblock:v1]]";
 /// The choice for each friend (10n of docs/design/blocking-and-safe-mode.md, 2026-10-10): a note
-/// a person sends only to themselves, like a block note, carrying what one friend may do:
+/// a person sends ONLY to themselves (sealed to their own key, `to` = their own key), so their
+/// other devices learn it without the server knowing it, carrying what one friend may do:
 /// `[[hum:choice:v1]]<friend key>/<may>` (net/choice.rs). Must match the web client exactly.
 pub const CTL_CHOICE: &str = "[[hum:choice:v1]]";
 /// A household permit (ship homes 5b, docs/design/ship-homes-increment-5b-plan.md 3.1,
@@ -246,12 +245,12 @@ pub const CTL_CHOICE: &str = "[[hum:choice:v1]]";
 /// The desktop app keeps it; the website swallows it. Must match the web client exactly.
 pub const CTL_PERMIT: &str = "[[hum:permit:v1]]";
 /// The always-allow list (notifications rung 3, 2026-11-01): a note a person sends only to
-/// themselves, like a block note, saying one person's calls and messages come through their quiet
+/// themselves, like a choice note, saying one person's calls and messages come through their quiet
 /// hours or no longer do: `[[hum:quiet-allow:v1]]<key>/on` or `/off` (notifications/allow.rs). Must
 /// match the web client exactly (web/shared/notify-rules.js).
 pub const CTL_QUIET_ALLOW: &str = "[[hum:quiet-allow:v1]]";
 /// Tasks of my own (docs/design/tasks.md, 2026-11-02): a note a person sends only to themselves,
-/// like a block note, carrying one or more of their own task records:
+/// like a choice note, carrying one or more of their own task records:
 /// `[[hum:task:v1]]{"tasks":[...]}` (gui/mine_tasks.rs). Never shown as a message by either app.
 /// Must match the web client exactly (web/shared/mine-tasks.js, web/chat/crypto.js CTL_TASK).
 pub const CTL_TASK: &str = "[[hum:task:v1]]";
