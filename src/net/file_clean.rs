@@ -186,7 +186,6 @@ pub fn look_file(path: &Path, name: &str) -> std::io::Result<Look> {
 
 /// Where cleaned copies of big files wait to be uploaded: beside the DM history, in the app's own
 /// data folder. A copy stays only while its upload is unfinished (the Media page sweeps the rest).
-/// (A test build uses the temp folder.)
 pub fn cleaned_dir() -> PathBuf {
     own_dir("cleaned-uploads")
 }
@@ -198,13 +197,10 @@ pub fn posted_homes_dir() -> PathBuf {
     own_dir("posted-homes")
 }
 
-/// The folder `name` beside the DM history. (A test build uses the temp folder.)
+/// The folder `name` beside the DM history. (A test build's is a stand-in of its own: `storage::test_stand_in_root`.)
 fn own_dir(name: &str) -> PathBuf {
-    if cfg!(test) {
-        return std::env::temp_dir().join(format!("hum_test_{}_{}", name.replace('-', "_"), std::process::id()));
-    }
-    let dms = crate::net::dm_store::DmStore::store_dir();
-    dms.parent().map(|p| p.join(name)).unwrap_or_else(|| PathBuf::from(name))
+    let messages = humanity_core::storage::messages_dir();
+    messages.parent().map(|p| p.join(name)).unwrap_or_else(|| PathBuf::from(name))
 }
 
 /// A new file name in `dir` nobody else uses.

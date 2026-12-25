@@ -55,7 +55,7 @@ pub(crate) fn poll(state: &mut EngineState) {
         state.gui_state.shell.pending_notices.push(i18n::tf("home_look.not_opened", &[("why", &why)]));
     }
     if ask == Some(Ask::Post) {
-        if let Err(why) = post(&mut state.gui_state, &crate::net::file_clean::posted_homes_dir()) {
+        if let Err(why) = post(&mut state.gui_state) {
             state.gui_state.shell.pending_notices.push(i18n::tf("home_look.not_posted", &[("why", &why)]));
         }
     }
@@ -85,15 +85,15 @@ fn arrived(look: &mut HomeLook, standing: bool) -> Option<Result<HomeCopy, Strin
 /// nothing of a page may be left in it.
 const DARK_FRAMES: u32 = 60;
 
-/// Write the copy looked round to a file in a new folder of `shared`, and have its picture taken. Not under the protected
-/// setup, which lets no copy of a home out.
-fn post(gui: &mut GuiState, shared: &Path) -> Result<(), String> {
+/// Write the copy looked round to a file in a new folder of the person's own (`posted_homes_dir`), and have its picture taken. Not
+/// under the protected setup, which lets no copy of a home out.
+fn post(gui: &mut GuiState) -> Result<(), String> {
     if !gui.chat.protected.setup.home_copy_allowed() {
         return Err(i18n::t("home_look.protected").to_string());
     }
     let look = &mut gui.homes.look;
     let Some(l) = look.now.as_ref().filter(|l| !l.theirs) else { return Err(i18n::t("home_look.no_home").to_string()) };
-    let folder = shared.join(crate::engine::pictures::stamp());
+    let folder = crate::net::file_clean::posted_homes_dir().join(crate::engine::pictures::stamp());
     std::fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     // Its file's name is seen by whoever downloads it: the word for a home, never the moment it was made.
     let name = crate::engine::pictures::in_a_file_name(i18n::t("home_look.file_name"));

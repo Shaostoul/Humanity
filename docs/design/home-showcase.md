@@ -64,7 +64,8 @@ The **example home** is the homestead a new person starts with, with every bed a
    visitor's own ship's, so the hall beside it says how large it is.
 4. **Posting it**. Built 2026-12-25: from inside the copy, "Put it in #showcase"
    takes a picture from where they stand (every screen in the home is dark for it, since a screen shows the pages of whoever
-   stands there) and opens the Files page's own form with the copy and the picture. The preview is the copy itself: they are
+   stands there) and opens the Files page's own form with the copy and the picture. Both wait in the person's own folder
+   (`posted-homes`, beside their messages), never in the game's data folder, and go a day after no upload needs them. The preview is the copy itself: they are
    standing in it. Nothing is sent before they send the form. Which
    rooms are left out is chosen before the copy is made: every room with a door and a roof, but the one visitors arrive in.
    The copy is an item on the Files page, of a fifth kind, "home", and the message that holds its address shows as the

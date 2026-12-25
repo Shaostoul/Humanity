@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2593 Rust files (1,150,329 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,132 lines) under `web/`.
+2593 Rust files (1,150,328 lines) under `src/` and `crates/*/src/`; 254 JavaScript files (149,132 lines) under `web/`.
 
 ## Folders
 
@@ -1995,7 +1995,7 @@
 - `dm_file_stream.rs` (193): A private file's Save, decrypted from disk to disk a megabyte at a time (2026-10-11). Main items: decrypt_file, NOT_THIS_KEY.
 - `dm_pq.rs` (937): Post-quantum DM envelope, pure ML-KEM-768 → BLAKE3-KDF → AES-256-GCM. Main items: DmPqKeypair, SealedDm, DmInner, DmAttachment, Given, seal, open, plain_text (+38 more).
 - `dm_store.rs` (1656): Local DM history store, the client-side half of sealed-sender DMs (2026-08-23). Main items: StoredDm, OutboxDm, Choice, PendingChoice, PendingFollow, ScratchNote, NoteReply, SentPass (+5 more).
-- `file_clean.rs` (319): Cleaning a file on the sender's own device, before it leaves (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", parts 1 and 2; the operator's answers 4 and 5 of... Main items: Look, Cleaned, clean_bytes, look_bytes, look_file, cleaned_dir, posted_homes_dir, clean_copy (+3 more).
+- `file_clean.rs` (315): Cleaning a file on the sender's own device, before it leaves (docs/design/files-showcase.md, "Files on the sender's device and in messages, exact", parts 1 and 2; the operator's answers 4 and 5 of... Main items: Look, Cleaned, clean_bytes, look_bytes, look_file, cleaned_dir, posted_homes_dir, clean_copy (+3 more).
 - `file_link.rs` (1384): Device-to-device big files, the connection (docs/design/files-showcase.md, "Device-to-device big files: the shapes, exact", part 4): ONE WebRTC connection per pair of people at a time, on its own t... Main items: Relay, Side, Transfer, Setup, Cmd, LinkEvent, FileLink, idle_sleep (+18 more).
 - `file_offer.rs` (637): Device-to-device big files, the words (docs/design/files-showcase.md, "Device-to-device big files, exact" and "Device-to-device big files: the shapes, exact", parts 1, 3 and 6; the operator's answe... Main items: FilePass, Offer, OfferAnswer, OfferCancel, Note, PassError, FileHashes, Question (+33 more).
 - `file_risk.rs` (407): What a file is, said before someone opens one they were sent (2026-10-17, from a suggestion in the project's Discord: "something that says 'hey, this is an executable/script/zip/whatever, make sure... Main items: Level, Shape, FileType, Caution, plain_name, file_type, icon, assess (+3 more).

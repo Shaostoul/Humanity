@@ -136,9 +136,9 @@ fn a_copy_goes_before_your_own_world_until_you_go_back() {
 fn a_copy_to_post_waits_in_the_form_with_a_picture_of_dark_screens() {
     crate::config::keep_saves_off_disk();
     let mut gui = looking();
-    let shared = humanity_core::test_temp::dir("home_look_post");
+    let waiting = crate::net::file_clean::posted_homes_dir();
     assert!(!gui.homes.look.screens_dark() && picture_due(&mut gui.homes.look).is_none(), "nobody asked for a picture");
-    post(&mut gui, &shared).expect("your own copy can be posted");
+    post(&mut gui).expect("your own copy can be posted");
     let mut frames = 0;
     let picture = loop {
         assert!(gui.homes.look.screens_dark(), "a screen is lit in the picture");
@@ -152,6 +152,9 @@ fn a_copy_to_post_waits_in_the_form_with_a_picture_of_dark_screens() {
     assert!(gui.homes.look.screens_dark() && picture_due(&mut gui.homes.look).is_none(), "one picture, and dark until it is written");
 
     let home = gui.homes.look.post.as_ref().unwrap().home.clone();
+    // It waits beside the person's messages, never in the game's data folder, which can be committed with the source.
+    assert_eq!(waiting.parent(), humanity_core::storage::messages_dir().parent());
+    assert!(home.starts_with(&waiting) && picture.starts_with(&waiting), "{home:?} {picture:?}");
     let written = std::fs::read(&home).expect("the copy's file");
     assert_eq!(HomeCopy::read(&written).expect("it is a home").to_bytes(), written);
     // What the file is called is seen by whoever downloads it: no moment, no name.
@@ -169,23 +172,23 @@ fn a_copy_to_post_waits_in_the_form_with_a_picture_of_dark_screens() {
     assert!(form.post_on && form.post_to == "showcase" && !form.sending);
 
     // No picture is no reason to stop; and a home somebody else posted is not yours to post.
-    post(&mut gui, &shared).unwrap();
+    post(&mut gui).unwrap();
     while picture_due(&mut gui.homes.look).is_none() {}
     let picture = gui.homes.look.post.as_ref().unwrap().picture.clone();
     assert!(pictured(&mut gui, &picture, &Err("the disk is full".into())));
     assert!(gui.tools.files.form.as_ref().is_some_and(|f| f.more.is_empty()));
     gui.homes.look.now.as_mut().unwrap().theirs = true;
-    assert!(post(&mut gui, &shared).is_err() && gui.homes.look.post.is_none());
+    assert!(post(&mut gui).is_err() && gui.homes.look.post.is_none());
     // Under the protected setup nobody posts their home: no file is written, and no picture is taken.
     gui.homes.look.now.as_mut().unwrap().theirs = false;
     gui.chat.protected.setup.on = true;
-    let files = || std::fs::read_dir(&shared).unwrap().count();
+    let files = || std::fs::read_dir(&waiting).unwrap().count();
     let before = files();
-    assert!(post(&mut gui, &shared).is_err() && gui.homes.look.post.is_none() && files() == before);
+    assert!(post(&mut gui).is_err() && gui.homes.look.post.is_none() && files() == before);
     gui.chat.protected.setup.on = false;
     // Going back puts the lights on again.
     gui.homes.look.now.as_mut().unwrap().theirs = false;
-    post(&mut gui, &shared).unwrap();
+    post(&mut gui).unwrap();
     leave(&mut gui, true);
     assert!(!gui.homes.look.screens_dark());
 }
