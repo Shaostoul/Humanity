@@ -1159,3 +1159,7 @@ what we will say about it.
   whether anybody holds a patent on the way we plan to draw clouds (blocks of density with distances, from our own simulation, finer
   noise near the eye). Nothing found in the way; a pending Chinese application and three live patents each need a step we leave out,
   and the four steps are listed. A search by hand on the web, not a professional one. Not legal advice.
+- [`2026-12-24-stored-cloud-light-patents.md`](2026-12-24-stored-cloud-light-patents.md),
+  the same question for light worked out ahead and kept in the cloud. The Microsoft patent that describes it lapsed in 2019; six
+  neighbours are over too. Two live Chinese patents and an application each need a step we leave out: no sky light kept by the hour
+  and blended by the clock. A search by hand on the web, not a professional one. Not legal advice.
