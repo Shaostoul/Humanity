@@ -455,7 +455,13 @@ mod tests {
             // red without this 2026-12-22: "meeting_chair_b_1 (chair_seat) in home.ron on the two-storey
             // homestead's p1: 0.420 m into meeting_table_0's footprint".
             let rects = ship.zone_rects();
-            let aboard: std::collections::HashSet<String> = home.all_instances().into_iter().filter(|m| rects.iter().any(|z| z.id == m.zone)).map(|m| m.id).collect();
+            // Its Commons is smaller than the ring's too, and what stands past its walls is pushed back inside
+            // them (`zone_world_pos`), onto what stands there: no part of the walk either. Seen red without this
+            // 2026-12-25: "field_table_b_0 (picnic_seat_2) in home.ron on the two-storey homestead's p1: 0.750 m
+            // into market_stall_2's footprint".
+            let on = |z: &humanity_ship::machines::ZoneRect, at: (f32, f32, f32)| (0.0..=z.size.0).contains(&at.0) && (0.0..=z.size.1).contains(&at.2);
+            let in_its_place = |m: &humanity_ship::machines::MachineInstance| rects.iter().any(|z| z.id == m.zone && (z.id != "commons" || on(z, m.offset)));
+            let aboard: std::collections::HashSet<String> = home.all_instances().into_iter().filter(|m| in_its_place(m)).map(|m| m.id).collect();
             let all: Vec<_> = home.placements(&std::collections::HashMap::new(), Some(&rects)).into_iter().filter(|p| aboard.contains(&p.id)).collect();
             let furniture: Vec<Footprint> = all.iter().map(Footprint::of_placed).collect();
             let types = home.instance_types();

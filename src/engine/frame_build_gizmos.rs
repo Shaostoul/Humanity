@@ -55,7 +55,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         let tube = state.light_fixture_tube.unwrap();
         let mat_off = state.light_fixture_mat_off.unwrap();
         // Collect (pos, dir, color, on, kind, length, panel side) for
-        // EVERY zone's lights, world-shifted; then resolve materials (the
+        // EVERY zone's lights and the open home's, world-shifted; then resolve materials (the
         // material cache needs &mut renderer, so collect first).
         struct Fx {
             pos: Vec3,
@@ -73,53 +73,49 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             path: Vec<Vec3>,
             /// Corner subdivision (v0.792): 0 = sharp, N = samples per span.
             subdivision: u32,
-            /// (zone idx, light idx) - the strip mesh cache key.
+            /// (zone idx, light idx) - the strip mesh cache key; the open home's zone is `usize::MAX`.
             key: (usize, usize),
         }
-        let fixtures: Vec<Fx> = state
-            .gui_state
-            .build.ship_structure
-            .as_ref()
-            .map(|s| {
-                // The lamps in somebody else's home that stands as they built it too (humanity_ship::shown_home).
-                let shown = s.shown.iter().map(|home| &home.zone);
-                s.zones
-                    .iter()
-                    .chain(shown)
-                    .enumerate()
-                    .flat_map(|(zi, z)| {
-                        let o = z.origin_vec();
-                        z.body.lights.iter().enumerate().filter_map(move |(li, l)| {
-                            let t = crate::renderer::light::light_type(&l.type_id)?;
-                            let pos = Vec3::new(l.pos.0, l.pos.1, l.pos.2) + o;
-                            let path: Vec<Vec3> = if l.path.is_empty() {
-                                Vec::new()
-                            } else {
-                                std::iter::once(pos)
-                                    .chain(l.path.iter().map(|p| Vec3::new(p.0, p.1, p.2) + o))
-                                    .collect()
-                            };
-                            let color = l.color.unwrap_or(t.color);
-                            let length = if path.len() >= 2 { path.windows(2).map(|p| p[0].distance(p[1])).sum() } else { t.length_m };
-                            let nits = t.face_nits(l.lumens.unwrap_or(t.lumens), length);
-                            Some(Fx {
-                                pos,
-                                dir: Vec3::new(l.dir.0, l.dir.1, l.dir.2),
-                                color,
-                                glow: crate::renderer::light::units(nits, [color.0, color.1, color.2]) / crate::renderer::light::GLOW_UNITS,
-                                on: l.on,
-                                kind: t.kind,
-                                length: t.length_m.max(0.3),
-                                panel_m: t.panel_m,
-                                path,
-                                subdivision: l.subdivision,
-                                key: (zi, li),
-                            })
-                        })
-                    })
-                    .collect()
+        let fixture = |o: Vec3, key: (usize, usize), l: &humanity_ship::home_structure::PlacedLight| -> Option<Fx> {
+            let t = crate::renderer::light::light_type(&l.type_id)?;
+            let pos = Vec3::new(l.pos.0, l.pos.1, l.pos.2) + o;
+            let path: Vec<Vec3> = if l.path.is_empty() {
+                Vec::new()
+            } else {
+                std::iter::once(pos).chain(l.path.iter().map(|p| Vec3::new(p.0, p.1, p.2) + o)).collect()
+            };
+            let color = l.color.unwrap_or(t.color);
+            let length = if path.len() >= 2 { path.windows(2).map(|p| p[0].distance(p[1])).sum() } else { t.length_m };
+            let nits = t.face_nits(l.lumens.unwrap_or(t.lumens), length);
+            Some(Fx {
+                pos,
+                dir: Vec3::new(l.dir.0, l.dir.1, l.dir.2),
+                color,
+                glow: crate::renderer::light::units(nits, [color.0, color.1, color.2]) / crate::renderer::light::GLOW_UNITS,
+                on: l.on,
+                kind: t.kind,
+                length: t.length_m.max(0.3),
+                panel_m: t.panel_m,
+                path,
+                subdivision: l.subdivision,
+                key,
             })
-            .unwrap_or_default();
+        };
+        let mut fixtures: Vec<Fx> = Vec::new();
+        let build = &state.gui_state.build;
+        if let Some(s) = build.ship_structure.as_ref() {
+            for (zi, z) in s.zones.iter().enumerate() {
+                fixtures.extend(z.body.lights.iter().enumerate().filter_map(|(li, l)| fixture(z.origin_vec(), (zi, li), l)));
+            }
+            // The open home you are in, as its owner built it where that is shown, whose lamps light it as yours do your own
+            // (`home_meshes::open_plot_lights`): without
+            // their panels its rooms had bright spots under a bare ceiling, the far half of a shared room among them.
+            let lit = s.open.lit.as_deref().filter(|p| s.open.plots.contains(*p));
+            let theirs = lit.and_then(|p| state.surroundings.view(build)?.design_lights_of(p));
+            if let Some((lights, o)) = theirs {
+                fixtures.extend(lights.iter().enumerate().filter_map(|(li, l)| fixture(o, (usize::MAX, li), l)));
+            }
+        }
         for fx in fixtures {
             use crate::renderer::light::{LightKind, BULB_RADIUS_M, SPOT_RADIUS_M, STRIP_RADIUS_M};
             let mat = if fx.on {

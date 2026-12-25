@@ -8143,6 +8143,8 @@
       "font_smaller_hint": "把应用里的所有内容缩小。",
       "free_cursor": "释放鼠标（按住）",
       "free_cursor_hint": "在世界里按住时，释放鼠标指针，方便你点击按钮。",
+      "go_back_home": "离开家的副本，回到原处",
+      "go_back_home_hint": "带你离开正在参观的家的副本，回到你原来站的地方。",
       "held_light": "开灯 / 关灯",
       "held_light_hint": "打开你携带的最好的灯：头灯、手电筒或提灯。背包里一个也没有时，你仍然有一支小手电筒。",
       "history_back": "上一页",
@@ -16342,7 +16344,7 @@
     "who_everybody": "所有人",
     "who_everybody_hint": "这台服务器上的所有人都可以进来看看。他们不能拿走、挪动或建造任何东西。你家门口会立一块牌子，大家会知道这是你的家。",
     "who_friends": "好友",
-    "who_friends_hint": "你在这台服务器上的好友，以及你发送过联系请求的人，都可以进来看看。他们不能拿走、挪动或建造任何东西。他们会知道你住在哪里。",
+    "who_friends_hint": "你在这个服务器上的好友，以及你发送过联系请求的人，都可以进来看看。他们不能拿走、挪动或建造任何东西。他们会知道你住在哪里。",
     "who_no_answer": "服务器没有回答。请再试一次。",
     "who_nobody": "谁都不行",
     "who_nobody_hint": "你的家关着门。只有得到你许可的好友，和敲门后你让进来的人，才能进来。没有得到允许而还在屋里的人有一分钟时间离开。",
@@ -17598,6 +17600,13 @@
     "received": "已收到举报。这个服务器的管理员和协管员会查看。对方不会得知是谁举报的。"
   },
   "roadmap": {
+    "as_list": "以列表显示",
+    "as_list_hint": "用普通列表显示同样的内容，并附上最新的更新。",
+    "as_path": "以路径显示",
+    "as_path_hint": "把同样的内容显示成一条路上的一个个世界，你可以沿路飞行。",
+    "back": "上一个世界",
+    "back_hint": "沿着这条路往回走一个世界。",
+    "count": "共 {{total}} 项，已完成 {{n}} 项",
     "done_count": "已完成 {{n}} 项",
     "every_update": "所有更新",
     "every_update_hint": "打开“开发日志”：HumanityOS 的每一个版本，最新的在前。",
@@ -17609,10 +17618,582 @@
     "filter_future_hint": "只显示更远将来的设想。",
     "filter_next_hint": "只显示计划接下来开发的内容。",
     "filter_planned_hint": "只显示计划以后开发的内容。",
+    "fly_note": "点一个世界，看看它是什么。转动鼠标滚轮，沿路飞行。",
     "intro": "HumanityOS 的发展方向，按主题排列。开发者工作时用的就是这同一份清单：他们的待办清单一变，这个页面也跟着变。",
+    "item_hint": "展开关于它的全部说明，或者收起来。",
+    "items": {
+      "abuse": {
+        "line": "用上限挡住刷屏的消息和虚假的请求。",
+        "name": "防止滥用"
+      },
+      "accord": {
+        "line": "我们对彼此的承诺，谁都可以阅读和使用。",
+        "name": "《人类公约》"
+      },
+      "ai_helper": {
+        "line": "运行在你自己电脑上的 AI，只有你选择下载才会有。",
+        "name": "想要才有的助手"
+      },
+      "ai_rules": {
+        "line": "参与进来的 AI 要遵守规则，也可以请求复核。",
+        "name": "AI 的规则"
+      },
+      "android": {
+        "line": "在你手机上作为应用运行的 HumanityOS。",
+        "name": "安卓版"
+      },
+      "app_video": {
+        "line": "在应用里也能分享你的摄像头和屏幕。",
+        "name": "应用里的视频"
+      },
+      "app_words": {
+        "line": "在应用里指向带标记的词，就能看到它的意思。",
+        "name": "应用里的词语"
+      },
+      "arena": {
+        "line": "练习射击和比赛的地方。",
+        "name": "竞技场"
+      },
+      "asteroid_mining": {
+        "line": "派无人机去小行星，把挖到的东西带回来。",
+        "name": "小行星采矿"
+      },
+      "better_builder": {
+        "line": "墙想放哪里就放哪里，门可以推拉、平开或折叠。",
+        "name": "更好的建造工具"
+      },
+      "better_files": {
+        "line": "旧版本、共享文件夹和你的照片，都在一个地方。",
+        "name": "更好的文件功能"
+      },
+      "better_voice": {
+        "line": "把某个人的声音调大、调小，或者静音。",
+        "name": "更好的语音频道"
+      },
+      "between_planets": {
+        "line": "可以等上几个小时的消息，就像在火星上那样。",
+        "name": "行星之间"
+      },
+      "big_files": {
+        "line": "大文件从设备传到设备，断在哪里就从哪里继续。",
+        "name": "大文件"
+      },
+      "big_picture": {
+        "line": "你在做什么，我们一起在做什么。",
+        "name": "全局"
+      },
+      "body_heat": {
+        "line": "寒冷、风和湿衣服都有影响，影响多大由你决定。",
+        "name": "体温"
+      },
+      "build_inside": {
+        "line": "移动墙、门和窗，可以从上方看，也可以在屋里看。",
+        "name": "建造你的家"
+      },
+      "buy_together": {
+        "line": "零件不单卖时，邻居们可以一起拼单。",
+        "name": "一起购买"
+      },
+      "by_hand": {
+        "line": "用 U 盘、无线电或可扫描的图片，带走你的东西。",
+        "name": "没有互联网时"
+      },
+      "characters": {
+        "line": "角色可以留在你自己身边，也可以放在你选的服务器上。",
+        "name": "你的角色"
+      },
+      "chat": {
+        "line": "在频道里交谈，在讨论串里回复，也可以单独写给一个人。",
+        "name": "聊天"
+      },
+      "cooking": {
+        "line": "做饭、吃饭，一直吃得好。",
+        "name": "烹饪"
+      },
+      "crafting": {
+        "line": "挖出矿石，熔炼，再用它制作东西。",
+        "name": "制作"
+      },
+      "deep_gardening": {
+        "line": "光照、土壤、害虫和潮湿的空气，都会影响你的收成。",
+        "name": "更深入的园艺"
+      },
+      "disasters": {
+        "line": "为你住的地方准备一份应对风暴、洪水和长时间停电的计划。",
+        "name": "为灾难做好准备"
+      },
+      "earned_trust": {
+        "line": "了解你工作的人，可以为你的技能签名作证。",
+        "name": "赢得的信任"
+      },
+      "easy_eyes": {
+        "line": "对比更强，动态更少，颜色容易分清。",
+        "name": "看着不费眼"
+      },
+      "edit_documents": {
+        "line": "在应用里写字和计算，然后保存或打印。",
+        "name": "编辑办公文件"
+      },
+      "email": {
+        "line": "在应用里查看你现有邮箱里的邮件。",
+        "name": "电子邮件"
+      },
+      "engine": {
+        "line": "画出这个世界并运行其中一切的程序。",
+        "name": "我们自己的引擎"
+      },
+      "everyone": {
+        "line": "设计成没有服务器、只有一个小服务器，或者有很多服务器，都能使用。",
+        "name": "地球上的每一个人"
+      },
+      "family": {
+        "line": "时间限制，还有一张只有家人能看到的地图。",
+        "name": "家人安全"
+      },
+      "first_day": {
+        "line": "第一天有人帮忙，出了差错还有第二次机会。",
+        "name": "你的第一天"
+      },
+      "first_minutes": {
+        "line": "第一次打开应用时，带你简单看一圈。",
+        "name": "最初几分钟"
+      },
+      "forms": {
+        "line": "提出问题，只有你能看到回答。",
+        "name": "表单和调查"
+      },
+      "gardening": {
+        "line": "种下、浇灌并收获你自己的食物。",
+        "name": "园艺"
+      },
+      "give_and_take": {
+        "line": "看看船上的大家制作了什么、使用了什么。",
+        "name": "付出与取用"
+      },
+      "group_reports": {
+        "line": "群组的创建者能看到举报，也能移除成员。",
+        "name": "更安全的群组"
+      },
+      "group_votes": {
+        "line": "每一票都有签名，谁都可以核对计票。",
+        "name": "群组里的投票"
+      },
+      "groups": {
+        "line": "只有成员才能看到内容的群组。",
+        "name": "私密群组"
+      },
+      "groups_alone": {
+        "line": "即使服务器没了，群组也能继续。",
+        "name": "不靠服务器的群组"
+      },
+      "grow_towers": {
+        "line": "不用土就能种植物，还附有零件清单，可以真的造一座。",
+        "name": "栽培塔"
+      },
+      "guarded_code": {
+        "line": "只有经过签名的改动，才会进入大家使用的程序。",
+        "name": "受到守护的代码"
+      },
+      "hand_over": {
+        "line": "你不能再管理时，可以由你信任的人接手。",
+        "name": "交接"
+      },
+      "heals_itself": {
+        "line": "在不止一个地方存有副本，服务器还会自己重新启动。",
+        "name": "自我修复"
+      },
+      "hidden_unlock": {
+        "line": "解锁时，没有人看得到你输入什么。",
+        "name": "在镜头前解锁"
+      },
+      "hints": {
+        "line": "指向任何按钮，就能看到它的作用。",
+        "name": "处处有提示"
+      },
+      "home_designs": {
+        "line": "一个自己产电、产水、产食物的家。",
+        "name": "家的设计方案"
+      },
+      "home_power": {
+        "line": "太阳能、电池，还有一起分用现有电力的机器。",
+        "name": "家里的电力"
+      },
+      "home_sensors": {
+        "line": "一个便宜的小零件，就能在这里显示你家真实的水量和温度。",
+        "name": "家用传感器"
+      },
+      "hours": {
+        "line": "帮别人一小时，就能换回一小时的帮助。",
+        "name": "以小时换小时"
+      },
+      "in_background": {
+        "line": "大窗口关着时，消息和通话照样会来。",
+        "name": "随时都在"
+      },
+      "iphone": {
+        "line": "在 iPhone 和 iPad 上用同样的应用。",
+        "name": "iPhone 版"
+      },
+      "languages": {
+        "line": "英语、西班牙语、法语、日语和中文，有些只翻译了一部分。",
+        "name": "五种语言"
+      },
+      "learning_paths": {
+        "line": "学会一件事，请人确认，再学下一件。",
+        "name": "学习路径"
+      },
+      "less_kept": {
+        "line": "服务器不保留谁给谁写过消息。",
+        "name": "更少保留你的信息"
+      },
+      "library_guides": {
+        "line": "讲解真实技能的浅显指南，并注明每个事实的出处。",
+        "name": "图书馆指南"
+      },
+      "linked_servers": {
+        "line": "由不同的人运行、彼此相连的服务器。",
+        "name": "相连的服务器"
+      },
+      "live_backup": {
+        "line": "每次改动几秒内就会复制，经过加密，也容易恢复。",
+        "name": "不间断的备份"
+      },
+      "live_shows": {
+        "line": "从我们自己的服务器直播，看 HumanityOS 是怎样做出来的。",
+        "name": "直播节目"
+      },
+      "locked_keys": {
+        "line": "你的密钥锁在你的设备上，直到你打开它们。",
+        "name": "上锁的密钥"
+      },
+      "looks_real": {
+        "line": "光线、土壤和各种表面，都像真的一样。",
+        "name": "看起来真实"
+      },
+      "make_a_thing": {
+        "line": "填一张表，就能添加一种植物、一个配方或一节课。",
+        "name": "做一样新东西"
+      },
+      "many_sites": {
+        "line": "一台服务器，显示不止一个网站。",
+        "name": "多个网站"
+      },
+      "market": {
+        "line": "发布和寻找物品，带图片和评价。",
+        "name": "市场"
+      },
+      "mission_pulse": {
+        "line": "来自所有服务器的总数，绝不包含某一个人自己的数据。",
+        "name": "我们做得怎么样"
+      },
+      "more_languages": {
+        "line": "阿拉伯语、印地语、葡萄牙语、俄语、德语、斯瓦希里语等。",
+        "name": "更多语言"
+      },
+      "more_shops": {
+        "line": "更多可以下载它的地方。",
+        "name": "更多获取方式"
+      },
+      "more_world": {
+        "line": "更多会互相影响的地方、人和东西。",
+        "name": "更多等你发现"
+      },
+      "mothership": {
+        "line": "从一个家到整艘船，船的各部分之间有火车相连。",
+        "name": "母舰"
+      },
+      "my_devices": {
+        "line": "你自己的设备互相保存副本。",
+        "name": "我的设备"
+      },
+      "needs_money": {
+        "line": "替所有人保管邮件和文件，需要领工资的人和大型计算机。",
+        "name": "等有了钱"
+      },
+      "now_by_hand": {
+        "line": "有几步，只有持有密钥的人才能完成。",
+        "name": "要亲手做的步骤"
+      },
+      "now_people": {
+        "line": "船员过着自己的日子，船上还容得下十二位玩家。",
+        "name": "船上的人"
+      },
+      "now_playable": {
+        "line": "你建的、种的都会保留，游戏会告诉你正在发生什么。",
+        "name": "看得明白的游戏"
+      },
+      "now_screens": {
+        "line": "视频和应用自己的页面，显示在游戏里的墙上。",
+        "name": "世界里的屏幕"
+      },
+      "now_talk": {
+        "line": "先是通话和手机，然后是一起计划和投票的群组。",
+        "name": "先从交谈开始"
+      },
+      "now_together": {
+        "line": "在同一个世界里看见彼此，还能选择角色。",
+        "name": "两个人在同一个世界"
+      },
+      "now_worlds": {
+        "line": "天空、海洋、云和光，就像从轨道上看到的那样。",
+        "name": "看起来真实的世界"
+      },
+      "one_crew": {
+        "line": "只有大家一起照料，这艘船才能运转。",
+        "name": "同一支船员队伍"
+      },
+      "one_look": {
+        "line": "每个页面上都是同样的按钮和菜单。",
+        "name": "统一的外观"
+      },
+      "one_program": {
+        "line": "应用和服务器是同一个下载文件。",
+        "name": "同一个程序"
+      },
+      "open_documents": {
+        "line": "不用别的程序，就能读文档、表格和幻灯片。",
+        "name": "打开办公文件"
+      },
+      "open_to_all": {
+        "line": "全面检查残障人士能不能使用每一个页面。",
+        "name": "人人都能用"
+      },
+      "opponents": {
+        "line": "靠互相对战来学习的电脑玩家。",
+        "name": "聪明的对手"
+      },
+      "parts_checked": {
+        "line": "检查我们依赖的组件有没有已知的弱点。",
+        "name": "组件检查"
+      },
+      "parts_lists": {
+        "line": "真正造出一样东西所需的一切。",
+        "name": "真实的零件清单"
+      },
+      "passwords": {
+        "line": "你的密码和登录验证码，锁在你自己的设备上。",
+        "name": "密码保险箱"
+      },
+      "pipes": {
+        "line": "电、水和空气只会通到你铺设的地方。",
+        "name": "电线和管道"
+      },
+      "private_messages": {
+        "line": "在你的设备上加密，所以服务器读不到。",
+        "name": "私密的消息"
+      },
+      "profile_copies": {
+        "line": "相连的服务器各存一份，所以你不必只靠其中一个。",
+        "name": "留得住的个人资料"
+      },
+      "proof": {
+        "line": "服务器会要求证明，所以没人能冒充你。",
+        "name": "证明是你本人"
+      },
+      "prove_part": {
+        "line": "证明关于自己的一个事实，不必露出其余的。",
+        "name": "只证明，不露底"
+      },
+      "radio": {
+        "line": "消息从一台无线电设备直接传到另一台，中间没有网络。",
+        "name": "无线电"
+      },
+      "real_home": {
+        "line": "在这里查看并控制真实的家里的水、电和植物。",
+        "name": "你真实的家"
+      },
+      "real_materials": {
+        "line": "金属、塑料和玻璃按重量计算，并在家里回收。",
+        "name": "真实的材料"
+      },
+      "real_or_game": {
+        "line": "你真实的家和游戏里的家，并排显示。",
+        "name": "真实还是游戏"
+      },
+      "real_places": {
+        "line": "你住处周围的山丘和山谷，来自真实的地图。",
+        "name": "真实的地方"
+      },
+      "recovery_phrase": {
+        "line": "如果丢了设备，24 个单词能找回你的账号。",
+        "name": "找回账号"
+      },
+      "run_a_group": {
+        "line": "管理一个社团、班级或队伍的成员、活动、报名和文件。",
+        "name": "一起管理一个团体"
+      },
+      "run_from_app": {
+        "line": "服务器所有者要做的一切，都是应用里的按钮。",
+        "name": "在应用里管理"
+      },
+      "sage": {
+        "line": "船上有人回答你，并做给你看。",
+        "name": "船上的老师"
+      },
+      "same_website": {
+        "line": "外观和用法都做得和应用一样。",
+        "name": "网站"
+      },
+      "sandbox": {
+        "line": "种植、制作、学习和生存，都在同一个世界里。",
+        "name": "可以生活的世界"
+      },
+      "saving": {
+        "line": "你回来时，携带的东西和学到的本领都还在。",
+        "name": "保存游戏"
+      },
+      "screens": {
+        "line": "在游戏里的墙上使用应用、看视频和浏览网页。",
+        "name": "世界里的屏幕"
+      },
+      "second_device": {
+        "line": "扫描一个码，就能添加另一台设备。",
+        "name": "第二台设备"
+      },
+      "seeds": {
+        "line": "每次收获都会给你留下下一次的种子。",
+        "name": "种子"
+      },
+      "shared_calendar": {
+        "line": "你所有设备上都是同一份日历，还能邀请别人参加活动。",
+        "name": "共享日历"
+      },
+      "shared_notes": {
+        "line": "你所有设备上的笔记，还有一块可以一起画的白板。",
+        "name": "共享笔记"
+      },
+      "ship_air": {
+        "line": "船自己净化空气和水，真正的飞船也必须这样。",
+        "name": "空气和水"
+      },
+      "signed_updates": {
+        "line": "应用只接受带有我们签名的更新。",
+        "name": "安全的更新"
+      },
+      "skill_passport": {
+        "line": "在任何地方都能证明你会做什么，没有互联网也行。",
+        "name": "技能护照"
+      },
+      "skills": {
+        "line": "越做越熟练，还能解锁可以制作的新东西。",
+        "name": "技能"
+      },
+      "stairs": {
+        "line": "真的能用的楼梯、梯子、升降梯和道路。",
+        "name": "楼梯和升降梯"
+      },
+      "start_guides": {
+        "line": "一份给所有人，一份给运行服务器的人，一份给 AI。",
+        "name": "入门指南"
+      },
+      "staying_safe": {
+        "line": "选择谁可以联系你，也可以拉黑或举报任何人。",
+        "name": "保持安全"
+      },
+      "strength": {
+        "line": "用来判断一座建筑能不能立得住的计算。",
+        "name": "立得住的建筑"
+      },
+      "survival_book": {
+        "line": "关于食物、水和土地的知识与计算，不需要互联网。",
+        "name": "生存手册"
+      },
+      "tasks": {
+        "line": "一块看板，装得下任何大小的工作，从一个人的到所有人的。",
+        "name": "任务"
+      },
+      "ten_billion": {
+        "line": "一艘给一百亿人的船，看看那需要些什么。",
+        "name": "容得下每一个人"
+      },
+      "time_away": {
+        "line": "在床上过夜，存放你的东西。你不在时，家照常运转。",
+        "name": "床和箱子"
+      },
+      "together": {
+        "line": "在同一个世界里遇见其他人。",
+        "name": "一起玩"
+      },
+      "trading": {
+        "line": "拿出你携带的东西，谈妥，然后交换。",
+        "name": "交换"
+      },
+      "trusted_people": {
+        "line": "你选的几位朋友，可以帮你重新进入账号。",
+        "name": "信任的人"
+      },
+      "two_homes": {
+        "line": "程序存放在两个地方，其中一个是我们自己的。",
+        "name": "两个地方都能获取"
+      },
+      "update_check": {
+        "line": "检查每次更新是否真的能送到你手上。",
+        "name": "更新检查"
+      },
+      "vehicles": {
+        "line": "在船坞用真实的材料打印。它们可以自己开到你身边。",
+        "name": "载具"
+      },
+      "voice_rooms": {
+        "line": "在频道里和大家交谈，周围的噪音更少。",
+        "name": "语音频道"
+      },
+      "vr": {
+        "line": "戴上头显，走进去。",
+        "name": "虚拟现实"
+      },
+      "walk_up": {
+        "line": "走到一样东西跟前就能用，还有人教你怎么用。",
+        "name": "容易上手"
+      },
+      "ways_to_grow": {
+        "line": "栽培塔、托盘、苗床和水槽。你可以用文本文件添加自己的。",
+        "name": "种植方式"
+      },
+      "web_calls": {
+        "line": "在浏览器里交谈、看见彼此并分享屏幕。",
+        "name": "网站上的通话"
+      },
+      "word_list": {
+        "line": "在网站上指向难懂的词，就能看到它的意思。",
+        "name": "词语解释"
+      },
+      "worlds": {
+        "line": "可以从船上看到、也可以前往的完整世界。",
+        "name": "行星和小行星"
+      },
+      "write_together": {
+        "line": "几个人写同一份文档，没有互联网也行。",
+        "name": "一起写作"
+      },
+      "your_gear": {
+        "line": "不用厂商的程序，就能设置鼠标和键盘。",
+        "name": "你的鼠标和键盘"
+      },
+      "your_key": {
+        "line": "你的账号是一把存在你自己设备上的密钥，设计上能抵御量子计算机。",
+        "name": "你自己的密钥"
+      }
+    },
     "loading": "正在加载路线图……",
     "now_sub": "接下来要做的事",
     "now_title": "现在",
+    "on": "下一个世界",
+    "on_hint": "沿着这条路往前走一个世界。",
+    "part_done": "已完成",
+    "part_done_hint": "飞到最近完成的世界。",
+    "part_later": "以后",
+    "part_later_hint": "飞到计划以后再做的内容。",
+    "part_next": "接下来",
+    "part_next_hint": "飞到接下来要做的内容。",
+    "part_now": "现在",
+    "part_now_hint": "飞到正在开发的内容。",
+    "path_label": "画成一条路的路线图，路上是一个个世界。方向键在世界之间移动，按 Enter 阅读更多。列表里有同样的内容。",
+    "path_value": "{{name}}，{{status}}。{{line}} 第 {{n}} 项，共 {{total}} 项。",
+    "read_less": "收起",
+    "read_less_hint": "收起长文字。",
+    "read_more": "阅读更多",
+    "read_more_hint": "打开关于它的全部说明。",
     "recent_title": "最近发布",
     "status_building": "开发中",
     "status_done": "已完成",
@@ -23862,7 +24443,7 @@
     "grass_harvest_cap": "草地：草丛数上限",
     "grass_harvest_cap_hint": "一次收集最多能生成多少丛草的硬性上限。它的作用是避免距离和覆盖度搭配不当时让游戏卡死；放在这里，是为了让你自己决定要不要调高。内存占用和收集时间与它成正比增长；早在它到顶之前，草地看起来就不会再变好了。飞船上的草坪也遵守同一上限。",
     "grass_density": "草地：覆盖度",
-    "grass_density_hint": "地面上有多少草。1.0 是真实的草坪或牧场；3.0 是要蹚着走的深草甸；低于 0.5 时，草丛之间会露出地面；0 是完全没有草（不收集也不绘制，所以上方的距离和上限都没有开销）。飞船上的草坪也遵循这一设置：3.0 时草叶是三倍，开销也是三倍；设为 0 时只剩光秃的地面。在飞船上，高草甸的开销最大：一切设为最佳且此项为 1.0 时，飞船绿地上的草甸在 RTX 4070、2560×1387 分辨率下每帧约占 10 毫秒，修剪过的草坪约 2 毫秒（实测）；设为 3.0 时约为三倍（推算）。",
+    "grass_density_hint": "地面上有多少草。1.0 是真实的草坪或牧场；3.0 是要蹚着走的深草甸；低于 0.5 时，草丛之间会露出地面；0 是完全没有草（不收集也不绘制，所以上方的距离和上限都没有开销）。飞船上的草坪也遵循这一设置：3.0 时草叶是三倍，开销也是三倍；设为 0 时只剩光秃的地面。在飞船上，高草甸的开销最大：一切设为最佳且此项为 1.0 时，飞船绿地上的草甸在 RTX 4070、2560×1387 分辨率下每帧约占 3 毫秒，修剪过的草坪最多 2 毫秒（实测）；设为 3.0 时最多约为三倍（推算）。",
     "grass_detail": "草地：草叶细节",
     "grass_detail_hint": "每丛草的模型有多精细。想提高帧率可以调低：草叶变少但变宽，所以地面上的草量完全不变，只有近看时的清晰度会变化。0.1 是最粗糙的草丛；0 会关闭草地，与覆盖度设为 0 相同。",
     "water_detail_depth": "水面：波浪细节（14 到 20）",
@@ -26132,6 +26713,10 @@
         "map_orbit_moon": "地图：卫星轨道",
         "map_orbit_planet": "地图：行星轨道",
         "map_reference": "地图：参考环和拉格朗日点",
+        "map_road_done": "路线图：已完成",
+        "map_road_later": "路线图：以后",
+        "map_road_next": "路线图：接下来",
+        "map_road_now": "路线图：正在开发",
         "map_room_edge": "地图：房间边缘和墙",
         "map_room_fill": "地图：房间填充（没有类型颜色的房间）",
         "map_space": "地图：太空",
@@ -26831,6 +27416,46 @@
     "sign_title": "欢迎参观",
     "title": "有人在你家门口",
     "you_knocked": "你敲了门。"
+  },
+  "home_look": {
+    "back": "返回",
+    "back_hint": "带你回到原来站的地方。",
+    "broken": "它已损坏，或者不是这个游戏认识的家。",
+    "coming": "正在获取“{{name}}”。一到你就可以进去参观。",
+    "does_not_fit": "里面的房子放不进这艘船的地块。",
+    "example": "参观示例的家",
+    "example_hint": "带你到一个布置好的家园门口，所有房间、车库和菜园都开着。",
+    "example_name": "示例的家",
+    "file_name": "家",
+    "intro": "像访客那样，走进你家的副本看看：房子、机器和种的植物。副本里绝不会有你的名字、你住在哪里、你存放的东西，或你输入过的任何内容。在副本里，你可以把它放进 #showcase，让别人进去参观。",
+    "item_title": "一个可以参观的家",
+    "key_back": "这是副本，你在这里做的一切都不会保留。按 {{key}} 返回。",
+    "looking": "正在参观：{{name}}",
+    "members_note": "任何人都能看 #showcase，不注册也行。只有成员才能打开这个家。",
+    "mine": "参观我家的副本",
+    "mine_hint": "按你家现在的样子做一个副本，并带你到它的门口。你自己的家会先保存，并保持原样。",
+    "mine_name": "你家的副本",
+    "no_home": "现在没有可以复制的家。",
+    "not_fetched": "没能获取到它（{{why}}）。",
+    "not_now": "请先登上船，并关闭建造编辑器。",
+    "not_opened": "副本没有打开：{{why}}",
+    "not_posted": "副本没能准备好：{{why}}",
+    "nothing_kept": "这是副本。你在里面做的一切都不会保留，你自己的家还是你离开时的样子。",
+    "play_first": "请先按“游戏”。副本要在世界里参观。",
+    "post": "放进 #showcase",
+    "post_hint": "从你站的位置拍一张图片，然后打开一张表单；用这张表单，可以把这个副本放到“文件”页面，并在 #showcase 里放一张卡片。在你发送表单之前，什么都不会发送。",
+    "post_note": "#showcase 里的每个人都能打开这个副本，包括你拉黑的人。打开的是副本，绝不是你自己的家。要拍卡片上的图片，请先站到这个家最好看的位置。拍照时，家里的屏幕会变黑。",
+    "post_unverified": "你在这个服务器上还不是[[已验证|verified_member]]的成员，所以别人只会看到一个普通链接，看不到可以进去参观的卡片。由这个服务器的管理员来验证。",
+    "posted": "你发布的家",
+    "posted_hint": "打开“文件”页面，显示你放在那里的家。“移除”会撤下其中一个，之后它在 #showcase 里的卡片会说明它已经不在了。",
+    "protected": "保护模式已开启，所以这台设备不会把家的副本发给任何人：有了副本，别人就能进去参观。",
+    "shut": "对访客关着的房间：",
+    "shut_hint": "勾选后，访客会看到这个房间关着：你家的副本里只有它的门，门后什么都没有。之前放进 #showcase 的副本保持原样。",
+    "title": "展示你的家",
+    "too_large": "它超过了一个家允许的大小。",
+    "walk": "进去参观",
+    "walk_hint": "带你到这个家的副本门口，就在游戏里，那里没有别人。按一个键就能回到原来的地方。",
+    "walk_in_app": "你可以在电脑上的 HumanityOS 应用里参观这个家。"
   },
   "home_map": {
     "address": "第 {{street}} 街 {{number}} 号",
@@ -35210,6 +35835,8 @@
         "font_smaller_hint": "6457eb",
         "free_cursor": "948600",
         "free_cursor_hint": "bca02e",
+        "go_back_home": "9cb166",
+        "go_back_home_hint": "69ba7c",
         "held_light": "f3ce9c",
         "held_light_hint": "d04a53",
         "history_back": "d0158a",
@@ -43409,7 +44036,7 @@
       "who_everybody": "a927f1",
       "who_everybody_hint": "6bd5b7",
       "who_friends": "cc7b19",
-      "who_friends_hint": "4e4174",
+      "who_friends_hint": "65138f",
       "who_no_answer": "225685",
       "who_nobody": "4c600e",
       "who_nobody_hint": "367f9a",
@@ -44665,6 +45292,13 @@
       "received": "3a6e30"
     },
     "roadmap": {
+      "as_list": "e41e1e",
+      "as_list_hint": "fdaf98",
+      "as_path": "343c61",
+      "as_path_hint": "e30eec",
+      "back": "dddbaa",
+      "back_hint": "91af86",
+      "count": "458bb1",
       "done_count": "6138c8",
       "every_update": "b7e320",
       "every_update_hint": "b863b0",
@@ -44676,10 +45310,582 @@
       "filter_future_hint": "7730c4",
       "filter_next_hint": "3179dc",
       "filter_planned_hint": "82f3ff",
+      "fly_note": "e72672",
       "intro": "584368",
+      "item_hint": "f68548",
+      "items": {
+        "abuse": {
+          "line": "e19012",
+          "name": "3a6785"
+        },
+        "accord": {
+          "line": "6ab734",
+          "name": "545950"
+        },
+        "ai_helper": {
+          "line": "2e1341",
+          "name": "def969"
+        },
+        "ai_rules": {
+          "line": "ac7389",
+          "name": "9d8b62"
+        },
+        "android": {
+          "line": "b70252",
+          "name": "df09fe"
+        },
+        "app_video": {
+          "line": "018333",
+          "name": "22773e"
+        },
+        "app_words": {
+          "line": "a27b31",
+          "name": "d5c3ad"
+        },
+        "arena": {
+          "line": "57aef4",
+          "name": "024590"
+        },
+        "asteroid_mining": {
+          "line": "1f8aef",
+          "name": "29332e"
+        },
+        "better_builder": {
+          "line": "06b7f5",
+          "name": "534408"
+        },
+        "better_files": {
+          "line": "8db968",
+          "name": "26e0ad"
+        },
+        "better_voice": {
+          "line": "1595be",
+          "name": "ebdccd"
+        },
+        "between_planets": {
+          "line": "2f71f8",
+          "name": "f4183f"
+        },
+        "big_files": {
+          "line": "7d1ec6",
+          "name": "7e2f6f"
+        },
+        "big_picture": {
+          "line": "3bb9a8",
+          "name": "343f3a"
+        },
+        "body_heat": {
+          "line": "aab8e2",
+          "name": "398b07"
+        },
+        "build_inside": {
+          "line": "aa9f77",
+          "name": "225c63"
+        },
+        "buy_together": {
+          "line": "1bf8ae",
+          "name": "9ba713"
+        },
+        "by_hand": {
+          "line": "9ea3fd",
+          "name": "452d93"
+        },
+        "characters": {
+          "line": "ba7738",
+          "name": "0737c6"
+        },
+        "chat": {
+          "line": "650950",
+          "name": "79d8e9"
+        },
+        "cooking": {
+          "line": "41a607",
+          "name": "0b16d2"
+        },
+        "crafting": {
+          "line": "ecba20",
+          "name": "f1a038"
+        },
+        "deep_gardening": {
+          "line": "49bf4e",
+          "name": "ce9235"
+        },
+        "disasters": {
+          "line": "914434",
+          "name": "5240e0"
+        },
+        "earned_trust": {
+          "line": "cb945a",
+          "name": "074ee2"
+        },
+        "easy_eyes": {
+          "line": "9d1287",
+          "name": "058467"
+        },
+        "edit_documents": {
+          "line": "130476",
+          "name": "f845d3"
+        },
+        "email": {
+          "line": "fe280f",
+          "name": "352124"
+        },
+        "engine": {
+          "line": "5dc324",
+          "name": "66c952"
+        },
+        "everyone": {
+          "line": "c40f28",
+          "name": "dc79ac"
+        },
+        "family": {
+          "line": "3464d0",
+          "name": "332c6e"
+        },
+        "first_day": {
+          "line": "f433ec",
+          "name": "61061f"
+        },
+        "first_minutes": {
+          "line": "f48147",
+          "name": "06f7a6"
+        },
+        "forms": {
+          "line": "ca15c8",
+          "name": "6feec6"
+        },
+        "gardening": {
+          "line": "9b5ff2",
+          "name": "55d60a"
+        },
+        "give_and_take": {
+          "line": "3caaca",
+          "name": "7811f1"
+        },
+        "group_reports": {
+          "line": "0eccee",
+          "name": "4b35bb"
+        },
+        "group_votes": {
+          "line": "12b050",
+          "name": "f2c9f1"
+        },
+        "groups": {
+          "line": "c99944",
+          "name": "3f8d1a"
+        },
+        "groups_alone": {
+          "line": "62adb3",
+          "name": "cb2bb5"
+        },
+        "grow_towers": {
+          "line": "2e0498",
+          "name": "2c09ba"
+        },
+        "guarded_code": {
+          "line": "ec6163",
+          "name": "883b8f"
+        },
+        "hand_over": {
+          "line": "5f3704",
+          "name": "b2b361"
+        },
+        "heals_itself": {
+          "line": "4f5082",
+          "name": "1f5e37"
+        },
+        "hidden_unlock": {
+          "line": "49d33d",
+          "name": "c47834"
+        },
+        "hints": {
+          "line": "8f9f0b",
+          "name": "7f01fc"
+        },
+        "home_designs": {
+          "line": "3fa626",
+          "name": "67a7ed"
+        },
+        "home_power": {
+          "line": "e21de9",
+          "name": "4c452b"
+        },
+        "home_sensors": {
+          "line": "a8dc3c",
+          "name": "3d0e35"
+        },
+        "hours": {
+          "line": "b41808",
+          "name": "e5cc65"
+        },
+        "in_background": {
+          "line": "183dcf",
+          "name": "2c7cec"
+        },
+        "iphone": {
+          "line": "ce3d00",
+          "name": "691806"
+        },
+        "languages": {
+          "line": "f1d31a",
+          "name": "22c978"
+        },
+        "learning_paths": {
+          "line": "4d23b7",
+          "name": "ca4bd5"
+        },
+        "less_kept": {
+          "line": "bdd1d2",
+          "name": "ca3f2e"
+        },
+        "library_guides": {
+          "line": "61c55c",
+          "name": "1c4190"
+        },
+        "linked_servers": {
+          "line": "92ef27",
+          "name": "177ed2"
+        },
+        "live_backup": {
+          "line": "90e702",
+          "name": "4e0f45"
+        },
+        "live_shows": {
+          "line": "32034e",
+          "name": "a73415"
+        },
+        "locked_keys": {
+          "line": "8e2040",
+          "name": "fce450"
+        },
+        "looks_real": {
+          "line": "825932",
+          "name": "1e66ff"
+        },
+        "make_a_thing": {
+          "line": "458218",
+          "name": "e319c8"
+        },
+        "many_sites": {
+          "line": "46eede",
+          "name": "6a51c8"
+        },
+        "market": {
+          "line": "751cbd",
+          "name": "536b32"
+        },
+        "mission_pulse": {
+          "line": "8f6016",
+          "name": "471bb1"
+        },
+        "more_languages": {
+          "line": "b52c6a",
+          "name": "d22416"
+        },
+        "more_shops": {
+          "line": "33366b",
+          "name": "3fd28b"
+        },
+        "more_world": {
+          "line": "f7e564",
+          "name": "ccb20b"
+        },
+        "mothership": {
+          "line": "19b2e4",
+          "name": "7109e8"
+        },
+        "my_devices": {
+          "line": "583e61",
+          "name": "7b9f9d"
+        },
+        "needs_money": {
+          "line": "ce38e8",
+          "name": "74e28c"
+        },
+        "now_by_hand": {
+          "line": "2ff4b2",
+          "name": "20db85"
+        },
+        "now_people": {
+          "line": "f835d9",
+          "name": "1390e9"
+        },
+        "now_playable": {
+          "line": "23c5b4",
+          "name": "4aaa91"
+        },
+        "now_screens": {
+          "line": "e18d5e",
+          "name": "0fca58"
+        },
+        "now_talk": {
+          "line": "e166e8",
+          "name": "bebb51"
+        },
+        "now_together": {
+          "line": "5643fb",
+          "name": "ca904a"
+        },
+        "now_worlds": {
+          "line": "fdfcf3",
+          "name": "3c0f45"
+        },
+        "one_crew": {
+          "line": "a5e1f3",
+          "name": "bb04ad"
+        },
+        "one_look": {
+          "line": "2b44ed",
+          "name": "28764e"
+        },
+        "one_program": {
+          "line": "cb098a",
+          "name": "381343"
+        },
+        "open_documents": {
+          "line": "a3e23d",
+          "name": "492dd8"
+        },
+        "open_to_all": {
+          "line": "8c2bd2",
+          "name": "bf1a8c"
+        },
+        "opponents": {
+          "line": "1c3d76",
+          "name": "e6c759"
+        },
+        "parts_checked": {
+          "line": "bb4807",
+          "name": "b580b8"
+        },
+        "parts_lists": {
+          "line": "381783",
+          "name": "11c494"
+        },
+        "passwords": {
+          "line": "ae3dce",
+          "name": "2e91c9"
+        },
+        "pipes": {
+          "line": "058c3a",
+          "name": "17040d"
+        },
+        "private_messages": {
+          "line": "141fbf",
+          "name": "435f5e"
+        },
+        "profile_copies": {
+          "line": "f479ab",
+          "name": "96a06e"
+        },
+        "proof": {
+          "line": "a7f033",
+          "name": "c7db1c"
+        },
+        "prove_part": {
+          "line": "1a0367",
+          "name": "083ed3"
+        },
+        "radio": {
+          "line": "b18a05",
+          "name": "75f902"
+        },
+        "real_home": {
+          "line": "1a73d1",
+          "name": "aae5e3"
+        },
+        "real_materials": {
+          "line": "3337a1",
+          "name": "1d84ba"
+        },
+        "real_or_game": {
+          "line": "7685d7",
+          "name": "dad3c4"
+        },
+        "real_places": {
+          "line": "70df64",
+          "name": "e436cb"
+        },
+        "recovery_phrase": {
+          "line": "9ab0af",
+          "name": "5c06dd"
+        },
+        "run_a_group": {
+          "line": "fe2aed",
+          "name": "00b99f"
+        },
+        "run_from_app": {
+          "line": "2e24c1",
+          "name": "2bc3d7"
+        },
+        "sage": {
+          "line": "7c65d7",
+          "name": "d37313"
+        },
+        "same_website": {
+          "line": "a65280",
+          "name": "cf0e87"
+        },
+        "sandbox": {
+          "line": "156434",
+          "name": "ce14c1"
+        },
+        "saving": {
+          "line": "277677",
+          "name": "df9b45"
+        },
+        "screens": {
+          "line": "1974f0",
+          "name": "0fca58"
+        },
+        "second_device": {
+          "line": "9a2ec0",
+          "name": "82a37e"
+        },
+        "seeds": {
+          "line": "e00ebe",
+          "name": "83c44f"
+        },
+        "shared_calendar": {
+          "line": "63433f",
+          "name": "225197"
+        },
+        "shared_notes": {
+          "line": "ba6af4",
+          "name": "f91dbe"
+        },
+        "ship_air": {
+          "line": "705658",
+          "name": "556495"
+        },
+        "signed_updates": {
+          "line": "9ef52f",
+          "name": "660c6b"
+        },
+        "skill_passport": {
+          "line": "4a4b32",
+          "name": "717ae9"
+        },
+        "skills": {
+          "line": "bc52bc",
+          "name": "6a5614"
+        },
+        "stairs": {
+          "line": "860a4e",
+          "name": "9a81fe"
+        },
+        "start_guides": {
+          "line": "7e20da",
+          "name": "69635d"
+        },
+        "staying_safe": {
+          "line": "52c159",
+          "name": "3d313f"
+        },
+        "strength": {
+          "line": "f531ee",
+          "name": "10ba59"
+        },
+        "survival_book": {
+          "line": "694392",
+          "name": "be9527"
+        },
+        "tasks": {
+          "line": "512b7e",
+          "name": "9e9854"
+        },
+        "ten_billion": {
+          "line": "61fc37",
+          "name": "e3dc63"
+        },
+        "time_away": {
+          "line": "82b06f",
+          "name": "baafcd"
+        },
+        "together": {
+          "line": "9fd8c9",
+          "name": "eca369"
+        },
+        "trading": {
+          "line": "d52198",
+          "name": "4bae35"
+        },
+        "trusted_people": {
+          "line": "3d1585",
+          "name": "3cc13e"
+        },
+        "two_homes": {
+          "line": "fce063",
+          "name": "02f696"
+        },
+        "update_check": {
+          "line": "e2a313",
+          "name": "1e642a"
+        },
+        "vehicles": {
+          "line": "bb7347",
+          "name": "5f0088"
+        },
+        "voice_rooms": {
+          "line": "0ae9ce",
+          "name": "8c9291"
+        },
+        "vr": {
+          "line": "209dea",
+          "name": "7b526f"
+        },
+        "walk_up": {
+          "line": "6e41e6",
+          "name": "3b23b2"
+        },
+        "ways_to_grow": {
+          "line": "3b5c21",
+          "name": "8adbef"
+        },
+        "web_calls": {
+          "line": "978884",
+          "name": "433549"
+        },
+        "word_list": {
+          "line": "6f0fd8",
+          "name": "e00189"
+        },
+        "worlds": {
+          "line": "c48550",
+          "name": "985da1"
+        },
+        "write_together": {
+          "line": "51b579",
+          "name": "1a84e7"
+        },
+        "your_gear": {
+          "line": "8713c7",
+          "name": "9c7be9"
+        },
+        "your_key": {
+          "line": "3f4936",
+          "name": "28f8ba"
+        }
+      },
       "loading": "895be9",
       "now_sub": "21ce9e",
       "now_title": "6bb48d",
+      "on": "22839f",
+      "on_hint": "20a074",
+      "part_done": "d3171c",
+      "part_done_hint": "ff1f5b",
+      "part_later": "f62bbe",
+      "part_later_hint": "37f095",
+      "part_next": "e2dad4",
+      "part_next_hint": "6f5a46",
+      "part_now": "3dc51c",
+      "part_now_hint": "71f8bd",
+      "path_label": "8b8525",
+      "path_value": "85e4e8",
+      "read_less": "86ac0e",
+      "read_less_hint": "206e69",
+      "read_more": "284942",
+      "read_more_hint": "d21980",
       "recent_title": "2842dc",
       "status_building": "87bf1f",
       "status_done": "d3171c",
@@ -50929,7 +52135,7 @@
       "grass_harvest_cap": "d2df15",
       "grass_harvest_cap_hint": "09d9bd",
       "grass_density": "7d6d45",
-      "grass_density_hint": "1a5162",
+      "grass_density_hint": "6d4049",
       "grass_detail": "99fe14",
       "grass_detail_hint": "36a437",
       "water_detail_depth": "5abbdc",
@@ -53199,6 +54405,10 @@
           "map_orbit_moon": "ba7846",
           "map_orbit_planet": "519cd4",
           "map_reference": "8d9570",
+          "map_road_done": "afdd17",
+          "map_road_later": "cedab3",
+          "map_road_next": "2ed000",
+          "map_road_now": "e76c24",
           "map_room_edge": "fbdb89",
           "map_room_fill": "796dca",
           "map_space": "3437b8",
@@ -53898,6 +55108,46 @@
       "sign_title": "d41409",
       "title": "459b2f",
       "you_knocked": "12c686"
+    },
+    "home_look": {
+      "back": "8e5afc",
+      "back_hint": "975121",
+      "broken": "5293cd",
+      "coming": "76ea33",
+      "does_not_fit": "b4b942",
+      "example": "77b7e8",
+      "example_hint": "e7f477",
+      "example_name": "6f2687",
+      "file_name": "f50efc",
+      "intro": "7b6fff",
+      "item_title": "5d354b",
+      "key_back": "0d500d",
+      "looking": "51c284",
+      "members_note": "928a5f",
+      "mine": "a91d0e",
+      "mine_hint": "d27785",
+      "mine_name": "98d79f",
+      "no_home": "d1dac9",
+      "not_fetched": "b7345b",
+      "not_now": "3a82ef",
+      "not_opened": "447a04",
+      "not_posted": "8018f5",
+      "nothing_kept": "de4f70",
+      "play_first": "7d365c",
+      "post": "2af156",
+      "post_hint": "026739",
+      "post_note": "2a987c",
+      "post_unverified": "af4f96",
+      "posted": "2225b4",
+      "posted_hint": "874fe5",
+      "protected": "0f03ec",
+      "shut": "18d227",
+      "shut_hint": "475718",
+      "title": "e52f1d",
+      "too_large": "b55b17",
+      "walk": "ea17e6",
+      "walk_hint": "8849c3",
+      "walk_in_app": "382af4"
     },
     "home_map": {
       "address": "7789f0",

@@ -24,9 +24,15 @@ pub(crate) struct PlateParts {
     free: Vec<usize>,
 }
 
-/// The triangles of a mesh in ship metres, plate by plate, each by its middle; nothing when they all lie on one.
+/// How far behind a face the thing it belongs to is looked for, metres: past a window frame's 2 cm (BUG-NEW-23).
+const BEHIND_M: f32 = 0.05;
+
+/// The triangles of a mesh in ship metres, plate by plate, each by its middle, a little way in behind its face: the front of
+/// a house that stands on its plot's line, and of a frame 2 cm over it, goes with the house and not with the street, whose
+/// plate leans. Nothing when they all lie on one.
 fn by_plate(floor: &Floor, verts: &[Vertex], indices: &[u32]) -> Vec<(i64, Vec<Vertex>, Vec<u32>)> {
-    let on = |t: &[u32]| floor.plate_at(t.iter().map(|&i| f64::from(verts[i as usize].position[2])).sum::<f64>() / 3.0);
+    let behind = |v: &Vertex| f64::from(v.position[2] - v.normal[2] * BEHIND_M);
+    let on = |t: &[u32]| floor.plate_at(t.iter().map(|&i| behind(&verts[i as usize])).sum::<f64>() / 3.0);
     let mut plates: Vec<i64> = indices.chunks_exact(3).map(on).collect();
     let all = plates.clone();
     plates.sort_unstable();
@@ -199,6 +205,22 @@ mod tests {
             assert!(i.iter().all(|k| (lo..=hi).contains(&f64::from(v[*k as usize].position[2]))), "plate {plate}");
         }
         assert!(by_plate(&floor, &verts[8..], &indices[..12]).is_empty(), "all on r0-32-0's plate");
+    }
+
+    /// A HOUSE'S FRONT GOES WITH THE HOUSE (BUG-NEW-23): the front of a window frame, 2 cm over the plot's line, and the walls
+    /// on both of its lines are on the plot's own plate, and what stands in the street is on the street's.
+    #[test]
+    fn frame_floor_a_face_goes_with_what_is_behind_it() {
+        let (_, _, floor) = humanity_ship::ring_plots::world_plan(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"))).expect("the world ship");
+        let face = |z: f32, out: f32| [(0.0, 0.0), (1.0, 0.0), (1.0, 2.0), (0.0, 2.0)].map(|(x, y)| Vertex { position: [x, y, z], normal: [0.0, 0.0, out], uv: [0.0; 2] });
+        let on = |z: f32, out: f32| {
+            let verts = [face(27.0, 1.0), face(-4.0, 1.0), face(z, out)].concat();
+            let indices: Vec<u32> = (0..3u32).flat_map(|q| [0, 1, 2, 0, 2, 3].map(|k| q * 4 + k)).collect();
+            let parts = by_plate(&floor, &verts, &indices);
+            parts.iter().find(|(_, v, _)| v.iter().any(|v| v.position[2] == z)).expect("it is drawn").0
+        };
+        assert_eq!((on(-0.02, -1.0), on(0.0, -1.0), on(55.0, 1.0), on(55.02, 1.0)), (1, 1, 1, 1), "the plot's own");
+        assert_eq!((on(-0.02, 1.0), on(-0.2, -1.0)), (0, 0), "the street's: the back of a box before the window, and its front");
     }
 
     /// WHAT STANDS ACROSS MAIN STREET IS DRAWN UP THE RING: from r0-32-0's plate a thing over there goes up and leans, one on

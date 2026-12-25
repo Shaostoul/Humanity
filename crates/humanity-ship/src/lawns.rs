@@ -32,6 +32,10 @@ pub const PATCH_M: f32 = 0.5;
 pub const VARIANTS: u32 = 3;
 /// How full a patch may be where a lawn grows in clumps: times as many blades as its row says.
 pub const FULL: [f32; 5] = [0.3, 0.65, 1.0, 1.4, 1.9];
+/// How much lighter a patch is made than the ground's colour (src/engine/lawns.rs multiplies by it and by `Lawn::lightest`),
+/// since a blade's foot is darker (`LAWN_FOOT` in the shader) and each is a little darker than its tint (`Lawn::patch`): worked
+/// out so that a lawn is about as light near as far.
+pub const LIGHTER: f32 = 1.38;
 /// Which of `FULL` is a lawn's own thickness.
 pub const EVEN: usize = 2;
 /// A blade that bends has as much more leaf as this than one triangle as wide and as high: 0.55 of its height at nine
@@ -281,19 +285,27 @@ impl Lawn {
         most.max(most + (dry.0 - most) * dry.1)
     }
 
+    /// How dark the ground between the blades of its row `row` is: there, at the next row and at the one before, which the shader
+    /// goes over from and to. The ground's own, 1, past the last that has a dark of its own.
+    fn darks(&self, row: usize) -> Option<[f32; 3]> {
+        let of = |row: usize| self.blades.get(row).and_then(|b| b.between);
+        let own = of(row)?;
+        Some([own, of(row + 1).unwrap_or(1.0), row.checked_sub(1).map_or(own, |before| of(before).unwrap_or(1.0))])
+    }
+
     /// Patch `variant` of its row `row` of blades, `full` of `FULL`, middle at the origin and one high. Its colours are
-    /// shares of `lightest`.
+    /// shares of `lightest`, and the dark between the blades of `LIGHTER` besides, so that it is as dark as it says.
     pub fn patch(&self, row: usize, full: usize, variant: u32, how: &Making) -> Mesh {
         let of = &self.blades[row];
         let side = of.patch_m();
         let mut out: Mesh = (Vec::new(), Vec::new());
-        if let Some(dark) = of.between {
-            ground(&mut out, side, dark);
+        let most = self.lightest();
+        if let Some(darks) = self.darks(row) {
+            ground(&mut out, side, darks.map(|d| d / (LIGHTER * most)));
         }
         let count = self.count(row, full, how);
         // One that would bend and does not is wider, so that there is as much leaf.
         let wide = of.wide_mm * 0.001 * how.wide * if of.bent && !how.bent { BENT_LEAF } else { 1.0 };
-        let most = self.lightest();
         // Its own dice: the look's name, the row and the variant, mixed (FNV-1a).
         let name = format!("{}/{row}/{variant}", self.look);
         let mut chance = Chance(name.bytes().fold(0x811c_9dc5, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193)));
@@ -362,11 +374,12 @@ fn lit_by_the_sky(faces: Vec3, tall_m: f32) -> [f32; 3] {
     (n * Vec3::new(1.0, tall_m, 1.0)).normalize().to_array()
 }
 
-/// The dark between the blades of a patch `side` metres wide, on the ground under them.
-fn ground((vs, is): &mut Mesh, side: f32, dark: f32) {
+/// The dark between the blades of a patch `side` metres wide, on the ground under them: three darks, one in each colour
+/// (`Lawn::darks`).
+fn ground((vs, is): &mut Mesh, side: f32, darks: [f32; 3]) {
     let first = vs.len() as u32;
     let h = side * 0.5;
-    let uv = packed([dark; 3], false);
+    let uv = packed(darks, false);
     vs.extend([(-h, -h), (h, -h), (h, h), (-h, h)].map(|(x, z)| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv }));
     is.extend([0, 2, 1, 0, 3, 2].map(|k| first + k));
 }

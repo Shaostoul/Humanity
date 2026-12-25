@@ -35,6 +35,8 @@
     "named_as/text/label": "文本",
     "named_as/model/name": "3D 模型",
     "named_as/model/label": "3D 模型",
+    "named_as/home/name": "家",
+    "named_as/home/label": "家",
     "disguised": "这个文件的名字看起来是{claimed}（{ext}），里面其实是{actual}。不要打开它。这是一种骗术：想窃取你的密码或钱财，或者想危害你电脑的人，会给有害的文件起图片、视频或文档的名字，好让你打开。",
     "unknown/label": "文件"
   },
@@ -74,6 +76,8 @@
     "named_as/text/label": "142d60",
     "named_as/model/name": "a9696a",
     "named_as/model/label": "6da7f7",
+    "named_as/home/name": "daeef7",
+    "named_as/home/label": "f50efc",
     "disguised": "640a73",
     "unknown/label": "183648"
   }

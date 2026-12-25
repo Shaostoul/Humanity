@@ -34,17 +34,17 @@ pub(crate) mod wgsl_eval;
 /// source, so a switched-off branch is dead code DXC folds away, together
 /// with every function and `var<private>` table only it reached.
 ///
-/// CLASS ENTRIES (increment P3, 2026-09-18): one module, SIX colour entry
-/// points. `80-fragment-shared.wgsl` holds what every material shares (the
+/// CLASS ENTRIES (increment P3, 2026-09-18): one module, a colour entry
+/// point for each class. `80-fragment-shared.wgsl` holds what every material shares (the
 /// prologue that takes the derivatives and reads the material, the PBR
 /// tail that lights and composes), and `90-fragment-main.wgsl` has one
 /// `@fragment` entry per material class (`fs_surface`, `fs_terrain`,
-/// `fs_vegetation`, `fs_water`, `fs_shell`, `fs_cloud`; the classes and
+/// `fs_vegetation`, `fs_grass`, `fs_water`, `fs_shell`, `fs_cloud`; the classes and
 /// their types are `pipeline.rs::ShaderClass`) plus the union `fs_shadow`.
 /// A pipeline compiles only the entry of the class it draws, so its DXIL
 /// never holds another class's blocks, and the three switches guard their
 /// dispatches inside their own entries. `validate_wgsl` refuses a module
-/// missing any of the seven fragment entries (or `vs_main`), the way it
+/// missing any of the fragment entries (or `vs_main`), the way it
 /// refuses one missing a switch.
 ///
 /// The rule for anyone adding a material: put its block in the entry of
@@ -106,7 +106,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
 ];
 
 /// Every entry point the megashader must declare: the vertex entry, the
-/// six class colour entries and the union shadow twin. `validate_wgsl`
+/// class colour entries, the grass's depth and the union shadow twin. `validate_wgsl`
 /// refuses a module lacking any of them, so a class PSO can never be
 /// created against a module that dropped its entry (wgpu would refuse the
 /// pipeline at boot with "Unable to find entry point"; this names it
@@ -115,6 +115,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
 pub fn required_entry_points() -> Vec<&'static str> {
     let mut out = vec!["vs_main"];
     out.extend(super::pipeline::ShaderClass::ALL.iter().map(|c| c.fragment_entry()));
+    out.push(super::pipeline::GRASS_DEPTH_ENTRY);
     out.push(super::pipeline::SHADOW_FRAGMENT_ENTRY);
     out
 }

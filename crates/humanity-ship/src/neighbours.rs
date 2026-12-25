@@ -59,7 +59,7 @@
 use humanity_core::vertex::Vertex;
 use crate::fibonacci::{HomesteadMeshes, TrimGroup};
 use crate::home_structure::{glass_slab_face_alpha, PlacedLight, ShellBake, ShellCut, ShellGroup, ShellPart, GLASS_ROOF_RGBA, GLASS_ROOF_TYPE};
-use crate::home_fence::moved;
+use crate::home_fence::{moved, Lines, Stretch};
 use crate::home_variety::Finishing;
 use crate::shown_home::{House, ShownHome};
 use crate::ship_structure::{
@@ -139,6 +139,8 @@ struct NeighbourKey {
     /// The player's own half of the room shared with the home behind, whose other half that one is drawn with (joined.rs).
     shares: Option<crate::joined::Half>,
     shown: Option<u64>,
+    /// Where the player's own house stands on its plot's edges: a neighbour's hedge leaves that out (home_fence.rs).
+    own_walls: Vec<Stretch>,
 }
 
 impl NeighbourKey {
@@ -159,6 +161,7 @@ impl NeighbourKey {
             finish_edits: crate::home_variety::finish_edits(),
             shares: crate::joined::own_half(ship),
             shown: shown_of(ship),
+            own_walls: crate::home_fence::own_walls(ship).collect(),
         }
     }
 
@@ -177,6 +180,7 @@ impl NeighbourKey {
             && self.finish_edits == crate::home_variety::finish_edits()
             && crate::joined::own_half_is(ship, &self.shares)
             && self.shown == shown_of(ship)
+            && self.own_walls.iter().copied().eq(crate::home_fence::own_walls(ship))
     }
 }
 
@@ -346,8 +350,26 @@ fn make_view(ship: &ShipStructure, level: Option<f32>, glass: bool) -> Neighbour
         neighbours.push(Neighbour { plot: plot.clone(), design_id, design, tube });
     }
     let finishing = Finishing::of_picks(&dir, looks);
-    let (meshes, shells_baked) = bake(&neighbours, level, glass, finishing.as_ref());
+    let lines = Lines::of(ship);
+    let walled: Vec<Vec<Stretch>> = neighbours.iter().map(|n: &Neighbour| lines.taken(n.plot.origin, &n.design.body)).collect();
+    let (meshes, shells_baked) = bake(&neighbours, &walled, level, glass, finishing.as_ref());
     NeighbourView { neighbours, zone_cuts, meshes, shells_baked }
+}
+
+/// Every other home of `ship`, those drawn as copies too, with its design as it stands on its plot: turned half round in
+/// an odd row, with the other half of the room it shares with the player's own.
+pub(crate) fn designs_as_they_stand(ship: &ShipStructure) -> Vec<(&Plot, &'static HomeDesign)> {
+    let plots: Vec<&Plot> = ship.neighbour_plots().collect();
+    let looks = crate::home_variety::looks_of_plots(&humanity_core::storage::data_dir(), &ship.id, plots.iter().map(|p| (p.id.as_str(), p.kind.as_str())));
+    let joined = crate::joined::behind(ship);
+    let stands = |plot: &Plot| match joined.as_ref().filter(|j| j.plot == plot.id) {
+        Some(j) => Some(if plot.half_turn() { j.turned } else { j.design }),
+        None => {
+            let (id, design) = crate::home_variety::design_of(&plot.kind, looks.get(&plot.id))?;
+            Some(HomeDesign::built_in_on(id, plot).unwrap_or(design))
+        }
+    };
+    plots.into_iter().filter_map(|p| Some((p, stands(p)?))).collect()
 }
 
 /// The storey of neighbour `n`'s design that ship level `level` (its floor, ship metres) cuts at,
@@ -392,8 +414,9 @@ fn append_moved(into: &mut (Vec<Vertex>, Vec<u32>), from: &(Vec<Vertex>, Vec<u32
 /// per (design, door, storey cut): plots sharing all three share the bake, moved. No room is
 /// registered for either. Returns the meshes and how many shells it baked. `level`: the ship
 /// level each home is cut away at (Maps increment 3), None whole; a home cut away wears no roof.
-/// `finishing`: how each plot's home is finished; None draws every one in its design's materials.
-fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Option<&Finishing>) -> (HomesteadMeshes, usize) {
+/// `finishing`: how each plot's home is finished; None draws every one in its design's materials. `walled`: for each, where
+/// the houses of the homes beside it stand on its plot's edges.
+fn bake(neighbours: &[Neighbour], walled: &[Vec<Stretch>], level: Option<f32>, glass: bool, finishing: Option<&Finishing>) -> (HomesteadMeshes, usize) {
     let mut out = empty_meshes();
     let mut shells: Vec<(&HomeDesign, Option<ShellCut>, Option<usize>, ShellBake)> = Vec::new();
     let mut groups: std::collections::HashMap<[i32; 3], (Vec<Vertex>, Vec<u32>, [f32; 3])> = std::collections::HashMap::new();
@@ -401,9 +424,9 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
     // The see-through walls and the greenhouses' roofs, a mesh a glass (its rgba) across every home.
     let mut panes: Vec<([f32; 4], (Vec<Vertex>, Vec<u32>))> = Vec::new();
     let mut roofs: Vec<(&HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
-    let mut fences: Vec<(&HomeDesign, String, Option<ShellCut>, Vec<ShellGroup>)> = Vec::new();
+    let mut fences: Vec<(&HomeDesign, String, Option<ShellCut>, &[Stretch], Vec<ShellGroup>)> = Vec::new();
     let mut flowers: Vec<(&HomeDesign, String, Vec<ShellGroup>)> = Vec::new();
-    for n in neighbours {
+    for (n, walled) in neighbours.iter().zip(walled) {
         let cut = own_cut(n);
         let storey = storey_cut(n, level);
         let at = match shells.iter().position(|(d, c, k, _)| std::ptr::eq(*d, &*n.design) && *c == cut && *k == storey) {
@@ -460,13 +483,13 @@ fn bake(neighbours: &[Neighbour], level: Option<f32>, glass: bool, finishing: Op
         // A hedge or a wall on the plot's edges stands in place of the shell's boards there.
         let thick = finished.as_ref().and_then(|(f, finish)| f.fence(finish));
         if let Some(shape) = thick {
-            let at = fences.iter().position(|(d, s, c, _)| std::ptr::eq(*d, &*n.design) && *s == shape.id && *c == cut).unwrap_or_else(|| {
-                fences.push((&n.design, shape.id.clone(), cut, n.design.body.bake_fence(shape, cut.as_slice(), true)));
+            let at = fences.iter().position(|(d, s, c, w, _)| std::ptr::eq(*d, &*n.design) && *s == shape.id && *c == cut && *w == walled.as_slice()).unwrap_or_else(|| {
+                fences.push((&n.design, shape.id.clone(), cut, walled.as_slice(), n.design.body.bake_fence(shape, cut.as_slice(), walled, true)));
                 fences.len() - 1
             });
-            fences[at].3.iter().for_each(&mut draw);
+            fences[at].4.iter().for_each(&mut draw);
         }
-        let runs = finished.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, &n.design.body, cut.as_slice()));
+        let runs = finished.as_ref().map_or_else(Vec::new, |(f, finish)| f.fence_runs(finish, &n.design.body, cut.as_slice(), walled));
         out.fences.extend(moved(runs, glam::Vec3::new(o.0, o.1, o.2)));
         shell.opaque.iter().filter(|g| thick.is_none() || g.part != ShellPart::Fence).for_each(&mut draw);
         // Its trim at low detail (room_trim.rs `TrimDetail::Coarse`), in the trim family with the
@@ -1159,7 +1182,8 @@ mod tests {
                 assert!(here, "{}'s {what} are not in {surface:?}", n.plot.id);
             }
             // Its hedge or wall along the garden's back, 34 m, which it shares with the plot behind (x = 34, its first
-            // 34 m; x = 0, its last 34 m, under a home turned half round): a hedge leaf by leaf, a wall as its core; and
+            // 34 m; x = 0, its last 34 m, under a home turned half round), less the 21 m the house and the warm glass of a
+            // home there stand on (home_fence_tests.rs): a hedge leaf by leaf, a wall as its core; and
             // runs for what is laid along either near the eye, its own or the plot's behind.
             if let Some(shape) = finishing.fence(&finish) {
                 let look = finishing.look(finish.fence.as_ref().expect("a shape is a fence's")).as_group();
@@ -1173,8 +1197,9 @@ mod tests {
                     (a.max(b).min(from + 34.0) - a.min(b).max(from)).max(0.0)
                 };
                 let laid: f32 = view.meshes.fences.iter().map(|f| &f.run).filter(on_it).map(over).sum();
-                let least = if shape.stones.is_some() { 8 } else { 10_000 };
-                assert!(points >= least && laid > 33.0, "{}'s {} has {points} corners along its edge, and {laid} m to lay stones or leaves along", n.plot.id, shape.id);
+                let behind = ship.plots.iter().any(|p| p.kind == "homestead" && p.id != n.plot.id && (p.origin.2 - o.2).abs() < 0.1 && ((p.origin.0 - line).abs() < 0.1 || (p.origin.0 + p.size.0 - line).abs() < 0.1));
+                let least = if shape.stones.is_some() { 8 } else if behind { 4_000 } else { 10_000 };
+                assert!(points >= least && laid > if behind { 12.0 } else { 33.0 }, "{}'s {} has {points} corners along its edge, and {laid} m to lay stones or leaves along", n.plot.id, shape.id);
                 thick += 1;
             }
             worn.insert(format!("{finish:?}"));

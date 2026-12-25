@@ -109,6 +109,10 @@ fn lit_neighbours(view: &humanity_ship::neighbours::NeighbourView, eye: Vec3, he
 /// lit one lit `LIT_SLACK_M` farther): their plots, rooms and lamps.
 pub fn neighbour_light(ship: &ShipStructure, eye: Vec3, held: &[String]) -> NeighbourLight {
     let view = humanity_ship::neighbours::neighbour_view(ship);
+    // The other half of a room this home shares with the one behind is lit with this one's (`room_gi::room_boxes`): a room of
+    // its own there would take the whole one's place.
+    let shared = humanity_ship::joined::own_ground(ship);
+    let ours = |b: &RoomBox| !b.open && shared.is_some_and(|g| humanity_ship::joined::on_ground(g, ((b.min.x + b.max.x) * 0.5, (b.min.z + b.max.z) * 0.5)));
     // The open plot this player stands in has its lamps in the fragment loop already.
     let lit_open = ship.open.lit.as_deref().filter(|p| ship.open.plots.contains(*p));
     let mut out = NeighbourLight::default();
@@ -116,13 +120,22 @@ pub fn neighbour_light(ship: &ShipStructure, eye: Vec3, held: &[String]) -> Neig
         let n = &view.neighbours[i];
         let o = Vec3::new(n.plot.origin.0, n.plot.origin.1, n.plot.origin.2);
         let rooms = design_rooms(&n.design);
-        out.boxes.extend(rooms.iter().map(|b| b.shifted(o)));
+        out.boxes.extend(rooms.iter().map(|b| b.shifted(o)).filter(|b| !ours(b)));
         if lit_open != Some(n.plot.id.as_str()) {
             out.lamps.extend(crate::engine::home_meshes::placed_room_lights(&n.design.body.lights, o));
         }
         out.plots.push(n.plot.id.clone());
     }
     out
+}
+
+/// What tells a home's design from another's: a shipped one is made once and kept, so it goes by where it lies. One shown
+/// as its owner built it goes again, and another may stand where it was in memory: it goes by its number.
+fn which(design: &House) -> (usize, u64) {
+    match design {
+        House::Shipped(design) => (std::ptr::from_ref::<HomeDesign>(design) as usize, 0),
+        House::Shown(shown) => (0, shown.n),
+    }
 }
 
 /// A design's rooms as probe boxes in its own metres (`room_gi::room_box_in`). Kept per design
@@ -133,11 +146,7 @@ fn design_rooms(design: &House) -> Rc<Vec<RoomBox>> {
     thread_local! {
         static ROOMS: RefCell<HashMap<(usize, u64), Rc<Vec<RoomBox>>>> = RefCell::new(HashMap::new());
     }
-    // A home shown as its owner built it goes again, and another may stand where it was in memory: it goes by its number.
-    let key = match design {
-        House::Shipped(design) => (std::ptr::from_ref::<HomeDesign>(design) as usize, 0),
-        House::Shown(shown) => (0, shown.n),
-    };
+    let key = which(design);
     let reuse = humanity_core::reuse::enabled();
     if reuse {
         if let Some(r) = ROOMS.with(|m| m.borrow().get(&key).cloned()) {
@@ -161,20 +170,24 @@ fn design_rooms(design: &House) -> Rc<Vec<RoomBox>> {
 /// eye to the renderer. Their rooms are laid out again only when the lit set changes (the
 /// renderer compares), and every frame with the reuse switch off.
 pub(crate) fn before_scene(state: &mut EngineState) {
-    // What it was laid out for: the plots lit, the open one whose lamps are not in it, and which home stands as its owner built it.
-    type Laid = (Vec<String>, Option<String>, Option<u64>);
+    /// The plots lit last frame, each with what tells its design from another ([`which`]), and the open one whose lamps
+    /// are left out.
+    type Held = (Vec<(String, (usize, u64))>, Option<String>);
     thread_local! {
-        static HELD: RefCell<Laid> = const { RefCell::new((Vec::new(), None, None)) };
+        static HELD: RefCell<Held> = const { RefCell::new((Vec::new(), None)) };
     }
     let eye = state.home_frame().to_home(state.camera.effective_position());
-    let (held, was_open, was_shown) = HELD.with(|h| h.borrow().clone());
+    let was = HELD.with(|h| h.borrow().clone());
+    let held: Vec<String> = was.0.iter().map(|(plot, _)| plot.clone()).collect();
     let build = &state.gui_state.build;
-    let (open, shown) = build.ship_structure.as_ref().map_or((None, None), |s| (s.open.lit.clone(), s.shown.as_ref().map(|h| h.n)));
-    let same = open == was_open && shown == was_shown;
+    let mut now: Held = Default::default();
     let lit = match build.ship_structure.as_ref().zip(state.surroundings.view(build)) {
         Some((ship, view)) if !gpu!(state).renderer.room_gi.neighbours_off => {
-            let ids: Vec<String> = lit_neighbours(&view, eye, &held).into_iter().map(|i| view.neighbours[i].plot.id.clone()).collect();
-            if same && ids == held && humanity_core::reuse::enabled() {
+            // By the design too: a home built differently on a plot that stays lit (a room shared with it, or one that is
+            // shown as its owner built it) has other rooms.
+            let of = |i: usize| (view.neighbours[i].plot.id.clone(), which(&view.neighbours[i].design));
+            now = (lit_neighbours(&view, eye, &held).into_iter().map(of).collect(), ship.open.lit.clone());
+            if now == was && humanity_core::reuse::enabled() {
                 return;
             }
             neighbour_light(ship, eye, &held)
@@ -190,7 +203,7 @@ pub(crate) fn before_scene(state: &mut EngineState) {
             lit.plots.join(" ")
         );
     }
-    HELD.with(|h| *h.borrow_mut() = (lit.plots.clone(), open, shown));
+    HELD.with(|h| *h.borrow_mut() = now);
     gpu!(state).renderer.set_room_gi_neighbours(lit.boxes, lit.lamps);
 }
 

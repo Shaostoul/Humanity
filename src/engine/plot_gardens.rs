@@ -750,8 +750,8 @@ pub(crate) fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
 ///
 /// Drawn at EVERY distance, unlike the plants: the design's floor under it is part of the ship's
 /// meshes, drawn at every distance, so a ground that stopped at `FAR_M` would turn back to
-/// pavement there. Its budget: four vertices an area and seven areas a homestead, so a ring of a
-/// hundred plots is 2,800 vertices in one mesh a look, one draw a look; built when the plots or the
+/// pavement there. Its budget: four vertices an area and at most a dozen areas a homestead, so a ring of a
+/// hundred plots is 4,800 vertices in one mesh a look, one draw a look; built when the plots or the
 /// own home's zones change (`prepare_planted`), never in the frame's own work.
 pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans) -> BTreeMap<String, (Vec<Vertex>, Vec<u32>)> {
     let plans_of = |site: &str| plot_plans.get(site).into_iter().flatten().filter_map(|(id, _)| plans.iter().find(|(pid, _)| pid == id)).map(|(_, p)| p);
@@ -1194,6 +1194,10 @@ pub(crate) fn picture_look(crop: &str, t: f32, visuals: &PlantVisualRegistry, ha
     if crowned(visuals, crop) {
         return Some((format!("{crop}^{}", garden_tree_stage(t)), true));
     }
+    // Built from its parts, it has no stage model to look for (`plant_pass::stand_crop`).
+    if visuals.crop(crop).is_some() {
+        return Some((picture_key(crop, t), false));
+    }
     let name = crate::engine::plant_pass::stage_model_name(crop, t, visuals);
     Some(if has_model(&name)? { (name, true) } else { (picture_key(crop, t), false) })
 }
@@ -1512,7 +1516,7 @@ mod tests {
             let crop = b.crop.as_deref().expect("the plan sows every bed");
             let set = visuals.stage_model_for(crop);
             let modelled = models.join(format!("{set}_4")).is_dir();
-            assert!(visuals.get(crop).is_some() || modelled, "{crop} is drawn as the generic herb: no recipe in data/plants_visual.ron and no stage model {set}_1..4");
+            assert!(visuals.crop(crop).is_some() || visuals.get(crop).is_some() || modelled, "{crop} is drawn as the generic herb: no recipe in data/plants_visual.ron and no stage model {set}_1..4");
         }
         let scratch = humanity_core::test_temp::dir("plot_garden_no_plans");
         assert!(plan_beds(&scratch, KITCHEN, &media).is_empty(), "with no plans, a kind has no garden");

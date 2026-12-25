@@ -181,7 +181,7 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
 
 1. **Come in without building** (written 2026-12-25). The permit's third word (v4), the Household card's choice of what it allows, the
    relay's check, the server keeping whoever has none at the gate. Its tests are of the parts and of one real relay with two
-   connections; the walk in the real game is `just verify-open-house`, written 2026-12-25 and not run yet. Proof: two players, one permit of each kind; the one who may only come in is refused
+   connections; the walk in the real game is `just verify-open-house`, run 2026-12-25: all ten of its steps passed. Proof: two players, one permit of each kind; the one who may only come in is refused
    every piece, and the same visitor with an app that ignores walls is put back at the gate.
 2. **Who may come in**, all three choices (written 2026-12-25: the choice, the server's side, the card in the app and the website's
    Where you live window; and knocking, which only the app shows, for only it has a world to walk in). Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
@@ -211,7 +211,7 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
 4. **Showing somebody out** (written 2026-12-25, ahead of its turn: a door open to strangers needs it), the sign at the gate and your own count of visitors
    (both written the same day), and the mark on the map.
 
-Rung 1 is worth having alone. Rung 2 is the one people will notice. Homes that are joined (joined-homes.md (planned)) use the same permit: those
+Rung 1 is worth having alone. Rung 2 is the one people will notice. Homes that are joined (joined-homes.md) use the same permit: those
 who live together hold one of each other's.
 
 ## 10. Left open
