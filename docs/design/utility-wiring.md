@@ -31,7 +31,7 @@ shielded industrial feeder for a lamp).
   connection point on a machine, with a local `anchor` offset so it has a real SPOT on the body.
 - **`ConduitType`** (registry rows) -- material (Copper/Aluminum/Superconductor), `awg`, `ampacity_a`,
   `voltage_max`, `ohm_per_m` (for voltage drop), `diameter_mm`/`flow_max_lpm` (fluids), `shielded`,
-  `grade` (Home/Commercial/Industrial), `cost_per_m`.
+  `grade` (Home/Commercial/Industrial), `pick_rank`.
 - **Registry:** the size rows of the one material catalog, `data/piping/pipe_materials.ron`
   (infinite-of-X; the old `data/utilities/conduits.ron` until spline routing rung 0 merged it in on
   2026-11-02, every id kept; `conduit_types()` is a flat view of it). Copper 14/12/10 AWG (home), 6 AWG

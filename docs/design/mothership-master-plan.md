@@ -563,7 +563,9 @@ His words, after ring D was set beside the widest steel, maraging steel and carb
   counts the air the same way, and both give 45.6 kPa and 592 mm.
 - **Checked against the generator 2026-12-22:** with the roof counted whole (3.21.3's note) the hull
   carries 55.6 kPa and is 722 mm thick, 5.67 t/m2, and the ship weighs 0.89 Gt. The weights and
-  energies above are from before that count.
+  energies above are from before that count. *Since 2026-12-23* we know the count leaves out the gutters, the columns and the
+  frame that holds the hull against the air: with them the ship is about 0.95 Gt under the roof question 43 recommends, and
+  1.16 under today's.
 - **One working before many:** the other seven ships of 3.22.14's lineup follow once the steel ship
   and its homes work.
 - **What follows, in the generator's lane:** the steel ship's order, the ring's radius and length,
@@ -787,7 +789,8 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
   the pair's couple runs, 5,420 m from one ring's far bearing to the other's, is a steel tube
   150 m in radius with a 0.35 m wall, and the hubs and spokes are sized to match: each bearing
   takes about 340,000 t-force, and the rim's sideways push, 0.2% of its weight, reaches them
-  through the spokes. Low orbit is out.
+  through the spokes. Low orbit is out. (*Corrected 2026-12-23, 1.29:* that was for a ring of 350 million t. The ring of 1.28 weighs 446, so the
+  wall is **0.46 m**, about 18 Mt and 37 TWh, and each bearing takes about 436,000 t-force. The spine stays 150 m in radius.)
 
   *Corrected the same day:* the recommendation first put to him thickened the carbon wall to 1.2 m
   and gave only its mass, 10 Mt. Carbon composite takes 164 kWh a kg with its precursor, so that
@@ -850,12 +853,11 @@ to 16, answering his words of the same day:
 - **The way to the other ring** (sections 12.7 and 12.8): an along line to the hub end, a lift up
   the edge wall's 66 m, a spoke lift 2,220 m up to the still hub, a transfer car matching the
   other ring's spin, and down the same way. That is about 32 minutes from hub end to hub end and
-  about 70 from far end to far end. The farthest home is about 37 minutes from its own town
-  hall, 22 on average.
+  about 70 from far end to far end. The farthest home is about 19 minutes by tram from a town
+  centre, 12 on average, since there are eight a ring (1.28); by electric bicycle or cab 8 and 5 (home-grid.md 12.12).
 - **Homes are copies now, and every one its own later** (section 13), all of it data.
 - **Open:** home-grid.md section 16's questions are his, each with a recommendation the work
-  follows until he answers; among them one town centre a ring (9), how short the far side's trip
-  must be (12) and no roads topside (13). What the plan asks of the ship generator went to that
+  follows until he answers; among them no roads topside (13). What the plan asks of the ship generator went to that
   lane through the orchestrator (home-grid.md section 14).
 
 ### 1.21 Decided 2026-12-20: a clearer view toward the open end, cost no object (the turned vaults to judge by eye)
@@ -909,7 +911,8 @@ percentage is the share of the view that comes through.
      (home-grid.md 12.2), instead of on the cross paths. (Built 2026-12-22 at 28.5 m apart, so that
      none stands in a home's car berth or gate's walk, 5,544 in all: ship-generator.md.) Vaults one row pair long (74 m) do a
      little better and take a third of the bars' steel, with three times the columns and
-     gutters, each carrying a third of the load.
+     gutters, each carrying a third of the load. (*Since 2026-12-23* recommended, over the back fences: question 43. "A little better" holds only above 40 degrees once
+     the gutters' depth is counted.)
   3. **The bow ring's front wall, glazed, with its promenade** (1.19): 89% straight ahead, coated,
      and from a ring the only view of the planet, the star or anything else dead on the axis:
      the whole planet from within about 10 m of the wall, its upper half from farther back, a
@@ -1015,8 +1018,8 @@ game-setting-and-intro.md 3.3, and neighbouring stars are about 4.2 light-years 
   only for scale.
 - **The lamps and the jump share the reactors.** There is no star to light the crops at a stop, and
   so the lamps take most of the reactors by day and the jump gets them at night (1.25, question 41). *Until
-  2026-12-23 this said the ship cannot light every floor to crop level; with the best reactors it can.* Dimming the lamps,
-  to leave sooner, is a real choice for the crew.
+  2026-12-23 this said the ship cannot light every floor to crop level; with the best reactors it can. It also let the crew dim
+  the lamps to leave sooner. Not since question 41 was decided: a dark street means something needs fixing.*
 - **What there is to gather:** small icy and rocky bodies that drift between the stars
   (game-setting-and-intro.md 3.2). The nearest is about 1 AU away, and 11 to 23 of them lie within the
   drones' 3 AU reach ([drone-mining.md](drone-mining.md) section 2). One 200 m across is about 4 Mt,
@@ -1128,6 +1131,22 @@ the trees and the air twice, and over the choice of reactor once.
 rule stays as it is, one reactor for every 500 homes, 34 a ring (16,577 homes, since the pasture belt of
 [ship-animals.md](ship-animals.md)). Daylight everywhere takes 28 of them. Six are to spare.
 
+**Decided 2026-12-23 (question 41): an ordinary day everywhere on the ship between the stars, in the rings and the disc
+alike.** The light fails only when reactors or cooling panels are damaged or switched off. Then the lawns and streets dim first, the
+trees next and the garden beds last, so a dark street means something needs fixing. His answer:
+
+> "Sounds good to me. The fleet should probably be healthy and safe majority of the time. We could add drills as like a test but, make it lore appropriate. Nothing actually damaged but, it's simulated. Like drills on a real submarine."
+
+- **The disc's day** comes from the three reactors it carries for the jump (below). By day they are free, because the rings'
+  can charge the jump at night. They would light 4.2 km2 like day, as much floor as 1,817 homes have in a ring (`lamps.js`).
+  How much floor the disc's crew live on is not designed yet (3.22.6), so that is the most it can have. While a disc is away
+  from its rings, its lamps and its jump share the three.
+- **Healthy and safe most of the time.** The light goes the way the ring's air already does: something always causes it, never
+  chance ([ship-life-support.md](ship-life-support.md) 12.11).
+- **A drill only pretends.** The ship says it is a drill, and nothing is broken or lost: the reactors keep running, and the gardens, the
+  air and the ship's heat go on as if there were none. The drills for failed light and for an air leak are planned with the
+  others ([alien-invasions.md](alien-invasions.md) section 5).
+
 **Why the reactor and not the hull.** Cooling was the only thing in the way (1.24), and four fifths of the heat was the
 reactors' own waste. The KLT-40S turns a fifth of its heat into electricity and throws the rest away barely warm. That is
 the hardest heat to be rid of, because what a panel sheds goes with the fourth power of its temperature: 413 W a
@@ -1201,8 +1220,8 @@ up"). A whole ship carries full daylight with every machine in every home on, 30
 when panels are lost, or when a crew keeps the daylight on round the clock (39 to 41 km2: all of the hull, and more).
 1. **Reactors and panels can be hit.** Each running reactor is about a twenty-eighth of the day's light. With 21 left, the
    lawns and streets have a little over half of it, with 14 about a tenth, and the gardens still have nearly all of theirs.
-2. **What goes dark first is the crew's choice.** To start: lawns and streets, then the trees, and the beds last
-   (`data/ship/lamps.ron`).
+2. **What goes dark first is decided:** lawns and streets, then the trees, and the beds last. It is the order of the lines in
+   `data/ship/lamps.ron`, so a mod can change it.
 3. **A crew that keeps every lamp on with too few panels warms the ring.** With the old reactors' cooling it would have
    been 3 to 6 C the first day, and 15 to 23 C after a week.
 4. **A turbine that is worn** makes less electricity and more heat, so mending it helps twice.
@@ -1250,6 +1269,7 @@ judgement. An independent check the same day agreed with the sizes and corrected
   48, and whatever is out of balance pushes in time with that. On a spine that held still, a mast this wide
   would sway in 20 s and make those pushes 5% and 23% stronger. One 20 m across would sway in 55 s and make the
   second one nearly three times as strong. The spine's own bending is not in this yet.
+  *With the flower of 1.31 open* little here changes: its leaves stand behind the disc, the armor round the bow ends 45 m short of the light's beam, and the 8 still arms that hold it take 2% of the light.
 - **It weighs next to nothing:** the mast 20,000 t, the mirror 7,500 (J: 25 kg a m2), the observatory 5,100,
   together 0.004% of the ship.
 - **The jump takes the observatory along.** 3.22.7 says the field fills the cylinder between its two poles,
@@ -1270,11 +1290,64 @@ once.
 - **Its bars are round and 10 cm across,** against the roof's 38 and the front wall's 15, because a small ball
   needs far less to hold its air. Each follows the ball, bowing 5 cm over its length, so the air only pulls on
   it; a straight bar would bend under its panes and need about 18. They hide about 12% of the view.
-- **The steel fifth** of the ball closes it inside the mast's end, with the door to the rail in it, so it holds
-  its own air whatever happens to the mast.
+- **The steel fifth** of the ball closes it inside the mast's end, with two wide openings to the mast and its
+  rail. Their doors stand open (below). Shut, they hold the ball's air whatever happens to the mast.
 - **Storm shutters:** steel, in hinged leaves that fold back to the mast (J). They also shut by themselves if
   the film's light ever strays: a stray ray would pass 58 m behind the glass, as bright as 368 suns and as hot
   as 135, since only the light plants use is sent.
+
+**It holds 300 people at once, and 500 for an event** (asked by the operator, worked out 2026-12-24 by the fleet-train
+research's `observatory.js`, its section 22). Nobody weighs anything there, so people fill the room and not a floor. The
+air and the room would allow more. Building codes ask for two ways out above 49 people and a third above 500, and this
+place has room for two, so 500 is the most. 300 is a judgement (J): everyone gets a place at the glass, and two rail cars take
+them all home in 20 minutes.
+
+| | 300 people | 500 people |
+|---|---|---|
+| Room | 195 m3 each | 117 m3 each |
+| A place 2 m from the glass | 18 m2 each, 4% of the sky hidden from the middle | 11 m2 each, 6% hidden |
+| Carbon dioxide, if no fresh air came in | up 108 ppm an hour, 27 hours from 1,000 ppm to NASA's limit | up 179 ppm an hour, 16 hours |
+| Fresh air wanted | 2.4 m3 a second | 4 m3 a second |
+| Everyone out of the ball | about 3 minutes, 5 by one opening | about 4 minutes, 7 by one opening |
+| Everyone back at the hub, both cars waiting | 20 minutes | 36 minutes |
+
+At 300 an hour for 12 hours a day, everybody on a full ship has been once in about five weeks.
+
+- **Two wide openings, not one small door.** The plan had one door. Through a door 0.9 x 2 m, 300 people take 20
+  minutes, and a lost pane takes the ball's air down to 37.6 kPa, where people stop thinking clearly, in 1 to 2. So the steel
+  fifth gets two round openings 9 m across, 26 m between their middles (J). The code asks for half the room's width, 25 m.
+- **They stand open, so the mast feeds the ball,** as the ring feeds a holed hangar hall (ship-life-support.md
+  13.3). The mast is full of air, 904,000 m3 of it (J: the plan had not said). With one whole pane gone and nobody
+  closing anything, the air reaches 70 kPa, like 3,000 m up, after 6 to 11 minutes, and 37.6 after 16 to 29. By then everyone has been
+  out for a long time. If one opening is blocked, 500 people are out in 7 minutes, with the air at 65 kPa or better: short of breath,
+  cold and in fog, but able to think. They pull themselves along the rails against a wind of 4 to 12 m a second.
+- **The refuge is the mast itself.** Once nobody is left in the ball, the crew let the lids close from the mast's side. Each
+  opening has a lid on both faces of the steel fifth, and each lid closes the way the wind blows, so the air presses it home against buffers. No
+  lid moves by itself, so nobody is shut in with a hole. The mast then holds 500 people for months, as far as the air goes. If the mast is the part that is
+  holed, the lids on the ball's side close, and the ball is the refuge for 8 days. Both sides keep water, toilets, and lights that work without the ship's power. The mast's foot, where it meets the
+  spine, has airtight doors of its own.
+- **A light wall makes the mast two tunnels** (J), each with its own opening and track, so smoke in one leaves
+  the other clear. It holds back smoke and not pressure: 25 m2 of flaps in it open at a small push, so both tunnels feed the ball, or lose
+  their air, together. A fence keeps people clear of the cars.
+- **The rail: two cars of 50,** one on each track. The hub is 3.5 km away, 2 minutes at 0.1 g, and with 2 minutes to
+  board at each end a car is back in 8. If one track is out, 300 people take 44 minutes and 500 take 76, and they wait in good air. With
+  no cars at all, it is 26 minutes hand over hand to the spine.
+- **Rails to hold, inside the glass.** The bars stand outside the glass, where nobody can reach them. So a slim rail follows every
+  bar on the inside, about 7 km in all. Seen from the middle it hides behind its bar, and no part of the glass is
+  more than 1 m from one. The same rails run over the steel fifth, round both openings and down both tunnels.
+- **A belt with a short strap for everyone.** It clips to a rail. Someone who lets go in the middle can touch nothing, and the
+  fans might take 3 to 24 minutes to carry them to the glass. The strap also holds people near a lost pane, where
+  the wind pulls hard: like 20 to 40 kg at 2 m from its middle, 4 to 8 kg at 3 m, and next to nothing at 10. 300 belts hang beside the openings, and when they are all out, the ball is
+  full. For an event the crew bring 200 more. Floating free in the middle is for a few people at a time, each on a long line.
+- **The fans run while anyone is inside.** Warm breath does not rise without weight. With still air, an hour's
+  breath stays round your own head as a ball of 3% carbon dioxide about 1 m across, however good the average is. NASA asks for enough
+  moving air to stop that, and finds 0.08 to 0.61 m a second does it. If the fans fail, or must stop so as not to spread smoke, everyone leaves.
+- **What it cannot survive** is a craft flying through it. Ten panes lost at once leave less than a minute. So it empties and its storm
+  shutters close at the first alarm, before anything is near.
+
+All of this adds about 2,500 t: the mast's air, its light wall and a stronger steel fifth, 43 mm thick, because the mast's air would push on it from
+its outside. The lids and cars come on top. None of it is in the game yet; the generator draws the steel fifth closed. How fast people move, 0.5 m a second hand over
+hand, is a judgement (J), since no measured figure for visitors was found.
 
 **What it looks like.** The mirror stands still while the floor turns under it. So from the middle of the bow
 ring it opens and closes once every 95 s, always 12 degrees wide, from 17 degrees the other way down to 2,
@@ -1286,8 +1359,10 @@ jump looks like has not been designed, and nothing here should decide it.
 **Corrected in 1.19: the beam does not stay narrow.** Light squeezed 368 times leans up to 5.1 degrees either
 way, at best. So it is 300 m in radius at the mirror and about 850 at the stern ring's far end, well inside the
 roof's 2,220. To do no worse, the mirror is made of facets, each turned to its own piece of the film; one flat
-sheet would need the film 56 km away. Three things follow for the sunlight's own rung (3.22.9):
+sheet would need the film 56 km away. Four things follow for the sunlight's own rung (3.22.9):
 
+- **The film stands 5 degrees ahead of the mirror, not level with it** (added the same day, 1.29). The light leans on its way in as well, so from straight abeam
+  some of it would land on the first 109 m of the spinning bow ring. From 5 degrees ahead it clears the ring by 100 m.
 - About a fifth of the light glances along the spine, so **the spine's skin is a mirror too.**
 - **The beam meets the spokes** where each ring joins the hub. Bare, they would stop about a quarter of it there
   and nearly half before the stern ring, so all of them need the mirrored knife edges that 3.22.9 gives the
@@ -1304,6 +1379,164 @@ the hub and bearings have to grow to fit round it.
 would be spokes across the open end too, and the generator has them at the hub's end only. The mirror stands
 clear either way, but without them the spine's end sways as well, and the mast with it. It waits for the
 structural pass, with the film's tether.
+
+### 1.27 Worked out 2026-12-23: how many people the ship can hold
+
+The operator, 2026-12-23: "What's the max amount of people that the drum could house in an emergency? How many could it sustain at
+peak indefinite capacity?" Both rings together, by the lowest limit each time
+([the sums and sources](../reference/research/2026-12-23-how-many-people/README.md)):
+
+| | People | What stops it there |
+|---|---|---|
+| Homes, one person each | 33,154 | the plots |
+| An emergency, 9 days | about 1.7 million | toilets, then food; the hangars alone have room for 1.2 million |
+| An emergency, 30 days | about 550,000 | food |
+| The air is lost | 66,308 for 8 days, 132,616 for 4 | the refuges' oxygen |
+| For good, as the crops stand | 40,422 | the homes' greenhouses |
+| For good, every plot dug as beds | about 125,000 | the ground |
+| For good, every plot under water-fed greenhouses | about 215,000 | the ground |
+| The underside farmed by lamp too | about 830,000 | the hull's heat; a ceiling, not a plan |
+
+**Plan on 125,000 for good.** It rests on yields people have had, and four to a home is also what the refuges hold for four days. The
+backup scrubbers, water recyclers and stored seed then have to grow with the people. The stores carry 175,000 people for the 120 days
+until new beds bear, so the ship could take in about 90,000 tomorrow and keep them.
+
+**Where someone lives when every home is taken** is the barracks: 144 bunks for good and 676 more places in an emergency
+([home-grid.md 11.7](home-grid.md)), under each of a ring's two full-size town centres, beside the visitors' hangar. None stands yet.
+
+### 1.28 Decided 2026-12-23: eight town centres a ring, and a ring that divides by eight
+
+The operator, offered two or seven: "Let's do 8. That way the drum divides evenly easily." Before that: "If it's a real problem we could put 8 on one ring, 16 for a two
+ring ship. Spaced evenly." What a centre holds and how the trips come out: home-grid.md 11.5 and 12.12. What it does to the ring:
+
+- **64 cross paths instead of 63.** 63 does not divide by eight; 64 divides by 2, 4, 8, 16 and 32. The block, the plots and the paths keep their size, so the ring grows to
+  fit: the floor from 2,286 to 2,322 m in radius, 14,592 m round. The generator, tried with it the same day, gives
+  **16,841 homes a ring and 33,682 on the ship**, 264 more a ring, and refuses nothing. *(2026-12-24: with the eight centres themselves in it, which take 92 homes' plots, it gives **16,749 a ring and
+  33,498 on the ship.**)*
+- **Its length stays,** 36 row pairs and 2,670 m. At this radius the rule of 1.2 radii would let in a 37th pair. That would move the middle street off the middle, and the
+  roof's vaults, one to every three streets, would no longer come out even.
+- **It is still a steel ring.** 1.13 takes half the length a rope of the steel could hang; this hull, at 2,342 m, is 50.8% of it. The working stress stays the same.
+  Its wall goes from 722 mm to 745, a ring from 433 to 446 Mt, the ship from 0.91 to 0.93 Gt with the parts the generator draws. *(Corrected 2026-12-24: this said 0.89 to 0.92,
+  without the spine's 14 Mt. With the spine's thicker wall and the disc's tanks full it is 0.95 Gt: the family study's "What our ship weighs".)*
+- **It turns once in 96.7 seconds** instead of 95.9, for the same weight on the floor.
+- **Trams under every fourth cross path,** 16 lines instead of 21, every second one at a town centre.
+- **Balance:** each centre has its twin opposite, so equal ones cancel out.
+- **Each centre is a town's,** about 2,100 homes, with its own town hall and shops (2026-12-24, home-grid.md 11.5): [the town's spec sheet](town-spec-sheet.md).
+- **The herds go in two flocks, not three.** Three cannot share 64 blocks evenly. Two of 250 that move on every 3 days come back after 96, and the ground rests 93 of them,
+  over the 90 the worms ask for. The belt takes 485 homes and has 94.2 ha of grass; the milk and the wool stay the same.
+- **Everything else moves by 1 to 2%.** The sums for power, cooling, the lamps, the refuges, the emergency figures and the ring's frame were run again with the new ring. None of their
+  answers changes. Every machine on at once takes 697 MW where it took 686; the gardens' lamps at a stop with everything else running take 1,087 MW where they took 1,070, of the
+  1,020 the 34 reactors make.
+
+The generator still makes the ring of 63 (`data/ship/orders/steel_ship.ron`); its lane changes it after the pasture belt and the curved floor are on main. **It has to land before people are
+invited:** a home's address holds its column, and the plot just before Main Street is column 251 now and 255 then, so a home saved on that side would point at another plot. Until it changes, every figure in this plan for 17,055 or 16,577 homes, 252 plots or 2,286 m is for
+that ring. The reactors stay 34 a ring: one for every 500 homes.
+
+### 1.29 Proposed 2026-12-23: a family of motherships, and what stands on our disc
+
+The operator, with a still from somebody else's film, kept as a feeling only: "is this how the central static structure should look compared to the rings? I'm guessing the
+static disc we want kinda the size it is but, I'm trying to figure out how our designs could change for variation sake on other motherships." **Our disc keeps its size and
+our spine stays thin;** the rest is a proposal ([the drawings, sums and sources](../reference/research/2026-12-23-mothership-family/README.md)).
+
+- **One piece makes every ring:** eight blocks round with a town centre in it (1.28). One, two, three, five or eight pieces make a ring from 621 to 4,685 m across, at 1 g and 1.8
+  to 0.6 turns a minute, all inside the 2 a minute of 3.17.1. Thirteen would be past what steel should carry.
+- **Every ring has a twin its own size,** turning the other way, so a ship is balanced at every stage of its building. One of each size could be made to cancel, but only once the last was built.
+
+| | Ours | The growing ship | The port | The factory ship |
+|---|---|---|---|---|
+| What it is for | a home that travels | a ship whose yard never stops | where ships load, trade and are mended | makes the parts of rings from an asteroid |
+| Rings, in blocks round | 2 of 64 | 2 of 24, 2 of 40, 2 of 64 | 2 of 40, thin | 2 of 8 |
+| Homes (before the town centres' plots are taken off; ours has 33,498 with them) | 33,682 | 21,048 | 7,220 | 360 |
+| Still body across | 300 m | 60, 80, then 200 m | 520 m, with a hall of 70 berths inside | 770 m, with a rock of 589 m inside |
+
+- **What sets the body's thickness is what the ship does:** the pull of a pair of rings when the ship turns, or the ships in it, or the asteroid.
+- **Our spine stays bare,** because the daylight runs along it (1.26). It has flush hatches, its rail and the still hub between the rings.
+- **On our disc's back,** eight of nearly everything, one for each town centre: piers with 16 berths and 16 cranes, water tanks for a stopped jump's heat, tanks with a ring's air, the main engines, the
+  cooling blades of 1.25, the still homes and the thrusters; one repair bay that holds air; three dishes on masts at the rim; 150 hatches, so nobody on it is more than 243 m from one; and figures 200 m
+  tall that a pilot reads from 72 km. This is what the generator's own pass over the disc draws from (ship-generator.md section 9, rung 5).
+- **What the generator needs for the family:** an order that lists its rings, each pair with its own size and the gap in front of it; a still body as a list of stretches, each with a width
+  and what it holds; and what stands on a disc as a list of fittings in data.
+
+**Added 2026-12-24, from his answers to the family's picture.** All of it is a proposal, with drawings and sums in the same study; nothing is in the generator or the game.
+
+- **A fifth ship: rings within rings** ("What if we nest rings within rings?"). Rings of 24, 40 and 64 blocks, each at its own speed, so 1 g on every floor: 64,002 homes in the length of ours, **1.90 times as many**, at 22,370 t of ring a home
+  against 26,426. It costs the sky (another hull hangs 851 m over the outer floor, 79 degrees wide), the sunlight (lamps under each inner hull, 31.5 GW), and the doors in the floor for 47% of the homes, whose craft would fall into the next ring's
+  glass. Its hard part is 30 GW of heat that has to cross turning joints. **Ours keeps its open middle; nesting belongs to a sister ship.**
+- **Two light floors would fit in our own ring:** 40 m wide, one with Mars's weight 871 m from the axis and one with the Moon's at 384 m. Each takes about 1% of the homes' daylight at most, and up to three tenths from the homes right
+  under it. For training, sport and play, reached by a lift of 5 or 6 minutes.
+- **One way to hold every ring** ("Couldn't we also like standardized the distances between rings. Use giant magnetic gears/docking clamps to keep everything perfectly separated and stable during maneuvers."). A still hoop stands in the 80 m gap between the
+  two rims. Each ring's plate runs in a slot of it on permanent magnets and superconductors, 30 cm clear; copper loops and then rollers catch it if they fail; clamps close only on a ring that stands still; 16 magnetic wheels tie the
+  two rings' speeds. The same slot, gap and turn do for every size.
+  - **No spokes, no cables** ("is there some way of getting rid of the cables connecting things?"): each ring's 113 spokes and 37 lift shafts go, and eight still towers with lifts take their place. The daylight at the gap loses 6% where bare spokes would take 48%.
+  - **The ship gets a standard turn, once a day,** by leaning its two rings 2.7 m at the rim, opposite ways, with no fuel. Floors sway by 0.22% of your weight. Half a turn in an hour would sway them by 2.7% and is past the magnets.
+  - **Sizes stay whole pieces of eight** (24, 40 and 64 blocks). A gear of 5 to 4 would want 26.2, 41.0 and 64.
+  - **What it would change above:** the spokes, hubs and bearings of 1.19 (its 436,000 t-force a bearing is this same daily turn, held at the hub) and about 18 million t of the spine's steel, for about 17 million t of hoop, plates and magnets; the light's way
+    through the gap (1.26); and the way to the other ring, where 23 of the 32 minutes become a crossing of 5 at the rim.
+- **A sail** ("almost like a jellyfish"; "if we can use the sails for anything we should"): the first two, a bell of ribbons that made power and three open wheels ahead of the bow, are dropped, and an open flower behind the disc takes their place (1.31). As an engine a sail would need to be 2,188 km across to give our ship 1 km a second in a year.
+- **A beefier disc** ("Make it an instrument of war/exploration/recon/etc."): as wide as today, 620 m deep at the core, 113 million t, 8 reactors, 16 docks inside, 360 homes at 1 g in two small rings, a 300 m mirror that sees and burns. A scout and a fighter that
+  meets danger far from the homes, and no shield for them. A jump of the whole ship costs 8% more. The rings stay linked without it.
+- **Not proved,** and said so in the study: superconducting bearings near this size, and joints that pass heat while they turn.
+- **As data, when any of it is built:** a ship is a list of ring pairs (blocks round, rows, gap in front) and one joint record for all of them.
+
+### 1.30 Approved 2026-12-24: a stream round each ring, aquariums, a loop of sea later, and room for a race track
+
+The operator, shown six ideas for a more stunning ship: "Let's do it. The better it looks the more chance people support it", and for aquariums: "What's the largest fish/mammals we could do?" The sums, sources
+and pictures are in [the study](../reference/research/2026-12-24-ring-water/README.md). Nothing of it is in the generator or the game yet.
+
+- **The stream** takes the row of plots on the fore side of the middle street, the row where every town's square stands, and makes it one park right round the ring. 6 m wide, 0.45 m deep on average, a bend for
+  every plot's length, 16.1 km long, 0.28 m a second: two hours from town to town.
+- **It falls 0.45 m every 912 m, and is lifted again:** by 0.45 m halfway between towns, and by 1.45 m in each town, which lets it drop 1 m in its square, a waterfall people walk past; 163 kW a ring. A ring's floor is level all the way round, so without this it would stand still.
+- **What it costs:** 43,406 t of water a ring, one part in 10,253, lighter than the soil it replaces; 65 to 177 t a day for the dryers, by how warm it is; about 231 homes of 16,749 (1.4%). It gives 43.2 ha of new park, 6.9 m2 a person. The two car ramps in that row move to another.
+- **Crossings:** a bridge at each of the 64 cross paths, two footbridges in a square, stepping stones between. In a square it keeps to the edge along the street, so the planned town hall stands 8 m less deep.
+- **Aquariums, in this order:** a tank with tilapia at home; a glass wall 10 m long in a town's square with a reef and a tunnel; and in one or two warm towns a pool for manatees, a large mammal we could keep well (about 500 kg, fresh water, 150 m2
+  and 270 m3 for two). Neither the wall nor the pool is sized yet: both need posts of their own, for 3 m of water weighs more than the deck is planned to carry. Whales and dolphins do badly in tanks: the gene vault for them, and lights over the towns at night.
+- **The loop of sea is a later step:** 30 m wide, 10 m deep, for whale sharks, the largest fish. 4.5 million t of water and 4.7 million t of steel, 2.1% of a ring, and both rings need one. Waves, spray and food do not stop it. **Balance could:** an eighth of it lost
+  would move the ring's middle 2.9 m where its magnets have 0.30. So it stands over a watertight cellar 6 m high, in eight parts with gates; then a hole in its bed moves the middle 8 mm. A hole right down into space needs a second answer: the part across the ring lets out as much. It also wants dryers of its own (1,372 t a day) and 157,385 t of salt, and it is drained before a ring stops.
+- **Keep free, in both rings: the first two rows of plots at the bow end** (about 482 homes' plots, 2.9% of a ring), before anybody moves in, and with no ramp, stair or air shaft in them. "It'd also be cool to design a race track into the ring design." The first row, 34 m deep, behind the bow ring's front wall, is for the
+  track; the second for the sea, a meadow until then. The street behind them stays, because homes open onto it. In the stern ring the first row stays a meadow. Nobody on foot crosses the track: the cross paths go over it to the promenade.
+  - **The road** is 12 m wide and weaves 8.5 m either way in a cutting 6 m deep, whose walls stop cars and hold noise, under a net that closes over all of it. Electric cars only, and shut while the ring changes speed. Built after the invite.
+  - **Races go with the turn, never against it.** At 300 km/h a driver weighs 2.41 times as much with it, so tires grip without wings, and a wheel that comes off rises 8 m (up to 20 from a slow car), into the net. Against it they weigh a fifth, and the wheel would rise 95 m, through
+    the roof, which is 38 to 56 m over the road. Walkers and bicycles may go either way on open days.
+- **As data, when it is built:** `data/ship/stream.ron` (planned; which row, width, depth, bend, swing, how far it falls and where it is lifted, the crossings, what grows on its banks), a kind of row in the generator that holds it, and one shared
+  height for the bed that the picture, the footing and the water all read. Water is drawn, never simulated: nothing about it goes over the network.
+- **Checks when it is built:** the bed stays inside the 1.2 m of soil; nobody's front door loses its street; a person can step out of it anywhere; the bridges take a cab.
+
+### 1.31 Chosen 2026-12-24: the lotus disc with the flower of life, and with it a name, lamps, a flower of film and an opening shot
+
+The operator: "steel skyscrapers in petals around the disc? Like a lotus flower. Could even be layered." "What are we doing about gravity on the disc?" Shown it drawn: "I prefer this one", and of the face: "We still want it to be able to glow in the dark though. It won't always face a star."
+The sums, the pictures and what nobody has proved are in [the study](../reference/research/2026-12-23-mothership-family/README.md). Chosen is the look. **Nothing of it is in the generator or the game yet.**
+
+- **Two crowns turn round the disc's rim,** opposite ways, once in 110 seconds: 8 petals of 21 towers each, 276 to 987 m long, hanging outward. That answers the weight: 81% of Earth's at the top, 114% at the lowest floor, on 24.7 square km of floor. Equal and opposite, so the disc can still turn, jump and leave the rings.
+- **Behind them two layers of long petals stand still,** up to 2,800 m long, 10.5 km across. Near a star the cells on their backs give 7.1 GW, so with real sunlight in the homes every reactor can rest (1.25). Between the stars they shed the heat of all 68. They could take over from the eight cooling blades on the disc's back (1.29).
+- **It weighs 42.2 million t, 4.4% of the ship,** and each jump costs that much more.
+- **The face, toward the homes:** a flower of life so large that six of its dots are in view, because a finer one was "a lot of detail in a small spot". Thin gold lines on deep blue, the dots are stars. Painted, and lit by the gardens by day; at night it glows by itself for 307 kW, never off, never flashing.
+  - **A rule for all art on the ship:** small patterns appear only when you are near enough for them to be large, never as fine detail seen from far away.
+- **The name** stands round the disc's rim (letters of 180 m) and along both rings' hulls (280 m; it faces you again every 24 seconds). A good eye reads them from 124 and 193 km.
+- **Lamps outside,** so that the whole ship is easy to find your way round "in pitch black with no sun": one every 50 m along edges and cords, one on every tip, all steady. Four colors, each with a pattern of its own, so nobody needs to tell the colors apart: **white, one by one,** the shape of the ship, what stands still; **amber, two by two,** it moves or
+  turns; **green, two rows that run in toward it,** an open dock or door, dark when it is taken; **red, four in a square,** keep away (engines, thrusters, mirrors). 7,481 lamps, 29 kW. Inside, [ship-lamps.md](ship-lamps.md) holds.
+- **An open flower of colored film** (an idea, not decided; "Can we make the petals look like stained glass?"): 39 leaves, 28 km across, that slide out of the disc's still collar behind the lotus and sweep back toward the star. **So no craft let go from a home ever meets one,** with or without a pilot, the disc stands between it and the homes, and the mast stays as it is.
+  - **It gives the yard 11 GW near a star,** as much as the next ring's steel asks. Solar cells stand only on the inner part of each leaf, where no other leaf shades them, because a cable's weight grows with the square of its length; the rest is plain colored film. The leaves weigh 89,000 t, and 1.2 million with the sleeves and the longer collar that carry them.
+  - **Panes of 3 by 3 m, 200 g each, that one person can change,** in a net of thin tapes with a stronger one every 12 m, so a tear ends there. A pane with cells makes power as long as light falls on it: its row is short-circuited first, and a dark foil goes over it.
+  - **Put away in 2.5 hours,** before a jump or a quick turn: the keels slide into themselves, and the film of a leaf folds into 9, 19, 33 shipping containers by its size. Taken by surprise, the ship can lose the flower and no home notices.
+- **Armor for the open bow** (an idea, not decided; "What about harder armored sections for the static ship on the front?"): 12 flat petals of steel 10 cm thick on a still ring that 8 lattice arms from the spine's end hold, 30 million t. In peace they stand straight out, clear of the daylight and of every door; in danger they shut in 45 minutes, and the homes live by lamps. Craft leave as always, through the locks in the rings' floors, 72 a minute, and from the docks behind the disc.
+- **Which end goes first:** a jump pushes nothing, so the disc may lead, and in danger it should, for it is 60 m deep. With its engines, which stay on the disc's back and blow away from every home, the ship speeds up bow first and brakes disc first.
+- **Which way the ship faces:** its disc to its star, the open bow away. The ship's axis stays in the plane of its orbit; then holding it costs no fuel. **Recommended, and not decided: a one-day orbit that leans 23.4 degrees,** into the plane of the Earth's own path. There the star stands right behind the disc all year, and there is a sunrise over the
+  Earth every day, after 72 minutes at the most in its shadow. Over the equator (`inclination_deg: 0.0` in `data/stations/home.ron` today) it works too: the star is then up to 23.4 degrees off, and the shadow comes on 94 days a year.
+- **The opening shot,** five stills to look at before any film: the ship black before the full Moon with only its lamps showing; the Earth's dark side; first light; the flower half lit; day.
+- **A second scene:** the residents' craft fly to a very large asteroid. The rings throw them, 33,498 within an hour, and the rock is 44 seconds away. In the game the way from rock to finished part works ([ore-to-parts.md](ore-to-parts.md)), but nobody can see the craft fly yet.
+- **As data, when it is built:** a crown is a list of petals (how many, how many towers, how long, how fast the hoop turns), the face a list of circles and stars, and the lamps one table of kinds (color, pattern, what it means, how far apart) with rules for which edges get which: `outside-lamps.js` in the study has that shape. The lamps are drawn, never
+  simulated, and nothing about them goes over the network.
+
+### 1.32 Worked out 2026-12-25, none of it decided: spiral roads, an even nest, and two halls where the cargo moves
+
+The sums and pictures are in [the study](../reference/research/2026-12-23-mothership-family/README.md). Nothing of it is in the generator or the game.
+
+- **Two spiral roads on each ring, one up and one down** ("That way someone could drive up, create their own gravity, and then make it to the static station maybe?"): 19.3 km from the homes to 350 m from the middle, 2.4 turns, 17 minutes. At 39 to 84 mph your speed gives you back all the weight the climb takes. A magnetic rail in the road holds and brakes every car, for tires hold only
+  as well as the car weighs. 0.96 million t with its ribs, 0.22% of a ring. For cars; the still lifts carry goods better.
+- **The ship with rings within rings, evenly stacked** ("it kind bugs me that they're not evenly stacked inside each other"): 64, 48, 32 and 16 blocks, every step 581 m, eight rings, 64,004 homes, every ring held at the waist by a still hoop. A road climbs from floor to floor, and a car reaches the next one at that floor's own speed. Half its homes cannot drop a craft and all live by
+  lamps, so it is a sister ship; ours keeps its size and its open sky.
+- **Two halls where the cargo moves** ("I feel like this industrial place would be perfect for livestreaming"): one inside the disc behind the docks, without weight, where a box passes every 19 seconds because the next ring is being built; and one under each town center, with weight, where the crates of the homes arrive. Recommended: the first for the stream, the second when homes get deliveries.
+  Goods are never moved to keep a ring in balance; water does that.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
@@ -2122,7 +2355,7 @@ radii long, inside the stability limit with margin. So the sector (3.15), the ri
 |---|---|---|
 | Spin | 1.89 rpm, a turn in 31.7 s | 0.95 rpm |
 | Gravity at your head (1.8 m up) against your feet | 0.7% less | 0.2% less |
-| Sideways push walking at 1.4 m/s along the spin | 5.7% of g | 2.8% of g |
+| Heavier or lighter, walking at 1.4 m/s with the spin or against it (*corrected 2026-12-23: this said "sideways push"*) | 5.7% of g | 2.8% of g |
 | Sideways push in a lift moving 2.5 m/s | 10.1% of g | 5.0% of g |
 | NASA's 1975 limit, "<= 1 rpm" (C, F1) | over | inside |
 
@@ -2327,7 +2560,8 @@ breathe out, left out here, is the largest of the ship's own loads.*
 - **Lighting the whole floor at crop level (D) is not sensible between the stars.** A line of lamps
   on the axis cannot put 28 mol on a garden and 2.5 W/m2 on the path beside it. So the gardens
   have their own lamps under their glass, and the sunline gives daylight plus what the grass
-  needs.
+  needs. *Since 2026-12-23* the whole floor does have an ordinary day at a stop, by lamps under the roof's bars and better
+  reactors (1.25, question 41).
 
 #### 3.18.2 Power: the layers, sized
 
@@ -2795,7 +3029,7 @@ because the floor is at 1 g in every ring:
 |---|---|---|
 | The deck: 1.2 m of soil and drainage, the deck plate, 3.5 m of trusses with every main line in them | 5 m | about 4.0 t with the homes on it (the sizes research, section 6) |
 | The underside, clear | 13 m | air, and what is stored there |
-| The floor zone: an inner bottom over the hull's frames, with tanks | 2 m | |
+| The floor zone: an inner bottom over the hull's frames, with tanks | 2 m | 5 m if question 43 is a yes: the girders that hold the hull against the air are that deep |
 | **The hull** | **depends on the material and the size (3.20.3)** | |
 | The shield, if it rides on the ring (question 18) | about 10 m of water, or 10.9 m of ice | 10 t |
 
@@ -3005,6 +3239,12 @@ gutters) carried on columns.
 - **The columns hold the roof down.** The air pushes the roof toward the axis, so with air alone
   each column holds it like a tent's guy rope and passes the pull down to the hull. With the
   water shield on (3.21.4) the balance changes.
+- **What carries the air's push on the hull to the columns (2026-12-23, Proposal, question 43).** The hull's steel is sized for the weight in
+  the ring, not for the air, which pushes it out with 10.3 t a square metre between the columns. The steel ship's stand 222 m apart
+  along the ring, and holding the push over that distance would make a ring a third heavier than we count. With **a vault over every
+  street** (74 m wide, rising 18.5 m) it is 7%, on girders 5 m deep under the hangar halls' floor. **The columns stand along the
+  back fences,** two to a plot, and go on down between the halls to the girders, so no street or hangar hall has one in it.
+  The members, the weights and the check: [the ring's frame](../reference/research/2026-12-23-ring-frame/README.md).
 - **The panes are small and layered,** the way every pressure window is built (F, F1 and F5: the
   station's Cupola and NASA's standard for glass). Each has two pressure panes, either able to hold
   the air alone, an outer debris pane and an inner scratch pane, all replaceable.
@@ -3952,7 +4192,7 @@ changes is the physics:
 | Weight | the ring's 1 g: craft stand on their gear and are towed or taxied; the underside's 13 m sets the tallest craft | none: craft float, held by clamps, and height is free |
 | Air | inside the hull, at the ring's own air, so craft leave through a lock | may be open to space: craft berth in vacuum, people board through docking tubes, and only a maintenance bay holds air |
 | The way out | down through a lock in the underside's floor, the outer hull: the craft drops out at the rim's speed (151 m/s on the steel ship) as a load leaves a bomb bay | straight out of an open door, at a walking pace |
-| Coming back | matching the rim's speed, then climbing up into the lock against the ring's 1 g, as a jet that lands vertically rises into a hangar above it, onto a cradle that takes its weight | matching the structure's own motion and drifting in, as a ship docks at a space station today |
+| Coming back | for a small craft, matching the rim's speed and coasting up to an arm that catches it (below); for any other, matching the rim's speed, then climbing up into the lock against the ring's 1 g, as a jet that lands vertically rises into a hangar above it, onto a cradle that takes its weight | matching the structure's own motion and drifting in, as a ship docks at a space station today |
 | What it suits | the homes' own craft, near the people who fly them | big craft, cargo, the yard's haulers, the fleet's visitors |
 
 **One craft or many:**
@@ -3986,9 +4226,24 @@ changes is the physics:
 **On still structures:**
 - **The disc's docks** (3.22.5) are the many-craft kind: open berths on the disc's face and rim, a
   maintenance bay that holds air, and docking tubes. With one disc a train (1.18) every large craft
-  and every visitor comes here.
+  comes here, and every visitor whose craft the arm below cannot catch.
 - **A single still berth** with its own door suits a hub station between rings, which already carries
   docking collars (3.18.8).
+
+**The visitors' hangar and its arm** (2026-12-23; the operator: "We could also make that area a visitor hangar area underneath."
+The plan is [home-grid.md 11.8](home-grid.md), the sums [2026-12-23-town-centres](../reference/research/2026-12-23-town-centres/README.md)):
+- **Under each full-size town centre** (two a ring), four berths for craft up to about 19 x 13.6 m, with a lock of their own.
+- **The catch.** A craft flies past on a straight line that just touches a circle 8 m under the hull, at that circle's speed, 152 m/s.
+  Seen from the ring it rises like a ball thrown up, is 5 m below one second before, and stands still at the top, where an arm
+  takes it. The airships Akron and Macon took their aeroplanes aboard this way. The ship flies the last seconds: the arm
+  moves 1.5 m in a hundredth of a second, and the craft must pitch 3.75 degrees a second to stay level with the hull. The two rings turn opposite
+  ways, so an approach is cleared for one ring by name.
+- **Why this and not hovering:** the match costs 4.7% of the craft's weight in storable propellant; hovering under the lock costs
+  9.1% more for each half minute. A craft that is not caught falls away from the ship; stopping
+  and matching again costs 9%, so one without that to spare goes to the disc.
+- **The lock** is 17.4 x 21.2 m and 12 m high. Its hatch's two halves lift inward and stand up along the sides. The opening cuts 15.6 m of
+  the hull's hoops, which have to be led round it, as at every lock in the hull; the ring frame's sums do not count that yet.
+- **Why not the disc for all:** by the disc a visitor reaches the square in about 29 minutes, by the arm in about 11.
 
 **Data** (each kind a file, so a modder adds one in Notepad):
 
@@ -4313,7 +4568,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
    platform, its ramp and the teleporter pair from it (transit belongs to the ship); a respawn pod
    beside the bedroom when respawn-and-revival.md settles how waking works.
 6. **Your garden and save.** The garden: DECIDED 2026-11-07, "Wipe it." The rest OPEN.
-   *Recommendation:* keep your character (name, look, outfit, skills, credits, inventory,
+   *Recommendation:* keep your character (name, look, outfit, skills, inventory,
    quests); move your car home.
 7. **The old walls in the Commons.** DECIDED 2026-11-06: the showroom ring to its own exhibit room,
    the room block retired.
@@ -4597,7 +4852,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
 38. **How close a ship watches a planet** (new, 2026-12-20, after his "Like Earth orbit it'd be cool
     to have the open side facing the planet. Or the sun."). **DECIDED 2026-12-20** (1.19): "Yes,
     one-day orbit". Earth looks 17 degrees across; the spine where the pair's couple runs is a
-    steel tube with a 0.35 m wall (14 Mt, 2.0% of the steel ship; 28 TWh, 2.7%). The first figure
+    steel tube with a 0.35 m wall (14 Mt, 2.0% of the steel ship; 28 TWh, 2.7%; 0.46 m for the ring as it is now, 1.29). The first figure
     put to him, a 1.2 m carbon wall, hid its energy (1,640 TWh) and is withdrawn.
 39. **Larger windows in the roof** (new, 2026-12-20, after his "Do they have to be 2m spacing or is
     there a way to have larger windows?"). **DECIDED 2026-12-20** (3.21.3): "I think we should go
@@ -4622,20 +4877,28 @@ settled, one marked OPEN keeps its recommendation until he answers.
     up, against nothing below 11 today. The price is the view round the ring between 14 and
     30 degrees and columns in every third street. The sawtooth, a new tension roof and a mirror
     round the spine are worse (1.21).
-41. **The light at a stop between the stars** (new, 2026-12-22, after 1.24's sums). OPEN, and the
-    answer changed on 2026-12-23. Then we thought lamps could never light the whole floor, because the ring could
-    not shed the heat. With the best reactors it can (1.25), if their turbine, which nobody has built yet, works as designed.
-    *Recommendation:* an ordinary day, everywhere: gardens,
-    orchards, lawns and streets, on 28 of a ring's 34 reactors. Light goes only when reactors or panels are damaged or
-    switched off, and then the lawns and streets dim first, the trees next, and the beds last. So a dark street means
-    something is wrong and somebody can mend it.
-    **Working assumption since 2026-12-23, not his answer:** yes to all of it. The order is in `data/ship/lamps.ron`,
-    so his answer changes a file and no code ([ship-lamps.md](ship-lamps.md)).
+41. **The light at a stop between the stars** (new, 2026-12-22, after 1.24's sums). **DECIDED 2026-12-23** (1.25):
+    "Sounds good to me." An ordinary day everywhere, in the rings and the disc alike: gardens, orchards, lawns and streets, on 28 of a
+    ring's 34 reactors. The light fails only when reactors or cooling panels are damaged or switched off, and then the lawns and
+    streets dim first, the trees next, and the beds last. So a dark street means something needs fixing. He added that the fleet
+    is healthy and safe most of the time, and that drills are simulated, with nothing damaged. The order is in
+    `data/ship/lamps.ron` ([ship-lamps.md](ship-lamps.md)). *Until 2026-12-23* we thought lamps could never light the whole floor,
+    because the ring could not shed the heat. With the best reactors it can, if their turbine, which nobody has built yet, works
+    as designed.
 42. **How long a stop lasts** (new, 2026-12-22, after 1.24's sums). **DECIDED 2026-12-22:** "About a week". His
     server runs in real time, so that is a real week, four times on the way to a neighbouring star. It takes 30
     reactors on the disc, which also make it ready to jump alone in 10 hours (1.24). The jump's charge is our own
     number, so if a week ever feels too long, halving the charge halves the stop with nothing else to build.
     *Since 2026-12-23* better reactors could charge it in about two nights (1.25), so the charge is set from his week.
+43. **One glass vault over each street** (new, 2026-12-23, found while sizing what holds the hull against the air). Today each vault of
+    the roof covers three streets, 222 m, and rises 36 m, with its columns down the middle of every third street. That width was our
+    suggestion (1.21), to be judged by eye. *Recommendation:* a vault over every street, 74 m wide and rising 18.5 m, with its columns along
+    the back fences between gardens, two to a plot. No street or hangar hall then has a column in it, more of the ring's
+    far side shows overhead (56% gets through at 30 degrees, not 31), and a ring comes out 7% heavier than we count today, not 32% (3.21.3). The price: the roof's crown is
+    48.5 m up, not 66, a gutter runs over every back fence, each garden has two columns on its fence, the mall's covered walk and
+    the pasture have columns down their middle and the town square along its edge, and more gutters cross the view low
+    toward the open end (50% gets through at 10 degrees, not 58). He asked to see both first (2026-12-23). Both roofs are data, so
+    they can be drawn side by side before he chooses.
 
 ## 8. Sources
 

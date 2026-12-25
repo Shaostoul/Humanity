@@ -63,6 +63,7 @@ async function open(width, height = 900, touch = false, still = false) {
   await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/files` }, sessionId);
   await PW.run(browser.cdp, sessionId, async () => {
     for (let i = 0; i < 80 && !(window.hosNotice && document.querySelector('.hub-nav .hos-bar')); i++) await new Promise((r) => setTimeout(r, 100));
+    await document.fonts.ready; // a font that came later moved the bell while it was measured (2026-12-24)
     await new Promise((r) => setTimeout(r, 400));
     const box = (e) => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, right: r.right, bottom: r.bottom, w: r.width, h: r.height }; };
     window.N = {

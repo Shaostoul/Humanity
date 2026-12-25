@@ -144,7 +144,7 @@ fn draw_suggestion(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
             let Some(o) = state.world_people.talk.offers.iter().find(|o| o.quest_id == *id && o.state == OfferState::Available) else { return };
             tf("talk.action.offer_task", &[("task", &o.name)])
         }
-        Action::OpenTrade => tf("talk.action.open_trade", &[("name", &state.world_people.npc_talk_name)]),
+        Action::OpenStores => tf("talk.action.open_stores", &[("name", &state.world_people.npc_talk_name)]),
         Action::PointWay(id) => {
             let Some(w) = state.world_people.talk.ways.iter().find(|w| w.id == *id) else { return };
             tf("talk.action.point_way", &[("place", &w.label)])
@@ -163,8 +163,8 @@ fn act(state: &mut GuiState, action: &Action) {
                 state.acting.pending_accept_quest = Some(q);
             }
         }
-        Action::OpenTrade => {
-            state.acting.vendor_open = true;
+        Action::OpenStores => {
+            state.acting.stores_open = true;
             close_card(state);
         }
         Action::PointWay(id) => {
@@ -270,8 +270,8 @@ fn draw_choices(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool 
                 if !state.world_people.talk.offers.is_empty() && Button::secondary(t("talk.work")).hint("talk.work_hint").show(ui, theme) {
                     state.world_people.talk.view = View::Work;
                 }
-                if state.world_people.talk.trades && Button::secondary(t("talk.trade")).hint("talk.trade_hint").show(ui, theme) {
-                    act(state, &Action::OpenTrade);
+                if state.world_people.talk.stores && Button::secondary(t("talk.stores")).hint("talk.stores_hint").show(ui, theme) {
+                    act(state, &Action::OpenStores);
                 }
                 if !state.world_people.talk.ways.is_empty() && Button::secondary(t("talk.show_way")).hint("talk.show_way_hint").show(ui, theme) {
                     state.world_people.talk.view = View::Ways;

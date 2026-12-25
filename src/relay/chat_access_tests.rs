@@ -277,8 +277,16 @@ fn a_visitor_reads_an_anyone_channel_since_it_opened_without_keys() {
 
         let listed = humanity_protocol::http_client::client().get(format!("{}/api/channels", r.base())).send().await.unwrap().json::<Value>().await.unwrap();
         let ids: Vec<&str> = listed["channels"].as_array().unwrap().iter().map(|c| c["id"].as_str().unwrap()).collect();
-        assert_eq!(ids, vec!["announcements", "global", "feedback"], "only the Anyone channels, in the sidebar's order");
+        assert_eq!(ids, for_anyone(), "only the Anyone channels, in the sidebar's order");
     });
+}
+
+/// The default channels anyone may read that a server makes by itself, in the list's order.
+fn for_anyone() -> Vec<&'static str> {
+    use crate::relay::default_channels::{all, Made};
+    let mut rooms: Vec<_> = all().iter().filter(|c| c.made != Made::Asked && c.read() == ReadLevel::Anyone).collect();
+    rooms.sort_by_key(|c| c.position);
+    rooms.iter().map(|c| c.id.as_str()).collect()
 }
 
 /// A LINK TO A CHANNEL, FOR A VISITOR (2026-11-03, the operator: "Can we make it so I can link
@@ -331,7 +339,7 @@ fn a_visitor_holding_a_link_is_told_whether_the_channel_is_for_members_or_not_th
 
         let info = humanity_protocol::http_client::client().get(format!("{}/api/server-info", r.base())).send().await.unwrap().json::<Value>().await.unwrap();
         let ids: Vec<&str> = info["channels"].as_array().unwrap().iter().map(|c| c.as_str().unwrap()).collect();
-        assert_eq!(ids, vec!["announcements", "global", "feedback", "garden"], "server-info names no members' channel");
+        assert_eq!(ids, [for_anyone(), vec!["garden"]].concat(), "server-info names no members' channel");
     });
 }
 

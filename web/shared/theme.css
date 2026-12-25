@@ -110,6 +110,7 @@
   --pressed-fill: rgba(0, 0, 0, 0.265);
   --off-solid: 0.5;
   --button-fill: 1;
+  --boxes-solid: 50%;
   --bg-modal: rgba(0, 0, 0, 0.7);
   --bg-panel: #000000;
   --bg-sidebar: #000000;
@@ -549,7 +550,7 @@ h4 { font-size: var(--text-base); }
   padding: var(--space-md) var(--space-lg);
   font-size: var(--text-sm);
   color: var(--text-muted);
-  background: var(--bg-secondary);
+  background: var(--card-ground);
   border-left: 3px solid var(--accent);
   border-radius: var(--radius-sm);
   line-height: 1.5;
@@ -910,7 +911,17 @@ svg { paint-order: normal; }
    .hos-card: widgets::card, the card colour inside a 1 px border, the corner and the card padding.
    .clickable is card_clickable (the accent edge and a hand under the pointer); .hos-card-title is
    card_with_header's title, the heading size, then the small spacing. */
-.hos-card { background: var(--bg-card); border: var(--line); border-radius: var(--radius); padding: var(--card-padding); }
+/* A box on a page lets the website's sky show through, as solid as the Theme page's "How solid boxes are"
+   (--boxes-solid; the operator, 2026-12-24: "Can we do something to soften the harsh black boxes under text?").
+   Where no sky is behind it, it is solid; with a picture of the person's own, ground.js mixes --bg-card. What
+   floats over a page stays solid (.solid, a dialog), or the page's words would show through its own. */
+:root {
+  --card-ground: color-mix(in srgb, var(--bg-card) var(--boxes-solid), transparent);
+}
+[data-high-contrast], [data-space-bg-off], [data-theme="light"], [data-ground], dialog, [popover], [role="dialog"], .hos-card.solid { --card-ground: var(--bg-card); }
+.hos-card { background: var(--card-ground); border: var(--line); border-radius: var(--radius); padding: var(--card-padding); }
+/* One with no line fades out past its edges (native mission.rs quiet_card). */
+.hos-card.soft { border-color: transparent; box-shadow: 0 0 var(--space-xl) var(--space-md) var(--card-ground); }
 .hos-card.clickable { cursor: pointer; }
 .hos-card.clickable:hover { border-color: var(--accent); }
 .hos-card-title { margin: 0 0 var(--space-sm); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--text); }

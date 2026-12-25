@@ -12,7 +12,8 @@
 //!
 //! The `game_home` wire shapes live here too, so the relay, the game and the web test share them:
 //! `game_home_request` asks where you live on this server and what is free, `game_choose_home`
-//! chooses a start while you hold no home there, and both are answered with `game_home`
+//! chooses a start while you hold no home there, `game_move_home` moves the home you hold to another plot, and all
+//! three are answered with `game_home`
 //! (`HomeAnswer`), to the asker alone.
 //!
 //! Compiled into the relay as well as the game: nothing here may use a native-only crate.
@@ -24,12 +25,12 @@ use std::path::Path;
 pub const STARTS_FILE: &str = "homes/starts.ron";
 
 /// How a domain (food, water, energy, fertilizer) is looked after by default
-/// (docs/design/engagement-modes.md): by your own hands, by trade, by machines you set up, with
+/// (docs/design/engagement-modes.md): by your own hands, from the ship's stores, by machines you set up, with
 /// others, or in the background by the ship.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Engagement {
     Direct,
-    Trade,
+    Stores,
     Automation,
     Cooperative,
     Background,
@@ -268,6 +269,12 @@ impl Starts {
 pub const HOME_REQUEST: &str = "game_home_request";
 /// `{type, start}`: give me a home of this start (only while I hold none here).
 pub const CHOOSE_HOME: &str = "game_choose_home";
+/// "My home is to be on this plot" (`plot`, its id: home_cells.rs): the home I hold here moves there, and if I
+/// hold none, that one is mine.
+pub const MOVE_HOME: &str = "game_move_home";
+/// A bunk in the barracks, for somebody no home is free for; and on or off the emergency transport list (`join`).
+pub const TAKE_BUNK: &str = "game_take_bunk";
+pub const TRANSPORT_LIST: &str = "game_transport_list";
 /// The answer to either, to the asker alone: `HomeAnswer` plus `type`.
 pub const HOME_ANSWER: &str = "game_home";
 
@@ -321,6 +328,44 @@ pub enum HomeRefusal {
     NoShip,
     /// Asked again too soon.
     Again,
+    /// Moving house, and that plot is no home, or takes another kind than yours.
+    NotAHome,
+    /// Moving house, and somebody lives there. Never who.
+    Taken,
+    /// A bunk or the transport list asked for, and a home is free.
+    HomeFree,
+    /// The transport list asked for, and a bunk is free.
+    BunkFree,
+    /// Every bunk in the barracks is taken.
+    NoBunk,
+    /// Moving house, and you moved less than the server's wait ago (`HomeAnswer::wait_s` says how long is left).
+    TooSoon,
+    /// This server gives no homes yet (`HomeAnswer::open`).
+    NotOpen,
+}
+
+/// WHERE EVERYBODY GOES WHEN NO HOME IS FREE (the operator, 2026-12-23): a bunk in the barracks, and with those full
+/// the emergency transport list for the next mothership. How many there are of each, and the asker's own place on
+/// either: numbers only, nobody is told who the others are.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Room {
+    pub bunks: u32,
+    pub bunks_free: u32,
+    /// How many people are on the list: how many homes the ship is short of.
+    pub waiting: u32,
+    /// The asker has a bunk.
+    pub bunk: bool,
+    /// The asker's number on the list, or 0.
+    pub number: u32,
+}
+
+/// Homes and bunks of a whole ship that are taken, and people waiting for one: how many there are, or how many more
+/// than some days ago (less than none, when some went back).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HomeCounts {
+    pub homes: i64,
+    pub bunks: i64,
+    pub waiting: i64,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -342,17 +387,37 @@ pub struct HomeWent {
 }
 
 /// The `game_home` answer: the asker's own home here (None: none), the starts with their free
-/// counts, and for a choice, whether it was made, or why not in a sentence.
+/// counts, and for a choice or a move, whether it was made, or why not in a sentence.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HomeAnswer {
     pub plot: Option<HeldHome>,
     pub starts: Vec<StartOffer>,
+    /// The ring asked about (`"ring": 0` in the message), one letter a plot: which homes are free. Never who
+    /// lives where.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map: Option<crate::home_cells::RingMap>,
+    /// The barracks and the transport list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub room: Option<Room>,
+    /// How many more there are than seven days ago; with the map.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub new_7_days: Option<HomeCounts>,
     #[serde(default, skip_serializing_if = "is_false")]
     pub chose: bool,
+    /// Your home is on another plot now, `plot` (with `chose`: your first here).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub moved: bool,
+    /// The whole seconds until you may move house; not there when you may.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wait_s: Option<u32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refused: Option<HomeRefusal>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub message: String,
+    /// Whether this server gives homes at all yet (data/server/homes.ron `open`). Not there in an answer that says
+    /// nothing of homes (too busy, no ship).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open: Option<bool>,
     /// How many days this server keeps a home for somebody who does not sign in, once its ship is full. 0: for good.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub away_days: u32,
@@ -405,7 +470,7 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
     const LATER: &str = "Moving to another kind of home comes in a later update.";
     match r {
         HomeRefusal::HoldsOne => match held {
-            Some(h) => format!("You already have a home on this ship: {}, {}. {LATER}", a_or_an(&h.kind), h.id),
+            Some(h) => format!("You already have a home on this ship: {}, {}. {LATER}", a_or_an(&h.kind), crate::home_cells::plain_address(&h.id)),
             None => format!("You already have a home on this ship. {LATER}"),
         },
         HomeRefusal::Full => {
@@ -420,6 +485,14 @@ pub fn refusal_words(r: HomeRefusal, asked: &Start, held: Option<&HeldHome>, fre
         HomeRefusal::NotOffered => format!("{} homes are not offered on this ship.", asked.name),
         HomeRefusal::NoShip => "This server's ship did not load, so there is no home to choose.".into(),
         HomeRefusal::Again => "The server is busy; try again in a moment.".into(),
+        HomeRefusal::NotAHome => "There is no home like yours at that address.".into(),
+        HomeRefusal::Taken => "Somebody lives there already.".into(),
+        HomeRefusal::HomeFree => "A home is free. Pick one on the map.".into(),
+        HomeRefusal::BunkFree => "A bunk in the barracks is free. Take that one.".into(),
+        HomeRefusal::NoBunk => "Every bunk in the barracks is taken.".into(),
+        // The server adds how long is left (handlers/home_plots.rs).
+        HomeRefusal::TooSoon => "You moved house a moment ago.".into(),
+        HomeRefusal::NotOpen => "Homes on this server are not open yet.".into(),
     }
 }
 
@@ -608,7 +681,7 @@ mod tests {
                 ],
             })
         );
-        for absent in ["chose", "refused", "message", "away_days", "went"] {
+        for absent in ["chose", "moved", "map", "wait_s", "room", "new_7_days", "refused", "message", "open", "away_days", "went"] {
             assert!(wire.get(absent).is_none(), "{absent} is left out when it says nothing");
         }
         assert_eq!(HomeAnswer::from_message(&wire), Some(held));
@@ -624,7 +697,7 @@ mod tests {
         assert_eq!(wire["refused"], "holds_one");
         assert_eq!(
             wire["message"],
-            "You already have a home on this ship: a homestead, r0-38-0. Moving to another kind of home comes in a later update."
+            "You already have a home on this ship: a homestead, 1 Street 20. Moving to another kind of home comes in a later update."
         );
         assert_eq!(HomeAnswer::from_message(&wire), Some(refused));
         let chose = HomeAnswer { chose: true, ..Default::default() };
@@ -639,6 +712,13 @@ mod tests {
             (HomeRefusal::NotOffered, "not_offered"),
             (HomeRefusal::NoShip, "no_ship"),
             (HomeRefusal::Again, "again"),
+            (HomeRefusal::NotAHome, "not_a_home"),
+            (HomeRefusal::Taken, "taken"),
+            (HomeRefusal::HomeFree, "home_free"),
+            (HomeRefusal::BunkFree, "bunk_free"),
+            (HomeRefusal::NoBunk, "no_bunk"),
+            (HomeRefusal::TooSoon, "too_soon"),
+            (HomeRefusal::NotOpen, "not_open"),
         ] {
             assert_eq!(serde_json::to_value(r).unwrap(), wire);
         }

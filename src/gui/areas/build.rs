@@ -49,9 +49,8 @@ pub struct BuildArea {
     /// Set by a fill or pour button: (the tank's machine id, the action's key). The frame's bridges
     /// carry it out next frame (engine/frame_sim_requests.rs), as they do a soak routine's Fill.
     pub machine_card_fluid_pending: Option<(String, String)>,
-    /// True when the pinned machine is a trading post (v0.747, ladder rung 3):
-    /// the card shows a Trade button that opens the vendor modal.
-    pub machine_card_vendor: bool,
+    /// True when the pinned machine is the ship's stores' hatch: its card opens the stores.
+    pub machine_card_stores: bool,
     /// True when the pinned machine is a mess hall's serving counter (increment 6): the card offers a meal.
     pub machine_card_meal: bool,
     /// The curated aeroponic tower configs (nutrition + apothecary), browsed on the
@@ -368,7 +367,7 @@ impl Default for BuildArea {
             machine_card_clean_pending: false,
             machine_card_fluid_actions: Vec::new(),
             machine_card_fluid_pending: None,
-            machine_card_vendor: false,
+            machine_card_stores: false,
             machine_card_meal: false,
             tower_configs: Vec::new(),
             placed_items: Vec::new(),

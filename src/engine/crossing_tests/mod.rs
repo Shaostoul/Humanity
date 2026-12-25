@@ -34,7 +34,6 @@ mod ship_sight;
 mod ship_structure;
 mod surface_move_stand_still;
 mod surface_walk_drawn_ground;
-mod trade;
 mod ui_snapshots;
 mod wall_collision_homestead_walk;
 mod wall_collision_placed_piece_walk;

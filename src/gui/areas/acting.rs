@@ -47,19 +47,17 @@ pub struct ActingArea {
     /// real heightmap.
     pub pending_cheat_surface: Option<String>,
     pub selected_slot: Option<usize>,
-    /// Vendor modal open (v0.747). Opened from the trading post's card.
-    pub vendor_open: bool,
-    /// The vendor's catalog: goods that exist in BOTH trade_goods.ron and
-    /// items.csv, with the player-facing prices (pay / receive).
-    pub vendor_goods: Vec<GuiTradeGood>,
-    /// Last vendor transaction receipt or refusal.
-    pub vendor_status: String,
-    /// Buy/Sell clicked this frame: (item id, quantity). lib.rs settles them
-    /// against the ECS inventory + Wallet via economy::vendor_buy/vendor_sell.
-    pub pending_vendor_buy: Option<(String, u32)>,
-    pub pending_vendor_sell: Option<(String, u32, u8)>, // (id, qty, grade)
-    /// A material to sell out of home storage, by the freight door: (id, grams).
-    pub pending_vendor_sell_home: Option<(String, u32)>,
+    /// The ship's stores' window is open (pages/ship_stores.rs): the hatch's card or a crew member opened it.
+    pub stores_open: bool,
+    /// What the stores keep, shelf by shelf, as the window lists it (data/ship/stores.ron).
+    pub stores_shelves: Vec<crate::gui::pages::ship_stores::Shelf>,
+    /// What the last take or give came to, or why it did not.
+    pub stores_status: String,
+    /// Pressed there this frame, carried out by engine/frame_settles.rs: an item to take and how many; one to give back, with
+    /// its craft grade; a material to give back out of home storage, in grams, by the freight door.
+    pub pending_stores_take: Option<(String, u32)>,
+    pub pending_stores_give: Option<(String, u32, u8)>,
+    pub pending_stores_give_home: Option<(String, u32)>,
     /// Grams of metal to send from home storage to the yard (the Colony page's Give, engine/frame_settles.rs).
     pub pending_yard_gift: Option<u32>,
     /// Equip/unequip intents (v0.750, ladder rung 8): item id to wear / slot
@@ -199,12 +197,12 @@ impl Default for ActingArea {
             pending_cheat_teleport: None,
             pending_cheat_surface: None,
             selected_slot: None,
-            vendor_open: false,
-            vendor_goods: Vec::new(),
-            vendor_status: String::new(),
-            pending_vendor_buy: None,
-            pending_vendor_sell: None,
-            pending_vendor_sell_home: None,
+            stores_open: false,
+            stores_shelves: Vec::new(),
+            stores_status: String::new(),
+            pending_stores_take: None,
+            pending_stores_give: None,
+            pending_stores_give_home: None,
             pending_yard_gift: None,
             pending_equip: None,
             pending_unequip: None,

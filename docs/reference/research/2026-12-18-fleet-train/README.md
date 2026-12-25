@@ -1154,6 +1154,8 @@ Asked by the orchestrator for a plan the ship generator can build from, frame co
   of what must stay lit is in its 2 x 2 m, on average over 16 places the lamps' squares can fall. Beds: lamps over 643 m2 a home, 8.1 reactors,
   82% of the day's light on average and 34% at the worst spot. Beds, trees and bushes: 1,014 m2, 12.6 reactors, 86% and 33%. With 2 m more
   all round: 1,391 m2, 17.1 reactors, 99% and 72%. The whole floor: 27.4.
+- **The disc** (added the same day, when he decided on an ordinary day in the rings and the disc alike): 38.35 km2 of floor over 27.4
+  reactors is 1.40 km2 for each, the homes and the drying included, so its three light 4.2 km2, 1,817 homes' share of a ring.
 - **A dim street:** 400 lux of its own and 4% of the far side's average (ship-generator.md 3f), 780 lux with the beds lit and 990 with
   the trees too: 41 and 32 times darker than daylight.
 - **An independent check** found the first version counting the air's drying twice, the beds' lamps by rounded squares, and a dim street
@@ -1231,7 +1233,40 @@ Asked by the ship generator's lane, to build them. The design is [the master pla
 - **Not worked out:** the collar and its struts, the petals, the mast's joint with the spine, and the strip of the mast
   the beam strikes on its way to the mirror's near half (it must be a mirror itself).
 
+## 22. How many people the observatory holds (2026-12-24)
+
+The operator asked. The answer is in [the master plan's 1.26](../../../design/mothership-master-plan.md): 300 at once, 500 for an event.
+`observatory.js` works the figures, all (D) from the inputs it names.
+
+- **The estimate it started from holds:** 65,450 m3 in the ball and 6,283 m2 of glass. Carbon dioxide for 300 people rises 95 ppm an hour on a day's
+  average and 108 while awake (NASA's 7.2e-4 kg a minute for someone awake and still), against the 90 first said.
+- **But the fans may not be off.** That figure is for mixed air, and nothing mixes it without weight. NASA asks for ventilation "sufficient to provide
+  circulation that prevents CO2 and thermal pockets from forming" [V2 6107], at 4.57 to 36.58 m a minute.
+- **What sets the limit is getting out.** The International Building Code asks for a second way out of an assembly room above 49 people, a third from 501, at least half the
+  room's longest diagonal between two of them (a third with sprinklers), and 0.2 inches of width a person on the level, 2.5 m for 500.
+- **A lost pane:** 4.7 m2 is the largest of the 1,590, and 562 to 787 m3 a second leave through it. The ball alone reaches 37.6 kPa in 1 to 2 minutes. With the
+  mast's 904,000 m3 open behind it, in 16 to 29. The longer time is `sealing.js`'s sum, the air staying at 20 C and the hole passing 0.6 of the ideal. The shorter
+  one lets the air cool as it spreads and gives a sharp hole into a vacuum 0.84 (from memory; a source for it was looked for and not found).
+- **Doors that shut by themselves were rejected here.** They would shut people in with the hole. NASA's own reason for its rule on hatch forces is that in 1997 "a Progress collided
+  with Mir and caused a cabin depressurization; the crew were unable to close the hatch due to the force of the rushing air" [V2 8025]. So each lid here closes the way the wind blows, and the air itself presses it home,
+  slowed by buffers. A sliding door would jam: over the last few centimeters about 330 t would press it on its track.
+- **Judgements:** 0.5 m a second hand over hand; 8 lines of people through an opening and one person every 4 s in each; 50 people a car; 2 minutes to fill or empty one, both cars waiting when the first people come; 300 as the usual number; the mast full of air;
+  the openings' 9 m; a drag of 1 over 0.7 m2 for a floating person of 75 kg.
+- **A hazard found on the way:** the bars stand outside the glass, so inside there was nothing to hold. On the space station's Kibo module, 4.3 m wide, Mark Kelly said "you can get out in
+  the middle of it and you can't reach a handrail". This ball is 50 m wide.
+- **An independent check** the same day confirmed the volumes, the outflow, the winds, the rail trips and the quotes, and refuted this section's first wall and doors: it had each tunnel holding
+  its own air behind a wall of 30 kg a m2, which cannot carry the difference, and sliding doors. It also gave the longer ways along the rails (62 and 77 m, not 50 straight across) and the shorter times above.
+- **Not worked out:** the lids' weight and their buffers (the air pushes on one, shut, with 657 t), what the light wall is made of, and the glass ball's heat with no sun on it.
+
 ## Sources
+
+*Section 22, all read 2026-12-24.*
+- NASA-STD-3001 Volume 2, Revision F ([PDF](https://standards.nasa.gov/system/files/tmp/NASA-STD-3001%20Vol%202%20Rev%20F.pdf)): [V2 6004] carbon dioxide "no more than 3 mmHg",
+  [V2 6107] ventilation, [V2 8014] escape routes, [V2 8024] a hatch worked by one person in 60 seconds, [V2 8025] the forces on it, [V2 8038] and [V2 8042] things to hold.
+- NASA, [technical brief on carbon dioxide, OCHMO-TB-004](https://www.nasa.gov/wp-content/uploads/2023/12/ochmo-tb-004-carbon-dioxide.pdf): 7.2e-4 kg a minute breathed out awake, 0.91 kg a day without exercise.
+- International Code Council, [2021 IBC Means of Egress, course slides](https://www.iccsafe.org/wp-content/uploads/Session-62-and-63-2021-IBC-Means-of-Egress.pdf): sections 1005.3.2, 1006.2.1.1, 1007.1.1. The 49 for an assembly
+  room is from a search excerpt of Table 1006.2.1, whose picture the slides do not give as text.
+- Universe Today, 2008, [stuck in Kibo](https://www.universetoday.com/14967/space-station-astronauts-could-get-stranded-in-kibo/).
 
 *Section 20 takes no new source.*
 

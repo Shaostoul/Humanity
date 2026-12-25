@@ -36,7 +36,7 @@ use std::collections::HashMap;
 pub type VesselId = String;
 
 /// String id of a pocket dimension. Examples: `"tutorial-cave"`,
-/// `"boss-arena-42"`, `"vendor-instance-7"`. Pockets are isolated
+/// `"boss-arena-42"`, `"drill-instance-7"`. Pockets are isolated
 /// coordinate spaces disconnected from the normal galaxy.
 pub type PocketId = String;
 

@@ -24,13 +24,12 @@
 #   data/curriculum/syllabus.json  -- the `bio_plants` and `grow_pests` topics
 #                                     declare this file as their data layer.
 #
-# EIGHT COLUMNS ARE NOT READ BY THE ENGINE AT ALL. `PlantDef` carries 27 of the
-# 35 (counted 2026-12-11; the three removal columns, area_per_plant_m2 and the three dli columns are among the 27). `description` and
-# `type` are documentation for a human or an AI reading the file; `seed_value`,
-# `harvest_value`, `seed_source`, `companion_plants` and `adverse_plants` are
+# SIX COLUMNS ARE NOT READ BY THE ENGINE AT ALL. `PlantDef` carries 27 of the
+# 33 (counted 2026-12-24; the three removal columns, area_per_plant_m2 and the three dli columns are among the 27). `description` and
+# `type` are documentation for a human or an AI reading the file; `seed_source`, `companion_plants` and `adverse_plants` are
 # read by nothing in `src/` today. They are content waiting for a system, not
 # dead weight, but do not assume editing one changes anything in the game. Each
-# is marked `engine = false` below. The eighth is `skill_required`: it is marked
+# is marked `engine = false` below. The sixth is `skill_required`: it is marked
 # `engine = true` below, but no plant loader reads it (the `skill_required` the
 # crafting page reads is recipes.csv's).
 #
@@ -209,20 +208,6 @@ separator = ":"
 description = "Preferred growing seasons."
 example = "spring:summer"
 
-[fields.seed_value]
-type = "float"
-required = true
-engine = false
-description = "Base trade value of seeds, credits. Read by nothing in src/ today."
-example = "5"
-
-[fields.harvest_value]
-type = "float"
-required = true
-engine = false
-description = "Base trade value of the harvested crop, credits. Read by nothing in src/ today."
-example = "15"
-
 [fields.skill_required]
 type = "integer"
 required = true
@@ -236,7 +221,7 @@ required = true
 engine = false
 separator = ":"
 description = "Where seeds can be obtained. Read by nothing in src/ today."
-example = "store:trade"
+example = "store:seed_swap"
 
 [fields.companion_plants]
 type = "list<plant id>"

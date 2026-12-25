@@ -317,14 +317,6 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
             to_park: waiting.map(|w| w.size),
         })
         .collect();
-    // Wallet (v0.747, ladder rung 3): credits survive restarts.
-    for (wallet, _ctrl) in world
-        .query::<(&humanity_core::ecs::components::Wallet, &Controllable)>()
-        .iter()
-    {
-        save.credits = wallet.credits;
-        break;
-    }
     // The body and the home's urine tank (first-hour audit S1, 2026-10-04): quitting used
     // to heal and refill everything.
     save.body = body_of(world);
@@ -448,61 +440,48 @@ pub fn extract_world_save(world: &hecs::World) -> WorldSave {
     // tank's litres, each vessel's contents, with any saved contents still
     // held for world entry (systems::machine_levels).
     save.machine_levels = humanity_systems::machine_levels::levels(world);
-    // The relay trades this backpack has settled (2026-10-02), in the same
-    // save as the backpack they changed.
-    save.settled_trades = settled_trades(world);
+    // The gifts this backpack has settled (2026-10-02), in the same save as
+    // the backpack they changed.
+    save.settled_gifts = settled_gifts(world);
     // And the home's id with the fleet, and the gives whose items have left
     // the backpack and wait for a server's answer (2026-10-04, engine/fleet.rs):
     // saved with the backpack they left, so a give is never in two places.
-    if let Some((_e, (ts, _))) = world.query::<(hecs::Entity, (&humanity_systems::inventory::TradeSettlements, &Controllable))>().iter().next() {
+    if let Some((_e, (ts, _))) = world.query::<(hecs::Entity, (&humanity_systems::inventory::Gifts, &Controllable))>().iter().next() {
         save.home_id = ts.home_id.clone();
         save.fleet_held = ts.fleet_held.clone();
     }
     save
 }
 
-/// The ids of the trades the player's backpack has settled, sorted
-/// (systems::inventory::TradeSettlements). Trades still queued to settle are
-/// left out on purpose: their items have not moved yet, so a save that listed
-/// them would lose them at a restart.
+/// The ids of the gifts the player's backpack has settled, sorted (systems::inventory::Gifts). One
+/// still queued is left out on purpose: its items have not moved yet, so a save that listed it would
+/// lose them at a restart.
 ///
-/// KNOWN GAP (2026-10-02): the ids live per SAVE, not per identity, so a
-/// completed trade replays into any other home of the same identity whose save
-/// does not list it (load that home, and the trade's items arrive there too).
-/// That stays until a per-identity trade ledger exists.
-fn settled_trades(world: &hecs::World) -> Vec<String> {
+/// KNOWN GAP (2026-10-02): the ids live per SAVE, not per identity.
+fn settled_gifts(world: &hecs::World) -> Vec<String> {
     world
-        .query::<(&humanity_systems::inventory::TradeSettlements, &Controllable)>()
+        .query::<(&humanity_systems::inventory::Gifts, &Controllable)>()
         .iter()
         .next()
         .map(|(ts, _)| ts.settled.iter().cloned().collect())
         .unwrap_or_default()
 }
 
-/// Put a save's settled trades onto the player (2026-10-02). `rewound`: the
-/// backpack was just replaced by the save's, so the save's set REPLACES the
-/// live one (a trade settled after that save no longer has its items here and
-/// must settle again). Otherwise the backpack was left alone and the save's
-/// set is ADDED to the live one, and a trade still queued keeps its moves
-/// unless the save already counts it settled.
-///
-/// "Must settle again" is done by `gui::pages::trading::tick`, which settles
-/// every completed trade in hand that the backpack has not (2026-10-02, round
-/// 2). The relay connects at the title screen, so a trade could settle there and
-/// then be undone by Play loading the save; nothing settled it again, and the
-/// items were lost. For the same reason a rewind DROPS the queued moves: they
-/// were sized against the backpack before the load, and `tick` queues them
-/// afresh against the one just loaded.
-fn restore_settled_trades(world: &mut hecs::World, save: &WorldSave, rewound: bool) {
-    let ids = &save.settled_trades;
-    use humanity_systems::inventory::TradeSettlements;
+/// Put a save's settled gifts onto the player. `rewound`: the backpack was just replaced by the save's,
+/// so the save's set REPLACES the live one (a gift settled after that save has its items here again and
+/// must settle again), and the queued moves, sized against the backpack before the load, are dropped.
+/// Otherwise the backpack was left alone and the save's set is ADDED to the live one, and one still
+/// queued keeps its moves unless the save already counts it settled.
+fn restore_settled_gifts(world: &mut hecs::World, save: &WorldSave, rewound: bool) {
+    let ids = &save.settled_gifts;
+    use humanity_systems::inventory::Gifts;
     let Some(player) = world.query::<(hecs::Entity, (&Inventory, &Controllable))>().iter().next().map(|(e, _)| e) else {
         return;
     };
-    if world.get::<&TradeSettlements>(player).is_err() {
-        let _ = world.insert_one(player, TradeSettlements::default());
+    if world.get::<&Gifts>(player).is_err() {
+        let _ = world.insert_one(player, Gifts::default());
     }
-    if let Ok(mut ts) = world.get::<&mut TradeSettlements>(player) {
+    if let Ok(mut ts) = world.get::<&mut Gifts>(player) {
         if rewound {
             ts.settled.clear();
             ts.pending.clear();
@@ -634,23 +613,14 @@ pub fn apply_save_to_world(world: &mut hecs::World, save: &WorldSave) {
     // The produce picked toward each next whole item (2026-11-21, farming::basket), authoritative
     // like the backpack it travels with.
     humanity_systems::farming::basket::restore(world, &save.harvest_basket);
-    // Wallet (v0.747): -1 = a pre-wallet save; keep the fresh-start default.
-    if save.credits >= 0 {
-        for (wallet, _ctrl) in
-            world.query_mut::<(&mut humanity_core::ecs::components::Wallet, &Controllable)>()
-        {
-            wallet.credits = save.credits;
-            break;
-        }
-    }
     // The body as it was left, and the home's urine tank (first-hour audit S1).
     restore_body(world, save.body.as_ref());
     humanity_systems::food::set_urine_tank(world, save.urine_tank_person_days);
     // The packs left where the player fell, as saved: authoritative like the backpack they
     // came out of, and not advanced by the time away (a pack counts only play).
     humanity_systems::death_pack::restore(world, &save.left_packs);
-    // Settled trades (2026-10-02) travel with the backpack just rebuilt.
-    restore_settled_trades(world, save, true);
+    // Settled gifts (2026-10-02) travel with the backpack just rebuilt.
+    restore_settled_gifts(world, save, true);
     // Quests (v0.748): a saved tracker replaces the fresh spawn default
     // (which auto-accepted gs_first_steps); None keeps the fresh start.
     if let Some(saved) = &save.quests {
@@ -868,7 +838,7 @@ pub fn starting_kit(data_dir: &std::path::Path, start: &str) -> Vec<(String, u32
 }
 
 /// Spawn a NEW character of the start `start` (data/homes/starts.ron; one not in the file is the
-/// default start) into `world`: the player entity with a fresh body, the default credits, no skills,
+/// default start) into `world`: the player entity with a fresh body, no skills,
 /// the start's kit in the backpack and the start's opening quest accepted (ship homes increment 6:
 /// the startup spawn in lib.rs, and every fresh save, `engine::save_slot::fresh_save`). Returns it.
 pub fn spawn_fresh_player(world: &mut hecs::World, data_dir: &std::path::Path, start: &str) -> hecs::Entity {
@@ -882,7 +852,7 @@ pub fn spawn_fresh_player(world: &mut hecs::World, data_dir: &std::path::Path, s
 
 /// `spawn_fresh_player` for a start already in hand.
 pub fn spawn_player_of_start(world: &mut hecs::World, start: &humanity_ship::starts::Start) -> hecs::Entity {
-    use humanity_core::ecs::components::{Appearance, Controllable, Health, Name, Outfit, StatusEffects, Transform, Velocity, Vitals, Wallet};
+    use humanity_core::ecs::components::{Appearance, Controllable, Health, Name, Outfit, StatusEffects, Transform, Velocity, Vitals};
     // The opening the start gives a new character (a homestead's First Steps; none for a start
     // whose opening has not been written: never another start's).
     let mut quests = humanity_systems::quests::QuestTracker::default();
@@ -904,7 +874,6 @@ pub fn spawn_player_of_start(world: &mut hecs::World, start: &humanity_ship::sta
         StatusEffects::default(),
         Appearance::default(),
         Outfit::default(),
-        Wallet::default(),
         PlayerSkills::new(),
         quests,
         // What the body takes in, by the hour (P3): the quests' "in one day" counts.
@@ -971,19 +940,17 @@ pub fn apply_identity(world: &mut hecs::World, save: &WorldSave) {
         *outfit = save.outfit.clone();
         break;
     }
-    // Settled trades (2026-10-02) are kept even here. A fresh home discards
-    // what a trade brought along with the rest of the session, as the setting
-    // says; replaying every old trade into each fresh home instead would make
-    // traded goods the one thing that carried over.
-    restore_settled_trades(world, save, false);
+    // Settled gifts (2026-10-02) are kept even here: a gift given is given,
+    // whichever home the session starts in.
+    restore_settled_gifts(world, save, false);
 }
 
 /// The save to write when progress is NOT being kept: the existing save
 /// with only the character replaced, so the progress on disk survives
 /// untouched for when the setting is turned off. With no save yet, a
-/// character-only save marked `progress_saved: false`. The settled trades
-/// are added too (2026-10-02): they are not progress but a record of what the
-/// relay already settled, kept so a fresh home never replays an old trade.
+/// character-only save marked `progress_saved: false`. The settled gifts
+/// are added too (2026-10-02): they are not progress but a record of what
+/// was already handed over.
 pub fn identity_only_save(existing: Option<WorldSave>, world: &hecs::World) -> WorldSave {
     let current = extract_world_save(world);
     let mut save = existing.unwrap_or_else(|| {
@@ -994,12 +961,12 @@ pub fn identity_only_save(existing: Option<WorldSave>, world: &hecs::World) -> W
     save.character_name = current.character_name;
     save.appearance = current.appearance;
     save.outfit = current.outfit;
-    // And the settled trades, added to what the save had (see apply_identity).
-    let mut settled = std::mem::take(&mut save.settled_trades);
-    settled.extend(current.settled_trades);
+    // And the settled gifts, added to what the save had (see apply_identity).
+    let mut settled = std::mem::take(&mut save.settled_gifts);
+    settled.extend(current.settled_gifts);
     settled.sort();
     settled.dedup();
-    save.settled_trades = settled;
+    save.settled_gifts = settled;
     save
 }
 
@@ -1184,7 +1151,7 @@ pub fn take_pending_load(gui: &mut crate::gui::GuiState) -> Option<WorldSave> {
 /// Load `save` onto the running world (a snapshot restore, the character picker's Play, a change
 /// of save slot): the sequence lib.rs ran inline, lifted here so the three share it (ship homes
 /// increment 6). Its progress (`applies_progress`), or only the character: the backpack, skills,
-/// credits, quests, body, vehicles, crops, builds, asteroids, drone and the machines' levels
+/// quests, body, vehicles, crops, builds, asteroids, drone and the machines' levels
 /// (`apply_save_to_world`), the ship supply ledger and the mess hall's meter, the character's own
 /// home or the default one (`own_home::reapply_saved_home`), its pieces carried to the plot the home
 /// stands on, the clock and the time away (`resume_home`), the home's storage and the notice
@@ -3471,14 +3438,14 @@ mod tests {
         );
     }
 
-    /// FINDING 3 (2026-10-02): the trades a backpack has settled are saved
+    /// FINDING 3 (2026-10-02): the gifts a backpack has settled are saved
     /// with that backpack, so a restart can neither settle one twice nor lose
-    /// one. Seen red: with the `save.settled_trades = settled_trades(world)`
+    /// one. Seen red: with the `save.settled_gifts = settled_gifts(world)`
     /// line removed from `extract_world_save`, the save carried no record of
     /// t-1 (the first assert), so a restart would settle it again.
     #[test]
-    fn settled_trades_ride_the_save_with_the_backpack() {
-        use humanity_systems::inventory::{TradeSettlements, TransferOp};
+    fn settled_gifts_ride_the_save_with_the_backpack() {
+        use humanity_systems::inventory::{Gifts, TransferOp};
         let player = |world: &mut hecs::World| {
             world.spawn((
                 Controllable,
@@ -3489,10 +3456,10 @@ mod tests {
                 humanity_core::ecs::components::Outfit::default(),
             ))
         };
-        let settled = |world: &hecs::World, e| world.get::<&TradeSettlements>(e).map(|t| (*t).clone()).unwrap_or_default();
+        let settled = |world: &hecs::World, e| world.get::<&Gifts>(e).map(|t| (*t).clone()).unwrap_or_default();
         let mut world = hecs::World::new();
         let p = player(&mut world);
-        let mut ts = TradeSettlements::default();
+        let mut ts = Gifts::default();
         ts.settled.insert("t-1".into());
         // Queued but not yet applied: its items have not moved, so it must
         // not be saved as settled (it settles again after a restart).
@@ -3500,7 +3467,7 @@ mod tests {
         world.insert_one(p, ts).unwrap();
 
         let save = extract_world_save(&world);
-        assert_eq!(save.settled_trades, vec!["t-1".to_string()]);
+        assert_eq!(save.settled_gifts, vec!["t-1".to_string()]);
         // Through the file format and back.
         let text = serde_json::to_string(&save).unwrap();
         let save: WorldSave = serde_json::from_str(&text).unwrap();
@@ -3510,43 +3477,24 @@ mod tests {
         let q = player(&mut fresh);
         apply_save_to_world(&mut fresh, &save);
         assert_eq!(settled(&fresh, q).settled.iter().collect::<Vec<_>>(), vec!["t-1"]);
-        // The relay's list brings t-1 back as completed: nothing moves again.
-        let mut gs = crate::gui::GuiState::default();
-        gs.profile.profile_public_key = "bob".into();
-        gs.market.trades.push(crate::gui::GuiTrade {
-            id: "t-1".into(),
-            initiator_key: "alice".into(),
-            recipient_key: "bob".into(),
-            status: "completed".into(),
-            initiator_items: vec![crate::gui::GuiTradeItem {
-                name: "Hammer".into(),
-                quantity: 1,
-                reference_id: Some("hammer_0".into()),
-                ..Default::default()
-            }],
-            ..Default::default()
-        });
-        assert!(crate::gui::pages::trading::settle_completed(&mut gs, &mut fresh, "t-1", |_: &str| true).is_none());
-        assert!(settled(&fresh, q).pending.is_empty());
-
         // A save from before the field loads with none settled.
         let mut old: serde_json::Value = serde_json::from_str(&text).unwrap();
-        old.as_object_mut().unwrap().remove("settled_trades");
+        old.as_object_mut().unwrap().remove("settled_gifts");
         let old: WorldSave = serde_json::from_value(old).unwrap();
-        assert!(old.settled_trades.is_empty());
+        assert!(old.settled_gifts.is_empty());
 
         // A fresh home ("Start every session from the default home") keeps
-        // the record too, added to what this session settled, so an old trade
+        // the record too, added to what this session settled, so an old one
         // is never replayed into a new default backpack.
         let mut live = hecs::World::new();
         let r = player(&mut live);
-        let mut ts = TradeSettlements::default();
+        let mut ts = Gifts::default();
         ts.settled.insert("t-5".into());
         live.insert_one(r, ts).unwrap();
         apply_identity(&mut live, &save);
         assert_eq!(settled(&live, r).settled.iter().collect::<Vec<_>>(), vec!["t-1", "t-5"]);
         let kept = identity_only_save(Some(save.clone()), &live);
-        assert_eq!(kept.settled_trades, vec!["t-1".to_string(), "t-5".to_string()]);
+        assert_eq!(kept.settled_gifts, vec!["t-1".to_string(), "t-5".to_string()]);
     }
 
     /// THE FLEET'S HELD GIVES AND THE HOME'S ID RIDE THE SAVE WITH THE BACKPACK (the fleet
@@ -3560,7 +3508,7 @@ mod tests {
     /// carries the home's id / left: \"\" / right: \"home-a\"".
     #[test]
     fn fleet_held_gives_and_the_home_id_ride_the_save() {
-        use humanity_systems::inventory::{FleetHeld, TradeSettlements};
+        use humanity_systems::inventory::{FleetHeld, Gifts};
         let player = |world: &mut hecs::World| {
             world.spawn((
                 Controllable,
@@ -3571,11 +3519,11 @@ mod tests {
                 humanity_core::ecs::components::Outfit::default(),
             ))
         };
-        let ts_of = |world: &hecs::World, e| world.get::<&TradeSettlements>(e).map(|t| (*t).clone()).unwrap_or_default();
+        let ts_of = |world: &hecs::World, e| world.get::<&Gifts>(e).map(|t| (*t).clone()).unwrap_or_default();
         let mut world = hecs::World::new();
         let p = player(&mut world);
         let held = FleetHeld { give_id: "g-1".into(), server: "wss://here".into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty: 3, ..Default::default() };
-        world.insert_one(p, TradeSettlements { home_id: "home-a".into(), fleet_held: vec![held.clone()], ..Default::default() }).unwrap();
+        world.insert_one(p, Gifts { home_id: "home-a".into(), fleet_held: vec![held.clone()], ..Default::default() }).unwrap();
 
         let save = extract_world_save(&world);
         assert_eq!(save.home_id, "home-a", "the save carries the home's id / left: {:?} / right: \"home-a\"", save.home_id);
@@ -3587,7 +3535,7 @@ mod tests {
         // fleet's record to be asked for again.
         let mut other = hecs::World::new();
         let q = player(&mut other);
-        other.insert_one(q, TradeSettlements { home_id: "home-b".into(), ..Default::default() }).unwrap();
+        other.insert_one(q, Gifts { home_id: "home-b".into(), ..Default::default() }).unwrap();
         apply_save_to_world(&mut other, &save);
         let t = ts_of(&other, q);
         assert_eq!((t.home_id.as_str(), t.fleet_held.len(), t.fleet_recheck), ("home-a", 1, true), "{t:?}");
@@ -3595,7 +3543,7 @@ mod tests {
         // A fresh home keeps the live ones.
         let mut live = hecs::World::new();
         let r = player(&mut live);
-        live.insert_one(r, TradeSettlements { home_id: "home-fresh".into(), ..Default::default() }).unwrap();
+        live.insert_one(r, Gifts { home_id: "home-fresh".into(), ..Default::default() }).unwrap();
         apply_identity(&mut live, &save);
         let t = ts_of(&live, r);
         assert_eq!((t.home_id.as_str(), t.fleet_held.len(), t.fleet_recheck), ("home-fresh", 0, false), "{t:?}");

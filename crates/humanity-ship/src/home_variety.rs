@@ -555,6 +555,9 @@ impl Finishes {
         if let Some((id, wrong)) = f.fence_shapes.iter().find_map(|s| Some((&s.id, s.stones.as_ref()?.wrong()?))) {
             return Err(format!("the stones of the fence shape {id}: {wrong}"));
         }
+        if let Some((id, wrong)) = f.fence_shapes.iter().find_map(|s| Some((&s.id, s.leaves.as_ref()?.wrong()?))) {
+            return Err(format!("the leaves of the fence shape {id}: {wrong}"));
+        }
         for r in &f.walls {
             if let Some(t) = r.trim_tint.as_ref().filter(|t| f.tint(t).is_none()) {
                 return Err(format!("the walls {} have {t} frames, which tints does not have", r.id));
@@ -854,6 +857,9 @@ mod tests {
         let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
         for r in f.walls.iter().chain(&f.roofs).chain(&f.fences).chain([&f.trim]) {
             assert!(looks.looks.iter().any(|l| l.material == r.look), "{} is drawn in {}, which looks.ron has no row for", r.id, r.look);
+        }
+        for (s, leaves) in f.fence_shapes.iter().filter_map(|s| Some((s, s.leaves.as_ref()?))) {
+            assert!(looks.looks.iter().any(|l| l.material == leaves.inside), "the inside of the {} is {}, which looks.ron has no row for", s.id, leaves.inside);
         }
         let sorts = crate::stones::Stones::load(&data()).expect("data/homes/stones.ron");
         for (s, stones) in f.fence_shapes.iter().filter_map(|s| Some((s, s.stones.as_ref()?))) {

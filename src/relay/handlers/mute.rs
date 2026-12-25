@@ -22,12 +22,10 @@ pub const WORDS: &str = "You are muted on this server: you can read, but not pos
 
 /// The messages that put someone's words, reaction or picture before others. Not here on purpose:
 /// taking something down, a person's own settings and profile, and all that only reads.
-const POSTS: [&str; 15] = [
+const POSTS: [&str; 13] = [
     "chat",
     "edit",
     "reaction",
-    "stream_chat",
-    "stream_start",
     "task_create",
     "task_update",
     "task_comment",
@@ -54,7 +52,7 @@ pub fn silenced(db: &Storage, key: &str) -> Option<&'static str> {
     muted(db, key).then_some(WORDS)
 }
 
-/// Whether a mute keeps `key` from calling `to` or sending them a trade: from anyone but this server's
+/// Whether a mute keeps `key` from calling `to`: from anyone but this server's
 /// admins and moderators, the people an appeal goes to, and their own other devices.
 pub fn keeps_from(db: &Storage, key: &str, to: &str) -> bool {
     key != to && muted(db, key) && !is_staff_role(&db.get_role(to).unwrap_or_default())
@@ -65,7 +63,6 @@ pub fn refused(state: &RelayState, key: &str, raw: &serde_json::Value) -> bool {
     let field = |name: &str| raw.get(name).and_then(|v| v.as_str()).unwrap_or("");
     let stops = match field("type") {
         "voice_call" => field("action") == "ring" && keeps_from(&state.db, key, field("to")),
-        "trade_request" => keeps_from(&state.db, key, field("target_key")),
         kind => POSTS.contains(&kind) && muted(&state.db, key),
     };
     if stops {

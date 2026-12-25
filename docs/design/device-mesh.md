@@ -97,8 +97,7 @@ ONE way underneath. Nothing in this section is built yet beyond what "Today" lis
 1. **Notes to myself.** A signed v2 DM from me to me, sealed to my own key, in my own mailbox on
    every server the device is connected to. My other devices open it, merge it and never show it as
    a message. It works when my devices are never online at the same time. The kinds, by their
-   markers in `src/net/dm_pq.rs`: blocks (`CTL_BLOCK`, `CTL_UNBLOCK`), each friend's choice
-   (`CTL_CHOICE`), the always-allow list (`CTL_QUIET_ALLOW`), my own tasks (`CTL_TASK`), my own
+   markers in `src/net/dm_pq.rs`: each friend's choice (`CTL_CHOICE`), the always-allow list (`CTL_QUIET_ALLOW`), my own tasks (`CTL_TASK`), my own
    calendar events (`CTL_CAL`, organisations rung 3b), synced folders (`CTL_FILES`, desktop only;
    the website swallows them) and organisation changes (`CTL_ORG`, which also go to each member).
    A mailbox keeps mail for its server's TTL (30 days by default); a device away longer, or a new
@@ -141,7 +140,7 @@ ONE way underneath. Nothing in this section is built yet beyond what "Today" lis
 | Kind | What it holds | Way | Today |
 |---|---|---|---|
 | Calendar | my own events | notes | travels (rung 3b) |
-| Contacts | the names I give people, the friends list, each friend's choice, blocks, always-allow | notes | blocks, choices and always-allow travel; the rest is checked against the code when the rung is fenced |
+| Contacts | the names I give people, the friends list, each friend's choice, blocks, always-allow | notes; blocks through one sealed list every server keeps (blocking-and-safe-mode.md 10d) | blocks, choices and always-allow travel; the rest is checked against the code when the rung is fenced |
 | Folders | the folders I choose | files | travels (desktop) |
 | Peripherals | each device's profile ([hardware-customization.md](hardware-customization.md), designed only), applied only where the same model is plugged in | notes | not built |
 | Saves | my solo worlds' saves (a server world's save is the server's: [character-and-save-custody.md](character-and-save-custody.md)) | files | not built |

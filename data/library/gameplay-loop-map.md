@@ -7,6 +7,8 @@
 > CURRENT-STATE columns below as today's state. For what is actually still
 > unwired, read `DEFERRED_SYSTEMS` in `tests/engine_wiring_lint.rs`, which the
 > build enforces and which therefore cannot go stale the way this document did.
+> **T3 below (currency, prices, vendors) will not be built:** there is no money in the game since 2026-12-24
+> ([ship-stores.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/ship-stores.md)).
 > The DESIGNED-STATE half and the ladder ORDER remain useful.
 >
 > Written 2026-07-07 from a verified whole-codebase survey (7-agent map, every

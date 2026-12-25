@@ -172,10 +172,16 @@ function toggleBlockActiveDm() {
   }
 }
 
+// The messages drawn in the conversation on screen (who, when, what), so none is drawn twice: one is kept
+// first and drawn a moment later, and the conversation may have been drawn from the store in between, as the
+// mailbox was read or the person opened it (BUG-752).
+const dmDrawn = new Set();
+
 /** Render a DM conversation from the LOCAL history store into #messages. */
 function renderDmConversationFromStore(partnerKey) {
   const msgsEl = document.getElementById('messages');
   msgsEl.innerHTML = '';
+  dmDrawn.clear();
   const banner = document.createElement('div');
   banner.style.cssText = 'text-align:center;font-size:0.7rem;padding:var(--space-sm);color:var(--text-muted);';
   banner.innerHTML = hosIcon('lock', 14) + ' ' + esc(i18n.t('chat.dm_web.banner'));
@@ -259,8 +265,11 @@ function closeDmView() {
   switchChannel(activeChannel);
 }
 
-/** Add a DM message to the message area. */
+/** Add a DM message to the message area, unless it is there already. */
 function addDmMessage(author, body, timestamp, fromKey, toKey, isEncrypted) {
+  const key = JSON.stringify([fromKey, Number(timestamp), body]);
+  if (dmDrawn.has(key)) return null;
+  dmDrawn.add(key);
   const el = document.createElement('div');
   const stripe = (typeof getStripeClass === 'function') ? getStripeClass(fromKey || author) : '';
   el.className = 'message dm-message' + (stripe ? ' ' + stripe : '');

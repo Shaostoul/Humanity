@@ -644,7 +644,7 @@
     ),
     "shop": (
         name: "Shop",
-        purpose: "One trade under one roof, with a trading post to buy and sell at",
+        purpose: "One trade under one roof, with a hatch of the ship's stores",
         actions: ["shop_market"],
         access: "public",
         default_color: (0.55, 0.5, 0.42, 1.0),

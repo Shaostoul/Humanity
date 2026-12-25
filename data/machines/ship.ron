@@ -118,7 +118,7 @@
         ),
         (
             id: "market_c1",
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "commons",
             offset: (32.0, 0.0, 12.0),
             rotation: 0.0,
@@ -126,7 +126,7 @@
         ),
         (
             id: "market_c2",
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "commons",
             offset: (32.0, 0.0, 26.0),
             rotation: 0.0,
@@ -134,7 +134,7 @@
         ),
         (
             id: "market_c3",
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "commons",
             offset: (32.0, 0.0, 40.0),
             rotation: 0.0,
@@ -737,6 +737,144 @@
             offset: (16.8, 0.0, 32.0),
             rotation: 0.0,
             zone: "town-centre",
+        ),
+        // THE SHIP'S CAMERAS (2026-12-23, the operator: "Could we setup a livestream of the town center
+        // from some physical camera in game of the map?"; docs/design/in-world-screens.md "The ship's
+        // cameras"). Any screen shows one with screen_source "camera:<id>", and a screen's cog lists them
+        // by the names in data/i18n/en.json, `ship_cameras.<id>`: a new row here wants its name there. Each
+        // films a public place and no home or garden near by (the test
+        // `the_ships_cameras_film_public_places_and_no_garden_close_by`), and has a small red lamp that
+        // says it is filming (data/ship/shared_places.ron, `camera_lamp`).
+        // THE SQUARE from above, over the whole floor map: at the square's end by the homes, looking away
+        // from them, across the map to Main Street. On the town hall's roof, a lens wide enough for the
+        // map would also show the garden beside the square.
+        (
+            id: "camera_square",
+            machine: "camera_mast",
+            room: "town-square",
+            offset: (56.0, 0.0, 54.2),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        // THE FOUNTAIN at eye height, from the town hall's wall by its main door: the whole jet, leaning to
+        // the right as the ring's turning makes it, and behind it the tram's stop, the map and Main Street.
+        (
+            id: "camera_fountain",
+            machine: "camera_post",
+            room: "town-square",
+            offset: (34.4, 0.0, 37.4),
+            rotation: 308.0,
+            zone: "town-centre",
+        ),
+        // THE MESS HALL'S KITCHEN, high on the wall between two windows: the stoves, the serving counter
+        // and the tables between.
+        (
+            id: "camera_mess_hall",
+            machine: "camera_small",
+            room: "mess-hall",
+            offset: (12.0, 2.7, 0.33),
+            rotation: 128.0,
+            zone: "commons",
+        ),
+        // THE CAMERAS' CABLES: the box on the town hall's wall under the square's screen, for the square's two
+        // cameras and the screen, and the one under the mess hall's camera, over the heads of whoever sits there
+        // (`connections` below).
+        (
+            id: "cable_box_square",
+            machine: "cable_box",
+            room: "town-square",
+            offset: (34.1, 0.3, 48.6),
+            rotation: 270.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "cable_box_mess_hall",
+            machine: "cable_box",
+            room: "mess-hall",
+            offset: (12.0, 2.05, 0.3),
+            rotation: 0.0,
+            zone: "commons",
+        ),
+        // THE FOUNTAIN (docs/design/home-grid.md "The fountain"): the nozzle in its basin, the basin longer
+        // to spinward (z up), where the water comes down 0.88 m from it. The rod stands 0.6 m behind it as
+        // `camera_fountain` sees it, a metre a band from the square's floor.
+        // `fountain` is the water in the basin, and the name the town's people know it by
+        // (data/crowd/town_day.ron): its place and size are the basin's inside.
+        (
+            id: "fountain",
+            machine: "fountain_pool",
+            room: "town-square",
+            offset: (41.1, 0.0, 32.55),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_nozzle",
+            machine: "fountain_nozzle",
+            room: "town-square",
+            offset: (41.1, 0.0, 32.1),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_1",
+            machine: "measuring_rod_red",
+            room: "town-square",
+            offset: (41.57, 0.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_2",
+            machine: "measuring_rod_white",
+            room: "town-square",
+            offset: (41.57, 1.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_3",
+            machine: "measuring_rod_red",
+            room: "town-square",
+            offset: (41.57, 2.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_4",
+            machine: "measuring_rod_white",
+            room: "town-square",
+            offset: (41.57, 3.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_5",
+            machine: "measuring_rod_red",
+            room: "town-square",
+            offset: (41.57, 4.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        (
+            id: "square_rod_6",
+            machine: "measuring_rod_white",
+            room: "town-square",
+            offset: (41.57, 5.0, 31.73),
+            rotation: 0.0,
+            zone: "town-centre",
+        ),
+        // THE SQUARE'S SCREEN, 100 inches across, on the town hall's wall by its main door: the square as
+        // the mast sees it.
+        (
+            id: "square_screen_1",
+            machine: "wall_screen",
+            room: "town-square",
+            offset: (34.03, 1.0, 48.6),
+            rotation: 270.0,
+            zone: "town-centre",
+            screen_source: Some("camera:camera_square"),
+            screen_size_m: Some((2.21, 1.24)),
         ),
         // THE TOWN CENTRE'S FURNITURE (2026-12-22, home-grid.md section 11 and its rung 6). General
         // Services' hall: two couches along its back wall, for whoever has just woken or arrived.
@@ -1576,9 +1714,9 @@
             id_prefix: "cafe_chair_b",
             zone: "mall",
         ),
-        // The six shops: a trading post by each one's door, where its goods are bought and sold, and its wares.
+        // The six shops: a hatch of the ship's stores by each one's door, and its wares.
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-clothing",
             origin: (26.5, 0.0, 4.6),
             rows: 1,
@@ -1622,7 +1760,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-garden",
             origin: (26.5, 0.0, 10.6),
             rows: 1,
@@ -1655,7 +1793,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-home",
             origin: (26.5, 0.0, 16.6),
             rows: 1,
@@ -1699,7 +1837,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-apothecary",
             origin: (41.5, 0.0, 4.6),
             rows: 1,
@@ -1732,7 +1870,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-electronics",
             origin: (41.5, 0.0, 10.6),
             rows: 1,
@@ -1765,7 +1903,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-tools",
             origin: (41.5, 0.0, 16.6),
             rows: 1,
@@ -1800,7 +1938,7 @@
         // The provisions market: three tills by its doors, five aisles of shelves back to back, freezers along the
         // back wall and the day's crates by the yard.
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "provisions-market",
             origin: (41.0, 0.0, 46.5),
             rows: 3,
@@ -1892,6 +2030,11 @@
             kind: "nutrient",
             spec: None,
         ),
+        // The cameras' pictures, by glass fibre under the floor.
+        (from: "camera_square", to: "cable_box_square", kind: "data", spec: Some("fiber_om4"), under_floor: true),
+        (from: "camera_fountain", to: "cable_box_square", kind: "data", spec: Some("fiber_om4"), under_floor: true),
+        (from: "cable_box_square", to: "square_screen_1", kind: "data", spec: Some("fiber_om4"), under_floor: true),
+        (from: "camera_mess_hall", to: "cable_box_mess_hall", kind: "data", spec: Some("fiber_om4"), under_floor: true),
     ],
     loops: [],
     conduit_nodes: [],

@@ -506,6 +506,10 @@ pub struct AppConfig {
     /// Whether the How-to page's "How this page works" is open. Closed until opened.
     #[serde(default)]
     pub how_to_how_open: bool,
+    /// Each page whose guide the person opened (true) or folded (false), by page id (2026-12-24,
+    /// widgets/page_guide.rs). A page not here starts as data/help/page_guides.json says.
+    #[serde(default)]
+    pub page_guides: std::collections::BTreeMap<String, bool>,
     /// The split of the How-to page's three panes; an unusable one is put back to the default.
     #[serde(default)]
     pub how_to_layout: Vec<f32>,
@@ -583,6 +587,10 @@ pub struct AppConfig {
     /// Order itself persists via saved_servers.
     #[serde(default)]
     pub server_folds: std::collections::BTreeMap<String, bool>,
+    /// The rooms whose pinned text the person folded to one line, with the fingerprint of the words
+    /// they folded (gui/areas/chat.rs `pinned_folded`).
+    #[serde(default)]
+    pub pinned_folded: std::collections::BTreeMap<String, String>,
     /// Servers whose account an identity erased, keyed "<public key> <normalized URL>"
     /// (gui/connections.rs `erased_entry`, BUG-135), with whether the erase finished. The app
     /// never dials one by itself, so a restart does not sign up again there; the Chat page's
@@ -1134,6 +1142,10 @@ pub struct AppConfig {
     /// Held in GuiState as `settings.reduce_motion`.
     #[serde(default)]
     pub reduce_motion: bool,
+    /// Press once instead of holding (2026-12-23): one press starts any control you would hold down, and
+    /// another stops it. Off by default. Held in GuiState as `settings.press_once`.
+    #[serde(default)]
+    pub press_once: bool,
     /// Camera shake (2026-12-23): how much of a hit's movement of the picture is drawn, 0 to 1
     /// (engine/hit_feel.rs). An old settings file reads as all of it. Held in GuiState as
     /// `settings.camera_shake`.
@@ -1317,16 +1329,6 @@ pub struct AppConfig {
     #[serde(default)]
     pub donate_addresses: Vec<DonateAddressConfig>,
 
-    /// Two-tier nav layout (v0.166.0, default flipped to true in v0.174.0).
-    /// When true, the nav bar uses the Reality / Sim / Tools / Settings
-    /// layout with sub-pages. When false, falls back to the legacy
-    /// single-row nav. Fresh installs default to true; existing users with
-    /// the field already saved keep their previous choice.
-    #[serde(default = "default_true")]
-    pub nav_two_tier: bool,
-    /// Active top-tier category when nav_two_tier is on.
-    #[serde(default = "default_nav_top_category")]
-    pub nav_top_category: String,
     /// Which page to show after startup (v0.220.0), Settings > Account > Boot page: the page's
     /// id (`gui::dispatch::page_id`: "title", "chat", "tasks" ...), readable and editable in a
     /// text editor. "title", the title screen, by default (operator 2026-12-11, "Yes, open
@@ -1352,7 +1354,6 @@ fn default_water_clarity_cfg() -> f32 { 0.35 }
 fn default_precip_density_cfg() -> f32 { 1.0 }
 fn default_fog_density_cfg() -> f32 { 1.0 }
 fn default_server_url() -> String { crate::gui::OFFICIAL_SERVER.to_string() }
-fn default_nav_top_category() -> String { "reality".to_string() }
 fn default_boot_page() -> String { "title".to_string() }
 
 /// The page a saved Boot page id names (`AppConfig::default_page`): any page but the world, and the
@@ -1891,6 +1892,7 @@ impl AppConfig {
             files_how_open: state.prefs.settings.files_how_open,
             how_to_view: state.prefs.settings.how_to_view,
             how_to_how_open: state.prefs.settings.how_to_how_open,
+            page_guides: state.prefs.settings.page_guides.clone(),
             how_to_layout: state.prefs.settings.how_to_layout.clone(),
             protected_setup: Some(state.chat.protected.setup.clone()),
             font_size: state.prefs.settings.font_size,
@@ -1911,6 +1913,7 @@ impl AppConfig {
             host_node_lan_too: state.servers.host_node.lan_too,
             host_node_tailnet: state.servers.host_node.tailnet,
             server_folds: state.chat.chat_server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect(),
+            pinned_folded: state.chat.pinned_folded.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
             account_erased_on: state.identity.account_erased_on.clone(),
             render_distance: state.prefs.settings.render_distance,
             water_detail_depth: state.prefs.settings.water_detail_depth,
@@ -2038,6 +2041,7 @@ impl AppConfig {
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
+            press_once: state.prefs.settings.press_once,
             camera_shake: state.prefs.settings.camera_shake,
             crouch_toggle: state.prefs.settings.crouch_toggle,
             pipe_marking_full: state.prefs.settings.pipe_marking_full,
@@ -2086,8 +2090,6 @@ impl AppConfig {
                 value: a.value.clone(),
                 label: a.label.clone(),
             }).collect(),
-            nav_two_tier: state.shell.nav_two_tier,
-            nav_top_category: state.shell.nav_top_category.clone(),
             default_page: crate::gui::dispatch::page_id(state.shell.default_page).to_string(),
             default_character: state.player.launcher_last_character.clone(),
             last_world: state.player.launcher_last_world.clone(),
@@ -2204,6 +2206,7 @@ impl AppConfig {
         state.prefs.settings.files_how_open = self.files_how_open;
         state.prefs.settings.how_to_view = self.how_to_view;
         state.prefs.settings.how_to_how_open = self.how_to_how_open;
+        state.prefs.settings.page_guides = self.page_guides.clone();
         state.prefs.settings.how_to_layout = crate::gui::widgets::panes::checked(&self.how_to_layout, &crate::gui::pages::how_to::SHARES);
         // The protected setup is NOT applied from here: it lives in its own file, which boot reads
         // whether or not config.json exists or reads (`load_protected_setup`, lib.rs).
@@ -2247,6 +2250,7 @@ impl AppConfig {
         state.servers.host_node.lan_too = self.host_node_lan_too;
         state.servers.host_node.tailnet = self.host_node_tailnet;
         state.chat.chat_server_folds = self.server_folds.iter().map(|(k, v)| (k.clone(), *v)).collect();
+        state.chat.pinned_folded = self.pinned_folded.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
         state.identity.account_erased_on = self.account_erased_on.clone();
         state.prefs.settings.render_distance = self.render_distance.clamp(50.0, 2000.0);
         state.prefs.settings.water_detail_depth = self.water_detail_depth.clamp(14.0, 20.0);
@@ -2482,6 +2486,7 @@ impl AppConfig {
         state.prefs.settings.vitals_drain = self.vitals_drain.clamp(0.0, 5.0);
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
+        state.prefs.settings.press_once = self.press_once;
         state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);
         state.prefs.settings.crouch_toggle = self.crouch_toggle;
         state.prefs.settings.pipe_marking_full = self.pipe_marking_full;
@@ -2524,10 +2529,6 @@ impl AppConfig {
         state.chat.chat_right_panel_locked = self.chat_right_panel_locked;
         state.chat.chat_left_panel_width = self.chat_left_panel_width;
         state.chat.chat_right_panel_width = self.chat_right_panel_width;
-        state.shell.nav_two_tier = self.nav_two_tier;
-        if !self.nav_top_category.is_empty() {
-            state.shell.nav_top_category = self.nav_top_category.clone();
-        }
         if !self.default_page.is_empty() {
             state.shell.default_page = boot_page(&self.default_page);
         }

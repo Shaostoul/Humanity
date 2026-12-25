@@ -102,7 +102,7 @@ Each frame the engine calls `engine::frame_ui_run::run` (`src/engine/frame_ui_ru
      `dispatch::draw_tool_page`;
    - then everything that floats over any page: the help modal, the image viewer, the chat's
      model and video windows and video dock, the Files item and upload windows, the HUD and its
-     overlays (only on `None`), the call cards, the first-connect privacy prompt, the vendor
+     overlays (only on `None`), the call cards, the first-connect privacy prompt, the ship's stores'
      window, the death screen, the construction editor, the in-world chat panel, the passphrase
      window, links arriving from outside the app (`crate::links::pump`), the scanner, the
      crosshair, the help toggle and keys panel, the F2/F3/F4 diagnostics, the F11 weather and F10

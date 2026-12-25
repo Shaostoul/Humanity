@@ -53,8 +53,6 @@
     "landed_strike": { "skills": [], "xp": 4 },
     "hunt_kill": { "skills": ["hunting"], "xp": 20 },
 
-    "vendor_trade": { "skills": ["trading"], "xp": 8 },
-    "trade_completed": { "skills": ["trading"], "xp": 12 },
     "cast_vote": { "skills": ["civics"], "xp": 6 },
     "submit_proposal": { "skills": ["civics"], "xp": 10 },
     "join_org": { "skills": ["civics"], "xp": 6 },

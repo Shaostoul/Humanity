@@ -31,7 +31,7 @@
 
 use humanity_core::ecs::systems::System;
 use humanity_systems::quests::*;
-use humanity_core::ecs::components::{AsteroidBody, Controllable, StatusEffects, Transform, Vitals, Wallet};
+use humanity_core::ecs::components::{AsteroidBody, Controllable, StatusEffects, Transform, Vitals};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure};
 use humanity_ship::starts::Starts;
 use humanity_systems::construction::{placement, BlueprintRegistry, BuildRequest, ConstructionSystem};
@@ -180,7 +180,6 @@ fn new_player(world: &mut hecs::World, ship: &ShipStructure) -> hecs::Entity {
         inv,
         Vitals::default(),
         StatusEffects::default(),
-        Wallet::default(),
         humanity_systems::skills::PlayerSkills::new(),
         tracker,
     ))
@@ -754,7 +753,7 @@ fn passing_the_door_early_does_not_end_the_opening() {
 
 /// THE OPENING, WALKED (2026-10-04): a new player with the starting kit, the
 /// home's Barn and the shipped data does what each step's line says, and the
-/// systems that really do it (food, farming, crafting with the trading post's
+/// systems that really do it (food, farming, crafting with the home's
 /// coal, the drone, construction, the quests) take the opening from waking up
 /// to the front door: every step done in order, each with its notice, the last
 /// with the quest's and the next quest's. On the way the player looks out of
@@ -973,10 +972,10 @@ fn a_trip_to_the_mess_hall_walks_on_this_data() {
     let line = |game: &Game, i: usize| step_text(&def.steps[i].description, &game.data);
     let meal = crate::relay::handlers::fleet_ledger::LedgerData {
         file: crate::relay::handlers::fleet_ledger::LedgerData::load_file(&data_dir().join("ship/fleet_ledger.ron")),
-        goods: Default::default(),
+        items: Default::default(),
     }
     .meal_item()
-    .expect("the fleet ledger prices a meal as a good")
+    .expect("the fleet ledger weighs a meal as an item")
     .to_string();
     let carries = |game: &Game, id: &str| game.world.get::<&Inventory>(player).unwrap().count_item(id);
 

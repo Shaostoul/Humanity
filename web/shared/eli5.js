@@ -22,7 +22,7 @@
   style.id = 'eli5-styles';
   style.textContent =
     '.eli5-block{margin:0.75rem 0;padding:0.75rem 1rem;' +
-    'border-radius:var(--radius,8px);background:var(--bg-card,rgba(30,30,35,0.6));' +
+    'border-radius:var(--radius,8px);background:var(--card-ground);' +
     'border:1px solid var(--border,rgba(80,80,90,0.3));}' +
 
     '.eli5-simple{font-size:0.92rem;line-height:1.5;color:var(--text,#ddd);}' +

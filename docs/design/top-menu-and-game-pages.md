@@ -15,8 +15,8 @@ which is BUG-225. **Section 7 (2026-11-11)** is the operator's newer answer for 
 game's hub and never goes into the world by itself. **Section 9 (2026-12-19)**: Play's page holds all
 of Play, and the Characters, Quests, Inventory and Crafting pages folded into it. **Section 10
 (2026-12-20)** is the newest: Play names the realm and its button, and its pages are Avatar (the page
-section 9 built, renamed), Your home and Colony. **Section 11 (2026-12-24)** adds the Workshop, and trading
-between players on Colony.
+section 9 built, renamed), Your home and Colony. **Section 11 (2026-12-24)** adds the Workshop, and
+says why the game has no market.
 
 Checked against the code 2026-12-20 (src/gui/pages/avatar.rs, avatar/layout.rs, data/gui/avatar.ron).
 
@@ -697,10 +697,10 @@ address, the meter). Checked against the code 2026-12-21.
 **Play's Market (built 2026-12-20, gone 2026-12-24).** The game's trading left Life's Market for a page of Play's
 under the two-realities rule ([two-realities.md](two-realities.md)): the game's things are Play's and real goods
 Life's. Life's Market (`GuiPage::Market`, `/market`) keeps the real listings and says where game items are
-traded; a listing carries no Make an offer, since a trade moves game items and a real listing is not one (Message
-the seller stays). The page's place in Play became the Workshop's, and trading stands on Colony: section 11.
+traded; a listing carries no Make an offer (Message the seller stays). The page's place in Play became the
+Workshop's, and the game has no trading since 2026-12-24: section 11.
 
-## 11. The Workshop, and trading on Colony (rungs 1 and 2 built 2026-12-24)
+## 11. The Workshop (built 2026-12-24)
 
 The operator, 2026-12-24 (relayed by the Desktop pages session, verbatim), once every page was listed and two
 of them were named Market:
@@ -714,8 +714,9 @@ He gave two names and did not say what becomes of trading between players. What 
 - **The page is Workshop.** Every home has one already (the pod's Workshop and Printers rooms,
   `data/ship/home_pod.ron`), so the page is named for a place a player stands in. **The colony's laboratory** is
   its second part, for what no home can make.
-- **Trading moves whole to Colony**, beside what things cost there. He asked for it on 2026-12-20 ("That way we
-  can start testing trading between players"), so it is kept. One page is left with the name Market, Life's.
+- **The game has no market.** Trading stood on Colony for part of the same day, until the operator took money and
+  trading out of the game ("Let's keep anything involving money to the real world only.", [ship-stores.md](ship-stores.md)).
+  One page is left with the name Market, Life's.
 - **Crafting leaves Avatar for the Workshop**: one place to make things, not two. Avatar is you: how you are,
   what you wear and carry, your skills, your quests.
 
@@ -738,47 +739,9 @@ lists them (checked against the code 2026-12-24: `src/gui/pages/workshop.rs`).
 A bench's line says whether your home has it, whether it has power, how many things it makes, and what it is
 doing when it works by itself. What a machine keeps in stock is still set on Your home, where the home's loops are.
 
-**Trading on Colony (rung 1, built 2026-12-24).** A wide card, `trading` (`src/gui/pages/trading/card.rs`), in any
-colony, since people meet in all of them. It stands before the market's tables. In a wide window the trades are beside
-the sell orders, in a narrow one above them:
-
-- **How a trade works**: what two players need, then the steps; folded once you have a trade.
-- **Your trades** (`trading::draw_band`): the trades in progress, Trade with someone, and the history folded beneath.
-- **An open trade** (`trading::draw_open_trade`) in place of the sell orders until Back.
-- **Sell orders** (`trading/orders.rs`, over `/api/trade/*`): find the open orders for an item type, buy from one,
-  post your own, take it down, and what you bought and sold. The server keeps only the record of a sale: no item and
-  no money moves, and the words say so. The currencies an order can ask for are a data file both apps read,
-  `data/market/order_currencies.json`.
-
-Life's Market opens Colony at the card (`GuiState::go_colony_at`, drawn by `widgets::jump`, which Your home's own
-jumps use too). On the website the card is live, unlike the example around it: `web/pages/colony.html` holds it,
-`trading.js` fills it on the one signed-in socket it shares with Life's Market (`web/shared/market-session.js`), and
-`/colony#trading` opens the page there.
-
-What two people need to trade game items on united-humanity.us:
-
-1. The desktop app, both of them: items move only in the game (`trading.rs` `settle_completed`).
-   On the website a person asks, answers, watches and cancels, and uses the sell orders; an offer is chosen and
-   confirmed in the game.
-2. Both signed in to the same server (united-humanity.us, the app's default) and both online: the relay
-   refuses a request to someone it cannot reach (`handle_trade_request`), unless they hide that they are
-   online.
-3. A way through to each other: the one being asked gave the other their friendship pass (become
-   friends in Chat first), or set Trades to Anyone under Safety in Chat. Trades are set to Friends by
-   default, and a request from someone else is refused (`reach::admit`).
-4. Something in the backpack to give.
-
-Then: one presses Trade with someone on Colony and pastes the other's public key (their profile
-in Chat shows it) with a note; the other sees the request on their own Colony page and presses
-Accept; each opens the trade and adds what they give from their backpack; both press Confirm. When both
-have confirmed, the server marks the trade done and each game hands its side over. Each person has at
-most ten trades under way at once.
-
 **The rungs.**
 
-1. **Trading on Colony**: a wide card, `trading`, in `data/gui/colony.json`, holding what Play's Market held (how a
-   trade works, your trades, an open trade, sell orders), on the website too. Play's Market goes from both, with no
-   redirect (the names rule).
+1. **Play's Market goes** from both, with no redirect (the names rule). Built 2026-12-24.
 2. **The Workshop**, its first two parts, in the app and as an example on the website. Crafting leaves Avatar. The
    quests' steps and the guides that say where to craft are changed in the same landing or listed for the docs.
    Built 2026-12-24.

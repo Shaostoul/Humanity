@@ -2377,7 +2377,7 @@ impl FarmingSystem {
                             // season, fewer for a stressed or poorly set one, none
                             // from a crop that set no fruit, a share of 2 from a pick.
                             // Creative needs no seeds, so it stays clean. A fungus
-                            // gives none: its spawn is bought (2026-09-27,
+                            // gives none: its spawn is from the stores (2026-09-27,
                             // picking::harvest_returns_seed).
                             if !creative
                                 && taken.seeds > 0

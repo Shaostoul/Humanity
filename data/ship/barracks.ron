@@ -1,0 +1,23 @@
+// THE BARRACKS: where someone lives when every home is taken, and where people sleep in an emergency
+// (docs/design/home-grid.md section 11.7). Read by crates/humanity-ship/src/barracks.rs, for the app and the
+// server alike. If it is missing or breaks a rule below, the copy built into the game is used.
+//
+// How the numbers were worked out: docs/reference/research/2026-12-23-how-many-people/README.md.
+(
+    // How many barracks stand on the ship. NONE YET: only the plan is drawn. Bunks count from the day a
+    // barracks stands, so nobody is promised one that is not there. The plan is one under each full-size town centre, four on
+    // the ship: 576 bunks for good, and 2,704 more in an emergency.
+    standing: 0,
+
+    // Bunks in one barracks, for good: four studios of 36 people.
+    bunks: 144,
+
+    // How many more one barracks takes in an emergency: 176 on its own floors, by its toilets at one for 20
+    // people, and 500 in the hangar beside it.
+    emergency_more: 676,
+
+    // How many people the ship feeds for good beyond one to a home, as its crops stand today: 33,154 homes
+    // grow 3,170 kcal a day each, and a person's day is 2,600. The bunks standing may not pass it. That is room for
+    // 50 barracks on the two rings; past it, more beds have to be dug first.
+    fed_beyond_homes: 7268,
+)

@@ -206,7 +206,7 @@ pub fn draw_refusal(ui: &mut Ui, theme: &Theme, state: &GuiState, from: Surface)
 /// The next keep target of `item` up or down from `k` (None: no limit): by 1 under 10, 5 under 100,
 /// 50 above, in kilograms for a material; down from 1 is no limit, up from no limit is 1.
 pub fn keep_step(item: &str, k: Option<u32>, up: bool) -> Option<u32> {
-    let unit = humanity_core::amount::price_unit(item);
+    let unit = humanity_core::amount::whole_unit(item);
     let Some(have) = k else { return up.then_some(unit) };
     let v = have / unit;
     if !up && have <= unit {

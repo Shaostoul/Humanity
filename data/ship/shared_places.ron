@@ -45,8 +45,8 @@
 //   wide (`mall-arcade`, local x 30..38) running round the ring between two blocks and open at both ends,
 //   five trees down its middle (data/homes/gardens/mall_arcade.ron). On the square's side a cafe on the
 //   corner of Main Street, three shops and the food hall; on the other three shops, the provisions
-//   market, and the service yard behind them where goods come in. Each shop's trading post is where its
-//   goods change hands (data/machines/ship.ron).
+//   market, and the service yard behind them where goods come in. Each shop's hatch of the ship's stores is
+//   where its goods are handed out (data/machines/ship.ron).
 // GENERAL SERVICES (docs/design/game-setting-and-intro.md 5.5) is the town hall's fore end, its
 // rooms where they stood when it was a place of its own: its hall (`gs-hall`, local z 34..48), where
 // the corridor from the street comes in and the ship's PUBLIC RESPAWNER stands against the west wall
@@ -282,6 +282,8 @@
                         (type_id: "hall_panel", pos: (15.0, 3.2, 4.0), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "hall_panel", pos: (21.0, 3.2, 4.0), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "hall_panel", pos: (28.0, 3.2, 4.0), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
+                        // The red lamp under the mess hall's camera (data/machines/ship.ron).
+                        (type_id: "camera_lamp", pos: (12.0, 2.64, 0.33), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
                         // The garden rooms.
                         (type_id: "hall_panel", pos: (2.3, 3.2, 26.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "hall_panel", pos: (6.5, 3.2, 26.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
@@ -791,6 +793,42 @@
                             thickness: Some(0.4),
                             layers: [],
                         ),
+                        // The fountain's basin, 4.9 by 5.8 m between the town hall's two doors: a rim 0.45 m high
+                        // and 0.4 m wide to sit on, 2.5 m from the nozzle at (41.1, 32.1) (data/machines/ship.ron) and
+                        // 3.4 m to spinward, where the water comes down. The water stands 0.37 m over the floor
+                        // (`fountain` in data/machines/ship.ron: move the two together).
+                        (
+                            a: (38.65, 29.85),
+                            b: (43.55, 29.85),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.65, 35.25),
+                            b: (43.55, 35.25),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (38.85, 30.05),
+                            b: (38.85, 35.05),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
+                        (
+                            a: (43.35, 30.05),
+                            b: (43.35, 35.05),
+                            height: 0.45,
+                            material: 2,
+                            thickness: Some(0.4),
+                            layers: [],
+                        ),
                         // Its lamp posts, each lamp at its head (`lights`).
                         (
                             a: (37.95, 6.0),
@@ -950,6 +988,10 @@
                         // The quiet room.
                         (type_id: "hall_panel", pos: (28.0, 3.2, 51.5), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "hall_panel", pos: (32.0, 3.2, 51.5), dir: (0.0, -1.0, 0.0), on: true, color: Some((1.0, 0.85, 0.6)), lumens: None, range: None, path: [], subdivision: 0),
+                        // The red lamps of the square's two cameras (data/machines/ship.ron, THE SHIP'S CAMERAS): on
+                        // the mast where a person sees it, and on the post that films the fountain.
+                        (type_id: "camera_lamp", pos: (56.0, 2.2, 54.07), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
+                        (type_id: "camera_lamp", pos: (34.4, 1.75, 37.4), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
                         // The square's posts, a lamp on each.
                         (type_id: "post_lamp", pos: (38.0, 3.7, 6.0), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),
                         (type_id: "post_lamp", pos: (38.0, 3.7, 27.5), dir: (0.0, -1.0, 0.0), on: true, color: None, lumens: None, range: None, path: [], subdivision: 0),

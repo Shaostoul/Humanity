@@ -176,10 +176,10 @@ const CTL_UNFOLLOW = "[[hum:unfollow]]";
 const CTL_FRIEND_CERT = "[[hum:friend-cert]]";
 const MY_KYBER = "my-kyber";
 const kyberOf = (k) => "kyber-" + k.slice(0, 4);
-const DEFAULT_MAY = "invite,message,trade,voice_message";
-const WITH_CALL = "call,invite,message,trade,voice_message";
-const NO_TRADE = "invite,message,voice_message";
-const NO_TICKS = { message: false, call: false, trade: false };
+const DEFAULT_MAY = "give,invite,message,voice_message";
+const WITH_CALL = "call,give,invite,message,voice_message";
+const NO_GIVE = "invite,message,voice_message";
+const NO_TICKS = { message: false, call: false, give: false };
 
 // Wait until the page is idle, and let WebCrypto finish its calls in no particular order.
 //
@@ -309,6 +309,7 @@ async function loadDevice(opts = {}) {
   run("shared/events.js");
   run("shared/friend-pass.js");
   run("shared/reach.js");
+  run("shared/blake3.js");
   run("shared/block.js");
   run("shared/key-card.js");
   run("shared/strict-json.js");
@@ -335,6 +336,9 @@ async function loadDevice(opts = {}) {
   ctx.appendMessage = (el) => { appended.push(el); };
   const key = await globalThis.crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
   ctx.getDmStoreKey = async () => key;
+  // One recovery phrase for every device of a test, as they are all mine.
+  ctx.identitySeed = async () => new Uint8Array(32);
+  ctx.pqBlockListKey = async () => LIST_KEY;
   ctx.pqAudience = () => AUD;
   ctx.pqSignMessage = async (_secret, bytes) => new Uint8Array(bytes);
   ctx.pqVerifyMessage = async (_pk, bytes, sig) => Buffer.from(bytes).equals(Buffer.from(sig));
@@ -408,6 +412,11 @@ let nextId = 500;
 /** Hand my other device what reached my mailbox, live (`dm_new`), in order, numbered as my mailbox
  *  numbers them for a page that has read it: the very next number after its read position (BUG-466:
  *  a number past the next one means rows were skipped on the way, and the page fetches again). */
+/** The sealed block lists `dev` gave the server, which holds none (block-web.test.js has the rest). */
+const lists = (dev) => dev.sock.sent.filter((m) => m.type === "block_list_put");
+const noList = { type: "block_list", data: null, version: 0 };
+const LIST_KEY = globalThis.crypto.subtle.importKey("raw", new Uint8Array(32).fill(5), { name: "AES-GCM" }, false, ["encrypt", "decrypt"]);
+
 async function live(dev, list) {
   for (const p of list) {
     await dev.handle({ type: "dm_new", id: dev.store.highWater + 1, content: p.content || p });
@@ -479,13 +488,16 @@ async function reconnect(dev, mailbox = []) {
 }
 
 // ── 0. The note ─────────────────────────────────────────────────────────
+/** Passes on record, without their dates (block-web.test.js looks at those). */
+const undated = (passes) => passes.map(({ serial, may }) => ({ serial, may }));
+
 
 test("10n: the note's bytes and its reading, against the spec's test vector", () => {
   assert.equal(fp.CTL_CHOICE, "[[hum:choice:v1]]");
-  const vector = "[[hum:choice:v1]]ab12/invite,message,trade,voice_message";
-  assert.equal(fp.choiceNoteText("ab12", "invite,message,trade,voice_message"), vector, "the spec's vector, byte for byte");
-  assert.equal(fp.choiceNoteText("ab12", ["voice_message", "trade", "message", "invite"]), vector, "from the words in any order");
-  assert.deepEqual(fp.choiceNoteParse(vector), { key: "ab12", may: "invite,message,trade,voice_message" }, "and read back");
+  const vector = "[[hum:choice:v1]]ab12/give,invite,message,voice_message";
+  assert.equal(fp.choiceNoteText("ab12", "give,invite,message,voice_message"), vector, "the spec's vector, byte for byte");
+  assert.equal(fp.choiceNoteText("ab12", ["voice_message", "give", "message", "invite"]), vector, "from the words in any order");
+  assert.deepEqual(fp.choiceNoteParse(vector), { key: "ab12", may: "give,invite,message,voice_message" }, "and read back");
   assert.equal(fp.choiceNoteText("ab12", ["invite"]), "[[hum:choice:v1]]ab12/invite", "invite alone when nothing is ticked");
   for (const bad of [
     "[[hum:choice:v1]]ab12/",
@@ -504,15 +516,15 @@ test("10n: the note's bytes and its reading, against the spec's test vector", ()
   assert.equal(fp.choiceNoteText("ab12", ["teleport"]), null, "a word outside the pass's five, no note");
   // Only a note from me, to me, about someone else counts.
   const inner = (from, to, text) => ({ from, to, text });
-  assert.deepEqual(fp.choiceNoteFromSelf(inner(ME, ME, fp.choiceNoteText(ANN, NO_TRADE)), ME), { key: ANN, may: NO_TRADE });
-  assert.equal(fp.choiceNoteFromSelf(inner(ANN, ME, fp.choiceNoteText(BEN, NO_TRADE)), ME), null, "from anyone else");
-  assert.equal(fp.choiceNoteFromSelf(inner(ME, ANN, fp.choiceNoteText(BEN, NO_TRADE)), ME), null, "to anyone else");
-  assert.equal(fp.choiceNoteFromSelf(inner(ME, ME, fp.choiceNoteText(ME, NO_TRADE)), ME), null, "about myself");
+  assert.deepEqual(fp.choiceNoteFromSelf(inner(ME, ME, fp.choiceNoteText(ANN, NO_GIVE)), ME), { key: ANN, may: NO_GIVE });
+  assert.equal(fp.choiceNoteFromSelf(inner(ANN, ME, fp.choiceNoteText(BEN, NO_GIVE)), ME), null, "from anyone else");
+  assert.equal(fp.choiceNoteFromSelf(inner(ME, ANN, fp.choiceNoteText(BEN, NO_GIVE)), ME), null, "to anyone else");
+  assert.equal(fp.choiceNoteFromSelf(inner(ME, ME, fp.choiceNoteText(ME, NO_GIVE)), ME), null, "about myself");
   // Which choice wins.
   assert.equal(fp.choiceWins("invite", 2, { may: WITH_CALL, at: 1 }), true, "the newer");
   assert.equal(fp.choiceWins(WITH_CALL, 1, { may: "invite", at: 2 }), false, "not the older");
-  assert.equal(fp.choiceWins(NO_TRADE, 5, { may: WITH_CALL, at: 5 }), true, "at an equal time, the larger text");
-  assert.equal(fp.choiceWins(WITH_CALL, 5, { may: NO_TRADE, at: 5 }), false);
+  assert.equal(fp.choiceWins(NO_GIVE, 5, { may: WITH_CALL, at: 5 }), true, "at an equal time, the larger text");
+  assert.equal(fp.choiceWins(WITH_CALL, 5, { may: NO_GIVE, at: 5 }), false);
   assert.equal(fp.choiceWins("invite", 5, { may: "", at: 5 }), true, "a cleared choice is the smallest");
   // The desktop app's marker, once its half has landed (built from the same spec in parallel).
   const rust = fs.readFileSync(path.join(ROOT, "src", "net", "dm_pq.rs"), "utf8");
@@ -566,14 +578,14 @@ test("10n N2: a note from my other device is applied once; the newest wins, at a
 
   const n1 = choiceNote(ANN, WITH_CALL, 2000);
   await live(b, [n1]);
-  assert.deepEqual(ticks(), { message: true, call: true, trade: true }, "a note from my other device becomes my choice");
+  assert.deepEqual(ticks(), { message: true, call: true, give: true }, "a note from my other device becomes my choice");
   await live(b, [choiceNote(ANN, "invite", 1000)]);
-  assert.deepEqual(ticks(), { message: true, call: true, trade: true }, "an older one changes nothing");
-  await live(b, [choiceNote(ANN, NO_TRADE, 2000)]);
-  assert.deepEqual(ticks(), { message: true, call: false, trade: false }, "at an equal time the larger may text wins");
+  assert.deepEqual(ticks(), { message: true, call: true, give: true }, "an older one changes nothing");
+  await live(b, [choiceNote(ANN, NO_GIVE, 2000)]);
+  assert.deepEqual(ticks(), { message: true, call: false, give: false }, "at an equal time the larger may text wins");
   await live(b, [choiceNote(ANN, WITH_CALL, 2000)]);
-  assert.deepEqual(ticks(), { message: true, call: false, trade: false }, "whichever order the two arrive in");
-  assert.equal(b.store.choiceMay(ANN), NO_TRADE);
+  assert.deepEqual(ticks(), { message: true, call: false, give: false }, "whichever order the two arrive in");
+  assert.equal(b.store.choiceMay(ANN), NO_GIVE);
 
   // Applied once: a note delivered again does not clear a mark set since (N6 clears it the first time).
   b.store.recordPassSent(BEN, "33".repeat(16), DEFAULT_MAY);
@@ -617,10 +629,10 @@ test("10n N3: an Unfollow made offline waits, both copies, and goes on the next 
   assert.deepEqual(a.sock.sent, [], "nothing is sent while offline");
   assert.equal(a.store.following.has(ANN), false, "the unfollow takes effect here at once");
   assert.equal(a.store.choiceOf(ANN), null, "and my choice for her is cleared");
-  assert.deepEqual(a.store.unfollowsPending.map((u) => u.peer), [ANN], "the Unfollow waits");
-  const madeAt = a.store.unfollowsPending[0].at;
+  assert.deepEqual(a.store.followsPending.map((u) => u.peer), [ANN], "the Unfollow waits");
+  const madeAt = a.store.followsPending[0].at;
   assert.ok(await a.store.init(ME, "localhost"));
-  assert.deepEqual(a.store.unfollowsPending.map((u) => u.peer), [ANN], "across a reload");
+  assert.deepEqual(a.store.followsPending.map((u) => u.peer), [ANN], "across a reload");
 
   // On the next connection both copies go, before the withdrawal.
   await reconnect(a);
@@ -631,7 +643,7 @@ test("10n N3: an Unfollow made offline waits, both copies, and goes on the next 
   assert.equal(opened(toMine).inner.ts, madeAt, "signed with when it was made");
   const revoke = a.sock.sent.find((m) => m.type === "cert_revoke" && m.serial === P);
   assert.ok(revoke && at(a, toMine) < at(a, revoke), "before the withdrawal of the pass she held");
-  assert.deepEqual(a.store.unfollowsPending, [], "and it waits no more");
+  assert.deepEqual(a.store.followsPending, [], "and it waits no more");
 
   // Device B hears it from my mailbox: it unfollows her too, withdraws, and clears the choice.
   await live(b, [toMine]);
@@ -641,12 +653,13 @@ test("10n N3: an Unfollow made offline waits, both copies, and goes on the next 
 
   // Block clears the choice as well, on both devices, and a note about her after it is ignored.
   for (const d of [a, b]) { befriend(d, BEN); chose(d, BEN, WITH_CALL, 5); }
+  await a.handle(noList);
   a.sock.sent.length = 0;
   await a.fn("blockKey")(BEN);
   await settle();
   assert.equal(a.store.choiceOf(BEN), null, "Block clears it here");
-  await live(b, toMe(a));
-  assert.ok(b.store.isBlocked(BEN), "my other device blocks him from its note");
+  await b.handle({ type: "block_list", data: lists(a)[0].data, version: 1 });
+  assert.ok(b.store.isBlocked(BEN), "my other device blocks him from the list");
   assert.equal(b.store.choiceOf(BEN), null, "and clears my choice for him");
 });
 
@@ -704,7 +717,7 @@ test("10n N4: a choice taking something away withdraws every pass beyond it at o
   assert.ok(!revokes(b).includes(passOf(toBen).serial), "and keeps the old one meanwhile");
   await answer(b, withCall);
   assert.ok(revokes(b).includes(passOf(toBen).serial), "which goes once the new one is taken");
-  assert.deepEqual(b.store.certsSent[BEN], [{ serial: passOf(withCall).serial, may: WITH_CALL }], "and the new one is the record");
+  assert.deepEqual(undated(b.store.certsSent[BEN]), [{ serial: passOf(withCall).serial, may: WITH_CALL }], "and the new one is the record");
 });
 
 // ── N6 ─────────────────────────────────────────────────────────────────
@@ -720,12 +733,12 @@ test("10n N6: a choice note clears the mark; a marked friend's ticks are empty; 
   const row = (k) => b.fn("safetyModel")().chosen.find((c) => c.key === k);
   assert.deepEqual(row(BEN).ticks, NO_TICKS, "a marked friend's ticks are drawn empty");
   assert.equal(row(BEN).updating, true, "and he is drawn as updating his pass");
-  await live(b, [choiceNote(BEN, NO_TRADE, 7000)]);
+  await live(b, [choiceNote(BEN, NO_GIVE, 7000)]);
   assert.equal(b.store.passChangedOnOtherDevice(BEN), false, "my other device's choice note clears the mark");
-  assert.deepEqual(b.fn("friendTicks")(BEN), { message: true, call: false, trade: false }, "and his ticks are that choice");
+  assert.deepEqual(b.fn("friendTicks")(BEN), { message: true, call: false, give: false }, "and his ticks are that choice");
   await memberList(b);
   const [toBen] = passesTo(b, BEN);
-  assert.ok(toBen && passOf(toBen).may === NO_TRADE, "and the sweep may give him a pass carrying it");
+  assert.ok(toBen && passOf(toBen).may === NO_GIVE, "and the sweep may give him a pass carrying it");
 
   // Cy: followed but not following me back, with a choice, and marked: not listed.
   b.store.setFollowing(CY, true);
@@ -745,12 +758,12 @@ test("10n N7: on connect nothing is swept until the mailbox was read, so my note
   const a = await loadDevice();
   const b = await loadDevice();
   for (const d of [a, b]) befriend(d, BEN);
-  // Device A gives Ben a pass without Trade and says so; device B, offline, has heard nothing.
+  // Device A gives Ben a pass without Give and says so; device B, offline, has heard nothing.
   b.sock.readyState = 3;
   a.sock.sent.length = 0;
   await memberList(a);
   await answer(a, passesTo(a, BEN)[0]);
-  assert.equal(await a.fn("setFriendTick")(BEN, "trade", false), true);
+  assert.equal(await a.fn("setFriendTick")(BEN, "give", false), true);
   await settle();
   await answer(a, passesTo(a, BEN)[1]);
   const mailbox = toMe(a);
@@ -760,7 +773,7 @@ test("10n N7: on connect nothing is swept until the mailbox was read, so my note
   const early = await reconnect(b, mailbox);
   assert.deepEqual(early, [], "nothing is sent before the mailbox was read: no note, no withdrawal, no pass");
   assert.deepEqual(passesTo(b, BEN), [], "and after it nothing is owed: B heard the choice and the pass carrying it");
-  assert.deepEqual(b.fn("friendTicks")(BEN), { message: true, call: false, trade: false }, "B's ticks are A's choice");
+  assert.deepEqual(b.fn("friendTicks")(BEN), { message: true, call: false, give: false }, "B's ticks are A's choice");
 });
 
 // ── N9 ─────────────────────────────────────────────────────────────────
@@ -879,7 +892,7 @@ test("10n sequence: an older echo read after a newer one", async () => {
   // B reads them newest first: the newer note, the older note, the newer echo, the older echo.
   await live(b, [n2, n1, echo(q2), echo(q1)]);
   assert.equal(b.store.choiceMay(ANN), DEFAULT_MAY, "the older note does not bring Call back");
-  assert.deepEqual(b.fn("friendTicks")(ANN), { message: true, call: false, trade: true }, "B's ticks are the newest choice");
+  assert.deepEqual(b.fn("friendTicks")(ANN), { message: true, call: false, give: true }, "B's ticks are the newest choice");
   assert.ok((b.store.certsSent[ANN] || []).some((p) => p.serial === passOf(q2).serial), "the newer pass stands");
   assert.ok(!(b.store.certsSent[ANN] || []).some((p) => p.serial === passOf(q1).serial), "the older echo, allowing calls, never stands");
   assert.ok(revokes(b).includes(passOf(q1).serial), "and is withdrawn at once");
@@ -904,14 +917,14 @@ test("10n sequence: a tick on a marked friend gives exactly what is ticked, and 
   assert.equal(await b.fn("setFriendTick")(BEN, "message", true), true, "a tick on him is taken");
   await settle();
   assert.equal(b.store.passChangedOnOtherDevice(BEN), false, "and clears the mark");
-  assert.equal(b.store.choiceMay(BEN), NO_TRADE, "the choice is exactly what is ticked: Message, not the defaults' Trade");
+  assert.equal(b.store.choiceMay(BEN), NO_GIVE, "the choice is exactly what is ticked: Message, not the defaults' Give");
   const [toBen] = passesTo(b, BEN);
-  assert.ok(toBen && passOf(toBen).may === NO_TRADE, "the pass carries it");
+  assert.ok(toBen && passOf(toBen).may === NO_GIVE, "the pass carries it");
   // A hears it from B's note, and its own passes follow.
   a.sock.sent.length = 0;
   await live(a, notesOf(b));
-  assert.equal(a.store.choiceMay(BEN), NO_TRADE, "my other device takes the same choice");
-  assert.ok(revokes(a).includes(P), "and withdraws its pass allowing trade");
+  assert.equal(a.store.choiceMay(BEN), NO_GIVE, "my other device takes the same choice");
+  assert.ok(revokes(a).includes(P), "and withdraws its pass allowing give");
 });
 
 // ── 10o: the parity review of 10n ────────────────────────────────────────
@@ -926,7 +939,7 @@ test("10o O1: a device counts only its own mailbox pages; another device's last 
   const mailbox = [
     row(selfEnvelope(ANN, "one", undefined, 1001)),
     row(selfEnvelope(ANN, "two", undefined, 1002)),
-    row(choiceNote(BEN, NO_TRADE, 1003)),
+    row(choiceNote(BEN, NO_GIVE, 1003)),
   ];
   const hw = b.store.highWater;
   // Both pages of mine connect; each asks for the mailbox with its own ref.
@@ -975,12 +988,12 @@ test("10o O1: a device counts only its own mailbox pages; another device's last 
 
   // My own last page.
   await serveFetch(b, mailbox, 2);
-  assert.equal(b.store.choiceMay(BEN), NO_TRADE, "the row past the page boundary is read: my choice for Ben");
+  assert.equal(b.store.choiceMay(BEN), NO_GIVE, "the row past the page boundary is read: my choice for Ben");
   assert.equal(b.store.conversation(CY).length, 1, "the live DM fetched again is kept once");
   assert.equal(b.store.highWater, liveRow.id, "my read position is the last row now");
   assert.equal(unread(), false, "my own last page: the mailbox is read");
   const [toBen] = passesTo(b, BEN);
-  assert.ok(toBen && passOf(toBen).may === NO_TRADE, "only now the sweep runs, and gives Ben a pass carrying my choice");
+  assert.ok(toBen && passOf(toBen).may === NO_GIVE, "only now the sweep runs, and gives Ben a pass carrying my choice");
 });
 
 test("10o O1: a live DM during a fetch of more than one page makes it skip no row", async () => {
@@ -990,7 +1003,7 @@ test("10o O1: a live DM during a fetch of more than one page makes it skip no ro
   const mailbox = [
     row(selfEnvelope(ANN, "one", undefined, 2001)),
     row(selfEnvelope(ANN, "two", undefined, 2002)),
-    row(choiceNote(BEN, NO_TRADE, 2003)),
+    row(choiceNote(BEN, NO_GIVE, 2003)),
   ];
   await reconnectStart(b);
   // A live DM arrives after my fetch went and before its first page; its row lies past the
@@ -1001,7 +1014,7 @@ test("10o O1: a live DM during a fetch of more than one page makes it skip no ro
   await settle();
   await serveFetch(b, mailbox, 2);
   if (b.fn("dmMailboxUnread")) await serveFetch(b, mailbox, 2);
-  assert.equal(b.store.choiceMay(BEN), NO_TRADE, "the choice note before the live DM is read, not skipped");
+  assert.equal(b.store.choiceMay(BEN), NO_GIVE, "the choice note before the live DM is read, not skipped");
   assert.equal(b.store.conversation(ANN).length, 2);
   assert.equal(b.store.conversation(CY).length, 1);
 });
@@ -1149,20 +1162,67 @@ test("10o O2: a pass sent and never answered makes no one owed an ordinary pass"
   assert.equal(passesTo(a, BEN).length, 1, "while a mutual follow is given one");
 });
 
+test("a follow made offline waits, both copies, and goes on the next connection; an Unfollow after it replaces it", async () => {
+  const a = await loadDevice();
+  const b = await loadDevice();
+  a.store.setFollower(ANN, true);
+  a.fn("syncSocialFromStore")();
+  a.sock.readyState = 3;
+  a.sock.sent.length = 0;
+  for (const k of [ANN, BEN, CY]) await a.fn("setFollowLocal")(k, true);
+  await a.fn("setFollowLocal")(CY, false);
+  await settle();
+  assert.deepEqual(a.sock.sent, [], "nothing is sent while offline");
+  assert.deepEqual(a.store.followsPending.map((u) => [u.peer, u.on]), [[ANN, true], [BEN, true], [CY, false]], "each waits, the last word for each");
+  const madeAt = a.store.followsPending[0].at;
+  assert.equal(madeAt, a.store.befriendedAt[ANN], "dated as the follow is");
+  assert.ok(await a.store.init(ME, "localhost"));
+  assert.equal(a.store.followsPending.length, 3, "across a reload");
+
+  await reconnect(a);
+  for (const k of [ANN, BEN]) {
+    const theirs = puts(a).filter((m) => m.to === k && textOf(m) === CTL_FOLLOW);
+    const mine = toMe(a).filter((m) => textOf(m) === CTL_FOLLOW && opened(m).inner.to === k);
+    assert.deepEqual([theirs.length, mine.length], [1, 1], "the follow goes to them once, and to my own mailbox for my other devices");
+  }
+  const follow = puts(a).find((m) => m.to === ANN && textOf(m) === CTL_FOLLOW);
+  assert.equal(opened(toMe(a).find((m) => textOf(m) === CTL_FOLLOW)).inner.ts, madeAt, "signed with when it was made");
+  const [pass] = passesTo(a, ANN);
+  assert.ok(pass && at(a, follow) < at(a, pass), "Ann, who follows me, hears of the follow before she is given my pass");
+  assert.deepEqual(puts(a).filter((m) => m.to === CY).map(textOf), [CTL_UNFOLLOW], "Cy hears the last word alone");
+  assert.deepEqual(a.store.followsPending, [], "and nothing waits any more");
+  await live(b, toMe(a).filter((m) => textOf(m) === CTL_FOLLOW));
+  assert.ok(b.store.following.has(ANN) && b.store.following.has(BEN), "my other device follows them too");
+});
+
+test("a follow or an Unfollow still waiting is not undone by an older one of mine read in the mailbox", async () => {
+  const a = await loadDevice();
+  befriend(a, ANN);
+  a.sock.readyState = 3;
+  await a.fn("setFollowLocal")(ANN, false);
+  await a.fn("setFollowLocal")(BEN, true);
+  await settle();
+  const before = Date.now() - 60000;
+  await reconnect(a, [selfEnvelope(ANN, CTL_FOLLOW, undefined, before), selfEnvelope(BEN, CTL_UNFOLLOW, undefined, before)]);
+  assert.equal(a.store.following.has(ANN), false, "the older follow of Ann changes nothing");
+  assert.ok(a.store.following.has(BEN), "nor the older Unfollow of Ben");
+  assert.deepEqual([ANN, BEN].map((k) => puts(a).filter((m) => m.to === k).map(textOf)), [[CTL_UNFOLLOW], [CTL_FOLLOW]], "and each hears what I said last");
+});
+
 test("10o O3: the echo of my own follow clears a waiting Unfollow, and it is never sent", async () => {
   const a = await loadDevice();
   befriend(a, ANN);
   a.sock.readyState = 3;
   await a.fn("setFollowLocal")(ANN, false);
   await settle();
-  assert.deepEqual(a.store.unfollowsPending.map((u) => u.peer), [ANN], "set up: the Unfollow made offline waits");
+  assert.deepEqual(a.store.followsPending.map((u) => u.peer), [ANN], "set up: the Unfollow made offline waits");
   // My other device followed her again; the echo of that follow is in my mailbox.
   await reconnectStart(a);
   const echo = selfEnvelope(ANN, CTL_FOLLOW, undefined, Date.now() + 1000);
   await a.handle({ type: "dm_batch", ref: lastFetch(a).ref, messages: [{ id: ++nextId, content: echo }], done: false });
   await settle();
   assert.ok(a.store.following.has(ANN), "I follow her again, from my other device");
-  assert.deepEqual(a.store.unfollowsPending, [], "the echo of my own follow clears the waiting Unfollow");
+  assert.deepEqual(a.store.followsPending, [], "the echo of my own follow clears the waiting Unfollow");
   await serveFetch(a, []);
   assert.deepEqual(puts(a).filter((m) => textOf(m) === CTL_UNFOLLOW), [], "and no Unfollow is sent, to her or to my mailbox");
   assert.ok(a.store.following.has(ANN), "I still follow her");
@@ -1174,7 +1234,7 @@ test("10o O3: a waiting Unfollow of someone I follow again by the time it would 
   a.sock.readyState = 3;
   await a.fn("setFollowLocal")(ANN, false);
   await settle();
-  assert.deepEqual(a.store.unfollowsPending.map((u) => u.peer), [ANN], "set up: the Unfollow waits");
+  assert.deepEqual(a.store.followsPending.map((u) => u.peer), [ANN], "set up: the Unfollow waits");
   // My other device sent her a contact request meanwhile: its echo makes me follow her again
   // (and does not itself clear the Unfollow; the check when it would go does).
   const pass = passJson(ANN, "c1".repeat(16), DEFAULT_MAY);
@@ -1182,7 +1242,7 @@ test("10o O3: a waiting Unfollow of someone I follow again by the time it would 
   await reconnect(a, [request]);
   assert.ok(a.store.following.has(ANN), "set up: I follow her again");
   assert.deepEqual(puts(a).filter((m) => textOf(m) === CTL_UNFOLLOW), [], "the waiting Unfollow is not sent");
-  assert.deepEqual(a.store.unfollowsPending, [], "it is dropped");
+  assert.deepEqual(a.store.followsPending, [], "it is dropped");
 });
 
 test("10o O3, O4: Block drops a waiting Unfollow and a waiting choice note; nothing about them goes", async () => {
@@ -1193,19 +1253,20 @@ test("10o O3, O4: Block drops a waiting Unfollow and a waiting choice note; noth
   await a.fn("setFollowLocal")(ANN, false);
   assert.equal(await a.fn("setFriendTick")(BEN, "call", false), true);
   await settle();
-  assert.deepEqual(a.store.unfollowsPending.map((u) => u.peer), [ANN], "set up: an Unfollow of Ann waits");
+  assert.deepEqual(a.store.followsPending.map((u) => u.peer), [ANN], "set up: an Unfollow of Ann waits");
   assert.deepEqual(a.store.choiceNotesPending.map((n) => n.peer), [BEN], "set up: a choice note about Ben waits");
   await a.fn("blockKey")(ANN);
   await a.fn("blockKey")(BEN);
   await settle();
-  assert.deepEqual(a.store.unfollowsPending, [], "O3: Block clears the waiting Unfollow");
+  assert.deepEqual(a.store.followsPending, [], "O3: Block clears the waiting Unfollow");
   assert.deepEqual(a.store.choiceNotesPending, [], "O4: Block drops the waiting choice note");
   assert.equal(a.store.passChoice[BEN].may, "", "O6: the cleared choice is kept as the empty may, the smallest");
   await reconnect(a);
   assert.deepEqual(puts(a).filter((m) => m.to === ANN || m.to === BEN), [], "nothing is ever sent to them");
   assert.deepEqual(toMe(a).filter((m) => textOf(m) === CTL_UNFOLLOW), [], "no Unfollow goes to my mailbox");
   assert.deepEqual(notesOf(a), [], "nor any choice note");
-  for (const k of [ANN, BEN]) assert.ok(toMe(a).some((m) => textOf(m) === "[[hum:block:v1]]" + k), "the block notes go, and say it");
+  await a.handle(noList);
+  assert.equal(lists(a).length, 1, "my other devices learn of the blocks from the list");
 });
 
 // O5 (the web's rule, kept): every path that sends withdrawals sends a waiting choice note first.
@@ -1246,13 +1307,13 @@ test("10o O7: a choice note about someone I blocked is not recorded as seen; aft
   befriend(b, CY);
   await b.fn("blockKey")(CY);
   await settle();
-  const note = choiceNote(CY, NO_TRADE, Date.now() + 1000);
+  const note = choiceNote(CY, NO_GIVE, Date.now() + 1000);
   await live(b, [note]);
   assert.equal(b.store.choiceOf(CY), null, "set up: ignored while Cy is blocked");
   await b.fn("unblockKey")(CY);
   await settle();
   await live(b, [note]);
-  assert.equal(b.store.choiceMay(CY), NO_TRADE, "the same note delivered again after Unblock applies");
+  assert.equal(b.store.choiceMay(CY), NO_GIVE, "the same note delivered again after Unblock applies");
 });
 
 test("10o O7: the echo of my own contact request does not bring the follow back while its pass is being withdrawn", async () => {
@@ -1321,6 +1382,31 @@ test("the store: a change saved while it loads saves none of the half-loaded sta
   assert.ok(a.store.following.has(ANN), "and I still follow Ann");
 });
 
+// Seen red 2026-12-25 on the website as at 7be05402b and c8d1d8fe5: "it waits to be sent, and does not read as sent", 'sent' !==
+// 'waiting' (BUG-750).
+test("the store: a message written while it loads is still sent", async () => {
+  const a = await loadDevice({ outbox: true });
+  befriend(a, ANN);
+  await settle();
+  const ts = Date.now(), built = await a.fn("pqBuildDmPuts")("written just after a reconnect", ANN, ts);
+  assert.ok(built, "set up: it is sealed");
+  // The store loads again, as on every connection; while its record is being read, I press Send.
+  let kept;
+  a.ctx.indexedDB.onGet = (store) => {
+    if (store !== "meta") return;
+    a.ctx.indexedDB.onGet = null;
+    kept = a.ctx.hosOutbox.keepDm(ANN, built);
+  };
+  assert.ok(await a.store.init(ME, "localhost"), "the store loads again");
+  assert.ok(await kept, "the message was kept");
+  await settle();
+  assert.equal(a.ctx.hosOutbox.state(ANN, ts), "waiting", "it waits to be sent, and does not read as sent");
+  a.sock.sent.length = 0;
+  a.sock._identityAccepted = true;
+  a.ctx.hosOutbox.flush();
+  assert.equal(a.sock.sent.filter((m) => m.type === "dm_put" && m.ref).length, 1, "and it goes to Ann");
+});
+
 // Seen red, 2026-11-01 (the store's saves, BUG-528, made under the number BUG-222, which another bug took). Against web/ as at 3edb4d00e (`git archive
 // 3edb4d00e web`, through HOS_WEB_DIR), on every run: "the last change is what was saved, not the
 // save whose encryption finished last", "with the change whose save was still going", "Ben is
@@ -1354,7 +1440,7 @@ test("the store: a change saved while it loads saves none of the half-loaded sta
 // the read position during a fetch: "but does not move my read position"; that and paging from
 // the read position again: the skip test, "the choice note before the live DM is read, not
 // skipped"; sendQueuedSelfNotes without its check: "the waiting Unfollow is not sent";
-// blockLocally without dropQueuedUnfollow (the check kept): "O3: Block clears the waiting
+// blockLocally without dropQueuedFollow (the check kept): "O3: Block clears the waiting
 // Unfollow"; the follow echo without it: "the echo of my own follow clears the waiting Unfollow".
 
 // Red first, 2026-10-10. Against web/ as at 91ac73d78 (before 10n) through HOS_WEB_DIR every test

@@ -1,0 +1,76 @@
+// A SHIP'S SPEC SHEET (docs/design/spec-sheets.md, 2026-12-24): its rows, in order, for the mothership and any other
+// ship of turning rings. The mothership's opens from the Colony page. Edit it in any text editor and save: the running
+// app reads it again.
+//
+// NO NUMBER IS WRITTEN HERE. Each row says where its number comes from, and the game works it out from the ship's own
+// files each time: change the order (data/ship/orders/steel_ship.ron) and the sheet says the new ship.
+//
+//   about    what such a ship is, in a line or two: a key of data/i18n/en.json, as every word here is.
+//   groups   a heading and its rows, down the sheet in this order.
+//     label  what the number is.
+//     hint   what it means, shown when the row is pointed at.
+//     from   where it comes from, the steps parted by dots:
+//              figures   what the ship generator worked out (crates/humanity-ship/src/ship_gen/sizing.rs, `Figures`)
+//              sums      the few sums made from those (crates/humanity-systems/src/ship_sheet.rs)
+//              grid      the ring's plots, streets and blocks (sizing.rs, `RingGrid`)
+//              order     the ship's order, as its file says it
+//              rules     data/ship/gen_rules.ron
+//     by     a second number beside the first ("34 x 55 m"). Left out for one number.
+//     unit   how it is said: Count, Metres, Kilometres, SquareMetres, Tonnes, Seconds, Speed (metres a second), Gravity
+//            (g), Percent (of one), Watts, Megapascals, Months, or Name (the value is a word, not a number).
+//     more   true puts the row under "More numbers". Left out, it is always shown.
+//
+// A row about a part this ship doesn't have (a mast, on a ship without one) leaves itself out. A row whose `from` names
+// nothing the game knows is named at the foot of the sheet, and a test fails.
+(
+    about: "sheets.ship.about",
+    groups: [
+        (title: "sheets.ship.whole", rows: [
+            (label: "sheets.ship.length", hint: "sheets.ship.length_hint", from: "figures.ship_length_m", unit: Kilometres),
+            (label: "sheets.ship.across", hint: "sheets.ship.across_hint", from: "figures.width_m", unit: Kilometres),
+            (label: "sheets.ship.homes", hint: "sheets.ship.homes_hint", from: "figures.homes", unit: Count),
+            (label: "sheets.ship.homes_open", hint: "sheets.ship.homes_open_hint", from: "sums.homes_open", unit: Count),
+            (label: "sheets.ship.weight", hint: "sheets.ship.weight_hint", from: "sums.weight_t", unit: Tonnes),
+            (label: "sheets.ship.built_of", hint: "sheets.ship.built_of_hint", from: "sums.hull_material", unit: Name),
+            (label: "sheets.ship.power", hint: "sheets.ship.power_hint", from: "sums.power_w", unit: Watts),
+        ]),
+        (title: "sheets.ship.ring", rows: [
+            (label: "sheets.ship.rings", hint: "sheets.ship.rings_hint", from: "figures.rings", unit: Count),
+            (label: "sheets.ship.ring_floor", hint: "sheets.ship.ring_floor_hint", from: "sums.floor_across_m", unit: Metres),
+            (label: "sheets.ship.ring_hull", hint: "sheets.ship.ring_hull_hint", from: "sums.hull_across_m", unit: Metres),
+            (label: "sheets.ship.ring_long", hint: "sheets.ship.ring_long_hint", from: "figures.length_m", unit: Metres),
+            (label: "sheets.ship.turn", hint: "sheets.ship.turn_hint", from: "figures.turn_s", unit: Seconds),
+            (label: "sheets.ship.gravity", hint: "sheets.ship.gravity_hint", from: "order.gravity_g", unit: Gravity),
+            (label: "sheets.ship.floor_speed", hint: "sheets.ship.floor_speed_hint", from: "sums.floor_speed_m_s", unit: Speed),
+            (label: "sheets.ship.walking", hint: "sheets.ship.walking_hint", from: "sums.walking_share", unit: Percent),
+            (label: "sheets.ship.wall", hint: "sheets.ship.wall_hint", from: "figures.hull.wall_m", unit: Metres),
+            (label: "sheets.ship.ring_homes", hint: "sheets.ship.ring_homes_hint", from: "figures.homes_per_ring", unit: Count),
+            (label: "sheets.ship.plot", hint: "sheets.ship.plot_hint", from: "rules.grid.cell_along_m", by: "rules.grid.cell_around_m", unit: Metres),
+            (label: "sheets.ship.reactors", hint: "sheets.ship.reactors_hint", from: "sums.reactors_a_ring", unit: Count),
+            (label: "sheets.ship.blocks", hint: "sheets.ship.blocks_hint", from: "grid.blocks", unit: Count, more: true),
+            (label: "sheets.ship.streets", hint: "sheets.ship.streets_hint", from: "grid.pairs", unit: Count, more: true),
+            (label: "sheets.ship.floor_area", hint: "sheets.ship.floor_area_hint", from: "figures.floor_m2_per_person", unit: SquareMetres, more: true),
+            (label: "sheets.ship.reactor", hint: "sheets.ship.reactor_hint", from: "sums.reactor_w", unit: Watts, more: true),
+            (label: "sheets.ship.between", hint: "sheets.ship.between_hint", from: "sums.between_rings_m", unit: Metres, more: true),
+            (label: "sheets.ship.pull", hint: "sheets.ship.pull_hint", from: "figures.hull.own_mpa", unit: Megapascals, more: true),
+            (label: "sheets.ship.holds", hint: "sheets.ship.holds_hint", from: "figures.hull.working_mpa", unit: Megapascals, more: true),
+            (label: "sheets.ship.spin_up", hint: "sheets.ship.spin_up_hint", from: "figures.spin_up_months", unit: Months, more: true),
+        ]),
+        (title: "sheets.ship.still", rows: [
+            (label: "sheets.ship.spine", hint: "sheets.ship.spine_hint", from: "sums.spine_across_m", unit: Metres),
+            (label: "sheets.ship.mast", hint: "sheets.ship.mast_hint", from: "sums.mast_long_m", unit: Metres),
+            (label: "sheets.ship.mirror", hint: "sheets.ship.mirror_hint", from: "sums.mirror_across_m", by: "sums.mirror_long_m", unit: Metres),
+            (label: "sheets.ship.observatory", hint: "sheets.ship.observatory_hint", from: "sums.observatory_across_m", unit: Metres),
+            (label: "sheets.ship.disc", hint: "sheets.ship.disc_hint", from: "sums.disc_across_m", unit: Metres),
+            (label: "sheets.ship.mast_across", hint: "sheets.ship.mast_across_hint", from: "sums.mast_across_m", unit: Metres, more: true),
+        ]),
+        (title: "sheets.ship.weights", rows: [
+            (label: "sheets.ship.weight_soil", hint: "sheets.ship.weight_soil_hint", from: "figures.mass.floor_and_soil_t", unit: Tonnes, more: true),
+            (label: "sheets.ship.weight_hull", hint: "sheets.ship.weight_hull_hint", from: "figures.mass.hull_t", unit: Tonnes, more: true),
+            (label: "sheets.ship.weight_roof", hint: "sheets.ship.weight_roof_hint", from: "figures.mass.roof_t", unit: Tonnes, more: true),
+            (label: "sheets.ship.weight_air", hint: "sheets.ship.weight_air_hint", from: "figures.mass.air_t", unit: Tonnes, more: true),
+            (label: "sheets.ship.weight_disc", hint: "sheets.ship.weight_disc_hint", from: "sums.disc_weight_t", unit: Tonnes, more: true),
+            (label: "sheets.ship.weight_spine", hint: "sheets.ship.weight_spine_hint", from: "figures.mass.spine_t", unit: Tonnes, more: true),
+        ]),
+    ],
+)

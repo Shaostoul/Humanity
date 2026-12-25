@@ -178,7 +178,7 @@ pub enum PreserveState {
 
 impl PreserveState {
     /// 0x41, 0x42, 0x43: beyond every byte a cooked dish writes (1..=56), so the two never read
-    /// each other's. 0 is "not preserved by hand" (bought), which eats as its profile says.
+    /// each other's. 0 is "not preserved by hand" (from the stores), which eats as its profile says.
     pub fn to_byte(self) -> u8 {
         match self {
             PreserveState::Safe => 0x41,

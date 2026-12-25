@@ -1552,7 +1552,7 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         // What they hold (rung 2b: the two grip sockets), each in its grip; a thing that takes both
         // hands closes the left hand on its shaft too.
         if let Some(lib) = lib.as_deref() {
-            let equip = state.data_store.get::<humanity_systems::economy::EquipmentRegistry>("equipment_registry");
+            let equip = state.data_store.get::<humanity_systems::equipment::EquipmentRegistry>("equipment_registry");
             let grip_of = |slot: &str| state.gui_state.player.outfit.equipped.get(slot).and_then(|id| equip.and_then(|r| r.get(id))).and_then(|d| lib.grips.index(&d.grip));
             let (r, l) = (grip_of("grip_r"), grip_of("grip_l"));
             p.second_hand = r.and_then(|g| lib.grips.grips[g].second_hand_m);

@@ -64,9 +64,6 @@ fn a_change_moves_the_person_whole_and_keeps_the_old_name_theirs() {
     post(&db, "ada_key", "QA-Tester", "hello", 1, None);
     post(&db, "bob_key", "Bob", "QA-Tester said hello", 2, Some(("ada_key", "QA-Tester", 1)));
     db.save_user_status("QA-Tester", "away", "tea").unwrap();
-    db.with_conn(|c| c.execute("INSERT INTO streams (streamer_key, title, started_at) VALUES ('bob_key', 't', 1)", [])).unwrap();
-    db.store_stream_chat(1, "hi", "QA-Tester", "humanity").unwrap();
-    db.store_stream_chat(1, "hi", "QA-Tester", "twitch").unwrap();
 
     let done = db.change_name("ada_key", "Grok-Bot", 10).unwrap();
     assert_eq!(done, NameChange::Changed { was: "QA-Tester".into(), keys: vec!["ada_key".into()] });
@@ -77,7 +74,6 @@ fn a_change_moves_the_person_whole_and_keeps_the_old_name_theirs() {
     let line = |name: &str, words: &str, to: Option<&str>| (name.to_string(), words.to_string(), to.map(str::to_string));
     assert_eq!(room(&db), [line("Grok-Bot", "hello", None), line("Bob", "QA-Tester said hello", Some("Grok-Bot"))], "the room read back says the new name, quotes too; what others typed is theirs");
     assert_eq!(count(&db, "SELECT COUNT(*) FROM messages WHERE from_name = ?1", "Grok-Bot"), 1, "and so does the row");
-    assert_eq!(count(&db, "SELECT COUNT(*) FROM stream_chat WHERE from_name = ?1", "Grok-Bot"), 1, "a stream's chat too, and not someone of that name on another site");
 
     // The old name is still theirs: nobody else can take it, and looking it up finds them.
     assert_eq!(db.change_name("bob_key", "qa-tester", 10).unwrap(), NameChange::Taken);

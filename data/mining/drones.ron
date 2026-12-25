@@ -59,8 +59,8 @@
 // The service replaces the propeller blades (carbon fibre composite, as the
 // FlyCart's are) and the rubber parts. Both can be made: Carbon Fiber Sheet at
 // a chemistry set (data/recipes.csv, craft_carbon_fiber from plastic), a
-// kilogram of Rubber Pellets at a forge (vulcanize_rubber), and the trading
-// post sells rubber. Simplified wears at half the rate: 200 trips a service.
+// kilogram of Rubber Pellets at a forge (vulcanize_rubber), and the ship's
+// stores keep rubber. Simplified wears at half the rate: 200 trips a service.
 //
 // THE TUG (docs/design/ore-to-parts.md section 4.5 and drone-mining.md section 4, 2026-12-22). A 300 kg
 // craft with a hold of ten tonnes and 200 kg of propellant: hydrogen and oxygen that its dock splits out of

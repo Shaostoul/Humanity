@@ -84,12 +84,11 @@ fn every_frame_type_with_hostile_text_leaves_the_app_voice_alone() {
     gs.chat.ws_client = Some(client);
     crate::engine::friend_code::system_line(&mut gs, AppVoice::say(crate::voice_key!("owner.claim_help"), &[]));
     let before = gs.chat.chat_messages.last().unwrap().clone();
-    let mut world = hecs::World::new();
     let types = frame_types();
     assert!(types.len() > 60, "the decoder's frame list was read: {types:?}");
     for ty in &types {
         let mut out = Vec::new();
-        crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &hostile_frame(ty, before.timestamp_ms), "", 0.0, &mut out);
+        crate::engine::frame_ws_poll::on_frame(&mut gs, &hostile_frame(ty, before.timestamp_ms), "", 0.0, &mut out);
     }
     // The member the relay listed under the hostile words, written to: no key card, so "not sent".
     gs.chat.chat_users.retain(|u| u.public_key != "k1");
@@ -130,13 +129,12 @@ fn a_reaction_never_lands_on_an_app_line() {
     crate::engine::friend_code::system_line(&mut gs, AppVoice::say(crate::voice_key!("owner.claim_help"), &[]));
     let ts = gs.chat.chat_messages.last().unwrap().timestamp_ms;
     gs.chat.chat_messages.push(ChatMessage { sender_name: "Ann".into(), content: "hi".into(), timestamp_ms: ts, channel: "general".into(), ..Default::default() });
-    let mut world = hecs::World::new();
     for frame in [
         serde_json::json!({ "type": "reaction", "target_from": "", "target_timestamp": ts, "emoji": "x", "from": "k1" }),
         serde_json::json!({ "type": "reactions_sync", "reactions": [{ "target_from": "", "target_timestamp": ts, "emoji": "y", "from": "k1" }] }),
     ] {
         let mut out = Vec::new();
-        crate::engine::frame_ws_poll::on_frame(&mut gs, &mut world, &|_| true, &frame, "", 0.0, &mut out);
+        crate::engine::frame_ws_poll::on_frame(&mut gs, &frame, "", 0.0, &mut out);
     }
     let app = gs.chat.chat_messages.iter().find(|m| m.origin.is_app()).expect("the app line");
     assert!(app.reactions.is_empty(), "a reaction landed on the app line: {:?}", app.reactions);

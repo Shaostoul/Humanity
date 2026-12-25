@@ -131,12 +131,12 @@
         // What waits for later rungs (quest-chains.md 4.3a): the hand-washing step (E4, the sink's
         // walk-up use) and putting leftovers in the fridge within 2 hours (E6, Store). The cook
         // step boils eggs rather than grilling fish because a homestead's first days have eggs (the
-        // kit's six) and no fish; Grill Fish (cook_fish) cooks the trading post's raw fish the same
-        // way. The kit carries the thermometer, the trading post sells another.
+        // kit's six) and no fish; Grill Fish (cook_fish) cooks the ship's stores' raw fish the same
+        // way. The kit carries the thermometer, the ship's stores keep more.
         description: "Undercooked meat, poultry, fish and eggs can make you seriously ill. For meat and poultry, colour and texture do not tell you they are safe: the CDC says the only way to tell is a food thermometer. Safe inside: poultry 74 C (165 F), ground meat 71 C (160 F), whole cuts 63 C (145 F) then rest 3 minutes, fish with fins 63 C (145 F) or until the flesh is opaque and separates easily with a fork, egg dishes 71 C (160 F); cook eggs until the yolk and white are firm.",
         steps: [
             (description: "Learn: Cook meat, fish and eggs safely (How-to)", objective: Learn(page: "how_to:cook_meat_to_a_safe_temperature")),
-            (description: "Get a food thermometer (kit or trading post)", objective: Gather(item_id: "food_thermometer_0", quantity: 1)),
+            (description: "Get a food thermometer (your kit or the ship's stores)", objective: Gather(item_id: "food_thermometer_0", quantity: 1)),
             (description: "Boil 2 eggs until firm: Workshop, Boil Eggs", objective: Cook(item_id: Some("egg_boiled_0"), quantity: 2)),
         ],
         rewards: [],
@@ -171,8 +171,8 @@
         // leathery; no moist area in center when cut (6-24 hours)."; "The moisture content of home
         // dried fruit should be about 20 percent." (NCHFP, Packaging and Storing Dried Foods); "Most
         // dried fruits can be stored for 1 year at 60ºF, 6 months at 80ºF." (the same page). The
-        // jerky step (heat to 160 F first) waits for raw mutton to be obtainable: no trading post
-        // sells it, and the kit carries none.
+        // jerky step (heat to 160 F first) waits for raw mutton to be obtainable: the ship's stores
+        // do not keep it, and the kit carries none.
         description: "Drying takes the water out of food, so the moulds and bacteria that spoil it cannot grow. Dry apple rings at 60 C (140 F) in an oven or dehydrator until they are soft, pliable and leathery with no moist spot in the middle, about 20% water: 6 to 24 hours. Take them off too soon and they go mouldy like fresh fruit. Dried well, they keep about six months at room temperature.",
         steps: [
             (description: "Read: Drying Food (Library)", objective: Learn(page: "library:drying_food")),

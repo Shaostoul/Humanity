@@ -24,7 +24,7 @@
     a{color:var(--accent)} button{cursor:pointer;font-family:inherit}
     input,select{font-family:inherit;color:var(--text);background:var(--bg-input);border:var(--line);border-radius:6px;padding:var(--space-sm) var(--space-lg);outline:none}
     input:focus,select:focus{border-color:var(--accent)}
-    .panel{background:var(--bg-card);border:var(--line);border-radius:12px;padding:var(--space-2xl);margin-bottom:var(--space-xl)}
+    .panel{background:var(--card-ground);border:var(--line);border-radius:12px;padding:var(--space-2xl);margin-bottom:var(--space-xl)}
 
     #page-app{flex:1}
 
@@ -106,7 +106,7 @@
 
     /* Stake section */
     .stake-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--space-lg);margin-bottom:var(--space-xl)}
-    .stake-stat{background:var(--bg-card);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-lg);text-align:center}
+    .stake-stat{background:var(--card-ground);border:var(--line);border-radius:var(--radius-lg);padding:var(--space-lg);text-align:center}
     .stake-stat .label{font-size:0.75rem;color:var(--text-muted)}
     .stake-stat .value{font-size:1.3rem;font-weight:700;margin-top:var(--space-xs)}
     .validator-list{margin-top:var(--space-xl)}
@@ -118,7 +118,7 @@
     .validator-item .v-commission{color:var(--text-muted);min-width:60px;text-align:right}
     .validator-item .v-stake{color:var(--text-muted);min-width:80px;text-align:right}
     .stake-accounts{margin-top:var(--space-xl)}
-    .stake-account{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-md) var(--space-lg);background:var(--bg-card);border:var(--line);border-radius:var(--radius-lg);margin-bottom:var(--space-md);font-size:0.85rem;flex-wrap:wrap}
+    .stake-account{display:flex;align-items:center;gap:var(--space-md);padding:var(--space-md) var(--space-lg);background:var(--card-ground);border:var(--line);border-radius:var(--radius-lg);margin-bottom:var(--space-md);font-size:0.85rem;flex-wrap:wrap}
     .stake-account .sa-status{padding:var(--space-xs) var(--space-md);border-radius:var(--radius);font-size:0.7rem;font-weight:600;text-transform:uppercase}
     .sa-status.active{background:rgba(68,170,153,0.15);color:var(--success)}
     .sa-status.activating{background:rgba(202,170,51,0.15);color:var(--warning)}
@@ -126,7 +126,7 @@
 
     /* NFT grid */
     .nft-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:var(--space-lg)}
-    .nft-card{background:var(--bg-card);border:var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color 0.2s}
+    .nft-card{background:var(--card-ground);border:var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color 0.2s}
     .nft-card:hover{border-color:var(--accent)}
     .nft-card .nft-name{padding:var(--space-md);font-size:0.85rem;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .nft-empty{text-align:center;padding:3rem var(--space-xl);color:var(--text-muted);font-style:italic}
@@ -443,11 +443,11 @@
 <script src="/shared/wallet.js"></script>
 <script src="/shared/coin-facts.js"></script>
 <script src="/shared/qrcode.js"></script>
-<script src="/shared/hold-confirm.js?v=2026122301"></script>
+<script src="/shared/hold-confirm.js?v=2026122451"></script>
 <!-- The identity seed the wallet key is derived from (getPqRecoverySeed) -->
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=9"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122401"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122410"></script>
 <script src="/pages/wallet-app.js"></script>
 </body>
 </html>

@@ -1520,8 +1520,8 @@
             zone: "home",
         ),
         (
-            id: "trading_1",
-            machine: "trading_post",
+            id: "stores_hatch_1",
+            machine: "stores_hatch",
             room: "room-vehicle",
             offset: (47.5, 0.0, -17.4),
             rotation: 180.0,

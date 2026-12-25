@@ -66,8 +66,8 @@ pub(crate) fn load(data_dir: &Path) -> (GameData, LoadReport) {
 }
 
 /// Set the GUI's copies of registries from the store: the quality grades and tap-water litres (the
-/// Workshop page), the item registry (the Inventory card), the plants' names, the spawnable species (the Cheats page), the
-/// fleet's prices, and the trading post's list (emptied, so it is built again). Called after the
+/// Workshop page), the item registry (the Inventory card), the plants' names, the spawnable species (the Cheats page) and
+/// the stores' shelves (emptied, so they are built again). Called after the
 /// load at start and after every swap, so they are as fresh as the registries and nothing copies
 /// them per frame (until 2026-12-11 each was copied once, while empty, so an edit never reached it).
 pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
@@ -82,15 +82,11 @@ pub(crate) fn mirror(store: &DataStore, gui: &mut crate::gui::GuiState) {
         .get::<humanity_systems::livestock::CreatureRegistry>("creature_registry")
         .map(crate::gui::pages::cheats::species_of)
         .unwrap_or_default();
-    // The trading post's list is built from the trade goods and items while empty
-    // (engine/frame_settles.rs): emptied here, it is built again from the new registries.
-    gui.acting.vendor_goods.clear();
+    // The stores' shelves are built from data/ship/stores.ron and the items while empty
+    // (engine/frame_settles.rs): emptied here, they are built again from the new registries.
+    gui.acting.stores_shelves.clear();
     // The build menu's list too, from the blueprints.
     gui.build.blueprints.clear();
-    gui.homes.fleet.prices = store
-        .get::<humanity_systems::economy::TradeGoodsRegistry>("trade_goods_registry")
-        .map(|reg| reg.goods.iter().map(|(id, g)| (id.clone(), f64::from(g.base_value) / f64::from(humanity_core::amount::price_unit(id)))).collect())
-        .unwrap_or_default();
 }
 
 /// Read the garden's own files again (pests, weeds, soil, pollinators), whose names and advice were

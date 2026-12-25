@@ -382,7 +382,7 @@ pub struct GameWorld {
     /// unless an admin picked stocked.
     pub fleet_supply: super::ship_stores::FleetSupply,
     /// What the fleet ledger records and what things are worth (data/ship/fleet_ledger.ron,
-    /// data/trade_goods.ron, data/ship_power.ron; fleet_ledger.rs).
+    /// data/items.csv, data/ship_power.ron; fleet_ledger.rs).
     pub fleet_ledger: super::fleet_ledger::LedgerData,
     /// When each player's game last reported its power (game seconds, by key): how much one
     /// report may carry is held to the time since (fleet_ledger.rs `power_report`). Not saved.
@@ -418,6 +418,10 @@ pub struct GameWorld {
     /// Each vehicle's own speed, metres a second, by its item id (data/vehicles/kits.ron): what a
     /// move declared as driving may go at, when faster than on foot.
     pub vehicle_speeds: HashMap<String, f32>,
+    /// The bunks that stand on the ship for people no home is free for (data/ship/barracks.ron).
+    pub bunks: u32,
+    /// Which homes are lived in, as everyone is told it (home_plots.rs). Never saved.
+    pub lived_in: super::home_plots::LivedIn,
     /// Who is in view of whom (game_interest.rs): a player's moves go to the players in view of
     /// them, not to every socket. Never saved.
     pub interest: super::game_interest::Interest,
@@ -445,6 +449,8 @@ pub struct HomeAssignment {
     /// The start asked for when no plot of its kind was free and the player held none: why they
     /// are a guest. None for a player with a plot, and for a guest whose join named no ship.
     pub full: Option<String>,
+    /// They are a guest because homes on this server are not open yet (homes_away.rs `may_have_one`).
+    pub not_open: bool,
     /// For a guest: every offered start with how many homes of its kind can be had now (homes_away.rs
     /// `to_be_had`), in the starts file's order. Empty for a player with a plot. Counts only: never who holds the
     /// others (plan 3.11).
@@ -469,7 +475,8 @@ impl HomeAssignment {
     /// For a guest only (ship homes increment 6, plan 3.5): `"home_full"`, the start they asked
     /// for when none of its kind was free, and `"home_free"`, {start id: how many free} for every
     /// offered start, so their game can say which homes they could choose instead (plan 3.7).
-    /// A player with a plot gets neither. Counts, never who lives where (plan 3.11).
+    /// While homes on this server are not open yet, `"home_not_open": true` instead of the first. A player with a plot gets
+    /// none of them. Counts, never who lives where (plan 3.11).
     pub fn add_to_welcome(&self, welcome: &mut serde_json::Value) {
         if self.plot.is_some() {
             return;
@@ -477,6 +484,9 @@ impl HomeAssignment {
         let Some(w) = welcome.as_object_mut() else { return };
         if let Some(full) = &self.full {
             w.insert("home_full".into(), serde_json::json!(full));
+        }
+        if self.not_open {
+            w.insert("home_not_open".into(), serde_json::json!(true));
         }
         if !self.free.is_empty() {
             let free: serde_json::Map<String, serde_json::Value> = self.free.iter().map(|(id, n)| (id.clone(), serde_json::json!(n))).collect();
@@ -676,6 +686,14 @@ impl GameWorld {
             round_m: None,
             tracks: Vec::new(),
             vehicle_speeds: super::move_check::vehicle_speeds(std::path::Path::new("data")),
+            bunks: humanity_ship::barracks::Barracks::load(std::path::Path::new("data")).map_or_else(
+                |e| {
+                    tracing::error!("Game: no bunks to give: {e}");
+                    0
+                },
+                |b| b.bunks_standing(),
+            ),
+            lived_in: Default::default(),
             interest: Default::default(),
             moves_out: Default::default(),
             pieces: Default::default(),
@@ -1236,9 +1254,11 @@ impl GameWorld {
         let sp = &self.ship_plots;
         let asked = self.start_asked(join);
         let all: Vec<&str> = sp.plots.iter().map(|p| p.id.as_str()).collect();
-        let of_kind = self.plot_ids_of_kind(&asked.plot_kind);
         let owner = plot_owner_id(owner_key);
-        let mut full = None;
+        // Whoever holds one keeps it; while homes are not open nobody else is given any.
+        let may = super::homes_away::may_have_one(db, owner_key);
+        let of_kind = if may { self.plot_ids_of_kind(&asked.plot_kind) } else { Vec::new() };
+        let (mut full, mut not_open) = (None, false);
         let held = if all.is_empty() {
             None
         } else if !is_this_ship(sp, join) {
@@ -1247,7 +1267,8 @@ impl GameWorld {
         } else {
             match db.claim_plot(&sp.ship_id, &owner, &all, &of_kind) {
                 Ok(None) => {
-                    full = Some(asked.id.clone());
+                    full = may.then(|| asked.id.clone());
+                    not_open = !may;
                     None
                 }
                 Ok(id) => id,
@@ -1275,7 +1296,7 @@ impl GameWorld {
         };
         let start = plot.as_ref().map(|p| start_of_kind(&self.starts, &p.kind)).unwrap_or_default();
         let free = if plot.is_none() && !all.is_empty() { super::homes_away::to_be_had(self, db) } else { Vec::new() };
-        HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, free }
+        HomeAssignment { plot, spawn: [spawn.x, spawn.y, spawn.z], start, full, not_open, free }
     }
 
     /// The ids of this ship's plots of `kind`, in the ship file's order: where a start of that
@@ -2079,13 +2100,13 @@ mod tests {
         let arrives = world.assign_home(&db, "e8e8e8", &JoinHome::from_join(&serde_json::json!({ "type": "game_join" })));
         assert!(near(arrives.spawn, world.ship_plots.guest_spawn.unwrap()), "a guest still ARRIVES in the Commons");
 
-        // The ledger: a line per respawn, worth nothing; none for a plain join.
+        // The ledger: a line per respawn; none for a plain join.
         let bodies = |key: &str| {
-            let (_, kinds, _) = db.fleet_ledger_of(key, 20).expect("the ledger reads");
-            kinds.iter().filter(|k| k.kind == "body").map(|k| (k.quantity, k.value)).next()
+            let (kinds, _) = db.fleet_ledger_of(key, 20).expect("the ledger reads");
+            kinds.iter().filter(|k| k.kind == "body").map(|k| k.quantity).next()
         };
-        assert_eq!(bodies("b0b0b0"), Some((1.0, 0.0)), "one body line per respawn");
-        assert_eq!(bodies("a11ce0").map(|b| b.0), Some(4.0), "Ann respawned four times");
+        assert_eq!(bodies("b0b0b0"), Some(1.0), "one body line per respawn");
+        assert_eq!(bodies("a11ce0"), Some(4.0), "Ann respawned four times");
         assert_eq!(bodies("e8e8e8"), None, "an arrival is no new body");
     }
 

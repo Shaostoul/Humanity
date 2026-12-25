@@ -24,8 +24,8 @@ The PLAYER picks per-domain how they meet a given need. There are five engagemen
 ### 1. Direct production
 Player tends garden, runs electrical system, manages water, refines fertilizer. Engineering UI exposed. Maximum agency, maximum hands-on time.
 
-### 2. Trade
-Player works at something else they enjoy (programming, music, art, governance), and the market provides survival needs. UI is a marketplace. NPCs or other players grew the food.
+### 2. Stores
+Player works at something else they enjoy (programming, music, art, governance), and takes what they need from the [ship's stores](ship-stores.md). The crew or other players grew the food. (This was "Trade" until 2026-12-24, when money and trading left the game: "Let's keep anything involving money to the real world only.")
 
 ### 3. Automation
 Player sets up robots, aeroponics, solar tracking, sensor networks. System runs unattended once configured. Player checks in occasionally; harvest is passive.
@@ -36,16 +36,16 @@ Player joins a guild or community that pools production. They contribute one thi
 ### 5. Background
 Needs met automatically (late-game, post-scarcity, fully-automated homestead). Player engages with whatever they enjoy. UI exposes the survival domain only on request.
 
-A single player typically MIXES modes, Direct for what they enjoy, Trade for what they don't. The mode is chosen per-domain (water, food, fertilizer, energy), not globally.
+A single player typically MIXES modes, Direct for what they enjoy, Stores for what they don't. The mode is chosen per-domain (water, food, fertilizer, energy), not globally.
 
 ## Why this works
 
 - **One simulation = one code path** = far fewer failure modes than a tier matrix.
 - **Mods add content, not tiers.** A new fertilizer type or contaminant slots into existing structure rather than forking it. Massively reduces combinatorial breakage from third-party mods.
 - **Accessibility is automatic.** Player picks engagement level once; UI shows only what's relevant to that mode for that domain. They don't navigate "what depth is this domain at?"
-- **Five distinct onramps** for different player types. Direct serves engineers. Trade serves traders. Automation serves builders. Cooperative serves social players. Background serves players who treat HumanityOS as a hangout space.
+- **Five distinct onramps** for different player types. Direct serves engineers. Stores serves players whose joy is elsewhere. Automation serves builders. Cooperative serves social players. Background serves players who treat HumanityOS as a hangout space.
 - **Maps to the post-scarcity arc.** As the world advances, more domains drift toward Background mode for most players; Direct mode becomes a hobby/practice/cultural-memory activity rather than necessity. Same simulation, evolving relationship.
-- **Maps to systems already in HumanityOS.** Market/Trade pages, Guilds, Civilization, Automation are already in the architecture for modes 2, 4, and (eventually) 5.
+- **Maps to systems already in HumanityOS.** The ship's stores, Guilds, Civilization, Automation are already in the architecture for modes 2, 4, and (eventually) 5.
 
 ## Investigation pattern (Direct mode UX)
 

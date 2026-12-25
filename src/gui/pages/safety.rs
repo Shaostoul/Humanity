@@ -1,9 +1,9 @@
 //! Settings > Safety (step B of docs/design/blocking-and-safe-mode.md, section 10c, 2026-10-09):
 //! first, What is protected, and what is not (2026-12-08), drawn by safety_what_is_protected.rs,
 //! whose button opens the short page about it in the Library; then "Who can reach me", one row per kind of contact the server checks
-//! (Messages, Voice messages, Calls, Trades: `ReachKind::ALL`) with the five audiences in plain words and a line under each saying what the current choice
+//! (Messages, Voice messages, Calls, Gifts: `ReachKind::ALL`) with the five audiences in plain words and a line under each saying what the current choice
 //! means; "People I choose" (10c-ii), the person's friends, each once with three ticks
-//! (Message, Call, Trade); the Requests list (also in Chat, under DMs), where a request can
+//! (Message, Call, Give); the Requests list (also in Chat, under DMs), where a request can
 //! also be blocked; Reports about your groups (10j), drawn by safety_group_reports.rs; Warnings
 //! (step F, 10g), the "Warnings on messages" switch; Blocked people (step C, 10d), each with the
 //! date and Unblock; and the Protected setup (step G, 10h), drawn by
@@ -177,7 +177,7 @@ pub(crate) fn draw_warnings_switch(ui: &mut egui::Ui, theme: &Theme, state: &mut
 }
 
 /// "People I choose" (10c-ii): each friend (someone we have given a pass, or a mutual follow
-/// still owed one) once, with three ticks, Message, Call and Trade. Changing a tick re-issues
+/// still owed one) once, with three ticks, Message, Call and Give. Changing a tick re-issues
 /// the pass they hold from us to allow exactly what is ticked (engine/reach.rs `set_tick`).
 /// Above the list, one line saying when the ticks count and, directly under it, one saying
 /// which rows use them now, built from the person's settings as the server last said them
@@ -342,6 +342,15 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
     widgets::card(ui, theme, |ui| {
         ui.set_min_width(ui.available_width());
         crate::engine::block::ensure_block_list(state);
+        // What this device could not read of the list, before the people it knows of.
+        if let Some(list) = &state.chat.block_list {
+            if list.lost_here() {
+                widgets::alert(ui, theme, widgets::AlertKind::Warning, t("safety.blocked_lost"));
+            }
+        }
+        for line in crate::engine::block::unread_lines(state) {
+            widgets::alert(ui, theme, widgets::AlertKind::Warning, &line);
+        }
         let entries = state.chat.block_list.as_ref().map(|l| l.entries()).unwrap_or_default();
         if state.chat.block_list.is_none() {
             widgets::body_hint(ui, theme, t("safety.blocked_locked"));
@@ -349,25 +358,21 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             widgets::body_hint(ui, theme, t("safety.blocked_none"));
         }
         let mut lift: Option<String> = None;
-        for (key, at) in &entries {
-            let (name, on_list) = crate::engine::reach::member_name(state, key);
+        for person in &entries {
             ui.horizontal_wrapped(|ui| {
-                crate::gui::widgets::emoji::label(ui, RichText::new(&name).size(theme.font_size_body).color(theme.text_primary()).strong());
-                if !on_list {
-                    ui.label(RichText::new(t("safety.not_on_member_list")).size(theme.font_size_small).color(theme.text_muted()));
-                }
-                ui.label(RichText::new(tf("safety.blocked_on", &[("date", &blocked_on(*at))])).size(theme.font_size_small).color(theme.text_muted()));
+                crate::gui::widgets::emoji::label(ui, RichText::new(&person.name).size(theme.font_size_body).color(theme.text_primary()).strong());
+                ui.label(RichText::new(tf("safety.blocked_on", &[("date", &blocked_on(person.at))])).size(theme.font_size_small).color(theme.text_muted()));
                 if widgets::Button::secondary(t("chat.blocking.unblock"))
                     .tooltip(t("chat.blocking.unblock_hint"))
                     .show(ui, theme)
                 {
-                    lift = Some(key.clone());
+                    lift = Some(person.id.clone());
                 }
             });
             ui.add_space(theme.spacing_xs);
         }
-        if let Some(key) = lift {
-            crate::engine::block::unblock(state, &key);
+        if let Some(id) = lift {
+            crate::engine::block::unblock_listed(state, &id);
         }
     });
     widgets::body_hint(

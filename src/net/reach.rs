@@ -2,7 +2,7 @@
 //! client's model, with no socket and no GUI, so every rule here has a unit test.
 //!
 //! The relay enforces who may reach a person; this file is what the client needs to agree with
-//! it: the four kinds of contact the relay checks today (message, voice message, call, trade), the five
+//! it: the four kinds of contact the relay checks today (message, voice message, call, give), the five
 //! audiences each can be set to, the safe defaults, the `reach_set` / `reach_settings` frames,
 //! the "show as a request" rule the client applies to any DM that its own settings would have
 //! refused (so a modified sender gains nothing by skipping the contact-request flag), and the
@@ -28,18 +28,18 @@ pub enum ReachKind {
     VoiceMessage,
     /// `voice_call` rings and the call's signals.
     Call,
-    /// `trade_request`.
-    Trade,
+    /// Somebody near, in the game, holding a thing out by hand.
+    Give,
 }
 
 impl ReachKind {
     /// In the order the Safety page lists them.
-    pub const ALL: [ReachKind; 4] = [ReachKind::Message, ReachKind::VoiceMessage, ReachKind::Call, ReachKind::Trade];
+    pub const ALL: [ReachKind; 4] = [ReachKind::Message, ReachKind::VoiceMessage, ReachKind::Call, ReachKind::Give];
 
     /// The kinds that have a tick beside each friend in "People I choose" (10c-ii). A voice message
     /// has none of its own: it travels with the Message tick (`MESSAGE_TICK_WORDS`), so a friend
     /// ticked for Message may also send voice messages to a row set to People I choose.
-    pub const TICKS: [ReachKind; 3] = [ReachKind::Message, ReachKind::Call, ReachKind::Trade];
+    pub const TICKS: [ReachKind; 3] = [ReachKind::Message, ReachKind::Call, ReachKind::Give];
 
     /// The word the relay uses (`reach_set`, `reach_settings`, `reach_refused`), which is also
     /// the word a friendship pass's `may` uses for the same kind.
@@ -48,7 +48,7 @@ impl ReachKind {
             ReachKind::Message => "message",
             ReachKind::VoiceMessage => "voice_message",
             ReachKind::Call => "call",
-            ReachKind::Trade => "trade",
+            ReachKind::Give => "give",
         }
     }
 
@@ -62,7 +62,7 @@ impl ReachKind {
             ReachKind::Message => t("reach.kind.message"),
             ReachKind::VoiceMessage => t("reach.kind.voice_message"),
             ReachKind::Call => t("reach.kind.call"),
-            ReachKind::Trade => t("reach.kind.trade"),
+            ReachKind::Give => t("reach.kind.give"),
         }
     }
 
@@ -72,7 +72,7 @@ impl ReachKind {
         match self {
             ReachKind::Message | ReachKind::VoiceMessage => t("reach.tick.message"),
             ReachKind::Call => t("reach.tick.call"),
-            ReachKind::Trade => t("reach.tick.trade"),
+            ReachKind::Give => t("reach.tick.give"),
         }
     }
 }
@@ -146,7 +146,7 @@ pub struct ReachSettings {
     #[serde(default = "voice_message_default")]
     pub voice_message: Audience,
     pub call: Audience,
-    pub trade: Audience,
+    pub give: Audience,
 }
 
 /// The safe default for voice messages: from friends (10a, the operator's answer).
@@ -155,10 +155,10 @@ fn voice_message_default() -> Audience {
 }
 
 impl Default for ReachSettings {
-    /// The safe defaults (10c): messages and trades from friends, calls only from people the
+    /// The safe defaults (10c): messages and gifts from friends, calls only from people the
     /// person chooses, an empty list until they add someone.
     fn default() -> Self {
-        Self { message: Audience::Friends, voice_message: voice_message_default(), call: Audience::Chosen, trade: Audience::Friends }
+        Self { message: Audience::Friends, voice_message: voice_message_default(), call: Audience::Chosen, give: Audience::Friends }
     }
 }
 
@@ -168,7 +168,7 @@ impl ReachSettings {
             ReachKind::Message => self.message,
             ReachKind::VoiceMessage => self.voice_message,
             ReachKind::Call => self.call,
-            ReachKind::Trade => self.trade,
+            ReachKind::Give => self.give,
         }
     }
 
@@ -177,7 +177,7 @@ impl ReachSettings {
             ReachKind::Message => self.message = audience,
             ReachKind::VoiceMessage => self.voice_message = audience,
             ReachKind::Call => self.call = audience,
-            ReachKind::Trade => self.trade = audience,
+            ReachKind::Give => self.give = audience,
         }
     }
 
@@ -191,7 +191,7 @@ impl ReachSettings {
             message: read(ReachKind::Message)?,
             voice_message: read(ReachKind::VoiceMessage)?,
             call: read(ReachKind::Call)?,
-            trade: read(ReachKind::Trade)?,
+            give: read(ReachKind::Give)?,
         })
     }
 
@@ -303,28 +303,28 @@ pub const NO_TICKS_WORD: &str = "invite";
 pub struct FriendTicks {
     pub message: bool,
     pub call: bool,
-    pub trade: bool,
+    pub give: bool,
 }
 
 impl Default for FriendTicks {
-    /// Message and Trade ticked, Call not: the same as a new friend's pass (step A), so a friend
+    /// Message and Give ticked, Call not: the same as a new friend's pass (step A), so a friend
     /// nobody has chosen anything for holds exactly the pass they were first given.
     fn default() -> Self {
-        Self { message: true, call: false, trade: true }
+        Self { message: true, call: false, give: true }
     }
 }
 
 impl FriendTicks {
     /// Nothing ticked: how "People I choose" draws a friend whose choice another of the person's
     /// devices made and this one has not heard yet (10n N6).
-    pub const NONE: FriendTicks = FriendTicks { message: false, call: false, trade: false };
+    pub const NONE: FriendTicks = FriendTicks { message: false, call: false, give: false };
 
     /// A voice message reads and sets the Message tick, which carries it (`ReachKind::TICKS`).
     pub fn get(&self, kind: ReachKind) -> bool {
         match kind {
             ReachKind::Message | ReachKind::VoiceMessage => self.message,
             ReachKind::Call => self.call,
-            ReachKind::Trade => self.trade,
+            ReachKind::Give => self.give,
         }
     }
 
@@ -332,14 +332,14 @@ impl FriendTicks {
         match kind {
             ReachKind::Message | ReachKind::VoiceMessage => self.message = on,
             ReachKind::Call => self.call = on,
-            ReachKind::Trade => self.trade = on,
+            ReachKind::Give => self.give = on,
         }
     }
 
     /// The ticks a `may` (canonical or not) stands for: how the Safety page draws the choice kept
     /// for a friend (10n: a `may` with its time, net/dm_store.rs `choices`).
     pub fn from_may(may: &str) -> Self {
-        Self { message: may_names(may, ReachKind::Message), call: may_names(may, ReachKind::Call), trade: may_names(may, ReachKind::Trade) }
+        Self { message: may_names(may, ReachKind::Message), call: may_names(may, ReachKind::Call), give: may_names(may, ReachKind::Give) }
     }
 }
 
@@ -349,14 +349,14 @@ fn may_names(may: &str, kind: ReachKind) -> bool {
 }
 
 /// The kinds a pass to a friend should allow, from the person's ticks for them (10c-ii):
-/// `message`, `invite` and `voice_message` with Message, `trade` with Trade, `call` with Call.
+/// `message`, `invite` and `voice_message` with Message, `give` with Give, `call` with Call.
 pub fn intended_may(ticks: FriendTicks) -> Vec<&'static str> {
     let mut words: Vec<&'static str> = Vec::new();
     if ticks.message {
         words.extend(MESSAGE_TICK_WORDS);
     }
-    if ticks.trade {
-        words.push(ReachKind::Trade.wire());
+    if ticks.give {
+        words.push(ReachKind::Give.wire());
     }
     if ticks.call {
         words.push(ReachKind::Call.wire());
@@ -380,7 +380,7 @@ pub fn intended_may_wire(ticks: FriendTicks) -> String {
 /// Does a pass allowing `may` let its holder through for a kind the relay checks today that
 /// `want` does not? That is, would replacing it with a `want` pass TAKE something away? Only the
 /// kinds the relay enforces count: going from the all-unticked pass (`invite` alone) to one with
-/// Trade ticked drops `invite` on the wire, but takes nothing away anyone can feel, and must not
+/// Give ticked drops `invite` on the wire, but takes nothing away anyone can feel, and must not
 /// withdraw the friend's only pass while the new one waits to go out (engine/dm.rs `follow_choice`).
 pub fn grants_beyond(may: &str, want: &str) -> bool {
     ReachKind::ALL.into_iter().any(|k| may_names(may, k) && !may_names(want, k))
@@ -409,9 +409,9 @@ fn others_line(audience: Audience, rows: &str) -> String {
 
 /// The line directly under [`chosen_ticks_note`] on the Safety page (10c-ii), both above the
 /// list: which rows use the ticks now, and for each other row who gets through instead, built
-/// from the person's settings. For example "In use now: Calls. Messages and Trades are set to
+/// from the person's settings. For example "In use now: Calls. Messages and Gifts are set to
 /// Friends, so every friend gets through for those." The other rows are grouped by audience in
-/// the page's row order (Messages, Voice messages, Calls, Trades), one sentence each. The row names are plural
+/// the page's row order (Messages, Voice messages, Calls, Gifts), one sentence each. The row names are plural
 /// nouns, so "are" and "those" fit even a single row. Word for word as the web client builds it
 /// (web/shared/reach.js `reachTicksInUse`), so both apps say the same thing.
 pub fn chosen_in_use_line(settings: &ReachSettings) -> String {
@@ -490,7 +490,7 @@ mod tests {
     use super::*;
 
     fn pass(may: &str) -> SentPass {
-        SentPass { serial: "00".repeat(16), may: may.into() }
+        SentPass { serial: "00".repeat(16), may: may.into(), at: 0 }
     }
 
     /// The settings model: safe defaults with nothing said; the relay's frame read whole or not
@@ -503,23 +503,23 @@ mod tests {
         let d = ReachSettings::default();
         assert_eq!(d.get(ReachKind::Message), Audience::Friends, "safe default for messages is Friends");
         assert_eq!(d.get(ReachKind::Call), Audience::Chosen, "safe default for calls is People I choose");
-        assert_eq!(d.get(ReachKind::Trade), Audience::Friends, "safe default for trades is Friends");
+        assert_eq!(d.get(ReachKind::Give), Audience::Friends, "safe default for gifts is Friends");
         assert_eq!(d.get(ReachKind::VoiceMessage), Audience::Friends, "safe default for voice messages is Friends");
 
-        let frame = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "trade": "groups" } });
+        let frame = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "chosen", "call": "nobody", "give": "groups" } });
         let s = ReachSettings::from_frame(&frame).expect("a full frame is read");
-        assert_eq!((s.message, s.voice_message, s.call, s.trade), (Audience::Anyone, Audience::Chosen, Audience::Nobody, Audience::Groups));
-        let missing = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "nobody", "trade": "groups" } });
+        assert_eq!((s.message, s.voice_message, s.call, s.give), (Audience::Anyone, Audience::Chosen, Audience::Nobody, Audience::Groups));
+        let missing = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "call": "nobody", "give": "groups" } });
         assert_eq!(ReachSettings::from_frame(&missing), None, "a frame missing a kind is not read");
-        let unknown = serde_json::json!({ "type": "reach_settings", "settings": { "message": "everyone", "voice_message": "friends", "call": "nobody", "trade": "friends" } });
+        let unknown = serde_json::json!({ "type": "reach_settings", "settings": { "message": "everyone", "voice_message": "friends", "call": "nobody", "give": "friends" } });
         assert_eq!(ReachSettings::from_frame(&unknown), None, "an unknown audience word is not read");
 
         let set = ReachSettings::reach_set_frame(&[(ReachKind::Call, Audience::Friends)]);
         assert_eq!(set, serde_json::json!({ "type": "reach_set", "settings": { "call": "friends" } }), "reach_set carries only what was asked");
 
         let mut s = ReachSettings::default();
-        s.set(ReachKind::Trade, Audience::Anyone);
-        assert_eq!(s.trade, Audience::Anyone);
+        s.set(ReachKind::Give, Audience::Anyone);
+        assert_eq!(s.give, Audience::Anyone);
         for a in Audience::ALL {
             assert_eq!(Audience::from_wire(a.wire()), Some(a));
             assert!(!a.label().is_empty());
@@ -529,9 +529,9 @@ mod tests {
             }
         }
         assert_eq!(Audience::ALL.map(|a| a.label()), ["Nobody", "People I choose", "Friends", "Friends and people in my groups", "Anyone"], "the plain words of 10c");
-        assert_eq!(ReachKind::TICKS.map(|k| k.tick_label()), ["Message", "Call", "Trade"], "the ticks' words of 10c-ii");
+        assert_eq!(ReachKind::TICKS.map(|k| k.tick_label()), ["Message", "Call", "Give"], "the ticks' words of 10c-ii");
         assert_eq!(ReachKind::VoiceMessage.tick_label(), "Message", "voice messages ride on the Message tick");
-        assert_eq!(ReachKind::ALL.map(|k| k.label()), ["Messages", "Voice messages", "Calls", "Trades"], "the Safety page's four rows");
+        assert_eq!(ReachKind::ALL.map(|k| k.label()), ["Messages", "Voice messages", "Calls", "Gifts"], "the Safety page's four rows");
     }
 
     /// The kinds of a `may`, as a set, to say what a change added and dropped.
@@ -539,7 +539,7 @@ mod tests {
         may.split(',').filter(|k| !k.is_empty()).map(str::to_string).collect()
     }
 
-    /// 10c-ii: a friend with no saved choice has Message and Trade ticked and Call not, and the
+    /// 10c-ii: a friend with no saved choice has Message and Give ticked and Call not, and the
     /// pass they get is exactly the step A default pass, so nobody's pass changes until someone
     /// chooses something.
     /// Seen red 2026-10-10 with `FriendTicks::default()` giving `call: true`: "Call is not
@@ -547,11 +547,11 @@ mod tests {
     #[test]
     fn a_friend_with_no_choice_gets_the_default_may() {
         let d = FriendTicks::default();
-        assert!(d.message && d.trade, "Message and Trade are ticked by default");
+        assert!(d.message && d.give, "Message and Give are ticked by default");
         assert!(!d.call, "Call is not ticked by default");
         let step_a = humanity_protocol::pq_crypto::FriendMay::from_words(humanity_protocol::pq_crypto::FRIEND_PASS_DEFAULT_MAY).unwrap().wire();
         assert_eq!(intended_may_wire(d), step_a, "the same pass a new friend gets");
-        assert_eq!(intended_may_wire(d), "invite,message,trade,voice_message");
+        assert_eq!(intended_may_wire(d), "give,invite,message,voice_message");
         assert_eq!(FriendTicks::from_may(&step_a), d, "and that pass reads back as the defaults");
     }
 
@@ -567,10 +567,10 @@ mod tests {
         let added: Vec<String> = kinds(&after).difference(&kinds(&before)).cloned().collect();
         assert_eq!(dropped, ["invite", "message", "voice_message"], "unticking Message drops exactly its three words");
         assert!(added.is_empty(), "and adds nothing");
-        assert_eq!(after, "trade", "Trade still ticked");
+        assert_eq!(after, "give", "Give still ticked");
         // The same three, whatever else is ticked.
-        let with_call = intended_may_wire(FriendTicks { message: true, call: true, trade: false });
-        let without = intended_may_wire(FriendTicks { message: false, call: true, trade: false });
+        let with_call = intended_may_wire(FriendTicks { message: true, call: true, give: false });
+        let without = intended_may_wire(FriendTicks { message: false, call: true, give: false });
         assert_eq!(kinds(&with_call).difference(&kinds(&without)).cloned().collect::<Vec<_>>(), ["invite", "message", "voice_message"]);
         assert_eq!(without, "call");
     }
@@ -581,19 +581,19 @@ mod tests {
     #[test]
     fn ticking_call_adds_only_call() {
         for message in [true, false] {
-            for trade in [true, false] {
-                let off = FriendTicks { message, call: false, trade };
+            for give in [true, false] {
+                let off = FriendTicks { message, call: false, give };
                 let on = FriendTicks { call: true, ..off };
                 let (before, after) = (intended_may_wire(off), intended_may_wire(on));
                 let added: Vec<String> = kinds(&after).difference(&kinds(&before)).cloned().collect();
                 let dropped: Vec<String> = kinds(&before).difference(&kinds(&after)).cloned().collect();
-                if !message && !trade {
+                if !message && !give {
                     // From the all-unticked pass (`invite` alone), the filler word goes once a real
                     // kind is ticked; `call` is still the only thing added.
                     assert_eq!((added.as_slice(), dropped.as_slice()), (&["call".to_string()][..], &["invite".to_string()][..]), "from nothing ticked");
                 } else {
-                    assert_eq!(added, ["call"], "ticking Call adds only call (message {message}, trade {trade})");
-                    assert!(dropped.is_empty(), "and drops nothing (message {message}, trade {trade})");
+                    assert_eq!(added, ["call"], "ticking Call adds only call (message {message}, give {give})");
+                    assert!(dropped.is_empty(), "and drops nothing (message {message}, give {give})");
                 }
                 assert!(FriendTicks::from_may(&after).call, "and reads back as ticked");
             }
@@ -608,7 +608,7 @@ mod tests {
     #[test]
     fn all_three_unticked_still_gives_a_valid_pass() {
         use humanity_protocol::pq_crypto::{build_friend_cert, derive_dilithium_seed, verify_friend_cert, DilithiumKeypair, FriendMay};
-        let none = FriendTicks { message: false, call: false, trade: false };
+        let none = FriendTicks { message: false, call: false, give: false };
         let may = intended_may_wire(none);
         assert!(FriendMay::parse(&may).is_ok(), "a may the format accepts, got {may:?}");
         assert_eq!(may, "invite", "invite alone");
@@ -629,13 +629,13 @@ mod tests {
     }
 
     /// What a re-issue takes away: only the kinds the relay checks count, so going from nothing
-    /// ticked to Trade takes nothing away, while unticking Message or Call does.
+    /// ticked to Give takes nothing away, while unticking Message or Call does.
     /// Seen red 2026-10-10 with `grants_beyond` comparing every word of the pass: "from nothing
-    /// ticked to Trade takes nothing away" failed (`invite` counted).
+    /// ticked to Give takes nothing away" failed (`invite` counted).
     #[test]
     fn what_a_reissue_takes_away() {
-        let w = |message, call, trade| intended_may_wire(FriendTicks { message, call, trade });
-        assert!(!grants_beyond(&w(false, false, false), &w(false, false, true)), "from nothing ticked to Trade takes nothing away");
+        let w = |message, call, give| intended_may_wire(FriendTicks { message, call, give });
+        assert!(!grants_beyond(&w(false, false, false), &w(false, false, true)), "from nothing ticked to Give takes nothing away");
         assert!(!grants_beyond(&w(true, false, true), &w(true, true, true)), "ticking Call takes nothing away");
         assert!(grants_beyond(&w(true, false, true), &w(false, false, true)), "unticking Message does");
         assert!(grants_beyond(&w(true, true, true), &w(true, false, true)), "unticking Call does");
@@ -644,48 +644,48 @@ mod tests {
 
     /// 10c-ii: the "In use now" line for each mix of row settings: none set to People I choose,
     /// one, two, all four, and the other rows grouped by audience in the page's row order
-    /// (Messages, Voice messages, Calls, Trades), one sentence each, in the web client's exact
+    /// (Messages, Voice messages, Calls, Gifts), one sentence each, in the web client's exact
     /// words (web/shared/reach.js `reachTicksInUse`).
     /// Seen red 2026-10-10 with every row not set to People I choose named under the first
-    /// one's audience: "one row, the other two on different audiences" failed (Trades named
+    /// one's audience: "one row, the other two on different audiences" failed (Gifts named
     /// under Anyone). Voice messages' row joined on 2026-12-08.
     #[test]
     fn in_use_now_line_for_each_mix() {
         use Audience::*;
-        let s = |message, voice_message, call, trade| ReachSettings { message, voice_message, call, trade };
+        let s = |message, voice_message, call, give| ReachSettings { message, voice_message, call, give };
         assert_eq!(chosen_in_use_line(&s(Friends, Friends, Friends, Friends)), "Not in use now: no row is set to People I choose.", "none");
         assert_eq!(chosen_in_use_line(&s(Nobody, Nobody, Anyone, Groups)), "Not in use now: no row is set to People I choose.", "none, other audiences");
         assert_eq!(
             chosen_in_use_line(&ReachSettings::default()),
-            "In use now: Calls. Messages, Voice messages and Trades are set to Friends, so every friend gets through for those.",
+            "In use now: Calls. Messages, Voice messages and Gifts are set to Friends, so every friend gets through for those.",
             "one row (the safe defaults), the spec's own example"
         );
         assert_eq!(
             chosen_in_use_line(&s(Anyone, Friends, Chosen, Friends)),
-            "In use now: Calls. Messages are set to Anyone, so anyone gets through for those. Voice messages and Trades are set to Friends, so every friend gets through for those.",
+            "In use now: Calls. Messages are set to Anyone, so anyone gets through for those. Voice messages and Gifts are set to Friends, so every friend gets through for those.",
             "one row, the others on different audiences"
         );
         assert_eq!(
             chosen_in_use_line(&s(Chosen, Chosen, Chosen, Friends)),
-            "In use now: Messages, Voice messages and Calls. Trades are set to Friends, so every friend gets through for those.",
+            "In use now: Messages, Voice messages and Calls. Gifts are set to Friends, so every friend gets through for those.",
             "three rows"
         );
         assert_eq!(
             chosen_in_use_line(&s(Chosen, Nobody, Nobody, Chosen)),
-            "In use now: Messages and Trades. Voice messages and Calls are set to Nobody, so no one gets through for those.",
+            "In use now: Messages and Gifts. Voice messages and Calls are set to Nobody, so no one gets through for those.",
             "two rows, the others on Nobody"
         );
         assert_eq!(
             chosen_in_use_line(&s(Groups, Groups, Chosen, Groups)),
-            "In use now: Calls. Messages, Voice messages and Trades are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.",
+            "In use now: Calls. Messages, Voice messages and Gifts are set to Friends and people in my groups, so every friend and everyone in your groups gets through for those.",
             "one row, the others on groups"
         );
         assert_eq!(
             chosen_in_use_line(&s(Nobody, Friends, Chosen, Anyone)),
-            "In use now: Calls. Messages are set to Nobody, so no one gets through for those. Voice messages are set to Friends, so every friend gets through for those. Trades are set to Anyone, so anyone gets through for those.",
+            "In use now: Calls. Messages are set to Nobody, so no one gets through for those. Voice messages are set to Friends, so every friend gets through for those. Gifts are set to Anyone, so anyone gets through for those.",
             "one row, the others on three audiences"
         );
-        assert_eq!(chosen_in_use_line(&s(Chosen, Chosen, Chosen, Chosen)), "In use now: Messages, Voice messages, Calls and Trades.", "all four");
+        assert_eq!(chosen_in_use_line(&s(Chosen, Chosen, Chosen, Chosen)), "In use now: Messages, Voice messages, Calls and Gifts.", "all four");
         assert_eq!(chosen_ticks_note(), t("reach.chosen_ticks_note"), "the line above, from its key");
     }
 
@@ -698,7 +698,7 @@ mod tests {
         for (kind, key) in [
             (ReachKind::Message, "reach.meaning.message.chosen"),
             (ReachKind::Call, "reach.meaning.call.chosen"),
-            (ReachKind::Trade, "reach.meaning.trade.chosen"),
+            (ReachKind::Give, "reach.meaning.give.chosen"),
         ] {
             let said = Audience::Chosen.meaning(kind);
             assert_eq!(said, t(key), "{kind:?} reads its key");
@@ -726,7 +726,7 @@ mod tests {
     /// out): "a friend gets through Friends and people in my groups", shown as a request.
     #[test]
     fn show_as_request_follows_the_message_audience() {
-        let friend_passes = [pass("invite,message,trade,voice_message")];
+        let friend_passes = [pass("give,invite,message,voice_message")];
         let call_only = [pass("call")];
         let friend = Relation { is_me: false, passes: &friend_passes, shares_group: false };
         let pass_without_messages = Relation { is_me: false, passes: &call_only, shares_group: false };
@@ -762,7 +762,7 @@ mod tests {
     /// "it reads back", None.
     #[test]
     fn contact_request_text_round_trip() {
-        let pass = r#"{"v":2,"serial":"00112233445566778899aabbccddeeff","may":"invite,message,trade,voice_message","sig":"QUJD"}"#;
+        let pass = r#"{"v":2,"serial":"00112233445566778899aabbccddeeff","may":"give,invite,message,voice_message","sig":"QUJD"}"#;
         let text = contact_request_text("Ann", pass);
         assert!(text.starts_with("[[hum:contact-request:v1]]{"), "the marker, then the JSON");
         assert_eq!(parse_contact_request_text(&text), Some(("Ann".to_string(), pass.to_string())), "it reads back");

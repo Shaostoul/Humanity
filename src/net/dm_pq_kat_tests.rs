@@ -47,7 +47,7 @@ const TS_BASE: u64 = 1_763_500_000_000;
 const UTF8_TEXT: &str = "cross-check: Gr\u{fc}\u{df}e, caf\u{e9}, \u{65e5}\u{672c}\u{8a9e}, \u{1f30d}";
 /// A friendship pass's shape, carried in the `cert` field beside the signed words. Sealing and
 /// opening never check it (the store does, against `from`), so a fixed text pins the field's place.
-const CERT: &str = r#"{"aud":"kat.example","may":"invite,message,trade,voice_message","serial":"00112233445566778899aabbccddeeff","sig":"AAAA","v":3}"#;
+const CERT: &str = r#"{"aud":"kat.example","may":"give,invite,message,voice_message","serial":"00112233445566778899aabbccddeeff","sig":"AAAA","v":3}"#;
 
 /// The fixture's path: in the folder HOS_PQ_CROSS_DIR names when it is set (how a changed copy is
 /// run to see these tests red; the website's test reads the same variable), else the repo's.

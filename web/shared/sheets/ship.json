@@ -1,0 +1,277 @@
+{
+  "_generated": "By the app (crates/humanity-systems/src/ship_sheet_tests.rs, `the_websites_sheet_is_the_apps`) from data/sheets/ship.ron and the ship generated from data/ship/, with ship.glb beside it. Do not edit by hand: run HUMANITY_WRITE_SPEC_SHEETS=1 node scripts/lib-tests.js --crate humanity-systems the_websites_sheet after a change to the ship.",
+  "about": "sheets.ship.about",
+  "groups": [
+    {
+      "rows": [
+        {
+          "hint": "sheets.ship.length_hint",
+          "label": "sheets.ship.length",
+          "n": "6.28",
+          "unit": "spec_sheet.units.kilometres"
+        },
+        {
+          "hint": "sheets.ship.across_hint",
+          "label": "sheets.ship.across",
+          "n": "4.68",
+          "unit": "spec_sheet.units.kilometres"
+        },
+        {
+          "hint": "sheets.ship.homes_hint",
+          "label": "sheets.ship.homes",
+          "n": "33,154",
+          "unit": "spec_sheet.units.count"
+        },
+        {
+          "hint": "sheets.ship.homes_open_hint",
+          "label": "sheets.ship.homes_open",
+          "n": "112",
+          "unit": "spec_sheet.units.count"
+        },
+        {
+          "hint": "sheets.ship.weight_hint",
+          "label": "sheets.ship.weight",
+          "n": "905",
+          "unit": "spec_sheet.units.million_tonnes"
+        },
+        {
+          "hint": "sheets.ship.built_of_hint",
+          "label": "sheets.ship.built_of",
+          "name": "ship_gen.materials.steel_s690ql"
+        },
+        {
+          "hint": "sheets.ship.power_hint",
+          "label": "sheets.ship.power",
+          "n": "20.5",
+          "unit": "spec_sheet.units.gigawatts"
+        }
+      ],
+      "title": "sheets.ship.whole"
+    },
+    {
+      "rows": [
+        {
+          "hint": "sheets.ship.rings_hint",
+          "label": "sheets.ship.rings",
+          "n": "2",
+          "unit": "spec_sheet.units.count"
+        },
+        {
+          "hint": "sheets.ship.ring_floor_hint",
+          "label": "sheets.ship.ring_floor",
+          "n": "4,572",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.ring_hull_hint",
+          "label": "sheets.ship.ring_hull",
+          "n": "4,613",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.ring_long_hint",
+          "label": "sheets.ship.ring_long",
+          "n": "2,670",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.turn_hint",
+          "label": "sheets.ship.turn",
+          "n": "96",
+          "unit": "spec_sheet.units.seconds"
+        },
+        {
+          "hint": "sheets.ship.gravity_hint",
+          "label": "sheets.ship.gravity",
+          "n": "1.0",
+          "unit": "spec_sheet.units.gravity"
+        },
+        {
+          "hint": "sheets.ship.floor_speed_hint",
+          "label": "sheets.ship.floor_speed",
+          "m": "539",
+          "n": "150",
+          "unit": "spec_sheet.units.speed"
+        },
+        {
+          "hint": "sheets.ship.walking_hint",
+          "label": "sheets.ship.walking",
+          "n": "1.9",
+          "unit": "spec_sheet.units.percent"
+        },
+        {
+          "hint": "sheets.ship.wall_hint",
+          "label": "sheets.ship.wall",
+          "n": "723",
+          "unit": "spec_sheet.units.millimetres"
+        },
+        {
+          "hint": "sheets.ship.ring_homes_hint",
+          "label": "sheets.ship.ring_homes",
+          "n": "16,577",
+          "unit": "spec_sheet.units.count"
+        },
+        {
+          "first": "34",
+          "hint": "sheets.ship.plot_hint",
+          "label": "sheets.ship.plot",
+          "n": "55",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.reactors_hint",
+          "label": "sheets.ship.reactors",
+          "n": "34",
+          "unit": "spec_sheet.units.count"
+        },
+        {
+          "hint": "sheets.ship.blocks_hint",
+          "label": "sheets.ship.blocks",
+          "more": true,
+          "n": "63",
+          "unit": "spec_sheet.units.count"
+        },
+        {
+          "hint": "sheets.ship.streets_hint",
+          "label": "sheets.ship.streets",
+          "more": true,
+          "n": "36",
+          "unit": "spec_sheet.units.count"
+        },
+        {
+          "hint": "sheets.ship.floor_area_hint",
+          "label": "sheets.ship.floor_area",
+          "more": true,
+          "n": "2,313",
+          "unit": "spec_sheet.units.square_metres"
+        },
+        {
+          "hint": "sheets.ship.reactor_hint",
+          "label": "sheets.ship.reactor",
+          "more": true,
+          "n": "302",
+          "unit": "spec_sheet.units.megawatts"
+        },
+        {
+          "hint": "sheets.ship.between_hint",
+          "label": "sheets.ship.between",
+          "more": true,
+          "n": "80",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.pull_hint",
+          "label": "sheets.ship.pull",
+          "more": true,
+          "n": "178",
+          "unit": "spec_sheet.units.megapascals"
+        },
+        {
+          "hint": "sheets.ship.holds_hint",
+          "label": "sheets.ship.holds",
+          "more": true,
+          "n": "355",
+          "unit": "spec_sheet.units.megapascals"
+        },
+        {
+          "hint": "sheets.ship.spin_up_hint",
+          "label": "sheets.ship.spin_up",
+          "more": true,
+          "n": "1.3",
+          "unit": "spec_sheet.units.months"
+        }
+      ],
+      "title": "sheets.ship.ring"
+    },
+    {
+      "rows": [
+        {
+          "hint": "sheets.ship.spine_hint",
+          "label": "sheets.ship.spine",
+          "n": "300",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.mast_hint",
+          "label": "sheets.ship.mast",
+          "n": "785",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "first": "600",
+          "hint": "sheets.ship.mirror_hint",
+          "label": "sheets.ship.mirror",
+          "n": "849",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.observatory_hint",
+          "label": "sheets.ship.observatory",
+          "n": "50",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.disc_hint",
+          "label": "sheets.ship.disc",
+          "n": "4,682",
+          "unit": "spec_sheet.units.metres"
+        },
+        {
+          "hint": "sheets.ship.mast_across_hint",
+          "label": "sheets.ship.mast_across",
+          "more": true,
+          "n": "40",
+          "unit": "spec_sheet.units.metres"
+        }
+      ],
+      "title": "sheets.ship.still"
+    },
+    {
+      "rows": [
+        {
+          "hint": "sheets.ship.weight_soil_hint",
+          "label": "sheets.ship.weight_soil",
+          "more": true,
+          "n": "305",
+          "unit": "spec_sheet.units.million_tonnes"
+        },
+        {
+          "hint": "sheets.ship.weight_hull_hint",
+          "label": "sheets.ship.weight_hull",
+          "more": true,
+          "n": "453",
+          "unit": "spec_sheet.units.million_tonnes"
+        },
+        {
+          "hint": "sheets.ship.weight_roof_hint",
+          "label": "sheets.ship.weight_roof",
+          "more": true,
+          "n": "102",
+          "unit": "spec_sheet.units.million_tonnes"
+        },
+        {
+          "hint": "sheets.ship.weight_air_hint",
+          "label": "sheets.ship.weight_air",
+          "more": true,
+          "n": "5.1",
+          "unit": "spec_sheet.units.million_tonnes"
+        },
+        {
+          "hint": "sheets.ship.weight_disc_hint",
+          "label": "sheets.ship.weight_disc",
+          "more": true,
+          "n": "26",
+          "unit": "spec_sheet.units.million_tonnes"
+        },
+        {
+          "hint": "sheets.ship.weight_spine_hint",
+          "label": "sheets.ship.weight_spine",
+          "more": true,
+          "n": "14",
+          "unit": "spec_sheet.units.million_tonnes"
+        }
+      ],
+      "title": "sheets.ship.weights"
+    }
+  ]
+}

@@ -12,7 +12,7 @@
 //! - Calls and messages come through quiet hours: the always-allow list (`engine/quiet_allow.rs`).
 //! - Files from them: Use my setting / Always ask / Up to N MB without asking / Never
 //!   (`net/person_controls.rs` `file_verdict`, read by the file's plan and a big file's question).
-//! - What a friend may do: their Message, Call and Trade ticks, the same as Settings > Safety's
+//! - What a friend may do: their Message, Call and Give ticks, the same as Settings > Safety's
 //!   "People I choose" (`engine/reach.rs` `set_tick`, so the protected setup's PIN still guards
 //!   them). Anyone else gets one line saying what applies.
 //! - Their conversation's mute, while one holds, with Unmute (`notifications::mutes`).
@@ -135,7 +135,7 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: 
     }
 }
 
-/// The friend's Message, Call and Trade ticks, or the line for someone who is not a friend.
+/// The friend's Message, Call and Give ticks, or the line for someone who is not a friend.
 fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str, name: &str) {
     let Some(store) = state.chat.dm_store.as_ref() else { return };
     let friend = store.people_to_choose().iter().any(|k| k.eq_ignore_ascii_case(key));
@@ -155,7 +155,7 @@ fn draw_ticks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, key: &str,
                 // A voice message has no tick of its own: it travels with Message (ReachKind::TICKS).
                 ReachKind::Message | ReachKind::VoiceMessage => ("person.may_message", "person.may_message_hint"),
                 ReachKind::Call => ("person.may_call", "person.may_call_hint"),
-                ReachKind::Trade => ("person.may_trade", "person.may_trade_hint"),
+                ReachKind::Give => ("person.may_give", "person.may_give_hint"),
             };
             if tick(ui, theme, label, hint, &mut on) {
                 toggled = Some((kind, on));

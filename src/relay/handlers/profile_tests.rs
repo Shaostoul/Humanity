@@ -357,6 +357,26 @@ fn only_the_persons_own_copy_carries_their_privacy_map() {
     assert!(w.get("privacy").is_none(), "an answer to someone else never carries it: {w}");
 }
 
+/// A "<" IN A BIO IS A LETTER LIKE ANY OTHER (BUG-755): every word is kept, and no page is handed a tag. Until
+/// 2026-12-25 "I <3 cats" was kept as "I ".
+#[test]
+fn a_bio_keeps_every_word_and_holds_no_tag() {
+    let st = fresh_state();
+    sign_in(&st, "ann_key", "Ann");
+    for (said, kept) in [
+        ("I <3 cats", "I <3 cats"),
+        ("5 < 6 and 7 > 2 <", "5 < 6 and 7 > 2 <"),
+        ("a<b, so c", "a< b, so c"),
+        ("<b>bold</b> <!-- x --> <?x", "< b>bold< /b> < !-- x --> < ?x"),
+        ("<<img src=x onerror=alert(1)>", "<< img src=x onerror=alert(1)>"),
+    ] {
+        for bio in [said, kept] {
+            send(&st, "ann_key", serde_json::json!({ "type": "profile_update", "bio": bio, "socials": "{}" }));
+            assert_eq!(st.db.get_profile("Ann").unwrap().map(|p| p.0).as_deref(), Some(kept), "{bio}");
+        }
+    }
+}
+
 /// The bio limit is 280 CHARACTERS, as the refusal says: a bio in Greek (two bytes a letter) of 200
 /// letters saves; 281 characters do not.
 ///
@@ -732,7 +752,7 @@ fn a_friends_pass_works_while_the_owner_is_offline() {
 /// PASS IT DID NOT GIVE (2026-11-29, the fifth critic's review, settling the second, third and
 /// fourth). A pass is given by one key, and only devices holding that key know it (the apps share
 /// the passes they gave through the key's own mailbox), so a withdrawal is that key's: Ann's laptop
-/// takes back its pass to Bob, and her profile and every reach gate (DMs, trades, calls, which call
+/// takes back its pass to Bob, and her profile and every reach gate (DMs, things held out, calls, which call
 /// `friend_pass`) refuse it, from any of her keys, and still once her phone has revoked the laptop.
 /// Her phone, a key of its own, taking back the serial of another of the laptop's passes changes
 /// nothing for it: a linked device never sees those passes, and nobody withdraws a pass they did not

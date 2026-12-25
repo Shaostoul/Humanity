@@ -36,7 +36,7 @@
 #
 # NOT WIRED YET (2026-12-08): no code reads this file. LOADER REQUEST (loadouts rung 1, see the
 # plan): a `BodyPlan` registry in crates/humanity-systems/src/ (beside EquipmentRegistry in
-# crates/humanity-systems/src/economy/mod.rs) loaded from this file and body_layers.csv, with a
+# crates/humanity-systems/src/equipment.rs) loaded from this file and body_layers.csv, with a
 # test whose name contains "parses" so `just validate-data` runs it, checking: ids unique per plan,
 # every layer named exists, every bone and socket exists in the plan's skeleton, every look_cover
 # is a cover region, surface_pct sums to 100 per plan, a held layer only on a region with a grip
