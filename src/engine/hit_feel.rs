@@ -65,7 +65,7 @@ pub(crate) fn frame(state: &mut EngineState, now_s: f64) {
     state.pending_hit_sfx.extend(state.hit_feel.step(state.clock.dt, data, state.swings_a_thing, || crate::renderer::flash_guard::may_flash(still)));
     let shift = state.hit_feel.shift(data, strength);
     let marks = state.hit_feel.marks(feet);
-    let turn = state.home_frame().rot;
+    let turn = state.home_frame().turn_at(feet.z);
     state.camera.hit_shift = turn * shift;
     let (ahead, right) = {
         let r = state.camera.right();
@@ -122,7 +122,7 @@ pub(crate) fn try_one(state: &mut EngineState, words: &str) -> &'static str {
     let (what, share) = words.split_once(',').unwrap_or((words, "0.1"));
     let (Ok(what), Ok(share)) = (ron::from_str::<What>(what), share.trim().parse::<f32>()) else { return "not understood" };
     let feet = crate::engine::creature_ground::player_feet(state);
-    let ahead = state.home_frame().rot.inverse() * state.camera.forward();
+    let ahead = state.home_frame().turn_at(feet.z).inverse() * state.camera.forward();
     let there = feet + Vec3::new(ahead.x, 0.0, ahead.z).normalize_or_zero() * 2.0;
     let (at, from) = if what == What::Taken { (feet, there) } else { (there, feet) };
     humanity_systems::hit_feel::push(&state.data_store, Hit { from: Some(from), share, ..Hit::new(what, at) });

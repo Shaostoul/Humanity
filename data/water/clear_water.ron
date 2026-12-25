@@ -1,0 +1,15 @@
+// HumanityOS CLEAR WATER: the sea near you, that you can look into (Settings > Graphics > Water surface;
+// docs/design/water-rendering.md section 2.7). Read by src/renderer/clear_water.rs; a running game reads it
+// again when it is saved.
+(
+    // The levels Settings offers.
+    //   clear         the water bends what lies under it, and people, posts and boats stand in it. false: one
+    //                 veil of water over everything, as it is always drawn from high up.
+    //   mirror_steps  the steps a mirrored ray takes to find what stands beyond the water. 0: it mirrors the sky.
+    //   net           how strong the moving net of light on a shallow bottom is: 1 as the waves make it, 0 none.
+    levels: [
+        (id: "off", clear: false, mirror_steps: 0, net: 0.0),
+        (id: "simplified", clear: true, mirror_steps: 0, net: 0.0),
+        (id: "full", clear: true, mirror_steps: 22, net: 1.0),
+    ],
+)

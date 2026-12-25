@@ -104,7 +104,7 @@ fn the_bedroom_has_a_real_mirror_and_still_a_profile_screen() {
         // them all (the rooms are only checked by id).
         let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
         let frame = humanity_ship::ship_structure::HomeDesign::load(&data, "homestead").expect("the homestead design").machine_frame();
-        let zones = vec![humanity_ship::machines::ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (200.0, 200.0, 12.0), frame }];
+        let zones = vec![humanity_ship::machines::ZoneRect { id: "home".into(), origin: (0.0, 0.0, 0.0), size: (200.0, 200.0, 12.0), frame, half_turn: false }];
         let placed = home.placements(&std::collections::HashMap::new(), Some(&zones));
         let mirror = placed.iter().find(|p| p.id == "standing_mirror_1").unwrap_or_else(|| panic!("{file}: the standing mirror is placed"));
         assert_eq!(mirror.room, "room-bedroom", "{file}");

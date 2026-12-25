@@ -2990,7 +2990,7 @@ fn snapshot_fleet_ledger() {
     });
 }
 
-/// Home > Household (ship homes 5b, pages/household.rs): a player in the shared world on p2 whose
+/// Home > Household (ship homes 5b, pages/household.rs): a player in the shared world on r0-30-0 whose
 /// friends' permits stand each way the card can say (taken with Renew and Take back, on its way,
 /// unanswered, refused, ran out, being taken back, taken back, not online, old plot, blocked), and
 /// the permits friends gave them, one for each thing the server can say. The whole card (it has no
@@ -5857,6 +5857,8 @@ fn snapshot_relay_control_health() {
             disk_avail_bytes: Some(31_000_000_000),
             backup_age_secs: Some(1800),
             backup_count: Some(20),
+            queue: Some([2, 256, 0]),
+            world_unread: Some(("left_out".into(), 2)),
         });
         crate::gui::pages::relay_control::draw(ctx, theme, state);
     });
@@ -6227,6 +6229,8 @@ fn snapshot_planet_tuner() {
                 atmosphere_color: Some((0.75, 0.45, 0.25, 0.12)),
                 atmosphere_scale: 0.012,
                 scale_height_m: Some(11100.0),
+                ozone: 0.0,
+                haze: 0.01,
                 sea_level: 0.0,
                 surface_relief: 0.006,
             )"#,
@@ -6354,7 +6358,7 @@ fn snapshot_home_outside() {
     render_page_png("home_outside", 1280, 700, |ctx, theme, state| {
         state.prefs.settings.play_mode = crate::config::PlayMode::Normal; // in Dev the card is for looking only
         if state.build.ship_structure.is_none() {
-            let mut ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("p1")).expect("assembles");
+            let mut ship = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(std::path::Path::new("data"), Some("r0-32-0")).expect("assembles");
             let home = ship.home_zone_index();
             let picks = [("roof", "shingles"), ("walls", "brick_slips"), ("fence", "wattle"), ("tint", "teal")];
             ship.zones[home].body.finishes = picks.into_iter().map(|(c, p)| (c.to_string(), p.to_string())).collect();
@@ -7099,10 +7103,10 @@ fn snapshot_avatar_skills() {
 }
 
 /// A ring's air as it stands with nothing wrong, by docs/design/ship-life-support.md section 12.3's
-/// balance for the steel ship's 17,055 homes.
+/// balance for the steel ship's 16,577 homes.
 fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
     use humanity_systems::ship_air::{words, AirFlow, ShipAirStatus};
-    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 17_055.0 };
+    let flow = |key, kg_a_home: f32| AirFlow { key, kg_day: kg_a_home * 16_577.0 };
     ShipAirStatus {
         ring: 1,
         state: words::GOOD,
@@ -7121,7 +7125,7 @@ fn steady_air() -> humanity_systems::ship_air::ShipAirStatus {
 }
 
 /// The Colony page (2026-12-20, top-menu-and-game-pages.md section 10): where your home is on the
-/// shipped ship assembled at p1 (its address, as the Map's Find gives it), the colony's plant and a
+/// shipped ship assembled at r0-32-0 (its address, as the Map's Find gives it), the colony's plant and a
 /// home tied to it, drawing now and with a day's totals, the button to the Map, and the spaces for
 /// the captain, the crew and the hangars, in data/gui/colony.json's order.
 #[test]
@@ -7130,9 +7134,9 @@ fn snapshot_colony() {
     render_page_png("colony", 1280, 900, |ctx, theme, state| {
         if state.build.ship_structure.is_none() {
             let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
-            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("p1")).ok();
+            state.build.ship_structure = humanity_ship::ship_structure::ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).ok();
         }
-        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 17_055.0, 2));
+        state.world.colony_plant = Some(humanity_systems::ship_power::ShipPlant::new(&humanity_systems::ship_power::ShipPowerData::load(), 16_577.0, 2));
         state.world.power_ship = humanity_systems::electrical::ShipFeedReading { fed: true, drawn_w: 1840.0, returned_w: 0.0, drawn_wh: 21_600.0, returned_wh: 3_250.0 };
         state.world.ship_air = Some(steady_air());
         state.world.yard = Some(humanity_systems::yard::Shown {
@@ -8113,8 +8117,8 @@ fn seed_performance_costs() {
     for _ in 0..40 {
         for (id, us) in [
             ("cpu.celestial", 2600_u64), ("cpu.scene", 700), ("cpu.transparent", 200),
-            ("cpu.patch_upload", 900), ("cpu.grass_upload", 400), ("cpu.water_upload", 300),
-            ("cpu.lights", 120), ("cpu.godrays", 90), ("cpu.ssao", 80),
+            ("cpu.patch_upload", 900), ("cpu.grass_upload", 400), ("cpu.sea_waves", 300),
+            ("cpu.lights", 120), ("cpu.godrays", 90), ("cpu.near_shade", 80),
         ] {
             fc::record_cpu(id, std::time::Duration::from_micros(us));
         }

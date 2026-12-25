@@ -3,6 +3,7 @@
   "_perf_note": "perf_floor_fps is an advisory lower bound at this vantage on the dev machine (RTX 4070). The perf sweep flags a stop below it; it is a smoke threshold, not a hard gate.",
   "_clock_note": "READ THIS BEFORE PICKING A `time`. The showcase `time` field is a GLOBAL clock, not the local solar hour at the vantage (src/engine/ipc.rs:200-205 feeds it straight into the world clock). The local solar hour is roughly `time + lon/15`. So time 12.0 is local noon only near lon 0; at lon 138.8 (the Fuji vantages) time 12.0 is about 21:15 LOCAL and the frame comes back as a night scene. Pick `time = desired_local_hour - lon/15`, wrapped into 0..24. This trap cost `ground-storm-inslab` its whole purpose from v0.1070 to v0.1073: it was installed as the permanent BUG-049 daylight gate and was silently rendering at night, so every cloud LIGHTING change was being judged in the dark.",
   "_profile_note": "FAR-RUNG CELLS (docs/design/cloud-far-rung.md, the cloud profile, perf increment 4). Showcase `cloud_profile` takes 0 (off, the bit-identical A/B twin), 1 (auto), hard (knob 8), ref (knob 9, the slow reference bake, settle 30 s) or L0..L5 (that level forced on every sample); an unknown value is logged as a warning and leaves the knob at 0, so grep game.log for `cloud_profile: unknown value` after a sweep. `dump_cloud_profile: true` makes probe-sweep.js dump every slice of the profile atlas after the capture(s) into <out>/<id>-profile/ (debug/cloud_profile_*.png moved there, plus dump.json) for scripts/cloud-profile-compare.js. Every far-rung cell pins the cache/eco/res keys explicitly because showcase pins are STICKY across cells. The nadir level in a cell's _note is computed as floor(log2((alt - 6 km) * pix_ang_march) + 2) with pix_ang_march = (1387 / 693) / floor(1387 / cloud_res). `cloud_top_bound` (0 | 1, D3 2026-09-06) is the built-body top-bound dev bit (flags-pad bit 12), independent of `cloud_profile`; every far-rung cell pins it 0 and only the prof-vert-*-fix cells set it 1. The prof-vert-*-ref cells pin cloud_uniform_step 1 / cloud_step_m 60 and every other cell pins them 0 for the same stickiness reason.",
+  "_off_probe_note": "off_probe (2026-12-23) photographs a place again with one feature of the light off (<id>-off.png) and fails the place when less than min_frac of the picture got lighter or darker, as that feature must make it (scripts/lib/off-check.js).",
   "_dither_note": "HDR scene target increment 4 (2026-09-27, docs/design/hdr-scene-target.md) put ONE triangular dither of about one code in the present pass, before the 8-bit write. Metrics that read pixel-to-pixel differences would read that grain instead of the scene, so the vantages of the high-frequency gates (glint-autocorr.mjs, blackline-census.mjs, speckle-census.js, cloud-speckle-census.js, cloud-grain-metric.js, terminator-grain.js) pin {\"present_dither\":\"0\"}; the rigs reset it to on for every cell that does not pin it. Mean-based metrics (aurora-gate.js, night-side-mean.js, measure-sky.mjs, cloud-brightness.js) are unmoved by it and do not pin it. aurora-comb.js is left dithered on purpose: its baselines were taken with the aurora's own dither of the same size, so an undithered aurora would move its baseline instead. Checked 2026-09-28 in one boot, the aurora's own dither against the present dither: comb 8.5 against 8.7 % at aurora-limb-1200, 4.8 against 4.8 at aurora-polar-1500, 2.9 against 2.9 at aurora-over-land.",
   "_sky_date_note": "A VIEW OF THE GROUND ON ANOTHER WORLD NAMES ITS DAY. Every body but Earth is placed and turned by the real date, so a fixed place on the Moon has two weeks of day and two of night, and `time` (Earth's own turn) does not reach it: moon-surface-200m came back black for half of each month until 2026-12-22. Showcase `sky_date` takes `YYYY-MM-DD` (the sky as it stands at midnight UTC of that day, held still) or `auto` (the real date); the rigs release it between vantages. A lib test, `a_view_of_another_worlds_ground_is_taken_by_day`, holds every vantage with a body, a lat and a lon to a day when the Sun is up there.",
   "_wind_note": "READ THIS BEFORE CLAIMING A PIXEL-IDENTITY PROOF AT A VEGETATION VANTAGE. Two boots of the SAME exe at fuji-forest-ground differ in 42 to 44 percent of pixels outside the HUD (mean channel delta 9 to 14) while the sky and bare-ground blocks of the same frames read 0.00: every differing pixel is foliage or its shadow. That is why V1 had to rest its 'the model set did not change' claim on counters and unit tests rather than on a capture (docs/design/frame-cost-arc.md, V1 outcome). TWO showcase pins address it, and they are not interchangeable. (1) `wind`: '<m/s>' | 'auto' pins the wind speed the VEGETATION sees, near-tree sway and grass sway together, at the single publish site in lib.rs (engine::ipc::published_foliage_wind). It makes the sway INPUT deterministic and removes the static lean and the gust travel. A pinned 0 is published as 1e-4 m/s, not 0, because the shader reads speed <= 0 as 'no publisher' and substitutes a 4 m/s breeze - publishing a literal 0 would do the exact opposite of what the pin says. (2) `anim_clock`: '<seconds>' | 'auto' freezes the celestial-pass animation clock (sun_color.w) in BOTH the colour and shadow camera buffers. THIS is the one that actually stops a canopy: the sway keeps a wind-INDEPENDENT breathe term, sway_amp = h * (0.020 + ...), about 0.44 m at the tip of a 22 m fir at 0.9 Hz, and the leaf flutter keeps a floor of clamp(wind_v/6, 0.35, 3), both of them sines of that clock. So `wind` alone CANNOT give two comparable forest frames; the identity recipe is both pins together, and it also freezes the ocean wave phase and cloud advection. NEITHER pin belongs in a normal sweep: fuji-forest-ground's regressions require a visible calm-weather sway ('NO storm-strength lean in calm weather... Crowns sway but stay centred over their bases') and fuji-grass-underfoot's require GRASS MOVES IN WIND and GRASS LAYS OVER FURTHER THAN THE TREES at a stated speed, so pinning wind there would make those gates unfalsifiable - a check that cannot fail is worse than no check. Only silverdale-osm-ground carries `wind: 0`, because its three regressions are road z-fighting, building placement and panics, none of which involve sway, and its forest is the thing that made its two boots incomparable. Pins are STICKY across cells: probe-sweep resets both to auto for every vantage that does not set them.",
@@ -809,6 +810,33 @@
       "perf_floor_fps": 12
     },
     {
+      "id": "sea-gaps-low",
+      "desc": "Over the open Pacific, 25 m up, late in the afternoon, looking along the water to the horizon, with the calm layer under the waves painted magenta.",
+      "expect": "Water without a dot of magenta anywhere: neighbouring patches meet.",
+      "_why": "BUG-727, filmed by the operator on 2026-12-23: gaps in the sea where patches of different fineness meet, which come up at a low sight line over open sea, where the limit on patches is reached.",
+      "regressions": [
+        "magenta anywhere in the water",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 20,
+        "lon": -140,
+        "altitude_km": 0.025,
+        "look_offset_deg": 88
+      },
+      "showcase": {
+        "time": "2.8",
+        "clouds": "0",
+        "weather": "clear",
+        "hud": "0",
+        "sea": "0.6",
+        "sea_gaps": "1"
+      },
+      "settle_s": 14,
+      "hold_altitude": true
+    },
+    {
       "id": "ocean-150m",
       "desc": "Open ocean from 150 m - the altitude band where the operator sees far-field plates.",
       "expect": "Wave field to the horizon, no flat facets.",
@@ -1213,6 +1241,225 @@
         "weather": "clear"
       },
       "settle_s": 10
+    },
+    {
+      "id": "home-lamp-shadows-night",
+      "desc": "The home's living room from just inside its front door at 00:00 station time, lit by its lamps only; photographed again with the lamps' shadows off.",
+      "expect": "Furniture stands on its own shadows and the wet corner's walls keep the lamps behind them out. With the shadows off the floor beside and behind the furniture is lighter.",
+      "_why": "The two experts' review, 2026-12-22 (docs/design/renderer-roadmap.md, I1): the pictures that proved lamp shadows and bounced light were taken in the home deleted on 2026-12-18, so nothing checked either.",
+      "regressions": [
+        "the light named in off_probe shows in the picture",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 8.15,
+        "pose": "31.5,1.7,34.8,-3.142,-0.1"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 10,
+      "off_probe": {
+        "off": {
+          "local_shadows": "0"
+        },
+        "without": "lighter",
+        "min_frac": 0.02
+      }
+    },
+    {
+      "id": "home-bounce-night",
+      "desc": "The same view at 00:00 station time; photographed again with the light that bounces off the walls off.",
+      "expect": "The ceiling, the corners and the undersides of the furniture are lit by what the floor and walls send back. Without it they fall to near black.",
+      "_why": "The two experts' review, 2026-12-22 (docs/design/renderer-roadmap.md, I1): the pictures that proved lamp shadows and bounced light were taken in the home deleted on 2026-12-18, so nothing checked either.",
+      "regressions": [
+        "the light named in off_probe shows in the picture",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 8.15,
+        "pose": "31.5,1.7,34.8,-3.142,-0.1"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 10,
+      "off_probe": {
+        "off": {
+          "room_gi": "0"
+        },
+        "without": "darker",
+        "min_frac": 0.1
+      }
+    },
+    {
+      "id": "home-window-light-noon",
+      "desc": "The same view at 12:00 station time; photographed again with the light through windows and doorways left out of the bounced light.",
+      "expect": "The rooms by the windows are lit by the day outside, brightest near the glass. Without it the walls away from the lamps are darker.",
+      "_why": "The two experts' review, 2026-12-22 (docs/design/renderer-roadmap.md, I1): the pictures that proved lamp shadows and bounced light were taken in the home deleted on 2026-12-18, so nothing checked either.",
+      "regressions": [
+        "the light named in off_probe shows in the picture",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 20.15,
+        "pose": "31.5,1.7,34.8,-3.142,-0.1"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 10,
+      "off_probe": {
+        "off": {
+          "windows_light": "0"
+        },
+        "without": "darker",
+        "min_frac": 0.05
+      }
+    },
+    {
+      "id": "town-square-night",
+      "desc": "The town centre's square from Main Street at eye height at 00:00 station time; photographed again with the lamps' shadows off.",
+      "expect": "Nine lamp posts, a warm pool under each; the trees, their planters and the low walls throw shadows away from the nearest post. With the shadows off those are lit.",
+      "_why": "The two experts' review, 2026-12-22 (docs/design/renderer-roadmap.md, I1): the pictures that proved lamp shadows and bounced light were taken in the home deleted on 2026-12-18, so nothing checked either.",
+      "regressions": [
+        "the light named in off_probe shows in the picture",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 8.15,
+        "pose": "125,1.75,-7,3.05,-0.02"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 10,
+      "off_probe": {
+        "off": {
+          "local_shadows": "0"
+        },
+        "without": "lighter",
+        "min_frac": 0.01
+      }
+    },
+    {
+      "id": "street-lamps-night",
+      "desc": "Main Street at eye height at 00:00 station time, looking along it past the homes' fronts; photographed again with the lamps' shadows off.",
+      "expect": "The street lamps' pools on the ground, the house fronts lit from the street, posts and walls throwing shadows.",
+      "_why": "The two experts' review, 2026-12-22 (docs/design/renderer-roadmap.md, I1): the pictures that proved lamp shadows and bounced light were taken in the home deleted on 2026-12-18, so nothing checked either.",
+      "regressions": [
+        "the light named in off_probe shows in the picture",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 8.15,
+        "pose": "70,1.75,-7,1.5708,-0.02"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 10,
+      "off_probe": {
+        "off": {
+          "local_shadows": "0"
+        },
+        "without": "lighter",
+        "min_frac": 0.005
+      }
+    },
+    {
+      "id": "ring-from-outside-night",
+      "desc": "From outside, off the bow and below it, looking in through the glass at the first ring in the ship's night.",
+      "expect": "The ring dark inside, with the dots of its street lamps and lit windows; the hull itself as the Sun has it.",
+      "_why": "The operator, 2026-12-23: \"You can you make out how the lighting is weird between the real sun vs what the ship is showing?\" (BUG-726). Until then the Sun lit the floors straight through the hull while the camera was outside.",
+      "regressions": [
+        "the floor lit by the Sun at the ship's night, or dark at its noon",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 9.1667,
+        "pose": "-7600,-314,2600,1.286,0.273"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "ring-from-outside-noon",
+      "desc": "The same place at the ship's noon.",
+      "expect": "The whole floor of the ring green and evenly lit by the ship's own light, the far side as the near; the hull itself as the Sun has it.",
+      "_why": "The operator, 2026-12-23: \"You can you make out how the lighting is weird between the real sun vs what the ship is showing?\" (BUG-726). Until then the Sun lit the floors straight through the hull while the camera was outside.",
+      "regressions": [
+        "the floor lit by the Sun at the ship's night, or dark at its noon",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 20.15,
+        "pose": "-7600,-314,2600,1.286,0.273"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0"
+      },
+      "settle_s": 12
+    },
+    {
+      "id": "home-held-light-night",
+      "desc": "The warm greenhouse at 00:00 station time with the light you carry on; photographed again with it off.",
+      "expect": "A round beam in the middle of the view, brightest at its centre, the plants in it throwing sharp shadows on what stands behind them, and the room round it a little lighter by what comes back. Without it the middle of the view is dark.",
+      "_why": "The two experts' review, 2026-12-22 (docs/design/renderer-roadmap.md, I1): the pictures that proved lamp shadows and bounced light were taken in the home deleted on 2026-12-18, so nothing checked either.",
+      "regressions": [
+        "the light named in off_probe shows in the picture",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "time": 8.15,
+        "pose": "33,1.7,54,-0.789,-0.2"
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear",
+        "hud": "0",
+        "held_light": "1"
+      },
+      "settle_s": 10,
+      "off_probe": {
+        "off": {
+          "held_light": "0"
+        },
+        "without": "darker",
+        "min_frac": 0.1
+      }
     },
     {
       "id": "home-racks-noon",
@@ -4270,6 +4517,135 @@
         "weather": "clear"
       },
       "settle_s": 10
+    },
+    {
+      "id": "home-kitchen-midnight",
+      "desc": "home-kitchen-noon at 00:00 station time: the kitchen by its own lamps.",
+      "expect": "The kitchen lit by its ceiling lamps alone, its window black. Everything on the counter can be made out; no lamp's own panel is the only thing bright.",
+      "_why": "The renderer had no view of a room at night by its lamps (renderer-roadmap.md I1, 2026-12-22): exposure, bloom and lamps in lumens are judged here.",
+      "regressions": [
+        "the counter can be made out by lamp light",
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "32,1.6,37,-1.571,-0.15",
+        "time": 8.15
+      },
+      "showcase": {
+        "clouds": "1",
+        "cloud_cover": "0.35",
+        "weather": "clear"
+      },
+      "settle_s": 10
+    },
+    {
+      "id": "street-midnight",
+      "desc": "street-shade-noon at 00:00 station time: a street of the ship at night.",
+      "expect": "The street with the sunline out: what light there is comes from windows and lamps, and the near houses can be made out.",
+      "_why": "Street lighting and eye adaptation at night (renderer-roadmap.md I1, 2026-12-22).",
+      "regressions": [
+        "panics=0"
+      ],
+      "camera": {
+        "station": "home",
+        "pose": "36,1.7,17,1.5708,0.02",
+        "time": 8.15
+      },
+      "showcase": {
+        "zone_view": "ship",
+        "zone_look": "materials",
+        "weather": "clear",
+        "fov": "75"
+      },
+      "settle_s": 25
+    },
+    {
+      "id": "silverdale-dusk-5",
+      "desc": "The western sky over Silverdale after sunset, the Sun 5 degrees under the horizon, clear.",
+      "expect": "Still light: the sky deep blue overhead, a wide orange and yellow band over the water to the west. Only the very brightest stars.",
+      "_why": "BUG-141 (2026-12-22): the sky went black together when the Sun was 8.6 degrees down. Three frames through one dusk hold the sky's real twilight, its colours and what stars show.",
+      "regressions": [
+        "the sky is lit and blue overhead, orange low in the west",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.6405,
+        "lon": -122.695,
+        "altitude_km": 0.06,
+        "look_offset_deg": 80,
+        "time": 18.495
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "fov": "90"
+      },
+      "final_showcase": {
+        "stand": "0,60,0,270,25",
+        "stand_at": "47.6405,-122.695"
+      },
+      "settle_s": 14
+    },
+    {
+      "id": "silverdale-dusk-7p6",
+      "desc": "The western sky over Silverdale after sunset, the Sun 7.6 degrees under the horizon, clear.",
+      "expect": "The sky dark blue overhead with the brighter stars, a narrow orange band over the horizon to the west. The land is a dark shape.",
+      "_why": "BUG-141 (2026-12-22): the sky went black together when the Sun was 8.6 degrees down. Three frames through one dusk hold the sky's real twilight, its colours and what stars show.",
+      "regressions": [
+        "the sky is lit and blue overhead, orange low in the west",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.6405,
+        "lon": -122.695,
+        "altitude_km": 0.06,
+        "look_offset_deg": 80,
+        "time": 18.755
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "fov": "90"
+      },
+      "final_showcase": {
+        "stand": "0,60,0,270,25",
+        "stand_at": "47.6405,-122.695"
+      },
+      "settle_s": 14
+    },
+    {
+      "id": "silverdale-dusk-10",
+      "desc": "The western sky over Silverdale after sunset, the Sun 10 degrees under the horizon, clear.",
+      "expect": "Nearly night: many stars, a low glow over the western horizon and the rest of the sky a very dark blue.",
+      "_why": "BUG-141 (2026-12-22): the sky went black together when the Sun was 8.6 degrees down. Three frames through one dusk hold the sky's real twilight, its colours and what stars show.",
+      "regressions": [
+        "the sky is lit and blue overhead, orange low in the west",
+        "panics=0"
+      ],
+      "camera": {
+        "body": "earth",
+        "lat": 47.6405,
+        "lon": -122.695,
+        "altitude_km": 0.06,
+        "look_offset_deg": 80,
+        "time": 18.995
+      },
+      "showcase": {
+        "sea": "0.3",
+        "weather": "clear",
+        "cloud_cover": "0",
+        "fov": "90"
+      },
+      "final_showcase": {
+        "stand": "0,60,0,270,25",
+        "stand_at": "47.6405,-122.695"
+      },
+      "settle_s": 14
     },
     {
       "id": "home-pod-workshop",
@@ -17558,74 +17934,6 @@
       }
     },
     {
-      "id": "shadow-hall-chair-night",
-      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
-      "desc": "The homestead's ground hall at 00:00 station time (room lights only), from 2.4 m up looking north-west and down: a wooden chair under a warm lamp, a woman standing 1.7 m from it, a table, shelves and rugs.",
-      "expect": "About forty lamps reach this view and the eight that matter most cast shadows, so every shadow here is faint, as it is in a real room lit by that many overlapping panels: the walls and the stairs keep the light of lamps behind them out. The cost case for the shadow atlas (many lamps, many casters); shadow-racks-night is the picture gate.",
-      "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
-      "regressions": [
-        "the costs: gpu.shadow_local, gpu.shadow_near and cpu.shadow_local within the budgets of docs/design/local-light-shadows.md section 10",
-        "panics=0"
-      ],
-      "camera": {
-        "station": "home",
-        "pose": "44.6,2.4,41.6,-0.61,-0.7",
-        "time": 8.15
-      },
-      "showcase": {
-        "clouds": "1",
-        "cloud_cover": "0.35",
-        "weather": "clear"
-      },
-      "settle_s": 8,
-      "final_showcase": [
-        {
-          "camera_mode": "first",
-          "hud": "0",
-          "fp_body": "0"
-        },
-        {
-          "crowd": "0",
-          "figure_path": "43.3,0,40.5;43.31,0,40.5;0.01"
-        }
-      ],
-      "final_settle_s": 3
-    },
-    {
-      "id": "shadow-hall-chair-night-off",
-      "parked": "Staged in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell has the same kind of place: re-staging is a pose there (scripts/home-vantages.json holds a checked point in every room), a capture, and the desc and expect rewritten.",
-      "desc": "The homestead's ground hall at 00:00 station time (room lights only), from 2.4 m up looking north-west and down: a wooden chair under a warm lamp, a woman standing 1.7 m from it, a table, shelves and rugs. RED TWIN: the shadow atlas switched off (showcase local_shadows 0).",
-      "expect": "The same hall with no shadows from the chair, the woman, the table or the shelves: the look before 2026-11-10.",
-      "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
-      "regressions": [
-        "panics=0"
-      ],
-      "camera": {
-        "station": "home",
-        "pose": "44.6,2.4,41.6,-0.61,-0.7",
-        "time": 8.15
-      },
-      "showcase": {
-        "clouds": "1",
-        "cloud_cover": "0.35",
-        "weather": "clear",
-        "local_shadows": "0"
-      },
-      "settle_s": 8,
-      "final_showcase": [
-        {
-          "camera_mode": "first",
-          "hud": "0",
-          "fp_body": "0"
-        },
-        {
-          "crowd": "0",
-          "figure_path": "43.3,0,40.5;43.31,0,40.5;0.01"
-        }
-      ],
-      "final_settle_s": 3
-    },
-    {
       "id": "shadow-racks-noon",
       "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
       "desc": "The mushroom room at 12:00 station time, sun through the glass roof (the window case aboard), from 2.4 m up looking down at a woman standing among the racks.",
@@ -17907,74 +18215,6 @@
         }
       ],
       "final_settle_s": 4
-    },
-    {
-      "id": "shadow-racks-night",
-      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
-      "desc": "The mushroom room at 00:00 station time, room lights only (its own lamp over the racks), from 2.4 m up looking down at a woman standing among the racks.",
-      "expect": "The woman casts a shadow on the floor toward the camera, away from the lamp over the racks; the racks cast their posts' and shelves' shadows on the floor, and a shelf under another shelf is darker than the top one.",
-      "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
-      "regressions": [
-        "the floor in the woman's and the racks' shadows is darker than with the atlas off (shadow-metrics)",
-        "panics=0"
-      ],
-      "camera": {
-        "station": "home",
-        "pose": "8.5,2.4,60.0,-0.75,-0.75",
-        "time": 8.15
-      },
-      "showcase": {
-        "clouds": "1",
-        "cloud_cover": "0.35",
-        "weather": "clear"
-      },
-      "settle_s": 8,
-      "final_showcase": [
-        {
-          "camera_mode": "first",
-          "hud": "0",
-          "fp_body": "0"
-        },
-        {
-          "crowd": "0",
-          "figure_path": "6.0,0,57.5;6.01,0,57.5;0.01"
-        }
-      ],
-      "final_settle_s": 3
-    },
-    {
-      "id": "shadow-racks-night-off",
-      "parked": "Staged at the mushroom room's racks in the 55 x 89 m acre, which went with the seed ship on 2026-12-18 (the operator's yes). The one-person homestead on its ring cell grows no mushrooms yet: re-staging is a pose at the next racks a home holds (or the tropical glass's towers, for the sun-shadow check), a capture, and the desc and expect rewritten.",
-      "desc": "The mushroom room at 00:00 station time, room lights only (its own lamp over the racks), from 2.4 m up looking down at a woman standing among the racks. RED TWIN: the shadow atlas switched off (showcase local_shadows 0).",
-      "expect": "The same room with no shadow from the woman or the racks: the look before 2026-11-10.",
-      "_why": "The shadow atlas, rung 1 (2026-11-10, docs/design/local-light-shadows.md): before it the room lights cast no shadows and the near world (homes, furniture, every person's body) never reached the sun's shadow map. Score with scripts/shadow-metrics.mjs against the -off twin (showcase local_shadows 0), which is the same frame with the atlas switched off: the red twin.",
-      "regressions": [
-        "panics=0"
-      ],
-      "camera": {
-        "station": "home",
-        "pose": "8.5,2.4,60.0,-0.75,-0.75",
-        "time": 8.15
-      },
-      "showcase": {
-        "clouds": "1",
-        "cloud_cover": "0.35",
-        "weather": "clear",
-        "local_shadows": "0"
-      },
-      "settle_s": 8,
-      "final_showcase": [
-        {
-          "camera_mode": "first",
-          "hud": "0",
-          "fp_body": "0"
-        },
-        {
-          "crowd": "0",
-          "figure_path": "6.0,0,57.5;6.01,0,57.5;0.01"
-        }
-      ],
-      "final_settle_s": 3
     },
     {
       "id": "street-shade-noon",

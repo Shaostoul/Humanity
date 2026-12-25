@@ -389,6 +389,9 @@ pub struct HomesteadMeshes {
     pub roof_frame: (Vec<Vertex>, Vec<u32>),
     /// Room metadata (id, center, dimensions, flags)
     pub room_info: Vec<RoomInfo>,
+    /// The thick fences on the plots' edges, whose bodies are in `trim`: what is laid along them near the eye
+    /// goes by these (home_fence.rs). Empty on the fibonacci path.
+    pub fences: Vec<crate::home_fence::FenceRun>,
 }
 
 /// One trim group of `HomesteadMeshes::trim`: its mesh and the look it is drawn in.
@@ -402,7 +405,7 @@ pub struct TrimGroup {
 impl TrimGroup {
     /// The legacy fibonacci trim's look: the wood grain (the shader's type 3) at roughness 0.7.
     pub const LEGACY_LOOK: crate::room_finishes::TrimLook =
-        crate::room_finishes::TrimLook { rgba: [0.42, 0.30, 0.18, 1.0], metallic: 0.0, roughness: 0.7, material_type: 3.0, params2: [0.0; 4] };
+        crate::room_finishes::TrimLook { rgba: [0.42, 0.30, 0.18, 1.0], metallic: 0.0, roughness: 0.7, material_type: 3.0, params2: [0.0; 4], relief: [0.0; 4] };
 
     /// Merge `groups` into `into`, a group whose look `into` already has joining it (its indices
     /// moved past what is there), so each look is one draw however many zones or homes add to it.
@@ -1548,6 +1551,7 @@ fn build_meshes(layout: &HomesteadLayout, positions: &[Vec3], profiles: &TrimPro
         ceilings_opaque: (Vec::new(), Vec::new()),
         roof_frame: (Vec::new(), Vec::new()),
         room_info,
+        fences: Vec::new(),
     }
 }
 

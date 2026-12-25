@@ -1,0 +1,25 @@
+// THE NEAR SHADE (2026-12-23, src/renderer/near_shade.rs, docs/design/near-shade.md): the dark under a table, in a
+// corner and where a cup meets the shelf. Save the file and the game reads it again.
+(
+    // How far a thing shades what is beside it, metres. The room's own shape shades by the bounced light
+    // (docs/design/room-gi.md), so this need only reach round furniture.
+    shades_m: 0.8,
+    // How thick a thing seen from the front is taken to be, metres: the picture does not say what is behind
+    // it. Larger, and a chair leg shades like a wall.
+    thick_m: 0.25,
+    // The short shadow where a thing stands on another, toward the lamp or the Sun that lights it most:
+    // how far it goes and how thick a thing it takes for one, metres. Shadows proper take over past it.
+    contact_m: 0.3,
+    contact_thick_m: 0.08,
+    // How pale the things round a corner are taken to be, 0 to 1: their own light softens it.
+    pale: 0.4,
+    // How many pixels each way the answer is smoothed over, on one surface.
+    smooth_px: 2,
+    // Settings > Graphics > Near shade: how many lines through each pixel are looked along, in how many steps
+    // each way, and how many steps a contact shadow takes. No lines is Off.
+    levels: [
+        ( id: "off", lines: 0, steps: 0, contact_steps: 0 ),
+        ( id: "simplified", lines: 1, steps: 3, contact_steps: 8 ),
+        ( id: "full", lines: 2, steps: 6, contact_steps: 16 ),
+    ],
+)

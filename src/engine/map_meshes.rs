@@ -20,6 +20,7 @@
 //! drawn as `render_off + rot_d * anchor` (the near-tree and classic-patch form).
 
 use glam::DVec3;
+use crate::engine::map_lakes::{self, Lakes};
 use humanity_terrain::map_ground::{self, MapSet};
 use humanity_terrain::map_tiles;
 use humanity_terrain::osm_region::{self, RegionMeshKind, RegionMeshes};
@@ -110,6 +111,8 @@ pub(crate) struct District {
     /// (renderer mesh index, material index) per class mesh.
     pub meshes: Vec<(usize, usize)>,
     pub pack: String,
+    /// How far from the planet's middle its highest lake lies, metres; None without one.
+    pub lake_r: Option<f64>,
 }
 
 /// All map state, owned by EngineState.
@@ -126,6 +129,10 @@ pub(crate) struct MapMeshState {
     frames: u64,
     /// The planet's radius (metres), kept by `tick` for the distances `drawn_names` measures.
     radius_m: f64,
+    /// data/water/lakes.ron as last read; None: to read (again).
+    lakes: Option<Arc<Lakes>>,
+    /// The standing districts are to be built again.
+    stale: bool,
 }
 
 fn kind_ordinal(k: RegionMeshKind) -> usize {
@@ -155,10 +162,18 @@ pub(crate) fn drawn_names(mm: &MapMeshState, cam_local: DVec3) -> Vec<String> {
 }
 
 impl MapMeshState {
+    /// data/water/lakes.ron was saved: read it again and build the districts anew, whose lakes say what is in it.
+    pub(crate) fn reread_lakes(&mut self) {
+        self.lakes = None;
+        self.stale = true;
+    }
+
     /// Register the six class materials once (cartography and architecture reads, the material
     /// system's own registry pattern, as the region meshes had them).
     fn ensure_materials(&mut self, renderer: &mut crate::renderer::Renderer) -> [usize; 6] {
         *self.materials.get_or_insert_with(|| {
+            // Lakes are of the sea's type, with 1 where others say how they glow (93-lakes.wgsl); `tick` says their colour.
+            let lakes = renderer.add_material_full([0.0, 0.0, 0.0, 1.0], 0.0, 0.05, 16.0, 1.0);
             let mut m = |rgba: [f32; 4], metallic: f32, rough: f32, ty: f32| renderer.add_material_typed(rgba, metallic, rough, ty);
             [
                 m([0.52, 0.44, 0.38, 1.0], 0.0, 0.85, 2.0),
@@ -166,7 +181,7 @@ impl MapMeshState {
                 m([0.40, 0.48, 0.55, 1.0], 0.6, 0.25, 1.0),
                 m([0.16, 0.16, 0.17, 1.0], 0.0, 0.95, 2.0),
                 m([0.45, 0.44, 0.41, 1.0], 0.0, 0.9, 2.0),
-                m([0.09, 0.20, 0.24, 1.0], 0.1, 0.08, 2.0),
+                lakes,
             ]
         })
     }
@@ -219,6 +234,8 @@ pub(crate) fn tick(
     drawn: Option<&std::collections::HashSet<PatchId>>,
     renderer: &mut crate::renderer::Renderer,
     celestial_objects: &mut Vec<crate::renderer::RenderObject>,
+    celestial_transparent: &mut Vec<crate::renderer::RenderObject>,
+    waters: &mut std::collections::HashMap<String, usize>,
     cam_local: DVec3,
     render_off: DVec3,
     rot_d: glam::DQuat,
@@ -236,6 +253,12 @@ pub(crate) fn tick(
         mm.set = Some(fresh);
     }
     let set = mm.set.clone().expect("published above");
+    let mats = mm.ensure_materials(renderer);
+    let lakes = mm.lakes.get_or_insert_with(|| Arc::new(Lakes::read())).clone();
+    let [r, g, b] = lakes.sends;
+    renderer.update_material_full(mats[5], [r, g, b, 1.0], 0.0, 0.05, 16.0, 1.0);
+    // Sorted and drawn with the planets' other waters.
+    waters.insert(map_lakes::WATERS_KEY.to_string(), mats[5]);
 
     // 3a. Drain a finished district build.
     if let Some((id, pack, rx)) = &mm.pending {
@@ -243,11 +266,15 @@ pub(crate) fn tick(
             Ok((built, secs)) => {
                 let (id, pack) = (*id, pack.clone());
                 mm.pending = None;
-                let mats = mm.ensure_materials(renderer);
                 let mut meshes = Vec::new();
+                let mut lake_r: Option<f64> = None;
                 for class in &built.classes {
                     if class.indices.is_empty() {
                         continue;
+                    }
+                    if class.kind == RegionMeshKind::WaterInland {
+                        let high = |v: &humanity_core::vertex::Vertex| (built.anchor_local + glam::Vec3::from(v.position).as_dvec3()).length();
+                        lake_r = class.vertices.iter().map(high).reduce(f64::max);
                     }
                     let mesh = crate::renderer::mesh::Mesh::from_vertices(&renderer.device, &class.vertices, &class.indices);
                     let mi = match mm.free_meshes.pop() {
@@ -260,16 +287,20 @@ pub(crate) fn tick(
                     meshes.push((mi, mats[kind_ordinal(class.kind)]));
                 }
                 log::info!("[Map] district {}/{} standing: {} class meshes, {} rings refused, built in {secs:.2} s on a worker. Map data (c) OpenStreetMap contributors, ODbL 1.0", id.depth, id.path, meshes.len(), built.skipped_rings);
-                mm.districts.push(District { id, anchor_local: built.anchor_local, meshes, pack });
+                mm.districts.push(District { id, anchor_local: built.anchor_local, meshes, pack, lake_r });
             }
             Err(std::sync::mpsc::TryRecvError::Empty) => {}
             Err(std::sync::mpsc::TryRecvError::Disconnected) => mm.pending = None,
         }
     }
 
-    // 3b. Give back far districts.
+    // 3b. Give back far districts, and stale ones.
+    let stale = std::mem::take(&mut mm.stale);
+    if stale {
+        mm.pending = None; // made with what the file said before
+    }
     let cam_dir = cam_local.normalize_or_zero();
-    let far: Vec<usize> = (0..mm.districts.len()).filter(|i| district_distance_m(&mm.districts[*i].id, cam_local, def.radius) > KEEP_RANGE_M).collect();
+    let far: Vec<usize> = (0..mm.districts.len()).filter(|i| stale || district_distance_m(&mm.districts[*i].id, cam_local, def.radius) > KEEP_RANGE_M).collect();
     for i in far.into_iter().rev() {
         let d = mm.districts.remove(i);
         for (mi, _) in d.meshes {
@@ -303,10 +334,10 @@ pub(crate) fn tick(
         }
         if let Some((_, id, pack)) = best {
             let (tx, rx) = channel();
-            let (def2, hm2, set2) = (def.clone(), hm.clone(), set.clone());
+            let (def2, hm2, set2, lakes) = (def.clone(), hm.clone(), set.clone(), lakes.clone());
             std::thread::spawn(move || {
                 let t = std::time::Instant::now();
-                let built = build_district(&def2, &hm2, &set2, id);
+                let built = build_district(&def2, &hm2, &set2, &lakes, id);
                 let _ = tx.send((built, t.elapsed().as_secs_f64()));
             });
             mm.pending = Some((id, pack, rx));
@@ -318,9 +349,13 @@ pub(crate) fn tick(
         if district_distance_m(&d.id, cam_local, def.radius) > DRAW_RANGE_M {
             continue;
         }
+        // A lake close by is drawn with the sea, after what stands in it (renderer/clear_water.rs).
+        let (over, ground) = (cam_local.length() - d.lake_r.unwrap_or(0.0), district_distance_m(&d.id, cam_dir * def.radius, def.radius));
+        renderer.clear_water.lake_near |= d.lake_r.is_some() && over < crate::renderer::clear_water::HIGHEST_M && ground < crate::renderer::clear_water::HIGHEST_M;
         let pos = render_off + rot_d * d.anchor_local;
         for &(mi, mat) in &d.meshes {
-            celestial_objects.push(crate::renderer::RenderObject {
+            let list = if mat == mats[5] { &mut *celestial_transparent } else { &mut *celestial_objects };
+            list.push(crate::renderer::RenderObject {
                 position: glam::Vec3::new(pos.x as f32, pos.y as f32, pos.z as f32),
                 rotation,
                 scale: glam::Vec3::ONE,
@@ -336,7 +371,7 @@ pub(crate) fn tick(
 /// One district's OSM geometry on the drawn ground (a worker's job): its level-12 tiles' features
 /// in metres round its centre, every vertex's height the finest drawn ground, lakes at their
 /// surfaces.
-pub(crate) fn build_district(def: &humanity_terrain::planet::PlanetDef, hm: &humanity_terrain::planet_heightmap::PlanetHeightmap, set: &MapSet, id: PatchId) -> RegionMeshes {
+pub(crate) fn build_district(def: &humanity_terrain::planet::PlanetDef, hm: &humanity_terrain::planet_heightmap::PlanetHeightmap, set: &MapSet, lakes: &Lakes, id: PatchId) -> RegionMeshes {
     let c = centre(&id);
     let (lat, lon) = osm_region::dir_to_latlon_f64(c);
     let DistrictGround { detail, sea_r, .. } = DistrictGround::new(def, hm, set);
@@ -346,8 +381,9 @@ pub(crate) fn build_district(def: &humanity_terrain::planet::PlanetDef, hm: &hum
         if map_tiles::ancestor_at(id, ps.pack.patch().depth) != Some(ps.pack.patch()) {
             continue;
         }
-        let surface = |feature: u64| set.body_surface(c, feature).map(|s| sea_r + s);
-        let part = osm_region::region_from_pack(&ps.pack, &tiles, "", lat, lon, 7_000.0, 7_000.0, &surface);
+        let surface = |feature: u64| set.body(c, feature).map(|b| sea_r + b.surface_m);
+        let mut part = osm_region::region_from_pack(&ps.pack, &tiles, "", lat, lon, 7_000.0, 7_000.0, &surface);
+        lakes.mark(&mut part, set, c);
         region.roads.extend(part.roads);
         region.buildings.extend(part.buildings);
         region.water.extend(part.water);
@@ -404,7 +440,7 @@ mod tests {
         let at = |lat: f64, lon: f64| osm_region::latlon_to_dir_f64(lat, lon) * r;
         let mut mm = MapMeshState { radius_m: r, ..Default::default() };
         let id = map_tiles::tile_containing(47.64, -122.69, DISTRICT_LEVEL);
-        mm.districts.push(District { id, anchor_local: centre(&id) * r, meshes: Vec::new(), pack: "f00-320230.hmpack".into() });
+        mm.districts.push(District { id, anchor_local: centre(&id) * r, meshes: Vec::new(), pack: "f00-320230.hmpack".into(), lake_r: None });
         assert_eq!(drawn_names(&mm, at(47.64, -122.69)), vec!["f00-320230.hmpack".to_string()]);
         assert!(drawn_names(&mm, at(51.127, 1.36)).is_empty(), "Dover draws no Puget Sound pack");
     }
@@ -445,7 +481,7 @@ mod tests {
         let set = map_ground::home_set().expect("the home packs ship");
         let (hm, _om, def) = humanity_terrain::drawn_surface::fixtures::real_earth();
         let id = map_tiles::tile_containing(47.6445, -122.6950, DISTRICT_LEVEL);
-        let out = build_district(&def, &hm, &set, id);
+        let out = build_district(&def, &hm, &set, &Lakes::read(), id);
         let tris: usize = out.classes.iter().map(|c| c.indices.len() / 3).sum();
         println!("[district] {}/{}: {} classes, {tris} triangles, {} rings refused", id.depth, id.path, out.classes.len(), out.skipped_rings);
         assert!(out.classes.iter().any(|c| c.kind == RegionMeshKind::BuildingLow), "Silverdale's houses");

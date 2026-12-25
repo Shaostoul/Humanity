@@ -185,7 +185,7 @@ pub(crate) struct EngineState {
     pub(crate) debug_test_light_count: usize,
     /// Test-light intensity (lights_intensity IPC field; default 3.0). The
     /// outdoor-attenuation suspect: interiors lit at 3.0, open ground may not.
-    pub(crate) debug_test_light_intensity: f32,
+    pub(crate) debug_test_light_lumens: f32,
     /// The window, the renderer and egui's window and painter: the view's GPU. None when the
     /// engine runs with no GPU (the headless sim runner, increment 4: `EngineState::boot(opts,
     /// None)`), where nothing GPU is created; the view reaches it through `gpu!(state)` /
@@ -296,6 +296,12 @@ pub(crate) struct EngineState {
     /// The home's turn in render space this frame (`station::home_render_rot`): the identity
     /// riding, the ship's attitude off its frame. With `station_off` it is [`HomeFrame`].
     pub(crate) home_rot: Quat,
+    /// The plate of the ring's floor the camera's numbers are on (engine/eye_plate.rs): `station_world_pos`
+    /// and `station_world_rot` are that plate's, laid flat, so everything outside the ship is seen from the
+    /// floor you stand on.
+    pub(crate) eye_plate: EyePlate,
+    /// The home's merged meshes, plate by plate of the ring's floor (engine/frame_floor.rs).
+    pub(crate) plate_parts: crate::engine::frame_floor::PlateParts,
     /// Aboard flag for gating home-local physics (walls, floors,
     /// elevators): inside the ship's hull. False when the home is far away
     /// in orbit, and false out beside the ship too, where you still ride
@@ -439,8 +445,13 @@ pub(crate) struct EngineState {
     /// When the orbit rings were last worked out (world entry, and the reuse switch's schedule:
     /// `world_load::refresh_orbit_paths`).
     pub(crate) solar_orbit_paths_at: Option<std::time::Instant>,
-    /// Homestead floor meshes (mesh_idx, material_idx) per room.
-    pub(crate) homestead_floors: Vec<(usize, usize)>,
+    /// The home's shell, piece by piece, in two sets (`home_meshes::YOURS` and `NEAR`): the ship itself with your home on
+    /// it, and the homes standing round you, which change as you walk (engine/surroundings.rs).
+    pub(crate) shells: [Vec<crate::engine::home_meshes::ShellPiece>; 2],
+    /// The homes standing round you: which are drawn, and the next ones on their way.
+    pub(crate) surroundings: crate::engine::surroundings::Surroundings,
+    /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
+    pub(crate) quest_places: Option<Option<u64>>,
     /// Placeholder world objects (mesh_idx, material_idx, world position) drawn
     /// alongside the homestead. Used for simple-shape stand-ins like the
     /// aeroponic tower cylinders + plant-marker spheres (v0.383).
@@ -716,6 +727,14 @@ pub(crate) struct EngineState {
     pub(crate) own_eye: Option<Box<crate::renderer::camera::Camera>>,
     /// What a server's attack has been told of this person (engine/attack_events.rs).
     pub(crate) attack_said: crate::engine::attack_events::Said,
+    /// The light in your hand (engine/held_light.rs).
+    pub(crate) carried_light: crate::engine::held_light::Carried,
+    /// The prints people leave and the marks places have (engine/marks.rs).
+    pub(crate) marks: crate::engine::marks::Marks,
+    /// What is in the air (engine/air.rs).
+    pub(crate) air: crate::engine::air::Air,
+    /// The storm's lightning, and thunder on its way (engine/lightning.rs).
+    pub(crate) lightning: crate::engine::lightning::Lightning,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,
@@ -751,34 +770,6 @@ pub(crate) struct EngineState {
     /// Tracks whether the OS cursor is currently freed (visible + ungrabbed), so the
     /// per-frame reconciliation only toggles grab on a real change. (v0.443)
     pub(crate) cursor_free: bool,
-    /// Homestead walls mesh + material (legacy fibonacci ship path).
-    pub(crate) homestead_walls: Option<(usize, usize)>,
-    /// Per-material home walls (v0.552): (mesh, material, is_transparent) for each picked wall
-    /// material, so each wall renders in its own color (the home-structure path).
-    pub(crate) homestead_material_walls: Vec<(usize, usize, bool)>,
-    /// The home's trim, one mesh + material per trim look (room finishes rung 1,
-    /// docs/design/room-finishes.md: the skirting and crown in each room's material). (v0.453)
-    pub(crate) homestead_trim: Vec<(usize, usize)>,
-    /// Homestead window-glass mesh + material. (v0.453)
-    pub(crate) homestead_windows: Option<(usize, usize)>,
-    /// Homestead mirror / portal panel mesh + material. (v0.453)
-    pub(crate) homestead_mirrors: Option<(usize, usize)>,
-    /// Homestead ceiling mesh + material — drawn only when `gui_state.show_roof`. (v0.453)
-    /// On the ship path (v0.754) this slot holds only the GLASS-roof zones' ceilings.
-    pub(crate) homestead_ceiling: Option<(usize, usize)>,
-    /// OPAQUE-roof zones' ceilings (v0.754, per-zone glass-or-steel roofs): their own slot,
-    /// rendered with the opaque ceiling material and gated by `show_roof` exactly like the old
-    /// single opaque roof. None when every zone's roof is glass (the shipped default).
-    pub(crate) homestead_ceiling_opaque: Option<(usize, usize)>,
-    /// True when the ceiling is a CLEAR/GLASS roof (v0.539): the renderer draws it in the
-    /// transparent pass (you see the stars through it) instead of as an opaque ceiling. Set by
-    /// apply_homestead_meshes from the HomeStructure's roof_material.
-    pub(crate) homestead_ceiling_glass: bool,
-    /// The glass roofs' GLAZING BARS (2026-11-14, `home_structure::glass_roof_frame`): opaque,
-    /// drawn exactly when the glass roof is (first person, not build mode) and left out of the map's
-    /// cut like every lid. None under opaque roofs.
-    pub(crate) homestead_roof_frame: Option<(usize, usize)>,
-
     /// The live homestead layout (v0.455). Held so the construction editor can mutate it
     /// (per-wall kinds, heights) and regenerate the meshes without a restart.
     pub(crate) homestead_layout: Option<humanity_ship::fibonacci::HomesteadLayout>,
@@ -868,10 +859,11 @@ pub(crate) struct EngineState {
     pub(crate) light_fixture_sphere: Option<usize>,
     pub(crate) light_fixture_panel: Option<usize>,
     pub(crate) light_fixture_tube: Option<usize>,
-    /// Emissive fixture materials keyed by quantized light color (ON), plus
-    /// one shared dark material for OFF fixtures. Materials are append-only
-    /// in the renderer, so cache per color instead of re-adding per frame.
-    pub(crate) light_fixture_mats: std::collections::HashMap<[u8; 3], usize>,
+    /// Emissive fixture materials keyed by quantized light color and glow in
+    /// sixteenths (ON), plus one shared dark material for OFF fixtures.
+    /// Materials are append-only in the renderer, so cache per key instead of
+    /// re-adding per frame.
+    pub(crate) light_fixture_mats: std::collections::HashMap<([u8; 3], u16), usize>,
     pub(crate) light_fixture_mat_off: Option<usize>,
     /// STRIP tube meshes (v0.781), keyed by (zone index, light index) ->
     /// (renderer mesh index, path hash). A strip's tube is world-space
@@ -922,6 +914,8 @@ pub(crate) struct EngineState {
     /// stands on the plot the relay gave us. Positions are only sent after it, so nobody sees us
     /// at the default plot's door for the moment before the welcome arrives (increment 1b).
     pub(crate) game_welcomed: bool,
+    /// The connection missed messages: when to ask who is in view (engine/net_route.rs `after_a_skip`).
+    pub(crate) view_again_at: Option<Instant>,
     /// The server (`GuiState::active_server_key`) we refused to join: its ship is not ours, it
     /// has none, or our home does not fit the plot it gave us (engine/home_plot.rs). The join
     /// gate skips it until a fresh connection to it, a switch to another server and back, or a
@@ -967,6 +961,8 @@ pub(crate) struct EngineState {
     pub(crate) hologram_room_center: Vec3,
     /// Room lights currently lit (point or spot, see `RoomLight`).
     pub(crate) room_lights: Vec<crate::renderer::light::RoomLight>,
+    /// The ship's rooms, of which the room light is given those near the eye (engine/room_gi.rs).
+    pub(crate) ship_rooms: crate::engine::room_gi::ShipRooms,
     /// Sealed homestead volume AABB (min, max), encompassing all rooms — the
     /// survival environment context: inside = good air, heated, outside =
     /// vacuum/cold. None until the homestead generates.
@@ -981,6 +977,8 @@ pub(crate) struct EngineState {
     /// The ship generator's zone view: its loaded shell, its built patches and what the last frame
     /// did (engine/zone_view.rs).
     pub(crate) zone_view: crate::engine::zone_view::ZoneViewState,
+    /// Wet ground and lying snow where the player stands (engine/frame_ground_cover.rs).
+    pub(crate) ground_now: crate::engine::frame_ground_cover::GroundNow,
     /// The game's half of the relay's speed check (engine/move_check.rs).
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).
@@ -1208,19 +1206,10 @@ pub(crate) struct EngineState {
             Option<(humanity_terrain::planet_surface::SurfaceMeshData, glam::DVec3)>,
         >,
     >,
-    /// FFT-ocean spectrum + per-frame height realization (v0.1029,
-    /// water-fft.md increment 1). Built lazily when the Settings toggle
-    /// turns on near an ocean body; the SAME height array feeds the GPU
-    /// displacement tile and the buoyancy twin (drawn == sampled).
-    pub(crate) ocean_fft: Option<humanity_terrain::ocean_fft::OceanCascades>,
-    /// Smoothed wind (m/s) driving the FFT ocean spectrum (v0.1050). Tracks
-    /// the live weather (or the showcase sea pin) on a ~30 s constant.
-    pub(crate) ocean_fft_wind: f32,
-    /// The wind the resident cascades were actually built for; a ~1 m/s drift
-    /// from the smoothed wind triggers a rebuild.
-    pub(crate) ocean_fft_built_wind: f32,
-    /// Seconds until another spectrum rebuild is allowed (~1 Hz ceiling).
-    pub(crate) ocean_fft_rebuild_cooldown: f32,
+    /// The real waves (engine/sea.rs): made on the first frame that wants them, near a sea.
+    pub(crate) sea_waves: Option<humanity_terrain::sea_waves::SeaWaves>,
+    /// Which half of the waves' movement layers is this frame's; None while the simple waves are drawn.
+    pub(crate) sea_turn: Option<u32>,
     /// Cloud wind-advection (v0.1032): the zonal angle the shader's
     /// weather-map lookup is rotated by. `cloud_advect` integrates the
     /// live wind; `cloud_advect_decaying` holds the offset orphaned by
@@ -1301,6 +1290,8 @@ pub(crate) struct EngineState {
     pub(crate) live_publisher: Option<crate::net::live::LivePublisher>,
     /// A recording in progress (`engine::movie`, the clip maker, 2026-09-30).
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
+    /// Photo mode, while it is open (engine/photo_mode.rs).
+    pub(crate) photo: Option<crate::engine::photo_mode::Photo>,
     /// Reusable async readback slot for the broadcast. Cheap when idle (it holds no
     /// buffer until the first capture).
     pub(crate) stream_capture: crate::renderer::stream_capture::StreamCapture,
@@ -1384,74 +1375,18 @@ pub(crate) struct SceneDrawLists<'a> {
     pub(crate) ring_lines: &'a [crate::renderer::line::LineVertex],
 }
 
-/// Where the home's frame stands in render space this frame: everything the home holds (its draw
-/// lists, its lights, its labels, the generated ship's patches) is in home metres, hull axes, and
-/// is drawn at `rot * p + off` (`EngineState::home_frame`). Riding the station `rot` is the
-/// identity and `off` about zero; off the ship's frame `off` is where the ship is and `rot` its
-/// attitude (world-frames-and-coordinates.md section 2.2a, rung 6).
-///
-/// Every site that DRAWS or PROJECTS the home's contents uses both halves: the scene pass's lists,
-/// the lights, the shadow casters (the lists are moved before the atlas), temporal anti-aliasing's
-/// home motion, the labels and markers, and the zone view's patch selection; and every site that
-/// puts the camera into home metres uses `to_home`. The interactions within metres of the home
-/// (sight lines, the walk-up target, the death pack's reach, screen aiming and editing, the room
-/// light probes' boxes) use the translation alone: the turn differs from the identity only while
-/// the ship's frame has let go, which is past its reach (733 km for the world ship), where none
-/// of them applies, and the probes' boxes must stay square to the axes.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct HomeFrame {
-    pub(crate) rot: Quat,
-    pub(crate) off: Vec3,
-}
-
-impl HomeFrame {
-    /// A frame moved and not turned, as the home is riding (the tests' shorthand).
-    #[cfg(test)]
-    pub(crate) fn at(off: Vec3) -> Self {
-        Self { rot: Quat::IDENTITY, off }
-    }
-    /// A home point in render space.
-    pub(crate) fn to_render(&self, p: Vec3) -> Vec3 {
-        self.rot * p + self.off
-    }
-    /// A render point in home metres.
-    pub(crate) fn to_home(&self, p: Vec3) -> Vec3 {
-        self.rot.inverse() * (p - self.off)
-    }
-    /// The same as one matrix, home to render.
-    pub(crate) fn matrix(&self) -> glam::Mat4 {
-        glam::Mat4::from_rotation_translation(self.rot, self.off)
-    }
-    /// True when drawing the home needs no change to its lists (riding, at the origin).
-    pub(crate) fn is_identity(&self) -> bool {
-        self.rot == Quat::IDENTITY && self.off.length_squared() <= 1.0e-6
-    }
-}
+/// Where the home is drawn this frame (humanity-ship's home_frame.rs says who uses which part of it).
+pub(crate) use humanity_ship::home_frame::{EyePlate, HomeFrame};
 
 impl EngineState {
-    /// This frame's [`HomeFrame`]: `home_rot` and `station_off`.
+    /// This frame's [`HomeFrame`]: `home_rot` and `station_off`, on the ring's floor from the eye's plate.
     pub(crate) fn home_frame(&self) -> HomeFrame {
-        HomeFrame { rot: self.home_rot, off: self.station_off }
+        HomeFrame { rot: self.home_rot, off: self.station_off, on: self.ring_floor().map(|f| (f, self.eye_plate.plate)) }
+    }
+
+    /// The floor the ship's places lie on; None for a ship with no ring (the old layouts, most tests).
+    pub(crate) fn ring_floor(&self) -> Option<humanity_ship::floor::Floor> {
+        self.gui_state.build.ship_structure.as_ref()?.floor
     }
 }
 
-#[cfg(test)]
-mod home_frame_tests {
-    use super::HomeFrame;
-    use glam::{Quat, Vec3};
-
-    /// THE HOME'S FRAME (world frames 2.2a, rung 6): a home point goes out to render space and
-    /// back to where it was; the matrix puts it where `to_render` does; a frame with a turn or an
-    /// offset is not the identity, and the one riding at the origin is.
-    #[test]
-    fn the_home_frame_turns_and_moves_home_points_and_undoes_both() {
-        let f = HomeFrame { rot: Quat::from_rotation_y(0.8) * Quat::from_rotation_x(-0.4), off: Vec3::new(1200.0, -35.0, 80.0) };
-        let p = Vec3::new(3.0, 1.5, -7.0);
-        let r = f.to_render(p);
-        assert!((r - (f.rot * p + f.off)).length() < 1e-4);
-        assert!((f.to_home(r) - p).length() < 1e-3, "{} against {p}", f.to_home(r));
-        assert!((f.matrix().transform_point3(p) - r).length() < 1e-3);
-        assert!(!f.is_identity() && !HomeFrame { rot: f.rot, off: Vec3::ZERO }.is_identity() && !HomeFrame::at(f.off).is_identity());
-        assert!(HomeFrame::at(Vec3::ZERO).is_identity());
-    }
-}

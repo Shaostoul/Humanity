@@ -11,6 +11,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     let page_before_frame = f.page_before_frame;
     let page_active = f.page_active;
     humanity_core::frame_costs::span("cpu.span.tail");
+    // What a screenshot, a recording and a stream copy (on an HDR display it is not the window's own image).
+    let picture = gpu!(state).renderer.picture_of(&surface_texture);
     let scene_lists = SceneDrawLists {
         celestial: &f.celestial_objects,
         celestial_transparent: &f.celestial_transparent,
@@ -30,18 +32,18 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
         };
         execute_screenshot_capture(
             state,
-            &surface_texture.texture,
+            &picture,
             size,
             &scene_lists,
             None,
         );
     }
-    poll_screenshot_request(state, &surface_texture.texture, &scene_lists);
-    crate::engine::play_journal_frame::take_mark(state, &surface_texture.texture);
+    poll_screenshot_request(state, &picture, &scene_lists);
+    crate::engine::play_journal_frame::take_mark(state, &picture);
     // The play journal's page, frame, world and net kinds: what changed
     // this frame (engine/play_journal_frame.rs `note_frame`).
     crate::engine::play_journal_frame::note_frame(state);
-    crate::engine::movie::capture(state, &surface_texture.texture);
+    crate::engine::movie::capture(state, &picture);
     // The rigs' verbs (`ipc::poll_showcase_request`) are polled by lib.rs after this stage on
     // every frame, presented or not (the headless sim runner's increment 3, 2026-11-15): inside
     // this branch a frame that acquired no swapchain image (a minimised window, a lost surface)
@@ -80,7 +82,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars, surface_texture: w
     // painted into the swapchain and BEFORE present: what goes out
     // is exactly what the operator sees, overlays and all -- the
     // same thing OBS's window capture would grab.
-    pump_live_broadcast(state, &surface_texture.texture);
+    pump_live_broadcast(state, &picture);
 
     humanity_core::frame_costs::span_end();
     // `cpu.frame_total` closes HERE: handler entry to the

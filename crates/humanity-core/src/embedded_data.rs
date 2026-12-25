@@ -155,6 +155,13 @@ pub const SOCIAL_SITES_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROO
 /// The gameplay settings' levels (2026-11-11; src/gui/gameplay_levels.rs), so a data folder without
 /// the file still offers every level. Ungated though only the desktop app reads it, as NAVIGATION_JSON is.
 pub const GAMEPLAY_LEVELS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gameplay/levels.json"));
+/// How many people a server's shared world takes and how the rest wait (2026-12-23; src/relay/world_line.rs), so a
+/// server without the file still has its limit.
+pub const WORLD_LINE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/world_line.ron"));
+/// How much a server may send in a month and how it makes that last (2026-12-23; src/relay/traffic.rs).
+pub const TRAFFIC_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/traffic.ron"));
+/// How long a home on the ship is kept for somebody who stays away (2026-12-24; src/relay/handlers/homes_away.rs).
+pub const HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/server/homes.ron"));
 /// The Wallet's coin checker (humanity-protocol, coin_facts.rs): the launch sites and trading pools it
 /// knows by name, who here earns from a coin, and the coin it opens on.
 pub const COINS_KNOWN_PROGRAMS_JSON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/coins/known_programs.json"));
@@ -315,6 +322,48 @@ pub const SHIP_SHARED_PLACES_RON: &str = include_str!(concat!(env!("HUMANITY_REP
 pub const SHIP_TRAM_STOP_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/tram_stop.ron"));
 /// The home pod the ship builds under every plot (ring_plots.rs `HomePod`, 2026-12-18).
 pub const SHIP_HOME_POD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/home_pod.ron"));
+
+/// Which cells of the ring people can live on, and how many homes stand as themselves
+/// (humanity-ship `home_cells::Homes`). Loader: `Homes::load` (disk first).
+pub const SHIP_HOMES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/homes.ron"));
+/// How much glow round bright things (renderer/bloom.rs) and how the eye gets used to the light
+/// (renderer/exposure.rs), 2026-12-22.
+pub const LIGHTING_BLOOM_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/bloom.ron"));
+pub const LIGHTING_EXPOSURE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/exposure.ron"));
+/// The dark close to things (renderer/near_shade.rs, 2026-12-23).
+pub const LIGHTING_NEAR_SHADE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/near_shade.ron"));
+/// What is in the air and how finely it is worked out (engine/air.rs, renderer/lit_air.rs, 2026-12-23).
+pub const AIR_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/kinds.ron"));
+pub const AIR_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/air/levels.ron"));
+/// Photo mode's leash, lenses and folder (engine/photo_mode.rs, 2026-12-23).
+pub const GUI_PHOTO_MODE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/gui/photo_mode.ron"));
+/// The looks of the picture (renderer/picture_look.rs, 2026-12-23).
+pub const LIGHTING_PICTURE_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/picture_looks.ron"));
+/// What stands in the rooms, in their bounced light (renderer/room_blocks.rs, 2026-12-23).
+pub const LIGHTING_ROOM_THINGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/room_things.ron"));
+/// The light of screens (renderer/screen_light.rs, 2026-12-23).
+pub const LIGHTING_SCREEN_LIGHT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/screen_light.ron"));
+/// The picture on an HDR display (renderer/hdr_display.rs, 2026-12-23).
+pub const LIGHTING_HDR_DISPLAY_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/hdr_display.ron"));
+/// How large the world is drawn (renderer/render_scale.rs, 2026-12-23).
+pub const LIGHTING_RENDER_SCALE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/render_scale.ron"));
+/// The lens and the shutter (renderer/camera_blur.rs, 2026-12-23).
+pub const LIGHTING_CAMERA_BLUR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/camera_blur.ron"));
+/// How the sea near the eye is drawn (renderer/clear_water.rs, 2026-12-23).
+pub const WATER_CLEAR_WATER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/clear_water.ron"));
+/// How clear lakes and rivers are (engine/map_lakes.rs, 2026-12-23).
+pub const WATER_LAKES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/lakes.ron"));
+/// How raised stones, bark, bricks and boards are (renderer/surface_relief.rs, 2026-12-23).
+pub const MATERIALS_SURFACE_RELIEF_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/materials/surface_relief.ron"));
+/// Skin, cloth, clear coats and eyes (renderer/surface_finishes.rs, 2026-12-23).
+pub const MATERIALS_SURFACE_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/materials/surface_finishes.ron"));
+/// The marks on surfaces (engine/marks.rs, renderer/surface_marks.rs, 2026-12-23).
+pub const MARKS_KINDS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/kinds.ron"));
+pub const MARKS_FEET_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/feet.ron"));
+pub const MARKS_PLACED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/placed.ron"));
+pub const MARKS_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/levels.ron"));
+/// The lights a person can carry (engine/held_light.rs, 2026-12-23).
+pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
 pub const SHIP_ORDER_SECTOR_CAR_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/sector_car.ron"));
 pub const SHIP_ORDER_DRUM1_TRAIN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/orders/drum1_train.ron"));
@@ -325,6 +374,7 @@ pub const SHIP_ORDER_STEEL_SHIP_RON: &str = include_str!(concat!(env!("HUMANITY_
 /// lanes, fire and smoke, the drives and what their thrust does to people, and the pages' own lists.
 /// Built in, so a typo in one, or one newer than the exe, leaves the shipped copy and not nothing.
 pub const HOMES_FINISHES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/finishes.ron"));
+pub const HOMES_STONES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/stones.ron"));
 pub const GARDEN_COMMONS_COURT_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_court.ron"));
 pub const GARDEN_COMMONS_GREEN_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/commons_green.ron"));
 pub const GARDEN_COURTYARD_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/homes/gardens/courtyard.ron"));
@@ -409,7 +459,12 @@ pub const ATTACK_JOBS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"
 /// The ship's guard guns (rung 4a, 2026-12-23).
 pub const ATTACK_GUNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/attacks/guns.ron"));
 pub const WILD_SPAWNS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/entities/wild_spawns.ron"));
+/// The sea's waves by size (humanity-terrain sea_waves.rs).
+pub const WATER_SEA_WAVES_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/water/sea_waves.ron"));
+pub const WEATHER_GROUND_COVER_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/ground_cover.ron"));
 pub const WEATHER_EVENTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/events.ron"));
+/// Lightning and thunder (engine/lightning.rs, 2026-12-23).
+pub const WEATHER_LIGHTNING_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/weather/lightning.ron"));
 /// Environment Layer 1, each world's climate (systems::env_layer1, 2026-09-27).
 pub const CLIMATE_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/environment/climate.ron"));
 /// The environment region kinds (renderer::env_regions) and the craft quality
@@ -557,6 +612,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "combat/people.ron" => Some(PEOPLE_BLOWS_RON),
         "entities/wild_spawns.ron" => Some(WILD_SPAWNS_RON),
         "weather/events.ron" => Some(WEATHER_EVENTS_RON),
+        "weather/lightning.ron" => Some(WEATHER_LIGHTNING_RON),
         "environment/climate.ron" => Some(CLIMATE_RON),
         "environment/region_kinds.ron" => Some(REGION_KINDS_RON),
         "manufacturing.ron" => Some(MANUFACTURING_RON),
@@ -596,6 +652,9 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/avatar.ron" => Some(AVATAR_RON),
         "social/sites.json" => Some(SOCIAL_SITES_JSON),
         "gameplay/levels.json" => Some(GAMEPLAY_LEVELS_JSON),
+        "server/world_line.ron" => Some(WORLD_LINE_RON),
+        "server/traffic.ron" => Some(TRAFFIC_RON),
+        "server/homes.ron" => Some(HOMES_RON),
         "coins/known_programs.json" => Some(COINS_KNOWN_PROGRAMS_JSON),
         "gui/dm_preview.json" => Some(DM_PREVIEW_JSON),
         "calendar/event_form.json" => Some(CALENDAR_EVENT_FORM_JSON),
@@ -721,6 +780,30 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "ship/shared_places.ron" => Some(SHIP_SHARED_PLACES_RON),
         "ship/tram_stop.ron" => Some(SHIP_TRAM_STOP_RON),
         "ship/home_pod.ron" => Some(SHIP_HOME_POD_RON),
+        "ship/homes.ron" => Some(SHIP_HOMES_RON),
+        "lighting/bloom.ron" => Some(LIGHTING_BLOOM_RON),
+        "lighting/exposure.ron" => Some(LIGHTING_EXPOSURE_RON),
+        "lighting/held_lights.ron" => Some(LIGHTING_HELD_LIGHTS_RON),
+        "air/kinds.ron" => Some(AIR_KINDS_RON),
+        "air/levels.ron" => Some(AIR_LEVELS_RON),
+        "materials/surface_finishes.ron" => Some(MATERIALS_SURFACE_FINISHES_RON),
+        "materials/surface_relief.ron" => Some(MATERIALS_SURFACE_RELIEF_RON),
+        "water/clear_water.ron" => Some(WATER_CLEAR_WATER_RON),
+        "water/lakes.ron" => Some(WATER_LAKES_RON),
+        "lighting/hdr_display.ron" => Some(LIGHTING_HDR_DISPLAY_RON),
+        "lighting/room_things.ron" => Some(LIGHTING_ROOM_THINGS_RON),
+        "lighting/screen_light.ron" => Some(LIGHTING_SCREEN_LIGHT_RON),
+        "lighting/render_scale.ron" => Some(LIGHTING_RENDER_SCALE_RON),
+        "lighting/camera_blur.ron" => Some(LIGHTING_CAMERA_BLUR_RON),
+        "lighting/picture_looks.ron" => Some(LIGHTING_PICTURE_LOOKS_RON),
+        "gui/photo_mode.ron" => Some(GUI_PHOTO_MODE_RON),
+        "marks/kinds.ron" => Some(MARKS_KINDS_RON),
+        "marks/feet.ron" => Some(MARKS_FEET_RON),
+        "marks/placed.ron" => Some(MARKS_PLACED_RON),
+        "marks/levels.ron" => Some(MARKS_LEVELS_RON),
+        "lighting/near_shade.ron" => Some(LIGHTING_NEAR_SHADE_RON),
+        "weather/ground_cover.ron" => Some(WEATHER_GROUND_COVER_RON),
+        "water/sea_waves.ron" => Some(WATER_SEA_WAVES_RON),
         "ship/looks.ron" => Some(SHIP_LOOKS_RON),
         "ship/orders/sector_car.ron" => Some(SHIP_ORDER_SECTOR_CAR_RON),
         "ship/orders/drum1_train.ron" => Some(SHIP_ORDER_DRUM1_TRAIN_RON),
@@ -749,6 +832,7 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "gui/safety_presets.json" => Some(SAFETY_PRESETS_JSON),
         "ship/household.ron" => Some(SHIP_HOUSEHOLD_RON),
         "homes/finishes.ron" => Some(HOMES_FINISHES_RON),
+        "homes/stones.ron" => Some(HOMES_STONES_RON),
         "homes/gardens/commons_court.ron" => Some(GARDEN_COMMONS_COURT_RON),
         "homes/gardens/commons_green.ron" => Some(GARDEN_COMMONS_GREEN_RON),
         "homes/gardens/courtyard.ron" => Some(GARDEN_COURTYARD_RON),
@@ -1391,7 +1475,13 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "ship/zone_kinds.ron",
     "ship/space_program.toml",
     "ship/shared_places.ron",
+    "ship/homes.ron",
     "ship/tram_stop.ron",
+    "lighting/near_shade.ron",
+    "weather/ground_cover.ron",
+    "water/sea_waves.ron",
+    "lighting/bloom.ron",
+    "lighting/exposure.ron",
     "ship/looks.ron",
     "ship/orders/sector_car.ron",
     "ship/orders/drum1_train.ron",
@@ -1431,6 +1521,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "combat/people.ron",
     "entities/wild_spawns.ron",
     "weather/events.ron",
+    "weather/lightning.ron",
     "environment/climate.ron",
     "environment/region_kinds.ron",
     "manufacturing.ron",
@@ -1438,6 +1529,7 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "governance/proposal_types.ron",
     "ship/household.ron",
     "homes/finishes.ron",
+    "homes/stones.ron",
     "homes/gardens/commons_court.ron",
     "homes/gardens/commons_green.ron",
     "homes/gardens/courtyard.ron",
@@ -1487,6 +1579,9 @@ pub const EMBEDDED_KEYS: &[&str] = &[
     "calendar/event_form.json",
     "gameplay/levels.json",
     "coins/known_programs.json",
+    "server/world_line.ron",
+    "server/traffic.ron",
+    "server/homes.ron",
 ];
 
 #[cfg(test)]

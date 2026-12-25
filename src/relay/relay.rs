@@ -16,6 +16,7 @@ use crate::relay::storage::Storage;
 use crate::relay::handlers::*;
 use crate::relay::handlers::game_state::GameWorld;
 use crate::relay::handlers::chat_rate::RateLimitState;
+use crate::relay::handlers::member_list::MemberRow;
 use crate::relay::handlers::msg_handlers::{is_admin_role, is_staff_role};
 // Re-export start_federation_connections so main.rs can call relay::start_federation_connections.
 pub use crate::relay::handlers::start_federation_connections;
@@ -226,6 +227,8 @@ pub struct RelayState {
     pub voice_rooms: RwLock<HashMap<String, VoiceRoom>>,
     /// User status cache (name → (status, status_text)).
     pub user_statuses: RwLock<HashMap<String, (String, String)>>,
+    /// What everyone was last told about the members (handlers/member_list.rs).
+    pub member_list: crate::relay::handlers::member_list::MemberList,
     /// Per-key last search time (rate limiting: 1 search per 2 seconds).
     /// reuse: the search rate limit's clock: bookkeeping, not built data.
     pub last_search_times: std::sync::Mutex<HashMap<String, std::time::Instant>>,
@@ -258,6 +261,13 @@ pub struct RelayState {
     /// allowance (v0.279's identify limit, now with the puzzle past it), the allowances by role,
     /// the reserved room for known members and the attack state.
     pub flood: crate::relay::flood::Flood,
+    /// Who may be in the shared world and the line for the rest (world_line.rs). Taken after the world's lock,
+    /// never before it.
+    pub world_line: std::sync::Mutex<crate::relay::world_line::WorldLine>,
+    /// What this server sends in a month (traffic.rs).
+    pub traffic: crate::relay::traffic::Traffic,
+    /// Who fell too far behind the queue above (queue_watch.rs).
+    pub queue_watch: crate::relay::queue_watch::QueueWatch,
     /// v0.280.0 anti-spam: per-source-IP tally of DISTINCT NEW pubkeys
     /// registered in the last hour. Returning identities (any pubkey
     /// that already has a `registered_names` row) don't count — this is
@@ -448,6 +458,8 @@ impl RelayState {
         }
         super::handlers::shared_build::load_pieces(&mut game_world, &db); // the pieces built in its shared world (increment 5)
         let flood = crate::relay::flood::Flood::load(&db); // the owner's flood defense settings (flood.rs)
+        let world_line = std::sync::Mutex::new(crate::relay::world_line::WorldLine::load(&db, Instant::now()));
+        let traffic = crate::relay::traffic::Traffic::load(&db);
         Self {
             peers: RwLock::new(HashMap::new()),
             live_conns: RwLock::new(Default::default()),
@@ -478,6 +490,7 @@ impl RelayState {
             upload_clock: std::sync::OnceLock::new(),
             voice_rooms: RwLock::new(HashMap::new()),
             user_statuses: RwLock::new(HashMap::new()),
+            member_list: Default::default(),
             last_search_times: std::sync::Mutex::new(HashMap::new()),
             last_perception_times: std::sync::Mutex::new(HashMap::new()),
             #[cfg(test)]
@@ -489,6 +502,9 @@ impl RelayState {
             ip_limits: Default::default(),
             fed: Default::default(),
             flood,
+            world_line,
+            traffic,
+            queue_watch: crate::relay::queue_watch::QueueWatch::new(broadcast_capacity),
             new_identity_per_ip: std::sync::Mutex::new(Default::default()),
             object_submit_rate: std::sync::Mutex::new(HashMap::new()),
             announce_rate: std::sync::Mutex::new(Vec::new()),
@@ -698,7 +714,7 @@ pub enum RelayMessage {
         /// This server's own did:hum. Since 2026-11-21 no pass names it: a pass names the address
         /// the issuer's app opened (pq_crypto.rs `friend_cert_preimage`).
         #[serde(default, skip_serializing_if = "String::is_empty")] server_did: String,
-        /// Under heavy load, a newcomer's puzzle (flood.rs, docs/design/flood-defense.md): its seed
+        /// Under heavy load or past its address's new accounts, a newcomer's puzzle (flood.rs, docs/design/flood-defense.md): its seed
         /// is `nonce`; the answer comes back in `identify_response.puzzle`. Absent for known members.
         #[serde(default, skip_serializing_if = "Option::is_none")] puzzle: Option<crate::relay::flood::PuzzleAsk>,
     },
@@ -743,37 +759,17 @@ pub enum RelayMessage {
         message_id: Option<i64>,
     },
 
-    /// Server announces a peer joined.
-    #[serde(rename = "peer_joined")]
-    PeerJoined {
-        public_key: String,
-        display_name: Option<String>,
-        #[serde(default)]
-        role: String,
-        /// The time on the key card this server holds for them (core/key_card.rs), None when it
-        /// holds none: an app fetches the card itself (`key_card_request`) when it has none
-        /// pinned for them or this is newer. The card is never in the lists: each is 6 KB.
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        key_card_at: Option<u64>,
-    },
-
-    /// Server announces a peer left.
-    #[serde(rename = "peer_left")]
-    PeerLeft {
-        public_key: String,
-    },
-
-    /// Server sends the current peer list.
+    /// Who is signed in on this socket: their own row, and the owner's (handlers/live_conns.rs
+    /// `peer_list_for`). The first one on a socket is the server's word that the sign-in held. Everybody
+    /// else is asked for (handlers/member_list.rs `Ask`).
     #[serde(rename = "peer_list")]
     PeerList {
         peers: Vec<PeerInfo>,
         #[serde(skip_serializing_if = "Option::is_none")]
         server_version: Option<String>,
-        /// The presence-hidden keys among `peers` in a list broadcast to every socket, never on the
-        /// wire: the send loop takes them out of each copy but their own (BUG-278,
-        /// handlers/live_conns.rs `for_socket`).
-        #[serde(skip)]
-        hidden_keys: Vec<String>,
+        /// How many members the server has, and how many of them are here.
+        total: usize,
+        online: usize,
     },
 
     /// Server error or info.
@@ -857,6 +853,11 @@ pub enum RelayMessage {
         to: std::sync::Arc<std::collections::HashSet<String>>,
         message: String,
     },
+
+    /// Many players' game messages, each person's own (handlers/game_interest.rs `send_all`; a beat of
+    /// movement, game_moves.rs). Made by the relay, never read from a client or written as is.
+    #[serde(skip)]
+    GameEach(crate::relay::handlers::game_interest::Each),
 
     /// Server sends the list of available channels.
     #[serde(rename = "channel_list")]
@@ -1171,11 +1172,43 @@ pub enum RelayMessage {
         channel: String,
     },
 
-    /// Full user list (online + offline) for sidebar.
-    #[serde(rename = "full_user_list")]
-    FullUserList {
-        users: Vec<UserInfo>,
+    /// Members an app asked about (`members_watch`), and from then on whatever changes about them
+    /// (handlers/member_list.rs `View`): rows that are new or differ, and the ids of people who are no
+    /// longer members.
+    #[serde(rename = "members")]
+    Members {
+        rows: Vec<MemberRow>,
+        gone: Vec<String>,
+        total: usize,
+        online: usize,
     },
+
+    /// A page of the member list, to the socket that has it open (`members_list {open, search, from}`):
+    /// rows `from` on, and whether there are more after them.
+    #[serde(rename = "members_page")]
+    MembersPage {
+        search: String,
+        from: usize,
+        rows: Vec<MemberRow>,
+        more: bool,
+        total: usize,
+        online: usize,
+    },
+
+    /// Whoever goes by the names asked for (`members_named {names, start}`), and the first few whose
+    /// name begins with `start`.
+    #[serde(rename = "members_named")]
+    MembersNamed { rows: Vec<MemberRow>, start: String },
+
+    /// The whole key of the member whose short id is `id`, None when there is no such member. The app
+    /// checks that the key has that id.
+    #[serde(rename = "member_key")]
+    MemberKey { id: String, public_key: Option<String> },
+
+    /// What changed about members, for each socket to take its part of. Made by the relay, never read from
+    /// a client or written as is.
+    #[serde(skip)]
+    MembersMoved(crate::relay::handlers::member_list::Moved),
 
     /// Client sends a profile update (all fields; new fields are optional for backward compat).
     #[serde(rename = "profile_update")]
@@ -2769,8 +2802,9 @@ pub struct PeerInfo {
     /// Custom status text.
     #[serde(default)]
     pub status_text: String,
-    /// The time on the key card this server holds for them, None for none (`PeerJoined`'s
-    /// `key_card_at`; the card itself is fetched with `key_card_request`).
+    /// The time on the key card this server holds for them, None for none: an app fetches the card itself
+    /// (`key_card_request`) when it has none pinned for them or this is newer. The card is never in a list:
+    /// each is 6 KB.
     #[serde(skip_serializing_if = "Option::is_none", default)]
     pub key_card_at: Option<u64>,
     /// The most this person may upload in one file on this server, in MB (their role's
@@ -2866,29 +2900,6 @@ pub fn listing_from_db(l: &crate::relay::storage::MarketplaceListing) -> Listing
     }
 }
 
-/// Info about a registered user (online or offline) for the full user list.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct UserInfo {
-    pub name: String,
-    pub public_key: String,
-    pub role: String,
-    pub online: bool,
-    pub key_count: usize,
-    #[serde(default = "default_online")]
-    pub status: String,
-    #[serde(default)]
-    pub status_text: String,
-    /// The time on the key card this server holds for them, None for none (`PeerJoined`'s
-    /// `key_card_at`).
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub key_card_at: Option<u64>,
-    /// When they said "I'm live" in their PUBLIC links (Unix ms; 2026-11-29,
-    /// storage/profile.rs `live_times`), None for not: the member list's "live" badge, shown
-    /// while `humanity_protocol::profile_links::live_shown` holds.
-    #[serde(skip_serializing_if = "Option::is_none", default)]
-    pub live: Option<u64>,
-}
-
 /// RAII guard that decrements the connection counter when dropped.
 /// Ensures accurate tracking regardless of how the connection handler exits.
 struct ConnectionGuard {
@@ -2903,7 +2914,21 @@ impl Drop for ConnectionGuard {
 
 /// A relay notice (`system`) as a socket frame.
 fn system_frame(words: String) -> Message {
-    Message::Text(serde_json::to_string(&RelayMessage::System { message: words }).unwrap().into())
+    Message::Text(notice_text(words))
+}
+
+/// A relay notice's text, for a frame that several sockets may be sent (handlers/game_moves.rs).
+pub fn notice_text(words: String) -> axum::extract::ws::Utf8Bytes {
+    serde_json::to_string(&RelayMessage::System { message: words }).unwrap().into()
+}
+
+/// How many bytes of its own a frame has.
+fn frame_len(frame: &Message) -> usize {
+    match frame {
+        Message::Text(t) => t.len(),
+        Message::Binary(b) => b.len(),
+        _ => 0,
+    }
 }
 
 /// Say `words` to a socket that has not signed in and close it, each within flood.rs
@@ -2976,6 +3001,22 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         tier: crate::relay::flood::Tier,
         /// The puzzle asked with the challenge, as (bits, when asked).
         puzzle: Option<(u8, Instant)>,
+    }
+    /// Ask `pending` to prove its key, with a puzzle of `bits` when Some. The nonce is fresh each time and is the puzzle's
+    /// seed, so it cannot be solved ahead or answered twice. The client signs the canonical preimage
+    ///   "hum/identify/v2\n" + audience + "\n" + nonce_hex + "\n" + public_key_hex
+    /// and returns it via IdentifyResponse. False: the socket is to be closed.
+    async fn ask_for_proof<S: futures::Sink<Message> + Unpin>(ws_tx: &mut S, state: &RelayState, pending: &mut PendingIdentify, bits: Option<u8>) -> bool {
+        let mut nonce = [0u8; 32];
+        if getrandom::fill(&mut nonce).is_err() {
+            tracing::error!("RNG failed for identify nonce");
+            return false;
+        }
+        pending.nonce = hex::encode(nonce);
+        pending.puzzle = bits.map(|bits| (bits, Instant::now()));
+        let puzzle = bits.map(crate::relay::flood::PuzzleAsk::of_bits);
+        let challenge = RelayMessage::IdentifyChallenge { nonce: pending.nonce.clone(), server_did: state.db.server_did().unwrap_or_default(), puzzle };
+        crate::relay::flood::send_within(ws_tx, Message::Text(serde_json::to_string(&challenge).unwrap().into())).await
     }
     let mut pending_identify: Option<PendingIdentify> = None;
     // The tier the socket signs in as (a bot's is decided at the gate too); set by each way in.
@@ -3057,7 +3098,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     identify_tries += 1;
                     let gate = state.flood.at_identify(&state.db, &client_ip, &public_key, slot.lane(), identify_tries, state.max_connections, Instant::now());
                     let (tier, puzzle_bits) = match gate {
-                        crate::relay::flood::Gate::Go { tier, puzzle } => (tier, puzzle),
+                        // A new account from an address that made its share in the hour is asked too (sign_ups.rs).
+                        crate::relay::flood::Gate::Go { tier, puzzle } => (tier, state.flood.harder(puzzle, crate::relay::handlers::sign_ups::puzzle_for_new(&state, &client_ip, &public_key))),
                         crate::relay::flood::Gate::Refuse { words, close } => {
                             tracing::warn!("Sign-in refused for address {}: {words}", crate::relay::client_addr::tag_for_log(&client_ip));
                             if close {
@@ -3091,44 +3133,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         signed_tier = crate::relay::flood::BOT_TIER;
                         (public_key, display_name, link_code, invite_code, None)
                     } else {
-                        // Human identity: issue the Dilithium nonce challenge.
-                        // Client must sign the canonical preimage
-                        //   "hum/identify/v2\n" + audience + "\n" + nonce_hex + "\n" + public_key_hex
-                        // and return it via IdentifyResponse before we bind.
-                        let mut nonce_bytes = [0u8; 32];
-                        if getrandom::fill(&mut nonce_bytes).is_err() {
-                            tracing::error!("RNG failed for identify nonce");
-                            continue;
-                        }
-                        let nonce = hex::encode(nonce_bytes);
-                        pending_identify = Some(PendingIdentify {
-                            public_key: public_key.clone(),
-                            display_name: display_name.clone(),
-                            link_code: link_code.clone(),
-                            invite_code: invite_code.clone(),
-                            key_card: key_card.clone(),
-                            nonce: nonce.clone(),
-                            sign_up_again,
-                            tier,
-                            puzzle: puzzle_bits.map(|bits| (bits, Instant::now())),
-                        });
-                        // The puzzle, when the gate asked for one, rides on the challenge: its seed is
-                        // this fresh nonce, so it cannot be solved ahead or answered twice. A socket
-                        // asked one has the puzzle's whole budget from now (the third review, finding
-                        // 5: a slow phone's solve outlasted the proving pool's ten seconds).
+                        // Human identity: the Dilithium nonce challenge before we bind, and the puzzle when
+                        // the gate asked for one. A socket asked one has the puzzle's whole budget from now
+                        // (the third review, finding 5: a slow phone's solve outlasted the proving pool's ten
+                        // seconds).
                         if puzzle_bits.is_some() {
                             identify_deadline = crate::relay::flood::deadline_with_puzzle(opened_at, identify_deadline, tokio::time::Instant::now());
                         }
-                        let puzzle = puzzle_bits.map(crate::relay::flood::PuzzleAsk::of_bits);
-                        let challenge = RelayMessage::IdentifyChallenge { nonce, server_did: state.db.server_did().unwrap_or_default(), puzzle };
-                        if !crate::relay::flood::send_within(&mut ws_tx, Message::Text(serde_json::to_string(&challenge).unwrap().into())).await {
+                        let mut pending = PendingIdentify { public_key, display_name, link_code, invite_code, key_card, nonce: String::new(), sign_up_again, tier, puzzle: None };
+                        if !ask_for_proof(&mut ws_tx, &state, &mut pending, puzzle_bits).await {
                             return;
                         }
+                        pending_identify = Some(pending);
                         continue;
                     }
                 }
                 Ok(RelayMessage::IdentifyResponse { sig_b64, audience, puzzle: answer }) => {
-                    let Some(pending) = pending_identify.take() else {
+                    let Some(mut pending) = pending_identify.take() else {
                         // Counted as a sign-in attempt (the final look of 2026-11-28): a reply to each,
                         // uncounted, let a socket that never reads fill the relay's send buffer.
                         identify_tries += 1;
@@ -3171,16 +3192,36 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                     // Who becomes a new account here (handlers/sign_ups.rs). A key this relay
                     // remembers erasing its account is told so and bound to nothing, unless the
-                    // person pressed Connect or Enter (BUG-135). Then the per-IP cap on NEW
-                    // identities (v0.280.0 anti-spam), which a key told it was erased never uses.
+                    // person pressed Connect or Enter (BUG-135). Then the per-address limit on NEW
+                    // accounts (v0.280.0 anti-spam), which a key told it was erased never uses.
                     if crate::relay::handlers::sign_ups::erased_at_identify(&state, &pending.public_key, pending.sign_up_again) {
                         // Its one send and its close, each within the limit (still before sign-in).
                         let _ = tokio::time::timeout(crate::relay::flood::SEND_WITHIN * 2, crate::relay::handlers::sign_ups::tell_erased_and_close(&mut ws_tx, &state, &pending.public_key)).await;
                         return;
                     }
-                    if crate::relay::handlers::sign_ups::new_identity_capped(&state, &client_ip, &pending.public_key) {
-                        refuse_unsigned(&mut ws_tx, crate::relay::handlers::sign_ups::NEW_IDENTITY_CAP_SENTENCE.to_string()).await;
-                        return;
+                    use crate::relay::handlers::sign_ups::NewAccount;
+                    match crate::relay::handlers::sign_ups::new_account(&state, &client_ip, &pending.public_key, pending.puzzle.is_some()) {
+                        NewAccount::In => {}
+                        NewAccount::TooMany => {
+                            refuse_unsigned(&mut ws_tx, crate::relay::handlers::sign_ups::TOO_MANY_NEW_ACCOUNTS.to_string()).await;
+                            return;
+                        }
+                        // Others of its address came in since it was asked for its proof: now with the puzzle, on
+                        // this same socket. It counts as a sign-in attempt, so a socket cannot ask for ever.
+                        NewAccount::Puzzle(bits) => {
+                            identify_tries += 1;
+                            if identify_tries > crate::relay::flood::TRIES_PER_SOCKET {
+                                refuse_unsigned(&mut ws_tx, crate::relay::flood::TOO_MANY_TRIES.to_string()).await;
+                                return;
+                            }
+                            identify_deadline = crate::relay::flood::deadline_with_puzzle(opened_at, identify_deadline, tokio::time::Instant::now());
+                            let bits = state.flood.harder(None, Some(bits));
+                            if !ask_for_proof(&mut ws_tx, &state, &mut pending, bits).await {
+                                return;
+                            }
+                            pending_identify = Some(pending);
+                            continue;
+                        }
                     }
                     // Verified — proceed to bind with the stashed fields.
                     (pending.public_key, pending.display_name, pending.link_code, pending.invite_code, pending.key_card)
@@ -3379,9 +3420,8 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     crate::relay::handlers::key_cards::keep_from_sign_in(&state, &public_key, card).await;
                 }
 
-                // A second socket for someone already here is the same person,
-                // not a new arrival (no "came online" below). BUG-112.
-                let already_here = crate::relay::handlers::live_conns::note_signed_in(&state, &public_key, my_conn_id).await;
+                // Counted among the person's sockets: a second one is no new arrival (BUG-112).
+                crate::relay::handlers::live_conns::note_signed_in(&state, &public_key, my_conn_id).await;
 
                 // Register peer and upload token mapping.
                 state.peers.write().await.insert(public_key.clone(), peer);
@@ -3422,16 +3462,13 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&owner_state).unwrap().into())).await;
                 crate::relay::handlers::owner::accept::on_connect(&state, &public_key); // an owner change waiting on this key's check
 
-                // Send current peer list to the new peer, with THIS socket's own upload token
-                // on its own entry (R3-2: handlers/live_conns.rs `peer_list_for`).
+                // They are signed in: their own row, with THIS socket's own upload token (R3-2), and the
+                // owner's (handlers/live_conns.rs `peer_list_for`). Everybody else, their app asks for
+                // (handlers/member_list.rs).
                 let peers = crate::relay::handlers::live_conns::peer_list_for(&state, &public_key, &upload_token).await;
-
-                let list_msg = serde_json::to_string(&RelayMessage::PeerList {
-                    peers,
-                    server_version: Some(env!("BUILD_VERSION").to_string()),
-                    hidden_keys: Vec::new(), // peer_list_for already left them out
-                }).unwrap();
-                let _ = ws_tx.send(Message::Text(list_msg.into())).await;
+                let (total, online) = crate::relay::handlers::member_list::counts(&state).await;
+                let list = RelayMessage::PeerList { peers, server_version: Some(env!("BUILD_VERSION").to_string()), total, online };
+                let _ = ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await;
 
                 // The name they go by here, which their app shows and keeps (handlers/names.rs).
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
@@ -3447,34 +3484,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 if !public_key.starts_with("bot_") && unclaimed {
                     let notice = RelayMessage::System { message: crate::relay::handlers::owner::UNCLAIMED_NOTICE.to_string() };
                     let _ = ws_tx.send(Message::Text(serde_json::to_string(&notice).unwrap().into())).await;
-                }
-
-                // Send full user list (online + offline) to the new peer.
-                if let Ok(all_users) = state.db.list_all_users_with_keys() {
-                    let online_names: std::collections::HashSet<String> = state
-                        .peers
-                        .read()
-                        .await
-                        .values()
-                        .filter_map(|p| p.display_name.clone())
-                        .map(|n| n.to_lowercase())
-                        .collect();
-                    let statuses_snap2 = state.user_statuses.read().await;
-                    let lives = state.db.live_times().unwrap_or_default(); // the "live" badges (2026-11-29)
-                    let users: Vec<UserInfo> = all_users
-                        .into_iter()
-                        .map(|(name, first_key, role, key_count)| {
-                            // Bot accounts (bot_ prefix keys) are always shown as online.
-                            let online = first_key.starts_with("bot_") || online_names.contains(&name.to_lowercase());
-                            let (us, ust) = statuses_snap2.get(&name.to_lowercase()).cloned().unwrap_or(("online".to_string(), String::new()));
-                            let key_card_at = state.db.key_card_at(&first_key);
-                            let live = lives.get(&name.to_lowercase()).copied();
-                            UserInfo { name, public_key: first_key, role, online, key_count, status: us, status_text: ust, key_card_at, live }
-                        })
-                        .collect();
-                    drop(statuses_snap2);
-                    let ful_msg = serde_json::to_string(&RelayMessage::FullUserList { users }).unwrap();
-                    let _ = ws_tx.send(Message::Text(ful_msg.into())).await;
                 }
 
                 // The user's own full profile on connect, so the client can pre-fill its editor: only
@@ -3548,24 +3557,10 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // against a guessed 2,000 and showed nothing past the real limit before sending.
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::broadcast::line_limit_message(&state, &public_key)).unwrap().into())).await;
 
-                // Announce to everyone — unless this member hides their
-                // presence (privacy tiers, 2026-08-23). Their key card's
-                // time still reaches peers via the masked full-user-list
-                // row, so DMs keep working; only the live "came online"
-                // signal is withheld.
+                // Whoever has the list open or knows them hears of it within the second; for a member who
+                // hides their presence, nothing in their row changes (handlers/member_list.rs).
                 let peer_role = state.db.get_role(&public_key).unwrap_or_default();
-                if !state.db.presence_hidden(&public_key) && !already_here {
-                    let key_card_at = state.db.key_card_at(&public_key);
-                    let _ = state.broadcast_tx.send(RelayMessage::PeerJoined {
-                        public_key,
-                        display_name: final_name,
-                        role: peer_role.clone(),
-                        key_card_at,
-                    });
-                }
-
-                // Broadcast updated full user list to all clients.
-                broadcast_full_user_list(&state).await;
+                if let Some(name) = &final_name { crate::relay::handlers::member_list::came_or_went(&state, name); }
 
                 // Auto-unlock: if an admin/mod connects and lockdown was auto-set, lift it.
                 if is_staff_role(&peer_role) {
@@ -3593,9 +3588,19 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
     // Spawn a task to forward broadcast messages to this client.
     let my_key_for_broadcast = my_key.clone();
+    let my_id = crate::relay::flood::key_id(&my_key);
     let state_for_broadcast = state.clone();
     let mut attack_pictures = state.attack_pictures.subscribe();
+    let (ask_tx, mut asks) = tokio::sync::mpsc::channel(16);
     let mut send_task = tokio::spawn(async move {
+        // Which members this socket is looking at (handlers/member_list.rs).
+        let mut members = crate::relay::handlers::member_list::View::of(my_id);
+        // What goes out is counted for the month (traffic.rs).
+        let counted = state_for_broadcast.clone();
+        let mut ws_tx = ws_tx.with(move |frame: Message| {
+            counted.traffic.sent(frame_len(&frame));
+            futures::future::ready(Ok::<_, axum::Error>(frame))
+        });
         loop {
             let next = tokio::select! {
                 biased;
@@ -3607,6 +3612,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                         if ws_tx.send(Message::Binary(bytes.into())).await.is_err() {
                             break;
                         }
+                    }
+                    continue;
+                }
+                // What this person's app asks about who is here (handlers/member_list.rs).
+                Some(ask) = asks.recv() => {
+                    let Some(answer) = members.answer(&state_for_broadcast, ask).await else { continue };
+                    if ws_tx.send(Message::Text(serde_json::to_string(&answer).unwrap().into())).await.is_err() {
+                        break;
                     }
                     continue;
                 }
@@ -3626,6 +3639,17 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 break;
             }
 
+            // This person's part of what the crowd is sent, some 30 times a second: before the rest.
+            if let RelayMessage::GameEach(each) = &msg {
+                let mut open = true;
+                for frame in each.for_key(&my_id) {
+                    state_for_broadcast.traffic.sent_of_the_world(frame_len(frame));
+                    open = open && ws_tx.send(frame.clone()).await.is_ok();
+                }
+                if !open { break; }
+                continue;
+            }
+
             // Don't echo typing indicators back to the sender.
             // Chat messages ARE echoed to support multi-device (web + native same key).
             // Each client deduplicates by timestamp if needed.
@@ -3636,8 +3660,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if should_skip {
                 continue;
             }
-            // A broadcast peer list without the presence-hidden people, but for this socket's own (BUG-278).
-            let msg = crate::relay::handlers::live_conns::for_socket(msg, &my_key_for_broadcast);
+            // What changed about members: this socket's part of it, or nothing (handlers/member_list.rs).
+            let msg = match msg {
+                RelayMessage::MembersMoved(moved) => match members.part(&moved) { Some(part) => part, None => continue },
+                other => other,
+            };
             // The voice list without the channels this person may not read (voice_access.rs).
             let msg = crate::relay::handlers::voice_access::for_socket(&state_for_broadcast.db, msg, &my_key_for_broadcast);
             // A channel's lines, reactions and pins only to a socket that may read it (chat_access.rs).
@@ -3909,6 +3936,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 // Convert to a regular system message before sending.
                 let sys = RelayMessage::System { message: message.clone() };
                 let json = serde_json::to_string(&sys).unwrap();
+                if message.starts_with("__game__") {
+                    state_for_broadcast.traffic.sent_of_the_world(json.len());
+                }
                 if ws_tx.send(Message::Text(json.into())).await.is_err() {
                     break;
                 }
@@ -3919,12 +3949,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if ws_tx.send(Message::Text(json.into())).await.is_err() {
                 break;
             }
-            // What this socket skipped may have been a voice list: who is in voice now (voice_access.rs).
+            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs), sent
+            // afresh at once, or a change about a member: the app asks about those again itself.
             if matches!(msg, RelayMessage::Resync) {
-                let list = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
-                if ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await.is_err() {
-                    break;
-                }
+                state_for_broadcast.queue_watch.skipped(Instant::now());
+                let voices = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
+                if ws_tx.send(Message::Text(serde_json::to_string(&voices).unwrap().into())).await.is_err() { break; }
             }
         }
     });
@@ -4029,6 +4059,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             Some("cert_revoke") => { crate::relay::handlers::friend_passes::handle_cert_revoke(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("cert_list") => { crate::relay::handlers::door::handle_cert_list(&state_clone, &my_key_for_recv); continue; }
                             Some("cert_restore") => { crate::relay::handlers::door::handle_cert_restore(&state_clone, &my_key_for_recv, &raw); continue; }
+                            // Who is here (handlers/member_list.rs): answered by the send loop above. More than 16
+                            // questions waiting are dropped.
+                            Some(kind) if crate::relay::handlers::member_list::Ask::KINDS.contains(&kind) => {
+                                if let Some(ask) = crate::relay::handlers::member_list::Ask::read(&raw) { let _ = ask_tx.try_send(ask); }
+                                continue;
+                            }
                             Some("key_card_request") => { crate::relay::handlers::key_cards::handle_request(&state_clone, &my_key_for_recv, &raw); continue; }
                             Some("reach_set") => { crate::relay::handlers::reach::handle_reach_set(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("call_credentials") => { crate::relay::call_credentials::handle(&state_clone, &my_key_for_recv, &raw).await; continue; }
@@ -4065,7 +4101,21 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             }
                             // ── Game state messages ──
                             Some("game_join") => {
-                                handle_game_join(&state_clone, &my_key_for_recv, my_conn_id, &raw).await;
+                                handle_game_join(&state_clone, &my_key_for_recv, my_conn_id, &raw, (&client_ip, my_tier)).await;
+                                continue;
+                            }
+                            // "Are you still there?" answered (world_line.rs).
+                            Some("game_here") => {
+                                state_clone.line().here(&my_key_for_recv, Instant::now());
+                                continue;
+                            }
+                            // Their connection missed messages: who is in their view now, against whom they draw.
+                            Some("game_view_again") => {
+                                crate::relay::handlers::game_interest::view_again(&state_clone, &my_key_for_recv, &raw).await;
+                                continue;
+                            }
+                            Some("game_bring") => {
+                                crate::relay::world_line::bring(&state_clone, &my_key_for_recv, &raw);
                                 continue;
                             }
                             Some("game_leave") => {
@@ -4475,7 +4525,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                         }
                                         "/users" => {
                                             {
-                                                match state_clone.db.list_all_users_with_keys() {
+                                                match state_clone.db.members_with_keys() {
                                                     Ok(users) => {
                                                         let online_names: std::collections::HashSet<String> = state_clone.peers.read().await.values()
                                                             .filter_map(|p| p.display_name.clone())
@@ -4483,7 +4533,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                             .collect();
 
                                                         let mut lines = vec![format!("👥 Registered users ({}):", users.len())];
-                                                        for (name, _, role, key_count) in &users {
+                                                        for (name, keys, role) in &users {
                                                             let is_online = online_names.contains(&name.to_lowercase());
                                                             let status = if is_online { "🟢" } else { "⚫" };
                                                             let role_badge = match role.as_str() {
@@ -4494,7 +4544,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                                 "muted" => " 🔇",
                                                                 _ => "",
                                                             };
-                                                            let devices = if *key_count > 1 { format!(" ({} devices)", key_count) } else { String::new() };
+                                                            let devices = if keys.len() > 1 { format!(" ({} devices)", keys.len()) } else { String::new() };
                                                             lines.push(format!("  {} {}{}{}", status, name, role_badge, devices));
                                                         }
                                                         let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: lines.join("\n") };
@@ -5882,9 +5932,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     if let Some(ref name) = p.display_name {
                                         let _ = state_clone.db.save_user_status(name, &status, &status_text);
                                         state_clone.user_statuses.write().await.insert(name.to_lowercase(), (status.clone(), status_text.clone()));
-                                        // Broadcast updated peer/user lists so everyone sees the status change.
-                                        broadcast_peer_list(&state_clone).await;
-                                        broadcast_full_user_list(&state_clone).await;
+                                        crate::relay::handlers::member_list::tell_of(&state_clone, &[name]).await;
                                     }
                                 }
                             }
@@ -6148,19 +6196,11 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
         if let Some(entry) = state.user_statuses.write().await.get_mut(&name.to_lowercase()) {
             entry.1 = String::new(); // clear status text
         }
+        // Whoever has the list open or knows them hears of it, with whoever else leaves within the second.
+        crate::relay::handlers::member_list::came_or_went(&state, &name);
     }
 
     info!("Peer disconnected");
-    // Presence-hidden members leave as silently as they arrived.
-    if !state.db.presence_hidden(&my_key) {
-        let _ = state.broadcast_tx.send(RelayMessage::PeerLeft {
-            public_key: my_key.clone(),
-        });
-    }
-
-    // Broadcast updated full user list to all clients.
-    broadcast_full_user_list(&state).await;
-
     // Auto-lockdown with grace period: if no admins/mods remain, wait 30s
     // before locking down. Prevents false lockdowns during deploy restarts.
     // Disabled when REGISTRATION_DEFAULT_OPEN=true (default behavior).

@@ -252,6 +252,8 @@ pub(crate) struct CrowdLook {
 /// What the last frame drew (the Dev page and the rigs read it).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub(crate) struct Report {
+    /// The feet that came down this frame, for the prints they leave (engine/marks.rs takes them).
+    pub steps: Vec<crate::engine::marks::Step>,
     pub people: usize,
     pub near: usize,
     pub middle: usize,
@@ -562,9 +564,9 @@ pub(crate) struct AnimationRuntime {
     figures: HashMap<FigureKey, Figure>,
     /// Who is making a gesture, or has made one a moment ago (how a hit feels, 2026-12-23).
     gestures: HashMap<FigureKey, Gesture>,
-    /// Region materials by colour and roughness (64 steps each): a GPU allocation keyed by its own
+    /// Region materials by colour, roughness (64 steps each) and finish: a GPU allocation keyed by its own
     /// value, so it can never be stale; made once each, like the remote looks' materials.
-    materials: HashMap<[u8; 4], usize>,
+    materials: HashMap<PlainKey, usize>,
     frame: u64,
     clock: f32,
     /// The A/B switch (showcase `figures`): false draws the old box figures, for a same-boot
@@ -1121,11 +1123,42 @@ fn colour_key(c: [f32; 3]) -> [u8; 3] {
     c.map(|x| (x.clamp(0.0, 1.0) * 63.0).round() as u8)
 }
 
-/// A plain character material of this colour and roughness: made once each, keyed by its value.
-fn tinted_material(materials: &mut HashMap<[u8; 4], usize>, renderer: &mut crate::renderer::Renderer, c: [f32; 3], roughness: f32) -> usize {
+/// A plain material's colour and roughness, its finish's number and the person's own colour in it.
+type PlainKey = ([u8; 4], u16, [u8; 3]);
+
+/// A plain character material of this colour, roughness and finish (renderer/surface_finishes.rs: its number and the
+/// person's own colour there): made once each, keyed by its value.
+fn tinted_material(materials: &mut HashMap<PlainKey, usize>, renderer: &mut crate::renderer::Renderer, c: [f32; 3], roughness: f32, finish: (u16, [f32; 3])) -> usize {
     let q = colour_key(c);
-    let key = [q[0], q[1], q[2], (roughness.clamp(0.0, 1.0) * 63.0).round() as u8];
-    *materials.entry(key).or_insert_with(|| renderer.add_material_full([c[0], c[1], c[2], 1.0], 0.0, roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, 0.0))
+    let key = ([q[0], q[1], q[2], (roughness.clamp(0.0, 1.0) * 63.0).round() as u8], finish.0, colour_key(finish.1));
+    *materials.entry(key).or_insert_with(|| {
+        let made = renderer.add_material_full([c[0], c[1], c[2], 1.0], 0.0, roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, 0.0);
+        renderer.set_finish(made, finish.0, finish.1);
+        made
+    })
+}
+
+/// How a region of a body takes light: its own finish, or skin's where the clothes painted on it are not
+/// worn and the wearer goes bare there (their hands). With the person's own colour in it: their skin's,
+/// their eyes'.
+fn region_finish(renderer: &mut crate::renderer::Renderer, lib: &CharacterLibrary, region: &humanity_animation::library::RegionDef, p: &Person, under: bool, c: [f32; 3]) -> (u16, [f32; 3]) {
+    let bare = under
+        || matches!(&region.tint, Tint::Slot(s) if matches!(lib.wearer(p.wearer).and_then(|w| w.clothes.get(s)), Some(Fallback::Skin)) && c == region_colour(lib, &Tint::Skin, p));
+    let finish = renderer.surface_finishes.number(if bare { "skin" } else { &region.finish });
+    (finish, if renderer.surface_finishes.is_eye(finish) { region_colour(lib, &Tint::Eyes, p) } else { c })
+}
+
+/// How a garment takes light: what its kind is made of (data/materials/surface_finishes.ron), or itself by its id.
+/// Hair, brows and lashes have a shading of their own.
+fn garment_finish(renderer: &mut crate::renderer::Renderer, def: &humanity_animation::look::GarmentDef) -> u16 {
+    use humanity_animation::GarmentKind as K;
+    let kind = match def.kind {
+        K::Clothes => "Clothes",
+        K::Shoes => "Shoes",
+        K::Hat => "Hat",
+        K::Hair | K::Brows | K::Lashes => return 0,
+    };
+    renderer.surface_finishes.garment(&def.id, kind)
 }
 
 /// A worn garment's texture (the look; engine::look_textures, renderer::texture_pool): its template
@@ -1253,7 +1286,12 @@ fn garment_texture(
                         }
                         t
                     }
-                    None => renderer.add_character_material_on_slot([1.0; 4], def.roughness, ty, params2, gpu, layer),
+                    None => {
+                        let made = renderer.add_character_material_on_slot([1.0; 4], def.roughness, ty, params2, gpu, layer);
+                        let finish = garment_finish(renderer, def);
+                        renderer.set_finish(made, finish, [1.0; 3]);
+                        made
+                    }
                 };
                 let bytes: usize = loaded.levels.iter().map(Vec::len).sum();
                 log::info!(
@@ -1489,10 +1527,12 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         out.push(me(FigureKey::Showroom, state.avatar_base + Vec3::new(0.0, SHOWROOM_PODIUM_M, 0.0), 0.0, Vec3::Y, false, false));
         return out;
     }
-    let third = state.camera.mode == crate::renderer::camera::CameraMode::ThirdPerson;
+    // Photo mode draws you whole, or not at all (engine/photo_mode.rs).
+    let photo = crate::engine::photo_mode::my_body(state);
+    let third = photo.unwrap_or(state.camera.mode == crate::renderer::camera::CameraMode::ThirdPerson);
     // TRUE FIRST PERSON (rung 2b): the same body for the first-person eye, its head and neck folded
     // away, unless Settings' "Show my body in first person" is off (the old first-person view).
-    let first = state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && state.gui_state.prefs.settings.fp_body && state.interact.rung2b_on;
+    let first = photo.is_none() && state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && state.gui_state.prefs.settings.fp_body && state.interact.rung2b_on;
     // A MIRROR shows the player whatever first person draws (2026-11-21, engine/mirrors.rs): with
     // no first-person body of its own, the body is posed for the reflection alone.
     let mirror_only = !third && !first && state.camera.mode == crate::renderer::camera::CameraMode::FirstPerson && crate::engine::mirrors::wants_my_body(state);
@@ -1860,7 +1900,7 @@ fn draw_crowd_boxes(state: &mut EngineState, all_objects: &mut Vec<RenderObject>
         let (hv, hi) = crate::engine::net_route::figure_head_mesh_data(FIGURE_HEAD_MESH_R_M);
         let head = r.add_mesh(crate::renderer::mesh::Mesh::from_vertices(&r.device, &hv, &hi));
         // The crew's amber marker, as lib.rs makes it.
-        let mat = r.add_material_full([0.92, 0.62, 0.18, 1.0], 0.0, 0.55, 1.0, 0.22);
+        let mat = r.add_material_full([0.92, 0.62, 0.18, 1.0], 0.0, 0.55, 1.0, 0.0);
         state.animation.box_meshes = Some((body, head, mat));
     }
     let (body, head, mat) = state.animation.box_meshes.expect("made above");
@@ -2173,7 +2213,7 @@ pub(crate) fn draw_people(
     } else if showroom {
         WorldGround::Flat(state.avatar_base.y + SHOWROOM_PODIUM_M)
     } else if state.aboard_station {
-        WorldGround::Ship { rooms: &state.gui_state.world.room_bounds, ship: state.gui_state.build.ship_structure.as_ref(), cars: &state.elevator_state, built: &built }
+        WorldGround::Ship { rooms: &state.gui_state.world.room_bounds, ship: state.gui_state.build.ship_zones(), cars: &state.elevator_state, built: &built }
     } else if let (Some((def, cs, hm)), Some(rot)) = (planet_parts, planet_rot) {
         let depth = cs.last_drawn.iter().map(|p| p.depth).max().unwrap_or(0);
         // The walk's own rule (surface_walk::walk_ground_radius): a water world's drawn ground needs
@@ -2192,8 +2232,9 @@ pub(crate) fn draw_people(
     } else {
         WorldGround::None
     };
-    // Off the ship (on a planet) the player's own body stands in render space (`render_space`).
-    let me_in_render_space = !showroom && !state.aboard_station;
+    // Off the ship (on a planet) the player's own body stands in render space (`render_space`), and so it does
+    // while they fly across the ring, where the eye's numbers are not the floor's (humanity_ship::home_frame).
+    let me_in_render_space = !showroom && (!state.aboard_station || state.eye_plate.aloft);
     // A cosmetic's garment (cosmetics.csv's `model`): None for an id the catalog does not know.
     let data_dir = state.data_dir.clone();
     let cosmetics = &state.cosmetics;
@@ -2301,8 +2342,8 @@ pub(crate) fn draw_people(
     let skeleton_meshes = show_skeletons.then(|| {
         *rt.skeleton_meshes.get_or_insert_with(|| {
             let unit = renderer.add_mesh(crate::renderer::mesh::Mesh::box_xyz(&renderer.device, 1.0, 1.0, 1.0));
-            let bone = renderer.add_material_full([1.0, 0.85, 0.15, 1.0], 0.0, 0.5, 0.0, 1.0);
-            let joint = renderer.add_material_full([0.2, 0.9, 1.0, 1.0], 0.0, 0.5, 0.0, 1.0);
+            let bone = renderer.add_material_full([1.0, 0.85, 0.15, 1.0], 0.0, 0.5, 0.0, crate::renderer::light::mark(1.0));
+            let joint = renderer.add_material_full([0.2, 0.9, 1.0, 1.0], 0.0, 0.5, 0.0, crate::renderer::light::mark(1.0));
             (unit, bone, joint)
         })
     });
@@ -2706,6 +2747,14 @@ pub(crate) fn draw_people(
             FootMode::Off => {}
         }
         report.ground_queries += feet_report.queries;
+        for (f, foot) in feet_report.feet.iter().enumerate().filter(|(_, foot)| foot.landed) {
+            // On the ground under the foot; on a floor someone built over it, on that floor.
+            let ground = |at| humanity_animation::Ground::ground(&person_ground, at);
+            let over = ground(p.feet).map_or(0.0, |g| (p.feet - g.point).dot(p.up));
+            let floor = (foot.sole + p.up * (p.feet - foot.sole).dot(p.up), p.up);
+            let (at, up) = ground(foot.sole).filter(|_| over < crate::engine::marks::ON_THE_GROUND_M).map_or(floor, |g| (g.point, g.normal));
+            report.steps.push(crate::engine::marks::Step { who: p.key, left: f == 0, at, up, ahead: foot.ahead, over_ground_m: over });
+        }
         // HANDS AND FEET ON THEIR CONTACTS (rung 2b): the ladder's rungs, a workbench's surface, a
         // door's handle, by two-bone arm (and, on the ladder, leg) IK with the grips' fingers.
         let to_model = world.inverse();
@@ -2873,7 +2922,8 @@ pub(crate) fn draw_people(
                             let region = &body.def.regions[r];
                             let under = matches!(&region.tint, Tint::Slot(s) if worn.iter().any(|kind| garment_slots(*kind).contains(&s.as_str())));
                             let c = if under { region_colour(lib, &Tint::Skin, p) } else { region_colour(lib, &region.tint, p) };
-                            tinted_material(&mut rt.materials, renderer, c, region.roughness)
+                            let finish = region_finish(renderer, lib, region, p, under, c);
+                            tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
                         }
                         humanity_animation::Part::Garment(g) => {
                             let def = &look.garments[g].def;
@@ -2898,7 +2948,10 @@ pub(crate) fn draw_people(
                                     core
                                 }
                                 Some((template, _, _)) => template,
-                                None => tinted_material(&mut rt.materials, renderer, c, def.roughness),
+                                None => {
+                                    let finish = garment_finish(renderer, def);
+                                    tinted_material(&mut rt.materials, renderer, c, def.roughness, (finish, [1.0; 3]))
+                                }
                             }
                         }
                     };
@@ -2919,10 +2972,17 @@ pub(crate) fn draw_people(
                     .map(|&r| {
                         let region = &body.def.regions[r];
                         let filled = match &region.tint {
-                            Tint::Slot(s) => worn.iter().find(|d| garment_slots(d.kind).contains(&s.as_str())).map(|d| [d.colour.0, d.colour.1, d.colour.2]),
+                            Tint::Slot(s) => worn.iter().find(|d| garment_slots(d.kind).contains(&s.as_str())),
                             _ => None,
                         };
-                        tinted_material(&mut rt.materials, renderer, filled.unwrap_or_else(|| region_colour(lib, &region.tint, p)), region.roughness)
+                        let (c, finish) = match filled {
+                            Some(d) => ([d.colour.0, d.colour.1, d.colour.2], (garment_finish(renderer, d), [1.0; 3])),
+                            None => {
+                                let c = region_colour(lib, &region.tint, p);
+                                (c, region_finish(renderer, lib, region, p, false, c))
+                            }
+                        };
+                        tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
                     })
                     .collect()
             }

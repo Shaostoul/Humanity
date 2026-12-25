@@ -25,8 +25,8 @@
        (src/gui/pages/dev.rs: the page's name, a line, cards) over the website's own tools. The frame,
        the tabs, the buttons, the boxes, the cards and the notices are the shared widgets (theme.css). */
     body { background: var(--bg); color: var(--text); min-height: 100vh; }
-    #page-app h1 { margin: 0; font-size: var(--text-3xl); font-weight: 400; }
-    #page-app h2 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-xl); font-weight: 400; }
+    #page-app h1 { margin: 0; font-size: var(--text-3xl); font-weight: var(--text-weight); }
+    #page-app h2 { margin: var(--space-md) 0 var(--space-xs); font-size: var(--text-xl); font-weight: var(--text-weight); }
     #page-app .hos-card > h2:first-child, #page-app .dev-panel > h2:first-child, .dev-shade h2 { margin-top: 0; }
     .dev-small { margin: 0 0 var(--space-sm); font-size: var(--text-sm); color: var(--text-muted); }
     .dev-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-sm); margin-bottom: var(--space-sm); font-size: var(--text-sm); }
@@ -41,16 +41,16 @@
     .dev-count { font-size: var(--text-sm); }
 
     .dev-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: var(--space-xs); }
-    .dev-icon { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-sm) 2px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-xs); cursor: pointer; overflow-wrap: anywhere; }
+    .dev-icon { display: flex; flex-direction: column; align-items: center; gap: var(--space-xs); padding: var(--space-sm) 2px; border: var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-xs); cursor: pointer; overflow-wrap: anywhere; }
     .dev-icon:hover { background: var(--bg-hover); }
     .dev-icon span { color: var(--text-muted); }
-    .dev-weight { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); padding: var(--card-padding); border-bottom: 1px solid var(--border); font-size: var(--text-xs); color: var(--text-muted); }
+    .dev-weight { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-md); padding: var(--card-padding); border-bottom: var(--line); font-size: var(--text-xs); color: var(--text-muted); }
     .dev-weight > span { min-width: 80px; font-size: var(--text-sm); }
     .dev-weight div { display: flex; flex-direction: column; align-items: center; }
     .dev-weight svg { color: var(--text); fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
 
     .dev-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--tile, 120px), 100%), 1fr)); gap: var(--space-sm); }
-    .dev-file { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--card-padding); border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+    .dev-file { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: var(--card-padding); border: var(--line); border-radius: var(--radius); background: var(--bg-card); color: var(--text); font: inherit; font-size: var(--text-sm); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
     .dev-file:hover { background: var(--bg-hover); }
     .dev-file .dev-small { margin: 0; }
     .dev-face { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: calc(var(--tile, 120px) * 0.7); overflow: hidden; color: var(--text-muted); }
@@ -78,10 +78,10 @@
     .dev-type { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-md); }
     .dev-type span { min-width: 140px; font-size: var(--text-sm); color: var(--text-muted); }
     .dev-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-sm); font-size: var(--text-sm); overflow-wrap: anywhere; }
-    .dev-swatches i { display: block; height: 40px; border: 1px solid var(--border); border-radius: var(--radius); }
+    .dev-swatches i { display: block; height: 40px; border: var(--line); border-radius: var(--radius); }
     .dev-swatches span { display: block; color: var(--text-muted); }
     .dev-vars { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
-    .dev-vars th { padding: 2px var(--space-sm); color: var(--text-muted); font-weight: 400; text-align: left; }
+    .dev-vars th { padding: 2px var(--space-sm); color: var(--text-muted); font-weight: var(--text-weight); text-align: left; }
     .dev-vars td { padding: 2px var(--space-sm); overflow-wrap: anywhere; }
     .dev-vars tr:nth-child(even) td { background: var(--bg-secondary); }
 
@@ -112,6 +112,7 @@
   <script src="/shared/icons.js"></script>
   <script src="/shared/shell.js" data-active="dev"></script>
   <script src="/shared/defaults.js"></script>
+  <script src="/shared/theme-values.js"></script>
   <script src="/shared/settings.js"></script>
   <script src="/shared/widgets.js"></script>
 
@@ -173,7 +174,7 @@
     <section class="dev-panel" id="tab-pieces" hidden>
       <p class="dev-line"><span data-i18n="dev_page.playground">Every shared piece, live, is on the Widget Playground:</span> <a class="hos-button secondary sm" href="/widgets" data-i18n="dev_page.playground_open" data-i18n-tip="nav.widgets_hint" data-tip-desc="Every widget the website uses, on one page, to try and compare.">Open it</a></p>
       <h2 data-i18n="dev_page.gaps_title">Gaps</h2>
-      <p class="dev-small" data-i18n="dev_page.gaps_note">Settings &gt; Appearance makes them all bigger or smaller together.</p>
+      <p class="dev-small" data-i18n="dev_page.gaps_note">The Theme page makes them all bigger or smaller together.</p>
       <div id="gaps"></div>
       <h2 data-i18n="dev_page.corners_title">Corners</h2>
       <div class="dev-line" id="corners"></div>
@@ -186,8 +187,8 @@
       <p class="dev-small" data-i18n="dev_page.colours_note">Read from the page as it is now, so a change in Settings or the light theme shows here.</p>
       <div class="dev-swatches" id="swatches"></div>
       <h2 data-i18n="dev_page.sizes_title">Everything in the style</h2>
-      <p class="dev-small" data-i18n="dev_page.sizes_note">Every name the style sheet gives a value, what it is now, and whether Settings changes it.</p>
-      <table class="dev-vars"><thead><tr><th data-i18n="dev_page.col_name">Name</th><th data-i18n="dev_page.col_now">Now</th><th data-i18n="dev_page.col_settings">Settings changes it</th></tr></thead><tbody id="vars"></tbody></table>
+      <p class="dev-small" data-i18n="dev_page.sizes_note">Every name the style sheet gives a value, what it is now, and whether the Theme page changes it.</p>
+      <table class="dev-vars"><thead><tr><th data-i18n="dev_page.col_name">Name</th><th data-i18n="dev_page.col_now">Now</th><th data-i18n="dev_page.col_settings">The Theme page changes it</th></tr></thead><tbody id="vars"></tbody></table>
     </section>
 
     <!-- What Claude is doing (2026-10-22), the part a website can reach (web/pages/dev-claude.js). -->

@@ -228,6 +228,34 @@ fn add_sends_the_request_only_when_tapped() {
     s.chat.dm_store.as_ref().unwrap().remove_file_for_test();
 }
 
+/// A FRIEND'S CARD OFFERS TO BRING THEM INTO THE SHARED WORLD only while one is in it, on a server that lets friends go
+/// ahead of the line, and only a friend's (2026-12-24, engine/world_line.rs sends it).
+#[test]
+fn a_friends_card_brings_them_into_the_shared_world() {
+    let (ann_seed, ann) = crate::engine::reach::tests::identity(123);
+    let (_, ben) = crate::engine::reach::tests::identity(124);
+    let mut s = crate::engine::reach::tests::app(&ann, &ann_seed, "people-bring");
+    s.chat.chat_users.push(user("Ben", &ben, "online"));
+    (s.chat.chat_user_modal_open, s.chat.chat_user_modal_key) = (true, ben.clone());
+    let (ctx, theme) = headless();
+    let offered = |s: &mut GuiState| {
+        let mut draw = |ctx: &egui::Context| crate::gui::pages::chat::draw_user_modal(ctx, &theme, s);
+        drawn_text(&settle(&ctx, &mut draw), t("chat.card.bring"))
+    };
+    s.world_people.line.friends_ahead = true;
+    assert!(offered(&mut s).is_none(), "not on a stranger's card");
+    s.chat.chat_following_keys.insert(ben.clone());
+    s.chat.chat_followers.insert(ben.clone());
+    s.world_people.line.friends_ahead = false;
+    assert!(offered(&mut s).is_none(), "not where nobody goes ahead");
+    s.world_people.line.friends_ahead = true;
+    let button = offered(&mut s).expect("on a friend's card");
+    let _ = frame(&ctx, tap(button.center()), &mut |ctx: &egui::Context| crate::gui::pages::chat::draw_user_modal(ctx, &theme, &mut s));
+    let _ = offered(&mut s);
+    assert_eq!(s.world_people.line.bring.as_deref(), Some(ben.as_str()));
+    s.chat.dm_store.as_ref().unwrap().remove_file_for_test();
+}
+
 /// A GROUP'S INVITATION IS DRAWN WITH JOIN AND NEVER AS ITS TICKET: the message round trips to the
 /// group's id and name; the conversation list and the footer show "Invitation to Garden"; the card
 /// under the message holds the inviter's name, the group's and Join, and no part of the ticket; my

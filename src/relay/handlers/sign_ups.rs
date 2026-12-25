@@ -1,9 +1,10 @@
 //! Who becomes a new account here: the identify-time decisions about signing someone up.
 //!
-//!   - The per-IP cap on NEW identities (v0.280.0 anti-spam; `new_identity_capped`). Moved
-//!     here verbatim from relay.rs's identify path on 2026-10-04, to make room there (relay.rs
-//!     is held to a line budget, tests/file_size_ratchet.rs) and because it is the same
-//!     question as the one below: does this identify create an account?
+//!   - How many NEW accounts one address makes in an hour (v0.280.0 anti-spam; `puzzle_for_new`,
+//!     `new_account`). Up to `new_accounts_per_hour` they come straight in, past it with the
+//!     puzzle of flood.rs, and past `new_accounts_most_per_hour` not (both flood.rs
+//!     `FloodSettings`, in Server Settings). Until 2026-12-24 the sixth in the hour was refused,
+//!     so a class or a phone company's customers behind one address could not all join.
 //!   - The member row of a key signing in (`join_as_member`), moved here from relay.rs on
 //!     2026-10-04 for the same reasons; it refuses a key erased here, in the same step as it
 //!     writes.
@@ -19,17 +20,16 @@
 //!     the erase, is refused with the existing `account_erased` reason (`refused_erased_join`,
 //!     called by home_plots.rs `refused_join`). Bots (`bot_` keys) are never affected.
 
+use crate::relay::flood::FloodSettings;
 use crate::relay::relay::{RelayMessage, RelayState};
 use std::sync::Arc;
 use std::time::Instant;
 
-/// Window and cap of the per-IP new-identity limit. Default of 5 an hour covers a household
-/// or a small room onboarding together, with headroom.
+/// The hour a new account counts for its address.
 const NEW_ID_WINDOW_SECS: u64 = 3600;
-const NEW_ID_MAX_PER_IP: usize = 5;
 
-/// What a connection over the cap is told before it is closed.
-pub const NEW_IDENTITY_CAP_SENTENCE: &str = "Too many new accounts from this connection in the last hour. Try again later, or contact the relay operator if this looks wrong.";
+/// What a connection past its address's most is told before it is closed.
+pub const TOO_MANY_NEW_ACCOUNTS: &str = "Too many new accounts from this connection in the last hour. Try again later, or contact the relay operator if this looks wrong.";
 
 /// The most addresses the new-identity table holds (2026-11-29, BUG-434). Its entries were never
 /// dropped, so it grew by one entry for every address that ever made an account; and since the onion
@@ -40,33 +40,77 @@ pub const NEW_IDENTITY_CAP_SENTENCE: &str = "Too many new accounts from this con
 /// Why drop rather than share (the review of 2026-11-29): a full table whose newcomers shared one
 /// overflow count let one attacker with 50,000 addresses (Tor circuits, or the /64s of one free
 /// IPv6 /48) fill it within the hour and then refuse every newcomer on the relay, clearnet ones
-/// included, five accounts an hour among all of them. Dropping the oldest turns running out of room
+/// included, one address's allowance among all of them. Dropping the oldest turns running out of room
 /// into a weaker limit for whoever already holds that many addresses (each of theirs is forgotten
 /// before it comes back), never into a lockout of anyone else: a newcomer always has a count of its
 /// own. Drops are counted ([`NewIdentities::evicted`]), shown by the admin registry's
 /// `flood.status` (`new_accounts`) and said in the log at most once a minute.
 pub const NEW_ID_TABLE_CAP: usize = 50_000;
 
-/// v0.280.0 anti-spam: per-IP cap on DISTINCT NEW identities created in the last hour.
-/// "New" = no prior `registered_names` row for this pubkey. Returning identities (already
-/// registered) are exempt: this only deters scripted onboarding floods from a single IP.
-/// True when this identify is over the cap (the caller says so and closes the socket). Tune
-/// via the constants above if real traffic warrants.
-pub fn new_identity_capped(state: &RelayState, client_ip: &str, public_key: &str) -> bool {
-    let is_new = !state.db.pubkey_is_registered(public_key).unwrap_or(false);
-    if !is_new {
-        return false;
+/// What a new account from an address takes now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NewAccount {
+    /// It comes in, as does every key with an account here.
+    In,
+    /// It comes in with a puzzle of these bits answered.
+    Puzzle(u8),
+    /// Its address made as many as it may in an hour.
+    TooMany,
+}
+
+/// What the next new account from an address takes that `made` so many in the hour: one bit more of
+/// puzzle for each doubling past the free ones, as for sign-ins (flood.rs `at_identify`).
+fn next(made: usize, s: &FloodSettings) -> NewAccount {
+    let (free, most) = (s.new_accounts_per_hour as usize, s.new_accounts_most_per_hour as usize);
+    if made >= most {
+        NewAccount::TooMany
+    } else if made < free {
+        NewAccount::In
+    } else {
+        let doublings = ((made + 1) as f64 / free.max(1) as f64).log2().floor() as u8;
+        NewAccount::Puzzle(s.puzzle_bits.saturating_add(doublings).min(s.puzzle_max_bits))
     }
-    // All map mutation under the lock; a plain bool comes out, so the caller's .await never
+}
+
+/// "New" is a key with no `registered_names` row here. A bot has no account and answers no puzzle.
+fn is_new(state: &RelayState, public_key: &str) -> bool {
+    !public_key.starts_with("bot_") && !state.db.pubkey_is_registered(public_key).unwrap_or(false)
+}
+
+/// When a sign-in is claimed: the puzzle a new account from `client_ip` answers with its proof, None
+/// when it needs none. Nothing is counted for a claim, which proves nothing: whoever shares an
+/// address could use up its accounts with keys they do not hold. An address past its most is asked
+/// for none either, so that nobody's device works for a refusal.
+pub fn puzzle_for_new(state: &RelayState, client_ip: &str, public_key: &str) -> Option<u8> {
+    if !is_new(state, public_key) {
+        return None;
+    }
+    let settings = state.flood.settings();
+    let table = state.new_identity_per_ip.lock().unwrap_or_else(|e| e.into_inner());
+    match table.made(client_ip, &crate::relay::flood::key_id(public_key), Instant::now()).map(|made| next(made, &settings)) {
+        Some(NewAccount::Puzzle(bits)) => Some(bits),
+        _ => None,
+    }
+}
+
+/// When the key is proven: whether it comes in, counted for its address when it does. `solved`: it
+/// answered a puzzle with this proof. The count is read again here, because any number of sockets can
+/// be asked for their proofs while it still stands at none.
+pub fn new_account(state: &RelayState, client_ip: &str, public_key: &str, solved: bool) -> NewAccount {
+    if !is_new(state, public_key) {
+        return NewAccount::In;
+    }
+    let settings = state.flood.settings();
+    // All map mutation under the lock; a plain value comes out, so the caller's .await never
     // holds the (std, not Send) guard.
-    let blocked = {
+    let comes = {
         let mut table = state.new_identity_per_ip.lock().unwrap_or_else(|e| e.into_inner());
-        table.over(NEW_ID_TABLE_CAP, client_ip, public_key, Instant::now())
+        table.come(NEW_ID_TABLE_CAP, client_ip, public_key, solved, &settings, Instant::now())
     };
-    if blocked {
-        tracing::warn!("New-identity-per-address cap hit for address {}", crate::relay::client_addr::tag_for_log(client_ip));
+    if comes == NewAccount::TooMany {
+        tracing::warn!("Too many new accounts in an hour from address {}", crate::relay::client_addr::tag_for_log(client_ip));
     }
-    blocked
+    comes
 }
 
 /// The new keys each address made in the last hour (`RelayState::new_identity_per_ip`), at most
@@ -85,6 +129,10 @@ pub struct NewIdentities {
     last_said: Option<Instant>,
 }
 
+fn within_the_hour(when: &Instant, now: Instant) -> bool {
+    now.saturating_duration_since(*when).as_secs() < NEW_ID_WINDOW_SECS
+}
+
 /// One address's new keys in the hour, and when it was last asked about.
 #[derive(Debug)]
 struct Recent {
@@ -93,14 +141,39 @@ struct Recent {
 }
 
 impl NewIdentities {
-    /// Whether `public_key`, a new key, is one too many from `client_ip` in the hour ending `now`,
-    /// in a table of at most `cap` addresses (recording it when it is not).
-    fn over(&mut self, cap: usize, client_ip: &str, public_key: &str, now: Instant) -> bool {
-        let in_hour = |when: &Instant| now.saturating_duration_since(*when).as_secs() < NEW_ID_WINDOW_SECS;
+    /// How many new keys came from `client_ip` in the hour ending `now`; None when `id` is one of them.
+    fn made(&self, client_ip: &str, id: &crate::relay::flood::KeyId, now: Instant) -> Option<usize> {
+        let Some(recent) = self.by_address.get(client_ip) else { return Some(0) };
+        let in_hour: Vec<_> = recent.keys.iter().filter(|(_, when)| within_the_hour(when, now)).collect();
+        (!in_hour.iter().any(|(k, _)| k == id)).then_some(in_hour.len())
+    }
+
+    /// `public_key`, a new key, is proven from `client_ip`: what it takes to come in, and counted, in a
+    /// table of at most `cap` addresses, when it does.
+    fn come(&mut self, cap: usize, client_ip: &str, public_key: &str, solved: bool, s: &FloodSettings, now: Instant) -> NewAccount {
+        let id = crate::relay::flood::key_id(public_key);
+        if let Some(recent) = self.by_address.get_mut(client_ip) {
+            recent.last = now;
+        }
+        let Some(made) = self.made(client_ip, &id, now) else { return NewAccount::In };
+        match next(made, s) {
+            NewAccount::In => {}
+            NewAccount::Puzzle(_) if solved => {}
+            not_yet => return not_yet,
+        }
+        self.make_room(cap, client_ip, now);
+        let recent = self.by_address.entry(client_ip.to_string()).or_insert(Recent { keys: Vec::new(), last: now });
+        recent.keys.retain(|(_, when)| within_the_hour(when, now));
+        recent.keys.push((id, now));
+        NewAccount::In
+    }
+
+    /// Room for `client_ip` in a table of at most `cap` addresses.
+    fn make_room(&mut self, cap: usize, client_ip: &str, now: Instant) {
         if !self.by_address.contains_key(client_ip) && self.by_address.len() >= cap {
             if self.last_sweep.is_none_or(|at| now.saturating_duration_since(at).as_secs() >= 1) {
                 self.last_sweep = Some(now);
-                self.by_address.retain(|_, recent| recent.keys.iter().any(|(_, when)| in_hour(when)));
+                self.by_address.retain(|_, recent| recent.keys.iter().any(|(_, when)| within_the_hour(when, now)));
             }
             // Still full: the least recently active address makes room, one for each newcomer.
             while self.by_address.len() >= cap {
@@ -117,18 +190,6 @@ impl NewIdentities {
                     );
                 }
             }
-        }
-        let id = crate::relay::flood::key_id(public_key);
-        let recent = self.by_address.entry(client_ip.to_string()).or_insert(Recent { keys: Vec::new(), last: now });
-        recent.last = now;
-        recent.keys.retain(|(_, when)| in_hour(when));
-        if recent.keys.iter().any(|(k, _)| *k == id) {
-            false
-        } else if recent.keys.len() >= NEW_ID_MAX_PER_IP {
-            true
-        } else {
-            recent.keys.push((id, now));
-            false
         }
     }
 
@@ -419,7 +480,7 @@ mod tests {
         let leave = body("src/relay/handlers/home_plots.rs", "pub async fn leave_world_for_erase");
         let relay = read("src/relay/relay.rs");
         let teardown = &relay[relay.find("// ── Another socket for this identity is still open ──").unwrap()..];
-        let teardown = &teardown[..teardown.find("// Broadcast updated full user list to all clients.").unwrap()];
+        let teardown = &teardown[..teardown.find("// Auto-lockdown with grace period").unwrap()];
         let mut calls = Vec::new();
         for (region, src) in [("sign_ups", erase_paths), ("erase", &erase[..]), ("leave_world_for_erase", &leave[..]), ("teardown", teardown)] {
             let mut found = 0;
@@ -591,22 +652,55 @@ mod tests {
         assert!(gate.contains("tell_erased_and_close(") && gate.contains("return;"), "the identify gate leaves the refused socket open: {gate}");
     }
 
-    /// The per-IP cap kept its behaviour through the move out of relay.rs: five distinct new
-    /// keys an hour from one IP, the sixth refused, a key already counted not refused again,
-    /// a registered key never counted, another IP unaffected.
-    ///
-    /// Seen red 2026-10-04 with the cap raised to 6: "the sixth new key is over the cap".
+    /// NEW ACCOUNTS FROM ONE ADDRESS (2026-12-24): five an hour come straight in, each further one with a
+    /// puzzle, one bit harder at the tenth, the twentieth and so on, and past a hundred none. A key counted
+    /// already, one with an account here and a bot are asked for nothing, and another address has a count of
+    /// its own.
     #[test]
-    fn the_new_identity_cap_still_counts_five_new_keys_an_hour_per_ip() {
-        let state = fresh_state("cap");
-        for n in 0..5 {
-            assert!(!new_identity_capped(&state, "10.0.0.1", &format!("new{n}")), "new key {n} is within the cap");
-        }
-        assert!(new_identity_capped(&state, "10.0.0.1", "new5"), "the sixth new key is over the cap");
-        assert!(!new_identity_capped(&state, "10.0.0.1", "new2"), "a key already counted is not refused");
+    fn past_five_new_accounts_an_hour_an_address_answers_a_puzzle_and_past_a_hundred_none_comes_in() {
+        let state = fresh_state("new_accounts");
+        let ip = "10.0.0.1";
+        let asked: Vec<Option<u8>> = (0..100)
+            .map(|n| {
+                let key = format!("new{n}");
+                let asked = puzzle_for_new(&state, ip, &key);
+                assert_eq!(new_account(&state, ip, &key, asked.is_some()), NewAccount::In, "new account {n}");
+                asked
+            })
+            .collect();
+        let of = |bits: Option<u8>| asked.iter().filter(|a| **a == bits).count();
+        assert_eq!([None, Some(12), Some(13), Some(14), Some(15), Some(16)].map(of), [5, 4, 10, 20, 40, 21], "{asked:?}");
+        assert_eq!(new_account(&state, ip, "new100", true), NewAccount::TooMany, "the hundred and first, puzzle or not");
+        assert_eq!(puzzle_for_new(&state, ip, "new100"), None, "nobody's device works for a refusal");
+        assert_eq!((puzzle_for_new(&state, ip, "new7"), new_account(&state, ip, "new7", false)), (None, NewAccount::In), "counted already");
         state.db.register_name("Known", "known_key").unwrap();
-        assert!(!new_identity_capped(&state, "10.0.0.1", "known_key"), "a registered key is never counted");
-        assert!(!new_identity_capped(&state, "10.0.0.2", "new6"), "another IP has its own count");
+        for key in ["known_key", "bot_helper"] {
+            assert_eq!((puzzle_for_new(&state, ip, key), new_account(&state, ip, key, false)), (None, NewAccount::In), "{key}");
+        }
+        assert_eq!((puzzle_for_new(&state, "10.0.0.2", "else"), new_account(&state, "10.0.0.2", "else", false)), (None, NewAccount::In), "another address");
+    }
+
+    /// ANY NUMBER ASKED AT ONCE, while the address had made none: each is asked for its proof with no puzzle, and
+    /// still only five come in without one.
+    #[test]
+    fn a_hundred_at_the_same_moment_do_not_slip_past_the_puzzle() {
+        let state = fresh_state("new_at_once");
+        let keys: Vec<String> = (0..100).map(|n| format!("new{n}")).collect();
+        assert!(keys.iter().all(|k| puzzle_for_new(&state, "10.0.0.1", k).is_none()), "nothing is counted for a claim");
+        let came: Vec<NewAccount> = keys.iter().map(|k| new_account(&state, "10.0.0.1", k, false)).collect();
+        assert_eq!(came.iter().filter(|c| **c == NewAccount::In).count(), 5);
+        assert_eq!(came[99], NewAccount::Puzzle(12), "and the others are asked");
+    }
+
+    /// A SERVER'S OWNER SETS BOTH NUMBERS: 0 asks every newcomer, and the free ones are never more than the most.
+    #[test]
+    fn the_owner_sets_how_many_new_accounts() {
+        let set = |free: u32, most: u32| FloodSettings { new_accounts_per_hour: free, new_accounts_most_per_hour: most, ..Default::default() }.in_range();
+        assert_eq!((next(0, &set(0, 100)), next(1, &set(0, 100))), (NewAccount::Puzzle(12), NewAccount::Puzzle(13)));
+        assert_eq!((next(2, &set(50, 3)), next(3, &set(50, 3))), (NewAccount::In, NewAccount::TooMany));
+        let far = set(9_999_999, 9_999_999);
+        assert_eq!((far.new_accounts_per_hour, far.new_accounts_most_per_hour), (1_000, 1_000));
+        assert_eq!(set(0, 0).new_accounts_most_per_hour, 1, "a server nobody new can join is another setting");
     }
 
     /// THE NEW-IDENTITY TABLE IS BOUNDED, AND FULL IT LOCKS NOBODY OUT (BUG-434; the review of
@@ -614,8 +708,8 @@ mod tests {
     /// is cheap, so a table that kept every address for ever could be grown by anyone. Full of
     /// addresses all active in the hour (an attacker's circuits, or the /64s of one IPv6 /48), a
     /// newcomer, a clearnet address or another /64, still gets a count of its own: the least
-    /// recently active address is dropped for it, and counted. That newcomer's own five an hour
-    /// still hold; twenty newcomers in a row are each taken in; the table never grows past its size;
+    /// recently active address is dropped for it, and counted. That newcomer's own five an hour (without
+    /// a puzzle) still hold; twenty newcomers in a row are each taken in; the table never grows past its size;
     /// an hour on, the quiet addresses go without a drop.
     ///
     /// Seen red 2026-11-29 against the first version (a full table's newcomers shared one overflow
@@ -626,23 +720,24 @@ mod tests {
         let t0 = Instant::now();
         let at = |s: u64| t0 + std::time::Duration::from_secs(s);
         let mut table = NewIdentities::default();
+        let over = |table: &mut NewIdentities, cap: usize, ip: &str, key: &str, now: Instant| table.come(cap, ip, key, false, &FloodSettings::default(), now) != NewAccount::In;
         for n in 0..3u64 {
-            assert!(!table.over(3, &format!("fc00:dead:beef:4dad::{n}"), &format!("k{n}"), at(n)));
+            assert!(!over(&mut table, 3, &format!("fc00:dead:beef:4dad::{n}"), &format!("k{n}"), at(n)));
         }
         // Full, every entry active in the hour: the clearnet newcomer has a count of its own (the
         // oldest, circuit ::0, made room for it), and its own five an hour hold.
         for n in 0..5 {
-            assert!(!table.over(3, "203.0.113.7", &format!("c{n}"), at(10)), "the newcomer's own key {n}");
+            assert!(!over(&mut table, 3, "203.0.113.7", &format!("c{n}"), at(10)), "the newcomer's own key {n}");
         }
-        assert!(table.over(3, "203.0.113.7", "c5", at(10)), "a newcomer's own five an hour still hold");
+        assert!(over(&mut table, 3, "203.0.113.7", "c5", at(10)), "a newcomer's own five an hour still hold");
         for n in 0..20u64 {
             let ip = format!("203.0.113.{}", 100 + n);
-            assert!(!table.over(3, &ip, &format!("n{n}"), at(20 + n)), "a newcomer is never refused for other addresses' accounts: newcomer {n} ({ip})");
+            assert!(!over(&mut table, 3, &ip, &format!("n{n}"), at(20 + n)), "a newcomer is never refused for other addresses' accounts: newcomer {n} ({ip})");
         }
         assert_eq!((table.tracked(), table.evicted()), (3, 21), "the table never grows past its size, and each drop is counted");
         // An hour on, the quiet addresses are swept before anyone is dropped.
         let dropped = table.evicted();
-        assert!(!table.over(3, "2001:db8:9::/64", "v6", at(NEW_ID_WINDOW_SECS + 100)));
+        assert!(!over(&mut table, 3, "2001:db8:9::/64", "v6", at(NEW_ID_WINDOW_SECS + 100)));
         assert_eq!(table.evicted(), dropped, "quiet addresses go without a drop");
         assert_eq!(table.tracked(), 1);
     }

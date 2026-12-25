@@ -137,7 +137,7 @@ reason), or the test names the orphan.
 | `gpu.celestial` | terrain patches, planets, sky, one megashader | |
 | `gpu.celestial_t` | the transparent celestial pass: ocean shells + water depth prepass | |
 | `gpu.sky_view` | the distant-sky lookup table refresh (near an atmosphere only) | 2026-09-18 |
-| `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite` | the cloud deck in frame order | |
+| `gpu.cloud_light`, `gpu.cloud_shade`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite` | the cloud deck in frame order: the light inside the clouds, their shade on the ground, the march, its smoothing, the composite | 2026-12-22 (`gpu.cloud_shade`) |
 | `gpu.cloud_profile`, `gpu.cloud_profile_calib` | the far rung's calibration passes (only when armed) | |
 | `gpu.shadow` | the sun shadow depth pass | |
 | `gpu.scene`, `gpu.transparent`, `gpu.overlay`, `gpu.instanced` | the live frame's homestead/prop passes | |
@@ -148,7 +148,9 @@ reason), or the test names the orphan.
 | `gpu.look`, `gpu.outline` | the look on the finished picture, and the line round what can be used | 2026-12-22 |
 | `gpu.particles_one` | the one effect the effects row is measuring, taken out of `gpu.particles` while it is | 2026-12-22 |
 | `gpu.particles_sim` | the GPU particle compute step | 2026-09-18 |
-| `gpu.godrays`, `gpu.ssao`, `gpu.bloom` | post-process (bloom reads zero: dormant) | |
+| `gpu.godrays`, `gpu.view_distance`, `gpu.near_shade`, `gpu.near_shade_over`, `gpu.bloom` | post-process (bloom is a compute pass, 2026-12-22) | |
+| `gpu.exposure` | counting the picture's light for the eyes that adapt | 2026-12-22 |
+| `gpu.lit_air`, `gpu.lit_air_sums`, `gpu.lit_air_over` | light in the air: the cells, adding them up, laying them over the picture | 2026-12-23 |
 | `gpu.lines`, `gpu.celestial_lines` | guide and orbit lines | |
 | `gpu.ui` | the main egui pass | |
 
@@ -177,7 +179,7 @@ the same list in prose (as of 2026-09-18, after the review).
 | `gpu.scene`, `gpu.transparent`, `gpu.overlay`, `gpu.lines` | `gpu.instanced` |
 | `gpu.screen_ui`, `gpu.screen_sky`, `gpu.screen_scene`, `gpu.screen_transparent`, `gpu.screen_overlay`, `gpu.screen_lines` | `gpu.shadow` |
 | `gpu.particles`, `gpu.particles_sim` | `gpu.cloud_light`, `gpu.cloud_screen`, `gpu.cloud_resolve`, `gpu.cloud_composite`, `gpu.cloud_profile`, `gpu.cloud_profile_calib` (all inside `cpu.celestial`) |
-| `gpu.godrays`, `gpu.ssao`, `gpu.celestial_lines` | `gpu.bloom` (dormant) |
+| `gpu.godrays`, `gpu.near_shade`, `gpu.celestial_lines` | `gpu.view_distance`, `gpu.near_shade_over`, `gpu.bloom`, `gpu.exposure` |
 
 So in the fallback the Clouds, Sun shadows and Interface rows are wholly
 unmeasurable (the page says so on the row and names them in the footer);
@@ -338,7 +340,7 @@ Rough guide for where to look first, from the 2026-07-18/19 marathon:
 - **The megashader PSO compiles** (~10 s each on the dev GPU) are BOOT cost,
   compiled in parallel; they do not affect steady-state frames but explain
   slow first launches.
-- Full-screen passes (bloom, SSAO, god rays, clouds High) scale with
+- Full-screen passes (bloom, near shade, god rays, clouds High) scale with
   resolution; the cloud quality setting (`Settings > Graphics`) is the big
   fragment-cost lever.
 - When in doubt: two screenshot drops (feature on/off via its Settings

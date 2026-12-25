@@ -7,7 +7,9 @@
 //! built where the ghost stood:
 //!
 //! - x and z snap to the metre grid, from the ground point the player aims
-//!   at ([`aim_point_on_ground`]);
+//!   at ([`aim_point_on_ground`]); aboard, the grid is laid from the corner of
+//!   the plot or the room aimed into (`planet_build::grid_corner`), so a
+//!   piece lines up with the house wherever on the ring its plot lies;
 //! - the piece turns in quarter turns about the vertical (R while placing);
 //! - y is the floor, or, for a blueprint that says `mount: OnTop`, the top of
 //!   the tallest `snap_to` piece its footprint covers on the player's own
@@ -235,11 +237,11 @@ pub fn placement_pose(
     registry: &BlueprintRegistry,
     frame: Option<&PlanetSite>,
 ) -> Transform {
-    placement_pose_where(bp, at, quarter_turns, world, registry, frame, any_piece)
+    placement_pose_where(bp, at, Vec3::ZERO, quarter_turns, world, registry, frame, any_piece)
 }
 
-/// [`placement_pose`] resting on, and levelling to, only the finished pieces
-/// `supports` accepts, by whether the server keeps them (ship homes
+/// [`placement_pose`] on the grid laid from `corner` (its x and z), resting on
+/// and levelling to only the finished pieces `supports` accepts, by whether the server keeps them (ship homes
 /// increment 5, 2026-10-05).
 ///
 /// WHY. Everyone near sees a piece the server keeps (`shared::SharedPiece`),
@@ -255,13 +257,15 @@ pub fn placement_pose(
 pub fn placement_pose_where(
     bp: &Blueprint,
     at: Vec3,
+    corner: Vec3,
     quarter_turns: u8,
     world: &hecs::World,
     registry: &BlueprintRegistry,
     frame: Option<&PlanetSite>,
     supports: impl Fn(Option<&SharedPiece>) -> bool,
 ) -> Transform {
-    let snapped = Vec3::new((at.x / GRID_M).round() * GRID_M, at.y, (at.z / GRID_M).round() * GRID_M);
+    let snap = |v: f32, from: f32| ((v - from) / GRID_M).round() * GRID_M + from;
+    let snapped = Vec3::new(snap(at.x, corner.x), at.y, snap(at.z, corner.z));
     let mut tf = Transform { position: snapped, rotation: quarter_turn(quarter_turns), scale: Vec3::from_array(bp.size) };
     tf.position.y = rest_height_where(bp, &tf, at.y, world, registry, frame, &supports);
     if tf.position.y == at.y {
@@ -514,19 +518,19 @@ mod tests {
         let kept = build(&mut world, &reg, "wood_foundation", Vec3::new(10.0, 0.0, 0.0), 0);
         let marked: Vec<hecs::Entity> =
             world.query::<(hecs::Entity, (&Structure, &Transform))>().iter().filter(|(_, (_, t))| t.position == kept.position).map(|(e, _)| e).collect();
-        world.insert_one(marked[0], SharedPiece { piece_id: 1, frame: "plot:p1".into(), mine: true }).unwrap();
+        world.insert_one(marked[0], SharedPiece { piece_id: 1, frame: "plot:r0-32-0".into(), mine: true }).unwrap();
         let private_wall = build(&mut world, &reg, "wood_wall", Vec3::new(0.0, 0.0, -2.0), 0);
         assert!((world_aabb(&private_wall).1.y - 3.2).abs() < 1e-4, "the private wall stands on the private foundation");
         let wall = reg.get("wood_wall").unwrap();
         let shared_only = shared_pieces;
 
-        let over_private = placement_pose_where(wall, Vec3::new(0.0, 0.0, 1.0), 0, &world, &reg, None, shared_only);
+        let over_private = placement_pose_where(wall, Vec3::new(0.0, 0.0, 1.0), Vec3::ZERO, 0, &world, &reg, None, shared_only);
         assert_eq!(over_private.position.y, 0.0, "a shared wall over a private foundation stands on the deck");
-        let over_shared = placement_pose_where(wall, Vec3::new(10.0, 0.0, 1.0), 0, &world, &reg, None, shared_only);
+        let over_shared = placement_pose_where(wall, Vec3::new(10.0, 0.0, 1.0), Vec3::ZERO, 0, &world, &reg, None, shared_only);
         assert!((over_shared.position.y - 0.2).abs() < 1e-4, "on the shared foundation: {}", over_shared.position.y);
 
         // Touching the private wall's end (x 1.9..2.1, z -6..-2), clear of the private foundation.
-        let touching = placement_pose_where(wall, Vec3::new(2.0, 0.0, -4.0), 1, &world, &reg, None, shared_only);
+        let touching = placement_pose_where(wall, Vec3::new(2.0, 0.0, -4.0), Vec3::ZERO, 1, &world, &reg, None, shared_only);
         assert_eq!((touching.position.y, touching.scale.y), (0.0, 3.0), "levelled only to shared walls");
         let private = placement_pose(wall, Vec3::new(2.0, 0.0, -4.0), 1, &world, &reg, None);
         assert!((private.scale.y - 3.2).abs() < 1e-4, "a private wall meets the private top: {}", private.scale.y);

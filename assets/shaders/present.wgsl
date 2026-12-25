@@ -22,14 +22,31 @@
 //    `tone_curve` (pbr/07-tone-curve.wgsl, compiled in front of this file by
 //    renderer/scene_target.rs), dithers and writes. No scene shader applies
 //    a curve of its own any more.
+// 7 (2026-12-23): THE LOOK somebody chose for the picture, on the light just
+//    before the curve. See `looked`.
+// 8 (2026-12-23): HDR DISPLAYS. `fs_bright` shows the same light a second time,
+//    on a display that has room above white. See `shown_on`.
 
 struct PresentParams {
     // x: the dither's code count: 255 for an 8-bit output, 1023 for a 10-bit
     //    one, 0 for no dither (switched off with the showcase key
     //    `present_dither`, or an output that does not quantise).
     // y: 1 when the output encodes sRGB on write (an *Srgb format), 0 when it
-    //    stores the value as written. zw spare.
+    //    stores the value as written.
+    // z: the share of each pixel's light that lands around it (the glow,
+    //    bloom.wgsl), 0 while Settings has it off. w: a pixel's
+    //    brightness times this is its nits times what the eye is used to, 0: no colour
+    //    fades (renderer/eye_night.rs).
     flags: vec4<f32>,
+    // What an eye used to this light's colour makes of red, green and blue (renderer/eye_white.rs), a row each.
+    // w: red, green and blue of a white thing in the dark.
+    white: array<vec4<f32>, 3>,
+    // One over the light of a white page where the eye is; w: one over how far its colour is from the screen's
+    // white, squared, 0 where it is that white.
+    page: vec4<f32>,
+    // x: the light from which on an eye closes down on a thing by itself, 0: never; y: how much of each doubling past
+    // that is left (renderer/eye_own.rs). z: the share of a colour that stays however dark it is (eye_night.rs).
+    own: vec4<f32>,
 };
 
 @group(0) @binding(0) var scene_tex: texture_2d<f32>;
@@ -51,41 +68,65 @@ struct PresentParams {
 // the closed form sun_disc::disc_glare checks against the brute-force
 // convolution. It is LIGHT, so it is added to the scene's light, before the
 // tone curve. With no glare the branch is skipped outright.
-struct GlareParams {
-    // xyz: the unit direction to the Sun in VIEW space (x right, y up, the
-    // camera looking down -z); w: the disc's drawn angular radius, radians.
-    sun: vec4<f32>,
-    // x: the focal length in pixels; y, z: the image centre in pixels; w: 1
-    // when there is glare to add this frame, 0 when not.
-    view: vec4<f32>,
-    // rgb: the Sun's irradiance through the air and clouds times the far-field
-    // constant, per channel; w: the angle (radians) beyond which the glare is
-    // below a thousandth of a display level and is not evaluated.
-    amp: vec4<f32>,
-};
 @group(0) @binding(2) var<uniform> glare: GlareParams;
 @group(0) @binding(3) var sun_vis: texture_2d<f32>;
 
-// The closed-form fit per channel (sun_disc::GLARE_FIT_B / _C / _P, GLARE_S_MAX).
-const SUN_GLARE_B: vec3<f32> = vec3<f32>(0.2320, 0.2537, 0.2903);
-const SUN_GLARE_C: vec3<f32> = vec3<f32>(0.2582, 0.2992, 0.3762);
-const SUN_GLARE_P: vec3<f32> = vec3<f32>(0.7827, 0.7434, 0.6791);
-const SUN_GLARE_S_MAX: f32 = 0.98;
+// THE GLOW ROUND BRIGHT LIGHTS (renderer/bloom.rs, bloom.wgsl): the scene's own
+// light spread as a lens and an eye spread it, at half size. A view with no
+// glow of its own (a camera screen, a map) has a single black pixel here.
+@group(0) @binding(4) var bloom_tex: texture_2d<f32>;
+@group(0) @binding(5) var bloom_smp: sampler;
 
-// The glare's radiance at pixel `pix`, scene units, before the visible share.
-fn sun_glare_at(pix: vec2<f32>) -> vec3<f32> {
-    let f = max(glare.view.x, 1.0);
-    let ray = normalize(vec3<f32>((pix.x - glare.view.y) / f, -(pix.y - glare.view.z) / f, -1.0));
-    let theta = 2.0 * asin(clamp(0.5 * length(ray - glare.sun.xyz), 0.0, 1.0));
-    if (theta > glare.amp.w) {
-        return vec3<f32>(0.0);
+// ── THE LOOK OF THE PICTURE (2026-12-23, renderer/picture_look.rs, docs/design/picture-looks.md) ──
+//
+// How a photographer would finish it: a colour for the dark parts and one for the
+// bright, the contrast, and how strong the colours are. On light, before the tone
+// curve, so a lamp still goes to white and a brighter display shows the same look.
+struct Look {
+    // rgb: what the dark parts are multiplied by; w: the contrast.
+    dark: vec4<f32>,
+    // rgb: the bright parts; w: how strong the colours are.
+    bright: vec4<f32>,
+    // x: how much of the look is laid on, 0 leaves the picture as it is; y: middle grey.
+    lay: vec4<f32>,
+};
+@group(0) @binding(6) var<uniform> look: Look;
+
+fn looked(light: vec3<f32>) -> vec3<f32> {
+    // How the eye weighs red, green and blue (ITU-R BT.709).
+    let weights = vec3<f32>(0.2126, 0.7152, 0.0722);
+    let was = dot(light, weights);
+    if (look.lay.x <= 0.0 || was <= 1.0e-7) {
+        return light;
     }
-    let r = max(glare.sun.w, 1.0e-7);
-    let th = max(theta, r / SUN_GLARE_S_MAX);
-    let s = r / th;
-    let s2 = s * s;
-    let h = (vec3<f32>(1.0) + SUN_GLARE_B * s2 + SUN_GLARE_C * (s2 * s2)) / pow(vec3<f32>(1.0 - s2), SUN_GLARE_P);
-    return glare.amp.rgb * h / (th * th * th);
+    // From dark to bright over three doublings of the light either side of middle grey.
+    let t = smoothstep(-3.0, 3.0, log2(was / look.lay.y));
+    let c = light * mix(look.dark.rgb, look.bright.rgb, t);
+    let y = max(dot(c, weights), 1.0e-7);
+    // Contrast turns about middle grey, on the brightness alone, so no hue shifts with it.
+    let wide = pow(y / look.lay.y, look.dark.w - 1.0);
+    let done = mix(vec3<f32>(y), c, look.bright.w) * wide;
+    return mix(light, max(done, vec3<f32>(0.0)), look.lay.x);
+}
+
+// WHAT AN EYE USED TO THIS LIGHT MAKES OF A COLOUR (renderer/eye_white.rs). The light where the eye is becomes white, but
+// only for what is lit by it: under amber lamps not even paper sends back more than a little blue. What has more than that
+// has a lamp of its own, and the part of the eye that looks at it is used to that one: a lit window across a dark amber
+// street is the colour it is, and not blue.
+fn as_used_to(light: vec3<f32>) -> vec3<f32> {
+    let whitened = max(vec3<f32>(dot(params.white[0].xyz, light), dot(params.white[1].xyz, light), dot(params.white[2].xyz, light)), vec3<f32>(0.0));
+    if (params.page.w <= 0.0) {
+        return whitened;
+    }
+    // How many times that page's light it is, in doublings, and the way from the page's colour to the screen's white.
+    let page = log2(params.page.rgb);
+    let over = log2(max(light, vec3<f32>(1.0e-12))) + page;
+    let away = page - vec3<f32>((page.r + page.g + page.b) / 3.0);
+    // How far along that way its colour is (a street lamp's paper is a third of it, and that is enough to tell its light from the
+    // night's), and how much of what the page's light lacks it has: all of it at four times.
+    let lacks = max(away, vec3<f32>(0.0));
+    let more = dot(over, lacks) / max(lacks.r + lacks.g + lacks.b, 1.0e-6);
+    return mix(whitened, light, smoothstep(0.1, 0.6, dot(over, away) * params.page.w) * smoothstep(0.0, 2.0, more));
 }
 
 // One triangle that covers the whole target: (-1,-1), (3,-1), (-1,3).
@@ -166,13 +207,60 @@ fn dither(v: vec3<f32>, pix: vec2<u32>, levels: f32, srgb: bool) -> vec3<f32> {
     return select(d, srgb_decode(d), srgb);
 }
 
-@fragment
-fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
-    // frag.xy is the pixel CENTRE (x + 0.5); truncation gives the pixel's own
+// ── A DISPLAY WITH ROOM ABOVE WHITE (2026-12-23, renderer/hdr_display.rs, docs/design/hdr-display.md) ──
+//
+// Up to white paper in the noon Sun the picture is the one every display shows, so nothing in it
+// changes place or colour. Above that the one tone curve presses everything there is into its last
+// quarter; here it goes on rising as steeply as it did, and bends toward the brightest the display
+// can show, `peak` times white, which nothing quite reaches.
+const BRIGHT_FROM: f32 = 0.8;
+// What the tone curve shows there, and how steeply it rises (hdr_display_tests.rs checks both).
+const BRIGHT_SHOWN: f32 = 0.752307;
+const BRIGHT_RISE: f32 = 0.312463;
+
+// What a display shows for `light`, in shares of white. `peak` 1 or less is an ordinary display.
+fn shown_on(light: vec3<f32>, peak: f32) -> vec3<f32> {
+    let usual = tone_curve(light);
+    let room = peak - BRIGHT_SHOWN;
+    let up = max(light - vec3<f32>(BRIGHT_FROM), vec3<f32>(0.0)) * BRIGHT_RISE;
+    let bright = vec3<f32>(BRIGHT_SHOWN) + up * room / (up + vec3<f32>(max(room, 0.01)));
+    return select(usual, bright, (light > vec3<f32>(BRIGHT_FROM)) & vec3<bool>(peak > 1.0));
+}
+
+// COLOURS FADE IN THE DARK (2026-12-23, renderer/eye_night.rs). `light` as rods alone see it, which know no colour, and
+// `seen` as the cones do, mixed by how much the cones still count at this brightness: CIE 191:2010.
+fn by_night(light: vec3<f32>, seen: vec3<f32>) -> vec3<f32> {
+    if (params.flags.w <= 0.0) {
+        return seen;
+    }
+    // The middle between how bright this is and what the eye is used to, as a power of two; or its own, where that is more: the
+    // part of an eye that looks at a lit thing is used to that thing.
+    let y = max(dot(light, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0e-12);
+    let bright = max(0.5 * log2(y * params.flags.w), log2(y * params.own.w));
+    let cones = clamp(0.7670 + 0.3334 * 0.30103 * bright, params.own.z, 1.0);
+    // The rods' answer to each colour of a screen, for white of one (Filament, ColorGrading.cpp).
+    let rods = dot(light, vec3<f32>(0.0179, 0.5965, 0.3856));
+    return mix(rods * vec3<f32>(params.white[0].w, params.white[1].w, params.white[2].w), seen, cones);
+}
+
+// WHAT IS MUCH BRIGHTER THAN THE REST (2026-12-23, renderer/eye_own.rs): how much of its light is shown. The few cells that
+// look at a lit window from a dark street close down by themselves, so the room in it keeps its things and its colours.
+// `keeps` is what is left of each doubling past where it begins.
+fn own_share(light: vec3<f32>, keeps: f32) -> f32 {
+    let y = dot(light, vec3<f32>(0.2126, 0.7152, 0.0722));
+    if (params.own.x <= 0.0 || y <= params.own.x) {
+        return 1.0;
+    }
+    return pow(y / params.own.x, keeps - 1.0);
+}
+
+// The finished frame's light at a pixel: the scene, the glow, the Sun's glare and the look.
+fn light_at(frag: vec2<f32>, keeps: f32) -> vec3<f32> {
+    // frag is the pixel CENTRE (x + 0.5); truncation gives the pixel's own
     // integer coordinate. The scene target and the display target are always
     // the same size (the renderer resizes them together, and an off-screen
     // view's scratch is made at the view's size).
-    let pix = vec2<u32>(frag.xy);
+    let pix = vec2<u32>(frag);
     let texel = textureLoad(scene_tex, vec2<i32>(pix), 0);
     // NaN fails every comparison, so `t == t` is false only for NaN: written as
     // 0 rather than left to the hardware's conversion. Blending can still add
@@ -180,12 +268,35 @@ fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     // (an infinity through the curve would be a NaN).
     let known = select(vec4<f32>(0.0), texel, texel == texel);
     var light = light_out(known.rgb);
+    if (params.flags.z > 0.0 && textureDimensions(bloom_tex).x > 1u) {
+        let uv = frag / vec2<f32>(textureDimensions(scene_tex));
+        // A share leaves the pixel and the same share of what is round it lands.
+        light = mix(light, textureSampleLevel(bloom_tex, bloom_smp, uv, 0.0).rgb, params.flags.z);
+    }
     if (glare.view.w > 0.5) {
-        light = light + sun_glare_at(frag.xy) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
+        light = light + sun_glare_at(glare, frag / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
-    var shown = tone_curve(light);
+    let seen = as_used_to(light);
+    return looked(by_night(light, seen) * own_share(light, keeps));
+}
+
+@fragment
+fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
+    var shown = shown_on(light_at(frag.xy, params.own.y), 1.0);
     if (params.flags.x > 0.5) {
-        shown = dither(shown, pix, params.flags.x, params.flags.y > 0.5);
+        shown = dither(shown, vec2<u32>(frag.xy), params.flags.x, params.flags.y > 0.5);
     }
-    return vec4<f32>(shown, clamp(known.a, 0.0, 1.0));
+    // The scene's alpha says how much of a pixel is something other than stars
+    // (exposure_meter.wgsl); the picture shown is opaque.
+    return vec4<f32>(shown, 1.0);
+}
+
+// x: the display's brightest, in shares of white; y: the number white is written as.
+@group(1) @binding(0) var<uniform> display: vec4<f32>;
+
+// The world on an HDR display: linear light, no code to round to and so no dither.
+@fragment
+fn fs_bright(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
+    // It shows a lit window really brighter than the street, so the eyes in front of it do half of the closing down.
+    return vec4<f32>(shown_on(light_at(frag.xy, 0.5 + 0.5 * params.own.y), display.x) * display.y, 1.0);
 }

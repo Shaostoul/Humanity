@@ -591,6 +591,11 @@ pub struct FootReport {
     pub locked: bool,
     /// Moved onto a stair tread's middle when it planted.
     pub on_tread: bool,
+    /// It came down on this frame.
+    pub landed: bool,
+    /// The middle of its sole, and the way from heel to toe, world.
+    pub sole: Vec3,
+    pub ahead: Vec3,
 }
 
 /// What the feet did this frame.
@@ -701,7 +706,7 @@ impl FootPlacer {
                 let gy = to_model.transform_point3(g.point).y;
                 let want = lift.max(0.0) * (1.0 - c);
                 dys[i] = want - (lift - gy);
-                report.feet[i] = FootReport { contact: c, ground: Some(g.point), ankle: frame.world.transform_point3(ankle), locked: false, on_tread: false };
+                report.feet[i] = FootReport { contact: c, ground: Some(g.point), ankle: frame.world.transform_point3(ankle), ..Default::default() };
                 continue;
             }
             // FOOT LOCKING (horizontal): the planted foot's CONTACT POINT is kept where it touched
@@ -788,6 +793,7 @@ impl FootPlacer {
             }
             let ease = if planted { 1.0 } else { (1.0 - lift.max(0.0) / PLAN_EASE_M).clamp(0.0, 1.0) };
             let plan_w = st.plan.map_or(Vec3::ZERO, |(axis, _, s)| axis * s);
+            let mut landed = false;
             if planted && !st.planted {
                 if st.lock.is_some() {
                     // Planted again while the last lock is still letting go (a clip's contact can
@@ -795,6 +801,7 @@ impl FootPlacer {
                     // clip's.
                     st.lock_w = 1.0;
                 } else {
+                    landed = true;
                     // A new step: keep this spot (planned onto the tread's middle on a stair, where
                     // the swing has already carried it), held fully from the first frame.
                     st.lock = Some(soles_w[carrier] + plan_w);
@@ -885,7 +892,7 @@ impl FootPlacer {
                 }
             }
             let Some((_pivot, pivot_hit, mut current)) = best else {
-                report.feet[i] = FootReport { contact: c, ground: None, ankle: clip_ankle_w, locked: false, on_tread };
+                report.feet[i] = FootReport { contact: c, ground: None, ankle: clip_ankle_w, on_tread, ..Default::default() };
                 targets[i] = Some((ankle, model[leg.foot].to_scale_rotation_translation().1));
                 continue;
             };
@@ -937,6 +944,9 @@ impl FootPlacer {
                 ankle: frame.world.transform_point3(ankle_t),
                 locked: st.lock.is_some() && st.lock_w > 0.5,
                 on_tread,
+                landed,
+                sole: frame.world.transform_point3((sole[0] + sole[3]) * 0.5),
+                ahead: frame.world.transform_vector3(sole[3] - sole[0]).normalize_or_zero(),
             };
         }
         // THE PELVIS. With the legs solved (Full): lowered by the larger drop, so the lower foot can

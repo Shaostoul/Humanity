@@ -14,6 +14,7 @@ pub mod ecs;
 /// Deterministic maths (BUG-426, 2026-11-28): exp, ln, powf, sin, cos, atan2 and the rest as the same
 /// bits on every platform, which the simulation crates call instead of the std methods.
 pub mod det_math;
+pub mod round_the_ring; // Which way round a ring ship's floor two places are nearest.
 pub mod physics;
 pub mod audio;
 pub mod input;
@@ -93,6 +94,9 @@ pub mod player_look;
 /// (character animation rung 2a, 2026-11-09): compiled into the app and the relay alike, so both
 /// read and clamp it the same way. See `crates/humanity-core/src/stance.rs`.
 pub mod stance;
+/// One person's movement as the server passes it on (2026-12-23): written by the relay and read by
+/// the app, in one place. See `crates/humanity-core/src/move_row.rs`.
+pub mod move_row;
 /// Dev travel math (teleport viewpoints + camera aim for the Dev page's
 /// FTL/teleport tool). Pure glam, ungated like `cosmos` so its unit tests
 /// run under every feature set. See `crates/humanity-core/src/dev_travel.rs`.

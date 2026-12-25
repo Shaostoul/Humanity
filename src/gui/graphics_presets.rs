@@ -135,6 +135,20 @@ pub fn levels_of(key: &str) -> Vec<Level> {
             .iter()
             .map(|l| level(&l.id, named(&l.id), f64::from(l.scale) * f64::from(l.max_side), if l.scale > 0.0 { l.most_bytes() } else { 0 }))
             .collect(),
+        "near_shade" => crate::renderer::near_shade::levels()
+            .iter()
+            .map(|l| level(&l.id, named(&l.id), f64::from(l.lines * l.steps) + f64::from(l.contact_steps), 0))
+            .collect(),
+        "surface_relief" => crate::renderer::surface_relief::levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.most) + f64::from(l.shade), 0)).collect(),
+        "surface_marks" => crate::renderer::surface_marks::levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.reach_m) * l.most as f64, 0)).collect(),
+        "clear_water" => crate::renderer::clear_water::levels()
+            .iter()
+            .map(|l| level(&l.id, named(&l.id), f64::from(u8::from(l.clear)) + f64::from(l.mirror_steps) + f64::from(l.net), 0))
+            .collect(),
+        "lit_air" => crate::renderer::lit_air::levels()
+            .iter()
+            .map(|l| level(&l.id, named(&l.id), f64::from(l.cells.0) * f64::from(l.cells.1) * f64::from(l.cells.2), 0))
+            .collect(),
         "sky_glow_tier" => {
             use crate::renderer::stars::{GALAXY_GLOW_DIMS, GALAXY_GLOW_ULTRA_DIMS};
             [("standard", GALAXY_GLOW_DIMS), ("ultra", GALAXY_GLOW_ULTRA_DIMS)]

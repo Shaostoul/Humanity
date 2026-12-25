@@ -138,7 +138,7 @@ pub(crate) fn tick(state: &mut EngineState) {
             let tracks = ship.tram_tracks();
             let put = here.then(|| put(&tracks, feet, before, now)).flatten();
             let at = put.map_or(feet, |p| p.feet);
-            (put, card(ship, &tracks, at, now), here.then(|| in_tram(&tracks, at, now)).flatten())
+            (put, state.gui_state.build.ship_zones().and_then(|z| card(z, &tracks, at, now)), here.then(|| in_tram(&tracks, at, now)).flatten())
         }
         None => (None, None, None),
     };
@@ -252,9 +252,10 @@ fn stop_words(stop: &str) -> String {
 
 /// THE CARD where the room's would be (hud.rs): in a car, where it goes and when it leaves or comes in; on
 /// a platform, when the next one leaves, each way it goes. None anywhere else.
-fn card(ship: &ShipStructure, tracks: &[Track<'_>], feet: Vec3, now: f64) -> Option<humanity_ship::room_types::RoomBounds> {
+fn card<'a>(ship: impl Into<humanity_ship::zone_finder::Zones<'a>>, tracks: &[Track<'_>], feet: Vec3, now: f64) -> Option<humanity_ship::room_types::RoomBounds> {
     use crate::gui::pages::music::transport::time_words;
     use humanity_core::i18n::{t, tf};
+    let ship = ship.into();
     let made = |id: String, name: String, purpose: String, actions: Vec<String>| humanity_ship::room_types::RoomBounds {
         id,
         room_type: String::new(),
@@ -277,7 +278,7 @@ fn card(ship: &ShipStructure, tracks: &[Track<'_>], feet: Vec3, now: f64) -> Opt
         }
         for (i, stop) in line.calls_at.iter().enumerate() {
             let id = platform_id(stop);
-            let Some(z) = ship.zones.iter().find(|z| z.id == id) else { continue };
+            let Some(z) = ship.index_of(&id).map(|zi| &ship.ship.zones[zi]) else { continue };
             let d = feet - z.origin_vec();
             if !(0.0..=z.body.width).contains(&d.x) || !(0.0..=z.body.depth).contains(&d.z) || !(-0.5..z.body.height).contains(&d.y) {
                 continue;
@@ -352,6 +353,8 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
     let eye = state.camera.effective_position();
     let now = state.trams.now_s();
     let color = [1.0, 0.95, 0.87];
+    // A line's strength is that of the lamp it would be from any one place along it.
+    let sends = |lumens: f32| crate::renderer::light::units(lumens / (4.0 * std::f32::consts::PI), color);
     let mut out = Vec::new();
     for t in ship(state).into_iter().flat_map(|s| s.tram_tracks()).filter(|t| in_sight(t, eye)) {
         let from = start(&t);
@@ -362,14 +365,14 @@ pub(crate) fn lamps(state: &EngineState) -> Vec<RoomLight> {
             let x = tram_look::lamp_at(k);
             if (0.0..long).contains(&x) {
                 let at = from + Vec3::new(x, tram_look::LAMP_Y_M, tram_look::LAMP_Z_M + 0.05);
-                out.push(RoomLight::line(at - half, at + half, color, 9.0, 9.0));
+                out.push(RoomLight::line(at - half, at + half, color, sends(tram_look::LAMP_LUMENS), 9.0));
             }
         }
         let c = &t.line.car;
         for (at, _) in t.cars(now).filter(|(at, _)| (at.x - eye.x).abs() < 80.0) {
             for z in tram_look::CAR_LAMPS_Z {
                 let (mid, half) = (at + Vec3::new(0.0, c.height_m - 0.08, z), Vec3::X * (c.length_m * 0.5 - 0.3));
-                out.push(RoomLight::line(mid - half, mid + half, color, 5.0, 4.5));
+                out.push(RoomLight::line(mid - half, mid + half, color, sends(tram_look::CAR_LAMP_LUMENS), 4.5));
             }
         }
     }

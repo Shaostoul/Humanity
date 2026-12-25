@@ -86,7 +86,7 @@ fn box_edges(proj: &MapProjector, me: &MapSelf) -> Option<Vec<[Pos2; 2]>> {
     let (lo, hi) = me.ship_box_m?;
     let corner = |i: usize| {
         let pick = |bit: usize, a: f64, b: f64| if i & bit == 0 { a } else { b };
-        me.ship_to_world(DVec3::new(pick(1, lo.x, hi.x), pick(2, lo.y, hi.y), pick(4, lo.z, hi.z)))
+        me.place_to_world(DVec3::new(pick(1, lo.x, hi.x), pick(2, lo.y, hi.y), pick(4, lo.z, hi.z)))
     };
     let pts: Vec<Pos2> = (0..8).map(|i| proj.project(corner(i)).map(|(s, _)| s)).collect::<Option<_>>()?;
     let mut edges = Vec::with_capacity(12);

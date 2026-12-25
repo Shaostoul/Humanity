@@ -252,7 +252,7 @@ fn answer(town: &mut Option<Town>, job: Job) -> Answer {
 /// Where somebody looks from: the player's eye while they are aboard, then each camera whose screen was
 /// drawn just now.
 fn eyes(state: &EngineState) -> Vec<Vec3> {
-    let mine = || crate::engine::ipc::camera_home_position(state.camera.effective_position(), state.home_frame());
+    let mine = || state.home_frame().to_home(state.camera.effective_position());
     let mut out: Vec<Vec3> = state.aboard_station.then(mine).into_iter().collect();
     let now = Instant::now();
     for s in &state.screens.surfaces {

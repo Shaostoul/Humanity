@@ -121,7 +121,7 @@ Relay to client:
 - `game_built {type, frame, seq, server_time, piece{piece_id, blueprint_id, position, rotation, scale, placed_at}}` to every player with the frame in view; the builder's copy adds `req_id` and `mine: true`.
 - `game_unbuilt {type, frame, seq, piece_id}`; the remover's copy adds `req_id`.
 - `game_pieces {type, frame, seq, server_time, part, parts, pieces[{..., mine?}]}`, private, at most 128 per part, an empty frame is one part with `[]`.
-- `game_frame_out_of_view {type, frame}`.
+- `game_view {type, gone: ["plot:r0-28-0", ...]}` (2026-12-24; `game_frame_out_of_view {type, frame}`, one a frame, until then). A frame nobody has built in is never named in any message since the same day; until then each came as an empty list and stood in every check.
 - `game_pieces_check {type, frames: {"plot:p1": seq, ...}, ranks: {can_edit_ship, take_down_any}}` (added 2026-10-05 after the review, BUG-167): every 5 s with the time sync, each in-view frame's seq and the player's ranks as they stand. A list asked for a frame out of view is now sent, then `game_frame_out_of_view`.
 - `game_build_refused {type, req_id, action: "build"|"unbuild"|"pieces", reason, why?, message}`.
 - Welcome gains `ranks: {can_edit_ship: bool, take_down_any: bool}` (admin/owner for the latter).

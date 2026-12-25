@@ -8,7 +8,7 @@
     note.textContent = words;
     note.classList.toggle('ok', !!held);
   }
-  function fired(what) { say(T('settings.widgets.bench_fired', { what: what }), true); }
+  function fired(what) { say(T('theme_page.controls.bench_fired', { what: what }), true); }
   [3, 5].forEach(function (seconds) {
     document.getElementById('wg-modal-' + seconds).addEventListener('click', async function () {
       var held = await window.holdConfirm(T('widgets_page.hold_says'), { seconds: seconds, confirmLabel: T('widgets_page.hold_label') });

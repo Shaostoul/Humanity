@@ -366,6 +366,35 @@ test("every parked rig refuses with its one sentence after the freshness gate, b
   assert.ok(dry.stderr.includes(require("../lib/respawn-judge.js").PARKED), dry.stdout + dry.stderr);
 });
 
+// ── The co-presence rig refuses a stage the ship does not have, before it boots (2026-12-23) ──
+// Its walk and --plots plan where everyone stands on the committed report of the shipped ship. A spot
+// that is no stage on it (here the seed ship's own vehicle bay and Commons, typed into the script until
+// 2026-12-18) must be refused, like any command line it cannot run, before it waits for the machine or
+// asks about the exe: which stage and why, with the rig's exe untouched. The process list is faked empty as above; the "exe" is no program, so nothing could boot.
+test("verify-copresence refuses a stage the shipped ship has not got, naming it, before it copies anything", () => {
+  const exe = tmpFile(crypto.randomBytes(4096)); // no source stamp, allowed below
+  const emptyList = path.join(tmpRoot, "no-processes-stage.txt");
+  fs.writeFileSync(emptyList, "");
+  const rigExe = path.join(REPO, RIG_EXES["scripts/verify-copresence.js"].replace(/HumanityOS\.exe$/, PLAT.EXE_NAME));
+  const statOf = (p) => (fs.existsSync(p) ? `${fs.statSync(p).size}:${fs.statSync(p).mtimeMs}` : "absent");
+  for (const [args, said] of [
+    [["--pose", "30,1.7,20,0,-0.05"], /the walk at home: the pose \(30\.0, 1\.7, 20\.0\)/],
+    [["--plots", "--meet-pose", "76,1.7,64,3.14159265,-0.05"], /the meeting: the pose \(76\.0, 1\.7, 64\.0\) stands in no shared place/],
+  ]) {
+    const before = statOf(rigExe);
+    const out = spawnSync(process.execPath, [path.join(REPO, "scripts", "verify-copresence.js"), ...args, "--exe", exe, "--allow-other-build", "test: a stage that is gone"], {
+      encoding: "utf8",
+      timeout: 120000,
+      env: { ...process.env, HUMANITY_MACHINE_GUARD_FAKE: emptyList },
+    });
+    const text = `${out.stdout}\n${out.stderr}`;
+    assert.strictEqual(out.status, 1, text.slice(-600));
+    assert.match(text, /REFUSED: the shipped ship has no stage for this run/);
+    assert.match(text, said);
+    assert.strictEqual(statOf(rigExe), before, "it copied into its rig before it refused");
+  }
+});
+
 // ── probe-sweep gates again after it waited for the machine (BUG-133) ──
 // It gates, waits (bounded) for builds and other games to leave, then copies.
 // What it waited for may be a cargo build of this very exe, and a rebuild

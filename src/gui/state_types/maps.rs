@@ -16,6 +16,8 @@
 
 use glam::{DQuat, DVec3};
 
+use humanity_ship::floor::Floor;
+
 use crate::gui::pages::maps::{MapCamera, MapView, StationRow, UpcomingSkyEvent};
 
 /// Where you are, as the engine computed it THIS frame (Maps increment 1,
@@ -49,6 +51,9 @@ pub struct MapSelf {
     /// zones, plots, corridors and districts grown by the aboard margin), or
     /// None before a ship has assembled.
     pub ship_box_m: Option<(DVec3, DVec3)>,
+    /// The ring's floor the ship's places lie on, and the plate of it that `ship_rot` and `ship_pos_m` are for, the eye's
+    /// (`humanity_ship::home_frame`). None on a ship that is no ring, and while the plan is shown, which draws the floor flat.
+    pub floor: Option<(Floor, i64)>,
     /// Earth's turn this frame, radians (`EngineState::current_spin`).
     pub earth_spin_rad: f64,
     /// The Sun: exactly `EngineState::sun_world_pos`.
@@ -100,6 +105,12 @@ impl MapSelf {
             })
             .filter(|l| l.is_finite() && *l > 1.0)
             .unwrap_or(1_000.0)
+    }
+
+    /// A place aboard, in ship metres, in the world frame: where the picture has it.
+    pub fn place_to_world(&self, at: DVec3) -> DVec3 {
+        let there = self.floor.map(|(floor, eye)| (floor, eye, floor.plate_at(at.z))).filter(|(_, eye, plate)| eye != plate);
+        self.ship_to_world(there.map_or(at, |(floor, eye, plate)| floor.seen_from(eye, plate).point(at)))
     }
 
     /// A point given in the ship's own frame, in the world frame.
@@ -380,9 +391,9 @@ pub struct FindAboard {
 #[derive(Debug, Clone, PartialEq)]
 pub enum MapDirections {
     /// The line gone (ship metres, on the floors, each point with the ordinal of the level it is
-    /// on), the metres of it on foot, the seconds it takes, what it rides (a tram, a lift), its legs, each in
+    /// on), the metres of it on foot, the seconds it takes, what it rides (a lift, a tram), its legs, each in
     /// the words a person reads, and which of them comes next (`route::next_leg`).
-    Walk { line: Vec<(glam::Vec3, i32)>, length_m: f32, time_s: f32, rides: Option<humanity_ship::route::By>, legs: Vec<String>, next: Option<usize> },
+    Walk { line: Vec<(glam::Vec3, i32)>, length_m: f32, time_s: f32, rides: humanity_ship::route::Rides, legs: Vec<String>, next: Option<usize> },
     /// No walk, and why: the key of the words (`maps.find.below`, `no_way`, `not_on_deck`,
     /// `arrived`, `tram_stay`).
     Not(&'static str),

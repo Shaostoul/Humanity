@@ -68,13 +68,30 @@ test('the way down to your pod rides your lift, and each level shows its own par
   const bench = sf.checks.routes.find((c) => c.from === sf.home && /^Lift down/.test(c.legs[1] || ''));
   assert.ok(bench, 'the app wrote a way down in your lift');
   const way = F.directions(sf, byId(sf.home), byId(bench.to));
-  assert.strictEqual(way.rides, F.BY.lift, 'it rides');
+  assert.deepStrictEqual(way.rides, [F.BY.lift], 'it rides');
   assert.deepStrictEqual([way.line[0][2], way.line[way.line.length - 1][2]], [0, -1], 'from the ground to the level below');
   const ground = F.runs(way.line, 0), below = F.runs(way.line, -1);
   assert.deepStrictEqual([ground.map((r) => r[0]), below.map((r) => r[0])], [[true, false], [false, true]], 'full on the level shown, faint on the other');
   const [full, faint] = ground;
   assert.deepStrictEqual(faint[1][0], full[1][full[1].length - 1], 'no gap where the lift goes down');
   assert.strictEqual(below[1][1].length, way.line.filter((p) => p[2] === -1).length, 'the ride itself is on neither level, so it stays faint');
+});
+
+// Grok, issue 111 (BUG-740): station to station read "by lift and tram" with no lift among its legs.
+// Seen red 2026-12-24 on the file before it.
+test('a way names what it rides and nothing it does not', () => {
+  const ids = ['zone:town-station', 'zone:fore-station', 'zone:hub-station', 'zone:commons', 'zone:hub-green', sf.home];
+  const seen = new Set();
+  for (const from of ids) for (const to of ids) {
+    const way = F.directions(sf, byId(from), byId(to));
+    if (way.not) continue;
+    const legs = F.legsWords(t, sf, way), words = F.walkWords(t, way), what = `${from} to ${to}: ${words}`;
+    const lift = legs.some((l) => /^Lift /.test(l)), tram = legs.some((l) => /^Tram /.test(l));
+    assert.strictEqual(/\blift\b/.test(words), lift, what);
+    assert.strictEqual(/\btram\b/.test(words), tram, what);
+    seen.add(`${lift} ${tram}`);
+  }
+  assert.ok(seen.has('false true') && seen.has('true true') && seen.has('false false'), 'a tram alone, a tram and lifts, and a walk: ' + [...seen]);
 });
 
 test('every search lists what the app listed, in its order', () => {
@@ -99,12 +116,29 @@ test('distances and minutes read as the app reads them', () => {
   assert.strictEqual(F.distanceWords(t, 42.4), '42 m');
   assert.strictEqual(F.distanceWords(t, 1250), '1.3 km');
   assert.strictEqual(F.distanceWords(t, 1150), '1.2 km', 'a half up, though 1.15 is a hair under it in floating point');
-  const walk = (m) => F.walkWords(t, { length_m: m, time_s: m / sf.walk_mps, rides: null });
+  const walk = (m) => F.walkWords(t, { length_m: m, time_s: m / sf.walk_mps, rides: [] });
   assert.strictEqual(walk(60), '60 m, under a minute on foot');
   assert.strictEqual(walk(250), '250 m, about 3 min on foot');
-  assert.strictEqual(F.walkWords(t, { length_m: 30, time_s: 40, rides: F.BY.lift }), '30 m on foot and by lift, under a minute');
+  assert.strictEqual(F.walkWords(t, { length_m: 30, time_s: 40, rides: [F.BY.lift] }), '30 m on foot and by lift, under a minute');
   assert.strictEqual(F.starts(sf)[0].id, sf.home, 'a walk starts from your home unless you pick another');
   const rack = sf.finds.find((f) => f.name === 'Mushroom rack' && f.place === byId('zone:commons').name);
   assert.strictEqual(F.kindWords(t, rack), 'Machine, ' + rack.place, 'a machine says where it stands');
   assert.strictEqual(F.kindWords(t, byId(sf.home)), 'Home', 'a home says only what it is');
+});
+
+// Grok, issue 116 (BUG-745): 22 names stood twice in the From list with nothing to tell them apart. Seen
+// red 2026-12-24 on the names alone: "Composter", "First-aid room", "Lift, The Fore Green" and 19 more.
+test('no two places to start from read the same', () => {
+  const list = F.startNames(t, sf);
+  const twice = list.map((f) => f.name).filter((n, i, all) => all.indexOf(n) !== i);
+  assert.deepStrictEqual(twice, []);
+  assert.strictEqual(list[0].id, sf.home, 'your home first');
+  const named = (n) => list.filter((f) => f.name.startsWith(n)).map((f) => f.name);
+  assert.deepStrictEqual(named('First-aid room'), ['First-aid room, The Commons', 'First-aid room, The South Commons']);
+  // Only a pair of lifts side by side is left out, never a place that stands somewhere else.
+  const kept = new Set(list.map((f) => f.id));
+  for (const f of F.starts(sf).filter((x) => !kept.has(x.id))) {
+    const twin = F.starts(sf).find((x) => x.name === f.name && kept.has(x.id));
+    assert.ok(twin && Math.hypot(...f.at.map((v, i) => v - twin.at[i])) < 5, f.id + ' stands beside the one listed');
+  }
 });

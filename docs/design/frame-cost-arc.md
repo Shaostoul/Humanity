@@ -24,7 +24,7 @@ machine, this frame, this resolution:
 
 | pass | shader | measured ms | shaded px | ns per pixel |
 |---|---|---|---|---|
-| `gpu.ssao` | `assets/shaders/ssao.wgsl`, 10 taps, fullscreen triangle (`src/renderer/ssao.rs:182`) | 0.01 to 0.18 | 3.55 M | 0.003 to 0.051 |
+| `gpu.ssao` (replaced 2026-12-23 by the near shade) | `ssao.wgsl`, 10 taps, fullscreen triangle | 0.01 to 0.18 | 3.55 M | 0.003 to 0.051 |
 | `gpu.godrays` | `assets/shaders/godrays.wgsl:76`, 40 dependent `textureLoad` taps, fullscreen triangle (`src/renderer/godrays.rs:255`) | 0.42 (max, great-room-face-3) | 3.55 M | 0.118 |
 | `gpu.stars` | `assets/shaders/stars.wgsl` | 0.9 to 1.2 | sky only | 0.25 to 0.34 upper bound |
 | `gpu.celestial`, `moon-surface-200m` | megashader `fs_main` | 44.5 | about 3.05 M (ground from y = 192 down, full width) | 14.6 |
@@ -999,7 +999,7 @@ overlap depth, and the result is order dependent wherever alpha is below 1
 (the code says 0.93 to 1.0). And `cull_mode: None` on a closed shell
 rasterises the underside triangles of every patch. The measurement agrees
 that this is geometry and depth, not shading parameters: sea state pinned
-glassy moves `gpu.celestial_t` 48.3 to 47.3, `water_fft off` moves 1.0, but
+glassy moves `gpu.celestial_t` 48.3 to 47.3, `water_fft off` (the first wave spectrum) moves 1.0, but
 `water_detail_depth` (the mesh depth cap) moves 5.8.
 
 ### (b) The 2030 technique

@@ -379,6 +379,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
                     "graphics.local_shadows_level",
                     &[
                         ("lights", &level.lights.to_string()),
+                        ("kept", &level.kept_lights.to_string()),
                         ("face", &level.face.to_string()),
                         ("sun", &format!("{:.1}", level.sun_texel_cm())),
                         ("taps", &level.taps.to_string()),
@@ -434,6 +435,7 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
                     "graphics.local_shadows_now",
                     &[
                         ("shadowed", &s.shadowed.to_string()),
+                        ("kept", &s.kept.to_string()),
                         ("lights", &s.lights.to_string()),
                         ("over", &s.over_budget.to_string()),
                         ("views", &s.views.to_string()),
@@ -454,6 +456,230 @@ fn draw_local_shadows(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
             }
         }
     }
+}
+
+/// How far the ship's detail is drawn (2026-12-23, engine/zone_view.rs `detail`): times the distances of
+/// data/ship/drums.ron, for the homes on the far plots and their trees; 0 leaves the flat pictures of them
+/// alone. The page says the distances the choice comes to.
+fn draw_ship_detail(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    if widgets::labeled_slider(ui, theme, t("graphics.ship_detail"), &mut state.prefs.settings.ship_detail, 0.0..=crate::config::SHIP_DETAIL_MAX) {
+        state.prefs.settings_dirty = true;
+    }
+    graphics_hint(ui, theme, hint, "ship_detail");
+    if state.prefs.settings.ship_detail <= 0.0 {
+        muted(ui, theme, t("graphics.ship_detail_off"));
+    } else if let Some(r) = state.world.homes_reach {
+        let r = r.times(f64::from(state.prefs.settings.ship_detail));
+        let m = |v: f64| format!("{v:.0}");
+        muted(ui, theme, tf("graphics.ship_detail_now", &[("homes", &m(r.plain_m)), ("windows", &m(r.whole_m)), ("trees", &m(r.trees_m))]));
+    }
+}
+
+/// The near shade (2026-12-23, renderer/near_shade.rs, docs/design/near-shade.md): how finely the dark in corners,
+/// under things and at their feet is worked out.
+fn draw_near_shade(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.near_shade")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("near_shade_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::near_shade::levels() {
+            let sel = state.prefs.settings.near_shade == level.id;
+            let name = t_dyn(&format!("graphics.near_shade_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.near_shade_level_hint").clicked() && !sel {
+                state.prefs.settings.near_shade = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.near_shade_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "near_shade");
+}
+
+/// Surface relief (2026-12-23, renderer/surface_relief.rs, docs/design/surface-relief.md): how finely raised
+/// stones, bark and joints are worked out.
+fn draw_surface_relief(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.surface_relief")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("surface_relief_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::surface_relief::levels() {
+            let sel = state.prefs.settings.surface_relief == level.id;
+            let name = t_dyn(&format!("graphics.surface_relief_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.surface_relief_level_hint").clicked() && !sel {
+                state.prefs.settings.surface_relief = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.surface_relief_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "surface_relief");
+}
+
+/// The look of the picture (2026-12-23, renderer/picture_look.rs): "natural" and whatever looks the data file has.
+/// Photo mode's panel shows the same choice, without `hint`: this page's description and cost.
+pub(crate) fn draw_picture_look(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: Option<crate::gui::HintDisplay>) {
+    use crate::gui::widgets::Hint;
+    use crate::renderer::picture_look::{looks, NATURAL};
+    let looks = looks();
+    let mut changed = false;
+    let s = &mut state.prefs.settings;
+    ui.horizontal_wrapped(|ui| {
+        for (id, own_name) in std::iter::once((NATURAL, None)).chain(looks.iter().map(|l| (l.id.as_str(), l.name.as_deref()))) {
+            let name = own_name.unwrap_or_else(|| t_dyn(&format!("graphics.picture_look_choice.{id}")));
+            if ui.selectable_label(s.picture_look == id, RichText::new(name).size(theme.font_size_small)).hint("graphics.picture_look_choice_hint").clicked() {
+                (s.picture_look, changed) = (id.to_string(), true);
+            }
+        }
+    });
+    if s.picture_look != NATURAL {
+        changed |= widgets::with_hint(ui, "graphics.picture_look_strength_hint", |ui| {
+            widgets::labeled_slider(ui, theme, t("graphics.picture_look_strength"), &mut s.picture_look_strength, 0.0..=1.0)
+        });
+    }
+    state.prefs.settings_dirty |= changed;
+    if let Some(hint) = hint {
+        graphics_hint(ui, theme, hint, "picture_look");
+    }
+}
+
+/// HDR display (2026-12-23, renderer/hdr_display.rs, docs/design/hdr-display.md): what Windows says of the display, and
+/// what is done with it. A display in standard range is told what it would take, never left to wonder.
+fn draw_hdr_display(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::renderer::scene_target::hdr_display::{ask_again, limits, said};
+    ask_again(); // the answer is on the screen, so it is kept fresh
+    let ((told, aim), l) = (said(), limits());
+    let nits = |v: f32| format!("{v:.0}");
+    let s = &mut state.prefs.settings;
+    let mut changed = widgets::toggle(ui, theme, t("graphics.hdr_display"), &mut s.hdr_display);
+    graphics_hint(ui, theme, hint, "hdr_display");
+    match (told.hdr, aim) {
+        (_, Some(a)) => muted(ui, theme, tf("graphics.hdr_display_on", &[("peak", &nits(a.peak)), ("white", &nits(a.white)), ("times", &format!("{:.1}", a.peak / a.white))])),
+        (Some(false), None) => muted(ui, theme, t("graphics.hdr_display_standard")),
+        (None, None) => muted(ui, theme, t("graphics.hdr_display_unknown")),
+        (Some(true), None) if s.hdr_display => warn(ui, theme, t("graphics.hdr_display_no_room")),
+        (Some(true), None) => {}
+    }
+    if s.hdr_display && told.hdr == Some(true) {
+        changed |= widgets::toggle(ui, theme, t("graphics.hdr_from_display"), &mut s.hdr_from_display);
+        graphics_hint(ui, theme, hint, "hdr_from_display");
+        if !s.hdr_from_display {
+            changed |= widgets::labeled_slider(ui, theme, t("graphics.hdr_peak_nits"), &mut s.hdr_peak_nits, l.peak_range.0..=l.peak_range.1);
+            graphics_hint(ui, theme, hint, "hdr_peak_nits");
+            changed |= widgets::labeled_slider(ui, theme, t("graphics.hdr_white_nits"), &mut s.hdr_white_nits, l.white_range.0..=l.white_range.1);
+            graphics_hint(ui, theme, hint, "hdr_white_nits");
+        }
+    }
+    state.prefs.settings_dirty |= changed;
+}
+
+/// Depth of field and motion blur (2026-12-23, renderer/camera_blur.rs, docs/design/camera-blur.md): a camera's look,
+/// both off until a person chooses otherwise.
+fn draw_camera_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    use crate::renderer::camera_blur as blur;
+    let mut changed = false;
+    let mut choose = |ui: &mut egui::Ui, id: &str, name: &str, choices: &[&str], now: &mut String| {
+        ui.label(RichText::new(name).color(theme.text_secondary()).strong());
+        crate::gui::widgets::fitted_grid(id, 2, ui).show(ui, |ui| {
+            for choice in choices {
+                let words = t_dyn(&format!("graphics.{id}_choice.{choice}"));
+                let sel = now.as_str() == *choice;
+                if ui.selectable_label(sel, RichText::new(words).size(theme.font_size_small)).hint("graphics.camera_blur_choice_hint").clicked() && !sel {
+                    *now = (*choice).to_string();
+                    changed = true;
+                }
+                muted(ui, theme, t_dyn(&format!("graphics.{id}_level.{choice}")));
+                ui.end_row();
+            }
+        });
+    };
+    let s = &mut state.prefs.settings;
+    choose(ui, "depth_of_field", t("graphics.depth_of_field"), blur::FOCUS_CHOICES, &mut s.depth_of_field);
+    graphics_hint(ui, theme, hint, "depth_of_field");
+    choose(ui, "motion_blur", t("graphics.motion_blur"), blur::MOTION_CHOICES, &mut s.motion_blur);
+    graphics_hint(ui, theme, hint, "motion_blur");
+    if s.motion_blur != blur::DEFAULT_CHOICE {
+        changed |= widgets::labeled_slider(ui, theme, t("graphics.motion_blur_strength"), &mut s.motion_blur_strength, 0.0..=blur::MAX_STRENGTH);
+        graphics_hint(ui, theme, hint, "motion_blur_strength");
+    }
+    state.prefs.settings_dirty |= changed;
+    // Photo mode opens over the world, so its button takes you there.
+    let key = state.prefs.keybinds.key_words(humanity_core::input::bindings::GameAction::PhotoMode);
+    if widgets::Button::secondary(&tf("graphics.photo_mode", &[("key", &key)])).hint("graphics.photo_mode_hint").disabled(!state.world.world_entered).show(ui, theme) {
+        state.world.photo.asked = true;
+        state.enter_world();
+    }
+    graphics_hint(ui, theme, hint, "photo_mode");
+}
+
+/// Water surface (2026-12-23, renderer/clear_water.rs, docs/design/water-rendering.md section 2.7): whether the sea
+/// near the eye bends and mirrors what is there.
+fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.clear_water")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("clear_water_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::clear_water::levels() {
+            let sel = state.prefs.settings.clear_water == level.id;
+            let name = t_dyn(&format!("graphics.clear_water_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.clear_water_level_hint").clicked() && !sel {
+                state.prefs.settings.clear_water = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.clear_water_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "clear_water");
+}
+
+/// Light in the air (2026-12-23, renderer/lit_air.rs, docs/design/lit-air.md): how finely dust, fog and smoke
+/// that hold light are worked out, and how far off.
+fn draw_lit_air(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.lit_air")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("lit_air_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::lit_air::levels() {
+            let sel = state.prefs.settings.lit_air == level.id;
+            let name = t_dyn(&format!("graphics.lit_air_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.lit_air_level_hint").clicked() && !sel {
+                state.prefs.settings.lit_air = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            let words = if level.on() {
+                tf("graphics.lit_air_level", &[("reach", &format!("{:.0}", level.reach_m)), ("memory", &format!("{:.0} MB", level.bytes() as f64 / 1.0e6))])
+            } else {
+                t("graphics.lit_air_level_off").to_string()
+            };
+            muted(ui, theme, words);
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "lit_air");
+}
+
+/// Surface marks (2026-12-23, renderer/surface_marks.rs, docs/design/surface-marks.md): how many stains and
+/// prints are drawn, and how far off.
+fn draw_surface_marks(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.surface_marks")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("surface_marks_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::surface_marks::levels() {
+            let sel = state.prefs.settings.surface_marks == level.id;
+            let name = t_dyn(&format!("graphics.surface_marks_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.surface_marks_level_hint").clicked() && !sel {
+                state.prefs.settings.surface_marks = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            let words = if level.most == 0 {
+                t("graphics.surface_marks_level_off").to_string()
+            } else {
+                tf("graphics.surface_marks_level", &[("most", &level.most.to_string()), ("reach", &format!("{:.0}", level.reach_m))])
+            };
+            muted(ui, theme, words);
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "surface_marks");
 }
 
 /// Far gardens (2026-12-21, renderer/plant_impostors.rs, docs/design/plant-impostors.md): on, past the
@@ -503,6 +729,34 @@ fn draw_film_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: 
     }
 }
 
+/// Render scale (2026-12-23, renderer/render_scale.rs, docs/design/render-scale.md): each level with the pixels it draws
+/// for a window of `window` pixels, and a warning where that is too few to be sharp.
+fn draw_render_scale(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay, window: (u32, u32)) {
+    use crate::renderer::taa::render_scale::{levels, size_at, BLURRY_LINES};
+    group_label(ui, theme, "graphics.render_scale");
+    let size = |(w, h): (u32, u32)| format!("{w} x {h}");
+    let (mut drawn, mut changed) = (window, false);
+    crate::gui::widgets::fitted_grid("render_scale_levels", 2, ui).show(ui, |ui| {
+        let s = &mut state.prefs.settings;
+        for l in levels().iter() {
+            let (name, at) = (t_dyn(&format!("graphics.render_scale_choice.{}", l.id)), size_at(window, l.share));
+            if ui.selectable_label(s.render_scale == l.id, RichText::new(name).size(theme.font_size_small)).hint("graphics.render_scale_choice_hint").clicked() {
+                (s.render_scale, changed) = (l.id.clone(), true);
+            }
+            muted(ui, theme, tf("graphics.render_scale_says", &[("drawn", &size(at)), ("shown", &size(window))]));
+            ui.end_row();
+            if s.render_scale == l.id {
+                drawn = at;
+            }
+        }
+    });
+    state.prefs.settings_dirty |= changed;
+    if drawn.1 < BLURRY_LINES && drawn != window {
+        warn(ui, theme, tf("graphics.render_scale_blurry", &[("lines", &drawn.1.to_string())]));
+    }
+    graphics_hint(ui, theme, hint, "render_scale");
+}
+
 /// Anti-aliasing (2026-11-13, renderer/taa.rs, docs/design/renderer-roadmap.md section 3.6): the
 /// modes with what each changes, the history's video memory at this window's size against the card's
 /// own (the hardware-notice rule: compute shaders and float textures every card runs, so no card is
@@ -544,6 +798,7 @@ fn draw_anti_aliasing(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hi
             }
             None => muted(ui, theme, tf("graphics.anti_aliasing_memory", &[("used", &mb_words(used)), ("size", &size)])),
         }
+        draw_render_scale(ui, theme, state, hint, (w, h));
         if widgets::labeled_slider(ui, theme, t("graphics.sharpening"), &mut state.prefs.settings.sharpening, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
         }
@@ -764,6 +1019,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             }
         }
         draw_far_gardens(ui, theme, state, hint);
+        draw_ship_detail(ui, theme, state, hint);
         // TREES, GRASS COVER and GRASS DETAIL are three separate controls
         // (v0.1106). ZERO MEANS OFF on all three (2026-09-18); the number box
         // beside each slider is there so exactly 0 can be TYPED, not just
@@ -837,8 +1093,34 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         // Image (2026-11-13, docs/design/renderer-roadmap.md section 3.6): how the picture is finished.
         widgets::subsection_header(ui, theme, accent, t("graphics.section_image"), "");
+        // How bright, and how fast eyes get used to it (2026-12-22, renderer/exposure.rs).
+        let stops = crate::renderer::exposure::MAX_STOPS;
+        if widgets::labeled_slider(ui, theme, t("graphics.brightness_stops"), &mut state.prefs.settings.brightness_stops, -stops..=stops) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "brightness_stops");
+        if widgets::toggle(ui, theme, t("graphics.eyes_adapt_gradually"), &mut state.prefs.settings.eyes_adapt_gradually) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "eyes_adapt_gradually");
+        if widgets::toggle(ui, theme, t("graphics.eyes_adapt_colour"), &mut state.prefs.settings.eyes_adapt_colour) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "eyes_adapt_colour");
+        if widgets::toggle(ui, theme, t("graphics.night_sight"), &mut state.prefs.settings.night_sight) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "night_sight");
         draw_anti_aliasing(ui, theme, state, hint);
         draw_film_blur(ui, theme, state, hint);
+        if widgets::labeled_slider(ui, theme, t("graphics.bloom_strength"), &mut state.prefs.settings.bloom_strength, 0.0..=crate::renderer::bloom::MAX_STRENGTH) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "bloom_strength");
+        ui.label(RichText::new(t("graphics.picture_look")).color(theme.text_secondary()).strong());
+        draw_picture_look(ui, theme, state, Some(hint));
+        draw_hdr_display(ui, theme, state, hint);
+        draw_camera_blur(ui, theme, state, hint);
         widgets::subsection_header(ui, theme, accent, t("graphics.section_light"), "");
         // Lighting passes (v0.907): the three surface-lighting features
         // gained user controls. All apply live next frame.
@@ -846,7 +1128,22 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sun_shadows");
+        // Drawn into the shadow atlas, so there is none of it while Room light shadows is off.
+        if widgets::toggle(ui, theme, t("graphics.open_sky"), &mut state.prefs.settings.open_sky) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "open_sky");
+        let level = crate::renderer::local_shadows::level(&state.prefs.settings.local_shadows);
+        if state.prefs.settings.open_sky && level.sky_views == 0 {
+            muted(ui, theme, t("graphics.open_sky_needs_shadows"));
+        } else if state.prefs.settings.open_sky {
+            muted(ui, theme, tf("graphics.open_sky_on", &[("views", &level.sky_views.to_string()), ("reach", &format!("{:.0}", level.sky_extent_m))]));
+        }
         draw_local_shadows(ui, theme, state, hint);
+        if widgets::toggle(ui, theme, t("graphics.screens_light"), &mut state.prefs.settings.screens_light) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "screens_light");
         // "Many lights at once" (renamed from "Tiled light lists" on 2026-08-25, renderer
         // jargon nobody would search for; the term is kept in the hint for anyone who knows it).
         if widgets::toggle(ui, theme, t("graphics.lights_tiled"), &mut state.prefs.settings.lights_tiled) {
@@ -856,6 +1153,20 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_bounced_light_detail(ui, theme, state, hint);
         // Mirror reflections (2026-11-21, docs/design/mirrors.md): its own file.
         mirrors::draw_mirror_reflections(ui, theme, state, hint);
+        if widgets::toggle(ui, theme, t("graphics.surface_finishes"), &mut state.prefs.settings.surface_finishes) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "surface_finishes");
+        draw_surface_marks(ui, theme, state, hint);
+        draw_near_shade(ui, theme, state, hint);
+        draw_surface_relief(ui, theme, state, hint);
+        draw_clear_water(ui, theme, state, hint);
+        // Real waves (2026-12-23, engine/sea.rs): live; what is drawn and what holds a swimmer change together.
+        if widgets::toggle(ui, theme, t("graphics.real_waves"), &mut state.prefs.settings.real_waves) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "real_waves");
+        draw_lit_air(ui, theme, state, hint);
         if widgets::labeled_slider(ui, theme, t("graphics.shadow_strength"), &mut state.prefs.settings.shadow_strength, 0.0..=1.0) {
             state.prefs.settings_dirty = true;
         }
@@ -878,10 +1189,6 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_effects(ui, theme, state, hint);
         draw_townspeople(ui, theme, state, hint);
         draw_look(ui, theme, state, hint);
-        if widgets::labeled_slider(ui, theme, t("graphics.ssao_strength"), &mut state.prefs.settings.ssao_strength, 0.0..=1.5) {
-            state.prefs.settings_dirty = true;
-        }
-        graphics_hint(ui, theme, hint, "ssao_strength");
         // Analytic scattering atmosphere (v0.807): per-pixel single
         // scattering on the planet air shells. Off = the pre-v0.807 fresnel
         // tint, kept forever-dev style as the A/B reference + a safety hatch.
@@ -905,6 +1212,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             }
             graphics_hint(ui, theme, hint, "live_weather");
         }
+        // Lightning and thunder in storms (2026-12-23, engine/lightning.rs).
+        if widgets::toggle(ui, theme, t("graphics.lightning"), &mut state.prefs.settings.lightning) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "lightning");
         // Cloud quality ladder (clouds increment 3). Applies live: the cloud
         // material is made per (body, quality), so flipping tiers rebuilds
         // it the next frame the deck draws.
@@ -1118,13 +1430,6 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
 
         // ── Experimental: default-off features kept for A/B and early access ──
         widgets::subsection_header(ui, theme, accent, t("graphics.section_experimental"), "");
-        // FFT ocean (v0.1029, water-fft.md increment 1). Applies live: the
-        // spectrum builds on first use; the mode flag rides the per-frame
-        // uniform so geometry and buoyancy flip together.
-        if widgets::toggle(ui, theme, t("graphics.water_fft"), &mut state.prefs.settings.water_fft) {
-            state.prefs.settings_dirty = true;
-        }
-        graphics_hint(ui, theme, hint, "water_fft");
         // Far-tree card sheet (v0.1022, default off since v0.1029): kept
         // for A/B against the upcoming impostor system.
         if widgets::toggle(ui, theme, t("graphics.far_tree_sheet"), &mut state.prefs.settings.far_tree_sheet) {

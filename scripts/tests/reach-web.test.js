@@ -148,6 +148,7 @@ const WEB = process.env.HOS_WEB_DIR || path.join(__dirname, "..", "..", "web");
 const ROOT = path.join(__dirname, "..", "..");
 const reach = require(path.join(WEB, "shared", "reach.js"));
 const fp = require(path.join(WEB, "shared", "friend-pass.js"));
+const { MEMBER_SCRIPTS, membersTold } = require("./members-web.js");
 // The app's words (data/i18n/en.json), as both apps read them.
 const EN = JSON.parse(fs.readFileSync(path.join(ROOT, "data", "i18n", "en.json"), "utf8"));
 function word(key) {
@@ -342,6 +343,7 @@ async function loadChat(opts = {}) {
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
+  for (const rel of MEMBER_SCRIPTS) run(rel); // who is on the server (2026-12-24), before app.js the same way
   run("chat/app.js");
   run("chat/chat-my-name.js"); // who I am here, and what a command does
   vm.runInContext(fs.readFileSync(path.join(__dirname, "key-pins-shim.js"), "utf8"), ctx, { filename: "key-pins-shim.js" }); // stand-in keys pinned as checked cards (key cards, 2026-10-22)
@@ -378,7 +380,7 @@ async function loadChat(opts = {}) {
   const store = vm.runInContext("hosDmStore", ctx);
   assert.ok(await store.init(ME, "localhost"), "the store loads");
   const users = [[ANN, "Ann"], [BEN, "Ben"], [CY, "Cy"]].map(([k, name]) => ({ public_key: k, name, role: "", kyber_public: kyberOf(k) }));
-  await handle({ type: "full_user_list", users });
+  await handle(membersTold(ctx, users));
   await settle();
   sock.sent.length = 0;
   appended.length = 0;
@@ -1342,7 +1344,7 @@ test("10l: refused or unanswered, nothing is recorded or withdrawn, the ticks st
   nothingChanged("refused");
 
   // The next sweep (on the member list) sends the same may again.
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   const second = putsToAnn()[1];
   assert.ok(second, "the next sweep sends Ann's pass again");
@@ -1359,7 +1361,7 @@ test("10l: refused or unanswered, nothing is recorded or withdrawn, the ticks st
   nothingChanged("answered after the wait");
 
   // The next sweep again; this time the server takes it.
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   const third = putsToAnn()[2];
   assert.ok(third && passOf(third).may === WITH_CALL, "sent again with the same may");
@@ -1368,7 +1370,7 @@ test("10l: refused or unanswered, nothing is recorded or withdrawn, the ticks st
   assert.deepEqual(store.certsSent[ANN], [{ serial: passOf(third).serial, may: WITH_CALL }], "given once the server took it");
   const revoked = sock.sent.filter((m) => m.type === "cert_revoke").map((m) => m.serial).sort();
   assert.deepEqual(revoked, [OLD, passOf(second).serial].sort(), "the old pass and the unanswered one are withdrawn; the refused one never stood");
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   assert.equal(putsToAnn().length, 3, "nothing more is owed");
 });
@@ -1452,7 +1454,7 @@ test("10l: a contact request's pass, and the follow, count only once the server 
 //    may have given is kept".
 
 test("10l: a tick taken away withdraws the passes allowing it at once; the friend stays on the list", async () => {
-  const { sock, store, handle, fn } = await loadChat();
+  const { ctx, sock, store, handle, fn } = await loadChat();
   store.setFollowing(ANN, true);
   store.setFollower(ANN, true);
   const OLD = "00112233445566778899aabbccddeeff";
@@ -1475,7 +1477,7 @@ test("10l: a tick taken away withdraws the passes allowing it at once; the frien
   assert.equal(await fn("setFriendTick")(ANN, "call", false), true, "and a tick there still answers");
 
   // The next sweep sends the same may again, and this time the server takes it.
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   const again = putsToAnn()[1];
   assert.ok(again && passOf(again).may === DEFAULT_MAY, "the next sweep sends a pass without calls");
@@ -1516,7 +1518,7 @@ const NO_TICKS = { message: false, call: false, trade: false };
 // server's answer". (Against web/ as at 91ac73d78 it stops sooner: there is no choice to set.)
 test("10n N5: every pass's self-copy waits for dm_put_ok, an untick's too; the choice goes first, in its note", async () => {
   const t = await loadChat();
-  const { sock, store, handle, fn } = t;
+  const { ctx, sock, store, handle, fn } = t;
   await befriendBoth(t, ANN);
   const OLD = "00112233445566778899aabbccddeeff";
   chose(store, ANN, WITH_CALL);
@@ -1554,7 +1556,7 @@ test("10n N5: every pass's self-copy waits for dm_put_ok, an untick's too; the c
   assert.equal(selfCopiesOf(sock).length, 0, "a refused pass's self-copy never goes");
   assert.equal(store.passesRefusedEchoed, undefined, "and there is no list of refused echoes to keep");
   assert.equal(store.choiceMay(ANN), WITH_CALL, "my choice stays");
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   const again = putsToAnn()[1];
   assert.ok(again && passOf(again).may === WITH_CALL, "the next sweep sends a pass carrying it");
@@ -1562,7 +1564,7 @@ test("10n N5: every pass's self-copy waits for dm_put_ok, an untick's too; the c
 
 test("10m R3: a pass my other device withdrew is not replaced with the defaults", async () => {
   const t = await loadChat();
-  const { sock, store, handle, fn } = t;
+  const { ctx, sock, store, handle, fn } = t;
   await befriendBoth(t, BEN);
   const OLD = "00112233445566778899aabbccddeeff";
   store.recordPassSent(BEN, OLD, DEFAULT_MAY);
@@ -1574,7 +1576,7 @@ test("10m R3: a pass my other device withdrew is not replaced with the defaults"
   await handle({ type: "cert_revoked", to: ME, serial: OLD });
   await settle();
   assert.equal(store.certSentTo(BEN), false, "the withdrawn pass leaves the record");
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   assert.deepEqual(putsToBen(), [], "this tab sends Ben no pass: not one with trade, not one at all");
   assert.ok(store.passChangedOnOtherDevice(BEN), "Ben is marked: changed on my other device");
@@ -1593,7 +1595,7 @@ test("10m R3: a pass my other device withdrew is not replaced with the defaults"
   await settle();
   assert.ok(await store.init(ME, "localhost"));
   assert.ok(store.passChangedOnOtherDevice(BEN), "the mark is kept across a reload");
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   assert.deepEqual(putsToBen(), [], "and still no pass goes");
 
@@ -1611,7 +1613,7 @@ test("10m R3: a pass my other device withdrew is not replaced with the defaults"
   await handle({ type: "dm_new", id: 71, content: selfEnvelope(BEN, CTL_FRIEND_CERT, cert, 1760000006000) });
   await settle();
   assert.deepEqual(store.certsSent[BEN], [{ serial: NEW, may }], "its pass stands");
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   assert.deepEqual(putsToBen(), [], "and nothing more is owed");
 });
@@ -1692,7 +1694,7 @@ test("10m R7: a pass refused for reach is not sent again by itself; the notice s
   };
   const memberList = async () => {
     shift += 61000;
-    await handle({ type: "full_user_list", users: memberUsers() });
+    await handle(membersTold(ctx, memberUsers()));
     await settle();
     await relayRefusesByReach();
   };
@@ -1712,7 +1714,7 @@ test("10m R7: a pass refused for reach is not sent again by itself; the notice s
   await settle();
   assert.equal(store.certFor(ANN), hers, "her pass is kept");
   shift += 61000;
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   assert.equal(putsTo(ANN).length, 2, "then mine goes again");
   assert.equal(putsTo(ANN)[1].friend_cert, hers, "presenting hers");
@@ -1742,7 +1744,7 @@ test("10m R7: a pass refused for reach is not sent again by itself; the notice s
 // though a pass of mine was on its way".
 test("10m R3: a pass of mine still on its way goes too when my other device withdrew his", async () => {
   const t = await loadChat();
-  const { sock, store, handle } = t;
+  const { ctx, sock, store, handle } = t;
   await befriendBoth(t, BEN);
   const OLD = "00112233445566778899aabbccddeeff";
   const ONWAY = "0f0e0d0c0b0a09080706050403020100";
@@ -1754,7 +1756,7 @@ test("10m R3: a pass of mine still on its way goes too when my other device with
   assert.ok(store.passChangedOnOtherDevice(BEN), "Ben is marked though a pass of mine was on its way");
   assert.equal((store.passesUnsure[BEN] || []).length, 0, "and that pass is no longer waiting");
   assert.ok(sock.sent.some((m) => m.type === "cert_revoke" && m.serial === ONWAY), "it is withdrawn at once");
-  await handle({ type: "full_user_list", users: memberUsers() });
+  await handle(membersTold(ctx, memberUsers()));
   await settle();
   assert.ok(!sock.sent.some((m) => m.type === "dm_put" && m.to === BEN), "and no pass goes to him by itself");
 });

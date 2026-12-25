@@ -1,0 +1,206 @@
+//! FINISHES (2026-12-23, renderer roadmap rung 4, docs/design/surface-finishes.md): how a surface takes light past
+//! its colour and its gloss. Skin lets light in and out again, cloth shines along its edges, paint and the
+//! wet of an eye are a clear layer with a reflection of their own. A finish is a row in
+//! data/materials/surface_finishes.ron that a material names ([`Renderer::set_finish`]); its numbers go to the
+//! shader inside the material's own block, worked out once from the row and the material's colour
+//! (assets/shaders/pbr/88-surface-finishes.wgsl).
+
+use std::collections::BTreeMap;
+
+use glam::Vec3;
+use serde::Deserialize;
+
+use super::Renderer;
+use humanity_core::embedded_data::load_data_or_embedded;
+
+/// Its path under data/.
+pub const FILE: &str = "materials/surface_finishes.ron";
+
+/// What the shader is given: `material.finish`. All zero is no finish.
+pub type Packed = [[f32; 4]; 5];
+
+type Rgb = (f32, f32, f32);
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub enum Finish {
+    Skin { scatters: Rgb, absorbs: Rgb, oil: f32, oil_roughness: f32 },
+    Cloth { shine: f32, own: f32, rough: f32 },
+    Coat { clear: f32, roughness: f32, reflects: f32 },
+    Eye { ball: f32, iris: f32, cornea: f32, bends: f32, pupil: (f32, f32), white: Rgb, spreads: Rgb, tears: f32 },
+}
+
+/// How far light spreads in a medium, metres (Burley's `d`), from how much of it is thrown aside and soaked
+/// up in each millimetre and the colour its surface has: Christensen 2015, "An Approximate Reflectance
+/// Profile for Efficient Subsurface Scattering", d = l / s with s = 1.85 - A + 7 |A - 0.8|^3 and l the way
+/// light goes before it meets anything.
+fn spread_m(scatters: f32, absorbs: f32, colour: f32) -> f32 {
+    let a = colour.clamp(0.0, 1.0);
+    let s = 1.85 - a + 7.0 * (a - 0.8).abs().powi(3);
+    0.001 / ((scatters + absorbs) * s)
+}
+
+impl Finish {
+    fn pack(&self, colour: [f32; 3]) -> Packed {
+        const NONE: [f32; 4] = [0.0; 4];
+        match *self {
+            Self::Skin { scatters: s, absorbs: a, oil, oil_roughness } => {
+                let d = |s, a, c| spread_m(s, a, c);
+                let far = [d(s.0, a.0, colour[0]), d(s.1, a.1, colour[1]), d(s.2, a.2, colour[2]), oil];
+                [[1.0, 0.0, 0.0, 0.0], far, [oil_roughness, 0.0, 0.0, 0.0], NONE, NONE]
+            }
+            Self::Cloth { shine, own, rough } => [[2.0, 0.0, 0.0, 0.0], NONE, [shine, own, rough, 0.0], NONE, NONE],
+            Self::Coat { clear, roughness, reflects } => [[3.0, clear, roughness, reflects], NONE, NONE, NONE, NONE],
+            Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
+                // What the wet front of it throws back, from how much it bends light.
+                let back = ((bends - 1.0) / (bends + 1.0)).powi(2);
+                let far = Vec3::from(spreads) * 0.001;
+                [
+                    [4.0, 1.0, tears, back],
+                    [far.x, far.y, far.z, pupil.0],
+                    [ball, iris, cornea, bends],
+                    [white.0, white.1, white.2, pupil.1],
+                    [colour[0], colour[1], colour[2], 0.0],
+                ]
+            }
+        }
+    }
+
+    fn check(&self) -> Result<(), &'static str> {
+        let share = |v: f32| (0.0..=1.0).contains(&v);
+        let all = |c: Rgb, ok: &dyn Fn(f32) -> bool| ok(c.0) && ok(c.1) && ok(c.2);
+        let ok = match *self {
+            Self::Skin { scatters, absorbs, oil, oil_roughness } => all(scatters, &|v| v > 0.0) && all(absorbs, &|v| v >= 0.0) && share(oil) && oil_roughness > 0.0,
+            Self::Cloth { shine, own, rough } => share(shine) && share(own) && (0.3..=1.0).contains(&rough),
+            Self::Coat { clear, roughness, reflects } => share(clear) && share(roughness) && share(reflects),
+            Self::Eye { ball, iris, cornea, bends, pupil, white, spreads, tears } => {
+                0.0 < iris && iris < cornea && cornea < ball && bends > 1.0 && 0.0 < pupil.0 && pupil.0 <= pupil.1 && pupil.1 < 2.0 * iris && all(white, &share) && all(spreads, &|v| v >= 0.0) && share(tears)
+            }
+        };
+        ok.then_some(()).ok_or("shares go from 0 to 1, lengths are above 0, cloth's rough from 0.3 to 1, and an eye's iris is smaller than its cornea's curve and that than the ball")
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Finishes {
+    finishes: BTreeMap<String, Finish>,
+    garments: BTreeMap<String, String>,
+}
+
+impl Finishes {
+    pub(crate) fn parse(text: &str) -> Result<Self, String> {
+        let f: Self = ron::from_str(text).map_err(|e| e.to_string())?;
+        for (id, row) in &f.finishes {
+            row.check().map_err(|why| format!("{id}: {why}"))?;
+        }
+        if let Some((what, id)) = f.garments.iter().find(|(_, id)| !f.finishes.contains_key(*id)) {
+            return Err(format!("garments: {what} names a finish \"{id}\" that is not in finishes"));
+        }
+        Ok(f)
+    }
+
+    fn read() -> Self {
+        load_data_or_embedded(&humanity_core::storage::data_dir(), FILE, |b| Self::parse(std::str::from_utf8(b).map_err(|e| e.to_string())?))
+            .expect("the built-in materials/surface_finishes.ron reads (a test reads it)")
+    }
+
+    /// What a garment is made of, by its id or else its kind ("" = nothing said).
+    fn garment(&self, id: &str, kind: &str) -> &str {
+        self.garments.get(id).or_else(|| self.garments.get(kind)).map_or("", String::as_str)
+    }
+
+}
+
+/// The renderer's own: the file as last read, a number for each finish asked for (a material's key holds
+/// it, so it stays the same when the file is read again), which material has which, and whether they show.
+pub struct FinishTable {
+    rows: Finishes,
+    names: Vec<String>,
+    given: BTreeMap<usize, (u16, [f32; 3])>,
+    shown: bool,
+    /// The showcase pin `surface_finishes`: on or off whatever Settings says.
+    pub pin: Option<bool>,
+}
+
+impl Default for FinishTable {
+    fn default() -> Self {
+        Self { rows: Finishes::read(), names: vec![String::new()], given: BTreeMap::new(), shown: true, pin: None }
+    }
+}
+
+impl FinishTable {
+    /// The number of the finish `id`: 0 for none.
+    pub fn number(&mut self, id: &str) -> u16 {
+        let at = self.names.iter().position(|n| n == id).unwrap_or_else(|| {
+            self.names.push(id.to_owned());
+            self.names.len() - 1
+        });
+        at as u16
+    }
+
+    /// The number of what a garment is made of, by its id or else its kind.
+    pub fn garment(&mut self, id: &str, kind: &str) -> u16 {
+        let finish = self.rows.garment(id, kind).to_owned();
+        self.number(&finish)
+    }
+
+    fn row(&self, number: u16) -> Option<&Finish> {
+        self.rows.finishes.get(self.names.get(usize::from(number))?)
+    }
+
+    pub fn is_eye(&self, number: u16) -> bool {
+        matches!(self.row(number), Some(Finish::Eye { .. }))
+    }
+
+    fn packed(&self, idx: usize) -> Packed {
+        let Some(&(number, colour)) = self.given.get(&idx).filter(|_| self.shown) else { return Packed::default() };
+        self.row(number).map(|f| f.pack(colour)).unwrap_or_default()
+    }
+}
+
+impl Renderer {
+    /// Give material `idx` a finish ([`FinishTable::number`]). `colour` is the person's own there: a skin's
+    /// colour, an eye's iris.
+    pub fn set_finish(&mut self, idx: usize, finish: u16, colour: [f32; 3]) {
+        if finish > 0 {
+            self.surface_finishes.given.insert(idx, (finish, colour));
+        } else {
+            self.surface_finishes.given.remove(&idx);
+        }
+        self.write_finish(idx);
+    }
+
+    /// Settings > Graphics > Skin, cloth and paint: with it off every surface is its colour and gloss alone.
+    pub fn show_finishes(&mut self, shown: bool) {
+        if self.surface_finishes.shown != shown {
+            self.surface_finishes.shown = shown;
+            self.write_finishes();
+        }
+    }
+
+    /// data/materials/surface_finishes.ron was saved.
+    pub fn reread_finishes(&mut self) {
+        self.surface_finishes.rows = Finishes::read();
+        self.write_finishes();
+    }
+
+    fn write_finishes(&mut self) {
+        for idx in self.surface_finishes.given.keys().copied().collect::<Vec<_>>() {
+            self.write_finish(idx);
+        }
+    }
+
+    fn write_finish(&mut self, idx: usize) {
+        let packed = self.surface_finishes.packed(idx);
+        let Some(mat) = self.materials.get_mut(idx) else { return };
+        if mat.finish != packed {
+            mat.finish = packed;
+            self.queue.write_buffer(&mat.buffer, std::mem::offset_of!(super::pipeline::MaterialUniforms, finish) as u64, bytemuck::bytes_of(&packed));
+        }
+    }
+}
+
+#[cfg(test)]
+#[path = "surface_finishes_tests.rs"]
+mod tests;

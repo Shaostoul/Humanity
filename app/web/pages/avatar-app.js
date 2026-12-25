@@ -115,6 +115,8 @@
   document.getElementById('game-collapse').addEventListener('click', function () { G.setAll(colsEl, false); });
   document.getElementById('game-expand').addEventListener('click', function () { G.setAll(colsEl, true); });
 
+  window.HosWorldLine.start(document.getElementById('world-line'));
+
   G.load()
     .then(function (d) {
       data = d;

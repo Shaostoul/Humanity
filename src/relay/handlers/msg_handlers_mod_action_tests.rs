@@ -218,15 +218,15 @@ fn the_owner_counts_as_an_admin_for_listings_reviews_and_projects() {
     block(handle_review_delete(&st, "owner_key", "l2".into(), review));
     assert!(st.db.get_review_by_id(review).unwrap().is_none(), "the owner deletes another person's review");
 
-    st.db.create_project("p1", "Garden", "", "maker_key", "public", "#000000", "").unwrap();
-    let project = || st.db.get_projects_visible_to("maker_key").unwrap().into_iter().find(|(p, _)| p.id == "p1").map(|(p, _)| p.name);
-    block(handle_project_update(&st, "rando_key", "p1".into(), "Mine now".into(), "".into(), "public".into(), "#000000".into(), "".into()));
+    st.db.create_project("r0-32-0", "Garden", "", "maker_key", "public", "#000000", "").unwrap();
+    let project = || st.db.get_projects_visible_to("maker_key").unwrap().into_iter().find(|(p, _)| p.id == "r0-32-0").map(|(p, _)| p.name);
+    block(handle_project_update(&st, "rando_key", "r0-32-0".into(), "Mine now".into(), "".into(), "public".into(), "#000000".into(), "".into()));
     assert_eq!(project().as_deref(), Some("Garden"), "a member who did not make it cannot edit a project");
-    block(handle_project_update(&st, "owner_key", "p1".into(), "Renamed".into(), "".into(), "public".into(), "#000000".into(), "".into()));
+    block(handle_project_update(&st, "owner_key", "r0-32-0".into(), "Renamed".into(), "".into(), "public".into(), "#000000".into(), "".into()));
     assert_eq!(project().as_deref(), Some("Renamed"), "the owner edits another person's project");
-    block(handle_project_delete(&st, "rando_key", "p1".into()));
+    block(handle_project_delete(&st, "rando_key", "r0-32-0".into()));
     assert!(project().is_some(), "a member who did not make it cannot delete a project");
-    block(handle_project_delete(&st, "owner_key", "p1".into()));
+    block(handle_project_delete(&st, "owner_key", "r0-32-0".into()));
     assert!(project().is_none(), "the owner deletes another person's project");
 
     assert!(may_edit_tasks("owner") && may_comment_on_tasks("owner"), "the board takes the owner as an admin");

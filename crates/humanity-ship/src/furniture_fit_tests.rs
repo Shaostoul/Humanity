@@ -127,7 +127,7 @@ fn placed(design: &HomeDesign, home: &MachineHome) -> Vec<PlacedMachine> {
 /// `placed` for the pieces in zone `zone`, standing in `design`'s body (the home pod's, `pod_design`).
 fn placed_in(design: &HomeDesign, home: &MachineHome, zone: &str) -> Vec<PlacedMachine> {
     let b = &design.body;
-    let zones = vec![ZoneRect { id: zone.into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame() }];
+    let zones = vec![ZoneRect { id: zone.into(), origin: (0.0, 0.0, 0.0), size: (b.width, b.depth, b.height), frame: design.machine_frame(), half_turn: false }];
     let in_home: BTreeSet<String> = home.all_instances().into_iter().filter(|i| i.zone == zone).map(|i| i.id).collect();
     home.placements(&HashMap::new(), Some(&zones)).into_iter().filter(|p| in_home.contains(&p.id)).collect()
 }

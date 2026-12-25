@@ -26,7 +26,7 @@
 // sites' files, /api/, /ws and /uploads/, and video, audio and range requests.
 
 // Bumped by scripts/bump-version.js with every version; activate deletes every other copy.
-const CACHE_NAME = 'humanity-v2820';
+const CACHE_NAME = 'humanity-v2822';
 // Present while the reuse switch is on: a mark with no entries, outliving this worker.
 const NO_REUSE = 'humanity-no-reuse';
 

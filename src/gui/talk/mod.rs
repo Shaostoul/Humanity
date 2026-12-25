@@ -358,6 +358,7 @@ pub fn open_by_name(gs: &mut GuiState, name: &str, data: &humanity_core::hot_rel
         facing: humanity_core::turning::Turn::default(),
         heading: 0.0,
         interpolation_t: 1.0,
+        step_s: crate::net::sync::CREW_STEP_S,
     };
     open_for(gs, &npc, data, world);
     gs.world_people.npc_talk_line = row.greetings.first().or(row.dialog.first()).cloned().unwrap_or_default();

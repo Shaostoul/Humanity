@@ -45,7 +45,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         // The elevators' landing doors and the ladder hatches' gates (ship homes
         // increment 7, engine/footing.rs `shut_gates`).
         doors.extend(crate::engine::footing::shut_gates(
-            state.gui_state.build.ship_structure.as_ref(),
+            state.gui_state.build.ship_zones(),
             &state.elevator_state,
             state.controller.on_ladder(state.camera.position.y),
         ));
@@ -81,6 +81,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     // ── DRIVING (Stage 3 take-over, v0.690) ──
     // While driving: WASD throttles/steers the VEHICLE (arcade: it
     // goes where you look), the camera rides the cab, and the ECS
+    // A car is counted the way round the ring that is nearest to you: half way round your own numbers start
+    // again (engine/eye_plate.rs), and it goes on with yours.
+    let round_m = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.round_m());
+    let beside = |at: Vec3, you: Vec3| humanity_core::round_the_ring::counted_near(at, you, round_m);
     // player Transform travels along so saves + systems see the
     // player where the vehicle is. Runs AFTER the walk/collision
     // resolve above and simply overrides the camera -- walking
@@ -99,7 +103,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
                     .game_world
                     .world
                     .get::<&humanity_core::ecs::components::Transform>(veh)
-                    .map(|t| t.position)
+                    .map(|t| beside(t.position, state.camera.position))
                     .unwrap_or(state.camera.position);
                 let id = state
                     .game_world
@@ -207,7 +211,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
             .world
             .get::<&humanity_core::ecs::components::Transform>(veh)
         {
-            let vpos = t.position;
+            let vpos = beside(t.position, state.camera.position);
             // Hang behind the direction of travel (vehicle +X).
             let back = t.rotation * Vec3::new(-9.0, 0.0, 0.0);
             state.camera.position = vpos + back + Vec3::Y * 4.0;

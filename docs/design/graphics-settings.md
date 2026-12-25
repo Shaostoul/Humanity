@@ -98,10 +98,15 @@ it costs; "Now" is how its cost is known since this audit.
 | Shadow strength | yes | none | Free: a number the shading uses |
 | Aerial haze strength | yes | "almost free" | Free: a number the shading uses |
 | Light shafts (was "God ray intensity") | partly | none | Gpu (light shafts pass), measured; "god rays" marked for the glossary |
+| Glow round bright lights (new 2026-12-23, renderer/bloom.rs) | yes, each level | (new) | Gpu (the glow's passes) and Memory (its pictures), measured |
 | Sun glare: camera opening | yes | "costs nothing" | Free |
+| Brightness; Eyes adapt gradually (new 2026-12-22, renderer/exposure.rs) | yes | (new) | Gpu (the exposure meter), measured |
+| Eyes get used to a light's colour (new 2026-12-23, renderer/eye_white.rs) | yes | (new) | Free: nine numbers in a pass that runs anyway |
+| Colours fade in the dark (new 2026-12-23, renderer/eye_night.rs) | yes | (new) | Free: a few sums in the same pass |
 | Ambient occlusion | yes | none | Gpu (contact shading pass), measured; marked |
 | Scattering atmosphere | yes | none | Shares (world surface, sky table), measured |
 | Cloud layer | yes | vague ("very old GPUs") | Gpu (cloud passes), measured |
+| Lightning in storms (new 2026-12-23, engine/lightning.rs) | yes, with the flash limit and Reduce motion | (new) | Gpu (one pass, while there is a flash), measured |
 | Live weather | yes | "needs internet once" | Free, with the download worked out from the code: 1440 by 720 pixels a session, capped at 16 MB |
 | Cloud quality | yes, each level | none per level | Gpu (cloud passes), measured at the chosen level |
 | Surface detail | yes | vague ("very old GPUs") | Shares (world surface, water), measured |
@@ -113,7 +118,7 @@ it costs; "Now" is how its cost is known since this audit.
 | Star halos | yes | none | Shares (star pass), measured |
 | Star catalogue to load | yes | none | Shares (star pass), measured; memory computed |
 | Star catalogue downloads | yes | **wrong**: Ultra "~350 MB" for a 241 MB file | Download, sizes from the release record (37,412,217 and 252,662,356 bytes); memory computed (12 bytes a star: about 29 and 286 MB) |
-| Ocean wave spectrum (was "FFT ocean") | yes, jargon | none | Shares (water pass), measured |
+| Real waves (2026-12-23, in place of "Ocean wave spectrum") | yes | none | Gpu and Memory, measured; shares (water pass) |
 | Effects (2026-12-22, in place of "Rain and snow on the graphics card") | yes, each level | none | Gpu, Memory, measured |
 | Townspeople (2026-12-24, [crowd-simulation.md](crowd-simulation.md), "One town's day") | yes, each level: how many people at which hour, and that Busy is three times life | none | Cpu (where everybody is and how they stand) and Shares (scene pass), measured; levels as data (`data/crowd/town_day.ron`) |
 | Look (2026-12-22) | yes, each look | none | Gpu, measured; nothing with none chosen |
@@ -156,13 +161,15 @@ that place and those settings: the line on the page is the reading where the per
 ## Anti-aliasing and Sharpening (2026-11-13)
 
 Settings > Graphics > Image (renderer roadmap rung 1a, `src/renderer/taa.rs`). Anti-aliasing is a
-choice of modes from `taa::MODES` (Off, Temporal; "Edges only" joins in rung 1c), each with its own
+choice of modes from `taa::MODES` (Off, Edges only, Temporal), each with its own
 line saying what you will see (`graphics.anti_aliasing_says.<id>`); under Temporal the page works out
 the history's video memory at this window's size (two frames of 8 bytes a pixel: 54 MiB at 2560 x
 1387) against the card's own and warns past an eighth, and Sharpening (0 to 1) appears. Cost rows:
-`anti_aliasing` is `Gpu(["gpu.taa"])` (the resolve and the sharpen, measured 0.25 to 0.28 ms on the
+`anti_aliasing` is `Gpu(["gpu.taa", "gpu.edges_only"])` (whichever is chosen; the resolve and the sharpen, measured 0.25 to 0.28 ms on the
 RTX 4070 at 2560 x 1387), `Shares(["gpu.scene", "gpu.celestial"])` (the motion every opaque pass
-writes) and `Memory(["vram.taa_history"])`; `sharpening` is `Gpu(["gpu.taa"])`. The page also says
+writes) and `Memory(["vram.taa_history", "vram.edges_only"])`; `sharpening` is `Gpu(["gpu.taa"])`. `render_scale` ([render-scale.md](render-scale.md)) is `Gpu(["gpu.taa"])`, `Shares` of the scene
+and celestial passes, whose pixels it leaves out, and `Memory(["vram.render_scale"])`. `hdr_display` ([hdr-display.md](hdr-display.md)) is `Gpu(["gpu.hdr_display"])` and
+`Memory(["vram.hdr_display"])`, both nothing unless Windows says the display is in HDR. The page also says
 plainly why DLSS, XeSS and FSR 4 are not offered: the project's own open-source rule, not a law, a
 patent or a platform holder's rule.
 
