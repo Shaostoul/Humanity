@@ -185,13 +185,13 @@ FDA 说，人们过去从草木灰里提取碱，这是真的：让水流过草�
 - **肥皂用得太早。**生皂和没有晾好的肥皂，仍然有腐蚀性。
 - **用勺子量烧碱。**要称重。
 
-<!-- made_from 24fd75 How the game models it -->
+<!-- made_from 202393 How the game models it -->
 ## 游戏怎样模拟它
 
 游戏里有肥皂、烧碱和动物脂肪，还有一个把它们合在一起的配方。
 
 - **做肥皂。**“制作肥皂”这个配方，要在化学实验套装上做，用 3 份动物脂肪、2 份烧碱和 1 份纯净水，做出 25 块肥皂，需要化学等级 2（`data/recipes.csv`）。动物脂肪每份 0.5 kg，烧碱每份 100 g，所以一共是 1.5 kg 脂肪和 200 g 烧碱（`data/items.csv`）。数据文件里这个配方自带的说明，对这些数字的解释和这份指南差不多，只是它从靠近范围高端的数算起：每克牛油或羊油大约需要 0.143 g 氢氧化钠，所以 1.5 kg 大约需要 215 g，而 200 g 会留下百分之几的脂肪没有皂化，让肥皂保持温和。200 g 只比上面那个范围的低端（203 g）少大约 3 g：就算这批油脂需要的烧碱最少，也不会有烧碱剩下，但几乎没有余地。按这份指南自己的规则，从低的一端再减去 5%，大约是 193 g。在现实中做肥皂，照规则来，不要照游戏来。
-- **原料从哪里来。**“熬制动物脂肪”这个配方，在炉灶上把 3 份生羊肉变成 1 份动物脂肪（`data/recipes.csv`）。家里的精炼机能从小行星岩石里炼出烧碱：一吨富碳岩石里的钠，大约够做 6.4 kg，一吨石质岩石大约够做 10.5 kg（`data/asteroids/rock.ron`）。交易站也卖烧碱（`data/trade_goods.ron`）；在“开发”游戏模式下，打开作弊开关后，“作弊”页面的“备齐所有材料”按钮也会给你烧碱，下面讲设置的地方会说明。默认的家庭住宅，工坊里有一套化学实验套装，厨房里有一台炉灶（`data/machines/home.ron`）。
+- **原料从哪里来。**“熬制动物脂肪”这个配方，在炉灶上把 3 份生羊肉变成 1 份动物脂肪（`data/recipes.csv`）。家里的精炼机能从小行星岩石里炼出烧碱：一吨富碳岩石里的钠，大约够做 6.4 kg，一吨石质岩石大约够做 10.5 kg（`data/asteroids/rock.ron`）。飞船的储备处也发放烧碱（`data/ship/stores.ron`）；在“开发”游戏模式下，打开作弊开关后，“作弊”页面的“备齐所有材料”按钮也会给你烧碱，下面讲设置的地方会说明。默认的家庭住宅，工坊里有一套化学实验套装，厨房里有一台炉灶（`data/machines/home.ron`）。
 - **烧碱按腐蚀性物品处理。**它的存放类别是“腐蚀性”（`data/items.csv`）。唯一能装它的容器，是密封的危险品防护箱（Hazmat Containment Box）；装过腐蚀性物品的容器，再也不会用来装食物或饮用水（`data/containers/types.csv`、`data/containers/content_classes.ron`、`crates/humanity-systems/src/inventory/containers.rs`）。
 - **用肥皂。**清洗装过食物或奶制品的容器，除了水还需要一块肥皂，每洗一次，就用掉它的一次使用次数；在按制作品质调整之前，一块肥皂能用 30 次；你亲手做的肥皂，和工具一样，按你的化学等级评定品质（`data/containers/content_classes.ron`、`crates/humanity-systems/src/inventory/containers.rs`、`crates/humanity-systems/src/crafting/quality.rs`）。“调配杀虫皂喷雾”这个配方徒手就能做，把一块肥皂溶在 5 升水里，做成五份菜园用的喷雾（`data/recipes.csv`、`data/garden/pests.ron`）。
 
@@ -216,7 +216,7 @@ FDA 说，人们过去从草木灰里提取碱，这是真的：让水流过草�
 - 你会先清洁再消毒，并且让消毒剂在表面保持湿润，直到够了接触时间。
 - 出售肥皂之前，你知道该遵守哪个机构的规定。
 
-<!-- made_from 858213 Sources -->
+<!-- made_from 60810e Sources -->
 ## 来源
 
 按各个来源的权威性质分组。第一组里的每一个来源，都是美国联邦政府的作品，因此属于公有领域。法规读的是 2026 年 10 月 4 日的 Electronic Code of Federal Regulations（eCFR，《美国联邦法规》电子版）；eCFR 会在原处直接更新。网页和文件读于 2026 年 10 月 4 日。cdc.gov 那天拒绝用程序下载，所以 NIOSH 和美国疾控中心的页面，是通过一个返回页面原文的页面阅读工具读的。
@@ -260,7 +260,7 @@ FDA 说，人们过去从草木灰里提取碱，这是真的：让水流过草�
 
 ### 本项目内部
 
-- 肥皂、烧碱和脂肪：`data/recipes.csv`（`craft_soap_bar` 和它的说明、`render_tallow`、`mix_insecticidal_soap`）、`data/items.csv`（`soap_bar_0`、`lye_0`、`animal_fat_0`）、`data/trade_goods.ron`（`lye_0`）、`data/asteroids/rock.ron`（精炼机炼出的烧碱，核对于 2026-12-23），以及 `data/chemistry/compounds.csv`（分子量）。
+- 肥皂、烧碱和脂肪：`data/recipes.csv`（`craft_soap_bar` 和它的说明、`render_tallow`、`mix_insecticidal_soap`）、`data/items.csv`（`soap_bar_0`、`lye_0`、`animal_fat_0`）、`data/ship/stores.ron`（`lye_0`）、`data/asteroids/rock.ron`（精炼机炼出的烧碱，核对于 2026-12-23），以及 `data/chemistry/compounds.csv`（分子量）。
 - 容器：`data/containers/content_classes.ron`（腐蚀性这一类，以及用肥皂清洗装过食物的容器）、`data/containers/types.csv`（危险品防护箱）、`crates/humanity-systems/src/inventory/containers.rs`（装过有毒物品的记录，以及肥皂的消耗）。
 - 品质：`crates/humanity-systems/src/crafting/quality.rs` 和 `data/manufacturing.ron`。
 - 默认的家里的化学实验套装和炉灶：`data/machines/home.ron`。
