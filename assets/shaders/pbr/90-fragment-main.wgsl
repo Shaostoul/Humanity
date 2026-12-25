@@ -358,6 +358,14 @@ fn underwater_apply(color_in: vec3<f32>, world_pos: vec3<f32>, on_surface: bool)
 fn water_shore_feather_top(cell_m: f32) -> f32 {
     return 1.0 + cell_m * 0.05;
 }
+// How much of the sea is painted here, 0 to 1. That rule alone left every wide shelf bare from afar: with cells of 3 to 25 km
+// it asked for 150 to 1,250 m of water, so the Sun's glint ended in steps well before the coast of the Bay of Bengal
+// (BUG-NEW-9). So a coarse patch goes by how much of the cell round each of its points is sea
+// (`share`; water_patches.rs `sea_share`): none where half of it is land, so dry land has none, and all from nine tenths on.
+fn sea_painted(depth_m: f32, cell_m: f32, share: f32) -> f32 {
+    let by_depth = smoothstep(0.02, water_shore_feather_top(cell_m), depth_m);
+    return mix(by_depth, smoothstep(0.5, 0.9, share), smoothstep(100.0, 400.0, cell_m));
+}
 
 fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     if (is_lake()) { return lake_shell(in); }
@@ -391,7 +399,6 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     var depth_m = f32(u32(round(max(in.uv.x, 0.0))) & 65535u) / 10.0;
     // This patch's measured vertex spacing (v0.1049 channel).
     let cell_m = in.uv.y * 65536.0;
-    let feather_top = water_shore_feather_top(cell_m);
     // Shore de-terracing (v0.1026, operator: "the beach effect of the
     // water going to the shore looks very blocky"): the baked depth is
     // per-vertex at patch resolution, so the turquoise and waterline
@@ -473,7 +480,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
         // Same alpha law and same light tail as the wave shell below, so a
         // backstop pixel and a sea pixel composite identically.
         let balpha =
-            clamp(0.93 + 0.07 * bfres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
+            clamp(0.93 + 0.07 * bfres, 0.0, 1.0) * sea_painted(depth_m, cell_m, in.own.x);
         // The BACKSTOP needs the haze too (v0.1054): v0.1053 gave it to the wave
         // shell only, so wherever the coarse deep layer showed through it stayed
         // at full contrast against a hazed sea around it.
@@ -782,7 +789,7 @@ fn ocean_shell(in: VertexOutput) -> vec4<f32> {
     // Waterline feather (v0.917): the shell fades to fully transparent
     // over the last metre of depth, so the sea EDGE dissolves onto the
     // sand instead of cutting a hard polygon line against the beach.
-    let alpha = clamp(0.93 + 0.07 * fres, 0.0, 1.0) * smoothstep(0.02, feather_top, depth_m);
+    let alpha = clamp(0.93 + 0.07 * fres, 0.0, 1.0) * sea_painted(depth_m, cell_m, in.own.x);
     // Aerial perspective on the light, exactly as the main tail does it
     // (v0.1053) - this is the branch that was missing it entirely.
     // `true`: same rule as the backstop above - the wave shell IS the interface.

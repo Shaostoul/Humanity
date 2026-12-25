@@ -80,6 +80,31 @@ pub const WATER_CELL_CODE_SCALE: f32 = 65536.0;
 /// slider like terrain_patch_budget rather than raising the default.
 pub const WATER_MAX_LEAVES: usize = 1024;
 
+/// From cells this wide on a point is told how much of what lies round it is sea (`sea_share`). LOCKSTEP with
+/// `sea_painted` in 90-fragment-main.wgsl, which goes by the depth alone up to here.
+const SHARE_FROM_CELL_M: f64 = 100.0;
+
+/// How many spots a side `sea_share` asks.
+const SHARE_SPOTS: i32 = 4;
+
+/// How much of what lies round `dir` is sea, 0 to 1: the share of `SHARE_SPOTS` times `SHARE_SPOTS` spots that are
+/// `wet`, on a square as wide as the patch's cells (`cell`, in radii). Its sides run east and north, so two patches of
+/// a level make the same of a point they share. Where its middle and its corners agree the rest is not asked.
+fn sea_share(dir: DVec3, cell: f64, wet: impl Fn(DVec3) -> bool) -> f32 {
+    let pole = if dir.y.abs() < 0.99 { DVec3::Y } else { DVec3::X };
+    let east = pole.cross(dir).normalize() * cell;
+    let north = dir.cross(east);
+    let off = |i: i32| (f64::from(2 * i + 1) / f64::from(2 * SHARE_SPOTS)) - 0.5;
+    let at = |i: i32, j: i32| wet((dir + east * off(i) + north * off(j)).normalize());
+    let last = SHARE_SPOTS - 1;
+    let first = at(0, 0);
+    if [at(0, last), at(last, 0), at(last, last), wet(dir)].iter().all(|w| *w == first) {
+        return if first { 1.0 } else { 0.0 };
+    }
+    let wet = (0..SHARE_SPOTS * SHARE_SPOTS).filter(|k| at(k % SHARE_SPOTS, k / SHARE_SPOTS)).count();
+    wet as f32 / (SHARE_SPOTS * SHARE_SPOTS) as f32
+}
+
 /// What one patch of the sea takes on the graphics card: its points (their lists of triangles are shared).
 pub const WATER_PATCH_BYTES: usize = crate::sea_borders::POINTS * 32;
 
@@ -120,7 +145,8 @@ pub fn build_water_patch_mesh(
 ///
 /// The mesh is the patch's own points, each once, with the triangles it is drawn with while its neighbours are
 /// as fine as itself. In the normal's place a point carries where it is on the patch (`sea_borders::mark`; the
-/// sea's own normal follows from its place), which is what the vertex step and `Renderer::join_sea` go by.
+/// sea's own normal follows from its place), which is what the vertex step and `Renderer::join_sea` go by, and
+/// how much of the cell round it is sea (`sea_share`), by which a coarse patch is painted up to its coasts.
 pub fn build_water_patch_mesh_at(
     def: &PlanetDef,
     ocean: &crate::ocean_mask::OceanMask,
@@ -215,11 +241,19 @@ pub fn build_water_patch_mesh_at(
             c
         })
         .collect();
+    // How much of the cell round each point is sea (BUG-NEW-9). A finer patch is painted by its depth and does not ask.
+    let cell_m = vertex_spacing_m(id.depth, radius_m);
+    let wet = |d: DVec3| -> bool {
+        let (lat, lon) = crate::planet_heightmap::dir_to_latlon_deg(d.as_vec3());
+        // The sea floor's own zero line, which is smooth, kept to the sea by the mask: dry land may lie under the sea's height.
+        hm.map_or_else(|| ocean.is_ocean_latlon(lat, lon), |h| h.sample_meters_latlon(lat, lon) < 0.0 && ocean.is_ocean_near_latlon(lat, lon))
+    };
+    let shares: Vec<f32> = dirs.iter().map(|d| if cell_m < SHARE_FROM_CELL_M { 1.0 } else { sea_share(*d, cell_m / radius_m, wet) }).collect();
     let vertices: Vec<SurfaceVertexData> = (0..=n)
         .flat_map(|r| (0..=r).map(move |c| (r, c)))
         .map(|(r, c)| SurfaceVertexData {
             position: offsets[grid_idx(r, c)].to_array(),
-            normal: [f32::from(crate::sea_borders::mark(r, c)), 0.0, 0.0],
+            normal: [f32::from(crate::sea_borders::mark(r, c)), shares[grid_idx(r, c)], 0.0],
             color: depth_colors[grid_idx(r, c)],
             water: true,
             tree_card: false,
@@ -241,4 +275,82 @@ pub fn build_water_patch_mesh_at(
         card_trees: 0,
         band: water_band(radius_m),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::tests::{earth_like, synth_heightmap};
+    use super::*;
+
+    /// How much of the sea the shader paints (90-fragment-main.wgsl `sea_painted`, held to it below).
+    fn painted(depth_m: f64, cell_m: f64, share: f64) -> f64 {
+        let smoothstep = |from: f64, to: f64, v: f64| {
+            let t = ((v - from) / (to - from)).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        let by_depth = smoothstep(0.02, 1.0 + cell_m * 0.05, depth_m);
+        by_depth + (smoothstep(0.5, 0.9, share) - by_depth) * smoothstep(SHARE_FROM_CELL_M, 400.0, cell_m)
+    }
+
+    /// A SHALLOW SEA IS PAINTED TO ITS COAST FROM AFAR (2026-12-25, BUG-NEW-9): a flat shelf 50 m deep along a straight coast,
+    /// at every level a coarse patch is drawn at. The sea has its paint to within a cell and a half of the coast,
+    /// and dry land has none. By the depth alone the shelf kept a tenth of it with cells of 5 km and none past that.
+    #[test]
+    fn a_shallow_sea_is_painted_to_its_coast_from_afar() {
+        // Land east of `COAST` degrees, sea west of it. A hundredth of a degree a cell: the shelf is flat but for its last kilometre.
+        const COAST: f64 = 10.0;
+        let (w, h) = (36_000u32, 4u32);
+        let is_sea = |x: u32| (f64::from(x) + 0.5) * 0.01 - 180.0 < COAST;
+        let hm = synth_heightmap(w, h, -11_000.0, 6_500.0, |x, _| if is_sea(x) { -50.0 } else { 50.0 });
+        let mut bytes = crate::ocean_mask::OCEAN_MASK_MAGIC.to_vec();
+        bytes.extend_from_slice(&w.to_le_bytes());
+        bytes.extend_from_slice(&h.to_le_bytes());
+        let mut bits = vec![0u8; (w * h / 8) as usize];
+        (0..w * h).filter(|i| is_sea(i % w)).for_each(|i| bits[(i >> 3) as usize] |= 1 << (i & 7));
+        bytes.extend_from_slice(&bits);
+        let ocean = crate::ocean_mask::OceanMask::from_bytes(&bytes).expect("the mask");
+
+        let def = earth_like();
+        let holds = |id: &PatchId, d: DVec3| {
+            let [a, b, c] = patch_corners(id);
+            let side = |p: DVec3, q: DVec3, r: DVec3| p.cross(q).dot(d) * p.cross(q).dot(r) >= 0.0;
+            d.dot(a) > 0.0 && side(a, b, c) && side(b, c, a) && side(c, a, b)
+        };
+        for lat in [-38.0, 4.0, 27.0] {
+            let on_coast = crate::osm_region::latlon_to_dir_f64(lat, COAST);
+            let mut id = (0..20).map(PatchId::root).find(|r| holds(r, on_coast)).expect("a face with the coast");
+            for level in 1..=11u8 {
+                id = (0..4).map(|k| id.child(k)).find(|k| holds(k, on_coast)).expect("a child with the coast");
+                if level < 3 {
+                    continue;
+                }
+                let cell_m = vertex_spacing_m(level, def.radius);
+                let pm = build_water_patch_mesh(&def, &ocean, Some(&hm), &id).expect("a patch with sea in it");
+                let (mut seas, mut lands) = (0, 0);
+                for t in pm.mesh.indices.chunks(3) {
+                    for part in [[1.0 / 3.0; 3], [0.8, 0.1, 0.1], [0.1, 0.8, 0.1], [0.1, 0.1, 0.8]] {
+                        let of = |f: &dyn Fn(&SurfaceVertexData) -> f64| (0..3).map(|k| part[k] * f(&pm.mesh.vertices[t[k] as usize])).sum::<f64>();
+                        let at = pm.anchor + DVec3::new(of(&|v| f64::from(v.position[0])), of(&|v| f64::from(v.position[1])), of(&|v| f64::from(v.position[2])));
+                        let (la, lo) = crate::planet_heightmap::dir_to_latlon_deg_f64(at.normalize());
+                        // How many cells east of the coast.
+                        let past = (lo - COAST).to_radians() * la.to_radians().cos() * def.radius / cell_m;
+                        let depth = of(&|v| f64::from(v.color[0]) * 255.0 * 25.6 + f64::from(v.color[1]) * 25.5);
+                        let paint = painted(depth, cell_m, of(&|v| f64::from(v.normal[1])));
+                        if past < -1.5 {
+                            seas += 1;
+                            assert!(paint > 0.9, "level {level}, {lat} north, {past:.2} cells of {cell_m:.0} m: sea painted {paint:.2}");
+                        } else if past > 0.25 {
+                            lands += 1;
+                            assert!(paint < 0.1, "level {level}, {lat} north, {past:.2} cells of {cell_m:.0} m: land painted {paint:.2}");
+                        }
+                    }
+                }
+                assert!(seas + lands > 100, "level {level}: the patch lies on the coast");
+            }
+        }
+        let shader = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders/pbr/90-fragment-main.wgsl")).expect("the shader");
+        for line in ["return 1.0 + cell_m * 0.05;", "smoothstep(0.02, water_shore_feather_top(cell_m), depth_m)", "return mix(by_depth, smoothstep(0.5, 0.9, share), smoothstep(100.0, 400.0, cell_m));"] {
+            assert!(shader.contains(line), "the shader paints as this test does: {line}");
+        }
+    }
 }
