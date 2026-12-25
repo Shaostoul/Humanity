@@ -207,12 +207,13 @@ pub(crate) fn look_through(state: &mut EngineState) {
     let Some((middle, (_, gun, kick), lens)) = each(state, |g, at, now| (g.id == id).then(|| (at(g.at), pose(g, now), g.lens_deg))).pop() else { return };
     let home = state.home_frame();
     state.own_eye = Some(Box::new(state.camera.clone()));
-    let look = (home.rot * (gun * Vec3::Z)).normalize_or(Vec3::Z);
+    let look = (home.turn_at(middle.z) * (gun * Vec3::Z)).normalize_or(Vec3::Z);
     let c = &mut state.camera;
     c.position = home.to_render(middle + gun * (LENS - Vec3::Z * kick));
     (c.yaw, c.pitch) = (look.x.atan2(-look.z), look.y.clamp(-1.0, 1.0).asin());
     (c.fov_degrees, c.mode) = (lens, crate::renderer::camera::CameraMode::FirstPerson);
     (c.view_drop, c.view_offset, c.hit_shift, c.roll) = (0.0, Vec3::ZERO, Vec3::ZERO, 0.0);
+    c.set_tilt(Quat::IDENTITY);
 }
 
 /// The person's own eye is back, as it was before `look_through`.
@@ -221,6 +222,7 @@ pub(crate) fn look_back(state: &mut EngineState) {
     let c = &mut state.camera;
     (c.position, c.yaw, c.pitch, c.fov_degrees, c.mode) = (own.position, own.yaw, own.pitch, own.fov_degrees, own.mode);
     (c.view_drop, c.view_offset, c.hit_shift, c.roll) = (own.view_drop, own.view_offset, own.hit_shift, own.roll);
+    c.set_tilt(own.tilt);
 }
 
 /// What the HUD's card says of the gun over the way under attack: its name, how it is, and the rounds left in it

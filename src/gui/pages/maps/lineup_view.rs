@@ -25,7 +25,7 @@ use std::time::{Duration, Instant};
 
 use egui::{Align2, Color32, FontId, Pos2, Rect, RichText, Sense, Stroke, Vec2};
 use humanity_core::i18n::{t, t_dyn, tf};
-use humanity_ship::ship_gen::{self, arch_height, Front, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, VaultLayout, VaultsRun, ZoneKinds};
+use humanity_ship::ship_gen::{self, arch_height, CellKind, Front, GenData, Head, Order, Parking, Refusal, RingShape, RingSize, Roof, Shape, Shield, ShipPlan, Tail, VaultLayout, VaultsRun, ZoneKinds};
 
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
@@ -41,6 +41,8 @@ const MIN_PX: f32 = 2.0;
 const ICON_PX: f32 = 4.0;
 /// The most copies of one repeated part a frame paints; past it the part is a detail too fine.
 const MAX_REPEATS: u64 = 20_000;
+/// The zone kind (data/ship/zone_kinds.ron) the herds' grass is coloured as: the parks' and commons'.
+const GRASS_ZONE: &str = "open_land";
 /// The width of the figures' column beside each ship in Each fitted.
 const FIGURES_W: f32 = 340.0;
 /// How often the order files' stamps are checked while reuse is on.
@@ -191,6 +193,9 @@ fn figure_lines(plan: &ShipPlan, data: &GenData) -> (Vec<String>, Vec<String>) {
         // Dry discs (master plan 1.16): their frames alone.
         lines.push(tf("ship_gen.lineup.figures.discs_dry", &[("frame", &commas(f.mass.discs_frame_t))]));
     }
+    if f.mass.spine_t > 0.0 {
+        lines.push(tf("ship_gen.lineup.figures.spine", &[("t", &commas(f.mass.spine_t))]));
+    }
     lines.push(tf("ship_gen.lineup.figures.air", &[("t", &commas(f.air_t_per_person))]));
     lines.push(tf("ship_gen.lineup.figures.power", &[("all_on", &commas(f.power.near_star_all_on_mw)), ("average", &commas(f.power.near_star_average_mw))]));
     lines.push(tf("ship_gen.lineup.figures.radiators", &[("area", &format!("{:.1}", f.radiator_m2 / 1e6))]));
@@ -218,6 +223,7 @@ fn refusal_words(r: &Refusal, data: &GenData) -> String {
             tf("ship_gen.refusals.no_radius", &[("max", &format!("{:.0}", max_radius_m / 1000.0)), ("homes", &commas(*homes as f64))])
         }
         Refusal::NoEndCapsToBerthIn => t("ship_gen.refusals.no_end_caps").to_string(),
+        Refusal::MastNeedsASpine { from_radius_m } => tf("ship_gen.refusals.mast_needs_a_spine", &[("radius", &length_words(*from_radius_m))]),
         Refusal::RoofRibsTooThin { diameter_m, mpa, working_mpa, needs_m } => tf(
             "ship_gen.refusals.roof_ribs_too_thin",
             &[("across", &format!("{:.0}", diameter_m * 100.0)), ("mpa", &format!("{:.0}", mpa)), ("working", &format!("{:.0}", working_mpa)), ("needs", &format!("{:.0}", (needs_m * 100.0).ceil()))],
@@ -238,8 +244,8 @@ struct CutRect<'a> {
     kind: &'a str,
     part: usize,
     shell: bool,
-    /// For a cell: which shared kind it is (None: a home).
-    shared: Option<usize>,
+    /// For a cell of the grid: what it holds.
+    cell: Option<CellKind>,
 }
 
 /// Every rectangle of one plan's cut at `m_per_px` metres a pixel, in draw order: shells and
@@ -251,11 +257,11 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
     for (i, part) in plan.parts.iter().enumerate() {
         let kind = part.kind.as_str();
         match part.shape {
-            Shape::Ring { x0, x1, r_in, r_out } => layers[0].push(CutRect { x0, x1, r0: r_in, r1: r_out, kind, part: i, shell: true, shared: None }),
+            Shape::Ring { x0, x1, r_in, r_out } => layers[0].push(CutRect { x0, x1, r0: r_in, r1: r_out, kind, part: i, shell: true, cell: None }),
             Shape::Vaults { x0, x1, spring_r, rise_m, layout } => match layout.springs_along() {
                 // Vaults running along the axis, cut along it: the band from the crown to the
                 // gutters that their arches fill round the ring.
-                None => layers[0].push(CutRect { x0, x1, r0: spring_r - rise_m, r1: spring_r, kind, part: i, shell: true, shared: None }),
+                None => layers[0].push(CutRect { x0, x1, r0: spring_r - rise_m, r1: spring_r, kind, part: i, shell: true, cell: None }),
                 // Vaults running round the ring lie in the cut as arches: each drawn in steps, a
                 // line at the glass's height over each.
                 Some(springs) => {
@@ -265,7 +271,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                         for k in 0..STEPS {
                             let (a, b) = (w[0] + k as f64 * step, w[0] + (k + 1) as f64 * step);
                             let h = layout.height(spring_r, rise_m, 0.0, (a + b) / 2.0);
-                            layers[0].push(CutRect { x0: a, x1: b, r0: spring_r - h - min_m, r1: spring_r - h, kind, part: i, shell: true, shared: None });
+                            layers[0].push(CutRect { x0: a, x1: b, r0: spring_r - h - min_m, r1: spring_r - h, kind, part: i, shell: true, cell: None });
                         }
                     }
                 }
@@ -278,10 +284,34 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 for k in 0..STEPS {
                     let (a, b) = (r_in + k as f64 * step, r_in + (k + 1) as f64 * step);
                     let at = x - arch_height((a + b) / 2.0 - (r_in + r_out) / 2.0, r_out - r_in, bow_m);
-                    layers[0].push(CutRect { x0: at - min_m, x1: at, r0: a, r1: b, kind, part: i, shell: true, shared: None });
+                    layers[0].push(CutRect { x0: at - min_m, x1: at, r0: a, r1: b, kind, part: i, shell: true, cell: None });
                 }
             }
-            Shape::FrontBars { .. } => {}
+            Shape::FrontBars { .. } | Shape::BallBars { .. } => {}
+            // The mast's cone and its ball lie in the cut as slanted and round lines, drawn in steps along.
+            Shape::Cone { x0, x1, r0, r1, .. } => {
+                const STEPS: usize = 12;
+                let r_at = |k: usize| r0 + (r1 - r0) * k as f64 / STEPS as f64;
+                for k in 0..STEPS {
+                    let a = x0 + (x1 - x0) * k as f64 / STEPS as f64;
+                    layers[0].push(CutRect { x0: a, x1: a + (x1 - x0) / STEPS as f64, r0: r_at(k) - min_m, r1: r_at(k + 1), kind, part: i, shell: true, cell: None });
+                }
+            }
+            Shape::Ball { x, radius_m, from, to } => {
+                const STEPS: usize = 24;
+                let at = |k: usize| {
+                    let (s, c) = humanity_core::det_math::sin_cos(from + (to - from) * k as f64 / STEPS as f64);
+                    (x - radius_m * c, radius_m * s)
+                };
+                for k in 0..STEPS {
+                    let ((xa, ra), (xb, rb)) = (at(k), at(k + 1));
+                    layers[0].push(CutRect { x0: xa, x1: xb, r0: ra.min(rb) - min_m, r1: ra.max(rb), kind, part: i, shell: true, cell: None });
+                }
+            }
+            // The leaning mirror and its struts, cut from the film's side, where the lean does not show.
+            Shape::Leaning { x, r_in, r_out, thick_m, .. } | Shape::Struts { x, r_in, r_out, thick_m, .. } => {
+                layers[0].push(CutRect { x0: x - thick_m, x1: x, r0: r_in, r1: r_out, kind, part: i, shell: true, cell: None });
+            }
             // The underside's lanes lie beside the tram line the cut runs along, under other paths.
             Shape::UnderPaths { .. } => {}
             Shape::RingsAlong { x0, pitch_m, count, width_m, r_in, r_out } => {
@@ -290,7 +320,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 }
                 for k in 0..count {
                     let a = x0 + k as f64 * pitch_m;
-                    layers[1].push(CutRect { x0: a, x1: a + width_m, r0: r_in, r1: r_out, kind, part: i, shell: false, shared: None });
+                    layers[1].push(CutRect { x0: a, x1: a + width_m, r0: r_in, r1: r_out, kind, part: i, shell: false, cell: None });
                 }
             }
             Shape::Arches { first_m, pitch_m, count, width_m, depth_m, gap_m, spring_r, rise_m, layout, .. } => {
@@ -302,7 +332,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 }
                 for k in 0..count {
                     let a = first_m + k as f64 * pitch_m;
-                    layers[1].push(CutRect { x0: a, x1: a + width_m, r0: spring_r - rise_m - gap_m - depth_m, r1: spring_r, kind, part: i, shell: false, shared: None });
+                    layers[1].push(CutRect { x0: a, x1: a + width_m, r0: spring_r - rise_m - gap_m - depth_m, r1: spring_r, kind, part: i, shell: false, cell: None });
                 }
             }
             Shape::BarsAround { x0, x1, r_in, r_out, width_m, .. } => {
@@ -310,7 +340,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 if (r_out - r_in) < min_m && (x1 - x0) < min_m || width_m <= 0.0 {
                     continue;
                 }
-                layers[1].push(CutRect { x0, x1, r0: r_in, r1: r_out, kind, part: i, shell: true, shared: None });
+                layers[1].push(CutRect { x0, x1, r0: r_in, r1: r_out, kind, part: i, shell: true, cell: None });
             }
             Shape::Posts { x0, pitch_m, count_along, width_m, r_in, r_out, .. } => {
                 if width_m < min_m || count_along > MAX_REPEATS {
@@ -318,7 +348,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 }
                 for k in 0..count_along {
                     let c = x0 + k as f64 * pitch_m;
-                    layers[1].push(CutRect { x0: c - width_m / 2.0, x1: c + width_m / 2.0, r0: r_in, r1: r_out, kind, part: i, shell: false, shared: None });
+                    layers[1].push(CutRect { x0: c - width_m / 2.0, x1: c + width_m / 2.0, r0: r_in, r1: r_out, kind, part: i, shell: false, cell: None });
                 }
             }
             Shape::Cells { ring, r_in, r_out } => {
@@ -327,15 +357,19 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 let along = rules.grid.cell_along_m;
                 if along < min_m || g.rows > MAX_REPEATS {
                     // The rows merge into one band of the homes' colour.
-                    layers[0].push(CutRect { x0: rp.x0, x1: rp.x1, r0: r_in, r1: r_out, kind, part: i, shell: true, shared: None });
+                    layers[0].push(CutRect { x0: rp.x0, x1: rp.x1, r0: r_in, r1: r_out, kind, part: i, shell: true, cell: None });
                     continue;
                 }
                 // The cut runs through the middle of the first column of cells.
                 for row in 0..g.rows {
                     let a = rp.x0 + g.row_x(rules, row);
-                    let shared = g.cell_kind(rules, row, 0);
-                    let k = shared.and_then(|s| rules.shared_cells.get(s)).map(|s| s.zone.as_str()).unwrap_or(kind);
-                    layers[1].push(CutRect { x0: a, x1: a + along, r0: r_in, r1: r_out, kind: k, part: i, shell: false, shared });
+                    let holds = g.cell_kind(rules, row, 0);
+                    let k = match holds {
+                        CellKind::Home => kind,
+                        CellKind::Shared(s) => rules.shared_cells.get(s).map_or(kind, |s| s.zone.as_str()),
+                        CellKind::Grass(_) => GRASS_ZONE,
+                    };
+                    layers[1].push(CutRect { x0: a, x1: a + along, r0: r_in, r1: r_out, kind: k, part: i, shell: false, cell: Some(holds) });
                 }
             }
             Shape::Underside { ring, hangar_m, hangars, r_in, r_out } => {
@@ -348,7 +382,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 }
                 let bands = if fine { vec![(0.0, rp.x1 - rp.x0)] } else { rp.grid.underside_bands(hangar_m, hangars) };
                 for (a, b) in bands {
-                    layers[0].push(CutRect { x0: rp.x0 + a, x1: rp.x0 + b, r0: r_in, r1: r_out, kind, part: i, shell: true, shared: None });
+                    layers[0].push(CutRect { x0: rp.x0 + a, x1: rp.x0 + b, r0: r_in, r1: r_out, kind, part: i, shell: true, cell: None });
                 }
             }
             Shape::CellCores { ring, r_in, r_out } => {
@@ -363,7 +397,7 @@ fn cut_rects<'a>(plan: &'a ShipPlan, data: &'a GenData, m_per_px: f64) -> Vec<Cu
                 for row in 0..g.rows {
                     let a = rp.x0 + g.row_x(rules, row);
                     let (c0, c1) = if row % 2 == 0 { (a + rules.grid.cell_along_m - core, a + rules.grid.cell_along_m) } else { (a, a + core) };
-                    layers[2].push(CutRect { x0: c0, x1: c1, r0: r_in, r1: r_out, kind, part: i, shell: false, shared: None });
+                    layers[2].push(CutRect { x0: c0, x1: c1, r0: r_in, r1: r_out, kind, part: i, shell: false, cell: None });
                 }
             }
         }
@@ -485,13 +519,13 @@ pub fn draw_lineup_view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
         }
         let placed = place(plans, rect, lineup.fitted, lineup.zoom, lineup.pan, theme);
         let painter = ui.painter_at(rect);
-        let mut hits: Vec<(Rect, usize, usize, Option<usize>)> = Vec::new();
+        let mut hits: Vec<(Rect, usize, usize, Option<CellKind>)> = Vec::new();
         for pl in &placed {
             paint_ship(&painter, theme, data, &plans[pl.plan], pl, rect, lineup.only_kind.as_deref(), &mut hits);
         }
         if response.clicked() {
             if let Some(pos) = response.interact_pointer_pos() {
-                lineup.picked = hits.iter().rev().find(|(r, ..)| r.contains(pos)).map(|(_, p, part, shared)| picked_words(&plans[*p], data, *part, *shared));
+                lineup.picked = hits.iter().rev().find(|(r, ..)| r.contains(pos)).map(|(_, p, part, cell)| picked_words(&plans[*p], data, *part, *cell));
             }
         }
         // The controls, along the canvas's foot.
@@ -570,7 +604,7 @@ fn place(plans: &[ShipPlan], rect: Rect, fitted: bool, zoom: f32, pan: Vec2, the
 
 /// Paint one ship's cut, its scale bar, its name and its figures.
 #[allow(clippy::too_many_arguments)]
-fn paint_ship(painter: &egui::Painter, theme: &Theme, data: &GenData, plan: &ShipPlan, pl: &Placed, clip: Rect, only: Option<&str>, hits: &mut Vec<(Rect, usize, usize, Option<usize>)>) {
+fn paint_ship(painter: &egui::Painter, theme: &Theme, data: &GenData, plan: &ShipPlan, pl: &Placed, clip: Rect, only: Option<&str>, hits: &mut Vec<(Rect, usize, usize, Option<CellKind>)>) {
     let (x0, x1, r_max) = plan.extent();
     let s = pl.px_per_m;
     let sx = |x: f64| pl.left + (x * s) as f32;
@@ -612,7 +646,7 @@ fn paint_ship(painter: &egui::Painter, theme: &Theme, data: &GenData, plan: &Shi
                 if r.width() >= 4.0 && r.height() >= 4.0 {
                     painter.rect_stroke(r, 0.0, Stroke::new(1.0, edge_of(color)), egui::StrokeKind::Inside);
                 }
-                hits.push((r.expand(1.0), pl.plan, cr.part, cr.shared));
+                hits.push((r.expand(1.0), pl.plan, cr.part, cr.cell));
             }
         }
         // The axis.
@@ -650,11 +684,14 @@ fn paint_ship(painter: &egui::Painter, theme: &Theme, data: &GenData, plan: &Shi
 }
 
 /// The words a click on a part shows: the part's name and its kind's (a cell: its own kind).
-fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, shared: Option<usize>) -> String {
+fn picked_words(plan: &ShipPlan, data: &GenData, part: usize, cell: Option<CellKind>) -> String {
     let Some(p) = plan.parts.get(part) else { return String::new() };
-    let (name, kind) = match shared.and_then(|s| data.rules.shared_cells.get(s)) {
-        Some(c) => (t_dyn(&format!("ship_gen.shared.{}", c.id)), c.zone.as_str()),
-        None => (t_dyn(&format!("ship_gen.parts.{}", p.role)), p.kind.as_str()),
+    let shared = cell.and_then(CellKind::shared).and_then(|s| data.rules.shared_cells.get(s));
+    let grass = cell.and_then(CellKind::grass).and_then(|s| data.rules.sections.get(s));
+    let (name, kind) = match (grass, shared) {
+        (Some(s), _) => (t_dyn(&format!("ship_gen.sections.{}", s.id)), GRASS_ZONE),
+        (_, Some(c)) => (t_dyn(&format!("ship_gen.shared.{}", c.id)), c.zone.as_str()),
+        (None, None) => (t_dyn(&format!("ship_gen.parts.{}", p.role)), p.kind.as_str()),
     };
     let kind_name = data.kinds.get(kind).map(|k| t_dyn(&k.name_key)).unwrap_or(kind);
     humanity_core::words::labelled(t_dyn(&plan.name_key), tf("ship_gen.lineup.picked", &[("part", &name), ("kind", &kind_name)]))
@@ -742,14 +779,17 @@ fn order_panel(ctx: &egui::Context, theme: &Theme, lineup: &mut LineupState, mat
                 }
             }
         });
-        // What leads the rings: nothing (the bow open) or a locomotive (master plan 3.19.3). A
-        // locomotive chosen here starts at 800 m across, parked aboard; its file's line takes any
+        // What leads the rings: nothing (the bow open), a mast (master plan 1.26) or a locomotive
+        // (3.19.3). A locomotive chosen here starts at 800 m across, parked aboard; its file's line takes any
         // other size.
         ui.horizontal(|ui| {
             ui.label(t("ship_gen.lineup.head"));
             let is_loco = matches!(edit.order.head, Head::Locomotive { .. });
             if widgets::Button::secondary(t("ship_gen.lineup.head_none")).active(edit.order.head == Head::None).hint("ship_gen.lineup.head_none_hint").show(ui, theme) {
                 edit.order.head = Head::None;
+            }
+            if widgets::Button::secondary(t("ship_gen.lineup.head_mast")).active(edit.order.head == Head::Mast).hint("ship_gen.lineup.head_mast_hint").show(ui, theme) {
+                edit.order.head = Head::Mast;
             }
             if widgets::Button::secondary(t("ship_gen.lineup.head_locomotive")).active(is_loco).hint("ship_gen.lineup.head_locomotive_hint").show(ui, theme) && !is_loco {
                 edit.order.head = Head::Locomotive { diameter_m: 800.0, parking: Parking::InLocomotive };

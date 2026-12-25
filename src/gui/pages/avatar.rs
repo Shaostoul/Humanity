@@ -108,6 +108,7 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
             ui.add_space(theme.spacing_xs);
             banner(ui, theme, state, &mut press);
             ui.add_space(theme.spacing_sm);
+            crate::gui::world_line::draw_card(ui, theme, state);
             if ui.data(|d| d.get_temp::<bool>(arrange_id())).unwrap_or(false) {
                 arrange_panel(ui, theme, &lay);
                 ui.add_space(theme.spacing_sm);

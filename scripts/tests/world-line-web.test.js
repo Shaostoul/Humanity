@@ -1,0 +1,111 @@
+// The line for the shared world on the website's Avatar page (web/shared/world-line.js, 2026-12-23,
+// docs/design/flood-defense.md section 15), as a person meets it, in a real headless browser with the server's
+// answers made up: take a place, watch it move, be told it is your turn, miss it, leave.
+//
+// Run: node --test scripts/tests/world-line-web.test.js   (in `just rig-tests`)
+//
+// The first test needs no browser: the same places and times as the app's own (src/gui/world_line.rs `mod tests`),
+// so the two say the same. HOS_WEB_DIR points it at another copy of web/ (used to see each test red).
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const ROOT = path.join(__dirname, '..', '..');
+const PW = require(path.join(ROOT, 'scripts', 'phone-web.js'));
+const WEB = process.env.HOS_WEB_DIR || path.join(ROOT, 'web');
+const EN = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', 'i18n', 'en.json'), 'utf8')).line;
+
+const fill = (words, vars) => words.replace(/\{\{(\w+)\}\}/g, (_, k) => String(vars[k]));
+const i18n = {
+  t: (key, vars) => fill(EN[key.slice('line.'.length)], vars || {}),
+  tn: (key, n) => fill(EN[key.slice('line.'.length)][n === 1 ? 'one' : 'other'], { n }),
+};
+
+test("a place and a time are said as the desktop app says them", () => {
+  const window = {};
+  new Function('window', fs.readFileSync(path.join(WEB, 'shared', 'world-line.js'), 'utf8'))(window);
+  const L = window.HosWorldLine;
+  const p = L.read({ place: 1356, of: 4210, again_s: 60, minutes: [25, 25], why: 'full', ticket: 'ab' });
+  assert.deepEqual(p, { kind: 'line', place: 1356, of: 4210, minutes: [25, 25], address: false, friend: null, again: 60 });
+  assert.equal(L.placeWords(i18n, p), 'You are number 1,356 of 4,210 in line');
+  for (const [m, says] of [[[25, 25], 'About 25 minutes'], [[1, 1], 'About 1 minute'], [[20, 45], '20 to 45 minutes'], [[90, 150], '90 to 150 minutes'], [[100, 300], '2 to 5 hours'], [[180, 180], 'About 3 hours'], [null, EN.time_unknown]]) {
+    assert.equal(L.timeWords(i18n, m), says);
+  }
+  assert.equal(L.read({ place: 2, of: 3, minutes: null, why: 'address' }).address, true);
+  assert.deepEqual(L.read({ turn: true, seconds: 120 }), { kind: 'turn', seconds: 120, again: 11 });
+  assert.deepEqual(L.read({ closed: true, until: '2027-01-01' }), { kind: 'closed', until: '2027-01-01' });
+  assert.equal(L.read({ something: 'new' }), null);
+});
+
+// What the made-up server answers, in order; `asked` is every request the page made of it.
+const MOCK = `(() => {
+  window.asked = []; window.answers = []; window.signed = true; window.rang = 0;
+  const real = window.fetch.bind(window);
+  Object.defineProperty(window, 'getPqSignedAuth', { get: () => async (purpose) => (window.signed ? { key: 'k', timestamp: 1, sig: 's ' + purpose } : null), set() {} });
+  window.Audio = function () { this.play = () => { window.rang += 1; return Promise.resolve(); }; };
+  window.fetch = (u, i) => {
+    const at = String(u && u.url || u).replace(location.origin, '');
+    if (!at.startsWith('/api/world-line')) return real(u, i);
+    window.asked.push(((i && i.method) || 'GET') + ' ' + at + (i && i.body ? ' ' + JSON.parse(i.body).sig : ''));
+    const [status, v] = window.answers.shift() || [500, {}];
+    return Promise.resolve(new Response(status === 204 ? null : JSON.stringify(v), { status }));
+  };
+})()`;
+
+const Browser = require(path.join(ROOT, 'scripts', 'browser-webrtc.js')).findBrowser();
+const skip = Browser ? false : 'no Chromium on this machine';
+let server = null, browser = null;
+test.after(async () => { if (browser) await browser.close(); if (server) server.close(); });
+
+test('a place is taken, moves, and becomes a turn; a missed turn and leaving are said', { skip }, async () => {
+  server = await PW.serve();
+  browser = await PW.openBrowser();
+  const { targetId } = await browser.cdp('Target.createTarget', { url: 'about:blank' });
+  const { sessionId } = await browser.cdp('Target.attachToTarget', { targetId, flatten: true });
+  await browser.cdp('Page.enable', {}, sessionId);
+  await browser.cdp('Page.addScriptToEvaluateOnNewDocument', { source: MOCK }, sessionId);
+  await browser.cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/avatar` }, sessionId);
+  const run = (fn, arg) => PW.run(browser.cdp, sessionId, fn, arg);
+  const card = () => run(() => { const c = document.getElementById('world-line'); return c ? c.innerText : ''; });
+  const until = async (words) => {
+    for (const end = Date.now() + 15000; ;) {
+      const said = await card().catch(() => '');
+      if (said.includes(words)) return said;
+      if (Date.now() > end) throw new Error('still waiting for "' + words + '", the card says "' + said + '"');
+      await new Promise((r) => setTimeout(r, 100));
+    }
+  };
+  /** Press the card's button `words`, with what the server will answer from then on. */
+  const press = (words, answers, signed) => run(([w, a, s]) => {
+    window.answers = a;
+    window.signed = s;
+    [...document.querySelectorAll('#world-line button')].find((b) => b.textContent === w).click();
+  }, [words, answers, signed !== false]);
+
+  await until(EN.stand);
+  await press(EN.stand, [], false);
+  await until(EN.web_no_account);
+  assert.deepEqual(await run(() => window.asked), [], 'nothing is asked without an account');
+
+  const id = 'ab'.repeat(16);
+  await press(EN.stand, [[200, { place: 12, of: 40, again_s: 2, minutes: null, why: 'full', ticket: id }], [200, { turn: true, seconds: 90, ticket: id }], [404, {}]]);
+  await until('You are number 12 of 40 in line');
+  assert.ok((await card()).includes(EN.time_unknown));
+  await until(EN.turn_title);
+  assert.equal(await run(() => window.rang), 1, 'one sound for a turn');
+  assert.deepEqual(await run(() => window.asked), ['POST /api/world-line s world_line', 'GET /api/world-line?ticket=' + id]);
+  await until(EN.out_missed);
+
+  await press(EN.stand, [[200, { place: 3, of: 4, again_s: 60, minutes: [20, 45], why: 'address', friend: false, ticket: id }], [204, {}]]);
+  const said = await until('You are number 3 of 4 in line');
+  assert.ok(said.includes('20 to 45 minutes') && said.includes(EN.address) && said.includes(EN.friend_may), said);
+  await press(EN.leave, [[204, {}]]);
+  await until(EN.out_left);
+  assert.equal(await run(() => window.asked.at(-1)), 'DELETE /api/world-line?ticket=' + id);
+
+  // The month's traffic is nearly used up (src/relay/traffic.rs): nobody new, and until when.
+  await press(EN.stand, [[200, { closed: true, until: '2027-01-01', message: '...' }]]);
+  await until(fill(EN.out_closed, { date: '1 January 2027' }));
+});

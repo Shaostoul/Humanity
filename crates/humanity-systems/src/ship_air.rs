@@ -32,7 +32,7 @@
 //! their food's own oxygen balance is not modelled), so it closes as exactly.
 //!
 //! COST. Areas and heads are counted, never plants: a step is a few sums a ring,
-//! the same for 17,055 gardens as for one. `a_step_is_cheap` measures it. Only
+//! the same for 16,577 gardens as for one. `a_step_is_cheap` measures it. Only
 //! gameplay state; nothing is drawn.
 //!
 //! TWO PLAYERS AGREE WITH NOTHING SENT. Every game steps the air on the same quarter
@@ -229,6 +229,9 @@ pub struct ShipAirData {
     pub people_per_home: f64,
     pub kcal_per_person_day: f64,
     pub plants: Vec<PlantCover>,
+    /// The id of the row above that the herds' pasture grows like. Its size is the ship generator's
+    /// (`RingSize::pasture_m2`).
+    pub pasture: String,
     pub animals: Vec<AnimalRow>,
     pub fresh_days: f64,
     pub rot_years: f64,
@@ -248,6 +251,9 @@ impl ShipAirData {
         }
         if let Some(p) = d.plants.iter().find(|p| !(0.0..=1.0).contains(&p.burned) || p.m2_per_home < 0.0 || p.co2_g_m2_day < 0.0) {
             return Err(format!("plants row {}: burned is a share from 0 to 1, and the areas and rates are not below 0", p.id));
+        }
+        if !d.plants.iter().any(|p| p.id == d.pasture) {
+            return Err(format!("pasture: '{}' is none of the plants named here", d.pasture));
         }
         let s = &d.spare_air;
         if !(0.0..=1.0).contains(&s.share_of_ring) || !(s.let_in_t_h >= 0.0 && s.made_t_day >= 0.0) {
@@ -281,6 +287,8 @@ impl ShipAirData {
 pub struct RingSize {
     pub volume_m3: f64,
     pub homes: f64,
+    /// The grass its herds have, m2, where no home stands (data/ship/animal_sections.ron).
+    pub pasture_m2: f64,
 }
 
 /// The world ship's rings, alike in size: one of them, and how many. The ship is
@@ -295,9 +303,11 @@ pub fn world_ship_rings(data_dir: &Path) -> Result<(RingSize, usize), String> {
         .iter()
         .find(|(id, _)| *id == drums.world_ship)
         .ok_or_else(|| format!("no order for the world ship '{}'", drums.world_ship))?;
-    let f = ship_gen::generate(id, order, &data.rules, &data.bow).figures;
+    let plan = ship_gen::generate(id, order, &data.rules, &data.bow);
+    let (f, plot) = (&plan.figures, &data.rules.grid);
     let (rings, density) = (f.rings as f64, data.rules.air.floor_density_kg_m3);
-    let size = RingSize { volume_m3: f.mass.air_t * 1000.0 / density / rings, homes: f.homes_per_ring as f64 };
+    let grass = plan.rings.first().map_or(0, |r| r.grid.grass) as f64;
+    let size = RingSize { volume_m3: f.mass.air_t * 1000.0 / density / rings, homes: f.homes_per_ring as f64, pasture_m2: grass * plot.cell_along_m * plot.cell_around_m };
     if !(rings >= 1.0 && size.volume_m3.is_finite() && size.volume_m3 > 0.0 && size.homes > 0.0) {
         return Err(format!("the world ship '{id}' has no ring with homes and air"));
     }
@@ -693,6 +703,11 @@ impl ShipAirModel {
         self.gases.rh_of(air.vapour_g_m3, self.data.temp_c)
     }
 
+    /// The ground `p` covers on a ring, m2: the homes' share of it, and the pasture's if it is that grass.
+    fn m2(&self, p: &PlantCover) -> f64 {
+        p.m2_per_home * self.size.homes + if p.id == self.data.pasture { self.size.pasture_m2 } else { 0.0 }
+    }
+
     /// What a day of full light lets `p` catch in air at `ppm`, g of carbon dioxide
     /// a cubic metre of the ring.
     fn catch_g_m3_day(&self, p: &PlantCover, ppm: f64) -> f64 {
@@ -700,7 +715,7 @@ impl ShipAirModel {
         if at <= 0.0 {
             return 0.0;
         }
-        p.m2_per_home * p.co2_g_m2_day * self.life.co2_factor(ppm) / at / self.m3_per_home()
+        self.m2(p) * p.co2_g_m2_day * self.life.co2_factor(ppm) / at / self.size.volume_m3
     }
 
     /// What one person takes in of oxygen and gives out of carbon dioxide in a day, kg.
@@ -806,7 +821,7 @@ impl ShipAirModel {
             let want = self.catch_g_m3_day(p, ppm) * days * light * standing;
             wants.push(want);
             reach += want;
-            water += p.m2_per_home * p.water_l_m2_day * 1000.0 / self.m3_per_home() * days * light * standing;
+            water += self.m2(p) * p.water_l_m2_day * 1000.0 / self.size.volume_m3 * days * light * standing;
             if let Some(f) = air.fresh.get_mut(&p.id) {
                 let used = *f * burn_share;
                 *f -= used;

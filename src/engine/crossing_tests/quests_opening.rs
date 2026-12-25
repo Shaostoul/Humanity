@@ -249,9 +249,9 @@ impl Game {
         data.insert("home_stock", Mutex::new(stored_in(storage)));
         data.insert("placed_machine_types", Mutex::new(placed_in(home_file)));
         *data.get::<Mutex<bool>>("creative_mode").unwrap().lock().unwrap() = dev;
-        // The game publishes the front door and the ship's places every frame
-        // (engine::quest_hooks).
+        // The game publishes the front door and the ship's places (engine::quest_hooks).
         publish_front_door(&mut data, Some(&ship));
+        publish_ship_places(&mut data, Some(&ship));
         data.insert("camera_position", ship.home_spawn_world().unwrap());
         // The asteroid the drone goes to first (data/asteroids/belt.ron).
         world.spawn((AsteroidBody {
@@ -641,7 +641,7 @@ fn opening_play_status_finishes_the_vitals_step() {
 /// fixed coordinate. For every plot of the shipped ship, with the shipped
 /// home of its kind on it: the door is where that plot's corridor leaves the
 /// home, it opens on that plot's door zone (each plot's own street since
-/// 2026-12-18; the Commons for p1, First Street for p2 and a cabin's block hall
+/// 2026-12-18; the Commons for r0-32-0, First Street for r0-30-0 and a cabin's block hall
 /// for a cabin on the seed ship before), the doorstep the opening's last
 /// step asks for is a step out of it, the spot the player wakes up in is
 /// not, and standing on the doorstep finishes the step. Each plot is played
@@ -649,7 +649,7 @@ fn opening_play_status_finishes_the_vitals_step() {
 /// start's own opening (both openings end at the door, since 2026-10-12). A
 /// guest, whose home is put away, has no front door aboard.
 ///
-/// Red, run with the destination as the fixed point outside p1's door,
+/// Red, run with the destination as the fixed point outside r0-32-0's door,
 /// (56.5, 40): "on plot p2, standing on its own doorstep finishes the step"
 /// (left: 7, right: 8).
 #[test]
@@ -658,7 +658,7 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
     assert!(file.plots.len() >= 2, "the ship has more than one plot");
     let mut opens_on = Vec::new();
     for plot in &file.plots {
-        let design = HomeDesign::built_in(&plot.kind).unwrap_or_else(|| panic!("the {} design is built in", plot.kind));
+        let design = HomeDesign::built_in_on(&plot.kind, plot).unwrap_or_else(|| panic!("the {} design is built in", plot.kind));
         let ship = ship_on(&plot.id);
         let door = front_door_of(&ship).unwrap_or_else(|| panic!("plot {} has a front door", plot.id));
         let expected = (plot.origin.0 + design.door.0, plot.origin.2 + design.door.1);
@@ -673,10 +673,10 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         // The way out leads toward that zone.
         let to_zone = (zone.origin.0 + zone.body.width * 0.5 - door.door.0, zone.origin.2 + zone.body.depth * 0.5 - door.door.1);
         assert!(door.outward.0 * to_zone.0 + door.outward.1 * to_zone.1 > 0.0, "plot {}: out of the door is toward {}", plot.id, zone.label);
-        // Each home a start offers opens on a street of its own; the parks across Main Street
+        // Each home a start offers opens on its own side of its part of a street; the parks across Main Street
         // (2026-12-20, nobody's home) all open on Main Street.
         if Starts::load(&data_dir()).for_plot_kind(&plot.kind).is_some() {
-            opens_on.push(door.opens_on.clone());
+            opens_on.push(format!("{} ({}), the {} side", door.opens_on, plot.door.zone, if plot.half_turn() { "aft" } else { "fore" }));
         }
         // A draft for developers (`Start::dev`, 2026-11-13; none ships since the room program's
         // six were deleted on 2026-12-11) has no opening yet: its door is checked above, its quest
@@ -702,14 +702,15 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
         assert_eq!(game.step(), steps, "on plot {}, standing on its own doorstep finishes the step", plot.id);
     }
     let streets: std::collections::BTreeSet<&String> = opens_on.iter().collect();
-    assert_eq!(streets.len(), opens_on.len(), "each home opens on a street of its own: {opens_on:?}");
-    assert!(opens_on.len() >= 12, "the ring's twelve homes at least: {opens_on:?}");
+    // Two homes face each other over a street, and a street goes on past Main Street in another part.
+    assert_eq!(streets.len(), opens_on.len(), "each home has its own side of its part of a street: {opens_on:?}");
+    assert!(opens_on.len() >= 12, "the ring's homes: {opens_on:?}");
 
     // A guest: the home put away, no door aboard, the step stays.
-    let away = ship_on("p1").put_home_away().expect("a home can be put away");
+    let away = ship_on("r0-32-0").put_home_away().expect("a home can be put away");
     assert!(front_door_of(&away).is_none(), "a guest has no front door aboard");
     let mut data = DataStore::new();
-    publish_front_door(&mut data, Some(&ship_on("p1")));
+    publish_front_door(&mut data, Some(&ship_on("r0-32-0")));
     assert!(data.contains(FRONT_DOOR_KEY));
     publish_front_door(&mut data, Some(&away));
     assert!(!data.contains(FRONT_DOOR_KEY), "the door is taken away when the home is put away");
@@ -724,7 +725,7 @@ fn the_front_door_is_the_door_of_the_plot_you_were_given() {
 /// not end the opening when the chest is built" (left: 8, right: 7).
 #[test]
 fn passing_the_door_early_does_not_end_the_opening() {
-    let mut game = Game::new("p1");
+    let mut game = Game::new("r0-32-0");
     let inside = game.ship.home_spawn_world().map(|p| (p.x, p.z)).unwrap();
     let steps = opening().steps.len();
     // Out of the door and back, on step 1.
@@ -801,7 +802,7 @@ fn the_opening_walks_from_waking_up_to_the_front_door() {
 }
 
 /// THE SHIPPED START WALKS ITS OPENING IN ITS OWN HOME: a new character of the default start
-/// (data/homes/starts.ron, the Homestead), in its own household on p1 of the shipped ship, walks
+/// (data/homes/starts.ron, the Homestead), in its own household on r0-32-0 of the shipped ship, walks
 /// First Steps as `the_opening_walks_from_waking_up_to_the_front_door` does in the two-storey
 /// homestead. Until 2026-12-18 that walk was in the shipped household itself.
 ///
@@ -809,9 +810,9 @@ fn the_opening_walks_from_waking_up_to_the_front_door() {
 /// until the pod came the walk was ignored, First Steps stopping at "Craft a tool".
 #[test]
 fn the_shipped_start_walks_its_opening_in_its_own_home() {
-    let game = Game::starting_on("p1");
+    let game = Game::starting_on("r0-32-0");
     assert_eq!(game.quest, opening().id, "the default start's opening is First Steps");
-    walk_the_opening(game, "the shipped Homestead on p1", (10.0, 10.0));
+    walk_the_opening(game, "the shipped Homestead on r0-32-0", (10.0, 10.0));
 }
 
 /// One walk through First Steps (`the_opening_walks_from_waking_up_to_the_front_door`), by
@@ -913,7 +914,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
 // ── A trip to the mess hall (the Cabin's opening, 2026-10-12) ──────────
 
 /// A TRIP TO THE MESS HALL, WALKED ON THIS DATA (the Cabin's opening, ship
-/// homes increment 6, 2026-10-12): a new character on p1 of the shipped ship,
+/// homes increment 6, 2026-10-12): a new character on r0-32-0 of the shipped ship,
 /// given a quest of the Cabin's opening's five steps (Settling In,
 /// `gs_first_steps_cabin`; written here since the Cabin start went with the
 /// seed ship on 2026-12-18, when this test walked that opening on the first
@@ -940,7 +941,7 @@ fn walk_the_opening(mut game: Game, walk: &str, chest_at: (f32, f32)) {
 /// (notices: [])".
 #[test]
 fn a_trip_to_the_mess_hall_walks_on_this_data() {
-    let walk = "the trip to the mess hall from p1".to_string();
+    let walk = "the trip to the mess hall from r0-32-0".to_string();
     let def: QuestDef = humanity_core::data_parse::parse_ron(
         br#"(
             id: "test_trip_to_the_mess_hall",
@@ -957,7 +958,7 @@ fn a_trip_to_the_mess_hall_walks_on_this_data() {
         )"#,
     )
     .expect("the trip's quest parses");
-    let mut game = Game::starting_on("p1");
+    let mut game = Game::starting_on("r0-32-0");
     let player = game.player;
     let mut reg = QuestRegistry::from_ron_dir(&data_dir().join("quests"));
     reg.quests.insert(def.id.clone(), def.clone());
@@ -1066,7 +1067,7 @@ fn a_trip_to_the_mess_hall_walks_on_this_data() {
 /// every plot of the ship with the shipped home of its kind on it, the place
 /// the quests resolve (published by the game with the front door, read
 /// through the destination) is the mess hall the ship file's own geometry
-/// puts nearest that plot's door; p1 is served by the Commons' mess hall, and
+/// puts nearest that plot's door; r0-32-0 is served by the Commons' mess hall, and
 /// the plot farthest along the row from it by the South Commons' (until
 /// 2026-12-18, on the seed ship, the first cabin and the homestead farthest
 /// down First Street). So both are someone's, and the choice is really made.
@@ -1100,7 +1101,9 @@ fn the_mess_hall_is_the_nearest_one() {
     let mut served: HashMap<String, String> = HashMap::new(); // plot -> the mess hall's id
     for plot in &file.plots {
         let mut data = DataStore::new();
-        publish_front_door(&mut data, Some(&ship_on(&plot.id)));
+        let ship = ship_on(&plot.id);
+        publish_front_door(&mut data, Some(&ship));
+        publish_ship_places(&mut data, Some(&ship));
         let door = data.get::<FrontDoor>(FRONT_DOOR_KEY).unwrap_or_else(|| panic!("{} has a front door", plot.id)).door;
         let got = mess_hall.volume(Aboard::of(&data), Vec3::new(0.0, 1.7, 0.0)).unwrap_or_else(|| panic!("a mess hall resolves from {}'s door", plot.id));
         let want = halls.iter().min_by(|a, b| far(a, door).total_cmp(&far(b, door))).unwrap();
@@ -1113,7 +1116,7 @@ fn the_mess_hall_is_the_nearest_one() {
     }
     let far_plot = file.plots.iter().max_by(|a, b| a.origin.0.total_cmp(&b.origin.0)).expect("the ship has plots");
     let commons = &halls.iter().find(|h| h.1 == "The Commons").expect("the Commons has a mess hall").0;
-    assert_eq!(&served["p1"], commons, "from p1, the Commons' mess hall");
+    assert_eq!(&served["r0-32-0"], commons, "from r0-32-0, the Commons' mess hall");
     let south = &halls.iter().find(|h| h.1 == "The South Commons").expect("the South Commons has a mess hall").0;
     assert_eq!(&served[&far_plot.id], south, "from {}, the far end of the row, the South Commons'", far_plot.id);
 }
@@ -1141,7 +1144,9 @@ fn every_step_of_every_shipped_quest_fits_the_hud_line() {
     let mut doors: Vec<(String, DataStore)> = vec![("no plot".to_string(), DataStore::new())];
     for plot in &file.plots {
         let mut data = DataStore::new();
-        publish_front_door(&mut data, Some(&ship_on(&plot.id)));
+        let ship = ship_on(&plot.id);
+        publish_front_door(&mut data, Some(&ship));
+        publish_ship_places(&mut data, Some(&ship));
         doors.push((format!("plot {}", plot.id), data));
     }
     let mut checked = 0;
@@ -1244,7 +1249,9 @@ fn every_step_of_the_opening_names_what_the_game_shows() {
             .filter(|p| p.kind == start.plot_kind)
             .map(|p| {
                 let mut data = DataStore::new();
-                publish_front_door(&mut data, Some(&ship_on(&p.id)));
+                let ship = ship_on(&p.id);
+                publish_front_door(&mut data, Some(&ship));
+                publish_ship_places(&mut data, Some(&ship));
                 (p.id.clone(), data)
             })
             .collect();
@@ -1412,7 +1419,7 @@ fn every_quest_step_names_the_page_its_section_is_on() {
 #[test]
 fn a_player_who_finished_the_old_first_steps_is_not_sent_back() {
     let data = opening_store();
-    let ship = ship_on("p1");
+    let ship = ship_on("r0-32-0");
     let mut world = hecs::World::new();
     let player = new_player(&mut world, &ship);
     world

@@ -1,0 +1,18 @@
+// HumanityOS PICTURE LOOKS (Settings > Graphics > Image > Colour look). docs/design/picture-looks.md.
+// Read by src/renderer/picture_look.rs; a running game reads it again when it is saved.
+//
+// A look is how a photographer finishes a picture: nothing in the world changes, only how it is shown. Copy one,
+// give it an id and a name of your own, and it is in the list. "natural" is always there and changes nothing.
+// Drawings, paintings, old film and black and white are another setting, Look (data/looks.ron); both can be on.
+//
+//   dark, bright   a colour the dark and the bright parts lean to: red, green, blue, where 1 leaves each as it is.
+//                  Only the colour counts: (2, 2, 2) is the same as (1, 1, 1).
+//   contrast       1 leaves it; 1.2 makes the dark darker and the bright brighter, 0.8 brings them together.
+//   colour         1 leaves it; 0 is black and white, 1.3 is stronger colours.
+[
+    (id: "warm", dark: (1.03, 1.0, 0.95), bright: (1.08, 1.0, 0.88), contrast: 1.0, colour: 1.0),
+    (id: "cool", dark: (0.93, 1.0, 1.1), bright: (0.95, 1.0, 1.06), contrast: 1.0, colour: 1.0),
+    (id: "soft", dark: (1.0, 1.0, 1.0), bright: (1.02, 1.0, 0.97), contrast: 0.85, colour: 0.9),
+    (id: "vivid", dark: (1.0, 1.0, 1.0), bright: (1.0, 1.0, 1.0), contrast: 1.12, colour: 1.25),
+    (id: "old_photo", dark: (1.08, 1.0, 0.86), bright: (1.1, 1.0, 0.8), contrast: 0.95, colour: 0.25),
+]

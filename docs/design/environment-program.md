@@ -792,6 +792,8 @@ budget_saturated, set :1326) as a uniform and gate on a CONTINUOUS
 distance-based cell estimate instead of per-patch cell_m - a smooth
 scalar law cannot step at a patch border. Option b: border-flag
 geomorph of wave amplitude toward the coarse neighbour.
+CLOSED 2026-12-23 by telling each patch its real neighbours (BUG-727; water-rendering.md section 2.2):
+the border points take the coarser neighbour's gates, and its points alone.
 
 **F4 - sky-LUT 200x100 quantisation (secondary, mechanism unproven).**
 No fix recorded - an ISOLATION A/B is: SKY_VIEW_H 100 -> 400

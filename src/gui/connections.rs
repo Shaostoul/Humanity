@@ -209,6 +209,7 @@ impl GuiState {
             channels: take(&mut self.chat.chat_channels),
             active_channel: std::mem::replace(&mut self.chat.chat_active_channel, humanity_protocol::chat_access::MAIN_CHANNEL.to_string()),
             users: take(&mut self.chat.chat_users),
+            members: take(&mut self.chat.members),
             dms: take(&mut self.chat.chat_dms),
             pins: take(&mut self.chat.chat_pins),
             friends: take(&mut self.chat.chat_friends),
@@ -261,6 +262,7 @@ impl GuiState {
             conn.active_channel
         };
         self.chat.chat_users = conn.users;
+        self.chat.members = conn.members;
         self.chat.chat_dms = conn.dms;
         self.chat.chat_pins = conn.pins;
         self.chat.chat_friends = conn.friends;
@@ -413,6 +415,7 @@ impl GuiState {
         self.chat.ws_status = i18n::t("chat.disconnected").to_string();
         self.chat.ws_manually_disconnected = true;
         self.chat.chat_users.clear();
+        self.chat.members = Default::default();
         self.chat.upload_token = None; // ended with the socket on the server (BUG-446)
         // The self-dropped-socket path that clears this (engine/frame_ws_poll.rs) never runs once
         // `ws_client` is None, so an unanswered request would otherwise stay marked as made.
@@ -735,7 +738,7 @@ impl GuiState {
     /// socket; this person's own profile (BUG-196); the passes the sweep held back and the
     /// organisations' changes, at the server's pace; with `folders`, the synced folders (the game's
     /// alone until they get a duty of their own); my own Calendar events to my other devices; messages
-    /// written offline; device-to-device files; and the key cards wanted.
+    /// written offline; device-to-device files; the key cards wanted; and who is here (engine/member_rows.rs).
     pub fn keep_connections(&mut self, now: std::time::Instant, folders: bool) {
         self.ask_server_settings_once();
         crate::gui::pages::own_profile::pump(self);
@@ -748,13 +751,14 @@ impl GuiState {
         crate::gui::pages::chat::outbox::pump(self, now, false);
         crate::engine::file_transfer::pump(self);
         crate::engine::key_cards::pump(self);
+        crate::engine::member_rows::pump(self, now);
     }
 
     /// The soonest time the connections have work that only time brings, for a program that sleeps
     /// between events (the base service, piece 1d; the game looks every frame): the active server's
     /// reconnect countdown and each background link's, mail to myself due on any of them (BUG-259's
-    /// delay), the server's pace refilling while something waits for it, and the room line's gap
-    /// (chat/outbox.rs `next_due`). A server's frame, a finished history read and a solved sign-in
+    /// delay), the server's pace refilling while something waits for it, the room line's gap
+    /// (chat/outbox.rs `next_due`), and a notice that waits for a name (engine/member_rows.rs). A server's frame, a finished history read and a solved sign-in
     /// puzzle wake the program themselves (net/ws_client.rs `wake`). None when nothing waits.
     pub fn next_connection_due(&mut self, now: std::time::Instant) -> Option<std::time::Instant> {
         let after = |secs: f32| now + std::time::Duration::from_secs_f32(secs.clamp(0.0, 3600.0));
@@ -787,6 +791,7 @@ impl GuiState {
             take(self.chat.pass_pacer.next_put_at(now));
         }
         take(crate::gui::pages::chat::outbox::next_due(self));
+        take(crate::engine::member_rows::next_due(self));
         soonest
     }
 
@@ -867,6 +872,7 @@ impl GuiState {
         // socket's first frame, before sign-in: BUG-446).
         self.chat.upload_token = None;
         self.chat.chat_users.clear();
+        self.chat.members = Default::default();
         self.chat.chat_banned_requested = false;
         self.chat.chat_muted_requested = false;
         // Same for the Game Admin game-ban list (v0.474), and the Backups panel (v0.938).
@@ -1191,7 +1197,7 @@ mod park_unpark_tests {
     }
 
     /// A SERVER SWITCH FORGETS THE HOUSEHOLD'S SESSION (ship homes 5b, lane 2A). On server A this
-    /// game holds plot p2, the relay said Ada's permit for p1 works, a check is out, p1 is open and
+    /// game holds plot r0-30-0, the relay said Ada's permit for r0-32-0 works, a check is out, r0-32-0 is open and
     /// lit with the player inside it, a permit to Bo is on its way, and the card says so. Switching
     /// away forgets A's session: its plot, what it said of each permit, the checks asked, the card's
     /// line, and asks afresh on the next welcome. Kept: the permit on its way (a DM send, answered on
@@ -1204,30 +1210,30 @@ mod park_unpark_tests {
     #[test]
     fn a_server_switch_forgets_the_households_session() {
         use crate::net::household::{Household, Judged, PermitKey, PermitPut, Verdict};
-        let p1 = || ["p1".to_string()].into_iter().collect::<std::collections::BTreeSet<String>>();
+        let p1 = || ["r0-32-0".to_string()].into_iter().collect::<std::collections::BTreeSet<String>>();
         let session = || {
-            let key = PermitKey { from: "ada".into(), plot: "p1".into(), serial: "01".repeat(16) };
+            let key = PermitKey { from: "ada".into(), plot: "r0-32-0".into(), serial: "01".repeat(16) };
             Household {
-                my_plot: Some("p2".into()),
+                my_plot: Some("r0-30-0".into()),
                 welcomed: true,
                 verdicts: [(key.clone(), Judged { verdict: Verdict::Works, at: 3.0 })].into_iter().collect(),
                 usable: p1(),
                 walkable: p1(),
-                lit: Some("p1".into()),
+                lit: Some("r0-32-0".into()),
                 asked: [(7, (key, 2.0))].into_iter().collect(),
                 last_req: 7,
                 next_check_at: 300.0,
                 on_their_way: vec![PermitPut {
                     reference: "r1".into(),
                     peer: "bo".into(),
-                    plot: "p2".into(),
+                    plot: "r0-30-0".into(),
                     serial: "02".repeat(16),
                     expiry: 1,
                     days: 30,
                     self_copy: serde_json::Value::Null,
                     at: std::time::Instant::now(),
                 }],
-                line: "Sending Bo a permit for your plot p2...".into(),
+                line: "Sending Bo a permit for your plot r0-30-0...".into(),
             }
         };
         let forgotten = |h: &Household| {
@@ -1237,7 +1243,7 @@ mod park_unpark_tests {
             assert_eq!(h.next_check_at, 0.0, "the next welcome asks afresh");
             assert!(h.line.is_empty(), "the card's line was about that server");
             assert_eq!(h.on_their_way.len(), 1, "a permit on its way to a friend is kept");
-            assert_eq!((h.walkable.clone(), h.lit.clone()), (p1(), Some("p1".to_string())), "the plot I stand in stays open until I step off it");
+            assert_eq!((h.walkable.clone(), h.lit.clone()), (p1(), Some("r0-32-0".to_string())), "the plot I stand in stays open until I step off it");
             assert_eq!(h.last_req, 7, "check numbers go on counting");
         };
         let mut state = connected_state("https://a.example/");

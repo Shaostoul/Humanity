@@ -11,7 +11,7 @@ use glam::Vec3;
 struct Lamp {
     id: String,
     watts: f32,
-    intensity: f32,
+    lumens: f32,
     range: f32,
 }
 
@@ -38,7 +38,7 @@ fn light_type<'a>(types: &'a [Lamp], id: &str) -> &'a Lamp {
 fn a_home_pays_for_its_own_lamps_and_nobody_else_s() {
     let types = light_types();
     let watts_of = |id: &str| light_type(&types, id).watts;
-    let s = ShipStructure::load_and_assemble_shipped(&data_dir(), Some("p1")).expect("the shipped ship assembles");
+    let s = ShipStructure::load_and_assemble_shipped(&data_dir(), Some("r0-32-0")).expect("the shipped ship assembles");
     let of = |i: usize| -> f32 { s.zones[i].body.lights.iter().filter(|l| l.on).map(|l| watts_of(&l.type_id)).sum() };
     let home = s.zone_index(HOME_ZONE_ID).expect("the home");
     let pod = s.home_pod_index().expect("the home's pod");
@@ -49,16 +49,35 @@ fn a_home_pays_for_its_own_lamps_and_nobody_else_s() {
     assert!((billed - own).abs() < 0.01, "the home's lamps draw {own} W and it is billed {billed} W");
 }
 
+/// A placed lamp's own strength is written in lumens. A name the reader does not know is passed over in
+/// silence, and the lamp shines as its type does: five of the Commons' did (2026-12-22), three at a tenth
+/// to a third of what they were set to, after the rename.
+#[test]
+fn no_placed_lamp_uses_the_old_word_for_its_strength() {
+    let mut read = 0;
+    for folder in ["ship", "homes", "homes/shipped"] {
+        for entry in std::fs::read_dir(data_dir().join(folder)).expect("the folder of placed lamps") {
+            let path = entry.expect("its files").path();
+            if path.extension().is_some_and(|e| e == "ron") {
+                let text = std::fs::read_to_string(&path).expect("a data file reads");
+                let old: Vec<usize> = text.lines().enumerate().filter(|(_, l)| l.contains("intensity:")).map(|(i, _)| i + 1).collect();
+                assert!(old.is_empty(), "{}: `intensity` on lines {old:?}; a lamp takes `lumens`", path.display());
+                read += 1;
+            }
+        }
+    }
+    assert!(read > 10, "only {read} files were read");
+}
+
 /// NO DARK ROOMS IN A SHARED PLACE (the town hall and the mall, home-grid.md rung 6). In every room
 /// of a shared place that has a roof slab over it (a glasshouse has the ring's own light), the light its own lamps throw on the floor, by the
-/// shader's falloff (assets/shaders/pbr/80-fragment-shared.wgsl, `attenuation`), is at least a
-/// quarter unit half a metre from every wall: a tenth of the ship's sun (2.5), which in the game's
-/// pictures reads as a lit room. What bounces off the walls comes on top.
+/// shader's falloff (assets/shaders/pbr/80-fragment-shared.wgsl, `attenuation`), is at least 5 lux half
+/// a metre from every wall, the darkest a corner may be. What bounces off the walls comes on top.
 /// Seen red 2026-12-22 on the one lamp a room it began with: "17 dark room(s)", from "gs-medbay has 0.00
 /// at (0.5, 0.5) from 1 lamp(s)" to "provisions-market has 0.00 at (38.5, 18.5) from 4 lamp(s)".
 #[test]
 fn every_roofed_room_of_a_shared_place_is_lit() {
-    const LEAST: f32 = 0.25;
+    const LEAST: f32 = 5.0;
     let types = light_types();
     let shared = SharedPlaces::load(&data_dir()).expect("data/ship/shared_places.ron");
     let (mut rooms, mut dark) = (0, Vec::new());
@@ -79,10 +98,11 @@ fn every_roofed_room_of_a_shared_place_is_lit() {
                     .iter()
                     .map(|l| {
                         let t = light_type(&types, &l.type_id);
-                        let (intensity, range) = (l.intensity.unwrap_or(t.intensity), l.range.unwrap_or(t.range));
+                        let (lumens, range) = (l.lumens.unwrap_or(t.lumens), l.range.unwrap_or(t.range));
                         let d = Vec3::new(l.pos.0 - x, l.pos.1, l.pos.2 - z);
                         let dist = d.length();
-                        intensity / (1.0 + dist * dist) * (1.0 - dist / range).max(0.0) * (d.y / dist)
+                        let left = (1.0 - (dist / range).powi(4)).max(0.0);
+                        lumens / (4.0 * std::f32::consts::PI) / (1.0 + dist * dist) * left * left * (d.y / dist)
                     })
                     .sum()
             };
@@ -104,5 +124,5 @@ fn every_roofed_room_of_a_shared_place_is_lit() {
         }
     }
     assert!(rooms >= 15, "the town hall's and the mall's rooms have roofs: {rooms}");
-    assert!(dark.is_empty(), "{} dark room(s), less than {LEAST} on the floor:\n{}", dark.len(), dark.join("\n"));
+    assert!(dark.is_empty(), "{} dark room(s), less than {LEAST} lux on the floor:\n{}", dark.len(), dark.join("\n"));
 }

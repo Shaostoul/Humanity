@@ -42,7 +42,7 @@ fn the_app_and_the_website_give_the_same_answers() {
     for h in list(&f["homes"]) {
         let i = whole(&h["i"]);
         let (row, col) = p.row_col(i);
-        assert_eq!(format!("r{}-{row}-{col}", p.said.ring), h["id"].as_str().unwrap(), "the plot's id");
+        assert_eq!(PlotKey::at(p.said.ring.into(), row as u64, col as u64, p.said.cols as u64).to_string(), h["id"].as_str().unwrap(), "the plot's name");
         assert_eq!(p.address(i), serde_json::from_value(h["address"].clone()).unwrap());
         near(p.middle(i).0, &h["middle"][0], "round");
         near(p.middle(i).1, &h["middle"][1], "along");

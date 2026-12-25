@@ -6,5 +6,5 @@
    theme's (bg_tertiary, border, text_secondary). border-box, so the neutral tile's edge is inside
    its size, as the desktop draws it. */
 .logo-tile { display: inline-flex; align-items: center; justify-content: center; flex: none; box-sizing: border-box; vertical-align: middle; overflow: hidden; }
-.logo-tile-neutral { background: var(--bg-tertiary); border: 1px solid var(--border); color: var(--text-secondary); }
+.logo-tile-neutral { background: var(--bg-tertiary); border: var(--line); color: var(--text-secondary); }
 .logo-tile-glyph { display: block; flex: none; }

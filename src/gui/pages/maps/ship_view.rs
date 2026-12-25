@@ -15,7 +15,7 @@
 //! frame, the way a slippy map pans over kept tiles.
 //!
 //! Everything is placed in the ship's own frame and projected with the page's camera
-//! (`MapSelf::ship_to_world`, `MapProjector`), so a room's fill sits on the room the world layer
+//! (`MapSelf::place_to_world`, `MapProjector`), so a room's fill sits on the room the world layer
 //! draws. With no 3D world (a snapshot, or before the world loads) the level's walls are drawn as
 //! lines from the data instead, so the plan still reads.
 
@@ -148,7 +148,7 @@ fn room_fill(theme: &Theme, r: &RoomBounds) -> Color32 {
 /// The four corners of a ship-frame rectangle at height `y`, on the canvas, or None when any is
 /// behind the camera.
 fn floor_quad(proj: &MapProjector, me: &MapSelf, min: (f64, f64), max: (f64, f64), y: f64) -> Option<[Pos2; 4]> {
-    let at = |x: f64, z: f64| proj.project(me.ship_to_world(DVec3::new(x, y, z))).map(|(p, _)| p);
+    let at = |x: f64, z: f64| proj.project(me.place_to_world(DVec3::new(x, y, z))).map(|(p, _)| p);
     Some([at(min.0, min.1)?, at(max.0, min.1)?, at(max.0, max.1)?, at(min.0, max.1)?])
 }
 
@@ -318,7 +318,7 @@ pub(super) fn draw_inside(paint: &egui::Painter, theme: &Theme, proj: &MapProjec
 fn you_on_screen(proj: &MapProjector, me: &MapSelf, floor: f64) -> Option<(Pos2, Pos2)> {
     let feet = DVec3::new(me.you_ship_m.x, floor, me.you_ship_m.z);
     let face = DVec3::new(me.you_facing_ship.x, 0.0, me.you_facing_ship.z).normalize_or_zero();
-    Some((proj.project(me.ship_to_world(feet))?.0, proj.project(me.ship_to_world(feet + face))?.0))
+    Some((proj.project(me.place_to_world(feet))?.0, proj.project(me.place_to_world(feet + face))?.0))
 }
 
 /// Your dot on the floor where you stand, and a wedge the way you face.
@@ -338,7 +338,7 @@ fn draw_you_here(paint: &egui::Painter, theme: &Theme, at: Pos2, ahead: Pos2) {
 fn draw_walls(paint: &egui::Painter, theme: &Theme, proj: &MapProjector, me: &MapSelf, ship: &humanity_ship::ship_structure::ShipStructure, level: &ShipLevel, floor: f64) {
     let stroke = Stroke::new(1.5_f32, theme.map_room_edge());
     let line = |a: (f64, f64), b: (f64, f64)| {
-        if let (Some((p, _)), Some((q, _))) = (proj.project(me.ship_to_world(DVec3::new(a.0, floor, a.1))), proj.project(me.ship_to_world(DVec3::new(b.0, floor, b.1)))) {
+        if let (Some((p, _)), Some((q, _))) = (proj.project(me.place_to_world(DVec3::new(a.0, floor, a.1))), proj.project(me.place_to_world(DVec3::new(b.0, floor, b.1)))) {
             paint.line_segment([p, q], stroke);
         }
     };

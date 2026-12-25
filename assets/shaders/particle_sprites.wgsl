@@ -36,6 +36,8 @@ struct Out {
     @location(2) @interpolate(flat) page: f32,
     // x = how much it covers, y = the metres it fades over
     @location(3) @interpolate(flat) look: vec2<f32>,
+    // 1 = its colour was chosen by how it looks (a spark), 0 = it is light that fell on it (smoke, rain)
+    @location(4) @interpolate(flat) glow: f32,
 };
 
 @vertex
@@ -45,7 +47,7 @@ fn vs_main(
     @location(1) size: f32,
     @location(2) color: vec4<f32>,
     @location(3) streak: vec3<f32>,
-    @location(4) angle: f32,
+    @location(4) angle_glow: vec2<f32>,
     @location(5) page: f32,
     @location(6) look: vec2<f32>,
 ) -> Out {
@@ -54,7 +56,7 @@ fn vs_main(
     // Along the way it goes when it streaks, else turned by its own angle.
     let going = vec2<f32>(dot(streak, view.right.xyz), dot(streak, view.up.xyz));
     let long = length(going);
-    var up = vec2<f32>(sin(angle), cos(angle));
+    var up = vec2<f32>(sin(angle_glow.x), cos(angle_glow.x));
     if (long > 1.0e-4) {
         up = going / long;
     }
@@ -67,6 +69,7 @@ fn vs_main(
     out.uv = vec2<f32>(corner.x * 0.5 + 0.5, 0.5 - corner.y * 0.5);
     out.page = page;
     out.look = look;
+    out.glow = angle_glow.y;
     return out;
 }
 
@@ -92,5 +95,6 @@ fn fs_main(in: Out) -> @location(0) vec4<f32> {
     if (solid < 0.002) {
         discard;
     }
-    return vec4<f32>(light_shown(in.color.rgb * picture.rgb * solid), solid * in.look.x);
+    let color = in.color.rgb * picture.rgb * solid;
+    return vec4<f32>(mix(light_out(color), light_shown(color), in.glow), solid * in.look.x);
 }

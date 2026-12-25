@@ -138,7 +138,7 @@ test("somebody signing in is not told they have no home before the server has sa
   assert.strictEqual(p.box.hidden, false);
   assert.ok(!p.text().includes(word("home_map.no_home")) && !p.text().includes(word("home_map.no_key")), p.text());
   p.status("bound");
-  p.say(answer({ plot: { id: "r0-2-1", kind: "homestead", start: "homestead" } }));
+  p.say(answer({ plot: { id: "r0-2-2", kind: "homestead", start: "homestead" } }));
   assert.ok(p.text().includes(word("home_map.state_mine")), "the map goes to their own home: " + p.text());
   // The line to the server drops: what anybody may read says nothing of them, so it is not asked.
   p.status("connecting");
@@ -154,7 +154,7 @@ test("how fast the homes fill, and how long a home is kept", () => {
   const what = [word("home_map.new_homes.other", { count: 11 }), word("home_map.new_waiting.one", { count: 1 })].join(" \u00b7 ");
   assert.ok(p.text().includes(word("home_map.growth", { what })), p.text());
   assert.ok(p.text().includes(word("home_map.held")), "how long a home is kept, before one is picked");
-  p.say(answer({ plot: { id: "r0-2-1", kind: "homestead", start: "homestead" }, new_7_days: { homes: 0, bunks: 0, waiting: 0 } }));
+  p.say(answer({ plot: { id: "r0-2-2", kind: "homestead", start: "homestead" }, new_7_days: { homes: 0, bunks: 0, waiting: 0 } }));
   assert.ok(!p.text().includes(word("home_map.growth", { what: "" })), "nothing taken, nothing said");
 });
 
@@ -172,13 +172,13 @@ test("Live here names the plot, and the page says the home is theirs", () => {
 });
 
 test("a refusal is said in this site's words, and one that says nothing of the home changes nothing", () => {
-  const p = signedIn({ plot: { id: "r0-2-1", kind: "homestead", start: "homestead" } });
+  const p = signedIn({ plot: { id: "r0-2-2", kind: "homestead", start: "homestead" } });
   const lives = word("home_map.you_live", { address: word("home_map.address", p.M.address(p.M.makePlan(MAP), 9)) });
   assert.ok(p.text().includes(lives), p.text());
   p.press("home_map.find_mine");
   p.press("home_map.next_free");
   p.press("home_map.live_here");
-  p.say(answer({ map: undefined, plot: { id: "r0-2-1" }, refused: "taken", message: "Someone has it." }));
+  p.say(answer({ map: undefined, plot: { id: "r0-2-2" }, refused: "taken", message: "Someone has it." }));
   assert.ok(p.text().includes(word("where_you_live.refused_taken")), p.text());
   p.press("home_map.live_here");
   p.say({ type: "game_home", plot: null, starts: [], refused: "again", message: "x" });
@@ -208,7 +208,7 @@ test("a full ship offers a bunk, then the transport list, and only where the ser
 });
 
 test("nobody's name reaches the page, whatever an answer carries", () => {
-  const p = signedIn({ owner: "Zebedee", residents: ["Zebedee"], map: { ...MAP, owners: { "r0-0-1": "Zebedee" } }, plot: { id: "r0-2-1", owner: "Zebedee" }, room: { bunks: 1, bunks_free: 0, waiting: 1, people: ["Zebedee"] } });
+  const p = signedIn({ owner: "Zebedee", residents: ["Zebedee"], map: { ...MAP, owners: { "r0-0-2": "Zebedee" } }, plot: { id: "r0-2-2", owner: "Zebedee" }, room: { bunks: 1, bunks_free: 0, waiting: 1, people: ["Zebedee"] } });
   const all = [...p.box.seen()].map((e) => e.own + JSON.stringify(e.attrs)).join(" ");
   assert.ok(all.length > 200 && !all.includes("Zebedee"), all);
 });

@@ -6,7 +6,7 @@
 //! with a confirmation line to every socket the key holds. With a desktop and a phone signed in as
 //! the same person, each reconnect of either added another "Presence visible: ..." line to both
 //! (the operator, 2026-11-22: "This text keeps reappearing ... It got up to 3 repeats"). Now the
-//! line and the roster refresh happen only when the stored setting actually changes; a repeat of
+//! line and the telling of the others happen only when the stored setting actually changes; a repeat of
 //! the same choice is stored silently.
 
 use std::sync::Arc;
@@ -31,8 +31,8 @@ pub async fn handle_privacy_update(state: &Arc<RelayState>, key: &str, hide: boo
         return;
     }
     tracing::info!("privacy_update: a member's presence is now {}", if hide { "hidden" } else { "visible" });
-    // Roster refresh so the change is immediate for everyone.
-    crate::relay::handlers::broadcast::broadcast_full_user_list(state).await;
+    // At once for whoever is looking.
+    crate::relay::handlers::member_list::tell_of_key(state, key).await;
     let _ = state.broadcast_tx.send(RelayMessage::Private {
         to: key.to_string(),
         message: if hide { PRESENCE_HIDDEN_WORDS } else { PRESENCE_VISIBLE_WORDS }.to_string(),

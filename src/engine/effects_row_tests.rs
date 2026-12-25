@@ -49,7 +49,7 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
         // The player's own plot is the ship's first, as offline.
         let plot = ship.default_plot.clone().or_else(|| ship.plots.first().map(|p| p.id.clone())).unwrap();
         let p = ship.plots.iter().find(|p| p.id == plot).unwrap();
-        ship.home = Some(humanity_ship::ship_structure::HomeAssembly { plot, kind: p.kind.clone(), door: (0.0, 0.0), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
+        ship.home = Some(humanity_ship::ship_structure::HomeAssembly { plot, plot_at: 0, kind: p.kind.clone(), turned: false, door: (0.0, 0.0), trunk: (0.0, 0.0), away: false, berth: None, spots: Vec::new() });
         ship
     };
     let street = Street::of(&ship).expect("the first home's door opens on a street beside it");
@@ -63,11 +63,13 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
         let along = p.along(n);
         assert_eq!(along.len(), n, "every effect has its place");
         for a in &along {
-            assert!(!(17.0..=33.0).contains(a), "a stand {a:.1} m along is on the parked cars or the gate's walk");
+            // Yours, and those of the home across the street, which stands half round (its berth ends 39.1 m along).
+            assert!(!(17.0..=39.5).contains(a), "a stand {a:.1} m along is on the parked cars or the gate's walk");
             for r in &p.rows {
                 let at = street.at(*a, r.out_m);
                 let (x, z) = (at.x - zone.origin.0, at.z - zone.origin.2);
-                assert!(x > 0.5 && x < zone.body.width - 0.5 && z > 0.5 && z < zone.body.depth - 0.5, "{at} is off the street");
+                // The paving has a verge of 1 m along each side, everybody's ground too.
+                assert!(x > -0.5 && x < zone.body.width + 0.5 && z > 0.5 && z < zone.body.depth - 0.5, "{at} is off the street");
             }
         }
         let mut sorted = along.clone();
@@ -78,7 +80,7 @@ fn every_stand_is_on_the_street_and_clear_of_the_cars_and_the_gate() {
             assert!(along.iter().all(|a| (a - door).abs() > 1.2), "a stand is in the way of the portal at {door} m");
             let at = street.at(*door, *out);
             let (x, z) = (at.x - zone.origin.0, at.z - zone.origin.2);
-            assert!(!(17.0..=32.6).contains(door) && x > 1.0 && x < zone.body.width - 1.0 && z > 1.0 && z < zone.body.depth - 1.0, "the portal at {door} m is off the street or in the gate's way");
+            assert!(!(17.0..=39.5).contains(door) && x > 1.0 && x < zone.body.width - 1.0 && z > 1.0 && z < zone.body.depth - 1.0, "the portal at {door} m is off the street or in the gate's way");
         }
       }
     }

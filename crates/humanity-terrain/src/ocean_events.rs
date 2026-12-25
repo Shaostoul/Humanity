@@ -211,7 +211,7 @@ pub struct Hurricane {
 }
 
 /// The full analytic modifier stack at one point: what the GPU adds to the
-/// FFT/train sea. `disp` is (east, up, north) displacement in meters;
+/// sea. `disp` is (east, up, north) displacement in meters;
 /// `crest` in [0, ~1] seeds breaking foam; `calm` in [0, 1] suppresses
 /// chop and foam inside a hurricane eye.
 #[derive(Clone, Copy, Debug, Default)]
@@ -506,7 +506,7 @@ impl OceanEvents {
 
     /// Rotate a wave-texture lookup coordinate about every active vortex and
     /// the hurricane by their time-growing swirl angles. Pure isometry per
-    /// event (radius to each center is preserved), so the FFT sea appears to
+    /// event (radius to each center is preserved), so the sea appears to
     /// spiral in without any extra simulation.
     pub fn swirl_coords(&self, p: DVec2, t_s: f64) -> DVec2 {
         let mut q = p;
@@ -957,7 +957,7 @@ mod tests {
         let path = concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl");
         let src = std::fs::read_to_string(path).expect("read 00-bindings-vertex.wgsl");
         let start = src.find("fn ocean_event_p2").expect("ocean_event block missing from WGSL");
-        let end = src.find("fn water_disp_height").expect("water_disp_height anchor");
+        let end = start + src[start..].find("\n@vertex").expect("the vertex stage after it");
         let block = &src[start..end];
         for needle in [
             // sech clamp (SECH_ARG_CLAMP)

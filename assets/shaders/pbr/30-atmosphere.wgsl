@@ -37,32 +37,17 @@ const ATMO_SAMPLES: i32 = 12;
 // density (alpha) 1.0. Earth's real blue-channel Rayleigh depth is ~0.28;
 // earth.ron ships color.b = 1.0, alpha = 0.5, so 1.0 * 0.5 * 0.6 = 0.30.
 const ATMO_TAU_RAYLEIGH: f32 = 0.6;
-// Mie (aerosol haze) vertical depth at density 1.0: small, gray, strongly
-// forward-scattering; supplies the warm glow around the sun near the limb.
-const ATMO_TAU_MIE: f32 = 0.02;
+// Haze stays near the ground (atmo_luts::MIE_H_RATIO of the air's own height), and this march, for the thin
+// edge seen from space, has one height for both: so it takes that share of the planet's haze
+// (material.params.w, `haze` in its file), which is about what stands where the edge is seen.
+const ATMO_MIE_H_RATIO: f32 = 0.141;
 const ATMO_MIE_G: f32 = 0.76;
-// Radiance-to-display multiplier: THE artistic brightness knob. Raising it
-// brightens limb + sky; the surface stays readable regardless because this
-// path only ever alpha-blends (never additive white-out).
-const ATMO_EXPOSURE: f32 = 4.0;
-// Close-range tune (v0.815): ATMO_EXPOSURE was calibrated against BLACK SPACE
-// -- the from-orbit limb and far-disc tint, which the operator approved. But
-// the same 4x in-scatter boost applied to rays that TERMINATE ON THE LIT
-// SURFACE floods the view once the planet fills the screen (verified capture
-// at 400 km: the whole disc washed pale). The in-scatter is boosted 4x while
-// the surface behind it is not, so haze contrast is exaggerated 4x exactly
-// where the eye wants ground detail. Fix: per fragment, blend the exposure
-// between a calm surface value and the full limb value using two weights,
-// taking the MAX of:
-//  (a) limb weight -- rays that miss the planet (or graze within half a
-//      shell thickness of the limb) keep the FULL exposure, so the blue limb
-//      glow and the ground-level sky/horizon gradient never change;
-//  (b) distance weight -- cameras beyond ATMO_FAR_R shell radii keep the
-//      full exposure on the WHOLE disc, so the approved 12,000 km blue-marble
-//      look is bit-identical; the disc clears smoothly on approach between
-//      FAR_R and NEAR_R (reads as detail resolving, no popping).
-// Mirror + unit tests: renderer::atmosphere::atmo_exposure.
-const ATMO_EXPOSURE_NEAR: f32 = 1.4;
+// THE AIR'S LIGHT HAS NO EXPOSURE OF ITS OWN (2026-12-22). It used to be multiplied by 4 against
+// black space, 1.4 in front of lit ground and 1.7 for the sky from the ground, each picked for a
+// frame with one fixed brightness. The air is now as bright as the Sun makes it, like the ground
+// under it, and the eye adapts (renderer/exposure.rs).
+// Where the sky's table hands over to this march as the camera climbs away from the planet, in shell
+// radii.
 const ATMO_NEAR_R: f32 = 1.25;
 const ATMO_FAR_R: f32 = 2.5;
 // Low-altitude aerial-perspective trim (v0.826): from a near camera the long,
@@ -77,24 +62,8 @@ const ATMO_FAR_R: f32 = 2.5;
 // approved from-orbit limb + 12,000 km disc stay bit-identical. Mirror + tests:
 // renderer::atmosphere::near_haze_scale.
 const ATMO_NEAR_HAZE: f32 = 0.45;
-// Ground-level sky-dome tier (v0.918, exposure calibration / research item 4):
-// miss-the-planet rays from a camera INSIDE the shell used to ride the full
-// space-calibrated ATMO_EXPOSURE and ACES-clipped a broad band of the dome to
-// white (the operator's washed sky). The dome tier ramps back to ATMO_EXPOSURE
-// as the camera climbs out of the shell (w_alt in atmosphere_scattering), so
-// the 400 km limb glow and every from-orbit look stay bit-identical.
-// Mirror + tests: renderer::atmosphere::EXPOSURE_DOME.
-const ATMO_EXPOSURE_DOME: f32 = 1.7;
-// Sky-view LUT radiance -> scene-radiance scale (stage 3c). The LUT is in
-// sun-irradiance-=-1 units (CPU-twin tests: noon zenith green ~ 0.02); this
-// lifts it into the ACES range the dome path lives in. Tuned on the rig.
-const SKY_LUT_EXPOSURE: f32 = 15.0;
-// Isotropic multiple-scatter bounce (v0.918): single scattering alone leaves
-// the dimmer dome starved where the phase functions de-weight it (zenith away
-// from the sun). One extra-bounce term with a flat phase rides the SAME
-// per-channel path integral, restoring that energy without re-brightening the
-// forward lobe. Gated by the same weight that lowers the dome, so it is
-// exactly zero wherever the exposure is unchanged.
+// The light the air passes on after the first bounce, as if it went every way alike: the march below
+// has one bounce of its own. (The table near the ground works it out properly: sky_view_lut.wgsl.)
 const ATMO_MS_ISO: f32 = 0.07;
 
 // NOTE (v0.988): v0.986 briefly added an ATMO_MID_VEIL gain here that
@@ -390,7 +359,7 @@ fn aurora_emission(ro: vec3<f32>, rd: vec3<f32>, t0: f32, t1: f32, rp: f32, pix_
     if (seg <= 0.0) {
         return total;
     }
-    let sun = normalize(camera.sun_direction.xyz);
+    let sun = true_sun();
     let time = camera.sun_color.w;
 
     let n = arrayLength(&env_regions);
@@ -825,11 +794,11 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
     // far-body disc-size floor (which inflates the drawn radius).
     let density_mul = material.base_color.a;
     let beta_ray = material.base_color.rgb * (density_mul * ATMO_TAU_RAYLEIGH / h);
-    let beta_mie = density_mul * ATMO_TAU_MIE / h;
+    let beta_mie = material.params.w * ATMO_MIE_H_RATIO / h;
     // Extinction carries a touch of Mie absorption (the classic /0.9).
     let beta_ext = beta_ray + vec3<f32>(beta_mie * 1.11);
 
-    let sun = normalize(camera.sun_direction.xyz);
+    let sun = true_sun();
 
     // Midpoint march along the view segment. od_view accumulates the density
     // integral camera->sample numerically (needed for in-scatter anyway);
@@ -863,41 +832,24 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
     let hits_surface = tca > 0.0 && b_impact < rp;
     let cam_r = length(ro);
     let w_far = smoothstep(ATMO_NEAR_R, ATMO_FAR_R, cam_r);
-    // v0.918 three-tier rework (see ATMO_EXPOSURE_DOME): the SKY tier is the
-    // dome exposure at ground level, ramping back to full as the camera
-    // climbs out of the shell (w_alt) or recedes (w_far). Surface-hitting
-    // rays keep the calm v0.815 near exposure in the disc interior and blend
-    // toward the SKY tier across the limb band, so the horizon seam stays
-    // continuous. Grazing rays (b_impact ~ rp: horizon water/coast from
-    // ground level) used to land in that band at FULL space-calibrated
-    // exposure -- the white veil the operator saw on grazing-angle water.
     let w_alt = smoothstep(rp, 1.0, cam_r);
-    let sky_base = mix(ATMO_EXPOSURE_DOME, ATMO_EXPOSURE, max(w_alt, w_far));
-    var base = sky_base;
     var edge_surf = 0.0;
     if (hits_surface) {
         let w_edge = smoothstep(rp - (1.0 - rp) * 0.5, rp, b_impact);
-        base = mix(ATMO_EXPOSURE_NEAR, sky_base, w_edge);
         edge_surf = clamp(1.0 - max(w_edge, w_far), 0.0, 1.0);
     }
-    let exposure = mix(base, ATMO_EXPOSURE, w_far);
-    // Low-altitude aerial-perspective trim: the same near-surface weight the
-    // exposure blend uses drives the haze-alpha scale (1.0 for limb/sky/far).
+    // Low-altitude aerial-perspective trim: how much of the haze in front of near ground this shell
+    // draws (1.0 for limb/sky/far), because the ground carries its own (aerial_apply).
     let near_surf = edge_surf;
     let haze_scale = mix(1.0, ATMO_NEAR_HAZE, near_surf);
-    // Another body's air takes the Sun before any air, this one's the camera's
-    // (layer_sun, 80-fragment-shared.wgsl, 2026-10-21): Earth's limb seen from
-    // the Moon's night side was drawn unlit.
-    let lsun = layer_sun();
-    let sun_radiance = lsun.rgb * lsun.w * exposure;
-    // Isotropic multiple-scatter bounce (see ATMO_MS_ISO): gated by the same
-    // weight that lowers the dome, so every unchanged-exposure view (400 km
-    // limb, 12,000 km blue marble) stays bit-identical.
-    let ms_gate = ATMO_MS_ISO * (1.0 - max(w_alt, w_far));
+    // The Sun before any air, whoever's this is: the march above works out what the air takes from it,
+    // and how far round the dusk reaches (bare_sun, 80-fragment-shared.wgsl).
+    let lsun = bare_sun();
+    let sun_radiance = lsun.rgb * lsun.w;
     let radiance = sun_radiance
         * (beta_ray * atmo_rayleigh_phase(cos_theta)
             + vec3<f32>(beta_mie) * atmo_mie_phase(cos_theta)
-            + (beta_ray + vec3<f32>(beta_mie)) * ms_gate)
+            + (beta_ray + vec3<f32>(beta_mie)) * ATMO_MS_ISO)
         * inscatter;
 
     // Per-channel transmittance of whatever sits behind this pixel,
@@ -918,24 +870,9 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
     let w_lut = (1.0 - max(w_alt, w_far)) * shadow_u.params2.y;
     var radiance_sky = radiance;
     if (w_lut > 0.001) {
-        let sun_lut = normalize(camera.sun_direction.xyz);
         let up_c = normalize(ro);
         let l_elev = asin(clamp(dot(rd, up_c), -1.0, 1.0));
-        // Hillaire's non-linear latitude (texels packed at the horizon).
-        let v_lut = clamp(0.5 + 0.5 * sign(l_elev) * sqrt(abs(l_elev) / (PI * 0.5)), 0.0, 1.0);
-        // Azimuth from the sun, symmetric half-circle (seam-free with the
-        // clamping sampler): u = acos(cos_phi) / 2pi covers cos fully.
-        let sun_h = sun_lut - up_c * dot(sun_lut, up_c);
-        let view_h = rd - up_c * dot(rd, up_c);
-        let sh_len = length(sun_h);
-        let vh_len = length(view_h);
-        var u_lut = 0.25;
-        if (sh_len > 1e-4 && vh_len > 1e-4) {
-            let cphi = clamp(dot(sun_h / sh_len, view_h / vh_len), -1.0, 1.0);
-            u_lut = acos(cphi) / (2.0 * PI);
-        }
-        let lut_rgb = textureSampleLevel(sky_view_tex, albedo_sampler, vec2<f32>(u_lut, v_lut), 0.0).rgb;
-        radiance_sky = mix(radiance, lut_rgb * SKY_LUT_EXPOSURE, w_lut);
+        radiance_sky = mix(radiance, sky_at(rd, up_c, sky_v(l_elev)), w_lut);
     }
 
     // ── WEATHER FOG REACHES THE SKY (v0.1060) ──
@@ -961,11 +898,6 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
     var tau_fog = 0.0;
     let fog_sigma = camera.light1_cone_inner.y;
     if (fog_sigma > 1.0e-4) {
-        let fog_rgb = vec3<f32>(
-            camera.light2_cone_inner.y,
-            camera.light2_cone_inner.z,
-            camera.light2_cone_inner.w,
-        );
         // SLANT optical depth, the SAME integral the surface path uses
         // (v0.1108). This used to be the layer thickness straight, with no
         // view dependence at all - so in heavy weather the sea integrated
@@ -984,58 +916,27 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
         let sky_updot = abs(dot(rd, sky_up));
         tau_fog = fog_sigma * (layer / max(sky_updot, 0.035));
         w_fog = clamp(1.0 - exp(-tau_fog), 0.0, 1.0);
-        radiance_fog = mix(radiance_sky, fog_rgb, w_fog);
+        radiance_fog = mix(radiance_sky, haze_light(rd, sky_up), w_fog);
     }
-    // This shader writes LIGHT; the present pass applies the one tone curve
-    // (07-tone-curve.wgsl). `shown` is that curve's answer for the sky's own
-    // light, used only to judge how far the sky outshines the stars.
-    let shown = tone_curve(radiance_fog);
-
-    // Daylight star occlusion (v0.912, operator: "I'm able to see the
-    // galaxy in the background but in real life the sky is just blue"):
-    // the transmittance alpha is only ~0.1-0.3 looking straight up, so the
-    // star skybox bled through the daytime sky. Physically, stars vanish
-    // because the scattered radiance OUT-SHINES them, not because air
-    // absorbs them - in fixed-function blending that means the alpha must
-    // rise with the sky's own brightness. Night sky: shown ~ 0, alpha
-    // unchanged, full starfield. Day: bright dome occludes. Twilight
-    // blends smoothly in between.
-    let sky_lum = dot(shown, vec3<f32>(0.2126, 0.7152, 0.0722));
-    // v0.913 (operator: "looking away from the sun... I can still see the
-    // stars" + "our changes have hidden OUR sun"): occlusion is now driven
-    // by the DAY itself (sun elevation at the camera), so the whole dome
-    // hides stars at noon, not just the bright half. (The window toward
-    // the sun disc that came with it is gone: see below, 2026-10-21.)
-    let sun_l = normalize(camera.sun_direction.xyz);
-    // v0.925 (operator: "a hard edged black shell around the Earth that
-    // should be the atmosphere fading to stars"): the geometric day term
-    // is a GROUND-VIEW rule - at noon the whole dome outshines the stars.
-    // From ORBIT the same rule forced ~98.5% opacity onto every shell
-    // fragment, including the thin outer limb where the in-scatter is
-    // nearly zero: an opaque near-black ring swallowing the starfield.
-    // Gate it by "camera inside the atmosphere" (the v0.918 w_alt weight):
-    // ground keeps the full noon occlusion, and from space the limb
-    // occludes stars only by its own BRIGHTNESS (sky_lum below), so the
-    // faint outer shell fades smoothly into stars.
-    let day = smoothstep(-0.08, 0.12, dot(normalize(ro), sun_l))
-        * (1.0 - max(w_alt, w_far));
-    // 4.5 (was 3.2 pre-v0.918): the calibrated dome is dimmer, so the
-    // luminance-driven twilight occlusion needs a stronger gain to keep
-    // stars hidden through civil dusk. Daytime is owned by the `day` term
-    // (0.985 dominates) and night sky_lum ~ 0, so only twilight shifts.
+    // This shader writes LIGHT; the present pass applies the one tone curve (07-tone-curve.wgsl).
+    // ── THE SKY OUTSHINES THE STARS ── the air passes most of a star's light even at noon, and stars
+    // vanish by day because the sky is brighter than they are: so the sky covers what is behind it by
+    // its own light, in nits (star_veil). A bright day dome hides them all, the thin black outer limb
+    // from orbit none. Which stars show under a dark twilight sky is sky_frame::twilight_fades's.
+    let sky_light = dot(radiance_fog, vec3<f32>(0.2126, 0.7152, 0.0722));
     // v0.956 (operator: "the blue of the atmosphere completely hides the
     // terrain on the edges" - southern Australia read as open water from
     // 12,000 km): stars only ever sit behind rays that MISS the planet, so
-    // the occlusion boost must not touch surface-hitting rays. Near the
-    // disc edge the limb in-scatter is bright enough that sky_lum * 4.5
-    // saturated alpha to 1.0 and painted flat sky over the continent; the
+    // the veil must not touch surface-hitting rays. Near the
+    // disc edge the limb in-scatter is bright enough that it
+    // took alpha to 1.0 and painted flat sky over the continent; the
     // pure transmittance alpha (~0.5 at those angles) keeps the land
     // readable through physically blue haze, exactly like real limb photos.
     // (The aurora is not here: it is its own additive pass, 95-emission-pass.wgsl,
     // so the haze scale below, which is about scattered light, never trims it.)
     var alpha_occ = alpha;
     if (!hits_surface) {
-        alpha_occ = max(alpha, max(clamp(sky_lum * 4.5, 0.0, 1.0), day * 0.985));
+        alpha_occ = max(alpha, star_veil(sky_light));
     }
     // (Until 2026-10-21 a window of 1.4 to 3 degrees round the Sun dropped the
     // sky's coverage to the plain transmittance here, "so the sun outshines its
@@ -1097,7 +998,15 @@ fn atmosphere_scattering(world_position: vec3<f32>, front_facing: bool, pix: vec
             out_a = mix(out_a, 1.0, cov);
         }
     }
-    return vec4<f32>(light_out(out_rgb), out_a);
+    return vec4<f32>(light_seen(out_rgb), out_a);
+}
+
+// How far a sky this bright hides the stars behind it: not at all under 10 nits, wholly from 300. Rust
+// twin: key_lights::star_veil.
+const STAR_VEIL_LO: f32 = 0.000195;
+const STAR_VEIL_HI: f32 = 0.00586;
+fn star_veil(light: f32) -> f32 {
+    return smoothstep(0.0, 1.0, log2(max(light, 1.0e-9) / STAR_VEIL_LO) / log2(STAR_VEIL_HI / STAR_VEIL_LO));
 }
 
 // How much of a ray is the disc of the body seen through the camera's air

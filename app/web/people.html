@@ -34,8 +34,8 @@
     .pp-card > * { margin: 0; }
     .pp-card > * + * { margin-top: var(--space-xs); }
     .pp-gap, .pp-card > .pp-gap { margin-top: var(--space-sm); }
-    .pp-sub { font-size: var(--text-base); font-weight: 400; color: var(--text); }
-    .pp-label { font-size: var(--text-sm); font-weight: 400; color: var(--text-muted); }
+    .pp-sub { font-size: var(--text-base); font-weight: var(--text-weight); color: var(--text); }
+    .pp-label { font-size: var(--text-sm); font-weight: var(--text-weight); color: var(--text-muted); }
     .pp-muted { color: var(--text-muted); font-size: var(--text-sm); margin: 0; }
     .pp-note { color: var(--text-secondary); font-size: var(--text-sm); }
     .pp-buttons { display: flex; flex-wrap: wrap; gap: var(--space-sm); }
@@ -52,7 +52,7 @@
     .pp-line label { color: var(--text-secondary); }
     .pp-mine code, .pp-kv .v { word-break: break-all; }
     .pp-found { display: flex; flex-direction: column; gap: var(--space-sm); }
-    .pp-found h3 { margin: 0 0 var(--space-xs); font-size: var(--text-xl); font-weight: 400; color: var(--accent); }
+    .pp-found h3 { margin: 0 0 var(--space-xs); font-size: var(--text-xl); font-weight: var(--text-weight); color: var(--accent); }
     .pp-kv { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-md); }
     .pp-kv .k { color: var(--text-muted); }
     .pp-total { color: var(--accent); font-size: calc(var(--text-xl) * 1.5); line-height: 1.3; }
@@ -70,6 +70,7 @@
 <script src="/shared/icons.js"></script>
 <script src="/shared/shell.js" data-active="people"></script>
 <script src="/shared/defaults.js"></script>
+<script src="/shared/theme-values.js"></script>
 <script src="/shared/settings.js"></script>
 <!-- Look someone up: pq-identity.js turns a public key into its DID (the same BLAKE3 and base58 as
      the desktop's humanity_protocol::did::did_for_pubkey); pq.js and pq-relay-auth.js read this
@@ -77,8 +78,8 @@
 <script src="/shared/pq-identity.js"></script>
 <script src="/chat/pq.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
-<script src="/shared/key-store.js?v=2"></script>
-<script src="/shared/pq-relay-auth.js?v=2026122240"></script>
+<script src="/shared/key-store.js?v=9"></script>
+<script src="/shared/pq-relay-auth.js?v=2026122290"></script>
 <main id="page-app" class="hos-page dense column">
   <!-- The desktop's twin is its People page (src/gui/pages/people.rs, 2026-12-19): the same words by key, in the same order (scripts/tests/people-web.test.js holds the order), from the same answers of this server. people-app.js draws every answer with textContent. -->
   <h1 class="hos-section-header" data-i18n="people.title">People</h1>

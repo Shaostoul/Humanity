@@ -221,7 +221,7 @@ mod platform {
     use windows::Win32::Security::{EqualSid, GetTokenInformation, TokenUser, PSID, TOKEN_QUERY, TOKEN_USER};
     use windows::Win32::Storage::FileSystem::SECURITY_IDENTIFICATION;
     use windows::Win32::System::Pipes::{GetNamedPipeServerProcessId, WaitNamedPipeW};
-    use windows::Win32::System::Threading::{GetCurrentProcess, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
+    use windows::Win32::System::Threading::{GetCurrentProcess, GetExitCodeProcess, OpenProcess, OpenProcessToken, QueryFullProcessImageNameW, PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION};
 
     /// The connected pipe: a std file over the pipe's handle.
     pub type Stream = std::fs::File;
@@ -231,6 +231,8 @@ mod platform {
     /// `ERROR_PIPE_BUSY`: every instance is taken for a moment (the server makes the next instance
     /// right after each connection, so this passes quickly).
     const ERROR_PIPE_BUSY: i32 = 231;
+    /// How long the pipe of a base service that has ended may take to go (seen: a quarter of a second).
+    const LETTING_GO: std::time::Duration = std::time::Duration::from_secs(5);
 
     pub fn address(folder: &str) -> io::Result<Address> {
         let sid = current_user_sid()?;
@@ -240,11 +242,20 @@ mod platform {
     pub fn connect(addr: &Address) -> io::Result<(Stream, Peer)> {
         // A few tries while the pipe is busy, each waiting on the system for a free instance (never a
         // sleep loop of our own): a busy pipe means the server is between two connections.
-        for _ in 0..5 {
+        let until = std::time::Instant::now() + LETTING_GO;
+        let mut busy = 0;
+        while busy < 5 {
             match std::fs::OpenOptions::new().read(true).write(true).security_qos_flags(SECURITY_IDENTIFICATION.0).open(&addr.path) {
                 Ok(file) => {
                     let mut pid = 0u32;
                     unsafe { GetNamedPipeServerProcessId(HANDLE(file.as_raw_handle()), &mut pid) }.map_err(win_io)?;
+                    // A base service that has ended still answers to its pipe's name until Windows has taken all of
+                    // it down. Nothing runs there, and its name is free in a moment (BUG-731).
+                    if has_ended(pid) && std::time::Instant::now() < until {
+                        drop(file);
+                        std::thread::sleep(std::time::Duration::from_millis(50));
+                        continue;
+                    }
                     let peer = check_peer(pid).map_err(|why| io::Error::new(io::ErrorKind::PermissionDenied, format!("the pipe's server is not this person's: {why}")))?;
                     return Ok((file, peer));
                 }
@@ -253,6 +264,7 @@ mod platform {
                     let wide: Vec<u16> = addr.path.as_os_str().to_string_lossy().encode_utf16().chain(Some(0)).collect();
                     // Up to a second for an instance; a failure just means the next try.
                     let _ = unsafe { WaitNamedPipeW(windows::core::PCWSTR(wide.as_ptr()), 1000) };
+                    busy += 1;
                 }
                 Err(e) => return Err(e),
             }
@@ -271,6 +283,22 @@ mod platform {
             let _ = LocalFree(Some(HLOCAL(text.0 as *mut core::ffi::c_void)));
         }
         out
+    }
+
+    /// Whether process `pid` has ended. One that may not be asked counts as running: `check_peer` says whose it is.
+    pub fn has_ended(pid: u32) -> bool {
+        const NO_SUCH_PROCESS: windows::core::HRESULT = windows::core::HRESULT::from_win32(87);
+        const STILL_RUNS: u32 = 259;
+        let process = match unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid) } {
+            Ok(process) => process,
+            Err(e) => return e.code() == NO_SUCH_PROCESS,
+        };
+        let mut code = STILL_RUNS;
+        unsafe {
+            let _ = GetExitCodeProcess(process, &mut code);
+            let _ = CloseHandle(process);
+        }
+        code != STILL_RUNS
     }
 
     /// Check the process at the other end of a pipe (the module notes): it must run as this same
@@ -460,6 +488,40 @@ mod tests {
         assert!(!older_version("0.1589.12", "0.1589.12"));
         assert!(!older_version("0.1590.0", "0.1589.99"));
         assert!(older_version("0.1589", "0.1589.1"), "a shorter version of the same parts is older");
+    }
+
+    /// THE BASE SERVICE HAS JUST ENDED, and its pipe outlives it for a moment: a program that connects then is told that
+    /// none runs, so that it starts one, and never that another program holds the name. Here a program that has ended,
+    /// whose pipe this test keeps open and lets go of 300 ms later.
+    #[cfg(windows)]
+    #[test]
+    fn the_pipe_of_a_base_service_that_just_ended_reads_as_none() {
+        use std::io::BufRead;
+        use std::os::windows::io::AsRawHandle;
+        use windows::Win32::Foundation::{CloseHandle, DuplicateHandle, DUPLICATE_SAME_ACCESS, HANDLE};
+        let dir = humanity_core::test_temp::dir("local_pipe_ended");
+        let addr = address_for(&dir).unwrap();
+        let name = addr.path.file_name().unwrap().to_string_lossy().into_owned();
+        let serve = format!("$p = New-Object IO.Pipes.NamedPipeServerStream('{name}'); $p.SafePipeHandle.DangerousGetHandle().ToInt64(); Start-Sleep 60");
+        let mut server = std::process::Command::new("powershell").args(["-NoProfile", "-Command", &serve]).stdout(std::process::Stdio::piped()).spawn().unwrap();
+        let mut line = String::new();
+        std::io::BufReader::new(server.stdout.as_mut().unwrap()).read_line(&mut line).unwrap();
+        let theirs = HANDLE(line.trim().parse::<isize>().expect("the pipe's handle") as _);
+        let mut kept = HANDLE::default();
+        let me = unsafe { windows::Win32::System::Threading::GetCurrentProcess() };
+        unsafe { DuplicateHandle(HANDLE(server.as_raw_handle()), theirs, me, &mut kept, 0, false, DUPLICATE_SAME_ACCESS) }.unwrap();
+        assert!(!platform::has_ended(server.id()), "it still runs");
+        server.kill().unwrap();
+        server.wait().unwrap();
+        assert!(platform::has_ended(server.id()));
+        let kept = kept.0 as isize;
+        let lets_go = std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(300));
+            let _ = unsafe { CloseHandle(HANDLE(kept as _)) };
+        });
+        let e = Client::connect(&addr, "0.0.0").err().expect("no base service runs");
+        assert_eq!(e.kind(), io::ErrorKind::NotFound, "{e}");
+        lets_go.join().unwrap();
     }
 
     /// With nothing listening, a client is told plainly that no base service runs.

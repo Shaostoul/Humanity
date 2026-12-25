@@ -21,6 +21,7 @@
 //! sheet's copies keep its cover ([`picture_levels`]). The copies are made off the frame's thread:
 //! this is plain arithmetic, called where the files are read.
 
+use super::room_blocks::picture_mean;
 use super::Renderer;
 
 /// Material type 30: a model with its own surface pictures (`90-fragment-main.wgsl`). A type of its
@@ -317,7 +318,7 @@ impl Renderer {
                 // The tiling sampler: smooth between the smaller copies, and sharp on a side seen at
                 // a slant. A model's own pictures never wrap (its UVs stay inside them).
                 let group = self.build_albedo_group_with(&colour, &self.bark_sampler, &self.tree_atlas_view, &data);
-                self.materials[idx].albedo_bind_group = Some(group);
+                self.materials[idx].albedo_bind_group = Some(super::AlbedoBindGroup { mean: picture_mean(&base.levels[0]), ..group });
                 self.materials[idx].albedo_texture = None;
                 humanity_core::frame_costs::set_vram_keyed("vram.textures", idx as u64, look.bytes());
                 idx
@@ -336,7 +337,8 @@ impl Renderer {
 
     fn give_picture(&mut self, idx: usize, p: &Levels) {
         let view = self.upload_levels(&[p], wgpu::TextureFormat::Rgba8UnormSrgb, wgpu::TextureViewDimension::D2);
-        self.materials[idx].albedo_bind_group = Some(self.build_albedo_group_from_view(&view, &self.bark_sampler));
+        let group = self.build_albedo_group_from_view(&view, &self.bark_sampler);
+        self.materials[idx].albedo_bind_group = Some(super::AlbedoBindGroup { mean: picture_mean(&p.levels[0]), ..group });
         self.materials[idx].albedo_texture = None;
         humanity_core::frame_costs::set_vram_keyed("vram.textures", idx as u64, p.bytes());
     }

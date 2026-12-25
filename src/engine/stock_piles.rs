@@ -553,12 +553,12 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
         let wood = gpu!(state).renderer.add_material_typed([0.55, 0.42, 0.26, 1.0], 0.05, 0.8, 0.0);
         let back = gpu!(state).renderer.add_material_typed([0.08, 0.08, 0.09, 1.0], 0.0, 0.9, 0.0);
         // The water level glows a little so the gauge reads in a dim plant room.
-        let water = gpu!(state).renderer.add_material_full([0.20, 0.45, 0.85, 1.0], 0.1, 0.4, 0.0, 0.8);
+        let water = gpu!(state).renderer.add_material_full([0.20, 0.45, 0.85, 1.0], 0.1, 0.4, 0.0, 0.02);
         // theme-exempt: burlap and cask colours for the sacks and barrels.
         let burlap = gpu!(state).renderer.add_material_typed([0.72, 0.62, 0.44, 1.0], 0.0, 0.95, 0.0);
         let cask = gpu!(state).renderer.add_material_typed([0.40, 0.26, 0.15, 1.0], 0.1, 0.7, 0.0);
         // theme-exempt: the lit amber band of a vessel's level gauge.
-        let goods = gpu!(state).renderer.add_material_full([0.90, 0.62, 0.20, 1.0], 0.1, 0.4, 0.0, 0.8);
+        let goods = gpu!(state).renderer.add_material_full([0.90, 0.62, 0.20, 1.0], 0.1, 0.4, 0.0, 0.02);
         state.stock_pile_mats = Some([wood, back, water, burlap, cask, goods]);
     }
     let [mesh, barrel_mesh] = state.stock_pile_mesh.unwrap();

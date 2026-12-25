@@ -54,24 +54,31 @@
   const index = (p, r, c) => r * p.cols + c;
   const middle = (p, i) => ({ s: colS(p, i % p.cols) + p.around / 2, x: rowX(p, Math.floor(i / p.cols)) + p.along / 2 });
 
-  /** A plot's id on the ship ("r0-32-0": ring, row, column), and the plot an id names on this ring, or -1. */
-  const idOf = (p, i) => `r${p.ring}-${Math.floor(i / p.cols)}-${i % p.cols}`;
+  /** How far out from Main Street a column lies, its two sides taking turns: 0 the first past it, 1 the first before it, 2 the
+   *  second past it. A home's name and its number are counted so, as the ship counts them (crates/humanity-ship/src/home_cells.rs),
+   *  and stay the same on a ring of any size. */
+  const outOf = (p, col) => (col < Math.ceil(p.cols / 2) ? col * 2 : (p.cols - col) * 2 - 1);
+  /** The column that lies so far out. */
+  const colOf = (p, out) => (out % 2 === 0 ? out / 2 : p.cols - 1 - (out - 1) / 2);
+
+  /** A plot's id on the ship ("r0-32-0": ring, row, how far out), and the plot an id names on this ring, or -1. */
+  const idOf = (p, i) => `r${p.ring}-${Math.floor(i / p.cols)}-${outOf(p, i % p.cols)}`;
   function plotOfId(p, id) {
     const m = /^r(\d+)-(\d+)-(\d+)$/.exec(typeof id === 'string' ? id : '');
-    return m && +m[1] === p.ring && +m[2] < p.rows && +m[3] < p.cols ? index(p, +m[2], +m[3]) : -1;
+    return m && +m[1] === p.ring && +m[2] < p.rows && +m[3] < p.cols ? index(p, +m[2], colOf(p, +m[3])) : -1;
   }
 
   /** The street a plot faces and its number on it. A pair's fore row faces the street before it, its aft row the one after. */
   function address(p, i) {
-    const r = Math.floor(i / p.cols), c = i % p.cols;
-    return r % 2 === 0 ? { street: r / 2 + 1, number: 2 * c + 1 } : { street: (r + 1) / 2 + 1, number: 2 * c + 2 };
+    const r = Math.floor(i / p.cols), out = outOf(p, i % p.cols);
+    return r % 2 === 0 ? { street: r / 2 + 1, number: 2 * out + 1 } : { street: (r + 1) / 2 + 1, number: 2 * out + 2 };
   }
 
   /** The plot at an address, or -1 when the ring has none there (the first and last street have one side). */
   function plotAt(p, street, number) {
     if (!(Number.isInteger(street) && Number.isInteger(number)) || street < 1 || street > p.streets || number < 1 || number > p.numbers) return -1;
     const r = number % 2 === 1 ? (street - 1) * 2 : (street - 1) * 2 - 1;
-    return r < 0 || r >= p.rows ? -1 : index(p, r, (number - 1) >> 1);
+    return r < 0 || r >= p.rows ? -1 : index(p, r, colOf(p, (number - 1) >> 1));
   }
 
   /** The shorter way round from a to b, metres, minus where it is against the count. */

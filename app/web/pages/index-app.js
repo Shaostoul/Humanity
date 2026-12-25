@@ -410,7 +410,7 @@
       doc.querySelectorAll('.pg-ico[data-icon]').forEach(function (e) {
         if (win.hosIcon) e.insertAdjacentHTML('beforeend', win.hosIcon(e.dataset.icon, parseInt(e.dataset.size, 10) || 20));
       });
-      var reduce = win.matchMedia && win.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var reduce = doc.documentElement.hasAttribute('data-reduced-motion'); // shell.js: the person's choice, or the device's
       var page = createFrontDoor({
         document: doc, fetch: function (u, i) { return win.fetch(u, i); }, storage: storage,
         t: function (k, v) { return i18n ? i18n.t(k, v) : k; },

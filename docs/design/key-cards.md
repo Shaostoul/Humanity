@@ -74,10 +74,10 @@ What a server keeps (`key_card::keep_rule`, one row per person, `key_cards` tabl
 
 ## Serving
 
-- The member lists (`peer_list`, `peer_joined`, `full_user_list`, `/api/peers`,
-  `/api/members/{key}`) carry only each person's card TIME, `key_card_at`, never a key. A card is
-  6 KB, and the full user list goes to everyone on every change, so the lists got lighter, not
-  heavier.
+- The member lists (`peer_list`, `members`, `members_page`, `/api/peers`, `/api/members/{key}`) carry
+  only each person's card TIME (`key_card_at`, on a member's row `card`), never a key to seal with.
+  Since 2026-12-24 a row has no key at all but a short id (`flood-defense.md` section 19): a card is
+  asked for by a whole key the app has checked against that id.
 - `{"type":"key_card_request","keys":[...]}` on a signed-in socket, at most 16 keys, is answered to
   the asker alone with `{"type":"key_cards","cards":[...],"missing":[...]}`.
 - `GET /api/key-card/{key}` for pages and threads with no socket (the website's Recovery page, the

@@ -142,7 +142,7 @@ fn network<'a>(card: PaintedCard<'a>, theme: &Theme, state: &GuiState) -> Painte
         .trim_end_matches('/');
     let host_short = if host.len() > 22 { format!("{}...", humanity_core::text::prefix(&host, 22)) } else { host.to_string() };
     card = row(card, theme, t("diagnostics.server"), if host_short.is_empty() { t("diagnostics.no_server").to_string() } else { host_short });
-    card = row(card, theme, t("diagnostics.members"), state.chat.chat_users.len().to_string());
+    card = row(card, theme, t("diagnostics.members"), crate::engine::member_rows::counts(state).0.to_string());
     card = row(card, theme, t("diagnostics.msgs_in"), state.chat.ws_msgs_in.to_string());
     // Background connections (multi-connection stage 3+): one row per
     // parked/background server so the overlay shows the WHOLE mesh.

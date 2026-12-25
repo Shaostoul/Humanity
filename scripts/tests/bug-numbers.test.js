@@ -683,6 +683,22 @@ test('G4. a pull request may carry placeholders, never a duplicate; CI on main c
   assert.match(r.out, /BUG-579 heads 2 entries/);
 });
 
+// 2026-12-23: a branch's whole Verify, started by hand before it lands, failed on the very placeholder
+// the rules tell it to keep, and the ten steps after that one never ran. Red with the event not known.
+test('G6. a branch checked by hand may carry placeholders, main checked by hand may not', () => {
+  const w = world();
+  const a = w.clone('a');
+  a.append('docs/BUGS.md', entry('BUG-NEW: on a branch', 'x'));
+  a.commit('A branch', 'docs/BUGS.md');
+  const by_hand = (branch) => a.runEnv({ GITHUB_ACTIONS: 'true', GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF_NAME: branch }, '--check');
+  let r = by_hand('claude/some-lane');
+  assert.strictEqual(r.status, 0, r.out);
+  assert.match(r.out, /a branch checked by hand/);
+  assert.strictEqual(by_hand('main').status, 1, 'main holds no placeholder, whoever asks');
+  a.append('docs/BUGS.md', entry('BUG-579: again', 'x'));
+  assert.strictEqual(by_hand('claude/some-lane').status, 1, 'two entries with one number are wrong anywhere');
+});
+
 test('G5. today\'s docs/BUGS.md uses each number once and closes every explanation', () => {
   const B = require(SCRIPT);
   const text = fs.readFileSync(path.join(ROOT, 'docs', 'BUGS.md'), 'utf8');

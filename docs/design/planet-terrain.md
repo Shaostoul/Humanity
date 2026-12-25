@@ -205,7 +205,7 @@ undisplaced (the shader adds the wave height and `ocean_waves` is its CPU twin, 
 sampled), present only where `data/planets/earth_ocean_mask.bin` (`HOSOCM1`, connected ocean flooded
 from the mid-Pacific by `scripts/build-ocean-mask.js`) says water; and a coarse backstop a few metres
 under it. With the mask present the ground patches draw the true seabed. The design and its stages:
-[ocean.md](ocean.md) and [water-fft.md](water-fft.md).
+[ocean.md](ocean.md) and [sea-waves.md](sea-waves.md).
 
 ### 2.9 Map packs
 

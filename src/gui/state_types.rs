@@ -1193,6 +1193,8 @@ pub struct ServerConnection {
     /// The room the user had open on this server; restored on switch-back.
     pub active_channel: String,
     pub users: Vec<ChatUser>,
+    /// What else this app knows of its members (engine/member_rows.rs).
+    pub members: crate::engine::member_rows::Members,
     pub dms: Vec<ChatDm>,
     pub pins: std::collections::HashMap<String, Vec<ChatPin>>,
     pub friends: Vec<ChatUser>,
@@ -1244,6 +1246,12 @@ pub struct RelayAdminStats {
     /// Newest DB backup age in seconds + total backup count, when present.
     pub backup_age_secs: Option<u64>,
     pub backup_count: Option<u64>,
+    /// The slowest connection: how many messages it is behind, of how many the server keeps for it, and how many
+    /// times in the last hour one was so far behind that it missed some (relay: queue_watch.rs).
+    pub queue: Option<[u64; 3]>,
+    /// What the server could not read of its stored world when it started (relay: handlers/stored_world.rs): which
+    /// case, and how many things were left out.
+    pub world_unread: Option<(String, u64)>,
 }
 
 /// Studio source type variants.

@@ -22,18 +22,20 @@
     // Each glTF material, the tint it takes and how matte it reads. Slots are the cosmetic slots
     // (data/cosmetics/cosmetics.csv): an equipped item's colour, or the wearer's default
     // (characters.ron) when nothing is equipped. The clothes are regions of the body itself, tinted
-    // (plan 2.4's first half); garments as meshes are the next step.
+    // (plan 2.4's first half); garments as meshes are the next step. A finish is a row of
+    // data/materials/surface_finishes.ron: how it takes light past its colour. An eye's draws the whole eye in the
+    // person's colour, so its three parts look alike; with finishes off the parts are the colours here.
     regions: [
-        (material: "skin", tint: Skin, roughness: 0.55),
+        (material: "skin", tint: Skin, roughness: 0.55, finish: "skin"),
         (material: "hair", tint: Slot("head"), roughness: 0.8),
         (material: "brows", tint: Hair, roughness: 0.85),
-        (material: "shirt", tint: Slot("chest"), roughness: 0.82),
-        (material: "trousers", tint: Slot("legs"), roughness: 0.85),
-        (material: "shoes", tint: Slot("feet"), roughness: 0.6),
-        (material: "hands", tint: Slot("hands"), roughness: 0.55),
-        (material: "sclera", tint: Fixed(0.86, 0.84, 0.80), roughness: 0.25),
-        (material: "iris", tint: Eyes, roughness: 0.25),
-        (material: "pupil", tint: Fixed(0.02, 0.02, 0.02), roughness: 0.2),
+        (material: "shirt", tint: Slot("chest"), roughness: 0.82, finish: "cotton"),
+        (material: "trousers", tint: Slot("legs"), roughness: 0.85, finish: "cotton"),
+        (material: "shoes", tint: Slot("feet"), roughness: 0.6, finish: "leather"),
+        (material: "hands", tint: Slot("hands"), roughness: 0.55, finish: "cotton"),
+        (material: "sclera", tint: Fixed(0.86, 0.84, 0.80), roughness: 0.25, finish: "eye"),
+        (material: "iris", tint: Eyes, roughness: 0.25, finish: "eye"),
+        (material: "pupil", tint: Fixed(0.02, 0.02, 0.02), roughness: 0.2, finish: "eye"),
     ],
     // The look's height (Settings' character page, 0.8 to 1.2) drives MakeHuman's height targets, so
     // a taller person is longer in the leg and body rather than scaled up head and all.

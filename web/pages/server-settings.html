@@ -150,10 +150,36 @@
     <!-- Flood defense (2026-11-27, docs/design/flood-defense.md), on the registry's flood.* actions. -->
     <section class="hos-card" id="flood-panel">
       <h2 data-i18n="flood.title">Flood defense</h2>
-      <p class="srv-small" data-i18n="flood.intro">How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.</p>
+      <p class="srv-small" data-i18n="flood.intro">How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load, or when many new accounts come from one address. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.</p>
       <div id="flood-view"><p class="srv-small" data-i18n="flood.loading">Loading...</p></div>
       <p class="srv-status" id="flood-status" role="status"></p>
       <div class="srv-row"><button type="button" class="hos-button secondary" id="flood-refresh" data-i18n="flood.refresh" data-i18n-tip="flood.refresh_hint" data-tip-desc="Ask the server again what it sees now.">Check now</button></div>
+    </section>
+
+    <!-- The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15), on the registry's line.* actions. -->
+    <section class="hos-card" id="line-panel">
+      <h2 data-i18n="line_admin.title">The line for the shared world</h2>
+      <p class="srv-small" data-i18n="line_admin.intro">How many people may be in the shared world at once. Everyone else waits in line and plays in their own world meanwhile. Chat and the website never have a line.</p>
+      <div id="line-view"><p class="srv-small" data-i18n="line_admin.loading">Asking the server about the line...</p></div>
+      <p class="srv-status" id="line-status" role="status"></p>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="line-refresh" data-i18n="line_admin.refresh" data-i18n-tip="line_admin.refresh_hint" data-tip-desc="Ask the server how many are in the world and in line now.">Look again</button></div>
+    </section>
+
+    <!-- Traffic this month (2026-12-23, docs/design/flood-defense.md section 17), on the registry's traffic.* actions. -->
+    <section class="hos-card" id="traffic-panel">
+      <h2 data-i18n="traffic_admin.title">Traffic this month</h2>
+      <p class="srv-small" data-i18n="traffic_admin.intro">Some hosts switch a server off for the rest of the month once it has sent more than the plan allows. Type in what yours allows and this server makes it last: when it would run out too early, the shared world takes fewer people at once, and the chat and the website go on.</p>
+      <div id="traffic-view"><p class="srv-small" data-i18n="traffic_admin.loading">Asking the server what it has sent...</p></div>
+      <p class="srv-status" id="traffic-status" role="status"></p>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="traffic-refresh" data-i18n="line_admin.refresh" data-i18n-tip="traffic_admin.refresh_hint" data-tip-desc="Ask the server what it has used by now.">Look again</button></div>
+    </section>
+
+    <!-- Homes of people who stay away (2026-12-24, ship-homes-and-logistics.md question 19), on the registry's homes.* actions. -->
+    <section class="hos-card" id="homes-panel">
+      <h2 data-i18n="homes_admin.title">Homes of people who stay away</h2>
+      <p class="srv-small" data-i18n="homes_admin.intro">Nobody loses a home on this server's ship while any is free. Once every home is taken and somebody asks for one, the home of the person away longest goes to them, if that person has been away for longer than this. What they had built is kept for them, and they get a home again when they come back and one can be had.</p>
+      <div id="homes-view"><p class="srv-small" data-i18n="homes_admin.loading">Asking the server how long it keeps a home...</p></div>
+      <p class="srv-status" id="homes-status" role="status"></p>
     </section>
 
     <!-- Backups (2026-10-22): POST /api/admin/backups; web/pages/backups-admin.js fills this in. -->
@@ -342,8 +368,9 @@
 <!-- The action registry (2026-10-22): BLAKE3 for the signed purpose, the shared rules, the panels. -->
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026122230"></script>
-<script src="/pages/server-settings-console.js?v=2026122220"></script>
+<script src="/shared/world-line.js?v=3"></script>
+<script src="/pages/server-settings-console.js?v=2026122401"></script>
 <script src="/pages/backups-admin.js?v=2026122230"></script>
-<script src="/pages/server-settings-app.js?v=2026122290"></script>
+<script src="/pages/server-settings-app.js?v=2026122401"></script>
 </body>
 </html>

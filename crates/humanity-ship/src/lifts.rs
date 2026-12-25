@@ -9,8 +9,8 @@
 use glam::Vec3;
 
 use crate::home_structure::{HomeStructure, STOREY_EPS};
-use crate::ship_structure::ShipStructure;
 use crate::structure::{self, StructureKind, StructureType};
+use crate::zone_finder::Zones;
 
 /// An elevator's key in `ElevatorCars`: its zone's id (`ShipZone::id`) and its own id
 /// (`PlacedStructure::id`, unique in its body and never empty: `settle_structures` gives every
@@ -81,9 +81,9 @@ fn lift_stops(body: &HomeStructure, base_y: f32, shaft: f32) -> Vec<f32> {
 /// 2026-12-18: it stands in the home pod on the underside's floor, docs/design/home-grid.md section
 /// 3, a zone of its own, and rises 18 m into the house on the plot over it, another). A home put
 /// away holds no stop.
-fn stops_through(ship: &ShipStructure, zi: usize, base: Vec3, shaft: f32, stops: &mut Vec<f32>) {
-    for (zj, other) in ship.zones.iter().enumerate() {
-        if zj == zi || ship.is_away_home(zj) {
+fn stops_through(ship: Zones, zi: usize, base: Vec3, shaft: f32, stops: &mut Vec<f32>) {
+    for (zj, other) in ship.over(base.x, base.z) {
+        if zj == zi {
             continue;
         }
         let (ox, oy, oz) = other.origin;
@@ -143,8 +143,8 @@ impl WayUp {
 }
 
 /// Every way up of the ship: its lifts and its flights of stairs (not those of a home put away).
-pub fn ways_up(ship: &ShipStructure) -> impl Iterator<Item = WayUp> + '_ {
-    ship.zones.iter().enumerate().filter(|(zi, _)| !ship.is_away_home(*zi)).flat_map(|(zi, zone)| {
+pub fn ways_up<'a>(ship: impl Into<Zones<'a>>) -> impl Iterator<Item = WayUp> + 'a {
+    ship.into().fitted().flat_map(|(zi, zone)| {
         let o = zone.origin_vec();
         zone.body.structures.iter().filter_map(move |ps| {
             let ty = structure::structure_type(&ps.type_id)?;
@@ -156,8 +156,9 @@ pub fn ways_up(ship: &ShipStructure) -> impl Iterator<Item = WayUp> + '_ {
 
 /// The openings in zone `zi`'s own floor, body-local (min x, min z, max x, max z): where the ways up
 /// of the OTHER zones come through it. Empty for nearly every zone.
-pub fn floor_openings(ship: &ShipStructure, zi: usize) -> Vec<(f32, f32, f32, f32)> {
-    let Some(z) = ship.zones.get(zi) else { return Vec::new() };
+pub fn floor_openings<'a>(ship: impl Into<Zones<'a>>, zi: usize) -> Vec<(f32, f32, f32, f32)> {
+    let ship: Zones = ship.into();
+    let Some(z) = ship.ship.zones.get(zi) else { return Vec::new() };
     let (ox, oy, oz) = z.origin;
     ways_up(ship)
         .filter(|w| w.zone != zi && w.opens(oy))
@@ -170,12 +171,10 @@ pub fn floor_openings(ship: &ShipStructure, zi: usize) -> Vec<(f32, f32, f32, f3
 /// Every elevator of the ship, with its stops (not a home put away: nobody is there). A shaft's
 /// stops are its own body's storeys (`lift_stops`) and those of the zones it rises through
 /// (`stops_through`).
-pub fn lifts(ship: &ShipStructure) -> Vec<Lift> {
+pub fn lifts<'a>(ship: impl Into<Zones<'a>>) -> Vec<Lift> {
+    let ship: Zones = ship.into();
     let mut out = Vec::new();
-    for (zi, zone) in ship.zones.iter().enumerate() {
-        if ship.is_away_home(zi) {
-            continue;
-        }
+    for (zi, zone) in ship.fitted() {
         let o = zone.origin_vec();
         for ps in &zone.body.structures {
             let Some(ty) = structure::structure_type(&ps.type_id) else { continue };
@@ -194,7 +193,7 @@ pub fn lifts(ship: &ShipStructure) -> Vec<Lift> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ship_structure::ShipZone;
+    use crate::ship_structure::{ShipStructure, ShipZone};
 
     /// A zone of the ship, `ron` its body.
     fn zone(id: &str, origin: (f32, f32, f32), body: &str) -> ShipZone {

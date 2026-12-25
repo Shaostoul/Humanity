@@ -8,6 +8,7 @@
 //! The ring is flat here: `s` metres round the floor from Main Street, `x` metres along the ship
 //! from the glass front. Both in f64: a ring is 14 km round (CLAUDE.md, the planet-scale rule).
 
+use humanity_ship::home_cells::PlotKey;
 use serde::Deserialize;
 
 /// A person's walking pace, metres a second (data/ship/space_program.toml, `walk_m_per_s`).
@@ -223,15 +224,12 @@ impl Plan {
         self.said.squares.iter().map(|(row, col)| self.index(*row, *col))
     }
 
-    /// The street a plot faces and its number on it. A pair's fore row faces the street before it,
-    /// its aft row the one after.
+    /// The street a plot faces and its number on it, as the ship counts them (humanity_ship::home_cells): a pair's
+    /// fore row faces the street before it, its aft row the one after, and the numbers go up outward from Main Street.
     pub fn address(&self, i: usize) -> Address {
         let (r, c) = self.row_col(i);
-        if r % 2 == 0 {
-            Address { street: r / 2 + 1, number: 2 * c + 1 }
-        } else {
-            Address { street: r.div_ceil(2) + 1, number: 2 * c + 2 }
-        }
+        let key = PlotKey::at(self.said.ring.into(), r as u64, c as u64, self.said.cols as u64);
+        Address { street: key.street() as usize, number: key.house() as usize }
     }
 
     /// The plot at an address; None where the ring has none (the first and last street have one side).
@@ -239,8 +237,9 @@ impl Plan {
         if !(1..=self.streets).contains(&a.street) || !(1..=self.numbers).contains(&a.number) {
             return None;
         }
-        let r = if a.number % 2 == 1 { (a.street - 1) * 2 } else { ((a.street - 1) * 2).checked_sub(1)? };
-        (r < self.said.rows).then(|| self.index(r, (a.number - 1) / 2))
+        let key = PlotKey::at_address(self.said.ring.into(), a.street as u64, a.number as u64)?;
+        let (row, col) = (key.row as usize, key.column(self.said.cols as u64)? as usize);
+        (row < self.said.rows).then(|| self.index(row, col))
     }
 
     /// The shorter way round for `d` metres round, minus where it is against the count.

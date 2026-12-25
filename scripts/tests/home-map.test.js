@@ -69,6 +69,10 @@ if (process.argv.includes("--write")) {
     assert.deepStrictEqual(M.address(plan, 0), { street: 1, number: 1 }, "the first plot faces the first street");
     assert.deepStrictEqual(M.address(plan, 24), { street: 2, number: 2 }, "the plot behind it faces the second");
     assert.deepStrictEqual(M.address(plan, 48), { street: 2, number: 1 }, "across the second street from it");
+    assert.deepStrictEqual(M.address(plan, 23), { street: 1, number: 3 }, "across Main Street from the first: the numbers go up outward, the two sides taking turns");
+    assert.deepStrictEqual(M.address(plan, 1), { street: 1, number: 5 }, "the second past Main Street");
+    assert.strictEqual(M.idOf(plan, 23), "r0-0-1", "and it is named by how far out it is, as the ship names it");
+    assert.strictEqual(M.plotOfId(plan, "r0-0-1"), 23);
     for (const [street, number] of kept.none) assert.strictEqual(M.plotAt(plan, street, number), -1, street + "/" + number);
     for (const bad of [NaN, 1.5, "2", undefined]) assert.strictEqual(M.plotAt(plan, bad, 1), -1, String(bad));
   });
@@ -103,8 +107,8 @@ if (process.argv.includes("--write")) {
     const p = M.makePlan({ ...kept.ring, rows: 2, cols: 4, squares: [[0, 0]], kinds: "htxcpslz" });
     assert.deepStrictEqual(Array.from(M.states(p, 1)), [M.FREE, M.MINE, M.SHUT, M.SHARED, M.SHARED, M.SHARED, M.SHARED, M.SHARED], "a letter not known is no home");
     assert.strictEqual(M.states(p, -1)[1], M.TAKEN);
-    assert.strictEqual(M.idOf(p, 5), "r0-1-1");
-    assert.strictEqual(M.plotOfId(p, "r0-1-1"), 5);
+    assert.strictEqual(M.idOf(p, 5), "r0-1-2");
+    assert.strictEqual(M.plotOfId(p, "r0-1-2"), 5);
     for (const bad of ["r1-1-1", "r0-2-0", "r0-0-4", "r0-0", "", null, undefined, 5]) assert.strictEqual(M.plotOfId(p, bad), -1, String(bad));
   });
 

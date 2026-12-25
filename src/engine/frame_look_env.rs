@@ -16,7 +16,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // every home machine, silencing interactions naturally.
     state
         .data_store
-        .insert("camera_position", state.home_frame().to_home(state.camera.position));
+        .insert("camera_position", state.eye_home());
     // v0.697 fix: this used to recompute forward as (-sin, -cos),
     // X-MIRRORING the camera's real (sin, -cos) convention -- correct
     // facing north/south, inverted east/west (the operator's "east/
@@ -29,8 +29,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // ── Sight blockers (v0.975, nameplate-through-wall polish; in three
     // dimensions since the review of ship homes increment 7, ship/sight.rs):
     // the static sight spans (windows open) + live CLOSED opaque doors, each
-    // standing between its own heights, + the SOLID floor slabs, translated
-    // into the frame the HUD projects labels in (label.pos + station_off).
+    // standing between its own heights, + the SOLID floor slabs, all in ship metres.
     // The HUD hides a machine card or crew nameplate whose camera->anchor
     // line meets one, so cards no longer bleed through the house's walls or
     // its floors, and the walk-up target below must be in sight by the same
@@ -43,15 +42,18 @@ pub(crate) fn run(state: &mut EngineState) {
         && (!state.gui_state.build.machine_labels.is_empty()
             || !state.gui_state.world.crew_labels.is_empty())
     {
-        // Engine-side station_off: updated earlier THIS frame (the
-        // gui_state copy syncs later, with the crew labels).
-        let off = state.station_off;
+        let home = state.home_frame();
+        let crew: Vec<Vec3> = state.gui_state.world.crew_labels.iter().map(|l| home.to_home(l.pos)).collect();
+        let eye = state.eye_home();
         let blockers = &mut state.gui_state.world.sight_blockers;
-        blockers.walls.extend(state.sight_colliders.iter().map(|s| s.moved(off)));
-        if let Some(ship) = state.gui_state.build.ship_structure.as_ref() {
-            blockers.slabs.extend(humanity_ship::sight::ship_solid_slabs(ship).map(|b| b.moved(off)));
+        // Between the eye and the labels there are: a wall anywhere else hides nothing.
+        let machines = state.gui_state.build.machine_labels.iter().map(|l| l.pos);
+        let labels = machines.chain(crew.iter().copied()).chain([eye]);
+        blockers.walls.extend(humanity_ship::sight::walls_between(&state.sight_colliders, labels).cloned());
+        if let Some(ship) = state.gui_state.build.ship_zones() {
+            blockers.slabs.extend(humanity_ship::sight::ship_solid_slabs(ship));
             // The placed boxes and stairs, by their solids (2026-10-22).
-            blockers.pieces.extend(humanity_ship::sight::ship_solid_pieces(ship).map(|p| p.moved(off)));
+            blockers.pieces.extend(humanity_ship::sight::ship_solid_pieces(ship));
         }
         for (i, (p, open)) in state.door_panels.iter().enumerate() {
             // Same blocking rule as the collision doors, except
@@ -62,7 +64,7 @@ pub(crate) fn run(state: &mut EngineState) {
             }
             // From its sill to its head, as the walk's door: a door shut
             // upstairs hides nothing on the ground floor.
-            blockers.walls.push(humanity_ship::wall_collision::door_panel_segment(p.center + off, p.rotation, p.size));
+            blockers.walls.push(humanity_ship::wall_collision::door_panel_segment(p.center, p.rotation, p.size));
         }
     }
 
@@ -72,20 +74,20 @@ pub(crate) fn run(state: &mut EngineState) {
     // relay's reach, on the player's storey (the home's own storeys, read at
     // the machine's foot and the player's feet) and in sight (no wall across
     // the line at its height, no solid floor between): E used to reach up
-    // through the dining room's ceiling and sleep in the bed upstairs. Labels
-    // and the ship are home-local; the camera is in the frame the home is
-    // drawn at, station_off from it (as the HUD projects).
+    // through the dining room's ceiling and sleep in the bed upstairs. All of
+    // it in ship metres.
     {
-        let off = state.station_off;
-        let feet = state.camera.position.y - state.controller.eye_height();
-        let ship = state.gui_state.build.ship_structure.as_ref();
+        let home = state.home_frame();
+        let eye = state.eye_home();
+        let feet = eye.y - state.controller.eye_height();
+        let ship = state.gui_state.build.ship_zones();
         state.gui_state.homes.targeted_machine = humanity_ship::sight::walk_up_target(
-            state.camera.position,
+            eye,
             feet,
-            state.camera.forward(),
-            state.gui_state.build.machine_labels.iter().map(|l| (l.pos + off, l.foot_y + off.y)),
+            home.turn_at(eye.z).inverse() * state.camera.forward(),
+            state.gui_state.build.machine_labels.iter().map(|l| (l.pos, l.foot_y)),
             &state.gui_state.world.sight_blockers,
-            |p, foot| ship.and_then(|s| humanity_ship::sight::storey_floor(s, p - off, foot)).map(|f| f + off.y),
+            |p, foot| ship.and_then(|s| humanity_ship::sight::storey_floor(s, p, foot)),
         );
     }
 
@@ -136,7 +138,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // Creature within reach inside the look cone. Ready shows
     // "[E] collect Egg (Chicken)"; regrowing shows the countdown.
     {
-        let eye = state.home_frame().to_home(state.camera.position);
+        let eye = state.eye_home();
         // Nothing is offered through a wall or a shut door, and so nothing is hit through one: the
         // swing and the abilities go for the creature found here (BUG-667).
         let here = crate::engine::built_uses::reach_blockers(state, state.aboard_station);

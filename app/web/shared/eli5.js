@@ -2,7 +2,7 @@
  * ELI5 + Expert dual-depth explanation system
  *
  * Both simple and expert text show by default.
- * Users can hide either via Settings → Appearance.
+ * Users can hide either via Settings > Basics > Page Hints.
  * localStorage keys: hos_show_simple ('1'/'0'), hos_show_expert ('1'/'0')
  *
  * Usage in any page:

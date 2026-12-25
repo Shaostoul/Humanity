@@ -243,6 +243,8 @@ pub(crate) fn run(state: &mut EngineState) {
         crate::engine::effects_row::frame(state, dt);
         // Every effect file being played, and what in the game starts one (engine/effects.rs).
         crate::engine::effects::frame(state, dt, ground);
+        // A storm's lightning, which asks the same flash guard (engine/lightning.rs).
+        crate::engine::lightning::frame(state, dt);
         let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
         state.particle_system.amount = crate::renderer::particles::Amount(level.amount);
         state.particle_system.tick(dt);
