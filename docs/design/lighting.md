@@ -236,7 +236,12 @@ goes through `tone_curve_inverse` instead and is not multiplied. What is kept fr
 **What the Sun lights keeps its face.** The Moon's ground is in full sun, so at an exposure that shows our
 ground by moonlight it would be a white hole, and so would the garden seen from a dim room. The sunlight on
 what is drawn is held to where a white surface is shown at `sunlit` (`sun_shown`, `80-fragment-shared.wgsl`),
-as an eye's few cells that look at something bright adapt by themselves. By day nothing is held back.
+as an eye's few cells that look at something bright adapt by themselves. Out of doors by day nothing is held back.
+At night that is 4 (7.24 is full white); for an eye used to a lit room, 30 nits or more, it is 2, or a pale street outside the
+window would be all but white (`Look::sunlit_at`, 2026-12-25). In a ring of the world ship the light in the shade,
+from the panes, the far side and the ground, comes from the same strip, so it is held back by as much (`RingShade::rows`):
+what is outside a window keeps the light and dark it has to somebody standing there. Test:
+`from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
 
 The present pass then mixes in **the glow** (`bloom.rs`, `bloom.wgsl`): 4 parts in 100 of every pixel's light
 lands round it, as in a lens and an eye (`data/lighting/bloom.ron`), with no threshold, so an evenly lit wall
