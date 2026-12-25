@@ -259,19 +259,6 @@ impl Mesh {
         }
     }
 
-    /// This mesh for an object whose scale turns it over (one axis negative): the same vertices, each
-    /// triangle's corners the other way round, so that its front is still its front. `indices` are the
-    /// ones it was made from.
-    pub fn turned_over(&self, device: &wgpu::Device, indices: &[u32]) -> Self {
-        let turned: Vec<u32> = indices.chunks_exact(3).flat_map(|t| [t[0], t[2], t[1]]).collect();
-        let index_buffer = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("Mesh Index Buffer, turned over"),
-            contents: bytemuck::cast_slice(&turned),
-            usage: wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_SRC,
-        });
-        Self { vertex_buffer: self.vertex_buffer.clone(), prev_vertex_buffer: None, index_buffer, index_count: turned.len() as u32, first_index: 0, base_vertex: 0, bounds: self.bounds, panes: self.panes.clone(), shape: self.shape.clone(), told: self.told }
-    }
-
     /// Unit cube centered at origin (side length 1).
     pub fn cube(device: &wgpu::Device) -> Self {
         let (v, idx) = Self::cube_data();
