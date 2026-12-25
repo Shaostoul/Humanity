@@ -1604,6 +1604,17 @@ Checked against the code 2026-12-22.
      one; 2 MB of meshes for all 24 stones, one draw for each stone and level (about 90). A home's own mesh
      loses the 2 MB its walls' boxes took. The showcase switch `stones` "0" leaves them out, to
      compare, and the log says how many were drawn.
+   - **Cheaper far off (planned 2026-12-25, not built; first the measurement).** The orchestrator: "the shape only near the
+     viewer, the picture of it beyond, with no visible switch." A made-up stone pattern would give the switch away, since no
+     stone in it would stand where the real one does. So the picture is taken of the wall itself: as a wall is laid, the
+     processor also draws its stones flat, once, one dot a centimetre, each dot the stone's colour and how far it stands out
+     of the wall. The wall's core wears it, slope and dark joints from the heights, and from 12 to 14 m off the stones
+     dissolve into the same stones on the picture, a screen's dot or two to each of its own. Only the row on edge along
+     the top stays stones to 40 m, because it is the wall's outline against the garden. A picture is 2 MB for a wall of 55
+     m with both its faces, compressed as the models' pictures are, and eight walls keep one. It takes away the blocks from
+     14 to 40 m and their dark, by a sum over the stones about a fifth of what is drawn beside a wall and a third from 6 m
+     off. What is left is the shape close by, so if the walls prove dear next to one, the reach of the dents (4 m) is the
+     number to turn down, and this is not the cure.
 7. Families (13.4).
 
 ### 13.7 What grows on the ground (2026-12-24)
