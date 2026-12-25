@@ -115,6 +115,13 @@ fn paint(painter: &Painter, theme: &Theme, rect: Rect, picture: Option<(TextureI
     painter.rect_stroke(rect, corners, Stroke::new(1.0_f32, theme.border()), egui::StrokeKind::Inside);
 }
 
+/// A small square standing in for an icon: `name`'s first letter on a panel of its own hue.
+pub fn paint_letter(painter: &Painter, theme: &Theme, rect: Rect, name: &str) {
+    let base = theme.bg_tertiary().lerp_to_gamma(super::swatch_color(name), 0.6);
+    painter.rect_filled(rect, CornerRadius::same(theme.border_radius.round().clamp(0.0, 255.0) as u8), base);
+    painter.text(rect.center(), Align2::CENTER_CENTER, monogram(name), FontId::proportional(rect.height() * 0.62), theme.text_strong());
+}
+
 /// A slim progress line `width` wide: `fraction` (0 to 1) of it in the accent colour.
 pub fn thin_bar(ui: &mut Ui, theme: &Theme, fraction: f32, width: f32) {
     let height = (theme.spacing_xs).max(3.0);

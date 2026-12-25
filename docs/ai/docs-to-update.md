@@ -27,6 +27,21 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, the Apps page is a list with details and this computer beside it (docs/design/apps-page.md 2.1)
+
+What a person sees: the Apps page opens as one list, A to Z, under four headings that never leave it and fold away: HumanityOS,
+On this computer, Not installed yet, and Websites, help and services. The picked one's details are in the middle. At the right,
+this computer: processor, memory, graphics card, drives, screens, system and what is plugged in, read only and never sent; for a
+program whose maker says what it needs, whether each part is enough. Every app Windows' Start menu lists is there with its own
+icon and starts from there, not only games and the catalog's programs. The arrow keys move and Enter starts. A narrow window and
+a phone show one column at a time, with Back. The covers in six coloured parts are the page's other look, Grid. The website has the
+same list; it cannot see what is installed, so it says so, and shows what the browser tells of the device. Eleven programs and shops people
+use daily joined the catalog by name (Steam, Discord, Firefox and others).
+
+- Done in the same change: apps-page.md, FEATURES.md, PAGES.md, the page's help topic, and the Chinese for the page, its help and
+  the catalog's new entries.
+- Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
+
 ### 2026-12-24, one place to make things: the Workshop (docs/design/top-menu-and-game-pages.md section 11)
 
 Play has a page called Workshop, in the app and as an example on the website (`/workshop`). Making things moved there

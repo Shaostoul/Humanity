@@ -39,6 +39,14 @@ pub struct Detect {
     /// `display_name` is used.
     #[serde(default)]
     pub shortcut: Option<String>,
+    /// The whole path its maker's own installer puts it at, `%Name%` standing for Windows' variable
+    /// of that name, for a program that leaves no record with Windows (2026-12-24, Claude Code).
+    #[serde(default)]
+    pub file: Option<String>,
+    /// The folder it starts in, written as `file` is, for a program that works on the folder it is
+    /// started in (2026-12-24, Claude Code); left out, its own folder.
+    #[serde(default)]
+    pub start_in: Option<String>,
 }
 
 /// `"a"` or `["a", "b"]`, read as a list.
@@ -54,6 +62,19 @@ fn one_or_many<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D:
         Some(OneOrMany::One(s)) => vec![s],
         Some(OneOrMany::Many(v)) => v,
     })
+}
+
+/// What a program needs of a computer, as its own maker says it (2026-12-24, the hardware-notice
+/// rule): only the numbers its maker publishes, each left out where it gives none, never a guess.
+#[derive(Debug, Clone, Default, PartialEq, Deserialize)]
+#[serde(default)]
+pub struct Needs {
+    pub memory_mb: Option<u64>,
+    pub video_memory_mb: Option<u64>,
+    pub cores: Option<u32>,
+    pub disk_mb: Option<u64>,
+    /// Where its maker says so, shown under the numbers.
+    pub from: Option<String>,
 }
 
 /// An external entry loaded from `data/external/catalog.json`.
@@ -101,6 +122,9 @@ pub struct CatalogEntry {
     /// is found by it (store.rs) and started through its own app id. One string or a list.
     #[serde(default, deserialize_with = "one_or_many")]
     pub store_family: Vec<String>,
+    /// What it needs, as its maker says (memory, cores, room on the disk).
+    #[serde(default)]
+    pub needs: Option<Needs>,
     /// Category name, populated during loading from the parent category.
     #[serde(skip)]
     pub category: String,

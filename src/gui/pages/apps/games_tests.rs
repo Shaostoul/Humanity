@@ -6,30 +6,30 @@
 //
 // 2026-10-19: the page became a library (a Grid or a List, a game's details beside it), then the
 // Apps page's red part, with what the person adds in its own yellow part, "Added by you" (Launch,
-// not Play: it may be any program). The tests kept their purpose and moved with it: the buttons
-// on each row are checked in the List view, where Play and the store's own button are on the
-// game's line; Show in folder, Rename and Remove, in a game's details, are checked there. The
+// not Play: it may be any program). The tests kept their purpose and moved with it. 2026-12-24: the
+// List became one list with details beside it, so Play is checked on the covers and in the
+// details, and the store's own button, Show in folder, Rename and Remove in the details. The
 // details, the grid, the sort and the search are tested in game_detail_tests.rs.
 
 use super::games::{self as g, Where};
-use super::tests::{click, click_at, click_in_row, count, ctx_and_theme, exact, frame, in_row, open_details, page_with, read_in, settled, texts, a_program};
+use super::tests::{click, click_at, count, ctx_and_theme, exact, frame, in_row, on_tile, open_details, page_with, press_on, read_in, settled, texts, a_program};
 use super::*;
 use crate::games::launch::recorder;
 use crate::games::{fixtures, AddedApp, Sources};
 
-/// The same, shown as a List (a row per game: Play and the store's own button on its line).
+/// The same, shown as the List (a game's buttons are in its details, beside it).
 fn list_page_with(fx: &fixtures::AllFixture, added: Vec<AddedApp>) -> GuiState {
     let mut state = page_with(fx, added);
-    state.prefs.settings.apps_view.layout = Layout::List;
+    state.prefs.settings.apps_view.shown_as = Layout::List;
     state
 }
 
 /// THE PAGE LISTS THE THREE STORES' GAMES, AND AN ADDED ONE UNDER ADDED BY YOU, WITH THEIR BUTTONS
-/// (in the List view): a pill per store with its count; Play on each game that can start now and on
-/// no other, a game that cannot saying so in Play's place, and Launch on the one added; "Open in
-/// Steam" on every Steam game and "Open in the Epic Games Store" on every Epic one, and nothing of
-/// the kind on a GOG game (GOG documents no link that opens GOG GALAXY); and the line about the
-/// stores with its Why.
+/// (as covers): a pill per store with its count; Play on each game that can start now and on no
+/// other, a game that cannot saying so in Play's place, and Launch on the one added; in its details,
+/// "Open in Steam" for every Steam game and "Open in the Epic Games Store" for every Epic one, and
+/// nothing of the kind for a GOG game (GOG documents no link that opens GOG GALAXY); and the line
+/// about the stores with its Why.
 ///
 /// Seen red 2026-10-18 with the store's button left out of `draw_row`: "Open in Steam on every
 /// Steam game" (left: 0, right: 4). Seen red again 2026-10-19 (the List view's row) with the store
@@ -39,7 +39,7 @@ fn the_three_stores_and_an_added_game_with_their_buttons() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixtures::all("gp_rows");
     let (_dir, exe) = a_program("gp_rows_added");
-    let mut state = list_page_with(&fx, vec![AddedApp { name: "Dwarf Fortress Classic".into(), exe }]);
+    let mut state = page_with(&fx, vec![AddedApp { name: "Dwarf Fortress Classic".into(), exe }]);
     // The lines and their Whys are in "How this page works" (2026-10-20): open, as the person can.
     state.prefs.settings.apps_how_open = true;
     read_in(&ctx, &theme, &mut state);
@@ -56,20 +56,33 @@ fn the_three_stores_and_an_added_game_with_their_buttons() {
     }
     assert!(!exact(&out, "Steamworks Common Redistributables"), "Steam's redistributables are not a game");
     for name in ["Orbital Farmstead", "Old Lighthouse", "Lantern Valley", "Old Forge"] {
-        assert!(in_row(&out, name, t("apps_shelf.play")).is_some(), "{name} has Play");
+        assert!(on_tile(&out, name, t("apps_shelf.play")).is_some(), "{name} has Play");
     }
     for name in ["Deep Rover", "Sunken Archive", "Night Courier", "Gone Valley"] {
-        assert!(in_row(&out, name, t("apps_shelf.play")).is_none(), "{name} has no Play");
+        assert!(on_tile(&out, name, t("apps_shelf.play")).is_none(), "{name} has no Play");
     }
     assert_eq!(count(&out, t("apps_shelf.play")), 4, "Play on the four that can start, no more");
-    assert!(in_row(&out, "Dwarf Fortress Classic", t("apps_shelf.launch")).is_some() && in_row(&out, "Dwarf Fortress Classic", t("apps_shelf.play")).is_none(), "Launch on what was added");
-    assert!(in_row(&out, "Deep Rover", "Installing").is_some() && in_row(&out, "Night Courier", "Installing").is_some(), "a game being installed says so in Play's place");
-    assert!(in_row(&out, "Sunken Archive", "Folder missing").is_some(), "a folder gone says so in Play's place");
-    assert_eq!(count(&out, t("apps_shelf.open_in_steam")), 4, "Open in Steam on every Steam game");
-    assert_eq!(count(&out, t("apps_shelf.open_epic_store")), 2, "Open in the Epic Games Store on every Epic game");
-    assert!(in_row(&out, "Old Forge", t("apps_shelf.open_in_steam")).is_none() && in_row(&out, "Old Forge", t("apps_shelf.open_epic_store")).is_none(), "no store button on a GOG game");
-    assert!(!texts(&out).iter().any(|(t, _)| t.contains("GALAXY")), "nothing offers to open GOG GALAXY");
-    assert_eq!((count(&out, t("files.edit.rename")), count(&out, t("files.edit.remove"))), (0, 0), "Rename and Remove are in an added game's details, not on its row");
+    assert!(on_tile(&out, "Dwarf Fortress Classic", t("apps_shelf.launch")).is_some() && on_tile(&out, "Dwarf Fortress Classic", t("apps_shelf.play")).is_none(), "Launch on what was added");
+    for (name, words) in [("Deep Rover", "Being installed by Steam"), ("Night Courier", "Being installed by Epic"), ("Sunken Archive", t("apps_shelf.folder_gone_short"))] {
+        assert!(on_tile(&out, name, words).is_some(), "{name} says {words:?} in Play's place");
+    }
+    assert_eq!((count(&out, t("files.edit.rename")), count(&out, t("files.edit.remove"))), (0, 0), "Rename and Remove are in an added game's details, not on its tile");
+    for (name, steam, epic) in [
+        // Its own, and one for each of its three mods.
+        ("Orbital Farmstead", 4, 0),
+        ("Deep Rover", 1, 0),
+        ("Old Lighthouse", 1, 0),
+        ("Sunken Archive", 1, 0),
+        ("Lantern Valley", 0, 1),
+        ("Night Courier", 0, 1),
+        ("Old Forge", 0, 0),
+        ("Gone Valley", 0, 0),
+    ] {
+        open_details(&ctx, &theme, &mut state, name);
+        let out = settled(&ctx, &theme, &mut state);
+        assert_eq!((count(&out, t("apps_shelf.open_in_steam")), count(&out, t("apps_shelf.open_epic_store"))), (steam, epic), "{name}: its own store's button and no other");
+        assert!(!texts(&out).iter().any(|(t, _)| t.contains("GALAXY")), "nothing offers to open GOG GALAXY");
+    }
     assert!(recorder::recorded().is_empty(), "drawing the page starts nothing");
 }
 
@@ -123,35 +136,35 @@ fn play_on_each_store_sends_exactly_its_link_or_program() {
     read_in(&ctx, &theme, &mut state);
     let _ = recorder::recorded();
 
-    click_in_row(&ctx, &theme, &mut state, "Orbital Farmstead", t("apps_shelf.play"));
+    press_on(&ctx, &theme, &mut state, "Orbital Farmstead", t("apps_shelf.play"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://rungameid/1000010".into())], "Steam: rungameid");
     assert_eq!(state.tools.apps.status, Some(("Asked Steam to start Orbital Farmstead.".into(), false)));
 
-    click_in_row(&ctx, &theme, &mut state, "Lantern Valley", t("apps_shelf.play"));
+    press_on(&ctx, &theme, &mut state, "Lantern Valley", t("apps_shelf.play"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("com.epicgames.launcher://apps/ns1%3Aitem1%3ALantern?action=launch&silent=true".into())], "Epic: its launch link");
 
-    click_in_row(&ctx, &theme, &mut state, "Old Forge", t("apps_shelf.play"));
+    press_on(&ctx, &theme, &mut state, "Old Forge", t("apps_shelf.play"));
     assert_eq!(
         recorder::recorded(),
         vec![Launch::Program { exe: fx.gog.forge.join("bin").join("forge.exe"), args: "-windowed -lang en".into(), dir: fx.gog.forge.join("bin") }],
         "GOG: its own primary program, its arguments, its working directory"
     );
 
-    click_in_row(&ctx, &theme, &mut state, "Dwarf Fortress Classic", t("apps_shelf.launch"));
+    press_on(&ctx, &theme, &mut state, "Dwarf Fortress Classic", t("apps_shelf.launch"));
     assert_eq!(recorder::recorded(), vec![Launch::Program { exe: exe.clone(), args: String::new(), dir: dir.to_path_buf() }], "added: its own program");
-    click_in_row(&ctx, &theme, &mut state, "Dwarf Fortress Classic", t("apps_shelf.launch"));
+    press_on(&ctx, &theme, &mut state, "Dwarf Fortress Classic", t("apps_shelf.launch"));
     assert!(recorder::recorded().is_empty(), "a second press straight after is the same press");
 
-    click_in_row(&ctx, &theme, &mut state, "Deep Rover", t("apps_shelf.open_in_steam"));
+    press_on(&ctx, &theme, &mut state, "Deep Rover", t("apps_shelf.open_in_steam"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://nav/games/details/1000020".into())], "Open in Steam on a game Steam is installing");
-    click_in_row(&ctx, &theme, &mut state, "Night Courier", t("apps_shelf.open_epic_store"));
+    press_on(&ctx, &theme, &mut state, "Night Courier", t("apps_shelf.open_epic_store"));
     assert_eq!(recorder::recorded(), vec![Launch::Link("com.epicgames.launcher://store".into())], "Open in the Epic Games Store");
     open_details(&ctx, &theme, &mut state, "Old Forge");
     click(&ctx, &theme, &mut state, t("chat.transfer_rows.show_in_folder"));
     assert_eq!(recorder::recorded(), vec![Launch::ShowInFolder(fx.gog.forge.clone())], "Show in folder shows its folder");
 
     recorder::answer_with(Err("Windows could not start it (test)".into()));
-    click_in_row(&ctx, &theme, &mut state, "Old Lighthouse", t("apps_shelf.play"));
+    press_on(&ctx, &theme, &mut state, "Old Lighthouse", t("apps_shelf.play"));
     assert_eq!(state.tools.apps.status, Some(("Old Lighthouse did not start: Windows could not start it (test).".into(), true)), "a game that will not start says why");
     assert!(exact(&settled(&ctx, &theme, &mut state), "Old Lighthouse did not start: Windows could not start it (test)."));
     recorder::answer_with(Ok(()));

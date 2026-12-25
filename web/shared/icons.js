@@ -136,6 +136,7 @@
     watch: '<rect class="f c" x="4" y="7" width="40" height="28" rx="3"/><path d="M20,15 L30,21 L20,27 Z" fill="currentColor"/><line x1="16" y1="42" x2="32" y2="42"/><line x1="24" y1="35" x2="24" y2="42"/>',
     weather: '<circle class="f" cx="16" cy="16" r="6"/><line x1="25" y1="16" x2="28" y2="16"/><line x1="16" y1="25" x2="16" y2="28"/><line x1="9.6" y1="22.4" x2="7.5" y2="24.5"/><line x1="7" y1="16" x2="4" y2="16"/><line x1="9.6" y1="9.6" x2="7.5" y2="7.5"/><line x1="16" y1="7" x2="16" y2="4"/><line x1="22.4" y1="9.6" x2="24.5" y2="7.5"/><path class="f" d="M17,40 A5,5 0 0 1 18.05,30.11 A8,8 0 0 1 33.49,28.2 A6,6 0 0 1 35,40 Z"/>',
     website: '<circle class="f" cx="24" cy="20" r="16"/><ellipse class="f" cx="24" cy="20" rx="7" ry="16"/><line x1="8" y1="20" x2="40" y2="20"/><path d="M10,12 Q24,16 38,12" fill="none"/><path d="M10,28 Q24,24 38,28" fill="none"/><line x1="24" y1="36" x2="24" y2="42"/><line x1="16" y1="42" x2="32" y2="42"/>',
+    window: '<rect class="f c" x="6" y="8" width="36" height="32" rx="3"/><line x1="6" y1="18" x2="42" y2="18"/><line x1="12" y1="13" x2="13" y2="13"/>',
     wrench: '<path class="f" d="M35.4,5.5 L29.2,11.8 L36.2,18.8 L42.5,12.6 A11,11 0 0 1 28.1,26.25 L11.9,42.5 A4.5,4.5 0 0 1 5.5,36.1 L21.75,19.9 A11,11 0 0 1 35.4,5.5 Z"/>',
     // END GENERATED ICONS
   };

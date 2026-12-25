@@ -34,6 +34,10 @@ pub enum Launch {
     /// software/store.rs), as the Start menu starts it: Explorer opens
     /// `shell:AppsFolder\<app id>`. A Store app is not started by its program file.
     StoreApp(String),
+    /// Start any app of Windows' own list by the id Windows gave it (2026-12-24,
+    /// software/start_menu.rs), as a click on it in the Start menu does: Explorer opens
+    /// `shell:AppsFolder\<id>`.
+    StartApp(String),
 }
 
 /// The links the page may send: only the two stores' own, so nothing else can ever be opened here.
@@ -63,6 +67,7 @@ fn real(what: &Launch) -> Result<(), String> {
         }
         Launch::Shortcut(lnk) => open_shortcut(lnk),
         Launch::StoreApp(id) => open_store_app(id),
+        Launch::StartApp(id) => open_start_app(id),
     }
 }
 
@@ -80,6 +85,25 @@ fn open_store_app(id: &str) -> Result<(), String> {
     }
     #[cfg(not(windows))]
     {
+        Err(t("apps_shelf.start_err_store_app_windows_only").to_string())
+    }
+}
+
+/// Start an app of Windows' own list by its id. Only an id that list holds now (it is read again
+/// here), so nothing else can be opened this way; no shell runs, so nothing in it is read as a
+/// command.
+#[cfg(not(test))]
+fn open_start_app(id: &str) -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        if !crate::software::start_menu::listed(id) {
+            return Err(t("apps_shelf.start_err_not_listed").to_string());
+        }
+        std::process::Command::new("explorer").arg(format!("shell:AppsFolder\\{id}")).spawn().map(|_| ()).map_err(|e| tf("apps_shelf.start_err_windows", &[("error", &e)]))
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = id;
         Err(t("apps_shelf.start_err_store_app_windows_only").to_string())
     }
 }

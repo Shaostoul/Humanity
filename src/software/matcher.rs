@@ -10,14 +10,18 @@
 //! 2. else Windows' App Paths knows one of its programs by file name;
 //! 3. else Steam has its `steam_appid` fully installed;
 //! 4. else (2026-10-20) this person has a Microsoft Store package of one of its `store_family`
-//!    (store.rs), started by its app id, never by a program file.
+//!    (store.rs), started by its app id, never by a program file;
+//! 5. else (2026-12-24) its `file` is there: the whole path its maker's own installer puts it at,
+//!    for a program that leaves no record with Windows (Claude Code);
+//! 6. else (2026-12-24) Windows' own list of apps holds one of its name (start_menu.rs).
 //!
 //! Its program (what Launch starts) is looked for in its install folder (each `exe` path), then
 //! as its DisplayIcon (when that names one of its programs; with no `exe` in the data, any program
 //! DisplayIcon names that is not an uninstaller), then in App Paths, then (2026-10-19) as the
 //! program its Start-menu shortcut names (shortcuts.rs: DaVinci Resolve's record names none), or
-//! that shortcut itself when it names no program. A program that cannot be found is still
-//! installed, just not startable from here.
+//! that shortcut itself when it names no program, then (2026-12-24) the app of its name in Windows'
+//! own list, started by its id (Discord's shortcut names its updater, not itself). A program that
+//! cannot be found is still installed, just not startable from here.
 
 use std::path::{Path, PathBuf};
 
@@ -39,6 +43,10 @@ pub enum Via {
     Steam,
     /// Windows' list of this person's Microsoft Store apps (2026-10-20, store.rs).
     Store,
+    /// Its own file, where its maker's installer puts it (2026-12-24).
+    File,
+    /// Windows' own list of apps, the Start menu's (2026-12-24, start_menu.rs).
+    StartMenu,
 }
 
 impl Via {
@@ -49,6 +57,8 @@ impl Via {
             Via::AppPaths => t("apps_shelf.via_app_paths"),
             Via::Steam => "Steam", // i18n-exempt: a brand's own name
             Via::Store => t("apps_shelf.via_store"),
+            Via::File => t("apps_shelf.via_file"),
+            Via::StartMenu => t("apps_shelf.via_start_menu"),
         }
     }
 }
@@ -221,6 +231,22 @@ fn choose(detect: &Detect, read: impl Iterator<Item = (PathBuf, super::shortcuts
 /// Whether `entry` is installed, by `records` and Steam's installed games (`steam`), and how.
 /// The icon is not read here (see [`find_with_icon`]).
 pub fn find(entry: &CatalogEntry, records: &Records, steam: &[Game]) -> Option<Installed> {
+    let mut found = on_record(entry, records, steam);
+    let start_in = entry.detect.as_ref().and_then(|d| clean_path(d.start_in.as_deref()?)).filter(|d| d.is_absolute() && d.is_dir());
+    if let (Some(Launch::Program { dir, .. }), Some(folder)) = (found.as_mut().and_then(|f| f.launch.as_mut()), start_in) {
+        *dir = folder;
+    }
+    if found.as_ref().is_some_and(|f| f.launch.is_some()) {
+        return found;
+    }
+    // Nothing to start it by, or not found at all: the app of its name in Windows' own list.
+    let Some(app) = super::start_menu::of_entry(entry, &records.start_apps) else { return found };
+    let listed = Installed { via: Via::StartMenu, name_in_windows: Some(app.name.clone()), version: None, folder: None, program: None, shortcut: None, launch: None, icon: None };
+    Some(Installed { launch: Some(Launch::StartApp(app.id.clone())), ..found.unwrap_or(listed) })
+}
+
+/// [`find`] by the first five ways.
+fn on_record(entry: &CatalogEntry, records: &Records, steam: &[Game]) -> Option<Installed> {
     let detect = entry.detect.clone().unwrap_or_default();
     // 1. Windows' installed-programs list.
     // A pattern that does not compile matches nothing (the catalog test checks every one).
@@ -291,7 +317,23 @@ pub fn find(entry: &CatalogEntry, records: &Records, steam: &[Game]) -> Option<I
     }
     // 4. The Microsoft Store (2026-10-20): a package of one of its families, the catalog's order
     //    first (its maker's main listing before an older version's), started by its app id.
-    store_copy(entry, records)
+    // 5. Its own file, for a program that leaves no record.
+    store_copy(entry, records).or_else(|| own_file(&detect))
+}
+
+/// The program at its `file`, when it is there.
+fn own_file(detect: &Detect) -> Option<Installed> {
+    let program = clean_path(detect.file.as_deref()?).filter(|p| p.is_absolute() && is_file(p))?;
+    Some(Installed {
+        via: Via::File,
+        name_in_windows: None,
+        version: None,
+        folder: program.parent().map(Path::to_path_buf),
+        launch: Some(launch_of(&program)),
+        program: Some(program),
+        shortcut: None,
+        icon: None,
+    })
 }
 
 /// A copy of `entry` installed from the Microsoft Store: the first of its `store_family` this
@@ -327,7 +369,7 @@ mod tests {
         CatalogEntry {
             name: name.into(),
             kind: "software".into(),
-            detect: Some(Detect { display_name: display_name.map(str::to_string), exe: exe.iter().map(|s| s.to_string()).collect(), shortcut: None }),
+            detect: Some(Detect { display_name: display_name.map(str::to_string), exe: exe.iter().map(|s| s.to_string()).collect(), shortcut: None, ..Detect::default() }),
             steam_appid: steam,
             ..CatalogEntry::default()
         }
@@ -377,6 +419,7 @@ mod tests {
             app_paths: vec![AppPath { exe_name: "notepad++.exe".into(), path: npp.clone() }],
             shortcuts: vec![],
             store: vec![],
+            start_apps: vec![],
         };
         let gimp = find(&entry("GIMP", Some(r"^GIMP \d"), &["bin/gimp-3.exe", "bin/gimp-2.10.exe"], None), &records, &[]).expect("GIMP is installed");
         assert_eq!((gimp.version.as_deref(), gimp.program.as_ref()), (Some("3.2.4.0"), Some(&g3)), "the newer of the two");
@@ -402,6 +445,44 @@ mod tests {
         std::fs::remove_file(&g3).unwrap();
         let gimp = find(&entry("GIMP", Some(r"^GIMP \d"), &["bin/gimp-3.exe", "bin/gimp-2.10.exe"], None), &records, &[]).unwrap();
         assert_eq!(gimp.version.as_deref(), Some("2.10.38"), "the one whose program is there wins");
+    }
+
+    /// A PROGRAM THAT LEAVES NO RECORD WITH WINDOWS (Claude Code, put in the person's own folder by its
+    /// maker's installer) is found at its `file`, and is not when that file is gone; a `file` that is
+    /// no whole path finds nothing.
+    // Seen red 2026-12-24 with the file not looked for: found after it was gone.
+    #[test]
+    fn a_program_with_no_record_is_found_at_its_file() {
+        let dir = humanity_core::test_temp::dir("sw_file");
+        let exe = program(&dir, "bin/claude.exe");
+        let at = |file: &str| CatalogEntry { detect: Some(Detect { file: Some(file.into()), ..Detect::default() }), ..entry("Claude Code", None, &[], None) };
+        let found = find(&at(&exe.display().to_string()), &Records::default(), &[]).expect("its file is there");
+        assert_eq!((found.via, found.program.as_ref(), found.launch), (Via::File, Some(&exe), Some(launch_of(&exe))));
+        // It works on the folder it is started in: not its own, when the catalog says which.
+        let mut elsewhere = at(&exe.display().to_string());
+        elsewhere.detect.as_mut().unwrap().start_in = Some(dir.display().to_string());
+        let launch = find(&elsewhere, &Records::default(), &[]).and_then(|f| f.launch);
+        assert_eq!(launch, Some(Launch::Program { exe: exe.clone(), args: String::new(), dir: dir.to_path_buf() }), "starts in the folder named");
+        assert_eq!(find(&at("bin/claude.exe"), &Records::default(), &[]), None, "no whole path");
+        std::fs::remove_file(&exe).unwrap();
+        assert_eq!(find(&at(&exe.display().to_string()), &Records::default(), &[]), None, "gone");
+    }
+
+    /// WINDOWS' OWN LIST STARTS WHAT NOTHING ELSE CAN: a program on record whose program was not found
+    /// is started by its id there, and keeps the rest of its record; one with no record at all is
+    /// found by its name there.
+    // Seen red 2026-12-24 with its Windows record thrown away: no version 1.0.9.
+    #[test]
+    fn windows_own_list_starts_what_nothing_else_can() {
+        let discord = entry("Discord", Some("^Discord$"), &[], None);
+        let app = crate::software::start_menu::StartApp { id: "com.example.Discord".into(), name: "Discord".into(), ..Default::default() };
+        let mut records = Records { uninstall: vec![record("Discord", Some("1.0.9"), None, None)], start_apps: vec![app], ..Records::default() };
+        let found = find(&discord, &records, &[]).expect("on record");
+        assert_eq!((found.via, found.version.as_deref(), found.launch), (Via::Windows, Some("1.0.9"), Some(Launch::StartApp("com.example.Discord".into()))));
+        records.uninstall.clear();
+        assert_eq!(find(&discord, &records, &[]).map(|f| f.via), Some(Via::StartMenu));
+        records.start_apps.clear();
+        assert_eq!(find(&discord, &records, &[]), None);
     }
 
     /// A COPY STEAM INSTALLED COUNTS: Blender from Steam (its app id fully installed) is installed
@@ -432,7 +513,7 @@ mod tests {
         assert_eq!(find(&blender, &Records::default(), &[game(State::BeingInstalled)]), None, "one Steam is still downloading does not count");
         let own = dir.join("Blender Foundation");
         let own_exe = program(&own, "blender.exe");
-        let records = Records { uninstall: vec![record("Blender", Some("5.2.2"), Some(&own), None)], app_paths: vec![], shortcuts: vec![], store: vec![] };
+        let records = Records { uninstall: vec![record("Blender", Some("5.2.2"), Some(&own), None)], app_paths: vec![], shortcuts: vec![], store: vec![], start_apps: vec![] };
         let found = find(&blender, &records, &[game(State::Ready)]).unwrap();
         assert_eq!((found.via, found.program.as_ref()), (Via::Windows, Some(&own_exe)), "Windows' own copy wins");
     }
@@ -493,7 +574,7 @@ mod tests {
         let unins = program(&dir, "unins000.exe");
         let app = program(&dir, "wings3d.exe");
         let e = entry("Wings 3D", Some("^Wings 3D"), &[], None);
-        let with = |icon: &Path| Records { uninstall: vec![record("Wings 3D 2.4.1", Some("2.4.1"), None, Some(&icon.display().to_string()))], app_paths: vec![], shortcuts: vec![], store: vec![] };
+        let with = |icon: &Path| Records { uninstall: vec![record("Wings 3D 2.4.1", Some("2.4.1"), None, Some(&icon.display().to_string()))], app_paths: vec![], shortcuts: vec![], store: vec![], start_apps: vec![] };
         assert_eq!(find(&e, &with(&unins), &[]).unwrap().program, None, "an uninstaller is not the program");
         assert_eq!(find(&e, &with(&app), &[]).unwrap().program, Some(app));
     }
@@ -513,7 +594,7 @@ mod tests {
         let resolve = program(&dir, "DaVinci/Resolve.exe");
         let proxy = program(&dir, "DaVinci/ProxyGenerator.exe");
         let unins = program(&dir, "DaVinci/unins000.exe");
-        let detect = Detect { display_name: Some("^DaVinci Resolve$".into()), exe: vec!["Resolve.exe".into()], shortcut: None };
+        let detect = Detect { display_name: Some("^DaVinci Resolve$".into()), exe: vec!["Resolve.exe".into()], shortcut: None, ..Detect::default() };
         let t = |p: Option<&Path>, args: &str| Target { program: p.map(Path::to_path_buf), args: args.into(), dir: Some(dir.join("DaVinci")) };
         let lnk = |n: &str| dir.join(format!("{n}.lnk"));
         let read = vec![
@@ -553,8 +634,8 @@ mod tests {
         let folder = menu.join("Blackmagic Design").join("DaVinci Resolve");
         shortcuts::write_for_test(&folder.join("DaVinci Resolve.lnk"), &resolve, "", resolve.parent().unwrap());
         shortcuts::write_for_test(&folder.join("DaVinci Resolve Control Panels Setup.lnk"), &setup, "", setup.parent().unwrap());
-        let mut records = Records { uninstall: vec![record("DaVinci Resolve", Some("20.0.00049"), None, None)], app_paths: vec![], shortcuts: shortcuts::list(&[menu]), store: vec![] };
-        let e = CatalogEntry { detect: Some(Detect { display_name: Some("^DaVinci Resolve$".into()), exe: vec!["Resolve.exe".into()], shortcut: Some("^DaVinci Resolve$".into()) }), ..entry("DaVinci Resolve", None, &[], None) };
+        let mut records = Records { uninstall: vec![record("DaVinci Resolve", Some("20.0.00049"), None, None)], app_paths: vec![], shortcuts: shortcuts::list(&[menu]), store: vec![], start_apps: vec![] };
+        let e = CatalogEntry { detect: Some(Detect { display_name: Some("^DaVinci Resolve$".into()), exe: vec!["Resolve.exe".into()], shortcut: Some("^DaVinci Resolve$".into()), ..Detect::default() }), ..entry("DaVinci Resolve", None, &[], None) };
         let found = find(&e, &records, &[]).expect("installed");
         assert_eq!(found.program.as_ref(), Some(&resolve), "its program, from its shortcut");
         assert_eq!(found.launch, Some(Launch::Program { exe: resolve.clone(), args: String::new(), dir: resolve.parent().unwrap().to_path_buf() }), "Launch starts it in its folder");
