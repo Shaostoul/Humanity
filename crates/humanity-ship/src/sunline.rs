@@ -256,12 +256,14 @@ mod tests {
         assert!((27.0..30.0).contains(&mol), "the day gives the gardens 28 mol a day, not {mol:.1}");
     }
 
-    /// BY DAY THE ROOF IS A SKY, and the floor has no more light for it (2026-12-25): a share of the day's light comes from the panes,
-    /// cooler than what comes straight down; in the evening and at night there is none, and its share never jumps.
+    /// BY DAY A MILKY ROOF IS A SKY, and the floor has no more light for it (2026-12-25): a share of the day's light comes from the
+    /// panes, cooler than what comes straight down; in the evening and at night there is none, and its share never jumps.
     /// Seen red 2026-12-25 with the panes left milky all night: "clear at 19.5", left [19.4, 8.0, 1.9].
     #[test]
     fn sunline_the_panes_are_a_sky_by_day_and_clear_at_night() {
-        let s = shipped();
+        let good = std::fs::read_to_string(data_dir().join(SUNLINE_FILE)).unwrap();
+        assert_eq!(shipped().light_at(12.0).parts().1, [0.0; 3], "the file's own panes are clear");
+        let s = Sunline::from_ron(&good.replace("share: 0.0,", "share: 0.1,")).expect("a tenth of the day from the panes");
         let noon = s.light_at(12.0);
         let (down, sky) = noon.parts();
         let whole: [f32; 3] = std::array::from_fn(|i| down[i] + sky[i]);
@@ -275,8 +277,7 @@ mod tests {
             let l = s.light_at(m as f32 / 60.0);
             assert!(l.sky_lux <= s.sky.share * l.lux + 1.0 && l.parts().0.iter().all(|v| *v >= 0.0), "minute {m}: {l:?}");
         }
-        let good = std::fs::read_to_string(data_dir().join(SUNLINE_FILE)).unwrap();
-        assert!(Sunline::from_ron(&good.replace("share: 0.1,", "share: 0.9,")).unwrap_err().contains("sky's share"));
+        assert!(Sunline::from_ron(&good.replace("share: 0.0,", "share: 0.9,")).unwrap_err().contains("sky's share"));
     }
 
     /// Noon is the day, midnight the night, nine in the evening the evening, and every change is

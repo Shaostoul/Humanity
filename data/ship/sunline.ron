@@ -25,10 +25,11 @@
 //                 It is why no shadow on the deck has a hard edge: it blurs by an eighth of how high the thing is
 //                 that casts it, 6 cm under a bench and 65 cm under a tree's crown.
 //
-// THE SKY OVER THE DECK, by day (2026-12-25): the roof's panes are a little milky, as the glass of a good greenhouse is, so that
-// the light reaches a plant's lower leaves too. They send part of the day's light on in every direction:
-//   sky           share   how much of the day's light that is, 0 to 0.5: 0 is clear glass, with black shade and open space
-//                         overhead at noon. The floor's light as a whole stays what `day` says.
+// THE SKY OVER THE DECK, by day (2026-12-25): the roof's panes can be a little milky, as the glass of a good greenhouse is, so
+// that the light reaches a plant's lower leaves too. They then send part of the day's light on in every direction:
+//   sky           share   how much of the day's light that is, 0 to 0.5: 0 is clear glass, with darker shade and open space
+//                         overhead at noon; 0.1 is a pale sky. The floor's light as a whole stays what `day` says. It
+//                         stands at 0: how the roof looks is the operator's to choose, by pictures (2026-12-25).
 //                 colour  linear RGB, the brightest channel 1. A pale blue makes the shade cool and the light that comes
 //                         straight down that much warmer, as under the sky on Earth; (1.0, 1.0, 1.0) is milk glass.
 //                 In the evening and at night the panes are clear, and the stars are there.
@@ -61,7 +62,7 @@
     ramp_h: 0.5,
     along: 1.0,
     strip_half_m: 300.0,
-    sky: (share: 0.1, colour: (0.5, 0.75, 1.0)),
+    sky: (share: 0.0, colour: (0.5, 0.75, 1.0)),
     day: (colour: (1.0, 0.894, 0.746), lux: 32000.0),
     evening: (colour: (1.0, 0.415, 0.099), lux: 10.0),
     night: (colour: (1.0, 0.312, 0.033), lux: 0.25),
