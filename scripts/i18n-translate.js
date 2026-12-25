@@ -23,7 +23,8 @@
  *   node scripts/i18n-translate.js doubts zh [--list]       lines a script finds odd: a number, a length, a word to avoid
  *        batch and pairs take [--starter "<part>" | all] and [--not-careful]; words-i18n.md, section 11
  *
- * A BATCH is two files: <name>.en.txt, `<number>|<key>|<what it is>|<English>` a line (a line break in
+ * A BATCH is two files: <name>.en.txt, `<number>|<key without its group>|<what it is>|<English>` a line
+ * under a line naming the group (a line break in
  * the words is written \n), for whoever translates; and <name>.json, which keeps each line's key and exact
  * English for `merge`. The answer is <name>.zh.txt beside them: `<number>|<translation>` a line.
  * `merge` refuses a line that breaks a rule, says why, and merges the rest. The person or agent
@@ -705,6 +706,7 @@ function main() {
       // became the end of the document's section before it (issue 104).
       const asBlocks = run.some((k) => isDoc(groupOf(k)));
       let last = null;
+      let group = null;
       const top = asBlocks ? '' : '# number|key|what it is|English. Answer with number|translation, one line each.\n';
       // What the English already is elsewhere: translated before, or a line above in this file.
       const offers = new Map();
@@ -735,7 +737,10 @@ function main() {
         }
         // A table's key holds its English: the file and the field say where the line is.
         const at = isTable(groupOf(k)) ? k.slice(0, k.indexOf('/', groupOf(k).length)) : k;
-        const line = (said ? '# ' + said + '\n' : '') + n + '|' + at + '|' + placeWords(shownBy.get(k), en.get(k)) + '|' + oneLine(en.get(k));
+        // The group stands once above its lines: repeated on each, it was a tenth of what a translator reads.
+        const inIt = groupOf(k) === group ? '' : '# In ' + groupOf(k) + '\n';
+        group = groupOf(k);
+        const line = (said ? '# ' + said + '\n' : '') + inIt + n + '|' + at.slice(group.length + 1) + '|' + placeWords(shownBy.get(k), en.get(k)) + '|' + oneLine(en.get(k));
         if (cmd === 'pairs') return line + '\n   = ' + oneLine(lang.words.get(k));
         const off = offers.get(k);
         const seen = !off ? again.sentencesIn(en.get(k)).map(([a, b]) => '\n   (said before: ' + a + ' = ' + b + ')').join('')

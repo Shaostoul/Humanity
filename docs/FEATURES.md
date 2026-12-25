@@ -2738,6 +2738,11 @@ comes from `data/i18n/en.json` by key (about 20,000 lines; since 2026-12-21 the 
 words in the code have them there too, and since 2026-12-22 the menu, the first run, the sentences the
 simulation makes and the kinds, units and stages in the Library's Things lists), a missing word falls back to English then to the key, and ratchets keep the hardcoded words shrinking (`tests/i18n_lint.rs`,
 `scripts/tests/i18n-web.test.js`). The language picker is in Settings.
+- A translation that costs less (2026-12-25, words-i18n.md section 11): a starter set that every new
+  language gets first (`data/i18n/translating/starter.json`, 73,000 of 530,000 words; its smallest part,
+  chat, groups, voting and the market, 15,400), one page to read for each batch, translations that
+  exist already offered again, a script that names what looks odd (`doubts`), and English changed
+  without a change of meaning keeps its translations (`i18n-add.js --replace --same-meaning`).
 - Translations that stay true (2026-12-21, docs/design/words-i18n.md section 9): each line of
   `data/i18n/zh.json` remembers the English it was made from (`made_from`), both apps show the
   English where that English has changed since, and `node scripts/i18n-translate.js status` counts

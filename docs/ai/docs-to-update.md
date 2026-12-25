@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, translating costs less, and the plan for a dictionary and a language game (words-i18n.md 11 and 12, languages.md)
+
+What a person sees: with Español chosen, the market, voting and organisations are in Spanish too. For people who translate:
+a new language begins with a starter set, and each batch comes with one page to read. Planned, not built: people translating
+the app on their phone, a language game, and a dictionary to download (docs/design/languages.md).
+
+- Done in the same change: translations.md, words-i18n.md, languages.md, FEATURES.md.
+- Out of date: nothing else known.
+
 ### 2026-12-25, pages at the largest text size, the night sky's constellations, and Developer mode (BUG-759 to BUG-764)
 
 What a person sees in the app: with Font Size at 200% the Market's Classifieds, Music, the title screen, the Calendar and the Solar System

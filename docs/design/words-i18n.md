@@ -267,10 +267,11 @@ theirs. In the repository every line of a file that keeps `made_from` must have 
 **Making and refreshing a translation**, the same four steps for ten lines or fifteen thousand:
 
 1. `node scripts/i18n-translate.js batch zh --out <dir>` writes everything missing or outdated into
-   files of about 4,500 words, whole pages together. Each line has its number, key, what it is and which
-   file shows it (`3|chat.send|button, chat.rs|Send`), then its English.
-2. Someone, or an agent, reads `data/i18n/translating/zh-terms.json` (the rules, and the one Chinese
-   word for each concept that repeats) and writes `<name>.zh.txt` beside each file.
+   files of about 4,500 words, whole pages together. Each line has its number, its key under a line that
+   names the group, what it is and which file shows it (`# In chat`, `3|send|button, chat.rs|Send`), then
+   its English.
+2. Someone, or an agent, reads the page beside the batch (`<name>.sheet.md`, section 11) and writes
+   `<name>.zh.txt` beside each file.
 3. `merge zh <files>` checks each line (placeholders, glossary marks, tags, line breaks), refuses a
    broken one by name, merges the rest with their fingerprints.
 4. A second reader goes through `pairs zh --out <dir>` (English and Chinese side by side) and answers
@@ -540,6 +541,11 @@ translation under it; the answer `12|=` takes it. One English line that stands t
 answered once. A sentence known from another text is shown with its translation. Nothing is taken by
 itself: "Open" is a button here and a state there, so whoever translates says yes.
 
+**Few helpers with much to do, and few tools.** Measured on 2026-12-25 with 657 lines (4,218 words), one
+helper drafting and one reading: 286,000 tokens. By our estimate a helper with every tool loads some
+90,000 before it starts, one with only the file tools 30,417 (measured with an empty task). So a helper
+gets three or four batches of one area, never one, and is of a kind that has file tools only.
+
 **A script reads what a script can.** After `merge`, and for a whole language with `doubts <code>`, it
 names lines whose numbers changed, that are still English, that are long for a button, and that break
 the language's own `checks` (in its terms file): words to avoid (`usted`, a comma inside a number) and
@@ -553,7 +559,9 @@ translation that no longer fits (a placeholder is gone) goes stale as before, an
 `careful.json` are refused: danger, medicine, money, consent and keys are translated again.
 
 **Who drafts.** A smaller model may draft lines that are not careful (`batch --not-careful`), and then
-someone reads every one against the English. Careful lines are drafted by the strongest there is, and
+someone reads every one against the English. In the trial above that reader corrected 50 of 657 lines,
+and 28 of those had misled: a word alone in a list ("store" is storage there, not a shop), a "no" lost
+in a long sentence, "soon" where the English promises nothing. Never without that reader. Careful lines are drafted by the strongest there is, and
 get section 9's second check.
 
 ## 12. One plan for every language: voice, dialects, plurals, right to left (planned 2026-12-25)
