@@ -63,7 +63,7 @@ pub struct Look {
     /// not running.
     pub crashes: u8,
     /// This version came with an update and has never ended well, and the one before it is still there
-    /// (src/updater/way_back.rs): after crashes in a row the menu offers to go back to it.
+    /// (crates/humanity-first, way_back.rs): after crashes in a row the menu offers to go back to it.
     pub can_go_back: bool,
 }
 

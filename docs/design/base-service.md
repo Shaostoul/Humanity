@@ -363,7 +363,7 @@ point the wrong way):
 |---|---|---|
 | `src/base/` (a new module; the planned crate humanity-base) | The base service: start-up for `--background`, the pipe's server half, the duties, the tray, the tool-window host, the signing policy, and the only code that loads the key | core, protocol, net, gui, dm |
 | `src/engine/`, `src/renderer/` and the game crates (terrain, systems, ship, animation) | The game, as today, less what moves to `src/base/` | core, protocol, net, gui, the game crates; **never humanity-base** |
-| `src/main.rs` | Reads the command line and starts the base service, the game or the server | everything |
+| `src/program.rs` | Reads the command line and starts the base service, the game or the server | everything |
 | `crates/humanity-protocol` | The messages on the pipe, beside the server's own | as today |
 
 Today the crate plan puts the program file (`main.rs`) inside humanity-engine, the game's frame, so the
@@ -667,7 +667,7 @@ One working before many (CLAUDE.md): each rung makes one thing work completely b
      sandbox with no base service, until piece 1f needs one (since 1f step 1, 2026-12-16, that game
      starts one for itself there). The game still holds the key here.
 
-     **1a, built 2026-12-15** (checked against the code that day). The plain launch is `src/main.rs`
+     **1a, built 2026-12-15** (checked against the code that day). The plain launch is `src/program.rs`
      and `src/base/cli.rs` `play`; the base service starts the game in `src/base/mod.rs` `spawn_game`
      and keeps its slot (`GameSlot`: the game's process id and its line's queue); the game's side is
      `src/engine/base_line.rs`, which never names `src/base/` (the crate plan), only the pipe's
@@ -1227,7 +1227,7 @@ later (CLAUDE.md: fix the doc in the same change):
   `tests.rs`); the pipe: `crates/humanity-protocol/src/pipe.rs` (the messages) and `src/net/local_pipe.rs`
   (the address and the client); its card, `docs/crates/humanity-base.md`; its logs, `src/log_files.rs`
   `BASE_LOGS`; its measurement, `node scripts/measure-footprint.js --base`.
-- One launch, two programs (rung 1 piece 1a): the plain launch, `src/main.rs` and `src/base/cli.rs`
+- One launch, two programs (rung 1 piece 1a): the plain launch, `src/program.rs` and `src/base/cli.rs`
   `play`; the game started and its line, `src/base/mod.rs` (`spawn_game`, `GameSlot`, `game_events`,
   `not_allowed`, `mod priority`); the game's side, `src/engine/base_line.rs`; how the launch was made,
   `src/engine/launch_focus.rs` (`HUMANITY_LAUNCH_SHOW`); who may ask what, `src/net/local_pipe.rs`
