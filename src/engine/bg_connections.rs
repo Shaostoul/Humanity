@@ -690,11 +690,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string(),
-                    category: ch
-                        .get("category_name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Text")
-                        .to_string(),
+                    heading: ch.get("heading").and_then(|v| v.as_str()).unwrap_or("").to_string(),
                     voice_enabled: ch.get("voice_enabled").and_then(|v| v.as_bool()).unwrap_or(true),
                     read_level: humanity_protocol::chat_access::ReadLevel::from_stored(ch.get("read_level").and_then(|v| v.as_str()).unwrap_or("")),
                     post_level: humanity_protocol::chat_access::PostLevel::from_stored(ch.get("post_level").and_then(|v| v.as_str()).unwrap_or("")),

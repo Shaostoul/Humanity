@@ -35,7 +35,7 @@ pub fn room_line(minutes: i64) -> String {
 }
 
 /// Whether going from `now` to `then` deletes messages at once: a shorter time, or any time in place
-/// of for ever.
+/// of forever.
 pub fn shortens(now: i64, then: i64) -> bool {
     then > 0 && (now <= 0 || then < now)
 }
@@ -60,7 +60,7 @@ impl Choice {
     }
 }
 
-/// The picker for `minutes` (0: for ever; None: as the server), `hint` over it. `server` is the
+/// The picker for `minutes` (0: forever; None: as the server), `hint` over it. `server` is the
 /// server's own time where "as the server" can be chosen (a room), None where it cannot (the server's
 /// own). `id` is its own among the pickers on the page.
 pub fn picker(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, hint: &'static str, minutes: &mut Option<i64>, server: Option<i64>) {

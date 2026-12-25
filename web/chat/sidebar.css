@@ -113,6 +113,16 @@
   margin-right: 5px;
   vertical-align: middle;
 }
+/* A heading over the rooms that stand under it (/shared/room-headings.js), its words where their names start. */
+.room-heading {
+  padding: var(--space-xs) var(--space-md) 0 calc(var(--space-md) + var(--icon-small) + 5px);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .channel-item .ch-mic:hover { color: var(--text); opacity: 1; }
 .channel-item.active .ch-mic { color: var(--text); opacity: 0.95; }
 .channel-item .ch-mic.joined { color: var(--accent); opacity: 1; }

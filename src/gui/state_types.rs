@@ -1005,7 +1005,8 @@ pub struct ChatChannel {
     pub id: String,
     pub name: String,
     pub description: String,
-    pub category: String,
+    /// The heading it stands under in the list of rooms (chat/headings.rs); empty: none.
+    pub heading: String,
     /// Whether voice is currently active/joined for this channel.
     pub voice_joined: bool,
     /// Whether voice is enabled for this channel (shows mic icon).
@@ -1032,7 +1033,7 @@ pub struct ChatChannel {
     pub max_chars: u32,
     /// The text pinned at the room's top (2026-12-24, chat/pinned_text.rs); empty: none.
     pub pinned_text: String,
-    /// Minutes the room keeps its messages (chat/keep_time.rs); 0: for ever; None: as the server.
+    /// Minutes the room keeps its messages (chat/keep_time.rs); 0: forever; None: as the server.
     pub keep_minutes: Option<i64>,
 }
 

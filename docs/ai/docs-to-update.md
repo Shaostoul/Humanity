@@ -673,6 +673,10 @@ smallest first, keeps each reviewable.
   server admin's guide says "one year" is a setting, that a room can have its own time down to a
   minute, that a shorter time deletes at once and what backups and linked servers still hold; the
   privacy and chat guides say where a room shows its time.
+- **The ship's rooms and the headings** (2026-12-24, `docs/design/chat-channels.md` section 10): the chat
+  guides name #help, #showcase, #ship, #ring-1, #ring-2 and #town-1 and say that rooms under one heading
+  stand together; the server admin's guide says how to give a room a heading, and that #ama comes with
+  its text when an admin makes it, for a server whose owner answers there.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one
   page opening it straight from its corner, and the title menu drawn as the four corners for
   people who use them (the four corners lane, in that order). The chat box (13.17) and the top

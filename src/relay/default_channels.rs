@@ -38,6 +38,9 @@ pub enum Made {
     Always,
     /// The first time this server starts with it in the set; a deleted one stays deleted.
     Once,
+    /// Never by itself: when an admin makes a channel of that name ([`settle`]). #ama says who
+    /// answers there, which is only true where that person reads it.
+    Asked,
 }
 
 /// One row of `data/server/default_channels.json`.
@@ -66,6 +69,9 @@ pub struct DefaultChannel {
     /// The word key of the text pinned at its top (chat-channels.md section 8); left out: none.
     #[serde(default)]
     pub pinned: Option<String>,
+    /// The word key of the heading it stands under (chat-channels.md section 10); left out: none.
+    #[serde(default)]
+    pub heading: Option<String>,
     pub made: Made,
 }
 
@@ -99,6 +105,12 @@ impl DefaultChannel {
 /// English. An admin's own words, and any other channel's, have no key.
 pub fn pinned_key(id: &str, text: &str) -> Option<&'static str> {
     get(id).and_then(|c| c.pinned.as_deref()).filter(|key| !text.is_empty() && humanity_core::i18n::plain(english(key)) == text)
+}
+
+/// The word key of a heading that is still one this file gives (chat-channels.md section 10): the app
+/// then shows it in the reader's language. An admin's own heading has none.
+pub fn heading_key(heading: &str) -> Option<&'static str> {
+    all().iter().filter_map(|c| c.heading.as_deref()).find(|key| english(key) == heading)
 }
 
 /// The English words kept under `key` in data/i18n/en.json as built into the program; a key the
@@ -148,6 +160,7 @@ pub fn make_missing(db: &Storage, local_room_wanted: bool) -> Vec<String> {
             match ch.made {
                 Made::Always => !db.channel_exists(&ch.id).unwrap_or(true),
                 Made::Once => db.get_state(&made_key(&ch.id)).ok().flatten().is_none(),
+                Made::Asked => false,
             }
         };
         if !wanted {
@@ -200,19 +213,36 @@ fn make(db: &Storage, ch: &DefaultChannel) -> bool {
     if !db.create_channel(&ch.id, &ch.name, Some(&ch.words()), "system", ch.post()).unwrap_or(false) {
         return false;
     }
+    settle(db, ch);
+    tracing::info!("Default channel made: #{}", ch.id);
+    true
+}
+
+/// An admin made the channel `id` by hand: a default one gets the file's settings, whatever way it
+/// was made. (A local-only room is the guarantee's to make: by hand it is an ordinary channel.)
+pub fn settle_if_default(db: &Storage, id: &str) {
+    if let Some(ch) = get(id).filter(|c| !c.local_only) {
+        settle(db, ch);
+        if db.list_channels().unwrap_or_default().iter().any(|c| c.0 == id && c.2.as_deref().unwrap_or_default().is_empty()) {
+            let _ = db.set_channel_description(id, &ch.words());
+        }
+    }
+}
+
+/// Give a channel just made the file's settings.
+fn settle(db: &Storage, ch: &DefaultChannel) {
     let _ = db.set_channel_access(&ch.id, ch.read(), ch.post());
     let _ = db.set_channel_position(&ch.id, ch.position);
     let _ = db.set_channel_voice_enabled(&ch.id, ch.voice);
     let _ = db.set_channel_max_chars(&ch.id, ch.max_chars);
     // One made again (a #local deleted while the guarantee is on) has its text again too.
     let _ = db.set_channel_pinned_text(&ch.id, &ch.pinned_words());
+    let _ = db.set_channel_heading(&ch.id, ch.heading.as_deref().map_or("", english));
     if ch.local_only {
         let _ = db.set_channel_local_only(&ch.id, true);
     } else {
         let _ = db.set_channel_federated(&ch.id, ch.federated);
     }
-    tracing::info!("Default channel made: #{}", ch.id);
-    true
 }
 
 #[cfg(test)]

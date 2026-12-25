@@ -1,6 +1,6 @@
 //! How long each room keeps its messages (docs/design/chat-channels.md section 9), and the clean-up
 //! that deletes the ones past their time. The rules both sides share are
-//! `humanity_protocol::keep_time`: minutes, 0 for ever, a room without a time of its own as the
+//! `humanity_protocol::keep_time`: minutes, 0 forever, a room without a time of its own as the
 //! server.
 //!
 //! WHAT GOES WITH A MESSAGE past its time: its files with their poster pictures (BUG-256), its
@@ -33,7 +33,7 @@ pub struct Expired {
 }
 
 impl Storage {
-    /// The room's own time in minutes (0: for ever), or None when it follows the server's, or there
+    /// The room's own time in minutes (0: forever), or None when it follows the server's, or there
     /// is no such room.
     pub fn channel_keep_minutes(&self, id: &str) -> Option<i64> {
         self.with_read_conn(|conn| conn.query_row("SELECT keep_minutes FROM channels WHERE id = ?1", [id], |row| row.get::<_, Option<i64>>(0)))
@@ -48,7 +48,7 @@ impl Storage {
         self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET keep_minutes = ?1 WHERE id = ?2", rusqlite::params![keep_time::room_time(minutes), id])? > 0))
     }
 
-    /// How long this server keeps the messages of `room`, in minutes (0: for ever).
+    /// How long this server keeps the messages of `room`, in minutes (0: forever).
     pub fn room_kept(&self, room: &str) -> i64 {
         keep_time::kept(self.channel_keep_minutes(room), self.get_server_settings().unwrap_or_default().message_keep_minutes)
     }

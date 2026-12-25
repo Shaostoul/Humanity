@@ -256,7 +256,7 @@ pub(crate) fn demo_state() -> GuiState {
         id: id.into(),
         name: name.into(),
         description: String::new(),
-        category: "Text".into(),
+        heading: String::new(),
         voice_joined: false,
         voice_enabled: voice,
         post_level: if ro { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members },
@@ -267,6 +267,7 @@ pub(crate) fn demo_state() -> GuiState {
         unread: false,
         max_chars: 0,
         pinned_text: crate::relay::default_channels::get(id).map(|c| c.pinned_words()).unwrap_or_default(),
+        keep_minutes: None,
     };
     s.chat.chat_channels = vec![
         mk_channel("global", "global", true, false),

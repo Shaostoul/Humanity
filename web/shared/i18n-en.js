@@ -752,10 +752,17 @@ window.HOS_I18N_EN = {
     },
     "type_message": "Type a message...",
     "room_text": {
+      "ama": "Ask me anything! Shaostoul, who started HumanityOS, answers here: why it exists, how it is paid for, what comes next, or anything else. Put one question in each message, so each gets its own answer. An answer can take a few days.",
       "announcements": "What is new in HumanityOS, in plain words. Only the people who run a server post here. To talk about something you read, go to #global. If something broke, tell us in #feedback.",
       "feedback": "Tell us what works, what does not, and what you would like next. If something broke, write three things: what you did, what you expected, and what happened. A picture helps. Everything written here gets read. Anyone can see this room, so cover anything private in a picture first.",
       "global": "Welcome, wherever in the galaxy you are! This room is for everyone, on this server and every server linked to it. Say hello and ask anything. Anyone can read this room, even without signing up, so leave out your address and phone number. Be kind. To block or report somebody, press their name.",
-      "local": "Only people signed in to this server can read this room, and nothing here goes to another server. The people who run this server can still read it. For something private, send a direct message: it is sealed, so only the two of you can open it."
+      "help": "Stuck? Ask here. No question is too small. Say what you are trying to do, what happens instead, and whether you use the app or the website. Never share your [[recovery phrase]]: nobody who helps you needs it, and whoever asks for it wants your account. If somebody is in danger, call your local emergency number first.",
+      "local": "Only people signed in to this server can read this room, and nothing here goes to another server. The people who run this server can still read it. For something private, send a direct message: it is sealed, so only the two of you can open it.",
+      "ring_1": "For everybody along the first ring: its streets, parks and gardens, and the trams below them. Later, the people of each ring will vote on its name, its climate and its paint. Writing here does not tell anybody which home is yours.",
+      "ring_2": "The second ring turns the other way, which keeps the ship steady. Nobody lives there yet, so now is the time to dream. A warm ring for bananas and coffee, beside a cool one for apples? Tell us what you would grow and build.",
+      "ship": "Everybody aboard, this room is yours. The ship has two great rings that turn to give us weight, with streets, homes and gardens inside. Talk about the whole ship here. What should it be called? Where should it fly? Voting on that is planned. Writing here does not tell anybody where you live.",
+      "showcase": "Show what you made! A home or a machine in the game, a garden, a meal, a repair, a drawing. Say how you made it, so others can try. Post your own work, or say whose it is. Before you post a photo, check that it does not show your address, or a person who did not say yes.",
+      "town_1": "The first town on the ship. Meet at the square, under the fruit trees, with the town hall beside it and the mall close by. Planning something? Say the day, the time and your time zone. Later, the people of each town will vote on its name and its look. Writing here does not tell anybody which home is yours."
     },
     "rows": {
       "commons_empty": "No messages here yet. History from your servers loads in the background; new posts appear as they arrive.",
@@ -993,10 +1000,6 @@ window.HOS_I18N_EN = {
         "ban": "Ban a user",
         "block": "Block someone (hides their messages)",
         "blocklist": "Show who you have blocked",
-        "category_create": "Create a channel category",
-        "category_delete": "Delete a channel category",
-        "category_rename": "Rename a channel category",
-        "channel_category": "Move a channel into a category",
         "channel_create": "Create a channel",
         "channel_delete": "Delete a channel",
         "channel_edit": "Rename a channel",
@@ -1199,6 +1202,11 @@ window.HOS_I18N_EN = {
     "older_show_hint": "Reads the messages posted before the oldest one shown here, and puts them above it.",
     "older_start": "This is the start of #{{channel}}: there are no older messages to read here.",
     "online": "online",
+    "channel_desc_ring_1": "For everybody along the ship's first ring.",
+    "channel_desc_ring_2": "For everybody along the ship's second ring.",
+    "channel_desc_ship": "For everybody aboard this server's ship.",
+    "channel_desc_showcase": "Show what you made, and how.",
+    "channel_desc_town_1": "For everybody in the first town on the ship.",
     "channel_list": {
       "ask_name": "Channel name (letters, numbers, dashes, underscores):",
       "create": "+ Create Channel",
@@ -1838,7 +1846,9 @@ window.HOS_I18N_EN = {
       "unfollow_hint": "Stops following them. If you were friends, you no longer are.",
       "you_follow": "You follow this user"
     },
+    "channel_desc_ama": "Ask the person who started HumanityOS anything.",
     "channel_desc_announcements": "Project updates and news",
+    "channel_desc_help": "Questions about using HumanityOS, and answers.",
     "channel_desc_local": "This server only. Never bridged to other servers.",
     "channel_desc_global": "Talk with everyone, on this server and on every server linked to it.",
     "channel_desc_feedback": "Tell the people building HumanityOS what works, what does not, and what you would like next. Anyone can read it, on every linked server.",
@@ -2210,6 +2220,9 @@ window.HOS_I18N_EN = {
       "you_follow_tip": "You follow them (not followed back yet)"
     },
     "room_gap": "Some messages are missing here. Your connection fell behind while they were sent, and the app fetches only the newest {{count}} at once. The server still keeps them.",
+    "room_heading": {
+      "ship": "The ship"
+    },
     "room_read_busy": "Too many requests came from your address at once, so the server asked this one to wait. This channel's messages load by themselves in {{seconds}} seconds.",
     "room_read_failed": "This channel's messages could not be read just now.",
     "room_read_retry": "Try again",
@@ -3125,6 +3138,8 @@ window.HOS_I18N_EN = {
       "friend_code": "Generate friend code",
       "friend_code_hint": "Creates a code you can share. Whoever redeems it follows you, and you are friends once you follow them back. The code appears privately in Chat.",
       "glossary_tip": "Tip: rest the pointer on any underlined word to read what it means.",
+      "heading": "Heading",
+      "heading_hint": "The words this room stands under in the list of rooms. Rooms with the same heading stand together, below the rooms without one. Empty: no heading.",
       "health_build": "Deployed build",
       "health_connected": "Connected now",
       "health_garbled": "Could not understand the answer from {{path}}: {{error}}",

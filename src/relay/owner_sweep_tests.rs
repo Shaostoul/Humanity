@@ -285,8 +285,7 @@ const BOUND: Duration = Duration::from_secs(10);
 const ADMIN_COMMANDS: &[&str] = &[
     "/channel-create", "/channel-edit", "/channel-delete", "/channel-readonly", "/channel-reorder", "/invite",
     "/name-release", "/verify", "/donor", "/unverify", "/pin", "/unpin", "/server-add", "/server-add-key",
-    "/server-remove", "/server-recheck", "/server-trust", "/server-federate", "/server-connect", "/category-create",
-    "/category-delete", "/category-rename", "/channel-category", "/wipe", "/wipe-all", "/lockdown", "/gc",
+    "/server-remove", "/server-recheck", "/server-trust", "/server-federate", "/server-connect", "/wipe", "/wipe-all", "/lockdown", "/gc",
 ];
 
 async fn frame_where(sock: &mut Sock, what: &str, want: impl Fn(&Value) -> bool) -> Value {

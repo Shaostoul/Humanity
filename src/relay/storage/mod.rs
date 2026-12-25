@@ -1063,16 +1063,6 @@ impl Storage {
                  ON user_uploads(filename);"
         )?;
 
-        // Channel categories for Discord-like grouping.
-        conn.execute_batch(
-            "CREATE TABLE IF NOT EXISTS channel_categories (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                position INTEGER NOT NULL DEFAULT 0,
-                collapsed INTEGER NOT NULL DEFAULT 0
-            );"
-        )?;
-
         // Persistent voice channels.
         conn.execute_batch(
             "CREATE TABLE IF NOT EXISTS voice_channels (
@@ -1154,17 +1144,6 @@ impl Storage {
                 "ALTER TABLE channels ADD COLUMN position INTEGER DEFAULT 100;"
             )?;
             info!("Migration: added position column to channels");
-        }
-
-        // Migration: add category_id column to channels if missing.
-        let has_category_id: bool = conn
-            .prepare("SELECT category_id FROM channels LIMIT 0")
-            .is_ok();
-        if !has_category_id {
-            conn.execute_batch(
-                "ALTER TABLE channels ADD COLUMN category_id INTEGER DEFAULT NULL;"
-            )?;
-            info!("Migration: added category_id column to channels");
         }
 
         // Full-PQ cutover (v0.262.33): the ecdh_public + dilithium_public
@@ -1475,9 +1454,9 @@ impl Storage {
         if lacks("pinned_text") {
             steps.push("ALTER TABLE channels ADD COLUMN pinned_text TEXT NOT NULL DEFAULT '';".to_string());
         }
-        // How long a room keeps its messages, in minutes (2026-12-24, keep_time.rs): 0 for ever, NULL
+        // How long a room keeps its messages, in minutes (2026-12-24, keep_time.rs): 0 forever, NULL
         // as the server. A default channel already made here takes the file's as the column comes:
-        // #announcements, whose posts the front page and the Devlog show, is kept for ever, and must
+        // #announcements, whose posts the front page and the Devlog show, is kept forever, and must
         // say so before the first clean-up runs.
         if lacks("keep_minutes") {
             steps.push("ALTER TABLE channels ADD COLUMN keep_minutes INTEGER;".to_string());
@@ -1485,6 +1464,17 @@ impl Storage {
                 if let Some(n) = ch.keep_minutes.and_then(humanity_protocol::keep_time::room_time) {
                     steps.push(format!("UPDATE channels SET keep_minutes = {n} WHERE id = '{}';", ch.id.replace('\'', "''")));
                 }
+            }
+        }
+        // The heading a room stands under (2026-12-24, docs/design/chat-channels.md section 10): the
+        // room's own words. Before, a table of categories only a chat command could fill, which no app
+        // ever showed: a category somebody made becomes its rooms' heading.
+        if lacks("heading") {
+            steps.push("ALTER TABLE channels ADD COLUMN heading TEXT NOT NULL DEFAULT '';".to_string());
+            if !lacks("category_id") {
+                steps.push("UPDATE channels SET heading = COALESCE((SELECT name FROM channel_categories c WHERE c.id = category_id), '');".to_string());
+                steps.push("ALTER TABLE channels DROP COLUMN category_id;".to_string());
+                steps.push("DROP TABLE channel_categories;".to_string());
             }
         }
         if !lacks("read_only") {

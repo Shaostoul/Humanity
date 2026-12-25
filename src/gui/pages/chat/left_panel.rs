@@ -1121,7 +1121,11 @@ fn draw_servers_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
                     // lists its last-known channels from the legacy fields, so
                     // it never looks channel-less.
                     if !sec_collapsed {
-                        for ch in &bg_channels {
+                        for (i, heading) in super::headings::grouped(&bg_channels, |_| true) {
+                            let ch = &bg_channels[i];
+                            if let Some(heading) = heading {
+                                super::headings::draw(ui, theme, &heading);
+                            }
                             let out = super::channel_row::draw_room_row(
                                 ui,
                                 theme,
@@ -1673,13 +1677,15 @@ fn draw_active_server_entry(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiSta
                     let my_voice_key = state.profile.profile_public_key.clone();
                     let my_rank = super::access::rank_of(state, &my_voice_key);
 
-                    for (idx, ch) in channels.iter().enumerate() {
-                        // Field test 4: bridged rooms live ONLY in COMMONS and do not
-                        // repeat here. #local is an ordinary row since 2026-11-02 (it was
-                        // the server's name; docs/design/chat-channels.md section 5); the
-                        // list stays short at many servers because the others start folded.
-                        if (ch.federated && commons_names.contains(&ch.id)) || !crate::engine::protected::lists_channel(state, ch) {
-                            continue;
+                    // Field test 4: bridged rooms live ONLY in COMMONS and do not
+                    // repeat here. #local is an ordinary row since 2026-11-02 (it was
+                    // the server's name; docs/design/chat-channels.md section 5); the
+                    // list stays short at many servers because the others start folded.
+                    let drawn = super::headings::grouped(&channels, |ch| !(ch.federated && commons_names.contains(&ch.id)) && crate::engine::protected::lists_channel(state, ch));
+                    for (idx, heading) in drawn {
+                        let ch = &channels[idx];
+                        if let Some(heading) = heading {
+                            super::headings::draw(ui, theme, &heading);
                         }
                         // THE room row (chat/channel_row.rs), the one every other server's
                         // rooms are drawn with too: the same indent, height, marks and

@@ -746,10 +746,17 @@
     },
     "type_message": "输入消息……",
     "room_text": {
+      "ama": "什么都可以问！HumanityOS 的发起人 Shaostoul 会在这里回答：为什么要做它、钱从哪里来、接下来做什么，或者任何别的事。每条消息只问一个问题，这样每个问题都能得到自己的回答。回答可能要等几天。",
       "announcements": "HumanityOS 的新变化，用大白话讲清楚。只有运营服务器的人在这里发言。想聊聊看到的内容，请去 #global。如果有东西坏了，请在 #feedback 告诉我们。",
       "feedback": "告诉我们哪些好用、哪些不好用，以及你接下来想要什么。如果有东西坏了，请写三点：你做了什么、你以为会怎样、实际发生了什么。附上图片会很有帮助。这里写的每一条都会有人看。任何人都能看到这个频道，所以请先遮住图片里的私人内容。",
       "global": "欢迎你，无论你在银河系的哪个角落！这个频道属于所有人，包括本服务器和每一个与它相连的服务器。来打个招呼，什么都可以问。任何人不用注册也能看到这里的内容，所以不要写出你的住址和电话号码。请友善待人。要屏蔽或举报某个人，点一下对方的名字。",
-      "local": "只有登录了本服务器的人才能看到这个频道，这里的内容不会传到别的服务器。运营本服务器的人仍然可以看到。私密的事情请发私信：私信是加密封好的，只有你们两个人能打开。"
+      "help": "卡住了？在这里问吧，再小的问题也可以问。请写清楚你想做什么、实际发生了什么，以及你用的是应用还是网站。绝不要把你的[[恢复短语|recovery phrase]]告诉任何人：帮你的人不需要它，向你要它的人想要的是你的账号。如果有人遇到危险，请先拨打当地的急救电话。",
+      "local": "只有登录了本服务器的人才能看到这个频道，这里的内容不会传到别的服务器。运营本服务器的人仍然可以看到。私密的事情请发私信：私信是加密封好的，只有你们两个人能打开。",
+      "ring_1": "属于第一环上的每一个人：这里的街道、公园和花园，还有下面的电车。以后，每个环的居民会为它的名字、气候和外面的颜色投票。在这里发言不会让别人知道哪个家是你的。",
+      "ring_2": "第二环朝相反的方向旋转，这样飞船才稳。那里还没有人住，所以现在正是想象的时候。一个温暖的环种香蕉和咖啡，旁边一个凉爽的环种苹果？说说你想在那里种什么、建什么。",
+      "ship": "船上的每一个人，这个频道属于你们。飞船有两个巨大的环，靠旋转让我们有重量，环里有街道、住家和花园。这里聊整艘飞船的事。它该叫什么名字？该飞向哪里？以后会为这些事投票。在这里发言不会让别人知道你住在哪里。",
+      "showcase": "来展示你做的东西！游戏里的一个家或一台机器、一片菜园、一顿饭、一次修理、一幅画。讲讲你是怎么做的，让别人也能试试。请发自己的作品，或者写明是谁做的。发照片之前，先看看里面有没有你的住址，或者没有同意出镜的人。",
+      "town_1": "飞船上的第一座小镇。在广场的果树下见面，旁边就是镇公所，购物中心也不远。想办点什么活动？请写明日期、时间和你的时区。以后，每座小镇的居民会为它的名字和样子投票。在这里发言不会让别人知道哪个家是你的。"
     },
     "rows": {
       "commons_empty": "这里还没有消息。你各个服务器上的历史消息正在后台加载；新消息到达时就会显示。",
@@ -987,10 +994,6 @@
         "ban": "封禁用户",
         "block": "拉黑某人（隐藏对方的消息）",
         "blocklist": "显示你拉黑了哪些人",
-        "category_create": "创建频道分类",
-        "category_delete": "删除频道分类",
-        "category_rename": "重命名频道分类",
-        "channel_category": "把频道移到某个分类里",
         "channel_create": "创建频道",
         "channel_delete": "删除频道",
         "channel_edit": "重命名频道",
@@ -1193,6 +1196,11 @@
     "older_show_hint": "读取比这里最早一条更早发布的消息，并显示在它的上方。",
     "older_start": "这里是 #{{channel}} 的开头：没有更早的消息可读了。",
     "online": "在线",
+    "channel_desc_ring_1": "属于飞船第一环上的每一个人。",
+    "channel_desc_ring_2": "属于飞船第二环上的每一个人。",
+    "channel_desc_ship": "属于这个服务器的飞船上的每一个人。",
+    "channel_desc_showcase": "展示你做的东西，也讲讲是怎么做的。",
+    "channel_desc_town_1": "属于飞船上第一座小镇里的每一个人。",
     "channel_list": {
       "ask_name": "频道名称（字母、数字、连字符、下划线）：",
       "create": "+ 创建频道",
@@ -1832,7 +1840,9 @@
       "unfollow_hint": "不再关注对方。如果你们原来是好友，就不再是了。",
       "you_follow": "你关注了这个用户"
     },
+    "channel_desc_ama": "什么都可以问 HumanityOS 的发起人。",
     "channel_desc_announcements": "项目更新和新闻",
+    "channel_desc_help": "使用 HumanityOS 时的问题和解答。",
     "channel_desc_local": "仅限这个服务器。绝不与其他服务器互通。",
     "channel_desc_global": "和所有人聊天，包括这个服务器和与它相连的每个服务器上的人。",
     "channel_desc_feedback": "告诉开发 HumanityOS 的人：哪些好用，哪些不好用，接下来你想要什么。在每个相连的服务器上，任何人都能阅读。",
@@ -2204,6 +2214,9 @@
       "you_follow_tip": "你关注了对方（对方还没有回关）"
     },
     "room_gap": "这里缺少一些消息。这些消息发出时，你的连接没有跟上，而应用一次只获取最新的 {{count}} 条。服务器上仍然保留着它们。",
+    "room_heading": {
+      "ship": "飞船"
+    },
     "room_read_busy": "来自你这个地址的请求一下子太多，所以服务器让这次请求等一等。{{seconds}} 秒后，这个频道的消息会自动加载。",
     "room_read_failed": "暂时无法读取这个频道的消息。",
     "room_read_retry": "重试",
@@ -3119,6 +3132,8 @@
       "friend_code": "生成好友码",
       "friend_code_hint": "创建一个可以分享的码。兑换它的人会关注你，你也关注对方后，你们就成为好友。这个码会私下显示在聊天里。",
       "glossary_tip": "提示：把指针停在任何带下划线的词上，就能看到它的意思。",
+      "heading": "分组标题",
+      "heading_hint": "这个频道在频道列表里排在哪个标题下面。标题相同的频道会排在一起，位于没有标题的频道下方。留空：没有标题。",
       "health_build": "已部署的版本",
       "health_connected": "当前在线",
       "health_garbled": "无法理解 {{path}} 的回答：{{error}}",
@@ -27357,10 +27372,17 @@
       },
       "type_message": "56294c",
       "room_text": {
+        "ama": "8d2f8f",
         "announcements": "5fafca",
         "feedback": "2f091b",
         "global": "fe8275",
-        "local": "37f6ed"
+        "help": "607f2a",
+        "local": "37f6ed",
+        "ring_1": "0c27d6",
+        "ring_2": "6e3d36",
+        "ship": "1896c8",
+        "showcase": "03ca37",
+        "town_1": "f97705"
       },
       "rows": {
         "commons_empty": "fecf27",
@@ -27598,10 +27620,6 @@
           "ban": "edd644",
           "block": "52362a",
           "blocklist": "f57c21",
-          "category_create": "93a6d8",
-          "category_delete": "9037f8",
-          "category_rename": "58b276",
-          "channel_category": "b4d5a4",
           "channel_create": "7871cb",
           "channel_delete": "447ce4",
           "channel_edit": "be0472",
@@ -27804,6 +27822,11 @@
       "older_show_hint": "5c6662",
       "older_start": "70faea",
       "online": "733005",
+      "channel_desc_ring_1": "382874",
+      "channel_desc_ring_2": "921d3f",
+      "channel_desc_ship": "dd080d",
+      "channel_desc_showcase": "3a96ab",
+      "channel_desc_town_1": "e992ca",
       "channel_list": {
         "ask_name": "12953b",
         "create": "c0c29e",
@@ -28443,7 +28466,9 @@
         "unfollow_hint": "3fe348",
         "you_follow": "1bad40"
       },
+      "channel_desc_ama": "0e2ce0",
       "channel_desc_announcements": "39daab",
+      "channel_desc_help": "3af5c1",
       "channel_desc_local": "a40f85",
       "channel_desc_global": "52eaec",
       "channel_desc_feedback": "6524bb",
@@ -28815,6 +28840,9 @@
         "you_follow_tip": "09dfbf"
       },
       "room_gap": "b5d4c9",
+      "room_heading": {
+        "ship": "b5c12d"
+      },
       "room_read_busy": "86418c",
       "room_read_failed": "32f39c",
       "room_read_retry": "3e90db",
@@ -29730,6 +29758,8 @@
         "friend_code": "7b96db",
         "friend_code_hint": "628d87",
         "glossary_tip": "796a3e",
+        "heading": "300349",
+        "heading_hint": "e8906e",
         "health_build": "3d8431",
         "health_connected": "bdcf28",
         "health_garbled": "ba689f",

@@ -423,6 +423,7 @@ function loadReadView(answers) {
   run("shared/chat-access.js");
   run("shared/chat-links.js");
   run("shared/message-links.js"); // as web/chat/read.html loads it before read.js
+  run("shared/room-headings.js");
   run("chat/read.js");
   return { ctx, list, el, asked, scrolled: () => scrolled };
 }

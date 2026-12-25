@@ -24,8 +24,10 @@ pub struct ChannelDraft {
     pub max_chars: u32,
     /// The text pinned at its top; empty: none.
     pub pinned_text: String,
-    /// Minutes it keeps its messages; 0: for ever; None: as the server.
+    /// Minutes it keeps its messages; 0: forever; None: as the server.
     pub keep_minutes: Option<i64>,
+    /// The heading it stands under; empty: none.
+    pub heading: String,
 }
 
 pub struct ServersArea {

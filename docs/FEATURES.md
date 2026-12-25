@@ -180,6 +180,11 @@ Real-time text chat with channels, threads, and message history.
   deletes before you save. Expired lines leave every screen as they leave the server; pinned ones stay
   (`crates/humanity-protocol/src/keep_time.rs`, `src/relay/storage/keep_time.rs`,
   `src/gui/widgets/keep_time.rs`, `web/shared/keep-time.js`).
+- **The ship's rooms, under a heading (2026-12-24, docs/design/chat-channels.md section 10):** #ship,
+  #ring-1, #ring-2 and #town-1 stand under "The ship" in the list, each server's own; #help and
+  #showcase on every server, and #ama where an admin makes it. A heading is a room's own setting, in
+  Server Settings > Channels in both apps (or `channels.heading`)
+  (`src/gui/pages/chat/headings.rs`, `web/shared/room-headings.js`).
 - **One room row for every server (2026-11-03, BUG-242, docs/design/chat-channels.md section 6):**
   the desktop draws a room under the active server and under every other one with one drawer,
   `src/gui/pages/chat/channel_row.rs` `draw_room_row`: the voice column (mic or speaker, or empty),

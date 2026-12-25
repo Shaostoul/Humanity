@@ -188,6 +188,10 @@ pub const CHANNEL_LINE_CEILING: usize = 10_000;
 /// keeps no more of a longer one.
 pub const PINNED_TEXT_CEILING: usize = 1_000;
 
+/// The longest heading a channel may stand under in the list of rooms, in characters (2026-12-24,
+/// docs/design/chat-channels.md section 10): one line of a narrow column.
+pub const HEADING_CEILING: usize = 40;
+
 /// How many links a line holds: each `http://` or `https://` in it, in any letter case, which is
 /// what both apps turn into a link.
 pub fn links_in(content: &str) -> usize {

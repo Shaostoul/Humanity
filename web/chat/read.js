@@ -243,7 +243,13 @@
     const word = linked();
     if (!channels.length && !word) { status('chat_read.no_channels'); return; }
     const refresh = $('read-refresh');
-    for (const c of channels) {
+    for (const { room: c, heading } of window.HosRoomHeadings.grouped(channels)) {
+      if (heading) {
+        const over = document.createElement('span');
+        over.className = 'read-heading';
+        over.textContent = window.HosRoomHeadings.words(heading);
+        tabs.insertBefore(over, refresh);
+      }
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'read-tab';

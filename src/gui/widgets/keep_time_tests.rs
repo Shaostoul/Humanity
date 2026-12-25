@@ -37,7 +37,9 @@ impl Shown {
     fn frame(&mut self, events: Vec<egui::Event>) -> egui::FullOutput {
         let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 600.0))), events, ..Default::default() };
         let (minutes, server) = (&mut self.minutes, self.server);
-        self.ctx.run_pass(input, |ctx| ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| picker(ui, "here", "keep_time.room_hint", minutes, server))))
+        self.ctx.run_pass(input, |ctx| {
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| picker(ui, "here", "keep_time.room_hint", minutes, server)));
+        })
     }
 
     /// Press the words `text`, as they are drawn now.

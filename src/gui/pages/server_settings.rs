@@ -99,6 +99,8 @@ const CHANNEL_COLS: usize = 9;
 /// The Name column's width, and the new channel's description: text boxes, as wide as typing in them needs.
 const CHANNEL_NAME_W: f32 = 144.0;
 const CHANNEL_DESCRIPTION_W: f32 = 200.0;
+/// The box for the heading a room stands under: one short line.
+const CHANNEL_HEADING_W: f32 = 160.0;
 /// The Voice and Federated columns' least width: a centred tick under its title.
 const CHANNEL_TICK_W: f32 = 60.0;
 /// The gap between two cells of the Channels table.
@@ -1661,6 +1663,16 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
         ui.horizontal_wrapped(|ui| {
             ui.label(RichText::new(t("keep_time.label")).size(theme.font_size_small).color(theme.text_secondary()));
             widgets::keep_time::picker(ui, &ch.id, "keep_time.room_hint", &mut draft.keep_minutes, Some(server_keeps));
+            // The heading it stands under in the list of rooms (chat/headings.rs).
+            ui.add_space(theme.spacing_md);
+            ui.label(RichText::new(t("server_settings.page.heading")).size(theme.font_size_small).color(theme.text_secondary()));
+            widgets::emoji::text_box::show(
+                egui::TextEdit::singleline(&mut draft.heading)
+                    .desired_width(CHANNEL_HEADING_W)
+                    .char_limit(humanity_protocol::chat_access::HEADING_CEILING)
+                    .layouter(&mut widgets::emoji::text_box::one_line),
+                ui,
+            ).response.response.hint("server_settings.page.heading_hint");
         });
         let (now, then) = (kept(ch.keep_minutes, server_keeps), kept(draft.keep_minutes, server_keeps));
         if widgets::keep_time::shortens(now, then) {
@@ -1759,6 +1771,7 @@ fn channel_draft(ch: &crate::gui::ChatChannel) -> crate::gui::ChannelDraft {
         max_chars: ch.max_chars,
         pinned_text: ch.pinned_text.clone(),
         keep_minutes: ch.keep_minutes,
+        heading: ch.heading.clone(),
     }
 }
 
@@ -1794,6 +1807,9 @@ fn channel_changes(ch: &crate::gui::ChatChannel, d: &crate::gui::ChannelDraft) -
     }
     if d.keep_minutes != ch.keep_minutes {
         out.push(t("keep_time.label"));
+    }
+    if d.heading.trim() != ch.heading {
+        out.push(t("server_settings.page.heading"));
     }
     out
 }
@@ -1838,6 +1854,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
             c.max_chars = draft.max_chars;
             c.pinned_text = draft.pinned_text.trim().to_string();
             c.keep_minutes = draft.keep_minutes;
+            c.heading = draft.heading.trim().to_string();
         }
         if let Some(ref client) = state.chat.ws_client {
             let msg = serde_json::json!({
@@ -1852,6 +1869,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
                 "max_chars": draft.max_chars,
                 "pinned_text": draft.pinned_text.trim(),
                 "keep_minutes": draft.keep_minutes.unwrap_or(humanity_protocol::keep_time::AS_SERVER),
+                "heading": draft.heading.trim(),
             });
             client.send(&msg.to_string());
         }
@@ -3430,7 +3448,7 @@ mod tests {
 
         channels_frame(&ctx, &theme, &mut state, Vec::new());
         let idle = channels_frame(&ctx, &theme, &mut state, Vec::new());
-        state.servers.server_settings_channel_drafts.insert("lounge".into(), crate::gui::ChannelDraft { pinned_text: " Games and rest. ".into(), keep_minutes: Some(15), ..draft("lounge-and-games", ReadLevel::Members, PostLevel::Members) });
+        state.servers.server_settings_channel_drafts.insert("lounge".into(), crate::gui::ChannelDraft { pinned_text: " Games and rest. ".into(), keep_minutes: Some(15), heading: "The ship ".into(), ..draft("lounge-and-games", ReadLevel::Members, PostLevel::Members) });
         let live = channels_frame(&ctx, &theme, &mut state, Vec::new());
         match (alpha_of(&idle, t("common.save")), alpha_of(&live, t("common.save"))) {
             (Some(greyed), Some(lit)) if greyed < lit => {}
@@ -3448,14 +3466,14 @@ mod tests {
         click_in_channels(&ctx, &theme, &mut state, t("common.save"));
         let said = vec![
             StatusLine::problem(tf("server_settings.page.channels_not_saved_row", &[("name", &"global"), ("why", &t("server_settings.page.channels_not_saved_no_name"))])),
-            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &format!("{}, {}, {}", t("server_settings.page.col_name"), t("server_settings.page.pinned_text"), t("keep_time.label")))])),
+            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &[t("server_settings.page.col_name"), t("server_settings.page.pinned_text"), t("keep_time.label"), t("server_settings.page.heading")].join(", "))])),
         ];
         if state.servers.server_settings_channel_lines != said {
             wrong.push(format!("a line per row, in the table's order: {:?}", state.servers.server_settings_channel_lines));
         }
         let lounge = &state.chat.chat_channels[2];
-        if (lounge.name.as_str(), lounge.pinned_text.as_str(), lounge.keep_minutes) != ("lounge-and-games", "Games and rest.", Some(15)) {
-            wrong.push(format!("#lounge is renamed and has its pinned text and its time: {lounge:?}"));
+        if (lounge.name.as_str(), lounge.pinned_text.as_str(), lounge.keep_minutes, lounge.heading.as_str()) != ("lounge-and-games", "Games and rest.", Some(15), "The ship") {
+            wrong.push(format!("#lounge is renamed and has its pinned text, its time and its heading: {lounge:?}"));
         }
         if state.servers.server_settings_channel_drafts.contains_key("lounge") {
             wrong.push("#lounge's row shows the channel again (its draft is gone)".to_string());
@@ -3464,8 +3482,8 @@ mod tests {
             wrong.push("#global keeps what was typed".to_string());
         }
         let updates: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str::<serde_json::Value>(&f).ok()).filter(|f| f["type"] == "channel_update").collect();
-        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" || updates[0]["pinned_text"] != "Games and rest." || updates[0]["keep_minutes"] != 15 {
-            wrong.push(format!("one channel_update, for #lounge, with its new name, pinned text and time: {updates:?}"));
+        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" || updates[0]["pinned_text"] != "Games and rest." || updates[0]["keep_minutes"] != 15 || updates[0]["heading"] != "The ship" {
+            wrong.push(format!("one channel_update, for #lounge, with its new name, pinned text, time and heading: {updates:?}"));
         }
 
         // Not connected: nothing is applied, and the line says why.

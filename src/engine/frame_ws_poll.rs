@@ -325,10 +325,7 @@ pub(crate) fn on_frame(
                         .and_then(|v| v.as_str())
                         .unwrap_or("")
                         .to_string();
-                    let category = ch.get("category_name")
-                        .and_then(|v| v.as_str())
-                        .unwrap_or("Text")
-                        .to_string();
+                    let heading = ch.get("heading").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     // Read the persisted flags from the server so admin
                     // toggles in Server Settings → Channels survive
                     // restarts. Pre-v0.192 servers omit voice_enabled
@@ -358,7 +355,7 @@ pub(crate) fn on_frame(
                             id,
                             name,
                             description,
-                            category,
+                            heading,
                             voice_joined: false,
                             voice_enabled,
                             read_level,
@@ -590,7 +587,6 @@ pub(crate) fn on_frame(
                                 id: vc_id,
                                 name: vc_name,
                                 description: String::new(),
-                                category: "Text".to_string(),
                                 voice_joined: false,
                                 voice_enabled: true,
                                 federated: false,

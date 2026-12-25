@@ -220,6 +220,21 @@ impl Storage {
         self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET pinned_text = ?1 WHERE id = ?2", params![text.trim_end(), id])? > 0))
     }
 
+    /// The heading a channel stands under in the list of rooms (2026-12-24, docs/design/
+    /// chat-channels.md section 10); empty: none, or no such channel.
+    pub fn channel_heading(&self, id: &str) -> String {
+        self.with_read_conn(|conn| conn.query_row("SELECT heading FROM channels WHERE id = ?1", params![id], |row| row.get::<_, String>(0))).unwrap_or_default()
+    }
+
+    /// Put a channel under a heading (empty: none), on one line and at most `HEADING_CEILING`
+    /// characters. A heading is nothing by itself: it is there while a room stands under it.
+    /// Returns false when there is no such channel.
+    pub fn set_channel_heading(&self, id: &str, heading: &str) -> Result<bool, rusqlite::Error> {
+        let line = heading.split_whitespace().collect::<Vec<_>>().join(" ");
+        let heading: String = line.chars().take(humanity_protocol::chat_access::HEADING_CEILING).collect();
+        self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET heading = ?1 WHERE id = ?2", params![heading.trim_end(), id])? > 0))
+    }
+
     /// Delete a channel.
     pub fn delete_channel(&self, id: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {
@@ -252,7 +267,7 @@ impl Storage {
         })
     }
 
-    /// List all channels (id, name, description, read_only, category_id).
+    /// List all channels (id, name, description, read level).
     pub fn list_channels(&self) -> Result<Vec<(String, String, Option<String>, ReadLevel)>, rusqlite::Error> {
         // Read-only: SELECT + query_map. Read pool.
         self.with_read_conn(|conn| {
@@ -265,15 +280,15 @@ impl Storage {
         })
     }
 
-    /// List all channels with category info, their read and post levels AND the voice_enabled flag.
-    /// Used by `build_channel_list` so the broadcasted channel_list includes
+    /// List all channels with their read and post levels, the heading they stand under AND the
+    /// voice_enabled flag. Used by `build_channel_list` so the broadcasted channel_list includes
     /// the persisted voice toggle. Tuple shape is
-    /// `(id, name, description, (read_level, post_level), category_id, voice_enabled)`.
-    pub fn list_channels_with_categories_and_voice(&self) -> Result<Vec<(String, String, Option<String>, (ReadLevel, PostLevel), Option<i64>, bool)>, rusqlite::Error> {
+    /// `(id, name, description, (read_level, post_level), heading, voice_enabled)`.
+    pub fn list_channels_whole(&self) -> Result<Vec<(String, String, Option<String>, (ReadLevel, PostLevel), String, bool)>, rusqlite::Error> {
         // Read-only: SELECT + query_map (drives build_channel_list). Read pool.
         self.with_read_conn(|conn| {
             let mut stmt = conn.prepare(
-                "SELECT id, name, description, read_level, post_level, category_id, COALESCE(voice_enabled, 1)
+                "SELECT id, name, description, read_level, post_level, heading, COALESCE(voice_enabled, 1)
                  FROM channels
                  ORDER BY COALESCE(position, 100) ASC, created_at ASC"
             )?;

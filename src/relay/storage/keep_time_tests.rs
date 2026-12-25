@@ -207,6 +207,36 @@ fn a_server_from_before_keeps_its_announcements() {
     assert!(db.with_conn(|c| c.prepare("SELECT message_retention_days FROM server_settings").is_err()), "and the old number is gone");
 }
 
+/// A CATEGORY SOMEBODY MADE BY CHAT COMMAND BECOMES ITS ROOMS' HEADING (docs/design/chat-channels.md
+/// section 10), and the table and the column that no app ever showed are gone; every other room has no
+/// heading, and the default channels an admin already had get none either.
+#[test]
+fn a_category_becomes_its_rooms_heading() {
+    let path = humanity_core::test_temp::db("heading_from_before");
+    {
+        let db = Storage::open(&path).expect("open");
+        crate::relay::default_channels::make_missing(&db, true);
+        room(&db, "garden", None);
+    }
+    rusqlite::Connection::open(&path)
+        .expect("raw open")
+        .execute_batch(
+            "ALTER TABLE channels DROP COLUMN heading;
+             CREATE TABLE channel_categories (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, position INTEGER DEFAULT 0);
+             INSERT INTO channel_categories (id, name) VALUES (7, 'Outdoors');
+             ALTER TABLE channels ADD COLUMN category_id INTEGER;
+             UPDATE channels SET category_id = 7 WHERE id = 'garden';
+             UPDATE channels SET category_id = 99 WHERE id = 'feedback';",
+        )
+        .unwrap();
+    let db = Storage::open(&path).expect("the first start after the change");
+    let headings: Vec<String> = ["garden", "feedback", "global"].iter().map(|id| db.channel_heading(id)).collect();
+    assert_eq!(headings, ["Outdoors", "", ""]);
+    assert!(db.with_conn(|c| c.prepare("SELECT category_id FROM channels").is_err() && c.prepare("SELECT 1 FROM channel_categories").is_err()), "the old table and column are gone");
+    assert!(db.set_channel_heading("garden", "  The   ship \n").unwrap());
+    assert_eq!(db.channel_heading("garden"), "The ship", "one line, its spaces single");
+}
+
 /// #ANNOUNCEMENTS WITHOUT ITS ROW KEEPS ITS POSTS: an admin deleted the channel, which takes only the
 /// row, and the front page goes on showing its releases by the room's name. A room that never came
 /// with a time of its own goes by the server's as it did.

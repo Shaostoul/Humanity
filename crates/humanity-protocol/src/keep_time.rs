@@ -3,7 +3,7 @@
 //! Even minutes short.").
 //!
 //! ONE UNIT, MINUTES, everywhere it is stored or sent: the server's own time (`message_keep_minutes`
-//! in Server Settings) and each room's (`keep_minutes` in the channel list). 0 is for ever. A room
+//! in Server Settings) and each room's (`keep_minutes` in the channel list). 0 is forever. A room
 //! with none (NULL, or no such field) has no time of its own and follows the server's. What the relay
 //! and the desktop app must agree on is here; the website's twin is `web/shared/keep-time.js`, held
 //! to the same answers by `scripts/tests/keep-time-web.test.js`.
@@ -11,7 +11,7 @@
 /// What an app sends to take a room's own time away, so that the server's holds there again (a
 /// message that leaves the field out changes nothing).
 pub const AS_SERVER: i64 = -1;
-/// The longest time that is not for ever: ten years.
+/// The longest time that is not forever: ten years.
 pub const MINUTES_MAX: i64 = 3650 * DAY;
 /// An hour and a day, in minutes.
 pub const HOUR: i64 = 60;
@@ -19,7 +19,7 @@ pub const DAY: i64 = 24 * HOUR;
 /// One year: what a server keeps its rooms' messages for unless its owner says otherwise (BUG-469).
 pub const YEAR: i64 = 365 * DAY;
 
-/// The server's own time as it is kept: 0 for ever, else at most [`MINUTES_MAX`].
+/// The server's own time as it is kept: 0 forever, else at most [`MINUTES_MAX`].
 pub fn server_time(minutes: i64) -> i64 {
     minutes.clamp(0, MINUTES_MAX)
 }
@@ -29,7 +29,7 @@ pub fn room_time(minutes: i64) -> Option<i64> {
     (minutes >= 0).then(|| server_time(minutes))
 }
 
-/// How long a room keeps its messages, in minutes (0: for ever): its own time when it has one, else
+/// How long a room keeps its messages, in minutes (0: forever): its own time when it has one, else
 /// the server's.
 pub fn kept(room: Option<i64>, server: i64) -> i64 {
     room.and_then(room_time).unwrap_or(server_time(server))
@@ -74,7 +74,7 @@ mod tests {
     #[test]
     fn a_rooms_own_time_wins_over_the_servers() {
         assert_eq!(kept(Some(5), YEAR), 5, "five minutes on a server that keeps a year");
-        assert_eq!(kept(Some(0), HOUR), 0, "for ever on a server that keeps an hour");
+        assert_eq!(kept(Some(0), HOUR), 0, "forever on a server that keeps an hour");
         assert_eq!(kept(None, HOUR), HOUR, "as the server");
         assert_eq!(kept(None, 0), 0);
         assert_eq!((room_time(AS_SERVER), room_time(0), room_time(i64::MAX)), (None, Some(0), Some(MINUTES_MAX)));

@@ -600,8 +600,14 @@
       pinned.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.pinned_text'));
       const text = String(c.pinned_text || '');
       pinned.value = text;
+      // The heading it stands under in the list of rooms (2026-12-24, /shared/room-headings.js).
+      const heading = el('input', { type: 'text', cls: 'hos-text channel-heading', maxlength: String((view && view.heading_ceiling) || 40) });
+      window.i18n.hint(heading, 'server_settings.page.heading_hint');
+      heading.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.heading'));
+      const under = String(c.heading || '');
+      heading.value = under;
       const k = kept && kept[c.id];
-      if (k) { read.value = k.read; post.value = k.post; pinned.value = k.pinned; if (k.max != null) length.value = String(k.max); }
+      if (k) { read.value = k.read; post.value = k.post; pinned.value = k.pinned; heading.value = k.heading; if (k.max != null) length.value = String(k.max); }
       const maxChars = function () { return Math.max(0, Math.min(ceiling, Math.floor(Number(length.value) || 0))); };
       // How long it keeps its messages (2026-12-24): a time of its own, forever, or the server's.
       const keeps = typeof c.keep_minutes === 'number' ? c.keep_minutes : null;
@@ -609,8 +615,8 @@
         window.HosKeepTime.kept(keeps, serverKeeps), function (time) { return t('keep_time.shorter_room', { name: c.name, time: time }); }, refresh);
       const row = {
         c: c, read: read, post: post, maxChars: maxChars, keep: keep.value,
-        pinned: function () { return pinned.value.trim(); },
-        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own || pinned.value.trim() !== text || keep.value() !== keeps; },
+        pinned: function () { return pinned.value.trim(); }, heading: function () { return heading.value.trim(); },
+        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own || pinned.value.trim() !== text || keep.value() !== keeps || heading.value.trim() !== under; },
       };
       rows.push(row);
       read.addEventListener('change', refresh);
@@ -618,6 +624,7 @@
       length.addEventListener('input', refresh);
       length.addEventListener('change', refresh);
       pinned.addEventListener('input', refresh);
+      heading.addEventListener('input', refresh);
       grid.appendChild(el('div', { cls: 'channel-access-row', role: 'row', 'data-channel': c.id }, [
         el('span', { cls: 'srv-name', role: 'cell', text: '#' + c.name }),
         el('span', { role: 'cell' }, [read]),
@@ -625,7 +632,9 @@
         el('span', { role: 'cell' }, [length]),
         el('span', { role: 'cell' }),
       ]));
-      grid.appendChild(el('div', { cls: 'channel-pinned-row', role: 'row' }, [el('span', { role: 'cell' }, [pinned, keep.el])]));
+      grid.appendChild(el('div', { cls: 'channel-pinned-row', role: 'row' }, [el('span', { role: 'cell' }, [
+        pinned, keep.el, el('div', { cls: 'channel-under' }, [el('span', { cls: 'srv-small', text: t('server_settings.page.heading') }), heading]),
+      ])]));
     });
     // The server's own time, for every room without one: `c` is null for it.
     const all = keepLine(t('keep_time.server_label'), t('keep_time.server_label'), kept && '' in kept ? kept[''].keep : serverKeeps, null, 'keep_time.server_hint',
@@ -673,6 +682,9 @@
       if (pinned) what.push(t('server_settings.page.pinned_text'));
       const keeps = keep !== (typeof r.c.keep_minutes === 'number' ? r.c.keep_minutes : null);
       if (keeps) what.push(t('keep_time.label'));
+      const heading = r.heading();
+      const moved = heading !== String(r.c.heading || '');
+      if (moved) what.push(t('server_settings.page.heading'));
       try {
         if (levels) {
           const res = await A.adminRun('channels.access', { channel: r.c.id, read: read, post: post });
@@ -690,9 +702,13 @@
           const res = await A.adminRun('channels.keep', { channel: r.c.id, minutes: keep === null ? window.HosKeepTime.AS_SERVER : keep });
           if (res && res.data) latest = res.data;
         }
+        if (moved) {
+          const res = await A.adminRun('channels.heading', { channel: r.c.id, heading: heading });
+          if (res && res.data) latest = res.data;
+        }
         lines.push({ ok: true, text: t('server_settings.page.channels_saved_row', { name: r.c.name, what: what.join(t('common.list_separator')) }) });
       } catch (e) {
-        kept[r.c.id] = { read: read, post: post, max: max, pinned: text, keep: keep };
+        kept[r.c.id] = { read: read, post: post, max: max, pinned: text, keep: keep, heading: heading };
         lines.push({ ok: false, text: t('server_settings.page.channels_not_saved_row', { name: r.c.name, why: e && e.message ? e.message : String(e) }) });
       }
     }
