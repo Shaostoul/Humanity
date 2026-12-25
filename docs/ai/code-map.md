@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2593 Rust files (1,158,532 lines) under `src/` and `crates/*/src/`; 251 JavaScript files (149,141 lines) under `web/`.
+2593 Rust files (1,158,541 lines) under `src/` and `crates/*/src/`; 251 JavaScript files (149,141 lines) under `web/`.
 
 ## Folders
 
@@ -1048,7 +1048,7 @@
 - `own_home.rs` (896): The character's OWN home (2026-10-04): what the build editor changes outside the Dev mode is kept in the character's save, never in the shared data files. Main items: Kept, GaveBack, make_own, in_effect, design_in_effect, capture, overlay_machines, keep_editor_edits (+14 more).
 - `owner.rs` (652): The server's owner in the desktop app (2026-11-20, docs/design/hide-and-keep.md, "How the owner role is set"): the frames and the jobs, the GUI's side of src/net/owner.rs. Main items: i_am_owner, is_refused, on_users, name_of, on_frame, start_check, decline_check, typed_claim (+9 more).
 - `pasture.rs` (139): THE FENCE ROUND THE HERDS' GRASS, DRAWN (docs/design/ship-animals.md rung 3, 2026-12-23): the panels of `humanity_ship::pasture_fence` near the eye, placed with the homes that stand on the far plot... Main items: Fences, Seen, Drawn.
-- `path_stones.rs` (653): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones"), and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron... Main items: Pattern, Stones, Street, Sidewalk, Paint, Strip, Grass, GrassNow (+7 more).
+- `path_stones.rs` (656): STONES LAID IN THE SIDEWALKS, the graphics half (2026-12-24, docs/design/surface-marks.md, "Glowing stones"), and what is painted on the roads beside them ("Road lines"): what data/marks/paths.ron... Main items: Pattern, Stones, Street, Sidewalk, Paint, Strip, Grass, GrassNow (+7 more).
 - `people_blows.rs` (87): PEOPLE'S BLOWS ON EACH OTHER, INTO THE GAME (2026-12-23; docs/design/game-modes.md, section 7, rung M3). Main items: on_game_message, hidden, take, strike_message.
 - `photo_mode.rs` (336): PHOTO MODE (2026-12-23, docs/design/camera-blur.md section 4): take a picture of where you are, through a lens you choose. Main items: Tuning, Photo, key, button, held_step, eye_dt, run, my_body (+2 more).
 - `pipe_markers.rs` (190): The pipes' marker bands in the 3D home (2026-10-04). Main items: PipeMarkerState, BandBatch, wanted_mode, rebuild_if_mode_changed.

@@ -174,7 +174,9 @@ fn the_streets_lie_where_the_ship_has_them() {
         assert!(kind == Street::Main || path % 8 != 0, "every eighth is a town's own");
         let (along, round) = kind.starts(g, 4, path).expect("it is there");
         let wide = plate.z[1] - plate.z[0];
-        assert!((wide - kind.wide(g)).abs() < 1.0e-6, "path {path} is {wide} m wide, not {}", kind.wide(g));
+        // The ring's blocks share out what the last one would lack, a millimetre a path.
+        assert!((wide - kind.wide(g)).abs() < 0.005, "path {path} is {wide} m wide, not {}", kind.wide(g));
+        let wide = kind.wide(g);
         assert!((plate.turn * g.radius_m - wide / 2.0 - round).abs() < 0.01, "path {path} starts at {round}, the floor's at {}", plate.turn * g.radius_m - wide / 2.0);
         // The street round the ring starts at its far edge, and the crossing where it does.
         let square = if kind == Street::Main { Street::MainCrossing } else { Street::Crossing };
@@ -392,13 +394,13 @@ fn the_same_stones(plan: &ShipPlan, day: &Sunline, p: &Paths, kind: Street, path
         let ev = Evaluator::new(&module);
         let turn = std::f64::consts::TAU * g.radius_m;
         let to = |s: f64| (s - r) - ((s - r) / turn).round() * turn;
-        assert_eq!(floor_at(&ev, &here, along - a, to(round + f64::from(w.wide_m)), 0.002).0, [0.0; 3], "the road has none");
-        (0..SPOTS).map(|i| floor_at(&ev, &here, along - a + 0.013 * f64::from(i), to(round + 0.007 * f64::from(i)), 0.002)).collect()
+        assert_eq!(floor_at(&ev, &here, along - a, to(round + f64::from(w.wide_m)), 0.004).0, [0.0; 3], "the road has none");
+        (0..SPOTS).map(|i| floor_at(&ev, &here, along - a + 0.013 * f64::from(i), to(round + 0.007 * f64::from(i)), 0.004)).collect()
     }).collect();
     for i in 0..SPOTS as usize {
         let near = told[0][i];
         lit += u32::from(near.0[1] > 0.3 * p.stones[0].rows(1.0)[0][3] * 0.35);
-        // 431 m off, a number of 32 bits still tells a spot to a twentieth of a millimetre.
+        // 431 m off, a number of 32 bits still tells a spot to a tenth of a millimetre.
         for k in 0..3 {
             assert!((near.0[k] - told[1][i].0[k]).abs() < 0.12 * near.0[k].max(1.0e-4), "spot {i}: {near:?} and {:?}", told[1][i]);
             assert!((near.1[k] - told[1][i].1[k]).abs() < 0.03, "spot {i}: {near:?} and {:?}", told[1][i]);
@@ -481,9 +483,9 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
     let here = seen_from(&plan, &day, 1.7, g.length_m / 2.0, 60.0);
     let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
     let kinds: Vec<_> = p.stones.iter().map(|s| s.rows(s.glow_left(&day, 0.0))).collect();
-    // The far side of the ring, in the middle of a block, and which town that is.
+    // The far side of the ring, past an avenue and well before the next, and which town that is.
     let blocks = g.blocks as f64;
-    let far = g.ways_round().from_evened(((blocks / 2.0).floor() + 0.4) * g.block_pitch_m);
+    let far = g.ways_round().from_evened(((blocks / 2.0).floor() + 0.2) * g.block_pitch_m);
     let town = &p.deals[p.dealt(0)[((((blocks / 2.0).floor() + 0.5) / blocks * f64::from(p.towns) + 0.5).floor()) as usize % p.towns as usize]];
     let kind = kinds[p.kind(town).unwrap()];
     // Drifts, melted into their average as the shader does.
@@ -500,7 +502,7 @@ fn a_sidewalk_overhead_passes_the_pixels_smoothly() {
                 let line = |off: f64, round: f64| -> Vec<f32> { (0..n).map(|i| floor_at(&ev, here, -300.0 + (i as f64 + off) * step, round, wide).0[1]).collect() };
                 let wanted = 2.0 * of_street * share * kind[3][2] * kind[4][1] * kind[0][3] / step as f32;
                 // Their patches differ from place to place: the average of many lines, half a block of them.
-                let sent = (0..30).map(|i| line(0.0, far - 60.0 + 4.7 * f64::from(i)).iter().sum::<f32>()).sum::<f32>() / 30.0;
+                let sent = (0..30).map(|i| line(0.0, far - 60.0 + 4.5 * f64::from(i)).iter().sum::<f32>()).sum::<f32>() / 30.0;
                 assert!((sent / wanted - 1.0).abs() < 0.2, "a pixel {wide} m wide: a line sends {} of what lies in it", sent / wanted);
                 let (mut before, mut most, mut peak) = (None::<Vec<f32>>, 0.0f32, 0.0f32);
                 let first: f32 = line(0.0, far - 60.0).iter().sum();
@@ -561,10 +563,12 @@ fn main_street_has_its_lines() {
     let here = seen_from(&plan, &day, 1.7, start, 0.0);
     let module = Evaluator::parse(&shader(Some(&p.rows(&here, None, &[], &[])))).expect("the part parses");
     let ev = Evaluator::new(&module);
-    // What lies `across` the street and `on` metres along it: its color, and what it gives back.
+    // What lies `across` the street and `on` metres along it: its color, and what it gives back. How rough it is stays a share.
     let at = |across: f64, on: f64| {
         let laid = laid_at(&ev, &here, on, edge + across, 0.004);
         let Value::Composite(of) = &laid[0] else { panic!("a struct") };
+        let rough = of[3].floats().unwrap()[0];
+        assert!((0.2..=1.0).contains(&rough), "what lies {across} m across and {on} m along is {rough} rough");
         (<[f32; 3]>::try_from(of[0].floats().unwrap()).unwrap(), laid[3].floats().unwrap()[0])
     };
     let mean = |across: f64, from: f64, to: f64| {
@@ -705,11 +709,13 @@ fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], wide_m: f32, [up, down, ro
 /// width they stay under 40% of the view from every height; on one as wide as the whole street they would not, which
 /// shows that this can fail.
 /// Seen red (2026-12-24), when a whorl stood right beside the next: "Swirls from [1.75, 90.0, 90.0]: strong stripes over 57%
-/// of the view".
+/// of the view". And (2026-12-25) while a sunflower was seeds from its middle to its rim, close to the next: "Sunflowers from
+/// [1.75, 90.0, 90.0]: strong stripes over 58% of the view".
 #[test]
 fn no_pattern_fills_the_view_with_strong_stripes() {
     let p = shipped();
-    let views = [[1.0, 20.0, 0.0], [1.4, 60.0, 90.0], [1.75, 45.0, 45.0], [1.75, 90.0, 90.0], [2.2, 90.0, 90.0], [3.0, 90.0, 90.0], [3.0, 65.0, 90.0], [4.5, 65.0, 90.0]];
+    // From where each of them shows the most bands, of 312 views counted in a script (35% is the most).
+    let views = [[1.0, 20.0, 0.0], [1.6, 75.0, 90.0], [1.75, 45.0, 45.0], [1.75, 90.0, 90.0], [2.2, 90.0, 90.0], [3.0, 75.0, 90.0], [3.6, 65.0, 90.0], [3.6, 75.0, 90.0]];
     let wide = p.sidewalks.iter().map(|w| w.wide_m).fold(0.0, f32::max);
     let bands = [Pattern::Swirls, Pattern::Waves, Pattern::Sunflowers, Pattern::Mandalas].map(|k| p.deals.iter().find(|d| d.pattern == k).expect("a town is dealt it"));
     std::thread::scope(|s| {

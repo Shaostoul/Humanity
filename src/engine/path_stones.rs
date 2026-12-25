@@ -478,8 +478,11 @@ impl Paths {
         let all = STREETS.iter().flat_map(|k| of(*k));
         out.extend(all.map(|s| [s.middle_m, s.wide_m * 0.5, s.pattern.map_or(-1.0, |p| p as u32 as f32), 0.0]));
         for mut paint in STREETS.iter().flat_map(|k| on(*k)) {
-            // A strip along an avenue says how far on from it stands where it is paved.
-            paint[3][1] *= (open_at - out.len()) as f32;
+            // A strip of grass along an avenue says how far on from it stands where it is paved. What is painted has its
+            // roughness there.
+            if paint[3][3] > 0.0 {
+                paint[3][1] *= (open_at - out.len()) as f32;
+            }
             out.extend(paint);
         }
         for i in 0..rings {

@@ -154,7 +154,7 @@
     // THE TOWNS. So many share each ring evenly, and each is dealt one of these by its own number, never the same as its
     // neighbor's. The town the game starts in has the first.
     // Patterns: Drifts (loose, thick in the middle), Swirls (whorls, left and right in turn), Waves (long bands),
-    // Sunflowers (their seeds in crossing arms), Mandalas (six petals round a middle, and six more).
+    // Sunflowers (eight petals round a heart of seeds), Mandalas (a star of six rays, and six petals between them).
     // `thick` is the share of the squares that hold a stone: where the pattern is thinnest and where it is thickest.
     towns: 8,
     deals: [
