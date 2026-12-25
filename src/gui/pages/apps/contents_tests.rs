@@ -214,6 +214,7 @@ fn the_game_is_on_top_and_play_enters_it() {
 
 /// WHERE THE 3D WORLD CANNOT RUN the game is still listed, Play does nothing and the page says what the
 /// world needs and what works instead (CLAUDE.md's hardware-notice rule); its pages still open.
+// Seen red 2026-12-25 with the notice left out of its details: "what it needs".
 #[test]
 fn without_a_3d_world_the_game_says_what_it_needs() {
     use humanity_core::i18n::t;

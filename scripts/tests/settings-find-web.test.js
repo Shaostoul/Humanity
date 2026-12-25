@@ -60,6 +60,10 @@ async function open({ width = 1280, lang = 'en' } = {}) {
 
 const SIZE = words('settings.font_size');
 
+// Seen red 2026-12-25, each break made in a copy of web/ (HOS_WEB_DIR): the other words left out of a setting (1,
+// "scale: ", and 4); the sections left showing (1, "the sections give way to it"); no ring, a ring that stays, a row not
+// brought into sight (2, on the phone) and an Escape that does nothing (2); nothing said when nothing is found (3); and 5
+// with a setting and a section misspelt in the data file ("graphics.vsink", "[ 'wallet' ]").
 test('1. the size is found first by every word people have for it', { skip }, async () => {
   const run = await open();
   for (const typed of ['scale', 'GUI scale', 'ui scale', 'font', 'text size', 'zoom', 'bigger', SIZE]) {

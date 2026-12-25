@@ -1188,7 +1188,8 @@ test("13a. a first visit shows the List: ours, on this computer, other programs,
   assert.strictEqual(heading(host, "ours").getAttribute("aria-expanded"), "false");
 });
 
-// Seen red 2026-12-24 (HOS_WEB_DIR): see the note under 13h.
+// Seen red 2026-12-25, each break made in a copy of web/ (HOS_WEB_DIR): the game left among the A to Z ("above the A to Z")
+// and its Play not greyed ("Play is greyed, and says why").
 test("13g. the game is the first row of all; its details show it, say what Play needs, and open its pages", async () => {
   const { doc, host, page } = await boot(storage(), SAMPLE, TOOLS);
   const game = TOOLS.tools.find((t) => t.page === "none");
@@ -1214,6 +1215,7 @@ test("13g. the game is the first row of all; its details show it, say what Play 
   assert.strictEqual(apps.toolsOf({ tools: [{ name: "Bad", page: "none", picture: "../../secret.jpg" }] })[0].picture, null, "a picture's name stays in its folder");
 });
 
+// Seen red 2026-12-25 with "On this computer" given no color: "the app's order (contents::Heading::tint)".
 test("13h. the headings are cyan, magenta and yellow, the websites plain; the List's chips carry no second meaning", async () => {
   const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
   const heads = partsOf(host).querySelectorAll(".contents-head").map((h) => (h.className.match(/apps-tint-(\w+)/) || [])[1] || null);

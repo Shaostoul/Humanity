@@ -154,7 +154,7 @@ mod tests {
     /// holds every word typed.
     ///
     /// Seen red 2026-10-19 with the line left out of the search (`t.name` alone): "by its line"
-    /// got [].
+    /// got []; and 2026-12-25 with `first` left out of the order: "the game is on top", left "Avatar".
     #[test]
     fn the_search_and_the_order() {
         let tools = shipped();
@@ -167,7 +167,8 @@ mod tests {
         assert_eq!(names("maps"), vec!["Maps"]);
     }
 
-    /// A PICTURE'S NAME STAYS IN ITS FOLDER, whatever a mod writes there.
+    /// A PICTURE'S NAME STAYS IN ITS FOLDER, whatever a mod writes there. Seen red 2026-12-25 with only
+    /// ".." refused: "../a.jpg" gave data/gui/pictures/../a.jpg.
     #[test]
     fn a_pictures_name_stays_in_its_folder() {
         let of = |name: &str| OwnTool { name: String::new(), page: String::new(), line: String::new(), first: false, icon: None, picture: Some(name.into()), pages: Vec::new() }.picture_path();
