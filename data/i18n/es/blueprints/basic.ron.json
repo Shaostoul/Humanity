@@ -1,0 +1,25 @@
+{
+  "words": {
+    "name/Furnace": "Calefactor central",
+    "name/Forge": "Forja",
+    "name/Anvil Station": "Puesto de yunque",
+    "name/Electronics Bench": "Banco de electrónica",
+    "name/Sewing Machine": "Máquina de coser",
+    "name/Loom": "Telar",
+    "name/Stove": "Cocina (estufa)",
+    "name/Oven": "Horno",
+    "name/Chemistry Set": "Equipo de química",
+    "name/Composter": "Compostera",
+    "name/Sawmill": "Aserradero",
+    "name/Grain Mill": "Molino de grano",
+    "name/Fuel Refinery": "Refinería de combustible",
+    "name/Refinery": "Refinería",
+    "name/Metal Printer": "Impresora de metal",
+    "name/Plastic Printer": "Impresora de plástico",
+    "name/Glass and Ceramic Printer": "Impresora de vidrio y cerámica",
+    "name/Recycler": "Recicladora",
+    "name/Rolling Mill": "Laminadora",
+    "name/Water Purifier": "Purificador de agua",
+    "name/Solar Panel": "Panel solar"
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "words": {
+    "name/Cotton": "Algodón",
+    "name/Hemp": "Cáñamo",
+    "name/Wool": "Lana",
+    "name/Leather": "Cuero",
+    "name/Oak": "Roble",
+    "name/Pine": "Pino",
+    "name/Maple": "Arce",
+    "name/Birch": "Abedul",
+    "name/Walnut": "Nuez",
+    "name/Bamboo": "Bambú",
+    "name/Plywood": "Madera contrachapada",
+    "name/Cherry": "Cereza",
+    "name/Willow": "Sauce",
+    "name/Marble": "Mármol",
+    "name/Obsidian": "Obsidiana",
+    "name/Bone": "Hueso",
+    "name/Horn": "Cuerno",
+    "name/Resin": "Resina",
+    "name/Salt": "Sal",
+    "name/Sand": "Arena",
+    "name/Gravel": "Grava",
+    "name/Sulfur": "Azufre"
+  }
+}

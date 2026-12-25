@@ -240,6 +240,8 @@
     "dispatcher": { "es": "quien atiende", "note": "la persona que atiende la llamada de emergencia" },
     "oral rehydration": { "es": "rehidratación oral", "note": "sales de rehidratación oral, suero oral" },
     "poison line, poison help": { "es": "línea de intoxicaciones" },
+    "lifeline": { "es": "línea vital", "note": "the fleet's network a mind runs on; never línea de vida or salvavidas, which are ropes" },
+    "sapling": { "es": "joven", "note": "un manzano joven; never plantón, which is a sit-in in Mexico" },
     "listing": { "es": "anuncio", "note": "one thing offered on the real-life Market" },
     "announcement": { "es": "comunicado", "note": "what an organisation tells all its members; anuncio is a listing on the Market" },
     "coming later": { "es": "más adelante", "note": "never próximamente, which promises soon" },
