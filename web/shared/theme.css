@@ -147,6 +147,7 @@
   --border-focus: #ed8c24;
 
   /* Badges */
+  --badge-owner: #6e5ae6;
   --badge-admin: #e68021;
   --badge-mod: #26ad61;
   --badge-verified: #3394d9;
@@ -454,6 +455,7 @@
   --info: #1f5fbf;
   --border: #c8c8d0;
   --border-focus: #a84f00;
+  --badge-owner: #4f3dc4;
   --badge-admin: #b85c0f;
   --badge-mod: #1b7f46;
   --badge-verified: #1f6fae;

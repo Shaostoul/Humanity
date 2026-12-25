@@ -38,6 +38,7 @@ pub(super) fn draw(ui: &mut egui::Ui, theme: &mut Theme) -> bool {
         (t("theme_page.colors.names.info"), &mut theme.info),
         (t("theme_page.colors.names.orbit_line"), &mut theme.orbit_line),
         (t("theme_page.colors.names.constellation_line"), &mut theme.constellation_line),
+        (t("theme_page.colors.names.badge_owner"), &mut theme.badge_owner),
         (t("theme_page.colors.names.badge_admin"), &mut theme.badge_admin),
         (t("theme_page.colors.names.badge_mod"), &mut theme.badge_mod),
         (t("theme_page.colors.names.badge_verified"), &mut theme.badge_verified),

@@ -2217,6 +2217,14 @@
       "p2p_test_hint": "供开发者检查用：不经过服务器，直接连接到这个人的应用，并在调试日志中记录是否成功。",
       "you_follow_tip": "你关注了对方（对方还没有回关）"
     },
+    "role_badge": {
+      "admin": "管理员：帮助管理这个服务器。",
+      "donor": "捐赠者：支持这个服务器。",
+      "mod": "协管员：照看这个服务器上的聊天。",
+      "own": "{{role}}：这个服务器自己设立的角色。",
+      "owner": "所有者：这个服务器归此人所有。",
+      "verified": "已验证：这个服务器的管理员确认认识此人。"
+    },
     "room_gap": "这里缺少一些消息。这些消息发出时，你的连接没有跟上，而应用一次只获取最新的 {{count}} 条。服务器上仍然保留着它们。",
     "room_heading": {
       "ship": "飞船"
@@ -2248,6 +2256,7 @@
       "admin_actions": "管理员操作",
       "badge_admin": "管理员",
       "badge_mod": "协管员",
+      "badge_owner": "所有者",
       "badge_user": "用户",
       "bot_status": "状态",
       "bot_summary": "今日摘要",
@@ -17631,6 +17640,7 @@
   },
   "safety": {
     "blocked": "已拉黑的人",
+    "blocked_afresh": "这里少了谁吗？这份名单在 2026 年 12 月下旬重新开始。在那之前拉黑的人，需要重新拉黑一次。",
     "blocked_intro": "拉黑一个人后，你就看不到来自对方的任何内容：在这台设备上使用的每个服务器上，对方的消息、帖子、表情回应、通话和联系请求都不会出现。拉黑还会收回你给对方的通行证。对方不会收到通知。使用同一套恢复短语的每台设备也都会拉黑对方，新设备也一样。替你传递名单的服务器读不到名单的内容。",
     "blocked_limits": "拉黑做不到的事：不能阻止对方看到你的公开帖子或公开的个人资料，不能阻止有人生成新的密钥，不能把对方从不归你管理的公开频道、语音频道或群组中移除，也不能阻止对方在共享世界里站在你附近。",
     "blocked_locked": "解锁你的身份，才能看到你拉黑的人。",
@@ -25929,6 +25939,7 @@
         "badge_donor": "徽章：捐赠者",
         "badge_live": "徽章：直播中",
         "badge_mod": "徽章：协管员",
+        "badge_owner": "徽章：所有者",
         "badge_verified": "徽章：已验证",
         "bg_card": "背景（卡片）",
         "bg_modal": "背景（弹窗遮罩）",
@@ -29077,6 +29088,14 @@
         "p2p_test_hint": "5bd7b9",
         "you_follow_tip": "09dfbf"
       },
+      "role_badge": {
+        "admin": "2f86b1",
+        "donor": "9e8abf",
+        "mod": "eb0f95",
+        "own": "403861",
+        "owner": "002be9",
+        "verified": "cdd37d"
+      },
       "room_gap": "b5d4c9",
       "room_heading": {
         "ship": "b5c12d"
@@ -29108,6 +29127,7 @@
         "admin_actions": "ea94f6",
         "badge_admin": "1a5232",
         "badge_mod": "53f3c7",
+        "badge_owner": "318ae9",
         "badge_user": "cbc26f",
         "bot_status": "5ef20f",
         "bot_summary": "84b8aa",
@@ -44491,6 +44511,7 @@
     },
     "safety": {
       "blocked": "c1a89d",
+      "blocked_afresh": "b147c0",
       "blocked_intro": "9a88c3",
       "blocked_limits": "336d19",
       "blocked_locked": "37eed5",
@@ -52789,6 +52810,7 @@
           "badge_donor": "4f6a79",
           "badge_live": "d51a6e",
           "badge_mod": "f452a0",
+          "badge_owner": "fa62e7",
           "badge_verified": "c807b7",
           "bg_card": "d85cb4",
           "bg_modal": "dd0ee6",

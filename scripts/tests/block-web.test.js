@@ -1148,6 +1148,8 @@ test("Settings > Safety > Blocked people, the commands, the menus, and a Block m
   const html = fn("safetyPanelHtml");
   assert.deepEqual(model().blocked, []);
   assert.ok(html(model()).includes("Blocked people") && html(model()).includes("Nobody is blocked."));
+  const afresh = "Anyone you blocked before then has to be blocked once more."; // a list from before 2026-12-24 is not carried over
+  assert.ok(html(model()).includes(afresh), "an empty list says so");
 
   await fn("blockKey")(STRANGER); // not in the member list
   await fn("blockKey")(ANN);
@@ -1163,6 +1165,7 @@ test("Settings > Safety > Blocked people, the commands, the menus, and a Block m
     assert.ok(page.includes(`data-unblock="${b.id}"`) && page.includes(`Blocked ${b.date}`), "each row has the date and Unblock");
   }
   assert.ok(!page.includes("Nobody is blocked."));
+  assert.ok(page.includes(afresh), "and so does one with people in it");
 
   // /block <name> and /unblock <name>, through the composer.
   const input = el("msg-input");

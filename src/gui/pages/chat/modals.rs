@@ -218,8 +218,9 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                         .color(theme.text_primary())
                         .strong(),
                 );
-                if !user_role.is_empty() && user_role != "member" {
-                    draw_role_badges(ui, theme, &user_role, &roles);
+                if let Some(badge) = widgets::role_badge::of(theme, &roles, &user_role) {
+                    let (room, _) = ui.allocate_exact_size(badge.size(ui, theme), egui::Sense::hover());
+                    badge.draw(ui, theme, room.left(), room.center().y, ui.scope_id().with("role_badge"));
                 }
             });
 
@@ -439,7 +440,7 @@ pub(crate) fn draw_user_modal(ctx: &egui::Context, theme: &Theme, state: &mut Gu
                                 let sel = r.id == user_role;
                                 if ui.selectable_label(
                                     sel,
-                                    RichText::new(&r.label).color(parse_role_color(&r.color, theme)),
+                                    RichText::new(&r.label).color(widgets::role_badge::color(&r.color).unwrap_or(theme.text_primary())),
                                 ).hint("chat.modals.role_pick_hint").clicked() {
                                     picked = Some(r.id.clone());
                                 }

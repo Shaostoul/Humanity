@@ -371,6 +371,10 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             });
             ui.add_space(theme.spacing_xs);
         }
+        // Blocks made before the list all of a person's devices share (BUG-437) are not in it.
+        if state.chat.block_list.is_some() {
+            widgets::body_hint(ui, theme, t("safety.blocked_afresh"));
+        }
         if let Some(id) = lift {
             crate::engine::block::unblock_listed(state, &id);
         }
@@ -386,4 +390,41 @@ pub(crate) fn draw_blocked_people(ui: &mut egui::Ui, theme: &Theme, state: &mut 
 fn blocked_on(ms: u64) -> String {
     let stamp = crate::gui::pages::game_admin::format_ban_date(ms as i64);
     stamp.split(' ').next().unwrap_or("").to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// WHOEVER WAS BLOCKED BEFORE THE SHARED LIST HAS TO BE BLOCKED AGAIN, AND THE LIST SAYS SO (BUG-437),
+    /// with nobody on it and with somebody; a list still locked says only that.
+    #[test]
+    fn the_block_list_says_that_older_blocks_are_not_in_it() {
+        fn walk(s: &egui::Shape, out: &mut String) {
+            match s {
+                egui::Shape::Text(t) => out.push_str(&t.galley.job.text),
+                egui::Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+                _ => {}
+            }
+        }
+        let said = |state: &mut GuiState| {
+            let (ctx, theme) = (crate::gui::headless::context(), crate::gui::theme::load_theme());
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(900.0, 900.0))), ..Default::default() };
+            let full = ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| draw_blocked_people(ui, &theme, state, theme.info())));
+            });
+            let mut out = String::new();
+            full.shapes.iter().for_each(|c| walk(&c.shape, &mut out));
+            out.contains(t("safety.blocked_afresh"))
+        };
+        let mut state = GuiState::default();
+        assert!(!said(&mut state), "locked: nothing to say yet");
+        state.profile.profile_public_key = "me".to_string();
+        let keys = crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap();
+        state.chat.block_list = Some(crate::net::block_list::BlockList::in_temp(&keys, "me", "afresh"));
+        assert!(said(&mut state), "an empty list says so");
+        state.chat.block_list.as_mut().unwrap().block("dana", "Dana", 1_791_504_000_000);
+        assert!(said(&mut state), "and so does one with somebody on it");
+        state.chat.block_list.as_ref().unwrap().remove_file_for_test();
+    }
 }

@@ -240,3 +240,25 @@ test("a line drawn before its writer was known gets their role's letter", () => 
   assert.equal(learned("bea", "admin"), "A", "one letter, the new one");
   assert.equal(learned("bea", ""), "", "and none for whoever has no role any more");
 });
+
+test("the owner and a role the server made itself have a badge that says what it is (BUG-766)", async () => {
+  const { ctx, sent, say, set } = await signedIn();
+  set("identityConfirmed = false");
+  await say({ type: "peer_list", peers: [], total: 0, online: 0, server_version: "1" });
+  assert.ok(sent.some((f) => f.type === "server_settings_request"), "the roles are asked for at the sign-in");
+  const badge = (role) => { const el = vm.runInContext("roleBadgeElement", ctx)(role); return el && { letter: el.textContent, words: el.title, style: el.style.background || "" }; };
+  const word = (key, vars) => vm.runInContext("i18n", ctx).t(key, vars);
+  assert.deepEqual(badge("owner"), { letter: "O", words: word("chat.role_badge.owner"), style: "" });
+  assert.equal(badge("moderator").letter, "M");
+  assert.equal(badge("shipwright"), null, "nothing to say of a role before the server's list has come");
+  // The server's list of roles, as the relay sends it; one colour that is none.
+  await say({ type: "role_list", roles: [
+    { id: "admin", label: "Admin", color: "#E57373" }, { id: "donor", label: "Supporter", color: "red;x:y" }, { id: "shipwright", label: "Shipwright", color: "#112233" },
+  ] });
+  assert.deepEqual(badge("shipwright"), { letter: "S", words: word("chat.role_badge.own", { role: "Shipwright" }), style: "#112233" });
+  assert.deepEqual(badge("admin"), { letter: "A", words: word("chat.role_badge.admin"), style: "#E57373" }, "in the server's colour");
+  assert.deepEqual(badge("donor"), { letter: "S", words: word("chat.role_badge.own", { role: "Supporter" }), style: "" }, "renamed, and its colour is none");
+  for (const none of ["", "member", "unverified", "muted", "gone"]) assert.equal(badge(none), null, none);
+  assert.match(vm.runInContext("roleBadge", ctx)("shipwright"), /style="background:#112233;color:#fff"/);
+  assert.match(vm.runInContext("roleBadge", ctx)("admin"), /style="background:#E57373;color:#000"/);
+});

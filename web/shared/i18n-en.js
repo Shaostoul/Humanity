@@ -2219,6 +2219,14 @@ window.HOS_I18N_EN = {
       "p2p_test_hint": "A developer's check: opens a direct connection to this person's app, without the server in between, and notes in the debug log whether it worked.",
       "you_follow_tip": "You follow them (not followed back yet)"
     },
+    "role_badge": {
+      "admin": "Admin: helps run this server.",
+      "donor": "Donor: supports this server.",
+      "mod": "Moderator: looks after the chat on this server.",
+      "own": "{{role}}: a role this server made itself.",
+      "owner": "Owner: this server is theirs.",
+      "verified": "Verified: an admin of this server marked this person as known."
+    },
     "room_gap": "Some messages are missing here. Your connection fell behind while they were sent, and the app fetches only the newest {{count}} at once. The server still keeps them.",
     "room_heading": {
       "ship": "The ship"
@@ -2250,6 +2258,7 @@ window.HOS_I18N_EN = {
       "admin_actions": "Admin Actions",
       "badge_admin": "ADMIN",
       "badge_mod": "MOD",
+      "badge_owner": "OWNER",
       "badge_user": "USER",
       "bot_status": "Status",
       "bot_summary": "Today's Summary",
@@ -17653,6 +17662,7 @@ window.HOS_I18N_EN = {
   },
   "safety": {
     "blocked": "Blocked people",
+    "blocked_afresh": "Is somebody missing here? This list was started again in late December 2026. Anyone you blocked before then has to be blocked once more.",
     "blocked_intro": "You see nothing from someone you block: no messages, posts, reactions, calls or contact requests, on every server you use from this device. Blocking also takes back the pass you gave them. They are not told. Every device you use with the same recovery phrase blocks them too, a new one included. The server that passes your list on cannot read it.",
     "blocked_limits": "What blocking cannot do: it cannot stop them seeing your public posts or public profile, cannot stop someone making a new key, cannot remove them from a public channel, voice room or group you do not run, and cannot stop them standing near you in a shared world.",
     "blocked_locked": "Unlock your identity to see the people you blocked.",
@@ -25954,6 +25964,7 @@ window.HOS_I18N_EN = {
         "badge_donor": "Badge: donor",
         "badge_live": "Badge: live",
         "badge_mod": "Badge: mod",
+        "badge_owner": "Badge: owner",
         "badge_verified": "Badge: verified",
         "bg_card": "Background (card)",
         "bg_modal": "Background (modal overlay)",

@@ -867,6 +867,8 @@ function onIdentityConfirmed() {
   identityConfirmed = true;
   // This account's devices, for the words under Unfollow and Block (BUG-437).
   if (typeof requestDeviceList === 'function') requestDeviceList();
+  // The server's settings and its roles, as every app asks at its sign-in: what each badge says.
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'server_settings_request' }));
 
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('chat-screen').style.display = 'flex';
@@ -2210,6 +2212,7 @@ async function handleMessage(msg) {
       setStatus(STATUS_DOT_OFF, i18n.t('chat.status.other_name'));
       break;
     }
+    case 'role_list': onRoleList(msg); break; // chat-ui.js
     case 'server_settings_state':
       // Server-wide settings (v0.200.0). The web keeps what it shows: the shared world
       // clock's speed, for the Game Admin window (2026-10-04).

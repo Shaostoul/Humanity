@@ -592,29 +592,63 @@ function closeHelpModal(e) {
 }
 
 // ── Role badge helper ──
-/** The letter beside the name of whoever has a role, and the key of its hint. */
-const ROLE_LETTERS = new Map([
-  ['admin', ['A', 'chat.modals.admin']],
-  ['mod', ['M', 'chat.modals.help_moderator']],
-  ['verified', ['V', 'chat.level_verified']],
-  ['donor', ['D', 'chat.user_menu.donor']],
-]);
+// The letter beside the name of whoever has a role, and what it means under the pointer. The app's twin
+// is src/gui/widgets/role_badge.rs (docs/design/roles-system.md, "Badges").
+/** The roles every server has, with the name a fresh server gives each. The owner is no row of its list. */
+const ROLES_KNOWN = new Map([['owner', 'Owner'], ['admin', 'Admin'], ['mod', 'Moderator'], ['verified', 'Verified'], ['donor', 'Donor']]);
+/** The server's own list of roles (`role_list`): the name and the colour an admin gave each. */
+let serverRoles = new Map();
 
-/** That letter as markup, '' for whoever has none. */
-function roleBadge(role) {
-  const [letter, hint] = ROLE_LETTERS.get(role) || [];
-  return letter ? `<span class="role-badge role-${esc(role)}" title="${esc(i18n.t(hint))}">${esc(letter)}</span>` : '';
+/** What `role`'s badge is: its letter, its words and its colour ('' for the theme's); null for whoever has none. */
+function roleBadgeOf(role) {
+  const name = String(role == null ? '' : role).trim().toLowerCase();
+  const id = name === 'moderator' ? 'mod' : name;
+  if (['', 'member', 'user', 'unverified', 'muted'].includes(id)) return null;
+  const listed = serverRoles.get(id);
+  const label = (listed && listed.label) || ROLES_KNOWN.get(id);
+  if (!label) return null;
+  const words = ROLES_KNOWN.get(id) === label ? i18n.t('chat.role_badge.' + id) : i18n.t('chat.role_badge.own', { role: label });
+  return { id, letter: Array.from(label)[0].toUpperCase(), words, color: (listed && listed.color) || '' };
 }
 
-/** The same letter as an element, for a line already drawn; null for whoever has none. */
+/** Black or white, whichever reads better on "#rrggbb" (the app's Theme::ink_on). */
+function inkOnHex(hex) {
+  const part = (at) => { const c = parseInt(hex.slice(at, at + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const l = 0.2126 * part(1) + 0.7152 * part(3) + 0.0722 * part(5);
+  return 1.05 / (l + 0.05) >= (l + 0.05) / 0.05 ? '#fff' : '#000';
+}
+
+/** That badge as an element, for a line already drawn; null for whoever has none. */
 function roleBadgeElement(role) {
-  const [letter, hint] = ROLE_LETTERS.get(role) || [];
-  if (!letter) return null;
+  const badge = roleBadgeOf(role);
+  if (!badge) return null;
   const el = document.createElement('span');
-  el.className = 'role-badge role-' + role;
-  el.title = i18n.t(hint);
-  el.textContent = letter;
+  el.className = 'role-badge' + (ROLES_KNOWN.has(badge.id) ? ' role-' + badge.id : '');
+  el.title = badge.words;
+  el.textContent = badge.letter;
+  if (badge.color) { el.style.background = badge.color; el.style.color = inkOnHex(badge.color); }
   return el;
+}
+
+/** The same as markup, '' for whoever has none. */
+function roleBadge(role) {
+  const badge = roleBadgeOf(role);
+  if (!badge) return '';
+  const known = ROLES_KNOWN.has(badge.id) ? ' role-' + badge.id : '';
+  const painted = badge.color ? ` style="background:${badge.color};color:${inkOnHex(badge.color)}"` : '';
+  return `<span class="role-badge${known}" title="${esc(badge.words)}"${painted}>${esc(badge.letter)}</span>`;
+}
+
+/** `role_list`: the server's roles, asked for at the sign-in and sent again when an admin changes one. */
+function onRoleList(msg) {
+  const rows = (Array.isArray(msg.roles) ? msg.roles : []).filter((r) => r && typeof r.id === 'string');
+  serverRoles = new Map(rows.map((r) => [r.id, {
+    label: typeof r.label === 'string' ? r.label.trim() : '',
+    // Six hex digits or nothing: it goes into a style.
+    color: /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : '',
+  }]));
+  if (typeof roleBadgesChanged === 'function') roleBadgesChanged();
+  if (typeof renderPresenceSidebarForActiveContext === 'function') renderPresenceSidebarForActiveContext();
 }
 
 /** Returns a LIVE badge if the user is streaming live now (they said so under 12 hours ago, 2026-11-29). */
@@ -668,7 +702,8 @@ function showUserContextMenu(e, name, publicKey, message) {
   // Role badge for target user header.
   // Badge text stays #fff (white on a saturated colored badge, legible in both
   // light and dark themes); theme.css has no "always-white" token, so it is kept.
-  const roleBadge = {
+  const roleWord = {
+    owner: '<span style="font-size:0.68rem;background:var(--badge-owner);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_owner')) + '</span>',
     admin: '<span style="font-size:0.68rem;background:var(--info);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_admin')) + '</span>',
     mod:   '<span style="font-size:0.68rem;background:var(--success);color:#fff;padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_mod')) + '</span>',
   }[targetRole] || '<span style="font-size:0.68rem;background:var(--border);color:var(--text-muted);padding:1px 5px;border-radius:var(--radius-sm);margin-left:4px;">' + esc(i18n.t('chat.user_menu.badge_user')) + '</span>';
@@ -685,7 +720,7 @@ function showUserContextMenu(e, name, publicKey, message) {
     html += ci("botCommand('help')", '\u2753 ' + esc(i18n.t('menu.help')), 'user');
   } else {
     // Header with name + role badge
-    html += '<div class="ctx-item" style="font-weight:600;pointer-events:none;padding-bottom:var(--space-xs);">' + esc(name) + roleBadge + '</div>';
+    html += '<div class="ctx-item" style="font-weight:600;pointer-events:none;padding-bottom:var(--space-xs);">' + esc(name) + roleWord + '</div>';
     html += '<div class="ctx-sep"></div>';
     html += ci("viewProfileFromCtx()", '\uD83D\uDC64 ' + esc(i18n.t('chat.left_panel.view_profile')), 'user');
     html += ci("copyPublicKey()", '\uD83D\uDCCB ' + esc(i18n.t('chat.user_menu.copy_key')), 'user');
