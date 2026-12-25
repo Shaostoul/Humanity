@@ -1061,7 +1061,7 @@
       "fleet_stocked": "Limitada (realista: los almacenes pueden vaciarse)",
       "fleet_title": "Abastecimiento de la flota",
       "fleet_unlimited": "Ilimitada (nunca se agota)",
-      "homes_intro": "Cada persona que entra recibe una casa en la nave, y la conserva cuando se va. Para liberar una casa (alguien se fue para siempre y la nave está llena), escribe su dirección (por ejemplo, 3 Street 17) o la llave pública de la persona que vive allí. Funciona solo mientras esa persona está fuera del mundo; su propia casa y sus partidas guardadas no se tocan, y cuando vuelva recibe otra casa libre o un lugar de visita.",
+      "homes_intro": "Cada persona que entra recibe una casa en la nave, y la conserva cuando se va. Para liberar una casa (alguien se fue para siempre y la nave está llena), escribe su dirección (la casa 3 de la calle 17 se escribe 3 Street 17) o la llave pública de la persona que vive allí. Funciona solo mientras esa persona está fuera del mundo. Lo que se construyó allí se quita también; la casa que tiene en su propia computadora y sus partidas guardadas no se tocan, y cuando vuelva recibe otra casa libre o un lugar de visita.",
       "homes_title": "Casas en la nave",
       "key_placeholder": "llave pública de la persona (hex)",
       "list_asked": "Se pidió la lista más reciente de baneos del juego.",
@@ -1069,7 +1069,7 @@
       "no_chat_title": "Los baneos del juego NO afectan el chat",
       "no_reason": "(sin motivo indicado)",
       "pick_speed": "Primero elige una velocidad.",
-      "plot_placeholder": "dirección (3 Street 17) o llave pública (hex)",
+      "plot_placeholder": "dirección (3 Street 17) o llave pública de la persona (hex)",
       "reason_placeholder": "por qué (lo ven los admins, opcional)",
       "release": "Liberar parcela",
       "release_asked_player": "Se le pidió al servidor que libere la parcela de {{key}}.",
@@ -2402,8 +2402,8 @@
       "simplified": "Simplificadas muestra una sola banda del color principal, que nombra un grupo: {{groups}}.",
       "unmarked": "El sistema de colores no tiene ninguno para {{what}}, así que esas tuberías no llevan marca."
     },
-    "press_once": "Presionar una vez en lugar de mantener presionado",
-    "press_once_hint": "Para quien tiene dificultad para mantener presionada una tecla o un botón: una vez empieza lo que harías al mantenerlo presionado, y otra vez lo detiene antes de que termine.",
+    "press_once": "Presionar una vez, sin mantener",
+    "press_once_hint": "Para quien tiene dificultad para mantener presionada una tecla o un botón: al presionar una vez empieza lo que harías al mantener presionado, y al presionar otra vez se detiene antes de terminar.",
     "press_once_tip": "Presiona una vez para empezar, y otra para detenerlo.",
     "privacy": "Privacidad",
     "language_hint": "El idioma en que se muestran las palabras de la app. Las traducciones todavía se están escribiendo: lo que un idioma aún no tiene se muestra en inglés.",
@@ -7100,6 +7100,10 @@
     },
     "look": "Aspecto"
   },
+  "game_admin": {
+    "homes_intro": "Cada persona que entra recibe una casa en la nave, y la conserva cuando se va. Para liberar una casa (alguien se fue para siempre y la nave está llena), escribe su dirección (la casa 3 de la calle 17 se escribe 3 Street 17) o la llave pública de la persona que vive allí. Funciona solo mientras esa persona está fuera del mundo. Lo que se construyó allí se quita también; la casa que tiene en su propia computadora y sus partidas guardadas no se tocan, y cuando vuelva recibe otra casa libre o un lugar de visita.",
+    "plot_placeholder": "dirección (3 Street 17) o llave pública de la persona (hex)"
+  },
   "gameplay": {
     "level": {
       "off": "Ninguno",
@@ -8557,7 +8561,7 @@
         "fleet_stocked": "f170c5",
         "fleet_title": "b739df",
         "fleet_unlimited": "6e6d29",
-        "homes_intro": "833e9d",
+        "homes_intro": "6a8837",
         "homes_title": "2323bd",
         "key_placeholder": "746db1",
         "list_asked": "6b795b",
@@ -14595,6 +14599,10 @@
         "light": "d2f845"
       },
       "look": "960bdf"
+    },
+    "game_admin": {
+      "homes_intro": "6a8837",
+      "plot_placeholder": "4d0671"
     },
     "gameplay": {
       "level": {
