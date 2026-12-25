@@ -1,10 +1,11 @@
 # The home showcase: a copy of a home that others can walk through
 
-> **Checked against the code 2026-12-25.** Rungs 1 and 2 of section 5 are built: the copy, and walking through one on your own
-> computer. Nothing is sent yet.
+> **Checked against the code 2026-12-25.** Rungs 1, 2 and most of 4 of section 5 are built: the copy, walking through one, and
+> posting it as a card in #showcase that others walk through.
 >
 > Code: `crates/humanity-systems/src/home_copy.rs` (the copy and what may be in it), `src/engine/home_look.rs` (walking
-> through one), `src/gui/home_look.rs` (the card on the Your home page). Data: `data/homes/example.ron`.
+> through one, and its picture), `src/gui/home_look.rs` (the card on the Your home page, and Walk through on a posted one),
+> `src/relay/upload_rules.rs` (what the server takes). Data: `data/homes/example.ron`, `data/files/kinds.json`.
 
 ## 1. What it is
 
@@ -34,7 +35,8 @@ files give (`home_copy/words.rs`). A home with a word nobody planned for is refu
 ## 3. A copy somebody else made
 
 It is data, never a program, and it names no file and no address. The same tidying runs again on the visitor's computer, so a
-copy made by hand gets no further than one made by the game. It is refused in plain words when it is larger than 2 MB, holds
+copy made by hand gets no further than one made by the game. The server reads it by the same rules and stores what it read,
+written anew, so what it hands out is never the bytes somebody sent. It is refused in plain words when it is larger than 2 MB, holds
 more than 4,000 machines or a number no home has, or is damaged. A machine, a light or a finish from a mod is left out.
 
 ## 4. Walking through one
@@ -53,9 +55,11 @@ The **example home** is the homestead a new person starts with, with every bed a
 2. **Walking through one** on your own computer: your own, or the example. Built 2026-12-25.
 3. **By itself beside a town hall**: no other homes around it, the visitor's own town hall next to it, one person standing by
    for size. Today it stands on the first plot of its kind, with the ring around it.
-4. **Posting it**: a preview, a picture the game takes, closed doors for the rooms the person leaves out, and only then Post.
-   A card in the #showcase channel with Walk through. Before that lands, a rig posts and opens a made-up home between two
-   players, and damaged copies are tried on it by the thousand.
+4. **Posting it**. Built 2026-12-25, but for the rooms a person leaves out: from inside the copy, "Put it in #showcase"
+   takes a picture from where they stand (every screen in the home is dark for it, since a screen shows the pages of whoever
+   stands there) and opens the Files page's own form with the copy and the picture. The preview is the copy itself: they are
+   standing in it. Nothing is sent before they send the form. Still to do: closed doors for the rooms they leave out (the
+   same list that a home's guests need, section 7).
    The copy is an item on the Files page, of a fifth kind, "home", and the message that holds its address shows as the
    Files page's card (`src/gui/pages/files/chat_card.rs`, `web/chat/chat-files-card.js`). What follows from that:
    - a card is drawn only for an item of the server the reader is on. #showcase is shared with linked servers, and there
@@ -72,4 +76,20 @@ The **example home** is the homestead a new person starts with, with every bed a
   the same home makes the same copy to the byte whoever has it, whenever it was planted; a copy made by hand is tidied or
   refused.
 - `src/engine/home_look_tests.rs`: the example stands whole on the ship; nothing done in a copy is written; you come back to
-  your own world as you left it; the same home on two plots makes the same copy.
+  your own world as you left it; the same home on two plots makes the same copy; the picture waits for dark screens, and the
+  form opens with nothing sent.
+- `src/gui/pages/files/relay_round5_tests.rs` `a_home_one_player_posts_is_walked_through_by_another`: over the server's own
+  routes, with one player's app posting and another's fetching. `src/relay/upload_rules_tests.rs` and `home_copy/tests.rs`
+  try damaged copies, 4,000 of them, on what the server and the game read with.
+
+## 7. One copy for two uses
+
+A home's guests ("who may come in", planned by the homestead session) need the same thing: a copy of the home as it stands,
+built from a list of what may go in. `HomeCopy` is that copy for both, so there is never a second format. For guests it still
+needs two things, and a posted home gains them too:
+
+- **shut rooms**: `HomeCopy::of` takes the rooms to leave out. A shut room's door is there, and behind it there is nothing to
+  find: its walls inside, furniture, machines and plants are not in the copy at all;
+- **the animals**, by kind and number, never by the names they were given.
+
+A guest's copy may leave its name empty, and is packed and sealed for the people it is for; a posted one is for anybody.

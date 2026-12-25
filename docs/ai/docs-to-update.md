@@ -27,14 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
-### 2026-12-25, walking through a copy of a home (docs/design/home-showcase.md, rungs 1 and 2)
+### 2026-12-25, walking through a copy of a home and posting it (docs/design/home-showcase.md)
 
 The Your home page in the app has a new card, Show your home: "Walk through a copy of my home" and "Walk through the example
 home". It puts you at the door of a copy with every door open; nothing you do there is kept, and H takes you back to where you
-stood. The copy stays on this computer: sending one to others is not built yet, so no guide should promise it.
+stood. From inside the
+copy, "Put it in #showcase" takes a picture and opens the Files page's form with the copy: once sent, it is an item on the
+Files page (a fifth kind, Homes) with a card in #showcase, and anybody in the desktop app presses Walk through on it. The
+website shows the card and says where it can be walked through. A file ending in `.home` is taken only when it is one.
 
 - `docs/FEATURES.md` and `docs/STATUS.md` have no line for it.
 - `docs/user/` guides about the home and `data/how_to/humanityos/` say nothing of it.
+- The Files page's guides and `docs/design/files-*.md` name four kinds of item; Homes is the fifth.
 - `data/i18n/zh.json` has no words yet for `home_look.*` and `controls.action.go_back_home`, and `data/i18n/zh/keymaps.ron.json`
   none for the key list's new row, "Back to where you were, from a copy of a home you look around".
 

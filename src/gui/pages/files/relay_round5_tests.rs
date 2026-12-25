@@ -59,7 +59,7 @@ fn relay(tag: &str) -> Relay {
     for p in [&dirs.uploads, &dirs.members, &dirs.resume, &dirs.waiting] {
         std::fs::create_dir_all(p).unwrap();
     }
-    let (d1, d2, d3, d4, d5, d6) = (dirs.clone(), dirs.clone(), dirs.clone(), dirs.clone(), dirs.clone(), dirs.clone());
+    let (d1, d2, d3, d4, d5, d6, d7, d8) = (dirs.clone(), dirs.clone(), dirs.clone(), dirs.clone(), dirs.clone(), dirs.clone(), dirs.clone(), dirs.clone());
     let app = axum::Router::new()
         .route(
             "/api/upload/resumable",
@@ -123,6 +123,30 @@ fn relay(tag: &str) -> Relay {
                 }
             }),
         )
+        // Put on the Files page (its mounted handler's two steps, the signature and the publish), and the two ways its files
+        // are served: the public folder, and a members-only item's by the upload token.
+        .route(
+            "/api/files/publish",
+            post(move |State(s): State<Arc<RelayState>>, axum::Json(b): axum::Json<PublishBody>| {
+                let d = d7.clone();
+                async move {
+                    let answer = async {
+                        let purpose = crate::relay::files::publish_purpose(crate::relay::files::stored_name(&b.filename)?, b.licence(), b.project_use);
+                        crate::relay::files::check_signed(&s, &b.key, b.timestamp, &b.sig, &purpose).await?;
+                        publish_core(&s.db, &s.db.get_server_settings().unwrap(), &[], d.folders(), &b)
+                    };
+                    answer.await.into_response()
+                }
+            }),
+        )
+        .route(
+            "/api/files/file/{id}",
+            get(move |State(s): State<Arc<RelayState>>, AxPath(id): AxPath<i64>, Query(q): Query<crate::relay::files::TokenQuery>, req: axum::extract::Request| {
+                let d = d8.clone();
+                async move { crate::relay::files::file_from(&s, d.folders(), id, q, req).await }
+            }),
+        )
+        .nest_service("/uploads", tower_http::services::ServeDir::new(&*dirs.uploads))
         // The request's Host, which a signed request is checked against (relay/audience.rs).
         .layer(axum::middleware::from_fn(crate::relay::audience::scope_host))
         .with_state(state.clone());
@@ -277,6 +301,101 @@ fn an_item_edited_and_given_files_on_the_real_relay() {
     assert!(!r.dirs.members.join(&added.filename).exists(), "and deleted");
     assert_eq!(state.tools.files.item.as_ref().map(|p| p.status.as_str()), Some(file_removed()));
     assert_eq!(page_item(&state).files.len(), 1, "the page lists the item's own file alone");
+}
+
+impl Relay {
+    /// The app of a member called `name`, signed in to this relay with the identity of `seed`.
+    fn app_of(&self, name: &str, seed: [u8; 32]) -> GuiState {
+        crate::config::keep_saves_off_disk();
+        let key = crate::net::identity::derive_pq_identity(&seed).expect("an identity").dilithium_hex;
+        self.state.db.join_server(&key, name).unwrap();
+        self.state.db.set_role(&key, "verified").unwrap();
+        let mut role = self.state.db.role_def("verified");
+        (role.can_image_share, role.can_file_share) = (true, true);
+        self.state.db.upsert_role(&role).unwrap();
+        let token = format!("tok_{name}");
+        self.state.upload_tokens.try_write().expect("test setup: nobody holds the tokens").insert(token.clone(), key.clone());
+        let mut app = GuiState::default();
+        app.servers.server_url = self.base.clone();
+        app.profile.profile_public_key = key;
+        sync_server(&mut app);
+        app.tools.files.requested = true;
+        app.chat.upload_token = Some((self.base.clone(), token));
+        app.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&seed);
+        app
+    }
+}
+
+/// A HOME ONE PLAYER POSTS IS WALKED THROUGH BY ANOTHER, over the real relay's own routes: Ann's copy goes up from the form
+/// the game opens, with its picture as the cover; the relay lists it as a home; Ben, who has never met Ann, gets the same
+/// home under the title Ann gave it, and nothing in the file says it is Ann's. For members only, a visitor without an account
+/// is told it could not be fetched. A file that is no home is refused by the relay and never listed.
+#[test]
+fn a_home_one_player_posts_is_walked_through_by_another() {
+    use humanity_ship::ship_structure::HomeDesign;
+    use humanity_systems::{home_copy::HomeCopy, persistence::SavedHome};
+    let r = relay("desk_home");
+    let (ctx, theme) = ctx_and_theme();
+    let mut ann = r.app_of("Ann", [5; 32]);
+    let mut ben = r.app_of("Ben", [6; 32]);
+    // Ann is in the chat, whose server has the room for what people made.
+    let (chat, said) = crate::net::ws_client::WsClient::recording_as("Ann");
+    ann.chat.ws_client = Some(chat);
+    ann.chat.ws_identified = true;
+    ann.chat.chat_channels.push(crate::gui::ChatChannel { id: "showcase".into(), name: "showcase".into(), ..Default::default() });
+
+    // What the game hands to the form: the copy and its picture.
+    let folder = humanity_core::test_temp::dir("desk_home_files");
+    std::fs::create_dir_all(&folder).unwrap();
+    let home = SavedHome { design: HomeDesign::built_in("homestead").unwrap(), machines: Default::default() };
+    let copy = HomeCopy::of("Ann's own name for it", "homestead", &home, &[]).unwrap();
+    let (file, picture) = (folder.join("Home.home"), folder.join("Home.png"));
+    std::fs::write(&file, copy.to_bytes()).unwrap();
+    image::RgbImage::from_pixel(64, 36, image::Rgb([200, 120, 40])).save(&picture).unwrap();
+    let idle = |s: &GuiState| s.tools.files.uploads.is_empty() && !s.tools.files.jobs.iter().any(|(j, _)| matches!(j, Job::Publish { .. }));
+    let sent = |app: &mut GuiState, file: &std::path::Path, picture: Option<std::path::PathBuf>, title: &str| {
+        crate::gui::home_look::open_form(app, file.to_path_buf(), picture);
+        assert!(app.tools.files.uploads.is_empty(), "the form opens and nothing is sent");
+        let mut form = app.tools.files.form.take().expect("the form");
+        form.title = title.into();
+        uploading::start(app, &form).expect("it starts");
+    };
+    sent(&mut ann, &file, Some(picture), "The blue house");
+    until(&ctx, &theme, &mut ann, "the home and its picture are up", |s| idle(s) && r.state.db.media_item(1).unwrap().is_some_and(|i| i.cover.is_some()));
+    let held = r.state.db.media_item(1).unwrap().expect("it is on the Files page");
+    assert_eq!((held.kind.as_str(), held.title.as_str(), held.files.len()), ("home", "The blue house", 0));
+    let stored = String::from_utf8(std::fs::read(r.dirs.uploads.join(&held.upload_filename)).unwrap()).unwrap();
+    assert!(!stored.contains(&ann.profile.profile_public_key), "nothing in the file says whose it is");
+
+    let posted: Vec<String> = said.try_iter().filter(|m| m.contains("/files/1")).collect();
+    assert!(posted.len() == 1 && posted[0].contains("showcase"), "one card, in #showcase: {posted:?} ({})", ann.tools.files.status);
+
+    // Ben sees it on the server and presses Walk through.
+    let shown = |id: i64| api::Item::from_json(&crate::relay::files::item_json(&r.state.db.media_item(id).unwrap().unwrap())).expect("the relay's item, as the app reads it");
+    let walk = |app: &mut GuiState, item: &api::Item| {
+        assert!(crate::gui::home_look::can_walk(item));
+        crate::gui::home_look::walk_through(app, item);
+        app.homes.look.coming.take().expect("on its way").from.recv_timeout(std::time::Duration::from_secs(20)).expect("an answer")
+    };
+    let got = walk(&mut ben, &shown(1)).expect("the home");
+    assert_eq!(got.to_bytes(), copy.clone().called("The blue house").to_bytes(), "the same home, by the name Ann gave it");
+
+    // For members only: Ben is one, a visitor without an account is not.
+    crate::relay::files::visibility_core(&r.state.db, r.dirs.folders(), 1, &ann.profile.profile_public_key, "members").unwrap();
+    let item = shown(1);
+    assert!(walk(&mut ben, &item).is_ok(), "a member walks through it");
+    let mut visitor = GuiState::default();
+    visitor.servers.server_url = r.base.clone();
+    sync_server(&mut visitor);
+    assert!(walk(&mut visitor, &item).is_err(), "a visitor does not");
+
+    // Anything else called a home goes nowhere.
+    std::fs::write(&file, b"a program, or a diary").unwrap();
+    sent(&mut ann, &file, None, "Not a home");
+    until(&ctx, &theme, &mut ann, "the relay answers", |s| !s.tools.files.uploads.iter().any(|e| matches!(e.after, uploading::After::Uploading)) || s.tools.files.uploads.is_empty());
+    assert!(r.state.db.media_item(2).unwrap().is_none(), "it is never listed");
+    let left: Vec<_> = [&r.dirs.uploads, &r.dirs.waiting].iter().flat_map(|d| std::fs::read_dir(d).unwrap()).map(|e| e.unwrap().file_name().into_string().unwrap()).filter(|n| n.ends_with(".home")).collect();
+    assert!(left.is_empty(), "and nothing of it is kept: {left:?}");
 }
 
 /// The rect of the "Remove" that belongs to the file row whose words start `row`: drawn from its
