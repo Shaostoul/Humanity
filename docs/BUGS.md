@@ -12155,3 +12155,13 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   told to.
 - **Held by**: `a_perfectly_straight_limb_reaches_its_target` and `a_hand_reaches_the_place_its_row_says` in
   humanity-animation.
+
+## BUG-770: the OpenStreetMap credit stayed on the screen aboard the ship (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: after a visit to a place on Earth, "Map data (c) OpenStreetMap contributors (ODbL)" stayed at the bottom right
+  back aboard the ship, with no map in view, until you were near Earth's ground again.
+- **Cause**: the list of map packs drawn is written where Earth's ground is drawn (`src/engine/frame_sky_body.rs`), which only happens near
+  Earth. Going from the ground straight to the ship left the last list standing.
+- **Fix**: every frame starts with no pack drawn (`src/engine/frame_sky.rs`), and the ground names its packs when it is drawn. The credit
+  still shows wherever the map does.
+- **Held by**: `engine::frame_sky::tests::the_map_credit_goes_when_the_ground_is_out_of_view`.
