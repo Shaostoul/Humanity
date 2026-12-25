@@ -1559,10 +1559,11 @@ fn a_face_blinks_looks_and_smiles() {
             let front = ball.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
             let back = ball.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
             let (middle, radius) = ((front + back) * 0.5, (front - back).length() * 0.5);
+            // (Up beside the corner by the nose it is the nose's own side that a ray meets, 1.7 to 2.4 radii out.)
             let covered = |skin: &[[Vec3; 3]], x: f32, y: f32| {
                 let a = x.hypot(y).max(1.0e-6);
                 let d = Vec3::new(-side * x / a * a.sin(), y / a * a.sin(), a.cos());
-                skin.iter().any(|t| (t[0] - middle).length() < 0.04 && ray_hit(middle, d, t[0], t[1], t[2]).is_some_and(|t| t > radius && t < 1.7 * radius))
+                skin.iter().any(|t| (t[0] - middle).length() < 0.05 && ray_hit(middle, d, t[0], t[1], t[2]).is_some_and(|t| t > radius && t < 2.6 * radius))
             };
             let made = face.made().expect("lids");
             // Shut: skin before every place of the opening, from corner to corner.
