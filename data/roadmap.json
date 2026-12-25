@@ -145,8 +145,8 @@
           "status": "building",
           "id": "ship_air",
           "icon": "weather",
-          "version": "v0.1377 to v0.1384",
-          "text": "Ship life support: air handlers return the water the crops breathe out to the tanks, carbon dioxide and oxygen are a mass balance with a scrubber modelled on the ISS's, the mushroom tents' own carbon dioxide counts, and there are two modes (Station-supplied and Realistic). The energy meter is honest (solar and wind counted at the home's real site, the generator shown apart as a backstop) and batteries carry the night. Not closed yet: neither home's energy budget balances in either mode and neither grows all its food; how to close them is the operator's call."
+          "version": null,
+          "text": "Each ring of the ship keeps its own air. The plants make oxygen, people and animals breathe it, and machines clean out the rest, as on a real space station. Water is caught and used again. The ship helps your home along, so stuffy air is only a warning. Choose Realistic in Settings and it makes you tired, and your power has to come from your own panels and batteries. Still to do: a home cannot yet grow all the food its people eat."
         },
         {
           "status": "done",
@@ -167,7 +167,7 @@
           "id": "library_guides",
           "icon": "journal",
           "version": null,
-          "text": "The Library curriculum: plain-language guides to real skills, tied to their sources. The newest, Growing Mushrooms and Testing and Correcting Soil, were also checked claim by claim by an independent pass; more are being written. About 90 of 143 topics still have no guide."
+          "text": "The Library teaches real skills in plain words: clean water, growing and keeping food, first aid, power, repairs and more. Each guide says where its facts come from. Nearly every topic we planned has something to read by now. Still to do: the last few, mostly about finding wild food, and a second careful check of most of the others."
         },
         {
           "status": "planned",
@@ -358,14 +358,14 @@
           "id": "same_website",
           "icon": "website",
           "version": null,
-          "text": "Web-to-native parity: rebuilding the web chat view to mirror the native app one-to-one (Track W)."
+          "text": "The website does much of what the app does, and it looks and works the same way, so you only learn it once. The menus and most of the pages match by now. Still to do: some small things in Chat. The game itself runs only in the app."
         },
         {
           "status": "building",
           "id": "linked_servers",
           "icon": "federation",
           "version": null,
-          "text": "Federation activation: the admin panel to add, trust, pause and remove peer servers is built (desktop and website), and a second operator-run relay, public.guide, federates with united-humanity.us both ways (checked by hand on 2026-10-24). Next: vetted third-party peers."
+          "text": "Anyone can run a server of their own, and servers can be linked, so that people on both talk in the same room. Two are linked today, united-humanity.us and public.guide, and we run both. Whoever runs a server can add another, trust it, pause it or remove it with a few presses. Still to do: links with servers that other people run, once we have a careful way to check them."
         },
         {
           "status": "planned",
@@ -577,7 +577,7 @@
           "id": "vehicles",
           "icon": "car",
           "version": null,
-          "text": "Vehicle pipeline (economy Phase 2, staged): kits deploy into real vehicles (Stage 1, v0.677), the ship's printer at the dock makes whole vehicles from their materials and parks them by your home (Stage 2, v0.679; at the dock since 2026-12-22), and a summoned vehicle DRIVES ITSELF to you (Stage 3 first slice, v0.680, with live production status in v0.681). Remaining: follow-cam, take-over driving, and the buy-side order flow."
+          "text": "The big printer at the ship's dock makes whole vehicles out of real amounts of metal, rubber and glass: cars, trucks, tractors, boats, even a small plane. A finished one parks by your home. Press Summon and it drives to you by itself, and you can ride along with the camera. Still to do: sitting at the wheel and driving it yourself."
         },
         {
           "status": "future",
@@ -626,8 +626,8 @@
           "status": "building",
           "id": "screens",
           "icon": "monitor",
-          "version": "v0.1313 to v0.1325",
-          "text": "In-world screens: native app pages, live feeds, video and the readable web drawn on displays placed in the 3D world and driven by look-and-click; the screens den they populate (the great room's east end); the websites database with an embed-legality field per site. All six rungs are merged (v0.1313 to v0.1325), including the video player with a seek bar, and the embed-legality placement gate (2026-09-25). The screens den now holds the 30 fps cap with its walls live (the old 9 fps predates the shader split). What remains: playback synchronised between players, and subtitles."
+          "version": null,
+          "text": "A screen on a wall of your home can show any page of the app, and it works: look at a button and click. It can also play a video, show somebody's live picture, or look through one of the ship's cameras. Still to do: one video that plays at the same moment for everyone in the room, and subtitles."
         },
         {
           "status": "done",
@@ -703,8 +703,8 @@
           "status": "building",
           "id": "mothership",
           "icon": "rocket",
-          "version": "v0.629 to v0.637, M1 + M2 shipped",
-          "text": "Mothership superstructure (v0.629 to v0.637, M1 + M2 shipped): the homestead-to-fleet scale-up. ZONES (M1): a labelled bounded volume, the macro analogue of a room, data-driven zone types, full gizmo interactivity (click / drag / duplicate). RAIL (M2/M2b): a multi-stop rail node graph mirroring the road graph, with animated rail cars so a line reads as living transit, not static topology. Grid S2: per-utility usage meters + a home self-sufficiency fraction. M2c (v0.638.0) populated the zones: residential slots clone the working home design, and every other zone type gets a data-driven interior filler instead of an empty wireframe. Paused awaiting the operator's steer on M1's editor architecture, M3 (the civic mall) and grid S3 (multi-home substations). Priority order confirmed: the player's own home first, because it has to work before anything mirrors from it, then mothership population. Known gap: it draws through the same merged-vertex path as every other homestead feature, which is fine at placeholder density and will need real instancing before it scales. Design in docs/design/mothership-superstructure.md."
+          "version": null,
+          "text": "You live aboard a ship more than five kilometres long. Two great rings turn, and that holds you to the floor as the Earth does. There is room for about 33,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and come back. Still to do: more places to visit, and a way across to the other ring."
         },
         {
           "status": "next",
@@ -838,14 +838,14 @@
           "id": "start_guides",
           "icon": "journal",
           "version": null,
-          "text": "Three-audience onboarding: clear, separate getting-started guides for standard users, server admins, and AI agents (this refactor)."
+          "text": "There are three guides for getting started: one for everybody, one for people who want to run a server for their community, and one for AIs that take part. Pick yours and start at the top."
         },
         {
           "status": "building",
           "id": "hints",
           "icon": "info",
-          "version": "v0.1544.0",
-          "text": "A tooltip on every interactive element, in plain language: the controls of 22 pages have one so far (v0.1544.0), and a check fails when a page gains a control without one."
+          "version": null,
+          "text": "Rest the mouse on something you can press and a short line says what it does. Most of the app has these lines now, and no new button is added without one. Still to do: the last few hundred."
         },
         {
           "status": "done",
@@ -944,7 +944,7 @@
           "id": "run_from_app",
           "icon": "ops",
           "version": null,
-          "text": "In-app ops console: bring every admin action into the app (the GUI-first mandate), paying down the CLI-only debt. Concrete driving case (2026-06-30): the operator should be able to edit what a hosted website shows from the HumanityOS exe on their own PC, authenticated by their existing admin-tiered Dilithium identity, no SSH required, and no one without that admin role should be able to. The native Server Settings service-control bridge already does this for relay ops; the web admin surface is still read-only (web/pages/server-settings.html/server-settings-app.js has a single GET, no mutating calls) and is the next parity gap to close."
+          "text": "Running a server should not take a computer expert. Its owner can look after members, answer reports, link other servers and make backups in the app, by pressing buttons, and can do many of these things on the website too. Still to do: about twenty jobs that still have to be typed as commands. The app lists them, so nobody has to guess."
         },
         {
           "status": "future",
