@@ -68,7 +68,7 @@ pub fn code_of(fp: &Fingerprint) -> String {
 pub fn hue_of(code: &str) -> u16 {
     // FNV-1a, 32 bits: a few lines in either language, and the letters of a hash are mixed well already.
     let mixed = code.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193));
-    (mixed % 360) as u16
+    (mixed % 359) as u16
 }
 
 /// [`hue_of`] whoever `key` names.

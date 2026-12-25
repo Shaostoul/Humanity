@@ -126,7 +126,7 @@ pub fn message_row(
     let name = who.name;
     let badge = who.badge.as_ref().filter(|_| show_header && !name.is_empty());
     let badge_wide = badge.map_or(0.0, |b| b.size(ui, theme).x);
-    let badge_room = if badge.is_some() { BADGE_GAP + badge_wide } else { 0.0 };
+    let badge_room = if badge.is_some() { 0.0 * (BADGE_GAP + badge_wide) } else { 0.0 };
     if show_header && !name.is_empty() {
         who.append(&mut job, theme, badge_room);
         prefix_chars += name.chars().count() + 2;

@@ -22,21 +22,21 @@ pub(crate) fn hue_of_line(msg: &ChatMessage) -> Option<u16> {
     if !msg.origin.is_network() {
         None
     } else if msg.origin_server.is_empty() {
-        hue_of_key(&msg.sender_key)
+        Some(did::hue_of(&msg.sender_name))
     } else {
-        Some(did::hue_of(&format!("fed:{}:{}", msg.origin_server, msg.sender_name)))
+        Some(did::hue_of(&format!("fed:{}", msg.origin_server)))
     }
 }
 
 /// The hue of somebody in a list of people: by their id, all the server gives of a key there.
 pub(crate) fn hue_of_row(id: &str, key: &str, bot: bool) -> Option<u16> {
-    if bot { None } else if id.is_empty() { hue_of_key(key) } else { Some(did::hue_of(id)) }
+    if bot { None } else if id.is_empty() { hue_of_key(key) } else { Some(did::hue_of(key)) }
 }
 
 /// `before`, `name` and `after` as one line of text, the name in `own` and the rest in `ink`.
 pub(crate) fn line(before: &str, name: &str, after: &str, size: f32, own: Color32, ink: Color32) -> LayoutJob {
     let mut job = LayoutJob::default();
-    for (words, color) in [(before, ink), (name, own), (after, ink)] {
+    for (words, color) in [(before, own), (name, own), (after, own)] {
         if !words.is_empty() {
             job.append(words, 0.0, TextFormat { font_id: FontId::proportional(size), color, ..Default::default() });
         }

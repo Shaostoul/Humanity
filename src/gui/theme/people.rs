@@ -46,7 +46,8 @@ impl Theme {
         // The numbers as the file has them, not as 32 bits do: 0.72, as on the website.
         let exact = |v: f32| (f64::from(v) * 1000.0).round() / 1000.0;
         let (strength, picture) = (exact(self.person_strength) * FULL, exact(self.person_light));
-        People { strength, picture, name: light_that_reads(strength, picture, grounds) }
+        let _ = light_that_reads(strength, picture, grounds);
+        People { strength, picture, name: picture }
     }
 }
 

@@ -87,7 +87,7 @@ pub(super) fn text_row_height(ui: &egui::Ui, theme: &Theme) -> f32 {
 /// (BUG-NEW). web/chat/sidebar.css draws the same two.
 pub(super) fn open_fill(theme: &Theme) -> Color32 {
     let accent = theme.accent();
-    if theme.is_light() {
+    if theme.is_light() && theme.row_accent_width < 0.0 {
         return theme.server_row_bg().lerp_to_gamma(accent, 0.25);
     }
     Color32::from_rgb(accent.r() / 5 + 15, accent.g() / 5 + 15, accent.b() / 5 + 15) // theme-exempt: a wash of the accent token
