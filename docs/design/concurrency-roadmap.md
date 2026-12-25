@@ -1,9 +1,223 @@
-# Concurrency / Multithreading Roadmap
+# Many cores: the whole game on every core, and nothing that freezes the window
 
-**Checked against the code 2026-12-11:** the Engine section's wired-system count (6 then, 24 now,
-in `src/engine/sim_boot.rs`), its "terrain only runs in tests" premise, its pre-split file paths,
-the seeded-RNG determinism item (done) and "rayon is NOT yet a dependency" (it is, since v0.1067.0,
-2026-07-30) were corrected. The client and relay tables were not re-audited.
+**Checked against the code 2026-12-25** (`claude/every-core`, on the ship's branch): the plan, its order and what is built.
+The parts on the simulation, on what already runs on other threads and on the other ways were read out of the code on
+2026-12-23 and not gone over again. The client and relay tables at the end are from 2026-05-28.
+
+Operator, 2026-12-23, about spreading the game over many cores: "I'm liking the sound of this. Let's prep
+for that. The spreading sim over many cores would be good even now. I only have the hardware I have so we
+can just max it out software wise." And his line for the picture: 20 frames a second is enough, with everything at its best.
+
+---
+
+# The plan for every core
+
+## The short version
+
+1. **One thread prepares the whole picture.** In the views from the home at 20:00 it works 44 to 52 ms a picture, while the
+   processor's other cores do next to nothing.
+2. **The graphics card is close behind it.** The same views cost the card 34 to 51 ms. So sharing the processor's work can take a
+   view down to the card's time and no further: about 21 to 23 pictures a second in the garden, on the balcony and in the
+   Commons, 29 on Main Street, and nothing on the town square, which the card holds back already.
+3. **The largest single part of the processor's work was the main scene pass** (10 to 19 ms): every solid thing of the list
+   handed over one by one, in view or not. That is step 1, built 2026-12-25.
+4. **The simulation is not it:** all systems together took 0.3 to 0.6 ms on 2026-12-23.
+
+## Where the time goes
+
+Measured 2026-12-25, 13:36 to 13:44, build 27ab36b12e, on the operator's PC (i7-8700K, six cores and twelve threads, RTX 4070),
+2560 x 1387, everything at its best. Milliseconds a picture. "Own" is the main thread's own processor time, which other
+programs do not stretch; the scene pass is by the clock.
+
+| View | Picture | Main thread, own | of it all world passes | The scene pass (clock) | Graphics card, all passes | its scene pass | What holds it back |
+|---|---|---|---|---|---|---|---|
+| Garden, 20:00 | 72.3 | 52.0 | 31.1 | 18.6 | 47.7 | 30.4 | processor, the card close behind |
+| Balcony over the greenhouse, 20:00 | 60.8 | 50.5 | 27.4 | 15.3 | 43.6 | 23.2 | processor, the card close behind |
+| Commons, 20:00 | 63.4 | 44.0 | 24.4 | 10.2 | 44.4 | 29.4 | both |
+| Main Street, 20:00 | 53.6 | 47.8 | 22.6 | 10.7 | 34.5 | 18.7 | processor |
+| Town square, 20:00 | 50.6 | 42.1 | 25.0 | 12.3 | 51.2 | 32.8 | graphics card |
+
+The next largest parts of the processor's work on the balcony, by the clock: far trees 4.9, far homes and lamp posts 3.8,
+people's movements 3.8, screens 3.4, lamp shadows 3.1.
+
+**Read these without adding them twice.** `cpu.zone_view` is inside `cpu.span.lists_home`;
+`cpu.shadow_local` and `cpu.shadow_near` are inside `cpu.span.shadow_atlas`, which is a span of its own and
+NOT part of `cpu.span.world_passes`; `cpu.screen_ui` is inside `cpu.span.screens`; `cpu.patch_build` is
+inside `cpu.span.sky_bodies`; `cpu.film_blur` is inside `cpu.transparent`; every `cpu.system.*` is inside
+`cpu.systems`, inside `cpu.span.ecs`. Only the `cpu.span.*` numbers add up to the frame.
+
+## The steps, in their order
+
+| Step | What it is | How it is proved | State |
+|---|---|---|---|
+| **1. The main scene from every core** | what is certainly outside the view is not sent; the rest is cut into pieces, written down and finished side by side, handed in as one | every draw once and in order, for any list and any number of hands (tests, no card needed); one moment drawn seven ways within one frame, byte for byte (`just same-picture`) | built 2026-12-25; not run in the game yet, gain not measured |
+| **2. The shadow and glass passes** | each pass is finished on another core while the main thread writes down the next; the numbers a pass reads travel with it | the same random row of writes and passes through the old way and the new gives the same bytes; the same picture | next |
+| **3. Far trees, homes, lamp posts** | the lists worked out in pieces, or ahead on another core | each list equal, item by item, to the one-core list | after 2 |
+| **4. Terrain never waited for** | patches chosen and built ahead, taken up next frame | the same patches a frame later | later |
+| **5. The card decides what to draw** | one buffer of objects, the card leaves out what is hidden, a few indirect draws | the picture; the shadow pass's own tests as the pattern | later, large |
+| **6. The simulation side by side** | groups of systems, then crops and creatures split | one game hour, one core and all, the same save | when a garden or a crowd makes it cost something |
+
+Because of the card's own time, what step 1 brings is measured before step 2 is begun; where the card holds a view back, a cheaper
+picture is what helps it.
+
+### Step 1 in detail
+
+- **The order of the passes is as it was** ([render-frame.md](render-frame.md)), and so is the order within this one: class by
+  class, the near things, the copies of the far homes, the ship's own floor and frame, then the bodies in the middle distance.
+- `src/renderer/in_view.rs`: each view asks, with the very matrix it draws with, which things can show; a mirror, a camera screen and
+  a map tile so keep what THEY see. A thing is held in a sphere round every place its corners can be. Whatever is not certain
+  is drawn: a mesh of unknown size, people and animals near the eye (posed on the card), the sea, the ground, the air, the
+  clouds and the grass; what the wind can move is held in a sphere as much larger as the strongest wind can push it. Only the draw
+  is left out: the list, its numbers, the shadows, the room probes and the last frame's places stay whole.
+  What stands behind the player still throws its shadow in front of them and stands in the mirror: the shadow
+  pass and the mirrors are given the whole lists and each asks for itself (one test holds it, `in_view_tests.rs`).
+- `src/renderer/scene_share.rs`: the row of things is cut into one piece for each hand, none smaller than a hundred things. Each
+  piece is a pass of its own on the same targets; the first clears what the one pass cleared. The copies and the bodies are
+  written down by the main thread, whose books they read, and finished by whoever is free. All go to the card in one submit.
+- `crates/humanity-core/src/cores.rs`: the helper threads. The main thread takes pieces like every helper does, and does whatever
+  nobody has begun, so it never waits for a busy pool.
+- **How many cores.** A whole core is always left free (operator, 2026-10-22: "1 CPU core and 1 GPU core to whatever I want to do on
+  my PC"), and a frame uses five at the most:
+
+| Processor | Helpers beside the main thread | Cores a frame's work is shared between |
+|---|---|---|
+| six cores, twelve threads (the operator's) | 9 | 5 |
+| four cores, eight threads | 5 | 3 |
+| four cores, four threads | 2 | 3 |
+| two cores | 1 or none | 1: as before, one pass on the main thread |
+
+- **Switches**, Dev > Performance: "Use one core only" (`one_core` for a rig, or `HUMANITY_ONE_CORE=1`) and "Draw what is out of view
+  too" (`draw_unseen`), with a line that says how many things were sent, of how many. Nothing is kept between pictures, so
+  "Turn off all reuse" has nothing to turn off here.
+
+## What already runs on other threads
+
+| Work | How | Where |
+|---|---|---|
+| Terrain patches | a burst of threads, the main thread WAITS for them, up to about 4 ms | `src/engine/frame_sky_body.rs` |
+| Near trees, far homes, plants, garments, looks, star sky, map meshes, machine models | a thread of its own, the result taken up on a later frame | `src/engine/`, `src/renderer/` |
+| The cloud's noise, ground textures, light tables | threads at load time only | `src/renderer/clouds.rs`, `src/renderer/ground_textures.rs`, `src/renderer/atmo_luts.rs` |
+| Bark, the flash limiter | rayon | `src/renderer/tree_mesh.rs`, `src/media/flash_limit.rs` |
+| Music, saves, settings, the network, decoding | a thread each | |
+| **Everything a frame does to be drawn** | **the main thread, one step after another** | `src/engine/frame_world_passes.rs` |
+| **All 28 systems** | **the main thread, one after another** | `crates/humanity-core/src/ecs/systems.rs` |
+
+The shared pool is made at the app's start (below); about twenty places still size a burst of their own from the core count.
+
+## What wgpu 30 allows
+
+Read in its documentation and its source, not remembered:
+
+- `CommandEncoder`, `RenderPass`, `CommandBuffer` and `Queue` are all `Send` and `Sync`; a
+  `RenderBundleEncoder` is neither. (https://docs.rs/wgpu/30.0.2/wgpu/struct.CommandEncoder.html,
+  "Auto Trait Implementations"; the assertions stand in wgpu 30.0.2's own source, `render_bundle_encoder.rs`.)
+- **Recording is only taking notes.** In wgpu-core 30.0.2 a pass's calls are pushed on a list;
+  `CommandEncoder::finish` (its `command` module, through `encode_commands`) then checks every one of
+  them, works out the barriers and writes the Direct3D command list. It takes the encoder and shared read
+  locks, nothing of the queue's. So several encoders can be finished at once, on any threads.
+- `Queue::write_buffer` begins "only on the next call to Queue::submit()", and "the staging memory will be
+  a new allocation" every time (https://docs.rs/wgpu/30.0.2/wgpu/struct.Queue.html#method.write_buffer).
+  Our frame makes dozens: the celestial pass alone about twenty for one buffer.
+- Direct3D 12 itself: one command allocator may be "associated with no more than one currently recording
+  command list", so lists on different allocators may be recorded side by side
+  (https://learn.microsoft.com/en-us/windows/win32/direct3d12/recording-command-lists-and-bundles). wgpu
+  gives every encoder its own.
+
+**What stands in the way: the shared buffers.** `camera_buffer` and `object_buffer` are written again
+before nearly every pass, and each write takes effect at the next submit. That is why there are 20 to 30
+submits a frame, and why the passes cannot simply be handed over in one go: the last camera would be used
+by all of them. The smallest change that frees them is one object that takes the writes and the encoders
+in the order they come and hands them in together, each write as a copy recorded just ahead of the
+encoder it was meant for (step 2).
+
+## What can be spread, and what it depends on
+
+| Part of the frame | Reads | Writes | What blocks it | Smallest change |
+|---|---|---|---|---|
+| Finishing each pass | its own encoder | its own command list | nothing | step 2 |
+| Submitting | finished passes, in order | the queue | order | one submit for many (step 2); a thread of its own later |
+| Object uniforms (matrix, its inverse, last frame's matrix), 3,000 a frame | the list, the motion book | one block of bytes | the motion book hands out last frame's matrices in list order | look the previous ones up first, then fill the block in pieces |
+| Sending an object | the mesh, the material | the pass | a `RenderPass` is one thread's | cut the pass into several (step 1, built); later the card decides (step 5) |
+| Moving the lists to the home's place | each object alone | itself | nothing | split the loop |
+| Shadow casters: which light's face sees which object | the lists, the meshes | the caster lists, the arena's places | `&mut` on the arena inside the loop | gather first (side by side), place after |
+| Room probes: the light lists | rooms, lights | the renderer's own lists | `&mut self` on the renderer | build the lists aside, then take them |
+| `zone_view`: which plots and machines are near | the ship, the eye | its own keep list | runs inside `lists_home`, `&mut EngineState` | a function of what it reads, run ahead |
+| Terrain: which patches | the eye, the patch cache | the selection | the cache is changed while it is chosen | choose for next frame on another thread |
+| Terrain: building patches | read only | its own mesh | the main thread waits | take them up next frame, as near trees do |
+| Stars, sky, god rays, near shade, TAA | the uniforms | their own target | order at the queue only | step 2 |
+| The pages (egui) | everything | everything | egui is one thread's | stays |
+
+## The simulation
+
+**What reads and writes what** (from the code of `crates/humanity-systems/src/`): the systems meet in two
+places, the entities and the DataStore. The DataStore is only read while they run; what changes sits in
+`Mutex` slots inside it (`game_time`, `weather`, `power_status`, `water_status`, `air_status`,
+`ShipAir`, `hand_water_draw_l`, `interaction_prompt`, `build_status` and more), so two systems may hold it
+at once today.
+
+| Group | Systems | What ties them |
+|---|---|---|
+| First, alone | time | everything reads `game_time` |
+| House machinery, in this order | solar, electrical, plumbing, atmosphere, ship air, sealing | generators, then consumers, then `power_status`, `water_status`, `air_status` |
+| The garden | farming | reads the machinery's results, writes crops, soil and the air handlers' power |
+| The person | player, interaction, inventory, containers, crafting, bad air, food, skills, quests, economy | the player's `Inventory`, `Vitals`, `StatusEffects`: one chain |
+| Building | construction, manufacturing | spawn and remove pieces |
+| Everyone else | weather, drones, vehicles, livestock, abilities, combat, attacks, AI | `Creature`, `Health`, `Transform`: combat, attacks and AI are one chain |
+
+**Side by side:** the garden, the house machinery and the creatures barely meet, so three or four chains
+could run at once. **hecs allows it:** `World` is `Sync`, and `World::query` on a shared `&World` checks each
+component's borrow while it runs. What does not allow it is our own trait, whose `tick` takes `&mut World`.
+Smallest change: a second method that takes a shared `&World` and a `hecs::CommandBuffer`, for the systems that only change components in place; what they spawn, insert or remove goes in their command
+buffer, applied in the registered order at the end of the group. A system without it runs alone, as now.
+
+**Splitting one system's own loop** pays only where there are thousands of the same thing: ripe crops
+(`crates/humanity-systems/src/farming/`) and creatures (`crates/humanity-systems/src/ai/`).
+[crowd-simulation.md](crowd-simulation.md) already measured the trap: six cores bought 1.25 times for
+particles, and below a few thousand items the handing out cost more than the work.
+
+**The same results, so saves and tests do not change:** each piece of a split loop writes to its own place
+in the entities' order, sums are added up afterwards in that order (floating point adds differently in
+another order), random numbers come from each system's own seeded stream (`sim_seed.rs`, already so), and
+nothing walks a `HashMap` to decide an order. The test: the headless runner
+([headless-sim-runner.md](headless-sim-runner.md)) plays one game hour with one core and with all of them,
+and the two saves are the same bytes.
+
+**One frame beside the drawing (pipelining).** The simulation works on frame N+1 while the main thread
+draws frame N from a copy of what it needs. It costs a frame of delay between a key and the picture (24 to
+35 ms at his frame rates), softened by turning the camera with the newest mouse reading just before
+drawing. It gains the simulation's time, 0.5 ms at home. Not worth a frame of delay until a crowd or a
+garden makes the simulation a few milliseconds; it is the last rung for that reason.
+
+## One pool for the whole app
+
+- **One rayon pool, made with the window** (`cores::start`); the places that size a burst of their own move onto it one at a time.
+- **The web build has no threads:** the same calls run in place, in the same order.
+- **A bug that stays with "Use one core only" on is not a threading bug.**
+
+## The other ways, and which is the 2030 one
+
+- **rayon or our own pool?** rayon: it is here already, is well tested, shares work out by stealing it, and
+  runs in place on the web. A small pool of our own would only win a few microseconds a job. The one thing
+  rayon lacks, "never wait for a busy pool", is a small slot on top of it.
+- **Render bundles** (recorded once, played back): measured in this repo at 0.67 microseconds a draw against
+  0.72 recorded afresh ([local-light-shadows.md](local-light-shadows.md)). Nothing to win on Direct3D
+  through wgpu, and their encoder cannot leave its thread.
+- **A frame graph** (passes declare what they read and write, a planner orders them): the tidy form of rung
+  2, and it would also let the card run compute beside drawing. But it means describing all of our forty
+  passes first. Step 2's queue gives the threading without that, and its records of what each pass writes
+  are what a graph would be built from.
+- **GPU-driven drawing** (one buffer of objects, the card culls and draws them by indirect calls): **this is
+  the 2030 answer** for `cpu.scene`, and it beats many cores there, because the processor's work stops
+  growing with the number of objects. The repo has two rungs of it: shadow casters (1,017 draws became
+  301, 39 to 43 % of the pass's processor time gone) and terrain patches. The first step toward it is rung
+  1: the spheres and the view test it needs are the same ones, only moved to the card.
+- **How the big engines share the frame** is the same shape as steps 2 and 7: the renderer records
+  platform-neutral commands, a thread behind it turns them into the card's, in parallel where it may
+  (https://dev.epicgames.com/documentation/en-us/unreal-engine/parallel-rendering-overview-for-unreal-engine).
+
+---
+
+# Keeping the window and the relay free (2026-05-28)
 
 > Produced 2026-05-28 from a 4-agent parallel read-only audit (UI-thread blockers / engine
 > parallelism / relay concurrency / backlog triage). This is the **verified map**, file:line
@@ -53,46 +267,23 @@ Already off-thread (reference patterns): `widgets/image_cache.rs` (image fetch+d
 
 Already correct: WAL on; `systemctl` uses spawn_blocking; federation outbound fully async; rate-limiter guards dropped before `.await`; `put_signed_object` does NOT hold the DB lock during verify.
 
-## Engine: parallel throughput (rayon) ⏸ LATENT, defer until on the live hot path
+## Kept from the May 2026 engine audit
 
-**Update 2026-12-11:** the 2026-05-28 picture in the next paragraph has moved. 24 systems are now
-registered with `SystemRunner`, in tick order, in `src/engine/sim_boot.rs` (WeatherSystem,
-AtmosphereSystem, CombatSystem and AISystem among them); `tests/engine_wiring_lint.rs` lists the
-15 still deferred (`DEFERRED_SYSTEMS`: EcologySystem, HydrologySystem and DisasterSystem among the
-heavy ones, plus twelve thin scaffolds) with the reason for each. The
-terrain heightmap (`crates/humanity-terrain/src/heightmap.rs`) is read by the live frame
-(`src/engine/frame_*.rs`, `src/engine/feet_ground.rs`), so ranks 1 and 10 are on the live path; they
-have not been re-profiled. Rank 3 is done: `src/renderer/particles.rs` advances and collects
-particles with rayon above a size threshold (v0.1067.0), and `src/renderer/tree_mesh.rs` bakes bark
-with rayon. The table's paths are given as they are after the 2026-11-01 crate split.
+Its ranking is replaced by the rungs above. What is still true and not in them:
 
-The audit's key honest finding (2026-05-28): the heavy parallel targets **aren't on the live hot path yet**. Only 6 light systems are wired into `SystemRunner` (`lib.rs:739`); the heavy sim systems (ai/ecology/weather/hydrology/atmosphere/disasters/combat) are implemented + tested but **not registered**; terrain generators are **called only from tests** (the live planet mesh at `renderer/mesh.rs:124` doesn't sample terrain per-vertex yet). So parallelizing now optimizes code that doesn't run in production, premature. Design these parallel **when the subsystem goes live**, in this priority (payoff ÷ risk):
-
-| Rank | Target | file:line | Class | Determinism risk |
-|------|--------|-----------|-------|------------------|
-| 1 | Planet per-vertex terrain sampling | `crates/humanity-terrain/src/heightmap.rs` (+ future mesh builder) | embarrassingly ∥ (`par_iter`) | none (seed-pure) |
-| 2 | Asteroid voxel generation | `crates/humanity-terrain/src/asteroid.rs` | ∥ eval + serial octree merge | none (seed-pure) |
-| 3 | Particle update/collect | `src/renderer/particles.rs` | embarrassingly ∥ (per-emitter) | none (visual-only). ✅ v0.1067.0 (2026-07-30): rayon above `PAR_THRESHOLD` |
-| 4 | Room mesh generation | `crates/humanity-ship/src/rooms.rs` | embarrassingly ∥ (per-room) | none |
-| 5 | AI decisions (O(N²)) | `crates/humanity-systems/src/ai/mod.rs` | ∥ middle phase | ⚠ HashMap order; the RNG is now per-system seeded (`crates/humanity-systems/src/sim_seed.rs`) |
-| 6 | Asteroid mesh extraction | `crates/humanity-terrain/src/asteroid.rs` | needs restructure (per-octant) | none if fixed merge order |
-| 7 | Ecology transmission (O(N²)) | `crates/humanity-systems/src/ecology.rs` | ∥ collect, serial apply | ⚠ stable order before apply |
-| 8 | rapier `parallel` feature | `Cargo.toml` | library-internal ∥ | ⚠ FP reduction order varies w/ thread count, gate behind a feature, keep server serial if physics becomes authoritative |
-| 9 | BFS across agents | `crates/humanity-ship/src/layout.rs` | ∥ across queries (not within) | none |
-| 10 | Icosphere subdivide | `crates/humanity-terrain/src/icosphere.rs` | needs 2-phase rewrite | ⚠ vertex-index stability |
-
-(Line numbers were dropped on 2026-12-11: the files have changed since the audit.)
-
-**Cross-cutting determinism (gate before any sim system becomes server-authoritative / lockstep):**
-`net/sync.rs` today only interpolates remote transforms, it does NOT re-run the sim on remotes, so parallelizing the above won't desync *current* multiplayer. But before lockstep: (1) replace `rand::thread_rng()` (AI wander, weather, disasters) with seeded per-entity RNG; (2) HashMap iteration order → sort before serial apply; (3) rapier parallel solver FP-nondeterminism.
-
-(1) is ✅ done: `crates/humanity-systems/src/sim_seed.rs` (the headless sim runner's increment 2, 2026-11-15, and BUG-333, 2026-11-20) gives each system that draws randomness a seeded stream of its own, and `tests/sim_random_lint.rs` refuses a draw from the shared thread generator. (2) and (3) are open.
-
-`rayon` is a dependency since v0.1067.0 (2026-07-30; `rayon = "1"` in the root `Cargo.toml`), used today by the particles and the bark bake only.
+- **Loading, not frames:** asteroid voxels (`crates/humanity-terrain/src/asteroid.rs`), room meshes
+  (`crates/humanity-ship/src/rooms.rs`) and terrain sampling (`crates/humanity-terrain/src/heightmap.rs`)
+  depend only on their seed, so they can be split with no change in the result; worth it only where a
+  person waits for them.
+- **rapier's own `parallel` feature** adds its floating point in an order that changes with the number of
+  threads. It stays off wherever the result is saved or shared.
+- **Before any simulation is run in step on two computers:** seeded random numbers (done:
+  `crates/humanity-systems/src/sim_seed.rs`, held by `tests/sim_random_lint.rs`), and no order taken from a
+  `HashMap` (open).
 
 ---
 
-## Status: concurrency arc COMPLETE (v0.296 → v0.309)
+## Status of the window and relay work: done (v0.296 → v0.309)
 1. ✅ **C1 vault-unlock off-thread** (v0.306.0) + ✅ **PIN unlock** (v0.307.0).
 2. ✅ **R1+R2 relay verify offload + de-dup**, hot paths (v0.306.0) + tails (v0.309.0).
 3. ✅ **R3 SQLite read pool**, foundation (v0.307.0) + 57-path migration (v0.308.0).
@@ -104,4 +295,3 @@ The audit's key honest finding (2026-05-28): the heavy parallel targets **aren't
 - C6 group create/join/leave/disband one-shots (deliberate clicks; `refresh_p2p_groups` still sync, tolerable).
 - C9 `try_encrypt_dm` per-DM Kyber keygen cache (~1-3ms; minor).
 - Lower-traffic relay read paths (governance/trust/civilization/credentials) → `with_read_conn` only if profiling shows contention.
-- **Engine Tier-2** (terrain/asteroid/particle/mesh/AI parallelism via rayon), LATENT: those subsystems aren't on the live hot path yet; do only when wired live + a profiler confirms the hitch.

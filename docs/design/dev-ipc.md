@@ -121,6 +121,7 @@ offer it.
 | `cloud_profile_dump_request.json` | `ipc::poll_cloud_profile_dump_request` | 30 | `cloud_profile_done.json` | `game_request` |
 | `screen_request.json` | `ipc::poll_screen_request` | 30, completed after the screens draw | `screen_done.json` ([in-world-screens.md](in-world-screens.md)) | no |
 | `ui_request.json` | `ipc::poll_ui_request` | 30, answered after the frame | `ui_request_done.json`: synthetic pointer events, the F10 and Escape rules and photo mode, on the main egui context | no |
+| `same_picture_request.json` | `same_picture::poll` | 37 `frame_tail`, one direction a frame until done | `same_picture_done.json`: one moment drawn seven ways within one frame, held against each other byte for byte (`just same-picture`); the first pictures that differ lie beside it | no |
 | `record_request.json` (and `record_cancel.json`) | `movie::poll_request` | 30 | `record_done.json`, or `record_rejected.json` | no |
 | `talk_request.json` | `talk::frame` | 30 | `talk_done.json`: the talk card's state, for the ai-talk rig | no |
 | `notice_request.json` | `notice_clicks::poll_dev_request`, from `notice_clicks::pump` | stage 31, in the network pump (`frame_net::pump`), and the hidden window's tick on a phone | `notice_done.json` | no |

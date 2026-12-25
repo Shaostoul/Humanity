@@ -27,6 +27,15 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, the picture is got ready on several cores (concurrency-roadmap.md)
+
+The game shares the work of getting a picture ready between up to five processor cores, always leaves one free, and sends the
+graphics card only what can be in view. Two new switches on the Performance page for chasing bugs: "Use one core only" and "Draw what
+is out of view too", with a line that says how many solid things were sent. Out of date after it:
+- `docs/dev/performance-profiling.md`: the two switches, the `counts` in the costs file, `just same-picture`;
+- any guide that says what the game needs of a processor, or that a faster single core is all that helps;
+- `docs/STATUS.md`: the row on multithreading, if it has one.
+
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
 What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer
