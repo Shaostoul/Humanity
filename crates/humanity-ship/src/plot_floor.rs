@@ -127,6 +127,11 @@ impl PlotFloor {
         let homes = (deal.models)(PLOT_KIND);
         for ((row, col), kind) in grid.cell_kinds(rules) {
             let id = PlotKey::at(deal.ring, row, col, grid.cells_around).to_string();
+            // Each cell a shade of its own, and a place's two rows one between them.
+            let tone = match kind {
+                CellKind::Centre(_) => seed_of(&[ship, &PlotKey::at(deal.ring, row - row % 2, col, grid.cells_around).to_string(), "tone"]),
+                _ => seed_of(&[ship, &id, "tone"]),
+            };
             let (picture, turned) = match kind {
                 CellKind::Home => ((PLOT_KIND, homes.map(|n| model_of(ship, &id, n))), row % 2 == 1),
                 CellKind::Shared(k) => match shared_cell_faces(grid, rules, deal.designs, k, row, col) {
@@ -147,7 +152,7 @@ impl PlotFloor {
                     pictures.len() - 1
                 })
             });
-            texels[(row as usize + 1) * w + col as usize] = [n.map_or(0, |n| n as u8 + 1), (seed_of(&[ship, &id, "tone"]) >> 56) as u8, u8::from(turned), 255];
+            texels[(row as usize + 1) * w + col as usize] = [n.map_or(0, |n| n as u8 + 1), (tone >> 56) as u8, u8::from(turned), 255];
         }
         PlotFloor { width: w as u32, height: rows as u32 + 1, texels }
     }

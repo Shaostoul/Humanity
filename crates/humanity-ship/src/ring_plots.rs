@@ -1259,7 +1259,16 @@ mod tests {
             let off = [a.0 - o.0 - (b.0 - p.0), a.1 - o.1 - (b.1 - p.1), a.2 - o.2 - (b.2 - p.2)];
             assert!(off.iter().all(|d| d.abs() < 0.01), "{} stands {off:?} m from {}'s spot", i.id, first.id);
             assert!(all.is_locked(&i.id), "{} is no row to edit", i.id);
+            assert_eq!(all.kind_of(&i.id), Some(i.machine.as_str()), "what {} is, asked by its id", i.id);
         }
+        // Its pipes too, between its own machines.
+        let (file, pipes) = (one.all_connections(), all.all_connections());
+        assert!(!file.is_empty() && pipes.len() == 3 * file.len(), "{} pipes of the file's {}", pipes.len(), file.len());
+        assert!(pipes.iter().all(|c| centre_of(&c.from).1 == centre_of(&c.to).1 && at.contains_key(c.from.as_str()) && at.contains_key(c.to.as_str())));
+        // The list for the website's map, on a ship whose further columns are shut: Main Street's machines and nobody else's.
+        let shut = world_ship(&data_dir()).expect("the ship with 2 columns open");
+        let (things, prints) = crate::finds::things_of(&all, &shut);
+        assert_eq!((things.len(), prints.len()), { let (a, b) = crate::finds::things_of(&one, &shut); (a.len(), b.len()) });
     }
 
     /// A SHARED PLACE'S OPEN SIDE MEETS THE STREET PAST IT: the Commons' green, the square and the mall each lie open to the next

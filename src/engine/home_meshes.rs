@@ -2771,7 +2771,7 @@ pub(crate) fn conduit_runs(
     };
     let foot = |id: &str, at: Vec3| storey_floor.get(id).copied().unwrap_or(at.y);
     let mut runs: Vec<ConduitRun> = home
-        .connections
+        .all_connections()
         .iter()
         .filter_map(|c| {
             let a = port_pos(&c.from, &c.kind).or_else(|| anchors.get(c.from.as_str()).copied())?;

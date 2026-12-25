@@ -352,9 +352,11 @@ impl GameWorld {
     /// handle_game_position_update for every accepted move.
     pub fn quest_step_at(&mut self, player_id: u64, position: [f32; 3]) -> (Option<QuestProgress>, Option<(String, String)>) {
         if let Some(room) = self.room_for_position(position) {
+            // A way through, or a further town centre's, is no place the quest asks for (`is_quest_place`). Every part of a room is
+            // asked whose it is before its id loses its part, for the centre stands after that (`commons-green-part-2-avenue-15`).
+            let theirs = centre_of(&room.id).1;
             let id = whole_room(&room.id);
-            // A way through, or a further town centre's, is no place the quest asks for (`is_quest_place`).
-            if !self.quest_places().any(|r| r.id == id) {
+            if !theirs.is_empty() || !self.quest_places().any(|r| r.id == id) {
                 return (None, None);
             }
             let progress = self.record_room_visit(player_id, id);
@@ -1312,6 +1314,43 @@ mod tests {
         let (first, _) = world.quest_step_at(id, at[0]);
         assert_eq!(first.map(|p| p.step_id).as_deref(), Some("commons-green"), "its last part finds it");
         assert!(world.quest_step_at(id, at[1]).0.is_none(), "another part is no second place");
+    }
+
+    /// A FURTHER TOWN CENTRE FEEDS PEOPLE AND IS NO QUEST'S (2026-12-24): with the columns past Avenues 15 and 16 open, each of the
+    /// two centres there has its own food stores beside its counters, and standing in any part of its Commons finds none of the
+    /// explore quest's places, which are Main Street's.
+    #[test]
+    fn a_further_town_centre_has_its_own_stores_and_no_quest_place() {
+        let dir = std::env::temp_dir().join(format!("humanity_centre_stores_{}", std::process::id()));
+        humanity_ship::ring_plots::copy_world_ship_files(&data(), &dir).expect("copy the ship's files");
+        let file = dir.join(humanity_ship::home_cells::HOMES_FILE);
+        let text = std::fs::read_to_string(&file).expect("homes.ron");
+        std::fs::write(&file, text.replace("columns: 2,", "columns: 66,")).expect("write homes.ron");
+        let ship = ShipStructure::ship_for_relay(&dir);
+        std::fs::remove_dir_all(&dir).ok();
+
+        let mut world = GameWorld::new();
+        let one = world.provisions.stores.len();
+        world.entities.retain(|_, e| e.entity_type != "food_store");
+        world.load_ship_rooms(&ship.expect("the ship with 66 columns open"));
+        world.spawn_stores();
+        let stores: Vec<&GameEntity> = world.entities.values().filter(|e| e.entity_type == "food_store").collect();
+        assert_eq!(stores.len(), 3 * one, "each of the three centres has its stores");
+        for e in &stores {
+            let (place, centre) = (e.components["room_id"].as_str().unwrap(), centre_of(e.components["store_id"].as_str().unwrap()).1);
+            assert_eq!(centre_of(place).1, centre, "a store stands in its own centre");
+            assert_eq!(world.room_for_position(e.position).map(|r| r.id).as_deref(), Some(place), "and in its own room");
+            assert_eq!(e.components["storage"].as_bool(), Some(centre.is_empty()), "the storage quest counts Main Street's");
+        }
+
+        let id = world.spawn_player("e11e0006", [0.0, 1.7, 0.0]);
+        let green: Vec<String> = world.rooms.iter().filter(|r| r.id.starts_with("commons-green") && centre_of(&r.id).1 == "-avenue-15").map(|r| r.id.clone()).collect();
+        assert!(green.len() >= 2, "that centre's green is in parts: {green:?}");
+        for part in green {
+            let at = inside(&world, &part);
+            assert_eq!(world.room_for_position(at).map(|r| r.id), Some(part.clone()));
+            assert!(world.quest_step_at(id, at).0.is_none(), "{part} is none of the quest's places");
+        }
     }
 
     /// "FIND YOUR HOME": the explore quest visits every room of the ship, then counts the

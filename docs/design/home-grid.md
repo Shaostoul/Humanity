@@ -643,7 +643,9 @@ the far side 7,296 m. Each is a village of about 2,100 homes ("copies now and va
   their stops, their gardens and their machines. A place in a further centre is named by its avenue ("The mall, Avenue 15"), and
   its id ends in it (`mall-avenue-15`, `ring_plots::centre_of`).
 - **One stands once its column can be lived in** (`columns` in `data/ship/homes.ron`), so with the two columns beside Main Street
-  open there is one.
+  open there is one. Until then its cells are a picture seen from across the ring and bare ground from beside them.
+- **Each feeds its own people:** its counters have food stores of their own on the server (`mess-hall-stores-avenue-15`), with
+  its own farms filling them.
 - **Main Street's is the first:** a guest arrives there, the crew work there, the attackers come in there, and the first quest
   asks for its places alone.
 
