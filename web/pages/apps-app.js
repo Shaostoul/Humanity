@@ -795,7 +795,7 @@
         const h = g.heading;
         const open = g.narrowed || st.view.folded.indexOf(h.id) < 0;
         const count = h.desktop ? null : g.rows.length;
-        const b = el('button', { type: 'button', class: 'contents-heading', 'data-heading': h.id, 'data-focus': 'heading:' + h.id, 'aria-expanded': open ? 'true' : 'false', title: g.narrowed ? null : say(open ? 'contents_list.fold_hint' : 'contents_list.unfold_hint') }, [
+        const b = el('button', { type: 'button', class: 'contents-heading', 'data-heading': h.id, 'data-focus': 'heading:' + h.id, 'aria-expanded': open ? 'true' : 'false', title: say(g.narrowed ? 'contents_list.go_hint' : open ? 'contents_list.fold_hint' : 'contents_list.unfold_hint') }, [
           g.narrowed ? null : el('span', { class: 'contents-arrow', 'aria-hidden': 'true' }), el('span', { class: 'contents-title', text: h.words }), count == null ? null : el('span', { class: 'contents-count', text: String(count) }),
         ]);
         const head = el('h2', { class: 'contents-head' }, [b]);

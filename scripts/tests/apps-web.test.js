@@ -1165,7 +1165,9 @@ const picked = (host) => host.querySelector("#apps-details-title").textContent;
 // (13a); a search leaving a folded heading folded (13b, "[]"); Enter on the one shown only showing it
 // again (13c, "Enter on the one shown opens its page"); a browser's 8 GB taken as all there is (13d, "a
 // browser that stops at 8 GB never makes a computer short"); an iPad taken for the Mac it says it is
-// (13e, "macOS"); every column called the list on a phone (13f).
+// (13e, "macOS"), the zoom counted into the screen ("set to 1, zoomed to 1.5") and a side panel taken for
+// a zoom ("set to 1.25, zoomed to 1, a panel 300 wide"); threads taken for cores (13d, "24 threads may be
+// 12 cores"); every column called the list on a phone (13f).
 test("13a. a first visit shows the List: ours, on this computer, other programs, websites last; A to Z; what the page cannot see is said", async () => {
   const { host, page } = await boot(storage(), SAMPLE, SAMPLE_TOOLS);
   assert.deepStrictEqual(headingsOf(host), [EN["apps_shelf.list_ours"], EN["apps_shelf.list_here"], EN["apps_shelf.part_programs"], EN["apps_shelf.list_websites"]]);
