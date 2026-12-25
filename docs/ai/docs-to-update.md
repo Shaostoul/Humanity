@@ -27,6 +27,14 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, a server without an owner says so in Server settings, not in the chat (server-owner.md 2.1)
+
+What a person sees: on a server nobody owns yet, signing in no longer brings a line about the claim code in the chat. Server
+settings offers Claim ownership, on the website too, where its button opens the window for the code.
+
+- Done in the same change: server-owner.md, hide-and-keep.md, SELF-HOSTING.md.
+- Out of date: any guide or picture that sends a server's owner to a line in the chat.
+
 ### 2026-12-25, walking through a copy of a home and posting it (docs/design/home-showcase.md)
 
 The Your home page in the app has a new card under the map of homes, Show your home: "Walk through a copy of my home" and "Walk through the example

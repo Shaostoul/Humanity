@@ -3234,9 +3234,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 info!("Peer connected");
 
-                // Whether the server has an owner goes to every socket ("Claim ownership" shows while not).
-                let unclaimed = state.claim_code.read().await.is_some();
-                let owner_state = RelayMessage::OwnerState { has_owner: !unclaimed };
+                // Whether the server has an owner goes to every socket: while not, the apps offer Claim
+                // ownership in Server settings, and nothing is written in the chat (BUG-771).
+                let owner_state = RelayMessage::OwnerState { has_owner: crate::relay::handlers::owner::has_owner(&state).await };
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&owner_state).unwrap().into())).await;
                 crate::relay::handlers::owner::accept::on_connect(&state, &public_key); // an owner change waiting on this key's check
 
@@ -3253,19 +3253,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 // The name they go by here, which their app shows and keeps (handlers/names.rs).
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
-
-                // Unclaimed-server notice (v0.936): while no admin exists, tell
-                // each connecting (non-bot) user how the owner claims it. Tells
-                // a stranger nothing useful - the code itself only exists on
-                // the host's console/disk. Said on THIS socket only (W9, 2026-10-11): a Private
-                // reaches every socket of the key, so the Chat tab repeated it each time a
-                // standalone page signed in or a socket reconnected.
-                // After the peer list: a System line before it is a refused sign-in to a page
-                // (web/shared/relay-session.js), so Files, Market and Settings read it as one (BUG-611).
-                if !public_key.starts_with("bot_") && unclaimed {
-                    let notice = RelayMessage::System { message: crate::relay::handlers::owner::UNCLAIMED_NOTICE.to_string() };
-                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&notice).unwrap().into())).await;
-                }
 
                 // The user's own full profile on connect, so the client can pre-fill its editor: only
                 // for a name registered to this key (handlers/profile.rs `own_copy_on_connect`).

@@ -304,8 +304,7 @@ the default `data/relay.db` the two sit side by side). Only someone who can
 read the server machine can see it: no app, page or route ever shows it, not
 even to an admin. Sign in with the desktop app or the website once (that sends
 your key card to the server), then paste the code into **Claim ownership**
-(the desktop app's Server Settings; on the website, the line in the chat or the
-command palette), or type in chat:
+(in Server settings, in the desktop app and on the website), or type in chat:
 
 ```
 /claim <code>

@@ -12165,3 +12165,18 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: every frame starts with no pack drawn (`src/engine/frame_sky.rs`), and the ground names its packs when it is drawn. The credit
   still shows wherever the map does.
 - **Held by**: `engine::frame_sky::tests::the_map_credit_goes_when_the_ground_is_out_of_view`.
+
+## BUG-771: everybody on a server without an owner read how to claim it, in the channel they had open (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Your home lane, on its own test server.
+- **What a person met**: at each connect a long line in the chat, "This server has no owner yet. If it is YOUR server, read
+  the claim code from the server's log ...". It looked like a message in that channel, about something they could not do. On the
+  website a second, shorter line with a Claim ownership button stood under it.
+- **Cause**: the server sent the line to every connection while nobody owned it (since v0.936), from before the apps had a place
+  for the claim. They have had one since 2026-11-20, and the website wrote its own line into everybody's chat for want of one.
+- **Fix**: neither line. The apps are told whether there is an owner (`owner_state`), and Claim ownership is offered in Server
+  settings: in the app as before, on the website on the card somebody who is no admin meets there, whose button opens the window in
+  the chat (`/chat#owner=claim`). `/api/server-info` says `has_owner` for it, which anybody who signed in was told already. The
+  server's log, the code's file and the guide say where to go.
+- **Held by**: `a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat` (src/relay/features.rs),
+  `scripts/tests/owner-chat-web.test.js` and `scripts/tests/server-settings-look-web.test.js`, each seen red first.

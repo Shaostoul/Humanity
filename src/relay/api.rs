@@ -1461,6 +1461,9 @@ pub struct ServerInfoResponse {
     /// them was ML-DSA-65.
     pub server_did: String,
     pub owner_key: String,
+    /// Whether a key holds the owner role (`owner_state` says the same to an app that signs in). While
+    /// none does, the website's Server settings page offers Claim ownership.
+    pub has_owner: bool,
     pub member_count: i64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub funding: Option<serde_json::Value>,
@@ -1565,6 +1568,7 @@ pub async fn get_server_info(
         server_did: state.db.server_did().unwrap_or_default(),
         public_key: pk,
         owner_key,
+        has_owner: crate::relay::handlers::owner::has_owner(&state).await,
         member_count,
         funding,
         features: state.features.as_json(),
