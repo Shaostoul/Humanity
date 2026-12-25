@@ -12594,3 +12594,15 @@ lamps' light on the paving was never sent back.
 **Fix:** a surface with a finish takes the street lamps through `finish_light`, as it takes a room's; and each lamp's pool of light on the
 ground sends one bounce back up, in the ground's own colour (87-street-lamps.wgsl, docs/design/lighting.md 2.4d). Tests:
 `the_light_a_lit_street_sends_back_is_its_pool_added_up`, `a_colour_in_one_number_comes_back`. Not seen in the game yet.
+
+## BUG-NEW: the Commons' walks and market were bare steel, which the noon light turned white (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon the ground between the Commons' lawns, before the mess hall and round the market, was one even white with
+nothing on it, and in the evening the brightest thing in sight.
+
+**Cause:** as the town square's (BUG-781): the greens' plan said that what is no lawn "stays paved" and laid nothing there, so what
+was seen was the deck's bare steel, which sends back 0.55 of the light.
+
+**Fix:** the plan lays the whole of it in the squares' paving (`floor` in `data/homes/gardens/commons_court.ron`), and the lawns, beds
+and meadows lie in that. Test: `every_planted_plot_stands_on_its_ground` now asks for the Commons' greens too, every part of them.
+Not seen in the game yet.

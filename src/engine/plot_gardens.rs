@@ -2234,6 +2234,15 @@ mod tests {
         let holes = humanity_ship::lifts::floor_openings(zones, zi);
         let open: f32 = holes.iter().map(|h| (h.2 - h.0) * (h.3 - h.1)).sum();
         assert!(open > 4.0 && (paved + open - square.size.0 * square.size.2).abs() < 0.1, "{paved} m2 are paved and {open} open of {}", square.size.0 * square.size.2);
+        // The Commons' greens lie whole too, every part of them: what is no lawn, bed or meadow there is paved (2026-12-25).
+        let commons = ship.zones.iter().find(|z| z.id == "commons").expect("the Commons");
+        for room in commons.body.zones.iter().filter(|z| z.id.starts_with("commons-green")) {
+            let (x0, z0) = (commons.origin.0 + room.origin.0, commons.origin.2 + room.origin.2);
+            let on = |lo: f32, hi: f32, from: f32, long: f32| (hi.min(from + long) - lo.max(from)).max(0.0);
+            let laid: f32 = all.iter().map(|q| on(q.0, q.2, x0, room.size.0) * on(q.1, q.3, z0, room.size.2)).sum();
+            let size = room.size.0 * room.size.2;
+            assert!((laid - size).abs() < 1e-3 * size, "{laid} m2 of {}'s {size} are laid", room.id);
+        }
         let ways = humanity_ship::paved_ways::paved_ways(&ship, &view, Some(&streets));
         let of_a_way = |q: &(f32, f32, f32, f32, f32)| ways.iter().any(|humanity_ship::paved_ways::Paved { lo, hi, .. }| [lo.x - q.0, lo.z - q.1, hi.x - q.2, hi.z - q.3].iter().all(|d| d.abs() < 1e-3));
         assert_eq!(all.iter().filter(|q| of_a_way(q)).count(), ways.len(), "every way is paved, once");
