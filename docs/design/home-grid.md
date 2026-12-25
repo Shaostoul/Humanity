@@ -1668,8 +1668,8 @@ red berries. Now each has a look of its own, and there are two more to plant for
   1,200 beyond; a home's thirteen by its walk 60,000 close by, 0.14 ms.
 
 **Flowers at the windows (2026-12-25).** By day a home was a bare wall over its garden. The operator: "fun lively
-beautiful and morale boosting". Now a box of flowers hangs under every window that looks out, and a tub stands on each side
-of every outside door:
+beautiful and morale boosting". Now a box of flowers hangs under every window that looks out, a tub stands on each side
+of every outside door, and the shared places' lamp posts carry a ring of them, 2.5 m up under the lamp:
 
 - **Which flowers is a pick like the roof's** (13.1): one home in fourteen has none, and a person picks their own on the
   Home page, where the drawing of their house shows them. The colours, sizes and numbers are `flowers` in
@@ -1680,7 +1680,7 @@ of every outside door:
 - **They are only seen**: nobody bumps into them, and they need no care. Growing your own in a box is a later thing.
 - **What it costs, stated before it was built** and not measured yet: about 1,700 triangles a metre of box, so 5,000 to
   8,000 a home near you and a third of that on the homes that stand as copies, none once their frames are left out; the town
-  square's halls, all in view, 0.6 ms.
+  square's halls, all in view, 0.6 ms. A lamp post's ring is 1,800 to 2,800; there are 48 posts, seven to nine a place.
 
 **Painted walls (2026-12-25).** Six in ten homes are dealt a painted wall, where it was three in seven, half of those in a
 bright paint: render painted in coral, lavender, mint, raspberry, sky blue or sunflower. The shared halls were bare wood all

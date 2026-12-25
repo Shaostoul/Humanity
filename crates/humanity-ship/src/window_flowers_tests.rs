@@ -40,7 +40,7 @@ fn flowers_stand_out_of_doors_and_in_nobodys_way() {
     let mut seen = 0;
     for (id, body) in &bodies {
         let a_home = body.width <= body.depth;
-        for p in body.planters() {
+        for p in body.planters().into_iter().filter(|p| !p.round) {
             seen += 1;
             let hens = |z: &Zone, q: Vec3| z.room_type.as_deref() == Some("ranch") && q.x > z.origin.0 && q.x < z.origin.0 + z.size.0 && q.z > z.origin.2 && q.z < z.origin.2 + z.size.2;
             for q in corners(&p) {
@@ -72,6 +72,30 @@ fn flowers_stand_out_of_doors_and_in_nobodys_way() {
         }
     }
     assert!(seen > 150, "the town hall, the mall and the commons have them too, not {seen} in all");
+}
+
+/// EVERY LAMP POST OUT OF DOORS HAS ITS RING, over people's heads: one round each post with a `post_lamp` at its head in every
+/// shared place, right over the post, and nothing of it lower than 1.95 m.
+#[test]
+fn every_lamp_post_has_a_ring_of_flowers() {
+    let places = SharedPlaces::load(&data()).expect("data/ship/shared_places.ron");
+    let mut seen = 0;
+    for (id, body) in places.places.iter().map(|p| (&p.zone.id, &p.zone.body)) {
+        let rings: Vec<Planter> = body.planters().into_iter().filter(|p| p.round).collect();
+        let lamps = body.lights.iter().filter(|l| l.type_id == "post_lamp").count();
+        assert_eq!(rings.len(), lamps, "{id}: a ring for each lamp post");
+        seen += rings.len();
+        for row in rows().iter().filter(|r| !r.colours.is_empty()) {
+            for near in [true, false] {
+                let round = |q: Vec3| rings.iter().find(|p| Vec3::new(q.x - p.at.x, 0.0, q.z - p.at.z).length() < 0.5 && (q.y - p.at.y).abs() < 0.6);
+                let on: Vec<Vec3> = body.bake_flowers(row, near).iter().flat_map(|g| g.vertices.iter().map(|v| Vec3::from(v.position))).filter(|q| round(*q).is_some()).collect();
+                assert!(rings.is_empty() || on.len() > 200 * rings.len(), "{id}: {} near {near}: {} corners on {} rings", row.id, on.len(), rings.len());
+                let low = on.iter().fold(f32::MAX, |l, q| l.min(q.y));
+                assert!(low > 1.95, "{id}: {} near {near} hangs down to {low} m", row.id);
+            }
+        }
+    }
+    assert!(seen > 40, "the places' lamp posts: {seen}");
 }
 
 /// A BOX IS FULL OF WHAT ITS ROW SAYS. Every kind of flower in every house: its leaves and flowers keep to their box
