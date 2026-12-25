@@ -1495,7 +1495,8 @@ fn send_unmute(state: &GuiState, public_key: &str) {
 /// Channels spreadsheet (admin only, lives inside the ADMIN tinted section). One row per channel
 /// with editable cells: Name | Who can read | Who can post | Voice | Federated | Longest line |
 /// Delete | Up | Down, under a titles' row that ends in the table's one Save (2026-12-19), and its
-/// description on a line under it. Plus a "+ new channel" row at the bottom. Every cell is its
+/// description on a line under it, then the text pinned at the room's top. Plus a "+ new channel"
+/// row at the bottom. Every cell is its
 /// column's width and CHANNEL_ROW_H tall ([`row_cell`]), so every column lines up under its title.
 pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     widgets::subsection_label(ui, theme, t("server_settings.page.channels_title"));
@@ -1640,6 +1641,18 @@ pub(crate) fn draw_channels_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut 
             ui,
             Vec2::new(wide, CHANNEL_ROW_H),
         ).response.response.hint("server_settings.page.col_description_hint");
+        // The text pinned at the room's top (2026-12-24, chat/pinned_text.rs): as many lines as it
+        // takes, one while it is empty.
+        ui.add_space(theme.spacing_xs);
+        widgets::emoji::text_box::show(
+            egui::TextEdit::multiline(&mut draft.pinned_text)
+                .hint_text(t("server_settings.page.pinned_text"))
+                .desired_rows(1)
+                .desired_width(wide)
+                .char_limit(humanity_protocol::chat_access::PINNED_TEXT_CEILING)
+                .layouter(&mut widgets::emoji::text_box::lines),
+            ui,
+        ).response.response.hint("server_settings.page.pinned_text_hint");
         ui.add_space(theme.spacing_sm);
         // Keep a draft only while the row differs from its channel.
         if channel_changes(ch, &draft).is_empty() {
@@ -1730,11 +1743,12 @@ fn channel_draft(ch: &crate::gui::ChatChannel) -> crate::gui::ChannelDraft {
         federated: ch.federated,
         voice_enabled: ch.voice_enabled,
         max_chars: ch.max_chars,
+        pinned_text: ch.pinned_text.clone(),
     }
 }
 
 /// The columns a row's edit changes from its channel, by their titles (empty: nothing changed).
-/// The name and description count as the relay keeps them, trimmed; who can post counts as it will
+/// The name, description and pinned text count as the relay keeps them, trimmed; who can post counts as it will
 /// be kept, never wider than who can read (`normalized_post`); Federated does not count on a
 /// local-only room, which is never federated.
 fn channel_changes(ch: &crate::gui::ChatChannel, d: &crate::gui::ChannelDraft) -> Vec<&'static str> {
@@ -1760,6 +1774,9 @@ fn channel_changes(ch: &crate::gui::ChatChannel, d: &crate::gui::ChannelDraft) -
     if d.max_chars != ch.max_chars {
         out.push(t("server_settings.page.col_max_chars"));
     }
+    if d.pinned_text.trim() != ch.pinned_text {
+        out.push(t("server_settings.page.pinned_text"));
+    }
     out
 }
 
@@ -1781,7 +1798,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
         let name = draft.name.trim().to_string();
         let why = if name.is_empty() {
             Some(t("server_settings.page.channels_not_saved_no_name"))
-        } else if crate::engine::warnings::guard_stops(state, &[&draft.name, &draft.description]) {
+        } else if crate::engine::warnings::guard_stops(state, &[&draft.name, &draft.description, &draft.pinned_text]) {
             Some(t("server_settings.page.channels_not_saved_phrase"))
         } else if !connected {
             Some(t("server_settings.page.channels_not_saved_offline"))
@@ -1801,6 +1818,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
             c.voice_enabled = draft.voice_enabled;
             c.federated = draft.federated && !c.local_only;
             c.max_chars = draft.max_chars;
+            c.pinned_text = draft.pinned_text.trim().to_string();
         }
         if let Some(ref client) = state.chat.ws_client {
             let msg = serde_json::json!({
@@ -1813,6 +1831,7 @@ fn save_channel_rows(state: &mut GuiState, channels: &[crate::gui::ChatChannel])
                 "voice_enabled": draft.voice_enabled,
                 "federated": draft.federated && !ch.local_only,
                 "max_chars": draft.max_chars,
+                "pinned_text": draft.pinned_text.trim(),
             });
             client.send(&msg.to_string());
         }
@@ -3385,7 +3404,7 @@ mod tests {
 
         channels_frame(&ctx, &theme, &mut state, Vec::new());
         let idle = channels_frame(&ctx, &theme, &mut state, Vec::new());
-        state.servers.server_settings_channel_drafts.insert("lounge".into(), draft("lounge-and-games", ReadLevel::Members, PostLevel::Members));
+        state.servers.server_settings_channel_drafts.insert("lounge".into(), crate::gui::ChannelDraft { pinned_text: " Games and rest. ".into(), ..draft("lounge-and-games", ReadLevel::Members, PostLevel::Members) });
         let live = channels_frame(&ctx, &theme, &mut state, Vec::new());
         match (alpha_of(&idle, t("common.save")), alpha_of(&live, t("common.save"))) {
             (Some(greyed), Some(lit)) if greyed < lit => {}
@@ -3397,13 +3416,13 @@ mod tests {
         click_in_channels(&ctx, &theme, &mut state, t("common.save"));
         let said = vec![
             StatusLine::problem(tf("server_settings.page.channels_not_saved_row", &[("name", &"global"), ("why", &t("server_settings.page.channels_not_saved_no_name"))])),
-            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &t("server_settings.page.col_name"))])),
+            StatusLine::done(tf("server_settings.page.channels_saved_row", &[("name", &"lounge-and-games"), ("what", &format!("{}, {}", t("server_settings.page.col_name"), t("server_settings.page.pinned_text")))])),
         ];
         if state.servers.server_settings_channel_lines != said {
             wrong.push(format!("a line per row, in the table's order: {:?}", state.servers.server_settings_channel_lines));
         }
-        if state.chat.chat_channels[2].name != "lounge-and-games" {
-            wrong.push(format!("#lounge is renamed: {:?}", state.chat.chat_channels[2].name));
+        if state.chat.chat_channels[2].name != "lounge-and-games" || state.chat.chat_channels[2].pinned_text != "Games and rest." {
+            wrong.push(format!("#lounge is renamed and has its pinned text: {:?}", state.chat.chat_channels[2]));
         }
         if state.servers.server_settings_channel_drafts.contains_key("lounge") {
             wrong.push("#lounge's row shows the channel again (its draft is gone)".to_string());
@@ -3412,8 +3431,8 @@ mod tests {
             wrong.push("#global keeps what was typed".to_string());
         }
         let updates: Vec<serde_json::Value> = sent.try_iter().filter_map(|f| serde_json::from_str::<serde_json::Value>(&f).ok()).filter(|f| f["type"] == "channel_update").collect();
-        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" {
-            wrong.push(format!("one channel_update, for #lounge, with its new name: {updates:?}"));
+        if updates.len() != 1 || updates[0]["channel_id"] != "lounge" || updates[0]["name"] != "lounge-and-games" || updates[0]["pinned_text"] != "Games and rest." {
+            wrong.push(format!("one channel_update, for #lounge, with its new name and pinned text: {updates:?}"));
         }
 
         // Not connected: nothing is applied, and the line says why.

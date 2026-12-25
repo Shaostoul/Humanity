@@ -266,6 +266,7 @@ pub(crate) fn demo_state() -> GuiState {
         voice_participants: vec![],
         unread: false,
         max_chars: 0,
+        pinned_text: crate::relay::default_channels::get(id).map(|c| c.pinned_words()).unwrap_or_default(),
     };
     s.chat.chat_channels = vec![
         mk_channel("global", "global", true, false),

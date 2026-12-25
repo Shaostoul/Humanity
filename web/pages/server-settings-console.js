@@ -575,18 +575,27 @@
       window.i18n.hint(length, 'server_settings.page.channel_max_chars_box_hint');
       length.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.col_max_chars'));
       length.value = String(own);
+      // The text pinned at the channel's top (2026-12-24): a line of its own under the row, as the
+      // desktop app's, the whole table wide.
+      const pinned = el('textarea', { cls: 'hos-text channel-pinned-text', rows: '2', maxlength: String((view && view.pinned_text_ceiling) || 1000), placeholder: t('server_settings.page.pinned_text') });
+      window.i18n.hint(pinned, 'server_settings.page.pinned_text_hint');
+      pinned.setAttribute('aria-label', '#' + c.name + ': ' + t('server_settings.page.pinned_text'));
+      const text = String(c.pinned_text || '');
+      pinned.value = text;
       const k = kept && kept[c.id];
-      if (k) { read.value = k.read; post.value = k.post; if (k.max != null) length.value = String(k.max); }
+      if (k) { read.value = k.read; post.value = k.post; pinned.value = k.pinned; if (k.max != null) length.value = String(k.max); }
       const maxChars = function () { return Math.max(0, Math.min(ceiling, Math.floor(Number(length.value) || 0))); };
       const row = {
         c: c, read: read, post: post, maxChars: maxChars,
-        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own; },
+        pinned: function () { return pinned.value.trim(); },
+        changed: function () { return read.value !== c.read_level || post.value !== c.post_level || maxChars() !== own || pinned.value.trim() !== text; },
       };
       rows.push(row);
       read.addEventListener('change', refresh);
       post.addEventListener('change', refresh);
       length.addEventListener('input', refresh);
       length.addEventListener('change', refresh);
+      pinned.addEventListener('input', refresh);
       grid.appendChild(el('div', { cls: 'channel-access-row', role: 'row', 'data-channel': c.id }, [
         el('span', { cls: 'srv-name', role: 'cell', text: '#' + c.name }),
         el('span', { role: 'cell' }, [read]),
@@ -594,6 +603,7 @@
         el('span', { role: 'cell' }, [length]),
         el('span', { role: 'cell' }),
       ]));
+      grid.appendChild(el('div', { cls: 'channel-pinned-row', role: 'row' }, [el('span', { role: 'cell' }, [pinned])]));
     });
     save.addEventListener('click', function () { saveChannels(rows); });
     refresh();
@@ -619,6 +629,9 @@
       if (read !== r.c.read_level) what.push(t('chat.level_read_label'));
       if (post !== r.c.post_level) what.push(t('chat.level_post_label'));
       if (length) what.push(t('server_settings.page.col_max_chars'));
+      const text = r.pinned();
+      const pinned = text !== String(r.c.pinned_text || '');
+      if (pinned) what.push(t('server_settings.page.pinned_text'));
       try {
         if (levels) {
           const res = await A.adminRun('channels.access', { channel: r.c.id, read: read, post: post });
@@ -628,9 +641,13 @@
           const res = await A.adminRun('channels.length', { channel: r.c.id, max_chars: max });
           if (res && res.data) latest = res.data;
         }
+        if (pinned) {
+          const res = await A.adminRun('channels.pinned_text', { channel: r.c.id, text: text });
+          if (res && res.data) latest = res.data;
+        }
         lines.push({ ok: true, text: t('server_settings.page.channels_saved_row', { name: r.c.name, what: what.join(t('common.list_separator')) }) });
       } catch (e) {
-        kept[r.c.id] = { read: read, post: post, max: max };
+        kept[r.c.id] = { read: read, post: post, max: max, pinned: text };
         lines.push({ ok: false, text: t('server_settings.page.channels_not_saved_row', { name: r.c.name, why: e && e.message ? e.message : String(e) }) });
       }
     }

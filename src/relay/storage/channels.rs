@@ -203,6 +203,20 @@ impl Storage {
         self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET max_chars = ?1 WHERE id = ?2", params![n, id])? > 0))
     }
 
+    /// The text pinned at the top of a channel (2026-12-24, docs/design/chat-channels.md section 8);
+    /// empty when it has none or there is no such channel. Not a pinned message: those are lines
+    /// people wrote, kept in `pinned_messages`.
+    pub fn channel_pinned_text(&self, id: &str) -> String {
+        self.with_read_conn(|conn| conn.query_row("SELECT pinned_text FROM channels WHERE id = ?1", params![id], |row| row.get::<_, String>(0))).unwrap_or_default()
+    }
+
+    /// Set the text pinned at the top of a channel (empty: none), trimmed and kept at most
+    /// `PINNED_TEXT_CEILING` characters. Returns false when there is no such channel.
+    pub fn set_channel_pinned_text(&self, id: &str, text: &str) -> Result<bool, rusqlite::Error> {
+        let text: String = text.trim().chars().take(humanity_protocol::chat_access::PINNED_TEXT_CEILING).collect();
+        self.with_conn(|conn| Ok(conn.execute("UPDATE channels SET pinned_text = ?1 WHERE id = ?2", params![text.trim_end(), id])? > 0))
+    }
+
     /// Delete a channel.
     pub fn delete_channel(&self, id: &str) -> Result<bool, rusqlite::Error> {
         self.with_conn(|conn| {

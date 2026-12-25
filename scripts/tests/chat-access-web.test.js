@@ -290,8 +290,8 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   statusEl.setAttribute("id", "channels-status");
   doc.body.append(list, statusEl);
   const ran = [];
-  const chan = (id, read, post) => ({ id, name: id, read_level: read, post_level: post });
-  const view = { channels: [chan("announcements", "anyone", "mods"), chan("lounge", "members", "members"), chan("news", "members", "members")], read_levels: A.READ_LEVELS, post_levels: A.POST_LEVELS };
+  const chan = (id, read, post) => ({ id, name: id, read_level: read, post_level: post, pinned_text: "About #" + id });
+  const view = { pinned_text_ceiling: 1000, channels: [chan("announcements", "anyone", "mods"), chan("lounge", "members", "members"), chan("news", "members", "members")], read_levels: A.READ_LEVELS, post_levels: A.POST_LEVELS };
   const ctx = { document: doc, console };
   ctx.window = ctx;
   const tp = (key, vars) => t(key).replace(/\{\{(\w+)\}\}/g, (_m, k) => (vars && k in vars ? String(vars[k]) : ""));
@@ -302,6 +302,7 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
       if (inputs.channel === "news") throw new Error("There is no channel #news.");
       const c = view.channels.find((x) => x.id === inputs.channel);
       if (action === "channels.length") c.max_chars = inputs.max_chars;
+      else if (action === "channels.pinned_text") c.pinned_text = inputs.text;
       else { c.read_level = inputs.read; c.post_level = inputs.post; }
       return { message: "done", data: JSON.parse(JSON.stringify(view)) };
     },
@@ -348,19 +349,27 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   assert.strictEqual(lengthBox(lounge).getAttribute("data-i18n-tip"), "server_settings.page.channel_max_chars_box_hint", "with its hint");
   lengthBox(lounge).value = "10000";
   lengthBox(lounge).dispatch("input");
+  // The text pinned at a channel's top (chat-channels.md section 8): its own line under the row.
+  // Seen red 2026-12-24 with the page not sending it: "one Save sends every changed row, ...".
+  const pinnedBoxes = () => all(list).filter((e) => e.tagName === "TEXTAREA");
+  assert.deepStrictEqual(pinnedBoxes().map((e) => e.value), ["About #announcements", "About #lounge", "About #news"], "each channel's pinned text, under its row");
+  assert.strictEqual(pinnedBoxes()[1].getAttribute("maxlength"), "1000", "as long as the server keeps");
+  assert.strictEqual(pinnedBoxes()[1].getAttribute("data-i18n-tip"), "server_settings.page.pinned_text_hint", "with its hint");
+  pinnedBoxes()[1].value = "  Games and rest.\nBe kind.  ";
+  pinnedBoxes()[1].dispatch("input");
   save.click();
   await H.settle();
   // Compared as JSON: the inputs objects were made in the page's own realm.
   assert.strictEqual(
     JSON.stringify(ran),
-    JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.length", { channel: "lounge", max_chars: 10000 }], ["channels.access", { channel: "news", read: "members", post: "verified" }]]),
+    JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.length", { channel: "lounge", max_chars: 10000 }], ["channels.pinned_text", { channel: "lounge", text: "Games and rest.\nBe kind." }], ["channels.access", { channel: "news", read: "members", post: "verified" }]]),
     "one Save sends every changed row, and only those, with what was picked"
   );
   const lines = all(statusEl).filter((e) => e.tagName === "P");
   assert.deepStrictEqual(
     lines.map((l) => [l.className, l.textContent]),
     [
-      ["ok", tp("server_settings.page.channels_saved_row", { name: "lounge", what: t("chat.level_read_label") + ", " + t("chat.level_post_label") + ", " + t("server_settings.page.col_max_chars") })],
+      ["ok", tp("server_settings.page.channels_saved_row", { name: "lounge", what: t("chat.level_read_label") + ", " + t("chat.level_post_label") + ", " + t("server_settings.page.col_max_chars") + ", " + t("server_settings.page.pinned_text") })],
       ["err", tp("server_settings.page.channels_not_saved_row", { name: "news", why: "There is no channel #news." })],
     ],
     "a line per row: what it saved, or what failed and why"

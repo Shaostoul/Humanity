@@ -1455,6 +1455,11 @@ impl Storage {
                 steps.push(format!("UPDATE channels SET max_chars = {n} WHERE id = '{}';", ch.id.replace('\'', "''")));
             }
         }
+        // The text pinned at a channel's top (2026-12-24, docs/design/chat-channels.md section 8).
+        // Empty as it comes: relay/default_channels.rs writes the default channels' at the start.
+        if lacks("pinned_text") {
+            steps.push("ALTER TABLE channels ADD COLUMN pinned_text TEXT NOT NULL DEFAULT '';".to_string());
+        }
         if !lacks("read_only") {
             steps.push("UPDATE channels SET post_level = 'mods' WHERE COALESCE(read_only, 0) = 1;".to_string());
             steps.push("ALTER TABLE channels DROP COLUMN read_only;".to_string());

@@ -617,6 +617,10 @@ pub struct ChannelInfo {
     /// line against it as they type.
     #[serde(default)]
     pub max_chars: u32,
+    /// The text pinned at the channel's top (2026-12-24, docs/design/chat-channels.md section 8);
+    /// empty: none. Everyone who is sent the channel list is sent it, as they are its description.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pinned_text: String,
 }
 
 /// Category info sent to clients.
@@ -890,6 +894,9 @@ pub enum RelayMessage {
         /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
         #[serde(default)]
         max_chars: Option<u32>,
+        /// The text pinned at the channel's top (chat-channels.md section 8); empty: none.
+        #[serde(default)]
+        pinned_text: Option<String>,
     },
 
     /// Client requests the current server-wide settings (v0.200.0).
@@ -5417,7 +5424,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // spreadsheet (v0.192.0). Voice toggle persists
                             // across server restarts because all four flags
                             // live in the SQLite `channels` table.
-                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars } => {
+                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars, pinned_text } => {
                                 let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
                                 if !is_admin_role(&role) {
                                     let private = RelayMessage::Private {
@@ -5455,6 +5462,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     }
                                     if let Some(n) = max_chars {
                                         let _ = state_clone.db.set_channel_max_chars(&channel_id, n);
+                                    }
+                                    if let Some(text) = pinned_text.as_ref() {
+                                        let _ = state_clone.db.set_channel_pinned_text(&channel_id, text);
                                     }
                                     // Rebroadcast — every connected client
                                     // gets a fresh channel_list and updates

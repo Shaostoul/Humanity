@@ -94,6 +94,59 @@ header h1 {
   overflow-y: auto;
   padding: var(--space-sm) var(--space-xs);
   scroll-behavior: smooth;
+  display: flex;
+  flex-direction: column;
+}
+/* A short conversation stands at the bottom, next to the box you type in, as the desktop app's
+   (chat/conversation.rs from_the_bottom; the operator, 2026-12-24). The empty room goes above the
+   first line: `justify-content: end` would put the top of a long one out of reach. */
+#messages::before { content: ''; margin-top: auto; }
+#messages > * { flex-shrink: 0; }
+
+/* ── The text pinned at a room's top (pinned-text.js) ──
+   Native's strip (chat/pinned_text.rs): the card's ground, the accent at its left edge. */
+.room-pinned {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  background: var(--bg-card);
+  border-left: var(--row-accent-width) solid var(--accent);
+  flex-shrink: 0;
+}
+.room-pinned[hidden] { display: none; }
+.room-pinned-body { flex: 1; min-width: 0; }
+.room-pinned-by { font-size: var(--text-sm); color: var(--text-muted); }
+.room-pinned-words {
+  max-height: 33vh;
+  overflow-y: auto;
+  color: var(--text);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.room-pinned-words a { color: var(--accent); }
+.room-pinned-words [data-term] { color: var(--accent); text-decoration: underline; cursor: help; }
+.room-pinned-more { font-size: var(--text-sm); margin-top: var(--space-xs); }
+.room-pinned-fold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.room-pinned-fold:hover, .room-pinned-fold:focus-visible { color: var(--text-strong); }
+.room-pinned.folded { align-items: center; }
+.room-pinned.folded .room-pinned-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-sm); color: var(--text-muted); cursor: pointer; }
+/* A phone with its keyboard up: one line whatever was chosen, so the messages have the room. */
+@media (max-height: 380px) {
+  .room-pinned-words { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: var(--text-sm); }
+  .room-pinned-by, .room-pinned-more, .room-pinned-fold { display: none; }
 }
 
 /* ── Login ── */

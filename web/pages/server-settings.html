@@ -82,6 +82,8 @@
       align-items: center; overflow-x: auto; margin-bottom: var(--space-xs);
     }
     .channel-access-row { display: contents; }
+    .channel-pinned-row { grid-column: 1 / -1; }
+    .channel-pinned-text { width: 100%; resize: vertical; font: inherit; }
     .channel-access-head { color: var(--text-secondary); font-size: var(--text-sm); }
     .channel-access-grid .hos-select { width: 100%; }
     .channel-access-lines p { margin: 0; }
@@ -369,7 +371,7 @@
 <script src="/shared/blake3.js?v=3"></script>
 <script src="/shared/admin-actions.js?v=2026122230"></script>
 <script src="/shared/world-line.js?v=3"></script>
-<script src="/pages/server-settings-console.js?v=2026122401"></script>
+<script src="/pages/server-settings-console.js?v=2026122402"></script>
 <script src="/pages/backups-admin.js?v=2026122230"></script>
 <script src="/pages/server-settings-app.js?v=2026122401"></script>
 </body>

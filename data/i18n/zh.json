@@ -745,6 +745,12 @@
       "whole_mismatch": "{{file}} 与 {{name}} 要发的文件不一致，所以没有保存。"
     },
     "type_message": "输入消息……",
+    "room_text": {
+      "announcements": "HumanityOS 的新变化，用大白话讲清楚。只有运营服务器的人在这里发言。想聊聊看到的内容，请去 #global。如果有东西坏了，请在 #feedback 告诉我们。",
+      "feedback": "告诉我们哪些好用、哪些不好用，以及你接下来想要什么。如果有东西坏了，请写三点：你做了什么、你以为会怎样、实际发生了什么。附上图片会很有帮助。这里写的每一条都会有人看。任何人都能看到这个频道，所以请先遮住图片里的私人内容。",
+      "global": "欢迎你，无论你在银河系的哪个角落！这个频道属于所有人，包括本服务器和每一个与它相连的服务器。来打个招呼，什么都可以问。任何人不用注册也能看到这里的内容，所以不要写出你的住址和电话号码。请友善待人。要屏蔽或举报某个人，点一下对方的名字。",
+      "local": "只有登录了本服务器的人才能看到这个频道，这里的内容不会传到别的服务器。运营本服务器的人仍然可以看到。私密的事情请发私信：私信是加密封好的，只有你们两个人能打开。"
+    },
     "rows": {
       "commons_empty": "这里还没有消息。你各个服务器上的历史消息正在后台加载；新消息到达时就会显示。",
       "commons_loading": "正在从你的服务器加载这个频道的最新消息……",
@@ -2039,8 +2045,18 @@
     "picture_mobile_data_no_size": "{{name}}：正在使用移动数据，未加载（大小未知）。",
     "pin": "置顶",
     "pin_message": "置顶这条消息",
+    "pinned_text": {
+      "by": "置顶消息，来自{{name}}",
+      "fold_hint": "把置顶说明收成一行。内容有更新时会重新展开。",
+      "more": {
+        "one": "{{n}} 条置顶消息",
+        "other": "{{n}} 条置顶消息"
+      },
+      "more_hint": "打开这个频道的置顶消息。",
+      "open_hint": "显示完整的置顶说明。",
+      "title": "置顶说明"
+    },
     "pins": {
-      "bar_after": "条置顶消息，点击展开",
       "mine": "我的置顶",
       "none": "这个频道还没有置顶消息。",
       "server": "服务器置顶"
@@ -3197,6 +3213,8 @@
       "peers_unloaded": "下面的“联邦”部分列出了与这些频道互通的对等方。",
       "pin_last": "置顶最后一条消息",
       "pin_last_hint": "把你打开的频道里最新的一条消息置顶。置顶的消息可以随时从频道顶部找到。",
+      "pinned_text": "置顶说明",
+      "pinned_text_hint": "每个人在这个频道里最先看到的内容，显示在消息上方：这个频道是做什么的、怎么用。每个人都可以把它收起来。没有阅读权限的人也能看到这段文字。留空则不置顶任何内容。",
       "policy_intro": "真正作用于整个服务器的设置：服务器的名称和简介、上传文件的磁盘总上限、消息和私信保留多久、已清除的账号，以及允许的文件扩展名。分享、语音和直播的总开关在下面“角色”表最上方的“服务器总开关”一行，与每个角色共用同样的列，这样只有一张表，而不是另外再有一组开关。每个角色的上限（字符数、上传 MB、保留的上传数）也在那张表里按角色设置。保存后，更改会发送给所有已连接的应用。",
       "policy_last_updated": "上次更改：{{when}}，更改者：{{who}}",
       "policy_never_modified": "从未修改，使用默认设置。",
@@ -8473,21 +8491,13 @@
     "will_come_out": "做出来会是：{{doneness}}，{{safety}}。"
   },
   "crafting": {
-    "title": "制作",
-    "note_lead": "这里的配方供你查阅。要真正制作，请打开",
-    "note_link": "桌面应用",
-    "download_hint": "打开可以获取桌面应用的页面，配方要在桌面应用里制作。",
     "search_placeholder": "搜索配方、材料或设备……",
     "search_label": "搜索配方",
     "search_hint": "输入名称、材料或设备的一部分，只显示符合的配方。",
-    "filter_label": "按类别筛选配方",
-    "category_chip_hint": "只显示这个类别的配方。",
     "no_room_for": "你的背包放不下 {{name}}：请腾出地方再制作。",
     "no_room_for_why": "你的背包放不下 {{name}}：请腾出地方再制作。（只有在家里，放不下的东西才会放进家中储物：{{why}}。）",
     "no_search_match": "没有符合搜索的配方。",
     "nothing": "无",
-    "makes_label": "做出",
-    "station_meta": "设备：{{station}}",
     "tools_meta": "工具：{{tools}}",
     "short_of": "{{name}}：{{held}} 还缺 {{n}} {{item}}。",
     "short_of_why": "{{name}}：{{held}} 还缺 {{n}} {{item}}；{{why}}。",
@@ -16655,8 +16665,6 @@
     "characters_none": "这台电脑上还没有保存的角色。",
     "choose": "选择角色和去处",
     "choose_hint": "在世界里打开角色选择：创建新角色，选择要去的服务器或家，以及更改角色的外貌。",
-    "col_crafting": "制作",
-    "col_crafting_hint": "游戏里的所有配方：先选类别，再选配方，就能看到它需要什么，并动手制作。",
     "col_quests": "引导任务和舰队",
     "col_quests_hint": "你正在做的引导任务、它们的步骤和接下来的内容；然后是舰队拥有的、由船上所有人共享的物资，以及你用了多少、交了多少。",
     "col_you": "你",
@@ -27323,6 +27331,12 @@
         "whole_mismatch": "f25454"
       },
       "type_message": "56294c",
+      "room_text": {
+        "announcements": "5fafca",
+        "feedback": "2f091b",
+        "global": "fe8275",
+        "local": "37f6ed"
+      },
       "rows": {
         "commons_empty": "fecf27",
         "commons_loading": "f0b55f",
@@ -28617,8 +28631,18 @@
       "picture_mobile_data_no_size": "e9c7da",
       "pin": "479ae0",
       "pin_message": "682875",
+      "pinned_text": {
+        "by": "5613e9",
+        "fold_hint": "fc6e1a",
+        "more": {
+          "one": "62f7e7",
+          "other": "cb9924"
+        },
+        "more_hint": "322616",
+        "open_hint": "5ee91c",
+        "title": "19bcb6"
+      },
       "pins": {
-        "bar_after": "aef481",
         "mine": "cebd4a",
         "none": "9ce899",
         "server": "72a48d"
@@ -29775,6 +29799,8 @@
         "peers_unloaded": "9975a0",
         "pin_last": "755dd8",
         "pin_last_hint": "574125",
+        "pinned_text": "19bcb6",
+        "pinned_text_hint": "12f2db",
         "policy_intro": "bdf6f0",
         "policy_last_updated": "5d3e0b",
         "policy_never_modified": "8b8c7a",
@@ -35051,21 +35077,13 @@
       "will_come_out": "ac77f8"
     },
     "crafting": {
-      "title": "f1a038",
-      "note_lead": "adeb68",
-      "note_link": "8698f7",
-      "download_hint": "008c85",
       "search_placeholder": "d01e57",
       "search_label": "e6c0a5",
       "search_hint": "53f976",
-      "filter_label": "50791d",
-      "category_chip_hint": "253199",
       "no_room_for": "565ef2",
       "no_room_for_why": "d95c83",
       "no_search_match": "7366ea",
       "nothing": "7daed8",
-      "makes_label": "ecbcbf",
-      "station_meta": "192135",
       "tools_meta": "2c4f58",
       "short_of": "2a3ecf",
       "short_of_why": "65d73f",
@@ -43233,8 +43251,6 @@
       "characters_none": "69e8d5",
       "choose": "82d6a5",
       "choose_hint": "b5367d",
-      "col_crafting": "f1a038",
-      "col_crafting_hint": "9975a8",
       "col_quests": "48a509",
       "col_quests_hint": "8aba57",
       "col_you": "bdd189",

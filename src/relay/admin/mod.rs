@@ -374,6 +374,7 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("channels.list", |s, c, i| boxed(channels::list(s, c, i))),
     ("channels.access", |s, c, i| boxed(channels::access(s, c, i))),
     ("channels.length", |s, c, i| boxed(channels::length(s, c, i))),
+    ("channels.pinned_text", |s, c, i| boxed(channels::pinned_text(s, c, i))),
     ("federation.list", |s, c, i| boxed(federation::list(s, c, i))),
     ("federation.add", |s, c, i| boxed(federation::add(s, c, i))),
     ("federation.add_key", |s, c, i| boxed(federation::add_key(s, c, i))),

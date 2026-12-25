@@ -132,6 +132,8 @@ them (`make_missing`, at every start, from relay/mod.rs `run_relay`); before, #g
 `Storage::ensure_default_channel`, #announcements in a first-boot seed in relay/mod.rs (and again in
 `scripts/seed-announcements.js`), #local in the guaranteed-local-room block beside it.
 
+Each also has the word key of the text pinned at its top (`pinned`, section 8).
+
 | Channel | Reads | Posts | Place | Federated | Voice | Longest line | Made |
 |---|---|---|---:|---|---|---:|---|
 | #announcements | Anyone | Moderators and admins | 2 | yes | no | by role | once |
@@ -285,7 +287,7 @@ both answered 401 "for members", the missing-channel default). So a visitor lear
 name in the link they already hold is a channel here, and its level, and no other channel's
 name. Every signed-in socket is sent the whole channel list regardless of rank
 (`build_channel_list`), so this tells a visitor nothing a fresh key would not; whether a members'
-channel's name should be kept from keys without a name is an open question (section 8).
+channel's name should be kept from keys without a name is an open question (section 9).
 
 **Copy link** is the first item of a room's right-click (every server's rooms, each with its own
 server's address: the desktop's old "Copy Channel Link" always built
@@ -304,7 +306,44 @@ Held by `scripts/tests/chat-links-web.test.js` (seven tests), `src/relay/chat_ac
 `a_visitor_holding_a_link_is_told_whether_the_channel_is_for_members_or_not_there` and
 `src/gui/pages/chat/channel_link_tests.rs`, each seen red first.
 
-## 8. Open, for the operator
+## 8. The text pinned at a room's top (2026-12-24)
+
+The operator, 2026-12-24: "We should also make sure all channels have the perfect pinned message
+that defaults shown at the top of the channel. The channel messages appear south of the pinned
+message originating from the bottom of the page next the text entry box."
+
+- **What it is.** A few lines saying what the room is for and how to use it, above its messages: a
+  row of the channel (`pinned_text`, at most 1,000 characters,
+  `humanity_protocol::chat_access::PINNED_TEXT_CEILING`), not a message, so nobody has to post one
+  first, it never scrolls away and the clean-up of old messages never reaches it. An admin writes it
+  in Server Settings > Channels, in both apps (the desktop's `channel_update`, the website's
+  `channels.pinned_text`); empty takes it away. Whoever may read the room, visitors included, may
+  read it; everybody signed in is sent it with the channel list.
+- **The default rooms come with one.** `pinned` in `data/server/default_channels.json` is a word key
+  (`chat.room_text.<id>`). A server that already has the room gets it at its next start, and a text a
+  release changes is changed there too, as long as the text on the server is still ours: the last one
+  we wrote is kept in `server_state` (`default_pinned_text:<id>`), so an admin's own words stay, and
+  so does a text an admin took away. The server keeps the English; an app that sees a text that is
+  still ours shows it in the reader's language, with its glossary words
+  (`src/relay/default_channels.rs` `pinned_key`; the website's `keyFor`).
+- **A room without a text** shows its newest pinned message there, with who wrote it. The other
+  pinned messages open from a button beside it, as from the pin beside the text box.
+- **Folding.** A press folds it to one line, another opens it. That is kept on the device for this
+  room and these words, so a new text is shown whole once more. A long text scrolls in a third of
+  the room. In a window too short for both (a phone with its keyboard up) it is one line.
+- **From the bottom.** A room with few messages shows them at the bottom of the list, next to the
+  text box, and the empty room is above them (every conversation: rooms, direct messages, groups).
+- **Where the code is.** The desktop: `src/gui/pages/chat/pinned_text.rs` and `from_the_bottom` in
+  `chat/conversation.rs`. The website: `web/chat/pinned-text.js` (the chat, and the visitors'
+  `/chat/read`), `web/chat/layout.css`. The old one-line bar "pinned, click to expand", which a phone
+  did not show, went with it.
+
+Held by `src/relay/default_channels_tests.rs`
+`the_pinned_texts_reach_every_server_and_an_admins_words_stay`,
+`src/gui/pages/chat/pinned_text_tests.rs`, `scripts/tests/pinned-text-web.test.js` and the Channels
+table's own tests, each seen red.
+
+## 9. Open, for the operator
 
 - **#feedback's levels.** Anyone reads it and people with a name post. Opening posting to people
   without a name would gather more but invites spam; keeping reading open is what lets
@@ -324,7 +363,7 @@ Held by `scripts/tests/chat-links-web.test.js` (seven tests), `src/relay/chat_ac
   channels is not clickable. The recommendation: draw a link to this server's own chat as a link
   from anyone, since it opens nothing outside the app and is how people point each other at a room.
 
-## 9. Not done here
+## 10. Not done here
 
 - ~~The server cog's "Copy Invite Link" (chat/left_panel.rs) and Server Settings' invite link
   (server_settings.rs) still build `https://united-humanity.us/chat`, whichever server they are

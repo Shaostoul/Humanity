@@ -172,9 +172,20 @@
     if (words) words.textContent = start ? t('chat.older_start', { channel: st.channel }) : (st.olderFailed ? t('chat.older_failed') : '');
   }
 
+  /** The text pinned at the top of the channel shown (pinned-text.js), or nothing. */
+  function pinned() {
+    const el = $('read-pinned');
+    if (!el || !window.HosPinnedText) return;
+    const ch = st.channels.find((c) => c.id === st.channel);
+    const text = (ch && ch.pinned_text) || '';
+    el.hidden = !text;
+    window.HosPinnedText.fill(el, st.channel, text);
+  }
+
   function choose(id) {
     st.channel = id;
     st.link = '';
+    pinned();
     const tabs = $('read-tabs');
     if (tabs) tabs.querySelectorAll('.read-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.channel === id)));
     showInAddress(id);
@@ -188,6 +199,7 @@
   async function explain(word) {
     st.channel = '';
     st.link = word;
+    pinned();
     const tabs = $('read-tabs');
     if (tabs) tabs.querySelectorAll('.read-tab').forEach((b) => b.setAttribute('aria-selected', 'false'));
     const list = $('read-list');

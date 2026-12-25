@@ -1919,14 +1919,14 @@ async function handleMessage(msg) {
       // Full pin list for a channel.
       if (msg.channel === activeChannel) {
         currentPins = msg.pins || [];
-        renderPinBar();
+        renderPins();
       }
       break;
     }
     case 'pin_added': {
       if (msg.channel === activeChannel) {
         currentPins.push(msg.pin);
-        renderPinBar();
+        renderPins();
       }
       break;
     }
@@ -1937,7 +1937,7 @@ async function handleMessage(msg) {
         if (idx >= 0 && idx < currentPins.length) {
           currentPins.splice(idx, 1);
         }
-        renderPinBar();
+        renderPins();
       }
       break;
     }
@@ -3463,6 +3463,7 @@ function updateChannelHeader() {
     header.style.display = 'none';
   }
   updateRulesBanner();
+  if (typeof renderPinnedText === 'function') renderPinnedText(); // chat-messages.js: the room's text, once the channel list names it
 }
 
 // ── #rules agree/disagree banner ──

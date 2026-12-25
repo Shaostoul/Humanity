@@ -45,6 +45,9 @@ fn the_default_channels_file_is_whole() {
         assert!(ReadLevel::parse(&ch.read_level).is_some() && PostLevel::parse(&ch.post_level).is_some(), "#{}: its levels are words the levels know", ch.id);
         assert!(!ch.federated || ch.read() == ReadLevel::Anyone, "#{}: only a channel anyone reads is federated", ch.id);
         assert!(!(ch.federated && ch.local_only), "#{}: a local-only room is never federated", ch.id);
+        let (key, pinned) = (ch.pinned.as_deref().unwrap_or_default(), ch.pinned_words());
+        assert!(!pinned.is_empty() && pinned != key, "#{}: the text at its top is a word key en.json has: {key}", ch.id);
+        assert!(pinned.chars().count() <= humanity_protocol::chat_access::PINNED_TEXT_CEILING, "#{}: short enough to be kept whole", ch.id);
     }
     let main = get(MAIN_CHANNEL).expect("#global is a default channel");
     assert_eq!((main.made, main.local_only), (Made::Always, false), "#global is made at every start");
@@ -114,4 +117,42 @@ fn a_live_server_gains_feedback_and_keeps_what_its_admin_set() {
     db.set_channel_local_only("local", false).unwrap();
     assert!(make_missing(&db, true).is_empty(), "no second local room");
     assert!(db.is_channel_local_only("local").unwrap(), "#local is local only again");
+}
+
+/// EVERY DEFAULT CHANNEL HAS ITS TEXT PINNED AT THE TOP (chat-channels.md section 8), on a new server
+/// and on a live one that had the channel before there were such texts; one of ours that a release
+/// changed is changed there too; an admin's own words stay, and so does a text they took away.
+/// The apps know a text that is still ours (`pinned_key`), to show it in the reader's language.
+#[test]
+fn the_pinned_texts_reach_every_server_and_an_admins_words_stay() {
+    let db = Storage::open_temp("default_channels_pinned");
+    db.create_channel("global", "global", Some("Talk here"), "system", PostLevel::Members).unwrap();
+    db.create_channel("garden", "garden", None, "system", PostLevel::Members).unwrap();
+    make_missing(&db, true);
+    let words = |id: &str| get(id).unwrap().pinned_words();
+    for id in ["announcements", "local", "global", "feedback"] {
+        assert_eq!(db.channel_pinned_text(id), words(id), "#{id}");
+        assert_eq!(pinned_key(id, &words(id)), get(id).unwrap().pinned.as_deref(), "#{id}'s text is known as ours");
+    }
+    assert_eq!(db.channel_pinned_text("garden"), "", "an admin's channel has the text its admin gives it");
+    let listed = crate::relay::handlers::broadcast::build_channel_list(&db);
+    assert_eq!(listed.iter().find(|c| c.id == "global").unwrap().pinned_text, words("global"), "the channel list carries it");
+
+    db.set_channel_pinned_text("global", "  Our own words.  ").unwrap();
+    db.set_channel_pinned_text("feedback", "").unwrap();
+    make_missing(&db, true);
+    assert_eq!(db.channel_pinned_text("global"), "Our own words.", "an admin's words stay, trimmed");
+    assert_eq!(pinned_key("global", "Our own words."), None, "and are not ours to translate");
+    assert_eq!(db.channel_pinned_text("feedback"), "", "a text an admin took away stays away");
+
+    // A release with a new text for #local: the server that still has ours gets it.
+    keep_pinned_text(&db, "local", "A better text.");
+    assert_eq!(db.channel_pinned_text("local"), "A better text.");
+    keep_pinned_text(&db, "global", "A better text.");
+    assert_eq!(db.channel_pinned_text("global"), "Our own words.", "and one with its own words does not");
+
+    let long = "ä".repeat(humanity_protocol::chat_access::PINNED_TEXT_CEILING + 50);
+    db.set_channel_pinned_text("garden", &long).unwrap();
+    assert_eq!(db.channel_pinned_text("garden").chars().count(), humanity_protocol::chat_access::PINNED_TEXT_CEILING, "cut between letters, never inside one");
+    assert!(!db.set_channel_pinned_text("nowhere", "x").unwrap(), "no such channel");
 }

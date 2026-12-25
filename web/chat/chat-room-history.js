@@ -391,7 +391,7 @@ async function catchUpRoom() {
     if (roomShown(channel)) {
       if (page && Array.isArray(page.messages)) takeRoomPage(page.messages);
       if (reactions && Array.isArray(reactions.reactions) && typeof takeRoomReactions === 'function') takeRoomReactions(reactions.reactions, ROOM_REACTIONS);
-      if (pins && Array.isArray(pins.pins)) { currentPins = pins.pins; renderPinBar(); }
+      if (pins && Array.isArray(pins.pins)) { currentPins = pins.pins; renderPins(); }
     }
   } catch (e) {
     // Never left holding the live lines: they are handled below whatever happened here.

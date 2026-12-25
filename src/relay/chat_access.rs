@@ -421,7 +421,7 @@ pub async fn post_reactions(State(state): State<Arc<RelayState>>, Json(req): Jso
 }
 
 /// GET /api/channels: the channels anyone may read, for the website's read-only view
-/// (`web/chat/read.html`): each one's id, name and description, in the sidebar's order.
+/// (`web/chat/read.html`): each one's id, name, description and pinned text, in the sidebar's order.
 pub async fn get_channels(State(state): State<Arc<RelayState>>) -> Response {
     let channels: Vec<serde_json::Value> = state
         .db
@@ -429,7 +429,10 @@ pub async fn get_channels(State(state): State<Arc<RelayState>>) -> Response {
         .unwrap_or_default()
         .into_iter()
         .filter(|(_, _, _, read)| *read == ReadLevel::Anyone)
-        .map(|(id, name, description, _)| json!({ "id": id, "name": name, "description": description.unwrap_or_default() }))
+        .map(|(id, name, description, _)| {
+            let pinned = state.db.channel_pinned_text(&id);
+            json!({ "id": id, "name": name, "description": description.unwrap_or_default(), "pinned_text": pinned })
+        })
         .collect();
     Json(json!({ "channels": channels })).into_response()
 }

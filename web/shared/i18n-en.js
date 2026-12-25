@@ -751,6 +751,12 @@ window.HOS_I18N_EN = {
       "whole_mismatch": "{{file}} did not match what {{name}} offered, so it was not saved."
     },
     "type_message": "Type a message...",
+    "room_text": {
+      "announcements": "What is new in HumanityOS, in plain words. Only the people who run a server post here. To talk about something you read, go to #global. If something broke, tell us in #feedback.",
+      "feedback": "Tell us what works, what does not, and what you would like next. If something broke, write three things: what you did, what you expected, and what happened. A picture helps. Everything written here gets read. Anyone can see this room, so cover anything private in a picture first.",
+      "global": "Welcome, wherever in the galaxy you are! This room is for everyone, on this server and every server linked to it. Say hello and ask anything. Anyone can read this room, even without signing up, so leave out your address and phone number. Be kind. To block or report somebody, press their name.",
+      "local": "Only people signed in to this server can read this room, and nothing here goes to another server. The people who run this server can still read it. For something private, send a direct message: it is sealed, so only the two of you can open it."
+    },
     "rows": {
       "commons_empty": "No messages here yet. History from your servers loads in the background; new posts appear as they arrive.",
       "commons_loading": "Loading this room's newest messages from your server…",
@@ -2045,8 +2051,18 @@ window.HOS_I18N_EN = {
     "picture_mobile_data_no_size": "{{name}}: not loaded on mobile data (its size is not known).",
     "pin": "Pin",
     "pin_message": "Pin message",
+    "pinned_text": {
+      "by": "Pinned, from {{name}}",
+      "fold_hint": "Folds the pinned text to one line. New words in it open it again.",
+      "more": {
+        "one": "{{n}} pinned message",
+        "other": "{{n}} pinned messages"
+      },
+      "more_hint": "Opens this room's pinned messages.",
+      "open_hint": "Shows the whole pinned text.",
+      "title": "Pinned text"
+    },
     "pins": {
-      "bar_after": "pinned, click to expand",
       "mine": "My Pins",
       "none": "No pinned messages in this channel yet.",
       "server": "Server Pins"
@@ -3203,6 +3219,8 @@ window.HOS_I18N_EN = {
       "peers_unloaded": "The Federation section below lists the peers these channels bridge with.",
       "pin_last": "Pin last message",
       "pin_last_hint": "Pins the newest message in the channel you have open. Pinned messages stay easy to find from the channel's header.",
+      "pinned_text": "Pinned text",
+      "pinned_text_hint": "What everybody sees first in this room, above its messages: what it is for and how to use it. Each person can fold it. People who may not read the room can still see this text. Empty: nothing is pinned.",
       "policy_intro": "True server-wide settings: the server's name and description, the total upload disk cap, how long messages and mail are kept, erased accounts, and the allowed file extensions. The master sharing / voice / streaming kill-switches live as the 'Server master' row at the top of the Roles table below, same columns as every role, so it's one table instead of a second detached set of toggles. Per-role limits (chars / upload MB / uploads kept) are per-role in that table too. Changes broadcast to all connected clients on Save.",
       "policy_last_updated": "Last changed {{when}}, by {{who}}",
       "policy_never_modified": "Never modified, defaults active.",

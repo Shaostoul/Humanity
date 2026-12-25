@@ -906,6 +906,19 @@
       "run": "here"
     },
     {
+      "id": "channels.pinned_text",
+      "label": "Write the text pinned at the top of a channel",
+      "description": "What everybody sees first in a channel: what it is for and how to use it. It stays above the messages, and each person can fold it. Empty takes it away. At most 1,000 characters.",
+      "category": "channels",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [
+        { "name": "channel", "label": "The channel (its id, as in the list)", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "text", "label": "The text (empty: none)", "kind": "text", "required": false, "max_len": 1000 }
+      ],
+      "run": "here"
+    },
+    {
       "id": "channels.readonly",
       "label": "Let only moderators and admins post in a channel, or members again",
       "description": "A shortcut for Who can post: switches a channel between Moderators and admins and Members. Who can read stays as it is.",

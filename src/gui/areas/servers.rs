@@ -7,6 +7,25 @@
 #[allow(unused_imports)]
 use crate::gui::*;
 
+/// In-flight edit state for one row of the Server Settings → Channels
+/// spreadsheet (v0.188.0). Held only while the row differs from its channel
+/// (2026-12-19): an untouched row shows the channel as the server last sent
+/// it, and the table's one Save sends each row that has a draft as
+/// `channel_update`.
+#[derive(Debug, Clone, Default)]
+pub struct ChannelDraft {
+    pub name: String,
+    pub description: String,
+    pub read_level: humanity_protocol::chat_access::ReadLevel,
+    pub post_level: humanity_protocol::chat_access::PostLevel,
+    pub federated: bool,
+    pub voice_enabled: bool,
+    /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
+    pub max_chars: u32,
+    /// The text pinned at its top; empty: none.
+    pub pinned_text: String,
+}
+
 pub struct ServersArea {
     /// Server URL input field.
     pub server_url: String,

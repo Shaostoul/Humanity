@@ -400,9 +400,8 @@
           </div>
         </div>
         <div id="ringing-status">📞 <span data-i18n="chat.call_bar.calling">Calling…</span></div>
-        <div id="pin-bar" data-on-click="togglePinList()">
-          <span class="pin-summary"><span class="pin-icon">📌</span> <span id="pin-count">0</span> <span data-i18n="chat.pins.bar_after">pinned, click to expand</span></span>
-        </div>
+        <!-- The text pinned at the room's top (pinned-text.js; the desktop app's chat/pinned_text.rs). -->
+        <section id="room-pinned" class="room-pinned" hidden></section>
         <div id="pin-list">
           <div id="pins-empty" data-i18n="chat.pins.none">No pinned messages in this channel yet.</div>
           <div id="server-pins-section" style="display:none;">
@@ -859,13 +858,15 @@
   <!-- Who is on the server, as far as this page asked (2026-12-24): ids are the codes of add links. -->
   <script src="/shared/add-link.js?v=2"></script>
   <script src="/chat/chat-members.js?v=1"></script>
-  <script src="/chat/app.js?v=2026122402"></script>
+  <script src="/chat/app.js?v=2026122404"></script>
   <!-- Who I am here, and what a typed command does (2026-12-21), sharing app.js's name and socket. -->
   <script src="/chat/chat-my-name.js?v=2026122302"></script>
-  <script src="/chat/chat-messages.js?v=2026122401"></script>
+  <!-- The text pinned at a room's top; chat-messages.js draws it with the room's pins. -->
+  <script src="/chat/pinned-text.js?v=2026122401"></script>
+  <script src="/chat/chat-messages.js?v=2026122402"></script>
   <!-- The open room read again when the relay says this socket fell behind, or on a new socket
        (BUG-466, 2026-12-08). After app.js and chat-messages.js, whose functions it calls. -->
-  <script src="/chat/chat-room-history.js?v=2026122002"></script>
+  <script src="/chat/chat-room-history.js?v=2026122301"></script>
   <script src="/chat/chat-dms.js?v=2026122401"></script>
   <script src="/chat/chat-social.js?v=2026122401"></script>
   <script src="/chat/chat-groups-p2p.js?v=2026122201"></script>

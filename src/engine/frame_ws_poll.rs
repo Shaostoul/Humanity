@@ -351,6 +351,7 @@ pub(crate) fn on_frame(
                     // The room's own longest line (GitHub #85); 0 when it has none.
                     let max_chars = ch.get("max_chars").and_then(|v| v.as_u64())
                         .map_or(0, |n| n.min(humanity_protocol::chat_access::CHANNEL_LINE_CEILING as u64) as u32);
+                    let pinned_text = ch.get("pinned_text").and_then(|v| v.as_str()).unwrap_or("").to_string();
                     gs.chat.chat_channels.push(
                         crate::gui::ChatChannel {
                             id,
@@ -366,6 +367,7 @@ pub(crate) fn on_frame(
                             voice_participants: Vec::new(),
                             unread: false,
                             max_chars,
+                            pinned_text,
                         },
                     );
                 }
