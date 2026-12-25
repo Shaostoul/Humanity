@@ -22,7 +22,11 @@
     name: "Market garden",
     default_for: [],
     zone: "room-garden",
-    floor: Some("soil_on_steel_deck"),
+    // Mown grass under the trees and along the walk; round the long beds, trodden earth with some green in it.
+    floor: Some("mown_lawn"),
+    ground: [
+        (look: "soil_on_steel_deck", from: (2.0, 4.6), to: (29.2, 27.2)),
+    ],
     beds: [
         // One long bed a line, from the far side toward the house.
         (machine: "grow_bed", crops: ["lettuce"], origin: (3.5, 5.5), rows: 1, cols: 12, spacing: (2.2, 1.6)),

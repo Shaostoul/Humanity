@@ -33,10 +33,10 @@
     name: "Kitchen garden and orchard",
     default_for: ["homestead"],
     zone: "room-garden",
-    // What the garden is laid in: a row of data/ship/looks.ron ("soil_on_steel_deck" is grass and soil in
-    // patches). To try another look, name another row. To lay parts of it in different looks, take this
-    // line out and list areas under `ground` instead, as lawn_and_beds.ron does.
-    floor: Some("soil_on_steel_deck"),
+    // What the garden is laid in: a row of data/ship/looks.ron. A mown lawn, under the trees and on the paths
+    // between the beds, so real blades and flowers grow in it (data/ship/lawns.ron). To try another look, name
+    // another row; to lay a part of it in another, list that area under `ground`, as market_garden.ron does.
+    floor: Some("mown_lawn"),
     beds: [
         // The main block: eight columns, five rows, a crop a column.
         (machine: "grow_bed", crops: ["potato", "bean", "tomato", "lettuce", "carrot", "corn", "pumpkin", "beet"],
