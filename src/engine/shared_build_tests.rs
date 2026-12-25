@@ -326,7 +326,7 @@ fn take_down_gate_mirrors_may_remove() {
     ];
     let mut wrong = Vec::new();
     for (what, ship, k, ranks, want) in &rows {
-        let got = take_down_gate(k, Some(ship), *ranks, &BTreeSet::new());
+        let got = take_down_gate(k, Some(ship), *ranks, &Default::default());
         if got != *want {
             wrong.push(format!("{what}: want {want:?}, got {got:?}"));
         }
