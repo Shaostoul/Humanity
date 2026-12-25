@@ -45,7 +45,7 @@
             (label: "sheets.ship.walking", hint: "sheets.ship.walking_hint", from: "sums.walking_share", unit: Percent),
             (label: "sheets.ship.wall", hint: "sheets.ship.wall_hint", from: "figures.hull.wall_m", unit: Metres),
             (label: "sheets.ship.ring_homes", hint: "sheets.ship.ring_homes_hint", from: "figures.homes_per_ring", unit: Count),
-            (label: "sheets.ship.plot", hint: "sheets.ship.plot_hint", from: "rules.grid.cell_around_m", by: "rules.grid.cell_along_m", unit: Metres),
+            (label: "sheets.ship.plot", hint: "sheets.ship.plot_hint", from: "rules.grid.cell_along_m", by: "rules.grid.cell_around_m", unit: Metres),
             (label: "sheets.ship.reactors", hint: "sheets.ship.reactors_hint", from: "sums.reactors_a_ring", unit: Count),
             (label: "sheets.ship.blocks", hint: "sheets.ship.blocks_hint", from: "grid.blocks", unit: Count, more: true),
             (label: "sheets.ship.streets", hint: "sheets.ship.streets_hint", from: "grid.pairs", unit: Count, more: true),

@@ -4,7 +4,7 @@
 //! one ship. Nothing of the shape is written here: the surfaces are the ones the world draws the ship from
 //! (`ship_gen::shell`), each in the colour its material has there (data/ship/drums.ron and looks.ron).
 //!
-//! COARSE ON PURPOSE. The world splits a surface finer the nearer you are; this has one level, some 100,000
+//! COARSE ON PURPOSE. The world splits a surface finer the nearer you are; this has one level, some 65,000
 //! triangles for the steel ship, because the whole ship fills a few hundred pixels. What the hull hides is left
 //! out (data/ship/drums.ron's `small_model.leave_out`), and of the bars only the wide ones are there: the spokes
 //! and the roof's gutters, not its thousands of ribs, which the glass carries as their share of its colour.

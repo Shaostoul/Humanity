@@ -179,14 +179,15 @@
     //   across_a_vault  pieces across each arch of the glass roof, and up the front wall.
     //   bars_from_m     bars at least this wide are drawn (the spokes, their lifts, the roof's gutters); the
     //                   roof's thousands of ribs are 0.4 m, and the glass carries their colour.
-    //   leave_out       parts nobody sees from outside, by role: each is triangles for nothing.
+    //   leave_out       parts nobody sees from outside, by role, and the streets, which the floor's map has: each is
+    //                   triangles for nothing, in a file every visitor of the website's sheet downloads.
     //   floor_px        the ring's floor is a map this many pixels round (2016 is 7 m a pixel).
     //   floor           what the map is coloured with, each a material of data/ship/looks.ron.
     small_model: (
         round: 96,
         across_a_vault: 6,
         bars_from_m: 2.0,
-        leave_out: ["floor_zone", "stringers", "tram_lines", "cross_paths", "hub_motors_and_data", "hub_works"],
+        leave_out: ["floor_zone", "stringers", "tram_lines", "round_line", "hall_roads", "cross_paths", "round_paths", "hub_motors_and_data", "hub_works"],
         floor_px: 2016,
         floor: (street: "paving", home: "mown_lawn", house: "painted_boards", park: "soil_on_steel_deck", built: "steel_panel", pasture: "mown_lawn"),
     ),

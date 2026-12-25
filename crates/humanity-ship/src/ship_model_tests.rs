@@ -36,17 +36,3 @@ fn the_small_model_is_as_long_and_as_wide_as_the_plan() {
         }
     }
 }
-
-#[test]
-fn zz_scratch_write_the_model() {
-    let (d, drums, looks) = data();
-    let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).unwrap().1;
-    let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
-    for p in &plan.parts {
-        println!("{:<34} {:?}", p.id, p.shape);
-    }
-    let t = std::time::Instant::now();
-    let file = glb(&plan, &order.hull_material, &d.rules, &drums, &looks).unwrap();
-    println!("made in {:?}", t.elapsed());
-    std::fs::write(std::env::var("SCRATCH_GLB").unwrap(), file).unwrap();
-}
