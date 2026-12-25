@@ -1156,7 +1156,7 @@ mod tests {
         let mut fields: Vec<&str> = msg.as_object().unwrap().keys().map(|k| k.as_str()).collect();
         fields.sort_unstable();
         // `away_days` is the server's rule, the same for everybody (handlers/homes_away.rs), and `room` is numbers.
-        assert_eq!(fields, ["away_days", "plot", "room", "starts", "type", "wait_s"], "only the asker's plot, the starts, the server's rule and totals, and that he was given his home a moment ago");
+        assert_eq!(fields, ["away_days", "open", "plot", "room", "starts", "type", "wait_s"], "only the asker's plot, the starts, the server's rule and totals, and that he was given his home a moment ago");
         assert!(a.wait_s.is_some_and(|s| (55..=60).contains(&s)), "{:?}", a.wait_s);
     }
 }

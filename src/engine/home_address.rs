@@ -309,7 +309,7 @@ mod tests {
         feed_map(&mut gui);
         assert!(gui.homes.home_map.ready());
         assert_eq!(gui.homes.home_map_of, Some((SaveSlot::Offline, Some("r0-32-0".into()))));
-        gui.homes.home_map.ask_for(Ask::Home { row: 20, col: 251 });
+        gui.homes.home_map.ask_for(Ask::Home { row: 20, col: 255 });
         feed_map(&mut gui);
         assert_eq!(gui.homes.move_house.take().as_deref(), Some("r0-20-1"));
         tell(&mut gui, "done".into(), true);

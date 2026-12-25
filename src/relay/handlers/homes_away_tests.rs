@@ -211,6 +211,11 @@ fn letter(m: &humanity_ship::home_cells::RingMap, id: &str) -> u8 {
     m.kinds.as_bytes()[(key.row * m.cols + key.column(m.cols).unwrap()) as usize]
 }
 
+/// The number of the home on `plot`. Every home of a ring counts, open or not, so the second open one need not be home 2.
+fn number(world: &GameWorld, plot: &str) -> u32 {
+    world.ship_plots.number(plot).unwrap_or_else(|| panic!("{plot} has no number"))
+}
+
 /// HOME NUMBER 1 IS THE NEAREST TO THE FIRST TOWN HALL, AND A HOME HELD FOR SOMEBODY GOES TO NOBODY ELSE: not to whoever joins first, not to
 /// one who picks it on the map, and not to anybody on a full ship while its holder is away for a year. The map shows it as lived in
 /// to the others and free to them, and their first home here is that one. Let go, anybody may have it.
@@ -223,7 +228,9 @@ async fn a_held_home_goes_to_its_person_and_to_nobody_else() {
         let w = state.game_world.read().await;
         let of = |name: &str| w.ship_plots.home_named(name).map(|(_, _, plot)| plot.to_string());
         let ids = w.plot_ids_of_kind("homestead");
-        assert_eq!((of("1").as_deref(), of("2").as_deref()), (Some(ids[0]), Some(ids[1])), "the list of homes is the order they are given in");
+        assert_eq!(of("1").as_deref(), Some(ids[0]));
+        let first_ring: Vec<u32> = ids.iter().filter(|id| id.starts_with("r0-")).map(|id| number(&w, id)).collect();
+        assert!(first_ring.len() > 6 && first_ring.windows(2).all(|n| n[0] < n[1]), "homes are given in the order of their numbers: {first_ring:?}");
         (ids[0].to_string(), ids[1].to_string(), w.ship_plots.ship_id.clone(), ids.len())
     };
     // The website's map is made anew when it is next asked for.
@@ -274,16 +281,16 @@ async fn a_number_kept_aside_goes_to_nobody_until_it_is_given() {
     let state = Arc::new(RelayState::new(Storage::open_temp("homes_aside")));
     let clock = humanity_core::test_clock::ManualClock::new();
     assert!(state.perception_clock.set(clock.clone()).is_ok(), "a new relay has no test clock yet");
-    let (first, second, third, fourth, homes, far, theirs) = {
+    let (first, second, third, fourth, homes, far, theirs, n) = {
         let w = state.game_world.read().await;
         let ids = w.plot_ids_of_kind("homestead");
         let of = |name: &str| w.ship_plots.home_named(name).unwrap().2.to_string();
-        (ids[0].to_string(), ids[1].to_string(), ids[2].to_string(), ids[3].to_string(), ids.len(), of("420"), of("ring 2, home 420"))
+        (ids[0].to_string(), ids[1].to_string(), ids[2].to_string(), ids[3].to_string(), ids.len(), of("420"), of("ring 2, home 420"), [2, 3].map(|k| number(&w, ids[k])))
     };
     const FRIEND: &str = "0a0a0a02";
     let set = |rules: serde_json::Value| Rules::change(&state.db, &serde_json::from_value(rules).unwrap()).unwrap();
-    // 420 is no open home here: it is kept aside all the same, for the day it opens.
-    set(serde_json::json!({ "aside": [1, 3, 420], "never": [4] }));
+    // 420 may be no open home here: it is kept aside all the same, for the day it opens.
+    set(serde_json::json!({ "aside": [1, n[0], 420], "never": [n[1]] }));
     let ask = |key: &'static str, what: serde_json::Value| {
         let (state, clock) = (state.clone(), clock.clone());
         async move {
@@ -300,18 +307,20 @@ async fn a_number_kept_aside_goes_to_nobody_until_it_is_given() {
     assert!(other.kinds.bytes().any(|k| k == SHUT));
     {
         let mut world = state.game_world.write().await;
-        assert_eq!(to_be_had(&world, &state.db, "bb000001")[0].1 as usize, homes - 3, "three are not to be had");
+        let kept = kept_back(&world, &Rules::load(&state.db));
+        let kept = world.plot_ids_of_kind("homestead").into_iter().filter(|id| kept.contains_key(*id)).count();
+        assert!(kept >= 3 && to_be_had(&world, &state.db, "bb000001")[0].1 as usize == homes - kept, "{kept} are not to be had");
         assert_eq!(joins(&state, &mut world, "bb000001").0.as_ref(), Some(&second), "the first to join gets the first number that is not aside");
     }
     let picked = ask("bb000001", serde_json::json!({ "type": "game_move_home", "plot": first })).await;
     assert_eq!((picked.moved, picked.refused), (false, Some(humanity_ship::starts::HomeRefusal::Taken)), "nobody moves onto it");
     // Given to a friend, it is their first home, and nobody else's.
-    set(serde_json::json!({ "held": [{ "home": "3", "person": plot_owner_id(FRIEND) }, { "home": "4", "person": plot_owner_id("0a0a0a03") }] }));
+    set(serde_json::json!({ "held": [{ "home": n[0].to_string(), "person": plot_owner_id(FRIEND) }, { "home": n[1].to_string(), "person": plot_owner_id("0a0a0a03") }] }));
     let (asked, others) = (ask(FRIEND, map()).await, ask("bb000001", map()).await);
     assert_eq!((asked.held_for_you.as_ref(), &others.held_for_you), (Some(&third), &None), "they are told, and nobody else");
     let (theirs, others) = (asked.map.unwrap(), others.map.unwrap());
     assert_eq!((letter(&theirs, &third), letter(&others, &third), letter(&theirs, &first)), (FREE, TAKEN, PRIZE));
-    assert_eq!(held_for(&*state.game_world.read().await, &state.db, &Rules::load(&state.db), "0a0a0a03"), None, "home 4 is given to nobody");
+    assert_eq!(held_for(&*state.game_world.read().await, &state.db, &Rules::load(&state.db), "0a0a0a03"), None, "a home nobody is ever given");
     assert_eq!(joins(&state, &mut *state.game_world.write().await, FRIEND).0.as_ref(), Some(&third));
 }
 
@@ -322,6 +331,7 @@ async fn a_number_kept_aside_goes_to_nobody_until_it_is_given() {
 async fn while_homes_are_not_open_nobody_is_given_one() {
     let (state, plots, ship) = full_ship("not_open", &[(1, 90)]).await;
     state.db.release_plot_by_id(&ship, &plots[5]).unwrap();
+    state.game_world.write().await.bunks = 4;
     let open = |on: bool| Rules::change(&state.db, &serde_json::from_value(serde_json::json!({ "open": on })).unwrap()).unwrap();
     open(false);
     {
@@ -365,11 +375,12 @@ async fn a_hold_wins_while_homes_are_not_open() {
     const SETTLED: &str = "0a0a0a12";
     let ship = state.game_world.read().await.ship_plots.ship_id.clone();
     let homes: Vec<String> = state.game_world.read().await.plot_ids_of_kind("homestead").into_iter().take(8).map(str::to_string).collect();
+    let second = number(&*state.game_world.read().await, &homes[1]);
     // Two live here already: one with a hold on another home, one without any.
     for (key, plot) in [(SETTLED, &homes[5]), ("bb000005", &homes[6])] {
         state.db.claim_plot(&ship, &plot_owner_id(key), &[plot], &[plot]).unwrap();
     }
-    let rules = serde_json::json!({ "open": false, "map": false, "held": [{ "home": "1", "person": plot_owner_id(NEW) }, { "home": "2", "person": plot_owner_id(SETTLED) }] });
+    let rules = serde_json::json!({ "open": false, "map": false, "held": [{ "home": "1", "person": plot_owner_id(NEW) }, { "home": second.to_string(), "person": plot_owner_id(SETTLED) }] });
     Rules::change(&state.db, &serde_json::from_value(rules).unwrap()).unwrap();
     let ask = |key: &'static str, kind: &'static str, plot: &str| {
         let (state, clock, raw) = (state.clone(), clock.clone(), serde_json::json!({ "plot": plot, "ring": 0 }));
@@ -400,7 +411,7 @@ async fn a_hold_wins_while_homes_are_not_open() {
     let a = ask(SETTLED, "game_move_home", &homes[3]).await;
     assert_eq!((a.moved, a.refused, a.held_for_you.as_ref()), (false, not_open, Some(&homes[1])));
     let a = ask(SETTLED, "game_move_home", &homes[1]).await;
-    assert_eq!((a.moved, a.refused, a.held_for_you, a.plot.map(|p| (p.id, p.number))), (true, None, None, Some((homes[1].clone(), Some(2)))));
+    assert_eq!((a.moved, a.refused, a.held_for_you, a.plot.map(|p| (p.id, p.number))), (true, None, None, Some((homes[1].clone(), Some(second)))));
     assert_eq!(state.db.plot_holder(&ship, &homes[5]).unwrap(), None, "their old one is free");
 }
 
@@ -408,13 +419,18 @@ async fn a_hold_wins_while_homes_are_not_open() {
 /// that day `start_over` lets every home go but the one lived in by the person it is held for, with what stood on each kept for its holder.
 #[tokio::test]
 async fn before_opening_day_every_home_can_go_and_from_it_the_numbers_stay() {
-    let state = Arc::new(RelayState::new(Storage::open_temp("homes_opening_day")));
-    let rules = |v: serde_json::Value| Rules::change(&state.db, &serde_json::from_value(v).unwrap()).unwrap();
-    rules(serde_json::json!({ "open": false, "held": [{ "home": "1", "person": plot_owner_id("0a0a0a21") }, { "home": "2", "person": plot_owner_id("0a0a0a22") }] }));
+    // Closed before the server starts: a test's homes are open (Storage::open_temp), and one that starts so writes the numbers down at once.
+    let db = Storage::open_temp("homes_opening_day");
+    let change = |db: &Storage, v: serde_json::Value| Rules::change(db, &serde_json::from_value(v).unwrap()).unwrap();
+    change(&db, serde_json::json!({ "open": false }));
+    let state = Arc::new(RelayState::new(db));
+    let rules = |v: serde_json::Value| change(&state.db, v);
     let mut world = state.game_world.write().await;
+    let second = number(&world, world.plot_ids_of_kind("homestead")[1]);
+    rules(serde_json::json!({ "held": [{ "home": "1", "person": plot_owner_id("0a0a0a21") }, { "home": second.to_string(), "person": plot_owner_id("0a0a0a22") }] }));
     let (ship, ids) = (world.ship_plots.ship_id.clone(), world.plot_ids_of_kind("homestead").into_iter().take(6).map(str::to_string).collect::<Vec<_>>());
-    // Lived in: home 1 by its own person; home 4 by the person home 2 is held for; home 3 by a stranger, with a piece on it; and one on a ship this
-    // server had before.
+    // Lived in: home 1 by its own person; the fourth by the person the second is held for; the third by a stranger, with a piece on it; and one on
+    // a ship this server had before.
     for (on, key, plot) in [(&ship, "0a0a0a21", ids[0].as_str()), (&ship, "0a0a0a22", &ids[3]), (&ship, "bb000006", &ids[2]), (&"old-ship".to_string(), "bb000007", "p3")] {
         state.db.claim_plot(on, &plot_owner_id(key), &[plot], &[plot]).unwrap();
     }
@@ -438,17 +454,19 @@ async fn before_opening_day_every_home_can_go_and_from_it_the_numbers_stay() {
     rules(serde_json::json!({ "open": true }));
     numbers_stay(&mut world, &state.db);
     let text = state.db.get_state(NUMBERS).unwrap().expect("written down");
-    assert!(world.ship_plots.rings.iter().all(|m| m.fixed) && text.starts_with(&format!("{} {} ", ids[0], ids[1])));
+    let order: Vec<&str> = text.split_whitespace().collect();
+    assert!(world.ship_plots.rings.iter().all(|m| m.fixed) && order[0] == ids[0] && order[second as usize - 1] == ids[1], "{:?}", &order[..6]);
     let (home, told) = joins(&state, &mut world, "bb000006");
     assert_eq!((home.is_some(), told), (true, Some(HomeWent { days: 0, kept: 0 })), "and their things are back");
 
-    // The list as it was on a ship that counts them otherwise: homes 1 and 2 the other way round.
-    let swapped = text.replacen(&format!("{} {} ", ids[0], ids[1]), &format!("{} {} ", ids[1], ids[0]), 1);
-    state.db.set_state(NUMBERS, &swapped).unwrap();
+    // The list as it was on a ship that counts them otherwise: the first two homes the other way round.
+    let mut order = order;
+    order.swap(0, second as usize - 1);
+    state.db.set_state(NUMBERS, &order.join(" ")).unwrap();
     drop(world);
     let mut again = GameWorld::new();
     numbers_stay(&mut again, &state.db);
-    assert_eq!((again.ship_plots.number(&ids[0]), again.ship_plots.number(&ids[1])), (Some(2), Some(1)));
+    assert_eq!((again.ship_plots.number(&ids[0]), again.ship_plots.number(&ids[1])), (Some(second), Some(1)));
     assert_eq!(kept_back(&again, &Rules::load(&state.db)).get(&ids[1]), Some(&Back::For(plot_owner_id("0a0a0a21"))), "and a hold goes by them");
 }
 
