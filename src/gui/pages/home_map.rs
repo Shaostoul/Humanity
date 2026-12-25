@@ -29,7 +29,7 @@
 
 use std::time::{Duration, Instant};
 
-use egui::{Align, Color32, Event, Key, Layout, Rect, RichText, Sense, Ui, Vec2};
+use egui::{Align, Color32, Event, FontId, Key, Layout, Rect, RichText, Sense, Ui, Vec2};
 use humanity_core::i18n::{t, tf, tn};
 use humanity_ship::home_cells::{home_words, PlotKey};
 
@@ -681,6 +681,20 @@ fn chosen_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap) {
     }
 }
 
+/// A number to type beside its word, the two always on one line: where both no longer fit beside what stands there, they start
+/// the next. `most`: the highest there is.
+fn number_field<N: egui::emath::Numeric>(ui: &mut Ui, theme: &Theme, word: &str, hint: &'static str, value: &mut N, most: N) {
+    let wide = Vec2::new(widgets::touch::min(ui).x.max(72.0), button_h(ui, theme));
+    let word_w = ui.painter().layout_no_wrap(word.to_string(), FontId::proportional(theme.font_size_body), theme.text_secondary()).size().x;
+    let begun = ui.cursor().left() > ui.max_rect().left() + 1.0;
+    if begun && ui.available_size_before_wrap().x < word_w + ui.spacing().item_spacing.x + wide.x {
+        ui.end_row();
+        ui.set_row_height(wide.y); // as `row` does for its first line, so that the word stands at the box's middle
+    }
+    let label = line(ui, word, theme.font_size_body, theme.text_secondary());
+    ui.add_sized(wide, egui::DragValue::new(value).range(N::from_f64(1.0)..=most).speed(0.1)).labelled_by(label.id).hint_dyn(hint);
+}
+
 /// Finding a home without the map: its number on the ring's list, its street and house number, the next free one, and a list.
 fn find_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f64) {
     let Some(ring) = &map.ring else { return };
@@ -692,14 +706,10 @@ fn find_card(ui: &mut Ui, theme: &Theme, map: &mut HomeMap, still: bool, now: f6
     // Whoever asks for a number that is not to be had is shown it all the same, and the free one nearest to it.
     let instead = (was > 0 && !matches!(ring.st[map.chosen], Standing::Free | Standing::Mine)).then(|| ring.plan.nearest_free_number(&ring.st, was)).flatten();
     let instead = instead.and_then(|i| Some((i, tf("home_map.nearest_number", &[("n", &ring.plan.home_number(i)?)]))));
-    let wide = Vec2::new(widgets::touch::min(ui).x.max(72.0), button_h(ui, theme));
     row(ui, theme, |ui| {
-        for (word, hint, value, most) in [(t("home_map.street"), "home_map.street_hint", &mut to.street, streets), (t("home_map.house"), "home_map.house_hint", &mut to.number, numbers)] {
-            let label = line(ui, word, theme.font_size_body, theme.text_secondary());
-            ui.add_sized(wide, egui::DragValue::new(value).range(1..=most).speed(0.1)).labelled_by(label.id).hint_dyn(hint);
-        }
-        let label = line(ui, t("home_map.home_number"), theme.font_size_body, theme.text_secondary());
-        ui.add_sized(wide, egui::DragValue::new(&mut nth).range(1..=last).speed(0.1)).labelled_by(label.id).hint("home_map.home_n_hint");
+        number_field(ui, theme, t("home_map.street"), "home_map.street_hint", &mut to.street, streets);
+        number_field(ui, theme, t("home_map.house"), "home_map.house_hint", &mut to.number, numbers);
+        number_field(ui, theme, t("home_map.home_number"), "home_map.home_n_hint", &mut nth, last);
     });
     if to != a {
         map.pick(to, still, now);

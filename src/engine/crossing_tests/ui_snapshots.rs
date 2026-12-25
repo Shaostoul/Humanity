@@ -500,6 +500,8 @@ fn snapshot_home_map() {
         ("home_map_streets", plan::STREETS, Day::Settled),
         ("home_map_one", plan::ONE, Day::Settled),
         ("home_map_before", plan::WHOLE, Day::Before),
+        ("home_map_held", plan::STREETS, Day::Held),
+        ("home_map_early", plan::STREETS, Day::Early),
         ("home_map_first_day", plan::STREETS, Day::First),
         ("home_map_bunk", plan::WHOLE, Day::BunksLeft),
         ("home_map_list", plan::STREETS, Day::OnTheList),

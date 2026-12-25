@@ -50,6 +50,10 @@ const MINE: Address = Address { street: 18, number: 21 };
 pub(crate) enum Day {
     /// Before Flood Day: every home stands, and nobody can choose one yet.
     Before,
+    /// Before Flood Day too, with home 1 held for the person, who has none.
+    Held,
+    /// Before Flood Day too, and the person lives in home 1 already.
+    Early,
     /// Most of the ring is lived in, and the person has a home.
     Settled,
     /// Only the homes beside Main Street are open, and the person has none yet.
@@ -65,11 +69,12 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
     if map.ready() {
         return;
     }
-    let (first_day, full) = (!matches!(day, Day::Settled | Day::Before), matches!(day, Day::BunksLeft | Day::OnTheList));
+    let before = matches!(day, Day::Before | Day::Held | Day::Early);
+    let (first_day, full) = (!before && day != Day::Settled, matches!(day, Day::BunksLeft | Day::OnTheList));
     let room = match day {
         Day::Settled => Some(Room { bunks: 576, bunks_free: 402, ..Room::default() }),
         // As the ship is on its first day: no barracks stand and there is no list.
-        Day::First | Day::Before => None,
+        Day::First | Day::Before | Day::Held | Day::Early => None,
         Day::BunksLeft => Some(Room { bunks: 144, bunks_free: 12, ..Room::default() }),
         Day::OnTheList => Some(Room { bunks: 144, waiting: 214, number: 214, ..Room::default() }),
     };
@@ -79,7 +84,7 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
         let (s, x) = p.middle(i);
         (-p.round(s).hypot(x - 1311.0) / 500.0).exp()
     };
-    let taken = |i: usize| day != Day::Before && (full || plan::grain(i as i32, 77) < if first_day { 0.3 } else { 0.035 + 0.55 * near(i) });
+    let taken = |i: usize| !before && (full || plan::grain(i as i32, 77) < if first_day { 0.3 } else { 0.035 + 0.55 * near(i) });
     let open = |i: usize| !first_day || ((i / cols) % 2 == 0 && (i % cols == 0 || i % cols == cols - 1));
     let letter = |i: usize| match p.kind(i) {
         b'h' if !open(i) => 'x',
@@ -87,16 +92,18 @@ pub(crate) fn made_up(map: &mut HomeMap, stop: f64, day: Day) {
         kind => char::from(kind),
     };
     let q = Plan::new(plan::Ring { kinds: (0..p.plots()).map(letter).collect(), ..p.said.clone() }).unwrap();
-    let mine = q.plot_at(MINE).filter(|_| day == Day::Settled).map(|i| q.row_col(i));
+    let first = q.home_numbered(1).map(|i| q.row_col(i));
+    let mine = if day == Day::Early { first } else { q.plot_at(MINE).filter(|_| day == Day::Settled).map(|i| q.row_col(i)) };
+    let held = first.filter(|_| day == Day::Held);
     let new_7_days = match day {
-        Day::Before => New7Days::default(),
+        Day::Before | Day::Held | Day::Early => New7Days::default(),
         Day::Settled => New7Days { homes: 412, bunks: 37, waiting: 0 },
         Day::First => New7Days { homes: 19, ..New7Days::default() },
         Day::BunksLeft => New7Days { homes: 46, bunks: 132, waiting: 0 },
         Day::OnTheList => New7Days { homes: 46, bunks: 144, waiting: 214 },
     };
-    map.take(q.clone(), Told { open: Some(day != Day::Before), mine, room, new_7_days, ..Told::default() });
-    if !first_day {
+    map.take(q.clone(), Told { open: Some(!before), mine, held, room, new_7_days, ..Told::default() });
+    if matches!(day, Day::Settled | Day::Before) {
         let at = Address { street: 18, number: 26 };
         map.chosen = q.plot_at(at).filter(|_| stop > WHOLE).unwrap_or(map.chosen);
     }
@@ -404,6 +411,27 @@ fn a_click_goes_closer_and_then_picks() {
     w.click(egui::pos2(500.0, top + 150.0));
     assert_ne!(w.map.chosen, before);
     assert_eq!(w.map.view.unwrap().z, STREETS, "a second click does not move the map");
+}
+
+/// A WORD AND THE BOX TO TYPE ITS NUMBER IN stand on one line, however wide the card is.
+#[test]
+fn a_number_to_type_stands_beside_its_word() {
+    let mut w = Window::new(1200.0, WHOLE);
+    let plan = &w.map.ring.as_ref().unwrap().plan;
+    let at = plan.plot_at(Address { street: 18, number: 26 }).unwrap();
+    let number = plan.home_number(at).unwrap();
+    w.map.choose(at, true, 0.0);
+    for width in (260..=1700).step_by(40) {
+        w.width = width as f32;
+        w.frame(Vec::new());
+        w.frame(Vec::new());
+        let out = w.frame(Vec::new());
+        let middle = |words: &str| crate::gui::screen_surface::find_text_in_shapes(&out.shapes, words).unwrap_or_else(|| panic!("{words:?} at {width}")).rect.center().y;
+        for (word, value) in [("home_map.street", 18), ("home_map.house", 26), ("home_map.home_number", number)] {
+            let (a, b) = (middle(t(word)), middle(&value.to_string()));
+            assert!((a - b).abs() < 1.5, "{:?} stands at {a} and its number at {b}, {width} wide", t(word));
+        }
+    }
 }
 
 /// On a phone at the largest text nothing is wider than the screen, and every home in the list is a
