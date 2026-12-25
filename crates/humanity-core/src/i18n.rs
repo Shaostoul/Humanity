@@ -140,50 +140,8 @@ const BUILT_IN: &[(&str, &str)] = &[
     ("zh", crate::embedded_data::I18N_ZH_JSON),
 ];
 
-/// Take the glossary marks out of a string: `[[relays|relay]]` becomes
-/// "relays", `[[relay]]` becomes "relay". Text without marks comes back as it is.
-pub fn plain(marked: &str) -> String {
-    let mut out = String::with_capacity(marked.len());
-    for seg in segments(marked) {
-        match seg {
-            Segment::Text(s) => out.push_str(s),
-            Segment::Term { shown, .. } => out.push_str(shown),
-        }
-    }
-    out
-}
-
-/// A piece of a marked string: plain words, or a glossary term to underline.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Segment<'a> {
-    Text(&'a str),
-    /// `shown` is what the reader sees, `term` the glossary entry it opens.
-    Term { shown: &'a str, term: &'a str },
-}
-
-/// Split a marked string into its plain words and its glossary terms. An
-/// unclosed `[[` is plain text, so a stray bracket never hides words.
-pub fn segments(marked: &str) -> Vec<Segment<'_>> {
-    let mut out = Vec::new();
-    let mut rest = marked;
-    while let Some(open) = rest.find("[[") {
-        let Some(close_rel) = rest[open + 2..].find("]]") else { break };
-        let inner = &rest[open + 2..open + 2 + close_rel];
-        if open > 0 {
-            out.push(Segment::Text(&rest[..open]));
-        }
-        let (shown, term) = match inner.split_once('|') {
-            Some((s, t)) => (s, t),
-            None => (inner, inner),
-        };
-        out.push(Segment::Term { shown, term });
-        rest = &rest[open + 2 + close_rel + 2..];
-    }
-    if !rest.is_empty() {
-        out.push(Segment::Text(rest));
-    }
-    out
-}
+// The glossary marks, read the same way by the server (`words`).
+pub use crate::words::{plain, segments, Segment};
 
 /// Flatten a JSON object into dotted keys: `{"nav":{"home":"Home"}}` gives
 /// ("nav.home", "Home"). Non-string leaves (numbers, arrays) are skipped: a

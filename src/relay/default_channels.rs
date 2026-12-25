@@ -96,7 +96,7 @@ impl DefaultChannel {
     /// text that is still these words in the reader's own language, with its glossary terms, which
     /// the server's plain words leave out (`pinned_key`).
     pub fn pinned_words(&self) -> String {
-        self.pinned.as_deref().map_or_else(String::new, |key| humanity_core::i18n::plain(english(key)))
+        self.pinned.as_deref().map_or_else(String::new, |key| humanity_core::words::plain(english(key)))
     }
 }
 
@@ -104,7 +104,7 @@ impl DefaultChannel {
 /// the one it came with: the app then shows it in the reader's language instead of the server's
 /// English. An admin's own words, and any other channel's, have no key.
 pub fn pinned_key(id: &str, text: &str) -> Option<&'static str> {
-    get(id).and_then(|c| c.pinned.as_deref()).filter(|key| !text.is_empty() && humanity_core::i18n::plain(english(key)) == text)
+    get(id).and_then(|c| c.pinned.as_deref()).filter(|key| !text.is_empty() && humanity_core::words::plain(english(key)) == text)
 }
 
 /// The word key of a heading that is still one this file gives (chat-channels.md section 10): the app
