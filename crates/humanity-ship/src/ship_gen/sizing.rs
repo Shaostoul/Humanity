@@ -117,8 +117,8 @@ impl RingGrid {
         // A kept row, and the other row of its pair, which may have taken a cell from it.
         let beside: std::collections::BTreeSet<u64> = grid.kept_rows.iter().flat_map(|&(row, _)| [row, row ^ 1]).collect();
         for (row, col) in beside.into_iter().flat_map(|r| (0..grid.cells_around).map(move |c| (r, c))) {
-            let shared = grid.under_the_grass(rules, &stops, row, col).is_some();
-            match (shared, grid.kind_with(rules, &stops, &columns, row, col)) {
+            let dealt = grid.under_the_grass(rules, &stops, row, col);
+            match (dealt.is_some(), grid.kind_over(rules, &stops, &columns, row, col, dealt)) {
                 (false, CellKind::Kept(_)) => (grid.homes, grid.kept) = (grid.homes - 1, grid.kept + 1),
                 (true, CellKind::Kept(_)) => (grid.shared, grid.kept) = (grid.shared - 1, grid.kept + 1),
                 (false, CellKind::Shared(_)) => (grid.homes, grid.shared) = (grid.homes - 1, grid.shared + 1),
@@ -416,7 +416,11 @@ impl RingGrid {
 
     /// `cell_kind`, with `stop_cells` and `centre_columns`, which a caller asking about many cells makes once.
     fn kind_with(&self, rules: &GenRules, stops: &[(u64, u64)], centres: &[u64], row: u64, col: u64) -> CellKind {
-        let kind = self.under_the_grass(rules, stops, row, col);
+        self.kind_over(rules, stops, centres, row, col, self.under_the_grass(rules, stops, row, col))
+    }
+
+    /// `kind_with`, with what `under_the_grass` says of the cell.
+    fn kind_over(&self, rules: &GenRules, stops: &[(u64, u64)], centres: &[u64], row: u64, col: u64, kind: Option<usize>) -> CellKind {
         let offset = (row / 2) as i64 - self.mid_pair() as i64;
         let place = centres.iter().position(|&c| c == col).and_then(|k| rules.centres.places.iter().position(|p| p.pair == offset && p.stands_in(k)));
         match (kind, self.section_of(rules, row)) {

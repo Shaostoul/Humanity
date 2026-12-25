@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2577 Rust files (1,154,102 lines) under `src/` and `crates/*/src/`; 251 JavaScript files (149,136 lines) under `web/`.
+2577 Rust files (1,154,181 lines) under `src/` and `crates/*/src/`; 251 JavaScript files (149,136 lines) under `web/`.
 
 ## Folders
 
@@ -523,7 +523,7 @@
 - `parts.rs` (560): The parts every ring, hub and head is made of (docs/design/ship-generator.md, section 4). Main items: PATH_DEPTH_M, LEVEL_M.
 - `shafts.rs` (165): SHAFTS THROUGH A RING'S DECK (2026-12-22, docs/design/ship-geometry.md section 3): where a ring's deck stands open because something goes down through it: the home's lift to its pod, and a public s... Main items: TallWall, tall_walls, closed_off.
 - `shell.rs` (3104): A ship plan's shell as surfaces the patch tree can draw (docs/design/ship-generator.md section 9, rung 1; ship-geometry.md sections 2 and 7): the recipes the plan writes, in memory, never a file. Main items: Cutaway, Face, SurfaceShape, Member, Cut, Ground, ShellSurface, Shell (+2 more).
-- `sizing.rs` (1272): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, CellKind, WaysRound, GivesWay, HullFigure, FrontWall, MassFigures, PowerFigures (+20 more).
+- `sizing.rs` (1276): The ship generator's arithmetic, ported from the sizing research's scripts (docs/reference/research/2026-12-15-ship-sizing/: ring-sizes.js, colony-module.js, colony-any-size.js, colony-locomotive.j... Main items: RingGrid, CellKind, WaysRound, GivesWay, HullFigure, FrontWall, MassFigures, PowerFigures (+20 more).
 - tests: `tests.rs`
 
 ## crates/humanity-ship/src/station/
@@ -982,7 +982,7 @@
 - `hit_feel.rs` (144): HOW A HIT FEELS, ON THIS COMPUTER (2026-12-23; docs/design/alien-invasions.md, section 14). Main items: BodyNow, frame, body, try_one, json.
 - `home_acts.rs` (156): THE HOME'S ACTIONS, JUDGED ON THIS COMPUTER (companion play rung 2, 2026-11-29; docs/design/companion-play.md sections 4.3 and 4.4): once a step, before the systems tick, every press the walk-up ca... Main items: carry.
 - `home_address.rs` (347): MOVING HOUSE (docs/design/ship-homes-and-logistics.md section 10.3, 2026-12-23): the home a person lives in, with everything in it, goes to another address on the ship. Main items: poll, hear, on_server.
-- `home_meshes.rs` (3801): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, GizmoRoom, GardenDraw, TentDraw (+63 more).
+- `home_meshes.rs` (3799): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, GizmoRoom, GardenDraw, TentDraw (+63 more).
 - `home_plot.rs` (4476): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+84 more).
 - `home_probe.rs` (103): The home's air, water and power as the HUD reads them, for the dev IPC's recorder (the `home_systems` block of `debug/remote_players_done.json`, engine/ipc.rs) and the dev MCP's `game_home_state` t... Main items: json.
 - `home_reload.rs` (482): The home live (hot reload rung 3, 2026-12-12): save the home's design, the ship file or the household's machines, and the home is rebuilt around you, where you stand, without a restart. Main items: HomeFiles, Saved, Did, Outcome, HomeReload, read_saved, waits, poll (+4 more).
@@ -1004,7 +1004,7 @@
 - `look_textures.rs` (133): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.
 - `looks.rs` (110): What is done to the finished picture this frame (2026-12-22, docs/design/visual-effects.md, blocks 6 and 7): the look a person chose or an effect puts on it for a moment, what is warm for the heat... Main items: finish, dev_verb.
 - `low_impact.rs` (556): LOW IMPACT: the game a verification rig boots while the operator is using his PC (2026-10-22). Main items: Spec, simplest, parse, spec, both, on, window, holds_pin (+17 more).
-- `machine_models.rs` (125): THE HOME'S MODEL FILES, read for one build of its machines' bodies (`home_meshes::build_machine_bodies`): each file once, several at a time. Main items: ReadModel, ReadPart, ModelMaterial, part_key, part_mesh, read_models.
+- `machine_models.rs` (199): THE HOME'S MODEL FILES, read for one build of its machines' bodies (`home_meshes::build_machine_bodies`): each file once, several at a time. Main items: ReadModel, ReadPart, Bodies, ModelMaterial, part_key, part_mesh, read_models.
 - `machine_speed.rs` (81): The Settings > Gameplay > Machine speed level into what the refinery, the printers, the rolling mill and the recycler make (docs/design/ore-to-parts.md rungs 2 to 4, 2026-12-22) and what a smith's... Main items: bridge_gui.
 - `mailbox.rs` (180): The sealed-sender mailbox of the server we are on, page by page and live (10n N7 and 10o O1 of docs/design/blocking-and-safe-mode.md, 2026-10-10): the `dm_fetch` that goes out once per connection,... Main items: begin_fetch, on_resync, on_batch, on_new.
 - `map_cut.rs` (69): THE CUTAWAY for the Maps page (Maps increment 3, docs/design/maps-zoom-to-anything.md 5.7): picking a level on the map cuts everything above it away, hull, roof, ceilings and upper storeys, so the... Main items: map_level, map_cuts, map_level_meshes, inside_lists.
@@ -2080,7 +2080,7 @@
 - `client_addr.rs` (510): Who a request comes from: the one place the relay decides a client's address (2026-10-22). Main items: TrustedProxies, DirectPeer, Decided, plain, client_ip, direct_peer, take_test_raw_peer, is_tor_circuit (+12 more).
 - `coin_check.rs` (161): The Wallet's coin checker, the part that asks Solana (2026-12-22, step 4 of docs/design/money-page.md; docs/design/wallet.md, "Checking a coin").
 - `default_channels.rs` (171): The channels every server makes for itself (2026-11-02, docs/design/chat-channels.md section 4): Main items: Made, DefaultChannel, english, all, get, make_missing.
-- `features.rs` (6131): The server capability manifest: which features this relay actually offers. Main items: Feature, Features, route_feature, ws_message_feature, gate_notice, WS_ALWAYS_ON.
+- `features.rs` (6132): The server capability manifest: which features this relay actually offers. Main items: Feature, Features, route_feature, ws_message_feature, gate_notice, WS_ALWAYS_ON.
 - `files_counts.rs` (418): Views and downloads on the Files page, counted once a person a UTC day (Media round 5, 2026-10-12; docs/design/media-round-5-plan.md 3.5, decisions 4 and 5). Main items: Count, Who, Marks, ViewedBody, address_of, counted_address_of, shown_to_everyone, download (+10 more).
 - `files_edit.rs` (360): Editing a Media item where it is, and its other files (Media round 5, 2026-10-12; docs/design/media-round-5-plan.md 3.4, with the orchestrator's decisions in its section 9). Main items: EditFields, EditBody, FileAddBody, FileRemoveBody, FileRenameBody, FileCoverBody, edit_purpose, edit_request (+20 more).
 - `files_licences.rs` (398): The licences an item on the Files page can carry, and the words beside them (Media round 5, 2026-10-12; docs/design/media-round-5-plan.md 3.7 and 10): data/files/licences.json, read the way the lab... Main items: Licence, GameOffer, Hosting, LicencesFile, parse_licences, load_licences, licences_path, licences (+3 more).
@@ -2180,7 +2180,7 @@
 - `friend_passes.rs` (109): Friendship passes at the relay (v2, 2026-10-09, docs/design/blocking-and-safe-mode.md 10b). Main items: friend_pass, friend_pass_from_owner, test_pass, handle_cert_revoke.
 - `game_interest.rs` (711): Who is in view of whom, and so who is sent what (increment 4 of docs/design/ship-homes-and-logistics.md, section 5.10: "Deliver game events by zone, or to the people involved, not to every socket"). Main items: Interest, ViewChange, Each, components_seen_by_others, view_again, send_to, send_each, send_all (+1 more).
 - `game_moves.rs` (161): Passing players' movement on: one message a beat to each person, with a row for each mover they have in view (2026-12-23, docs/design/flood-defense.md sections 14 and 16). Main items: Sent, MovesOut, pass_on, start.
-- `game_state.rs` (2689): Server-side game world authority. Main items: EntitySnapshot, GameEntity, ShipLayout, DeckLayout, ShipRoom, DoorDef, CrewDef, ChoreDef (+26 more).
+- `game_state.rs` (2688): Server-side game world authority. Main items: EntitySnapshot, GameEntity, ShipLayout, DeckLayout, ShipRoom, DoorDef, CrewDef, ChoreDef (+26 more).
 - `gameplay_rules.rs` (149): A server's gameplay rules reaching the games in its shared world (2026-11-21; storage/gameplay_rules.rs holds the ruleset, docs/design/server-rules.md says why). Main items: welcome_field, rules_message, announce, close_holes.
 - `held_restore.rs` (159): Restore, the handler (2026-11-20, docs/design/hide-and-keep.md rung 5). Main items: PieceQuery, piece_in, api_restore_piece, finish_in, api_restore_finish, KEY_HEADER.
 - `held.rs` (750): Hide and keep, the decision (2026-11-20, docs/design/hide-and-keep.md). Main items: Cut, GrantQuery, hide_and_keep_in, held_summary, held_kept_words, stopped_hide_words, partial_hide_words, action_of (+21 more).
@@ -2370,7 +2370,7 @@
 - `material_bind_groups.rs` (252): GROUP 3 BIND GROUPS: the entry lists that hand the shader its albedo and the engine-global texture set, and the ONE place a binding may be added.
 - `materials.rs` (497): Material registry: everything that creates, textures or rewrites the `Material` slots the render passes bind at group 2 (uniforms) and group 3 (albedo + the engine-global texture set). Main items: MATERIAL_TYPE_SCREEN, MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR, HAIR_CUTOFF.
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.
-- `mesh.rs` (1292): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
+- `mesh.rs` (1294): Mesh primitives, vertex/index buffers for renderable geometry. Main items: GrassInstance, Mesh, vertex_layout, prev_position_layout, instance_layout, bounding_sphere, triangles_facing_against_their_normals, INSTANCE_STRIDE (+1 more).
 - `mirror.rs` (431): THE MIRROR VIEW: a planar reflection (2026-11-21, docs/design/mirrors.md). Main items: MirrorLevel, MirrorView, parse_levels, levels, is_level, level, picture_size, reflection_bytes (+12 more).
 - `mod.rs` (2650): Renderer, the `Renderer` struct, its construction, and its registries. Main items: PatchDraw, RenderObject, AlbedoBindGroup, Material, Renderer, SUN_SHADOW_MAP_SIZE, SUN_SHADOW_EXTENT_M, WEATHER_MAP_MIPS.
 - `model_materials.rs` (501): A MODEL'S OWN SURFACE (docs/design/blender-models.md, 2026-12-22): the material a home's machine or piece of furniture draws with when its file says what each spot is made of. Main items: Picture, SurfacePictures, ModelPictures, Levels, ModelLook, picture_levels, model_look, MATERIAL_TYPE_MODEL (+1 more).

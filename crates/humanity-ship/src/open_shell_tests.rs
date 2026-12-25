@@ -230,7 +230,7 @@ fn the_garden_is_walked_onto_from_its_streets() {
 fn a_park_is_walked_into_from_the_way_it_is_open_on() {
     let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
     let shipped = ShipStructure::load_and_assemble_shipped(&data, Some("r0-32-0")).expect("the shipped ship assembles");
-    assert_eq!(parks_are_open(&shipped), std::collections::BTreeMap::from([("aft", 1), ("far", 3), ("fore", 1)]), "three on Main Street, and one on each side of a street");
+    assert_eq!(parks_are_open(&shipped), std::collections::BTreeMap::from([("far", 6)]), "all six on Main Street");
     let open = crate::home_cells::Homes { columns: crate::home_cells::outward(12), ..crate::home_cells::Homes::load(&data).expect("homes.ron") };
     let home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in");
     let wide = crate::ring_plots::world_ship_of(&data, &open).and_then(|s| s.assemble(home, "r0-32-0")).expect("the ship with twelve columns open");

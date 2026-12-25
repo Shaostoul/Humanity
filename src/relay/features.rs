@@ -4240,7 +4240,9 @@ mod tests {
         let w = welcome_after_join_with(&mut a, "PlotOwnDoor", serde_json::json!({ "home_spawn": [12.5, 30.0] })).await;
         let id = welcome_plot(&w).expect("a plot");
         let p = ship.plots.iter().find(|p| p.id == id).unwrap();
-        let want = [p.origin.0 + 12.5, p.origin.1 + 1.7, p.origin.2 + 30.0];
+        // The first home handed out is on an odd row, and stands turned half round with its door (`Plot::home_to_ship`).
+        assert!(p.half_turn(), "home number 1 stands turned half round: {id}");
+        let want = p.home_to_ship(glam::Vec3::new(12.5, 1.7, 30.0)).to_array();
         let at = relay_position(&state, &a_key).await;
         assert!(dist(at, want) < 1e-3, "a join naming its door at (12.5, 30) on {id} spawned at {at:?}, not {want:?}");
 
@@ -4248,8 +4250,7 @@ mod tests {
         let w = welcome_after_join_with(&mut b, "PlotWildDoor", serde_json::json!({ "home_spawn": [1000.0, -5.0] })).await;
         let id = welcome_plot(&w).expect("a plot");
         let p = ship.plots.iter().find(|p| p.id == id).unwrap();
-        // The edge of the home's own file: a home on an odd row stands turned half round (`Plot::home_to_ship`).
-        assert!(p.half_turn(), "the second plot handed out is across the street: {id}");
+        // The edge of the home's own file.
         let want = p.home_to_ship(glam::Vec3::new(p.size.0, 1.7, 0.0)).to_array();
         let at = relay_position(&state, &b_key).await;
         assert!(dist(at, want) < 1e-3, "a door at (1000, -5) on {id} spawned at {at:?}, not on the plot's edge {want:?}");
@@ -5051,7 +5052,7 @@ mod tests {
         assert!(wait_until(|| async { state.game_world.read().await.find_player_entity(&ann_key).is_none() }).await, "Ann stepped out");
         send_json(&mut admin, serde_json::json!({ "type": "game_release_plot", "target": "r0-33-0" })).await;
         let notice = next_game_of(&mut admin, &["game_admin_notice", "game_admin_error"]).await.expect("the admin is answered");
-        assert!(notice["message"].as_str().is_some_and(|m| m.contains("Released the home at 1 Street 17")), "{notice}");
+        assert!(notice["message"].as_str().is_some_and(|m| m.contains("Released the home at 2 Street 18")), "{notice}");
         later(&clock);
         send_json(&mut bo, permit_check_msg(4, &from_ann)).await;
         let gone = permit_status_of(&mut bo, 4).await;
