@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2700 Rust files (1,192,482 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,969 lines) under `web/`.
+2700 Rust files (1,192,528 lines) under `src/` and `crates/*/src/`; 257 JavaScript files (150,969 lines) under `web/`.
 
 ## Folders
 
@@ -462,7 +462,7 @@
 - `house_move.rs` (384): MOVING HOUSE (2026-12-22, docs/design/home-grid.md section 13.6, rung 6): what stands in a home, stood in another house of its kind. Main items: HouseSpot, HouseMove, Moved, room_of, room_at, set_out, furnish, local (+1 more).
 - `house_sign.rs` (290): A HOUSE NUMBER BY EVERY GATE (2026-12-25, docs/design/ship-homes-and-logistics.md question 19, 9): a small board on a post beside each home's front walk, with the home's number and its address on it. Main items: HouseSign, Line, Letter, Stroke, Standing, Set, Signs, HOUSE_SIGN_FILE (+1 more).
 - `joined.rs` (492): A HOME FOR TWO (2026-12-25, docs/design/joined-homes.md, rung 2): the room two homes back to back share. Main items: Joined, SharedRoom, Roof, Lamp, Piece, Half, FloorBox, Behind (+19 more).
-- `lawns.rs` (482): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Lawn, Dry, Making, Blades, Growing, Flower, LAWNS_FILE (+5 more).
+- `lawns.rs` (517): LAWNS: THE GRASS AND THE FLOWERS THAT GROW ON A GROUND (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lawns, Lawn, Dry, Making, Blades, Growing, Flower, LAWNS_FILE (+5 more).
 - `layout.rs` (186): Ship layout, data-driven definitions loaded from RON files. Main items: Direction, RoomType, ShipClass, DoorDef, RoomDef, DeckDef, ShipDef, ShipLayout.
 - `levels.rs` (197): The LEVELS of a ship (Maps increment 3, "into the ship, deck by deck", docs/design/maps-zoom-to-anything.md section 5.7): the floors a person can be on aboard, from the bodies standing in it, so th... Main items: ShipLevel, level_name, standing_bodies, body_on_level, ship_levels, levels_of, level_at, by_ordinal (+3 more).
 - `lib.rs` (245): humanity-ship: the home and the ship as places a person stands in (the crate split, docs/design/crate-split.md; its card is docs/crates/humanity-ship.md).
@@ -1046,7 +1046,7 @@
 - `key_cards.rs` (412): Key cards in the desktop app (2026-10-22, docs/design/key-cards.md): signing our own card, asking servers for other people's, checking every one, pinning, and the change notice. Main items: KeyCardsState, sign_own_card, on_identity, ensure_pins, want, people_to_seal_to, want_people, note_listed (+11 more).
 - `keybind_capture.rs` (213): Keybind CAPTURE step (Settings > Controls, 2026-08-12), extracted from lib.rs's raw winit keyboard arm per the monolith ratchet. Main items: handle_keybind_capture.
 - `launch_focus.rs` (440): Launch-focus policy: does this boot deserve the foreground? Main items: launch_audio, open_audio_on_click, launch_in_background, launch_show, quiet_asked, show_window_behind, show_window_behind_as, show_window_behind.
-- `lawns.rs` (540): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, growing, lay, set_off, prepare, place.
+- `lawns.rs` (541): THE GRASS AND THE FLOWERS ROUND THE EYE (2026-12-24; docs/design/home-grid.md section 13.7). Main items: Lay, growing, lay, set_off, prepare, place.
 - `lending.rs` (335): BORROWING WHAT SOMEBODY HAD IN THEIR HANDS WHEN THEY WENT DOWN, IN THE GAME (2026-12-23; docs/design/game-modes.md, section 7.7, rung G3). Main items: Over, Mine, Says, two_hand_grips, goes_to, hands_word, could_take, on_game_message (+4 more).
 - `lightning.rs` (425): LIGHTNING AND THUNDER IN A STORM (2026-12-23, docs/design/lightning.md; the numbers: data/weather/lightning.ron). Main items: Pin, Lightning, frame, FILE.
 - `look_textures.rs` (133): THE GARMENTS' TEXTURES (character animation's "the look", 2026-11-09; BC7 and the slot pool 2026-11-10; docs/design/character-animation.md section 16): each worn garment's texture read off the fram... Main items: Loaded, tick, class_for, read.

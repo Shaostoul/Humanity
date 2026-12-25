@@ -1764,13 +1764,20 @@ Hence all the plants and art and animals."
   grass settings are the ship's too: how far (22 m as shipped, 80 m at Ultra, 250 m at most), how thick (up to three
   times), how fine, and the most there may be. A meadow is as high as the planet's (24 to 52 cm), has as much leaf to a
   square metre and as many dry blades, and stands in the planet's own clumps, thin places and high stands
-  (`grass_fields.rs`); a mown lawn is the same grass cut to 4 to 9 cm, as thick everywhere.
+  (`grass_fields.rs`); a mown lawn is the same grass cut to 4.5 to 8 cm, as thick everywhere.
 - **Blades, not the planet's tufts** (`crates/humanity-ship/src/lawns.rs`, `src/engine/lawns.rs`). One of the planet's tufts is
   ninety triangles whatever its height, and a lawn cut to 6 cm would want eight hundred of them to a square metre.
   So a ground is cut into squares, half a metre wide near you and up to four metres far off, and each is a copy of one of
-  a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 2,800 blades to a
-  square metre within 3 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
+  a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 3,800 blades to a
+  square metre within 3 m of you, 1,700 wider ones to 9 m, 300 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
   into the next. The wind bends them. A lawn ends where its ground does.
+- **Light blades over the dark (2026-12-25).** The first mown lawn looked painted: the ground between its blades was lighter than
+  their feet, so it was a flat green with dark ticks. A real lawn is the other way round. The ground between them is now
+  half as light as the lawn near you and gets lighter with the distance (`between`), the blades are made lighter to match (`light`), and
+  a mown blade is cut off, as wide at the top as below (`cut`), where it was a point. The numbers were worked out together on a drawing
+  of the same blades, so that the lawn gets evenly lighter from your feet out, 0.75 to 0.9 of its ground's own colour, with no ring
+  where one row gives way to the next. The thin places of a meadow are short turf with as many blades as the rest, where they
+  were bare ground with a few long hairs.
 - **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
   32 cm down to 4, each size left out where it would be smaller than a pixel.
 - **Flowers grow in drifts**, a few metres of one kind and then of another, and thicker along the edges. Where each
@@ -1783,7 +1790,7 @@ Hence all the plants and art and animals."
   nearest is lit: the same picture. What is left is that light. The budget, stated before it was built: at 2.3 ns a triangle (frame-cost-arc.md), in the
   middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
   mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
-  3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
+  3.9 ms). With the closer blades of that afternoon 1.1, 2 and 6 ms at most (480,000, 870,000 and 2,600,000 triangles). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
   game. Ground cover or blade detail at 0 leaves it
   out. The showcase switch `lawns` "0" does too, to compare.
 - **Left**: a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors

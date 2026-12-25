@@ -82,7 +82,8 @@ fn a_homes_grass_is_mown_near_the_house_and_tall_at_the_edge() {
 /// As the settings are shipped.
 const AS_IT_SAYS: Making = Making { blades: 1.0, wide: 1.0, bent: true };
 
-/// A PATCH IS BLADES THAT STAND. In every row, fullness and variant: as many blades as the row says, fewer and wider
+/// A PATCH IS BLADES THAT STAND. In every row, fullness and variant: as many blades as the row says (the short turf three times its
+/// share), fewer and wider
 /// when they are made so; each with its foot on the ground inside the patch, no higher than the patch; every triangle seen
 /// from the side its normal is on; and the feet spread evenly, about a quarter of them in a quarter of the patch.
 #[test]
@@ -90,13 +91,18 @@ fn a_patch_is_blades_that_stand() {
     for lawn in &lawns().lawns {
         for (row, of) in lawn.blades.iter().enumerate() {
             let quad = if of.between.is_some() { 2 } else { 0 };
-            let each = if of.bent { 3 } else { 1 };
+            let (each, corners) = match (of.bent, lawn.cut) {
+                (true, true) => (4, 6),
+                (true, false) => (3, 5),
+                (false, _) => (1, 3),
+            };
             for (full, variant) in lawn.fulls(row).flat_map(|f| (0..VARIANTS).map(move |v| (f, v))) {
                 let (vs, is) = lawn.patch(row, full, variant, &AS_IT_SAYS);
-                let blades = (of.per_m2 as f32 * of.patch_m().powi(2) * FULL[full]).round() as usize;
+                let turf = if full == 0 { 3.0 } else { 1.0 };
+                let blades = (of.per_m2 as f32 * of.patch_m().powi(2) * FULL[full] * turf).round() as usize;
                 assert_eq!(is.len() / 3, blades * each + quad, "{} row {row}", lawn.look);
                 faces_as_it_is_lit(&vs, &is, lawn.tall_m());
-                let feet: Vec<&Vertex> = vs.iter().skip(quad * 2).step_by(if of.bent { 5 } else { 3 }).collect();
+                let feet: Vec<&Vertex> = vs.iter().skip(quad * 2).step_by(corners).collect();
                 assert_eq!(feet.len(), blades);
                 let inside = of.patch_m() * 0.5 + of.wide_mm * 0.001;
                 assert!(feet.iter().all(|v| v.position[1] == 0.0 && v.position[0].abs() <= inside && v.position[2].abs() <= inside), "a foot outside its patch");
@@ -106,7 +112,11 @@ fn a_patch_is_blades_that_stand() {
             }
             let (few, is) = lawn.patch(row, EVEN, 0, &Making { blades: 0.25, wide: 4.0, bent: true });
             let (all, _) = lawn.patch(row, EVEN, 0, &AS_IT_SAYS);
-            let wide = |vs: &[Vertex]| (Vec3::from(vs[quad * 2].position) - Vec3::from(vs[quad * 2 + 1].position)).length();
+            // The first blade, where it is widest: a corner and the next, at one height.
+            let wide = |vs: &[Vertex]| {
+                let at: Vec<Vec3> = vs[quad * 2..].iter().take(corners).map(|v| Vec3::from(v.position)).collect();
+                at.windows(2).filter(|p| p[0].y == p[1].y).map(|p| (p[0] - p[1]).length()).fold(0.0, f32::max)
+            };
             let blades = (of.per_m2 as f32 * of.patch_m().powi(2) * 0.25).round() as usize;
             assert!(is.len() / 3 == blades * each + quad && (wide(&few) / wide(&all) - 4.0).abs() < 0.01, "a quarter of the blades are four times as wide");
             let (straight, is) = lawn.patch(row, EVEN, 0, &Making { blades: 0.25, wide: 4.0, bent: false });
@@ -117,7 +127,7 @@ fn a_patch_is_blades_that_stand() {
     }
 }
 
-/// THE GROUND BETWEEN THE BLADES IS AS DARK AS THE FILE SAYS, once the engine has multiplied it by `LIGHTER` and `lightest` as it does
+/// THE GROUND BETWEEN THE BLADES IS AS DARK AS THE FILE SAYS, once the engine has multiplied it by the row's `light` and `lightest` as it does
 /// the whole patch; and beside its own it carries the next distance's and the one before's, or the ground's own where there is none.
 #[test]
 fn the_ground_between_the_blades_is_as_dark_as_it_says() {
@@ -129,7 +139,7 @@ fn the_ground_between_the_blades_is_as_dark_as_it_says() {
             let (vs, _) = lawn.patch(row, EVEN, 0, &AS_IT_SAYS);
             let whole = vs[0].uv[0] as u32;
             assert_eq!(whole & LEAF as u32, 0, "{} row {row} begins with a blade", lawn.look);
-            let is = [(whole >> 8 & 255) as f32 / 255.0, (whole & 255) as f32 / 255.0, vs[0].uv[1]].map(|v| v * LIGHTER * lawn.lightest());
+            let is = [(whole >> 8 & 255) as f32 / 255.0, (whole & 255) as f32 / 255.0, vs[0].uv[1]].map(|v| v * of.light * lawn.lightest());
             for (is, says) in is.into_iter().zip([own, next, before]) {
                 assert!((is - says).abs() < 0.01, "{} row {row}: {is}, not {says}", lawn.look);
             }

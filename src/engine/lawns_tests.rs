@@ -34,7 +34,7 @@ fn a_lawn_keeps_to_its_budget() {
         let mut g = grown(&look, Vec3::new(40.0 - side, 0.0, 40.0 - side), Vec3::new(40.0 + side, 0.0, 40.0 + side));
         let eye = Vec3::new(40.2, 1.7, 40.3);
         let to = Vec3::new(1.0, -0.35, 0.2).normalize();
-        for (grass, most) in [(SHIPPED, 330_000), (ULTRA, 640_000), (THREEFOLD, 1_750_000)] {
+        for (grass, most) in [(SHIPPED, 480_000), (ULTRA, 870_000), (THREEFOLD, 2_600_000)] {
             g.grass = Some(grass);
             let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
             let lay = g.lay.as_ref().expect("the lawn");
