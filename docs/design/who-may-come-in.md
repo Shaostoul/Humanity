@@ -194,7 +194,7 @@ They are told: "You were shown out. That home is shut to you for a day." Not why
      are drawn as yours are, from the copy, and grow no further. Its stairs are climbed, and its chairs sat on, as your own are; the chairs stay where they stand. A door its owner locked, and the door of a closed room, stay locked. Its lower deck is not built in a visitor's game, so its lift stands still.
    - **At the gate** (written the same day, not on main): asked for within 30 m, read on a thread, its furniture handed to the card for 2 ms a frame, and its walls made with the homes round you on
      their thread. All of it is put in place in one frame; until then the plain home stands. It stays until you are 90 m away or come near another.
-     To see it without a server: the showcase's `{"shown_home":"r0-34-0"}` puts your own home, but for its closed rooms, on that plot.
+     `just verify-open-house` has the game send its own home, a scripted neighbour show it as hers, and the game walk about in it. To see it without a server: the showcase's `{"shown_home":"r0-34-0"}` puts your own home, but for its closed rooms, on that plot.
 
    Proof: a home with a marker word in every private place, copied, and the bytes searched for
    the markers; a closed room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the

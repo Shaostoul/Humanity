@@ -1602,6 +1602,13 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(plot) = grab("shown_home") {
         crate::engine::shown_home::show(state, &plot);
     }
+    // {"home_guests":"everybody"}, "friends" or "nobody" (2026-12-25): who may come into my home on the server, as the Household card's
+    // choice says it (engine/household.rs). Permanent dev tooling.
+    if let Some(who) = grab("home_guests").and_then(|w| humanity_core::build_permission::HomeGuests::read(&w)) {
+        if let Err(why) = crate::engine::household::let_in(&state.gui_state, who) {
+            log::warn!("Showcase: home_guests: {why}");
+        }
+    }
     // {"dev_home":"own"} or "shared" (2026-12-23): in the Dev mode, which home stands on the plot, as the
     // Home page's two buttons ask for it (engine/own_home.rs). Permanent dev tooling.
     if let Some(which) = grab("dev_home") {
