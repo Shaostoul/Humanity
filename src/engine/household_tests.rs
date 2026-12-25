@@ -889,8 +889,6 @@ fn the_cards_rows_say_where_each_permit_stands() {
 /// taken back or is for another plot, or whose key card this app has not checked. Open to everybody it is not sealed at all.
 #[test]
 fn my_rooms_are_sealed_to_those_who_may_come_in() {
-    use crate::engine::open_rooms::seen_by;
-    use crate::net::open_rooms::Seen;
     use humanity_core::build_permission::HomeGuests;
     crate::config::keep_saves_off_disk();
     let people: Vec<_> = (230..236).map(identity).collect();

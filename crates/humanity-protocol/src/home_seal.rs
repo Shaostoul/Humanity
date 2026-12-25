@@ -37,6 +37,13 @@ pub const PLACE: usize = KYBER_CIPHERTEXT_LEN + 32 + 16;
 pub const MOST_PEOPLE: usize = 256;
 const FEWEST_PLACES: usize = 4;
 
+/// Where a server takes the copy of a home, sealed or not, and where one is asked for, by its plot after a stroke.
+pub const PATH: &str = "/api/ship/home-copy";
+/// The largest copy, packed. A furnished homestead is about a tenth of it.
+pub const MOST_PACKED: usize = 256 * 1024;
+/// The largest that is sent or fetched: one of those, sealed to as many people as one may be.
+pub const MOST_SENT: usize = most(MOST_PACKED);
+
 /// The largest parcel around a copy of `copy` bytes.
 pub const fn most(copy: usize) -> usize {
     MAGIC.len() + 2 + MOST_PEOPLE * PLACE + DILITHIUM_SIG_LEN + copy + 16

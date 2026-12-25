@@ -1,7 +1,7 @@
 //! My real rooms go to the server while others may come into my home there (docs/design/who-may-come-in.md, rung 3): which
 //! home that is, who may see it and what stands in it, once a frame. When it is looked at and sent: net/open_rooms.rs.
 //!
-//! WHO MAY SEE IT: everybody, while it is open to everybody. Otherwise whoever holds a permit of mine for it, and while it is open to
+//! WHO MAY SEE IT (engine/household.rs `seen_by`): everybody, while it is open to everybody. Otherwise whoever holds a permit of mine for it, and while it is open to
 //! friends whoever holds a friendship pass of mine, which is whom the gate lets in; nobody I blocked, and nobody whose key card this app
 //! has not checked. Somebody I let in after a knock sees a plain home of its kind. Once nobody is left, the server is asked to let go of
 //! the copy it has.
@@ -16,13 +16,19 @@ use std::time::Instant;
 
 use humanity_core::build_permission::HomeGuests;
 use humanity_core::i18n;
-use humanity_protocol::home_seal::MOST_PEOPLE;
-use humanity_protocol::strict_json::canonical_b64;
+use humanity_systems::home_copy::HomeCopy;
 
+use crate::engine::household::seen_by;
 use crate::engine::state::EngineState;
 use crate::gui::GuiState;
-use crate::net::household::GivenPermit;
-use crate::net::open_rooms::{Seen, To, Went};
+use crate::net::open_rooms::{Seen, To, Went, Whose};
+use crate::relay::home_copies::{pack, unpack};
+
+/// The copy a server keeps of the home `to.plot`, which is `whose`, as net/open_rooms.rs `fetch` brings it and read by the copy's own rules.
+/// Err: why there is none to show, for the log.
+pub(crate) fn rooms_of(to: &To, whose: &Whose) -> Result<HomeCopy, String> {
+    unpack(&crate::net::open_rooms::fetch(to, whose)?).map_err(|why| format!("{why:?}"))
+}
 
 /// Where the copy of my home goes, and whom its door is open to; or None: my home here is not what stands in this world, or the server says
 /// it is open to more people than I opened it to.
@@ -32,40 +38,6 @@ fn goes_to(gs: &GuiState) -> Option<(To, HomeGuests)> {
     let token = crate::gui::pages::chat::upload_token_here(gs)?;
     let to = To { server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url), token, plot: plot.to_string() };
     Some((to, who))
-}
-
-/// Who may see the copy of my home on `plot`, whose door is open to `who`: nobody at all on an app that is set up to protect a person. None:
-/// there are some, and no key card of theirs has come yet.
-pub(crate) fn seen_by(gs: &GuiState, plot: &str, who: HomeGuests, now_s: u64) -> Option<Seen> {
-    if !gs.chat.protected.setup.home_copy_allowed() {
-        return Some(Seen::ByNobody);
-    }
-    if who == HomeGuests::Everybody {
-        return Some(Seen::ByEverybody);
-    }
-    let store = gs.chat.dm_store.as_ref()?;
-    // Whoever holds a permit first: when there are more people than one copy may be sealed to, the last are left out.
-    let mut people: Vec<&String> = Vec::new();
-    let holds = |g: &&GivenPermit| g.plot == plot && g.expiry > now_s && gs.homes.household.given_state(g).may_stand();
-    let mut holders: Vec<&String> = store.permits_given().iter().filter(holds).map(|g| &g.to).collect();
-    let mut friends: Vec<&String> = match who {
-        HomeGuests::Friends => store.holders_of_my_passes().collect(),
-        _ => Vec::new(),
-    };
-    holders.sort();
-    friends.sort();
-    for key in holders.into_iter().chain(friends) {
-        if !people.contains(&key) && !crate::engine::block::is_blocked(gs, key) {
-            people.push(key);
-        }
-    }
-    if people.is_empty() {
-        return Some(Seen::ByNobody);
-    }
-    let card = |key: &String| canonical_b64(gs.identity.peer_kyber_keys.get(key)?);
-    let keys: Vec<Vec<u8>> = people.into_iter().filter_map(card).take(MOST_PEOPLE).collect();
-    let me = gs.identity.identity_keys.clone().filter(|_| !keys.is_empty())?;
-    Some(Seen::By { keys, me })
 }
 
 /// Once a frame, with the homes I may walk into (engine/shared_build.rs `tick`).
@@ -90,11 +62,15 @@ pub(crate) fn tick(state: &mut EngineState) {
             return state.gui_state.homes.open_rooms.look(to, seen, now, || None);
         }
         match crate::engine::home_look::as_it_stands(state) {
-            Ok(home) => state.gui_state.homes.open_rooms.look(to, seen, now, move || home.copy("").ok()),
+            Ok(home) => state.gui_state.homes.open_rooms.look(to, seen, now, move || home.copy("").ok().map(|copy| pack(&copy))),
             Err(why) => log::info!("Homes: no copy of my home for its visitors: {why}"),
         }
     }
 }
+
+#[cfg(test)]
+#[path = "open_rooms_tests.rs"]
+mod sent;
 
 #[cfg(test)]
 mod tests {

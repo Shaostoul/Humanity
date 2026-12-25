@@ -57,7 +57,7 @@ test("a run that went right passes, and each spoiled thing fails its own check",
   assert.deepEqual(good.checks.filter((c) => !c.ok), []);
   assert.equal(good.pass, true);
   for (const [id, spoil] of [
-    ["homes", (m) => (m.game.plot = "r0-32-0")],
+    ["homes", (m) => (m.game.plot = m.copied.plot = "r0-32-0")],
     ["shut", (m) => (m.shut.end = [1, 1.7, 31])],
     // Put back in the end, but far inside first: a gate that lets through and thinks better of it.
     ["shut", (m) => m.shut.track.push([4, 1.7, 31])],
@@ -117,7 +117,7 @@ test("--dry-verdict judges a saved --open-house run from its folder", () => {
     };
     const good = judge(goodRun());
     assert.equal(good.status, 0, good.text);
-    assert.match(good.text, /DRY VERDICT \(nothing was booted\): PASS {2}10\/10 open house checks passed/);
+    assert.match(good.text, /DRY VERDICT \(nothing was booted\): PASS {2}12\/12 open house checks passed/);
     const m = goodRun();
     m.walk_in.arrived = false;
     const bad = judge(m);

@@ -25,10 +25,11 @@ use humanity_systems::home_copy::{HomeCopy, ShownCrop};
 use crate::engine::home_meshes::{grow_spot, machine_body_mesh, new_slot, park_slot, plot_m2, Slot};
 use crate::engine::interact::{ObjectRef, Placed};
 use crate::engine::machine_models::{keep_materials, part_key, part_mesh, read_models, ReadModel};
+use crate::engine::open_rooms::rooms_of;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::gui::TowerConfig;
 use crate::net::household::HeldPermit;
-use crate::net::open_rooms::{fetch, To, Whose};
+use crate::net::open_rooms::{To, Whose};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::RenderObject;
 
@@ -223,7 +224,7 @@ fn ask(state: &EngineState, to: &To) -> Stage {
     let to = to.clone();
     let (done, from) = channel();
     // A thread that does not start drops its end, and it is asked for again.
-    let _ = std::thread::Builder::new().name("open_home_fetch".into()).spawn(move || done.send(fetch(&to, &whose)));
+    let _ = std::thread::Builder::new().name("open_home_fetch".into()).spawn(move || done.send(rooms_of(&to, &whose)));
     Stage::Coming(from)
 }
 

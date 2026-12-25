@@ -62,10 +62,13 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use humanity_core::i18n;
+use humanity_protocol::home_seal::MOST_PEOPLE;
+use humanity_protocol::strict_json::canonical_b64;
 use crate::gui::GuiState;
 use crate::net::dm_pq::{DmInner, CTL_PERMIT};
 use crate::net::dm_store::DmStore;
 use crate::net::household::{self as hh, Arrival, GivenPermit, GivenState, HeldPermit, Kept, PermitPut, Verdict};
+use crate::net::open_rooms::Seen;
 use crate::net::put_answers::{Answer, ANSWER_WAIT};
 use crate::relay::storage::plot_owner_id;
 use humanity_ship::home_cells::address_words;
@@ -975,6 +978,40 @@ pub fn somebody_may_come_in(gs: &GuiState) -> bool {
 /// rooms (engine/open_rooms.rs): without mine a server could have them by saying that my home is open to everybody.
 pub fn i_chose(gs: &GuiState, who: HomeGuests) -> bool {
     gs.chat.dm_store.as_ref().is_some_and(|store| who <= store.home_open_to())
+}
+
+/// Who may see the copy of my home on `plot`, whose door is open to `who`: nobody at all on an app that is set up to protect a person. None:
+/// there are some, and no key card of theirs has come yet.
+pub fn seen_by(gs: &GuiState, plot: &str, who: HomeGuests, now_s: u64) -> Option<Seen> {
+    if !gs.chat.protected.setup.home_copy_allowed() {
+        return Some(Seen::ByNobody);
+    }
+    if who == HomeGuests::Everybody {
+        return Some(Seen::ByEverybody);
+    }
+    let store = gs.chat.dm_store.as_ref()?;
+    // Whoever holds a permit first: when there are more people than one copy may be sealed to, the last are left out.
+    let mut people: Vec<&String> = Vec::new();
+    let holds = |g: &&GivenPermit| g.plot == plot && g.expiry > now_s && gs.homes.household.given_state(g).may_stand();
+    let mut holders: Vec<&String> = store.permits_given().iter().filter(holds).map(|g| &g.to).collect();
+    let mut friends: Vec<&String> = match who {
+        HomeGuests::Friends => store.holders_of_my_passes().collect(),
+        _ => Vec::new(),
+    };
+    holders.sort();
+    friends.sort();
+    for key in holders.into_iter().chain(friends) {
+        if !people.contains(&key) && !crate::engine::block::is_blocked(gs, key) {
+            people.push(key);
+        }
+    }
+    if people.is_empty() {
+        return Some(Seen::ByNobody);
+    }
+    let card = |key: &String| canonical_b64(gs.identity.peer_kyber_keys.get(key)?);
+    let keys: Vec<Vec<u8>> = people.into_iter().filter_map(card).take(MOST_PEOPLE).collect();
+    let me = gs.identity.identity_keys.clone().filter(|_| !keys.is_empty())?;
+    Some(Seen::By { keys, me })
 }
 
 /// Open my home here to `who`, or shut it (the Household card). The server keeps it and answers with `game_home`,

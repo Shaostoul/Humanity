@@ -1,6 +1,6 @@
 //! MY REAL ROOMS, SENT WHILE OTHERS MAY COME IN (docs/design/who-may-come-in.md, rung 3): when a copy of my home is made,
-//! what is sent of it and what the server said. Who may come in and what stands in it is engine/open_rooms.rs; what the
-//! server does with it is relay/home_copies.rs. And the copy of somebody else's home, asked for ([`fetch`]), which
+//! what is sent of it and what the server said. Who may come in and what stands in it is engine/open_rooms.rs, which packs the copy: here
+//! it is bytes. What the server does with it is relay/home_copies.rs. And the copy of somebody else's home, asked for ([`fetch`]), which
 //! engine/shown_home.rs shows.
 //!
 //! OPEN TO EVERYBODY, it goes as it is. Open to some people only, it goes sealed to their key cards and signed by me
@@ -12,15 +12,13 @@
 use std::sync::mpsc::{channel, Receiver, TryRecvError};
 use std::time::{Duration, Instant};
 
-use humanity_protocol::home_seal::{self, Home};
+use humanity_protocol::home_seal::{self, Home, MOST_PACKED, MOST_SENT, PATH};
 use humanity_protocol::signed_request::audience_of;
-use humanity_systems::home_copy::HomeCopy;
 
 use crate::net::http::{self, Failed, RequestExt};
 use crate::net::keys::{IdentityKeys, Signing};
-use crate::relay::home_copies::{pack, unpack, MOST_PACKED, MOST_SENT, PATH};
 
-/// How often the home is looked at. No shorter than the server lets one person send (`home_copies::SEND_EVERY_MS`).
+/// How often the home is looked at. No shorter than the server lets one person send (relay/home_copies.rs `SEND_EVERY_MS`).
 pub const EVERY: Duration = Duration::from_secs(60);
 /// How long the server is taken to have what it was sent: a home chosen anew on the website, or lost there, is shown again after that.
 const HELD: Duration = Duration::from_secs(3600);
@@ -71,7 +69,7 @@ pub enum Went {
 }
 
 /// What the server has when it was asked to have nothing.
-const NONE: u64 = 0;
+pub const NONE: u64 = 0;
 
 /// What went last, where to and when.
 #[derive(Debug)]
@@ -129,9 +127,9 @@ impl OpenRooms {
         (self.next.is_none_or(|at| at <= now), went)
     }
 
-    /// Look at the home `make` makes a copy of, and send it `to` its server, to be seen by `seen`, when that is not what went there last.
+    /// Look at the home `make` makes a packed copy of, and send it `to` its server, to be seen by `seen`, when that is not what went there last.
     /// Seen by nobody, none is made and the server is asked to let go of the one it has.
-    pub fn look(&mut self, to: To, seen: Seen, now: Instant, make: impl FnOnce() -> Option<HomeCopy> + Send + 'static) {
+    pub fn look(&mut self, to: To, seen: Seen, now: Instant, make: impl FnOnce() -> Option<Vec<u8>> + Send + 'static) {
         self.next = Some(now + EVERY);
         let there = |s: &&Sent| (&s.server, &s.plot) == (&to.server, &to.plot) && now.saturating_duration_since(s.at) < HELD;
         let last = self.sent.as_ref().filter(there).map(|s| s.what);
@@ -143,7 +141,7 @@ impl OpenRooms {
         let work = move || {
             let went = match seen {
                 Seen::ByNobody => take_back(&there),
-                _ => make().map_or(Went::Not, |copy| send(&there, &seen, &pack(&copy), last)),
+                _ => make().map_or(Went::Not, |packed| send(&there, &seen, &packed, last)),
             };
             let _ = done.send(went);
         };
@@ -215,20 +213,15 @@ fn send(to: &To, seen: &Seen, packed: &[u8], last: Option<u64>) -> Went {
     }
 }
 
-/// The copy a server keeps of the home `to.plot`, which is `whose`, read. Err: why there is none to show, for the log. It is somebody
-/// else's, and so may the server be: nothing larger than a home may be is taken, a home that is not open to everybody is shown only as
-/// its person sealed and signed it, and what comes is read by the copy's own rules.
-pub fn fetch(to: &To, whose: &Whose) -> Result<HomeCopy, String> {
+/// The copy a server keeps of the home `to.plot`, which is `whose`, packed. Err: why there is none to show, for the log. It is somebody
+/// else's, and so may the server be: nothing larger than a home may be is taken, and a home that is not open to everybody only as its
+/// person sealed and signed it.
+pub fn fetch(to: &To, whose: &Whose) -> Result<Vec<u8>, String> {
     let header = Some((crate::net::upload_auth::HEADER, to.token.as_str()));
     let url = format!("{}{PATH}/{}", to.server, to.plot);
-    let sent = crate::gui::model_view::fetch_at_most(&url, header, MOST_SENT, |n| format!("{n} bytes is more than a home may be"), |why| why)?;
-    let packed = match whose {
-        Whose::OpenToAll => sent,
-        Whose::Theirs { person, me } => home_seal::open(&me.kyber_keypair()?, &Home { person, server: &named(to)?, plot: &to.plot }, &sent)?,
-    };
-    unpack(&packed).map_err(|why| format!("{why:?}"))
+    let sent = http::fetch_at_most(&url, header, MOST_SENT, |n| format!("{n} bytes is more than a home may be"), |why| why)?;
+    match whose {
+        Whose::OpenToAll => Ok(sent),
+        Whose::Theirs { person, me } => home_seal::open(&me.kyber_keypair()?, &Home { person, server: &named(to)?, plot: &to.plot }, &sent),
+    }
 }
-
-#[cfg(test)]
-#[path = "open_rooms_tests.rs"]
-mod tests;

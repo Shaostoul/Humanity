@@ -1,15 +1,18 @@
-//! The app's sending of an open home (open_rooms.rs) to the relay's own routes, on this machine's loopback address.
+//! The app's sending of an open home (net/open_rooms.rs) to the relay's own routes, on this machine's loopback address.
 use super::*;
-use crate::relay::home_copies::{forget, keep, show, unpack};
+use crate::net::keys::IdentityKeys;
+use crate::net::open_rooms::{OpenRooms, EVERY, NONE};
+use crate::relay::home_copies::{forget, keep, show};
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{plot_owner_id, Storage};
 use axum::routing::{get, post};
-use humanity_core::build_permission::HomeGuests;
 use humanity_core::test_clock::ManualClock;
+use humanity_protocol::home_seal::{self, PATH};
 use humanity_ship::machines::HouseholdMachines;
 use humanity_ship::ship_structure::HomeDesign;
 use humanity_systems::persistence::SavedHome;
 use std::sync::Arc;
+use std::time::Duration;
 
 const PLOT: &str = "r0-32-0";
 
@@ -18,6 +21,11 @@ fn home(wide: f32) -> Option<HomeCopy> {
     let mut design = HomeDesign::built_in("homestead").expect("the homestead");
     design.body.walls[0].b.0 += wide;
     HomeCopy::of("My home", "homestead", &SavedHome { design, machines: HouseholdMachines::default() }, &[]).ok()
+}
+
+/// That home as it is sent.
+fn packed(wide: f32) -> Option<Vec<u8>> {
+    home(wide).map(|home| pack(&home))
 }
 
 /// Wait for the look that is under way, and say what came of it.
@@ -68,7 +76,7 @@ fn a_home_open_to_friends_goes_sealed_to_them() {
     let mut look = |rooms: &mut OpenRooms, seen: Seen, by: f32| {
         now += EVERY;
         clock.advance(EVERY);
-        rooms.look(to.clone(), seen, now, move || home(by));
+        rooms.look(to.clone(), seen, now, move || packed(by));
         ends(rooms, now)
     };
     assert!(matches!(look(&mut rooms, by(&[&bo]), 0.0), Went::Kept(_)));
@@ -87,7 +95,7 @@ fn a_home_open_to_friends_goes_sealed_to_them() {
     let asks = |who: &str, me: &IdentityKeys, whose: &IdentityKeys| {
         clock.advance(EVERY);
         let visitor = To { token: format!("{who}'s"), ..to.clone() };
-        fetch(&visitor, &Whose::Theirs { person: whose.public_key_hex(), me: me.clone() }).map(|home| home.design.body.walls[0].b.0)
+        rooms_of(&visitor, &Whose::Theirs { person: whose.public_key_hex(), me: me.clone() }).map(|home| home.design.body.walls[0].b.0)
     };
     assert_eq!(asks("bo", &bo, &ann), Ok(wide(0.0)));
     assert!(asks("cy", &cy, &ann).unwrap_err().contains("not sealed to you"));
@@ -103,7 +111,7 @@ fn a_home_open_to_friends_goes_sealed_to_them() {
     relay.db.set_home_guests(&ship, &owner, HomeGuests::Everybody).unwrap();
     rooms.shut();
     assert!(matches!(look(&mut rooms, Seen::ByEverybody, 0.0), Went::Kept(_)));
-    let open = fetch(&To { token: "bo's".into(), ..to.clone() }, &Whose::OpenToAll).expect("open to everybody");
+    let open = rooms_of(&To { token: "bo's".into(), ..to.clone() }, &Whose::OpenToAll).expect("open to everybody");
     assert_eq!(open.design.body.walls[0].b.0, wide(0.0));
     clock.advance(EVERY);
     assert!(asks("bo", &bo, &ann).is_err(), "not sealed, it is not taken for a friend's own word");
@@ -126,7 +134,7 @@ fn my_open_home_goes_to_the_server_when_it_changed() {
         now += EVERY;
         clock.advance(EVERY);
         assert_eq!(rooms.due(now), (true, None), "a minute later it is looked at");
-        rooms.look(to.clone(), all(), now, move || home(by));
+        rooms.look(to.clone(), all(), now, move || packed(by));
         let went = ends(rooms, now);
         assert_eq!(rooms.due(now), (false, None), "and not again in the same minute");
         went
@@ -153,7 +161,7 @@ fn my_open_home_goes_to_the_server_when_it_changed() {
     // Whoever is signed in there and near it gets the same home; once it is shut, nobody does.
     relay.upload_tokens.try_write().expect("nobody holds the tokens").insert("tim's".into(), "tim".into());
     let visitor = To { token: "tim's".into(), ..to.clone() };
-    let fetch = |to: &To| fetch(to, &Whose::OpenToAll);
+    let fetch = |to: &To| rooms_of(to, &Whose::OpenToAll);
     let theirs = fetch(&visitor).expect("an open home");
     assert_eq!((theirs.design.body.walls[0].b.0, theirs.name.as_str()), (wide(0.5), ""), "nameless");
     assert!(fetch(&To { token: "nobody's".into(), ..to.clone() }).is_err());
@@ -171,11 +179,11 @@ fn my_open_home_goes_to_the_server_when_it_changed() {
     rooms.shut();
     assert!(matches!(look(&mut rooms, 0.5), Went::Kept(_)));
     now += EVERY;
-    rooms.look(To { token: "nobody's".into(), ..to.clone() }, all(), now, || home(1.0));
+    rooms.look(To { token: "nobody's".into(), ..to.clone() }, all(), now, || packed(1.0));
     assert_eq!(ends(&mut rooms, now), Went::Not);
     now += EVERY;
     clock.advance(EVERY);
-    rooms.look(to.clone(), all(), now, || home(0.5));
+    rooms.look(to.clone(), all(), now, || packed(0.5));
     assert!(matches!(ends(&mut rooms, now), Went::Kept(_)), "not taken for the one it had");
 
     // A home that cannot be copied, and a server that is not there.
@@ -183,6 +191,6 @@ fn my_open_home_goes_to_the_server_when_it_changed() {
     rooms.look(to.clone(), all(), now, || None);
     assert_eq!(ends(&mut rooms, now), Went::Not);
     now += EVERY;
-    rooms.look(To { token: "nobody's".into(), ..to }, all(), now, || home(1.0));
+    rooms.look(To { token: "nobody's".into(), ..to }, all(), now, || packed(1.0));
     assert_eq!(ends(&mut rooms, now), Went::Not);
 }

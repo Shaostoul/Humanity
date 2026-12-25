@@ -24,19 +24,13 @@ use axum::{
     http::{header, HeaderMap, StatusCode},
     response::{IntoResponse, Response},
 };
-use humanity_protocol::home_seal;
+use humanity_protocol::home_seal::{self, MOST_PACKED};
 use humanity_systems::home_copy::{HomeCopy, Refused, MOST_BYTES};
 
 use crate::relay::handlers::msg_handlers::ask_allowed;
 use crate::relay::relay::RelayState;
 use crate::relay::storage::plot_owner_id;
 
-/// Where a copy goes, and where one is asked for, by its plot after a stroke.
-pub const PATH: &str = "/api/ship/home-copy";
-/// The largest copy, packed. A furnished homestead is about a tenth of it.
-pub const MOST_PACKED: usize = 256 * 1024;
-/// The largest that is sent or fetched: one of those, sealed to as many people as one may be.
-pub const MOST_SENT: usize = home_seal::most(MOST_PACKED);
 /// How often one person may send theirs, and how often ask for one, milliseconds.
 pub const SEND_EVERY_MS: u64 = 30_000;
 const ASK_EVERY_MS: u64 = 500;
