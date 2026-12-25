@@ -126,7 +126,7 @@ impl WornLayers {
                 return Err(format!("mount {} is listed twice", m.id));
             }
             let numbers = [m.at.at, m.at.off.0, m.at.off.1, m.at.off.2, m.faces.0, m.faces.1, m.faces.2];
-            if numbers.iter().any(|x| !x.is_finite()) || m.faces.0.hypot(m.faces.1).hypot(m.faces.2) < 1.0e-3 {
+            if numbers.iter().any(|x| !x.is_finite()) || [m.faces.0, m.faces.1, m.faces.2].iter().all(|x| x.abs() < 1.0e-3) {
                 return Err(format!("mount {}: its place must be numbers, and it must face somewhere", m.id));
             }
             if m.over.is_empty() {
