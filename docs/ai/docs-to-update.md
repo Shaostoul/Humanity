@@ -51,8 +51,7 @@ posted copy, somebody the owner has blocked too. Under the protected setup no co
 - What is written about the protected setup (Settings > Safety) doesn't say that a copy of a home stays on the device.
 - `docs/user/` guides about the home and `data/how_to/humanityos/` say nothing of it.
 - The Files page's guides and `docs/design/files-*.md` name four kinds of item; Homes is the fifth.
-- `data/i18n/zh.json` has no words yet for `home_look.*` and `controls.action.go_back_home`, and `data/i18n/zh/keymaps.ron.json`
-  none for the key list's new row, "Back to where you were, from a copy of a home you look around".
+- Done 2026-12-25: its words in Chinese and Spanish, the key list's new row too.
 
 ### 2026-12-25, the Roadmap is a path to fly along (docs/design/roadmap-flight.md)
 
@@ -62,7 +61,7 @@ more opens the whole text. Done, Now, Next and Later jump, and the mouse wheel, 
 shows the same as plain text, as it was, and so does a window with no room for the path. The page's guide starts folded there. For whoever
 edits `docs/ROADMAP.md`: every item has an id and an icon after its status and its name and line in `data/i18n/en.json`
 (roadmap-flight.md, 6). Updated in the commit: roadmap-flight.md, PAGES.md, FEATURES.md, navigation.md, the page's guide. Left: any guide that
-tells how to read the Roadmap; the Chinese of the new words.
+tells how to read the Roadmap. Its Chinese was done the same day.
 
 ### 2026-12-25, the Spanish starter set is complete (words-i18n.md 11, translations.md)
 

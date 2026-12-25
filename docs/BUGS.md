@@ -12191,3 +12191,12 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: they are.
 - **Held by**: `scripts/tests/web-root-retired.test.js`, which reads every address under `/data/` out of the website's code and asks
   whether the site gets the file.
+
+## BUG-773: a server's name in the chat's list was cut to one letter (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: the server you are on stood in the left list as "U..." with "(current)" beside it, at the usual text size too.
+- **Found**: on a picture of the Chat page made for sharing.
+- **Cause**: the row kept room for its longest tag, "(all shared)", before it gave the name any, and the list starts 220 points wide.
+- **Fix**: the name comes first; the tag stands beside it only where the whole name leaves it room. The server you are on is still told
+  by its name's colour, and shared rooms by the row's sign.
+- **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
