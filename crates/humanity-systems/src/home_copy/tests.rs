@@ -196,6 +196,32 @@ fn nothing_of_a_room_left_out_is_in_the_copy() {
     assert!(bare.crops.iter().all(|c| left.contains(&c.at)), "a plant in nothing");
 }
 
+/// A ROOM THAT GOES ON PAST THE LINE ROUND THE PLOT IS LEFT OUT WHOLE: a room shared with the home behind has its far half on
+/// the neighbour's ground, where no zone of this home reaches, and a piece put down there is given no room's name.
+#[test]
+fn nothing_past_the_line_of_a_room_left_out_is_in_the_copy() {
+    let (mut home, crops) = homestead();
+    let wide = home.design.body.width;
+    let mut shared = home.design.body.zones[0].clone();
+    (shared.id, shared.origin.0, shared.size.0) = ("room-shared".into(), wide - 4.0, 4.0);
+    let middle = shared.origin.2 + shared.size.2 / 2.0;
+    home.design.body.zones.push(shared);
+    // The same home with one piece more, 2 m past the line.
+    let (x, _, z) = home.design.machine_frame();
+    let mut more = home.clone();
+    let mut piece = home.machines.instances.iter().find(|i| i.zone == "home").expect("a machine of the house").clone();
+    (piece.id, piece.room) = ("couch_77".into(), "home".into());
+    (piece.offset.0, piece.offset.2) = (wide + 2.0 - x, middle - z);
+    more.machines.instances.push(piece);
+    let told = |shut: &str| {
+        let shut = BTreeSet::from([shut.to_string()]);
+        let machines = |home: &SavedHome| HomeCopy::but_for(&shut, "A home", "homestead", home, &crops).expect("it can be copied").machines.instances.len();
+        machines(&more) - machines(&home)
+    };
+    assert_eq!(told("room-shared"), 0, "what stands past the line is in the copy");
+    assert_eq!(told("room-wet"), 1, "closing another room says nothing of what stands out there");
+}
+
 /// WHICH ROOMS ARE CLOSED: to begin with the bathroom and no other room of the homestead; then as its owner chose, room by
 /// room; and a bedroom built later is closed without anybody closing it. A garden cannot be closed.
 #[test]
