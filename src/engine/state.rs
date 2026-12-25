@@ -329,7 +329,7 @@ pub(crate) struct EngineState {
     /// dt-jittered) that read as constant world flicker + swimming
     /// shorelines (operator report). One cached value, zero straddle.
     /// EARTH's turn: every other body turns by its own catalog rotation
-    /// (`planet_build::body_world_rot`, 2026-10-21).
+    /// (`cosmos::body_world_rot`, 2026-10-21).
     pub(crate) current_spin: f64,
     /// THIS frame's clock (the headless sim runner's increment 3, 2026-11-15): the step the sim
     /// runs on (`dt`), the uncapped real step, the counters' true step, and the real clock every

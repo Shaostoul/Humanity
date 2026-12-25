@@ -199,12 +199,13 @@ fn toggle_button(ui: &mut egui::Ui, theme: &Theme, label: &str, on: bool, help: 
 // ─────────────────────── Reference orbits ──────────────────────────────────
 
 /// A reference ring of radius `r_m` round `centre`, `n` points in the
-/// body's equatorial plane: the world's XZ plane (the game has no axial tilt).
-pub(super) fn reference_ring_points(centre: DVec3, r_m: f64, n: usize) -> Vec<DVec3> {
+/// body's equatorial plane. `turn` takes the body's own frame (+Y its north
+/// pole) to the world, as `cosmos::body_world_rot` does.
+pub(super) fn reference_ring_points(centre: DVec3, r_m: f64, n: usize, turn: glam::DQuat) -> Vec<DVec3> {
     (0..n)
         .map(|i| {
             let theta = i as f64 * std::f64::consts::TAU / n as f64;
-            centre + DVec3::new(r_m * theta.cos(), 0.0, r_m * theta.sin())
+            centre + turn * DVec3::new(r_m * theta.cos(), 0.0, r_m * theta.sin())
         })
         .collect()
 }
@@ -236,7 +237,8 @@ pub(super) fn draw_reference_orbits(
         if ring_px < (body_px * 1.4).max(6.0) || ring_px > too_big {
             continue;
         }
-        let pts: Vec<DVec3> = reference_ring_points(DVec3::ZERO, r_m, 128)
+        let turn = humanity_core::cosmos::body_world_rot(&body.id, 0.0, scene.sim_time);
+        let pts: Vec<DVec3> = reference_ring_points(DVec3::ZERO, r_m, 128, turn)
             .into_iter()
             .filter_map(|p| scene.near_m(&body.id, p))
             .collect();
