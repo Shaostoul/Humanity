@@ -58,6 +58,7 @@ fn finish_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, wp_dx: vec3<f3
     } else if (kind == FINISH_SKIN) {
         g_spread = material.finish[1].xyz;
         g_oil = vec2<f32>(material.finish[1].w, material.finish[2].x);
+        out.back = material.finish[2].y;
         g_soft = min(g_spread * g_bend, vec3<f32>(0.15));
         g_soft_out = 0.004;
         g_soft_low = 0.05;

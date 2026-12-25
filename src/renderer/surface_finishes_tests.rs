@@ -126,6 +126,42 @@ fn light_spreads_furthest_in_skin_where_it_is_red() {
     }
 }
 
+/// EVERY SKIN LOOKS AS IT WAS MEASURED: the colour drawn, with the shine the shader lays over it in even light, is
+/// the reading. With the shine over the reading itself the darkest came out grey (seen in the game 2026-12-25).
+#[test]
+fn a_skin_with_its_shine_is_the_colour_that_was_measured() {
+    let shiny = include_str!("../../assets/shaders/pbr/86-shiny.wgsl");
+    for text in ["r * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04)", "min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y", "vec2<f32>(-1.04 * k + q.z, 1.04 * k + q.w)"] {
+        assert!(shiny.contains(text), "86-shiny.wgsl no longer says {text}: change shine_head_on with it");
+    }
+    assert!(SHADER.contains("out.back = material.finish[2].y"), "the shader throws back what the file says");
+    let mut t = FinishTable::default();
+    let skin = t.number("skin");
+    let Some(&Finish::Skin { reflects, oil, oil_roughness, .. }) = t.row(skin) else { panic!("no skin") };
+    let rough = 0.55;
+    let shine = shine_head_on(rough + (oil_roughness - rough) * oil, reflects);
+    assert!((0.02..0.03).contains(&shine), "a shine of {shine}");
+    let text = std::fs::read_to_string(humanity_core::storage::data_dir().join("characters/characters.ron")).expect("the file is there");
+    let red = |c: [f32; 3]| c[0] / c[2];
+    let mut darkest = [1.0_f32; 3];
+    let mut seen = 0;
+    for row in text.split("(skin: (").skip(1) {
+        let read: Vec<f32> = row.split(')').next().unwrap_or("").split(',').map(|x| x.trim().parse().expect("a number")).collect();
+        let read = [read[0], read[1], read[2]];
+        let shown = t.drawn(skin, read, rough).map(|c| c * (1.0 - shine) + shine);
+        for (a, b) in shown.iter().zip(read) {
+            assert!((a - b).abs() < 1.0e-4, "measured {read:?}, shown {shown:?}");
+        }
+        darkest = if read[0] < darkest[0] { read } else { darkest };
+        seen += 1;
+    }
+    assert!(seen >= 14, "only {seen} skins");
+    // What it was before: the reading with a shine on top.
+    let grey = darkest.map(|c| c * (1.0 - shine) + shine);
+    assert!(red(grey) < 0.8 * red(darkest), "the darkest skin, {darkest:?}, was already right: {grey:?}");
+    assert_eq!(t.drawn(0, darkest, rough), darkest, "no finish changes nothing");
+}
+
 #[test]
 fn the_shipped_file_reads_and_a_bad_row_is_refused() {
     let text = std::fs::read_to_string(humanity_core::storage::data_dir().join(FILE)).expect("the file is there");

@@ -1178,8 +1178,9 @@ fn tinted_material(materials: &mut HashMap<PlainKey, usize>, renderer: &mut crat
     let q = colour_key(c);
     let key = ([q[0], q[1], q[2], (roughness.clamp(0.0, 1.0) * 63.0).round() as u8], finish.0, colour_key(finish.1));
     *materials.entry(key).or_insert_with(|| {
+        let [c, own] = [c, finish.1].map(|c| renderer.surface_finishes.drawn(finish.0, c, roughness));
         let made = renderer.add_material_full([c[0], c[1], c[2], 1.0], 0.0, roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, 0.0);
-        renderer.set_finish(made, finish.0, finish.1);
+        renderer.set_finish(made, finish.0, own);
         made
     })
 }
@@ -1199,15 +1200,16 @@ fn bare(lib: &CharacterLibrary, region: &humanity_animation::library::RegionDef,
 }
 
 /// A person's photographed skin (docs/design/bodies-from-bones.md, rung 0): the picture `template` holds, under
-/// `c`, the colour they chose, over the picture's own (`GarmentDef::colour`), so the middle of the face is
-/// exactly that colour and the lips, lids and lines keep their difference from it. Kept with the garments'
+/// `c`, the colour they chose, over the picture's own (`GarmentDef::colour`), so the middle of the face, its
+/// shine on it (`FinishTable::drawn`), is exactly that colour and the lips, lids and lines keep their difference from it. Kept with the garments'
 /// materials, so it lets its texture go, and takes it up again, with theirs.
 fn skin_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &mut crate::renderer::Renderer, def: &humanity_animation::look::GarmentDef, (g, template): (usize, usize), c: [f32; 3]) -> usize {
     *shared.entry((g, colour_key(c), SKIN_PASS)).or_insert_with(|| {
+        let finish = renderer.surface_finishes.number("skin");
+        let c = renderer.surface_finishes.drawn(finish, c, def.roughness);
         let base = [c[0] / def.colour.0, c[1] / def.colour.1, c[2] / def.colour.2, 1.0];
         let hn = def.right_half();
         let made = renderer.add_material_like(template, base, def.roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, [1.0, hn, 0.0, 0.0]).unwrap_or(template);
-        let finish = renderer.surface_finishes.number("skin");
         renderer.set_finish(made, finish, c);
         made
     })

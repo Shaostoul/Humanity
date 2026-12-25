@@ -51,6 +51,11 @@ Figure 2 draws every measured place as a thin line in that skin's own colour, an
   14.6: within about four units.
 - How exact: the average to about one unit, the others to about two.
 
+**The readings have the skin's shine in them.** The article's methods say so: "specular component included" (read again
+2026-12-25 at https://pmc.ncbi.nlm.nih.gov/articles/PMC11930939/). The game lays a shine of its own over a colour, so it
+takes that much out first (`FinishTable::drawn`, `src/renderer/surface_finishes.rs`). We could not open Xiao and others
+again to see whether theirs have it too, and treat them alike; on lighter skins it changes little.
+
 ## Still unknown, and what would settle it
 
 - How many of the 147 are as dark or as light as each of our tones, and what their cheeks alone measure. The table says.
