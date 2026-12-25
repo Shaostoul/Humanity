@@ -1358,7 +1358,7 @@ plant. These are stored as fractional numbers on purpose: some crops
 genuinely yield less than one unit per plant, saffron being the
 example the file's own code comments give.
 
-**The game layer.** `seed_value`, `harvest_value`, `skill_required`,
+**The game layer.** `skill_required`,
 `seed_source`.
 
 **The ecology layer.** `companion_plants` and `adverse_plants`, as

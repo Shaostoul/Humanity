@@ -107,7 +107,7 @@ pub const MAX_KEEP: u32 = 9_999;
 
 /// The highest keep target for a machine that makes `item_id`, in what it is counted in.
 pub fn max_keep(item_id: &str) -> u32 {
-    MAX_KEEP * humanity_core::amount::price_unit(item_id)
+    MAX_KEEP * humanity_core::amount::whole_unit(item_id)
 }
 /// The most different things one machine's list may name.
 pub const MAX_ORDERS: usize = 50;

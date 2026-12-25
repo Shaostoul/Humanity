@@ -215,43 +215,6 @@ fn friends_who_reach_one_server_by_different_names_stay_accepted() {
     assert!(!taken(&on_lan, "a.example", "203.0.113.9"), "made out at the LAN address, refused from the internet");
 }
 
-/// A trade request follows the pass the same way: a friend's note is kept whole, and once the
-/// pass is withdrawn the same request is a stranger's (a knock, its note cut short).
-/// Seen red 2026-10-09 with `handle_trade_request` reading the pass from the wrong field
-/// ("cert"): "a friend's note is kept whole", left `[80]`, right `[200]`.
-#[test]
-fn a_trade_request_follows_the_pass_and_its_withdrawal() {
-    let st = fresh_state();
-    let (_friend_seed, friend) = identity(76);
-    let (target_seed, target) = identity(77);
-    for (name, k) in [("Friend", friend.as_str()), ("Target", target.as_str())] {
-        st.db.register_name(name, k).unwrap();
-        connect(&st, k);
-    }
-    let (pass, serial) = test_pass(&st, &target_seed, &target, &friend);
-    // The target takes strangers' trade requests (handlers/reach.rs), so a withdrawn pass makes
-    // this a stranger's request rather than a refused one.
-    st.db.set_reach_settings(&target, &[("trade", "anyone")]).unwrap();
-    let note = "a".repeat(200);
-    let send = || {
-        block(handle_trade_request(
-            &st,
-            &friend,
-            &serde_json::json!({ "target_key": target, "message": note, "friend_cert": pass }),
-        ))
-    };
-    let notes = || -> Vec<usize> {
-        st.db.get_trades_for_user(&friend).unwrap().iter().filter(|t| t.initiator_key == friend).map(|t| t.message.clone().unwrap_or_default().len()).collect()
-    };
-    send();
-    assert_eq!(notes(), vec![200], "a friend's note is kept whole");
-    revoke(&st, &target, &serial);
-    send();
-    let mut got = notes();
-    got.sort_unstable();
-    assert_eq!(got, vec![TRADE_NOTE_MAX_CHARS_NON_FRIEND, 200], "after the withdrawal the note is a stranger's");
-}
-
 /// A ring and a direct-connection offer read the pass they carry and never forward it: the target
 /// gets the ring or the offer without the pass, which only the relay needs. On the wire both
 /// accept `friend_cert`, and the relay's challenge names its own did:hum, which is what a client
@@ -272,7 +235,7 @@ fn rings_and_offers_read_the_pass_and_never_forward_it() {
     let (pass, serial) = test_pass(&st, &callee_seed, &callee, &caller);
     assert_eq!(
         friend_pass(&st, &callee, &caller, Some(&pass)).map(|p| p.may.wire()).as_deref(),
-        Some("invite,message,trade,voice_message")
+        Some("give,invite,message,voice_message")
     );
     assert!(friend_pass(&st, &callee, &caller, None).is_none());
 

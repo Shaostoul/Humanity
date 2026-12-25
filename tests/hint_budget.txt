@@ -24,7 +24,6 @@
 5 page studio
 13 page testing
 18 page title
-3 page vendor
 1 page watch
 14 page weather_panel
 1 page websites

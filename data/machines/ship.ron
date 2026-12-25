@@ -118,7 +118,7 @@
         ),
         (
             id: "market_c1",
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "commons",
             offset: (32.0, 0.0, 12.0),
             rotation: 0.0,
@@ -126,7 +126,7 @@
         ),
         (
             id: "market_c2",
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "commons",
             offset: (32.0, 0.0, 26.0),
             rotation: 0.0,
@@ -134,7 +134,7 @@
         ),
         (
             id: "market_c3",
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "commons",
             offset: (32.0, 0.0, 40.0),
             rotation: 0.0,
@@ -1714,9 +1714,9 @@
             id_prefix: "cafe_chair_b",
             zone: "mall",
         ),
-        // The six shops: a trading post by each one's door, where its goods are bought and sold, and its wares.
+        // The six shops: a hatch of the ship's stores by each one's door, and its wares.
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-clothing",
             origin: (26.5, 0.0, 4.6),
             rows: 1,
@@ -1760,7 +1760,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-garden",
             origin: (26.5, 0.0, 10.6),
             rows: 1,
@@ -1793,7 +1793,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-home",
             origin: (26.5, 0.0, 16.6),
             rows: 1,
@@ -1837,7 +1837,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-apothecary",
             origin: (41.5, 0.0, 4.6),
             rows: 1,
@@ -1870,7 +1870,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-electronics",
             origin: (41.5, 0.0, 10.6),
             rows: 1,
@@ -1903,7 +1903,7 @@
             zone: "mall",
         ),
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "shop-tools",
             origin: (41.5, 0.0, 16.6),
             rows: 1,
@@ -1938,7 +1938,7 @@
         // The provisions market: three tills by its doors, five aisles of shelves back to back, freezers along the
         // back wall and the day's crates by the yard.
         (
-            machine: "trading_post",
+            machine: "stores_hatch",
             room: "provisions-market",
             origin: (41.0, 0.0, 46.5),
             rows: 3,

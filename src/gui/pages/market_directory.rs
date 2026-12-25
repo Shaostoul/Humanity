@@ -49,7 +49,6 @@ pub struct DirOffering {
     pub provider_root: String,
     pub offering_key: String,
     pub kind: String,    // good | service
-    pub reality: String, // real | sim
     pub title: String,
     pub description: String,
     pub category: String, // vocabulary id (lowercase snake_case)
@@ -195,7 +194,6 @@ fn decode_offering(payload: &[u8]) -> Option<DirOffering> {
         provider_root: field_text(m, "provider_ref")?,
         offering_key: field_text(m, "offering_key")?,
         kind: field_text(m, "kind")?,
-        reality: field_text(m, "reality").unwrap_or_else(|| "real".to_string()),
         title: field_text(m, "title")?,
         description: field_text(m, "description").unwrap_or_default(),
         category: field_text(m, "category").unwrap_or_default(),
@@ -385,7 +383,6 @@ pub fn seed_for_snapshot() {
                 provider_root: "a".repeat(64),
                 offering_key: "drill-01".to_string(),
                 kind: "good".to_string(),
-                reality: "real".to_string(),
                 title: "Cordless drill (borrow)".to_string(),
                 description: "Weekly checkout, bring it back charged.".to_string(),
                 category: "tools".to_string(),
@@ -418,7 +415,6 @@ pub fn seed_for_snapshot() {
                 provider_root: "a".repeat(64),
                 offering_key: "repair-drop-in".to_string(),
                 kind: "service".to_string(),
-                reality: "real".to_string(),
                 title: "Saturday repair drop-in".to_string(),
                 description: "Bring the broken thing; we fix it together.".to_string(),
                 category: "repair".to_string(),
@@ -509,15 +505,15 @@ fn age_line(updated_ms: i64, now_ms: i64) -> String {
     }
 }
 
-/// What the line above the directory counts (BUG-600, GitHub #53): the offerings of this reality
-/// the list can show (active, not expired) and the providers who offer them, as (offerings,
+/// What the line above the directory counts (BUG-600, GitHub #53): the offerings the list
+/// can show (active, not expired) and the providers who offer them, as (offerings,
 /// providers). It counted every offering's newest revision and every provider, withdrawn and
 /// expired offerings and providers with nothing on offer included, so the website said "1 offering
 /// from 2 providers" over a list that said there were none.
-pub(crate) fn counts(offerings: &[DirOffering], reality: &str, now: i64) -> (usize, usize) {
+pub(crate) fn counts(offerings: &[DirOffering], now: i64) -> (usize, usize) {
     let live: Vec<&DirOffering> = offerings
         .iter()
-        .filter(|o| o.status == "active" && !o.expired(now) && o.reality == reality)
+        .filter(|o| o.status == "active" && !o.expired(now))
         .collect();
     let providers: std::collections::HashSet<&str> = live.iter().map(|o| o.provider_root.as_str()).collect();
     (live.len(), providers.len())
@@ -554,7 +550,6 @@ fn enum_label(s: &str) -> String {
 /// label there ("" = All), which we map back to a vocabulary id.
 pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     let base = state.servers.server_url.trim_end_matches('/').to_string();
-    let reality = if state.shell.nav_top_category == "sim" { "sim" } else { "real" };
     let filter_cat_id: Option<String> = if state.market.listing_filter_category.is_empty() {
         None
     } else {
@@ -646,7 +641,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
 
     // Header row.
     let (sub, n_off, n_prov, loading) = with_dir(|ps| {
-        let (n_off, n_prov) = counts(&ps.offerings, reality, now_ms());
+        let (n_off, n_prov) = counts(&ps.offerings, now_ms());
         (ps.sub, n_off, n_prov, ps.rx.is_some())
     });
     let title = RichText::new(t("market.directory.title")).size(theme.font_size_title).color(theme.text_primary());
@@ -757,7 +752,7 @@ pub fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     ui.add_space(theme.spacing_sm);
 
     match sub {
-        SubView::Offerings => draw_offerings(ui, theme, state, reality, filter_cat_id.as_deref()),
+        SubView::Offerings => draw_offerings(ui, theme, state, filter_cat_id.as_deref()),
         SubView::Providers => draw_providers(ui, theme, state),
     }
 }
@@ -766,7 +761,6 @@ fn draw_offerings(
     ui: &mut egui::Ui,
     theme: &Theme,
     state: &GuiState,
-    reality: &str,
     filter_cat_id: Option<&str>,
 ) {
     let mut search = with_dir(|ps| ps.search.clone());
@@ -782,7 +776,6 @@ fn draw_offerings(
         ps.offerings
             .iter()
             .filter(|o| o.status == "active" && !o.expired(now))
-            .filter(|o| o.reality == reality)
             .filter(|o| filter_cat_id.map_or(true, |c| o.category == c))
             .filter(|o| {
                 ps.provider_filter.as_ref().map_or(true, |root| &o.provider_root == root)
@@ -801,11 +794,9 @@ fn draw_offerings(
         let loaded = with_dir(|ps| ps.loaded);
         if loaded {
             // Nothing on offer at all, or nothing that matches the search or category (GitHub #53).
-            let any = with_dir(|ps| counts(&ps.offerings, reality, now).0 > 0);
+            let any = with_dir(|ps| counts(&ps.offerings, now).0 > 0);
             let empty = if any {
                 t("market.directory.none_match")
-            } else if reality == "sim" {
-                t("market.directory.no_sim_offerings")
             } else {
                 t("market.directory.none_yet")
             };
@@ -999,9 +990,6 @@ fn draw_detail(
                 cat_label(&state.prefs.market_categories, &o.category),
                 super::market::category_color(&o.category),
             );
-            if o.reality == "sim" {
-                widgets::badge_sm(ui, theme, t("market.directory.sim_badge"), theme.text_muted());
-            }
         });
         ui.add_space(theme.spacing_sm);
         ui.label(
@@ -1162,9 +1150,9 @@ mod tests {
     use super::*;
 
     /// The line above the directory counts what its list can show (BUG-600, GitHub #53): two
-    /// offerings on offer from one provider, beside a withdrawn one, an expired one and one of the
-    /// other reality, each from a provider of its own. The line as it was counted every row and
-    /// every provider (`offerings.len()`, `providers.len()`): 5 offerings here, over a list of 2.
+    /// offerings on offer from one provider, beside a withdrawn one and an expired one, each from a
+    /// provider of its own. The line as it was counted every row and
+    /// every provider (`offerings.len()`, `providers.len()`): 4 offerings here, over a list of 2.
     #[test]
     fn the_line_counts_only_what_the_list_can_show() {
         seed_for_snapshot();
@@ -1180,14 +1168,9 @@ mod tests {
         old.offering_key = "old".to_string();
         old.provider_root = "e".repeat(64);
         old.expires_at = Some(now - 1);
-        let mut sim = on_offer.clone();
-        sim.offering_key = "sim".to_string();
-        sim.provider_root = "f".repeat(64);
-        sim.reality = "sim".to_string();
-        let rows = vec![on_offer, also, gone, old, sim];
-        assert_eq!(counts(&rows, "real", now), (2, 1), "the two on offer, from the one provider offering them");
-        assert_eq!(counts(&rows, "sim", now), (1, 1), "the other reality counts its own");
-        assert_eq!(counts(&[], "real", now), (0, 0), "nothing on offer counts nothing (and no line is drawn)");
+        let rows = vec![on_offer, also, gone, old];
+        assert_eq!(counts(&rows, now), (2, 1), "the two on offer, from the one provider offering them");
+        assert_eq!(counts(&[], now), (0, 0), "nothing on offer counts nothing (and no line is drawn)");
     }
 
     /// A payload as every app writes it: the canonical encoding (BUG-517).
@@ -1211,7 +1194,6 @@ mod tests {
             kv("provider_ref", t(&"c".repeat(64))),
             kv("offering_key", t("eggs-dozen")),
             kv("kind", t("good")),
-            kv("reality", t("real")),
             kv("title", t("Fresh eggs")),
             kv("category", t("food")),
             kv("status", t("active")),

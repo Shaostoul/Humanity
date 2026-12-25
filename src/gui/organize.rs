@@ -102,7 +102,7 @@ fn split_numbered(id: &str) -> (String, Option<u32>) {
 /// Put `qty` of `key` back into the storage pool after a backpack could not
 /// take it (2026-09-25), merging into the stack it came from when that stack
 /// is still there. `origin` is the item as it was before it was taken. With
-/// none, the item was never in storage (a trade's goods, say), so it goes to
+/// none, the item was never in storage (something handed to you, say), so it goes to
 /// "Home" under `name`, its readable name, and the notice says it went there
 /// rather than that it "stayed" (2026-10-12: the notice used to show the item's
 /// id and claim it stayed in Home). Food goes back as old as it was
@@ -232,7 +232,7 @@ mod return_to_storage_tests {
         assert_eq!((empty[0].qty, empty[0].container.as_str()), (3, "Home/Garage"));
     }
 
-    /// Goods that were never in storage (a trade's, say) go to home storage
+    /// Goods that were never in storage (something handed to you, say) go to home storage
     /// under their readable name, and the notice says they went there: it used
     /// to read "8 x wood_plank_0 stayed in Home" (2026-10-12).
     #[test]

@@ -10,7 +10,7 @@
 
 use humanity_core::words;
 use humanity_core::utilities::{
-    check_cable, check_data_link, cheapest_cable_for, cheapest_data_link_for, conduit_type, data_medium,
+    check_cable, check_data_link, lightest_cable_for, plainest_link_for, conduit_type, data_medium,
     CableVerdict, DataVerdict, Port, PortDir, Utility,
 };
 use serde::{Deserialize, Serialize};
@@ -955,7 +955,7 @@ pub struct MachineConnection {
     /// "power" | "water" | "nutrient" | "fuel": what the line carries, which picks its conduit
     /// (ship::conduits) and its marker bands (ship::pipe_marking).
     pub kind: String,
-    /// The chosen conduit/cable type id (v0.605, e.g. "cu_awg12"), or None to auto-pick the cheapest
+    /// The chosen conduit/cable type id (v0.605, e.g. "cu_awg12"), or None to auto-pick the lightest
     /// copper that carries the load. `#[serde(default)]` so every existing connection parses unchanged.
     #[serde(default)]
     pub spec: Option<String>,
@@ -2923,7 +2923,7 @@ impl MachineHome {
         }
 
         // 4. Conduits (v0.605): every POWER run needs a real copper cable that carries the load it
-        //    serves over the run length, within ampacity + <=5% voltage drop. Auto-picks the cheapest
+        //    serves over the run length, within ampacity + <=5% voltage drop. Auto-picks the lightest
         //    copper that passes (the teaching moment: a lamp run takes thin 14 AWG; an industrial feeder
         //    needs 6 AWG). Run length is the straight line between the two machines in ship metres
         //    (`run_pos`, given the zones). A connection may pin a cable via `spec`; otherwise it's
@@ -2978,8 +2978,8 @@ impl MachineHome {
                             failing.push(run_line(c, words::tf("construction.checks.cable_unknown", &[("id", id)])));
                         }
                     },
-                    // Auto-pick the cheapest copper that carries it.
-                    None => match cheapest_cable_for(load, VOLTS, len) {
+                    // Auto-pick the lightest copper that carries it.
+                    None => match lightest_cable_for(load, VOLTS, len) {
                         Some(_) => sized += 1,
                         None => {
                             worst = CheckStatus::Fail;
@@ -3008,7 +3008,7 @@ impl MachineHome {
         }
 
         // 6. Data links (v0.621): every DATA run needs a medium (ethernet/fibre/WiFi) that carries the
-        //    destination's bandwidth demand over the run length. Auto-pick the cheapest, or validate a
+        //    destination's bandwidth demand over the run length. Auto-pick the plainest, or validate a
         //    pinned medium. A wireless medium is judged like a wired one, on bandwidth and range (its
         //    RF-harms-a-grow caution was removed 2026-09-27 with the crop harm). Length as the
         //    Conduits check measures it (`run_pos`).
@@ -3033,7 +3033,7 @@ impl MachineHome {
                 let len = dist(Self::run_pos(from, zones.as_ref()), Self::run_pos(to, zones.as_ref())).max(1.0);
                 let medium = match &c.spec {
                     Some(id) => data_medium(id),
-                    None => cheapest_data_link_for(demand, len),
+                    None => plainest_link_for(demand, len),
                 };
                 match medium {
                     Some(m) => {
@@ -5966,7 +5966,7 @@ mod tests {
         }
     }
 
-    /// A modest load over a short run auto-sizes to the cheapest copper and PASSES the Conduits check.
+    /// A modest load over a short run auto-sizes to the lightest copper and PASSES the Conduits check.
     #[test]
     fn buildability_conduits_autosize_passes() {
         let home = wired_pair(

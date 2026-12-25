@@ -55,7 +55,7 @@ fn app(tag: &str) -> GuiState {
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[9u8; 32]).unwrap(), "me", &format!("wss://{tag}-{nanos}.example"));
     store.set_following("ann", true);
     store.set_follower("ann", true);
-    store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });
+    store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "give,invite,message,voice_message".into() });
     store.set_following("ivy", true);
     gs.chat.dm_store = Some(store);
     gs

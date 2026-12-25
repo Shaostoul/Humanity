@@ -22,19 +22,21 @@
   // native test reads those words, and this file for the keys. Each supply mode's sentence:
   var SUPPLY = { unlimited: 'chat.fleet_ledger.unlimited', stocked: 'chat.fleet_ledger.stocked' };
 
-  // Credits as the game writes them (native credits()): whole numbers bare, else one decimal.
-  function credits(v) { return (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)) + ' CR'; }
+  // An amount of a balance, as native measured(): "3.2 kg", "40 kWh", "4.5 kWh"; '' for what counts as nothing.
+  function measured(measure, v) {
+    if (measure === 'kg') return Amount.massWords(v * 1000);
+    if (!measure) return '';
+    return (Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1)) + ' ' + measure;
+  }
 
-  // The headline, as native standing_sentence: a difference that prints as 0 CR reads even.
-  // {words, tone}: the tone ('black', 'red' or '') colours it, decided here and never read back
-  // out of the words, which are in the person's own language.
-  function standingLine(l) {
-    var used = l.used_value || 0, given = l.contributed_value || 0;
-    var diff = Math.abs(given - used);
-    if (used === 0 && given === 0) return { words: i18n.t('chat.fleet_ledger.nothing_yet'), tone: '' };
-    if (credits(diff) !== '0 CR' && l.standing === 'black') return { words: i18n.t('chat.fleet_ledger.black', { amount: credits(diff) }), tone: 'black' };
-    if (credits(diff) !== '0 CR' && l.standing === 'red') return { words: i18n.t('chat.fleet_ledger.red', { amount: credits(diff) }), tone: 'red' };
-    return { words: i18n.t('chat.fleet_ledger.even'), tone: '' };
+  // One balance's headline, as native standing_sentence.
+  function standingLine(b) {
+    var goods = b.measure === 'kg';
+    var more = measured(b.measure, Math.abs(b.contributed - b.used));
+    var amount = goods ? i18n.t('chat.fleet_ledger.goods_amount', { amount: more }) : i18n.t('chat.fleet_ledger.power_amount', { amount: more });
+    if (b.standing === 'black') return i18n.t('chat.fleet_ledger.black', { amount: amount });
+    if (b.standing === 'red') return i18n.t('chat.fleet_ledger.red', { amount: amount });
+    return goods ? i18n.t('chat.fleet_ledger.even_goods') : i18n.t('chat.fleet_ledger.even_power');
   }
 
   // How many of a thing, as native amount_text (a material counted in grams by its weight).
@@ -95,8 +97,8 @@
     setStatus(i18n.t('chat.fleet_ledger.asking'));
   }
 
-  // Paint the ledger app.js last received (window.fleetLedger): the headline, the totals, power's
-  // share, the supply mode, each kind, the newest lines.
+  // Paint the ledger app.js last received (window.fleetLedger): each balance's headline and totals,
+  // the supply mode, each kind, the newest lines.
   function renderFleetLedger() {
     var body = document.getElementById('fleet-body');
     if (!body) return; // window not built yet
@@ -105,15 +107,12 @@
     if (!l) { body.appendChild(el('p', 'gameadmin-hint', i18n.t('chat.fleet_ledger.no_server'))); return; }
     if (l.error) { setStatus(i18n.t('chat.fleet_ledger.not_read')); return; }
     setStatus('');
-    var head = standingLine(l);
-    body.appendChild(el('h3', 'fleet-headline ' + head.tone, head.words));
-    body.appendChild(el('p', 'fleet-totals', i18n.t('chat.fleet_ledger.totals', { used: credits(l.used_value || 0), given: credits(l.contributed_value || 0) })));
-    var pu = 0, pg = 0;
-    (l.kinds || []).forEach(function (k) {
-      if (String(k.kind).indexOf('power') !== 0) return;
-      if (k.direction === 'used') pu += k.value || 0; else pg += k.value || 0;
+    var balances = (l.balances || []).filter(function (b) { return b.used || b.contributed; });
+    if (!balances.length) body.appendChild(el('h3', 'fleet-headline', i18n.t('chat.fleet_ledger.nothing_yet')));
+    balances.forEach(function (b) {
+      body.appendChild(el('h3', 'fleet-headline ' + (b.standing === 'even' ? '' : b.standing), standingLine(b)));
+      body.appendChild(el('p', 'fleet-totals', i18n.t('chat.fleet_ledger.totals', { used: measured(b.measure, b.used), given: measured(b.measure, b.contributed) })));
     });
-    if (pu > 0 || pg > 0) body.appendChild(el('p', 'gameadmin-hint', i18n.t('chat.fleet_ledger.power', { used: credits(pu), given: credits(pg) })));
     var supply = typeof window.fleetSupplyMode === 'string' ? window.fleetSupplyMode : l.supply;
     body.appendChild(el('p', 'gameadmin-hint', i18n.t(SUPPLY[supply] || SUPPLY.unlimited)));
     if ((l.kinds || []).length) {
@@ -123,8 +122,8 @@
         var tr = el('tr');
         tr.appendChild(el('td', '', k.label));
         tr.appendChild(el('td', 'fleet-muted', amountText(k.quantity || 0, k.unit || '', null)));
-        var used = k.direction === 'used';
-        tr.appendChild(el('td', used ? 'fleet-used' : 'fleet-given', i18n.t(used ? 'chat.fleet_ledger.used' : 'chat.fleet_ledger.given', { worth: credits(k.value || 0) })));
+        var used = k.direction === 'used', much = measured(k.measure, k.counts || 0);
+        tr.appendChild(el('td', used ? 'fleet-used' : 'fleet-given', much && i18n.t(used ? 'chat.fleet_ledger.used' : 'chat.fleet_ledger.given', { amount: much })));
         t.appendChild(tr);
       });
       body.appendChild(t);
@@ -138,7 +137,8 @@
         tr.appendChild(el('td', 'fleet-muted', whenText(line.game_time, line.real_day)));
         tr.appendChild(el('td', '', line.label));
         tr.appendChild(el('td', 'fleet-muted', amountText(line.quantity || 0, line.unit || '', line.item_name, line.item_id)));
-        tr.appendChild(el('td', used ? 'fleet-used' : 'fleet-given', (used ? '-' : '+') + credits(line.value || 0)));
+        var much = measured(line.measure, line.counts || 0);
+        tr.appendChild(el('td', used ? 'fleet-used' : 'fleet-given', much && (used ? '-' : '+') + much));
         r.appendChild(tr);
       });
       body.appendChild(r);

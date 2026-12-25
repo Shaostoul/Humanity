@@ -9,9 +9,9 @@
 //! The ledger is kept by the server whose shared world the player joins
 //! (relay/handlers/fleet_ledger.rs): what they used from the fleet (meals from the ship's
 //! stores, power from the ship's reactor) and what they gave it (items handed in at a fleet
-//! store, surplus power their home sends back), each line worth what data/ship/fleet_ledger.ron
-//! says. This page shows a player THEIR OWN ledger: in the red or in the black, in plain words,
-//! the totals used and given, each kind's totals and the newest lines; and lets them take a meal
+//! store, surplus power their home sends back). Nothing has a price: things are counted in kilograms
+//! and power in kilowatt-hours, each with a balance of its own (data/ship/fleet_ledger.ron). This page
+//! shows a player THEIR OWN ledger: in the red or in the black, in plain words, the totals used and given, each kind's totals and the newest lines; and lets them take a meal
 //! or give items when they stand at a fleet store.
 //!
 //! A GIVE: `start_give` only asks (`FleetView.outbox`); the next frame engine/fleet.rs takes the
@@ -39,7 +39,7 @@ use crate::gui::theme::Theme;
 use crate::gui::{widgets, GuiState};
 use humanity_systems::inventory::FleetHeld;
 
-/// The widest a newest line's row gets, in points: its worth stays near its words in a wide window.
+/// The widest a newest line's row gets, in points: its amount stays near its words in a wide window.
 const RECENT_ROW_W: f32 = 420.0;
 
 // How near a player stands to use a fleet store: the reach of every interaction, 5 m, and on
@@ -63,7 +63,9 @@ pub struct FleetKindLine {
     pub unit: String,
     pub direction: String,
     pub quantity: f64,
-    pub value: f64,
+    /// What it counts as: "kg", "kWh" or "" for nothing, and how much.
+    pub measure: String,
+    pub counts: f64,
 }
 
 /// One line of a ledger.
@@ -75,9 +77,33 @@ pub struct FleetLine {
     pub item_id: String,
     pub item_name: Option<String>,
     pub quantity: f64,
-    pub value: f64,
+    pub measure: String,
+    pub counts: f64,
     pub game_time: f64,
     pub real_day: i64,
+}
+
+/// One of a ledger's two balances: kilograms of things ("kg") or kilowatt-hours of power ("kWh").
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct FleetBalance {
+    pub measure: String,
+    pub used: f64,
+    pub contributed: f64,
+    /// "black", "red" or "even".
+    pub standing: String,
+}
+
+impl FleetBalance {
+    fn all(v: &serde_json::Value) -> Vec<FleetBalance> {
+        let word = |b: &serde_json::Value, k: &str| b.get(k).and_then(|x| x.as_str()).unwrap_or("").to_string();
+        let num = |b: &serde_json::Value, k: &str| b.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
+        let list = v.get("balances").and_then(|x| x.as_array()).map(Vec::as_slice).unwrap_or(&[]);
+        list.iter().map(|b| FleetBalance { measure: word(b, "measure"), used: num(b, "used"), contributed: num(b, "contributed"), standing: word(b, "standing") }).collect()
+    }
+
+    fn is_empty(&self) -> bool {
+        self.used == 0.0 && self.contributed == 0.0
+    }
 }
 
 /// A player's ledger as the server last sent it (`game_fleet_ledger`).
@@ -85,10 +111,7 @@ pub struct FleetLine {
 pub struct FleetLedger {
     /// "unlimited" or "stocked".
     pub supply: String,
-    pub used: f64,
-    pub contributed: f64,
-    /// "black", "red" or "even".
-    pub standing: String,
+    pub balances: Vec<FleetBalance>,
     pub kinds: Vec<FleetKindLine>,
     pub recent: Vec<FleetLine>,
 }
@@ -104,12 +127,10 @@ impl FleetLedger {
         let arr = |k: &str| v.get(k).and_then(|x| x.as_array()).cloned().unwrap_or_default();
         Some(FleetLedger {
             supply: s(v, "supply"),
-            used: f(v, "used_value"),
-            contributed: f(v, "contributed_value"),
-            standing: s(v, "standing"),
+            balances: FleetBalance::all(v),
             kinds: arr("kinds")
                 .iter()
-                .map(|k| FleetKindLine { kind: s(k, "kind"), label: s(k, "label"), unit: s(k, "unit"), direction: s(k, "direction"), quantity: f(k, "quantity"), value: f(k, "value") })
+                .map(|k| FleetKindLine { kind: s(k, "kind"), label: s(k, "label"), unit: s(k, "unit"), direction: s(k, "direction"), quantity: f(k, "quantity"), measure: s(k, "measure"), counts: f(k, "counts") })
                 .collect(),
             recent: arr("recent")
                 .iter()
@@ -120,25 +141,13 @@ impl FleetLedger {
                     item_id: s(l, "item_id"),
                     item_name: l.get("item_name").and_then(|x| x.as_str()).map(str::to_string),
                     quantity: f(l, "quantity"),
-                    value: f(l, "value"),
+                    measure: s(l, "measure"),
+                    counts: f(l, "counts"),
                     game_time: f(l, "game_time"),
                     real_day: l.get("real_day").and_then(|x| x.as_i64()).unwrap_or(0),
                 })
                 .collect(),
         })
-    }
-
-    /// What the reactor's power came to on each side (used, given), CR: the "power" kinds.
-    pub fn power_values(&self) -> (f64, f64) {
-        let mut out = (0.0, 0.0);
-        for k in self.kinds.iter().filter(|k| k.kind.starts_with("power")) {
-            if k.direction == "used" {
-                out.0 += k.value;
-            } else {
-                out.1 += k.value;
-            }
-        }
-        out
     }
 }
 
@@ -155,11 +164,10 @@ pub struct FleetGive {
 }
 
 /// The whole fleet's sums, for an admin (`game_fleet_totals`).
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct FleetTotals {
     pub players: i64,
-    pub used: f64,
-    pub contributed: f64,
+    pub balances: Vec<FleetBalance>,
     /// Held back: too few players other than the admin have a ledger to hide any one of them
     /// in the sums (the review of 2026-10-04, finding 9).
     pub withheld: bool,
@@ -169,11 +177,9 @@ pub struct FleetTotals {
 
 impl FleetTotals {
     pub fn from_json(v: &serde_json::Value) -> FleetTotals {
-        let f = |k: &str| v.get(k).and_then(|x| x.as_f64()).unwrap_or(0.0);
         FleetTotals {
             players: v.get("players").and_then(|x| x.as_i64()).unwrap_or(0),
-            used: f("used_value"),
-            contributed: f("contributed_value"),
+            balances: FleetBalance::all(v),
             withheld: v.get("withheld").and_then(|x| x.as_bool()).unwrap_or(false),
             others_needed: v.get("others_needed").and_then(|x| x.as_i64()).unwrap_or(0),
         }
@@ -190,9 +196,6 @@ pub struct FleetView {
     /// Where the player stands in the shared world (ship metres, as sent to the server),
     /// mirrored each frame while joined.
     pub my_position: Option<[f32; 3]>,
-    /// Each item the fleet has a price for, from this game's data/trade_goods.ron:
-    /// (item id, base value). The server's own copy is what counts; this picks the list.
-    pub prices: std::collections::BTreeMap<String, f64>,
     /// The give form: the item picked, and how many.
     pub give_item: String,
     pub give_qty: u32,
@@ -251,28 +254,24 @@ impl FleetView {
     }
 }
 
-/// Credits as people write them: whole numbers bare, else one decimal.
-pub fn credits(v: f64) -> String {
-    if (v - v.round()).abs() < 0.05 {
-        format!("{} CR", v.round())
-    } else {
-        format!("{:.1} CR", v)
+/// An amount of a balance as people write it: "3.2 kg", "40 kWh", "4.5 kWh"; "" for what counts as nothing.
+pub fn measured(measure: &str, v: f64) -> String {
+    match measure {
+        "kg" => humanity_core::amount::mass_words(v * 1000.0),
+        "" => String::new(),
+        m if (v - v.round()).abs() < 0.05 => format!("{} {m}", v.round()),
+        m => format!("{v:.1} {m}"),
     }
 }
 
-/// The headline: in the red or in the black, in plain words. A difference that prints as 0 CR
-/// reads as even whatever the server's standing says (finding 17: "In the black: you have given
-/// the fleet 0 CR more").
-pub fn standing_sentence(l: &FleetLedger) -> String {
-    let diff = (l.contributed - l.used).abs();
-    if l.used == 0.0 && l.contributed == 0.0 {
-        return t("fleet.nothing_yet").to_string();
-    }
-    match l.standing.as_str() {
-        _ if credits(diff) == "0 CR" => t("fleet.even").to_string(),
-        "black" => tf("fleet.in_black", &[("amount", &credits(diff))]),
-        "red" => tf("fleet.in_red", &[("amount", &credits(diff))]),
-        _ => t("fleet.even").to_string(),
+/// One balance's headline: in the red or in the black, in plain words.
+pub fn standing_sentence(b: &FleetBalance) -> String {
+    let more = measured(&b.measure, (b.contributed - b.used).abs());
+    let (of, even) = if b.measure == "kg" { ("fleet.goods_amount", "fleet.even_goods") } else { ("fleet.power_amount", "fleet.even_power") };
+    match b.standing.as_str() {
+        "black" => tf("fleet.in_black", &[("amount", &tf(of, &[("amount", &more)]))]),
+        "red" => tf("fleet.in_red", &[("amount", &tf(of, &[("amount", &more)]))]),
+        _ => t(even).to_string(),
     }
 }
 
@@ -355,7 +354,7 @@ pub fn stock_kinds() -> std::sync::Arc<Vec<StockKind>> {
 /// fleet inventory could show the infinite symbol for available stock and then have another value
 /// next to it representing what the player has consumed or provided for the fleet."): each kind the
 /// ledger counts, what the fleet has of it (\u{221e} while the server's supply is unlimited), and
-/// what you used of it or gave, with its worth, red for used and green for given, from your ledger
+/// what you used of it or gave, with its weight, red for used and green for given, from your ledger
 /// on this server. A kind the server's ledger holds and this computer's file does not (a newer
 /// server) still gets its row, by the server's own words.
 pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger: Option<&FleetLedger>, supply: &str) {
@@ -385,8 +384,9 @@ pub fn draw_stock(ui: &mut egui::Ui, theme: &Theme, kinds: &[StockKind], ledger:
             match line.filter(|x| x.quantity > 0.0) {
                 Some(x) => {
                     let amount = amount_text(x.quantity, unit, "", None);
+                    let amount = if x.measure == "kg" { humanity_core::i18n::aside(&amount, &measured("kg", x.counts)) } else { amount };
                     let (key, color) = if used { ("inventory.stock_used", theme.danger()) } else { ("inventory.stock_gave", theme.success()) };
-                    ui.label(RichText::new(tf(key, &[("amount", &amount), ("worth", &credits(x.value))])).color(color));
+                    ui.label(RichText::new(tf(key, &[("amount", &amount)])).color(color));
                 }
                 None => {
                     ui.label(RichText::new(t("inventory.stock_none")).color(theme.text_muted()));
@@ -473,14 +473,12 @@ pub fn out_of_reach_sentence(view: &FleetView, store: &FleetStore, dist: f32, wh
 }
 
 /// How many of `item_id` the backpack has free to give: less what a give asked this frame
-/// takes, what is moving to storage, and what is promised to a trade the player confirmed
-/// (finding 1). Items held for a give are already out of the backpack.
+/// takes and what is moving to storage. Items held for a give are already out of the backpack.
 pub fn free_to_give(state: &GuiState, item_id: &str) -> u32 {
     let carried: u32 = state.world.inventory_items.iter().flatten().filter(|s| s.item_id == item_id).map(|s| s.quantity).sum();
     let asked: u32 = state.homes.fleet.outbox.iter().filter(|g| g.item_id == item_id).map(|g| g.qty).sum();
     let leaving: u32 = state.acting.pending_inventory_transfers.iter().filter(|o| !o.add && o.item_id == item_id).map(|o| o.qty).sum();
-    let promised = super::trading::promised_to_trades(state, item_id);
-    carried.saturating_sub(asked + leaving + promised)
+    carried.saturating_sub(asked + leaving)
 }
 
 /// The give this server still has to answer, if any: one give waits at a time (findings 4 and
@@ -630,43 +628,41 @@ pub fn draw_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     }
 }
 
-/// The ledger itself: the headline, the totals, power's share, the supply mode, each kind, the
-/// newest lines.
+/// The ledger itself: each balance's headline and totals, the supply mode, the newest lines.
 fn draw_ledger(ui: &mut egui::Ui, theme: &Theme, l: &FleetLedger, supply: &str) {
-    let color = match l.standing.as_str() {
-        // A difference that prints as 0 CR reads as even (standing_sentence).
-        _ if credits((l.contributed - l.used).abs()) == "0 CR" => theme.text_primary(),
-        "black" => theme.success(),
-        "red" => theme.danger(),
-        _ => theme.text_primary(),
-    };
-    ui.label(RichText::new(standing_sentence(l)).size(theme.font_size_heading).strong().color(color));
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(tf("fleet.used_total", &[("amount", &credits(l.used))])).color(theme.text_primary()));
-        widgets::row_gap(ui, theme.spacing_md);
-        ui.label(RichText::new(tf("fleet.given_total", &[("amount", &credits(l.contributed))])).color(theme.text_primary()));
-    });
-    let (power_used, power_given) = l.power_values();
-    if power_used > 0.0 || power_given > 0.0 {
-        ui.label(
-            RichText::new(tf("fleet.of_which_power", &[("used", &credits(power_used)), ("given", &credits(power_given))]))
-                .size(theme.font_size_small)
-                .color(theme.text_secondary()),
-        );
+    if l.balances.iter().all(FleetBalance::is_empty) {
+        ui.label(RichText::new(t("fleet.nothing_yet")).size(theme.font_size_heading).strong().color(theme.text_primary()));
+    }
+    for b in l.balances.iter().filter(|b| !b.is_empty()) {
+        let color = match b.standing.as_str() {
+            "black" => theme.success(),
+            "red" => theme.danger(),
+            _ => theme.text_primary(),
+        };
+        ui.label(RichText::new(standing_sentence(b)).size(theme.font_size_heading).strong().color(color));
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(tf("fleet.used_total", &[("amount", &measured(&b.measure, b.used))])).color(theme.text_primary()));
+            widgets::row_gap(ui, theme.spacing_md);
+            ui.label(RichText::new(tf("fleet.given_total", &[("amount", &measured(&b.measure, b.contributed))])).color(theme.text_primary()));
+        });
+        ui.add_space(theme.spacing_xs);
     }
     widgets::body_hint(ui, theme, supply_sentence(supply));
-    // Each kind's amount and worth is the stock table's, above (draw_stock; a "By kind" table here
+    // Each kind's amount is the stock table's, above (draw_stock; a "By kind" table here
     // until 2026-12-19).
     if !l.recent.is_empty() {
         ui.add_space(theme.spacing_sm);
         widgets::subsection_label(ui, theme, t("fleet.newest_lines"));
         for line in &l.recent {
             let used = line.direction == "used";
-            let worth = |ui: &mut egui::Ui| {
-                let v = if used { format!("-{}", credits(line.value)) } else { format!("+{}", credits(line.value)) };
+            let counts = |ui: &mut egui::Ui| {
+                if line.measure.is_empty() {
+                    return;
+                }
+                let v = format!("{}{}", if used { "-" } else { "+" }, measured(&line.measure, line.counts));
                 ui.label(RichText::new(v).size(theme.font_size_small).color(if used { theme.danger() } else { theme.success() }));
             };
-            widgets::words_beside(ui, ui.available_width().min(RECENT_ROW_W), worth, |ui| {
+            widgets::words_beside(ui, ui.available_width().min(RECENT_ROW_W), counts, |ui| {
                 ui.label(RichText::new(&line.label).size(theme.font_size_small).color(theme.text_primary()));
                 let amount = amount_text(line.quantity, &line.unit, &line.item_id, line.item_name.as_deref());
                 ui.label(RichText::new(format!("{amount} · {}", when_text(line.game_time, line.real_day))).size(theme.font_size_small).color(theme.text_muted()));
@@ -728,29 +724,27 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         }
     });
 
-    // The give form: only what the backpack holds and the fleet has a price for.
+    // The give form: anything the backpack holds.
     ui.add_space(theme.spacing_sm);
-    let mut givable: Vec<(String, String, f64)> = Vec::new();
+    let mut givable: Vec<(String, String)> = Vec::new();
     for s in state.world.inventory_items.iter().flatten() {
-        if let Some(p) = state.homes.fleet.prices.get(&s.item_id) {
-            if !givable.iter().any(|(id, _, _)| *id == s.item_id) {
-                givable.push((s.item_id.clone(), s.name.clone(), *p));
-            }
+        if !givable.iter().any(|(id, _)| *id == s.item_id) {
+            givable.push((s.item_id.clone(), s.name.clone()));
         }
     }
     if givable.is_empty() {
         widgets::body_hint(ui, theme, t("fleet.nothing_to_give"));
         return;
     }
-    if !givable.iter().any(|(id, _, _)| *id == state.homes.fleet.give_item) {
+    if !givable.iter().any(|(id, _)| *id == state.homes.fleet.give_item) {
         state.homes.fleet.give_item = givable[0].0.clone();
     }
     let free = free_to_give(state, &state.homes.fleet.give_item.clone());
-    let picked = givable.iter().find(|(id, _, _)| *id == state.homes.fleet.give_item).cloned().unwrap_or_default();
+    let picked = givable.iter().find(|(id, _)| *id == state.homes.fleet.give_item).cloned().unwrap_or_default();
     ui.horizontal_wrapped(|ui| {
         ui.label(RichText::new(t("fleet.give_label")).color(theme.text_primary()));
         egui::ComboBox::from_id_salt("fleet_give_item").selected_text(picked.1.clone()).show_ui(ui, |ui| {
-            for (id, name, _) in &givable {
+            for (id, name) in &givable {
                 ui.selectable_value(&mut state.homes.fleet.give_item, id.clone(), name);
             }
         });
@@ -758,21 +752,6 @@ fn draw_actions(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         widgets::amount_field(ui, &picked_id, &mut state.homes.fleet.give_qty, free);
         ui.label(RichText::new(tf("fleet.give_of", &[("free", &humanity_core::amount::amount(&picked_id, free))])).color(theme.text_secondary()));
     });
-    // A material is valued by the kilogram, everything else each.
-    let unit = humanity_core::amount::price_unit(&picked.0);
-    widgets::body_hint(
-        ui,
-        theme,
-        &tf(
-            if unit == 1 { "fleet.give_worth" } else { "fleet.give_worth_kg" },
-            &[
-                ("item", &picked.1),
-                ("each", &credits(picked.2 * f64::from(unit))),
-                ("total", &credits(picked.2 * f64::from(state.homes.fleet.give_qty))),
-                ("count", &humanity_core::amount::amount(&picked.0, state.homes.fleet.give_qty)),
-            ],
-        ),
-    );
     if state.player.creative_mode {
         widgets::body_hint(
             ui,
@@ -839,8 +818,8 @@ pub fn draw_admin(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
                 state.servers.game_admin_status = t("world_clock.not_connected").into();
             }
         }
-        if let Some(t) = state.homes.fleet.totals {
-            ui.label(RichText::new(totals_sentence(&t)).size(theme.font_size_small).color(theme.text_primary()));
+        if let Some(all) = &state.homes.fleet.totals {
+            ui.label(RichText::new(totals_sentence(all)).size(theme.font_size_small).color(theme.text_primary()));
         }
     });
 }
@@ -858,7 +837,8 @@ pub fn totals_sentence(t: &FleetTotals) -> String {
     if t.withheld {
         return tn("fleet.totals_withheld", t.players, &[("needed", &t.others_needed)]);
     }
-    tn("fleet.totals", t.players, &[("used", &credits(t.used)), ("given", &credits(t.contributed))])
+    let list = |side: fn(&FleetBalance) -> f64| humanity_core::i18n::list_and(&t.balances.iter().map(|b| measured(&b.measure, side(b))).collect::<Vec<_>>());
+    tn("fleet.totals", t.players, &[("used", &list(|b| b.used)), ("given", &list(|b| b.contributed))])
 }
 
 #[cfg(test)]

@@ -169,9 +169,6 @@ pub mod stuff_store; // your stuff: what you own and where it is kept, encrypted
 pub mod org_mail; // rung 2: an organisation's changes as sealed DMs to its members (engine/org_mail.rs sends)
 pub mod org_door; // rung 0: the organisation door, its passes, gate and rows (engine/org_door.rs talks to the relay)
 pub use state_types::*;
-/// The P2P trade types (`gui/trade_types.rs`, 2026-09-29).
-mod trade_types;
-pub use trade_types::*;
 /// The Avatar page's Quests section's types (`gui/quest_types.rs`, 2026-10-30).
 mod quest_types;
 pub use quest_types::*;
@@ -386,10 +383,8 @@ pub enum GuiPage {
     // Inventory and Quests folded into Play on 2026-12-19: their sections are Avatar's (pages/avatar.rs).
     Tasks,
     Maps,
-    /// The Market (one page since 2026-11-27, when the Trade page and its `Trade` variant joined it,
-    /// page audit 2026-11-24): the listings, your trades in progress at the top, a trade started from
-    /// a listing or with a person, the finished ones in your history. pages/market.rs, its trades part
-    /// pages/trading.rs.
+    /// The Market (Life's): real things for sale between people. pages/market.rs. In the game nothing is bought or
+    /// sold (docs/design/ship-stores.md).
     Market,
     /// Profile, your own page (called `Real` in code until 2026-11-27, renamed to what people see):
     /// one page with a section_nav sidebar folding in the profile's sections (body, identity,
@@ -581,7 +576,7 @@ pub struct GuiState {
     // The Network Profile's pronouns, location and website, saved with the profile (own_profile.rs).
     /// Building and the construction editor (src/gui/areas/build.rs; docs/design/base-service.md, prep B).
     pub build: crate::gui::areas::build::BuildArea,
-    /// Market, listings, trades and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
+    /// Market, listings and wallet (src/gui/areas/market.rs; docs/design/base-service.md, prep B).
     pub market: crate::gui::areas::market::MarketArea,
 
     // ── NPC walk-up talk (v0.797, operator: "I can't interact with NPCs at all") ──
@@ -864,9 +859,9 @@ impl GuiState {
     }
 
     /// True while an in-world PANEL with buttons is open that is not a modal
-    /// (2026-10-04, the first-hour audit's F2): the trading post's vendor
+    /// (2026-10-04, the first-hour audit's F2): the ship's stores'
     /// window, the first-connect "Choose your privacy" window, or a pinned
-    /// machine card (E opened it; its Fill, Take and Trade buttons sit under
+    /// machine card (E opened it; its Fill, Take and Stores buttons sit under
     /// it). They needed Alt held, which nothing on screen says. Now the cursor
     /// is free and mouse-look stops while one is open, as for a page
     /// (`engine::input::cursor_free_for` and `mouse_look_allowed`). Unlike
@@ -874,7 +869,7 @@ impl GuiState {
     /// and E still closes the card. A pin whose card is not drawn (its index
     /// past the labels, which is how the HUD decides) does not count.
     pub fn in_world_panel_open(&self) -> bool {
-        self.acting.vendor_open
+        self.acting.stores_open
             || self.profile.privacy_tier_prompt_open
             || self.build.selected_machine.is_some_and(|i| i < self.build.machine_labels.len())
             || self.world_dev.effects_row.open.is_some()

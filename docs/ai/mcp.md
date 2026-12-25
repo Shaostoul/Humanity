@@ -66,7 +66,7 @@ state, and closes the game.
 | Tool | What it does | Through which dev IPC request |
 |---|---|---|
 | `game_screenshot` | The current frame, inline (JPEG, long edge 1568 by default) and the full PNG's path; `width`+`height` for a hi-res offscreen render | `screenshot_request` |
-| `game_player_state` | Camera position and look, world loaded, aboard, the storey and the room the HUD names, health, food and water, what is carried, credits, which save; `full` for the whole reading | `remote_players_request` with `{"seconds":0}` |
+| `game_player_state` | Camera position and look, world loaded, aboard, the storey and the room the HUD names, health, food and water, what is carried, which save; `full` for the whole reading | `remote_players_request` with `{"seconds":0}` |
 | `game_camera` | Park the camera (over a body, aboard the home, facing a screen) and return where it really went | `camera_request` |
 | `game_console` | One build-console line on the live home, this session only; returns what the console said | showcase `console` |
 | `game_reload_data` | Read every changed registry data file again now (the game also does it about 300 ms after a save); returns what changed and what was swapped in, or which file did not read and why | showcase `reload_data` |

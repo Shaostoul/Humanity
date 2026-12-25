@@ -16,7 +16,6 @@
             modulus_elasticity_mpa: 200000.0,
             thermal_expansion_per_c: 0.000012,
             fire_resistance_hours: 2.0,
-            cost_per_kg: 2.5,
             crafting_requirements: [
                 (material: "iron_ore", quantity: 0.8),
                 (material: "coal", quantity: 0.05),
@@ -35,7 +34,6 @@
             modulus_elasticity_mpa: 11000.0,
             thermal_expansion_per_c: 0.000005,
             fire_resistance_hours: 0.5,
-            cost_per_kg: 1.2,
             crafting_requirements: [
                 (material: "lumber", quantity: 1.0),
                 (material: "energy", quantity: 5.0),
@@ -53,7 +51,6 @@
             modulus_elasticity_mpa: 120000.0,
             thermal_expansion_per_c: 0.0000005,
             fire_resistance_hours: 1.5,
-            cost_per_kg: 25.0,
             crafting_requirements: [
                 (material: "carbon_fiber", quantity: 0.6),
                 (material: "epoxy_resin", quantity: 0.4),
@@ -73,7 +70,6 @@
             tensile_strength_mpa: 2.0,
             compressive_strength_mpa: 10.0,
             fire_resistance_hours: 0.75,
-            cost_per_kg: 0.8,
             crafting_requirements: [
                 (material: "gypsum", quantity: 0.9),
                 (material: "paper", quantity: 0.1),
@@ -89,7 +85,6 @@
             tensile_strength_mpa: 350.0,
             compressive_strength_mpa: 350.0,
             fire_resistance_hours: 2.0,
-            cost_per_kg: 3.0,
             crafting_requirements: [
                 (material: "steel_plate_material", quantity: 1.0),
                 (material: "energy", quantity: 8.0),
@@ -104,7 +99,6 @@
             tensile_strength_mpa: 150.0,
             compressive_strength_mpa: 100.0,
             fire_resistance_hours: 1.0,
-            cost_per_kg: 8.0,
             crafting_requirements: [
                 (material: "fiberglass", quantity: 0.4),
                 (material: "resin", quantity: 0.5),
@@ -126,7 +120,6 @@
             hardness_mohs: 7.0,
             wear_resistance: 8.0,           // scale 1-10
             slip_coefficient: 0.6,
-            cost_per_m2: 45.0,
             thickness_m: 0.1,
             description: "Durable polished concrete flooring",
         ),
@@ -139,7 +132,6 @@
             hardness_mohs: 3.5,
             wear_resistance: 6.0,
             slip_coefficient: 0.4,
-            cost_per_m2: 85.0,
             thickness_m: 0.02,
             description: "Premium hardwood flooring with natural beauty",
         ),
@@ -152,7 +144,6 @@
             hardness_mohs: 7.0,
             wear_resistance: 9.0,
             slip_coefficient: 0.5,
-            cost_per_m2: 65.0,
             thickness_m: 0.01,
             description: "Waterproof ceramic tile flooring",
         ),
@@ -165,7 +156,6 @@
             hardness_mohs: 1.0,
             wear_resistance: 4.0,
             slip_coefficient: 0.8,
-            cost_per_m2: 35.0,
             thickness_m: 0.008,
             description: "Comfortable carpet flooring for residential areas",
         ),
@@ -180,7 +170,6 @@
             density_kg_m3: 30.0,
             r_value_per_inch: 4.5,
             fire_rating: "B",
-            cost_per_m3: 120.0,
             description: "High-performance spray foam insulation",
         ),
         (
@@ -190,7 +179,6 @@
             density_kg_m3: 12.0,
             r_value_per_inch: 3.7,
             fire_rating: "A",
-            cost_per_m3: 45.0,
             description: "Traditional fiberglass batt insulation",
         ),
     ],
@@ -205,7 +193,6 @@
             thermal_conductivity_w_mk: 400.0,
             electrical_conductivity_s_m: 59000000.0,
             corrosion_resistance: 8.0,      // scale 1-10
-            cost_per_kg: 8.0,
             description: "High-quality copper pipe for plumbing systems",
         ),
         (
@@ -216,7 +203,6 @@
             thermal_conductivity_w_mk: 0.25,
             electrical_conductivity_s_m: 0.0,
             corrosion_resistance: 9.0,
-            cost_per_kg: 2.5,
             description: "Corrosion-resistant PVC pipe for utilities",
         ),
         (
@@ -227,7 +213,6 @@
             electrical_conductivity_s_m: 59000000.0,
             thermal_conductivity_w_mk: 400.0,
             ampacity_amps: 20.0,
-            cost_per_kg: 9.0,
             description: "Standard copper electrical wire",
         ),
     ],
@@ -239,7 +224,6 @@
             name: "Iron Ore",
             density_kg_m3: 4500.0,
             purity: 0.6,
-            cost_per_kg: 0.15,
             description: "Raw iron ore for steel production",
         ),
         (
@@ -247,7 +231,6 @@
             name: "Copper Ore",
             density_kg_m3: 4200.0,
             purity: 0.8,
-            cost_per_kg: 3.5,
             description: "High-grade copper ore",
         ),
         (
@@ -255,7 +238,6 @@
             name: "Lumber",
             density_kg_m3: 500.0,
             moisture_content: 0.15,
-            cost_per_kg: 0.8,
             description: "Processed lumber for construction",
         ),
         (
@@ -263,7 +245,6 @@
             name: "Concrete Mix",
             density_kg_m3: 2200.0,
             compressive_strength_mpa: 20.0,
-            cost_per_kg: 0.12,
             description: "Ready-mix concrete for construction",
         ),
     ],

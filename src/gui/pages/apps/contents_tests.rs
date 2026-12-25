@@ -175,6 +175,7 @@ fn the_arrow_keys_move_and_enter_opens() {
 /// into the HOS apps section. At the top of the list so it's always easy to find."): its details say
 /// what it is, its version and its size, with a button to each page that belongs to it, and Play goes
 /// into the world. A search narrows it as any other.
+// Seen red 2026-12-25 with `first` left out of `gather`'s order: its row stood under Avatar's.
 #[test]
 fn the_game_is_on_top_and_play_enters_it() {
     use humanity_core::i18n::t;
@@ -235,6 +236,7 @@ fn without_a_3d_world_the_game_says_what_it_needs() {
 
 /// THE HEADINGS' COLOURS (the operator, 2026-12-24: "we could try CMY"): cyan, magenta, yellow and none,
 /// in the list's order; in every ready-made look their words can be read on them and their edge is seen.
+// Seen red 2026-12-25 with "On this computer" red: "[Some(Cyan), Some(Red), Some(Yellow), None]".
 #[test]
 fn the_headings_colours_can_be_read_in_every_look() {
     use widgets::tint_section::{color, edge, Tint};

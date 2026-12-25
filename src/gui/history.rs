@@ -231,12 +231,6 @@ impl GuiState {
         self.go(GuiPage::YourHome, how);
     }
 
-    /// Open the Colony page at one of its cards, by its layout id (2026-12-24: trading between players, at "trading").
-    pub fn go_colony_at(&mut self, card: &'static str, how: How) {
-        self.shell.colony_focus = Some(card);
-        self.go(GuiPage::Colony, how);
-    }
-
     /// Go to a place inside a page (a Settings section from its sidebar or a link to it).
     pub fn go_to(&mut self, place: Place, how: How) {
         self.note_page_left();

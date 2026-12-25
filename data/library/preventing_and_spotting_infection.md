@@ -502,9 +502,9 @@ happens to you.
   treat, they stay in your pack and the game says why
   (`data/medical/treatments.ron`, `crates/humanity-systems/src/treatment.rs`,
   `src/gui/pages/inventory.rs`).
-- **Antibiotics are bought, not brewed.** No recipe makes them: the
-  trading post sells them (`data/trade_goods.ron`), and the Full Medkit
-  recipe, which packs three, takes bought ones (`data/recipes.csv`). Until
+- **Antibiotics are not brewed at home.** No recipe makes them: the
+  ship's stores give them out (`data/ship/stores.ron`), and the Full Medkit
+  recipe, which packs three, takes those (`data/recipes.csv`). Until
   5 October 2026 a recipe called Culture Antibiotics made them from
   Purified Water, Flour and Sugar at a Chemistry Set; it was taken out,
   because nothing made that way is an antibiotic. Real antibiotics come
@@ -535,7 +535,7 @@ What the game leaves out, so you do not learn it from the game: the
 redness, the warmth and the fever that tell you a wound is turning bad
 (the game simply names it); a flu that comes back worse; sepsis; the
 decision to see a doctor, and the one to call 911; and the fact that an
-antibiotic is a prescription: the trading post sells them to anyone. In a
+antibiotic is a prescription: the ship's stores give them to anyone. In a
 real body, an infection is beaten because someone noticed in time.
 
 ## You own this when
@@ -719,7 +719,7 @@ were read on 5 October 2026.
   by bacteria: `data/status_effects.csv`. The medical items and the Use button:
   `data/items.csv` and `src/gui/pages/inventory.rs`; what each item does:
   `data/medical/treatments.ron` and `crates/humanity-systems/src/treatment.rs`. Where the
-  game's antibiotics come from: `data/trade_goods.ron`, and the note in
+  game's antibiotics come from: `data/ship/stores.ron`, and the note in
   `data/recipes.csv` on the recipe it no longer has. Skills from crafting and
   the Cheats page's button: `crates/humanity-systems/src/crafting/mod.rs` and
   `src/gui/pages/cheats.rs`. What is saved: `src/save_load.rs`.

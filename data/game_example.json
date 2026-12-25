@@ -78,7 +78,6 @@
       "captain",
       "crew",
       "hangars",
-      "trading",
       "market"
     ],
     "icons": {
@@ -91,11 +90,9 @@
       "captain": "⭐",
       "crew": "👥",
       "hangars": "🛬",
-      "trading": "🤝",
       "market": "🛒"
     },
     "wide": [
-      "trading",
       "market"
     ]
   },
@@ -118,8 +115,7 @@
         "ways",
         "captain",
         "crew",
-        "hangars",
-        "trading"
+        "hangars"
       ],
       "planet": null,
       "market": null,
@@ -134,7 +130,6 @@
         "where",
         "planet",
         "ways",
-        "trading",
         "market"
       ],
       "planet": {

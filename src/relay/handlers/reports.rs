@@ -63,7 +63,7 @@
 //!
 //! ALWAYS ON. `report_v2`, `reports_list`, `report_decide` and their answers are in features.rs
 //! `WS_ALWAYS_ON`: reporting is a person's own protection and reviewing reports is the owner
-//! administering their own server, and harm can come through any part (a game, a trade, a voice
+//! administering their own server, and harm can come through any part (a game, a voice
 //! room), so no choice of features switches either off.
 //!
 //! The old `/report <name> [reason]` (a typed name and a reason, nothing checkable) is gone; the

@@ -409,7 +409,7 @@
             // pollination; corn is wind-pollinated and still needs a hand. Not
             // placed in the seed design: the home is hand-pollinated until the
             // player chooses bees. The hive holds no colony until the player
-            // introduces a bought one (Garden panel, Introduce colony); it works
+            // introduces one from the stores (Garden panel, Introduce colony); it works
             // 70 garden days, Koppert's "Remove bumblebee hives the latest 10
             // weeks after introduction", and is then spent (2026-09-27, cited
             // in pollination.ron). In a small garden too few flowers can leave
@@ -423,7 +423,7 @@
                 ),
                 (
                     kind: "progress",
-                    value: "needs a bought colony; it works 10 weeks",
+                    value: "needs a colony from the stores; it works 10 weeks",
                     status: "warn",
                 ),
             ],
@@ -2474,6 +2474,26 @@
             container_type: Some("dry_goods_crate"),
             model: Some("assets/models/simready/crate_gray_a08/crate_gray_a08.glb"),
         ),
+        "stores_hatch": (
+            shape: "box",
+            size: (1.6, 1.1, 0.8),
+            color: (0.55, 0.42, 0.25),
+            label: "Ship's stores",
+            category: "Logistics",
+            stats: [
+                (
+                    kind: "stores",
+                    value: "gives out what you need, takes back what you do not",
+                    status: "ok",
+                ),
+            ],
+            power: None,
+            ports: [],
+            storage: [],
+            auto_recipe: None,
+            container_type: None,
+            model: None,
+        ),
         "stove": (
             shape: "box",
             size: (0.8, 0.9, 0.7),
@@ -2650,26 +2670,6 @@
             auto_recipe: None,
             container_type: None,
             model: Some("assets/models/simready/toilet_a01/toilet_a01.glb"),
-        ),
-        "trading_post": (
-            shape: "box",
-            size: (1.6, 1.1, 0.8),
-            color: (0.55, 0.42, 0.25),
-            label: "Trading post",
-            category: "Logistics",
-            stats: [
-                (
-                    kind: "trade",
-                    value: "buys + sells goods",
-                    status: "ok",
-                ),
-            ],
-            power: None,
-            ports: [],
-            storage: [],
-            auto_recipe: None,
-            container_type: None,
-            model: None,
         ),
         "trunk_power": (
             shape: "box",
@@ -3326,7 +3326,7 @@
             stats: [
                 (
                     kind: "storage",
-                    value: "frozen food for sale",
+                    value: "frozen food",
                     status: "ok",
                 ),
                 (

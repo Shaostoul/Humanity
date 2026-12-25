@@ -66,4 +66,8 @@ you add a folder.
 - [`2026-12-22-names-in-any-alphabet/`](2026-12-22-names-in-any-alphabet/README.md): Names in any alphabet: which rule, and whose tables (2026-12-22)
 - [`2026-12-22-ore-and-printing/`](2026-12-22-ore-and-printing/README.md): Ore and printing: the sums (2026-12-22)
 - [`2026-12-22-ship-sealing/`](2026-12-22-ship-sealing/README.md): What a hole does to the ship's air, and what should shut (2026-12-22)
+- [`2026-12-23-how-many-people/`](2026-12-23-how-many-people/README.md): How many people the steel ship can hold, and its barracks (2026-12-23)
+- [`2026-12-23-mothership-family/`](2026-12-23-mothership-family/README.md): A family of motherships from the same parts (2026-12-23 and 24): five ships, one way to hold every ring without spokes, a sail that makes power, a beefier disc
+- [`2026-12-23-ring-frame/`](2026-12-23-ring-frame/README.md): What holds a ring's hull against its own air, and how wide the roof's vaults should be (2026-12-23)
+- [`2026-12-23-town-centres/`](2026-12-23-town-centres/README.md): Eight town centres a ring, with the visitors' hangar and the barracks under the two full-size ones (2026-12-23)
 - [`2026-12-23-unpacker/`](2026-12-23-unpacker/README.md): What packs and unpacks the big part of the Windows program (scanned 2026-12-23)

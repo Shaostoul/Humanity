@@ -10,7 +10,7 @@
 //! the same exponential backoff the active connection uses.
 //!
 //! Scope: this is deliberately a COMPACT router. Admin state (roles, bans,
-//! server settings), tasks, listings, trades, and voice are active-server
+//! server settings), tasks, listings, and voice are active-server
 //! concerns; their pages refetch on demand after a switch, so those message
 //! types are dropped here. Reply context on background chat lines is also
 //! not parsed (the line lands, its reply banner does not); the full router
@@ -929,7 +929,7 @@ fn handle_bg_message(gs: &mut GuiState, ci: usize, raw: &str, notices: &mut Vec<
                 }
             }
         }
-        // Admin, tasks (but for their notices, above), listings, voice, trades, game:
+        // Admin, tasks (but for their notices, above), listings, voice, game:
         // active-server concerns; their pages refetch after a switch. Dropped by design.
         _ => {}
     }

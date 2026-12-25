@@ -4,13 +4,13 @@
 // about 10 KB. nginx's default `large_client_header_buffers` (4 8k) refuses that with 414 URI Too Long
 // before the relay sees the request, so four routes that read `key`, `timestamp` and `sig` from
 // `Query<...>` could not work on the live site: the vault read, the system-profile read, the review
-// delete and the order cancel (the website's vault restore, system-profile download and order cancel
-// among them). They take a JSON body now (`api::SignedBody`); the website half is held by
+// delete and the order cancel of the player trades of the time (the website's vault restore and
+// system-profile download among them). They take a JSON body now (`api::SignedBody`); the website half is held by
 // scripts/tests/signed-in-body-web.test.js.
 //
 // HOW A NEW ROUTE COMPLIES: take the signed fields with `Json(body): Json<...>` (a POST for a read,
 // as `vault_sync_read` and `post_admin_stats` do; a DELETE with a body for a delete, as
-// `cancel_trade_order` does), never `Query(q): Query<...>`.
+// `delete_listing_review` does), never `Query(q): Query<...>`.
 //
 // WHAT IT SCANS: every .rs file under src/relay/ (test files too, so a test never builds the old
 // shape). For each `Query(<name>)` extractor, the function it belongs to (up to the next function
@@ -136,11 +136,11 @@ pub async fn vault_sync_read(
 "#;
     assert!(offenders(new).is_empty(), "a JSON body passes");
     let unsigned = r#"
-pub async fn get_trade_orders(
+pub async fn get_listings(
     State(state): State<Arc<RelayState>>,
-    Query(query): Query<OrderBookQuery>,
+    Query(query): Query<ListingsQuery>,
 ) -> Json<Value> {
-    let item = query.item_type.unwrap_or_default();
+    let item = query.category.unwrap_or_default();
     Json(json!({}))
 }
 

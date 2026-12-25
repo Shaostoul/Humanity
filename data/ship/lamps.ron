@@ -3,9 +3,9 @@
 // Read by crates/humanity-ship/src/ship_lamps.rs. The day itself (its hours, its colour, how bright) is
 // data/ship/sunline.ron's, the same between the stars as near one.
 //
-// NOT YET THE OPERATOR'S ANSWER (question 41 of docs/design/mothership-master-plan.md). Until he answers, the plan is an
-// ordinary day everywhere, with the lawns and streets going dim first and the beds last. His answer changes this
-// file and no code:
+// THE OPERATOR DECIDED IT on 2026-12-23 (question 41 of docs/design/mothership-master-plan.md): an ordinary day everywhere
+// between the stars. The light fails only when reactors or cooling panels are damaged or switched off, and then the lawns and
+// streets go dim first, the trees next and the beds last. To play it another way, change this file and no code:
 //   another order            move the lines of `ground`: the first goes dim first, the last goes dim last
 //   dark streets always      set `day` of the lawns and streets to 0.0125 (400 lux, a bright room)
 //   everything dims alike    give every kind of ground the day's 32000 as its `least_lux`

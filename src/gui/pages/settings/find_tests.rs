@@ -79,6 +79,7 @@ fn size_of_everything() -> Found {
 
 /// THE SIZE IS FOUND BY EVERY WORD PEOPLE HAVE FOR IT (the operator, 2026-12-24: "Where's the GUI
 /// scale slider?"), first in the list, and by its own name.
+// Seen red 2026-12-25 with the other words left out: "scale" found nothing.
 #[test]
 fn the_size_is_found_by_every_word_for_it() {
     let mut p = page(DESKTOP);
@@ -93,6 +94,8 @@ fn the_size_is_found_by_every_word_for_it() {
 /// A PRESS GOES TO THE SETTING AND MARKS IT, on a desktop and on a phone: its row stands in sight,
 /// ringed for a few seconds and then not, and the way there is a step Back undoes. Enter goes to the
 /// first one found.
+// Seen red 2026-12-25 with the press landing beside the result, so nothing went there: "the setting is in
+// sight", its row 24,043 points down.
 #[test]
 fn a_press_goes_to_the_setting_and_marks_it() {
     for size in [DESKTOP, PHONE] {
@@ -120,6 +123,7 @@ fn a_press_goes_to_the_setting_and_marks_it() {
 /// EVERYTHING ON THE PAGE CAN BE FOUND BY ITS NAME: each setting it draws, each section, and the
 /// Theme page, where how the app looks went. Words nothing has say so, and "All sections" gives the
 /// list back.
+// Seen red 2026-12-25 with the names' capitals left in: "Size of everything" is found by its name.
 #[test]
 fn every_setting_and_section_is_found_by_its_name() {
     let mut p = page(DESKTOP);
@@ -145,6 +149,8 @@ fn every_setting_and_section_is_found_by_its_name() {
 
 /// EVERY SECTION LISTED IS ON THE PAGE: pressed in the list, its title comes into sight. Credits was
 /// listed and never drawn from 2026-08-26 to 2026-12-24 (BUG-NEW).
+// Seen red 2026-12-25 with the last section left out of the scroll, as it was: "Credits is drawn beside the
+// list, not only in it: [16.0]".
 #[test]
 fn every_section_listed_is_on_the_page() {
     let mut p = page(Vec2::new(1600.0, 90_000.0));
@@ -159,6 +165,7 @@ fn every_section_listed_is_on_the_page() {
 
 /// THE DATA FILE NAMES REAL THINGS: every setting in it is a row the page draws, every section has
 /// other words and every id is one of ours or the website's, and every key has words.
+// Seen red 2026-12-25 with a setting misspelt in the file: "graphics.vsink has words".
 #[test]
 fn the_other_words_are_for_real_settings() {
     let p = page(DESKTOP);

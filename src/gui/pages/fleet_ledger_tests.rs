@@ -4,47 +4,31 @@
 use super::*;
 use crate::gui::screen_surface::find_text_in_shapes;
 
-fn ledger(standing: &str, used: f64, contributed: f64) -> FleetLedger {
-    FleetLedger { supply: "unlimited".into(), used, contributed, standing: standing.into(), ..Default::default() }
+fn balance(measure: &str, standing: &str, used: f64, contributed: f64) -> FleetBalance {
+    FleetBalance { measure: measure.into(), used, contributed, standing: standing.into() }
 }
 
 fn bread_slot(n: u32) -> Option<crate::gui::GuiItemSlot> {
     Some(crate::gui::GuiItemSlot { item_id: "bread_0".into(), name: "Bread".into(), quantity: n, ..Default::default() })
 }
 
-/// THE HEADLINE SAYS RED OR BLACK IN PLAIN WORDS, and by how much.
+/// EACH BALANCE'S HEADLINE SAYS RED OR BLACK IN PLAIN WORDS, and by how much, in kilograms of goods or
+/// kilowatt-hours of power: nothing in the game has a price (2026-12-24).
 ///
-/// Seen red 2026-10-04 with the difference not made positive (given minus used): "left:
-/// \"In the red: you have used -18 CR more from the fleet than you have given it.\" / right:
-/// \"In the red: you have used 18 CR more from the fleet than you have given it.\"".
+/// Seen red 2026-10-04 with the difference not made positive (given minus used): the red one said "-18".
 #[test]
 fn the_headline_says_red_or_black_in_plain_words() {
-    assert_eq!(standing_sentence(&ledger("black", 10.0, 22.0)), "In the black: you have given the fleet 12 CR more than you have used from it.");
-    assert_eq!(standing_sentence(&ledger("red", 30.0, 12.0)), "In the red: you have used 18 CR more from the fleet than you have given it.");
-    assert_eq!(standing_sentence(&ledger("even", 0.0, 0.0)), "Nothing yet: you have not used anything from the fleet or given it anything.");
-    assert_eq!(standing_sentence(&ledger("even", 5.0, 5.0)), "Even: you have given the fleet as much as you have used from it.");
-    assert_eq!(credits(4.5), "4.5 CR");
+    assert_eq!(standing_sentence(&balance("kg", "black", 10.0, 22.0)), "In the black: you have given the fleet 12 kg of goods more than you have used from it.");
+    assert_eq!(standing_sentence(&balance("kWh", "red", 30.0, 12.0)), "In the red: you have used 18 kWh of power more from the fleet than you have given it.");
+    assert_eq!(standing_sentence(&balance("kg", "even", 5.0, 5.0)), "Even: you have given the fleet as much in goods as you have used from it.");
+    assert_eq!(standing_sentence(&balance("kWh", "even", 5.0, 5.0)), "Even: you have given the fleet as much power as you have used from it.");
+    assert_eq!((measured("kg", 0.4), measured("kWh", 4.5), measured("kWh", 3.0), measured("", 0.0)), ("400 g".into(), "4.5 kWh".into(), "3 kWh".into(), String::new()));
     assert_eq!(amount_text(3.0, "meal", "", None), "3 meals");
     assert_eq!(amount_text(1.0, "meal", "", None), "1 meal");
     assert_eq!(amount_text(2.25, "kWh", "", None), "2.25 kWh");
     assert_eq!(amount_text(2.0, "", "bread_0", Some("Bread")), "2 Bread");
     assert_eq!(amount_text(3_000.0, "", "steel_beads_g", Some("Steel Beads")), "3 kg Steel Beads");
     assert_eq!(amount_text(2.0, "", "", None), "2 items");
-}
-
-/// A DIFFERENCE THAT PRINTS AS NOTHING READS EVEN (finding 17 of the 2026-10-04 review): a
-/// meal used (10 CR) against 6.68 kWh of power returned (10.02 CR) is +0.02, which credits()
-/// prints "0 CR"; even if a server says "black", the headline is the even one, never "0 CR
-/// more". A tenth of a credit still reads.
-///
-/// Seen red 2026-10-04 with the fallback taken out of `standing_sentence`: "left: \"In the
-/// black: you have given the fleet 0 CR more than you have used from it.\" / right: \"Even:
-/// you have given the fleet as much as you have used from it.\"".
-#[test]
-fn a_difference_that_prints_as_nothing_reads_even() {
-    assert_eq!(standing_sentence(&ledger("black", 10.0, 10.02)), "Even: you have given the fleet as much as you have used from it.");
-    assert_eq!(standing_sentence(&ledger("red", 10.02, 10.0)), "Even: you have given the fleet as much as you have used from it.");
-    assert_eq!(standing_sentence(&ledger("black", 10.0, 10.1)), "In the black: you have given the fleet 0.1 CR more than you have used from it.");
 }
 
 /// A LINE SAYS WHICH GAME DAY AND WHICH REAL DATE, NO FINER (finding 10 of the 2026-10-04
@@ -61,17 +45,12 @@ fn a_line_says_its_game_day_and_real_date() {
 
 /// The server's message reads into the ledger the panel draws.
 ///
-/// Seen red 2026-10-04 with the used total read from "used" (the message says
-/// "used_value"): "left: (0.0, 6.0, \"red\") / right: (10.0, 6.0, \"red\")".
+/// Seen red 2026-10-04 with a total read from the wrong name.
 #[test]
 fn a_ledger_message_reads() {
-    let v = serde_json::json!({
-        "type": "game_fleet_ledger", "supply": "unlimited", "used_value": 10.0, "contributed_value": 6.0,
-        "standing": "red", "kinds": [{"kind": "meal", "label": "Meal from the ship's stores", "unit": "meal", "direction": "used", "quantity": 1.0, "value": 10.0}],
-        "recent": [{"label": "Given to the fleet", "unit": "", "direction": "contributed", "item_name": "Bread", "quantity": 2.0, "value": 6.0, "game_time": 100.0, "real_day": 20730}],
-    });
-    let l = FleetLedger::from_json(&v).unwrap();
-    assert_eq!((l.used, l.contributed, l.standing.as_str()), (10.0, 6.0, "red"));
+    let l = demo_ledger();
+    assert_eq!(l.balances, [balance("kg", "black", 0.4, 1.0), balance("kWh", "red", 3.0, 0.0)]);
+    assert_eq!((l.kinds[1].measure.as_str(), l.kinds[1].counts), ("kWh", 3.0));
     assert_eq!(l.kinds[0].label, "Meal from the ship's stores");
     assert_eq!(l.recent[0].item_name.as_deref(), Some("Bread"));
     assert!(FleetLedger::from_json(&serde_json::json!({"type": "game_fleet_ledger", "error": "failed"})).is_none());
@@ -101,34 +80,6 @@ fn a_give_is_checked_before_it_goes() {
     // A give already asked for this frame counts against the backpack.
     gs.homes.fleet.outbox.push(FleetGive { give_id: "give-1".into(), store: 12, item_id: "bread_0".into(), name: "Bread".into(), qty: 3, wear: 0, quality: 0 });
     assert_eq!(free_to_give(&gs, "bread_0"), 0, "a second give of the same 3 loaves was let through / left: {} / right: 0", free_to_give(&gs, "bread_0"));
-}
-
-/// LOAVES PROMISED TO A CONFIRMED TRADE ARE NOT FREE TO GIVE (finding 1 of the 2026-10-04
-/// review): the player confirmed a trade offering 5 Bread and carries 7, so 2 are free; once
-/// the other player confirms, their game receives the 5 whether or not they are still here.
-/// An unconfirmed offer promises nothing yet.
-///
-/// Seen red 2026-10-04 with `free_to_give` not counting trade promises: "2 of 7 loaves are
-/// free / left: 7 / right: 2".
-#[test]
-fn loaves_promised_to_a_confirmed_trade_are_not_free_to_give() {
-    let mut gs = GuiState::default();
-    gs.profile.profile_public_key = "me".into();
-    gs.world.inventory_items = vec![bread_slot(7)];
-    let offer = crate::gui::GuiTradeItem { item_type: "item".into(), name: "Bread".into(), quantity: 5, reference_id: Some("bread_0".into()), ..Default::default() };
-    gs.market.trades = vec![crate::gui::GuiTrade {
-        id: "t-1".into(),
-        initiator_key: "me".into(),
-        recipient_key: "them".into(),
-        status: "active".into(),
-        initiator_items: vec![offer],
-        initiator_confirmed: true,
-        ..Default::default()
-    }];
-    let free = free_to_give(&gs, "bread_0");
-    assert_eq!(free, 2, "2 of 7 loaves are free / left: {free} / right: 2");
-    gs.market.trades[0].initiator_confirmed = false;
-    assert_eq!(free_to_give(&gs, "bread_0"), 7, "an unconfirmed offer promises nothing yet");
 }
 
 /// ONE GIVE WAITS AT A TIME (findings 4 and 13 of the 2026-10-04 review): while a give to
@@ -235,11 +186,13 @@ fn the_web_shows_the_players_ledger_in_the_same_words() {
     for (key, words) in [
         ("black", "In the black: you have given the fleet {{amount}} more than you have used from it."),
         ("red", "In the red: you have used {{amount}} more from the fleet than you have given it."),
-        ("even", "Even: you have given the fleet as much as you have used from it."),
+        ("even_goods", "Even: you have given the fleet as much in goods as you have used from it."),
+        ("even_power", "Even: you have given the fleet as much power as you have used from it."),
+        ("goods_amount", "{{amount}} of goods"),
+        ("power_amount", "{{amount}} of power"),
         ("nothing_yet", "Nothing yet: you have not used anything from the fleet or given it anything."),
         ("totals", "Used from the fleet: "),
         ("totals", "Given to the fleet: "),
-        ("power", "Of which power: "),
         ("in_game_note", "in the game, at a fleet store"),
     ] {
         assert!(en(key).contains(words), "the web says {words:?} as the panel does");
@@ -292,15 +245,14 @@ fn the_panel_shows_the_ledger_in_words() {
     gs.homes.fleet.ledger = Some(demo_ledger());
     gs.homes.fleet.stores = vec![FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
     gs.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
-    gs.homes.fleet.prices.insert("bread_0".into(), 3.0);
     gs.world.inventory_items = vec![bread_slot(3)];
     let out = frame(&ctx, &theme, &mut gs);
     for text in [
-        "In the red: you have used 8.5 CR more",
-        "Used from the fleet: 14.5 CR",
-        "Given to the fleet: 6 CR",
+        "In the black: you have given the fleet 600 g of goods more",
+        "Used from the fleet: 400 g",
+        "Given to the fleet: 1 kg",
         "counted by itself every minute",
-        "Of which power: 4.5 CR used, 0 CR given back.",
+        "In the red: you have used 3 kWh of power more",
         "fleet is unlimited",
         "2 Bread",
         "Take a meal",
@@ -309,6 +261,7 @@ fn the_panel_shows_the_ledger_in_words() {
         assert!(find_text_in_shapes(&out.shapes, text).is_some(), "the panel shows {text:?}");
     }
     assert!(find_text_in_shapes(&out.shapes, "nobody goes without").is_none(), "no promise that nobody goes without");
+    assert!(find_text_in_shapes(&out.shapes, " CR").is_none() && find_text_in_shapes(&out.shapes, "worth").is_none(), "nothing has a price");
     // An admin switched the server to stocked after the ledger came: the server's settings,
     // which every connected app is sent, say so at once. Seen red 2026-10-04 with the
     // sentence read from the ledger only: "after the switch the panel says the fleet is
@@ -454,16 +407,20 @@ fn the_admin_map_lists_the_fleet_supply_and_totals() {
 /// The ledger the snapshot and the panel test draw: a meal used, a day's power, bread given.
 pub(crate) fn demo_ledger() -> FleetLedger {
     FleetLedger::from_json(&serde_json::json!({
-        "supply": "unlimited", "used_value": 14.5, "contributed_value": 6.0, "standing": "red",
+        "type": "game_fleet_ledger", "supply": "unlimited",
+        "balances": [
+            {"measure": "kg", "used": 0.4, "contributed": 1.0, "standing": "black"},
+            {"measure": "kWh", "used": 3.0, "contributed": 0.0, "standing": "red"},
+        ],
         "kinds": [
-            {"kind": "meal", "label": "Meal from the ship's stores", "unit": "meal", "direction": "used", "quantity": 1.0, "value": 10.0},
-            {"kind": "power_drawn", "label": "Power from the ship's reactor", "unit": "kWh", "direction": "used", "quantity": 3.0, "value": 4.5},
-            {"kind": "item", "label": "Given to the fleet", "unit": "", "direction": "contributed", "quantity": 2.0, "value": 6.0},
+            {"kind": "meal", "label": "Meal from the ship's stores", "unit": "meal", "direction": "used", "quantity": 1.0, "measure": "kg", "counts": 0.4},
+            {"kind": "power_drawn", "label": "Power from the ship's reactor", "unit": "kWh", "direction": "used", "quantity": 3.0, "measure": "kWh", "counts": 3.0},
+            {"kind": "item", "label": "Given to the fleet", "unit": "", "direction": "contributed", "quantity": 2.0, "measure": "kg", "counts": 1.0},
         ],
         "recent": [
-            {"label": "Given to the fleet", "unit": "", "direction": "contributed", "item_name": "Bread", "quantity": 2.0, "value": 6.0, "game_time": 172_800.0, "real_day": 20730},
-            {"label": "Power from the ship's reactor", "unit": "kWh", "direction": "used", "quantity": 3.0, "value": 4.5, "game_time": 172_800.0, "real_day": 20730},
-            {"label": "Meal from the ship's stores", "unit": "meal", "direction": "used", "quantity": 1.0, "value": 10.0, "game_time": 172_800.0, "real_day": 20730},
+            {"label": "Given to the fleet", "unit": "", "direction": "contributed", "item_name": "Bread", "quantity": 2.0, "measure": "kg", "counts": 1.0, "game_time": 172_800.0, "real_day": 20730},
+            {"label": "Power from the ship's reactor", "unit": "kWh", "direction": "used", "quantity": 3.0, "measure": "kWh", "counts": 3.0, "game_time": 172_800.0, "real_day": 20730},
+            {"label": "Meal from the ship's stores", "unit": "meal", "direction": "used", "quantity": 1.0, "measure": "kg", "counts": 0.4, "game_time": 172_800.0, "real_day": 20730},
         ],
     }))
     .unwrap()

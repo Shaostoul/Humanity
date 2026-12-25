@@ -24,7 +24,7 @@ structured right"). Each section is separable; react per section. Pairs with
   designed in characters-and-servers.md; this doc is only about the screen that expresses it.
 
 Today a local save fuses both halves: `WorldSave` (`crates/humanity-systems/src/persistence.rs:15`) holds the world
-(inventory, constructions, crops, credits, quests) AND the character (`character_name`,
+(inventory, constructions, crops, quests) AND the character (`character_name`,
 `appearance`, `outfit`). The UI cannot be fully honest about WHO vs WHERE until that file
 splits, but it can present the two axes now and grey the not-yet-possible pairings.
 

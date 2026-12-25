@@ -4,7 +4,7 @@
 //! That way they can be in the red or black").
 //!
 //! ```text
-//! fleet_ledger (id, public_key, kind, direction, item_id, quantity, value,
+//! fleet_ledger (id, public_key, kind, direction, item_id, quantity,
 //!               game_time, real_day, give_id, home, adjusted)
 //!   INDEX        (public_key, id)                       a player's lines, newest last
 //!   UNIQUE INDEX (public_key, give_id) WHERE give_id    a give is recorded once
@@ -12,8 +12,9 @@
 //!
 //! One row is one line of a player's ledger: `kind` is an id of data/ship/fleet_ledger.ron
 //! ("meal", "item", "item_creative", "power_drawn", "power_returned"), `direction` is "used"
-//! or "contributed", copied from the kind when the line is written, as is `value` (CR): a
-//! later edit to the data file changes what new lines are worth, never what old ones said.
+//! or "contributed", copied from the kind when the line is written. A line says what and how
+//! many, and nothing here has a price (there is no money in the game): the handler weighs the
+//! things in kilograms and counts power in kilowatt-hours (handlers/fleet_ledger.rs).
 //!
 //! WHEN, AND HOW FINELY (the review of 2026-10-04, finding 10). `real_day` is the real date
 //! (unix days, the sealed mailbox's granularity). `game_time` is the shared world's clock
@@ -62,8 +63,6 @@ pub struct NewFleetEntry {
     /// The item the line is about ("" for a meal or power).
     pub item_id: String,
     pub quantity: f64,
-    /// What the line is worth, CR, at the price of the moment.
-    pub value: f64,
     /// The shared world's clock at the start of the game day (see the module doc).
     pub game_time: f64,
     pub real_day: i64,
@@ -88,7 +87,6 @@ pub struct FleetEntry {
     pub direction: String,
     pub item_id: String,
     pub quantity: f64,
-    pub value: f64,
     pub game_time: f64,
     pub real_day: i64,
     pub give_id: Option<String>,
@@ -119,7 +117,7 @@ pub struct FleetGiveRecord {
 /// What `adjust_fleet_give` did.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Adjusted {
-    /// The line now counts fewer, at the same price each.
+    /// The line now counts fewer.
     Changed(FleetEntry),
     /// Nothing changed: the line was adjusted before, or the game said as many or more were
     /// there (a correction only ever lowers a give, once).
@@ -128,56 +126,29 @@ pub enum Adjusted {
     NotFound,
 }
 
-/// A player's balance, or the whole fleet's: everything given minus everything used, CR.
-#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
-pub struct FleetBalance {
-    pub used: f64,
-    pub contributed: f64,
-}
-
-/// How far from even a balance must be before it reads as in the black or in the red: the
-/// panel shows credits to one decimal, so a difference it would print as 0 CR is even here
-/// too (finding 17 of the 2026-10-04 review: a balance of +0.02 CR read "In the black: you
-/// have given the fleet 0 CR more than you have used from it.").
-pub const STANDING_THRESHOLD_CR: f64 = 0.05;
-
-impl FleetBalance {
-    /// Given minus used: above 0 is in the black, below 0 in the red.
-    pub fn balance(&self) -> f64 {
-        self.contributed - self.used
-    }
-
-    /// "black", "red" or "even" (within `STANDING_THRESHOLD_CR`, so rounding noise in summed
-    /// prices never reads as a debt or a credit the panel would print as 0).
-    pub fn standing(&self) -> &'static str {
-        let b = self.balance();
-        if b > STANDING_THRESHOLD_CR {
-            "black"
-        } else if b < -STANDING_THRESHOLD_CR {
-            "red"
-        } else {
-            "even"
-        }
-    }
-}
-
-/// One kind's totals in a player's ledger.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-pub struct FleetKindTotal {
+/// How much of one thing one kind of line comes to, over a player's ledger or everyone's.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FleetSum {
     pub kind: String,
     pub direction: String,
+    pub item_id: String,
     pub quantity: f64,
-    pub value: f64,
 }
 
 /// The whole fleet's totals, for an admin: how many players have a ledger, how many of them
 /// are someone other than the admin asking, and their sums.
-#[derive(Debug, Clone, Copy, Default, PartialEq, serde::Serialize)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct FleetTotals {
     pub players: i64,
     pub others: i64,
-    pub used: f64,
-    pub contributed: f64,
+    pub sums: Vec<FleetSum>,
+}
+
+/// The sums of the lines `which` picks, in the order each kind first came.
+fn sums(conn: &rusqlite::Connection, which: &str, p: &[&dyn rusqlite::ToSql]) -> Result<Vec<FleetSum>, rusqlite::Error> {
+    let mut stmt = conn.prepare(&format!("SELECT kind, direction, item_id, SUM(quantity) FROM fleet_ledger {which} GROUP BY kind, direction, item_id ORDER BY MIN(id)"))?;
+    let rows = stmt.query_map(p, |r| Ok(FleetSum { kind: r.get(0)?, direction: r.get(1)?, item_id: r.get(2)?, quantity: r.get(3)? }))?;
+    rows.collect()
 }
 
 fn map_entry(r: &rusqlite::Row) -> rusqlite::Result<FleetEntry> {
@@ -187,15 +158,14 @@ fn map_entry(r: &rusqlite::Row) -> rusqlite::Result<FleetEntry> {
         direction: r.get(2)?,
         item_id: r.get(3)?,
         quantity: r.get(4)?,
-        value: r.get(5)?,
-        game_time: r.get(6)?,
-        real_day: r.get(7)?,
-        give_id: r.get(8)?,
-        home: r.get(9)?,
+        game_time: r.get(5)?,
+        real_day: r.get(6)?,
+        give_id: r.get(7)?,
+        home: r.get(8)?,
     })
 }
 
-const ENTRY_COLUMNS: &str = "id, kind, direction, item_id, quantity, value, game_time, real_day, give_id, home";
+const ENTRY_COLUMNS: &str = "id, kind, direction, item_id, quantity, game_time, real_day, give_id, home";
 
 impl Storage {
     /// Write one line of `key`'s ledger, in one transaction: a give whose id is already
@@ -244,17 +214,17 @@ impl Storage {
             let id = match today {
                 Some(id) => {
                     tx.execute(
-                        "UPDATE fleet_ledger SET quantity = quantity + ?1, value = value + ?2, game_time = ?3 WHERE id = ?4",
-                        params![e.quantity, e.value, e.game_time, id],
+                        "UPDATE fleet_ledger SET quantity = quantity + ?1, game_time = ?2 WHERE id = ?3",
+                        params![e.quantity, e.game_time, id],
                     )?;
                     id
                 }
                 None => {
                     tx.execute(
                         "INSERT INTO fleet_ledger
-                            (public_key, kind, direction, item_id, quantity, value, game_time, real_day, give_id, home)
-                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
-                        params![key, e.kind, e.direction, e.item_id, e.quantity, e.value, e.game_time, e.real_day, e.give_id, e.home],
+                            (public_key, kind, direction, item_id, quantity, game_time, real_day, give_id, home)
+                         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+                        params![key, e.kind, e.direction, e.item_id, e.quantity, e.game_time, e.real_day, e.give_id, e.home],
                     )?;
                     tx.last_insert_rowid()
                 }
@@ -295,8 +265,7 @@ impl Storage {
     }
 
     /// The game found only `delivered` of give `give_id`'s items to take (they had left the
-    /// backpack some other way first): count the give as that many, at the same price each,
-    /// ONCE. A correction only ever lowers a give; a second one, or one claiming as many or
+    /// backpack some other way first): count the give as that many, ONCE. A correction only ever lowers a give; a second one, or one claiming as many or
     /// more, changes nothing.
     pub fn adjust_fleet_give(&self, key: &str, give_id: &str, delivered: f64) -> Result<Adjusted, rusqlite::Error> {
         self.with_conn_mut(|conn| {
@@ -305,7 +274,7 @@ impl Storage {
                 .query_row(
                     &format!("SELECT {ENTRY_COLUMNS}, adjusted FROM fleet_ledger WHERE public_key = ?1 AND give_id = ?2"),
                     params![key, give_id],
-                    |r| Ok((map_entry(r)?, r.get::<_, bool>(10)?)),
+                    |r| Ok((map_entry(r)?, r.get::<_, bool>(9)?)),
                 )
                 .optional()?;
             let Some((line, adjusted)) = found else {
@@ -317,61 +286,21 @@ impl Storage {
                 tx.commit()?;
                 return Ok(Adjusted::Unchanged(line));
             }
-            let each = if line.quantity > 0.0 { line.value / line.quantity } else { 0.0 };
-            tx.execute(
-                "UPDATE fleet_ledger SET quantity = ?1, value = ?2, adjusted = 1 WHERE id = ?3",
-                params![delivered, each * delivered, line.id],
-            )?;
+            tx.execute("UPDATE fleet_ledger SET quantity = ?1, adjusted = 1 WHERE id = ?2", params![delivered, line.id])?;
             let row = tx.query_row(&format!("SELECT {ENTRY_COLUMNS} FROM fleet_ledger WHERE id = ?1"), params![line.id], map_entry)?;
             tx.commit()?;
             Ok(Adjusted::Changed(row))
         })
     }
 
-    /// `key`'s balance, its totals per kind, and its newest `recent` lines (newest first). A kind's
-    /// quantity counts THINGS (`humanity_core::amount::things`): a material is counted in grams, so 3 kg
-    /// of steel given is one thing in "14 items", not 3,000.
-    /// Only ever `key`'s own: there is no way here to read another player's.
-    pub fn fleet_ledger_of(
-        &self,
-        key: &str,
-        recent: usize,
-    ) -> Result<(FleetBalance, Vec<FleetKindTotal>, Vec<FleetEntry>), rusqlite::Error> {
+    /// How much of what `key` used and gave, by kind and item, and their newest `recent` lines (newest
+    /// first). Only ever `key`'s own: there is no way here to read another player's.
+    pub fn fleet_ledger_of(&self, key: &str, recent: usize) -> Result<(Vec<FleetSum>, Vec<FleetEntry>), rusqlite::Error> {
         self.with_conn(|conn| {
-            let mut kinds = Vec::new();
-            {
-                let mut stmt = conn.prepare(
-                    "SELECT kind, direction,
-                            SUM(CASE WHEN substr(item_id, -2) = '_g' THEN MIN(quantity, 1.0) ELSE quantity END),
-                            SUM(value)
-                     FROM fleet_ledger
-                     WHERE public_key = ?1 GROUP BY kind, direction ORDER BY MIN(id)",
-                )?;
-                let rows = stmt.query_map(params![key], |r| {
-                    Ok(FleetKindTotal { kind: r.get(0)?, direction: r.get(1)?, quantity: r.get(2)?, value: r.get(3)? })
-                })?;
-                for r in rows {
-                    kinds.push(r?);
-                }
-            }
-            let mut bal = FleetBalance::default();
-            for k in &kinds {
-                match k.direction.as_str() {
-                    "used" => bal.used += k.value,
-                    "contributed" => bal.contributed += k.value,
-                    _ => {}
-                }
-            }
-            let mut lines = Vec::new();
-            {
-                let mut stmt = conn.prepare(&format!(
-                    "SELECT {ENTRY_COLUMNS} FROM fleet_ledger WHERE public_key = ?1 ORDER BY id DESC LIMIT ?2"
-                ))?;
-                for r in stmt.query_map(params![key, recent as i64], map_entry)? {
-                    lines.push(r?);
-                }
-            }
-            Ok((bal, kinds, lines))
+            let all = sums(conn, "WHERE public_key = ?1", &[&key])?;
+            let mut stmt = conn.prepare(&format!("SELECT {ENTRY_COLUMNS} FROM fleet_ledger WHERE public_key = ?1 ORDER BY id DESC LIMIT ?2"))?;
+            let lines = stmt.query_map(params![key, recent as i64], map_entry)?.collect::<Result<Vec<_>, _>>()?;
+            Ok((all, lines))
         })
     }
 
@@ -380,15 +309,12 @@ impl Storage {
     /// when that is too few to hide any one person in them).
     pub fn fleet_totals(&self, asker: &str) -> Result<FleetTotals, rusqlite::Error> {
         self.with_conn(|conn| {
-            conn.query_row(
-                "SELECT COUNT(DISTINCT public_key),
-                        COUNT(DISTINCT CASE WHEN public_key != ?1 THEN public_key END),
-                        COALESCE(SUM(CASE WHEN direction = 'used' THEN value END), 0.0),
-                        COALESCE(SUM(CASE WHEN direction = 'contributed' THEN value END), 0.0)
-                 FROM fleet_ledger",
+            let (players, others) = conn.query_row(
+                "SELECT COUNT(DISTINCT public_key), COUNT(DISTINCT CASE WHEN public_key != ?1 THEN public_key END) FROM fleet_ledger",
                 params![asker],
-                |r| Ok(FleetTotals { players: r.get(0)?, others: r.get(1)?, used: r.get(2)?, contributed: r.get(3)? }),
-            )
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?;
+            Ok(FleetTotals { players, others, sums: sums(conn, "", &[])? })
         })
     }
 }
@@ -401,84 +327,37 @@ mod tests {
         Storage::open_temp(&format!("fleet_{tag}"))
     }
 
-    fn line(kind: &str, direction: &str, value: f64) -> NewFleetEntry {
+    fn line(kind: &str, direction: &str) -> NewFleetEntry {
         NewFleetEntry {
             kind: kind.into(),
             direction: direction.into(),
             quantity: 1.0,
-            value,
             game_time: 100.0,
             real_day: 20_000,
             ..Default::default()
         }
     }
 
-    /// THE BALANCE'S SIGN: given minus used, in the black above 0, in the red below, even at
-    /// 0 (and within a twentieth of a credit, so summed prices never show a debt of noise).
-    ///
-    /// Seen red 2026-10-04 with `balance` written used - contributed: "used 30, gave 12: in
-    /// the red / left: \"black\" / right: \"red\"".
-    #[test]
-    fn the_balance_is_in_the_black_or_the_red() {
-        let b = FleetBalance { used: 30.0, contributed: 12.0 };
-        assert_eq!(b.standing(), "red", "used 30, gave 12: in the red");
-        assert_eq!(b.balance(), -18.0);
-        assert_eq!(FleetBalance { used: 3.0, contributed: 10.0 }.standing(), "black");
-        assert_eq!(FleetBalance { used: 3.0, contributed: 3.0 }.standing(), "even");
-        assert_eq!(FleetBalance { used: 0.1 + 0.2, contributed: 0.3 }.standing(), "even", "no debt of rounding noise");
-        assert_eq!(FleetBalance::default().standing(), "even");
-    }
-
-    /// A DIFFERENCE THE PANEL WOULD PRINT AS 0 CR IS EVEN (finding 17 of the 2026-10-04
-    /// review): one meal used (10 CR) against 6.68 kWh of power returned (10.02 CR) is +0.02,
-    /// which the panel's credits() prints "0 CR"; it must not read as in the black. And a
-    /// difference the panel prints as 0.1 CR is in the black.
-    ///
-    /// Seen red 2026-10-04 with the old threshold of a hundredth of a credit (0.005): "+0.02
-    /// CR is even / left: \"black\" / right: \"even\"".
-    #[test]
-    fn a_difference_the_panel_prints_as_nothing_is_even() {
-        let b = FleetBalance { used: 10.0, contributed: 10.02 };
-        assert_eq!(b.standing(), "even", "+0.02 CR is even / left: {:?} / right: \"even\"", b.standing());
-        assert_eq!(FleetBalance { used: 10.0, contributed: 9.98 }.standing(), "even");
-        assert_eq!(FleetBalance { used: 10.0, contributed: 10.1 }.standing(), "black");
-        assert_eq!(FleetBalance { used: 10.1, contributed: 10.0 }.standing(), "red");
-    }
-
-    /// A MATERIAL IS ONE THING IN A KIND'S TOTAL (2026-12-22): it is counted in grams, and "you gave
-    /// 3,002 items" for two loaves and 3 kg of steel says nothing true. Its own line keeps the grams.
-    #[test]
-    fn a_kinds_total_counts_a_material_as_one_thing() {
-        let db = temp_db("grams");
-        let give = |item: &str, quantity: f64| NewFleetEntry { item_id: item.into(), quantity, ..line("item", "contributed", 5.0) };
-        db.record_fleet_entry("aaaa", &give("bread_0", 2.0)).unwrap();
-        db.record_fleet_entry("aaaa", &give("steel_beads_g", 3_000.0)).unwrap();
-        let (_, kinds, lines) = db.fleet_ledger_of("aaaa", 20).unwrap();
-        assert_eq!((kinds.len(), kinds[0].quantity), (1, 3.0), "two loaves and one lot of steel");
-        assert_eq!(lines[0].quantity, 3_000.0, "the line keeps every gram");
-    }
-
     /// ONE PLAYER'S LINES ARE ONLY THEIRS: two players' lines in one table, and each one's
     /// ledger holds its own and sums its own.
     ///
-    /// Seen red 2026-10-04 with the key left out of the per-kind query's WHERE: "B's ledger
-    /// holds only B's lines: B used 10, gave 0 / left: 50 / right: 10.0".
+    /// Seen red 2026-10-04 with the key left out of the sums' WHERE.
     #[test]
     fn one_players_ledger_holds_only_their_lines() {
         let db = temp_db("own");
-        db.record_fleet_entry("aaaa", &line("meal", "used", 10.0)).unwrap();
-        db.record_fleet_entry("aaaa", &line("item", "contributed", 30.0)).unwrap();
-        db.record_fleet_entry("bbbb", &line("meal", "used", 10.0)).unwrap();
-        let (bal, kinds, lines) = db.fleet_ledger_of("bbbb", 20).unwrap();
-        assert_eq!(bal.used + bal.contributed, 10.0, "B's ledger holds only B's lines: B used 10, gave 0 / left: {} / right: 10.0", bal.used + bal.contributed);
+        db.record_fleet_entry("aaaa", &line("meal", "used")).unwrap();
+        db.record_fleet_entry("aaaa", &line("item", "contributed")).unwrap();
+        db.record_fleet_entry("bbbb", &line("meal", "used")).unwrap();
+        let sum = |kind: &str, direction: &str, quantity: f64| FleetSum { kind: kind.into(), direction: direction.into(), item_id: String::new(), quantity };
+        let (sums, lines) = db.fleet_ledger_of("bbbb", 20).unwrap();
+        assert_eq!(sums, [sum("meal", "used", 1.0)], "B's ledger holds only B's lines");
         assert_eq!(lines.len(), 1);
-        assert_eq!(kinds.len(), 1);
-        let (bal, _, lines) = db.fleet_ledger_of("aaaa", 20).unwrap();
-        assert_eq!((bal.used, bal.contributed, bal.standing()), (10.0, 30.0, "black"));
+        let (sums, lines) = db.fleet_ledger_of("aaaa", 20).unwrap();
+        assert_eq!(sums, [sum("meal", "used", 1.0), sum("item", "contributed", 1.0)]);
         assert_eq!(lines.len(), 2);
         assert_eq!(lines[0].kind, "item", "newest first");
         let t = db.fleet_totals("aaaa").unwrap();
-        assert_eq!((t.players, t.others, t.used, t.contributed), (2, 1, 20.0, 30.0));
+        assert_eq!((t.players, t.others, t.sums), (2, 1, vec![sum("meal", "used", 2.0), sum("item", "contributed", 1.0)]));
         drop(db);
     }
 
@@ -493,7 +372,7 @@ mod tests {
     #[test]
     fn a_give_is_recorded_once() {
         let db = temp_db("give_once");
-        let mut give = line("item", "contributed", 6.0);
+        let mut give = line("item", "contributed");
         give.item_id = "bread_0".into();
         give.quantity = 2.0;
         give.give_id = Some("g-1".into());
@@ -505,7 +384,7 @@ mod tests {
         let again = db.record_fleet_entry("aaaa", &give);
         assert!(matches!(again, Ok(Recorded::Already(ref e)) if *e == first), "the second write of a give answers with the first: {again:?}");
         assert!(matches!(db.record_fleet_entry("bbbb", &give), Ok(Recorded::New(_))), "another player's give with the same id is theirs");
-        assert_eq!(db.fleet_ledger_of("aaaa", 20).unwrap().2.len(), 1, "one line");
+        assert_eq!(db.fleet_ledger_of("aaaa", 20).unwrap().1.len(), 1, "one line");
         drop(db);
     }
 
@@ -517,19 +396,19 @@ mod tests {
     #[test]
     fn a_flow_is_one_line_a_day() {
         let db = temp_db("per_day");
-        let mut p = line("power_drawn", "used", 1.5);
+        let mut p = line("power_drawn", "used");
         p.per_day = true;
         for _ in 0..3 {
             db.record_fleet_entry("aaaa", &p).unwrap();
         }
-        let lines = db.fleet_ledger_of("aaaa", 20).unwrap().2;
+        let lines = db.fleet_ledger_of("aaaa", 20).unwrap().1;
         assert_eq!(lines.len(), 1, "three power reports on one day are one line / left: {} / right: 1", lines.len());
-        assert_eq!((lines[0].quantity, lines[0].value), (3.0, 4.5));
+        assert_eq!(lines[0].quantity, 3.0);
         p.real_day += 1;
         db.record_fleet_entry("aaaa", &p).unwrap();
-        db.record_fleet_entry("aaaa", &line("meal", "used", 10.0)).unwrap();
-        db.record_fleet_entry("aaaa", &line("meal", "used", 10.0)).unwrap();
-        assert_eq!(db.fleet_ledger_of("aaaa", 20).unwrap().2.len(), 4, "a new day, and two meals");
+        db.record_fleet_entry("aaaa", &line("meal", "used")).unwrap();
+        db.record_fleet_entry("aaaa", &line("meal", "used")).unwrap();
+        assert_eq!(db.fleet_ledger_of("aaaa", 20).unwrap().1.len(), 4, "a new day, and two meals");
         drop(db);
     }
 
@@ -545,7 +424,7 @@ mod tests {
             item_id: "bread_0".into(),
             give_id: Some(id.into()),
             home: home.into(),
-            ..line("item", "contributed", 3.0)
+            ..line("item", "contributed")
         };
         db.record_fleet_entry("aaaa", &give("g-a1", "home-a")).unwrap();
         db.record_fleet_entry("aaaa", &give("g-a2", "home-a")).unwrap();
@@ -559,24 +438,23 @@ mod tests {
     }
 
     /// A GIVE IS CORRECTED DOWN, ONCE: the game found 1 of a give's 3 loaves to take, so the
-    /// give counts 1, at the same price each; a second correction, and one claiming more,
+    /// give counts 1; a second correction, and one claiming more,
     /// change nothing; an id never given is not found.
     ///
     /// Seen red 2026-10-04 with the `adjusted` check taken out: "a second correction changes
-    /// nothing / left: Changed(FleetEntry { id: 1, kind: \"item\", ..., quantity: 0.0, value:
-    /// 0.0, ... }) / right: Unchanged" (the second correction took the give to 0).
+    /// nothing / left: Changed(FleetEntry { id: 1, kind: \"item\", ..., quantity: 0.0, ... }) / right: Unchanged" (the second correction took the give to 0).
     #[test]
     fn a_give_is_corrected_down_once() {
         let db = temp_db("adjust");
-        let give = NewFleetEntry { item_id: "bread_0".into(), quantity: 3.0, give_id: Some("g-1".into()), home: "h".into(), ..line("item", "contributed", 9.0) };
+        let give = NewFleetEntry { item_id: "bread_0".into(), quantity: 3.0, give_id: Some("g-1".into()), home: "h".into(), ..line("item", "contributed") };
         db.record_fleet_entry("aaaa", &give).unwrap();
         match db.adjust_fleet_give("aaaa", "g-1", 1.0).unwrap() {
-            Adjusted::Changed(e) => assert_eq!((e.quantity, e.value), (1.0, 3.0)),
+            Adjusted::Changed(e) => assert_eq!(e.quantity, 1.0),
             other => panic!("the correction lowers the give: {other:?}"),
         }
         let second = db.adjust_fleet_give("aaaa", "g-1", 0.0).unwrap();
         assert!(matches!(second, Adjusted::Unchanged(_)), "a second correction changes nothing / left: {second:?} / right: Unchanged");
-        assert_eq!(db.fleet_ledger_of("aaaa", 5).unwrap().0.contributed, 3.0);
+        assert_eq!(db.fleet_ledger_of("aaaa", 5).unwrap().0[0].quantity, 1.0);
         assert_eq!(db.adjust_fleet_give("aaaa", "g-404", 0.0).unwrap(), Adjusted::NotFound);
         assert_eq!(db.fleet_gives_for_home("aaaa", "h", 5).unwrap()[0].quantity, 1.0, "the home's list counts what was delivered");
         // A correction claiming as many as recorded changes nothing either.
@@ -603,18 +481,56 @@ mod tests {
             home: "h".into(),
             real_day: day,
             day_cap: Some(3),
-            ..line("item", "contributed", 3.0)
+            ..line("item", "contributed")
         };
-        db.record_fleet_entry("aaaa", &line("meal", "used", 10.0)).unwrap();
+        db.record_fleet_entry("aaaa", &line("meal", "used")).unwrap();
         for id in ["g-1", "g-2", "g-3"] {
             assert!(matches!(db.record_fleet_entry("aaaa", &give(id, 20_000)).unwrap(), Recorded::New(_)));
         }
         let fourth = db.record_fleet_entry("aaaa", &give("g-4", 20_000)).unwrap();
         assert_eq!(fourth, Recorded::OverCap, "the fourth give of the day is refused / left: {fourth:?} / right: OverCap");
-        assert_eq!(db.fleet_ledger_of("aaaa", 50).unwrap().2.len(), 4, "no row was written for it");
+        assert_eq!(db.fleet_ledger_of("aaaa", 50).unwrap().1.len(), 4, "no row was written for it");
         assert!(matches!(db.record_fleet_entry("aaaa", &give("g-2", 20_000)).unwrap(), Recorded::Already(_)), "a repeat is still answered");
         assert!(matches!(db.record_fleet_entry("aaaa", &give("g-5", 20_001)).unwrap(), Recorded::New(_)), "the next day takes gives again");
         assert!(matches!(db.record_fleet_entry("bbbb", &give("g-1", 20_000)).unwrap(), Recorded::New(_)), "another player has a cap of their own");
         drop(db);
+    }
+
+    /// A SERVER FROM WHEN THE GAME HAD MONEY OPENS: its players' lines still read, without what they were worth in
+    /// credits, a new line goes in, and the trades and sell orders are gone from the file (2026-12-24).
+    #[test]
+    fn a_server_with_the_games_old_money_opens_without_it() {
+        let path = humanity_core::test_temp::db("fleet_old_money");
+        {
+            let conn = rusqlite::Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE fleet_ledger (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, public_key TEXT NOT NULL, kind TEXT NOT NULL, direction TEXT NOT NULL,
+                    item_id TEXT NOT NULL DEFAULT '', quantity REAL NOT NULL, value REAL NOT NULL, game_time REAL NOT NULL,
+                    real_day INTEGER NOT NULL, give_id TEXT, home TEXT NOT NULL DEFAULT '', adjusted INTEGER NOT NULL DEFAULT 0
+                );
+                CREATE INDEX idx_fleet_ledger_key ON fleet_ledger(public_key, id);
+                CREATE UNIQUE INDEX idx_fleet_ledger_give ON fleet_ledger(public_key, give_id) WHERE give_id IS NOT NULL;
+                INSERT INTO fleet_ledger (public_key, kind, direction, item_id, quantity, value, game_time, real_day, give_id, home)
+                    VALUES ('aaaa', 'item', 'contributed', 'bread_0', 3.0, 12.5, 100.0, 20000, 'g-1', 'h');
+                CREATE TABLE trades (id TEXT PRIMARY KEY, initiator_key TEXT NOT NULL, recipient_key TEXT NOT NULL);
+                INSERT INTO trades VALUES ('t-1', 'aaaa', 'bbbb');
+                CREATE TABLE trade_orders (id INTEGER PRIMARY KEY, seller_key TEXT NOT NULL);
+                CREATE TABLE trade_history (id INTEGER PRIMARY KEY, buyer_key TEXT NOT NULL);",
+            )
+            .unwrap();
+        }
+        // The second open finds nothing left to take out.
+        for opened in ["first", "second"] {
+            let db = Storage::open(&path).unwrap_or_else(|e| panic!("the {opened} open: {e}"));
+            let old = db.fleet_give_of("aaaa", "g-1").unwrap().expect("the old line is there");
+            assert_eq!((old.item_id.as_str(), old.quantity), ("bread_0", 3.0), "it says what and how many");
+            let gone = |sql: &str| db.with_read_conn(|c| Ok(c.prepare(sql).is_err())).unwrap();
+            assert!(gone("SELECT value FROM fleet_ledger"), "no line says what it was worth");
+            for table in ["trades", "trade_orders", "trade_history"] {
+                assert!(gone(&format!("SELECT 1 FROM {table}")), "{table} is gone ({opened} open)");
+            }
+            db.record_fleet_entry("aaaa", &line("meal", "used")).expect("a new line goes in");
+        }
     }
 }

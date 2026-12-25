@@ -2,7 +2,7 @@
   "id": "restore_save_snapshot",
   "title": "Restore a save snapshot",
   "summary": "Put your game home back the way it was at an earlier save, and keep the save you replace in case you change your mind.",
-  "for": "Anyone playing in the HumanityOS desktop app whose home went wrong: a bad trade, something lost, a save spoiled by a bug.",
+  "for": "Anyone playing in the HumanityOS desktop app whose home went wrong: something lost, a build you regret, a save spoiled by a bug.",
   "audience": "everyone",
   "category": "humanityos_saves",
   "tags": ["project", "beginner", "guide"],
@@ -121,7 +121,7 @@
       "note": "Its lines begin Restored (on disk, or with the home being loaded back into the game); with Start every session from the default home on, only the character is loaded now. As the code stood on 2026-10-23."
     }
   ],
-  "review": { "status": "verified", "hash": "bbf525b3716a5040264cdca0b3acbc53c3ab64f28fcace4f06983e53b7aaa8a1", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
+  "review": { "status": "verified", "hash": "1262a42d7fe511b0b59da5b33521eb43721992c955eefbe53cc4c28b2869ef47", "checked": "2026-10-24", "by": "two refutation passes (AI)", "person": null },
   "written_by": "ai",
   "updated": "2026-10-23"
 }
