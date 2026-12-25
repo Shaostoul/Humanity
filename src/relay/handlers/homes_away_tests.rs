@@ -170,6 +170,7 @@ async fn while_homes_are_not_open_nobody_is_given_one() {
     open(false);
     {
         let mut world = state.game_world.write().await;
+        world.bunks = 1;
         assert_eq!(joins(&state, &mut world, "c0ffee01"), (None, None));
         let join = JoinHome { ship_hash: Some(world.ship_plots.ship_hash.clone()), ..Default::default() };
         let mut welcome = serde_json::json!({});
