@@ -38,7 +38,8 @@
     // roof column (crates/humanity-ship/src/street_lamps.rs).
     //
     // The streets that run round the ring, between two rows of homes.
-    //   across_m  from the street's fore edge (0 to 6). The paving is 1 to 5, with a grass verge on each side.
+    //   across_m  from the street's fore edge (0 to 6). The paving is 1 to 5, with a grass verge on each side. Keep 0.45 m
+    //             from either edge: a home's hedge or stone wall stands half over it.
     //   first_m   metres round from the start of each block of four homes to its first lamp
     //   count     lamps to a block and its cross path (228 m), evenly apart: 8 is one every 28.5 m
     streets: [
@@ -46,7 +47,7 @@
         // Nearer the middle of the gap between the other row's lamps would be more even, but there the homes' berths
         // and gates are.
         (across_m: 5.5, first_m: 4.33, count: 8),
-        (across_m: 0.12, first_m: 16.15, count: 8),
+        (across_m: 0.5, first_m: 16.15, count: 8),
     ],
     // The Main Streets that run along the ring, between two blocks.
     //   across_m  metres round from the street's start (0 to 8). The verge is 0 to 1, the paving the rest.
@@ -56,6 +57,6 @@
         (across_m: 0.5, first_m: 8.25, count: 4),
         // Beside the public places: clear of the town centre's walks (43, 59.5 and 71 m along) and of the
         // greens' paved way in (38.6 to 51).
-        (across_m: 7.87, first_m: 17.5, count: 4),
+        (across_m: 7.5, first_m: 17.5, count: 4),
     ],
 )

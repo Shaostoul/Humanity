@@ -19,6 +19,11 @@
 //! covered the same way, leaf by leaf (hedge_leaves.rs). Far (`near` false): either one's
 //! outline in a few faces.
 //!
+//! WHERE THE NEXT HOME'S HOUSE STANDS ON THE LINE there is none (BUG-NEW): a house and its warm glass
+//! stand with their backs on their plot's edge, and the fence of the home behind runs on past them. Boards 6 cm thick
+//! are hidden in such a wall; a hedge or a stone wall would stand a quarter of a metre deep in the room behind it, so it
+//! ends where that wall begins (`Lines`).
+//!
 //! THE WALK is stopped at the edge's own line, as by any fence there (wall_collision.rs), which holds a
 //! body 40 cm off it: past a hedge's face by 15 cm, so a person brushes the leaves and no more.
 //!
@@ -32,6 +37,7 @@ use serde::{Deserialize, Serialize};
 use crate::hedge_leaves::Leaves;
 use crate::home_exterior::{face, plain_face, smooth_face};
 use crate::home_structure::{perimeter_pieces, HomeStructure, ShellCut, ShellGroup, ShellPart};
+use crate::ship_structure::{ShipStructure, ShipZone};
 use crate::stone_wall::LaidStones;
 
 /// How a thick fence is built.
@@ -72,6 +78,14 @@ pub(crate) const JOINT_M: f32 = 0.06;
 pub(crate) const TOP_M: f32 = 0.08;
 /// How much of its foot's thickness a dry-stone wall has left at its top.
 const BATTER: f32 = 0.72;
+
+/// How far from an edge of its plot a wall stands on it, metres: a house's outer face is on the line, and a greenhouse's
+/// frame a few centimetres in.
+const ON_LINE_M: f32 = 0.3;
+
+/// A stretch of one edge of a home's plot: which edge, from where along it, and to where (metres, the way a
+/// `ShellCut` counts).
+pub type Stretch = (usize, f32, f32);
 
 pub(crate) type Mesh = (Vec<Vertex>, Vec<u32>);
 
@@ -189,13 +203,95 @@ pub fn each_once(runs: Vec<FenceRun>) -> Vec<FenceRun> {
     kept
 }
 
+/// The homes whose walls stand on the lines between plots, each at its place: what a thick fence must leave out.
+pub(crate) struct Lines<'a> {
+    /// Where each home's plot begins, ship metres (x, z), and the home on it as it stands.
+    homes: Vec<((f32, f32), &'a HomeStructure)>,
+}
+
+impl<'a> Lines<'a> {
+    /// Every home of `ship`, those drawn as copies too: which homes stand as themselves changes as you walk.
+    pub(crate) fn of(ship: &'a ShipStructure) -> Lines<'a> {
+        let at = |o: (f32, f32, f32)| (o.0, o.2);
+        let own = own_home(ship).map(|z| (at(z.origin), &z.body));
+        let theirs = crate::neighbours::designs_as_they_stand(ship).into_iter().map(|(p, d)| (at(p.origin), &d.body));
+        Lines { homes: own.into_iter().chain(theirs).collect() }
+    }
+
+    /// The stretches of the edges of `body`, whose plot begins at `origin`, where a wall of another home stands.
+    pub(crate) fn taken(&self, origin: (f32, f32, f32), body: &HomeStructure) -> Vec<Stretch> {
+        let mut out = Vec::new();
+        for (at, other) in &self.homes {
+            let off = Vec3::new(at.0 - origin.0, 0.0, at.1 - origin.2);
+            // Only a plot that touches this one: every line is asked about a handful of the ship's homes.
+            if off.x.abs() > body.width.max(other.width) + 0.1 || off.z.abs() > body.depth.max(other.depth) + 0.1 {
+                continue;
+            }
+            for (edge, from, to) in other.walls_on_edges() {
+                // The other side of one line is the opposite edge, which runs the other way.
+                let mine = (edge + 2) % 4;
+                let ((corner, along, len), (theirs, way, _)) = (body.edge(mine), other.edge(edge));
+                let to_it = theirs + off - corner;
+                if (to_it - along * to_it.dot(along)).length() > 0.01 || way.dot(along) > -0.99 {
+                    continue;
+                }
+                let start = to_it.dot(along);
+                let (a, b) = ((start - to).max(0.0), (start - from).min(len));
+                if b > a {
+                    out.push((mine, a, b));
+                }
+            }
+        }
+        out
+    }
+}
+
+/// The player's own home, when it stands on a plot.
+fn own_home(ship: &ShipStructure) -> Option<&ShipZone> {
+    ship.home_plot().and_then(|_| ship.zones.get(ship.home_zone_index()))
+}
+
+/// Where the walls of the player's own home stand on its plot's edges: what a neighbour's thick fence goes by, and so
+/// what the neighbours' view is held against (`neighbours::NeighbourKey`). Nothing while no home of theirs stands.
+pub(crate) fn own_walls(ship: &ShipStructure) -> impl Iterator<Item = Stretch> + '_ {
+    own_home(ship).into_iter().flat_map(|z| z.body.walls_on_edges())
+}
+
 impl HomeStructure {
+    /// Edge `ei` of this body's box: the corner it starts at, the way it runs, and its length.
+    fn edge(&self, ei: usize) -> (Vec3, Vec3, f32) {
+        let (w, d) = (self.width.max(1.0), self.depth.max(1.0));
+        let corners = [Vec3::ZERO, Vec3::new(w, 0.0, 0.0), Vec3::new(w, 0.0, d), Vec3::new(0.0, 0.0, d)];
+        let len = if ei % 2 == 0 { w } else { d };
+        (corners[ei], (corners[(ei + 1) % 4] - corners[ei]) / len, len)
+    }
+
+    /// Where a wall of this body stands on an edge of its plot: its shell where that is not open, and every wall of a room
+    /// or a greenhouse along the line, from the ground and taller than a fence.
+    pub(crate) fn walls_on_edges(&self) -> impl Iterator<Item = Stretch> + '_ {
+        let (w, d) = (self.width.max(1.0), self.depth.max(1.0));
+        (0..4).flat_map(move |ei| {
+            let (corner, along, len) = self.edge(ei);
+            let shell = perimeter_pieces(&self.open_shell, w, d, ei, len).into_iter().filter(|p| p.2.is_none()).map(move |(from, to, _)| (ei, from, to));
+            let rooms = self.walls.iter().filter(|w| !matches!(w.part, ShellPart::Fence | ShellPart::Screen) && w.base < 0.5 && w.height > 1.5).filter_map(move |w| {
+                let [a, b] = [w.a, w.b].map(|(x, z)| Vec3::new(x, 0.0, z) - corner);
+                let on_it = |p: Vec3| (p - along * p.dot(along)).length() < ON_LINE_M;
+                let (from, to) = (a.dot(along).min(b.dot(along)), a.dot(along).max(b.dot(along)));
+                // A greenhouse's last post stands a few centimetres short of the plot's corner: no fence fits between.
+                let (from, to) = (if from < ON_LINE_M { 0.0 } else { from }, if to > len - ON_LINE_M { len } else { to });
+                (on_it(a) && on_it(b) && to - from > 2.0 * ON_LINE_M).then_some((ei, from, to))
+            });
+            shell.chain(rooms)
+        })
+    }
+
     /// The fences on this body's edges as `shape`, in the body's own metres, one group; empty for a body
     /// with none. Drawn in place of the `Fence` pieces of its shell (`bake_shell`). `cuts` are the gaps
-    /// something passes through, as the shell's are; `near`: a hedge with its leaves and a wall's core, which
-    /// its stones are laid over, else the outline.
-    pub fn bake_fence(&self, shape: &FenceShape, cuts: &[ShellCut], near: bool) -> Vec<ShellGroup> {
-        let runs = self.edge_fences(shape.thick_m, cuts);
+    /// something passes through, as the shell's are; `walled`: where the next home's house stands on the line
+    /// (`Lines::taken`); `near`: a hedge with its leaves and a wall's core, which its stones are laid over, else the
+    /// outline.
+    pub fn bake_fence(&self, shape: &FenceShape, cuts: &[ShellCut], walled: &[Stretch], near: bool) -> Vec<ShellGroup> {
+        let runs = self.edge_fences(shape.thick_m, cuts, walled);
         let Some(first) = runs.first() else { return Vec::new() };
         let mut mesh = Mesh::default();
         let mut chance = Chance(1);
@@ -209,24 +305,22 @@ impl HomeStructure {
         vec![ShellGroup { part: ShellPart::Fence, vertices: mesh.0, indices: mesh.1, colour: first.colour }]
     }
 
-    /// The thick fences on this body's edges as `shape`, in `look`, less the `cuts`, in the body's own metres:
+    /// The thick fences on this body's edges as `shape`, in `look`, less the `cuts` and what is `walled`, in the body's own metres:
     /// what is laid along them near the eye goes by these. Empty for a shape with nothing laid along it.
-    pub fn fence_runs(&self, shape: &FenceShape, look: &str, cuts: &[ShellCut]) -> Vec<FenceRun> {
+    pub fn fence_runs(&self, shape: &FenceShape, look: &str, cuts: &[ShellCut], walled: &[Stretch]) -> Vec<FenceRun> {
         if shape.stones.is_none() && shape.leaves.is_none() {
             return Vec::new();
         }
-        self.edge_fences(shape.thick_m, cuts).into_iter().map(|run| FenceRun { run, shape: shape.clone(), look: look.to_string() }).collect()
+        self.edge_fences(shape.thick_m, cuts, walled).into_iter().map(|run| FenceRun { run, shape: shape.clone(), look: look.to_string() }).collect()
     }
 
-    /// The runs of fence on this body's edges, less the `cuts`. Where two meet at a corner of the plot
+    /// The runs of fence on this body's edges, less the `cuts` and what is `walled`. Where two meet at a corner of the plot
     /// each goes on past it by half of `thick`, so that they close it.
-    fn edge_fences(&self, thick: f32, cuts: &[ShellCut]) -> Vec<Run> {
+    fn edge_fences(&self, thick: f32, cuts: &[ShellCut], walled: &[Stretch]) -> Vec<Run> {
         let (w, d) = (self.width.max(1.0), self.depth.max(1.0));
-        let corners = [Vec3::ZERO, Vec3::new(w, 0.0, 0.0), Vec3::new(w, 0.0, d), Vec3::new(0.0, 0.0, d)];
         let mut runs: Vec<Run> = Vec::new();
         for ei in 0..4 {
-            let len = if ei % 2 == 0 { w } else { d };
-            let along = (corners[(ei + 1) % 4] - corners[ei]) / len;
+            let (corner, along, len) = self.edge(ei);
             for (s, e, span) in perimeter_pieces(&self.open_shell, w, d, ei, len) {
                 let Some(sp) = span.filter(|sp| sp.part == ShellPart::Fence && sp.height > 1e-3) else { continue };
                 // A cut over the whole piece is the walk's join to a zone open there too, no gap (as in
@@ -235,7 +329,9 @@ impl HomeStructure {
                     .iter()
                     .filter(|c| c.edge == ei && c.base < sp.height && c.at < e - 1e-3 && c.at + c.width > s + 1e-3)
                     .filter(|c| c.at > s + 1e-3 || c.at + c.width < e - 1e-3)
-                    .map(|c| (c.at.max(s), (c.at + c.width).min(e)))
+                    .map(|c| (c.at, c.at + c.width))
+                    .chain(walled.iter().filter(|(edge, a, b)| *edge == ei && *a < e - 1e-3 && *b > s + 1e-3).map(|(_, a, b)| (*a, *b)))
+                    .map(|(a, b)| (a.max(s), b.min(e)))
                     .collect();
                 gaps.sort_by(|a, b| a.0.total_cmp(&b.0));
                 gaps.push((e, e));
@@ -243,7 +339,7 @@ impl HomeStructure {
                 let mut from = s;
                 for (a, b) in gaps {
                     if a > from + 0.05 {
-                        runs.push(Run { from: corners[ei] + along * from, along, len: a - from, height: sp.height, ends: (End::Open, End::Open), colour: [c[0], c[1], c[2]] });
+                        runs.push(Run { from: corner + along * from, along, len: a - from, height: sp.height, ends: (End::Open, End::Open), colour: [c[0], c[1], c[2]] });
                     }
                     from = from.max(b);
                 }
