@@ -42,6 +42,11 @@ pub struct Sunline {
     pub night_h: f32,
     /// How long each change takes, hours, centred on its hour.
     pub ramp_h: f32,
+    /// How much of the strip's light goes out along the ship, 0 to 1: 1 shines evenly all round, so a wall that
+    /// faces fore or aft gets its share of the day; 0 aims it all straight down at the floors.
+    pub along: f32,
+    /// Half the lit strip's width, metres: nearer the axis than this nothing gets brighter.
+    pub strip_half_m: f32,
     pub day: Level,
     pub evening: Level,
     pub night: Level,
@@ -78,6 +83,12 @@ impl Sunline {
         }
         if !(self.ramp_h >= 0.0) {
             return Err(format!("{SUNLINE_FILE}: ramp_h {} must be 0 or more", self.ramp_h));
+        }
+        if !(0.0..=1.0).contains(&self.along) {
+            return Err(format!("{SUNLINE_FILE}: along {} must be 0 to 1", self.along));
+        }
+        if !(self.strip_half_m >= 1.0) {
+            return Err(format!("{SUNLINE_FILE}: strip_half_m {} must be 1 or more", self.strip_half_m));
         }
         // Each span (day, evening, night) as the dial turns from its start to the next.
         let spans = [
