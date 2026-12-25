@@ -59,9 +59,10 @@
 //! it. Settings > Graphics > Far gardens and the `impostors` pin turn them off (the red twin).
 //!
 //! THE TREES WITH FULL CROWNS (2026-12-25, renderer/tree_garden.rs; which they are, data/plants_visual.ron
-//! `crown`), the bushes among them. A near garden leaves them out of its mesh and each is drawn by itself (`tree_draws`), whole close
+//! `crown`, `planet_tree`), the bushes among them. A near garden leaves them out of its mesh and each is drawn by itself (`tree_draws`), whole close
 //! by and plain past `TREE_NEAR_M`, from two meshes a kind that every garden shares; they cast shadows and stand
-//! in mirrors as anything drawn does. The far mesh and the pictures hold the plain ones.
+//! in mirrors as anything drawn does. The far mesh and the pictures hold the plain ones; one of the planet's own trees
+//! (`planet_tree`) is the whole tree in all of them.
 //!
 //! THE GROUND (2026-12-20). Under the plants, each plan's `ground` (crates/humanity-ship/src/
 //! gardens.rs, "THE GROUND"): its areas drawn in their looks from data/ship/looks.ron over every
@@ -85,11 +86,13 @@ use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
 use crate::engine::frame_floor::PlateParts;
 use crate::engine::grow_tower::Helix;
+use crate::engine::home_meshes::picture_of;
 use crate::engine::plant_layout::{plot_rects, PlotRect};
 use crate::engine::plant_pass::{CropDraw, GroupJob, GroupLayout};
 use crate::engine::state::EngineState;
 use crate::renderer::mesh::Mesh;
-use crate::renderer::tree_mesh::garden_tree_stage;
+use crate::renderer::plant_impostors::{PartColour, PicturePart};
+use crate::renderer::tree_mesh::{self, garden_tree_stage};
 use crate::renderer::RenderObject;
 
 /// The plant pass's key prefix for a planned garden: never drawn where it was built (at the
@@ -199,9 +202,15 @@ fn tree_key(crop: &str, stage: u32, plain: bool) -> String {
     format!("{GROUP_PREFIX}tree:{crop}:{stage}:{}", if plain { "plain" } else { "full" })
 }
 
-/// Whether `crop` is a tree with a full crown (data/plants_visual.ron `crown`).
+/// Whether `crop` is a tree with a full crown (data/plants_visual.ron `crown`, `planet_tree`).
 fn crowned(visuals: &PlantVisualRegistry, crop: &str) -> bool {
-    visuals.get(crop).is_some_and(|v| v.crown.is_some())
+    visuals.get(crop).is_some_and(tree_mesh::stands_as_a_tree)
+}
+
+/// Whether `crop` stands as one of the planet's own trees (`planet_tree`), which is the whole tree wherever it is a mesh: its
+/// twigs are pictures, so that it is no dearer than a small tree of single leaves, and it is twice as tall.
+fn of_the_planet(visuals: &PlantVisualRegistry, crop: &str) -> bool {
+    visuals.get(crop).is_some_and(|v| tree_mesh::planet_species(v).is_some())
 }
 
 /// Garden plan `plan`'s beds (each a catalog type whose medium is soil: `GrowMedium::soil`,
@@ -450,10 +459,11 @@ pub(crate) fn jobs(state: &EngineState, visuals: &PlantVisualRegistry, vis_hash:
     out
 }
 
-/// The jobs of the trees with full crowns that `gardens` leave to be drawn by themselves (`CropDraw::apart`).
+/// The jobs of the trees with full crowns (one of the planet's has no plain twin) that `gardens` leave to be drawn by themselves (`CropDraw::apart`).
 fn tree_jobs(gardens: &[GroupJob], visuals: &PlantVisualRegistry) -> Vec<GroupJob> {
     let trees: BTreeSet<(&str, u32)> = gardens.iter().flat_map(|j| &j.crops).filter(|c| c.apart && crowned(visuals, &c.def_id)).map(|c| (c.def_id.as_str(), garden_tree_stage(c.t))).collect();
-    trees.into_iter().flat_map(|(crop, stage)| [false, true].map(|plain| tree_job(tree_key(crop, stage, plain), crop, stage, plain))).collect()
+    let details = |crop: &str| if of_the_planet(visuals, crop) { &[false][..] } else { &[false, true] };
+    trees.into_iter().flat_map(|(crop, stage)| details(crop).iter().map(move |&plain| tree_job(tree_key(crop, stage, plain), crop, stage, plain))).collect()
 }
 
 /// The job of one tree with a full crown by itself.
@@ -1104,7 +1114,9 @@ pub(crate) fn push_draws(state: &EngineState, out: &mut Vec<RenderObject>) {
 /// and in an orchard set five metres apart some two dozen of them stand there; under 3,000 each beyond it, to the end
 /// of the near gardens (`NEAR_M`). So 0.3 million triangles in view at most, 0.7 ms at the 2.3 ns a triangle that the
 /// planet's grass was measured at, and their shadows; one draw a tree; two meshes a kind of tree, 1.3 MB. A bush is half
-/// a tree, and a home has thirteen along its walk: 60,000 triangles close by, 0.14 ms.
+/// a tree, and a home has thirteen along its walk: 60,000 triangles close by, 0.14 ms. One of the planet's trees is
+/// 8,600 triangles at most in four or five draws, whole to the end of the far meshes: the eight cherries of the squares and
+/// greens are 0.16 ms if all were in view.
 const TREE_NEAR_M: f32 = 14.0;
 
 /// This frame's trees with full crowns in the gardens near the eye into `out`, each by itself: at every site whose garden
@@ -1122,8 +1134,11 @@ fn tree_draws<'a>(ship: impl Into<Zones<'a>>, view: &'a NeighbourView, plans: &'
             for plant in lone.get(plan).into_iter().flatten().filter(|p| crowned(visuals, &p.crop)) {
                 let (spot, yaw, tall) = far_placement(plant, true);
                 let position = corner + turn * (plant.pos + spot);
-                // No tree is near enough to be whole while its garden is dissolving (`NEAR_M`), so one fade is enough.
-                for (plain, own_fade) in levels_in((position - eye).length(), &[(false, TREE_NEAR_M), (true, f32::MAX)]).into_iter().flatten() {
+                // No tree that has a plain twin is near enough to be whole while its garden is dissolving (`NEAR_M`), so one
+                // fade is enough.
+                let details = [(false, TREE_NEAR_M), (true, f32::MAX)];
+                let details = if of_the_planet(visuals, &plant.crop) { &[(false, f32::MAX)][..] } else { &details };
+                for (plain, own_fade) in levels_in((position - eye).length(), details).into_iter().flatten() {
                     let slots = slots(&tree_key(&plant.crop, garden_tree_stage(plant.t), plain)).unwrap_or_default();
                     let fade = if fade == 0.0 { own_fade } else { fade };
                     out.extend(slots.into_iter().map(|(mesh, material)| RenderObject { fade, position, rotation: turn * Quat::from_rotation_y(yaw), scale: Vec3::new(1.0, tall, 1.0), mesh, material }));
@@ -1399,6 +1414,13 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
     let Some(key) = r.plant_impostors.next_to_bake() else { return };
     let Some((crop, t)) = PICTURES.with(|p| p.borrow().set.wanted.get(&key).cloned()) else { return };
     let alone = crowned(&visuals, &crop);
+    if let Some((species, tree, twigs)) = visuals.get(&crop).and_then(|v| tree_mesh::planet_tree_to_picture(&crop, v, garden_tree_stage(t))) {
+        let (_, pictures) = state.garden_draw.plants.tree_looks(r, species);
+        let mut parts = vec![PicturePart::of(&tree, PartColour::Packed)];
+        parts.extend(twigs.iter().filter_map(|c| Some(PicturePart::of(&c.mesh, PartColour::Twig(picture_of(&pictures, c.layer)?)))));
+        r.bake_impostor(&key, &parts);
+        return;
+    }
     let job = if alone {
         tree_job(format!("picture:{key}"), &crop, garden_tree_stage(t), true)
     } else {
@@ -1424,12 +1446,8 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
             v.position[2] -= spot[1];
         }
     }
-    use crate::renderer::plant_impostors::PicturePart;
-    let mut parts = vec![
-        PicturePart { vertices: &built.procedural.vertices, indices: &built.procedural.indices, material: None },
-        PicturePart { vertices: &built.rigid.vertices, indices: &built.rigid.indices, material: None },
-    ];
-    parts.extend(models.iter().map(|(cpu, material)| PicturePart { vertices: &cpu.vertices, indices: &cpu.indices, material: Some(*material) }));
+    let mut parts: Vec<PicturePart> = [&built.procedural, &built.rigid].map(|m| PicturePart::of(m, PartColour::Packed)).into();
+    parts.extend(models.iter().map(|(cpu, material)| PicturePart { vertices: &cpu.vertices, indices: &cpu.indices, colour: PartColour::Picture(*material) }));
     if gpu!(state).renderer.bake_impostor(&key, &parts).is_none() {
         log::info!("[Impostors] the picture {key} holds nothing: its plants past {FAR_M} m are left out");
     }
@@ -1707,6 +1725,54 @@ mod tests {
                 let by_itself = object.position + object.rotation * (object.scale * Vec3::from(plain[n][k].position));
                 let in_the_mesh = site.at(Vec3::ZERO) + site.turn() * Vec3::from(far[first[n] + k].position);
                 assert!((by_itself - in_the_mesh).length() < 2.0e-3, "{} corner {k}: by itself at {by_itself}, in the far mesh at {in_the_mesh}", keys[object.mesh]);
+            }
+        }
+    }
+
+    /// ONE OF THE PLANET'S TREES IS THE SAME WHOLE TREE NEAR AND FAR (2026-12-25): made once, with no plain twin; its near garden's
+    /// mesh leaves it out and it is drawn by itself however far off in there; and the far garden's mesh has its wood and
+    /// its twigs, two trees' in one mesh a material, where they stand by themselves.
+    #[test]
+    fn a_planets_tree_is_whole_near_and_far() {
+        let ship = ship_on_p1();
+        let tree = |x: f32, z: f32| Bed { machine: None, crop: Some("cherry_blossom".into()), pos: Vec3::new(x, 0.25, z), yaw_deg: 0.0, size: (0.0, 0.0, 0.0), growth: Some(0.95) };
+        let beds = [tree(5.0, 5.0), tree(5.0, 28.0)];
+        let crop_of = |b: &Bed| Some((b.crop.clone().unwrap(), Some(4.0)));
+        let plots_of = |_: &str| 1u32;
+        let text = std::fs::read_to_string(data().join("plants_visual.ron")).expect("data/plants_visual.ron");
+        let visuals = PlantVisualRegistry::from_ron(&text).expect("data/plants_visual.ron parses");
+        let build = |job: &GroupJob| crate::engine::plant_pass::build_group(job, &visuals, &mut |_: &str| None);
+        let gardens = [false, true].map(|far| garden_job(KITCHEN, &beds, &crop_of, &plots_of, far).expect("a garden"));
+        let jobs = tree_jobs(&gardens, &visuals);
+        assert_eq!(jobs.iter().map(|j| j.key.clone()).collect::<Vec<_>>(), [tree_key("cherry_blossom", 4, false)], "one mesh, whole");
+        assert_eq!(build(&gardens[0]).vertex_count(), 0, "the near garden leaves its trees out");
+
+        let slots = |k: &str| (k == jobs[0].key).then(|| vec![(0, 1), (1, 2), (2, 3)]);
+        let own = ship.home_plot().cloned().expect("r0-32-0 is the home's");
+        let plans = SitePlans::from([(own.id.clone(), vec![(KITCHEN.to_string(), Vec3::ZERO)])]);
+        let lone = BTreeMap::from([(KITCHEN.to_string(), lone_plants(KITCHEN, &beds, &crop_of, &plots_of))]);
+        let site = Site::of_plot(&own, &[]);
+        let mut out = Vec::new();
+        tree_draws(&ship, &humanity_ship::neighbours::neighbour_view(&ship), &plans, Some(&own), site.at(Vec3::new(5.0, 1.7, 8.0)), &lone, &visuals, &slots, &mut out);
+        assert_eq!(out.iter().map(|o| (o.mesh, o.fade)).collect::<Vec<_>>(), [(0, 0.0), (1, 0.0), (2, 0.0), (0, 0.0), (1, 0.0), (2, 0.0)], "both trees whole, each material's mesh");
+
+        let (one, far) = (build(&jobs[0]), build(&gardens[1]));
+        let [one, far] = [&one, &far].map(|g| {
+            assert_eq!(g.trees.iter().map(|t| t.species.id.as_str()).collect::<Vec<_>>(), ["sakura"]);
+            let mut meshes = vec![&g.procedural];
+            meshes.extend(g.trees[0].meshes());
+            meshes
+        });
+        assert_eq!(one.len(), far.len(), "as many materials");
+        assert!(one.len() >= 4, "leaves, wood and the pictures of twigs in flower and in leaf: {}", one.len());
+        for (one, far) in one.iter().zip(&far) {
+            assert_eq!(far.vertices.len(), 2 * one.vertices.len(), "two of the one tree");
+            for (n, object) in [&out[0], &out[3]].into_iter().enumerate() {
+                for k in [0, one.vertices.len() / 2, one.vertices.len() - 1] {
+                    let by_itself = object.position + object.rotation * (object.scale * Vec3::from(one.vertices[k].position));
+                    let in_the_mesh = site.at(Vec3::ZERO) + site.turn() * Vec3::from(far.vertices[n * one.vertices.len() + k].position);
+                    assert!((by_itself - in_the_mesh).length() < 2.0e-3, "tree {n} corner {k}: by itself at {by_itself}, in the far mesh at {in_the_mesh}");
+                }
             }
         }
     }

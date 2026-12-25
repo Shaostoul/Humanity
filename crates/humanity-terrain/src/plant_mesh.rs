@@ -79,6 +79,11 @@ pub struct PlantVisualDef {
     /// `form` or a stage model.
     #[serde(default)]
     pub crown: Option<Crown>,
+    /// One of the planet's own trees, by its `id` in data/vegetation/trees.ron (2026-12-25): standing in the ground it is
+    /// that species, its branches, its bark, its leaves and its flowers, grown to `height_m`; the rest of this recipe is for
+    /// where a plant does not stand in the ground (a tower's net cup).
+    #[serde(default)]
+    pub planet_tree: Option<String>,
 }
 
 /// What a full crown is made of, at its full height; a younger tree has less of it.
@@ -132,6 +137,7 @@ pub fn generic_visual(def_id: &str) -> PlantVisualDef {
         fruit_color_ripe: [0.7, 0.45, 0.2],
         show_roots: false,
         crown: None,
+        planet_tree: None,
     }
 }
 
@@ -1012,6 +1018,7 @@ mod tests {
             fruit_color_ripe: [0.85, 0.12, 0.15],
             show_roots: true,
             crown: None,
+            planet_tree: None,
         }
     }
 

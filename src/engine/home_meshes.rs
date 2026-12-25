@@ -11,6 +11,7 @@ use crate::engine::home_spawn::spawn_home_machine_entity;
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::model_materials::Levels;
+use crate::renderer::tree_mesh::ClusterLayer;
 use crate::renderer::RenderObject;
 use humanity_ship::ship_structure::{zone_body, ShipStructure};
 use humanity_ship::zone_finder::{ZoneIndex, Zones};
@@ -28,6 +29,8 @@ const OPAQUE_CEILING_LOOK: ([f32; 4], f32, f32, f32) =
 
 /// A mesh slot and its material slot, as the renderer numbers them.
 pub(crate) type Slot = (usize, usize);
+/// What one of the planet's own trees is drawn with: its bark's material, and one for the picture of each kind of its twigs.
+type TreeLooks = (usize, Vec<(ClusterLayer, usize)>);
 
 /// How a piece of the shell is drawn: (rgba, metallic, roughness, shader type, emissive).
 type Look = ([f32; 4], f32, f32, f32, f32);
@@ -2005,6 +2008,12 @@ fn upload_plant_group(
             None => log::warn!("[Plants] stage model {name} arrived without its material; its plants are skipped"),
         }
     }
+    for trees in &g.trees {
+        let (bark, pictures) = pass.tree_looks(&mut gpu!(state).renderer, trees.species);
+        built.push((&trees.wood, bark));
+        built.extend(trees.twigs.iter().filter_map(|(layer, twigs)| Some((twigs, picture_of(&pictures, *layer)?))));
+    }
+    built.retain(|(mesh, _)| !mesh.vertices.is_empty());
     let mut old_slots = pass.groups.remove(&g.key).map(|p| p.slots).unwrap_or_default();
     let mut slots_now = Vec::with_capacity(built.len());
     let (mut verts, mut bytes) = (0usize, 0u64);
@@ -2031,6 +2040,11 @@ fn upload_plant_group(
     );
     pass.objects_dirty = true;
     verts
+}
+
+/// The material of the picture of a `layer`'s twigs among a species' `pictures`.
+pub(crate) fn picture_of(pictures: &[(ClusterLayer, usize)], layer: ClusterLayer) -> Option<usize> {
+    pictures.iter().find(|(l, _)| *l == layer).map(|(_, material)| *material)
 }
 
 /// The rebuild that just went idle, into game.log (`note_plant_rebuild`).
@@ -2141,6 +2155,9 @@ pub(crate) struct PlantPass {
     /// Stage models by name ("wheat_3"): the geometry baked per plant (the
     /// worker reads it) and the model's textured material.
     models: std::collections::HashMap<String, (std::sync::Arc<crate::assets::GltfCpuMesh>, usize)>,
+    /// What the planet's own trees that stand aboard are drawn with, by species (`tree_looks`): made from the code and
+    /// data/vegetation/trees.ron, which is read once a session.
+    tree_looks: std::collections::HashMap<String, TreeLooks>,
     /// Each machine's drawn meshes, by crop group key.
     groups: std::collections::HashMap<String, PlantGroupMeshes>,
     /// The signature each machine's plants should be built from (the last
@@ -2276,6 +2293,20 @@ impl PlantPass {
     /// build each plant from them exactly as its garden does (`plot_gardens::prepare_pictures`).
     pub(crate) fn picture_inputs(&self) -> Option<(std::sync::Arc<humanity_terrain::plant_mesh::PlantVisualRegistry>, u64)> {
         self.inputs.as_ref().map(|i| (i.visuals.clone(), i.vis_hash))
+    }
+
+    /// What one of the planet's own trees is drawn with aboard: its bark, and the pictures of its twigs (`renderer/tree_garden.rs`). Made
+    /// the first time a tree of its kind arrives, once a session; the frame waits for the pictures, 90 ms for every species of the
+    /// planet's when that was measured, so one kind a small part of it.
+    pub(crate) fn tree_looks(&mut self, r: &mut crate::renderer::Renderer, species: &humanity_terrain::tree_registry::TreeDef) -> TreeLooks {
+        if let Some(made) = self.tree_looks.get(&species.id) {
+            return made.clone();
+        }
+        let bark = r.bark_material(species);
+        let sprites = r.bake_cluster_sprites(None, Some(&species.id));
+        let looks: TreeLooks = (bark, sprites.iter().map(|s| (s.layer, r.cluster_sprite_material(s))).collect());
+        self.tree_looks.insert(species.id.clone(), looks.clone());
+        looks
     }
 
     /// A stage model loaded so far ("fig_4"), with its material.

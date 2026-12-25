@@ -17,6 +17,11 @@
 //! same tree for farther off: one leaf in `ONE_IN` of as many as its recipe says, each as much larger, so that the
 //! crown stays as full, and no wood thinner than `THIN_M`, a line or two of pixels in among the leaves there.
 //!
+//! ONE OF THE PLANET'S OWN TREES (`PlantVisualDef::planet_tree`): a recipe can name a species of
+//! data/vegetation/trees.ron instead of a crown. It is that tree as it stands on the planet, at the height the recipe gives
+//! it, with its own bark and the pictures of its twigs, near and in a far garden alike, and its far picture is taken of the
+//! same tree (`planet_tree_to_picture`).
+//!
 //! A CHILD of `tree_mesh`, as `tree_species` is and for the same reason.
 
 use super::*;
@@ -41,6 +46,8 @@ const SMALL_M: f32 = 0.0125;
 const THIN_IN_A_BUSH_M: f32 = 0.005;
 /// A leaf is a triangle seen from both sides (`blade`): so many vertices.
 const LEAF_VERTICES: usize = 6;
+/// The picture of a twig is a square seen from both sides (`tree_cards::emit_card`): so many vertices.
+const CARD_VERTICES: usize = 12;
 
 /// Which of its four stages a tree at growth `t` is drawn at: the quarters the stage models go by
 /// (`plant_pass::stage_model_name`), so that few different trees are made and pictured.
@@ -48,14 +55,107 @@ pub fn stage(t: f32) -> u32 {
     ((t * 4.0).ceil() as u32).clamp(1, 4)
 }
 
+/// A tree or a bush standing in the ground, its foot at the origin and +y up.
+pub struct GrownTree {
+    /// In the packed colours of the garden plants' material (type 20): a tree of a `crown` whole; of one of the planet's trees its
+    /// single leaves and flowers.
+    pub packed: PlantMeshBuilder,
+    /// The rest of one of the planet's trees.
+    pub planet: Option<PlanetTree>,
+}
+
+/// The wood and the twigs of one of the planet's own trees, each drawn with a material of its species.
+pub struct PlanetTree {
+    /// Its row of data/vegetation/trees.ron.
+    pub species: &'static TreeDef,
+    /// Its wood, for the species' bark (type 22).
+    pub wood: PlantMeshBuilder,
+    /// The pictures of its twigs (type 21).
+    pub twigs: Vec<(ClusterLayer, PlantMeshBuilder)>,
+}
+
+impl PlanetTree {
+    pub fn meshes(&self) -> impl Iterator<Item = &PlantMeshBuilder> {
+        std::iter::once(&self.wood).chain(self.twigs.iter().map(|(_, m)| m))
+    }
+}
+
+impl GrownTree {
+    pub fn vertex_count(&self) -> usize {
+        self.packed.vertices.len() + self.planet.iter().flat_map(|p| p.meshes()).map(|m| m.vertices.len()).sum::<usize>()
+    }
+}
+
+/// The species of the planet's that `def` stands as in the ground.
+pub fn planet_species(def: &PlantVisualDef) -> Option<&'static TreeDef> {
+    let id = def.planet_tree.as_ref()?;
+    humanity_terrain::tree_registry::registry().trees.iter().find(|t| t.id == *id && t.is_procedural())
+}
+
+/// Whether `def` stands in the ground as a tree or a bush grown branch by branch.
+pub fn stands_as_a_tree(def: &PlantVisualDef) -> bool {
+    def.crown.is_some() || planet_species(def).is_some()
+}
+
+/// How tall the recipe `def` stands at `stage`, and the seed of its branches: the same tree every time.
+fn grows(id: &str, def: &PlantVisualDef, stage: u32) -> (f32, u32) {
+    // Fast at first and then slower, as `build_plant`.
+    (def.height_m * (stage as f32 * 0.25).sqrt(), id.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193)))
+}
+
+/// The plant `id` standing in the ground at one of its four stages. None for a recipe that stands no tree. One of the planet's trees is the
+/// whole tree at every `detail`: most of its leaves are pictures already.
+pub fn grown_tree(id: &str, def: &PlantVisualDef, stage: u32, wilt: f32, detail: Detail) -> Option<GrownTree> {
+    if let Some(species) = planet_species(def) {
+        let tree = on_the_planet(species, id, def, stage, wilt);
+        let twigs = tree.cards.into_iter().map(|c| (c.layer, shed(&c.mesh, wilt))).collect();
+        return Some(GrownTree { packed: tree.mesh, planet: Some(PlanetTree { species, wood: tree.wood, twigs }) });
+    }
+    let crown = def.crown.as_ref()?;
+    Some(GrownTree { packed: garden_tree(id, def, crown, stage, wilt, detail), planet: None })
+}
+
+/// `species` as the recipe `def` of the plant `id` stands it: at the recipe's height, its colours wilted.
+fn on_the_planet(species: &TreeDef, id: &str, def: &PlantVisualDef, stage: u32, wilt: f32) -> TreeBuild {
+    let (h, seed) = grows(id, def, stage);
+    let thirsty = TreeDef {
+        trunk_color: wilted(species.trunk_color, wilt),
+        leaf_color: wilted(species.leaf_color, wilt),
+        blossom_color: wilted(species.blossom_color, wilt),
+        ..species.clone()
+    };
+    build_tree_and_cards(&thirsty, h, seed)
+}
+
+/// What is left of the pictures of twigs on a thirsty tree. Their colours are the pictures', which every tree of the species
+/// shares, so thirst shows the way it does on a real one: it sheds, down to a fifth.
+fn shed(twigs: &PlantMeshBuilder, wilt: f32) -> PlantMeshBuilder {
+    let keep = 1.0 - 0.8 * wilt.clamp(0.0, 1.0);
+    let mut out = PlantMeshBuilder::new();
+    for (n, card) in twigs.vertices.chunks_exact(CARD_VERTICES).enumerate() {
+        if ((n + 1) as f32 * keep).floor() > (n as f32 * keep).floor() {
+            out.indices.extend((0..CARD_VERTICES).map(|k| (out.vertices.len() + k) as u32));
+            out.vertices.extend_from_slice(card);
+        }
+    }
+    out
+}
+
+/// One of the planet's trees for its far picture: its leaves and its wood in packed colours, and the pictures of its twigs. None for a
+/// recipe that names none.
+pub fn planet_tree_to_picture(id: &str, def: &PlantVisualDef, stage: u32) -> Option<(&'static TreeDef, PlantMeshBuilder, Vec<ClusterCards>)> {
+    let species = planet_species(def)?;
+    let tree = on_the_planet(species, id, def, stage, 0.0);
+    Some((species, tree.bake, tree.cards))
+}
+
 /// The tree `id` of data/plants_visual.ron, its recipe `def` with a `crown`, at one of its four stages: its
 /// foot at the origin, +y up, in the packed colours of the garden plants' material (type 20). The same
 /// tree every time, at every stage the same branches grown further.
-pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wilt: f32, detail: Detail) -> PlantMeshBuilder {
+fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wilt: f32, detail: Detail) -> PlantMeshBuilder {
     let t = stage as f32 * 0.25;
-    // Fast at first and then slower, as `build_plant`.
     let g = t.sqrt();
-    let h = def.height_m * g;
+    let (h, seed) = grows(id, def, stage);
     let in_flower = def.petal_count > 0 && t >= def.flower_at && t < def.fruit_at;
     let tree = TreeDef {
         form: "broadleaf".into(),
@@ -71,7 +171,6 @@ pub fn garden_tree(id: &str, def: &PlantVisualDef, crown: &Crown, stage: u32, wi
         bole: crown.bush,
         ..TreeDef::default()
     };
-    let seed = id.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ b as u32).wrapping_mul(0x0100_0193));
 
     // As many leaves as the recipe says: how many there are is in proportion to the density, and the wood the
     // same at every density (`build_tree`), so one build tells it.
@@ -282,6 +381,46 @@ mod tests {
             all += &format!("\n{} {id}:{sizes} covers {near:.2} near and {far:.2} far off, {old:.2} the old way", if good { "good " } else { "WRONG" });
         }
         assert_eq!(wrong, 0, "{all}");
+    }
+
+    /// ONE OF THE PLANET'S TREES FITS WHERE ITS RECIPE SAYS (2026-12-25): every recipe that names one names a tree the planet has, grown
+    /// branch by branch; it stands as tall and as wide as the recipe tells whoever plants it, its crown is clear of a grown
+    /// person's head round its trunk, and it costs no more than a tree on the planet. Every tree is looked at before the test
+    /// speaks.
+    #[test]
+    fn a_planets_tree_fits_its_recipe() {
+        let text = std::fs::read_to_string(std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data/plants_visual.ron")).expect("data/plants_visual.ron");
+        let all = PlantVisualRegistry::from_ron(&text).expect("data/plants_visual.ron parses");
+        let mut named: Vec<_> = all.plants.iter().filter_map(|(id, def)| Some((id, def, def.planet_tree.as_ref()?))).collect();
+        named.sort_by(|a, b| a.0.cmp(b.0));
+        assert!(!named.is_empty(), "the blossoming cherry is the planet's");
+        let (mut said, mut wrong) = (String::new(), 0);
+        for (id, def, species) in named {
+            let Some(tree) = grown_tree(id, def, 4, 0.0, Detail::Full) else {
+                said += &format!("\nWRONG {id}: the planet has no {species}");
+                wrong += 1;
+                continue;
+            };
+            let planet = tree.planet.as_ref().expect("one of the planet's");
+            let meshes: Vec<&PlantMeshBuilder> = std::iter::once(&tree.packed).chain(planet.meshes()).collect();
+            let (mut lo, mut hi) = ([f32::MAX; 3], [f32::MIN; 3]);
+            for (l, h) in meshes.iter().filter(|m| !m.vertices.is_empty()).map(|m| bounds(m)) {
+                (lo, hi) = ([0, 1, 2].map(|k| lo[k].min(l[k])), [0, 1, 2].map(|k| hi[k].max(h[k])));
+            }
+            let wide = (hi[0] - lo[0] + hi[2] - lo[2]) * 0.5;
+            // The lowest leaf within a metre and a half of the trunk.
+            let head = std::iter::once(&tree.packed).chain(planet.twigs.iter().map(|(_, m)| m)).flat_map(|m| &m.vertices).filter(|v| v.position[0].hypot(v.position[2]) < 1.5).map(|v| v.position[1]).fold(f32::MAX, f32::min);
+            let tris: usize = meshes.iter().map(|m| m.indices.len() / 3).sum();
+            let good = (hi[1] / def.height_m - 1.0).abs() < 0.15 && (wide / def.spread_m - 1.0).abs() < 0.15 && head > 1.9 && tris <= MAX_TRIS && !planet.twigs.is_empty();
+            wrong += !good as usize;
+            said += &format!("\n{} {id}, the planet's {species}: {:.2} m tall (of {}), {wide:.2} m wide (of {}), its lowest leaf near the trunk {head:.2} m up, {tris} triangles", if good { "good " } else { "WRONG" }, hi[1], def.height_m, def.spread_m);
+            // A thirsty one has shed most of its twigs' leaves and none of its wood.
+            let dry = grown_tree(id, def, 4, 1.0, Detail::Full).expect("the same tree");
+            let count = |t: &GrownTree| t.planet.iter().flat_map(|p| &p.twigs).map(|(_, m)| m.vertices.len()).sum::<usize>();
+            assert!(count(&dry) * 4 < count(&tree) && count(&dry) > 0, "{id}: {} of {} corners of twigs left", count(&dry), count(&tree));
+            assert_eq!(dry.planet.as_ref().map(|p| p.wood.vertices.len()), Some(planet.wood.vertices.len()), "{id}");
+        }
+        assert_eq!(wrong, 0, "{said}");
     }
 
     /// A tree is the same one every time; it flowers while its recipe says so and bears fruit after; and a smaller stage

@@ -16,6 +16,11 @@
 //            a tree is within its budget.
 //   blossom  the share of its twigs in flower from flower_at until fruit_at, 0 to 1
 //   fruit    how many fruits hang in it from fruit_at on
+//
+// planet_tree: one of the planet's own trees instead of a crown (2026-12-25), by its id in data/vegetation/trees.ron:
+// sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
+// leaves and flowers, grown to height_m; make height_m small for a street or a square, and set spread_m to how wide it
+// comes out (a test tells). It costs up to 8,600 triangles, near and far, about what a tree with a crown costs close by.
 (
     // Plants drawn per garden plot (2026-09-26). A bed, tray or field plot
     // holds as many plants as its floor fits at the crop's spacing
@@ -127,10 +132,11 @@
             show_roots: false,
             crown: Some((leaf: (0.115, 0.5), leaves: 2500, blossom: 0.4, fruit: 40)),
         ),
-        // Cherry blossom: a flowering cherry of a small garden, wider than it is tall, in flower whenever it is grown: it
-        // is planted for its blossom and bears nothing to pick. The sizes and the colours are judgement.
+        // Cherry blossom: the flowering cherry of the planet's own woods (`planet_tree`), pruned to a street's size: tall enough to walk under, in
+        // flower whenever it is grown. It is planted for its blossom and bears nothing to pick. Its leaves, its flowers
+        // and its bark are that tree's; the sizes and the colours here, but for its height, are for a net cup.
         "cherry_blossom": (
-            form: "tree", height_m: 2.9, spread_m: 2.8, stem_radius: 0.075,
+            form: "tree", height_m: 5.2, spread_m: 5.0, stem_radius: 0.075,
             stem_color: (0.27, 0.19, 0.17),
             leaf_count: 24, leaf_color: (0.24, 0.4, 0.2), leaf_droop_deg: 10.0,
             petal_count: 5, flower_color: (0.96, 0.7, 0.78), flower_center_color: (0.85, 0.45, 0.5),
@@ -138,7 +144,7 @@
             fruit_kind: "none", fruit_size: 0.02, fruit_count: 0,
             fruit_color_unripe: (0.5, 0.6, 0.3), fruit_color_ripe: (0.5, 0.1, 0.15),
             show_roots: false,
-            crown: Some((leaf: (0.12, 0.75), leaves: 3400, blossom: 0.88, fruit: 0)),
+            planet_tree: Some("sakura"),
         ),
         // THE BUSHES (2026-12-25): the same as a tree with a crown, in leaf from the ground up (`bush`, at the end of each line
         // of its crown). The sizes are a garden's, the colours judgement.
