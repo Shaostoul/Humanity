@@ -1,5 +1,5 @@
 //! THE NAMES ON THE LINES THAT SHOW THE WAY (2026-12-24, docs/design/surface-marks.md): "Park 公园" and the others, each word
-//! drawn once from the app's own fonts as a small picture of 16 shades and sent with the lines (renderer/way_lines.rs),
+//! drawn once from the app's own fonts as a small picture of 16 shades and sent with the lines (engine/way_lines.rs),
 //! so they take no place among the shader's pictures. The words are the app's (data/i18n), the languages are `languages`
 //! in data/marks/paths.ron, one after the other for everybody: they are paint on a street, not a page.
 //!
@@ -13,7 +13,7 @@ use skrifa::outline::{DrawSettings, OutlinePen};
 use skrifa::{FontRef, GlyphId, MetadataProvider};
 
 use crate::gui::fonts::{BundledFonts, CJK_FAMILIES};
-use crate::renderer::way_lines::{Name, Ways, NAME_DOTS};
+use crate::engine::way_lines::{Name, Ways, NAME_DOTS};
 
 /// The face most words are drawn in, compiled in (gui/fonts/mod.rs).
 const NOTO: &[u8] = include_bytes!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/fonts/NotoSans-Regular.ttf"));
@@ -100,7 +100,7 @@ mod tests {
     use super::*;
 
     fn shipped() -> Ways {
-        crate::renderer::path_stones::Paths::parse(humanity_core::embedded_data::MARKS_PATHS_RON).expect("the shipped paths read").ways.expect("lines are shipped")
+        crate::engine::path_stones::Paths::parse(humanity_core::embedded_data::MARKS_PATHS_RON).expect("the shipped paths read").ways.expect("lines are shipped")
     }
 
     fn fonts() -> BundledFonts {

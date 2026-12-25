@@ -149,8 +149,8 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
         gpu!(state).renderer.reread_finishes();
     }
 
-    // The marks on surfaces (2026-12-23): saving any file under data/marks/, or how plants glow, reads them again.
-    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER) || c.ends_with(crate::engine::marks::PLANTS)) {
+    // The marks on surfaces (2026-12-23): saving any file under data/marks/ or data/art/, or how plants glow, reads them again.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::engine::marks::FOLDER) || c.replace('\\', "/").contains(crate::engine::marks::ART) || c.ends_with(crate::engine::marks::PLANTS)) {
         state.marks.reread();
     }
 

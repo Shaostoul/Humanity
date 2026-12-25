@@ -1,4 +1,4 @@
-// ── WHAT IS PAINTED ON THE STREETS ── (2026-12-24, src/renderer/path_stones.rs, docs/design/surface-marks.md)
+// ── WHAT IS PAINTED ON THE STREETS ── (2026-12-24, src/engine/path_stones.rs, docs/design/surface-marks.md)
 // Roads, their lines, crossings and reflectors, on every street of a ring: boxes across and along the street, whole or
 // cut into bars and dashes. 87-path-stones.wgsl finds the street a spot is on and asks for each. No picture.
 //

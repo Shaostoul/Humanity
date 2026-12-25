@@ -320,7 +320,7 @@ pub(crate) struct RingSpace {
     pub grid: RingGrid,
     pub floor: Option<Floor>,
     /// Where the doors of its places are on its streets (engine/street_ways.rs).
-    pub doors: crate::renderer::way_lines::Places,
+    pub doors: crate::engine::way_lines::Places,
 }
 
 impl RingSpace {
@@ -532,9 +532,9 @@ pub(crate) fn ring_light(state: &EngineState, hour: f32) -> Option<RingLight> {
     })
 }
 
-/// Where the eye is among the world ship's rings, for the stones in their sidewalks (renderer/path_stones.rs): the one
+/// Where the eye is among the world ship's rings, for the stones in their sidewalks (engine/path_stones.rs): the one
 /// it is in and those it sees from outside. None far from the ship, as the rings' own light is.
-pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::renderer::path_stones::Here<'_>> {
+pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::engine::path_stones::Here<'_>> {
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
     let day = world.sunline.as_ref().ok()?;
     let stands = Stands::of(&state.home_frame(), world).render;
@@ -545,12 +545,12 @@ pub(crate) fn sidewalks_here(state: &EngineState) -> Option<crate::renderer::pat
     // On the axis itself any way is down.
     let down = if out_m > 1.0e-3 { DVec3::new(0.0, eye.y, eye.z) / out_m } else { DVec3::NEG_Y };
     let rings = world.rings.iter().filter(|r| r.floor.is_some() && r.grid.blocks > 0);
-    Some(crate::renderer::path_stones::Here {
+    Some(crate::engine::path_stones::Here {
         eye: render_eye,
         along: (stands.turn * DVec3::X).as_vec3(),
         down: (stands.turn * down).as_vec3(),
         out_m,
-        rings: rings.map(|r| crate::renderer::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid, doors: &r.doors }).collect(),
+        rings: rings.map(|r| crate::engine::path_stones::RingHere { from_m: r.x0 - eye.x, round_m: r.grid.radius_m * down.z.atan2(-down.y), grid: &r.grid, doors: &r.doors }).collect(),
         day,
         hour: state.zone_view.hour,
         // The computer's own clock: the game's can run a thousand times as fast.

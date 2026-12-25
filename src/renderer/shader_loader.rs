@@ -88,10 +88,12 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("86-shiny.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/86-shiny.wgsl"))),
     // The streets' lamps on a ring of the world ship (2026-12-23): which stand near a spot, and their light.
     ("87-street-lamps.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-street-lamps.wgsl"))),
+    // Pictures that lie on a surface, chalk so far (2026-12-24, renderer/surface_art.rs).
+    ("87-art.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-art.wgsl"))),
     // Stains, scorches and prints on whatever lies under them (2026-12-23, renderer/surface_marks.rs).
     ("87-marks.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-marks.wgsl"))),
     // The roads' lines and reflectors, glowing stones in the sidewalks, and the lines that show the way (2026-12-24,
-    // renderer/path_stones.rs and way_lines.rs).
+    // engine/path_stones.rs and way_lines.rs).
     ("87-road-paint.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-road-paint.wgsl"))),
     ("87-path-stones.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-path-stones.wgsl"))),
     ("87-way-lines.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-way-lines.wgsl"))),

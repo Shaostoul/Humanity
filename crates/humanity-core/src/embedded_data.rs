@@ -363,6 +363,9 @@ pub const MARKS_FEET_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT")
 pub const MARKS_PLACED_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/placed.ron"));
 pub const MARKS_PATHS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/paths.ron"));
 pub const MARKS_LEVELS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/marks/levels.ron"));
+/// What chalk draws on the streets, and the letters it writes with (crates/humanity-art, 2026-12-24).
+pub const ART_DRAWINGS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/drawings.ron"));
+pub const ART_LETTERS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/art/letters.ron"));
 /// The lights a person can carry (engine/held_light.rs, 2026-12-23).
 pub const LIGHTING_HELD_LIGHTS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/lighting/held_lights.ron"));
 pub const SHIP_LOOKS_RON: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/ship/looks.ron"));
@@ -803,6 +806,8 @@ pub fn get_embedded(path: &str) -> Option<&'static str> {
         "marks/placed.ron" => Some(MARKS_PLACED_RON),
         "marks/paths.ron" => Some(MARKS_PATHS_RON),
         "marks/levels.ron" => Some(MARKS_LEVELS_RON),
+        "art/drawings.ron" => Some(ART_DRAWINGS_RON),
+        "art/letters.ron" => Some(ART_LETTERS_RON),
         "lighting/near_shade.ron" => Some(LIGHTING_NEAR_SHADE_RON),
         "weather/ground_cover.ron" => Some(WEATHER_GROUND_COVER_RON),
         "water/sea_waves.ron" => Some(WATER_SEA_WAVES_RON),

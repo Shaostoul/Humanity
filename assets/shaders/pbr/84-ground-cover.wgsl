@@ -121,7 +121,7 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
         out.roughness = mix(out.roughness, 0.75, white);
         out.metallic = out.metallic * (1.0 - white);
         out.f0 = mix(out.f0, vec3<f32>(0.02), white);
-        out.shows = 1.0 - white;
+        out.shows = out.shows * (1.0 - white);
     }
     return out;
 }

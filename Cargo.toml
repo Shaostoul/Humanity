@@ -2,7 +2,7 @@
 # humanity-engine (the app, the server mode and the binary), and the crates cut out of it so far, each in
 # crates/<name>/ with a one-page card in docs/crates/. The plan for all ten is scripts/crate-layers.json.
 [workspace]
-members = [".", "crates/humanity-core", "crates/humanity-protocol", "crates/humanity-ship", "crates/humanity-terrain", "crates/humanity-systems", "crates/humanity-music", "crates/humanity-animation", "crates/humanity-ai-protocol", "crates/humanity-dm", "crates/humanity-first", "crates/humanity-big-part"]
+members = [".", "crates/humanity-core", "crates/humanity-protocol", "crates/humanity-ship", "crates/humanity-terrain", "crates/humanity-systems", "crates/humanity-music", "crates/humanity-animation", "crates/humanity-art", "crates/humanity-ai-protocol", "crates/humanity-dm", "crates/humanity-first", "crates/humanity-big-part"]
 # vendor/rav1d is a patched dependency ([patch.crates-io] below), not one of ours. crates/humanity-ai-engine
 # is the AI engine, humanity-ai.exe (docs/design/embeddable-ai.md, section 7.1): a program of its own that
 # HumanityOS.exe never depends on, with its own [workspace] and Cargo.lock, built only by `just ai-engine`,
@@ -169,7 +169,7 @@ test = false
 
 [features]
 default = ["native"]
-native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-ai-protocol", "dep:humanity-first", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:fontique", "dep:unicode-script", "dep:skrifa", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:quircs", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
+native = ["winit", "relay", "humanity-core/native", "humanity-protocol/native", "humanity-ship/native", "humanity-terrain/native", "humanity-systems/native", "dep:humanity-music", "dep:humanity-animation", "dep:humanity-art", "dep:humanity-ai-protocol", "dep:humanity-first", "dep:gltf", "dep:notify", "dep:pollster", "dep:env_logger", "dep:tokio", "dep:egui", "dep:fontique", "dep:unicode-script", "dep:skrifa", "dep:egui-wgpu", "dep:egui-winit", "dep:resvg", "dep:tungstenite", "dep:kira", "dep:symphonia", "dep:ureq", "dep:flate2", "dep:url", "dep:html5ever", "dep:bip39", "dep:qrcode", "dep:quircs", "dep:ed25519-dalek", "dep:hex", "dep:aes-gcm", "dep:ctr", "dep:ghash", "dep:pbkdf2", "dep:argon2", "dep:sha2", "dep:base64", "dep:bs58", "dep:ml-dsa", "dep:ml-kem", "dep:arboard", "dep:keyring", "dep:str0m", "dep:hmac", "dep:sha1", "dep:md-5", "dep:memory-stats", "dep:cpal", "dep:rtrb", "dep:unsafe-libopus", "dep:nnnoiseless", "dep:sonora", "dep:matroska-demuxer", "dep:mp4-atom", "dep:rav1d", "dep:libc", "dep:windows", "dep:windows-core", "dep:tray-icon"]
 relay = ["dep:humanity-protocol", "dep:axum", "dep:tower-http", "dep:rusqlite", "dep:r2d2", "dep:tracing", "dep:tracing-subscriber", "dep:reqwest", "dep:tokio", "dep:ed25519-dalek", "dep:hex", "dep:sha2", "dep:sha1", "dep:hmac", "dep:p256", "dep:hkdf", "dep:base64", "dep:base64ct", "dep:bs58", "dep:futures", "dep:regex", "dep:url", "dep:uuid", "dep:tokio-tungstenite", "dep:ciborium", "dep:blake3", "dep:ml-dsa", "dep:ml-kem", "dep:argon2", "dep:aes-gcm", "dep:md-5", "dep:blahaj", "dep:miniz_oxide"]
 mesh = ["relay", "dep:serialport"]
 wasm = [
@@ -194,6 +194,9 @@ humanity-music = { path = "crates/humanity-music", optional = true }
 # standard, clips retargeted by role, the locomotion state machine and the pose palette, as pure Rust.
 # Desktop only (`native`): animation never reaches the server, so the relay build never compiles it.
 humanity-animation = { path = "crates/humanity-animation", optional = true }
+# Pictures worked out from recipes (docs/design/surface-marks.md, "Chalk"; begun 2026-12-24 with chalk): strokes in, a
+# picture out, as pure Rust. Desktop only (`native`): the server never draws.
+humanity-art = { path = "crates/humanity-art", optional = true }
 # The messages the app and its AI engine speak over the engine's standard input and output
 # (docs/design/embeddable-ai.md, section 7.3; rung 1, 2026-11-09): serde types only, no model and no
 # runtime (those live in the separate engine program, never here). Desktop only (`native`): the server

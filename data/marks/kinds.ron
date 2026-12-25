@@ -1,16 +1,18 @@
 // WHAT CAN MARK A SURFACE (2026-12-23, docs/design/surface-marks.md). Each kind is a shape and what it does
-// to the thing it lies on; nothing here is a picture, so a mark is sharp from any distance and no two of a
+// to the thing it lies on; but for Art nothing here is a picture, so a mark is sharp from any distance and no two of a
 // kind look alike. Save this file and the change shows at once. Add a kind by adding a row.
 //
 // shape     Pool (a spill with a wandering edge), Splash (a pool with drops flung round it), Scorch (soot,
-//           thick in the middle and streaked outward), Sole (a shoe's print), Foot (a bare foot's print) or
-//           Scuff (short streaks one way: tyres, a dragged crate)
+//           thick in the middle and streaked outward), Sole (a shoe's print), Foot (a bare foot's print),
+//           Scuff (short streaks one way: tyres, a dragged crate) or Art (a drawing of data/art/drawings.ron, which
+//           brings its own size and colors)
 // size_m    how wide and how long, metres; `vary` makes each bigger or smaller by up to that share
 // color     what it adds, linear red, green, blue; `hides` how much of the thing's own colour goes (0 to 1)
 // darkens   how much darker it makes what is left of that colour, as water does in the pores of wood
 // roughness its own, 0.05 a mirror to 1 chalk; `sheen` how much of the thing's own roughness gives way to it
 // rim       a darker edge, as a dried spill has (0 none to 1)
 // deep_m    how far it is pressed into the surface: a print in mud or snow; 0 lies flat
+// grain     how much of it catches on the high grains of the stone alone, as chalk does (Art; 0 is paint, to 1)
 // lasts_s   seconds until it has faded away; 0 stays
 [
     ( id: "coffee", shape: Pool, size_m: (0.16, 0.2), vary: 0.4, color: (0.09, 0.045, 0.02), hides: 0.55, darkens: 0.2, roughness: 0.35, sheen: 0.4, rim: 0.7 ),
@@ -25,4 +27,6 @@
     ( id: "print_mud", shape: Sole, size_m: (0.105, 0.29), color: (0.11, 0.075, 0.045), hides: 0.75, darkens: 0.0, roughness: 0.9, sheen: 0.9, lasts_s: 600.0 ),
     ( id: "print_snow", shape: Sole, size_m: (0.115, 0.3), color: (0.0, 0.0, 0.0), hides: 0.0, darkens: 0.12, roughness: 0.6, sheen: 0.3, deep_m: 0.05, lasts_s: 1800.0 ),
     ( id: "print_soft", shape: Sole, size_m: (0.11, 0.29), color: (0.0, 0.0, 0.0), hides: 0.0, darkens: 0.22, roughness: 0.9, sheen: 0.3, deep_m: 0.012, lasts_s: 900.0 ),
+    // What children draw on the streets: which drawings, where and how often is `chalk` in data/marks/paths.ron.
+    ( id: "chalk", shape: Art, size_m: (1.0, 1.0), color: (1.0, 1.0, 1.0), hides: 0.96, darkens: 0.0, roughness: 0.95, sheen: 1.0, grain: 1.0 ),
 ]

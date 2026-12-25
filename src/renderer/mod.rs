@@ -137,8 +137,9 @@ pub mod pipeline;
 /// Room GI rung 1 (2026-09-27): per-room DDGI irradiance probes. The layout,
 /// the math and the CPU twin, then the atlas, the room table and the update.
 pub mod room_openings;
-pub mod path_stones;
-pub mod way_lines;
+/// NATIVE-GATED: humanity-art draws the pictures, and the server never compiles that.
+#[cfg(feature = "native")]
+pub mod surface_art;
 pub mod surface_marks;
 pub mod lit_air;
 /// The dark close to things: corners, under tables, the foot of a cup (docs/design/near-shade.md).
@@ -169,6 +170,7 @@ pub mod shader_loader;
 pub mod shadow_cutout;
 /// The one way a test gets a GPU device: the game's backend, one shared adapter, one test at a time (2026-11-14).
 #[cfg(all(test, feature = "native"))] pub(crate) mod test_gpu;
+#[cfg(all(test, feature = "native"))] pub(crate) mod test_pictures;
 /// Shadows from the room lights and the sun near you (2026-11-10, docs/design/local-light-shadows.md).
 pub mod local_shadows;
 pub mod kept_lamps;

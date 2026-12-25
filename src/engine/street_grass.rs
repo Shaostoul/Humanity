@@ -14,7 +14,7 @@ use humanity_terrain::planet_chunks::{grass_far_m, grass_live_emerge};
 
 use crate::engine::tread::Underfoot;
 use crate::renderer::mesh::GrassInstance;
-use crate::renderer::path_stones::Grass;
+use crate::engine::path_stones::{Grass, Street};
 
 /// How far the eye goes before the tufts round it are looked up again, metres. They grow from nothing at the edge, so
 /// they are looked up this much further out.
@@ -45,8 +45,66 @@ pub(crate) struct StreetGrass {
     from: Option<(DVec3, f32)>,
 }
 
+/// A street near the eye, as something is laid along it.
+pub(crate) struct NearStreet<'a> {
+    floor: &'a Floor,
+    radius_m: f64,
+    main: bool,
+    /// Which it is of its kind along the ring, and which block round it.
+    pub row: i64,
+    pub block: i64,
+    /// How long it is, and how far along it the eye is from its start.
+    pub long_m: f64,
+    pub eye_m: f64,
+    /// Where it starts: along itself, and across.
+    from: (f64, f64),
+}
+
+impl NearStreet<'_> {
+    /// The ground so far along it and across it from its start, metres: where that is in the plan, and how far the plate
+    /// there is turned from straight down.
+    pub(crate) fn ground(&self, along: f64, across: f64) -> (DVec3, f64) {
+        let (l, c) = (self.from.0 + along, self.from.1 + across);
+        let (at, turn) = if self.main { (l, c / self.radius_m) } else { (c, l / self.radius_m) };
+        self.floor.standing(self.floor.origin_x + self.floor.ends_x[0] + at, turn)
+    }
+
+    /// Up from a plate turned so far, and the way along the street on it, in the plan.
+    pub(crate) fn ways(&self, turned: f64) -> (DVec3, DVec3) {
+        let (s, c) = (turned.sin(), turned.cos());
+        (DVec3::new(0.0, c, -s), if self.main { DVec3::X } else { DVec3::new(0.0, s, c) })
+    }
+}
+
+/// The streets of a kind with a spot within `far_m` of `eye` (the plan's metres).
+pub(crate) fn streets_near<'a>(grid: &'a RingGrid, floor: &'a Floor, street: Street, eye: DVec3, far_m: f64) -> Vec<NearStreet<'a>> {
+    let radius_m = grid.radius_m;
+    let mut out = Vec::new();
+    if grid.blocks == 0 || (eye.y.hypot(eye.z) - radius_m).abs() > far_m {
+        return out;
+    }
+    let (a, s) = (eye.x - floor.origin_x - floor.ends_x[0], eye.z.atan2(-eye.y) * radius_m);
+    let (along, round, half) = street.first(grid);
+    let (wide, main) = (street.wide(grid), street.runs_along());
+    // Along the street and across it: the eye, the first street's middle, how far apart they lie.
+    let (long, across) = if main { ((a, along, grid.pair_pitch_m), (s, round, grid.block_pitch_m)) } else { ((s, round, grid.block_pitch_m), (a, along, grid.pair_pitch_m)) };
+    let near = |(eye, first, apart): (f64, f64, f64), reach: f64| ((eye - reach - first) / apart).ceil() as i64..=((eye + reach - first) / apart).floor() as i64;
+    for i in near(long, far_m + half) {
+        for j in near(across, far_m + wide / 2.0) {
+            // The ring ends; round it the streets come again.
+            let (row, block) = if main { (i, j) } else { (j, i) };
+            if row < 0 || row >= grid.pairs as i64 + i64::from(!main) {
+                continue;
+            }
+            let from = (long.1 + i as f64 * long.2 - half, across.1 + j as f64 * across.2 - wide / 2.0);
+            out.push(NearStreet { floor, radius_m, main, row, block: block.rem_euclid(grid.blocks as i64), long_m: 2.0 * half, eye_m: long.0 - from.0, from });
+        }
+    }
+    out
+}
+
 /// A number from 0 to 1 for a square, the same on every computer; `k` tells one of its numbers from the next.
-fn dice(square: [i64; 4], k: u32) -> f32 {
+pub(crate) fn dice(square: [i64; 4], k: u32) -> f32 {
     let mut h = k.wrapping_mul(0x9E37_79B9) ^ 0x51ED_270B;
     for v in square {
         h = (h ^ v as u32).wrapping_mul(0x7FEB_352D);
@@ -60,62 +118,38 @@ fn dice(square: [i64; 4], k: u32) -> f32 {
 fn gather(grass: &Grass, rings: &[(&RingGrid, &Floor)], eye: DVec3, far_m: f64, cover: f32) -> Vec<Tuft> {
     let mut out = Vec::new();
     let side = 1.0 / f64::from(grass.per_m2).sqrt();
+    let cells = |len: f64| (len / side).floor().max(1.0) as i64;
     for (grid, floor) in rings {
-        let radius = grid.radius_m;
-        if grid.blocks == 0 || (eye.y.hypot(eye.z) - radius).abs() > far_m {
-            continue;
-        }
-        let x0 = floor.origin_x + floor.ends_x[0];
-        let (a, s) = (eye.x - x0, eye.z.atan2(-eye.y) * radius);
         for (n, strip) in grass.strips.iter().enumerate() {
-            let (along, round, half) = strip.street.first(grid);
-            let wide = strip.street.wide(grid);
-            let main = strip.street.runs_along();
-            // Along the street and across it: the eye, the first street's middle, how far apart they lie.
-            let (long, across) = if main { ((a, along, grid.pair_pitch_m), (s, round, grid.block_pitch_m)) } else { ((s, round, grid.block_pitch_m), (a, along, grid.pair_pitch_m)) };
-            let near = |(eye, first, apart): (f64, f64, f64), reach: f64| ((eye - reach - first) / apart).ceil() as i64..=((eye + reach - first) / apart).floor() as i64;
-            for i in near(long, far_m + half) {
-                for j in near(across, far_m + wide / 2.0) {
-                    // The ring ends; round it the streets come again.
-                    let (row, block) = if main { (i, j) } else { (j, i) };
-                    if row < 0 || row >= grid.pairs as i64 + i64::from(!main) {
-                        continue;
-                    }
-                    let block = block.rem_euclid(grid.blocks as i64);
-                    let from = long.1 + i as f64 * long.2 - half;
-                    let edge = across.1 + j as f64 * across.2 - wide / 2.0 + f64::from(strip.across.0);
-                    let cells = |len: f64| (len / side).floor().max(1.0) as i64;
-                    let first = ((long.0 - far_m - from) / side).floor().max(0.0) as i64;
-                    let last = ((long.0 + far_m - from) / side).ceil().min(cells(2.0 * half) as f64) as i64;
-                    for y in first..last {
-                        for x in 0..cells(f64::from(strip.across.1 - strip.across.0)) {
-                            let d = |k: u32| dice([row * 8 + n as i64, block, x, y], k);
-                            if d(0) >= cover {
-                                continue;
-                            }
-                            let l = from + (y as f64 + f64::from(d(1))) * side;
-                            let c = edge + (x as f64 + f64::from(d(2))) * side;
-                            let (at, turn) = if main { (l, c / radius) } else { (c, l / radius) };
-                            let (foot, angle) = floor.standing(x0 + at, turn);
-                            if foot.distance_squared(eye) > far_m * far_m {
-                                continue;
-                            }
-                            let (h, tone) = (d(3), 0.75 + 0.5 * d(4));
-                            let dry = 0.25 * d(5);
-                            let g = grass.color;
-                            out.push(Tuft {
-                                foot,
-                                up: DVec3::new(0.0, angle.cos(), -angle.sin()),
-                                thr: 0.02 + 0.98 * d(6),
-                                height_m: grass.height_m.0 + (grass.height_m.1 - grass.height_m.0) * h * h,
-                                yaw: d(7) * 6.283,
-                                phase: d(8) * std::f32::consts::TAU,
-                                color: GrassInstance::pack_color([(g[0] + dry * g[1]) * tone, g[1] * tone, g[2] * tone]),
-                                bright: Grass::DIMMEST + (1.0 - Grass::DIMMEST) * d(9),
-                            });
-                            if out.len() >= MOST {
-                                return out;
-                            }
+            for street in streets_near(grid, floor, strip.street, eye, far_m) {
+                let first = ((street.eye_m - far_m) / side).floor().max(0.0) as i64;
+                let last = (((street.eye_m + far_m) / side).ceil() as i64).min(cells(street.long_m));
+                for y in first..last {
+                    for x in 0..cells(f64::from(strip.across.1 - strip.across.0)) {
+                        let d = |k: u32| dice([street.row * 8 + n as i64, street.block, x, y], k);
+                        if d(0) >= cover {
+                            continue;
+                        }
+                        let across = f64::from(strip.across.0) + (x as f64 + f64::from(d(2))) * side;
+                        let (foot, turned) = street.ground((y as f64 + f64::from(d(1))) * side, across);
+                        if foot.distance_squared(eye) > far_m * far_m {
+                            continue;
+                        }
+                        let (h, tone) = (d(3), 0.75 + 0.5 * d(4));
+                        let dry = 0.25 * d(5);
+                        let g = grass.color;
+                        out.push(Tuft {
+                            foot,
+                            up: street.ways(turned).0,
+                            thr: 0.02 + 0.98 * d(6),
+                            height_m: grass.height_m.0 + (grass.height_m.1 - grass.height_m.0) * h * h,
+                            yaw: d(7) * 6.283,
+                            phase: d(8) * std::f32::consts::TAU,
+                            color: GrassInstance::pack_color([(g[0] + dry * g[1]) * tone, g[1] * tone, g[2] * tone]),
+                            bright: Grass::DIMMEST + (1.0 - Grass::DIMMEST) * d(9),
+                        });
+                        if out.len() >= MOST {
+                            return out;
                         }
                     }
                 }
@@ -163,7 +197,7 @@ impl StreetGrass {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::renderer::path_stones::Paths;
+    use crate::engine::path_stones::Paths;
     use humanity_ship::ring_plots::world_plan;
 
     /// An eye that looks nowhere sees what is behind it too.
@@ -182,7 +216,7 @@ mod tests {
         let grass = shipped();
         let x0 = floor.origin_x + floor.ends_x[0];
         // By a crossing, where both kinds of street have some.
-        let (along, _, _) = crate::renderer::path_stones::Street::Crossing.first(grid);
+        let (along, _, _) = crate::engine::path_stones::Street::Crossing.first(grid);
         let stand = |on: f64, round: f64| floor.standing(x0 + along + 3.0 * grid.pair_pitch_m + on, (2.0 * grid.block_pitch_m + round) / grid.radius_m).0;
         let (one, two) = (stand(4.0, 0.0), stand(11.0, 3.0));
         let see = |eye: DVec3| gather(&grass, &[(grid, &floor)], eye, 12.0, 1.0);

@@ -7,6 +7,7 @@
 use super::*;
 use crate::renderer::exposure::curve::Look;
 use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
+use crate::renderer::test_pictures::{computed, cut, save};
 use crate::renderer::tone_curve::tone_curve;
 use humanity_ship::ring_plots::{world_plan, world_ship};
 use humanity_ship::ship_gen::ShipPlan;
@@ -45,15 +46,9 @@ fn the_glow(p: &Paths) -> PlantGlow {
     PlantVisualRegistry::from_ron(&plants).expect("it reads").glow(&grass.glow).expect("its row can be drawn").expect("the grass glows")
 }
 
-/// From the text's `from` up to its next `to`.
-fn cut(text: &'static str, from: &str, to: &str) -> &'static str {
-    let a = text.find(from).unwrap_or_else(|| panic!("the shader has {from}"));
-    &text[a..a + text[a..].find(to).unwrap_or_else(|| panic!("the shader has {to} after {from}"))]
-}
-
 /// The shader's part with what it calls. With `rows` it reads those instead of the buffer, which the
 /// interpreter has none of.
-pub(in crate::renderer) fn shader(rows: Option<&[[f32; 4]]>) -> String {
+pub(in crate::engine) fn shader(rows: Option<&[[f32; 4]]>) -> String {
     let patterns = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl"));
     let cover = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl"));
     let mut part = PART.to_string();
@@ -646,15 +641,7 @@ fn snapshot_glow_stones() {
             [g.round_path_m as f32, g.path_around_m as f32, (g.margin_m - crossing - on) as f32, (g.length_m - g.margin_m - crossing - on) as f32],
         ];
         let seen = run(&gpu, &buffer, &how, SIZE);
-        let nits = seen.iter().map(|c| light::luminance([c[0], c[1], c[2]])).sum::<f32>() / seen.len() as f32 * light::LUX_PER_UNIT;
-        let gain = look.exposure_for(nits);
-        let bytes = seen.iter().flat_map(|c| {
-            let to = |v: f32| humanity_terrain::planet_albedo::linear_to_srgb_byte(tone_curve(v * gain));
-            [to(c[0]), to(c[1]), to(c[2]), 255]
-        });
-        let path = format!("tests/snapshots/{name}.png");
-        image::RgbaImage::from_raw(SIZE.0, SIZE.1, bytes.collect()).expect("a picture").save(&path).expect("it is written");
-        println!("{path}: {nits:.3} nits");
+        save(name, &seen, &look, SIZE);
     };
     let walking = [12.0, 5.6, 1.7];
     draw("glow_stones_dusk", day.dusk_h, 60.0, 0.0, walking, 0.0, 18.0);
@@ -672,8 +659,7 @@ fn snapshot_glow_stones() {
 /// and down, its height and the ring's radius; the picture's size, what falls on the ground over pi and the strength of a lamp beside the eye; where the eye is among
 /// the streets and how far apart they lie; how wide they are, and the ring's ends. Eight looks a pixel, as the game's
 /// frames add up.
-fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 4], (w, h): (u32, u32)) -> Vec<[f32; 4]> {
-    use wgpu::util::DeviceExt;
+fn run(gpu: &crate::renderer::test_gpu::Gpu, buffer: &[[f32; 4]], how: &[[f32; 4]; 4], size: (u32, u32)) -> Vec<[f32; 4]> {
     let src = shader(None)
         + "
 @group(1) @binding(0) var<uniform> how: array<vec4<f32>, 4>;
@@ -728,44 +714,5 @@ fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
     told[id.y * w + id.x] = vec4<f32>(sum / 8.0, 1.0);
 }
 ";
-    let (device, queue) = (&gpu.device, &gpu.queue);
-    let init = |rows: &[[f32; 4]], usage| device.create_buffer_init(&wgpu::util::BufferInitDescriptor { label: Some("glow stones"), contents: bytemuck::cast_slice(rows), usage });
-    let (paths, how) = (init(buffer, wgpu::BufferUsages::STORAGE), init(how, wgpu::BufferUsages::UNIFORM));
-    let size = u64::from(w * h) * 16;
-    let empty = |usage| device.create_buffer(&wgpu::BufferDescriptor { label: Some("glow stones"), size, usage, mapped_at_creation: false });
-    let told = empty(wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC);
-    let read = empty(wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST);
-    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("glow stones"), source: wgpu::ShaderSource::Wgsl(src.into()) });
-    let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
-        label: Some("glow stones"),
-        layout: None,
-        module: &module,
-        entry_point: Some("look"),
-        compilation_options: Default::default(),
-        cache: None,
-    });
-    let marks = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("glow stones"),
-        layout: &pipeline.get_bind_group_layout(0),
-        entries: &[wgpu::BindGroupEntry { binding: 14, resource: paths.as_entire_binding() }],
-    });
-    let view = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("glow stones"),
-        layout: &pipeline.get_bind_group_layout(1),
-        entries: &[wgpu::BindGroupEntry { binding: 0, resource: how.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: told.as_entire_binding() }],
-    });
-    let mut encoder = device.create_command_encoder(&Default::default());
-    {
-        let mut pass = encoder.begin_compute_pass(&Default::default());
-        pass.set_pipeline(&pipeline);
-        pass.set_bind_group(0, &marks, &[]);
-        pass.set_bind_group(1, &view, &[]);
-        pass.dispatch_workgroups(w.div_ceil(8), h.div_ceil(8), 1);
-    }
-    encoder.copy_buffer_to_buffer(&told, 0, &read, 0, size);
-    queue.submit([encoder.finish()]);
-    read.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("the picture can be read"));
-    device.poll(wgpu::PollType::wait_indefinitely()).expect("the card finishes");
-    let bytes = read.slice(..).get_mapped_range().expect("mapped").to_vec();
-    bytemuck::cast_slice(&bytes).to_vec()
+    computed(gpu, src, bytemuck::cast_slice(buffer), how, size)
 }

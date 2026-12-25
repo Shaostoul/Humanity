@@ -21,7 +21,7 @@ use humanity_terrain::planet_chunks::{grass_far_m, grass_layer_on};
 use serde::Deserialize;
 
 use crate::renderer::light;
-use crate::renderer::way_lines::{Name, Net, Places, Ways};
+use crate::engine::way_lines::{Name, Net, Places, Ways};
 
 /// How thick the stones lie where (`path_pattern` in the shader, by number).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -130,6 +130,56 @@ pub struct GrassNow {
     pub far_m: f32,
 }
 
+/// A strip along every street of its kind where people draw with chalk: from and to across it, metres from its start, and
+/// what share of its places has a drawing.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ChalkStrip {
+    pub street: Street,
+    pub across: (f32, f32),
+    pub share: f32,
+}
+
+/// The chalk drawings on the streets, the file's `chalk` (engine/street_chalk.rs lays them).
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Chalk {
+    /// Its row of data/marks/kinds.ron.
+    pub kind: String,
+    pub strips: Vec<ChalkStrip>,
+    pub every_m: f32,
+    pub clear_m: f32,
+    pub days: f32,
+    pub wears_to: f32,
+    pub glows: f32,
+    pub nits: f32,
+    pub halves_h: f32,
+    pub held: f32,
+}
+
+impl Chalk {
+    fn check(&self) -> Result<(), String> {
+        if [self.wears_to, self.glows, self.held].iter().chain(self.strips.iter().map(|s| &s.share)).any(|v| !(0.0..=1.0).contains(v)) {
+            return Err("share, wears_to, glows and held go from 0 to 1".into());
+        }
+        if self.strips.iter().any(|s| !(0.0 <= s.across.0 && s.across.0 < s.across.1 && s.across.1 <= 20.0)) {
+            return Err("a strip's across goes from 0 to 20, the smaller first".into());
+        }
+        if !(4.0..=500.0).contains(&self.every_m) || !(0.0..=50.0).contains(&self.clear_m) || !(0.1..=1000.0).contains(&self.days) {
+            return Err("every_m goes from 4 to 500, clear_m from 0 to 50 and days from 0.1 to 1000".into());
+        }
+        if !(0.0..=200.0).contains(&self.nits) || !(self.halves_h > 0.0 && self.halves_h.is_finite()) {
+            return Err("nits goes from 0 to 200, and halves_h is more than 0".into());
+        }
+        Ok(())
+    }
+
+    /// What a white line of the drawings that glow sends out at `hour`, in the light's units.
+    pub fn sends(&self, day: &Sunline, hour: f32) -> f32 {
+        light::units(self.nits, [1.0; 3]) * glow_left(day, hour, self.halves_h, self.held)
+    }
+}
+
 /// What a town may be dealt, a row of the file's `deals`.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -151,6 +201,8 @@ pub struct Paths {
     pub grass: Option<Grass>,
     #[serde(default)]
     pub ways: Option<Ways>,
+    #[serde(default)]
+    pub chalk: Option<Chalk>,
     pub towns: u32,
     pub deals: Vec<Deal>,
 }
@@ -311,6 +363,9 @@ impl Paths {
         }
         if let Some(w) = &p.ways {
             w.check().map_err(|e| format!("ways: {e}"))?;
+        }
+        if let Some(c) = &p.chalk {
+            c.check().map_err(|e| format!("chalk: {e}"))?;
         }
         for r in &p.roads {
             r.check().map_err(|e| format!("the paint from {} to {} m across a {:?} street: {e}", r.across.0, r.across.1, r.street))?;

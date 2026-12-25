@@ -8,6 +8,7 @@
 //   [1 .. 1025)    a table of 4,096 cells: a cell of 1 m, hashed, gives where its marks' numbers start and
 //                  how many there are (start << 8 | count)
 //   then           the kinds, 3 rows each, then the marks, 3 rows each, then the numbers, four to a row
+//   and at its end the pictures (87-art.wgsl), which are not made again every frame
 // Marks and cells are in the render frame, made again every frame (renderer/surface_marks.rs says why).
 @group(0) @binding(14) var<storage, read> surface_marks: array<vec4<u32>>;
 
@@ -16,12 +17,21 @@ const MARK_KIND_ROWS: u32 = 3u;
 const MARK_ROWS: u32 = 3u;
 const MARK_KINDS_AT: u32 = 1025u;
 
+// The shape that is a picture: `Shape::Art` (surface_marks.rs).
+const MARK_ART: u32 = 6u;
+
 // What a surface wears and how it leans: `base` with the marks on it, how much of the snow there is trodden
-// down (0 to 1), and the lean of what is pressed in (added to the normal).
+// down (0 to 1), the lean of what is pressed in (added to the normal), and the light glowing chalk sends out.
 struct Marked {
     on: Covered,
     trodden: f32,
     lean: vec3<f32>,
+    sends: vec3<f32>,
+}
+
+// `v` turned by `q`.
+fn mark_turned(q: vec4<f32>, v: vec3<f32>) -> vec3<f32> {
+    return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v);
 }
 
 // The table's cell for a place (the same sum as `cell_of`, surface_marks.rs).
@@ -108,9 +118,11 @@ fn mark_shape(shape: u32, p: vec2<f32>, half: vec2<f32>, seed: f32) -> f32 {
     }
 }
 
-// `base` with the marks that lie here. `flat_n` is the mesh's own normal; `footprint` a pixel's width.
-fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, footprint: f32, base: Covered) -> Marked {
-    var out = Marked(base, 0.0, vec3<f32>(0.0));
+// `base` with the marks that lie here. `flat_n` is the mesh's own normal; `dx` and `dy` how far the next pixel to the
+// right and the next one down are.
+fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, dx: vec3<f32>, dy: vec3<f32>, base: Covered) -> Marked {
+    let footprint = max(length(dx), length(dy));
+    var out = Marked(base, 0.0, vec3<f32>(0.0), vec3<f32>(0.0));
     let have = surface_marks[0];
     if (have.x == 0u) {
         return out;
@@ -132,14 +144,13 @@ fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, footprint: f32, base: Covered) -> M
         let away = p - m0.xyz;
         // The mark's own frame: up is its y, along is its z.
         let q = vec4<f32>(-m1.xyz, m1.w);
-        let l = away + 2.0 * cross(q.xyz, cross(q.xyz, away) + q.w * away);
+        let l = mark_turned(q, away);
         let half = vec2<f32>(m0.w, bitcast<f32>(m2.x));
         // It lies ON a thing: 6 cm above and below its plane, and not on a side of it that faces away.
         if (abs(l.x) > half.x || abs(l.z) > half.y || abs(l.y) > 0.06) {
             continue;
         }
-        let up = flat_n + 2.0 * cross(q.xyz, cross(q.xyz, flat_n) + q.w * flat_n);
-        let faces = smoothstep(0.35, 0.7, up.y);
+        let faces = smoothstep(0.35, 0.7, mark_turned(q, flat_n).y);
         if (faces <= 0.0) {
             continue;
         }
@@ -152,6 +163,24 @@ fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, footprint: f32, base: Covered) -> M
         let k1 = bitcast<vec4<f32>>(surface_marks[kind + 1u]);
         let k2 = bitcast<vec4<f32>>(surface_marks[kind + 2u]);
         let at2 = vec2<f32>(select(l.x, -l.x, left), l.z);
+        if (shape == MARK_ART) {
+            // Seen from above its right-hand side is the way -x goes. What wears off goes from the low grains first.
+            let flip = vec2<f32>(select(-1.0, 1.0, left), 1.0);
+            let pic = art_over(m2.y >> 17u, half - vec2<f32>(at2.x, -at2.y), mark_turned(q, dx).xz * flip, mark_turned(q, dy).xz * flip);
+            let lies = pic.a * strength;
+            if (lies <= 0.003) {
+                continue;
+            }
+            let on_it = mix(lies, art_grain(lies, at2 + seed, footprint), k2.y) * k0.w;
+            let ink = pic.rgb / pic.a;
+            out.on.albedo = mix(out.on.albedo, ink, on_it);
+            out.on.metallic = out.on.metallic * (1.0 - on_it);
+            out.on.roughness = mix(out.on.roughness, k1.y, k1.z * on_it);
+            out.on.f0 = mix(out.on.f0, vec3<f32>(0.04), on_it);
+            out.on.shows = out.on.shows * (1.0 - on_it);
+            out.sends = mix(out.sends, ink * bitcast<f32>(m2.w), on_it);
+            continue;
+        }
         let inside = mark_shape(shape, at2, half, seed);
         // An edge as soft as a pixel is wide, or 2 mm.
         let soft = max(footprint * 0.7, 0.002);
@@ -163,7 +192,8 @@ fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, footprint: f32, base: Covered) -> M
         if (a <= 0.003) {
             continue;
         }
-        // k0 colour and how much it hides; k1 darkens, roughness, sheen, rim; k2 how deep, metres.
+        // k0 colour and how much it hides; k1 darkens, roughness, sheen, rim; k2 how deep, metres, and
+        // how much of it catches on the high grains alone.
         var hides = k0.w;
         var ink = k0.rgb;
         if (k1.w > 0.0 && shape != 2u) {
@@ -176,6 +206,7 @@ fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, footprint: f32, base: Covered) -> M
         out.on.roughness = mix(out.on.roughness, k1.y, k1.z * a);
         out.on.f0 = mix(out.on.f0, vec3<f32>(0.04), hides * a);
         out.on.shows = out.on.shows * (1.0 - hides * a);
+        out.sends = out.sends * (1.0 - hides * a);
         out.trodden = max(out.trodden, a * step(1.0e-5, k2.x));
         if (k2.x > 0.0 && footprint < 0.02) {
             // Pressed in: the wall of the print leans toward its middle, over 6 mm or a pixel.
@@ -184,7 +215,7 @@ fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, footprint: f32, base: Covered) -> M
             let dy = smoothstep(-e, e, mark_shape(shape, at2 + vec2<f32>(0.0, e), half, seed)) - smoothstep(-e, e, mark_shape(shape, at2 - vec2<f32>(0.0, e), half, seed));
             let slope = clamp(vec2<f32>(select(dx, -dx, left), dy) * min(k2.x, 0.02) / (2.0 * e), vec2<f32>(-1.2), vec2<f32>(1.2)) * strength;
             let lean = vec3<f32>(slope.x, 0.0, slope.y);
-            out.lean = out.lean + lean + 2.0 * cross(m1.xyz, cross(m1.xyz, lean) + m1.w * lean);
+            out.lean = out.lean + mark_turned(m1, lean);
         }
     }
     return out;

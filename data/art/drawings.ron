@@ -1,0 +1,157 @@
+// WHAT CHALK DRAWS ON THE STREETS (2026-12-24, crates/humanity-art, docs/design/surface-marks.md). The game draws these
+// once, as a hand would, and lays them where `chalk` in data/marks/paths.ron says. Save this file and they are drawn again.
+//
+// dot_m     how fine the pictures are: one dot in so many metres. Half of it takes four times the video memory
+// colors    the sticks of chalk, linear red, green and blue, 0 to 1
+// A drawing has an id, its size in metres (wide, high), and its parts, the later ones over the earlier ones. Places are
+// metres to the right of its lower left corner and up from it.
+//   draw      Line([...]) straight from point to point; Curve([...]) one smooth line, where a point given twice is a corner;
+//             Round(middle, (to the side, up), (from, to)) round a middle, in whole turns to the left from its right-hand
+//             side; Words("...", lower left corner, how tall) with the letters of data/art/letters.ron
+//   press     how hard, 0 to 1; wide_m how wide the stick is; twice: drawn over once more
+//   filled    colored in instead of drawn round, rubbed to and fro so many degrees from level
+//   around    drawn so many times round a middle; mirrored: once more, left for right, about that far from the left edge
+// may_mirror: false for a drawing with words or numbers in it. Kind words only.
+(
+    dot_m: 0.006,
+    colors: {
+        "white": (0.88, 0.85, 0.79), "yellow": (0.86, 0.64, 0.09), "orange": (0.83, 0.32, 0.08), "pink": (0.80, 0.18, 0.34),
+        "violet": (0.42, 0.26, 0.72), "blue": (0.14, 0.40, 0.78), "green": (0.20, 0.58, 0.20),
+    },
+    drawings: [
+        (
+            id: "sun", size_m: (1.10, 1.10),
+            parts: [
+                ( draw: Round((0.55, 0.55), (0.27, 0.27), (0.0, 1.0)), filled: Some(34.0), color: "yellow", press: 0.72, wide_m: 0.024 ),
+                ( draw: Round((0.55, 0.55), (0.27, 0.27), (0.1, 1.16)), color: "orange", wide_m: 0.022, twice: true ),
+                ( draw: Line([(0.87, 0.55), (1.06, 0.56)]), around: Some(((0.55, 0.55), 7)), color: "orange", wide_m: 0.022 ),
+                ( draw: Line([(0.838, 0.689), (0.946, 0.741)]), around: Some(((0.55, 0.55), 7)), color: "yellow", wide_m: 0.022 ),
+                ( draw: Round((0.46, 0.61), (0.013, 0.018), (0.0, 1.1)), mirrored: Some(0.55), color: "blue", press: 1.0, wide_m: 0.032, twice: true ),
+                ( draw: Round((0.55, 0.55), (0.14, 0.13), (0.57, 0.93)), color: "pink", wide_m: 0.022, twice: true ),
+            ],
+        ),
+        (
+            id: "house", size_m: (1.50, 1.60),
+            parts: [
+                ( draw: Line([(0.27, 0.68), (0.72, 1.08), (1.17, 0.68), (0.27, 0.68)]), filled: Some(-28.0), color: "pink", press: 0.62, wide_m: 0.024 ),
+                ( draw: Line([(0.36, 0.12), (1.08, 0.12), (1.08, 0.68), (0.36, 0.68), (0.36, 0.12)]), filled: Some(14.0), color: "yellow", press: 0.42, wide_m: 0.024 ),
+                ( draw: Line([(0.36, 0.12), (1.08, 0.12), (1.08, 0.68), (0.36, 0.68), (0.36, 0.12)]), color: "white" ),
+                ( draw: Line([(0.27, 0.68), (0.72, 1.08), (1.17, 0.68), (0.27, 0.68)]), color: "white" ),
+                ( draw: Line([(0.46, 0.13), (0.65, 0.13), (0.65, 0.46), (0.46, 0.46), (0.46, 0.13)]), filled: Some(83.0), color: "blue", press: 0.72, wide_m: 0.022 ),
+                ( draw: Line([(0.46, 0.13), (0.65, 0.13), (0.65, 0.46), (0.46, 0.46), (0.46, 0.13)]), color: "blue" ),
+                ( draw: Round((0.61, 0.29), (0.012, 0.012), (0.0, 1.0)), color: "white", wide_m: 0.014 ),
+                ( draw: Line([(0.77, 0.32), (0.99, 0.32), (0.99, 0.54), (0.77, 0.54), (0.77, 0.32)]), color: "blue" ),
+                ( draw: Line([(0.88, 0.32), (0.88, 0.54)]), color: "blue" ),
+                ( draw: Line([(0.77, 0.43), (0.99, 0.43)]), color: "blue" ),
+                ( draw: Line([(0.90, 0.93), (0.90, 1.16), (1.00, 1.16), (1.00, 0.84)]), color: "white" ),
+                ( draw: Curve([(0.96, 1.21), (1.03, 1.28), (0.93, 1.36), (1.05, 1.44), (0.96, 1.52)]), color: "white", press: 0.55, wide_m: 0.026 ),
+                ( draw: Line([(0.05, 0.08), (0.11, 0.15), (0.17, 0.07), (0.23, 0.14), (0.29, 0.07), (0.36, 0.13)]), color: "green", wide_m: 0.022, mirrored: Some(0.75) ),
+                ( draw: Curve([(0.36, 0.07), (0.60, 0.05), (0.85, 0.07), (1.14, 0.06)]), color: "green", wide_m: 0.024 ),
+            ],
+        ),
+        (
+            id: "flowers", size_m: (1.50, 1.00),
+            parts: [
+                ( draw: Curve([(0.31, 0.05), (0.27, 0.22), (0.30, 0.44)]), color: "green", wide_m: 0.022, twice: true ),
+                ( draw: Curve([(0.29, 0.15), (0.29, 0.15), (0.40, 0.27), (0.46, 0.25), (0.46, 0.25), (0.38, 0.17), (0.29, 0.15)]), color: "green" ),
+                ( draw: Round((0.42, 0.62), (0.078, 0.056), (0.0, 1.0)), filled: Some(10.0), around: Some(((0.30, 0.62), 6)), color: "pink", press: 0.66, wide_m: 0.022 ),
+                ( draw: Round((0.42, 0.62), (0.082, 0.060), (0.0, 1.05)), around: Some(((0.30, 0.62), 6)), color: "pink" ),
+                ( draw: Round((0.30, 0.62), (0.050, 0.050), (0.0, 1.0)), filled: Some(50.0), color: "yellow", press: 0.95, wide_m: 0.022 ),
+                ( draw: Curve([(0.76, 0.05), (0.79, 0.16), (0.76, 0.28)]), color: "green", wide_m: 0.022, twice: true ),
+                ( draw: Curve([(0.77, 0.12), (0.77, 0.12), (0.67, 0.21), (0.61, 0.19), (0.61, 0.19), (0.68, 0.13), (0.77, 0.12)]), color: "green" ),
+                ( draw: Round((0.76, 0.42), (0.055, 0.100), (0.0, 1.0)), filled: Some(70.0), color: "violet", press: 0.75, wide_m: 0.022 ),
+                ( draw: Curve([(0.66, 0.52), (0.66, 0.52), (0.67, 0.36), (0.76, 0.29), (0.85, 0.36), (0.86, 0.52), (0.86, 0.52), (0.80, 0.45), (0.76, 0.55), (0.76, 0.55), (0.71, 0.45), (0.66, 0.52)]), color: "violet", twice: true ),
+                ( draw: Curve([(1.17, 0.05), (1.22, 0.28), (1.17, 0.52)]), color: "green", wide_m: 0.022, twice: true ),
+                ( draw: Curve([(1.20, 0.20), (1.20, 0.20), (1.31, 0.32), (1.38, 0.30), (1.38, 0.30), (1.30, 0.21), (1.20, 0.20)]), color: "green" ),
+                ( draw: Line([(1.25, 0.72), (1.36, 0.72)]), around: Some(((1.17, 0.72), 12)), color: "orange", wide_m: 0.034 ),
+                ( draw: Round((1.17, 0.72), (0.070, 0.070), (0.0, 1.0)), filled: Some(20.0), color: "yellow", press: 0.95, wide_m: 0.022 ),
+            ],
+        ),
+        (
+            id: "rocket", size_m: (0.90, 1.50),
+            parts: [
+                ( draw: Curve([(0.32, 0.52), (0.30, 0.84), (0.35, 1.12), (0.45, 1.33), (0.45, 1.33), (0.55, 1.12), (0.60, 0.84), (0.58, 0.52), (0.58, 0.52), (0.32, 0.52)]), filled: Some(17.0), color: "blue", press: 0.55, wide_m: 0.024 ),
+                ( draw: Line([(0.31, 0.76), (0.18, 0.56), (0.19, 0.43), (0.32, 0.53), (0.31, 0.76)]), filled: Some(60.0), mirrored: Some(0.45), color: "pink", press: 0.70, wide_m: 0.022 ),
+                ( draw: Line([(0.31, 0.76), (0.18, 0.56), (0.19, 0.43), (0.32, 0.53)]), mirrored: Some(0.45), color: "pink" ),
+                ( draw: Line([(0.35, 0.49), (0.32, 0.32), (0.40, 0.37), (0.45, 0.13), (0.50, 0.37), (0.58, 0.32), (0.55, 0.49), (0.35, 0.49)]), filled: Some(80.0), color: "yellow", press: 0.78, wide_m: 0.022 ),
+                ( draw: Line([(0.35, 0.49), (0.32, 0.32), (0.40, 0.37), (0.45, 0.13), (0.50, 0.37), (0.58, 0.32), (0.55, 0.49)]), color: "orange", wide_m: 0.022 ),
+                ( draw: Curve([(0.32, 0.52), (0.30, 0.84), (0.35, 1.12), (0.45, 1.33), (0.45, 1.33), (0.55, 1.12), (0.60, 0.84), (0.58, 0.52), (0.58, 0.52), (0.32, 0.52)]), color: "white" ),
+                ( draw: Round((0.45, 0.92), (0.066, 0.066), (0.0, 1.05)), color: "yellow", wide_m: 0.022, twice: true ),
+                ( draw: Line([(0.15, 1.31), (0.115, 1.20), (0.21, 1.27), (0.09, 1.27), (0.185, 1.20), (0.15, 1.31)]), color: "yellow", wide_m: 0.014 ),
+                ( draw: Line([(0.76, 1.12), (0.73, 1.03), (0.81, 1.085), (0.71, 1.085), (0.79, 1.03), (0.76, 1.12)]), color: "white", wide_m: 0.014 ),
+                ( draw: Line([(0.13, 0.22), (0.10, 0.13), (0.18, 0.185), (0.08, 0.185), (0.16, 0.13), (0.13, 0.22)]), color: "white", wide_m: 0.014 ),
+            ],
+        ),
+        (
+            id: "star", size_m: (0.66, 0.66),
+            parts: [
+                ( draw: Line([(0.33, 0.61), (0.258, 0.427), (0.064, 0.417), (0.213, 0.292), (0.165, 0.103), (0.33, 0.207), (0.495, 0.103), (0.447, 0.292), (0.596, 0.417), (0.402, 0.427), (0.33, 0.61)]), filled: Some(25.0), color: "yellow", press: 0.78, wide_m: 0.024 ),
+                ( draw: Line([(0.33, 0.61), (0.258, 0.427), (0.064, 0.417), (0.213, 0.292), (0.165, 0.103), (0.33, 0.207), (0.495, 0.103), (0.447, 0.292), (0.596, 0.417), (0.402, 0.427), (0.33, 0.61)]), color: "orange" ),
+            ],
+        ),
+        (
+            id: "heart", size_m: (0.72, 0.66),
+            parts: [
+                ( draw: Curve([(0.36, 0.45), (0.36, 0.45), (0.27, 0.575), (0.13, 0.575), (0.07, 0.44), (0.14, 0.26), (0.36, 0.06), (0.36, 0.06), (0.58, 0.26), (0.65, 0.44), (0.59, 0.575), (0.45, 0.575), (0.36, 0.45), (0.36, 0.45)]), filled: Some(-38.0), color: "pink", press: 0.85, wide_m: 0.024 ),
+                ( draw: Curve([(0.36, 0.45), (0.36, 0.45), (0.27, 0.575), (0.13, 0.575), (0.07, 0.44), (0.14, 0.26), (0.36, 0.06), (0.36, 0.06), (0.58, 0.26), (0.65, 0.44), (0.59, 0.575), (0.45, 0.575), (0.36, 0.45), (0.36, 0.45)]), color: "white", wide_m: 0.020 ),
+            ],
+        ),
+        (
+            id: "butterfly", size_m: (0.90, 0.80),
+            parts: [
+                ( draw: Curve([(0.43, 0.42), (0.43, 0.42), (0.33, 0.62), (0.17, 0.70), (0.08, 0.59), (0.17, 0.44), (0.43, 0.42), (0.43, 0.42)]), filled: Some(30.0), mirrored: Some(0.45), color: "violet", press: 0.70, wide_m: 0.024 ),
+                ( draw: Curve([(0.43, 0.42), (0.43, 0.42), (0.33, 0.62), (0.17, 0.70), (0.08, 0.59), (0.17, 0.44), (0.43, 0.42), (0.43, 0.42)]), mirrored: Some(0.45), color: "white" ),
+                ( draw: Curve([(0.43, 0.38), (0.43, 0.38), (0.22, 0.36), (0.16, 0.22), (0.25, 0.11), (0.36, 0.18), (0.43, 0.38), (0.43, 0.38)]), filled: Some(-30.0), mirrored: Some(0.45), color: "blue", press: 0.70, wide_m: 0.024 ),
+                ( draw: Curve([(0.43, 0.38), (0.43, 0.38), (0.22, 0.36), (0.16, 0.22), (0.25, 0.11), (0.36, 0.18), (0.43, 0.38), (0.43, 0.38)]), mirrored: Some(0.45), color: "white" ),
+                ( draw: Round((0.21, 0.57), (0.040, 0.040), (0.0, 1.0)), filled: Some(0.0), mirrored: Some(0.45), color: "yellow", press: 0.95, wide_m: 0.020 ),
+                ( draw: Line([(0.45, 0.20), (0.45, 0.60)]), color: "orange", wide_m: 0.032, twice: true ),
+                ( draw: Curve([(0.45, 0.60), (0.42, 0.68), (0.36, 0.74)]), mirrored: Some(0.45), color: "orange", wide_m: 0.014 ),
+            ],
+        ),
+        (
+            id: "rainbow", size_m: (1.50, 0.90),
+            parts: [
+                ( draw: Round((0.75, 0.16), (0.560, 0.560), (0.0, 0.5)), color: "pink", press: 0.80, wide_m: 0.060 ),
+                ( draw: Round((0.75, 0.16), (0.495, 0.495), (0.0, 0.5)), color: "orange", press: 0.80, wide_m: 0.060 ),
+                ( draw: Round((0.75, 0.16), (0.430, 0.430), (0.0, 0.5)), color: "yellow", press: 0.80, wide_m: 0.060 ),
+                ( draw: Round((0.75, 0.16), (0.365, 0.365), (0.0, 0.5)), color: "green", press: 0.80, wide_m: 0.060 ),
+                ( draw: Round((0.75, 0.16), (0.300, 0.300), (0.0, 0.5)), color: "blue", press: 0.80, wide_m: 0.060 ),
+                ( draw: Curve([(0.10, 0.08), (0.06, 0.16), (0.14, 0.22), (0.14, 0.22), (0.20, 0.30), (0.31, 0.29), (0.35, 0.23), (0.35, 0.23), (0.47, 0.24), (0.51, 0.14), (0.45, 0.07), (0.45, 0.07), (0.27, 0.05), (0.10, 0.08)]), mirrored: Some(0.75), filled: Some(5.0), color: "white", press: 0.92, wide_m: 0.026 ),
+            ],
+        ),
+        (
+            id: "hello", size_m: (1.04, 0.80), may_mirror: false,
+            parts: [
+                ( draw: Words("HELLO", (0.08, 0.48), 0.24), color: "yellow", press: 0.95, wide_m: 0.024 ),
+                ( draw: Words("你好", (0.18, 0.09), 0.30), color: "pink", press: 0.95, wide_m: 0.022 ),
+            ],
+        ),
+        (
+            id: "hopscotch", size_m: (1.00, 3.40), may_mirror: false,
+            parts: [
+                ( draw: Line([(0.30, 0.08), (0.70, 0.08), (0.70, 0.48), (0.30, 0.48), (0.30, 0.08)]), color: "white" ),
+                ( draw: Line([(0.70, 0.48), (0.70, 0.88), (0.30, 0.88), (0.30, 0.48)]), color: "white" ),
+                ( draw: Line([(0.10, 0.88), (0.90, 0.88), (0.90, 1.28), (0.10, 1.28), (0.10, 0.88)]), color: "white" ),
+                ( draw: Line([(0.50, 0.88), (0.50, 1.28)]), color: "white" ),
+                ( draw: Line([(0.70, 1.28), (0.70, 1.68), (0.30, 1.68), (0.30, 1.28)]), color: "white" ),
+                ( draw: Line([(0.10, 1.68), (0.90, 1.68), (0.90, 2.08), (0.10, 2.08), (0.10, 1.68)]), color: "white" ),
+                ( draw: Line([(0.50, 1.68), (0.50, 2.08)]), color: "white" ),
+                ( draw: Line([(0.70, 2.08), (0.70, 2.48), (0.30, 2.48), (0.30, 2.08)]), color: "white" ),
+                ( draw: Line([(0.10, 2.48), (0.90, 2.48), (0.90, 2.88), (0.10, 2.88), (0.10, 2.48)]), color: "white" ),
+                ( draw: Line([(0.50, 2.48), (0.50, 2.88)]), color: "white" ),
+                ( draw: Round((0.50, 2.88), (0.40, 0.42), (0.0, 0.5)), color: "white" ),
+                ( draw: Words("1", (0.465, 0.17), 0.22), color: "yellow", wide_m: 0.024 ),
+                ( draw: Words("2", (0.432, 0.57), 0.22), color: "pink", wide_m: 0.024 ),
+                ( draw: Words("3", (0.234, 0.97), 0.22), color: "blue", wide_m: 0.024 ),
+                ( draw: Words("4", (0.630, 0.97), 0.22), color: "blue", wide_m: 0.024 ),
+                ( draw: Words("5", (0.434, 1.37), 0.22), color: "green", wide_m: 0.024 ),
+                ( draw: Words("6", (0.234, 1.77), 0.22), color: "orange", wide_m: 0.024 ),
+                ( draw: Words("7", (0.636, 1.77), 0.22), color: "orange", wide_m: 0.024 ),
+                ( draw: Words("8", (0.436, 2.17), 0.22), color: "violet", wide_m: 0.024 ),
+                ( draw: Words("9", (0.236, 2.57), 0.22), color: "pink", wide_m: 0.024 ),
+                ( draw: Words("10", (0.576, 2.57), 0.22), color: "pink", wide_m: 0.024 ),
+                ( draw: Line([(0.50, 3.17), (0.468, 3.065), (0.555, 3.13), (0.445, 3.13), (0.532, 3.065), (0.50, 3.17)]), color: "yellow", twice: true ),
+            ],
+        ),
+    ],
+)

@@ -1,4 +1,4 @@
-// ── STONES LAID IN THE SIDEWALKS ── (2026-12-24, src/renderer/path_stones.rs, docs/design/surface-marks.md)
+// ── STONES LAID IN THE SIDEWALKS ── (2026-12-24, src/engine/path_stones.rs, docs/design/surface-marks.md)
 // Pebbles that glow at night, in every sidewalk of a ring at once. No picture and no list: the ring's streets
 // stand on a regular lattice, as its lamps do (87-street-lamps.wgsl), so a spot itself says which sidewalk it is
 // on and which stone. How thick they lie is the pattern; what each is comes from its square's own number.

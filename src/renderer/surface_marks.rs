@@ -12,6 +12,9 @@
 //! MADE AGAIN EVERY FRAME, table and all. The render frame moves with the player and turns with the ship;
 //! 512 marks take about 30 microseconds, so nothing is kept that could go stale.
 //!
+//! A mark may also be a PICTURE (`Shape::Art`, 2026-12-24): what a hand drew with chalk. The pictures lie at the end of
+//! the same buffer (surface_art.rs) and are written only when they were drawn again.
+//!
 //! BUDGET (stated before it was built): at most 0.3 ms of graphics time with prints all round the view,
 //! 0.05 ms where there are none, 0.05 ms of processor time; 60 KB.
 
@@ -34,6 +37,8 @@ pub enum Shape {
     Sole,
     Foot,
     Scuff,
+    /// A picture (surface_art.rs): `seed` says which, and it is as big as it was drawn.
+    Art,
 }
 
 /// One kind of mark, a row of data/marks/kinds.ron.
@@ -55,6 +60,8 @@ pub struct MarkKind {
     #[serde(default)]
     pub deep_m: f32,
     #[serde(default)]
+    pub grain: f32,
+    #[serde(default)]
     pub lasts_s: f32,
 }
 
@@ -66,9 +73,9 @@ impl MarkKind {
             return Err(format!("{} kinds: there must be 1 to 256", kinds.len()));
         }
         for (i, k) in kinds.iter().enumerate() {
-            let shares = [k.vary, k.color[0], k.color[1], k.color[2], k.hides, k.darkens, k.roughness, k.sheen, k.rim];
+            let shares = [k.vary, k.color[0], k.color[1], k.color[2], k.hides, k.darkens, k.roughness, k.sheen, k.rim, k.grain];
             if shares.iter().any(|v| !(0.0..=1.0).contains(v)) {
-                return Err(format!("{}: vary, color, hides, darkens, roughness, sheen and rim go from 0 to 1", k.id));
+                return Err(format!("{}: vary, color, hides, darkens, roughness, sheen, rim and grain go from 0 to 1", k.id));
             }
             let (w, l) = k.size_m;
             if !(0.01..=4.0).contains(&w) || !(0.01..=4.0).contains(&l) {
@@ -100,6 +107,8 @@ pub struct Mark {
     pub seed: u16,
     /// 0 to 1: how much of it is left.
     pub strength: f32,
+    /// What a white dot of a picture sends out, in the light's units (light.rs `units`).
+    pub sends: f32,
 }
 
 /// A row of data/marks/levels.ron: Settings > Graphics > Surface marks.
@@ -191,19 +200,19 @@ pub fn pack(marks: &[Mark], kinds: &[MarkKind]) -> Vec<[u32; 4]> {
     for k in kinds {
         out.push(f([k.color[0], k.color[1], k.color[2], k.hides]));
         out.push(f([k.darkens, k.roughness, k.sheen, k.rim]));
-        out.push(f([k.deep_m, 0.0, 0.0, 0.0]));
+        out.push(f([k.deep_m, k.grain, 0.0, 0.0]));
     }
     for m in marks {
         out.push(f([m.pos.x, m.pos.y, m.pos.z, m.half.0]));
         out.push(f(m.turn.to_array()));
         let what = u32::from(m.kind) | (m.shape as u32) << 8 | u32::from(m.left) << 16 | (u32::from(m.seed) & 0x7fff) << 17;
-        out.push([m.half.1.to_bits(), what, m.strength.to_bits(), 0]);
+        out.push([m.half.1.to_bits(), what, m.strength.to_bits(), m.sends.to_bits()]);
     }
     out.extend(numbers.chunks(4).map(|c| std::array::from_fn(|i| c.get(i).copied().unwrap_or(0))));
     out
 }
 
-/// The sidewalks' stones after the marks (path_stones.rs `rows`): where they start stands in the first row.
+/// The sidewalks' stones after the marks (engine/path_stones.rs `rows`): where they start stands in the first row.
 fn add_paths(rows: &mut Vec<[u32; 4]>, paths: &[[f32; 4]]) {
     (rows[0][2], rows[0][3]) = (u32::from(!paths.is_empty()), rows.len() as u32);
     rows.extend(paths.iter().map(|r| r.map(f32::to_bits)));
@@ -215,22 +224,26 @@ pub struct SurfaceMarks {
     /// Whether anything was drawn last frame: an empty frame after an empty frame writes nothing.
     any: bool,
     pub count: usize,
+    /// Whether the pictures lie in it.
+    pub has_art: bool,
 }
 
 /// The most marks a level can ask for, and room for them with every number a big pile needs.
 const MOST: usize = 1024;
-const BYTES: u64 = 256 * 1024;
+pub(super) const BYTES: u64 = 256 * 1024;
+/// The room after them for the pictures marks can be (surface_art.rs).
+pub const ART_BYTES: u64 = 4 * 1024 * 1024;
 
 impl SurfaceMarks {
     pub fn new(device: &wgpu::Device) -> Self {
         // Zeroed at creation: no marks.
         let buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("Surface Marks"),
-            size: BYTES,
+            size: BYTES + ART_BYTES,
             usage: wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
-        Self { buffer, any: false, count: 0 }
+        Self { buffer, any: false, count: 0, has_art: false }
     }
 
     pub fn buffer(&self) -> &wgpu::Buffer {
@@ -258,7 +271,13 @@ impl SurfaceMarks {
 }
 
 impl super::Renderer {
-    /// This frame's marks (engine/marks.rs), oldest first, and its sidewalks' stones (path_stones.rs `rows`).
+    /// The pictures marks can be (surface_art.rs `pack`), after everything that is made again every frame.
+    pub fn set_surface_art(&mut self, rows: &[[u32; 4]]) {
+        self.queue.write_buffer(&self.surface_marks.buffer, BYTES, bytemuck::cast_slice(rows));
+        self.surface_marks.has_art = true;
+    }
+
+    /// This frame's marks (engine/marks.rs), oldest first, and its sidewalks' stones (engine/path_stones.rs `rows`).
     pub fn set_surface_marks(&mut self, marks: &[Mark], kinds: &[MarkKind], paths: &[[f32; 4]]) {
         self.surface_marks.set(&self.queue, marks, kinds, paths);
     }

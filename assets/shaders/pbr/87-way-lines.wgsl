@@ -1,4 +1,4 @@
-// ── LINES THAT SHOW THE WAY ── (2026-12-24, src/renderer/way_lines.rs, docs/design/surface-marks.md)
+// ── LINES THAT SHOW THE WAY ── (2026-12-24, src/engine/way_lines.rs, docs/design/surface-marks.md)
 // A bundle of thin lines on the sidewalks, over the stones, each with a dark rim and a look of its own. No picture and no
 // list of lines: each piece of street between two crossings has one number that says which lines lie on it and which
 // way they lead. 87-path-stones.wgsl finds the piece a spot is on.

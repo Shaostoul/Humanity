@@ -8,7 +8,7 @@ fn kinds() -> Vec<MarkKind> {
 }
 
 fn mark(pos: Vec3, turn: Quat, half: (f32, f32)) -> Mark {
-    Mark { pos, turn, half, kind: 0, shape: Shape::Pool, left: false, seed: 7, strength: 1.0 }
+    Mark { pos, turn, half, kind: 0, shape: Shape::Pool, left: false, seed: 7, strength: 1.0, sends: 0.0 }
 }
 
 /// The marks the shader would try at `p`, read out of the packed rows as it reads them.

@@ -27,6 +27,7 @@ HumanityOS is a **Cargo workspace** that compiles into one program, `HumanityOS.
 | `humanity-systems` | `crates/humanity-systems/` | The simulation: farming, food and the body, crafting, creatures, weather, the save's shape, the surface walk |
 | `humanity-music` | `crates/humanity-music/` | The game's own music, composed live, and the ship's hum |
 | `humanity-animation` | `crates/humanity-animation/` | Character animation as plain Rust |
+| `humanity-art` | `crates/humanity-art/` | Pictures worked out from recipes, begun with chalk drawings |
 | `humanity-ai-protocol` | `crates/humanity-ai-protocol/` | The messages the app and its separate AI engine speak |
 | `humanity-dm` | `crates/humanity-dm/` | Direct-message sessions with forward secrecy |
 

@@ -58,6 +58,14 @@
       ]
     },
     {
+      "name": "humanity-art",
+      "why": "Pictures worked out from recipes (docs/design/surface-marks.md; begun 2026-12-24 with what a hand draws with chalk): a recipe in data/art/ goes in and the same picture comes out on every computer, so nothing is sent or downloaded. Pure (no GPU, no egui, no file is read here), so its tests run headless and the engine works the pictures out on another core. The server build never compiles it.",
+      "dir": "crates/humanity-art",
+      "uses": [
+        "humanity-core"
+      ]
+    },
+    {
       "name": "humanity-ai-protocol",
       "why": "The messages the app and its AI engine speak over the engine's standard input and output (docs/design/embeddable-ai.md, section 7.3; rung 1, 2026-11-09): serde types only, every message carrying the protocol version. A crate of its own so the app and the engine (a separate program) compile the very same types, and so the app's side of AI holds nothing a model could run with. Desktop only: the server never talks to an AI engine.",
       "dir": "crates/humanity-ai-protocol",
@@ -121,7 +129,8 @@
       ],
       "uses": [
         "humanity-core",
-        "humanity-terrain"
+        "humanity-terrain",
+        "humanity-art"
       ]
     },
     {
@@ -214,7 +223,8 @@
         "humanity-renderer",
         "humanity-gui",
         "humanity-music",
-        "humanity-animation"
+        "humanity-animation",
+        "humanity-art"
       ]
     },
     {
@@ -248,6 +258,7 @@
         "humanity-systems",
         "humanity-music",
         "humanity-animation",
+        "humanity-art",
         "humanity-ai-protocol",
         "humanity-dm",
         "humanity-relay",

@@ -2860,6 +2860,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "humanity-art"
+version = "0.1600.0"
+dependencies = [
+ "humanity-core",
+ "ron",
+ "serde",
+]
+
+[[package]]
 name = "humanity-big-part"
 version = "0.1600.0"
 dependencies = [
@@ -2955,6 +2964,7 @@ dependencies = [
  "html5ever",
  "humanity-ai-protocol",
  "humanity-animation",
+ "humanity-art",
  "humanity-core",
  "humanity-first",
  "humanity-music",

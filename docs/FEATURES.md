@@ -5470,10 +5470,12 @@ Glowing stones lie in every sidewalk of the ship (2026-12-24): pebbles of colore
 
 Colored lines on the sidewalks show the way (2026-12-24): one each to the nearest park, town hall, tram stop, the reactors and your own home, by the shortest way, round corners and up to the door. Each has a look of its own (a vine, a band with arrowheads, rails, a bolt of lightning, dashes with little houses) and its name in English and Chinese. The line home shows on your own computer only. Places, looks, colors and languages are `ways` in `data/marks/paths.ron`.
 
+Chalk drawings on the ship's streets (2026-12-24): suns, houses, a rocket, a hopscotch and a greeting in English and Chinese, as children draw them, the chalk caught on the grains of the road. Feet wear them for a week and then others are drawn; some glow after dark. Everybody aboard sees the same ones and nothing is sent. Drawings are strokes in `data/art/drawings.ron`; where they lie and how long is `chalk` in `data/marks/paths.ron`.
+
 Glowing grass stands beside every street of the ship (2026-12-24): real blades whose tips light up at dusk and go out with the dawn, and swell brighter for a few seconds where anybody's foot comes down. Settings > Graphics > Glowing plants turns it down, off or up; colors and strength are a row in `data/plants_visual.ron` and where it stands is in `data/marks/paths.ron`, both read again when saved.
-- Native: `src/renderer/surface_marks.rs`, `src/renderer/path_stones.rs` (glowing sidewalks), `src/renderer/way_lines.rs` and `src/engine/street_ways.rs` (the lines), `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
-- Shaders: `assets/shaders/pbr/87-marks.wgsl`, `87-path-stones.wgsl`, `87-way-lines.wgsl`
-- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron` reload live; `levels.ron`)
+- Native: `src/renderer/surface_marks.rs`, `src/engine/path_stones.rs` (glowing sidewalks), `src/engine/way_lines.rs` and `src/engine/street_ways.rs` (the lines), `src/engine/street_chalk.rs`, `src/renderer/surface_art.rs` and `crates/humanity-art/` (chalk), `src/engine/marks.rs`, `src/engine/tread.rs` (grass)
+- Shaders: `assets/shaders/pbr/87-marks.wgsl`, `87-path-stones.wgsl`, `87-way-lines.wgsl`, `87-art.wgsl`
+- Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron` reload live; `levels.ron`), `data/art/` (`drawings.ron`, `letters.ron`, reload live)
 - Design: docs/design/surface-marks.md
 
 ### Open Sky, Wet Ground and Snow (2026-12-23)

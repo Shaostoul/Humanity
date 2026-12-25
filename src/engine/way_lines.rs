@@ -22,7 +22,7 @@ use humanity_ship::sunline::Sunline;
 use serde::Deserialize;
 
 use crate::renderer::light;
-use crate::renderer::path_stones::glow_left;
+use crate::engine::path_stones::glow_left;
 
 /// Where a line leads.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

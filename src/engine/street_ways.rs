@@ -1,6 +1,6 @@
 //! WHERE THE LINES ON THE SIDEWALKS LEAD (2026-12-24, docs/design/surface-marks.md, "Lines that show the way"): the doors
 //! of a ring's places, read off the ship's own grid once when the ship is read, and the door of the person's own home,
-//! which stays on this computer. renderer/way_lines.rs finds the ways to them, and `ways` in data/marks/paths.ron says
+//! which stays on this computer. engine/way_lines.rs finds the ways to them, and `ways` in data/marks/paths.ron says
 //! which place each line leads to.
 
 use humanity_ship::home_cells::PlotKey;
@@ -8,8 +8,8 @@ use humanity_ship::ring_plots::SharedPlaces;
 use humanity_ship::ship_gen::{GenRules, RingGrid};
 
 use crate::engine::state::EngineState;
-use crate::renderer::path_stones::Here;
-use crate::renderer::way_lines::{Name, Net, Places, Ways};
+use crate::engine::path_stones::Here;
+use crate::engine::way_lines::{Name, Net, Places, Ways};
 
 /// The name every tram stop goes by, whatever else stands over it.
 const TRAM: &str = "tram";

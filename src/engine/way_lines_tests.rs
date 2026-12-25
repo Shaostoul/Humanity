@@ -4,7 +4,7 @@ use humanity_ship::ring_plots::{world_plan, SharedPlaces};
 use humanity_ship::ship_gen::ShipPlan;
 
 use super::*;
-use crate::renderer::path_stones::{tests::shader, Paths};
+use crate::engine::path_stones::{tests::shader, Paths};
 use crate::renderer::shader_loader::wgsl_eval::{Evaluator, Value};
 
 fn data_dir() -> std::path::PathBuf {
