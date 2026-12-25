@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2557 Rust files (1,144,863 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,800 lines) under `web/`.
+2562 Rust files (1,148,388 lines) under `src/` and `crates/*/src/`; 250 JavaScript files (148,800 lines) under `web/`.
 
 ## Folders
 
@@ -55,6 +55,7 @@
 - `crates/humanity-terrain/src/map_build/` (6 files): THE MAP PACK BUILDER (whole-Earth maps rung 2, 2026-11-09; docs/design/whole-earth-maps.md section 8.2): our own Rust tool, no Planetiler...
 - `src/` (14 files)
 - `src/ai/` (16 files): Embeddable AI, rungs 1 and 2: the door, with no model inside it (docs/design/embeddable-ai.md, section 14 items 1 and 2; built 2026-11-09).
+- `src/assets/` (5 files): Asset manager, loads and caches game data with hot-reload support.
 - `src/base/` (10 files): The base service: `HumanityOS --background` (docs/design/base-service.md; rung 0, the skeleton, 2026-12-15).
 - `src/config/` (8 files): Persistent configuration for the native desktop app.
 - `src/engine/` (312 files): Satellites of the native app's main module, extracted from lib.rs (v0.932, tiers A+B of docs/dev/code-structure-plan.md).
@@ -826,6 +827,14 @@
 - `talk.rs` (690): Talking characters, the AI half (docs/design/embeddable-ai.md, 8.2, 8.3 and section 14 rung 3; built 2026-11-12). Main items: Action, Grants, Character, PlaceMap, Fold, Prompt, Reply, ShapeError (+14 more).
 - `zip.rs` (134): Unpacking the AI engine's zip (rung 2, 2026-11-09), only after its SHA-256 matched the catalog. Main items: Entry, crc32, entries, unpack.
 - tests: `client_tests.rs`, `hardware_tests.rs`, `install_tests.rs`, `talk_tests.rs`
+
+## src/assets/
+
+- `mod.rs` (1215): Asset manager, loads and caches game data with hot-reload support. Main items: GltfCpuMesh, AssetManager, quarter_exact_sin_cos.
+- `model_physics.rs` (169): A model's physics, from the `physics.ron` beside it (docs/design/simready-props.md, section 6). Main items: ModelPhysics, ModelBody, ModelCollider, ModelJoint.
+- `model_pictures.rs` (254): A model file as the home's machines and furniture draw it (docs/design/blender-models.md, 2026-12-22): its first mesh, one run of triangles for each of its materials, and what each material says it... Main items: ModelPart.
+- `ron_edit.rs` (1609): Comment-preserving targeted-field RON value rewriter. Main items: RonEditError, FieldSpan, set_top_level_field, set_or_append_top_level_field, append_top_level_field, set_map_entry_fields, set_list_item_fields, get_top_level_field_span (+1 more).
+- `skin.rs` (277): glTF skins: the skinned model reader (character animation rung 1, 2026-11-08; docs/design/character-animation.md section 2.2). Main items: read_skinned_gltf, unorm16_weights.
 
 ## src/base/
 

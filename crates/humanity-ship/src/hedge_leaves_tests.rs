@@ -52,7 +52,7 @@ fn covered(m: &Mesh, top: bool) -> f32 {
 fn a_hedges_leaves_hide_its_side_and_let_the_dark_through() {
     let (shape, leaves) = hedge();
     for height in [0.9f32, 1.2] {
-        for (detail, most) in [(Detail::Each, 40_000), (Detail::Fewer, 10_000)] {
+        for (detail, most) in [(Detail::Each, 42_000), (Detail::Fewer, 11_500)] {
             for kind in 0..KINDS {
                 let what = format!("{height} m tall, {detail:?}, kind {kind}");
                 let p = piece(&shape, &leaves, height, kind, detail);

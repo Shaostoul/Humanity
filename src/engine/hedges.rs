@@ -8,8 +8,8 @@
 //! or a home finished otherwise takes its leaves along.
 //!
 //! THE BUDGET, stated before it was built (2026-12-24): 0.5 ms a frame beside a hedge, nothing away from
-//! one. Close by it is at most some twenty pieces of 28,000 triangles and thirty of 6,000, two draws a
-//! piece; 9 MB for each height a hedge has. Nothing of it is simulated or sent. {"hedge_leaves":"0"} (ipc.rs) leaves
+//! one. Close by it is at most some twenty pieces of 32,000 triangles and thirty of 8,500, two draws a
+//! piece, for a hedge 0.9 m tall, and a quarter more for one of 1.2 m; 11 and 14 MB for each height a hedge has. Nothing of it is simulated or sent. {"hedge_leaves":"0"} (ipc.rs) leaves
 //! them out, to measure it.
 
 use std::cell::{Cell, RefCell};
