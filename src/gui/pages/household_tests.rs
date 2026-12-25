@@ -752,6 +752,8 @@ fn a_home_i_share_is_woken_at_and_left_again() {
         place
     };
     let press = |gs: &mut GuiState, label: &str| click_in(body_after, &ctx, &theme, gs, label);
+    // The card asks who is in my own home as well, whenever it is open.
+    let wishes = || -> Vec<serde_json::Value> { frames(&sent).into_iter().filter(|m| m["type"] != humanity_ship::starts::IN_MY_HOME).collect() };
     press(&mut gs, "Wake up here");
     assert_eq!(taken(&mut gs), there());
     let said = texts(&body_frame(&ctx, &theme, &mut gs));
@@ -760,10 +762,11 @@ fn a_home_i_share_is_woken_at_and_left_again() {
     assert_eq!(taken(&mut gs), None);
     press(&mut gs, "Wake up here");
     taken(&mut gs);
-    assert!(frames(&sent).is_empty(), "where I wake is this device's to know");
+    let told = wishes();
+    assert!(told.is_empty(), "where I wake is this device's to know: {told:?}");
     press(&mut gs, "Take my things home");
     assert_eq!(taken(&mut gs), None, "and I wake at my own home");
-    let asked = frames(&sent);
+    let asked = wishes();
     assert_eq!((asked.len(), asked[0]["type"].as_str(), asked[0]["permit"]["plot"].as_str()), (1, Some("game_things_home"), Some("r0-32-0")), "{asked:?}");
     tidy(&gs);
 }
