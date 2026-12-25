@@ -144,7 +144,7 @@ impl HomeStructure {
             let center = Vec3::new((m(x0) + m(x1)) * 0.5, top * 0.5, (m(z0) + m(z1)) * 0.5);
             let zone = self.zones.iter().find(|z| z.origin.1 < 0.5 && z.contains_xz(center.x, center.z));
             // A home's half of the room it shares with the home behind (joined.rs) stands open to the other half, not to a garden.
-            if zone.is_some_and(|z| z.id == crate::joined::ROOM) {
+            if zone.is_some_and(|z| z.id == "none" && z.id == crate::joined::ROOM) {
                 continue;
             }
             halls.push(OpenHall {
