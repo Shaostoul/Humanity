@@ -44,7 +44,7 @@ function MEASURE() {
 // starts at 1367, on the column that ends at 1713". Hung from the window's edge, not the menu's: "library at 2560: the
 // guide ends at 2554, the menu starts at 2506". Placed from the left, the browser's scroll bar put it under the menu:
 // "library at 2560: the guide ends at 2512, the menu starts at 2506". Down to the window's foot: "mission at 2560: the
-// guide runs 48 over the bottom bar".
+// guide runs 48 over the bottom bar". With Fold kept as open: "mission at 1920: pressed twice it shows: guide, guide, guide".
 test('3. drawn: clear of the column and the menus, the column still in the middle; Fold leaves the tab, which opens it again', { skip }, async () => {
   const server = await PW.serve(), browser = await PW.openBrowser(), faults = [];
   try {
@@ -124,6 +124,7 @@ function UNDER_THE_TAB() {
   return [...found].slice(0, 3);
 }
 
+// Seen red 2026-12-24 with no strip for the tab: six pages, "/market: Refresh" and "/tasks: 0 of 5" among them.
 test('4. the tab covers no words, on any page that has a guide', { skip }, async () => {
   const server = await PW.serve(), browser = await PW.openBrowser(), faults = [], seen = [];
   const site = `http://127.0.0.1:${server.address().port}`;
