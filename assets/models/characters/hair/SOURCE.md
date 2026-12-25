@@ -9,8 +9,8 @@ Our own drawing, under **CC0 1.0 Universal** (https://creativecommons.org/public
 
 ## What was made
 
-8 columns of hairs, 1024 texels a half (the strands with their cover, and a flat relief), every level down to 4,
+8 columns of hairs, 1024 texels a half (the strands with their cover, and how far they wind), every level down to 4,
 BC7 (sRGB) by our own encoder. Level 0 against its source, peak signal-to-noise ratio in dB (about 40 and over is
 hard to tell apart): colour 40.26, cover 37.89.
 
-- `assets/models/characters/hair/strands.dds` SHA-256 `e38a3cbe7f1e5a58fd2086275c8e79fbe6b72d32935701c656504f3d9e4f0e4a`
+- `assets/models/characters/hair/strands.dds` SHA-256 `69582101421c3f5297c8ed69535e702130afb11180fc393cd450af761ee6acdf`

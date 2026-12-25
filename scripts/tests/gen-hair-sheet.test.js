@@ -35,5 +35,14 @@ test("it is as light as asked, and each column covers as much as its hair should
   });
   assert.ok(Math.abs(light / n - 0.4) < 0.005, `it is ${light / n} light, not 0.4`);
   assert.ok(share[0] > 0.6 && share[1] > 0.6, `the full columns cover ${share[0]} and ${share[1]}`);
+  // The other half: how far each column's hairs wind, which the shine is spread by. Coils more than waves, waves more
+  // than straight hair.
+  const { winds } = halves(px, 0.4);
+  COLUMNS.forEach(({ wind }, c) => {
+    const at = TO_LINEAR[winds[(px * 4 * 500) + (c * wide + wide / 2) * 4]];
+    assert.ok(Math.abs(at - wind) < 0.005, `column ${c} winds ${at}, not ${wind}`);
+  });
+  const wind = COLUMNS.map((c) => c.wind);
+  assert.ok(Math.max(...wind.slice(0, 4)) < wind[4] && wind[4] < wind[5] && wind[5] < Math.min(wind[6], wind[7]), `they wind ${wind}`);
   assert.ok(share[3] < 0.3 && share[2] < share[1] && share[5] < share[4] && share[7] < share[6], `the loose ones cover ${share}`);
 });

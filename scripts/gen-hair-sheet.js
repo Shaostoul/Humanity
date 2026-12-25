@@ -3,8 +3,8 @@
 // "Hair", 2026-12-25). Our own drawing: eight columns side by side, each a bundle of hairs from the roots at
 // the top to the tips at the bottom, from a full straight one to loose coils.
 //
-//   assets/models/characters/hair/strands.dds   how light each hair is with its cover, beside a flat relief
-//       (the garments' layout), every level, BC7
+//   assets/models/characters/hair/strands.dds   how light each hair is with its cover, beside how far the hairs
+//       of its column wind (the garments' layout), every level, BC7
 //   assets/models/characters/hair/SOURCE.md     where it comes from, the picture's hash
 //
 //   node scripts/gen-hair-sheet.js           write both (about 5 s; needs nothing but this script)
@@ -28,17 +28,18 @@ const at = (rel) => path.join(ROOT, rel);
 /**
  * The columns: how many hairs, how far each swings to its sides (of the column's width) and how often on the way
  * down; `gather`: how far they draw together to the tips; `thick`: half a hair's width, texels of a 1024 picture;
- * `spread`: how much of the column they start in; `tone`: darker than the others.
+ * `spread`: how much of the column they start in; `tone`: darker than the others; `wind`: how far they turn from the
+ * strip's own way, radians: their shine is spread that much wider (by eye against a lit afro, 2026-12-25).
  */
 const COLUMNS = [
-  { hairs: 190, swing: 0.01, turns: 1.2, gather: 0.95, tone: 0.55 }, // 0 the short coat close to the scalp
-  { hairs: 160, swing: 0.008, turns: 1.4 }, // 1 full and straight
-  { hairs: 75, swing: 0.02, turns: 1.4, gather: 0.75 }, // 2 loose and straight
-  { hairs: 16, swing: 0.03, turns: 1.3, thick: 0.8 }, // 3 a few stray hairs
-  { hairs: 130, swing: 0.03, turns: 2.2, gather: 0.7 }, // 4 waves
-  { hairs: 55, swing: 0.05, turns: 2.6 }, // 5 loose waves
-  { hairs: 95, swing: 0.09, turns: 9, spread: 0.85, thick: 1 }, // 6 coils
-  { hairs: 38, swing: 0.12, turns: 7, spread: 0.9, thick: 0.9 }, // 7 loose coils
+  { hairs: 190, swing: 0.01, turns: 1.2, gather: 0.95, tone: 0.55, wind: 0.05 }, // 0 the short coat close to the scalp
+  { hairs: 160, swing: 0.008, turns: 1.4, wind: 0.05 }, // 1 full and straight
+  { hairs: 75, swing: 0.02, turns: 1.4, gather: 0.75, wind: 0.1 }, // 2 loose and straight
+  { hairs: 16, swing: 0.03, turns: 1.3, thick: 0.8, wind: 0.1 }, // 3 a few stray hairs
+  { hairs: 130, swing: 0.03, turns: 2.2, gather: 0.7, wind: 0.25 }, // 4 waves
+  { hairs: 55, swing: 0.05, turns: 2.6, wind: 0.35 }, // 5 loose waves
+  { hairs: 95, swing: 0.09, turns: 9, spread: 0.85, thick: 1, wind: 0.75 }, // 6 coils
+  { hairs: 38, swing: 0.12, turns: 7, spread: 0.9, thick: 0.9, wind: 0.8 }, // 7 loose coils
 ];
 
 /** Numbers from 0 up to 1, the same each time. */
@@ -87,13 +88,14 @@ function halves(px, luma) {
   const { cover, light } = draw(px);
   let sum = 0, n = 0;
   for (let i = 0; i < light.length; i++) if (cover[i] >= 0.5) { sum += light[i]; n++; }
-  const colour = new Uint8Array(px * px * 4), normals = new Uint8Array(px * px * 4), flat = toSrgb(0.5);
+  const colour = new Uint8Array(px * px * 4), winds = new Uint8Array(px * px * 4), wide = px / COLUMNS.length;
   for (let i = 0; i < light.length; i++) {
     const v = toSrgb((light[i] * luma * n) / sum);
     colour.set([v, v, v, Math.round(cover[i] * 255)], i * 4);
-    normals.set([flat, flat, 255, 255], i * 4);
+    const w = toSrgb(COLUMNS[Math.floor((i % px) / wide)].wind);
+    winds.set([w, w, w, 255], i * 4);
   }
-  return { colour, normals };
+  return { colour, winds };
 }
 
 /** What data/characters/hair.ron says of the picture. */
@@ -107,8 +109,8 @@ function sheet() {
 /** Both files: [place in the repo, bytes]. */
 function make() {
   const { px, luma } = sheet();
-  const { colour, normals } = halves(px, luma);
-  const { dds, psnr } = encodeHalves(colour, normals, px, true);
+  const { colour, winds } = halves(px, luma);
+  const { dds, psnr } = encodeHalves(colour, winds, px, true);
   const note = `# The strands: where they come from
 
 Made by \`scripts/gen-hair-sheet.js\` (HumanityOS, hair from a recipe, 2026-12-25). Do not edit the picture by
@@ -120,7 +122,7 @@ Our own drawing, under **CC0 1.0 Universal** (https://creativecommons.org/public
 
 ## What was made
 
-${COLUMNS.length} columns of hairs, ${px} texels a half (the strands with their cover, and a flat relief), every level down to 4,
+${COLUMNS.length} columns of hairs, ${px} texels a half (the strands with their cover, and how far they wind), every level down to 4,
 BC7 (sRGB) by our own encoder. Level 0 against its source, peak signal-to-noise ratio in dB (about 40 and over is
 hard to tell apart): colour ${psnr.colour}, cover ${psnr.alpha}.
 

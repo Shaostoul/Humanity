@@ -85,6 +85,7 @@ what one notices:
 | A flat bald patch in the crown of the hair | The painted hair of a head without any stands 6 mm off the scalp, through most hairstyles | Under worn hair it lies on the scalp |
 | Bright torn triangles beside the nose and under the eyes | The contact shadow of `near_shade.wgsl` was left out on every triangle turned just away from the light | A flat turned a little past the light now asks what stands over it as its neighbours do; it only fades out 15 to 27 degrees past (2026-12-25; a first try faded it in as the surface turned to the light, and at noon the triangles were still there) |
 | White patches of sock on the ankles of jeans and leggings | A sock runs up inside the leg within 5 mm of the cloth, and nothing said which lies on top | Shoes lie under the clothes as the suit does: left out inside the leg, 3 to 15 mm under the cloth for the last 4 cm. Of 107 to 133 square centimetres of sock and shoe outside the women's trousers 2 to 11 are left, at the hem where the shoe's collar meets it |
+| A skirt torn open at the back | Each half of its vent went with its own leg: 13 to 23 cm open in a stride | Cloth round both legs goes with both of them within 6 cm of the middle (`both_legs` in `look.rs`, worked out when a garment is read, so for modded ones too). The vent stays as made, 2.4 cm |
 | Everybody looks cross | MakeHuman's face at rest has its brows drawn down to the nose and the corners of its mouth low | Two sliders rest off their middle (`rest` in `details.ron`, from `REST` in `scripts/gen-makehuman-look.js`): the brows half way up, the mouth's corners a third. The sliders still show 0 there and reach the same ends |
 | A fighter's stance with fists | The free animation library is made for a fighter | `clips.ron` stands people at ease (`feet`) and opens their hands (`hands`) |
 | From 15 m on, blue jeans turned pale grey | One mean colour for a whole outfit, of its whole picture | One above the waist and one below, of the cloth as it is worn |
@@ -232,6 +233,10 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   turns. It does not swing yet.
 - **Its picture** is our own drawing (`scripts/gen-hair-sheet.js`): eight bundles of hairs side by side, from full and straight to
   loose coils. The hair's colour, light and soft edges are those hair had already.
+- **Coils shine softly.** The shine runs along one direction for each piece of a strip, which is right for straight hair. In a
+  coil the hairs point every way, and the first close picture of an afro showed a heap of flat shards in the sun. Beside
+  each bundle the picture now says how far its hairs wind, and the shine is spread that much wider. Coiled hair is also
+  darker towards its root, where it lies in among the rest.
 - **Cost:** at most 16,000 points and 14,600 triangles, each seen from both sides; a style that wants more gets fewer pieces to a
   curl. It is grown once, off the frame, when the look changes. All styles share one picture, 2.7 MB.
 

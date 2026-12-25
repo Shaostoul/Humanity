@@ -1205,7 +1205,7 @@ fn bare(lib: &CharacterLibrary, region: &humanity_animation::library::RegionDef,
 fn skin_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &mut crate::renderer::Renderer, def: &humanity_animation::look::GarmentDef, (g, template): (usize, usize), c: [f32; 3]) -> usize {
     *shared.entry((g, colour_key(c), SKIN_PASS)).or_insert_with(|| {
         let base = [c[0] / def.colour.0, c[1] / def.colour.1, c[2] / def.colour.2, 1.0];
-        let hn = if def.normal_map { 1.0 } else { 0.0 };
+        let hn = def.right_half();
         let made = renderer.add_material_like(template, base, def.roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, [1.0, hn, 0.0, 0.0]).unwrap_or(template);
         let finish = renderer.surface_finishes.number("skin");
         renderer.set_finish(made, finish, c);
@@ -1233,7 +1233,7 @@ fn suit_tone(look: &humanity_animation::LookLibrary, legs: bool) -> f32 {
 /// The suit's cloth in that colour: its picture says how light each thread of it is.
 fn suit_material(shared: &mut HashMap<(usize, [u8; 3], u8), usize>, renderer: &mut crate::renderer::Renderer, def: &humanity_animation::look::GarmentDef, (g, template): (usize, usize), c: [f32; 3]) -> usize {
     *shared.entry((g, colour_key(c), SUIT_PASS)).or_insert_with(|| {
-        let hn = if def.normal_map { 1.0 } else { 0.0 };
+        let hn = def.right_half();
         let made = renderer.add_material_like(template, [c[0], c[1], c[2], 1.0], def.roughness, crate::renderer::materials::MATERIAL_TYPE_CHARACTER, [1.0, hn, 0.0, 0.0]).unwrap_or(template);
         let finish = garment_finish(renderer, def);
         renderer.set_finish(made, finish, [1.0; 3]);
@@ -1264,8 +1264,8 @@ fn garment_finish(renderer: &mut crate::renderer::Renderer, def: &humanity_anima
 }
 
 /// A worn garment's texture (the look; engine::look_textures, renderer::texture_pool): its template
-/// material (white, the garment's own type), whether it has a normal map and its colour's mean
-/// luminance, once it sits in a slot; None while it is read (it starts reading here, off the frame,
+/// material (white, the garment's own type), what the right half of its picture is
+/// (`GarmentDef::right_half`) and its colour's mean luminance, once it sits in a slot; None while it is read (it starts reading here, off the frame,
 /// the first time), while it waits for a slot, or when it failed (logged once). `uploads`: how many
 /// slots this frame may still write (one: a texture is up to 2.7 MB of BC7 with its levels).
 #[allow(clippy::too_many_arguments)]
@@ -1282,7 +1282,7 @@ fn garment_texture(
     size: TexSize,
     clock: f32,
     uploads: &mut usize,
-) -> Option<(usize, bool, f32)> {
+) -> Option<(usize, f32, f32)> {
     use crate::renderer::texture_pool::{SlotPool, Take};
     let def = &look.garments[g].def;
     let start = |template: Option<usize>| {
@@ -1376,7 +1376,7 @@ fn garment_texture(
                     return None;
                 }
                 use crate::renderer::materials::{HAIR_CUTOFF, MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR};
-                let hn = if def.normal_map { 1.0 } else { 0.0 };
+                let hn = def.right_half();
                 let (ty, params2) = if def.alpha { (MATERIAL_TYPE_HAIR, [1.0, hn, HAIR_CUTOFF, def.luma]) } else { (MATERIAL_TYPE_CHARACTER, [1.0, hn, 0.0, 0.0]) };
                 let template = match template {
                     Some(t) => {
@@ -1415,7 +1415,7 @@ fn garment_texture(
     match tex.get_mut(&g) {
         Some(GarmentTex::Ready { template, used, .. }) => {
             *used = clock;
-            Some((*template, def.normal_map, def.luma))
+            Some((*template, def.right_half(), def.luma))
         }
         _ => None,
     }
@@ -3061,10 +3061,9 @@ pub(crate) fn draw_people(
                                 None
                             };
                             match ready {
-                                Some((template, has_normal, luma)) if def.alpha => {
+                                Some((template, hn, luma)) if def.alpha => {
                                     use crate::renderer::materials::{HAIR_CUTOFF, MATERIAL_TYPE_HAIR};
                                     let q = colour_key(c);
-                                    let hn = if has_normal { 1.0 } else { 0.0 };
                                     let mut like = |pass: u8, cut: f32| {
                                         *rt.garment_materials.entry((g, q, pass)).or_insert_with(|| {
                                             renderer.add_material_like(template, [c[0], c[1], c[2], 1.0], def.roughness, MATERIAL_TYPE_HAIR, [1.0, hn, cut, luma]).unwrap_or(template)

@@ -137,6 +137,9 @@ pub struct GarmentDef {
     pub art_px: u32,
     /// Whether the right half is a real normal map (flat otherwise).
     pub normal_map: bool,
+    /// Whether the right half says how far the hairs wind (scripts/gen-hair-sheet.js).
+    #[serde(default)]
+    pub winds: bool,
     /// The colour half's mean linear luminance (hair tinted by a person's hair colour keeps its
     /// strands' light and dark while its average is the colour chosen).
     pub luma: f32,
@@ -204,6 +207,7 @@ impl SkinDef {
             texture_px: self.texture_px,
             art_px: self.texture_px,
             normal_map: true,
+            winds: false,
             luma: luma([self.mean.0, self.mean.1, self.mean.2]),
             colour: self.mean,
             roughness: SKIN_ROUGHNESS,
@@ -258,6 +262,7 @@ impl SuitDef {
             texture_px: self.texture_px,
             art_px: self.texture_px,
             normal_map: true,
+            winds: false,
             luma: self.top_tone,
             colour: (self.top_tone, self.top_tone, self.top_tone),
             roughness: SUIT_ROUGHNESS,
@@ -286,6 +291,7 @@ fn hair_garment(sheet: &hair_recipe::Sheet, id: &str) -> GarmentDef {
         texture_px: sheet.px,
         art_px: sheet.px,
         normal_map: false,
+        winds: true,
         luma: sheet.luma,
         colour: sheet.colour,
         legs: None,
@@ -303,6 +309,20 @@ pub fn read_hair_defs(text: &str) -> Result<Vec<GarmentDef>, String> {
     Ok(r.styles.iter().map(|s| hair_garment(&r.sheet, &s.id)).collect())
 }
 
+impl GarmentDef {
+    /// What the right half of its picture is, as its material says it (renderer/materials.rs, `params2`'s y): 0 flat,
+    /// 1 a normal map, 2 how far the hairs wind.
+    pub fn right_half(&self) -> f32 {
+        if self.normal_map {
+            1.0
+        } else if self.winds {
+            2.0
+        } else {
+            0.0
+        }
+    }
+}
+
 /// A garment, read.
 #[derive(Debug, Clone)]
 pub struct Garment {
@@ -317,6 +337,102 @@ pub struct Garment {
     /// Which piece of cloth each bound vertex belongs to (the lowest vertex of it): an outfit is a shirt and
     /// trousers in one file.
     pieces: Vec<u32>,
+    /// How far each bound vertex goes with both legs instead of its own (0 to 1): the middle of a skirt
+    /// (`round_both_legs`). Empty when nothing it has goes round both.
+    both_legs: Vec<f32>,
+}
+
+/// Cloth round both legs goes with both of them in its middle: all of it to 1.5 cm from the middle, none from 6 cm on
+/// (metres from the middle, sideways, as the garment was made). Its vertices took the bones of the leg nearest them,
+/// so in a stride a skirt's vent stood 13 to 23 cm open; with these 2.4 cm, as made, and no more of the legs comes
+/// through (10 cm instead of 6 let the thighs through the cloth by 1.4 cm). Worked out 2026-12-25 on
+/// female_elegantsuit01 with the thighs up to 0.75 radians apart.
+const BOTH_LEGS_M: (f32, f32) = (0.015, 0.06);
+
+/// `Garment::both_legs`: a piece of cloth goes round both legs when its lowest free edge does, and ends there (a pair
+/// of shorts ends in an edge round each leg, tights end in feet).
+fn round_both_legs(at: &[[f32; 3]], pieces: &[u32], free: &[(u32, u32)]) -> Vec<f32> {
+    // The free edges joined into rings: each vertex's lowest-numbered neighbour, until nothing changes.
+    let mut ring: std::collections::BTreeMap<u32, u32> = free.iter().flat_map(|&(a, b)| [(a, a), (b, b)]).collect();
+    loop {
+        let mut still = true;
+        for &(a, b) in free {
+            let low = ring[&a].min(ring[&b]);
+            for v in [a, b] {
+                if ring[&v] != low {
+                    ring.insert(v, low);
+                    still = false;
+                }
+            }
+        }
+        if still {
+            break;
+        }
+    }
+    // Each ring's piece, and its lowest point and both sides.
+    let mut rings: std::collections::BTreeMap<u32, (u32, [f32; 3])> = std::collections::BTreeMap::new();
+    for (&v, &r) in &ring {
+        let p = at[v as usize];
+        let (_, e) = rings.entry(r).or_insert((pieces[v as usize], [f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY]));
+        *e = [e[0].min(p[1]), e[1].min(p[0]), e[2].max(p[0])];
+    }
+    let mut lowest: std::collections::BTreeMap<u32, f32> = std::collections::BTreeMap::new();
+    for (p, &piece) in at.iter().zip(pieces) {
+        let low = lowest.entry(piece).or_insert(f32::INFINITY);
+        *low = low.min(p[1]);
+    }
+    let round: std::collections::BTreeSet<u32> =
+        rings.values().filter(|(piece, [low, left, right])| *left < -BOTH_LEGS_M.1 && *right > BOTH_LEGS_M.1 && *low < lowest[piece] + 0.02).map(|(piece, _)| *piece).collect();
+    if round.is_empty() {
+        return Vec::new();
+    }
+    let (all, none) = BOTH_LEGS_M;
+    at.iter()
+        .zip(pieces)
+        .map(|(p, piece)| {
+            let t = ((p[0].abs() - all) / (none - all)).clamp(0.0, 1.0);
+            if round.contains(piece) { 1.0 - t * t * (3.0 - 2.0 * t) } else { 0.0 }
+        })
+        .collect()
+}
+
+/// A vertex's bones and weights with `both` of what it takes from one leg shared out evenly over that leg's bone and
+/// the other leg's same one (`legs`: left and right).
+fn with_both_legs(joints: [u16; 4], weights: [u16; 4], both: f32, legs: &[(u16, u16)]) -> ([u16; 4], [u16; 4]) {
+    let mut sums: Vec<(u16, f32)> = Vec::with_capacity(8);
+    let mut add = |j: u16, w: f32| match sums.iter_mut().find(|(k, _)| *k == j) {
+        Some((_, sum)) => *sum += w,
+        None => sums.push((j, w)),
+    };
+    for (&j, &w) in joints.iter().zip(&weights) {
+        if w == 0 {
+            continue;
+        }
+        let w = w as f32;
+        match legs.iter().find(|&&(l, r)| l == j || r == j) {
+            Some(&(l, r)) => {
+                add(j, w * (1.0 - 0.5 * both));
+                add(if l == j { r } else { l }, w * 0.5 * both);
+            }
+            None => add(j, w),
+        }
+    }
+    // The four that weigh most, adding up to the whole again.
+    sums.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    sums.truncate(4);
+    let total: f32 = sums.iter().map(|s| s.1).sum();
+    if total <= 0.0 {
+        return (joints, weights);
+    }
+    let (mut j4, mut w4, mut rest) = ([0u16; 4], [0u16; 4], 65535u16);
+    for (k, &(j, w)) in sums.iter().enumerate().skip(1) {
+        j4[k] = j;
+        w4[k] = (w / total * 65535.0).round() as u16;
+        rest -= w4[k];
+    }
+    j4[0] = sums[0].0;
+    w4[0] = rest;
+    (j4, w4)
 }
 
 impl Garment {
@@ -336,7 +452,9 @@ impl Garment {
                 }
             }
         }
-        let mut hems: Vec<u32> = edges.into_iter().filter(|&(_, n)| n == 1).flat_map(|((a, b), _)| [a, b]).collect();
+        let mut free: Vec<(u32, u32)> = edges.into_iter().filter(|&(_, n)| n == 1).map(|(e, _)| e).collect();
+        free.sort_unstable();
+        let mut hems: Vec<u32> = free.iter().flat_map(|&(a, b)| [a, b]).collect();
         hems.sort_unstable();
         hems.dedup();
         let mut pieces: Vec<u32> = (0..data.bindings.len() as u32).collect();
@@ -357,7 +475,8 @@ impl Garment {
         for i in 0..pieces.len() as u32 {
             pieces[i as usize] = root(&mut pieces, i);
         }
-        Ok(Garment { def, grown: None, data, covers, hems, pieces })
+        let both_legs = round_both_legs(&data.reference, &pieces, &free);
+        Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs })
     }
 
     /// Its triangles over the bound vertices.
@@ -466,7 +585,7 @@ impl LookLibrary {
                 return Err(format!("data/characters/skins.ron: skin {}'s mean colour {:?} is not above 0", s.id, s.mean));
             }
             let at = garments.len();
-            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new() });
+            garments.push(Garment { def: s.as_garment(), grown: None, data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new() });
             skins.push((s, at));
         }
         let uf: SuitsFile = crate::parse_ron(&text("suit.ron")?, "data/characters/suit.ron")?;
@@ -505,7 +624,7 @@ impl LookLibrary {
             if garments.iter().any(|g: &Garment| g.def.id == s.id) {
                 return Err(format!("{hf}: style {} is a garment's id", s.id));
             }
-            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new() });
+            garments.push(Garment { def: hair_garment(&hair.sheet, &s.id), grown: Some(i), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new(), both_legs: Vec::new() });
         }
         let ff = "data/characters/faces.ron";
         let faces = Faces::parse(&text("faces.ron")?, details_def.sliders.iter().map(|s| (s.id.as_str(), s.group.as_str()))).map_err(|e| format!("{ff}: {e}"))?;
@@ -1130,6 +1249,11 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         }
     }
 
+    let legs: Vec<(u16, u16)> = ["UpperLeg", "LowerLeg", "Foot", "Toes"]
+        .iter()
+        .filter_map(|part| Some((skeleton.joint_by_role(humanoid, &format!("left{part}"))? as u16, skeleton.joint_by_role(humanoid, &format!("right{part}"))? as u16)))
+        .collect();
+
     // 3. The body's drawn vertices, primitive by primitive.
     let mut model = SkinnedModelData { joints: body.model.joints.clone(), ..Default::default() };
     let mut parts = Vec::new();
@@ -1267,12 +1391,15 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         let vertex = |k: usize, flip: bool| -> SkinnedVertex {
             let (b, uv) = gar.data.drawn[k];
             let (joints, weights) = gar.data.skin[b as usize];
+            let joints = joints.map(|j| j as u16);
+            let both = gar.both_legs.get(b as usize).copied().unwrap_or(0.0);
+            let (joints, weights) = if both > 0.0 { with_both_legs(joints, weights, both, &legs) } else { (joints, weights) };
             let n = acc[b as usize].normalize_or_zero();
             SkinnedVertex {
                 position: placed[b as usize],
                 normal: (if flip { -n } else { n }).to_array(),
                 uv,
-                joints: joints.map(|j| j as u16),
+                joints,
                 weights,
             }
         };

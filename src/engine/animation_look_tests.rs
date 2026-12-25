@@ -1086,6 +1086,55 @@ fn no_shoe_or_sock_comes_through_the_trousers() {
     assert!(red / pairs as f32 > 20.0, "the red arm shows only {:.1} cm2 a pair", red / pairs as f32);
 }
 
+/// A SKIRT STAYS CLOSED IN A STRIDE (2026-12-25): cloth round both legs goes with both of them in its middle. Taken
+/// are the points of a garment's lowest edges beside the middle, and how much further apart than as made any two of
+/// them come (left and right, within 3 cm of each other as made) through a walk. The red arm is the same mesh with the
+/// bones the garment's file names, each half with its own leg: a woman seen from behind had the skirt's vent wide open
+/// like a torn flap. Only female_elegantsuit01 has a skirt; shirts and jackets, whose hems go round both legs too,
+/// change by a tenth to a fifth of a leg's share at most, in the middle of their hems.
+#[test]
+fn a_skirt_stays_closed_in_a_stride() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let (g, bi) = (look.garment("female_elegantsuit01").unwrap(), body_index(&lib, "female"));
+    let b = &lib.bodies[bi];
+    let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", "female_elegantsuit01"]), true, true);
+    let at = m.parts.iter().position(|p| matches!(p, Part::Garment(x) if *x == g)).unwrap();
+    let made: Vec<Vec3> = m.model.primitives[at].vertices.iter().map(|v| Vec3::from(v.position)).collect();
+    // The vent's two sides: 17 cm at the back over the hem, 3 to 13 mm off the middle.
+    let side = |s: f32| (0..made.len()).filter(|&i| made[i].z < -0.05 && made[i].y < 0.66 && (0.002..0.014).contains(&(made[i].x * s))).collect::<Vec<_>>();
+    let (left, right) = (side(1.0), side(-1.0));
+    let pairs: Vec<(usize, usize)> = left.iter().flat_map(|&l| right.iter().map(move |&r| (l, r))).filter(|&(l, r)| (made[l].y - made[r].y).abs() < 0.005).collect();
+    assert!(pairs.len() >= 4, "the vent's sides were not found: {} and {} points", left.len(), right.len());
+    let mut own = as_body(b, &m);
+    for (k, v) in own.model.primitives[at].vertices.iter_mut().enumerate() {
+        // (A garment seen from both sides has its drawn vertices twice.)
+        let data = &look.garments[g].data;
+        let (joints, weights) = data.skin[data.drawn[k % data.drawn.len()].0 as usize];
+        (v.joints, v.weights) = (joints.map(|j| j as u16), weights);
+    }
+    let clip = b.clips.get(b.clips.index("walk").unwrap());
+    let widest = |body: &LoadedBody| -> f32 {
+        let mut most = 0.0_f32;
+        for step in 0..12 {
+            let (mut pose, mut model, mut rows) = (Pose::default(), Vec::new(), Vec::new());
+            clip.sample(&body.skeleton, step as f32 * 0.1, &mut pose);
+            humanity_animation::retarget::apply_twists(&body.skeleton, &lib.humanoid, &mut pose);
+            pose::model_matrices(&body.skeleton, &pose, &mut model);
+            pose::palette_rows(&body.skeleton, &model, &mut rows);
+            let drawn = &skin_all(&body.model, &rows, &Mat4::IDENTITY)[at];
+            most = pairs.iter().map(|&(l, r)| drawn[l].distance(drawn[r]) - made[l].distance(made[r])).fold(most, f32::max);
+        }
+        most
+    };
+    let (is, was) = (widest(&as_body(b, &m)), widest(&own));
+    if debug() {
+        eprintln!("the vent opens {:.1} cm further in a walk, {:.1} with each half on its own leg", is * 100.0, was * 100.0);
+    }
+    assert!(is < 0.03, "the skirt's vent opens {:.1} cm further in a walk", is * 100.0);
+    assert!(was > 0.06, "the red arm opens only {:.1} cm", was * 100.0);
+}
+
 /// NO PAINTED HAIR THROUGH REAL HAIR (2026-12-24): a head without hair wears a painted shell 6 mm off its scalp;
 /// under any worn hair it lies on the scalp, where the first close pictures had it standing through the crown as
 /// a flat bald patch. The red arm is the same head without hair.
