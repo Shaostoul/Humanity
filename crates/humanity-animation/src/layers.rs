@@ -137,7 +137,9 @@ impl Net {
                 let d = on[o as usize] - on[k];
                 len += d.length();
                 let c = d.normalize_or_zero().dot(limb[k]).powi(2);
-                w.push(if along { c * c } else { (1.0 - c) * (1.0 - c) });
+                // (To the fourth power: a slanting thread that pulls both ways holds the cloth down in the hollow.)
+                let along_it = if along { c } else { 1.0 - c };
+                w.push(along_it.powi(4));
             }
             let sum: f32 = w.iter().sum();
             w.iter_mut().for_each(|x| *x /= sum.max(1.0e-9));

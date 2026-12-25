@@ -158,7 +158,8 @@ function paint(suit, size = SIZE) {
       seam = Math.min(Math.abs(edge), legs ? -leg : -sleeve);
       // The lines thin out to nothing below the waist's point, front and back.
       const fade = Math.max(ease(0.1, 0.14, p[0]), ease(root[1] + 0.02, root[1] + 0.1, p[1]));
-      line = crossing(6, 4.6, p[1] - root[1], round(p), oval[720] / (2 * PI)) + 0.003 * (1 - fade);
+      // (Half a turn on from the hips, so that the front of the chest lies in the middle of a diamond, not on a crossing.)
+      line = crossing(6, 4.6, p[1] - root[1] + 0.5 / 4.6, round(p), oval[720] / (2 * PI)) + 0.003 * (1 - fade);
       soft = Math.max(p[2] < midZ ? 1 - ease(0.045, 0.075, Math.hypot(p[0], (p[1] - back[1] + 0.03) * 0.8)) : 0, legs ? 0 : pad(add(shoulder, [-0.03, -0.09, -0.01]), 0.03, 0.06, p));
       [along, about] = [p[1], Math.atan2(p[0], p[2] - midZ) * Math.hypot(p[0], p[2] - midZ)];
     }

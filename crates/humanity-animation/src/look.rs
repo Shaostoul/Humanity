@@ -653,10 +653,30 @@ fn lay_under(points: &mut [Vec3], tris: &[[u32; 3]], out: &[Vec3], near: &std::c
             }
         }
     }
+    // And no further than the surface can go without turning over: 15 mm in from both sides, the back of a heel
+    // came out in front of itself.
+    let touched: Vec<&[u32; 3]> = tris.iter().filter(|t| t.iter().any(|k| deep.contains_key(k))).collect();
+    let faces = |c: [Vec3; 3]| (c[1] - c[0]).cross(c[2] - c[0]);
+    for _ in 0..LAY_BACK {
+        let at = |k: u32| points[k as usize] - out[k as usize].normalize_or_zero() * deep.get(&k).copied().unwrap_or(0.0);
+        let turned: std::collections::BTreeSet<u32> = touched.iter().filter(|t| faces(t.map(at)).dot(faces(t.map(|k| points[k as usize]))) <= 0.0).flat_map(|t| t.iter().copied()).collect();
+        if turned.is_empty() {
+            break;
+        }
+        for k in turned {
+            if let Some(d) = deep.get_mut(&k) {
+                *d *= 0.7;
+            }
+        }
+    }
     for (i, d) in deep {
         points[i as usize] -= out[i as usize].normalize_or_zero() * d;
     }
 }
+
+/// How often `lay_under` takes back what turned over, three tenths of the way at a time: ten times leave a
+/// thirtieth of it.
+const LAY_BACK: usize = 10;
 
 /// What to build a person from.
 #[derive(Debug, Clone)]
@@ -893,6 +913,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     // own along its normal, so it stays drawn.
     let mut cloths: Vec<Cloth> = Vec::new();
     let mut openings = Openings::default();
+    let mut edges: Vec<(Vec3, Vec3, u32)> = Vec::new();
     let mut skin_tris: Vec<[u32; 3]> = Vec::new();
     let mut skin_n: Vec<Vec3> = Vec::new();
     // The skin's triangles, by base vertex.
@@ -914,9 +935,9 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 continue;
             }
             let cloth = Cloth::new(gar, pts, first_piece);
-            for &h in &gar.hems {
-                openings.add(Vec3::from(pts[h as usize]), first_piece + gar.pieces[h as usize]);
-            }
+            let at: Vec<Vec3> = pts.iter().map(|&p| Vec3::from(p)).collect();
+            let out = outward(&at, &gar.cloth());
+            edges.extend(gar.hems.iter().map(|&h| (at[h as usize], out[h as usize].normalize_or_zero(), first_piece + gar.pieces[h as usize])));
             first_piece += pts.len() as u32;
             for vi in 0..nb.min(look.shared.regions.len()) {
                 if hidden[vi] || !gar.covers.contains(&look.shared.regions[vi]) {
@@ -932,6 +953,20 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 });
             }
             cloths.push(cloth);
+        }
+        // An edge under another piece of cloth is no opening: nobody looks into the trousers under a shirt's hem,
+        // and what was drawn there came through them in a crouch.
+        for (p, n, piece) in edges {
+            let mut over = false;
+            for cloth in &cloths {
+                cloth.along(p, n, |d, of| {
+                    over |= d > 0.0 && of != piece;
+                    over
+                });
+            }
+            if !over {
+                openings.add(p, piece);
+            }
         }
     }
 
@@ -1189,11 +1224,16 @@ fn put_on_plates(look: &LookLibrary, humanoid: &HumanoidDef, skeleton: &Skeleton
     for &(m, l) in inputs.plates {
         let (Some(mount), Some(layer)) = (look.layers.mounts.get(m), look.layers.layers.get(l)) else { continue };
         let over: Vec<u8> = mount.over.iter().filter_map(|r| look.shared.region(r)).collect();
-        let on = |v: u32| look.shared.regions.get(v as usize).is_some_and(|r| over.contains(r));
+        let on = |v: u32| look.shared.lies_on.get(v as usize).is_some_and(|r| over.contains(r));
         let mut under: Vec<[Vec3; 3]> = skin.1.iter().filter(|t| on(t[0])).map(|t| t.map(|k| skin.0[k as usize])).collect();
         for (&g, pts) in inputs.garments.iter().zip(placed) {
             let Some(gar) = look.garments.get(g).filter(|x| matches!(x.def.kind, GarmentKind::Clothes | GarmentKind::Suit)) else { continue };
-            under.extend(gar.cloth().iter().filter(|t| on(gar.data.bindings[t[0] as usize].verts[0])).map(|t| t.map(|k| Vec3::from(pts[k as usize]))));
+            // (The base vertex that moves a point of cloth most says where it lies.)
+            let lies = |k: u32| {
+                let b = &gar.data.bindings[k as usize];
+                on(b.verts[(0..3).max_by(|&i, &j| b.weights[i].total_cmp(&b.weights[j])).unwrap_or(0)])
+            };
+            under.extend(gar.cloth().iter().filter(|t| lies(t[0])).map(|t| t.map(|k| Vec3::from(pts[k as usize]))));
         }
         for &side in if mount.paired { &[1.0, -1.0][..] } else { &[1.0][..] } {
             let Some(bone) = skeleton.joint_by_role(humanoid, &layers::sided(&mount.bone, side)) else { continue };
@@ -1369,6 +1409,36 @@ mod tests {
     /// switch off; with it on and the same look, never.
     /// Seen red 2026-11-09 with `rebuild_due` returning `have != Some(want)` alone (the switch
     /// ignored): "a mesh is built again every frame with reuse off" failed.
+    /// LAID UNDER THE CLOTH, A THIN PART DOES NOT TURN OVER (2026-12-24): the back of a heel, 12 mm thick, pushed
+    /// 15 mm in from every side came out in front of itself. A flat tube that thin, all of it near an opening
+    /// and close under cloth: every face still looks the way it did.
+    #[test]
+    fn a_thin_part_laid_under_the_cloth_does_not_turn_over() {
+        let (rows, round) = (9u32, 16u32);
+        let tube = |r: f32| -> Vec<Vec3> { (0..rows).flat_map(|y| (0..round).map(move |i| (y, i as f32 / round as f32 * std::f32::consts::TAU))).map(|(y, a)| Vec3::new(a.sin() * r, y as f32 * 0.004, a.cos() * r)).collect() };
+        let tris: Vec<[u32; 3]> = (0..rows - 1).flat_map(|y| (0..round).map(move |i| (y * round + i, y * round + (i + 1) % round))).flat_map(|(a, b)| [[a, b, b + round], [a, b + round, a + round]]).collect();
+        let (skin, over) = (tube(0.006), tube(0.008));
+        let cloth_tris: Vec<[Vec3; 3]> = tris.iter().map(|t| t.map(|k| over[k as usize])).collect();
+        let mut grid: std::collections::HashMap<(i32, i32, i32), Vec<u32>> = std::collections::HashMap::new();
+        for (ti, t) in cloth_tris.iter().enumerate() {
+            let mut keys = t.map(Cloth::cell).to_vec();
+            keys.sort();
+            keys.dedup();
+            keys.into_iter().for_each(|k| grid.entry(k).or_default().push(ti as u32));
+        }
+        let cloth = Cloth { pieces: vec![0; cloth_tris.len()], tris: cloth_tris, covers: Vec::new(), grid };
+        let out = outward(&skin, &tris);
+        let near = (0..skin.len() as u32).map(|k| (k, 1.0)).collect();
+        let mut laid = skin.clone();
+        lay_under(&mut laid, &tris, &out, &near, &[cloth]);
+        let moved = laid.iter().zip(&skin).map(|(a, b)| a.distance(*b)).fold(0.0, f32::max);
+        assert!(moved > 0.002, "it is laid deeper: {moved} m");
+        for t in &tris {
+            let faces = |p: &[Vec3]| (p[t[1] as usize] - p[t[0] as usize]).cross(p[t[2] as usize] - p[t[0] as usize]);
+            assert!(faces(&laid).dot(faces(&skin)) > 0.0, "face {t:?} turned over");
+        }
+    }
+
     #[test]
     fn a_persons_mesh_is_built_again_when_the_look_changes_and_always_with_reuse_off() {
         let detail: BTreeMap<String, f32> = [("nose_hump".to_string(), 0.4)].into_iter().collect();

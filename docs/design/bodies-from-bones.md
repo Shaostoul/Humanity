@@ -117,8 +117,9 @@ and under everything else. No body is ever drawn bare from the neck to the wrist
   panels on the chest, the back and the outside of the limbs, dark ones where the body bends, seams, and the net's lines.
 - **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at three
   hems, 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
-  following it: 366 of its 4,413 points are a fixed blend of the points around them (between the legs, the seat, the chest,
-  the navel). The blends are worked out once, by the converter.
+  following it: 398 of its 4,413 points are a fixed blend of the points around them (between the legs, the seat, the chest,
+  the navel). The blends are worked out once, by the converter. The chest is smoothed like a sports top's, and the net's
+  lines cross between its two sides, never on them.
 - **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 5,109 vertices and 8,588
   triangles, minus what clothes hide. The skin under it is left out, so the two never fight for one place. The skin runs on
   13 mm inside the sleeve and 53 mm inside the leg, so a bent wrist shows no gap.
@@ -158,16 +159,19 @@ under it, whatever that is.
 **The suit's one slider, from skin-tight to bridging** (`layers::Net`). The cloth is a net under tension. It may lift off the
 body and never sink into it, so it goes straight across a hollow and touches what stands out. The slider sets how wide a
 hollow it stands across: none; 35 cm at the middle, where the armpits, the waist and the small of the back are evened out by
-up to about 3 cm; 2 m at the loose end, up to about 4 cm, and 6 mm of ease all over. Two things had to be found out:
+up to about 4 cm; 2 m at the loose end, up to about 6 cm, and 6 mm of ease all over. Three things had to be found out:
 
 - Tension in every direction at once leaves a waist as it was: pulled both ways, a saddle stays a saddle. So it pulls first
   round the limbs and the trunk, then along them.
 - In a crease the outward directions cross, and the cloth could not rise there. They are evened over their neighbours first.
+- A slanting thread pulls both ways and holds the cloth down in the hollow, so a thread's pull is the fourth power of how
+  well it runs along the tension. With the second power the loosest suit rose 12 mm in a hollow of 40.
 
 Hems stay on the body, and under other clothes the suit stays tight: the clothes press it, and it cannot come through them.
 
 **Plates** (`layers::plate`). From outside, 169 lines are sent in to find what lies under the plate: the skin, the suit and any
-clothes, only of the parts of the body its mount lies on, so an arm that hangs beside it does not count. One gentle bend is
+clothes, only of the parts of the body its mount lies on, so an arm that hangs beside it does not count. (MakeHuman's
+clothes hang on helper points of its mesh; `BaseShared::lies_on` says which part of the body each one is nearest.) One gentle bend is
 fitted to them by least squares and lifted until nothing stands through. Then each material becomes a slab with a rounded rim,
 set back a little from the one below, so the layers show at the edge. A plate therefore fits every body, slider, muscle and
 shirt by itself, needs no 3D model, and moves with one bone.

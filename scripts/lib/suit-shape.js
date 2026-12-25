@@ -263,7 +263,8 @@ function make(srcDir) {
   let tip = null;
   F.forEach((p, i) => { if (inside[i] > 0 && region(i) === 'torso' && p[0] > 0.05 && p[0] < 0.13 && p[1] > 1.1 && p[1] < 1.28 && (!tip || p[2] > tip[2])) tip = p; });
   const other = [-tip[0], tip[1], tip[2]], fromTips = (p) => Math.min(len(sub(p, tip)), len(sub(p, other)));
-  stretch(laid, (p) => fromTips(p) < 0.045, 0.3);
+  // (Over 4.5 cm and less tight, as first made, the cloth pinched in under each side.)
+  stretch(laid, (p) => fromTips(p) < 0.06, 0.6);
   stretch(null, (p) => p[2] > 0.05 && Math.abs(p[1] - tip[1]) < 0.08 && Math.abs(p[0]) < 0.062, 1, (p) => 0.4 * clamp01((0.08 - Math.abs(p[1] - tip[1])) / 0.06));
   // The seat, and between the legs.
   const hip = joint('upperleg01.L')[1];

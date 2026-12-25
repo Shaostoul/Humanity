@@ -106,6 +106,9 @@ pub struct BaseShared {
     pub region_names: Vec<String>,
     /// Each base vertex's region (an index into `region_names`; 255 for a helper).
     pub regions: Vec<u8>,
+    /// The same with each helper's the region of the body's vertex nearest it: MakeHuman's clothes hang on the
+    /// helpers, so this says which part of the body a piece of them lies on.
+    pub lies_on: Vec<u8>,
 }
 
 impl BaseShared {
@@ -127,13 +130,38 @@ impl BaseShared {
         let region_names = (0..nr).map(|_| r.name()).collect::<Result<Vec<_>, _>>()?;
         let regions = r.take(nb)?.to_vec();
         r.done()?;
-        Ok(BaseShared { raw, joint_verts, region_names, regions })
+        let lies_on = nearest_regions(&raw, &regions);
+        Ok(BaseShared { raw, joint_verts, region_names, regions, lies_on })
     }
 
     /// A region's index by name.
     pub fn region(&self, name: &str) -> Option<u8> {
         self.region_names.iter().position(|n| n == name).map(|i| i as u8)
     }
+}
+
+/// Each vertex's region, a helper's (255) taken from the body's vertex nearest it. The body's vertices are sorted by
+/// height, and each helper looks up and down from its own until nothing nearer can come.
+fn nearest_regions(raw: &[[f32; 3]], regions: &[u8]) -> Vec<u8> {
+    let mut body: Vec<usize> = (0..raw.len().min(regions.len())).filter(|&v| regions[v] != 255).collect();
+    body.sort_by(|&a, &b| raw[a][1].total_cmp(&raw[b][1]).then(a.cmp(&b)));
+    let mut out = regions.to_vec();
+    for (v, p) in raw.iter().enumerate().filter(|&(v, _)| regions.get(v) == Some(&255)) {
+        let from = body.partition_point(|&b| raw[b][1] < p[1]);
+        let mut best = (f32::MAX, 255);
+        let mut look = |b: usize| {
+            let d: [f32; 3] = std::array::from_fn(|k| raw[b][k] - p[k]);
+            let off = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+            if off < best.0 {
+                best = (off, regions[b]);
+            }
+            d[1] * d[1] < best.0
+        };
+        body[from..].iter().all(|&b| look(b));
+        body[..from].iter().rev().all(|&b| look(b));
+        out[v] = best.1;
+    }
+    out
 }
 
 /// `makehuman_<gender>.base.bin`: one body's base mesh, shape targets and glTF vertex map.
@@ -426,6 +454,27 @@ mod tests {
             checked += placed.len();
         }
         assert!(checked > 1000, "checked {checked} vertices");
+    }
+
+    /// A PIECE OF CLOTH LIES ON THE PART OF THE BODY NEAREST IT (2026-12-24). MakeHuman's clothes hang on helper
+    /// vertices, which have no region: a plate asked only what lies on the trunk, saw no shirt, and lay 15.5 mm in
+    /// one. Every helper has a region now, the body's own keep theirs, and a shirt lies on the trunk and the arms.
+    #[test]
+    fn a_shirt_lies_on_the_trunk_and_the_arms() {
+        let shared = BaseShared::parse(&shipped("makehuman_base.bin")).expect("the shared base file reads");
+        assert!(shared.regions.contains(&255), "the base mesh has helpers");
+        for (v, (&own, &on)) in shared.regions.iter().zip(&shared.lies_on).enumerate() {
+            assert!((on as usize) < shared.region_names.len() && (own == 255 || own == on), "vertex {v}: region {own}, lies on {on}");
+        }
+        let g = GarmentData::parse(&shipped("garments/male_casualsuit04/male_casualsuit04.bin"), shared.raw.len()).expect("a garment reads");
+        let mut count = vec![0usize; shared.region_names.len()];
+        for b in &g.bindings {
+            let most = (0..3).max_by(|&i, &j| b.weights[i].total_cmp(&b.weights[j])).unwrap();
+            count[shared.lies_on[b.verts[most] as usize] as usize] += 1;
+        }
+        let of = |name: &str| count[shared.region(name).unwrap() as usize] as f32 / g.bindings.len() as f32;
+        assert!(of("torso") > 0.15 && of("thighs") > 0.1 && of("upper_arms") > 0.05, "where the outfit lies: {:?} of {:?}", count, shared.region_names);
+        assert!(of("head") + of("scalp") + of("hands") < 0.01, "none of it on the head or the hands: {count:?}");
     }
 
     /// A garment's offset is scaled per axis by its reference vertices' spread (a body twice as wide
