@@ -21,6 +21,10 @@
     // window and the Sun itself are left out.
     from: 0.40,
     to: 0.88,
+    // By day out of doors all the light in view decides instead, where that is more: half a view of dark roof does not halve
+    // what a sunlit street throws into the eye. 1 in full, 0 never (then the street under the ship's roof is near white).
+    // Out of doors is where `by_day` below says so.
+    by_light: 1.0,
     // How much the edge of the picture counts beside its middle.
     edge: 0.35,
     // How much empty sky (space, or a starry night) counts beside something seen. At 0.001 the sunlit

@@ -46,11 +46,16 @@ pub struct Dark {
 }
 
 impl Dark {
-    /// For the present pass, as [`Numbers::told`]: the light it begins under (0: never), what is left of a halving, the most it lifts.
-    pub fn told(&self, exposure: f32, used_to: f32) -> [f32; 4] {
+    /// How far it is day out of doors for an eye used to `used_to` nits: 0 at night and in a room, 1 in full.
+    pub fn day(&self, used_to: f32) -> f32 {
         let (from, to) = self.by_day;
         let t = ((used_to / from).log2() / (to / from).log2()).clamp(0.0, 1.0);
-        let day = t * t * (3.0 - 2.0 * t);
+        t * t * (3.0 - 2.0 * t)
+    }
+
+    /// For the present pass, as [`Numbers::told`]: the light it begins under (0: never), what is left of a halving, the most it lifts.
+    pub fn told(&self, exposure: f32, used_to: f32) -> [f32; 4] {
+        let day = self.day(used_to);
         if !(day > 0.0) {
             return [0.0; 4];
         }
