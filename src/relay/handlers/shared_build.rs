@@ -789,7 +789,7 @@ pub fn forget_frame(state: &RelayState, world: &mut GameWorld, frame: &str) {
 pub fn that_fit(world: &GameWorld, frame: &str, pieces: &[StoredPiece]) -> Vec<StoredPiece> {
     let book = &world.pieces;
     let Some(place) = book.frames.get(frame) else { return Vec::new() };
-    let turned = |f: &BuildFrame| f.plot_id().is_some_and(humanity_ship::half_turn::turns);
+    let turned = |f: &BuildFrame| f.plot_id().and_then(humanity_ship::home_cells::PlotKey::of).is_some_and(|k| k.home_turned());
     let moved = |p: &StoredPiece| -> Option<(StoredPiece, Transform)> {
         let (blueprint, from) = (book.blueprints.get(&p.blueprint_id)?, book.frames.get(&p.frame)?);
         let mut pose = local_pose(p);

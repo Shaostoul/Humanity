@@ -95,7 +95,7 @@ async fn whoever_is_here_keeps_their_home() {
 #[tokio::test]
 async fn whoever_comes_back_finds_their_things() {
     let (state, plots, ship) = full_ship("back", &[(1, 40)]).await;
-    let turns = |plot: &String| humanity_ship::half_turn::turns(plot);
+    let turns = |plot: &String| humanity_ship::home_cells::PlotKey::of(plot).expect("a home's plot").home_turned();
     let new_home = plots.iter().find(|p| turns(p) != turns(&plots[1])).expect("a home that stands the other way round").clone();
     let frame = shared_build::plot_frame_id(&plots[1]);
     let piece = |blueprint: &str, owner: usize, x: f32, scale: [f32; 3]| NewPiece {

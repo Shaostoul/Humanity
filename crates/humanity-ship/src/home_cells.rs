@@ -81,6 +81,11 @@ impl PlotKey {
         self.out * 2 + self.row % 2 + 1
     }
 
+    /// Whether a home here stands turned half round (half_turn.rs): an odd row has its street on its aft side.
+    pub fn home_turned(&self) -> bool {
+        self.row % 2 == 1
+    }
+
     /// The home with house number `house` on street `street` of ring `ring`; None for a number no street or no
     /// house has. The way back from an address: [`PlotKey::street`] and [`PlotKey::house`].
     pub fn at_address(ring: u64, street: u64, house: u64) -> Option<PlotKey> {
