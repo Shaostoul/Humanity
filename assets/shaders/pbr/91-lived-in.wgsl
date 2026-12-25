@@ -162,7 +162,7 @@ fn lived_in(at: Near, n: vec3<f32>, up: vec3<f32>, over: f32, sky: f32, most: ve
         let top = max(faces_up, 0.0);
         let trodden = smoothstep(0.85, 0.97, faces_up) * (1.0 - smoothstep(0.06, 0.25, over));
         let shade = clamp(1.0 - sky / (0.55 + 0.45 * top), 0.0, 1.0);
-        let damp = 0.50 * top * (1.0 - trodden) + 0.40 * shade + 0.45 * exp(-below / 0.04) + 0.50 * seam + 0.4 * exp(-over / 0.12) * (1.0 - top) + 0.45 * g_relief_low.x * g_relief_low.y - 0.55 * trodden * (1.0 - seam);
+        let damp = 0.58 * top * (1.0 - trodden) + 0.40 * shade + 0.45 * exp(-below / 0.04) + 0.65 * seam + 0.4 * exp(-over / 0.12) * (1.0 - top) + 0.45 * g_relief_low.x * g_relief_low.y - 0.55 * trodden * (1.0 - seam);
         // Its cushions: noise folded at its middle, round tops with creases between them.
         var tuft = 0.5;
         var slope = vec3<f32>(0.0);
