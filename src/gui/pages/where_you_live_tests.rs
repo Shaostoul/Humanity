@@ -455,6 +455,12 @@ fn where_you_live_in_words() {
     assert_eq!(missing(&out, &[t("where_you_live.refused_not_open")]), Vec::<String>::new());
     assert_eq!(present(&out, &[t("where_you_live.none_free")]), Vec::<String>::new());
 
+    // One held for this person is theirs all the same, and is said in place of that.
+    closed.held_for_you = Some("r0-33-0".into());
+    closed.starts[0].free = 1;
+    let out = texts(&frame(&ctx, Vec::new(), &mut |ui| { draw_server(ui, &theme, &starts, Some(&closed), false); })).join(" ");
+    assert!(out.contains("A home is held for you: 2 Street 18.") && !out.contains(t("where_you_live.refused_not_open")), "{out}");
+
     // How long a home is kept here for somebody who stays away, said to whoever lives here (as soon as they chose: the
     // choosing itself has no room for it), and what became of theirs (2026-12-24). A server that keeps every home for good
     // says nothing of a rule.
