@@ -8085,7 +8085,7 @@ he noticed the "2+ hour task".
 - **Held by**: `the_owner_counts_as_an_admin_for_listings_reviews_and_projects` and `the_owner_lists_for_sale_and_runs_voice_channels_as_an_admin_does` (src/relay/handlers/msg_handlers_mod_action_tests.rs; seen red against the old checks: "the owner edits another seller's listing", the title stayed "Lamp"; "the owner lists something for sale", then with the listing gate fixed "the owner makes a voice channel"). The listing gate and the voice channels were found while merging (2026-11-20), after the first fix had claimed the whole file.
 - **Swept (2026-11-20, with the owner set in the app)**: every other role check now asks the helpers. The relay: relay.rs (each admin and moderator slash command, /help, /edit and the edit arm's limit, channel_update, pin_request, delete and delete_by_id of another person's line, the staff auto-unlock and auto-lockdown checks), api.rs (admin stats, the federation admin route, now given the caller's real role, bug details and status, another person's shared file or asset), api_market.rs (another seller's listing images, another person's review), api_v2_agents.rs, chat_gate.rs, chat_rate.rs, reach.rs and stream.rs; storage/roles.rs role_def reads the owner as the Admin row (the owner read as Unverified: no uploads, no stream, 280 characters); channels.rs and pins.rs rank the owner first in the user list (the owner showed with no role). The checks that already counted the owner by hand ask the helpers too. The website: web/shared/roles.js (HosRoles), asked by every chat, Market and Files gate (the owner could not open Reports, where Held copies is, nor see the moderator and admin palette sections). The desktop app: src/net/roles.rs, asked by the chat and Files gates. tests/role_gate_lint.rs fails on any new role name compared on its own in the Rust sources; scripts/tests/roles-web.test.js does the same for the pages.
 - **Held by** (sweep): src/relay/owner_sweep_tests.rs (storage, ten REST routes, the send limiter and DM gate, and a real relay where the owner runs every changed slash command and message arm, a member refused as the control), stream.rs's owner test, roles-web.test.js and report-web.test.js's owner case, net/roles.rs, line_limit.rs and shared_files.rs owner tests, and the lint; each seen red against the old checks.
-- **Still open**: display only. The owner has no badge of its own in either app's member list or the relay's /users (the badges know admin and mod), and the relay's auto-lockdown on disconnect has no behaviour test (it waits 30 s behind a process-wide switch).
+- **Still open**: display only. The owner has no badge of its own in the relay's /users (the badges know admin and mod; both apps' member lists have one since BUG-766), and the relay's auto-lockdown on disconnect has no behaviour test (it waits 30 s behind a process-wide switch).
 
 ## BUG-333: the headless routine soak gave different results for the same inputs (FIXED 2026-11-20, found 2026-11-20)
 
@@ -8887,6 +8887,8 @@ he noticed the "2+ hour task".
   `src/engine/block.rs`, `src/relay/handlers/block_lists.rs`, `web/shared/block.js`. A device back after
   months, or set up from the phrase, knows whom the person blocked before it takes in any mail, and takes
   back what it gave them itself.
+- **Blocks made before 2026-12-24 are not on the new list** and have to be made once more. The list itself says so in
+  both apps since 2026-12-25 (`safety.blocked_afresh`), where a person would miss somebody.
 - **Open for the second kind**: what a device added with a link code gave stays until the person blocks
   there too, and both apps go on saying so. Whether link codes stay is the operator's to decide.
 - **Five reviews of the fix before it landed** found, among others, and each has a test now: a list the
@@ -12082,3 +12084,53 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: the menu file marks the developer's pages and `navigation::menu()` leaves them out while the switch is off
   (`src/gui/navigation/developer.rs`). Bugs and Cheats stay, and every page still opens by its address.
 - **Held by**: `gui::navigation::developer::tests`.
+
+## BUG-765: a quick reconnect could leave a person signed in and on nobody's list (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: GitHub's check of main failed once in the test of two linked servers, "B never had Ann's public location"
+  (tests/federation_two_relays.rs), on a commit that had passed the same test an hour before. In the server's log the
+  person's first connection ends 45 ms after their second one signed in, and what they signed on the second was never kept.
+- **What a person met**: seldom, after loading a page again or a short loss of the connection, they were connected and
+  could read, but others saw them as gone, their messages carried the name "Anonymous", and a status or a profile they
+  saved was not kept: without a word, or with "You must have a registered name to set a profile", which was not the
+  reason. It lasted until they reconnected.
+- **Cause**: when a person's last connection closes, the server takes them off the list of who is here
+  (`RelayState::peers`). It looked whether a newer connection had taken over, then read the person's role from the
+  database, and then took the entry off, whosever it was by then. A sign-in that landed in between was undone.
+- **Fix**: `live_conns::take_off_the_list` looks and takes off under one lock. The same clean-up ended the person's game and
+  voice places without asking whether their next connection held them already; it asks now.
+- **Since**: 2026-10-02, when the server learned that one person can have several connections (BUG-112).
+- **Tests**: `a_person_who_is_back_before_the_old_sockets_teardown_ends_stays_on_the_list` (src/relay/features.rs) holds
+  that moment open; seen red with the old order put back ("back, and taken off the list by the old socket's
+  teardown"). `the_next_sockets_place_in_voice_is_kept` (src/relay/handlers/live_conns.rs), seen red without its question.
+- **That this was the cause**: the moment is under a tenth of a millisecond long, and the two-server test did not fail in
+  600 runs of the old code. With the server made to wait 90 ms in that moment, the old code failed five times of five with
+  the words above at the same line, and its log shows the first connection taking the second one's entry off. The fixed code passes
+  with the same waits (35 runs), and with waits before and after it (70 runs).
+
+## BUG-766: the server's owner had a grey "?" beside their name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Desktop pages session, in its picture of the app's Chat page.
+- **What a person met**: in the app's member list the owner's badge was a grey "?", and so was that of anyone whose role
+  the server had made itself, or who was muted. On the website the owner had no badge, and the menu on their name said
+  USER. In the app no letter said what it stood for. The same admin was orange in the member list and red on their card.
+- **Cause**: four lists of letters, one in each place that draws a badge, each knowing admin, moderator, verified and donor
+  and none the owner; two of them took the server's own colours and names (docs/design/roles-system.md, "Badges"), two
+  did not.
+- **Fix**: one badge in the app (src/gui/widgets/role_badge.rs) and one on the website (`roleBadgeOf`, web/chat/chat-ui.js),
+  the same rule in both: the first letter of the role's name in the server's colour for it, and what the role is under the
+  pointer. The owner has an O in a colour of its own (`badge_owner`, on the Theme page too). Whoever has no role has no
+  badge. The website's Chat asks for the server's roles when it signs in, as the app does.
+- **Tests**: `every_role_says_what_it_is`, `the_owner_and_a_role_of_the_servers_own_have_a_badge` (the member list and the
+  card, drawn), and "the owner and a role the server made itself have a badge that says what it is"
+  (scripts/tests/member-list-web.test.js).
+
+## BUG-767: the tick on your own message lay over the last letter of your name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the bug lane, in the same picture: "Robin" with a tick through the n.
+- **What a person met**: in the app's chat, the tick that says the server has your message was drawn on top of the end of
+  your name.
+- **Cause**: it was drawn to the left of the message's time, where the line keeps two spaces after the name; it needs more.
+- **Fix**: the line keeps the room it needs (`mark_room`, src/gui/pages/chat/outbox.rs), also while the message is still on
+  its way, so the words do not move when the server answers.
+- **Test**: `the_sent_mark_has_room_of_its_own` (src/gui/pages/chat/outbox_tests.rs).

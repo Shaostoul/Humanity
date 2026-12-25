@@ -5809,43 +5809,32 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     // Running the cleanup then would remove that live session's peer entry,
     // despawn its player, and drop it from voice. So: if the registration no
     // longer carries our id, this connection has been superseded and there is
-    // nothing of ours left to tidy.
-    let superseded = state
-        .peers
-        .read()
-        .await
-        .get(&my_key)
-        .is_some_and(|p| p.conn_id != my_conn_id);
-    if superseded {
-        tracing::debug!(
-            "socket {my_conn_id} was superseded by a newer connection; \
-             skipping teardown"
-        );
+    // nothing of ours left to tidy. Looked at and taken off in one step (BUG-765).
+    let Ok(left) = crate::relay::handlers::live_conns::take_off_the_list(&state, &my_key, my_conn_id).await else {
+        tracing::debug!("socket {my_conn_id} was superseded by a newer connection; skipping teardown");
         return;
-    }
+    };
 
-    // Clean up: remove peer, clear kicked status, remove upload token, and announce departure.
+    // Clean up: clear kicked status, remove upload token, and announce departure.
     let disconnected_role = state.db.get_role(&my_key).unwrap_or_default();
     let mut departed_name: Option<String> = None;
-    {
-        let mut peers = state.peers.write().await;
-        if let Some(peer) = peers.remove(&my_key) {
-            if let Some(ref token) = peer.upload_token {
-                state.upload_tokens.write().await.remove(token);
-            }
-            departed_name = peer.display_name;
+    if let Some(peer) = left {
+        if let Some(ref token) = peer.upload_token {
+            state.upload_tokens.write().await.remove(token);
         }
+        departed_name = peer.display_name;
     }
     state.kicked_keys.write().await.remove(&my_key);
 
     // Give the player their grace period in the world rather than despawning
     // them outright; `sweep_link_dead` collects them if they never come back.
     // Skipped when this socket's own game seat already did (a second run
-    // would restart the grace clock), and likewise for voice.
-    if !seats_left.game { handle_game_disconnect(&state, &my_key).await; }
+    // would restart the grace clock), and likewise for voice; and for a seat
+    // the person's next socket has taken by now, which is not this one's to give up.
+    if !seats_left.game { crate::relay::handlers::live_conns::depart_game_seat(&state, &my_key).await; }
 
     // Remove from voice rooms and clear status text on disconnect.
-    if !seats_left.voice { leave_voice_room(&state, &my_key).await; }
+    if !seats_left.voice { crate::relay::handlers::live_conns::leave_voice_unless_rejoined(&state, &my_key).await; }
     // Clear status text on disconnect (keep status preference), under the name
     // this session used: status is saved under the live registration's name,
     // so no database guess is needed (review, 2026-10-02).

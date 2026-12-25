@@ -1872,6 +1872,14 @@
       "p2p_test_hint": "Una comprobación para desarrollo: abre una conexión directa con la app de esta persona, sin el servidor en medio, y anota en el registro de depuración si funcionó.",
       "you_follow_tip": "Sigues a esta persona (todavía no te sigue)"
     },
+    "role_badge": {
+      "admin": "Admin: ayuda a administrar este servidor.",
+      "donor": "Donante: apoya a este servidor.",
+      "mod": "Moderación: cuida el chat de este servidor.",
+      "own": "{{role}}: un rol creado por este servidor.",
+      "owner": "Titular: este servidor es suyo.",
+      "verified": "Verificación: los admins de este servidor marcaron a esta persona como conocida."
+    },
     "room_gap": "Aquí faltan algunos mensajes. Tu conexión se atrasó mientras se enviaban, y la app trae solo los {{count}} más nuevos a la vez. El servidor todavía los guarda.",
     "room_heading": {
       "ship": "La nave"
@@ -1903,6 +1911,7 @@
       "admin_actions": "Acciones de admin",
       "badge_admin": "ADMIN",
       "badge_mod": "MOD",
+      "badge_owner": "TITULAR",
       "badge_user": "INTEGRANTE",
       "bot_status": "Estado",
       "bot_summary": "Resumen de hoy",
@@ -6364,6 +6373,7 @@
   },
   "safety": {
     "blocked": "Personas bloqueadas",
+    "blocked_afresh": "¿Falta alguien aquí? Esta lista empezó de nuevo a fines de diciembre de 2026. Si antes de eso bloqueaste a alguien, tienes que volver a bloquear a esa persona.",
     "blocked_intro": "No ves nada de alguien a quien bloqueas: ni mensajes, ni publicaciones, ni reacciones, ni llamadas, ni solicitudes de contacto, en todos los servidores que usas desde este dispositivo. Al bloquear, también retiras el pase que le diste. No se le avisa. Todos los dispositivos que usas con la misma frase de recuperación también bloquean a esa persona, incluso uno nuevo. El servidor que hace llegar tu lista a tus dispositivos no puede leerla.",
     "blocked_limits": "Lo que no se puede lograr al bloquear: no puedes impedir que vea tus publicaciones públicas o tu perfil público, ni que alguien cree una llave nueva, ni sacar a esa persona de un canal público, una sala de voz o un grupo que no administras, ni impedir que esté cerca de ti en un mundo compartido.",
     "blocked_locked": "Desbloquea tu identidad para ver a las personas que bloqueaste.",
@@ -9372,6 +9382,14 @@
         "p2p_test_hint": "5bd7b9",
         "you_follow_tip": "09dfbf"
       },
+      "role_badge": {
+        "admin": "2f86b1",
+        "donor": "9e8abf",
+        "mod": "eb0f95",
+        "own": "403861",
+        "owner": "002be9",
+        "verified": "cdd37d"
+      },
       "room_gap": "b5d4c9",
       "room_heading": {
         "ship": "b5c12d"
@@ -9403,6 +9421,7 @@
         "admin_actions": "ea94f6",
         "badge_admin": "1a5232",
         "badge_mod": "53f3c7",
+        "badge_owner": "318ae9",
         "badge_user": "cbc26f",
         "bot_status": "5ef20f",
         "bot_summary": "84b8aa",
@@ -13864,6 +13883,7 @@
     },
     "safety": {
       "blocked": "c1a89d",
+      "blocked_afresh": "b147c0",
       "blocked_intro": "9a88c3",
       "blocked_limits": "336d19",
       "blocked_locked": "37eed5",

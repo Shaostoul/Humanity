@@ -965,7 +965,7 @@ after 30 days, and a device set up from the phrase started with nobody blocked):
 to the next power of two. It also takes back the passes, so one that writes down what it handles can tell
 that whoever lost a pass at the moment the list changed was blocked, not only unfollowed. **Nothing is
 carried over from the notes used before 2026-12-24**: whoever was blocked with an older version has to be
-blocked again. A new device does not learn of the people blocked before the latest 600. What a person gives
+blocked again, and the list says so under its last name, in both apps (`safety.blocked_afresh`). A new device does not learn of the people blocked before the latest 600. What a person gives
 on one device while another device's block of the same person stands, unheard, and is then lifted, is kept
 or taken back by those dates alone; taken back, they have to be befriended once more. Two devices that share no server cannot tell each other. A server that hides
 the list, or hands out an old one, cannot be caught at it by a new device; one that already knows of a

@@ -983,6 +983,8 @@ function safetyPanelHtml(model) {
   } else {
     html += `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.nobody_blocked'))}</p>`;
   }
+  // Blocks made before the list all of a person's devices share (BUG-437) are not in it.
+  if (model.blocked) html += `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('safety.blocked_afresh'))}</p>`;
   html += safetyWarningsHtml(model);
   // The protected setup (10h, chat-protected.js): its own section.
   if (typeof protectedSafetyHtml === 'function') html += protectedSafetyHtml();

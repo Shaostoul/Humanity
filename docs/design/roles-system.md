@@ -195,8 +195,17 @@ are its own.
   `send_server_settings_update` helper (one builder, can't drift). Only
   the genuinely-global `require_pq_signatures` gate (no per-role column)
   remains in *Server policy*.
-- **Badges**: role badge color comes from `RoleDef.color` instead of
-  the hardcoded badge palette. Custom roles get a badge automatically.
+- **Badges**: one badge everywhere a role is shown beside a name (the
+  member list, a person's card, a chat line on the website): the first
+  letter of the role's name, in `RoleDef.color`, with what the role is
+  under the pointer (`chat.role_badge.*`). Custom roles get one
+  automatically, and a built-in role an admin renamed goes by its new name.
+  The owner is no row of `role_list`, so their O and its
+  color (`badge_owner` in the theme) are the apps' own; the theme's other
+  badge colors serve until `role_list` has come. Nobody is ever shown a
+  "?" (BUG-766). Code: src/gui/widgets/role_badge.rs, and `roleBadgeOf` in
+  web/chat/chat-ui.js, whose page asks for the list at its sign-in.
+  *Checked against the code 2026-12-25.*
 
 ---
 

@@ -91,6 +91,22 @@ pub async fn release_closed(state: &RelayState, key: &str, conn_id: u64) -> Opti
     Some(still_open)
 }
 
+/// Take a closing socket's registration off the list of who is here: `Ok` with what stood there, or
+/// `Err` with the newer socket that has taken it over, whose it stays. Call it once `release_closed`
+/// found no other socket.
+///
+/// Looked at and taken off under one lock (BUG-765, 2026-12-25). The teardown looked first, read the
+/// person's role from the database, and only then took the registration off, whosever it was by
+/// then: a person who came back in between was signed in and on no list. Others saw them as gone, their
+/// messages carried "Anonymous" and a profile they saved was not kept, until they reconnected.
+pub async fn take_off_the_list(state: &RelayState, key: &str, conn_id: u64) -> Result<Option<crate::relay::relay::Peer>, u64> {
+    let mut peers = state.peers.write().await;
+    match peers.get(key).map(|p| p.conn_id) {
+        Some(newer) if newer != conn_id => Err(newer),
+        _ => Ok(peers.remove(key)),
+    }
+}
+
 /// A closing socket's own upload token stops working (C, 2026-10-11), whatever other sockets of
 /// the identity stay open. Each socket gets a token of its own at sign-in; the registration in
 /// `peers` shows only the newest, and the teardown used to remove only that one, and only when
@@ -251,16 +267,32 @@ async fn holds_game_seat(state: &RelayState, key: &str) -> bool {
 async fn depart_voice_seat(state: &Arc<RelayState>, key: &str, conn_id: u64) -> bool {
     let mut rooms = state.voice_rooms.write().await;
     let ours = give_up_seat(&mut state.live_conns.write().await.voice_seat, key, conn_id);
-    if !ours {
-        return false;
+    if ours {
+        take_out_of(&mut rooms, key);
+        drop(rooms);
+        crate::relay::handlers::broadcast::broadcast_voice_channel_list(state).await;
     }
+    ours
+}
+
+fn take_out_of(rooms: &mut HashMap<String, crate::relay::relay::VoiceRoom>, key: &str) {
     rooms.retain(|_, room| {
         room.participants.retain(|(k, _)| k != key);
         !room.participants.is_empty()
     });
+}
+
+/// The person's last socket closed without holding their place in voice: a room that still lists them
+/// (a `leave` cut off half way) forgets them. Not when a socket holds the place, which is their
+/// next one, back and in voice again already (BUG-765); decided under the `voice_rooms` lock, as a join is.
+pub(crate) async fn leave_voice_unless_rejoined(state: &Arc<RelayState>, key: &str) {
+    let mut rooms = state.voice_rooms.write().await;
+    if state.live_conns.read().await.voice_seat.contains_key(key) {
+        return;
+    }
+    take_out_of(&mut rooms, key);
     drop(rooms);
     crate::relay::handlers::broadcast::broadcast_voice_channel_list(state).await;
-    true
 }
 
 /// The words for a name that belongs to the app's own voice or the server's (core
@@ -572,6 +604,22 @@ mod tests {
         assert_eq!(listed, 1, "still in the room, once");
         drop(rooms);
         assert_eq!(state.live_conns.read().await.voice_seat.get(key), Some(&8));
+    }
+
+    /// The clean-up after a person's last socket leaves their next one's place in voice alone (BUG-765),
+    /// and still takes out somebody a room lists with no socket holding the place.
+    #[tokio::test]
+    async fn the_next_sockets_place_in_voice_is_kept() {
+        use crate::relay::relay::VoiceRoom;
+        let state = fresh_state("voice_next");
+        let room = || VoiceRoom { name: "Lounge".into(), participants: vec![("back".into(), "Back".into())] };
+        state.voice_rooms.write().await.insert("lounge".into(), room());
+        take_voice_seat(&state, "back", 8).await;
+        leave_voice_unless_rejoined(&state, "back").await;
+        assert!(state.voice_rooms.read().await.contains_key("lounge"), "back in voice on their next socket, and kept there");
+        release_voice_seat(&state, "back").await;
+        leave_voice_unless_rejoined(&state, "back").await;
+        assert!(state.voice_rooms.read().await.is_empty(), "nobody holds the place: out of the room");
     }
 
     /// A seat is departed only by the socket that holds it, and only once.

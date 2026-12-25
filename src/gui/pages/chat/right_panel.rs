@@ -111,30 +111,9 @@ fn draw_user_row(ui: &mut egui::Ui, theme: &Theme, row: &Row, state: &mut GuiSta
         );
         cx += name_rect.width() + 4.0;
 
-        // Role badge (single letter pill)
-        if !role.is_empty() && role != "member" {
-            // Same role -> token mapping as widgets::role_badge, so the single
-            // badge palette in theme.ron drives every role pill in the app.
-            let (badge_color, badge_letter) = match role {
-                "admin" => (theme.badge_admin(), "A"),
-                "mod" | "moderator" => (theme.badge_mod(), "M"),
-                "verified" => (theme.badge_verified(), "V"),
-                "donor" => (theme.badge_donor(), "D"),
-                _ => (theme.text_muted(), "?"),
-            };
-            let badge_rect = egui::Rect::from_min_size(
-                egui::pos2(cx, cy - 7.0),
-                Vec2::new(14.0, 14.0),
-            );
-            ui.painter().rect_filled(badge_rect, CornerRadius::same(3), badge_color);
-            ui.painter().text(
-                badge_rect.center(),
-                egui::Align2::CENTER_CENTER,
-                badge_letter,
-                egui::FontId::proportional(9.0),
-                Color32::WHITE,
-            );
-            cx += 18.0;
+        // What their role here is: the one badge of the app (widgets/role_badge.rs).
+        if let Some(badge) = widgets::role_badge::of(theme, &state.chat.chat_roles, role) {
+            cx = badge.draw(ui, theme, cx, cy, response.id.with("role")).right() + 4.0;
         }
 
         // "LIVE" when they said "I'm live" in their links (2026-11-29, pages/profile_links.rs): the
@@ -360,3 +339,6 @@ fn draw_members_section(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) 
     }
 }
 
+#[cfg(test)]
+#[path = "right_panel_tests.rs"]
+mod tests;
