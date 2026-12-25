@@ -117,7 +117,8 @@ grows together. The rules that follow from it:
   layout depends on the width should also be seen at 200% on 1280 by 720 (640 by 360 points).
 - **A translation is longer** (Spanish by about a quarter). `src/gui/translation_fit_tests.rs` (2026-12-25) draws the first start
   and 38 pages in Spanish and in English at 200% on 2560 x 1440 and 1920 x 1080, and names each page where Spanish has more words
-  cut off, out of reach, broken or written over others. The website has no such check yet.
+  cut off, out of reach, broken or written over others. `scripts/tests/translation-fit-web.test.js` does it for the website's pages, at
+  200% and on a phone (on GitHub; `HOS_FIT=1` here). No page was worse in Spanish on that day but Settings > Media, mended.
 
 ### Every writing system on the web (decided 2026-12-07)
 

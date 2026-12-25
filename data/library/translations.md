@@ -235,7 +235,9 @@ In the source code, the project's checks look at every word file:
   `scripts/tests/first-run-language-web.test.js` checks how the first run picks a language.
 - `src/gui/translation_fit_tests.rs` draws the app's pages in Spanish and in English with the text at 200%,
   and names each page where Spanish has more words cut off, pushed off the screen, broken in two or written
-  over others. Shorten the line it names, or mend the page's layout.
+  over others. Shorten the line it names, or mend the page's layout. `scripts/tests/translation-fit-web.test.js`
+  does the same for the website, at 200% and on a phone; it opens a browser some two hundred times, so it runs on
+  GitHub, and here with `HOS_FIT=1` before it, or `HOS_FIT=settings,library` for those pages alone.
 
 Run the node tests from the source code's folder, for example:
 
