@@ -230,6 +230,44 @@ fn the_way_asked_for_again_is_never_longer() {
     assert!(ways > 40 && asked > 1500, "{ways} ways, asked again {asked} times");
 }
 
+/// A WAY IS FOUND FROM THE LINE BETWEEN TWO CELLS (2026-12-24: from the front door to the pod there was suddenly none): a door's
+/// middle is a round number, so it stands on such a line, or beside it by what a number that size cannot hold, and a way joins
+/// every two such places on one piece of floor.
+#[test]
+fn a_way_is_found_from_the_line_between_two_cells() {
+    let mut seed = 0xED6E_u64;
+    let mut ways = 0;
+    for (x0, z0) in [(0.0, 0.0), (-40.3, 220.0), (700.0, -63.5), (1_100.7, -7_201.2)].into_iter().cycle().take(12) {
+        let boxes: Vec<Footprint> = (0..26)
+            .map(|_| {
+                let (x, z, w, d) = (next(&mut seed) * 18.0, next(&mut seed) * 18.0, 0.2 + next(&mut seed) * 1.6, 0.2 + next(&mut seed) * 1.6);
+                Footprint { centre: (x0 + x, z0 + z), half: (w * 0.5, d * 0.5), yaw: 0.0, y0: 0.0, y1: 1.5 }
+            })
+            .collect();
+        let nav = NavMesh::build(&NavInput { min: (x0, z0), max: (x0 + 18.0, z0 + 18.0), ..input(18.0, 18.0, &[], &boxes, &[]) });
+        let spots: Vec<Vec2> = (0..60)
+            .filter_map(|_| {
+                let p = (Vec2::new(next(&mut seed), next(&mut seed)) * 180.0).round() / 10.0;
+                nav.nearest_walkable(Vec2::new(x0, z0) + p, 1.0)
+            })
+            .collect();
+        for (i, a) in spots.iter().enumerate() {
+            for b in &spots[i + 1..] {
+                let of = |p: &Vec2| nav.component(nav.poly_at(*p).expect("on the floor"));
+                let way = find_path(&nav, *a, *b);
+                assert_eq!(way.is_some(), of(a) == of(b), "from {a} to {b}");
+                if let Some(way) = way {
+                    let long: f32 = way.windows(2).map(|l| l[0].distance(l[1])).sum();
+                    let least = cell_walk(&nav, *a, *b);
+                    assert!(long <= least + 0.01, "from {a} to {b}: {long:.2} m, and from cell to cell it is {least:.2}: {way:?}");
+                    ways += 1;
+                }
+            }
+        }
+    }
+    assert!(ways > 1000, "{ways} ways");
+}
+
 /// A furnished room: 12 x 12 m, four tables (one turned), a sofa along the wall and a counter.
 fn furnished() -> (Vec<WallSegment>, Vec<Footprint>) {
     let walls = wall_segments(&body(12.0, 12.0, Vec::new()));

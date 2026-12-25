@@ -19,6 +19,9 @@ use std::collections::{BinaryHeap, HashMap};
 /// How near two places are one, in cells: the search works in the mesh's own cells, whose corners are whole numbers.
 const EPS: f64 = 1e-6;
 
+/// How near a line between two cells an end of the way is on it, in cells: farther than the world's numbers round it by.
+const ON_LINE: f64 = 1e-3;
+
 /// No look before this one.
 const NONE: u32 = u32::MAX;
 
@@ -86,10 +89,19 @@ pub fn find_path(mesh: &NavMesh, from: Vec2, to: Vec2) -> Option<Vec<Vec2>> {
     if start == goal {
         return Some(vec![from, to]);
     }
-    let cells = |p: Vec2| (p.as_dvec2() - mesh.origin.as_dvec2()) / f64::from(mesh.cell);
-    let mut s = Search { mesh, to: cells(to), looks: Vec::new(), open: BinaryHeap::new(), seen: HashMap::new(), turned: HashMap::new() };
+    // Where an end stands in the rectangle that holds it. A door's middle often is the very line between two cells: worked
+    // out a hair past it, its own rectangle's openings would be seen from behind.
+    let cells = |p: Vec2, poly: u32| {
+        let c = (p.as_dvec2() - mesh.origin.as_dvec2()) / f64::from(mesh.cell);
+        let on = c.round();
+        let p = &mesh.polys[poly as usize];
+        let (lo, hi) = (DVec2::new(f64::from(p.x0), f64::from(p.z0)), DVec2::new(f64::from(p.x1), f64::from(p.z1)));
+        DVec2::select((c - on).abs().cmplt(DVec2::splat(ON_LINE)), on, c).clamp(lo, hi)
+    };
+    let corner = cells(from, start);
+    let mut s = Search { mesh, to: cells(to, goal), looks: Vec::new(), open: BinaryHeap::new(), seen: HashMap::new(), turned: HashMap::new() };
     for l in mesh.links(start) {
-        s.look(Look { corner: cells(from), gone: 0.0, a: cells(l.a).round(), b: cells(l.b).round(), into: l.to, out_of: start, came: NONE });
+        s.look(Look { corner, gone: 0.0, a: l.a.as_dvec2(), b: l.b.as_dvec2(), into: l.to, out_of: start, came: NONE });
     }
     while let Some(Open { look, .. }) = s.open.pop() {
         if s.looks[look as usize].into == goal {
@@ -183,8 +195,7 @@ impl Search<'_> {
         let (lo, hi) = (DVec2::new(f64::from(p.x0), f64::from(p.z0)) - EPS, DVec2::new(f64::from(p.x1), f64::from(p.z1)) + EPS);
         let on_it = l.corner.cmpge(lo).all() && l.corner.cmple(hi).all();
         for link in mesh.links(l.into).iter().filter(|k| k.to != l.out_of) {
-            let cells = |p: Vec2| ((p.as_dvec2() - mesh.origin.as_dvec2()) / f64::from(mesh.cell)).round();
-            let (a, b) = (cells(link.a), cells(link.b));
+            let (a, b) = (link.a.as_dvec2(), link.b.as_dvec2());
             if edge_on {
                 if on_it {
                     self.look(Look { a, b, into: link.to, out_of: l.into, came: n, ..l });
