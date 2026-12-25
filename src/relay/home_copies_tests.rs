@@ -155,12 +155,48 @@ async fn a_sealed_home_goes_only_to_whom_its_gate_lets_in() {
     r.state.game_world.write().await.home_doors.show_out("bo", &ann, HERS, crate::relay::handlers::move_check::relay_now_s());
     assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND), "shown out");
 
-    // To nobody: whoever holds a permit may still come in, and it is kept. To everybody: a sealed one is no use.
+    // It goes whenever she chooses anew who may come in, for it was made for others.
     let ship = r.ship().await;
+    r.state.db.set_home_guests(&ship, &ann, HomeGuests::Friends).unwrap();
+    assert_eq!(r.kept(), 1, "chosen again, as it was");
     r.state.db.set_home_guests(&ship, &ann, HomeGuests::Nobody).unwrap();
-    assert_eq!(r.kept(), 1);
+    assert_eq!(r.kept(), 0, "that one was for her friends");
+    assert_eq!((r.sends("ann", sealed(20)).await, r.kept()), (StatusCode::NO_CONTENT, 1), "for whoever holds a permit");
     r.state.db.set_home_guests(&ship, &ann, HomeGuests::Everybody).unwrap();
     assert_eq!((r.kept(), r.sends("ann", sealed(20)).await), (0, StatusCode::CONFLICT));
+
+    // Her app says that nobody is left whom it is for. Moving house leaves none that could not be opened there.
+    r.state.db.set_home_guests(&ship, &ann, HomeGuests::Friends).unwrap();
+    assert_eq!(r.sends("ann", sealed(20)).await, StatusCode::NO_CONTENT);
+    assert_eq!(forget(State(r.state.clone()), Relay::token("bo")).await.map(|a| a.status()).ok(), Some(StatusCode::NO_CONTENT));
+    assert_eq!(r.kept(), 1, "hers is not his to take back");
+    assert_eq!(forget(State(r.state.clone()), Relay::token("ann")).await.map(|a| a.status()).ok(), Some(StatusCode::NO_CONTENT));
+    assert_eq!(r.kept(), 0);
+    assert_eq!(r.sends("ann", sealed(20)).await, StatusCode::NO_CONTENT);
+    let moved = r.state.db.move_plot(&ship, &ann, NEXT, |p| format!("plot:{p}"), |p| p.clone(), now_millis() as i64 + 1, 0).unwrap();
+    assert!(matches!(moved, PlotMove::Moved { .. }) && r.kept() == 0, "{moved:?}");
+}
+
+/// WHOEVER WAS ONLY LET IN AFTER A KNOCK HEARS NOTHING of a sealed home, not even that there is one.
+#[tokio::test]
+async fn a_knock_opens_the_gate_and_shows_no_rooms() {
+    let r = Relay::new("knocked").await;
+    r.lives_at("ann", HERS, HomeGuests::Friends).await;
+    assert_eq!(r.sends("ann", sealed(20)).await, StatusCode::NO_CONTENT);
+    let now = crate::relay::handlers::move_check::relay_now_s();
+    {
+        let mut world = r.state.game_world.write().await;
+        let at = world.default_spawn_position();
+        let bo = world.spawn_player("bo", at);
+        assert!(world.home_doors.knock(bo, HERS, now) && world.home_doors.opens_after_knock(bo, HERS, "ann", now), "let in");
+    }
+    assert_eq!(r.gets("bo", HERS).await, Err(StatusCode::NOT_FOUND));
+    {
+        let mut world = r.state.game_world.write().await;
+        let bo = world.find_player_entity("bo").expect("Bo is there");
+        world.home_doors.lets_friend_in(bo, HERS, "ann", "a pass", now);
+    }
+    assert_eq!(r.gets("bo", HERS).await, Ok(sealed(20)), "a friend as well");
 }
 
 /// WHAT COMES IS NOT TRUSTED: nobody without a session is answered, nothing that is no home is kept, what would unpack to more

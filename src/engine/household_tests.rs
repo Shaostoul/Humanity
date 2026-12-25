@@ -917,7 +917,11 @@ fn my_rooms_are_sealed_to_those_who_may_come_in() {
         store.record_given(given_row(to, plot, &format!("{n:032x}"), ago, 30, state), now() - 32 * DAY);
     }
     let names = |gs: &GuiState, who: HomeGuests| -> Option<Vec<usize>> {
-        let Seen::By { keys, me: signs } = seen_by(gs, "r0-30-0", who, now())? else { return Some(vec![99]) };
+        let (keys, signs) = match seen_by(gs, "r0-30-0", who, now())? {
+            Seen::By { keys, me } => (keys, me),
+            Seen::ByEverybody => return Some(vec![99]),
+            Seen::ByNobody => return Some(vec![]),
+        };
         assert_eq!(signs, me.0, "signed by me");
         let of = |key: &Vec<u8>| people.iter().position(|(s, _)| s.kyber_keypair().unwrap().public_key() == *key).expect("one of them");
         let mut found: Vec<usize> = keys.iter().map(of).collect();
@@ -930,7 +934,16 @@ fn my_rooms_are_sealed_to_those_who_may_come_in() {
     crate::engine::block::block(&mut gs, &bo.1);
     assert_eq!(names(&gs, HomeGuests::Friends), Some(vec![2, 3, 4]), "not to Bo, whom I blocked");
     gs.identity.peer_kyber_keys.clear();
-    assert_eq!(names(&gs, HomeGuests::Friends), None, "nobody it can be sealed to");
+    assert_eq!(names(&gs, HomeGuests::Friends), None, "nobody it can be sealed to yet");
+    // The last pass and the last permit are taken back: the server is to have none. As it is on an app set up to protect a person.
+    let store = gs.chat.dm_store.as_mut().unwrap();
+    for friend in &people[1..] {
+        store.withdraw_passes_to(&friend.1);
+        store.take_back_permits(&friend.1, |_| false);
+    }
+    assert_eq!(names(&gs, HomeGuests::Friends), Some(vec![]), "nobody is left");
+    gs.chat.protected.setup.on = true;
+    assert_eq!(names(&gs, HomeGuests::Everybody), Some(vec![]), "set up to protect a person");
     tidy(&gs);
 }
 

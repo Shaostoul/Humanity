@@ -6,11 +6,12 @@
 //! has a fresh random 32-byte key, so whoever may no longer come in cannot open the next one. That key is WRAPPED once for each
 //! person: ML-KEM-768 to the key on their card, a wrapping key from BLAKE3 `derive_key(`[`WRAP`]`, shared secret)`, and AES-256-GCM.
 //! The copy is sealed by AES-256-GCM under BLAKE3 `derive_key(`[`BODY`]`, key)`. Both nonces are zero: each of those keys seals one
-//! thing once. The associated data names the home's person and plot, and for the copy every byte before it.
+//! thing once. The associated data names the home's person, server and plot, and for the copy every byte before it.
 //!
-//! SIGNED INSIDE by the home's person (Dilithium3 / ML-DSA-65), over who they are, which plot, and the copy's BLAKE3 hash. Anybody can
-//! seal something to a key card, so without it a server could show rooms of its own making as a friend's. It can still show an
-//! older parcel of theirs, which it had.
+//! SIGNED INSIDE by the home's person (Dilithium3 / ML-DSA-65), over who they are, which server, which plot, and the copy's BLAKE3
+//! hash. Anybody can seal something to a key card, so without it a server could show rooms of its own making as a friend's. It can still
+//! show an older parcel of theirs, which it had. The server is named by the address the app opened, as in a household permit: many
+//! servers have a plot of the same name, and rooms shown to somebody on one are not to be shown as that person's on another.
 //!
 //! WHAT THE SERVER CAN TELL: how large the parcel is, and that it is for up to so many people. The places are filled up to 4, 8, 16
 //! and so on with keys nobody holds, and stand in no order that says anything: the reader tries each.
@@ -41,16 +42,18 @@ pub const fn most(copy: usize) -> usize {
     MAGIC.len() + 2 + MOST_PEOPLE * PLACE + DILITHIUM_SIG_LEN + copy + 16
 }
 
-/// Whose home a parcel shows (their identity key, hex) and where it stands.
+/// Whose home a parcel shows (their identity key, hex) and where it stands: on which server (`signed_request::audience_of` its
+/// address) and which plot there.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Home<'a> {
     pub person: &'a str,
+    pub server: &'a str,
     pub plot: &'a str,
 }
 
 impl Home<'_> {
     fn named(&self, label: &str) -> String {
-        format!("{label}\n{}\n{}", self.person, self.plot)
+        format!("{label}\n{}\n{}\n{}", self.person, self.server, self.plot)
     }
 
     /// The associated data of the body: the home, and every byte that stands before it.
@@ -82,6 +85,7 @@ pub fn well_made(bytes: &[u8], copy: usize) -> bool {
 }
 
 /// `copy` of `home`, sealed to the ML-KEM-768 keys of `people` (1 to [`MOST_PEOPLE`]) and signed by `sign`, which is the home's person's.
+/// Somebody whose card has bytes on it that are no such key is left out, and keeps nobody else from theirs. Err when none is left.
 pub fn seal(people: &[&[u8]], home: &Home, copy: &[u8], sign: impl FnOnce(&[u8]) -> Vec<u8>) -> Result<Vec<u8>, String> {
     if people.is_empty() || people.len() > MOST_PEOPLE {
         return Err(format!("a home is sealed to 1 to {MOST_PEOPLE} people, not {}", people.len()));
@@ -95,8 +99,12 @@ pub fn seal(people: &[&[u8]], home: &Home, copy: &[u8], sign: impl FnOnce(&[u8])
         place.extend(wrapped.map_err(|e| format!("wrap: {e}"))?);
         Ok(place)
     };
-    let mut places = people.iter().map(|to| wrap(to)).collect::<Result<Vec<_>, _>>()?;
-    while places.len() < people.len().next_power_of_two().max(FEWEST_PLACES) {
+    let mut places: Vec<_> = people.iter().filter_map(|to| wrap(to).ok()).collect();
+    if places.is_empty() {
+        return Err("nobody it is for has a key it can be sealed to".into());
+    }
+    let full = places.len().next_power_of_two().max(FEWEST_PLACES);
+    while places.len() < full {
         // Its secret half is let go here.
         places.push(wrap(&KyberKeypair::generate().map_err(|e| format!("a key: {e}"))?.public_key())?);
     }

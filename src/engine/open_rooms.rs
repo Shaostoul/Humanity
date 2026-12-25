@@ -3,7 +3,11 @@
 //!
 //! WHO MAY SEE IT: everybody, while it is open to everybody. Otherwise whoever holds a permit of mine for it, and while it is open to
 //! friends whoever holds a friendship pass of mine, which is whom the gate lets in; nobody I blocked, and nobody whose key card this app
-//! has not checked. Somebody I let in after a knock sees a plain home of its kind.
+//! has not checked. Somebody I let in after a knock sees a plain home of its kind. Once nobody is left, the server is asked to let go of
+//! the copy it has.
+//!
+//! THE SERVER'S WORD ALONE OPENS NOTHING: it says whom the home is open to, and that counts only as far as I chose it on this computer
+//! (engine/household.rs `i_chose`).
 //!
 //! THE COPY IS THE ONE THE HOME SHOWCASE MAKES (engine/home_look.rs `as_it_stands`), but for its name, which a home on a
 //! street has none of: no key, no name, nothing out of a cupboard, and nothing of a room its person keeps closed.
@@ -20,18 +24,22 @@ use crate::gui::GuiState;
 use crate::net::household::GivenPermit;
 use crate::net::open_rooms::{Seen, To, Went};
 
-/// Where the copy of my home goes now, and whom the server says its door is open to; or None: my home here is not what stands in this
-/// world, or nobody but me may come in. On an app that is set up to protect a person none goes, whatever the server says of their door.
+/// Where the copy of my home goes, and whom its door is open to; or None: my home here is not what stands in this world, or the server says
+/// it is open to more people than I opened it to.
 fn goes_to(gs: &GuiState) -> Option<(To, HomeGuests)> {
-    let who = gs.homes.home_answer.as_ref().filter(|_| gs.chat.protected.setup.home_copy_allowed())?.guests?;
-    let plot = gs.homes.my_home_stands().filter(|_| crate::engine::household::somebody_may_come_in(gs))?;
+    let who = gs.homes.home_answer.as_ref()?.guests.filter(|who| crate::engine::household::i_chose(gs, *who))?;
+    let plot = gs.homes.my_home_stands()?;
     let token = crate::gui::pages::chat::upload_token_here(gs)?;
     let to = To { server: crate::gui::pages::chat::norm_server_url(&gs.servers.server_url), token, plot: plot.to_string() };
     Some((to, who))
 }
 
-/// Who may see the copy of my home on `plot`, whose door is open to `who`; None: nobody a copy can be sealed to.
+/// Who may see the copy of my home on `plot`, whose door is open to `who`: nobody at all on an app that is set up to protect a person. None:
+/// there are some, and no key card of theirs has come yet.
 pub(crate) fn seen_by(gs: &GuiState, plot: &str, who: HomeGuests, now_s: u64) -> Option<Seen> {
+    if !gs.chat.protected.setup.home_copy_allowed() {
+        return Some(Seen::ByNobody);
+    }
     if who == HomeGuests::Everybody {
         return Some(Seen::ByEverybody);
     }
@@ -51,6 +59,9 @@ pub(crate) fn seen_by(gs: &GuiState, plot: &str, who: HomeGuests, now_s: u64) ->
             people.push(key);
         }
     }
+    if people.is_empty() {
+        return Some(Seen::ByNobody);
+    }
     let card = |key: &String| canonical_b64(gs.identity.peer_kyber_keys.get(key)?);
     let keys: Vec<Vec<u8>> = people.into_iter().filter_map(card).take(MOST_PEOPLE).collect();
     let me = gs.identity.identity_keys.clone().filter(|_| !keys.is_empty())?;
@@ -61,7 +72,6 @@ pub(crate) fn seen_by(gs: &GuiState, plot: &str, who: HomeGuests, now_s: u64) ->
 pub(crate) fn tick(state: &mut EngineState) {
     let stands = state.game_welcomed && state.world_loaded && !humanity_systems::persistence::live_save::restored_save_waiting();
     let Some((to, who)) = goes_to(&state.gui_state).filter(|_| stands) else { return state.gui_state.homes.open_rooms.shut() };
-    state.gui_state.homes.open_rooms.opened(who == HomeGuests::Everybody);
     let now = Instant::now();
     let (due, went) = state.gui_state.homes.open_rooms.due(now);
     let rooms = &mut state.gui_state.homes.open_rooms;
@@ -74,8 +84,11 @@ pub(crate) fn tick(state: &mut EngineState) {
     }
     if due {
         let Some(seen) = seen_by(&state.gui_state, &to.plot, who, crate::engine::household::now_s()) else {
-            return state.gui_state.homes.open_rooms.nobody_yet(now);
+            return state.gui_state.homes.open_rooms.not_yet(now);
         };
+        if seen == Seen::ByNobody {
+            return state.gui_state.homes.open_rooms.look(to, seen, now, || None);
+        }
         match crate::engine::home_look::as_it_stands(state) {
             Ok(home) => state.gui_state.homes.open_rooms.look(to, seen, now, move || home.copy("").ok()),
             Err(why) => log::info!("Homes: no copy of my home for its visitors: {why}"),
@@ -88,19 +101,26 @@ mod tests {
     use super::*;
     use humanity_ship::starts::{HeldHome, HomeAnswer};
 
-    /// MY HOME LEAVES THIS COMPUTER ONLY WHILE SOMEBODY ELSE MAY COME IN, is the one standing here, and the app does not protect
-    /// its person; looking round a copy of somebody's home, that is not sent as mine. (Whom it is sealed to:
-    /// household_tests.rs `my_rooms_are_sealed_to_those_who_may_come_in`.)
+    /// MY HOME LEAVES THIS COMPUTER ONLY AS FAR AS I OPENED IT HERE, whatever a server says, and only while it is the one standing here;
+    /// looking round a copy of somebody's home, that is not sent as mine. (Whom it goes to: household_tests.rs
+    /// `my_rooms_are_sealed_to_those_who_may_come_in`.)
     #[test]
-    fn only_a_home_that_somebody_may_come_into_goes() {
+    fn a_home_goes_only_as_far_as_i_opened_it() {
+        crate::config::keep_saves_off_disk();
         let mut gs = GuiState::default();
         gs.servers.server_url = "https://a.example/".into();
         gs.chat.upload_token = Some(("https://a.example".into(), "tok".into()));
+        let me = crate::net::keys::IdentityKeys::from_seed(&[241; 32]).expect("32 bytes");
+        gs.chat.dm_store = Some(crate::net::dm_store::DmStore::load(&me, &me.public_key_hex(), &format!("https://open-rooms-{}.example", std::process::id())));
+        let i_open_it = |gs: &mut GuiState, who| gs.chat.dm_store.as_mut().unwrap().open_home_to(who);
         let plot = HeldHome { id: "r0-32-0".into(), kind: "homestead".into(), start: "homestead".into() };
         gs.homes.household.my_plot = Some("r0-32-0".into());
-        for who in HomeGuests::ALL {
-            gs.homes.home_answer = Some(HomeAnswer { plot: Some(plot.clone()), guests: Some(who), ..Default::default() });
-            assert_eq!(goes_to(&gs).map(|(_, who)| who), Some(who).filter(|w| *w != HomeGuests::Nobody), "{who:?}");
+        for mine in HomeGuests::ALL {
+            i_open_it(&mut gs, mine);
+            for who in HomeGuests::ALL {
+                gs.homes.home_answer = Some(HomeAnswer { plot: Some(plot.clone()), guests: Some(who), ..Default::default() });
+                assert_eq!(goes_to(&gs).map(|(_, who)| who), Some(who).filter(|who| *who <= mine), "I chose {mine:?}, the server says {who:?}");
+            }
         }
         let to = To { server: "https://a.example".into(), token: "tok".into(), plot: "r0-32-0".into() };
         assert_eq!(goes_to(&gs), Some((to, HomeGuests::Everybody)));
@@ -111,9 +131,8 @@ mod tests {
         gs.chat.upload_token = None;
         assert_eq!(goes_to(&gs), None, "not signed in");
         gs.chat.upload_token = Some(("https://a.example".into(), "tok".into()));
-        assert!(goes_to(&gs).is_some() && crate::engine::protected::ensure_preset(&mut gs));
-        let pin = crate::net::protected::PinVerifier::with_salt("1234", &[3u8; 16], 1_000);
-        gs.chat.protected.setup = crate::net::protected::ProtectedSetup::applied(gs.chat.protected.preset.as_ref().unwrap(), pin, "me", Vec::new());
-        assert_eq!(goes_to(&gs), None, "set up to protect a person");
+        assert!(goes_to(&gs).is_some());
+        gs.chat.dm_store.take().unwrap().remove_file_for_test();
+        assert_eq!(goes_to(&gs), None, "what I chose is not known");
     }
 }

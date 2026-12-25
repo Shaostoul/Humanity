@@ -26,6 +26,7 @@ use crate::engine::interact::{ObjectRef, Placed};
 use crate::engine::machine_models::{keep_materials, part_key, part_mesh, read_models, ReadModel};
 use crate::engine::state::{EngineState, GrowSpot};
 use crate::gui::TowerConfig;
+use crate::net::household::HeldPermit;
 use crate::net::open_rooms::{fetch, To, Whose};
 use crate::renderer::mesh::Mesh;
 use crate::renderer::RenderObject;
@@ -126,14 +127,17 @@ impl ShownHomes {
 }
 
 /// Whose home stands on `plot`, as far as its rooms may be shown to me: one open to everybody, a friend's that is open to friends, or
-/// that of somebody whose permit for it I hold. None: it is shut to me, or its person only let me in after a knock.
+/// that of somebody whose permit for it I hold and the server says works (the later one, should the home have changed hands). None: it is
+/// shut to me, or its person only let me in after a knock.
 fn whose(gs: &crate::gui::GuiState, plot: &str) -> Option<Whose> {
     let household = &gs.homes.household;
     if household.open_homes.contains(plot) {
         return Some(Whose::OpenToAll);
     }
     let friend = household.friends_homes.iter().find(|(_, at)| *at == plot).map(|(key, _)| key);
-    let held = || gs.chat.dm_store.as_ref()?.permits_held().iter().find(|h| h.permit.plot == plot).map(|h| &h.from).filter(|_| household.usable.contains(plot));
+    let now_s = crate::engine::household::now_s();
+    let works = |h: &&HeldPermit| h.permit.plot == plot && !household.usable_plots(std::slice::from_ref(*h), PermitMay::ComeIn, |_| true, now_s).is_empty();
+    let held = || gs.chat.dm_store.as_ref()?.permits_held().iter().filter(works).max_by_key(|h| h.permit.expiry).map(|h| &h.from);
     Some(Whose::Theirs { person: friend.or_else(held)?.clone(), me: gs.identity.identity_keys.clone()? })
 }
 

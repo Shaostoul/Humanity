@@ -7,7 +7,8 @@
 //! are: a friend shows the pass their friend gave them (handlers/home_guests.rs).
 //!
 //! And the copy of a home that visitors are shown (home_copies.rs), in `game_home_copies`: one anybody can read while it is open to
-//! everybody and never longer, and a sealed one while it is not.
+//! everybody and never longer, and a sealed one while it is not. It goes whenever the choice becomes another: it was made for whoever
+//! might come in before, and the owner's app sends the next one at once.
 
 use super::Storage;
 use humanity_core::build_permission::HomeGuests;
@@ -19,14 +20,14 @@ const HELD: &str = "FROM game_home_guests g JOIN game_plots p ON p.world_id = g.
 /// The same from the plot's side: a home with no row is there too. Whether it is open to everybody is [`TO_ALL`].
 const HOME: &str = "FROM game_plots p LEFT JOIN game_home_guests g ON g.world_id = p.world_id AND g.plot_id = p.plot_id AND g.owner_did = p.owner_did";
 const TO_ALL: &str = "COALESCE(g.who, '') = 'everybody'";
+const FORGET_COPY: &str = "DELETE FROM game_home_copies WHERE world_id = ?1 AND owner_did = ?2";
 
 impl Storage {
     /// `owner` opens or shuts the home they hold on `world`, if they hold one.
     pub fn set_home_guests(&self, world: &str, owner: &str, who: HomeGuests) -> Result<(), rusqlite::Error> {
         self.with_conn_mut(|conn| {
             let tx = conn.transaction()?;
-            let to_all = format!("SELECT {TO_ALL} {HOME} WHERE p.world_id = ?1 AND p.owner_did = ?2");
-            let was: Option<bool> = tx.query_row(&to_all, params![world, owner], |r| r.get(0)).optional()?;
+            let was: Option<String> = tx.query_row("SELECT who FROM game_home_guests WHERE world_id = ?1 AND owner_did = ?2", params![world, owner], |r| r.get(0)).optional()?;
             tx.execute("DELETE FROM game_home_guests WHERE world_id = ?1 AND owner_did = ?2", params![world, owner])?;
             if who != HomeGuests::Nobody {
                 tx.execute(
@@ -35,12 +36,16 @@ impl Storage {
                     params![world, owner, who.as_str()],
                 )?;
             }
-            // Only everybody is shown a copy anybody can read, and a sealed one is no use to everybody.
-            if was != Some(who == HomeGuests::Everybody) {
-                tx.execute("DELETE FROM game_home_copies WHERE world_id = ?1 AND owner_did = ?2", params![world, owner])?;
+            if was.as_deref().unwrap_or(HomeGuests::Nobody.as_str()) != who.as_str() {
+                tx.execute(FORGET_COPY, params![world, owner])?;
             }
             tx.commit()
         })
+    }
+
+    /// The copy of `owner`'s home on `world` goes: nobody may be shown it any more, says their app.
+    pub fn forget_home_copy(&self, world: &str, owner: &str) -> Result<(), rusqlite::Error> {
+        self.with_conn(|conn| conn.execute(FORGET_COPY, params![world, owner]).map(|_| ()))
     }
 
     /// The home `owner` holds on `world` whose door is open to more than nobody, and to whom.

@@ -1605,7 +1605,7 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     // {"home_guests":"everybody"}, "friends" or "nobody" (2026-12-25): who may come into my home on the server, as the Household card's
     // choice says it (engine/household.rs). Permanent dev tooling.
     if let Some(who) = grab("home_guests").and_then(|w| humanity_core::build_permission::HomeGuests::read(&w)) {
-        if let Err(why) = crate::engine::household::let_in(&state.gui_state, who) {
+        if let Err(why) = crate::engine::household::let_in(&mut state.gui_state, who) {
             log::warn!("Showcase: home_guests: {why}");
         }
     }

@@ -276,6 +276,23 @@ fn a_home_chosen_as_a_guest_joins_again_to_take_it() {
     assert!(take_answer(&mut gui, asked).is_none());
 }
 
+/// OTHERS MAY COME IN THAN BEFORE, SAYS THE SERVER, and it has let go of the copy of my home that it showed them: the next one goes at
+/// once, though two answers come in one frame and the second says what was so before the first.
+#[test]
+fn another_choice_of_who_may_come_in_sends_my_rooms_again() {
+    use humanity_core::build_permission::HomeGuests;
+    let mut gui = GuiState::default();
+    let now = std::time::Instant::now();
+    let says = |gui: &mut GuiState, who| drop(take_answer(gui, HomeAnswer { guests: Some(who), ..Default::default() }));
+    says(&mut gui, HomeGuests::Everybody);
+    gui.homes.open_rooms.not_yet(now);
+    says(&mut gui, HomeGuests::Everybody);
+    assert!(!gui.homes.open_rooms.due(now).0, "the same: it waits its minute");
+    says(&mut gui, HomeGuests::Friends);
+    says(&mut gui, HomeGuests::Everybody);
+    assert!(gui.homes.open_rooms.due(now).0, "looked at again at once");
+}
+
 /// THE CHOICE WAITS FOR ITS FRESH SAVE, AND THAT SAVE STANDS ON THE PLOT CHOSEN (plan 3.6, the
 /// rig's step 4 and 5): a home chosen on a server while your own home is live is kept for that
 /// server's save, and the save then made is of that start, standing on the plot chosen, so the

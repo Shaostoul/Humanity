@@ -971,13 +971,23 @@ pub fn somebody_may_come_in(gs: &GuiState) -> bool {
     home.guests.is_some_and(|who| who != HomeGuests::Nobody) || home.plot.as_ref().is_some_and(|p| given(&p.id))
 }
 
+/// Did I open my home here to `who`, or to more, on this computer? The server says who may come in, and its word alone sends nobody my
+/// rooms (engine/open_rooms.rs): without mine a server could have them by saying that my home is open to everybody.
+pub fn i_chose(gs: &GuiState, who: HomeGuests) -> bool {
+    gs.chat.dm_store.as_ref().is_some_and(|store| who <= store.home_open_to())
+}
+
 /// Open my home here to `who`, or shut it (the Household card). The server keeps it and answers with `game_home`,
-/// which says who may come in now. Err with the sentence to show when it cannot be asked.
-pub fn let_in(gs: &GuiState, who: HomeGuests) -> Result<(), String> {
+/// which says who may come in now; that I chose it is kept here ([`i_chose`]). Err with the sentence to show when it cannot be asked.
+pub fn let_in(gs: &mut GuiState, who: HomeGuests) -> Result<(), String> {
     if who != HomeGuests::Nobody && !gs.chat.protected.setup.permit_allowed() {
         return Err(protected().to_string());
     }
-    ask_server(gs, serde_json::json!({ "type": humanity_ship::starts::HOME_GUESTS, "who": who.as_str() }))
+    ask_server(gs, serde_json::json!({ "type": humanity_ship::starts::HOME_GUESTS, "who": who.as_str() }))?;
+    if let Some(store) = gs.chat.dm_store.as_mut() {
+        store.open_home_to(who);
+    }
+    Ok(())
 }
 
 /// Send the server a wish of mine about my home. Err with the sentence to show when it cannot be reached.
@@ -1019,7 +1029,7 @@ pub(crate) fn heard_shown_out(gs: &mut GuiState, v: &serde_json::Value) {
 /// The protected setup lets nobody in: a home the server does not say is shut, shuts. When the setup goes on
 /// (engine/protected.rs `apply`), and with every round of [`ask_friends`], as the setup may have gone on while this
 /// server was away.
-pub(crate) fn shut_if_protected(gs: &GuiState) {
+pub(crate) fn shut_if_protected(gs: &mut GuiState) {
     let shut = gs.homes.home_answer.as_ref().is_some_and(|a| a.guests.is_none_or(|who| who == HomeGuests::Nobody));
     if !gs.chat.protected.setup.permit_allowed() && !shut {
         let _ = let_in(gs, HomeGuests::Nobody);

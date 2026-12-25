@@ -3,10 +3,12 @@
 //!
 //! - `POST /api/ship/home-copy`: the copy of my home. While its door is open to everybody (storage/home_guests.rs), packed
 //!   ([`pack`]); while it is not, sealed to those who may come in (`humanity_protocol::home_seal`), which this server cannot read. The
-//!   one is not taken for the other, and either goes when the door changes between the two, or the home is let go.
+//!   one is not taken for the other, and either goes when its person chooses anew who may come in, or the home is let go.
+//! - `DELETE` there: my app says that nobody is left whom the copy is for, and it goes.
 //! - `GET /api/ship/home-copy/{plot}`: the copy of the home on that plot, to anybody signed in here while it is open to everybody, and
-//!   otherwise only to somebody in the shared world whom its gate lets in now (handlers/home_doors.rs). The answer names nobody, and
-//!   a home that is shut to the asker, one with no copy and a plot that is none are all answered the same.
+//!   otherwise only to somebody in the shared world whose pass or permit opens its gate now (handlers/home_doors.rs). The answer names
+//!   nobody, and a home that is shut to the asker, one whose person only let them in after a knock, one with no copy and a plot that is
+//!   none are all answered the same.
 //!
 //! WHAT IS KEPT of a home that is open to everybody is what the copy's own reading makes of the bytes (`HomeCopy::read`), written anew and without its name:
 //! never the bytes that came, so nothing hidden in them lasts and no word a person typed is in it. Rooms its person keeps
@@ -105,6 +107,17 @@ pub async fn keep(State(state): State<Arc<RelayState>>, headers: HeaderMap, body
     }
 }
 
+/// Keep no copy of the asker's own home any more. There may be none.
+pub async fn forget(State(state): State<Arc<RelayState>>, headers: HeaderMap) -> Answer {
+    let me = who(&state, &headers).await?;
+    if !ask_allowed(&state, &me, "home_copy_gone", ASK_EVERY_MS) {
+        return Err((StatusCode::TOO_MANY_REQUESTS, "Too soon after the last one."));
+    }
+    let ship = state.game_world.read().await.ship_plots.ship_id.clone();
+    state.db.forget_home_copy(&ship, &plot_owner_id(&me)).map_err(|e| failed(&e.to_string()))?;
+    Ok(StatusCode::NO_CONTENT.into_response())
+}
+
 /// The copy of the home on `plot`.
 pub async fn show(State(state): State<Arc<RelayState>>, headers: HeaderMap, Path(plot): Path<String>) -> Answer {
     let me = who(&state, &headers).await?;
@@ -113,7 +126,7 @@ pub async fn show(State(state): State<Arc<RelayState>>, headers: HeaderMap, Path
     }
     let (ship, let_in) = {
         let mut world = state.game_world.write().await;
-        let let_in = world.lets_in_now(&me, &plot, &state.db);
+        let let_in = world.may_see_rooms(&me, &plot, &state.db);
         (world.ship_plots.ship_id.clone(), let_in)
     };
     let copy = state.db.home_copy(&ship, &plot, let_in).map_err(|e| failed(&e.to_string()))?;

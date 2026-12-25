@@ -115,12 +115,17 @@ its plants, without the closed rooms; the animals are still to come.
   Not in it: your name, your key, your home's number, what is in your cupboards, what your screens show, words you typed on a sign, your
   health, your skills, your backpack.
 - **A closed room is not in it at all.** Its door is there, and behind the door there is nothing to find.
-- **An open house's parcel is open**, since everybody may see it.
+- **An open house's parcel is open**, since everybody may see it. Nothing in it says whose it is, so nothing in it can prove that its rooms
+  are as their owner built them: there a visitor takes the server's word, also in a friend's house that is open to everybody.
+- **The server's word alone opens nothing.** The server keeps your choice, and a dishonest one could say "Everybody" where you chose
+  "Friends", to be sent your rooms open. So your app also keeps what you chose, on this computer, and sends no more than that. When the choice
+  was made elsewhere, on the website or on another computer, the card says that nothing goes from here, with one button to change that.
 - **For friends it is sealed** (written 2026-12-25, not on main). The server keeps a parcel it cannot open (`crates/humanity-protocol/src/home_seal.rs`). Each
   parcel has a key of its own, wrapped inside it once for each person who may come in without knocking: whoever holds a friendship pass
   of yours while the home is open to friends, and whoever holds a permit for it, up to 256 people. So nothing has to be sent to them, and
-  whoever may no longer come in is not in the next one. It is signed inside, so that a friend is shown your rooms and none that somebody else
-  made up. The server hands it only to somebody whom the gate would let in at that moment, and answers everybody else as if there were none; it
+  whoever may no longer come in is not in the next one. It is signed inside, for this server and this address, so that a friend is shown your
+  rooms and none that somebody else made up. The server hands it only to somebody whose pass or permit opens the gate at that moment, and
+  answers everybody else as if there were none; it goes whenever you choose anew who may come in, and once nobody is left whom it is for. The server
   can tell how large it is and that it is for up to 4, 8, 16 or so people, no more. (Planned at first: a key sent with each permit. This needs no
   sending, and nothing to keep in step.) Somebody let in after a knock sees a plain home of its kind.
 - **How big**: a furnished homestead's file is 172 KB as text and packs to a tenth of that or so; 256 KB at most. Sent again when you changed

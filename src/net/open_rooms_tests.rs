@@ -1,6 +1,6 @@
 //! The app's sending of an open home (open_rooms.rs) to the relay's own routes, on this machine's loopback address.
 use super::*;
-use crate::relay::home_copies::{keep, show, unpack};
+use crate::relay::home_copies::{forget, keep, show, unpack};
 use crate::relay::relay::RelayState;
 use crate::relay::storage::{plot_owner_id, Storage};
 use axum::routing::{get, post};
@@ -39,7 +39,7 @@ fn relay(tag: &str) -> (tokio::runtime::Runtime, Arc<RelayState>, Arc<ManualCloc
     let clock = ManualClock::new();
     assert!(relay.perception_clock.set(clock.clone()).is_ok());
     relay.upload_tokens.try_write().expect("nobody holds the tokens").insert("tok".into(), "ann".into());
-    let app = axum::Router::new().route(PATH, post(keep)).route(&format!("{PATH}/{{plot}}"), get(show)).with_state(relay.clone());
+    let app = axum::Router::new().route(PATH, post(keep).delete(forget)).route(&format!("{PATH}/{{plot}}"), get(show)).with_state(relay.clone());
     let listener = rt.block_on(tokio::net::TcpListener::bind("127.0.0.1:0")).unwrap();
     let to = To { server: format!("http://{}", listener.local_addr().unwrap()), token: "tok".into(), plot: PLOT.into() };
     rt.spawn(async move { drop(axum::serve(listener, app).await) });
@@ -50,7 +50,8 @@ fn relay(tag: &str) -> (tokio::runtime::Runtime, Arc<RelayState>, Arc<ManualCloc
 
 /// A HOME OPEN TO FRIENDS GOES SEALED TO THEM: the friend at its gate opens it and sees the home as it stands, somebody it is not sealed
 /// to does not, even with the server's help, nor does the friend take it for another person's. Sealed anew each time, it goes again only
-/// when the home or those who may come in are others; and once it is open to everybody, at once and as it is.
+/// when the home or those who may come in are others, or an hour later; once nobody is left the server has none; and once it is open to
+/// everybody it goes at once and as it is.
 #[test]
 fn a_home_open_to_friends_goes_sealed_to_them() {
     let (rt, relay, clock, to) = relay("open_rooms_sealed");
@@ -67,7 +68,6 @@ fn a_home_open_to_friends_goes_sealed_to_them() {
     let mut look = |rooms: &mut OpenRooms, seen: Seen, by: f32| {
         now += EVERY;
         clock.advance(EVERY);
-        rooms.opened(seen == Seen::ByEverybody);
         rooms.look(to.clone(), seen, now, move || home(by));
         ends(rooms, now)
     };
@@ -96,8 +96,12 @@ fn a_home_open_to_friends_goes_sealed_to_them() {
     assert_eq!(asks("cy", &cy, &ann), Ok(wide(0.0)));
     assert!(matches!(look(&mut rooms, by(&[&cy]), 0.0), Went::Kept(_)), "and one fewer");
     assert!(asks("bo", &bo, &ann).is_err());
+    let has = || relay.db.home_copy(&ship, PLOT, true).unwrap().is_some();
+    assert!(has() && matches!(look(&mut rooms, Seen::ByNobody, 0.0), Went::Kept(NONE)) && !has(), "nobody is left, and the server has none");
+    assert!(matches!(look(&mut rooms, by(&[&cy]), 0.0), Went::Kept(_)) && has());
 
     relay.db.set_home_guests(&ship, &owner, HomeGuests::Everybody).unwrap();
+    rooms.shut();
     assert!(matches!(look(&mut rooms, Seen::ByEverybody, 0.0), Went::Kept(_)));
     let open = fetch(&To { token: "bo's".into(), ..to.clone() }, &Whose::OpenToAll).expect("open to everybody");
     assert_eq!(open.design.body.walls[0].b.0, wide(0.0));
@@ -134,6 +138,10 @@ fn my_open_home_goes_to_the_server_when_it_changed() {
     assert_eq!(look(&mut rooms, 0.0), Went::Same);
     assert!(matches!(look(&mut rooms, 0.5), Went::Kept(_)), "a wall was moved");
     assert_eq!(kept(), Some(wide(0.5)));
+    // The server lost it, and the app has not heard: within the hour it is there again.
+    relay.db.forget_home_copy(&ship, &owner).unwrap();
+    let again = (0..61).position(|_| look(&mut rooms, 0.5) != Went::Same).expect("sent again within the hour");
+    assert!((50..=60).contains(&again) && kept() == Some(wide(0.5)), "after {again} minutes");
 
     relay.db.set_home_guests(&ship, &owner, HomeGuests::Nobody).unwrap();
     rooms.shut();
@@ -157,6 +165,18 @@ fn my_open_home_goes_to_the_server_when_it_changed() {
     relay.db.set_home_guests(&ship, &owner, HomeGuests::Nobody).unwrap();
     clock.advance(EVERY);
     assert!(fetch(&visitor).is_err(), "shut");
+
+    // What the server has is not known once one did not go, though it may have come there: the same home goes again.
+    relay.db.set_home_guests(&ship, &owner, HomeGuests::Everybody).unwrap();
+    rooms.shut();
+    assert!(matches!(look(&mut rooms, 0.5), Went::Kept(_)));
+    now += EVERY;
+    rooms.look(To { token: "nobody's".into(), ..to.clone() }, all(), now, || home(1.0));
+    assert_eq!(ends(&mut rooms, now), Went::Not);
+    now += EVERY;
+    clock.advance(EVERY);
+    rooms.look(to.clone(), all(), now, || home(0.5));
+    assert!(matches!(ends(&mut rooms, now), Went::Kept(_)), "not taken for the one it had");
 
     // A home that cannot be copied, and a server that is not there.
     now += EVERY;

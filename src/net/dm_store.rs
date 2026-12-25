@@ -195,6 +195,10 @@ struct StoreBody {
     /// serial taking one back names.
     #[serde(default, rename = "permits_given_v4")]
     permits_given: Vec<super::household::GivenPermit>,
+    /// Whom I opened my home on this server to, as I chose it on this computer (docs/design/who-may-come-in.md, section 5). The
+    /// server keeps the choice; without my own word of it a server could say "everybody" and be sent my rooms unsealed.
+    #[serde(default)]
+    home_open_to: humanity_core::build_permission::HomeGuests,
     /// Direct messages written that the server has not taken yet (the outbox, 2026-11-30,
     /// gui/pages/chat/outbox.rs), oldest first: only their two SEALED puts, never their words
     /// (which are in `conversations` like every message's). They go on the next connection.
@@ -1132,6 +1136,15 @@ impl DmStore {
     /// The permits I gave on this server.
     pub fn permits_given(&self) -> &[super::household::GivenPermit] {
         &self.body.permits_given
+    }
+    /// Whom I opened my home on this server to, by my own choice on this computer.
+    pub fn home_open_to(&self) -> humanity_core::build_permission::HomeGuests {
+        self.body.home_open_to
+    }
+    /// I chose it. Written at once.
+    pub fn open_home_to(&mut self, who: humanity_core::build_permission::HomeGuests) {
+        self.body.home_open_to = who;
+        self.save();
     }
     /// Record a permit I gave (or its echo from my other device), one row per serial
     /// (`household::record_given`); one dropped past the cap that may still stand joins the

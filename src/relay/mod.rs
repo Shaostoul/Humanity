@@ -1726,7 +1726,7 @@ pub fn build_router(state: Arc<RelayState>) -> Router {
                 .layer(middleware::from_fn_with_state(state.clone(), upload_rooms::gate)),
         )
         .route("/api/uploads/room-ticket", post(upload_rooms::room_ticket))
-        .route(home_copies::PATH, post(home_copies::keep).layer(axum::extract::DefaultBodyLimit::max(home_copies::MOST_SENT)))
+        .route(home_copies::PATH, post(home_copies::keep).delete(home_copies::forget).layer(axum::extract::DefaultBodyLimit::max(home_copies::MOST_SENT)))
         .route(&format!("{}/{{plot}}", home_copies::PATH), get(home_copies::show))
         .fallback_service(website::website("client"))
         // The capability gate sits INSIDE security_headers on purpose: layers

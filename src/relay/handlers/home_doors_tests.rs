@@ -153,3 +153,30 @@ fn a_permit_taken_back_stops_though_nobody_asks() {
     assert!(open(&mut world, &good, relay_now_s()), "read a moment ago: not yet read again");
     assert!(!open(&mut world, &good, old), "taken back");
 }
+
+/// EVERYTHING THAT LETS SOMEBODY IN IS READ AGAIN AT ONCE: Bo has a pass of Ann's and a permit for her home and she takes both back, so his
+/// next step in finds the gate shut, not the one after it.
+#[test]
+fn a_pass_and_a_permit_taken_back_stop_at_one_step() {
+    let db = Storage::open_temp("home_doors_two");
+    let mut world = GameWorld::new();
+    let ship = world.ship_plots.ship_id.clone();
+    let mid = garden(&world, ANNS);
+    let bo = bo_at(&mut world, mid);
+    let (permit, pass) = (permit(ANNS, &"01".repeat(16)), "02".repeat(16));
+    let ann = plot_owner_id(&permit.issuer);
+    db.claim_plot(&ship, &ann, &[ANNS, BOS], &[ANNS]).expect("the database answers");
+    db.set_home_guests(&ship, &ann, humanity_core::build_permission::HomeGuests::Friends).expect("the database answers");
+    let step = |world: &mut GameWorld| {
+        let long_ago = relay_now_s() - REREAD_S;
+        world.home_doors.lets_in(bo, &permit, long_ago);
+        world.home_doors.lets_friend_in(bo, ANNS, &permit.issuer, &pass, long_ago);
+        world.reread_let_in(bo, mid.to_array(), &db);
+        world.shut_home(bo, mid, false, relay_now_s()).is_none()
+    };
+    assert!(step(&mut world), "both work");
+    db.withdraw_friend_cert(&permit.issuer, &permit.serial, 20_000).expect("the database answers");
+    assert!(step(&mut world), "the pass does");
+    db.withdraw_friend_cert(&permit.issuer, &pass, 20_000).expect("the database answers");
+    assert!(!step(&mut world));
+}
