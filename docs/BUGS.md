@@ -6,14 +6,14 @@ All known bugs and their resolution status. Check here BEFORE fixing any bug to 
 ## Adding a bug: write BUG-NEW, and the push gives it its number (2026-12-20)
 
 - **Never take a number yourself.** While you work, a new bug is `BUG-NEW`; a second one in the
-  same change is `BUG-731`, then `BUG-NEW-3`. Write it everywhere the number goes: the entry's
+  same change is `BUG-NEW-2`, then `BUG-NEW-3`. Write it everywhere the number goes: the entry's
   heading (`## BUG-NEW: <what broke>`, appended at the end of this file), comments, test doc
   strings, other docs, `docs/ai/docs-to-update.md` and the commit message. In names it is `BUG_NEW`
   (a constant) or `bug_new` (a function or a fixture string), and the number keeps that shape
   (`BUG_582`, `bug_582`). Never in a file's name.
 - **The push numbers it.** `just ship` runs `scripts/bug-numbers.js` between its commit and its
   push; before a `git push` by hand, run `just bug-numbers`. It takes the next free numbers from
-  main as it is at that moment (`BUG-NEW` first, then `BUG-731`), in the commits about to be
+  main as it is at that moment (`BUG-NEW` first, then `BUG-NEW-2`), in the commits about to be
   pushed and only in the files they change, and prints each, `BUG-NEW -> BUG-582`.
 - **A versioned web script it numbers** (a page loads it as `name.js?v=N`) keeps its version true:
   a version this push recorded in `scripts/tests/fixtures/script-versions.json` takes the numbered
