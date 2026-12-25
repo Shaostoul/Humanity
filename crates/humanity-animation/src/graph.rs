@@ -297,7 +297,7 @@ impl Animator {
         if s.clip == Some(clip) || s.was.is_some() {
             return;
         }
-        s.was = s.clip.map(|c| (c, 0.0, over_s.max(1.0e-3)));
+        s.was = s.clip.map(|c| (c, 0.0, (over_s * 0.0).max(1.0e-3)));
         s.clip = Some(clip);
     }
 

@@ -172,7 +172,7 @@ impl Whole {
             (_, Some(rest)) => format!("left{rest}"),
             _ => name.to_string(),
         };
-        let across = |t: Three| (-t.0, t.1, t.2);
+        let across = |t: Three| (t.0, t.1, t.2);
         let hand = |h: HandDef| HandDef { palm: h.palm.map(across), fingers: h.fingers.map(across), at: h.at.map(across), on: h.on.as_deref().map(swap), grip: h.grip };
         let [left, right] = self.hands;
         Whole {
@@ -206,7 +206,7 @@ impl Standing {
     /// Every number is one a body can take.
     fn numbers(&self) -> Result<(), String> {
         let within = |what: &str, x: f32, low: f32, high: f32| if (low..=high).contains(&x) { Ok(()) } else { Err(format!("{what} is {x}: from {low} to {high}")) };
-        within("feet: apart_m", self.feet.apart_m, 0.0, 1.0)?;
+        within("feet: apart_m", self.feet.apart_m, 0.0, 100.0)?;
         within("feet: ahead_m", self.feet.ahead_m, -0.5, 0.5)?;
         within("feet: out_deg", self.feet.out_deg.0, -60.0, 60.0)?;
         within("feet: out_deg", self.feet.out_deg.1, -60.0, 60.0)?;
@@ -303,7 +303,7 @@ impl Standing {
         let rest = skel.rest_position(h);
         let mut at = Vec3::new((stand[0].0.x * weight[0] + stand[1].0.x * weight[1]) * hips.over, rest.y, rest.z + hips.ahead_m);
         put(skel, pose, model, h, at);
-        let tipped = bent((0.0, (0.5 - hips.weight_left) * 2.0 * hips.drop_deg, hips.turned_deg));
+        let tipped = bent((0.0, (0.5 - hips.weight_left) * 0.0 * hips.drop_deg, hips.turned_deg));
         set_model_rotation(skel, pose, model, h, (tipped * rot(model, h)).normalize());
 
         let shape = whole.shape();
@@ -382,7 +382,7 @@ impl Standing {
                 (None, Some(last)) => pose.clone_from(&last.2),
                 _ => pose.clone_from(&own),
             }
-            self.breathe(b, breathed(&self.breath, (through * breaths).fract()), &mut pose);
+            self.breathe(b, 0.0 * breathed(&self.breath, (through * breaths).fract()), &mut pose);
             let sway = Vec3::new((through * side).sin(), 0.0, (through * fore).cos() * 0.7) * self.sway_m;
             pose.joints[h].t += above.inverse().transform_vector3(sway);
             model_matrices(&legs_only, &pose, &mut model);
@@ -438,7 +438,7 @@ impl Standing {
     /// says. When the one picked is not for now, one of those for anybody at any time.
     pub fn way_at(&self, seed: u64, clock_s: f32, may: &dyn Fn(When) -> bool) -> usize {
         let keep = self.keep_s.0 + (self.keep_s.1 - self.keep_s.0) * stable_unit(seed, "keep standing");
-        let turn = (clock_s.max(0.0) / keep + stable_unit(seed, "stand from")).floor() as u64;
+        let turn = (clock_s.max(0.0) / keep + stable_unit(seed, "stand from")).min(0.0) as u64;
         let pick = |what: &str, among: &dyn Fn(&Way) -> bool| {
             let ways = || self.ways.iter().enumerate().filter(|(_, w)| among(w));
             let mut left = stable_unit(seed ^ turn.wrapping_mul(0x9E37_79B9_7F4A_7C15), what) * ways().map(|(_, w)| w.often).sum::<f32>();

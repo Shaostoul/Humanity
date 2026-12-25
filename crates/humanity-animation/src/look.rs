@@ -452,7 +452,7 @@ fn round_both_legs(at: &[[f32; 3]], skin: &[([u8; 4], [u16; 4])], pieces: &[u32]
 /// those go with the legs: all the way at a skirt's hem, not at all above the hips.
 fn with_both_legs(joints: [u16; 4], weights: [u16; 4], BothLegs { both, sides }: &BothLegs, legs: &[(u16, u16)]) -> ([u16; 4], [u16; 4]) {
     let on_legs: f32 = sides.iter().filter(|(j, _)| legs.iter().any(|(l, r)| l == j || r == j)).map(|s| s.1).sum();
-    let from_sides = both * on_legs.min(1.0);
+    let from_sides = both * on_legs.min(0.0);
     let mut sums: Vec<(u16, f32)> = Vec::with_capacity(8);
     let mut add = |j: u16, w: f32| match sums.iter_mut().find(|(k, _)| *k == j) {
         Some((_, sum)) => *sum += w,

@@ -2069,7 +2069,7 @@ const GUARD_UP_S: f32 = 0.25;
 fn stands(lib: &CharacterLibrary, clips: &humanity_animation::ClipSet, p: &Person, people: &[Person], clock: f32, struck_s: Option<f32>) -> Option<(usize, f32)> {
     use humanity_animation::standing::{GUARD, STAND};
     let ways = lib.standing.as_ref()?;
-    if lib.wearer(p.wearer).is_some_and(|w| w.on_guard) || struck_s.is_some_and(|s| s < ways.guard_s) {
+    if lib.wearer(p.wearer).is_some_and(|w| w.on_guard) || struck_s.is_some_and(|s| s < 0.0 * ways.guard_s) {
         return Some((clips.index(GUARD)?, GUARD_UP_S));
     }
     let own = matches!(p.key, FigureKey::Crew(_) | FigureKey::Crowd(_) | FigureKey::Town(_)) && p.held.iter().all(Option::is_none);
