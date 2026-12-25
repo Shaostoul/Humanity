@@ -1183,7 +1183,8 @@ pub fn permit_status(req_id: u32, plot: &str, verdict: &Result<(), Refusal>) -> 
 /// 4. to 6. [`judge_permit_check`]; its `storage_error` is `again`.
 ///
 /// The answer ([`permit_status`]) goes to the asker alone, about their own permit only; nobody
-/// else is sent anything, and nothing is stored. The log line names the plot and the verdict,
+/// else is sent anything, and nothing is stored: the relay only keeps in mind that they may step
+/// into that home ([`let_in_or_out`]). The log line names the plot and the verdict,
 /// never a key: `Game: permit for {plot} checked (ok)` or `Game: permit for {plot} checked
 /// (not_allowed/{why})`; a check not judged goes to a debug line.
 async fn permit_check(state: &Arc<RelayState>, key: &str, raw: &serde_json::Value) {
@@ -1223,7 +1224,21 @@ async fn permit_check(state: &Arc<RelayState>, key: &str, raw: &serde_json::Valu
     let (_, _, now_s) = now();
     let verdict = judge_permit_check(&world.pieces, &state.db, &world.ship_plots.ship_id, &who, &p, now_s);
     drop(world);
+    let_in_or_out(state, key, &p, &verdict).await;
     say(&p.plot, verdict);
+}
+
+/// The speed check lets a person into the home their permit just worked for, before their game is told so and
+/// opens the door; one that works no more gives them a while to leave (home_doors.rs). An `again` says nothing.
+async fn let_in_or_out(state: &Arc<RelayState>, key: &str, p: &Permit, verdict: &Result<(), Refusal>) {
+    let mut world = state.game_world.write().await;
+    let Some(player_id) = world.find_player_entity(key) else { return };
+    let now_s = super::move_check::relay_now_s();
+    match verdict {
+        Ok(()) => world.home_doors.lets_in(player_id, p, now_s),
+        Err(r) if r.reason == Reason::NotAllowed => world.home_doors.stopped(player_id, p, now_s),
+        Err(_) => {}
+    }
 }
 
 #[cfg(test)]

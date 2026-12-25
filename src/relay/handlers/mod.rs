@@ -38,6 +38,8 @@ pub mod gameplay_rules;
 #[cfg(test)]
 mod server_books_tests;
 pub mod held;
+/// Who is let into whose home: the relay's own list of the permits that worked (2026-12-25).
+pub mod home_doors;
 pub mod home_plots;
 /// A full ship and the homes of people who stay away (2026-12-24).
 pub mod homes_away;

@@ -2612,12 +2612,14 @@ mod tests {
     // ── Increment 3: the relay's world is the ship ────────────────────────────
 
     /// Walk from `from` to `to` the way the relay's speed check takes (increment 4): legs of at
-    /// most 15 m, half a second apart, ending at `to`.
+    /// most 15 m, half a second apart, ending at `to`. Between the two they go over the roofs: the
+    /// straight way between two places of the ship crosses homes that are shut to them.
     async fn walk_steps(sock: &mut TestSocket, from: [f32; 3], to: [f32; 3]) {
         let n = (dist(from, to) / 15.0).ceil().max(1.0) as usize;
         for k in 1..=n {
             let t = k as f32 / n as f32;
-            step_to(sock, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]).await;
+            let over = if k < n { 10.0 } else { 0.0 };
+            step_to(sock, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + over, from[2] + (to[2] - from[2]) * t]).await;
             if k < n {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
             }
@@ -4927,6 +4929,50 @@ mod tests {
     /// A `game_permit_check` numbered `req_id` for permit `p`, as the game sends it.
     fn permit_check_msg(req_id: u32, p: &humanity_core::build_permission::Permit) -> Value {
         serde_json::json!({ "type": "game_permit_check", "req_id": req_id, "permit": p })
+    }
+
+    /// THE SERVER ITSELF KEEPS A HOME SHUT, on a real relay: Bo's game sends steps into Ann's garden, as one
+    /// that ignores every wall would. Without a permit he is put back on the street and told why, and Ann never
+    /// sees him in her garden; once the relay has checked her permit for him, only to come in, the same step
+    /// is taken and she does.
+    #[tokio::test]
+    async fn nobody_steps_into_a_home_they_were_not_let_into() {
+        let path = plots_db("home_doors");
+        let (state, port, server) = relay_on(&path).await;
+        let clock = limit_clock(&state);
+        let (mut ann, ann_key, ann_plot) = joiner(&state, port, 96, "DoorAnn").await;
+        let (mut bo, bo_key, _) = joiner(&state, port, 97, "DoorBo").await;
+        assert_eq!(ann_plot.as_deref(), Some("r0-32-0"));
+        let (gate, garden) = {
+            let w = state.game_world.read().await;
+            let p = w.ship_plots.plot("r0-32-0").cloned().expect("Ann's plot");
+            let mid = glam::Vec3::from(p.origin) + glam::Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
+            let gate = glam::Vec3::from(w.outside_of("r0-32-0", mid));
+            (gate.to_array(), (gate + (mid - gate).normalize() * 12.0).to_array())
+        };
+        stand_at(&state, &bo_key, gate).await;
+        step_applied(&mut bo, garden, 0).await;
+        let c = next_game_of(&mut bo, &["game_position_correction"]).await.expect("Bo is put back");
+        assert_eq!((c["reason"].as_str(), c["position"].clone()), (Some("not_let_in"), serde_json::json!(gate)), "{c}");
+        let seen: Vec<Value> = game_messages_for(&mut ann, 400).await.into_iter().flat_map(|g| moves_in(&g, garden)).filter(|m| dist_v(&m["position"], garden) < 1.0).collect();
+        assert!(seen.is_empty(), "Ann saw somebody in her garden: {seen:?}");
+
+        let here = crate::relay::audience::test_pass_audience(&state);
+        let now = unix_now();
+        let grantee = crate::relay::storage::plot_owner_id(&bo_key);
+        let mut permit = mint_permit(96, &ann_key, &here, "r0-32-0", &grantee, now + 86_400, now);
+        permit.may = humanity_core::build_permission::PermitMay::ComeIn;
+        permit.sig = humanity_protocol::pq_crypto::build_plot_permit(&[96; 32], &here, "r0-32-0", &grantee, "come_in", &permit.serial, permit.expiry, now).expect("minted");
+        later(&clock);
+        send_json(&mut bo, permit_check_msg(1, &permit)).await;
+        assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "Ann's permit works");
+        step_applied(&mut bo, garden, 1).await;
+        next_move(&mut ann, garden).await.expect("Ann sees her guest come in");
+        assert!(dist(relay_position(&state, &bo_key).await, garden) < 1e-3, "the relay holds him in her garden");
+
+        ann.close(None).await.ok();
+        bo.close(None).await.ok();
+        server.abort();
     }
 
     /// The relay's answer to permit check `req_id`: the next `game_permit_status` carrying it.

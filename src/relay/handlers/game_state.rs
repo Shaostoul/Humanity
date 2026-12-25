@@ -408,6 +408,8 @@ pub struct GameWorld {
     pub rules: humanity_ship::moves::SharedWorldRules,
     /// Each player's allowance and corrections, by entity id (move_check.rs). Never saved.
     pub moves: HashMap<u64, super::move_check::MoveState>,
+    /// Which homes each player was let into, by entity id (home_doors.rs). Never saved.
+    pub home_doors: super::home_doors::HomeDoors,
     /// The ship file's transit links in its shared zones (crates/humanity-ship/src/transit.rs), what a declared
     /// jump there is checked against. Empty on today's ship, which has no teleporter aboard.
     pub transit: Vec<humanity_ship::transit::TransitLink>,
@@ -682,6 +684,7 @@ impl GameWorld {
             ship_plots: Default::default(),
             rules: humanity_ship::moves::SharedWorldRules::load(std::path::Path::new("data")),
             moves: HashMap::new(),
+            home_doors: Default::default(),
             transit: Vec::new(),
             round_m: None,
             tracks: Vec::new(),
@@ -768,6 +771,7 @@ impl GameWorld {
                         n => tracing::info!("Game: the {} start has {n} {} plot(s)", s.id, s.plot_kind),
                     }
                 }
+                self.home_doors = super::home_doors::HomeDoors::of(&p);
                 self.ship_plots = p;
                 self.load_ship_rooms(&ship);
                 // Its transit links, by id (increment 4): a declared jump in a shared zone must be one.
@@ -1339,6 +1343,7 @@ impl GameWorld {
             // Their allowance and who saw them go with them (increment 4), and the frames they
             // had in view (increment 5).
             self.moves.remove(&id);
+            self.home_doors.forget(id);
             self.interest.forget(id);
             self.moves_out.forget(id);
             self.pieces.forget(id);

@@ -2826,6 +2826,22 @@ fn finite_numbers<const N: usize>(v: Option<&serde_json::Value>) -> Option<[f32;
     read?.try_into().ok()
 }
 
+/// The relay holds a player at a new place: work out who sees them now, and tell those.
+fn tell_where(state: &Arc<RelayState>, world: &mut super::game_state::GameWorld, row: humanity_core::move_row::MoveRow) {
+    let player_id = row.player_id;
+    // Who sees them now, and who just came into or went out of their view (game_interest.rs).
+    let changes = world.rejudge_view(player_id);
+    let view_msgs = world.view_messages(&changes, None);
+    let round_m = world.round_m;
+    world.moves_out.note(row, round_m);
+    // Whoever just came into view is sent whole first, so their game draws them before the move:
+    // before the world is let go, as a beat is too (increment 4 review, P4). Sent after it, another
+    // player's move could take this one out of a viewer's view in between, and this would reach
+    // them after their `game_out_of_view` and stand a figure there for good.
+    super::game_interest::send_each(state, view_msgs);
+    super::shared_build::on_move(state, world, player_id); // building pieces in frames that came into or left their view (increment 5)
+}
+
 /// Handle a position update from a game client.
 /// Validates the update, applies it server-side, and relays to other clients.
 pub async fn handle_game_position_update(
@@ -2848,14 +2864,28 @@ pub async fn handle_game_position_update(
     };
 
     // The speed check (ship homes increment 4, move_check.rs): a move faster than anyone can go
-    // is answered with a correction to where the relay holds them, never a freeze.
+    // is answered with a correction to where the relay holds them, never a freeze. So is a step into a home they
+    // were not let into (home_doors.rs).
+    world.reread_let_in(player_id, position, &state.db);
+    let was = world.entities.get(&player_id).map(|e| e.position);
     let (verdict, correction) = world.judge_move(player_id, position, raw);
     if verdict != super::move_check::Verdict::Accept {
+        // Stood on the street outside a home: whoever sees them sees that.
+        if let Some(at) = world.entities.get(&player_id).map(|e| e.position).filter(|at| Some(*at) != was) {
+            let row = humanity_core::move_row::MoveRow { player_id, position: at, rotation, velocity: [0.0; 3], timestamp, stance: Default::default(), doing: Default::default() };
+            tell_where(state, &mut world, row);
+        }
         drop(world);
         if let Some(c) = correction {
             // One line per correction sent, with its number, and " sent again" on a resend: the rig
             // counts the new ones against the corrections the game applied (copresence-judge.js
             // `relayCorrections`, the increment 4 review, R7).
+            if c["reason"] == super::move_check::VISIT_OVER {
+                // No more than that: whose guest somebody was is nobody's business.
+                tracing::info!("Game: somebody whose permit had ended was stood outside the home it was for");
+                send_game_private(state, my_key, &c).await;
+                return;
+            }
             // log-names-person: a correction refuses a move no honest client makes (an abuse signal an operator acts on), and the copresence rigs count each player's by this prefix (scripts/lib/copresence-judge.js relayCorrections).
             tracing::warn!("Game: corrected {}.. (correction {}{}, {}): {}", my_key.get(..16).unwrap_or(my_key), c["seq"], if verdict == super::move_check::Verdict::Resend { " sent again" } else { "" }, c["reason"].as_str().unwrap_or("?"), c["position"]);
             send_game_private(state, my_key, &c).await;
@@ -2863,9 +2893,6 @@ pub async fn handle_game_position_update(
         return;
     }
     world.update_position(player_id, position, rotation);
-    // Who sees them now, and who just came into or went out of their view (game_interest.rs).
-    let changes = world.rejudge_view(player_id);
-    let view_msgs = world.view_messages(&changes, None);
 
     // Quest progress on the explore_ship quest: a first visit to a room of the ship (with its
     // crew member's greeting), or, once every room is visited, stepping onto their own plot
@@ -2877,14 +2904,7 @@ pub async fn handle_game_position_update(
     // they are using (rung 2b) are each clamped by their one reader (humanity_core::stance).
     use humanity_core::stance::{AnchorIds, Doing, Posture};
     let (stance, doing) = (Posture::from_json(raw.get("stance")), Doing::from_json(raw, AnchorIds::shipped()));
-    let round_m = world.round_m;
-    world.moves_out.note(humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing }, round_m);
-    // Whoever just came into view is sent whole first, so their game draws them before the move:
-    // before the world is let go, as a beat is too (increment 4 review, P4). Sent after it, another
-    // player's move could take this one out of a viewer's view in between, and this would reach
-    // them after their `game_out_of_view` and stand a figure there for good.
-    super::game_interest::send_each(state, view_msgs);
-    super::shared_build::on_move(state, &mut world, player_id); // building pieces in frames that came into or left their view (increment 5)
+    tell_where(state, &mut world, humanity_core::move_row::MoveRow { player_id, position, rotation, velocity, timestamp, stance, doing });
     drop(world);
 
     // If the position update advanced a quest, send a private update to the

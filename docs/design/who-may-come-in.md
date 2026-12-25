@@ -1,14 +1,14 @@
 # Who may come into your home
 
-A plan (2026-12-25), nothing of it built. It is for one choice every person makes about their home on a server: who may walk
+A plan (2026-12-25). Rung 1 is written, and has not been walked by two players yet; the rest is not built. It is for one choice every person makes about their home on a server: who may walk
 in, which rooms they see, and how somebody at the door asks. The operator wants their own home on the ship "fully unlocked and
 explorable" for everybody, so **home number 1 is the first open house**. The list of who decides what gives this choice to the person who
 lives there, never to the server's owner and never to a vote.
 
 It builds on the household permits, which exist: [ship-homes-increment-5b-plan.md](ship-homes-increment-5b-plan.md), sections
 3.1 to 3.8. Code and data today: `src/engine/household.rs`, `src/engine/household_world.rs`, `src/net/household.rs`,
-`src/relay/handlers/shared_build.rs`, `crates/humanity-protocol/src/pq_crypto.rs` (`build_plot_permit`),
-`data/ship/household.ron`.
+`src/relay/handlers/shared_build.rs`, `src/relay/handlers/home_doors.rs` (the server's own line at the gate),
+`crates/humanity-protocol/src/pq_crypto.rs` (`build_plot_permit`), `data/ship/household.ron`.
 
 ## 1. What there is today
 
@@ -64,15 +64,19 @@ The rule of the house stays: no server keeps a list of who your friends are.
 - **Friends.** A permit gets a third word beside its place and its end: what it allows, `come_in` or `build`. With "Friends"
   your app gives each friend a `come_in` permit by itself, sealed like any note to them, for 30 days, and gives a new one before it
   runs out. A new friend gets one, somebody you unfollow or block has theirs taken back. The friend's app keeps it and shows it at
-  your door; the server checks it then, as it does a household permit, and forgets it. The signed words change from `hum/permit/v3`
+  your door; the server checks it then, as it does a household permit, and keeps in mind that they may step in for as long as they are in
+  the world, in memory only and told to nobody. The signed words change from `hum/permit/v3`
   to v4, with no reading of the old ones (nobody uses the platform yet).
 - **An open house.** The home's own row on the server says `open`, set by a request the person living there signed. Apps are told
   which homes are open, and not whose: that a visitor learns there, from the person's name plate if they wear one, from what stands in
   the rooms, or from meeting them. We say so to the owner first, because we cannot promise the opposite.
 - **An hour after a knock** is a `come_in` permit for an hour.
 - **The server holds the line, not only the app.** An app somebody changed can walk through any wall it draws. The server already checks
-  how fast a person moves (`src/relay/handlers/move_check.rs`); with this it also puts back at the gate anyone who stands in a home without
-  a permit it has checked. What truly keeps a room private is section 5: what a guest may not see is never sent to them.
+  how fast a person moves (`src/relay/handlers/move_check.rs`); with this it also refuses a step into somebody's home without a permit it
+  has checked (`home_doors.rs`): they stay where they stood, outside. A permit that stops while its holder is inside leaves them a
+  minute to go; then they are stood on the street. The server reads every half minute whether it still works, so a game that never asks
+  gains nothing. Whoever drops in from over the roof lands on the street as well. This holds for every home, lived in or empty, also for
+  somebody flying low over the gardens, and not yet for the rooms under the deck, where only a home's own lift goes. What truly keeps a room private is section 5: what a guest may not see is never sent to them.
 
 ## 5. What a guest sees
 
@@ -126,8 +130,9 @@ They are told: "You were shown out." Not why, and not by whom.
 
 ## 9. The rungs
 
-1. **Come in without building.** The permit's third word (v4), the Household card's "May build here too" tick, the relay's check, the
-   server putting back whoever stands in a home without one. Proof: two players, one permit of each kind; the one who may only come in is refused
+1. **Come in without building** (written 2026-12-25). The permit's third word (v4), the Household card's "May build here too" tick, the
+   relay's check, the server keeping whoever has none at the gate. Its tests are of the parts and of one real relay with two
+   connections; the walk with two games is still to do. Proof: two players, one permit of each kind; the one who may only come in is refused
    every piece, and the same visitor with an app that ignores walls is put back at the gate.
 2. **Who may come in**, all three choices, and knocking. Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
    empty home and at one whose person said no look the same to the visitor, by a test that reads what was sent.
