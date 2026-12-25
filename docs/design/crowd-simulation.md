@@ -815,7 +815,8 @@ How many are on the square at once, "as in life", by the hour aboard:
 | Busy (the start) | 13 | 7 | 6 | 5 | 6 | 9 | 19 | 37 | 54 | 63 | 72 | 86 | 104 | 96 | 89 | 93 | 98 | 108 | 117 | 110 | 92 | 67 | 44 | 24 |
 
 - **Whose town.** A ring's 17,055 homes over its eight town centres are 2,132 homes each, one adult a
-  home less a tenth: 1,919 people.
+  home less a tenth: 1,919 people. (*2026-12-24:* a ring has 16,577 homes since the herds' pasture took 478 of them.
+  That is 3 people in 100 fewer, one on the square at noon, so the figure stays as it was counted.)
 - **What they do at each hour** is measured: the share of people shopping, eating, with friends and at
   leisure in each hour of the day, from the [American Time Use Survey for 2025, table A-3](https://www.bls.gov/tus/tables/a3-2025.htm).
   At six in the evening 15.3 in 100 are eating, 5.8 are with friends and 4.5 are shopping.

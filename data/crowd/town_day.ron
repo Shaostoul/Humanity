@@ -10,7 +10,8 @@
 // (data/ship/shared_places.ron, "town-centre") unless a row says another place with `of`.
 (
     // Adults one town centre serves: a ring's 17,055 homes, eight town centres to a ring, one adult a
-    // home, less a tenth of the homes standing empty.
+    // home, less a tenth of the homes standing empty. (The herds' pasture has since taken 478 of the homes, which is
+    // 3 people in 100: left as it was counted.)
     people: 1919,
     // Change it for other people on other errands, the same number of them.
     seed: 1,
