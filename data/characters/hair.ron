@@ -25,18 +25,38 @@
     // SINGLE HAIRS, for whoever stands close: every strip is then drawn as hairs of their own (Settings, Graphics).
     //   near_m, gone_m   all of the hair is single hairs to this far from the eye, none of it from there on; metres as a
     //                    plain view shows it (zoomed in twice, they come at twice as far)
+    //   hair, lashes     what the hairs of the head are like, and the lashes:
     //   cover            how much of a strip its hairs cover, side by side: more hairs the nearer one is
     //   thick_mm         a hair's thickness, where a pixel is no wider
     //   locks            how many locks a strip falls into; gather: how far its hairs draw together in them
     //   deep_mm          how far a lock's hairs lie over and under one another; stray_mm: how far each goes its own way
     //   loose            the share of hairs that stray much more, and how many times as much
+    //   ends, point      how much shorter than the strip the shortest is, and over how much of its length a hair narrows to
+    //                    its point (shares of 1)
     //   full             how full of hairs each of the picture's columns is, for the strips that show it
     //   levels           what Settings offers: the most hairs in a strip (0: none), and in all heads in view together, in
     //                    thousands of triangles; past that every head has fewer, thicker ones
     single: (
-        near_m: 1.6, gone_m: 2.4, cover: 0.8, thick_mm: 0.09, locks: 4, gather: 0.6, deep_mm: 2.5, stray_mm: 0.8, loose: (0.065, 5.0),
+        near_m: 1.6, gone_m: 2.4,
+        hair: (cover: 0.8, thick_mm: 0.09, locks: 4, gather: 0.6, deep_mm: 2.5, stray_mm: 0.8, loose: (0.065, 5.0), ends: 0.25, point: 0.25),
+        lashes: (cover: 0.35, thick_mm: 0.09, locks: 2, gather: 0.55, deep_mm: 0.3, stray_mm: 0.3, loose: (0, 1), ends: 0.3, point: 0.65),
         full: [1, 1, 0.6, 0.2, 1, 0.5, 1, 0.5],
         levels: [(id: "off", most: 0, thousand: 0), (id: "some", most: 24, thousand: 900), (id: "full", most: 64, thousand: 3000)],
+    ),
+
+    // LASHES as single hairs: they grow in a row out of each lid's edge, for whoever stands as close as above; from
+    // further off a card with a picture of them does (garments.ron).
+    //   long_mm        for each kind of lashes, how long the longest upper and the longest lower ones are, millimetres
+    //   strips         how many strips the row is made of
+    //   from, to       where it begins by the temple and ends by the nose, as shares of the way from the pupil to each corner
+    //   in_lid         how far outside the eye's opening they grow, radians round the eyeball
+    //   turn           how far from level they point at the root and at the tip, degrees: up for the upper lid, down for
+    //                  the lower
+    //   short          how much shorter than the longest those at the far ends are; fan: how far they spread to the sides
+    lashes: (
+        long_mm: [("eyelashes01", 7.5, 4.5), ("eyelashes02", 10.5, 5.0), ("eyelashes03", 10.0, 5.5), ("eyelashes04", 9.5, 5.5)],
+        upper: (strips: 14, from: 0.96, to: 0.82, in_lid: 0.045, turn: (-12, 42), short: 0.55, fan: 0.35),
+        lower: (strips: 12, from: 0.96, to: 0.70, in_lid: 0.045, turn: (20, 45), short: 0.6, fan: 0.35),
     ),
 
     // What the character page's sliders do at their ends. In the middle a style is as written below.

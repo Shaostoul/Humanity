@@ -116,10 +116,11 @@ fn a_strip_becomes_hairs() {
     cam.extend(vp.to_cols_array());
     let cam = make(bytemuck::cast_slice(&cam), uniform);
     let (points, palette, runs) = (make(bytemuck::cast_slice(&points), storage), make(bytemuck::cast_slice(&palette), storage), make(bytemuck::cast_slice(&runs), storage));
-    let look = humanity_core::hair_recipe::HairRecipe::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"))).unwrap().single;
+    let mut look = humanity_core::hair_recipe::HairRecipe::parse(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron"))).unwrap().single.hair;
+    look.loose = (0.0, 1.0);
     let draw = |hairs: f32, thicker: f32| -> Vec<bool> {
         let picture = make(&vec![0u8; (PX * PX * 4) as usize], storage);
-        let numbers = StrandDraw { at: [0, 0, 2, 0], hairs: [hairs, look.thick_mm * 0.001, thicker, PX as f32], locks: [look.locks, look.gather, look.deep_mm * 0.001, look.stray_mm * 0.001], loose: [0.0, 1.0, 0.0, 0.0] };
+        let numbers = StrandDraw { at: [0, 0, 2, 0], hairs: [hairs, look.thick_mm * 0.001, thicker, PX as f32], ..StrandDraw::like(&look) };
         let numbers = make(bytemuck::bytes_of(&numbers), uniform);
         let group = |n: u32, of: &[(u32, &wgpu::Buffer)]| {
             let entries: Vec<_> = of.iter().map(|&(binding, b)| wgpu::BindGroupEntry { binding, resource: b.as_entire_binding() }).collect();

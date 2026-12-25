@@ -1616,6 +1616,67 @@ fn a_face_blinks_looks_and_smiles() {
     }
 }
 
+/// LASHES STAND ON THE LIDS AND GO WITH THEM (2026-12-25, `humanity_animation::lashes`), on both bodies in every kind of
+/// lashes: each strip comes out of the skin, open-eyed and shut; none is part of the card one sees from further off; and
+/// a person has their hair and their lashes as single hairs side by side.
+#[test]
+fn lashes_stand_on_the_lids_and_go_with_them() {
+    use humanity_animation::face::Moves;
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let kinds: Vec<&str> = look.garments.iter().filter(|g| g.def.kind == GarmentKind::Lashes).map(|g| g.def.id.as_str()).collect();
+    let named: Vec<&str> = look.hair.lashes.long_mm.iter().map(|l| l.0.as_str()).collect();
+    assert!(kinds.len() == 4 && kinds.iter().all(|k| named.contains(k)), "hair.ron knows how long {kinds:?} are");
+    for choice in ["female", "male"] {
+        let bi = body_index(&lib, choice);
+        let b = &lib.bodies[bi];
+        let is = |finish: &'static str| move |p: &Part| matches!(p, Part::Region(r) if b.def.regions[*r].finish == finish);
+        for id in &kinds {
+            let m = build(&lib, bi, &Default::default(), &garments(&lib, &[*id, "hair_wavy"]), true, true);
+            assert_eq!(m.strands.iter().map(|s| s.lashes).collect::<Vec<_>>(), [false, true], "{choice}, {id}");
+            let lashes = &m.strands[1];
+            let prim = &m.model.primitives[lashes.primitive];
+            assert!(matches!(m.parts[lashes.primitive], Part::Garment(g) if look.garments[g].def.id == **id));
+            let card = lashes.runs[0][0];
+            assert!(prim.indices.iter().all(|&i| i < card), "{choice}, {id}: the card is drawn with the lashes' points");
+            assert_eq!(lashes.runs.len() as u32, 2 * (look.hair.lashes.upper.strips + look.hair.lashes.lower.strips), "{choice}, {id}: a row on every lid");
+            let face = m.face.as_ref().expect("a face");
+            for (what, shut) in [("open", 0.0), ("shut", 1.0)] {
+                let mut rows: Vec<[f32; 4]> = (0..m.skeleton.joint_count()).flat_map(|_| pose::affine_rows(&Mat4::IDENTITY)).collect();
+                face.rows(&Mat4::IDENTITY, &Moves { shut, ..Default::default() }, &lib.characters.face, &mut rows);
+                let at = skin_all(&m.model, &rows, &Mat4::IDENTITY);
+                for side in [1.0_f32, -1.0] {
+                    let eye: Vec<(f32, Vec3)> = m.parts.iter().zip(&m.model.primitives).filter(|(p, _)| is("eye")(p)).flat_map(|(_, p)| &p.vertices).filter(|v| v.position[0] * side > 0.0).map(|v| ((v.uv[0] - 0.5).hypot(v.uv[1] - 0.5), Vec3::from(v.position))).collect();
+                    let front = eye.iter().min_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+                    let back = eye.iter().max_by(|a, b| a.0.total_cmp(&b.0)).unwrap().1;
+                    let middle = (front + back) * 0.5;
+                    let mut skin: Vec<[Vec3; 3]> = Vec::new();
+                    for ((part, prim), at) in m.parts.iter().zip(&m.model.primitives).zip(&at) {
+                        if is("skin")(part) {
+                            skin.extend(prim.indices.chunks_exact(3).map(|t| [0, 1, 2].map(|k| at[t[k] as usize])).filter(|t| (t[0] - middle).length() < 0.04));
+                        }
+                    }
+                    let mut worst = 0.0_f32;
+                    for r in &lashes.runs {
+                        let [root, tip] = [r[0], r[0] + 2 * (r[1] >> 16)].map(|k| at[lashes.primitive][k as usize]);
+                        if root.x * side < 0.0 {
+                            continue;
+                        }
+                        let (far, way) = ((root - middle).length(), (root - middle).normalize());
+                        let off = skin.iter().filter_map(|t| ray_hit(middle, way, t[0], t[1], t[2])).map(|d| (d - far).abs()).fold(f32::MAX, f32::min);
+                        worst = worst.max(off);
+                        assert!((tip - middle).length() > far + 0.001, "{choice}, {id}, {what}: a lash goes into the eye at {root:?}");
+                    }
+                    if debug() {
+                        eprintln!("{choice}, {id}, {what}, side {side}: at most {:.2} mm off the skin", worst * 1000.0);
+                    }
+                    assert!(worst < 0.0015, "{choice}, {id}, {what}, side {side}: a lash stands {:.1} mm off the skin", worst * 1000.0);
+                }
+            }
+        }
+    }
+}
+
 fn up_all(y: f32) -> [glam::Vec2; 2] {
     [glam::Vec2::new(0.0, y); 2]
 }

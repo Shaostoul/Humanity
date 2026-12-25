@@ -2659,10 +2659,11 @@ pub(crate) fn draw_people(
                             match renderer.skin_own_place(b, &mesh.model) {
                                 Ok(()) => {
                                     placed = Some(b);
-                                    if let Some(s) = mesh.strands.as_ref() {
-                                        let first: usize = mesh.model.primitives[..s.primitive].iter().map(|q| q.vertices.len()).sum();
-                                        renderer.skin_own_hairs(b, first as u32, &s.runs);
-                                    }
+                                    let hairs = [false, true].map(|lashes| {
+                                        let of = mesh.strands.iter().find(|s| s.lashes == lashes);
+                                        of.map_or((0, &[][..]), |s| (mesh.model.primitives[..s.primitive].iter().map(|q| q.vertices.len() as u32).sum::<u32>(), &s.runs[..]))
+                                    });
+                                    renderer.skin_own_hairs(b, hairs);
                                 }
                                 Err(e) => outcome = OwnOutcome::Refused(e),
                             }
@@ -3038,8 +3039,8 @@ pub(crate) fn draw_people(
         }
         // Where their head is, and its hair where it is drawn hair by hair.
         let head_at = hand_rig.and_then(|h| h.head).map(|j| world.transform_point3(rt.model[j].w_axis.truncate()));
-        let strands = mine.and_then(|o| o.mesh.strands.as_ref());
-        let hair_seen = |in_mirror: bool| single.zip(strands).zip(head_at).and_then(|((def, s), at)| hair_eye.sees(def, at, s.wide_m, in_mirror));
+        let strands = mine.map_or(&[][..], |o| &o.mesh.strands[..]);
+        let hair_seen = |s: &humanity_animation::strands::Strands, in_mirror: bool| single.zip(head_at).and_then(|(def, at)| hair_eye.sees(def, at, s.wide_m, in_mirror));
         // TRUE FIRST PERSON (rung 2b): the eye rides the drawn head (its eyes' midpoint), low-passed, and
         // the head and neck are folded away for the eye camera.
         // THE SHADOW KEEPS THE HEAD (2026-11-10, the shadow atlas, docs/design/local-light-shadows.md):
@@ -3278,18 +3279,23 @@ pub(crate) fn draw_people(
             }
         };
         let near = tier[i] == DrawTier::Near || (!vs_ready && fallback_used < COMPUTE_FALLBACK_CAP);
-        // The primitive that is their hair's strips, and how much of it single hairs draw instead (0: none of it).
-        let strips = strands.map_or(usize::MAX, |s| s.primitive);
-        let by_hair = |seen: Option<crate::renderer::skinning::strands::HairDraw>, model_index: u32, renderer: &mut crate::renderer::Renderer| {
-            let draw = seen.zip(materials.get(strips).copied()).map(|(d, material)| crate::renderer::skinning::strands::HairDraw { body: gpu_body, material, model_index, ..d });
-            draw.filter(|d| renderer.skin_hairs(*d)).map_or(0.0, |d| d.share)
+        // The primitives that are their hair's strips and their lashes, and how much of each single hairs draw instead.
+        let by_hair = |in_mirror: bool, model_index: u32, renderer: &mut crate::renderer::Renderer| -> Vec<(usize, f32)> {
+            use crate::renderer::skinning::strands::{HairDraw, Hairs};
+            let draws = strands.iter().filter_map(|s| {
+                let (seen, material) = (hair_seen(s, in_mirror)?, materials.get(s.primitive).copied()?);
+                let hairs = if s.lashes { Hairs::Lashes } else { Hairs::Head };
+                Some((s.primitive, HairDraw { hairs, body: gpu_body, material, model_index, ..seen }))
+            });
+            draws.filter(|(_, d)| renderer.skin_hairs(*d)).map(|(k, d)| (k, d.share)).collect()
         };
+        let part = |shares: &[(usize, f32)], k: usize| shares.iter().find(|s| s.0 == k).map_or(0.0, |s| s.1);
         if p.mirror_only {
             // Drawn in a mirror's reflection alone, skinned in the vertex stage from its own rows
             // (engine/mirrors.rs): first person shows no body of its own here.
             if vs_ready {
-                let share = by_hair(hair_seen(true), index, renderer);
-                for (region, material) in materials.iter().copied().enumerate().filter(|&(k, _)| k != strips || share < 1.0) {
+                let shares = by_hair(true, index, renderer);
+                for (region, material) in materials.iter().copied().enumerate().filter(|&(k, _)| part(&shares, k) < 1.0) {
                     renderer.skin_mirror_twin(gpu_body, region, material, index);
                 }
             }
@@ -3316,8 +3322,8 @@ pub(crate) fn draw_people(
             }
             // Their hair hair by hair, its strips dissolving as it comes (`RenderObject::fade`). Not on a planet, whose
             // people are drawn with it, and not where the eye is in the head.
-            let share = if in_render_space || (p.first_person && fp_head_hidden) { 0.0 } else { by_hair(hair_seen(false), index, renderer) };
-            let faded = |k: usize| if k == strips { -share } else { 0.0 };
+            let shares = if in_render_space || (p.first_person && fp_head_hidden) { Vec::new() } else { by_hair(false, index, renderer) };
+            let faded = |k: usize| 0.0 - part(&shares, k);
             let list = if in_render_space { &mut *render_space } else { &mut *all_objects };
             for (k, (mesh, material)) in meshes.iter().copied().zip(materials.iter().copied()).enumerate() {
                 list.push(RenderObject { fade: faded(k), position: origin, rotation, scale: Vec3::splat(scale), mesh, material });
@@ -3343,12 +3349,12 @@ pub(crate) fn draw_people(
         // The first-person body's unfolded twin (pushed above): for the shadow maps, and for a
         // mirror's reflection while one reflects (2026-11-21, engine/mirrors.rs).
         if let Some(si) = shadow_index {
-            let share = if mirror_me && vs_ready { by_hair(hair_seen(true), si, renderer) } else { 0.0 };
+            let shares = if mirror_me && vs_ready { by_hair(true, si, renderer) } else { Vec::new() };
             for (region, material) in materials.iter().copied().enumerate() {
                 if shadow_twin {
                     renderer.skin_shadow_only(gpu_body, region, material, si);
                 }
-                if mirror_me && vs_ready && (region != strips || share < 1.0) {
+                if mirror_me && vs_ready && part(&shares, region) < 1.0 {
                     renderer.skin_mirror_twin(gpu_body, region, material, si);
                 }
             }

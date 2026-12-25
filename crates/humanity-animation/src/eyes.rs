@@ -89,6 +89,13 @@ impl Ball {
         Vec2::new(-d.x * self.side, d.y).normalize_or_zero() * d.z.clamp(-1.0, 1.0).acos()
     }
 
+    /// The way from its middle to such a place.
+    pub fn toward(&self, at: Vec2) -> Vec3 {
+        let a = at.length();
+        let k = if a > 1.0e-6 { a.sin() / a } else { 1.0 };
+        Vec3::new(-at.x * k * self.side, at.y * k, a.cos())
+    }
+
     /// The opening the skin leaves over it; None where there is none (a ball with no lids, or shut eyes).
     pub fn opening(&self, skin: impl Iterator<Item = [Vec3; 3]>) -> Option<Opening> {
         let across = |k: usize| (k as f32 / (STEPS - 1) as f32 * 2.0 - 1.0) * REACH;
@@ -159,20 +166,13 @@ impl Ball {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
-    /// A ball behind a flat mask with a slit in it: the opening is the slit.
-    #[test]
-    fn a_slit_in_a_mask_is_found() {
-        let ball = Ball::new(Vec3::new(0.03, 0.0, 0.015), Vec3::new(0.03, 0.0, -0.015));
-        assert!((ball.radius - 0.015).abs() < 1e-7 && ball.side == 1.0);
-        // On the ball's own round: a rhombus from -0.8 to 0.7 across, up to 0.3 and down to -0.4, in a wide frame.
-        let on = |x: f32, y: f32| {
-            let a = Vec2::new(x, y).length();
-            let d = Vec2::new(x, y).normalize_or_zero() * a.sin();
-            ball.middle + Vec3::new(-d.x, d.y, a.cos()) * ball.radius * 1.05
-        };
+    /// Skin before a ball with a slit in it: on the ball's own round a rhombus from -0.8 to 0.7 across, up to 0.3 and down
+    /// to -0.4, in a wide frame.
+    pub(crate) fn mask(ball: &Ball) -> Vec<[Vec3; 3]> {
+        let on = |x: f32, y: f32| ball.middle + ball.toward(Vec2::new(x, y)) * ball.radius * 1.05;
         let slit = [(0.7, 0.0), (0.0, 0.3), (-0.8, 0.0), (0.0, -0.4)];
         let frame = [(1.4, 0.0), (0.0, 1.4), (-1.4, 0.0), (0.0, -1.4)];
         let mut skin = Vec::new();
@@ -187,6 +187,18 @@ mod tests {
                 skin.push([on(q.0, q.1), on(u.0, u.1), on(r.0, r.1)]);
             }
         }
+        skin
+    }
+
+    /// A ball behind a flat mask with a slit in it: the opening is the slit.
+    #[test]
+    fn a_slit_in_a_mask_is_found() {
+        let ball = Ball::new(Vec3::new(0.03, 0.0, 0.015), Vec3::new(0.03, 0.0, -0.015));
+        assert!((ball.radius - 0.015).abs() < 1e-7 && ball.side == 1.0);
+        let there = Vec2::new(-0.6, 0.35);
+        assert!((ball.place(ball.middle + ball.toward(there) * 0.02) - there).length() < 1e-5, "there and back");
+        let on = |x: f32, y: f32| ball.middle + ball.toward(Vec2::new(x, y)) * ball.radius * 1.05;
+        let skin = mask(&ball);
         let open = ball.opening(skin.iter().copied()).expect("an opening");
         let l = open.lids;
         for (what, is, want) in [("nose", l.nose, Vec2::new(0.7, 0.0)), ("far", l.far, Vec2::new(-0.8, 0.0)), ("up", l.up, Vec2::new(0.0, 0.3)), ("low", l.low, Vec2::new(0.0, -0.4))] {
@@ -197,7 +209,7 @@ mod tests {
         assert!(open.gap(1.1) == 0.0 && open.gap(-1.1) == 0.0);
         assert!(ball.opening(std::iter::empty()).is_none(), "no skin, no lids");
         // Shut: the frame without the slit.
-        let shut: Vec<[Vec3; 3]> = (0..4).map(|k| [on(0.0, 0.0), on(frame[k].0 * 0.7, frame[k].1 * 0.7), on(frame[(k + 1) % 4].0 * 0.7, frame[(k + 1) % 4].1 * 0.7)]).collect();
+        let shut: Vec<[Vec3; 3]> = (0..4).map(|k| [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0), (1.0, 0.0)][k..k + 2].to_vec()).map(|c| [on(0.0, 0.0), on(c[0].0, c[0].1), on(c[1].0, c[1].1)]).collect();
         assert!(ball.opening(shut.into_iter()).is_none(), "shut eyes have no opening");
     }
 }

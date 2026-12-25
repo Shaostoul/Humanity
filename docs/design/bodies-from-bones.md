@@ -278,7 +278,13 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
   together, and past it every head has fewer, thicker hairs. 1 MB of graphics memory. The time it takes at one, four and sixteen
   heads is not measured yet. Showcase `single_hairs`: `off`, a level's id, `auto`.
 
-Next: the light of lamps through hair one behind another (hair shading hair), lashes and brows from the same hairs, a picture of
+- **Lashes are drawn the same way** (`crates/humanity-animation/src/lashes.rs`, `lashes` in the same file). A card with a picture
+  of lashes stood round the eye as a black border. For whoever stands close a row of strips grows out of each lid's edge as
+  that person's face has it, long and turned up on the upper lid, short on the lower, thinning to a point over two thirds of
+  their length, and in pairs of small locks. They hang on the lids' own joints, so they go with a blink, and take their colour
+  from the hair. Each of the four kinds has its own length. From further off it is the card.
+
+Next: the light of lamps through hair one behind another (hair shading hair), brows from the same hairs, a picture of
 twice the size for the strips further off.
 
 ## A wall of faces to start from (built 2026-12-25)

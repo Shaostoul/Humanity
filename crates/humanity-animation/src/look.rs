@@ -591,13 +591,15 @@ impl Garment {
 
     /// The vertices and indices this garment adds to a person's own mesh as `build_person` makes it:
     /// its drawn vertices and triangles, and for a two-sided garment the back of every card as well
-    /// (its own vertices with the normal turned round), so twice both. For grown hair, the most there may be.
+    /// (its own vertices with the normal turned round), so twice both. For grown hair, the most there may be; for
+    /// lashes, the points of those grown out of the lids too.
     pub fn built_size(&self) -> (usize, usize) {
         if self.grown.is_some() {
             return (crate::hair::MOST.0, crate::hair::MOST.1 * 6);
         }
         let sides = if self.def.two_sided { 2 } else { 1 };
-        (self.data.drawn.len() * sides, self.data.indices.len() * sides)
+        let grown = if self.def.kind == GarmentKind::Lashes { crate::lashes::MOST_POINTS } else { 0 };
+        (self.data.drawn.len() * sides + grown, self.data.indices.len() * sides)
     }
 }
 
@@ -1035,8 +1037,8 @@ pub struct PersonMesh {
     pub hand_vertices: [Vec<(usize, usize)>; 2],
     /// Their lids and the corners of their mouth, which move (`face`).
     pub face: Option<crate::face::FaceRig>,
-    /// Their hair as single hairs, for whoever stands close (`strands`).
-    pub strands: Option<crate::strands::Strands>,
+    /// Their hair and their lashes as single hairs, for whoever stands close (`strands`).
+    pub strands: Vec<crate::strands::Strands>,
     /// The version it was built for (`look_key`).
     pub key: u64,
 }
@@ -1503,7 +1505,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     }
 
     // 4. The garments, placed on the shaped base mesh (above).
-    let mut strands = None;
+    let mut strands = Vec::new();
     for (gi, &g) in inputs.garments.iter().enumerate() {
         let Some(gar) = look.garments.get(g) else { continue };
         if let Some(style) = gar.grown {
@@ -1518,9 +1520,9 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 .collect();
             // The strips, which single hairs take the place of up close, and the coat, which stays: a primitive each.
             let coat = hair.strips.iter().find(|s| s.coat).map_or(vertices.len(), |s| s.first as usize);
-            let made = crate::strands::strands(&hair, &look.hair.single.full, model.primitives.len());
+            let made = crate::strands::strands(&hair, &look.hair.single.full, model.primitives.len(), 0);
             if !made.runs.is_empty() {
-                strands = Some(made);
+                strands.push(made);
             }
             for (from, to) in [(0, coat), (coat, vertices.len())] {
                 if from == to {
@@ -1645,6 +1647,17 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             })
             .collect();
         face.hang(&mut model, |k| kinds.get(k).copied().flatten());
+        // The lashes hair by hair: their strips stand behind the card's own points, and no triangle uses them.
+        for (k, part) in parts.iter().enumerate() {
+            let Part::Garment(g) = *part else { continue };
+            let Some(gar) = look.garments.get(g).filter(|g| g.def.kind == GarmentKind::Lashes) else { continue };
+            let (hair, points) = face.lashes(&near, &look.hair.lashes, &gar.def.id);
+            let made = crate::strands::strands(&hair, &[1.0], k, model.primitives[k].vertices.len());
+            if !made.runs.is_empty() {
+                model.primitives[k].vertices.extend(points);
+                strands.push(crate::strands::Strands { lashes: true, ..made });
+            }
+        }
     }
     PersonMesh { model, parts, skeleton, feet, lift, foot_vertices, seat_vertices, hand_vertices, face, strands, key }
 }

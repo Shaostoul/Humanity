@@ -9,6 +9,8 @@
 //
 // The same step runs twice: first for the depth alone (`fs_strand_depth`), then for the colour where that depth stands,
 // so a hair behind another costs no light. `@invariant` keeps the two at the same depth to the last bit.
+//
+// Lashes come the same way, from strips on the lids: their second joint is the lid's, where the hair's is the chest's.
 
 const STRAND_PIECES: u32 = 4u; // of a strip in one run (strands.rs RUN_PIECES)
 const STRAND_BITS: u32 = 2u; // straight bits to a piece
@@ -22,7 +24,8 @@ struct StrandDraw {
     hairs: vec4<f32>,
     // x locks to a strip, y how far its hairs draw together in them, z how deep a lock is, w how far a hair strays, metres
     locks: vec4<f32>,
-    // x the share of loose hairs, y how many times as much they stray
+    // x the share of loose hairs, y how many times as much they stray, z how much shorter than the strip the shortest is, w
+    // over how much of its length a hair narrows to its point
     loose: vec4<f32>,
 };
 
@@ -156,10 +159,10 @@ fn vs_strand(@builtin(vertex_index) corner: u32, @builtin(instance_index) instan
     let row = vec3<f32>(camera.view_proj[0].y, camera.view_proj[1].y, camera.view_proj[2].y);
     let mid_clip = camera.view_proj * vec4<f32>(world, 1.0);
     let pixel = 2.0 * max(mid_clip.w, 0.0) / (length(row) * strand_draw.hairs.w);
-    // Its tip: a point, over the last quarter of its own length, which is a little shorter than the strip's; hair cut
+    // Its tip: a point, over the last part of its own length, which is a little shorter than the strip's; hair cut
     // straight across ends together.
-    let ends = 1.0 - strand_hash(id + 8u) * select(0.25, 0.04, (run.w & 512u) != 0u);
-    let taper = 1.0 - smoothstep(ends - select(0.25, 0.08, (run.w & 512u) != 0u), ends, t);
+    let ends = 1.0 - strand_hash(id + 8u) * select(strand_draw.loose.z, 0.04, (run.w & 512u) != 0u);
+    let taper = 1.0 - smoothstep(ends - select(strand_draw.loose.w, 0.08, (run.w & 512u) != 0u), ends, t);
     let half_wide = 0.5 * max(strand_draw.hairs.y * strand_draw.hairs.z, pixel * strand_draw.hairs.z) * here * taper;
     let to_eye = camera.view_pos.xyz - world;
     let sideways = cross(runs_to, to_eye);

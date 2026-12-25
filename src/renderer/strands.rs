@@ -1,8 +1,8 @@
 //! SINGLE HAIRS UP CLOSE, on the graphics card (2026-12-25; docs/design/bodies-from-bones.md, "Single hairs up close").
 //! For somebody close every strip of their hair is drawn as hairs of their own (assets/shaders/strands_vs.wgsl), worked
 //! out in the vertex step from the strip's points in the own-mesh pool and bent by the same pose; nothing about a hair is
-//! kept or worked out ahead. What lies in memory is each head's list of runs (`humanity_animation::strands`), written once
-//! beside its mesh.
+//! kept or worked out ahead. What lies in memory is each person's list of runs (`humanity_animation::strands`), written once
+//! beside their mesh: their hair's, then their lashes', which are drawn the same way from strips on their lids.
 //!
 //! The engine says each frame whose hair, how much of it and how many hairs a strip (`skin_hairs`). While somebody comes
 //! closer their strips dissolve as the hairs come in: the strips are drawn with `fade` = -share, the hairs with +share,
@@ -12,28 +12,46 @@
 //! of `skinning`, whose pool, palette and frame it shares.
 
 use super::*;
-use humanity_core::hair_recipe::{Single, SingleLevel};
+use humanity_core::hair_recipe::{Single, SingleLevel, Strand};
 use std::cell::Cell;
 
 const WGSL: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/strands_vs.wgsl"));
-/// The most runs one head has (`humanity_animation::strands::MOST_RUNS`; this module compiles in the relay build, which
+/// The most runs one person has (`humanity_animation::strands::MOST_RUNS`; this module compiles in the relay build, which
 /// has no animation crate, so it is written here and held equal by `engine::animation`'s tests).
-pub const MOST_RUNS: u32 = 4096;
+pub const MOST_RUNS: u32 = 4160;
 /// The corners of one run of a hair: eight straight bits, a strip of triangles.
 const CORNERS: u32 = 18;
 /// And its triangles.
 const TRIANGLES: f32 = 16.0;
-/// The most heads drawn hair by hair in a frame.
-const MOST_HEADS: usize = 32;
-/// Each head's numbers: its object block, then its `StrandDraw`, each at the 256 bytes a dynamic offset steps by.
+/// The most heads of hair and pairs of eyes drawn hair by hair in a frame.
+const MOST_HEADS: usize = 64;
+/// Each one's numbers: its object block, then its `StrandDraw`, each at the 256 bytes a dynamic offset steps by.
 const STEP: u64 = 512;
 
 /// How far a head's hair may reach from it, metres, for the view it is left out of.
 const REACH_M: f32 = 1.0;
 
-/// Somebody's hair to draw hair by hair this frame.
+/// Which of a person's hairs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Hairs {
+    #[default]
+    Head,
+    Lashes,
+}
+
+/// A person's hair, or their lashes, in the runs.
+#[derive(Debug, Clone, Copy, Default)]
+struct Held {
+    /// The first point its runs count from, counted from the body's; its first run among the person's; how many.
+    first_point: u32,
+    first_run: u32,
+    runs: u32,
+}
+
+/// Somebody's hair, or their lashes, to draw hair by hair this frame.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HairDraw {
+    pub hairs: Hairs,
     /// Their body in the own-mesh pool.
     pub body: usize,
     /// Their hair's material: the strips' own.
@@ -69,6 +87,13 @@ struct StrandDraw {
     loose: [f32; 4],
 }
 
+impl StrandDraw {
+    /// How such hairs lie, with nothing yet of whose they are.
+    fn like(s: &Strand) -> Self {
+        StrandDraw { at: [0; 4], hairs: [0.0; 4], locks: [s.locks, s.gather, s.deep_mm * 0.001, s.stray_mm * 0.001], loose: [s.loose.0, s.loose.1, s.ends, s.point] }
+    }
+}
+
 struct StrandPsos {
     depth: wgpu::RenderPipeline,
     colour: wgpu::RenderPipeline,
@@ -79,8 +104,8 @@ struct StrandPsos {
 pub(super) struct Strands {
     /// `MOST_RUNS` places for each of the pool's handles.
     runs: wgpu::Buffer,
-    /// Each handle's hair: its first point counted from the body's, and how many runs it has.
-    held: Vec<(u32, u32)>,
+    /// Each handle's hair and lashes.
+    held: Vec<[Held; 2]>,
     layout: wgpu::BindGroupLayout,
     numbers: wgpu::Buffer,
     psos: Deferred<StrandPsos>,
@@ -125,7 +150,7 @@ impl Strands {
         let buffer = |label: &str, size: u64, usage: wgpu::BufferUsages| r.device.create_buffer(&wgpu::BufferDescriptor { label: Some(label), size, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false });
         Strands {
             runs: buffer("Single Hairs Runs", (handles.max(1) as u64) * u64::from(MOST_RUNS) * 16, wgpu::BufferUsages::STORAGE),
-            held: vec![(0, 0); handles],
+            held: vec![[Held::default(); 2]; handles],
             numbers: buffer("Single Hairs Numbers", MOST_HEADS as u64 * STEP, wgpu::BufferUsages::UNIFORM),
             psos: Deferred::empty(),
             asked: None,
@@ -179,24 +204,27 @@ impl Strands {
 }
 
 impl Renderer {
-    /// Give a pooled body (`skin_own_place`) its hair's runs: `first_point` is where its strips begin among its vertices.
-    /// An empty list, or a body with none given, is drawn as strips alone.
-    pub fn skin_own_hairs(&mut self, body: usize, first_point: u32, runs: &[[u32; 4]]) {
+    /// Give a pooled body (`skin_own_place`) the runs of its hair and of its lashes (`Hairs`' order), each with where the
+    /// primitive they lie in begins among its vertices. What has none is drawn as strips alone.
+    pub fn skin_own_hairs(&mut self, body: usize, sets: [(u32, &[[u32; 4]]); 2]) {
         let Some(own) = self.skinning.as_ref().and_then(|sk| sk.own.as_ref()) else { return };
         let (Some(handle), handles) = (own.handle_of(body), own.book.handles()) else { return };
-        if self.skinning.as_ref().is_some_and(|sk| sk.strands.is_none()) && !runs.is_empty() {
+        if self.skinning.as_ref().is_some_and(|sk| sk.strands.is_none()) && sets.iter().any(|s| !s.1.is_empty()) {
             let made = Strands::new(self, handles);
             if let Some(sk) = self.skinning.as_mut() {
                 sk.strands = Some(made);
             }
         }
         let Some(st) = self.skinning.as_mut().and_then(|sk| sk.strands.as_mut()) else { return };
-        let runs = &runs[..runs.len().min(MOST_RUNS as usize)];
-        if let Some(held) = st.held.get_mut(handle) {
-            *held = (first_point, runs.len() as u32);
+        let Some(held) = st.held.get_mut(handle) else { return };
+        let mut from = 0;
+        for (held, (first_point, runs)) in held.iter_mut().zip(sets) {
+            let runs = &runs[..runs.len().min((MOST_RUNS - from) as usize)];
+            *held = Held { first_point, first_run: from, runs: runs.len() as u32 };
             if !runs.is_empty() {
-                self.queue.write_buffer(&st.runs, handle as u64 * u64::from(MOST_RUNS) * 16, bytemuck::cast_slice(runs));
+                self.queue.write_buffer(&st.runs, (handle as u64 * u64::from(MOST_RUNS) + u64::from(from)) * 16, bytemuck::cast_slice(runs));
             }
+            from += runs.len() as u32;
         }
     }
 
@@ -232,7 +260,7 @@ impl Renderer {
         let Some(sk) = self.skinning.as_mut() else { return false };
         let handle = sk.own.as_ref().and_then(|own| own.handle_of(draw.body));
         let Some(st) = sk.strands.as_mut() else { return false };
-        let has = handle.and_then(|h| st.held.get(h)).is_some_and(|h| h.1 > 0);
+        let has = handle.and_then(|h| st.held.get(h)).is_some_and(|h| h[draw.hairs as usize].runs > 0);
         if !has || st.draws.len() >= MOST_HEADS || draw.share <= 0.0 {
             return false;
         }
@@ -274,26 +302,27 @@ impl Renderer {
         }
         let Some((look, level)) = st.look.as_ref().filter(|_| st.bind.is_some() && !self.reflect.rooms.drawing) else { return Vec::new() };
         let planes = super::super::local_shadows::frustum_planes(&view_proj);
+        let kind = |hairs: Hairs| if hairs == Hairs::Lashes { &look.lashes } else { &look.hair };
         // (place among the numbers, handle, hairs wanted)
         let heads: Vec<(usize, usize, f32)> = (st.draws.iter().enumerate())
             .filter(|(_, d)| (mirror || !d.in_mirror) && super::super::local_shadows::sphere_in(&planes, d.at, REACH_M))
-            .filter_map(|(i, d)| Some((i, own.handle_of(d.body)?, look.hairs(level.most, d.wide_m, d.tall_m / high))))
+            .filter_map(|(i, d)| Some((i, own.handle_of(d.body)?, kind(d.hairs).hairs(level.most, d.wide_m, d.tall_m / high))))
             .collect();
-        let thicker = fit(heads.iter().map(|&(_, h, hairs)| (st.held[h].1, hairs)), level.thousand);
+        let thicker = fit(heads.iter().map(|&(place, h, hairs)| (st.held[h][st.draws[place].hairs as usize].runs, hairs)), level.thousand);
         let mut bytes = vec![0u8; st.draws.len() * STEP as usize];
         let mut shown = Vec::with_capacity(heads.len());
         for (place, handle, wanted) in heads {
             let draw = st.draws[place];
+            let (held, s) = (st.held[handle][draw.hairs as usize], kind(draw.hairs));
             let mut model = Mat4::IDENTITY;
             // (A share of the pixels, `RenderObject::fade`; 0 is all of them.)
             model.x_axis.w = if draw.share >= 1.0 { 0.0 } else { draw.share };
             let object = ObjectUniforms { model: model.to_cols_array_2d(), normal_matrix: Mat4::IDENTITY.to_cols_array_2d(), prev_model: Mat4::IDENTITY.to_cols_array_2d() };
             let hairs = (wanted / thicker).max(1.0);
             let numbers = StrandDraw {
-                at: [sk.bodies[draw.body].base_vertex + st.held[handle].0, handle as u32 * MOST_RUNS, st.held[handle].1, draw.model_index],
-                hairs: [hairs, look.thick_mm * 0.001, thicker, high],
-                locks: [look.locks, look.gather, look.deep_mm * 0.001, look.stray_mm * 0.001],
-                loose: [look.loose.0, look.loose.1, 0.0, 0.0],
+                at: [sk.bodies[draw.body].base_vertex + held.first_point, handle as u32 * MOST_RUNS + held.first_run, held.runs, draw.model_index],
+                hairs: [hairs, s.thick_mm * 0.001, thicker, high],
+                ..StrandDraw::like(s)
             };
             let at = place * STEP as usize;
             bytes[at..at + std::mem::size_of::<ObjectUniforms>()].copy_from_slice(bytemuck::bytes_of(&object));
@@ -301,7 +330,7 @@ impl Renderer {
             shown.push(Shown { place, draw, hairs: hairs.ceil() as u32 });
             if window {
                 let (heads, triangles) = st.drawn.get();
-                st.drawn.set((heads + 1, triangles + st.held[handle].1 * hairs.ceil() as u32 * TRIANGLES as u32));
+                st.drawn.set((heads + u32::from(draw.hairs == Hairs::Head), triangles + held.runs * hairs.ceil() as u32 * TRIANGLES as u32));
             }
         }
         if !shown.is_empty() {
@@ -326,7 +355,7 @@ impl Renderer {
                 pass.set_bind_group(1, bind, &[offset, offset]);
                 pass.set_bind_group(2, &material.bind_group, &[]);
                 pass.set_bind_group(3, material.albedo_group().unwrap_or(&self.default_texture_bind_group), &[]);
-                pass.draw(0..CORNERS, 0..st.held[handle].1 * s.hairs);
+                pass.draw(0..CORNERS, 0..st.held[handle][s.draw.hairs as usize].runs * s.hairs);
             }
         }
     }

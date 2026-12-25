@@ -24663,7 +24663,7 @@ window.HOS_I18N_EN = {
       "off": "Off",
       "some": "Some"
     },
-    "single_hairs_hint": "People a step or two away have their hair drawn hair by hair. From further off it is strips with a picture of hair on them, which look the same from there and cost far less.",
+    "single_hairs_hint": "People a step or two away have their hair and their lashes drawn hair by hair. From further off they are strips with a picture of hair on them, which look the same from there and cost far less.",
     "single_hairs_level": {
       "full": "Up to 64 hairs for each strip, as fine as your screen can show.",
       "off": "Hair stays strips however close you stand: no extra time.",

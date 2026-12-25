@@ -171,9 +171,9 @@ pub fn moves(def: &FaceDef, who: u64, clock: f32, viewer: Option<Vec3>) -> Moves
 
 /// One eye's lids: its ball, what they leave open of it, and how far each turns to shut, radians.
 #[derive(Debug, Clone)]
-struct Eye {
-    ball: Ball,
-    open: Opening,
+pub(crate) struct Eye {
+    pub(crate) ball: Ball,
+    pub(crate) open: Opening,
     upper: f32,
     lower: f32,
 }
@@ -193,6 +193,12 @@ impl Eye {
         let gap = open.gap(x);
         let over = OVER.min(gap * 0.5);
         ((1.0 - LOWER) * gap + over, LOWER * gap + over * 0.5)
+    }
+
+    /// How much what grows out of the upper or the lower lid's edge at `x` goes with it.
+    pub(crate) fn goes(&self, x: f32, upper: bool) -> f32 {
+        let (up, low) = Self::needs(&self.open, x);
+        (if upper { up / self.upper } else { low / self.lower }).clamp(0.0, 1.0)
     }
 
     /// How much of the skin at `p` goes with a lid, and whether with the upper one. A lash goes wholly with its lid.
@@ -218,15 +224,15 @@ impl Eye {
 #[derive(Debug, Clone)]
 pub struct FaceRig {
     /// The head's joint and the face's first, in the mesh's own list.
-    head: usize,
-    first: usize,
+    pub(crate) head: usize,
+    pub(crate) first: usize,
     /// Left, right.
-    eyes: [Option<Eye>; 2],
+    pub(crate) eyes: [Option<Eye>; 2],
     corners: [Option<Vec3>; 2],
     /// How much wider open the eyes stand than the mesh has them, radians.
     wider: f32,
     /// How large the person's head is beside the body as made.
-    size: f32,
+    pub(crate) size: f32,
 }
 
 impl FaceRig {
