@@ -17554,6 +17554,7 @@
   },
   "safety": {
     "blocked": "Blocked people",
+    "blocked_afresh": "Is somebody missing here? This list was started again in late December 2026. Anyone you blocked before then has to be blocked once more.",
     "blocked_intro": "You see nothing from someone you block: no messages, posts, reactions, calls or contact requests, on every server you use from this device. Blocking also takes back the pass you gave them. They are not told. Every device you use with the same recovery phrase blocks them too, a new one included. The server that passes your list on cannot read it.",
     "blocked_limits": "What blocking cannot do: it cannot stop them seeing your public posts or public profile, cannot stop someone making a new key, cannot remove them from a public channel, voice room or group you do not run, and cannot stop them standing near you in a shared world.",
     "blocked_locked": "Unlock your identity to see the people you blocked.",

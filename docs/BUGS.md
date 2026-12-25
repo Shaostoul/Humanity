@@ -8887,6 +8887,8 @@ he noticed the "2+ hour task".
   `src/engine/block.rs`, `src/relay/handlers/block_lists.rs`, `web/shared/block.js`. A device back after
   months, or set up from the phrase, knows whom the person blocked before it takes in any mail, and takes
   back what it gave them itself.
+- **Blocks made before 2026-12-24 are not on the new list** and have to be made once more. The list itself says so in
+  both apps since 2026-12-25 (`safety.blocked_afresh`), where a person would miss somebody.
 - **Open for the second kind**: what a device added with a link code gave stays until the person blocks
   there too, and both apps go on saying so. Whether link codes stay is the operator's to decide.
 - **Five reviews of the fix before it landed** found, among others, and each has a test now: a list the
