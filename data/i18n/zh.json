@@ -16187,6 +16187,7 @@
       "other": "你上船以来见到了 {{n}} 位访客。"
     },
     "was_shown_out": "{{name}} 被请了出去。",
+    "who_cancel_hint": "你的门保持原样。",
     "who_everybody": "所有人",
     "who_everybody_hint": "这台服务器上的所有人都可以进来看看。他们不能拿走、挪动或建造任何东西。你家门口会立一块牌子，大家会知道这是你的家。",
     "who_friends": "好友",
@@ -16195,6 +16196,7 @@
     "who_nobody": "谁都不行",
     "who_nobody_hint": "你的家关着门。只有得到你许可的好友，和敲门后你让进来的人，才能进来。没有得到允许而还在屋里的人有一分钟时间离开。",
     "who_open_it": "开放",
+    "who_open_it_hint": "从现在起，这个服务器上的每个人都可以走进来看看，你的大门口会立一块牌子。你随时可以再关上。",
     "who_question": "大家会知道这是你的家。要向所有人开放吗？",
     "who_telling": "正在告诉服务器……",
     "who_title": "谁可以进来",
@@ -42997,6 +42999,7 @@
         "other": "2cef08"
       },
       "was_shown_out": "fda7e0",
+      "who_cancel_hint": "386005",
       "who_everybody": "a927f1",
       "who_everybody_hint": "6bd5b7",
       "who_friends": "cc7b19",
@@ -43005,6 +43008,7 @@
       "who_nobody": "4c600e",
       "who_nobody_hint": "367f9a",
       "who_open_it": "0c8618",
+      "who_open_it_hint": "0b85d9",
       "who_question": "329df3",
       "who_telling": "c9423a",
       "who_title": "83e9cd",

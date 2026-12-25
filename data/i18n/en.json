@@ -16185,6 +16185,7 @@
       "other": "You have seen {{n}} visitors since you came aboard."
     },
     "was_shown_out": "{{name}} was shown out.",
+    "who_cancel_hint": "Leaves your door as it is.",
     "who_everybody": "Everybody",
     "who_everybody_hint": "Everybody on this server can walk in and look round. They can take, move and build nothing. A sign stands at your gate, and people will know that this is your home.",
     "who_friends": "Friends",
@@ -16193,6 +16194,7 @@
     "who_nobody": "Nobody",
     "who_nobody_hint": "Your home is shut. Only friends you give a permit, and whoever you let in when they knock, can walk in. Anybody inside who has none gets a minute to leave.",
     "who_open_it": "Open it",
+    "who_open_it_hint": "From now on everybody on this server can walk in and look round, and a sign stands at your gate. You can shut it again at any time.",
     "who_question": "People will know that this is your home. Open it to everybody?",
     "who_telling": "Telling the server...",
     "who_title": "Who may come in",
