@@ -6782,7 +6782,9 @@ the relay and in the app (unknown sliders, garments and cosmetics dropped, value
 capped), and passed only to players who can see you. Middle bodies keep the shared body with its shape
 on the GPU. Settings > Controls > Crouch: Hold or Toggle. **Garment textures (2026-11-10)**: each garment's
 texture is packed and BC7-encoded at conversion time by our own encoder (a DDS beside its source
-PNGs, a quarter of the uncompressed memory), and lives in a slot of a GARMENT TEXTURE POOL (one array
+PNGs, a quarter of the uncompressed memory; since 2026-12-25 the T-shirts, joggers and business suit, which had no folds in
+their relief, have folds worked out by letting their cloth hang: `scripts/gen-cloth-folds.js`, `scripts/lib/cloth-folds.js`,
+`scripts/cloth-folds.json`, tests `scripts/tests/cloth-folds.test.js`), and lives in a slot of a GARMENT TEXTURE POOL (one array
 texture per slot shape, allocated once, slots handed from garment to garment as people come and go,
 sized from the near tier's cap; a full pool makes a newcomer wait in its mean colour, never an
 allocation on the frame). Settings > Graphics > Garment textures (levels as data since 2026-11-10,
