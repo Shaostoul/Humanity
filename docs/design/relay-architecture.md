@@ -70,7 +70,7 @@ database and a few key files outlive a restart.
 ### 2.2 Start
 
 `run_relay` (src/relay/mod.rs:782) is the whole start, and both `HumanityOS --headless`
-(src/main.rs:138) and the desktop's Host a node page (src/gui/pages/host_node.rs, on a thread of its
+(src/program.rs:223) and the desktop's Host a node page (src/gui/pages/host_node.rs, on a thread of its
 own) call it. In order:
 
 1. Logging (`RUST_LOG`, default `info`), then `validate_environment`: `DATABASE_PATH` (default
@@ -250,7 +250,7 @@ and each peer has a per-kind allowance (handlers/federation_flow.rs). The design
 
 ### 2.9 Headless mode and the server build
 
-`HumanityOS --headless` runs `run_relay` on a tokio runtime and nothing else (src/main.rs:138). The
+`HumanityOS --headless` runs `run_relay` on a tokio runtime and nothing else (src/program.rs:223). The
 `relay` Cargo feature is the server alone; `native` (the desktop, the default) includes `relay`, so
 the desktop links the whole server and its Host a node page runs the same `run_relay`. The servers
 run a relay-only build, `cargo build --release --features relay --no-default-features`, which
@@ -432,7 +432,7 @@ not offer.
 
 ## 8. Where to look
 
-- `src/main.rs:138`: `--headless`.
+- `src/program.rs:223`: `--headless`.
 - `src/relay/mod.rs`: `run_relay` (:782), `build_router` (:1398, every route), `feature_gate`
   (:163), `ws_handler` (:1814), `health`.
 - `src/relay/relay.rs`: `RelayState` (:158), `RelayMessage` (:670), `handle_connection` (:2909),

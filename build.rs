@@ -187,7 +187,7 @@ fn main() {
 // newer, so a rig could report a green run of code that was not in the tree.
 //
 // The fix: hash the CONTENT of every compiled-in source here, at build time, and
-// compile the result into the binary (src/main.rs `SOURCE_STAMP`). The gate
+// compile the result into the binary (src/program.rs `SOURCE_STAMP`). The gate
 // recomputes the same hash from the tree it runs in and compares. Dates play no
 // part, so a build from another tree cannot pass by being newer.
 //
@@ -247,7 +247,7 @@ fn write_source_stamp() {
 
     // The layout scripts/lib/src-fingerprint.js `parseStamp` reads. The two
     // marker lines are what it searches the exe's bytes for; nothing else in
-    // the binary may contain them (src/main.rs only include_str!s this file).
+    // the binary may contain them (src/program.rs only include_str!s this file).
     let stamp = format!(
         "HOS-SRC-STAMP v1\nfingerprint {fingerprint}\nfiles {}\nprofile {profile}\nfeatures {features}\n{manifest}HOS-SRC-STAMP END\n",
         files.len()
