@@ -932,9 +932,16 @@ cells across and along, never one size in code. Rung 2 below waits for the third
        from the open bow, outside it, under the ship and in the hangar. The switch `behind_deck` "1"
        always works them out, for measuring.
      - **From outside the front wall** the ring's homes stand in the same two lights (`ring_seen_from`).
-     - **Not yet:** the light through leaves; and whether the
-       sunline is a point overhead or a line that shines on walls facing fore and aft too, which is
-       the operator's to choose.
+     - **The strip has a length (2026-12-24).** The sunline was one point of the axis straight overhead, so a wall
+       facing the bow or the stern had none of the ship's day, only the floor's light, green over gardens, and the
+       disc's face was the darkest thing in the ship. A strip that shines evenly all round lights such a wall
+       from its whole length in front of it: 18 to 32% of the floor's light down on the floor, 95% on the disc's
+       face a third of the way out (`ring_along` in 80-fragment-shared.wgsl, in closed form, nothing sampled). How open
+       the place is to the sky dims it as it dims the light from overhead; it has no shadows of its own. How
+       much goes that way is `along` in data/ship/sunline.ron: 0 aims all of it at the floors, as master plan
+       3.22.9 draws it. Which it is, is the operator's to choose by the pictures. Test:
+       `a_wall_that_faces_along_the_ship_has_its_share_of_the_strips_light`.
+     - **Not yet:** the light through leaves; a room's windows still take the strip as the one point overhead.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window
