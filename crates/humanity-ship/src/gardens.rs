@@ -1043,11 +1043,11 @@ mod tests {
         assert!(stands.iter().all(|(_, at)| at.1 == 2.0));
         assert!(Border { every: 0.0, ..border.clone() }.standing().is_empty());
         // Round a point: the short way or the long one, as the clock goes, and all the way round.
-        let round = |from, to| Border { from, to, every: 1.0, about: Some((10.0, 10.0)), ..border.clone() }.standing();
+        let round = |from, to| -> Vec<(f32, f32)> { Border { from, to, every: 1.0, about: Some((10.0, 10.0)), ..border.clone() }.standing().iter().map(|s| s.1).collect() };
         let (quarter, rest, whole) = (round((8.0, 10.0), (10.0, 8.0)), round((10.0, 8.0), (8.0, 10.0)), round((12.0, 10.0), (12.0, 10.0)));
         assert_eq!((quarter.len(), rest.len(), whole.len()), (3, 9, 12));
-        assert!(quarter.iter().all(|(_, at)| at.0 < 10.0 && at.1 < 10.0) && rest.iter().all(|(_, at)| at.0 > 10.0 || at.1 > 10.0), "{quarter:?} {rest:?}");
-        assert!(whole.iter().chain(&quarter).all(|(_, at)| ((at.0 - 10.0).hypot(at.1 - 10.0) - 2.0).abs() < 1e-3), "{whole:?}");
+        assert!(quarter.iter().all(|at| at.0 < 10.0 && at.1 < 10.0) && rest.iter().all(|at| at.0 > 10.0 || at.1 > 10.0), "{quarter:?} {rest:?}");
+        assert!(whole.iter().chain(&quarter).all(|at| ((at.0 - 10.0).hypot(at.1 - 10.0) - 2.0).abs() < 1e-3), "{whole:?}");
         assert!(Border { plants: Vec::new(), ..border }.standing().is_empty());
     }
 
