@@ -568,11 +568,13 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
         // The attack alert's glow at the screen's edges, over every page and popup (gui/attack_alert.rs).
         crate::gui::attack_alert::draw(ctx, &state.theme, alert);
 
-        // Draw debug console overlay (F12 toggle, on top of everything)
+        // Draw debug console overlay (on top of everything)
+        let console_key = state.gui_state.prefs.keybinds.key_words(humanity_core::input::bindings::GameAction::DebugConsole);
         humanity_core::debug::draw_debug_console(
             ctx,
             &mut state.gui_state.shell.debug_log,
             &mut state.gui_state.shell.debug_console_visible,
+            &console_key,
         );
         // Last: a link to a channel on this or a saved server, clicked
         // anywhere this frame, opens here instead of in the browser.

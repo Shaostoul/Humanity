@@ -1,0 +1,36 @@
+{
+  "words": {
+    "licences/all_rights_reserved/name": "Todos los derechos reservados",
+    "licences/all_rights_reserved/line": "Conservas todos los derechos: la gente puede verlo aquí, pero necesita tu permiso para copiarlo, compartirlo o cambiarlo.",
+    "licences/cc_by_4/name": "CC BY 4.0",
+    "licences/cc_by_4/line": "Cualquiera puede copiarlo, compartirlo y cambiarlo, para cualquier fin, incluso comercial, si te da el crédito.",
+    "licences/cc_by_sa_4/name": "CC BY-SA 4.0",
+    "licences/cc_by_sa_4/line": "Cualquiera puede copiarlo, compartirlo y cambiarlo, incluso con fines comerciales, si te da el crédito y comparte sus cambios con esta misma licencia.",
+    "licences/cc_by_nc_4/name": "CC BY-NC 4.0",
+    "licences/cc_by_nc_4/line": "Cualquiera puede copiarlo, compartirlo y cambiarlo si te da el crédito, pero no con fines comerciales.",
+    "licences/cc0_1/name": "CC0 1.0",
+    "licences/cc0_1/line": "Renuncias a tus derechos sobre esto: cualquiera puede copiarlo, compartirlo y cambiarlo, para cualquier fin, sin dar el crédito.",
+    "game_offer/label": "Ofrecerlo para el juego",
+    "cc_warning": "Una licencia Creative Commons no se puede retirar de las copias que alguien ya tomó.",
+    "cc_members_warning": "En algo que solo ven los integrantes, una licencia Creative Commons deja que cualquier integrante que lo reciba lo vuelva a publicar a la vista de todo el mundo.",
+    "hosting/heading": "Lo que subes sigue siendo tuyo.",
+    "hosting/text": "Cuando pones un archivo en este servidor, conservas todos los derechos que tienes sobre él. Das a las personas que operan este servidor, y a quienes lo operen después de ellas, un permiso gratuito y no exclusivo para almacenar tu archivo, guardar copias de seguridad, hacer vistas previas y copias más pequeñas de él, y mostrarlo y ofrecerlo para descarga a las personas que elegiste (todo el mundo, o los integrantes de este servidor), solo en este servidor y durante el tiempo que lo dejes aquí. Cuando quitas el archivo o tu cuenta, el permiso termina, salvo en las copias de seguridad, que caducan según el calendario propio del servidor. Este permiso no deja que nadie más use tu archivo: lo que otras personas pueden hacer con él lo fija la licencia que elegiste. Sube solo lo que tienes derecho a compartir."
+  },
+  "made_from": {
+    "licences/all_rights_reserved/name": "680c6f",
+    "licences/all_rights_reserved/line": "870697",
+    "licences/cc_by_4/name": "78f56b",
+    "licences/cc_by_4/line": "951c9e",
+    "licences/cc_by_sa_4/name": "4bd354",
+    "licences/cc_by_sa_4/line": "988c29",
+    "licences/cc_by_nc_4/name": "eafc0e",
+    "licences/cc_by_nc_4/line": "c0aedf",
+    "licences/cc0_1/name": "94aa81",
+    "licences/cc0_1/line": "605fc4",
+    "game_offer/label": "202e82",
+    "cc_warning": "fb41b8",
+    "cc_members_warning": "0fbda8",
+    "hosting/heading": "2e3a34",
+    "hosting/text": "04a72f"
+  }
+}

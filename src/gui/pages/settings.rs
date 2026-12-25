@@ -41,6 +41,8 @@ mod instruments_tests;
 mod best;
 /// Settings > Graphics > Presets: the switch for new packs, and what is not here yet (2026-12-23).
 mod new_packs;
+/// Where the pictures a person takes go (Settings > Graphics > Image).
+pub(crate) mod pictures;
 /// Settings > Graphics > Furniture (2026-11-09, docs/design/simready-props.md): Furniture detail
 /// with its measured memory and the hardware notice, and the furniture model packs.
 mod furniture;
@@ -2218,7 +2220,8 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
     use crate::gui::widgets::Hint;
     let hint = state.prefs.settings.hint_display;
     widgets::card(ui, theme, |ui| {
-        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| {
+        // The buttons go on under the box where the row is too narrow for all three (Spanish at 200%).
+        widgets::form_row(ui, theme, t("settings.media.ffmpeg_path"), |ui| { ui.horizontal_wrapped(|ui| {
             let resp = ui.add(
                 egui::TextEdit::singleline(&mut state.prefs.settings.ffmpeg_path).touch(ui)
                     .desired_width(320.0)
@@ -2247,7 +2250,7 @@ pub(crate) fn draw_media_content(ui: &mut egui::Ui, theme: &Theme, state: &mut G
             if enter || save {
                 state.save_settings();
             }
-        });
+        }); });
         // What the setting resolves to right now, so a wrong path is
         // visible here and not only on a wall screen's error page.
         let status = media_status_line(&state.prefs.settings.ffmpeg_path);

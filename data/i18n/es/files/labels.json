@@ -1,0 +1,18 @@
+{
+  "words": {
+    "labels/spoiler/label": "Spoiler",
+    "labels/spoiler/desc": "Muestra algo que la gente quizá quiera descubrir por su cuenta",
+    "labels/flashing/label": "Luces que destellan",
+    "labels/flashing/desc": "Destellos rápidos o luz estroboscópica que pueden afectar a personas con epilepsia fotosensible",
+    "labels/graphic/label": "Contenido fuerte",
+    "labels/graphic/desc": "Heridas, sangre u otro contenido que algunas personas prefieren no ver sin un aviso"
+  },
+  "made_from": {
+    "labels/spoiler/label": "958e90",
+    "labels/spoiler/desc": "c13c87",
+    "labels/flashing/label": "688817",
+    "labels/flashing/desc": "f04817",
+    "labels/graphic/label": "324a3e",
+    "labels/graphic/desc": "11fc6c"
+  }
+}

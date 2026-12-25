@@ -504,6 +504,7 @@
     "blockchain right (a power over a coin, such as to freeze or stop it)": { "zh": "权限", "note": "权利 only for a claim on money" },
     "payment in the books (paid or received)": { "zh": "款项", "note": "付款 only for money that goes out" },
     "paid promotion": { "zh": "付费推广", "note": "never 付费的帖子, which reads as a post you pay to open" },
-    "heat view": { "zh": "热成像" }
+    "heat view": { "zh": "热成像" },
+    "Flood Day": { "zh": "人潮日", "note": "the day people are invited: a flood of people, never 洪水" }
   }
 }

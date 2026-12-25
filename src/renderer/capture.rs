@@ -201,9 +201,7 @@ impl Renderer {
     ) -> Result<(), String> {
         let (w, h) = (width, height);
         let pixels = self.read_texture_rgba(texture, w, h)?;
-        let img = image::RgbaImage::from_raw(w, h, pixels)
-            .ok_or_else(|| "captured pixel buffer size mismatch".to_string())?;
-        self.write_verified_png(img, w, h, path)
+        write_png(pixels, w, h, path)
     }
 
     /// The frame just rendered as packed RGBA rows, for the clip maker's movie
@@ -275,25 +273,27 @@ impl Renderer {
         buffer.unmap();
         Ok(pixels)
     }
+}
 
-    /// Write `img`, then prove it landed at `w` x `h` (see the header check).
-    fn write_verified_png(&self, img: image::RgbaImage, w: u32, h: u32, path: &std::path::Path) -> Result<(), String> {
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
-        }
-        img.save(path).map_err(|e| e.to_string())?;
-        // Self-verify the written file (v0.810): decode the PNG header off disk and
-        // require the actual dimensions to match the capture request before
-        // reporting success. A writer that silently ships nothing (or a truncated
-        // file) must surface as an error, never an ok:true.
-        let (dw, dh) = image::image_dimensions(path)
-            .map_err(|e| format!("wrote {} but could not verify it: {e}", path.display()))?;
-        if (dw, dh) != (w, h) {
-            return Err(format!(
-                "PNG verification failed: requested {w}x{h} but {} decodes as {dw}x{dh}",
-                path.display()
-            ));
-        }
-        Ok(())
+/// Write packed RGBA rows, `w` x `h`, as a PNG at `path`, then prove it landed at that size (see the header check).
+/// It needs no renderer, so a thread of its own can run it (engine/pictures.rs).
+pub fn write_png(rgba: Vec<u8>, w: u32, h: u32, path: &std::path::Path) -> Result<(), String> {
+    let img = image::RgbaImage::from_raw(w, h, rgba).ok_or_else(|| "captured pixel buffer size mismatch".to_string())?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
+    img.save(path).map_err(|e| e.to_string())?;
+    // Self-verify the written file (v0.810): decode the PNG header off disk and
+    // require the actual dimensions to match the capture request before
+    // reporting success. A writer that silently ships nothing (or a truncated
+    // file) must surface as an error, never an ok:true.
+    let (dw, dh) = image::image_dimensions(path)
+        .map_err(|e| format!("wrote {} but could not verify it: {e}", path.display()))?;
+    if (dw, dh) != (w, h) {
+        return Err(format!(
+            "PNG verification failed: requested {w}x{h} but {} decodes as {dw}x{dh}",
+            path.display()
+        ));
+    }
+    Ok(())
 }

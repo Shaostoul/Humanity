@@ -243,6 +243,8 @@ pub(crate) mod moving_house;
 pub(crate) mod photo_mode;
 /// Moving house: the home goes to another address on the ship (2026-12-23).
 pub(crate) mod home_address;
+/// The pictures a person takes: their folder, their names, the screenshot key (2026-12-24).
+pub(crate) mod pictures;
 /// The play journal's frame half (2026-10-24): a mark's picture through the renderer, and what the
 /// frame watcher sees each frame. The store is the core's crates/humanity-core/src/play_journal.rs.
 pub mod play_journal_frame;

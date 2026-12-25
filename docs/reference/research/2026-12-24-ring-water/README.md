@@ -8,7 +8,7 @@ What it decides for the ship is in `docs/design/mothership-master-plan.md`, sect
 - `node water.js` works out the first two, `node track.js` the race track; each fails if something does not fit.
   An independent check the same evening found what is corrected here: the sea took the next homes' street, the stream's fall did not fit in the soil, and a net would not have stopped a slow car's wheel.
 - `node stream-view.js wide 2560 24 out.png` draws the stream from its bank, looking round the ring
-  to where the floor climbs overhead; `near` instead of `wide` looks at the stepping stones. The
+  to where the floor climbs overhead; `near` instead of `wide` looks at the stepping stones, `bow` toward the ship's open end. The
   parts are `../2026-12-23-mothership-family/outdoors.js`. The glass roof is left out of the pictures,
   because its shape is not chosen (question 43).
 

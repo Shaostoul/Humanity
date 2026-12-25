@@ -1269,6 +1269,7 @@ judgement. An independent check the same day agreed with the sizes and corrected
   48, and whatever is out of balance pushes in time with that. On a spine that held still, a mast this wide
   would sway in 20 s and make those pushes 5% and 23% stronger. One 20 m across would sway in 55 s and make the
   second one nearly three times as strong. The spine's own bending is not in this yet.
+  *With the flower of 1.31 open* little here changes: its leaves stand behind the disc, the armor round the bow ends 45 m short of the light's beam, and the 8 still arms that hold it take 2% of the light.
 - **It weighs next to nothing:** the mast 20,000 t, the mirror 7,500 (J: 25 kg a m2), the observatory 5,100,
   together 0.004% of the ship.
 - **The jump takes the observatory along.** 3.22.7 says the field fills the cylinder between its two poles,
@@ -1471,12 +1472,10 @@ our spine stays thin;** the rest is a proposal ([the drawings, sums and sources]
   - **Sizes stay whole pieces of eight** (24, 40 and 64 blocks). A gear of 5 to 4 would want 26.2, 41.0 and 64.
   - **What it would change above:** the spokes, hubs and bearings of 1.19 (its 436,000 t-force a bearing is this same daily turn, held at the hub) and about 18 million t of the spine's steel, for about 17 million t of hoop, plates and magnets; the light's way
     through the gap (1.26); and the way to the other ring, where 23 of the 32 minutes become a crossing of 5 at the rim.
-- **A sail of tendrils** ("almost like a jellyfish"; "if we can use the sails for anything we should"): 110 ribbons in three layers turning opposite ways, 15 km across, with no cables. Its broad parts are solar cells: 20.6 GW near a star, as much as
-  all 68 reactors (1.25), so they can rest, or a jump's store fills in 16 hours if the sail does nothing else. It takes most of a day to come out, and it is rolled in before any turn, any jump, or the disc's leaving. **Not gold:** aluminium and the film's own amber do better. As an
-  engine it would need to be 2,152 km across for 1 km a second a year.
+- **A sail** ("almost like a jellyfish"; "if we can use the sails for anything we should"): the first two, a bell of ribbons that made power and three open wheels ahead of the bow, are dropped, and an open flower behind the disc takes their place (1.31). As an engine a sail would need to be 2,188 km across to give our ship 1 km a second in a year.
 - **A beefier disc** ("Make it an instrument of war/exploration/recon/etc."): as wide as today, 620 m deep at the core, 113 million t, 8 reactors, 16 docks inside, 360 homes at 1 g in two small rings, a 300 m mirror that sees and burns. A scout and a fighter that
   meets danger far from the homes, and no shield for them. A jump of the whole ship costs 8% more. The rings stay linked without it.
-- **Not proved,** and said so in the study: superconducting bearings near this size, 100,000 volts on a film in space, and joints that pass such power or heat while they turn.
+- **Not proved,** and said so in the study: superconducting bearings near this size, and joints that pass heat while they turn.
 - **As data, when any of it is built:** a ship is a list of ring pairs (blocks round, rows, gap in front) and one joint record for all of them.
 
 ### 1.30 Approved 2026-12-24: a stream round each ring, aquariums, a loop of sea later, and room for a race track
@@ -1501,6 +1500,43 @@ and pictures are in [the study](../reference/research/2026-12-24-ring-water/READ
 - **As data, when it is built:** `data/ship/stream.ron` (planned; which row, width, depth, bend, swing, how far it falls and where it is lifted, the crossings, what grows on its banks), a kind of row in the generator that holds it, and one shared
   height for the bed that the picture, the footing and the water all read. Water is drawn, never simulated: nothing about it goes over the network.
 - **Checks when it is built:** the bed stays inside the 1.2 m of soil; nobody's front door loses its street; a person can step out of it anywhere; the bridges take a cab.
+
+### 1.31 Chosen 2026-12-24: the lotus disc with the flower of life, and with it a name, lamps, a flower of film and an opening shot
+
+The operator: "steel skyscrapers in petals around the disc? Like a lotus flower. Could even be layered." "What are we doing about gravity on the disc?" Shown it drawn: "I prefer this one", and of the face: "We still want it to be able to glow in the dark though. It won't always face a star."
+The sums, the pictures and what nobody has proved are in [the study](../reference/research/2026-12-23-mothership-family/README.md). Chosen is the look. **Nothing of it is in the generator or the game yet.**
+
+- **Two crowns turn round the disc's rim,** opposite ways, once in 110 seconds: 8 petals of 21 towers each, 276 to 987 m long, hanging outward. That answers the weight: 81% of Earth's at the top, 114% at the lowest floor, on 24.7 square km of floor. Equal and opposite, so the disc can still turn, jump and leave the rings.
+- **Behind them two layers of long petals stand still,** up to 2,800 m long, 10.5 km across. Near a star the cells on their backs give 7.1 GW, so with real sunlight in the homes every reactor can rest (1.25). Between the stars they shed the heat of all 68. They could take over from the eight cooling blades on the disc's back (1.29).
+- **It weighs 42.2 million t, 4.4% of the ship,** and each jump costs that much more.
+- **The face, toward the homes:** a flower of life so large that six of its dots are in view, because a finer one was "a lot of detail in a small spot". Thin gold lines on deep blue, the dots are stars. Painted, and lit by the gardens by day; at night it glows by itself for 307 kW, never off, never flashing.
+  - **A rule for all art on the ship:** small patterns appear only when you are near enough for them to be large, never as fine detail seen from far away.
+- **The name** stands round the disc's rim (letters of 180 m) and along both rings' hulls (280 m; it faces you again every 24 seconds). A good eye reads them from 124 and 193 km.
+- **Lamps outside,** so that the whole ship is easy to find your way round "in pitch black with no sun": one every 50 m along edges and cords, one on every tip, all steady. Four colors, each with a pattern of its own, so nobody needs to tell the colors apart: **white, one by one,** the shape of the ship, what stands still; **amber, two by two,** it moves or
+  turns; **green, two rows that run in toward it,** an open dock or door, dark when it is taken; **red, four in a square,** keep away (engines, thrusters, mirrors). 7,481 lamps, 29 kW. Inside, [ship-lamps.md](ship-lamps.md) holds.
+- **An open flower of colored film** (an idea, not decided; "Can we make the petals look like stained glass?"): 39 leaves, 28 km across, that slide out of the disc's still collar behind the lotus and sweep back toward the star. **So no craft let go from a home ever meets one,** with or without a pilot, the disc stands between it and the homes, and the mast stays as it is.
+  - **It gives the yard 11 GW near a star,** as much as the next ring's steel asks. Solar cells stand only on the inner part of each leaf, where no other leaf shades them, because a cable's weight grows with the square of its length; the rest is plain colored film. The leaves weigh 89,000 t, and 1.2 million with the sleeves and the longer collar that carry them.
+  - **Panes of 3 by 3 m, 200 g each, that one person can change,** in a net of thin tapes with a stronger one every 12 m, so a tear ends there. A pane with cells makes power as long as light falls on it: its row is short-circuited first, and a dark foil goes over it.
+  - **Put away in 2.5 hours,** before a jump or a quick turn: the keels slide into themselves, and the film of a leaf folds into 9, 19, 33 shipping containers by its size. Taken by surprise, the ship can lose the flower and no home notices.
+- **Armor for the open bow** (an idea, not decided; "What about harder armored sections for the static ship on the front?"): 12 flat petals of steel 10 cm thick on a still ring that 8 lattice arms from the spine's end hold, 30 million t. In peace they stand straight out, clear of the daylight and of every door; in danger they shut in 45 minutes, and the homes live by lamps. Craft leave as always, through the locks in the rings' floors, 72 a minute, and from the docks behind the disc.
+- **Which end goes first:** a jump pushes nothing, so the disc may lead, and in danger it should, for it is 60 m deep. With its engines, which stay on the disc's back and blow away from every home, the ship speeds up bow first and brakes disc first.
+- **Which way the ship faces:** its disc to its star, the open bow away. The ship's axis stays in the plane of its orbit; then holding it costs no fuel. **Recommended, and not decided: a one-day orbit that leans 23.4 degrees,** into the plane of the Earth's own path. There the star stands right behind the disc all year, and there is a sunrise over the
+  Earth every day, after 72 minutes at the most in its shadow. Over the equator (`inclination_deg: 0.0` in `data/stations/home.ron` today) it works too: the star is then up to 23.4 degrees off, and the shadow comes on 94 days a year.
+- **The opening shot,** five stills to look at before any film: the ship black before the full Moon with only its lamps showing; the Earth's dark side; first light; the flower half lit; day.
+- **A second scene:** the residents' craft fly to a very large asteroid. The rings throw them, 33,498 within an hour, and the rock is 44 seconds away. In the game the way from rock to finished part works ([ore-to-parts.md](ore-to-parts.md)), but nobody can see the craft fly yet.
+- **As data, when it is built:** a crown is a list of petals (how many, how many towers, how long, how fast the hoop turns), the face a list of circles and stars, and the lamps one table of kinds (color, pattern, what it means, how far apart) with rules for which edges get which: `outside-lamps.js` in the study has that shape. The lamps are drawn, never
+  simulated, and nothing about them goes over the network.
+
+### 1.32 Worked out 2026-12-25, none of it decided: spiral roads, an even nest, and two halls where the cargo moves
+
+The sums and pictures are in [the study](../reference/research/2026-12-23-mothership-family/README.md). Nothing of it is in the generator or the game.
+
+- **Two spiral roads on each ring, one up and one down** ("That way someone could drive up, create their own gravity, and then make it to the static station maybe?"): 19.3 km from the homes to 350 m from the middle, 2.4 turns, 17 minutes. At 39 to 84 mph your speed gives you back all the weight the climb takes. A magnetic rail in the road holds and brakes every car, for tires hold only
+  as well as the car weighs. 0.96 million t with its ribs, 0.22% of a ring. For cars; the still lifts carry goods better.
+- **The ship with rings within rings, evenly stacked** ("it kind bugs me that they're not evenly stacked inside each other"): 64, 48, 32 and 16 blocks, every step 581 m, eight rings, 64,004 homes, every ring held at the waist by a still hoop. A road climbs from floor to floor, and a car reaches the next one at that floor's own speed. Half its homes cannot drop a craft and all live by
+  lamps, so it is a sister ship; ours keeps its size and its open sky.
+- **Two halls where the cargo moves** ("I feel like this industrial place would be perfect for livestreaming"): one inside the disc behind the docks, without weight, where a box passes every 19 seconds because the next ring is being built; and one under each town center, with weight, where the crates of the homes arrive. Recommended: the first for the stream, the second when homes get deliveries.
+  Goods are never moved to keep a ring in balance; water does that.
 
 ## 2. Where the pieces disagree, and how this plan settles them
 
