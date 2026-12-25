@@ -540,7 +540,11 @@ fn shod_feet_stand_on_the_floor() {
 /// the skin is through the cloth by that much. A vertex with no cloth either way within 3 cm is not
 /// under the garment (a bare forearm under a short sleeve, a hand beside a trouser leg), and cloth that
 /// lay more than 6 cm away before the pose is not that skin's own (a strong arm resting against the
-/// shirt's side: 17 vertices of a seated man's forearm were counted as through it, 2026-12-24). The space suit
+/// shirt's side: 17 vertices of a seated man's forearm were counted as through it, 2026-12-24), nor is cloth that
+/// faced another way than the skin (over 72 degrees off): the side of a shirt behind an arm that comes down on it.
+/// And a point with no cloth over it before the pose, nor any within a centimetre behind it, is beyond the
+/// garment's edge: from a wrist or a throat the line back met the far side of the sleeve or the collar, 3 cm in
+/// (4 vertices of the space suit's collar over the overalls', 2026-12-24). The space suit
 /// is cloth over the skin, and under the clothes it is what may not show through them, as skin.
 fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id: &str, t: f32) -> (f32, usize) {
     const REACH: f32 = 0.03;
@@ -585,6 +589,17 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                 grid.entry(k).or_default().push(ti);
             }
         }
+        // And as it was made, before the pose.
+        let cloth_made: Vec<[Vec3; 3]> = prim.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(prim.vertices[t[k] as usize].position))).collect();
+        let mut made_grid: std::collections::HashMap<(i32, i32, i32), Vec<usize>> = std::collections::HashMap::new();
+        for (ti, t) in cloth_made.iter().enumerate() {
+            let mut keys = t.map(key).to_vec();
+            keys.sort();
+            keys.dedup();
+            for k in keys {
+                made_grid.entry(k).or_default().push(ti);
+            }
+        }
         for (bp, bpart) in m.parts.iter().enumerate() {
             let region_prim = &m.model.primitives[bp];
             // The base vertex each of its vertices follows.
@@ -602,6 +617,15 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
             };
             let used: std::collections::HashSet<u32> = region_prim.indices.iter().copied().collect();
             let bpts = &drawn[bp];
+            // Before the pose: which way it faced, and whether the garment lay over it.
+            let made: Vec<Vec3> = region_prim.vertices.iter().map(|v| Vec3::from(v.position)).collect();
+            let mut made_n = vec![Vec3::ZERO; made.len()];
+            for tri in region_prim.indices.chunks_exact(3) {
+                let f = (made[tri[1] as usize] - made[tri[0] as usize]).cross(made[tri[2] as usize] - made[tri[0] as usize]);
+                for &k in tri {
+                    made_n[k as usize] += f;
+                }
+            }
             let mut bn = vec![Vec3::ZERO; bpts.len()];
             for tri in region_prim.indices.chunks_exact(3) {
                 let f = (bpts[tri[1] as usize] - bpts[tri[0] as usize]).cross(bpts[tri[2] as usize] - bpts[tri[0] as usize]);
@@ -617,6 +641,10 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                 if !covered.contains(&look.shared.regions[bv as usize]) {
                     continue;
                 }
+                let faced = made_n[vi].normalize_or_zero();
+                if !cloth_over(&cloth_made, &made_grid, REACH, made[vi], faced) {
+                    continue;
+                }
                 let n = bn[vi].normalize_or_zero();
                 let (cx, cy, cz) = key(*p);
                 let (mut front, mut behind) = (f32::INFINITY, f32::INFINITY);
@@ -630,8 +658,8 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                                     continue;
                                 }
                                 let tri = &prim.indices[ti * 3..ti * 3 + 3];
-                                let made = Vec3::from(region_prim.vertices[vi].position);
-                                if tri.iter().all(|&k| Vec3::from(prim.vertices[k as usize].position).distance(made) > REACH * 2.0) {
+                                let was = &cloth_made[ti];
+                                if was.iter().all(|c| c.distance(made[vi]) > REACH * 2.0) || (was[1] - was[0]).cross(was[2] - was[0]).normalize_or_zero().dot(faced) < 0.3 {
                                     continue;
                                 }
                                 if let Some(d) = ray_hit(*p, n, pts[tri[0] as usize], pts[tri[1] as usize], pts[tri[2] as usize]) {
@@ -656,6 +684,22 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
         }
     }
     (worst, count)
+}
+
+/// Whether cloth lies over a point that faces along `n`: in front of it within `reach`, or no more than a
+/// centimetre behind it.
+fn cloth_over(cloth: &[[Vec3; 3]], grid: &std::collections::HashMap<(i32, i32, i32), Vec<usize>>, reach: f32, p: Vec3, n: Vec3) -> bool {
+    let c = (p / reach).floor().as_ivec3();
+    (-1..=1).any(|dx| {
+        (-1..=1).any(|dy| {
+            (-1..=1).any(|dz| {
+                grid.get(&(c.x + dx, c.y + dy, c.z + dz)).into_iter().flatten().any(|&ti| {
+                    let t = &cloth[ti];
+                    ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d <= reach && d >= -0.01)
+                })
+            })
+        })
+    })
 }
 
 /// Where the line through `o` along `d` meets triangle (a, b, c): the signed distance along `d`, or
@@ -774,7 +818,7 @@ fn seen_through(tris: &[[Vec3; 3]]) -> f32 {
 /// NOBODY IS SEEN THROUGH AT A COLLAR, A SLEEVE OR A HEM (2026-12-24): each everyday outfit and shoes, over the
 /// space suit, on its body as made. The skin and the suit are left out under clothes, and were left out right up
 /// to every opening: the first close pictures of people showed the street through their collars. The red arm
-/// leaves out what lies within 5 cm of an opening again.
+/// leaves out what lies within 5 cm of an edge of the clothes again.
 #[test]
 fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
     let lib = read_library(&repo_data()).unwrap();

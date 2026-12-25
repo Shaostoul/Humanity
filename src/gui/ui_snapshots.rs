@@ -2677,12 +2677,12 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
     crate::gui::garment_textures::plan_for(crate::gui::garment_textures::levels(), &arts, near_cap, compressed, &cat)
 }
 
-/// The own-mesh pool's plan for the shipped library (2026-11-10): 82.5 MB for the 17 people of the
+/// The own-mesh pool's plan for the shipped library (2026-12-24, with the space suit): 90.8 MB for the 17 people of the
 /// near tier, as the rig's log measured it. The engine's test
 /// `the_snapshot_shows_the_shipped_own_pool_plan` holds these equal to the plan the engine works out
 /// from the library (`engine::animation::own_pool_plan`), so the picture cannot drift from it (the
 /// GUI's tests may not reach the engine to work it out here: scripts/crate-layers.json).
-pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (86_463_328, 17);
+pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (95_163_520, 17);
 
 fn shipped_mesh_plan() -> crate::gui::garment_textures::MeshPlan {
     crate::gui::garment_textures::MeshPlan { bytes: SHIPPED_OWN_POOL.0, people: SHIPPED_OWN_POOL.1 }

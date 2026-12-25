@@ -73,7 +73,7 @@ what one notices:
 | What was wrong | Where from | Now |
 |---|---|---|
 | Skin like chalk | Every skin colour in `characters.ron` was lighter than any measured skin: up to L* 84, where a survey of 960 people has European cheeks at 59.6 on the average and 73 at the most | Colours from that survey |
-| The street seen through collars, sleeves and hems | Skin and suit were left out under clothes right up to the opening | Both are drawn for 5 cm inside every opening, 3 to 15 mm under the cloth: the see-through area falls from 3 to 50 square centimetres an outfit to about 1 to 9 |
+| The street seen through collars, sleeves and hems | Skin and suit were left out under clothes right up to the opening | Both are drawn for 4 cm inside every opening (where one piece of clothing ends over another, as a shirt over trousers, is none), 3 to 15 mm under the cloth: the see-through area falls from 3 to 50 square centimetres an outfit to about 1 to 9 |
 | A flat bald patch in the crown of the hair | The painted hair of a head without any stands 6 mm off the scalp, through most hairstyles | Under worn hair it lies on the scalp |
 | Bright torn triangles beside the nose and under the eyes | The contact shadow of `near_shade.wgsl` was left out on every triangle turned just away from the light | It fades in as the surface turns to the light |
 | A fighter's stance with fists | The free animation library is made for a fighter | `clips.ron` stands people at ease (`feet`) and opens their hands (`hands`) |

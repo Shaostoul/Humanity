@@ -371,7 +371,8 @@ specifications).
 - **Each near person's own mesh**: about 2 MB of GPU for a dressed person (21,184 vertices), 3.9 MB for
   the largest dressed person (40,389 vertices and 203,916 indices). They live in the own-mesh pool,
   allocated once at world entry for 17 people all at the largest: 65.6 MB of buffers, and 16.9 MB
-  more for the shared bodies' near places made with it, 82.5 MB in all. Typical people fill about
+  more for the shared bodies' near places made with it, 82.5 MB in all; 90.8 MB since everybody wears
+  the space suit (2026-12-24). Typical people fill about
   half; the rest keeps meshes for people who just left the near tier.
 - **Garment textures**, in pools allocated once and sized for the near tier's worst case, never more
   than the library: 30.7 MB at 512, 90.7 MB at 1K (the default), 282.7 MB at 2K, and four times each on

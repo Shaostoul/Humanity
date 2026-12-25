@@ -270,6 +270,9 @@ pub struct Garment {
     covers: Vec<u8>,
     /// The bound vertices on its free edges, where one can look inside: the collar, the cuffs, the hems.
     hems: Vec<u32>,
+    /// Which piece of cloth each bound vertex belongs to (the lowest vertex of it): an outfit is a shirt and
+    /// trousers in one file.
+    pieces: Vec<u32>,
 }
 
 impl Garment {
@@ -292,7 +295,25 @@ impl Garment {
         let mut hems: Vec<u32> = edges.into_iter().filter(|&(_, n)| n == 1).flat_map(|((a, b), _)| [a, b]).collect();
         hems.sort_unstable();
         hems.dedup();
-        Ok(Garment { def, data, covers, hems })
+        let mut pieces: Vec<u32> = (0..data.bindings.len() as u32).collect();
+        let root = |pieces: &mut [u32], mut i: u32| {
+            while pieces[i as usize] != i {
+                pieces[i as usize] = pieces[pieces[i as usize] as usize];
+                i = pieces[i as usize];
+            }
+            i
+        };
+        for tri in data.indices.chunks_exact(3) {
+            let v: [u32; 3] = std::array::from_fn(|i| root(&mut pieces, data.drawn[tri[i] as usize].0));
+            let low = v[0].min(v[1]).min(v[2]);
+            for r in v {
+                pieces[r as usize] = low;
+            }
+        }
+        for i in 0..pieces.len() as u32 {
+            pieces[i as usize] = root(&mut pieces, i);
+        }
+        Ok(Garment { def, data, covers, hems, pieces })
     }
 
     /// The vertices and indices this garment adds to a person's own mesh as `build_person` makes it:
@@ -381,7 +402,7 @@ impl LookLibrary {
                 return Err(format!("data/characters/skins.ron: skin {}'s mean colour {:?} is not above 0", s.id, s.mean));
             }
             let at = garments.len();
-            garments.push(Garment { def: s.as_garment(), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new() });
+            garments.push(Garment { def: s.as_garment(), data: GarmentData::default(), covers: Vec::new(), hems: Vec::new(), pieces: Vec::new() });
             skins.push((s, at));
         }
         let uf: SuitsFile = crate::parse_ron(&text("suit.ron")?, "data/characters/suit.ron")?;
@@ -430,16 +451,23 @@ const COVER_REACH_M: f32 = 0.03;
 
 /// How far inside an opening of the clothes (a collar, a cuff, a hem) the skin and the space suit are drawn
 /// all the same, so that nobody looks through a person there: with all of it left out the background showed
-/// through 3 to 50 square centimetres of a dressed person, with this about 1 to 9 (seen from twelve sides, 2026-12-24).
-const OPENING_M: f32 = 0.05;
+/// through 3 to 50 square centimetres of a dressed person, with this 1 to 7 (seen from twelve sides, 2026-12-24;
+/// a centimetre more showed no less, and let more of it through the clothes in a stride and a seat).
+const OPENING_M: f32 = 0.04;
 
 /// How deep they lie under the cloth there: at the opening, and how much deeper at the end of `OPENING_M`.
 /// Cloth and skin bend differently in a pose, and more so farther in.
 const UNDER_CLOTH_M: (f32, f32) = (0.003, 0.012);
 
+/// Cloth no further behind a point than this is the cloth over it, which it stands through. Further behind it is
+/// another part of the clothes: seen from a wrist beyond its cuff, the far side of the sleeve.
+const OWN_CLOTH_M: f32 = 0.01;
+
 /// Worn cloth, its triangles in a grid by their corners.
 struct Cloth {
     tris: Vec<[Vec3; 3]>,
+    /// The piece each triangle belongs to, a number no other garment's pieces have.
+    pieces: Vec<u32>,
     grid: std::collections::HashMap<(i32, i32, i32), Vec<u32>>,
 }
 
@@ -448,7 +476,9 @@ impl Cloth {
         ((p.x / COVER_REACH_M).floor() as i32, (p.y / COVER_REACH_M).floor() as i32, (p.z / COVER_REACH_M).floor() as i32)
     }
 
-    fn new(data: &GarmentData, at: &[[f32; 3]]) -> Self {
+    fn new(gar: &Garment, at: &[[f32; 3]], first_piece: u32) -> Self {
+        let data = &gar.data;
+        let pieces = data.indices.chunks_exact(3).map(|t| first_piece + gar.pieces[data.drawn[t[0] as usize].0 as usize]).collect();
         let tris: Vec<[Vec3; 3]> = data.indices.chunks_exact(3).map(|t| std::array::from_fn(|i| Vec3::from(at[data.drawn[t[i] as usize].0 as usize]))).collect();
         let mut grid: std::collections::HashMap<(i32, i32, i32), Vec<u32>> = std::collections::HashMap::new();
         for (ti, t) in tris.iter().enumerate() {
@@ -460,19 +490,19 @@ impl Cloth {
                 }
             }
         }
-        Cloth { tris, grid }
+        Cloth { tris, pieces, grid }
     }
 
     /// Where a line through `p` along `n` meets the cloth within `COVER_REACH_M`, before it (above 0) or
-    /// behind it, until `f` says it has seen enough.
-    fn along(&self, p: Vec3, n: Vec3, mut f: impl FnMut(f32) -> bool) {
+    /// behind it, and which piece of it, until `f` says it has seen enough.
+    fn along(&self, p: Vec3, n: Vec3, mut f: impl FnMut(f32, u32) -> bool) {
         let (cx, cy, cz) = Self::cell(p);
         for dx in -1..=1 {
             for dy in -1..=1 {
                 for dz in -1..=1 {
                     for &ti in self.grid.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
                         let t = &self.tris[ti as usize];
-                        if ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= COVER_REACH_M && f(d)) {
+                        if ray_hit(p, n, t[0], t[1], t[2]).is_some_and(|d| d.abs() <= COVER_REACH_M && f(d, self.pieces[ti as usize])) {
                             return;
                         }
                     }
@@ -482,28 +512,31 @@ impl Cloth {
     }
 }
 
-/// The openings of the worn clothes: points along their edges, in a grid of `OPENING_M`.
+/// The openings of the worn clothes: points along their edges and the piece each is on, in a grid of `OPENING_M`.
 #[derive(Default)]
-struct Openings(std::collections::HashMap<(i32, i32, i32), Vec<Vec3>>);
+struct Openings(std::collections::HashMap<(i32, i32, i32), Vec<(Vec3, u32)>>);
 
 impl Openings {
     fn cell(p: Vec3) -> (i32, i32, i32) {
         ((p.x / OPENING_M).floor() as i32, (p.y / OPENING_M).floor() as i32, (p.z / OPENING_M).floor() as i32)
     }
 
-    fn add(&mut self, p: Vec3) {
-        self.0.entry(Self::cell(p)).or_default().push(p);
+    fn add(&mut self, p: Vec3, piece: u32) {
+        self.0.entry(Self::cell(p)).or_default().push((p, piece));
     }
 
-    /// How far `p` is from the nearest, as a share of `OPENING_M`; None is further than that.
-    fn near(&self, p: Vec3) -> Option<f32> {
+    /// How far `p` is from the nearest (of one piece alone, if `of` names one), as a share of `OPENING_M`; None is
+    /// further than that.
+    fn near(&self, p: Vec3, of: Option<u32>) -> Option<f32> {
         let (cx, cy, cz) = Self::cell(p);
         let mut d = f32::MAX;
         for dx in -1..=1 {
             for dy in -1..=1 {
                 for dz in -1..=1 {
-                    for o in self.0.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
-                        d = d.min(o.distance_squared(p));
+                    for (o, piece) in self.0.get(&(cx + dx, cy + dy, cz + dz)).into_iter().flatten() {
+                        if of.is_none_or(|q| q == *piece) {
+                            d = d.min(o.distance_squared(p));
+                        }
                     }
                 }
             }
@@ -511,32 +544,64 @@ impl Openings {
         let share = d.sqrt() / OPENING_M;
         (share < 1.0).then_some(share)
     }
+
+    /// How deep a covered point is inside an opening, as a share of `OPENING_M`; None where it cannot be seen
+    /// through one. EVERY piece of cloth over it has to open near it: a belt lies under a shirt's hem and is no
+    /// opening of the trousers, and what was drawn there came through them in a seat.
+    fn inside(&self, cloths: &[Cloth], p: Vec3, n: Vec3) -> Option<f32> {
+        let nearest = self.near(p, None)?;
+        let mut over: Vec<u32> = Vec::new();
+        for cloth in cloths {
+            cloth.along(p, n, |d, piece| {
+                if d >= -OWN_CLOTH_M && !over.contains(&piece) {
+                    over.push(piece);
+                }
+                false
+            });
+        }
+        if over.is_empty() {
+            return Some(nearest);
+        }
+        over.iter().try_fold(0.0_f32, |deep, &q| Some(deep.max(self.near(p, Some(q))?)))
+    }
 }
 
-/// Lay the points of a surface that `near` names (each with its share of `OPENING_M`) under the cloth over them.
-/// `tris` is the surface, facing out.
-fn lay_under(points: &mut [Vec3], tris: &[[u32; 3]], near: &std::collections::BTreeMap<u32, f32>, cloths: &[Cloth]) {
-    if near.is_empty() {
-        return;
-    }
-    let mut around: std::collections::BTreeMap<u32, (Vec3, Vec<u32>)> = near.keys().map(|&i| (i, (Vec3::ZERO, Vec::new()))).collect();
+/// The outward direction of a surface at each of its points (not of length 1).
+fn outward(points: &[Vec3], tris: &[[u32; 3]]) -> Vec<Vec3> {
+    let mut n = vec![Vec3::ZERO; points.len()];
     for t in tris {
         let [a, b, c] = t.map(|i| points[i as usize]);
         let f = (b - a).cross(c - a);
+        for &i in t {
+            n[i as usize] += f;
+        }
+    }
+    n
+}
+
+/// Lay the points of a surface that `near` names (each with its share of `OPENING_M`) under the cloth over them.
+/// `tris` is the surface and `out` its `outward`.
+fn lay_under(points: &mut [Vec3], tris: &[[u32; 3]], out: &[Vec3], near: &std::collections::BTreeMap<u32, f32>, cloths: &[Cloth]) {
+    if near.is_empty() {
+        return;
+    }
+    let mut around: std::collections::BTreeMap<u32, Vec<u32>> = near.keys().map(|&i| (i, Vec::new())).collect();
+    for t in tris {
         for (k, i) in t.iter().enumerate() {
-            if let Some((n, others)) = around.get_mut(i) {
-                *n += f;
+            if let Some(others) = around.get_mut(i) {
                 others.extend([t[(k + 1) % 3], t[(k + 2) % 3]]);
             }
         }
     }
     let mut deep: std::collections::BTreeMap<u32, f32> = std::collections::BTreeMap::new();
     for (&i, &share) in near {
-        let n = around[&i].0.normalize_or_zero();
+        let n = out[i as usize].normalize_or_zero();
         let mut lowest = f32::MAX;
         for cloth in cloths {
-            cloth.along(points[i as usize], n, |d| {
-                lowest = lowest.min(d);
+            cloth.along(points[i as usize], n, |d, _| {
+                if d >= -OWN_CLOTH_M {
+                    lowest = lowest.min(d);
+                }
                 false
             });
         }
@@ -548,7 +613,7 @@ fn lay_under(points: &mut [Vec3], tris: &[[u32; 3]], near: &std::collections::BT
     // Twice over, each at least as deep as those around it are on the average: no spike is left between two rays.
     for _ in 0..2 {
         let was = deep.clone();
-        for (i, (_, others)) in &around {
+        for (i, others) in &around {
             let mean = others.iter().filter_map(|o| was.get(o)).sum::<f32>() / others.len().max(1) as f32;
             if mean > was.get(i).copied().unwrap_or(0.0) {
                 deep.insert(*i, mean);
@@ -556,7 +621,7 @@ fn lay_under(points: &mut [Vec3], tris: &[[u32; 3]], near: &std::collections::BT
         }
     }
     for (i, d) in deep {
-        points[i as usize] -= around[&i].0.normalize_or_zero() * d;
+        points[i as usize] -= out[i as usize].normalize_or_zero() * d;
     }
 }
 
@@ -742,30 +807,29 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut cloths: Vec<Cloth> = Vec::new();
     let mut openings = Openings::default();
     let mut skin_tris: Vec<[u32; 3]> = Vec::new();
+    let mut skin_n: Vec<Vec3> = Vec::new();
     if inputs.covers {
         // The skin's outward normals at its shaped place (the body's triangles, by base vertex).
-        let mut skin_n = vec![Vec3::ZERO; nb];
         let mut g = 0usize;
         for prim in &body.model.primitives {
             for tri in prim.indices.chunks_exact(3) {
                 let (Some(a), Some(b), Some(c)) = (base.sole(g + tri[0] as usize), base.sole(g + tri[1] as usize), base.sole(g + tri[2] as usize)) else { continue };
-                let f = (shaped[b as usize] - shaped[a as usize]).cross(shaped[c as usize] - shaped[a as usize]);
-                for i in [a, b, c] {
-                    skin_n[i as usize] += f;
-                }
                 skin_tris.push([a, b, c]);
             }
             g += prim.vertices.len();
         }
+        skin_n = outward(&shaped, &skin_tris);
+        let mut first_piece = 0u32;
         for (&gi, pts) in inputs.garments.iter().zip(&placed) {
             let Some(gar) = look.garments.get(gi) else { continue };
             if gar.covers.is_empty() || pts.is_empty() || is_suit(gi) {
                 continue;
             }
-            let cloth = Cloth::new(&gar.data, pts);
+            let cloth = Cloth::new(gar, pts, first_piece);
             for &h in &gar.hems {
-                openings.add(Vec3::from(pts[h as usize]));
+                openings.add(Vec3::from(pts[h as usize]), first_piece + gar.pieces[h as usize]);
             }
+            first_piece += pts.len() as u32;
             for vi in 0..nb.min(look.shared.regions.len()) {
                 if hidden[vi] || !gar.covers.contains(&look.shared.regions[vi]) {
                     continue;
@@ -774,7 +838,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                 if n == Vec3::ZERO {
                     continue;
                 }
-                cloth.along(shaped[vi], n, |_| {
+                cloth.along(shaped[vi], n, |_, _| {
                     hidden[vi] = true;
                     true
                 });
@@ -790,14 +854,15 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut suit_under: Vec<bool> = Vec::new();
     let mut skin_at = shaped.clone();
     if inputs.covers {
-        let mut near: std::collections::BTreeMap<u32, f32> = (0..nb).filter(|&vi| hidden[vi]).filter_map(|vi| Some((vi as u32, openings.near(shaped[vi])?))).collect();
+        let mut near: std::collections::BTreeMap<u32, f32> = (0..nb).filter(|&vi| hidden[vi]).filter_map(|vi| Some((vi as u32, openings.inside(&cloths, shaped[vi], skin_n[vi].normalize_or_zero())?))).collect();
         if let Some((gi, suit)) = inputs.garments.iter().position(|&g| is_suit(g)).and_then(|gi| Some((gi, look.garments.get(inputs.garments[gi])?))) {
             let mut points: Vec<Vec3> = placed[gi].iter().map(|&p| Vec3::from(p)).collect();
             let covered: Vec<bool> = suit.data.bindings.iter().map(|b| (0..3).all(|k| b.weights[k] == 0.0 || hidden[b.verts[k] as usize])).collect();
-            let near_suit: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.near(p)?))).collect();
-            suit_under = covered.iter().enumerate().map(|(i, &c)| c && !near_suit.contains_key(&(i as u32))).collect();
             let tris: Vec<[u32; 3]> = suit.data.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| suit.data.drawn[t[k] as usize].0)).collect();
-            lay_under(&mut points, &tris, &near_suit, &cloths);
+            let out = outward(&points, &tris);
+            let near_suit: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.inside(&cloths, p, out[i].normalize_or_zero())?))).collect();
+            suit_under = covered.iter().enumerate().map(|(i, &c)| c && !near_suit.contains_key(&(i as u32))).collect();
+            lay_under(&mut points, &tris, &out, &near_suit, &cloths);
             placed[gi] = points.iter().map(|p| p.to_array()).collect();
             for &vi in &suit.data.hidden {
                 near.remove(&vi);
@@ -807,7 +872,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         for &vi in near.keys() {
             hidden[vi as usize] = false;
         }
-        lay_under(&mut skin_at, &skin_tris, &near, &cloths);
+        lay_under(&mut skin_at, &skin_tris, &skin_n, &near, &cloths);
     }
 
     // 3. The body's drawn vertices, primitive by primitive.
