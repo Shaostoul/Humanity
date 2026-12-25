@@ -20,7 +20,7 @@ need, the steps (to tick off, with timers where a step waits, checks where you t
 and safety notes at the step where they matter), how to tell it worked, what goes wrong and what
 to do then, who can do it for you, and where its facts come from with dates. One page, **How-to**,
 renders every how-to for real life. The game renders the same files inside the world, where a
-crafting recipe turns out to be a how-to that makes something, so the Avatar page's Crafting section becomes a
+crafting recipe turns out to be a how-to that makes something, so the Workshop page becomes a
 view of how-tos rather than a second system. The platform's own procedures (run a server,
 restore a backup, cut a release) are how-tos too, and a step can be a button from the admin
 action registry, so a person can follow one and an AI can run one. Sharing works the way the
@@ -40,7 +40,7 @@ different shapes, none of which can be followed, ticked, timed, scheduled or sha
 
 | Where (counted 2026-10-23) | What it is | Its shape | What happens to it |
 |---|---|---|---|
-| `data/recipes.csv` (386 recipes), `data/crafting/tools.ron`, `data/crafting/categories.json` | crafting recipes, their hand tools, the Crafting sidebar | CSV rows plus two overlays | become how-tos with a `makes` block (increment 4); the Avatar page's Crafting section reads how-tos |
+| `data/recipes.csv` (386 recipes), `data/crafting/tools.ron`, `data/crafting/categories.json` | crafting recipes, their hand tools, the Crafting sidebar | CSV rows plus two overlays | become how-tos with a `makes` block (increment 4); the Workshop page reads how-tos |
 | `docs/user/skills/*.md` (75 of 128 guides have a numbered list of four or more bold-led steps; copied to `data/library/` by `scripts/build-library.js`) | the "Step by step" sections of Library guides | Markdown lists | the steps move into how-tos and the guide embeds them, so they exist once (increment 2) |
 | `data/onboarding/quests.json` (6 chains, 26 steps) | suggested cards at the top of the Tasks page's Todo column (a "Learn by doing" side panel until 2026-10-30) (the website's Onboarding page showed them too until 2026-12-22), progress in localStorage and the desktop's config.json | JSON chains | become how-tos (increment 6) |
 | `data/onboarding/sim_guides.json` (27 entries, 20 unwritten) | an index of game guides whose `_comment` says it "needs a render surface" | JSON | retired: its checklists become how-tos, its references become Library documents (increment 6) |
@@ -116,7 +116,7 @@ stretched:
 - A how-to **may carry a recipe**, in its `makes` block. "Smelt iron" is a how-to whose `makes`
   is the transform the game runs. Most of the 386 recipes have no real steps written yet; they
   are how-tos with only a `makes` block, the same way a Curriculum topic can be `absent`.
-- **The Avatar page's Crafting section is a view**: every how-to with a `makes` block that exists in the game,
+- **The Workshop page is a view**: every how-to with a `makes` block that exists in the game,
   with the game's inventory, stations and craft queue.
 - **The two modes the project requires of every deep system** (CLAUDE.md, 2026-09-24) fall out
   of this for free. *Simplified*: one click, the recipe's time, today's behaviour. *Realistic*:
@@ -549,7 +549,7 @@ fold by the heading (`widgets::how_it_works`).
 The same files, inside the world (docs/design/two-realities.md: the app is real life, the game
 is a place you walk into):
 
-- **The Avatar page's Crafting section** lists every how-to whose `realities` include `sim`, grouped by the same
+- **The Workshop page** lists every how-to whose `realities` include `sim`, grouped by the same
   category tree, pruned to branches that have any, so `data/crafting/categories.json` goes away
   (increment 4). The craft queue, stations, the draw from backpack and home storage (BUG-147) and
   quality grades are unchanged.
@@ -563,7 +563,7 @@ is a place you walk into):
   HUD under the quest line. Finishing performs the `makes` transform, with the skill XP and
   quality that doing it properly earns (multipliers in data, not code).
 - **Between the two:** a real how-to the game models shows Practise in the game, which enters the
-  world and opens it in the Avatar page's Crafting section; in the Avatar page's Crafting section, Do it for real opens it on the
+  world and opens it in the Workshop page; in the Workshop page, Do it for real opens it on the
   How-to page when the player steps out. Neither page shows the other reality's runs, so there is
   no toggle and no mixed list.
 - A server can later require Realistic making in its world, the same way the in-app-ops table
@@ -729,7 +729,7 @@ Decided now so the first slice is built for the scale it will reach.
 
 - **Not a second Library.** A how-to is the steps; long explanation is a Library guide that
   embeds it. The size warning holds the line.
-- **Not a second crafting system.** One model; the Avatar page's Crafting section is a view.
+- **Not a second crafting system.** One model; the Workshop page is a view.
 - **Not a list of helpers built from people's skills.** Help comes from published Market
   offerings only, so nobody becomes contactable by having a skill.
 - **No buttons in shared how-tos.** Action and command steps exist only in shipped how-tos, which
@@ -797,7 +797,7 @@ shows, not what the data is.
    rules become each how-to's explicit `tools` and a checker rule); `RecipeRegistry` is built from
    how-tos; a golden test proves the registry built from how-tos equals the one built from the
    CSV, field by field, **before** the CSV is deleted; the recipe lints read how-tos; the recipe
-   book (Inventory's Crafting column) and `web/pages/crafting-app.js` read how-tos; recipes.csv, recipes.json and
+   book (the Workshop page) and `web/pages/workshop-app.js` read how-tos; recipes.csv, recipes.json and
    `data/crafting/` are deleted, and the embedded fallback (`crates/humanity-core/src/embedded_data.rs`) carries the
    index, which holds every `makes`, so a bare exe can still craft. Each how-to's id may be its
    recipe's id, which keeps the golden test simple; keeping old saves' crafts in progress loading
@@ -808,7 +808,7 @@ shows, not what the data is.
    *Proves:* one model; the economy, machines, food and quests behave exactly as before (their
    tests pass unchanged); the load budget holds at ~400 files.
 5. **Practise in the game.** `sim` bindings through the quest hooks; Settings > Gameplay "Making
-   things: Simplified or Realistic"; Realistic runs in the Avatar page's Crafting section and the HUD; world-clock
+   things: Simplified or Realistic"; Realistic runs in the Workshop page and the HUD; world-clock
    waits; Practise in the game and Do it for real; XP and quality for Realistic, tuned in data.
    *Proves:* practising in the game is practising the real steps.
 6. **The platform's own how-tos.** Ids, `danger` and handlers in the admin registry; action and
@@ -931,7 +931,7 @@ is true:
    data folder, the schema, the signed object `how_to_v1`); on the website `/how-to` and
    `how-to.html`. The in-game making page stays **Crafting**.
 2. **Crafting joins the model. DECIDED 2026-10-23: yes, in increment 4,** as recommended: recipes
-   become how-to files and the Avatar page's Crafting section becomes a view of how-tos, with Simplified and
+   become how-to files and the Workshop page becomes a view of how-tos, with Simplified and
    Realistic making. The operator added: "We're not really concerned about backwards compatibility
    until after v1.0." So increment 4 **need not keep recipe ids for old saves**: the line in
    increment 4 that says each how-to's id is its recipe's id so a save naming a craft in progress

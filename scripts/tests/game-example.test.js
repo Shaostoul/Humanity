@@ -31,7 +31,7 @@ test("data/game_example.json is what the game's data gives now (run node scripts
 });
 
 // The sections web/shared/game-example.js draws, by their ids in the desktop's layout files.
-const DRAWN = ["status", "equipment", "pack", "skills", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet", "crafting"];
+const DRAWN = ["status", "equipment", "pack", "skills", "home", "storage", "garden", "mining", "vehicles", "quests", "fleet"];
 
 // The skill sheet (2026-12-20, Avatar's Skills section): every row of data/skills/skills.csv, once,
 // under its family, the families in data/skills/families.json's order, and each has its name's words.
@@ -77,10 +77,10 @@ test("the example's colonies are data/colonies/, the mothership first and Earth 
   assert.deepStrictEqual(built.colonies.map((c) => c.id), ["mothership", "earth"]);
   assert.deepStrictEqual(built.colonies.map((c) => c.yours), [true, false]);
   const [ship, earth] = built.colonies;
-  assert.deepStrictEqual(ship.widgets, ["where", "power", "air", "yard", "ways", "captain", "crew", "hangars"]);
-  assert.deepStrictEqual(earth.widgets, ["where", "planet", "ways", "market"]);
+  assert.deepStrictEqual(ship.widgets, ["where", "power", "air", "yard", "ways", "captain", "crew", "hangars", "trading"]);
+  assert.deepStrictEqual(earth.widgets, ["where", "planet", "ways", "trading", "market"]);
   // The market card takes the page's whole width, and its file is one the website can fetch.
-  assert.deepStrictEqual(built.colony_layout.wide, ["market"]);
+  assert.deepStrictEqual(built.colony_layout.wide, ["trading", "market"]);
   assert.strictEqual(ship.market, null, "the mothership names no market");
   assert.ok(fs.existsSync(path.join(ROOT, "data", earth.market)), `data/${earth.market} is there`);
   assert.deepStrictEqual(earth.planet, { km: "12,742", g: "9.81", times: "1.00", hours: "24" });

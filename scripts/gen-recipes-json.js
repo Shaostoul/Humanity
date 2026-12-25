@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Generate data/recipes.json from data/recipes.csv so the WEB crafting page can
+// Generate data/recipes.json from data/recipes.csv so the website's Workshop can
 // render a read-only recipe browser (sync-web only deploys *.json under data/,
 // not the CSV). recipes.csv stays the single source of truth (native reads it), and the refinery's
 // recipes come out of data/asteroids/rock.ron as they do in the app (scripts/lib/rock.js);
@@ -31,6 +31,9 @@ const stationName = (id) => {
   const machine = id.replace(/_0$/, '');
   return itemNames[machine + '_0'] || (machines[machine] || {}).label || pretty(id);
 };
+
+// Where a recipe is made: the bench's name, and its id as the recipes name it ("none" by hand).
+const atStation = (id) => ({ station: id ? stationName(id) : '', station_id: id || 'none' });
 
 // Prettify an item id like "iron_ore_0" -> "Iron Ore" for display ("steel_beads_g", a material
 // counted in grams, -> "Steel Beads").
@@ -137,7 +140,7 @@ const recipes = lines.map((line) => {
     inputs: parseItems(f[col.inputs]),
     outputs: parseItems(f[col.outputs]),
     craft_time_sec: Number(f[col.craft_time_sec]) || 0,
-    station: f[col.station_required] ? stationName(f[col.station_required]) : '',
+    ...atStation(f[col.station_required]),
     skill: f[col.skill_required] ? pretty(f[col.skill_required]) : '',
     skill_level: Number(f[col.skill_level]) || 1,
     description: (f[col.description] || '').trim(),
@@ -162,7 +165,7 @@ for (const k of book.kinds) {
     inputs: [{ id: k.item, label: nameOf(k.item), qty: r.batch_kg * 1000 }],
     outputs,
     craft_time_sec: Math.round((r.batch_kg / r.kg_an_hour) * 3600 / book.faster),
-    station: stationName(r.station),
+    ...atStation(r.station),
     skill: pretty(r.skill),
     skill_level: r.skill_level,
     description: r.about,
@@ -189,7 +192,7 @@ for (const [category, p] of machineMade) {
     inputs: [{ id: p.feed, label: nameOf(p.feed), qty: p.grams }],
     outputs: [{ id: p.item, label: nameOf(p.item), qty: p.qty }],
     craft_time_sec: Math.max(1, Math.round((p.hours * 3600) / book.faster)),
-    station: stationName(p.station),
+    ...atStation(p.station),
     by_machine: true,
     skill: '',
     skill_level: 1,
@@ -214,7 +217,7 @@ for (const k of kits(tables, itemObjects, new Set(atHome.map((f) => f[col.output
     inputs: goods(k.inputs),
     outputs: goods(k.outputs),
     craft_time_sec: k.seconds,
-    station: stationName(k.station),
+    ...atStation(k.station),
     skill: pretty(k.skill),
     skill_level: 1,
     description: k.about,
@@ -251,5 +254,8 @@ for (const r of recipes) {
 
 const categories = [...new Set(recipes.map((r) => r.category))].sort();
 
-fs.writeFileSync(OUT, JSON.stringify({ count: recipes.length, categories, recipes }, null, 2) + '\n');
+// The benches the ship shares, which the Workshop page shows as the colony's laboratory.
+const shared = [...new Set(recipes.map((r) => r.station_id))].filter((id) => (machines[id.replace(/_0$/, '')] || {}).shared);
+
+fs.writeFileSync(OUT, JSON.stringify({ count: recipes.length, categories, shared, recipes }, null, 2) + '\n');
 console.log(`Wrote ${OUT}: ${recipes.length} recipes, ${categories.length} categories`);

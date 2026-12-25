@@ -111,8 +111,9 @@ fn every_page_in_the_rows_exists() {
         ("library", vec!["how_to"]),
         // Crafting folded into Inventory on 2026-12-19 (its Crafting column), then Characters, Quests
         // and Inventory into Play the same day (the Avatar page holds them; Worlds and Servers are planned).
-        // Colony and Play's Market joined on 2026-12-20 (top-menu-and-game-pages.md section 10).
-        ("play", vec!["your_home", "colony", "game_market"]),
+        // Colony joined on 2026-12-20 (top-menu-and-game-pages.md section 10).
+        // The Workshop on 2026-12-24 (section 11), taking Avatar's Crafting column.
+        ("play", vec!["your_home", "workshop", "colony"]),
         ("dev", vec!["bugs", "testing", "performance", "planet_tuner", "claude", "journal", "ai"]),
         // Cheats (2026-12-11): its page holds every cheat, so it has no row.
         ("cheats", vec![]),

@@ -623,7 +623,7 @@ were read on 4 October 2026.
   `data/crafting/tools.ron`; the Canned Food item and the other items:
   `data/items.csv`; the Stove in the default home's kitchen:
   `data/machines/home.ron`; the starting kit: `data/world/player.ron`.
-  The checks in the Avatar page's Crafting section:
+  The checks in the Workshop page:
   `src/gui/pages/crafting.rs`; the Cheats page's "Stock all materials"
   and "Every skill to Master" buttons: `src/gui/pages/cheats.rs`; the craft rules, the skill gate from level
   2, and the skill experience a craft earns: `crates/humanity-systems/src/crafting/mod.rs`. The unread

@@ -319,7 +319,7 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // death cause here when the player's health reaches zero; the frame
     // bridge surfaces it as the death screen.
     data_store.insert("player_death", std::sync::Mutex::new(Option::<String>::None));
-    // Blueprint building (v0.746, ladder rung 2): the Crafting page's
+    // Blueprint building (v0.746, ladder rung 2): the Workshop page's
     // Structures section queues builds (engine/build_place.rs, E while placing);
     // ConstructionSystem drains them + reports one honest status line.
     data_store.insert("build_request", std::sync::Mutex::new(Vec::<humanity_systems::construction::BuildRequest>::new()));

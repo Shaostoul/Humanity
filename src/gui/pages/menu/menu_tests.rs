@@ -590,7 +590,7 @@ fn a_phone_with_the_corners_opens_the_menu_on_the_four_realms() {
     assert_eq!((state.shell.active_page, state.shell.nav.realm.as_deref()), (GuiPage::Menu, Some("play")), "a tap on Play lists Play in place");
     assert!(row("tasks").is_none(), "Life's pages are gone with Play listed");
     // Play's first row as the Menu lists it (its groups and pages A to Z, corners.rs `sorted`), read
-    // from the data so a new page or group needs no edit here: with Colony and Play's Market added on
+    // from the data so a new page or group needs no edit here: with Colony added on
     // 2026-12-20, Your home became the last of Play's rows, under a phone's fold, and a tap on it
     // missed (seen red that day: "a tap on a row opens its page; left: Menu, right: YourHome").
     let play = menu.realms.iter().find(|r| r.id == "play").expect("a Play realm");

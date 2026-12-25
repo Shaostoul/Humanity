@@ -428,9 +428,9 @@ fn a_needs_line_goes_to_its_group() {
     let (ctx, theme) = phone_ctx();
     click_page(&ctx, &theme, &mut state, &first.words);
     humanity_core::platform::device::set_phone_preview_here(None);
-    let jump = ctx.data(|m| m.get_temp::<Jump>(jump_id())).expect("the page was asked to go somewhere");
-    assert_eq!(jump.to, first.to, "the line goes to its group");
-    assert!(jump.to.starts_with("crops:m:"), "a crop job goes to its kind's group: {}", jump.to);
+    let to = widgets::jump::asked(&ctx, JUMP).expect("the page was asked to go somewhere");
+    assert_eq!(to, first.to, "the line goes to its group");
+    assert!(to.starts_with("crops:m:"), "a crop job goes to its kind's group: {to}");
 }
 
 /// ON A PHONE the page says plainly why it has no home to show, what works instead and what is

@@ -149,15 +149,15 @@ Then open the pull request from GitHub's "Compare & pull request" button, or wit
 Two GitHub workflows run on every pull request ([checks-and-lints.md](checks-and-lints.md), "What CI
 runs"):
 
-- **Verify**, four jobs: the relay build with its warnings counted (any warning fails), 11 of the
-  lints, encoding, doc links, bug numbers (your pull request may carry the placeholder from section
+- **Verify**, four jobs: the relay build with its warnings counted (any warning fails), every
+  lint, encoding, doc links, bug numbers (your pull request may carry the placeholder from section
   4; two entries in `docs/BUGS.md` with one number fail it), the Library's freshness and the
   cryptographic conformance checks; the
   native build on Linux with two headless simulation runs; every workspace member's lib tests with the
   native features (since 2026-12-12); and every node test on Linux.
 - **Advisories:** known security advisories in the pinned Rust and node packages.
 
-CI does **not** run most of the lints, the lib tests that need a GPU (they stand down without one), or
+CI does **not** run the lib tests that need a GPU (they stand down without one), or
 anything that boots the game. That is why the description should say what you ran locally: the
 reviewer runs what you could not.
 

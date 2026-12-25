@@ -6,14 +6,14 @@ All known bugs and their resolution status. Check here BEFORE fixing any bug to 
 ## Adding a bug: write BUG-NEW, and the push gives it its number (2026-12-20)
 
 - **Never take a number yourself.** While you work, a new bug is `BUG-NEW`; a second one in the
-  same change is `BUG-731`, then `BUG-NEW-3`. Write it everywhere the number goes: the entry's
+  same change is `BUG-NEW-2`, then `BUG-NEW-3`. Write it everywhere the number goes: the entry's
   heading (`## BUG-NEW: <what broke>`, appended at the end of this file), comments, test doc
   strings, other docs, `docs/ai/docs-to-update.md` and the commit message. In names it is `BUG_NEW`
   (a constant) or `bug_new` (a function or a fixture string), and the number keeps that shape
   (`BUG_582`, `bug_582`). Never in a file's name.
 - **The push numbers it.** `just ship` runs `scripts/bug-numbers.js` between its commit and its
   push; before a `git push` by hand, run `just bug-numbers`. It takes the next free numbers from
-  main as it is at that moment (`BUG-NEW` first, then `BUG-731`), in the commits about to be
+  main as it is at that moment (`BUG-NEW` first, then `BUG-NEW-2`), in the commits about to be
   pushed and only in the files they change, and prints each, `BUG-NEW -> BUG-582`.
 - **A versioned web script it numbers** (a page loads it as `name.js?v=N`) keeps its version true:
   a version this push recorded in `scripts/tests/fixtures/script-versions.json` takes the numbered
@@ -1473,7 +1473,6 @@ whole effect on with NO conditions to confirm the look first. That proved the
 model in one build. Then add one condition at a time, capturing between each,
 and the broken one names itself. Every wrong turn came from deriving a
 footprint instead of measuring one, and from changing two things per build.
-
 
 **REOPENED 2026-09-20, and the cause above is only half of it.** The edge
 widening did its job on the coverage channel: at 2000 km the marched alpha now
@@ -8636,7 +8635,7 @@ he noticed the "2+ hour task".
 - **Symptom**: `web/pages/market-app.js` opened its own socket and sent `identify` with the old `humanity_key` (or, with none, a made-up `viewer_...` key) and never answered the relay's identify challenge. The relay binds a socket only after that proof (Inc3b), so it dropped every frame the page sent (`listing_browse`, `listing_create`, `review_create`, ...), closed the socket after 30 seconds, and the page reconnected every 3 seconds for ever: the Classifieds never loaded and nothing a visitor posted arrived. The Trade page had the same flaw until 2026-10-10 and was fixed alone.
 - **Cause**: the Market's socket code predated the identify proof and was never moved to the signed sign-in that the Trade, Tasks, Files and Organisations pages use.
 - **Fix**: the merged Market signs in once, through `/shared/relay-session.js` (`marketConnect`), with the identity Chat keeps in the browser (`getPqIdentity`); listings and trades ride that one socket; with no identity the page opens no socket and says to open Chat first, with Try again.
-- **Held by**: `scripts/tests/market-trades-web.test.js` (the sign-in tests, seen red against the old `market-app.js`: every socket test failed, the first at "timed out waiting for the identify_response"), and `scripts/tests/signed-request-web.test.js` ("pages/market-app.js signs in through relay-session.js").
+- **Held by**: `scripts/tests/trading-web.test.js` (the sign-in tests, seen red against the old `market-app.js`: every socket test failed, the first at "timed out waiting for the identify_response"), and `scripts/tests/signed-request-web.test.js` ("pages/market-app.js signs in through relay-session.js").
 
 ## BUG-412: the screens rig's inventory click no longer opens or closes the container (FIXED 2026-11-29, found 2026-11-27)
 
@@ -8716,7 +8715,7 @@ he noticed the "2+ hour task".
 **Found by** the glossary pass (2026-11-28), writing the Sell Order entry from the code.
 - **Cause**: the relay's fill (`storage/trading.rs` `fill_trade_order`) only records the sale: the order's count goes down and a history row is written; no items and no money move (the server holds no one's). The website's Market answered a fill with "Bought." (`market.orders.bought`) and the Buy button's hint said it "Buys".
 - **Fix**: the page says the sale is recorded, that nothing has changed hands, and how to get the items, a trade with the seller (`market.orders.sale_recorded`, the old key removed; `buy_hint` says it records). The desktop has no flow that buys from sell orders.
-- **Held by**, seen red first: `scripts/tests/market-trades-web.test.js` "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
+- **Held by**, seen red first: `scripts/tests/trading-web.test.js` "buying from a sell order says the sale is only recorded and nothing changed hands" (red against HEAD's page in a copy of web/: actual 'Bought.').
 
 ## BUG-422: glossary marks in hover hints never showed, and the glossary check could not see them (FIXED 2026-11-28, found 2026-11-28)
 
@@ -8892,13 +8891,11 @@ he noticed the "2+ hour task".
 - **Fix**: the outbox (`src/gui/pages/chat/outbox.rs`, `web/chat/chat-outbox.js`): a room line waits in memory, a direct message is sealed and its sealed puts wait in the encrypted DM store; each reads "Waiting to send" and goes when the connection returns, in order, once. The sent mark shows when the server has it.
 - **Held by**, seen red first: `gui::pages::chat::outbox::tests::a_room_line_written_offline_waits_in_memory_and_goes_once` (red with the line not kept and shown as posted, as before: "waits, not shown as posted") and `a_dm_written_offline_waits_and_goes_once_when_the_connection_returns`; the website's `scripts/tests/chat-outbox-web.test.js`.
 
-
 ## BUG-440: A server provisioned by the script kept visitors' internet addresses for 14 days, while the docs said about 3 (FIXED 2026-11-30)
 
 - **Found**: writing each server's own privacy section (2026-11-30, `src/relay/server_operator.rs`), which says the web server's log is kept "about 3 days on a server set up the standard way".
 - **What happened**: `docs/admin/SELF-HOSTING.md` (Privacy) said "the provisioned rotation keeps today's file and 2 older ones, about 3 days", but `scripts/provision-vps.sh` never set it: only united-humanity.us had `rotate 2` in `/etc/logrotate.d/nginx`, set by hand. A server built by the script kept Debian's nginx default, 14 days of access and error logs, each line with a visitor's internet address.
 - **Fix**: `scripts/provision-vps.sh` sets the package's own `/etc/logrotate.d/nginx` to `daily` and `rotate 2` beside the other nginx settings, and its config assertions fail when it is not. A server provisioned before the fix keeps 14 days until its owner runs the same `sed` line (or provisions again).
-
 
 ## BUG-441: the chat outbox sent what waited faster than the relay takes it, sent before sign-in, and a crafted picture could take a phone's memory (FIXED 2026-11-30, found 2026-11-30)
 
@@ -8906,7 +8903,6 @@ he noticed the "2+ hour task".
 - **What happened**, in both apps: (1) room lines written offline all went in one frame when the connection returned; the relay's channel limiter wants at least a whole second between lines (5 s for an account under ten minutes old), so every line after the first came back "Not sent: too fast". (2) Send pressed while the socket was open but not yet signed in sent the waiting messages anyway; the relay drops everything but the identify until then, and the app counted them as on their way, so they read "Sending..." until the connection dropped. (3) A 600 KB PNG whose colour profile unpacked to 600 MB made the sender's app allocate about 1.1 GB before any size check (`PngDecoder::new` in image 0.25 has no limits); a failed allocation ends the app. (4) Pressing Send sent every waiting DM at once, past the relay's burst of 8, and a `rate` refusal was kept as "Not sent" for good; on the website the friendship-pass sweep and the outbox kept separate paces (9 puts against 8 allowed).
 - **Fix**: room lines that waited go one at a time at the relay's pace, a `too_fast` answer puts the line back first and slows to the new-account pace (`src/gui/pages/chat/outbox.rs`, `web/chat/chat-outbox.js`); nothing goes before sign-in (`ws_identified`, `ws._identityAccepted`); every outside picture is decoded through `src/gui/widgets/picture_decode.rs` (removed 2026-11-30) (packed PNG chunks dropped first, limits on every decoder, the sides read from the header, a 160 MB budget) and the website counts pixels from the header before `createImageBitmap`; pressing Send keeps the pace, one budget for every background put on both apps (`net/put_pacer.rs`, the website's `reservePace`), and a `rate` refusal waits and goes again at the new-account pace.
 - **Held by**, each seen red against b81e0e848: `gui::pages::chat::outbox::tests::a_burst_of_room_lines_written_offline_all_post_at_the_relays_pace`, `send_pressed_before_sign_in_sends_nothing_until_signed_in`, `a_burst_of_dms_written_offline_all_arrive_at_the_relays_pace` (the bursts against the relay's own limiters), `gui::pages::chat::attach_shrink::tests::a_png_crafted_to_unpack_huge_costs_no_memory_to_speak_of` (a counting allocator); the website's `scripts/tests/chat-outbox-web.test.js`, `chat-data-saving-web.test.js` and `friend-pass-web.test.js`.
-
 
 ## BUG-442: the picture strip let hidden data through, and pictures from others could take hundreds of megabytes to decode (FIXED 2026-11-30, found 2026-11-30)
 
@@ -9523,9 +9519,9 @@ he noticed the "2+ hour task".
 ## BUG-518: four signed routes carried the key and signature in the address, which nginx refuses as too long (FIXED 2026-12-11, found 2026-12-11)
 
 - **Found**: by the fact-checker of `docs/design/relay-request-checks.md` during the 2026-12-11 docs audit, then one read-only probe of the live site: `GET https://united-humanity.us/api/vault/sync` with a full-length key and signature answered **414 URI Too Long**, while the same request with a short key reached the relay (400). Not reported by a person.
-- **Cause**: a Dilithium3 key (3,904 hex characters) plus a signature (about 6,600) make an address of about 10 KB, past nginx's default `large_client_header_buffers` (4 8k), which `scripts/nginx/humanity.conf` never raises; `src/relay/api.rs` (`get_admin_stats`, about line 2579) already says so for the admin stats route, which got a POST form. Four routes still read `key`, `timestamp` and `sig` only from the query string (`Query<...>`): `GET /api/vault/sync` (`src/relay/api.rs` `vault_sync_get`, called by `web/pages/settings-app.js` about line 2299: restoring the vault from the server), `GET /api/me/system` (`api.rs` `system_profile_get`, called by `web/chat/chat-profile.js` about line 1909), `DELETE /api/listings/{id}/reviews/{review_id}` (`src/relay/api_market.rs` `delete_listing_review`) and `DELETE /api/trade/orders/{id}` (`api_market.rs` `cancel_trade_order`, called by `web/pages/market-trades.js` about line 709: cancelling a sell order). On the live site those website actions cannot work.
-- **Fix**: every signed route takes `key`, `timestamp` and `sig` in a JSON body (`SignedBody`, `src/relay/api.rs`). The two reads became POSTs on their paths: `POST /api/vault/sync` (`vault_sync_read`, purpose `vault_sync\nPOST`) and `POST /api/me/system` (`system_profile_read`, purpose `system_profile\nPOST`). The two deletes stayed DELETEs, with a body (`api_market.rs` `delete_listing_review`, `cancel_trade_order`, purposes unchanged). The query forms were removed outright, and so was the unused GET form of `/api/admin/stats` (`get_admin_stats`), so `/api/admin/stats` is POST only. Callers changed: `web/pages/settings-app.js` `vault_restoreFromCloud`, `web/chat/chat-profile.js` `fetchSystemProfile` and `web/pages/market-trades.js` `cancelOrder`, each with a new `?v=`. The desktop called none of the four, and both apps delete reviews over the socket (`review_delete`).
-- **Held by**: `tests/signed_query_lint.rs` (in `just lints`): no relay handler hands `Query<...>` fields to `signed_request::check`. It was red against `src/relay/` at 4240ffc8f, naming `vault_sync_get`, `system_profile_get`, `delete_listing_review` and `cancel_trade_order`. Also `scripts/tests/signed-in-body-web.test.js`: no website page puts `sig=` in an address. It was red against web/ before the fix, naming settings-app.js, chat-profile.js and market-trades.js. "cancelling a sell order carries its signature in the body, not the address" (`scripts/tests/market-trades-web.test.js`) was red with HEAD's market-trades.js, and `src/relay/signed_request_tests.rs` runs the four body forms through its three checks.
+- **Cause**: a Dilithium3 key (3,904 hex characters) plus a signature (about 6,600) make an address of about 10 KB, past nginx's default `large_client_header_buffers` (4 8k), which `scripts/nginx/humanity.conf` never raises; `src/relay/api.rs` (`get_admin_stats`, about line 2579) already says so for the admin stats route, which got a POST form. Four routes still read `key`, `timestamp` and `sig` only from the query string (`Query<...>`): `GET /api/vault/sync` (`src/relay/api.rs` `vault_sync_get`, called by `web/pages/settings-app.js` about line 2299: restoring the vault from the server), `GET /api/me/system` (`api.rs` `system_profile_get`, called by `web/chat/chat-profile.js` about line 1909), `DELETE /api/listings/{id}/reviews/{review_id}` (`src/relay/api_market.rs` `delete_listing_review`) and `DELETE /api/trade/orders/{id}` (`api_market.rs` `cancel_trade_order`, called by `web/pages/trading.js` about line 709: cancelling a sell order). On the live site those website actions cannot work.
+- **Fix**: every signed route takes `key`, `timestamp` and `sig` in a JSON body (`SignedBody`, `src/relay/api.rs`). The two reads became POSTs on their paths: `POST /api/vault/sync` (`vault_sync_read`, purpose `vault_sync\nPOST`) and `POST /api/me/system` (`system_profile_read`, purpose `system_profile\nPOST`). The two deletes stayed DELETEs, with a body (`api_market.rs` `delete_listing_review`, `cancel_trade_order`, purposes unchanged). The query forms were removed outright, and so was the unused GET form of `/api/admin/stats` (`get_admin_stats`), so `/api/admin/stats` is POST only. Callers changed: `web/pages/settings-app.js` `vault_restoreFromCloud`, `web/chat/chat-profile.js` `fetchSystemProfile` and `web/pages/trading.js` `cancelOrder`, each with a new `?v=`. The desktop called none of the four, and both apps delete reviews over the socket (`review_delete`).
+- **Held by**: `tests/signed_query_lint.rs` (in `just lints`): no relay handler hands `Query<...>` fields to `signed_request::check`. It was red against `src/relay/` at 4240ffc8f, naming `vault_sync_get`, `system_profile_get`, `delete_listing_review` and `cancel_trade_order`. Also `scripts/tests/signed-in-body-web.test.js`: no website page puts `sig=` in an address. It was red against web/ before the fix, naming settings-app.js, chat-profile.js and market-trades.js. "cancelling a sell order carries its signature in the body, not the address" (`scripts/tests/trading-web.test.js`) was red with HEAD's market-trades.js, and `src/relay/signed_request_tests.rs` runs the four body forms through its three checks.
 
 ## BUG-519: a Settings row's long label pushed its control sideways instead of wrapping (FIXED 2026-12-12, found 2026-12-12)
 
@@ -9745,7 +9741,6 @@ he noticed the "2+ hour task".
 - **Fix (2026-12-19)**, after the ship generator lane's landing that laid home_cell.ron out for the 34 x 55 m plot: home_cell.ron hangs six air handlers under its ceilings, one in each greenhouse (two in the tropical one, whose sixteen towers breathe out 236 L a day, 74% of one handler's airflow just sown) and one over the living room for the home's own air; the pod's workshop, a grow room because the mushroom rack's tent stands in it, breathes the home's air and holds 50.5% with no handler of its own. Their catalog `average_watts` is what they measured, 98.2 W a unit (it was the acre's solo home's 192.3, copied). The shipped-homes test harness builds this household in the home it is laid out in (`home_ship`: on p1 of the world ship, the homestead design built in, its pod's rows with the surface's, its own air `own_home_air_m3`) and records every grow room's air. Measuring it found BUG-567: the tropical pair, judged once a slice, ran flat out and off by turns. Figures: docs/design/ship-life-support.md section 11. Not counted yet: the household's own breath, the home's air takes it from a Food loop and this household has no loops (BUG-568).
 - **Held by**: `src/engine/crossing_tests/farming_life_support.rs` `the_cell_home_holds_every_air_and_returns_its_water` (every greenhouse at 75% or under, the home's own air at 50%, nothing condensed on a wall, every litre put in the air returned to within 1%, the handlers' catalog average the measured one), seen red 2026-12-19 with home_cell.ron as it shipped, no handler placed: "pod-p1:room_1's air averaged 92% over the day, over the 75% a grow room is held at", every greenhouse at 100%; and, no longer ignored, `the_shipped_home_holds_its_own_air_at_its_setpoint` (seen red 2026-12-19: "the home's own air reached 65% humidity on day 10, over the 50% its air handlers hold") and `the_survival_chains_finish_in_the_soak`, both in src/engine/frame_sim_tests.rs.
 
-
 ## BUG-550: Your home counted the ship's Commons garden as the home's, and listed crops by internal id in text order (FIXED 2026-12-18, found 2026-12-18)
 
 - **Found by**: the operator, with a screenshot of Your home in v0.1592.0: "This your home page is just a long list. We have so much empty space on the screen." Under "Needs you in the world" it listed about 45 lines in one column: `ntower_10` before `ntower_2`, `apoth_1`, `mush_0` to `mush_5`, `grain_field_1` and `legume_field_1` as raw ids, beside what looked like duplicates ("Apothecary tower" twice, "Variety tower 1" to 9).
@@ -9856,14 +9851,12 @@ he noticed the "2+ hour task".
 - **Fix**: the test never reads the process-wide preview: this thread sets its own preview and reads it; another thread starts with none of its own (`HERE` unset there) and the one it sets stays with it while this thread's answer stands; `None` leaves this thread with no preview of its own. That is the whole of what the test is about.
 - **Held by**: the test itself. Its race was shown with a stand-in neighbour that switched the process-wide preview without pause while the test ran 2,000 times: the old test failed 1,499 times, the new one none (2026-12-19; the stand-in was removed after). The test still goes red against the bug it was written for (`set_phone_preview_here` storing nothing): one of "this thread asked for the phone's view" or "...the desktop's view" fails whatever the process-wide preview is.
 
-
 ## BUG-561: the updater's tests gave a local test server 400 ms to answer, so a busy machine failed downloads meant to succeed (FIXED 2026-12-19, found 2026-12-18)
 
 - **Found**: by the flaky-test log, 2026-12-18: `updater::desktop::tests::the_signed_record_is_checked_before_the_program_downloads_and_a_refusal_is_final` failed in a full run with "Could not fetch the release manifest: HTTP error: timeout: per read" and passed alone. The same cause explains two entries of 2026-11-30: `updater::notes_tests::a_releases_notes_are_kept_signed_only_when_they_match_its_signed_manifest` ("signed: false": the signed notes' fetch timed out, so the unsigned notes were kept) and `updater::data_sync::tests::a_stop_halfway_leaves_the_app_folder_as_it_was_and_continues` ("fetched again", 2 against 1: a read that timed out was tried again). Not reported by a person.
 - **Cause**: `src/updater/fetch.rs` `READ_TIMEOUT` (how long an answer may go silent before an attempt fails) was 60 s in the app and 400 ms under test, so the one test of a silent server would finish quickly. Every other updater test downloads from a server on 127.0.0.1 running on a thread of its own, and on a machine busy with other compiles, where tests run below normal priority (the share guard), that thread was sometimes left waiting longer than 400 ms before it answered.
 - **Fix**: `READ_TIMEOUT` is 60 s in every build, so the tests wait for a test server as the app waits for GitHub. The silent-server test checks that `agent()` carries that limit, and gives its own agent a short one to see a silent server fail the attempt (`fetch.rs` `to_part_with` already took an agent).
 - **Held by**: `src/updater/fetch_tests.rs` `a_server_slow_to_answer_is_waited_for` (the test server's new `Mode::Slow` answers after 1.5 s), seen RED 2026-12-19 with the 400 ms limit: "a server that answered after 1.5s was given up on"; and `a_server_gone_silent_fails_the_attempt`, red with the agent's read limit left off ("the app's agent has no read limit").
-
 
 ## BUG-562: a voice message test failed now and then while the voice session test held a live session (FIXED 2026-12-19, found 2026-12-15)
 
@@ -10225,9 +10218,9 @@ he noticed the "2+ hour task".
 
 ## BUG-599: the website's "Your trades" said "Loading your trades..." for good for someone with no trades (FIXED 2026-12-21, found 2026-12-20, GitHub #54)
 - **Found by**: Grok's QA pass of united-humanity.us on 2026-12-20 (GitHub #54): signed in with a display name, the Market's "Your trades" kept saying "Loading your trades..." after a reload and 15 seconds, with no console or network error.
-- **Cause**: the page drew "Loading your trades..." whenever its socket was signed in and it held no trades (`web/pages/market-trades.js` `mtSessionState`, `if (bound && !mtTrades.length)`), so "holds none" and "has not heard yet" were one state. The list did come: the relay answers `trade_list_request` with `__trade_list__` and an empty list, and the page drew "No trades in progress". But the socket's state changes again right after sign-in (relay-session.js asks for the server's settings once bound, and `server_settings_state` announces a change; so does a change to the person's own entry in a peer list), and each announcement put Loading back over the empty list, for good. Someone with a trade never saw it. A list that never came was also waited on for ever, and signed out the list kept saying "Signing in to the server..." under a line saying the page was not signed in.
-- **Fix (2026-12-21)**: the page keeps where the list stands (`mtListState`: waiting, loaded, late). "Loading" shows only while it waits; once a list has come, an empty one says "No trades in progress" whatever the socket announces after; a list that has not come within 10 seconds says "Your trades did not arrive from the server." with Try again, which asks again. Signed out, the list says "Your trades show here once this page is signed in to the server." The desktop app never had the fault: its band says "No trades in progress" with Refresh and asks for the list on every connect (`src/gui/pages/market_trades.rs` `tick`).
-- **Held by**: `scripts/tests/market-trades-web.test.js`, "the list says where it stands" (an empty list, then the server's settings: still "No trades in progress"; no list in time: the line and Try again, which asks again) and the no-identity test's list line. Seen red, 2026-12-21, against the page before the fix: "actual: 'Loading your trades...'" after `server_settings_state`, and the signed-out list never said it needed signing in.
+- **Cause**: the page drew "Loading your trades..." whenever its socket was signed in and it held no trades (`web/pages/trading.js` `mtSessionState`, `if (bound && !mtTrades.length)`), so "holds none" and "has not heard yet" were one state. The list did come: the relay answers `trade_list_request` with `__trade_list__` and an empty list, and the page drew "No trades in progress". But the socket's state changes again right after sign-in (relay-session.js asks for the server's settings once bound, and `server_settings_state` announces a change; so does a change to the person's own entry in a peer list), and each announcement put Loading back over the empty list, for good. Someone with a trade never saw it. A list that never came was also waited on for ever, and signed out the list kept saying "Signing in to the server..." under a line saying the page was not signed in.
+- **Fix (2026-12-21)**: the page keeps where the list stands (`mtListState`: waiting, loaded, late). "Loading" shows only while it waits; once a list has come, an empty one says "No trades in progress" whatever the socket announces after; a list that has not come within 10 seconds says "Your trades did not arrive from the server." with Try again, which asks again. Signed out, the list says "Your trades show here once this page is signed in to the server." The desktop app never had the fault: its band says "No trades in progress" with Refresh and asks for the list on every connect (`src/gui/pages/trading.rs` `tick`).
+- **Held by**: `scripts/tests/trading-web.test.js`, "the list says where it stands" (an empty list, then the server's settings: still "No trades in progress"; no list in time: the line and Try again, which asks again) and the no-identity test's list line. Seen red, 2026-12-21, against the page before the fix: "actual: 'Loading your trades...'" after `server_settings_state`, and the signed-out list never said it needed signing in.
 
 ## BUG-600: the Market Directory counted offerings the list never shows, and its empty list told visitors an admin's command line (FIXED 2026-12-21, found 2026-12-20, GitHub #53)
 - **Found by**: Grok's QA pass of united-humanity.us on 2026-12-20 (GitHub #53): the directory said "1 offering from 2 providers" beside "No offerings here yet. Publish yours with scripts/import-offerings.mjs (docs/admin/market-importer.md)".
@@ -10744,7 +10737,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   - Five sentences in the app sent people to Settings, Security to unlock. The app has no such section there: it is Settings, Account. (The website has one, and its words keep it.)
   - `scripts/humanity-smoke-check.sh` looked for the relay's code where it was before v0.90, so that step could only fail. It could not have been passing since.
   - About 90 lines of comments in `src/gui/mod.rs` described fields that had moved away. The two findings among them (why clouds scatter light many times, and by how much) are beside their fields in `src/gui/areas/world_dev.rs`; the rest is gone.
-- **Held by**: `scripts/tests/market-trades-web.test.js` ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
+- **Held by**: `scripts/tests/trading-web.test.js` ("the history of sell orders counts what was bought"), `report-web.test.js` (the button's name), `server-scripts.test.js` (every code file a server script names is in the repo), each seen red; `held_tests.rs` in `src/relay/storage/` (the server's sentences name the button).
 
 ## BUG-659: the desktop app did not connect again to someone in a voice room after the connection was lost (FIXED 2026-12-22)
 
@@ -10806,7 +10799,6 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Tests**: `a_view_of_another_worlds_ground_is_taken_by_day` and `a_sky_date_is_read_as_midnight_utc` (`src/engine/planet_build.rs`), and "the sky's date is released to the real one" (`scripts/tests/showcase-pins.test.js`).
 
 ## BUG-667: your own swing reached a creature through a wall or a shut door (FIXED 2026-12-22, found 2026-12-22)
-
 
 - **Found**: looking at the first attacker in the game. With the front door shut between them, the game still offered "Hive Drone - 1-9 casts, F swings".
 - **Cause**: the creature you face, which E, the swing and every ability go for, was picked by distance and direction alone. The swing's distance was also from your eye to its feet, which used up most of a bare hand's reach on a small creature.
@@ -11818,6 +11810,28 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
 - **Fix**: a name two places share says where each stands ("First-aid room, The Commons"), and a station's pair of lifts,
   2.5 m apart, is listed once (`startNames` in `web/shared/ship-find.js`).
 - **Held by**: `scripts/tests/ship-find-web.test.js`, "no two places to start from read the same".
+
+## BUG-746: a vehicle's recipe asked for a skill and offered a Craft button, though only the dock's printer makes one (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: every recipe of the dock's printer (36: cars, trucks, boats, aircraft, spacecraft) showed a Craft button that
+  could never be pressed, the reason under it asked for a dock printer in the home, the skill it named is one nobody needs, and the time
+  was not the printer's. The list below it, which does build the vehicle, looked like a second way.
+- **Cause**: `src/gui/loaders.rs` `follow_recipes` took over only what goes in from the game's own recipes, and the printers take
+  these recipes on (`PrintBook::take_on`) after recipes.csv is read. The website read the same table and had it right.
+- **Fix**: the page's rows take who makes a thing, its time and its skill from the game's recipe too. With no world open the card says
+  whose machine makes it, where it said "your home has none yet".
+- **Held by**: `engine::crossing_tests::workshop::every_recipe_says_what_the_game_does_with_it`, which compares every recipe the page
+  lists with the game's.
+
+## BUG-747: a printed thing's materials showed as enough while the printer waited for them (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: with the steel in the backpack, a print's card showed it in green, and the printer it was put on the list of
+  went on waiting for steel.
+- **Cause**: the card counted the backpack and home storage together, as a hand craft does; a machine takes from home storage alone
+  (BUG-150).
+- **Fix**: `src/gui/pages/crafting.rs` `draw_for` counts what the machine can take, and the card says where it takes it from when the
+  backpack holds some.
+- **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
 
 ## BUG-NEW: an arm or a leg held perfectly straight could be sent half a metre from where it should reach (FIXED 2026-12-24, found 2026-12-24)
 

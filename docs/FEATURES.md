@@ -1849,23 +1849,23 @@ the listing_messages table is dropped by migration). The relay stores no
 marketplace correspondence.
 - Native: `src/gui/pages/market.rs` (Contact card -> `chat::open_dm_conversation`)
 
-### P2P Trading: both people confirm (on Play's Market since 2026-12-20)
+### P2P Trading: both people confirm (on Colony since 2026-12-24)
 Direct player-to-player item exchange with dual confirmation. Not escrow: the server holds nobody's
 items (each player's backpack lives in their own game). What guards a trade is that it happens only
 when both people confirm, a changed offer clears both confirmations (`update_trade_items`), and the
 desktop game will not let you confirm items you no longer carry, withdrawing a confirmation whose
-items have left the backpack (`market_trades::tick`). It is on Play's Market (see Play's Market
-below), a page of its own until 2026-11-27 and part of Life's Market until 2026-12-20: your trades in
+items have left the backpack (`trading::tick`). It is a card on Colony (see Trading between
+players below), a page of its own until 2026-11-27, part of Life's Market until 2026-12-20 and a page of Play's until 2026-12-24: your trades in
 progress, Trade with someone, the trade box, and the finished trades in your trade history, with the
 sell orders (`/api/trade/*`) beneath, in both apps. A listing on Life's Market has no Make an offer
 any more: its buyer messages the seller. Buying from a sell order only RECORDS the sale (no items and no money move), and the page says so and how to get
 the items, a trade with the seller (`market.orders.sale_recorded`; 2026-11-28, BUG-421). The web
 page now signs in through `/shared/relay-session.js` for listings and trades alike (BUG-411).
-- Native: `src/gui/pages/market_trades.rs` (the band, the open trade, and the relay flow: `tick`,
-  `route_trade_frame`, `settle_completed`), `src/gui/pages/game_market.rs`, `game_market/orders.rs`
-- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`, `web/shared/market-session.js`
+- Native: `src/gui/pages/trading.rs` (the trades, the open trade, and the relay flow: `tick`,
+  `route_trade_frame`, `settle_completed`), `src/gui/pages/trading/card.rs`, `src/gui/pages/trading/orders.rs`
+- Web: `web/pages/colony.html`, `web/pages/trading.js`, `web/shared/market-session.js`
 - Server: `src/relay/storage/trading.rs`, `src/relay/relay.rs`
-- Tests: `scripts/tests/market-trades-web.test.js`, `src/gui/pages/market_trades_tests.rs`,
+- Tests: `scripts/tests/trading-web.test.js`, `src/gui/pages/trading/page_tests.rs`,
   `tests/market_merge_lint.rs` (nothing routes to a Trade page again)
 
 ---
@@ -3679,7 +3679,7 @@ The operator: "Can we not make all bindings rebindable in a human readable forma
 ### Avatar: you in the game, the page Play opens (2026-12-20; Play's one page from 2026-12-19; the game's hub since 2026-11-11)
 The operator, 2026-12-20: "What if we do play, avatar, and home at the play area? I want a few buttons, maybe 1 or 2 more but, I feel like we could do better." Play names the realm and its button, and the page it opens is Avatar (`GuiPage::Avatar`, page id `avatar`, the website's `/avatar`; `GuiPage::Play`, `pages/play.rs` (renamed), `data/gui/play.ron` (renamed) and `/play` went with no alias, the names rule). Everything below is the same page under its new name (docs/design/top-menu-and-game-pages.md section 10), except that the same day its Your home column (the home's standing and what needs you, its storage, garden, mining and vehicles) went to the Your home page's Your things (the next entry): Avatar is you, with three columns, You, Quests and the fleet, and Crafting.
 The operator, 2026-12-19: "How about instead of just a menu we actually move all of the data onto the play page? I'm sure it'd all fit quite nicely with how much optimizing we're doing. I have such a big TV that I use." Play in the top menu only ever opens this page (no press and hold, since 2026-11-11). On it: a title row (Collapse all, Expand all, Start collapsed, Arrange, Creative mode where the play mode allows it); a magenta banner with the world Enter the world goes into and who goes in, a button per character saved on this computer (which chooses them), Choose who and where (the full character picker) and Enter the world; then the columns of `data/gui/avatar.ron` (Notepad or Arrange): You (status, equipment, pack), Your home (how it stands and what needs you, the same drawing as the Your home page, a press opening that page at the part; then storage, the garden, mining, vehicles), Quests and the fleet (the quest cards, Available and Completed, the chain window; the fleet's stock), and Crafting (the recipe book). The Characters, Quests, Inventory and Crafting pages folded in and are gone; whatever opened one opens Play at its section (`GuiState::go_avatar_at`: I at Status, a chest's Store at storage, the Map's asteroid at mining, Get oriented at the quests), and where only one column fits, that column shows. Your home keeps its own page for what needs the whole width (docs/design/top-menu-and-game-pages.md section 9). The website's Play is `/avatar` (`web/pages/avatar.html`, `avatar-app.js`; `/inventory` until 2026-12-19), since 2026-12-19 a read-only example of this page (the operator: "We can do an example version on the web since people can't really play through the web."): the same columns and sections in the same tints, filled with what a new character of the default start sees (its needs, its kit weighed, its home's furniture and machines room by room, the home's storage, the garden, the asteroids, the Nova, the opening quest, the fleet's ledger) from `data/game_example.json`, which `scripts/gen-game-example.js` writes from the game's data (CI checks it is fresh), with Get the desktop app in the banner and the recipe book searchable. As many columns as fit, one at a time with a button each on a phone. The website's editable on-device items and equipment lists are gone: a person's real things are the Stuff page's. The home's storage was filled out the same day in the game's data, so every new character has it: dishes, cutlery, pots and pans, linens and a pantry in the kitchen, a Bedroom (the bed's linens, a wardrobe of spare clothes, the nightstand), the workshop's garden tools and cleaning cupboard, the bathroom's towels and toiletries (new items' masses: docs/reference/research/2026-12-19-home-items/README.md).
-- Native: `src/gui/pages/avatar.rs` (`draw`, `title_row`, `banner`, `column`, `section`, `next_pairing`, `choose`, `enter_world`), `src/gui/pages/avatar/layout.rs`, the sections in `inventory.rs` (`section`, `before`, `after`), `quests.rs` (`section`), `crafting.rs` (`draw_column`), `src/gui/history.rs` (`go_avatar_at`)
+- Native: `src/gui/pages/avatar.rs` (`draw`, `title_row`, `banner`, `column`, `section`, `next_pairing`, `choose`, `enter_world`), `src/gui/pages/avatar/layout.rs`, the sections in `inventory.rs` (`section`, `before`, `after`), `quests.rs` (`section`), `src/gui/history.rs` (`go_avatar_at`)
 - Data: `data/gui/avatar.ron`
 - Tests: `avatar_tests.rs` (`the_banner_and_every_section_draw_at_his_tv`, `opening_play_at_a_section_shows_its_column_where_one_fits`, `a_character_chosen_in_the_banner_is_who_goes_in`, `the_homes_things_are_on_your_home_not_avatar`, `a_window_shows_as_many_columns_as_fit`), `escape_menu_tests.rs` `play_only_opens_its_hub_and_the_hubs_button_enters`; snapshots `avatar`, `avatar_page`, `phone_avatar`
 
@@ -3767,6 +3767,13 @@ docs/reference/findings/2026-12-21-real-market-data.md.
 - Tests: `scripts/tests/market-data.test.js` (the readers on the sources' own text, the units, the
   refusals, and that every number has a registered source, an address, a day and its words).
 
+### Where you live: a map of the ship's homes, to pick yours (2026-12-23)
+The operator, 2026-12-23: "we could still add an interface to the website (maybe the new floor map without players suns?)" The first thing on Your home, in the app and on the website's `/your-home`: the ring laid flat, drawn as the town square's floor map is (points of light on dark stone, clouds behind them). Three stops, with everything between them: the whole ring, the streets, one home. Free homes are pale, taken ones amber, yours pink, parks green; homes that cannot be lived in yet are dim. **It never says who lives in a home** (docs/design/ship-homes-and-logistics.md, rule P7). Under it three cards: the home picked, with its address, its walk to the nearest town square (each of the ring's town squares is marked on the map) and **Live here**, which asks to move there and counts down the minute before the next move; **Find a home**, by street and house number, by the previous or next free one, and as a list of the free homes on that street, so nobody needs the map; and what the colours mean. By keyboard the arrows go from home to home, N to the next free one, + and - closer and further, Enter closer and Escape back; a screen reader hears what the map is, how many homes are free and each home as it is picked. On a phone the ring stands upright and every control is a finger's size; one finger moves the page until the map is close, then the map. On the website it needs no world and no app: the key Chat keeps in the browser is enough; without one the map still shows, from what the server tells anybody, and the page says how to get a key. **There is always a next step** (the operator the same evening: "we could have a barracks. Then we could have the emergency transport list of people that need a new server for a mothership so they can have a home, even a barracks."): with every home taken the page offers a bunk in the barracks, and with the bunks taken, or none built, a place on the emergency transport list for the next mothership, with the person's own number and a way off it; it says so when a bunk or a home comes free. The totals over the map say how many homes and bunks there are and are free, and how many people wait, and under them how many homes and bunks were taken and how many people joined the list in the last seven days; numbers only, never a name. The page says how long a home is kept, where one is picked (2026-12-24, the operator: "If the key doesn't respond on the chat server within a month the home slot is freed if/when the server(s) is full"), as the rule alone: the map never shows that somebody is away. The website reads `GET /api/ship/homes?ring=0` for anybody, and signed in asks `game_home_request` with the ring, again once a minute while somebody looks; the ring comes as one letter a plot (free, lived in, not ready, or what shared place it is), and Live here sends `game_move_home` with the plot's id. The map shows itself only once a server or the ship has given one.
+- Native: `src/gui/pages/home_map.rs` (`HomeMap`, `Ask`, `draw`, `place`, `growth`), `src/gui/pages/home_map/plan.rs` (the ring's sums: addresses, walks, the view; `offer`: a home, a bunk or the list; `Told`: what the ship says beside the ring), `src/gui/pages/home_map/paint.rs`, `src/gui/pages/your_home.rs` (`where_you_live`), `src/gui/pages/your_home/layout.rs` (the `where` widget)
+- Web: `web/shared/home-map.js` (the same sums and drawing), `web/shared/home-map.css`, `web/pages/your-home-map.js`, `web/pages/your-home.html`
+- Data: `data/gui/your_home.ron` (`where`), `data/gui/theme.ron` (`map_home_*`), `data/i18n/en.json` (`home_map.*`)
+- Tests: `scripts/tests/home-map.test.js` and `home_map/plan_tests.rs` hold the website and the app to one set of answers (`scripts/tests/fixtures/home-map.json`); `scripts/tests/home-map-page.test.js` (the website's page against the server's messages, signed in and without a key); `home_map/tests.rs` (keyboard, screen reader, the list and Live here, once a minute, the bunk, the transport list, how long a home is kept, the last seven days, clicks, a narrow phone); snapshots `home_map`, `home_map_streets`, `home_map_one`, `home_map_first_day`, `home_map_bunk`, `home_map_list`, `home_map_phone`, `home_map_phone_streets`, `home_map_phone_bunk`, `home_map_phone_list`
+
 ### Your things: what your home keeps, on Your home (2026-12-20)
 The brief of 2026-12-20, Play's second page: "Home is where you wake and keep your things." The home's storage (every room and container with what is in it, Stash to and Take to backpack), the garden (its grow areas and towers, with its sow, harvest and hoe buttons), the asteroids the mining drone can reach and the vehicles moved from the Avatar page's Your home column to a **Your things** widget on the Your home page, under its own heading, side by side as many as fit at the layout's card width (all four on his TV, two in a 1280 window). Which sections it holds, in what order, is `data/gui/your_home.ron`'s `things` (Notepad); the widget itself shows, hides and moves with the others in Arrange. It is drawn even before the home's view is built, since the places come from the save. What opened Avatar at one of these (a chest's Open storage, an asteroid on the Maps page) opens Your home there, scrolled to it and outlined (`GuiState::go_your_home_at`); the inventory wall screen (`wall_screen_1`) shows Your home, and the Garden data is built only while Your home is drawn. The website's `/your-home` (new) is a read-only example: the home as the default start gives it (who lives there, what stands in each room) and Your things, from `data/game_example.json`, drawn by `web/shared/game-example.js` and `.css`, which the website's Avatar now shares. Open for the operator: the garden's own hand-job buttons beside the dashboard's crops view, which only lists them (docs/design/top-menu-and-game-pages.md section 10).
 - Native: `src/gui/pages/your_home.rs` (`draw`, `draw_page`, `dashboard`, `things`), `src/gui/pages/your_home/layout.rs` (`THINGS`, `Layout::things`), `src/gui/pages/inventory.rs` (`section`, `before`, `after`), `src/gui/history.rs` (`go_your_home_at`), `src/engine/built_uses.rs`, `src/gui/pages/maps/system_view.rs`, `src/engine/home_view.rs` (`read_this_frame`), `src/engine/frame_ui_run.rs` and `src/engine/screens.rs` (the Garden data)
@@ -3834,15 +3841,14 @@ ones in order (`play::across`: three on a 1280 wall, Crafting under You), and on
 two fit does the page show one at a time with a button per column (`widgets::one_pane::chosen_keys`).
 The fleet column opens on a stock table: each kind the fleet's ledger counts
 (`data/ship/fleet_ledger.ron`), what the fleet has of it (∞ while the server's supply is unlimited)
-and what you used of it or gave, with its worth. The Crafting column is the recipe book, the Crafting
+and what you used of it or gave, with its worth. The Crafting column was the recipe book, the Crafting
 page folded in (its kind picker, the recipe list in two lines when narrow, the chosen recipe's card,
 the queue). The same day these columns became the Play page's, with Your home's and the quests'
 sections (the Play entry above).
 - Native: `src/gui/pages/inventory.rs` (`section`), `src/gui/pages/avatar/layout.rs`,
-  `src/gui/pages/crafting.rs` (`draw_column`), `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
+  `src/gui/pages/fleet_ledger.rs` (`draw_stock`);
   data `data/gui/avatar.ron`
-- Website: the recipe book is the Avatar page's Crafting tab (`/crafting` until 2026-12-19, then a
-  tab of `/inventory`, which became `/play` the same day and `/avatar` on 2026-12-20), `web/pages/avatar.html`, `web/pages/crafting-app.js`
+- The recipe book left this page for the Workshop on 2026-12-24, in the app and on the website (its entry below).
 
 Every part in a tint section (2026-11-11, the operator: "Tighten it up. Bring in the RGB sections like we have elsewhere"): Status red, The fleet blue, Equipment yellow, You and your places green, Garden cyan, Mining magenta, Vehicles red, each still a fold. The status cards are compact (name and number on one line over a thin bar, up to four across: two short rows for eight vitals), the equipment slots are labelled cards with the worn thing's name or Empty (a click takes it off), and the item tiles are tighter (80 points, a 40-point picture). Words by key.
 - Native: `src/gui/pages/inventory.rs`, `src/gui/widgets/tint_section.rs` (`frame`, the section without a title of its own)
@@ -4056,18 +4062,18 @@ Wallet management in native UI: balance, address, history and tokens; no send ye
 
 ### Market Page
 Life's Market: the listings, the Directory (default) and free-form Classifieds. Trading game items
-was part of it from 2026-11-27 (when the Trade page joined it) until 2026-12-20, when it became
-Play's Market (below).
+was part of it from 2026-11-27 (when the Trade page joined it) until 2026-12-20; it is on Colony now
+(below).
 - Native: `src/gui/pages/market.rs`
 
-### Play's Market: trading game items between players (2026-12-20)
-The fourth of Play's pages (docs/design/top-menu-and-game-pages.md section 10), named Market under Play:
+### Trading between players, on Colony (a page of Play's 2026-12-20, a card since 2026-12-24)
+A wide card on Colony (docs/design/top-menu-and-game-pages.md section 11), in any colony:
 how a trade works, your trades (in progress, Trade with someone, the history), and the sell orders,
 in both apps for the first time (find, buy, post, take down, what you bought and sold; the server keeps
 only the record of a sale). Currencies: `data/market/order_currencies.json`. The website's
-`/game-market` signs in on the socket it shares with Life's Market (`web/shared/market-session.js`).
-- Native: `src/gui/pages/game_market.rs`, `src/gui/pages/game_market/orders.rs`, `src/gui/pages/market_trades.rs`
-- Web: `web/pages/game-market.html`, `web/pages/market-trades.js`
+`/colony#trading` signs in on the socket it shares with Life's Market (`web/shared/market-session.js`).
+- Native: `src/gui/pages/trading/card.rs`, `src/gui/pages/trading/orders.rs`, `src/gui/pages/trading.rs`
+- Web: `web/pages/colony.html`, `web/pages/trading.js`, `web/shared/trading.css`
 
 ### Market Directory (v0.1141)
 The read side of the signed catalog: background REST fetch of
@@ -4795,9 +4801,23 @@ amounts decimal text (`dirDecimal`), never floats; encoder untouched, byte-lock 
 `scripts/group-object-kat.mjs`.
 - Web: `web/pages/market-app.js`, `web/pages/market.html`, `web/shared/canonical-cbor.js`
 
-### Crafting (the recipe book; a page of its own until 2026-12-19)
-Recipe browsing and crafting UI, the Avatar page's Crafting column since 2026-12-19 (see
-Inventory Page). A hand craft takes its inputs from the
+### The Workshop: one place to make things (2026-12-24)
+The operator, 2026-12-24: "For play, let's change the market to the laboratory. That'll make it less confusing.
+Or even the workshop that's in ever player home. We could have a communal lab for bigger projects too." A page of
+Play's in two parts. Your workshop: what a person makes by hand and what a home's benches and printers make. The
+colony's laboratory: the machines the ship shares (`shared` in the machines' file), today the dock's printer with
+the vehicles. Its columns: the benches, each with how many recipes it has and what it is doing (working, stopped and
+why, no power, not in your home); the recipes, narrowed by bench, by kind or by a word typed; and the recipe chosen,
+over what is under way. A phone shows one column at a time. The website's `/workshop` is an example of it, every
+recipe by bench.
+- Native: `src/gui/pages/workshop.rs` (`benches`, `standing`, `draw`), over `src/gui/pages/crafting.rs`
+- Data: `data/gui/workshop.json`, `data/machines/catalog.ron`, `data/crafting/categories.json`
+- Website: `web/pages/workshop.html`, `web/pages/workshop-app.js`
+- Tests: `workshop_tests.rs`; `src/engine/crossing_tests/workshop.rs` (in a real home with every recipe of the game: the same benches as the website, nothing out of its column); snapshots `workshop` (which draws `workshop_recipe`, `workshop_colony` and `workshop_phone` too)
+
+### Crafting (the recipe book, on the Workshop page)
+Recipe browsing and crafting UI (a page of its own until 2026-12-19, then Avatar's Crafting column until
+2026-12-24). A hand craft takes its inputs from the
 backpack first, then home storage, then the tanks for tap water, wherever the
 player is aboard with their own home on the ship (BUG-147, 2026-10-04): the
 Ingredients card shows each input's split ("3 in backpack + 40 in home
@@ -4808,13 +4828,13 @@ a shared ship, only the backpack counts, and the column says why.
 - Native: `src/gui/pages/crafting.rs`, `crates/humanity-systems/src/crafting/home_store.rs`
   (`HomeStore`, `Draw`), `src/engine/built_uses.rs` (`home_storage_here`)
 
-### Trades on Play's Market (the Trade page until 2026-11-27, the Market's until 2026-12-20)
-P2P trading, on Play's Market since 2026-12-20 (see P2P Trading: both people confirm). Since v0.1433.0
+### Trades move real items (on Colony since 2026-12-24)
+P2P trading (see P2P Trading: both people confirm). Since v0.1433.0
 a trade moves real items: an offer line names an item you carry (by name or id), Confirm waits until
 you carry the whole offer, and when the trade completes each player's game hands over its side, with
-the item's wear and grade (`market_trades::settle_completed`). The web page's offers are text and do
-not move.
-- Native: `src/gui/pages/market_trades.rs`, types in `src/gui/trade_types.rs`
+the item's wear and grade (`trading::settle_completed`). An offer is made and
+confirmed only in the game.
+- Native: `src/gui/pages/trading.rs`, types in `src/gui/trade_types.rs`
 
 ### Studio Page
 Content creation / streaming rehearsal tools: scenes, sources, resolution/bitrate/FPS,
@@ -6126,7 +6146,7 @@ File watcher (notify) invalidates asset cache per frame.
 ### The registries live: save a data file, the running game reads it (hot reload rung 1, 2026-12-11)
 Every file the game's registries are read from (items, recipes, plants, skills, status effects, creatures, containers, quests, trade goods and the rest: whatever `load_data_registries` and `load_crafting_recipes` read, reported by the load itself) is read again about 300 ms after a save, on a worker thread (the load costs about 200 ms in a debug build, so the frame never waits; the first frame that finds it finished swaps it in). A saved file that does not read is refused: nothing is swapped, the game keeps what it had, and one toast and Settings > Data name the file, the line and why (BUG-675: one message a save, however many readers met it, `src/gui/unread_files.rs`). Settings > Data, "Live data files": how many files are watched, what the last reload did, "Reload data files now". The dev verb `{"reload_data":"1"}` and the MCP tool `game_reload_data` reload and answer. Design: `docs/design/hot-reload.md` section 2.
 - Native: `src/engine/registry_reload.rs` (+ `_tests.rs`), `crates/humanity-core/src/embedded_data.rs` (`reporting`, `LoadReport`, `settle_builtin_copies`), `crates/humanity-core/src/hot_reload/data_store.rs` (`absorb`), `src/engine/registries.rs` (`seed_registry_state`), `src/gui/pages/settings/data_reload.rs`, `src/engine/verbs.rs` (`ReloadData`), `src/engine/mcp/tools.rs` (`game_reload_data`)
-- Copies that follow: the Crafting page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
+- Copies that follow: the Workshop page's recipes, quality grades and tap litres, the Inventory card (`GuiState.prefs.item_registry`, no longer its own items.csv parse), the Cheats page's species, the fleet's prices, the trading post's list (`registry_reload::mirror`)
 
 ### The home live, and AI watch: build the home by editing its files while you stand in it (hot reload rung 3, 2026-12-12)
 Saving the home's design (`data/homes/<kind>.ron`), the generated ship's shared places (`data/ship/shared_places.ron`; until 2026-12-18 the seed ship's file, deleted with it) or the household's machines (`data/machines/<file>.ron`, the ship machines it names and the machine catalog `data/machines/catalog.ron`) rebuilds the home in the running game where the player stands, about 300 ms after the save, with the build editor's own rebuild; a file that does not read, or a design that no longer fits its plot, is refused with its reason (toast, game.log) and the home stays as it was. Offline, where the data files are the home (the Dev play mode, or no home of the character's own); it waits while the build editor is open. The Dev page's AI watch card lets an AI session on this computer look at the game (the world without the interface, the player, the home, the logs, the frame costs) while it builds; off at every start. `just validate-data` reads every home file the same way with no game running. docs/design/live-building.md.
@@ -7133,7 +7153,7 @@ page's cooking card; the inventory card says how a dish came out; the `Cook` que
 Cook It Through. Design: docs/design/cooking.md; sources: docs/reference/findings/2026-11-21-cooking-safety-facts.md.
 - Native: `crates/humanity-systems/src/cooking.rs`, `crates/humanity-systems/src/food.rs` (`consume`), `crates/humanity-systems/src/crafting/mod.rs` (`deliver_goods`), `src/gui/pages/cooking_panel.rs`
 - Data: `data/food_system.ron` (`cooking_methods`, `food_classes`, `dishes`, `not_dishes`, `meal_quality_levels`), `data/gameplay/levels.json` (`cooking`), `data/quests/survival.ron` (`food_cook`), `data/how_to/food/cook_meat_to_a_safe_temperature.json`
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`dish`), `web/pages/crafting-app.js`
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`dish`), `web/pages/workshop-app.js`
 
 ### Preserving: drying and canning against spoilage (preserving rung 1, 2026-11-21)
 Drying and canning are procedures with right and wrong ways (food_system.ron `preserving`).
@@ -7151,12 +7171,12 @@ them from storage. A dried or canned food keeps on its own USDA
 profile's longer clock (dried apples six months, a jar a year); an eaten jar hands back its empty
 jar. Settings > Gameplay > Preserving: Simplified (the station picks the tested process; always
 safe), Guided (choose; told before the start how it will come out), Realistic (choose; the tested
-table only). The Crafting page's preserving card; the inventory card says how a preserved food came
+table only). The recipe book's preserving card; the inventory card says how a preserved food came
 out (never a safe-looking botulism jar); the `Preserve` quest objective; Dry It and Can It after Keep
 It. Design: docs/design/preserving.md; sources: docs/reference/findings/2026-11-21-preserving-safety-facts.md.
 - Native: `crates/humanity-systems/src/preserving.rs`, `crates/humanity-systems/src/food.rs` (`consume`, `freshness_of`), `crates/humanity-systems/src/crafting/mod.rs` (`deliver_goods`, tools kept at home), `src/gui/pages/preserving_panel.rs`, `crates/humanity-systems/src/illness.rs` (`harm`, by mode), `crates/humanity-systems/src/medbay.rs`, `src/engine/medbay.rs`, `src/gui/pages/medbay.rs`
 - Data: `data/food_system.ron` (`preserving`, five preserved profiles), `data/items.csv` (dried apples and carrots, three pint jars, the two canners), `data/medical/illnesses.ron` and `data/status_effects.csv` (`botulism`), `data/gameplay/levels.json` (`preserving`), `data/quests/survival.ron` (`food_keep_dry`, `food_keep_can`)
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`preserve`), `web/pages/crafting-app.js`
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json` (`preserve`), `web/pages/workshop-app.js`
 
 ### Byproducts and Machine Output to Storage
 Recipes leave real byproducts at sourced ratios (slag, sawdust, bran, press
@@ -7173,7 +7193,7 @@ product is on hand (v0.1351.0).
 A work station's power role can carry `idle_watts` (data/machines/*.ron): it
 draws that until a craft runs at it and its full `watts` while one does. A
 manual craft at an electric station with no powered machine of its type is
-refused (notice, nothing spent) and the Crafting page says the station has no
+refused (notice, nothing spent) and the Workshop page says the station has no
 power (v0.1349.0).
 - Native: `crates/humanity-systems/src/crafting/mod.rs` (`station_unpowered`, the draw pass at the end of the tick), `src/engine/home_spawn.rs` (`MachineType`, `StationLoad`), `crates/humanity-ship/src/machines.rs`
 - Data: `data/machines/home.ron` (stove, oven, electronics bench, sewing machine)
@@ -7183,14 +7203,14 @@ A manual craft needs its hand tools in the backpack (data/crafting/tools.ron:
 rules by station and category, plus per-recipe lists); tools are not consumed
 but each craft wears one use off them, and they break at their items.csv
 durability. The inventory card shows "Uses left". Automated machines need no
-tools. The web Crafting page lists the same tools (v0.1348.0).
+tools. The website's recipe book lists the same tools (v0.1348.0).
 - Native: `crates/humanity-systems/src/crafting/tools.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `crates/humanity-systems/src/inventory/mod.rs` (`wear_item`), `src/gui/pages/crafting.rs`
 - Data: `data/crafting/tools.ron`, `data/items.csv` (durability)
-- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/crafting-app.js` (the Crafting tab of `web/pages/avatar.html` since 2026-12-19)
+- Web: `scripts/gen-recipes-json.js` -> `data/recipes.json`, `web/pages/workshop-app.js` (the website's Workshop since 2026-12-24)
 
 ### Tap Water and Water Vessels (fluids as litres)
 A recipe that needs a measure of tap water draws it from the home tanks when
-the backpack has none (the Crafting page counts the tanks too); a water
+the backpack has none (the Workshop page counts the tanks too); a water
 tank's walk-up card fills the empty bottles and jerrycans you carry and
 pours full ones back; drinking a bottle hands the empty back (v0.1347.0).
 - Native: `crates/humanity-systems/src/fluids.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `crates/humanity-systems/src/food.rs`
@@ -7232,7 +7252,7 @@ Blueprint placement, snap-to-grid, timed building, material consumption. **Regis
 2026-09-25). Materials are real item ids (BUG-082, 2026-09-25: the catalog had named items that did not exist,
 so nothing could be built). Finished structures and scaffolds persist in the save. **A built structure is a
 workstation** when its blueprint lists `stations` (a Furnace works as a smelter and a kiln, a Crafting Table as
-a workbench), feeding the same recipe station gate the home's machines do; the Crafting page says "or build a
+a workbench), feeding the same recipe station gate the home's machines do; the Workshop page says "or build a
 Furnace" when a station is missing.
 
 **A built bed and chest do something (2026-09-27).** Looking at a finished structure within 5 m shows an
@@ -7307,7 +7327,7 @@ its parts, so it goes through an open doorway, and a scaffold in front hides wha
 aboard it stops at the home's own walls (`uses::ray_crosses_walls` against `wall_colliders`), so a chest in the next room
 cannot be opened or taken down through one.
 
-**Placing a built piece (2026-09-27).** Build on the Crafting page's Structures now puts the piece IN HAND
+**Placing a built piece (2026-09-27).** Build on the Workshop page's Structures now puts the piece IN HAND
 (`engine/build_place.rs`): the page closes and a half-dithered scaffold ghost follows the crosshair, on the floor
 point the look ray meets (1.5 to 8 m ahead, 4 m when looking level). The Toggle roof key (R) turns it a quarter,
 Interact (E) builds it where the ghost stands and keeps it in hand for the next one, Esc puts it down; the hint
@@ -7334,7 +7354,7 @@ casting the sun's shadow, and behind whatever stands in front of them); the cele
 (`engine/planet_build.rs`). The piece in hand on a planet is drawn in the scene pass, on top and without a
 shadow, as a preview. On a planet a piece is built from what the player CARRIES (the home's storage is in
 orbit; the hint under the crosshair says what is missing), a station built there is on no power grid until
-its own site makes power (the home's grid is in orbit; the Crafting page says so), and the stations that
+its own site makes power (the home's grid is in orbit; the Workshop page says so), and the stations that
 count for crafting are the ones where the player is: aboard, the home's machines and pieces built in the
 home; at a planet site, that site's built stations; elsewhere, none (`engine/built_uses.rs`
 `publish_stations`, `CraftingSystem::station_unpowered_at`). Building refuses, with a plain hint, in open
@@ -7585,7 +7605,7 @@ carry their stages. The headless soak's routine report lists each try at a skill
 `scripts/tests/skills-practice-web.test.js`.
 
 Before rung 1: 20 skills across 5 categories, XP curves, level-up notifications. **Registered, ticks live** (`SkillSystem` is NOT in `DEFERRED_SYSTEMS` -- this "NOT registered" note was stale, corrected 2026-07-01). A separate, unused `Skill`/`add_practice` in `crates/humanity-systems/src/skills/learning.rs` (removed) had zero callers and is gone (checked against the code 2026-12-16: `crates/humanity-systems/src/skills/` holds `mod.rs` and `quality.rs`).
-- Native: `crates/humanity-systems/src/skills/mod.rs`, `crates/humanity-systems/src/skills/quality.rs`, `src/engine/practice_view.rs`, `src/engine/skills_mirror.rs` (the rows the Skills section and the Crafting page read, built only on a frame that draws one of them and kept while the player's skills, the skill data and the language hold, 2026-11-21)
+- Native: `crates/humanity-systems/src/skills/mod.rs`, `crates/humanity-systems/src/skills/quality.rs`, `src/engine/practice_view.rs`, `src/engine/skills_mirror.rs` (the rows the Skills section and the Workshop page read, built only on a frame that draws one of them and kept while the player's skills, the skill data and the language hold, 2026-11-21)
 - Data: `data/skills/skills.csv`, `data/skills/families.json`, `data/skills/stages.json`, `data/skills/practice.json`, `data/skills/xp_curve.json`, `data/skills/practice_quality.json`, `data/skills/guides.json`
 
 ### AI Behaviors
@@ -7721,7 +7741,7 @@ Rung 5 of docs/design/ore-to-parts.md.
 ### The tug, the dock's printer and the ship's hauler (2026-12-22)
 Rung 6 of docs/design/ore-to-parts.md: tonnes instead of kilograms.
 - **The mining tug**: a 300 kg craft printed at the dock that brings home about 8 t of rock a trip, less from further out, where the drone brings 85 kg. The Mining panel chooses which one flies. Its propellant is your home's own water, on Realistic. `data/mining/drones.ron`.
-- **The dock's printer** makes whole vehicles from their materials, 5 t an hour, asked for on the Crafting page. It is the ship's, so it takes no room at home, and what it finishes parks by your home or waits for a free place there.
+- **The dock's printer** makes whole vehicles from their materials, 5 t an hour, asked for in the Workshop's colony's laboratory. It is the ship's, so it takes no room at home, and what it finishes parks by your home or waits for a free place there.
 - **Your share of the ship's hauler**: choose a kind of rock on the Mining panel, and what was in 10 t of it comes to your home storage by the freight door with every load, while you are away too, until you hold 1,000 t. `data/mining/hauler.ron`.
 - Native: `crates/humanity-systems/src/mining.rs`, `crates/humanity-systems/src/hauler.rs`, `crates/humanity-systems/src/crafting/mod.rs`, `src/engine/sim_boot.rs` (`park_arrivals`), `src/engine/home_spawn.rs` (`spawn_shared_machines`), `src/gui/pages/inventory.rs`
 - Tests: `mining_costs_tests.rs`, `hauler_tests.rs`, `the_docks_printer_builds_vehicles_by_itself_by_their_weight`, `what_the_docks_printer_finished_parks_beside_what_stands_there`
