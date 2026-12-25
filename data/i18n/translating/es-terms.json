@@ -344,6 +344,18 @@
     "kept on this device only": { "es": ["solo en este dispositivo"], "note": "Se guarda solo en este dispositivo." },
     "banner": { "es": "portada", "note": "the wide picture of a profile" },
     "social links": { "es": "enlaces a redes" },
+    "protected setup": { "es": "configuración protegida" },
+    "linked server": { "es": "servidor vinculado" },
+    "forget (a server)": { "es": "olvidar" },
+    "bunk": { "es": "cama" },
+    "checksum": { "es": "suma de comprobación" },
+    "platform holder": { "es": "dueña de la plataforma" },
+    "build (code)": { "es": "compilar" },
+    "pack (download)": { "es": "paquete" },
+    "mess hall": { "es": "comedor" },
+    "play mode": { "es": "modo de juego" },
+    "home screen (phone)": { "es": ["pantalla principal","pantalla de inicio"] },
+    "WIP": { "es": "WIP", "note": "the badge holds three letters; explained as trabajo en curso" },
     "free (no cost)": { "es": "gratis", "note": "free to do as you like: libre" },
     "Flood Day": { "es": "Día del Diluvio", "note": "the day people are invited: un diluvio de gente, trae algo para picar, no un barco" }
   }
