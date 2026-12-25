@@ -223,7 +223,7 @@ fn fs_near(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
         // from the light, which its smooth neighbours are lit by, stood out bright beside them on a face.
         let turned = dot(light.xyz, n);
         if (turned > 0.0) {
-            lit = mix(1.0, ns_contact(p, n, light.xyz, light.w, grain), smoothstep(0.0, 0.25, turned));
+            lit = mix(1.0, ns_contact(p, n, light.xyz, light.w, grain), smoothstep(0.0, 0.15, turned));
         }
     }
     return vec4<f32>(free, lit, gi_oct_encode(n) * 0.5 + 0.5);
