@@ -1627,7 +1627,7 @@ Hence all the plants and art and animals."
   ninety triangles whatever its height, and a lawn cut to 6 cm would want eight hundred of them to a square metre.
   So a ground is cut into squares, half a metre wide near you and up to four metres far off, and each is a copy of one of
   a few patches of blades, turned, stretched to its height and coloured as the ground is there: on a lawn 2,800 blades to a
-  square metre within 4 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
+  square metre within 3 m of you, 1,100 wider ones to 9 m, 220 to 24 m, 32 to 60 m and 9 beyond, each row dissolving
   into the next. The wind bends them. A lawn ends where its ground does.
 - **Farther off, the ground** (`Pattern::Lawn`): the same two greens in patches of metres, and over them tufts from
   32 cm down to 4, each size left out where it would be smaller than a pixel.
@@ -1635,9 +1635,10 @@ Hence all the plants and art and animals."
   stands is worked out from its place on the ship, so it is the same for everyone and nothing is saved. To 9 m a
   flower has its petals, to 34 m it is a dot of its colour.
 - **What it costs, stated before it was built** and not measured yet: at 2.3 ns a triangle (frame-cost-arc.md), in the
-  middle of a lawn with no end, with the settings as shipped 1 ms a frame at most (about 270,000 triangles in view on a
-  mown lawn, 0.6 ms); at Ultra 1.7 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4.6 ms (1,740,000,
-  4 ms). Each is a sum over the file's numbers, not a count from the game. Ground cover or blade detail at 0 leaves it
+  middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
+  mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
+  3.9 ms). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
+  game. Ground cover or blade detail at 0 leaves it
   out. The showcase switch `lawns` "0" does too, to compare, and the log says how much was drawn.
 - **Left**: the plants of a bed and a tree's fallen leaves in it, blades that bend under feet, the grass in mirrors
   and camera screens (they show the ground, as no copies are drawn there).
