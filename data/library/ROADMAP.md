@@ -33,7 +33,8 @@ they can do today, checked in the app and on the website, then "Still to do". No
 of parts of the code. The technical notes that stood here until 2026-12-25:
 [history/2026-12-25-roadmap-technical-notes.md](https://github.com/Shaostoul/Humanity/blob/main/docs/history/2026-12-25-roadmap-technical-notes.md).
 
-Versions in parentheses (like `v0.342`) mark when something shipped. The full
+A version in brackets at the very end of an item, like `(v0.342)`, marks when it shipped. It is not part of the text:
+the page shows it beside the item's theme, and puts what is done in that order, the oldest first. The full
 release history lives in `git log` and `docs/history/`.
 
 This roadmap is **strategic** (the themes below). The day-to-day "what gets touched
@@ -139,47 +140,48 @@ automating the real thing.
 - `[done]` <!-- crafting crafting --> The Workshop has more than 400 things to make, from a simple tool
   to a machine for your home. Some you make with your bare hands. Most need a bench, a forge, a stove or
   a sewing machine, and many need a skill that you learn on the way. On the website you can look up how
-  each one is made.
+  each one is made. (v0.329 to v0.333)
 - `[done]` <!-- cooking flame --> Cook what you grow; there are about 40 dishes. If you don't eat, you
   get weak. Food goes bad, faster when it is warm, so dry it, can it or put it in a freezer. Unless you
   choose a harder level in Settings, every dish turns out right. Your first home has no stove, so cook
-  on the ship's, or get one from its stores.
+  on the ship's, or get one from its stores. (v0.330)
 - `[done]` <!-- gardening leaf --> Plant, water and harvest nearly 200 kinds of plants, almost all of
   them real. Your first home already has some growing. They need water and light, and they take as long
-  as real ones: lettuce is ready after 45 days, unless you let time run faster.
+  as real ones: lettuce is ready after 45 days, unless you let time run faster. (v0.331)
 - `[done]` <!-- asteroid_mining rocket --> Send a drone from your home to one of three asteroids. One is
   mostly metal, one is stone and one is rich in carbon. The drone needs power, and now and then somebody
   has to look after it. Each trip brings back 85 kilos of rock, and your machines take the rock apart.
-  No asteroid lasts forever.
+  No asteroid lasts forever. (v0.332)
 - `[done]` <!-- real_materials box --> Everything you make takes a real amount of material, counted to
   the gram. The machines for it stand under your house. One takes rock apart, others print things from
   metal, plastic or glass, and one takes old things apart so that you can use them again. Metal you
   don't need can go into the ship's next ring.
 - `[done]` <!-- skills star --> You get better at what you do. There are 90 skills, and each goes from
   beginner to master. Doing the same thing over and over teaches you less. Reading its guide, or working
-  beside somebody who is good at it, teaches you more. New things to make open up as you learn.
+  beside somebody who is good at it, teaches you more. New things to make open up as you learn. (v0.340
+  to v0.342)
 - `[done]` <!-- grow_towers leaf --> Grow salad, beans and herbs in a tower without any soil: the roots
   hang in the air and get a fine spray of water. Your home in the game has such towers. In the app,
   under Life, Home plans, you find the list of real parts for both kinds and how to get each one. We
-  have not built one for real yet.
+  have not built one for real yet. (v0.382 to v0.394)
 - `[done]` <!-- seeds seed --> Planting takes a seed, and a good harvest gives you two back, so a few
   seeds are enough to go on and on. A poor harvest gives you fewer. You start with lettuce, tomatoes,
-  potatoes, beans, carrots and wheat.
+  potatoes, beans, carrots and wheat. (v0.398 to v0.399)
 - `[done]` <!-- home_designs blueprint --> See what a home needs to make its own power, water and food.
   The app shows one design in four sizes, from one person to a whole colony, with its rooms and a list
   of everything in it. It also says plainly what such a home can't make by itself. You find it under
-  Life, Home plans.
+  Life, Home plans. (v0.379 to v0.380)
 - `[done]` <!-- saving save --> The game saves itself every two minutes and when you close it: your
   things, your skills, your home, your garden and your animals. It keeps older copies too, so that you
   can go back. All of it stays on your own computer. Only the spot where you were standing is not kept
-  yet.
+  yet. (v0.381)
 - `[done]` <!-- ways_to_grow grid --> Food grows in soil, in towers, in trays, on racks and on whole
   fields. Your first home has beds of soil, towers and a rack for mushrooms. Each way of growing is
-  written down in a plain text file, so you can change one or add your own.
+  written down in a plain text file, so you can change one or add your own. (v0.508 to v0.1367)
 - `[done]` <!-- deep_gardening droplet --> A harvest depends on the whole season. Food for the plant,
   light, weeds, insects, illness, damp air and bees all count, with numbers from real farming advice,
   and you can do something about each of them. The garden forgives a lot at first. In Settings you can
-  make it as hard as the real thing.
+  make it as hard as the real thing. (v0.1350 to v0.1378)
 - `[building]` <!-- ship_air weather --> Each ring of the ship keeps its own air. The plants make
   oxygen, people and animals breathe it, and machines clean out the rest, as on a real space station.
   Water is caught and used again. The ship helps your home along, so stuffy air is only a warning.
@@ -188,10 +190,11 @@ automating the real thing.
 - `[done]` <!-- time_away moon --> Press E at a bed and the night is over in a few seconds. Build a
   chest, and what you put in is there next time. While the game is closed your plants, machines, drone
   and animals go on, and you never come back hungry because of it. Still to do: the same on a server.
+  (v0.1387)
 - `[done]` <!-- body_heat heart --> Wind, rain, wet clothes and hard work make you colder or warmer, as
   they really do. You shiver or you sweat, and if you do nothing about it you get ill. Put on a coat, go
   inside or sit by a fire. In Settings you choose whether this is off, forgiving or realistic. You
-  notice it most on a planet; aboard the ship the weather is mild.
+  notice it most on a planet; aboard the ship the weather is mild. (v0.1388)
 - `[building]` <!-- library_guides journal --> The Library teaches real skills in plain words: clean
   water, growing and keeping food, first aid, power, repairs and more. Each guide says where its facts
   come from. Nearly every topic we planned has something to read by now. Still to do: the last few,
@@ -240,14 +243,14 @@ server operator cannot read your private messages.
 - `[done]` <!-- trusted_people users --> Choose a few friends who can help you if you lose everything.
   Each keeps one locked piece of your recovery phrase. On a new device you read them a code, they make
   sure that it is really you, and each sends their piece back. One piece alone is no use to anybody, and
-  the server can't read any of them. You find it in Settings, under Account.
+  the server can't read any of them. You find it in Settings, under Account. (v0.1541.0)
 - `[done]` <!-- proof check --> There is nothing you need to do for this one. Each time you connect, the
   server asks your app a new question that only your key can answer. So nobody can pass for you, and an
   answer copied from one server is refused by the next.
 - `[done]` <!-- signed_updates download --> On a computer, the app installs an update only when the
   signatures on it are right and the file is exactly the one we made. If not, it throws the file away.
   On a phone, an update that carries no signature can still be offered, but then the app says so and
-  waits for your yes. A wrong signature is refused everywhere.
+  waits for your yes. A wrong signature is refused everywhere. (v0.418 to v0.421)
 - `[done]` <!-- less_kept eye-off --> The server keeps as little about you as it can. It doesn't store
   who sent a private message, or who follows whom. You are not in the public member directory unless you
   switch that on, and the place and the camera are taken out of the photos you send. People on the same
@@ -285,10 +288,11 @@ of your identity, and your identity is portable across all of them.
   anyone, friends, only people you pick, or nobody. At the start friends can write to you, and only
   people you tick can call. You can block somebody, and they aren't told, or report them. A parent can
   put these choices behind a PIN. All of it helps, but no setting can promise that you are safe.
+  (v0.1465 to v0.1473)
 - `[done]` <!-- group_reports block --> When somebody behaves badly in a private group, you choose who
   hears about it: the person who made the group, the people who run the server, or both. Whoever made
   the group can remove them. The person you report isn't told. And the people who run a server can erase
-  everything it keeps about a member.
+  everything it keeps about a member. (v0.1475.0)
 - `[planned]` <!-- hidden_unlock eye-off --> When you share your screen or sit under a camera, somebody
   could see what you type. Today it shows as dots, and the app can remember you on your own device, so
   that you type nothing at all. Still to do: another way to open the app that shows nothing to a camera.
@@ -300,7 +304,7 @@ of your identity, and your identity is portable across all of them.
 - `[done]` <!-- profile_copies copy --> Switch on the public member directory, and your app signs a copy
   of your public profile for the linked servers to keep. If one server disappears, your profile is still
   on the others. What you show only to friends is left out, and switching it off takes the copies away
-  again. At the start it is off.
+  again. At the start it is off. (v0.1490.0)
 - `[building]` <!-- same_website website --> The website does much of what the app does, and it looks
   and works the same way, so you only learn it once. The menus and most of the pages match by now. Still
   to do: some small things in Chat. The game itself runs only in the app.
@@ -472,25 +476,25 @@ The game teaches the homestead; the homestead is real.
 - `[done]` <!-- build_inside house --> Press B in your own home and see it from above. Move the walls,
   draw new ones, put in doors, windows, stairs and machines, and undo what you don't like. Walls cost
   nothing. Your plot always keeps its size. Still to do: showing your changes to the others on a server,
-  who still see the plain home.
+  who still see the plain home. (v0.463 to v0.471)
 - `[planned]` <!-- strength tool --> The sums that tell whether a building stands or falls are written
   and tested, but the game doesn't use them yet, so a wall never cracks. The plan is that a bad roof
   really comes down, and you learn how to build one that holds.
 - `[done]` <!-- better_builder wrench --> Put walls where you like, at any angle and from many
   materials. Doors can swing, slide, turn or fold. Copy a thing, take a step back, and see how long and
   how high everything is. In the Workshop you also find walls, roofs and more to build in the world
-  itself, from materials you made. Still to do: locks that really keep somebody out.
+  itself, from materials you made. Still to do: locks that really keep somebody out. (v0.532 to v0.603)
 - `[done]` <!-- stairs arrow-both --> Put stairs, ramps, ladders or a lift in your home, and walk, climb
   or ride. There is also an arch that takes you straight to its twin somewhere else. You can lay tracks
-  and roads as well, but nothing drives on them yet.
+  and roads as well, but nothing drives on them yet. (v0.583 to v0.592)
 - `[done]` <!-- home_power bolt --> Your home gets its power from the ship and keeps some in a battery.
   You can also make solar panels, a small windmill or a generator. When there isn't enough, the least
   important machines stop first. Choose Realistic in Settings, and you live on the power you make
-  yourself.
+  yourself. (v0.437 to v0.606)
 - `[done]` <!-- pipes link --> Power, water and air go through lines, and you can lay them from machine
   to machine. A cable that is too thin for the job is pointed out to you. When the power fails, the
   pumps stop and the tank runs empty. Still to do: in your first home many machines still work without
-  their lines.
+  their lines. (v0.604 to v0.628)
 - `[building]` <!-- mothership rocket --> You live aboard a ship more than five kilometres long. Two
   great rings turn, and that holds you to the floor as the Earth does. There is room for more than
   30,000 homes. You can walk the streets, ride the tram under Main Street, or fly round the outside and
@@ -566,12 +570,13 @@ This layer is not optional.
   last few hundred.
 - `[done]` <!-- first_minutes play --> The first time you open the app, a short tour takes you along:
   write down your 24 words, say hello, take your first steps in the world, and see where to find help.
-  You can stop at any time and go on later. On the website you start it yourself.
+  You can stop at any time and go on later. On the website you start it yourself. (v0.1544.0)
 - `[planned]` <!-- more_languages translate --> Next come Arabic, Hindi, Portuguese, Russian, German and
   Swahili, and then many more. For each one we begin with a small set of the words that matter most. If
   you speak one of them, you can help.
 - `[done]` <!-- app_words search --> A hard word in the app is underlined. Point at it and a small card
   says in plain words what it means, the same as on the website. Not every hard word is marked yet.
+  (v0.1544.0)
 - `[planned]` <!-- open_to_all person --> Everybody should be able to use every page, also without
   seeing well, hearing well or holding a mouse. We went through all of it once and mended much of what
   we found. Still to do: the rest of that list, and above all the app itself, which the programs that
@@ -606,10 +611,10 @@ Every operator gets the same sovereignty tools, not just the original.
 - `[done]` <!-- update_check check --> The app looks for a new version when it starts and every hour
   after that. It checks that the file is really ours and uses it the next time you open the app. You can
   also have it ask you first, or never look at all. If a new version gives you trouble, go back to an
-  older one, under Settings, Updates.
+  older one, under Settings, Updates. (v0.470)
 - `[done]` <!-- parts_checked search --> We build with parts that other people made, as everybody does.
   Every day, and at every change, these parts are compared with public lists of known weak spots. When
-  one of them is on a list, we see it at once and can mend it.
+  one of them is on a list, we see it at once and can mend it. (v0.470)
 - `[building]` <!-- run_from_app ops --> Running a server should not take a computer expert. Its owner
   can look after members, answer reports, link other servers and make backups in the app, by pressing
   buttons, and can do many of these things on the website too. Still to do: about twenty jobs that still
@@ -629,6 +634,7 @@ Every operator gets the same sovereignty tools, not just the original.
   seconds to another place: a folder, rented storage or another server. The copies are sealed, so
   whoever keeps them can't read them. A button tries out whether they really work. Our own two servers
   keep each other's copies. Still to do: a button for going back; today that is a typed command.
+  (v0.1544.0)
 - `[planned]` <!-- guarded_code lock --> Nobody can wipe out the history of the program's code any more,
   not even its owner. Still to do: taking only changes that carry a signature, and a second look before
   a change reaches the servers.
