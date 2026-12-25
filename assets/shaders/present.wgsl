@@ -47,6 +47,9 @@ struct PresentParams {
     // x: the light from which on an eye closes down on a thing by itself, 0: never; y: how much of each doubling past
     // that is left (renderer/eye_own.rs). z: the share of a colour that stays however dark it is (eye_night.rs).
     own: vec4<f32>,
+    // x: the light under which, by day, it opens for a thing by itself, 0: never; y: how much of each halving under that is
+    // left; z: the most it lifts, times.
+    dark: vec4<f32>,
 };
 
 @group(0) @binding(0) var scene_tex: texture_2d<f32>;
@@ -243,19 +246,61 @@ fn by_night(light: vec3<f32>, seen: vec3<f32>) -> vec3<f32> {
     return mix(rods * vec3<f32>(params.white[0].w, params.white[1].w, params.white[2].w), seen, cones);
 }
 
-// WHAT IS MUCH BRIGHTER THAN THE REST (2026-12-23, renderer/eye_own.rs): how much of its light is shown. The few cells that
+// WHAT IS MUCH BRIGHTER THAN THE REST (2026-12-24, renderer/eye_own.rs): how much of its light is shown. The few cells that
 // look at a lit window from a dark street close down by themselves, so the room in it keeps its things and its colours.
 // `keeps` is what is left of each doubling past where it begins.
-fn own_share(light: vec3<f32>, keeps: f32) -> f32 {
-    let y = dot(light, vec3<f32>(0.2126, 0.7152, 0.0722));
-    if (params.own.x <= 0.0 || y <= params.own.x) {
+const OWN_WEIGHTS: vec3<f32> = vec3<f32>(0.2126, 0.7152, 0.0722);
+// How far round a spot those cells look, as a share of the picture's height, and in how many places.
+const OWN_ROUND: f32 = 0.05;
+const OWN_LOOKS: i32 = 12;
+// So many times brighter or darker than what is round it a thing keeps all of the difference: the lamp in the
+// room is white, and the chair in front of it dark.
+const OWN_APART: f32 = 3.0;
+
+// The scene's light at a place in the picture: from the glow's own picture where there is one, which is smoother.
+fn own_light(uv: vec2<f32>) -> f32 {
+    if (params.flags.z > 0.0 && textureDimensions(bloom_tex).x > 1u) {
+        return dot(textureSampleLevel(bloom_tex, bloom_smp, uv, 0.0).rgb, OWN_WEIGHTS);
+    }
+    let size = vec2<f32>(textureDimensions(scene_tex));
+    let at = vec2<i32>(clamp(uv * size, vec2<f32>(0.0), size - vec2<f32>(1.0)));
+    return dot(light_out(textureLoad(scene_tex, at, 0).rgb), OWN_WEIGHTS);
+}
+
+fn own_share(light: vec3<f32>, uv: vec2<f32>, does: f32) -> f32 {
+    let y = dot(light, OWN_WEIGHTS);
+    // The most it can be taken for is OWN_APART times itself, or that part of it, so nearly every pixel is done here.
+    let closes = params.own.x > 0.0 && y * OWN_APART > params.own.x;
+    let opens = params.dark.x > 0.0 && y < params.dark.x * OWN_APART;
+    if (!closes && !opens) {
         return 1.0;
     }
-    return pow(y / params.own.x, keeps - 1.0);
+    let begins = select(params.dark.x, params.own.x, closes);
+    let size = vec2<f32>(textureDimensions(scene_tex));
+    let wide = OWN_ROUND * vec2<f32>(size.y / size.x, 1.0);
+    // In doublings, and only of what is bright itself: the dark wall beside a window does not count, or the
+    // window would have a bright rim. Nor does the sky beside a dark roof. The spot itself counts for a little, for when it is
+    // alone. Under a sixteenth of where the dark begins all is as black.
+    let least = select(begins / 16.0, 1.0e-9, closes);
+    var sum = vec2<f32>(log2(max(y, least)), 1.0) * 0.1;
+    for (var i = 0; i < OWN_LOOKS; i = i + 1) {
+        // Spread evenly over a disc, each a golden angle on from the last.
+        let turn = f32(i) * 2.39996;
+        let off = vec2<f32>(cos(turn), sin(turn)) * sqrt((f32(i) + 0.5) / f32(OWN_LOOKS));
+        let there = max(own_light(uv + off * wide), least);
+        let bright = smoothstep(0.5, 1.5, there / begins);
+        sum = sum + vec2<f32>(log2(there), 1.0) * select(1.0 - bright, bright, closes);
+    }
+    let round = clamp(exp2(sum.x / sum.y), y / OWN_APART, y * OWN_APART);
+    if (closes) {
+        return pow(max(round / begins, 1.0), does * (params.own.y - 1.0));
+    }
+    return min(pow(max(begins / max(round, least), 1.0), does * (1.0 - params.dark.y)), params.dark.z);
 }
 
 // The finished frame's light at a pixel: the scene, the glow, the Sun's glare and the look.
-fn light_at(frag: vec2<f32>, keeps: f32) -> vec3<f32> {
+// `does`: how much of what an eye does by itself, part by part, is left to the picture, 0 to 1.
+fn light_at(frag: vec2<f32>, does: f32) -> vec3<f32> {
     // frag is the pixel CENTRE (x + 0.5); truncation gives the pixel's own
     // integer coordinate. The scene target and the display target are always
     // the same size (the renderer resizes them together, and an off-screen
@@ -277,12 +322,14 @@ fn light_at(frag: vec2<f32>, keeps: f32) -> vec3<f32> {
         light = light + sun_glare_at(glare, frag / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
     }
     let seen = as_used_to(light);
-    return looked(by_night(light, seen) * own_share(light, keeps));
+    // Not the stars (alpha 0): a black sky is as dark as it is.
+    let own = own_share(light, frag / vec2<f32>(textureDimensions(scene_tex)), does);
+    return looked(by_night(light, seen) * select(own, mix(1.0, own, clamp(known.a, 0.0, 1.0)), own > 1.0));
 }
 
 @fragment
 fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
-    var shown = shown_on(light_at(frag.xy, params.own.y), 1.0);
+    var shown = shown_on(light_at(frag.xy, 1.0), 1.0);
     if (params.flags.x > 0.5) {
         shown = dither(shown, vec2<u32>(frag.xy), params.flags.x, params.flags.y > 0.5);
     }
@@ -298,5 +345,5 @@ fn fs_main(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
 @fragment
 fn fs_bright(@builtin(position) frag: vec4<f32>) -> @location(0) vec4<f32> {
     // It shows a lit window really brighter than the street, so the eyes in front of it do half of the closing down.
-    return vec4<f32>(shown_on(light_at(frag.xy, 0.5 + 0.5 * params.own.y), display.x) * display.y, 1.0);
+    return vec4<f32>(shown_on(light_at(frag.xy, 0.5), display.x) * display.y, 1.0);
 }

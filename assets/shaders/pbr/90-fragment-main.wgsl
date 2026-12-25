@@ -1327,6 +1327,8 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     var screen_emitter = s.screen_emitter;
     var out_alpha = s.out_alpha;
     var emissive_strength = s.emissive_strength;
+    // Its own place and its edges, and how they change to the next pixel (taken before any branch).
+    let near = Near(in.edges, dpdx(in.edges), dpdy(in.edges), in.own, dpdx(in.own), dpdy(in.own), wp_dx, wp_dy, is_stretched(obj_model()));
 
     if (material_type >= 18.5 && material_type < 19.5) {
         // Type 19: TEXTURED MESH (v0.909, the photoscanned-plant path):
@@ -1483,21 +1485,21 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // Its bricks, boards and slabs stand out of their joints, and plaster and earth have a grain
         // (89-surface-relief.wgsl). Its coordinates are metres along its two ways.
         var look_at = in.uv;
-        if (relief_on() && dot(material.relief, material.relief) > 0.0) {
+        if (relief_on() && dot(material.relief[0], material.relief[0]) > 0.0) {
             let ways = picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy);
             let wide = max(length(wp_dx), length(wp_dy));
             if (material.params2.x >= 1000.0 && material.params2.x < 3000.0) {
                 let sizes = ship_sizes(material.params2);
-                let plates = Plates(max(sizes.xy, vec2<f32>(0.01)), sizes.zw, select(0.0, 1.0, material.params2.x < 2000.0), max(material.relief.y, 0.0005));
+                let plates = Plates(max(sizes.xy, vec2<f32>(0.01)), sizes.zw, select(0.0, 1.0, material.params2.x < 2000.0), max(material.relief[0].y, 0.0005));
                 let sight = sight_at(in.world_position, normal, view_dir, wide, in.clip_position.xy);
-                let raised = plates_relief(in.uv, ways, plates, material.relief, sight, normal);
+                let raised = plates_relief(in.uv, ways, plates, material.relief[0], sight, normal);
                 look_at = raised.uv;
                 normal = raised.normal;
                 ao = ao * raised.sky;
                 g_relief_lit = raised.lit;
             }
-            if (material.relief.w > 0.0) {
-                let lean = grain_lean(look_at, material.relief.w, vec2<f32>(1.0), wide);
+            if (material.relief[0].w > 0.0) {
+                let lean = grain_lean(look_at, material.relief[0].w, vec2<f32>(1.0), wide);
                 normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
             }
         }
@@ -1782,23 +1784,23 @@ fn fs_surface(in: VertexOutput) -> FragOut {
     // mesh is. The panels have joints; plaster, stone, leather and wood a grain.
     var at = in.world_position;
     let face = normal;
-    if (material_type < 11.5 && relief_on() && dot(material.relief, material.relief) > 0.0) {
+    if (material_type < 11.5 && relief_on() && dot(material.relief[0], material.relief[0]) > 0.0) {
         let ways = axis_ways(face);
         let wide = max(length(wp_dx), length(wp_dy));
         let there = triplanar_uv(at, face);
         if (material_type < 0.5 && metallic < 0.1 && roughness > 0.3) {
             let sight = sight_at(at, face, view_dir, wide, in.clip_position.xy);
             // The panels are a metre, as grid_pattern lays them.
-            let raised = plates_relief(there, ways, Plates(vec2<f32>(1.0), vec2<f32>(PANEL_JOINT_M), 0.0, max(material.relief.y, 0.0005)), material.relief, sight, face);
+            let raised = plates_relief(there, ways, Plates(vec2<f32>(1.0), vec2<f32>(PANEL_JOINT_M), 0.0, max(material.relief[0].y, 0.0005)), material.relief[0], sight, face);
             at = at + ways.u * (raised.uv.x - there.x) + ways.v * (raised.uv.y - there.y);
             normal = raised.normal;
             ao = ao * raised.sky;
             g_relief_lit = raised.lit;
         }
-        if (material.relief.w > 0.0) {
+        if (material.relief[0].w > 0.0) {
             // Wood's grain runs along the board, as wood_pattern draws it.
             let wood = material_type > 2.5 && material_type < 3.5;
-            let lean = grain_lean(triplanar_uv(at, face), material.relief.w, select(vec2<f32>(1.0), vec2<f32>(20.0, 1.0), wood), wide);
+            let lean = grain_lean(triplanar_uv(at, face), material.relief[0].w, select(vec2<f32>(1.0), vec2<f32>(20.0, 1.0), wood), wide);
             normal = normalize(normal - ways.u * lean.x - ways.v * lean.y);
         }
     }
@@ -1909,6 +1911,20 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         out_alpha = out_alpha + (1.0 - out_alpha) * clamp(in.uv.x, 0.0, 1.0);
         let mu = max(abs(dot(normal, view_dir)), 0.2);
         out_alpha = 1.0 - pow(1.0 - out_alpha, 1.0 / mu);
+    }
+
+    // What it has up close: soft edges, and bumps of every size.
+    if (near_on()) {
+        let fine = near_look(near, normalize(in.world_normal), normal, albedo, roughness);
+        normal = fine.normal;
+        albedo = fine.albedo;
+        roughness = fine.roughness;
+        if (lived_on()) {
+            let aged = lived_here(near, in.world_position, normalize(in.world_normal), frag_up, in.clip_position.xy, fine);
+            normal = aged.normal;
+            albedo = aged.albedo;
+            roughness = aged.roughness;
+        }
     }
 
     // Hand the class's result to the shared tail.
@@ -2602,9 +2618,9 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // Its plates stand out of its cracks (89-surface-relief.wgsl): from here on the bark is looked up
         // where the line of sight meets it.
         var bk_uv = in.uv;
-        if (relief_on() && material.relief.x > 0.0) {
+        if (relief_on() && material.relief[0].x > 0.0) {
             let sight = sight_at(in.world_position, normal, view_dir, max(length(wp_dx), length(wp_dy)), in.clip_position.xy);
-            let raised = picture_relief(in.uv, uv_dx, uv_dy, picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy), sight, material.relief.x);
+            let raised = picture_relief(in.uv, uv_dx, uv_dy, picture_ways(normal, wp_dx, wp_dy, uv_dx, uv_dy), sight, material.relief[0].x);
             bk_uv = raised.uv;
             g_relief_lit = raised.lit;
         }

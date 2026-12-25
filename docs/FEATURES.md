@@ -5387,7 +5387,7 @@ A few parts in a hundred of every pixel's light lands round it, as in a lens and
 Every light has a measured strength: lamps in lumens (the number on the box), the Sun 128,000 lux above the air, a full Moon a quarter of a lux, the sky from its own model. The picture's exposure follows from the picture: a compute pass counts its light, and a curve says how bright a view of that much light is shown, so a night stays darker than a day. Step from a sunlit street into a dim room and it is dark for a moment, then clears. Settings > Graphics > Image: "Brightness", and "Eyes get used to the light gradually" (off: the right brightness at once).
 - Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
 - Colours fade in the dark (2026-12-23): by starlight reds are nearly black and everything is a little blue, while a lit window keeps its colours (`src/renderer/eye_night.rs`, `night` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
-- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
+- From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself, going by the bright things round each spot, so the room keeps its light and dark (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
 - Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
 - Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`
 - Data: `data/lighting/exposure.ron`, `data/lighting/light_types.ron` (`lumens`)
@@ -5455,10 +5455,10 @@ Near the sea you see the bottom through the water, bent as water bends it, with 
 - Design: docs/design/water-rendering.md 2.5 and 2.7
 
 ### Surface Relief: Stones, Bark, Bricks and Boards That Stand Out (2026-12-23)
-Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. How deep each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
-- Native: `src/renderer/surface_relief.rs`
-- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`
-- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours in `data/ship/looks.ron`
+Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. The hard edges of stones, boards and machines are rounded by a few millimetres and catch the light, and stone, brick, render, concrete, soil and rust have bumps on bumps down to what the screen can show (2026-12-24). Years leave their marks by rule, none placed by hand: moss and lichen on old stone, soil splashed on the lowest 20 cm, streaks where rain runs down, paint worn off the edges, dust indoors. How deep, how round and how rough each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
+- Native: `src/renderer/surface_relief.rs`, `src/renderer/soft_edges.rs`
+- Shaders: `assets/shaders/pbr/89-surface-relief.wgsl`, `91-lived-in.wgsl`
+- Data: `data/materials/surface_relief.ron` (reloads live), `joint_mm` and its neighbours, `edge_mm`, `detail` and `lived` in `data/ship/looks.ron`
 - Design: docs/design/surface-relief.md
 
 ### Screens Light the Room (2026-12-23)

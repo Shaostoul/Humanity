@@ -848,9 +848,11 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Their rooms are lit at night** (`plot_copies::lit`): each corner of a far home's walls carries
        what its own lamps send it past the walls between, worked out once as the pictures are baked.
      - **The streets go on past the drawn ones:** the floor's shader paves the same strips between the
-       plots, in the paving's own look, from where the near streets' slabs stop. Since 2026-12-24 a street is
-       laid in bands, sidewalks, road and grass (`data/ship/streets.ron`, home-grid.md 12.2), the near ones by
-       `streets.rs` and the far ones by the shader from the same file.
+       plots, from where the near streets stop. Since 2026-12-24 a street is laid in bands, sidewalks, planted
+       strips, road and grass (`data/ship/streets.ron`, home-grid.md 12.2), the near ones by `paved_ways.rs` and the far
+       ones by the shader from the same file. The front walks and the paths of the shared places are laid in the look the
+       zone type "street" names (`data/blueprints/zone_types.ron`; BUG-NEW-4: until then the near ones were bare steel,
+       white at noon).
      - **Neighbours differ** as their pictures do: each plot's own garden and tone. The odd rows' homes stand
        half round to their own street: the same meshes, so the homes take half the memory they did while the odd
        rows' were mirror images (2026-12-23).
@@ -952,6 +954,13 @@ cells across and along, never one size in code. Rung 2 below waits for the third
      - **Not yet:** the light through leaves; and whether the
        sunline is a point overhead or a line that shines on walls facing fore and aft too, which is
        the operator's to choose.
+   - **3g, the Sun in through the open bow. Not built.** The world ship's front is glass, so by day real
+     sunlight falls through it on part of the floor, and the Sun moves that patch along the ring. The deck's
+     own light and Earth's are all that is there now. Planned: from a point along the Sun's direction to the
+     bow's opening, lit where the way there stays clear of the floor and the disc at the stern, with an edge as
+     soft as the Sun is wide (0.00465 of the distance); under the roof, less by its glass and ribs. Things in
+     that patch need shadows from the Sun as well as from the deck's light: a second near view, drawn only while
+     the Sun comes in. Whether it shines by the ship's night too is the operator's to say.
    - **Acceptance:** `far-side-up` shows every plot round the ring, about 7 x 11 pixels each, a
      green garden with a pale strip of house and greenhouses, thin streets, neighbouring plots
      differing in tone, faint gutter lines; crisp, never black, no moiré, no visible tiling; window
