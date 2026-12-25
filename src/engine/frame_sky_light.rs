@@ -128,6 +128,12 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
         None => (sun_dir.as_vec3(), sun_colour, crate::renderer::key_lights::CELESTIAL_SUN_I * sun_day),
     };
     gpu!(state).renderer.celestial_light = sky_light;
+    // Off every planet nothing above asks what stands before the Sun: Earth does, near an equinox, for up to 70
+    // minutes round the ship's midnight.
+    let to_earth = humanity_ship::station::to_hull(state.station_ride, state.station_world_rot, -state.ship_world_pos);
+    let earth = humanity_core::cosmos::find_body("earth").filter(|_| !at_a_stop);
+    let past_earth = earth.filter(|_| stand.is_none()).map_or(1.0, |e| crate::renderer::planet_light::sun_past_planet(to_earth, e.radius_km * 1000.0, sun_dir));
+    let key_outside = (sky_light.0, sky_light.1, sky_light.2 * past_earth);
     // ── A BODY IN THE SKY TAKES ITS OWN SUN (2026-10-21) ──
     // The sun just built, and the day factor below, are the camera's:
     // shut after sunset, which is right for the ground and the near
@@ -160,8 +166,10 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
     let lit = |strength: f32| if gi { strength } else { 0.0 };
     let own = ring.map(|r| (r.up_at_camera.to_array(), r.down.0, lit(r.down.1)));
     gpu!(state).renderer.ring_light = ring.zip(own).map_or_else(Default::default, |(r, own)| {
-        crate::renderer::ring_shade::RingLights::new(&r.place, own, (sky_light.0.to_array(), sky_light.1, lit(sky_light.2)))
+        crate::renderer::ring_shade::RingLights::new(&r.place, own, (key_outside.0.to_array(), key_outside.1, lit(key_outside.2)))
     });
+    // What Earth sends back to the outside of the ship, which rides in the shade of its disc.
+    gpu!(state).renderer.planet_light = earth.filter(|_| gi && ring.is_some()).and_then(|e| crate::renderer::planet_light::PlanetLight::of(e, to_earth, sun_dir));
     // Its bars too far off to be drawn, from inside a ring or out (rung 3h).
     let lines = crate::engine::zone_view::ship_lines(state);
     gpu!(state).renderer.ship_lines = lines;
@@ -192,7 +200,7 @@ pub(crate) fn run(state: &mut EngineState, sun_rel_earth_m: glam::DVec3, moon_re
             let day = humanity_systems::time::TimeSystem::sun_direction(hour);
             (day, humanity_systems::time::TimeSystem::sun_color(hour), crate::renderer::key_lights::CELESTIAL_SUN_I)
         }
-        None => sky_light,
+        None => key_outside,
     };
     if light_dir != Vec3::ZERO {
         gpu!(state).renderer.set_sun_light(

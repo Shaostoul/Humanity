@@ -219,6 +219,10 @@ pub struct CameraUniforms {
     /// THE DISC at the world ship's stern (2026-12-24, `ring_shade::RingShade::disc_radius_m`): x = its radius, metres,
     /// 0 with none; yzw spare. `Renderer::lit_uniform` stamps it.
     pub ring_disc: [f32; 4],
+    /// THE LIGHT OF THE PLANET beside the ship (2026-12-25, renderer/planet_light.rs `PlanetLight::rows`), for what
+    /// stands outside its rings: row 0 = the way to it, w = the sine of half its width (0: none); row 1 = its light
+    /// over pi. The camera fills zeros; `Renderer::lit_uniform` stamps it.
+    pub planet_light: [[f32; 4]; 2],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -848,6 +852,7 @@ impl Camera {
             waves: self.waves,
             ring_key: [[0.0; 4]; 2],
             ring_disc: [0.0; 4],
+            planet_light: [[0.0; 4]; 2],
         }
     }
 
@@ -2099,8 +2104,9 @@ mod uniform_layout_tests {
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
         // (96, 2026-12-23); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
         // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
-        // (128, 2026-12-23); + whose light a place has (32, 2026-12-23) and the disc at its stern (16, 2026-12-24).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 96 + 64 + 16 + 48 + 48 + 32 + 128 + 32 + 16);
+        // (128, 2026-12-23); + whose light a place has (32, 2026-12-23) and the disc at its stern (16, 2026-12-24); + the planet's light (32,
+        // 2026-12-25).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 96 + 64 + 16 + 48 + 48 + 32 + 128 + 32 + 16 + 32);
     }
 }
 
