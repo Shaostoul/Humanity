@@ -9349,7 +9349,8 @@ Convenience recipes for the pre-push gate. `just verify` runs both feature build
   (unit tests in `just rig-tests`). The recorder is a dev request,
   `debug/remote_players_request.json` (`src/engine/ipc.rs`): each frame's drawn remote
   players, the frame clock, the computer's clock and the camera. `--dry-verdict
-  <manifest.json>` re-judges a saved run.
+  <manifest.json>` re-judges a saved run. `just verify-open-house` (2026-12-25) is the same rig at a neighbour's gate: shut, open to
+  everybody, and shut again with the game inside (`scripts/lib/open-house-judge.js`).
 
 ### Crash-Safe Logging (v0.601)
 A file logger that tees every log line to disk (flushed per line) plus a panic hook, so a windowed exe

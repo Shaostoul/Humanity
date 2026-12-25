@@ -229,6 +229,12 @@
 // the server's save kept on disk; BACK TO THE SERVER, its cabin remembered. Evidence in
 // runs/<stamp>-starts/.
 //
+// WHO MAY COME IN (--open-house, `just verify-open-house`; docs/design/who-may-come-in.md). One game and one
+// scripted neighbour on a throwaway relay: her gate is shut, she opens her home to everybody and the game
+// walks into her house, she shuts it and the game is on the street a minute later. Judged by
+// scripts/lib/open-house-judge.js. Evidence, the pictures of the sign and the room too, in
+// runs/<stamp>-open-house/.
+//
 // HOW THE GAME COMES IN (--entry, round 4 of the 1b review): a returning
 // player's game identifies on the title screen (its auto-connect) and only then
 // is Enter World pressed, so the join gate runs on that frame, BEFORE the
@@ -256,6 +262,8 @@
 //   node scripts/verify-copresence.js --household [--exe PATH] [--timeout-min N]
 //        [--allow-other-build "<reason>"]
 //   node scripts/verify-copresence.js --starts [--exe PATH] [--timeout-min N]
+//        [--allow-other-build "<reason>"]
+//   node scripts/verify-copresence.js --open-house [--exe PATH] [--timeout-min N]
 //        [--allow-other-build "<reason>"]
 //   node scripts/verify-copresence.js --dry-verdict <manifest.json>
 // Exit 0 = every check passed. Exit 1 = refused to run. Exit 2 = failed.
@@ -357,6 +365,8 @@ const { PARKED: COPRESENCE_PARKED } = require("./lib/copresence-judge.js");
 const { PARKED: BUILD_PARKED } = require("./lib/shared-build-judge.js");
 // --starts (ship homes increment 6): its judge, and the readers of the tree's data it judges against.
 const SJ = require("./lib/starts-judge.js");
+// --open-house (who may come into a home): its judge.
+const OJ = require("./lib/open-house-judge.js");
 // The freshness gate, run through its one runner so --allow-other-build reaches
 // it and comes back as the manifest's other_build record (BUG-133).
 const { runFreshGate, otherBuildNotice, requireBootCopy, bootRecord } = require("./lib/src-fingerprint.js");
@@ -381,8 +391,9 @@ const EXE = path.resolve(opt("--exe", PLAT.builtExe(REPO)));
 // per join order by default. A --build run boots
 // it once and builds for a few minutes: 15. A --household run boots it once and walks, clicks and
 // waits on a friend through thirteen steps: 20. A --starts run boots it once, swaps its save three
-// times and walks to the mess hall: 15.
-const TIMEOUT_MS = Number(opt("--timeout-min", flag("--plots") ? "30" : flag("--build") ? "15" : flag("--household") ? "20" : flag("--starts") ? "15" : "10")) * 60 * 1000;
+// times and walks to the mess hall: 15. An --open-house run boots it once, walks into one home and waits
+// out the minute a visitor has to leave: 12.
+const TIMEOUT_MS = Number(opt("--timeout-min", flag("--plots") ? "30" : flag("--build") ? "15" : flag("--household") ? "20" : flag("--starts") ? "15" : flag("--open-house") ? "12" : "10")) * 60 * 1000;
 const DRY = opt("--dry-verdict", null);
 const PLOTS = flag("--plots");
 // Shared building (ship homes increment 5): `just verify-shared-build`.
@@ -391,6 +402,8 @@ const BUILD = flag("--build");
 const HOUSEHOLD = flag("--household");
 // Where you live, fresh on a server (ship homes increment 6): `just verify-starts`.
 const STARTS = flag("--starts");
+// Who may come into a home: `just verify-open-house`.
+const OPEN_HOUSE = flag("--open-house");
 // The join orders: the walker first, the game first, and the GUEST (scripted players take every
 // plot, the game comes in after them). All three by default; `both` is the first two.
 const ORDERS = {
@@ -603,7 +616,7 @@ function printVerdict(prefix, m, dir) {
 }
 
 /** The exit code for what a printer returned: the co-presence and --plots printers return an
- *  outcome ("pass", "fail", "contaminated"), the --build, --household and --starts ones a
+ *  outcome ("pass", "fail", "contaminated"), the --build, --household, --starts and --open-house ones a
  *  boolean (none of their checks can be contaminated). */
 const exitFor = (result) => (result === true ? 0 : result === false ? 2 : OUTCOME_EXIT[result] !== undefined ? OUTCOME_EXIT[result] : 2);
 
@@ -619,9 +632,11 @@ if (DRY) {
         ? printHouseholdVerdict
         : m.kind === "verify-copresence-starts"
           ? printStartsVerdict
-          : m.kind === "verify-copresence-plots"
-            ? printPlotsVerdict
-            : printVerdict;
+          : m.kind === "verify-copresence-open-house"
+            ? printOpenHouseVerdict
+            : m.kind === "verify-copresence-plots"
+              ? printPlotsVerdict
+              : printVerdict;
   const result = printer("DRY VERDICT (nothing was booted): ", m, path.dirname(manifest));
   process.exit(exitFor(result));
 }
@@ -632,7 +647,7 @@ if (DRY) {
 // sentence, before the machine is planned or waited for, since nothing will boot. The walk and --plots
 // have a sentence of their own to lose their stage to (copresence-judge.js PARKED), null since 2026-12-23.
 {
-  const parked = PLOTS ? COPRESENCE_PARKED.plots : BUILD ? BUILD_PARKED : HOUSEHOLD ? HJ.PARKED : STARTS ? SJ.PARKED : COPRESENCE_PARKED.walk;
+  const parked = PLOTS ? COPRESENCE_PARKED.plots : BUILD ? BUILD_PARKED : HOUSEHOLD ? HJ.PARKED : STARTS ? SJ.PARKED : OPEN_HOUSE ? null : COPRESENCE_PARKED.walk;
   if (parked) {
     if (!fs.existsSync(EXE)) refuse([`ERROR: exe not found: ${EXE}`, "  build one first: cargo build --features native --release"]);
     if (runFreshGate(EXE, args).status !== 0) refuse(["verify-copresence: REFUSED - see the freshness failure above. Nothing was booted."]);
@@ -649,7 +664,7 @@ const ASKED = { pose: askedPose("--pose", POSE_ASKED), meet: askedPose("--meet-p
 if (!(DISTANCE > 0 && RADIUS > 0 && SPEED > 0)) refuse(["--distance, --radius and --speed must be above 0"]);
 if (PLOTS && !ORDERS) refuse(["--order must be walker-first, game-first or both"]);
 if (PLOTS && ENTRY && ENTRY !== "menu" && ENTRY !== "autopilot") refuse(["--entry must be menu or autopilot"]);
-if ([PLOTS, BUILD, HOUSEHOLD, STARTS].filter(Boolean).length > 1) refuse(["--plots, --build, --household and --starts are separate runs: pick one (each boots the game on its own relay)"]);
+if ([PLOTS, BUILD, HOUSEHOLD, STARTS, OPEN_HOUSE].filter(Boolean).length > 1) refuse(["--plots, --build, --household, --starts and --open-house are separate runs: pick one (each boots the game on its own relay)"]);
 // --starts judges against the tree's own data (starts-judge.js readTreeData): refuse before booting
 // anything when it cannot be read, since the run plans its walk on it.
 if (STARTS) {
@@ -661,7 +676,7 @@ if (STARTS) {
 let TREE = null;
 // Refuse a stage the judge could not read, or one the shipped ship no longer has, before booting
 // anything: the same plan the run makes from the running game, on the committed report of the ship.
-if (!BUILD && !HOUSEHOLD && !STARTS) {
+if (!BUILD && !HOUSEHOLD && !STARTS && !OPEN_HOUSE) {
   if (2 * RADIUS <= LIMITS.START_MARGIN_M + LIMITS.END_MARGIN_M + 1) refuse([`--radius ${RADIUS} leaves too short a pass to judge`]);
   let errors;
   try {
@@ -5813,7 +5828,332 @@ async function mainStarts() {
   process.exit(ok ? 0 : 2);
 }
 
-(PLOTS ? mainPlots() : BUILD ? mainBuild() : HOUSEHOLD ? mainHousehold() : STARTS ? mainStarts() : main()).catch((e) => {
+// ── WHO MAY COME IN (--open-house, `just verify-open-house`; docs/design/who-may-come-in.md) ─────
+//
+// ONE game and ONE scripted neighbour, Ada, on a throwaway relay. Judged by scripts/lib/open-house-judge.js
+// (its header lists every check):
+//   1  Ada joins and gets a home, the game joins and gets its own; every home starts shut
+//   2  the game walks in at Ada's gate and stops there
+//   3  Ada opens her home to everybody (`open-home everybody`); the game photographs her gate with the sign,
+//      then walks through it, up the front walk and through the front door, and photographs the room
+//   4  Ada shuts it again; the game stays where it stands, and is put on the street a minute later
+// The walks at her gate and in her home go at HOUSE_DOOR_MPS, for the reason --household's do.
+
+const OPEN_ADA = { name: "TestBotAda", seed: "verify-copresence-open-house-ada" };
+const OPEN_GAME_NAME = "CopresenceVisitor";
+/** How far in the walk at the shut gate is sent, metres past the gate's inner step: far enough that a gate
+ *  that lets through is seen to. */
+const OPEN_TRY_IN_M = 3;
+/** How long the game walks at the shut gate, ms. */
+const OPEN_TRY_MS = 8000;
+/** From how far along the street the gate and its sign are photographed, metres. */
+const OPEN_GATE_SHOT_M = 4;
+/** How long the rig watches for the end of the visit, ms (the server gives a minute). */
+const OPEN_LEAVE_WATCH_MS = 85000;
+
+/** Print an --open-house run's verdict. Used live and by --dry-verdict. True when every check passed. */
+function printOpenHouseVerdict(prefix, m, dir) {
+  let relayLog = null;
+  try {
+    relayLog = fs.readFileSync(path.join(dir, "relay.log"), "utf8");
+  } catch {}
+  const { checks, pass } = OJ.judgeOpenHouse(m, { relayLog });
+  console.log("");
+  console.log("-".repeat(72));
+  console.log("--open-house, who may come in: shut, open to everybody, shut again");
+  for (const c of checks) console.log(`${c.ok ? "PASS" : "FAIL"}  ${pad(c.id, 12)} ${c.detail}`);
+  console.log("-".repeat(72));
+  if (m.other_build) console.log(otherBuildNotice(m.other_build));
+  const failed = checks.filter((c) => !c.ok).map((c) => c.id);
+  console.log(pass ? `${prefix}PASS  ${checks.length}/${checks.length} open house checks passed` : `${prefix}FAIL  ${checks.length - failed.length}/${checks.length} passed; failed: ${failed.join(", ")}`);
+  console.log(`        evidence ${rel(dir)}`);
+  console.log("-".repeat(72));
+  console.log("");
+  return pass;
+}
+
+/** The one --open-house run. Returns true when every check passed. */
+async function runOpenHouseOnce(runStamp, cleanups) {
+  setupRig();
+  forgetSandboxPlots();
+  const out = path.join(RIG, "runs", `${runStamp}-open-house`);
+  fs.mkdirSync(out, { recursive: true });
+  const manifest = {
+    kind: "verify-copresence-open-house",
+    stamp: runStamp,
+    exe: EXE,
+    binary: bootRecord(fresh, RIG_EXE),
+    ...(OTHER_BUILD ? { other_build: OTHER_BUILD } : {}),
+    rig: RIG,
+    relay: null,
+    ada: null,
+    game: null,
+    door: null,
+    her_box: null,
+    shut: null,
+    opened: null,
+    walk_in: null,
+    shut_again: null,
+    put_out: null,
+    pictures: {},
+    walks: [],
+    steps: [],
+    panics: 0,
+  };
+  const save = () => fs.writeFileSync(path.join(out, "manifest.json"), JSON.stringify(manifest, null, 2));
+  const step = (id, ok, detail) => {
+    manifest.steps.push({ id, ok, detail });
+    save();
+    log(`${ok ? "ok  " : "FAIL"} ${pad(id, 12)} ${detail}`);
+    return ok;
+  };
+  let relay = null;
+  let game = null;
+  const pool = makeWalkerPool(() => relay.url);
+  let killed = false;
+  const killAll = () => {
+    if (killed) return;
+    killed = true;
+    pool.killBuilders();
+    if (game) {
+      game.expectExit(); // our own stop: not a hand-off to look for
+      try {
+        PLAT.killTree(game.child.pid, { force: true });
+      } catch {}
+    }
+    killRigProcesses();
+    if (relay) {
+      relay.kill();
+      relay.removeDir();
+    }
+  };
+  cleanups.push(killAll);
+  const watchdog = setTimeout(() => {
+    log(`TIMEOUT after ${TIMEOUT_MS / 60000} min; killing everything`);
+    manifest.steps.push({ id: "timeout", ok: false, detail: `run exceeded ${TIMEOUT_MS / 60000} min` });
+    manifest.panics = panicCount();
+    save();
+    killAll();
+    printOpenHouseVerdict("RESULT: ", manifest, out);
+    process.exit(2);
+  }, TIMEOUT_MS);
+  const { walkerOut, waitFor, joinBuilder, tell, stopBuilders } = pool;
+
+  const showcase = async (body) => {
+    req("showcase_request.json", body);
+    // The game deletes the request when it takes it (engine/ipc.rs poll_showcase_request).
+    for (const t0 = Date.now(); Date.now() - t0 < 10000 && fs.existsSync(path.join(DEBUG, "showcase_request.json")); ) await sleep(100);
+  };
+  const camOf = (p) => (p && p.camera_end ? p.camera_end.pos : null);
+  const gap3 = (a, b) => (a && b ? Math.hypot(...[0, 1, 2].map((k) => Number(a[k]) - Number(b[k]))) : Infinity);
+  const correctionsOf = (p) => (p && p.moves ? Number(p.moves.count) : null);
+  /** Walk the game to `p` and wait until it stands there or stops for good. True when it arrived. */
+  const walkGame = async (p, yaw, label, mps) => {
+    const from = await probe();
+    const here = camOf(from) || p;
+    await showcase({ walk_to: `${p.join(",")},${yaw === null ? walkYaw(here, p, from && from.camera_end ? from.camera_end.yaw : 0) : yaw},0,${mps}` });
+    let last = null;
+    for (const t0 = Date.now(); Date.now() - t0 < (gap3(p, here) / mps) * 1000 + 15000; ) {
+      last = await probe();
+      if (last && last.moves && last.moves.walking === false && gap3(camOf(last), p) < 0.05) break;
+      await sleep(400);
+    }
+    const ok = gap3(camOf(last), p) < 0.05;
+    manifest.walks.push({ label, to: p, at: camOf(last), ok });
+    if (!ok) step(`${label}`, false, `the walk to ${fmt(p)} never arrived: it stands at ${camOf(last) ? fmt(camOf(last)) : "(unknown)"}`);
+    return ok;
+  };
+  TREE = CS.readTree(REPO);
+  /** Walk the game from where it stands to `to` by the doors, round the furniture. True when it arrived. */
+  const walkThere = async (dp, to, label, mps) => {
+    const at = camOf(await probe());
+    const route = at ? doorRoute(CS.furnished(dp, TREE).route, at, to, MEET_STEP_M) : { error: "the game never said where it stands" };
+    if (route.error) return step(label, false, `no way to ${fmt(to)}: ${route.error}`);
+    for (const p of route.points) if (!(await walkGame(p, null, label, mps))) return false;
+    return true;
+  };
+  const picture = async (name) => {
+    await sleep(1500);
+    const shot = await screenshot(name);
+    if (shot.ok) {
+      fs.copyFileSync(shot.src, path.join(out, `${name}.png`));
+      manifest.pictures[name] = `${name}.png`;
+    }
+    step("picture", shot.ok, shot.ok ? `${name}.png` : `${name}: ${shot.error}`);
+  };
+  /** Ada says who may come in, and the rig times until the game knows: whether her plot is among the open ones. */
+  const adaSays = async (who, plot) => {
+    const said = await tell(pool.ada, `open-home ${who}`, SP.HOME_GUESTS_RE);
+    const t0 = Date.now();
+    const want = who === "everybody";
+    let after = null;
+    while (after === null && Date.now() - t0 < 15000) {
+      const hh = HJ.householdOfProbe(await probe());
+      if (hh && Array.isArray(hh.open_homes) && hh.open_homes.includes(plot) === want) after = (Date.now() - t0) / 1000;
+      else await sleep(300);
+    }
+    const r = { answered: said.error ? null : said.m[1], told_after_s: after };
+    step(want ? "open" : "shut_again", r.answered === who && after !== null, said.error || `the server says her home is open to ${r.answered}; the game ${after === null ? "never heard of it" : `heard it ${after.toFixed(1)} s later`}`);
+    return r;
+  };
+
+  try {
+    // ── 1. The relay, Ada, and the game, each with a home.
+    relay = await TR.startRelay({
+      sourceExe: EXE,
+      expectSha256: fresh.result && fresh.result.exe_sha256,
+      prefix: "verify-copresence-relay-",
+      config: { server_name: "verify-copresence open house relay" },
+    });
+    manifest.relay = { url: relay.httpUrl, pid: relay.pid, health: relay.health };
+    step("relay", !!relay.health, relay.health ? `${relay.httpUrl} answered /health (pid ${relay.pid}); ${loopbackNote(relay)}` : `${relay.httpUrl} never answered /health: ${relay.logText().slice(-400)}`);
+    if (!relay.health) throw new Error("the throwaway relay did not come up");
+    const ada = await joinBuilder(OPEN_ADA);
+    pool.ada = ada;
+    const keyLine = await waitFor(ada, SP.PUBLIC_KEY_RE, ada.from, 3000);
+    manifest.ada = { name: ada.name, id: ada.id, plot: ada.plot, key: keyLine ? keyLine.m[1].toLowerCase() : null };
+    step("ada", !!ada.plot, `${ada.name} in the world as entity ${ada.id}, holding ${ada.plot || "no plot"}`);
+    if (!ada.plot) throw new Error("Ada holds no home, so there is none to open");
+    game = GL.spawnGame(RIG_EXE, [], { fresh, rigName: "verify-copresence", lowImpact: BOOT_PLAN.lowImpact, log, cwd: RIG, detached: true, stdio: "ignore", env: gameEnv(), gameplay: { server_url: relay.httpUrl } });
+    fs.writeFileSync(path.join(RIG, "probe_pid.txt"), String(game.child.pid));
+    game.child.unref();
+    step("launch", true, `game pid ${game.child.pid} from ${rel(RIG_EXE)} (background, no focus)`);
+    await waitBoot(180000, game);
+    clearDone("autopilot_done.json");
+    req("autopilot_request.json", { server_url: relay.httpUrl, user_name: OPEN_GAME_NAME, character_name: OPEN_GAME_NAME });
+    const ap = await waitFile("autopilot_done.json", 300000);
+    if (!ap || ap.ok !== true) throw new Error(`the autopilot did not run: ${ap ? ap.error || JSON.stringify(ap) : "no answer in 300 s"}`);
+    let pj = null;
+    const inWorld = (p) => p && p.ok && p.world_loaded && p.game_joined && p.copresence_active && p.welcomed !== false && p.home_plot;
+    for (const t0 = Date.now(); Date.now() - t0 < 120000 && !inWorld(pj); ) {
+      pj = await probe();
+      if (pj && pj.copresence_refused) break;
+      if (!inWorld(pj)) await sleep(1000);
+    }
+    if (!inWorld(pj)) throw new Error(`the game never stood in the shared world with a home of its own: ${pj ? `joined=${pj.game_joined} welcomed=${pj.welcomed} refused=${pj.copresence_refused}` : "no answer"}`);
+    manifest.game = { plot: pj.home_plot.id };
+    step("game", true, `the game holds ${manifest.game.plot}`);
+    const ent = await waitFor(ada, /(?:player joined|in view): entity (\d+) "[^"]*"/, ada.from, 10000);
+    manifest.game.entity = ent ? Number(ent.m[1]) : null;
+    const dp = await doorPointsOf();
+    if (!dp || dp.ok !== true) throw new Error(`the game reported no door points: ${JSON.stringify(dp)}`);
+    const frame = `plot:${ada.plot}`;
+    const place = dp.places.find((p) => p.id === frame);
+    const door = corridorOf(dp, frame);
+    if (!place || !place.door || !door) throw new Error(`the game's door points have no gate or front door for ${frame}`);
+    manifest.door = door;
+    manifest.her_box = { min: place.min, max: place.max };
+    const k = door.axis === "x" ? 0 : 2;
+    const way = Math.sign(door.step_plot[k] - door.step_zone[k]);
+    save();
+
+    // ── 2. Shut: to her gate, and in. It has to end at the gate.
+    if (!(await walkThere(dp, door.step_zone, "to_gate", WALK_MPS))) throw new Error("the game never reached Ada's gate");
+    {
+      const deep = door.step_plot.map((v, i) => (i === k ? v + way * OPEN_TRY_IN_M : v));
+      const track = [];
+      let last = null;
+      await showcase({ walk_to: `${deep.join(",")},${walkYaw(door.step_zone, deep, 0)},0,${HOUSE_DOOR_MPS}` });
+      for (const t0 = Date.now(); Date.now() - t0 < OPEN_TRY_MS; ) {
+        last = await probe();
+        if (camOf(last)) track.push(camOf(last));
+        await sleep(300);
+      }
+      const hh = HJ.householdOfProbe(last);
+      manifest.shut = { track, end: camOf(last), open_homes: hh ? hh.open_homes : null, reason: last && last.moves && last.moves.last ? last.moves.last.reason : null };
+      step("shut", true, `the walk in at her shut gate ended ${(OJ.pastGate(door, camOf(last)) ?? NaN).toFixed(2)} m past its line (${manifest.shut.reason || "never put back"})`);
+      await walkGame(door.step_zone, null, "back_to_street", HOUSE_DOOR_MPS);
+    }
+
+    // ── 3. Open to everybody: the gate with its sign, then in at the gate and the front door.
+    manifest.opened = await adaSays("everybody", ada.plot);
+    {
+      const along = door.axis === "x" ? 2 : 0;
+      const spot = door.step_zone.map((v, i) => (i === along ? v - OPEN_GATE_SHOT_M : v));
+      if (await walkGame(spot, walkYaw(spot, door.mouth_plot, 0), "to_the_sign", HOUSE_DOOR_MPS)) await picture("gate");
+      await walkGame(door.step_zone, null, "back_to_gate", HOUSE_DOOR_MPS);
+    }
+    {
+      // Her rooms are laid out once her home is the one opened for this player: ask for the walls again.
+      let near = null;
+      for (const t0 = Date.now(); Date.now() - t0 < 15000 && near !== ada.plot; await sleep(500)) near = (HJ.householdOfProbe(await probe()) || {}).near;
+      const dpOpen = await doorPointsOf();
+      const before = correctionsOf(await probe());
+      const mark = walkerOut.length;
+      const arrived = await walkThere(dpOpen && dpOpen.ok === true ? dpOpen : dp, place.door, "walk_in", HOUSE_DOOR_MPS);
+      await sleep(1000);
+      const p = await probe();
+      const hh = HJ.householdOfProbe(p) || {};
+      const seen = walkerOut
+        .slice(mark)
+        .filter((o) => o.who === ada.name)
+        .map((o) => o.line.match(/saw entity (\d+) at \(([-\d.]+), ([-\d.]+), ([-\d.]+)\)/))
+        .filter((x) => x && Number(x[1]) === manifest.game.entity)
+        .map((x) => [Number(x[2]), Number(x[3]), Number(x[4])]);
+      manifest.walk_in = { target: place.door, at: camOf(p), arrived, corrections_before: before, corrections_after: correctionsOf(p), seen_by_ada: seen, near: hh.near || null, open_plots: hh.open_plots || [] };
+      step("walk_in", arrived, `the walk into her house ${arrived ? "arrived" : "did NOT arrive"}; Ada saw the game at ${seen.length} places on its way`);
+      await picture("inside");
+    }
+
+    // ── 4. Shut again: a minute to leave, then the street.
+    const t0 = Date.now();
+    manifest.shut_again = await adaSays("nobody", ada.plot);
+    {
+      const track = [];
+      const notices = new Set();
+      let last = null;
+      while (Date.now() - t0 < OPEN_LEAVE_WATCH_MS) {
+        last = await probe();
+        if (camOf(last)) track.push({ t_s: (Date.now() - t0) / 1000, at: camOf(last) });
+        for (const n of last && Array.isArray(last.notices) ? last.notices : []) notices.add(String(n));
+        if (track.length && !OJ.onPlot(manifest.her_box, track[track.length - 1].at)) break;
+        await sleep(2000);
+      }
+      manifest.put_out = { track, reason: last && last.moves && last.moves.last ? last.moves.last.reason : null, notices: [...notices].slice(-12) };
+      const end = track[track.length - 1];
+      step("put_out", !!end && !OJ.onPlot(manifest.her_box, end.at), end ? `after ${end.t_s.toFixed(0)} s the game stands at ${fmt(end.at)} (${manifest.put_out.reason || "never put back"})` : "never said where it stands");
+    }
+  } catch (e) {
+    manifest.steps.push({ id: "abort", ok: false, detail: String(e.message || e) });
+    log(`ABORT ${e.message || e}`);
+  }
+  clearTimeout(watchdog);
+  manifest.panics = panicCount();
+  manifest.low_impact = RN.recordFromRig(BOOT_PLAN, RIG);
+  for (const l of RN.verdictLines(manifest.low_impact)) log(l);
+  manifest.builtin_data = [
+    ...GL.builtinDataLines(fs.existsSync(LOG) ? fs.readFileSync(LOG, "utf8") : ""),
+    ...(relay ? GL.builtinDataLines(relay.logText()).map((l) => `relay: ${l}`) : []),
+  ];
+  await stopBuilders();
+  fs.writeFileSync(path.join(out, "walker.log"), walkerOut.map((o) => `${o.at_s.toFixed(2)}s [${o.who}] ${o.line}`).join("\n") + "\n");
+  for (const [from, to] of [[LOG, "game.log"], ...(relay ? [[relay.logPath, "relay.log"]] : [])]) {
+    try {
+      fs.copyFileSync(from, path.join(out, to));
+    } catch {}
+  }
+  save();
+  killAll();
+  await sleep(2000);
+  const pass = printOpenHouseVerdict("RESULT: ", manifest, out);
+  if (!pass) console.log(`Read the first FAIL line above, then game.log, relay.log and walker.log beside the manifest. Judge it again without booting:\n  node scripts/verify-copresence.js --dry-verdict ${rel(path.join(out, "manifest.json"))}\n`);
+  return pass;
+}
+
+async function mainOpenHouse() {
+  const cleanups = [];
+  process.on("exit", () => {
+    for (const k of cleanups) k();
+  });
+  for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGBREAK", 149], ["SIGHUP", 129]]) {
+    process.on(sig, () => process.exit(code));
+  }
+  log("── --open-house, who may come in ──");
+  const ok = await runOpenHouseOnce(stamp, cleanups);
+  process.exit(ok ? 0 : 2);
+}
+
+(PLOTS ? mainPlots() : BUILD ? mainBuild() : HOUSEHOLD ? mainHousehold() : STARTS ? mainStarts() : OPEN_HOUSE ? mainOpenHouse() : main()).catch((e) => {
   console.error(e);
   process.exit(2);
 });

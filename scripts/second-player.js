@@ -113,7 +113,8 @@
 // cabin in its join, as a game names its save's start (the relay gives the kind asked for, and
 // keeps a plot already held whatever is asked). On its input, `home` asks the relay where it
 // lives and what is free (`game_home_request`), `choose-home <start>` chooses a home while it holds
-// none (`game_choose_home`), `move-home <plot>` moves the home it holds (`game_move_home`), and `take-meal` takes a crew meal from the nearest food store within
+// none (`game_choose_home`), `move-home <plot>` moves the home it holds (`game_move_home`), `open-home <nobody|friends|everybody>`
+// says who may come into it (`game_home_guests`), and `take-meal` takes a crew meal from the nearest food store within
 // 5 m. Each answer is one line, in the patterns this module exports (HOME_RE, MEAL_TAKEN_RE, ...),
 // which scripts/verify-copresence.js --starts reads.
 //
@@ -206,9 +207,12 @@ const INTERACT_REACH_M = 5;
 const STOREY_M = 3;
 const STOREY_BAND_BELOW_M = 0.5;
 const EYE_HEIGHT_M = 1.7;
-// The game_home wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, MOVE_HOME, HOME_ANSWER; a test reads them).
+// The game_home wire (crates/humanity-ship/src/starts.rs HOME_REQUEST, CHOOSE_HOME, MOVE_HOME, HOME_GUESTS, HOME_ANSWER; a test reads them).
 const HOME_REQUEST = "game_home_request";
 const CHOOSE_HOME = "game_choose_home";
+const HOME_GUESTS = "game_home_guests";
+/** Who may come into a home (crates/humanity-core/src/build_permission.rs HomeGuests). */
+const GUESTS = ["nobody", "friends", "everybody"];
 const MOVE_HOME = "game_move_home";
 const HOME_ANSWER = "game_home";
 
@@ -313,6 +317,8 @@ And where it lives on the ship, and a meal (ship homes increment 6):
                         logged "home chosen: <plot> <kind>" or "home refused: <why>: <words>"
   move-home <plot>      move the home held to that plot (r0-20-1); logged
                         "home moved: <plot> <kind>" or "home refused: <why>: <words>"
+  open-home <who>       say who may come into the home held: nobody, friends or
+                        everybody; logged "home open to: <who>"
   take-meal             take a free crew meal from the nearest food store within
                         ${INTERACT_REACH_M} m on its floor that this walker knows of; logged "meal taken: <item>"
                         or "meal refused: <why>"
@@ -1009,6 +1015,8 @@ const HOME_MOVED_RE = /\bhome moved: (\S+) (\S+)$/;
 const HOME_REFUSED_RE = /\bhome refused: ([a-z_]+): (.*)$/;
 /** A welcome's free homes, for a guest: "home free: cabin 16, homestead 0". Group: the list. */
 const HOME_FREE_RE = /\bhome free: (.*)$/;
+/** "home open to: everybody": who may come into the home held, in every answer about it. Group: who. */
+const HOME_GUESTS_RE = /\bhome open to: ([a-z]+)$/;
 /** "meal taken: ration_basic_0". Group: the item. */
 const MEAL_TAKEN_RE = /\bmeal taken: (\S+)$/;
 /** "meal refused: not_yet" (and anything after). Group: why. */
@@ -1027,6 +1035,11 @@ function chooseHomeMessage(start) {
 /** The `game_move_home` the `move-home` command sends. Pure. */
 function moveHomeMessage(plot) {
   return { type: MOVE_HOME, plot };
+}
+
+/** The `game_home_guests` the `open-home` command sends. Pure. */
+function homeGuestsMessage(who) {
+  return { type: HOME_GUESTS, who };
 }
 
 /** "cabin 15, homestead 12": each OFFERED start of an answer with how many are free (a start not
@@ -1050,6 +1063,7 @@ function homeAnswerLines(g) {
   if (typeof g.refused === "string" && g.refused) lines.push(`home refused: ${g.refused}: ${typeof g.message === "string" ? g.message : ""}`);
   const starts = Array.isArray(g.starts) ? g.starts : [];
   if (plot || starts.length) lines.push(`home: ${plot ? `${plot.id} ${plot.kind}` : "none"}; free ${freeList(starts)}`);
+  if (GUESTS.includes(g.guests)) lines.push(`home open to: ${g.guests}`);
   return lines;
 }
 
@@ -1486,7 +1500,7 @@ function parsePermitJson(text) {
 /** One line of the walker's input, as a command: { kind: "build", blueprint, frame, local:
  *  [x, y, z], turns, permit }, { kind: "unbuild", pieceId, permit }, { kind: "permit", plot,
  *  grantee, days, may }, { kind: "befriend", key }, { kind: "give-permit", key, plot, days, may }, { kind:
- *  "home" }, { kind: "choose-home", start }, { kind: "move-home", plot }, { kind: "take-meal" }, { kind: "stop" }, or null for
+ *  "home" }, { kind: "choose-home", start }, { kind: "move-home", plot }, { kind: "open-home", who }, { kind: "take-meal" }, { kind: "stop" }, or null for
  *  an empty line. Throws, saying what it wants, for anything else (see the
  *  HELP text). Pure. */
 function parseCommand(line) {
@@ -1566,11 +1580,15 @@ function parseCommand(line) {
     }
     return { kind: "move-home", plot: words[1] };
   }
+  if (verb === "open-home" && !permit) {
+    if (words.length !== 2 || !GUESTS.includes(words[1])) throw new Error(`open-home wants "open-home <${GUESTS.join("|")}>", got "${head.slice(0, 80)}"`);
+    return { kind: "open-home", who: words[1] };
+  }
   if (verb === "take-meal" && !permit) {
     if (words.length !== 1) throw new Error(`take-meal takes nothing after it, got "${head}"`);
     return { kind: "take-meal" };
   }
-  throw new Error(`unknown command "${head.slice(0, 80)}" (build, unbuild, permit, befriend, give-permit, home, choose-home, move-home, take-meal or stop)`);
+  throw new Error(`unknown command "${head.slice(0, 80)}" (build, unbuild, permit, befriend, give-permit, home, choose-home, move-home, open-home, take-meal or stop)`);
 }
 
 /** The `game_build` a build command sends (shared.rs `ToRelay::Build`): the pose as given, the
@@ -2381,6 +2399,8 @@ async function main() {
         client.send(chooseHomeMessage(cmd.start));
       } else if (cmd.kind === "move-home") {
         client.send(moveHomeMessage(cmd.plot));
+      } else if (cmd.kind === "open-home") {
+        client.send(homeGuestsMessage(cmd.who));
       } else if (cmd.kind === "take-meal") {
         const here = walker.position();
         const store = nearestStore([...stores.values()], here);
@@ -2527,17 +2547,21 @@ module.exports = {
   HOME_REQUEST,
   CHOOSE_HOME,
   MOVE_HOME,
+  HOME_GUESTS,
+  GUESTS,
   HOME_ANSWER,
   HOME_RE,
   HOME_CHOSEN_RE,
   HOME_MOVED_RE,
   HOME_REFUSED_RE,
   HOME_FREE_RE,
+  HOME_GUESTS_RE,
   MEAL_TAKEN_RE,
   MEAL_REFUSED_RE,
   homeRequestMessage,
   chooseHomeMessage,
   moveHomeMessage,
+  homeGuestsMessage,
   freeList,
   homeAnswerLines,
   homeFreeLine,

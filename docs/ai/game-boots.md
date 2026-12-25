@@ -355,6 +355,8 @@ boots nothing, rather than walking into empty space and failing for a reason nob
   changes, `node --test scripts/tests/copresence-stage.test.js` says in half a minute whether every
   stage is still there; the Rust test `the_rigs_fixture_is_what_the_game_reports` says when the
   committed report it plans on is out of date, and how to rewrite it.
+- **`verify-open-house`** (`verify-copresence.js --open-house`, 2026-12-25; not yet run on a real game) was written for the
+  ring: a scripted neighbour's gate shut, opened to everybody and shut again, and the game walking in and being put out.
 - **The headless walk** (CI's "Headless walk" and `just verify`) walks the cell homestead instead:
   `scripts/lib/cell-walk.js`, 11 legs, the lift down to the home pod and back.
 - **Vantages:** a vantage in `tests/visual/vantages.json` carrying `"parked": "<why, and what
