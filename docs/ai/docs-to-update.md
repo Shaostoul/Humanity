@@ -31,7 +31,7 @@ make sure you inform the duet to update docs as you develop them."
 
 What a person sees: with Español chosen, the home and the garden, crafting, the names of items, recipes, plants and creatures,
 and the guides on first aid, safe water, rehydration and what is protected are in Spanish too. Each guide on first aid says at
-its top, in Spanish and in Chinese, that no person who speaks the language has checked it yet.
+its top, in Spanish and in Chinese, that no person who speaks the language has checked it yet. In the backpack a name is shown whole, on up to three lines.
 
 - Done in the same change: translations.md, words-i18n.md, FEATURES.md.
 - Out of date: the overview and the outreach notes, where they say which languages there are (as in the entry below).
