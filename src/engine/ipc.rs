@@ -4244,6 +4244,7 @@ pub(crate) struct UiIpc {
 /// {"action": "escape"}
 /// {"action": "mark"}   (the play journal's Mark this moment, as F8: engine/play_journal_frame.rs;
 ///                      optional "label" and "picture": false, as the rigs send it)
+/// {"action": "photo"}  (opens photo mode, or closes it, as P; "find" then says which: "Add a person")
 /// {"action": "state", "flag": "cloud_dev_dither_off"}
 /// {"action": "pointer_move", "pos": [200, 300]}
 /// {"action": "click", "pos": [200, 300], "flag": "cloud_dev_dither_off"}
@@ -4372,6 +4373,10 @@ pub(crate) fn poll_ui_request(state: &mut EngineState) {
             closed = Some(crate::engine::input::escape_closes_cloud_dev(&mut state.gui_state));
             UiIpcStage::Complete
         }
+        "photo" => {
+            crate::engine::photo_mode::turn(state);
+            UiIpcStage::Complete
+        }
         // F8's mark, for a rig or a session (2026-10-24): taken at the end of this frame.
         // Optional "label" (a rig's vantage id) and "picture" (default true); a rig sends
         // {"action": "mark", "label": "<vantage>", "picture": false} (rung 4).
@@ -4400,7 +4405,7 @@ pub(crate) fn poll_ui_request(state: &mut EngineState) {
             }
         }
         other => {
-            fail(format!("unknown action {other:?} (f10|escape|mark|state|pointer_move|click|find)"));
+            fail(format!("unknown action {other:?} (f10|escape|mark|photo|state|pointer_move|click|find)"));
             return;
         }
     };
