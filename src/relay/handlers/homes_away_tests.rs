@@ -130,14 +130,16 @@ async fn whoever_comes_back_finds_their_things() {
 
 /// A HOME WHOSE PLOT LEFT THE SHIP COSTS NOBODY THEIR THINGS (2026-12-24: the ring of 64 cross paths has parks where six homes
 /// stood). Its holder has another home at the next join, with what stood on the old one, a friend's piece too and turned
-/// round with the home, and is told once. The day they were last here is no matter.
+/// round with the home, and is told once. The day they were last here is no matter, nor what the old plot was called; and a
+/// piece past the new plot's edge is kept for them, told, and stands nowhere.
 #[tokio::test]
 async fn a_plot_that_left_the_ship_gives_its_things_to_the_next_home() {
     let state = Arc::new(RelayState::new(Storage::open_temp("homes_away_h_left")));
     let mut world = state.game_world.write().await;
     let ship = world.ship_plots.ship_id.clone();
     // Two rows a ship without these plots kept: an odd one, whose home stood turned half round, and an even one.
-    for (key, old, at) in [("ab000001", "r0-935-0", [6.0_f32, 20.0]), ("ab000002", "r0-934-0", [6.0, 20.0])] {
+    // And one named as plots were before the ring had a grid, 55 m wide where a home's plot is 34 m now.
+    for (key, old, at, past) in [("ab000001", "r0-935-0", [6.0_f32, 20.0], None), ("ab000002", "r0-934-0", [6.0, 20.0], None), ("ab000003", "p3", [6.0, 20.0], Some(48.0))] {
         assert!(world.ship_plots.plot(old).is_none());
         let owner = plot_owner_id(key);
         state.db.claim_plot(&ship, &owner, &[old], &[old]).unwrap();
@@ -149,14 +151,17 @@ async fn a_plot_that_left_the_ship_gives_its_things_to_the_next_home() {
             state.db.insert_world_piece(&piece).unwrap()
         };
         let pieces = [put(owner.clone(), at[0]), put(plot_owner_id("ab0000ff"), at[0] + 8.0)];
+        let past: Vec<u64> = past.map(|x| put(owner.clone(), x)).into_iter().collect();
         shared_build::load_pieces(&mut world, &state.db);
 
         let (home, told) = joins(&state, &mut world, key);
         let home = home.expect("a home of this ship");
-        assert_eq!(told, Some(HomeWent { days: 0, kept: 0 }), "told that the ship changed");
+        assert_eq!(told, Some(HomeWent { days: 0, kept: past.len() as u32 }), "told that the ship changed, and what is kept");
         let stands = world.pieces.pieces_in(&shared_build::plot_frame_id(&home));
         assert_eq!(stands.iter().map(|p| p.piece_id).collect::<Vec<_>>(), pieces, "what stood on {old} stands on {home}");
-        let turns = |plot: &str| humanity_ship::home_cells::PlotKey::of(plot).unwrap().home_turned();
+        let packed: Vec<u64> = state.db.packed_pieces(&ship, &owner).unwrap().iter().map(|p| p.piece_id).collect();
+        assert_eq!(packed, past, "what does not fit is kept");
+        let turns = |plot: &str| humanity_ship::home_cells::PlotKey::of(plot).is_some_and(|k| k.home_turned());
         let (wide, _, deep) = world.ship_plots.plot(&home).unwrap().size;
         let want = if turns(old) == turns(&home) { [at[0], 0.0, at[1]] } else { [wide - at[0], 0.0, deep - at[1]] };
         assert_eq!(stands[0].position, want, "where it stood in the home");
