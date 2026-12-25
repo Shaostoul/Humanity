@@ -130,7 +130,7 @@ fn light_spreads_furthest_in_skin_where_it_is_red() {
 /// the reading. With the shine over the reading itself the darkest came out grey (seen in the game 2026-12-25).
 #[test]
 fn a_skin_with_its_shine_is_the_colour_that_was_measured() {
-    let shiny = include_str!("../../assets/shaders/pbr/86-shiny.wgsl");
+    let shiny = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/86-shiny.wgsl"));
     for text in ["r * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04)", "min(q.x * q.x, exp2(-9.28 * nv)) * q.x + q.y", "vec2<f32>(-1.04 * k + q.z, 1.04 * k + q.w)"] {
         assert!(shiny.contains(text), "86-shiny.wgsl no longer says {text}: change shine_head_on with it");
     }
