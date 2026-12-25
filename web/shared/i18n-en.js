@@ -24548,6 +24548,7 @@ window.HOS_I18N_EN = {
     "world_ship_rim": "The ship's habitat rim (its spin)"
   },
   "spec_sheet": {
+    "close_hint": "Closes this sheet and goes back to the page.",
     "fewer": "Fewer numbers",
     "fewer_hint": "Goes back to the short list.",
     "making": "Working it out from its plan...",

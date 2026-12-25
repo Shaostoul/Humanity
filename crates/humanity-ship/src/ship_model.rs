@@ -202,6 +202,10 @@ pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: 
     let skin = |look: &Look, both: bool, floor: Option<usize>| Skin { glass: look.alpha < 1.0, material: look.material.clone(), both, floor };
 
     for s in &shell.surfaces {
+        // Bars, which the world builds one by one as you come near: the wide ones are drawn below.
+        if matches!(s.shape, SurfaceShape::Members { .. }) {
+            continue;
+        }
         let role = plan.parts[s.part].role;
         let look = look_of(role, s.face);
         let ring = plan.ring_of(&plan.parts[s.part].id).filter(|_| look.pattern == Pattern::Homes);

@@ -6,8 +6,8 @@
 //! The facts are one JSON object, made by whoever knows the thing (a ship's are
 //! `humanity_systems::ship_sheet::facts`). A row's `from` is the way into it: "figures.turn_s".
 //!
-//! Plain data and words, no drawing: the app's sheet is `src/gui/widgets/spec_sheet.rs`, the website's
-//! `web/shared/spec-sheet.js`, which says a number the same way (`words` below is its twin).
+//! Plain data and words, no drawing: the app's sheet is `src/gui/widgets/spec_sheet.rs`, and the website's
+//! `web/shared/spec-sheet.js` shows the same answers, written for it by the app.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -149,7 +149,7 @@ pub fn number(n: f64, decimals: usize) -> String {
 }
 
 /// A number in its unit's words, and which key of data/i18n/en.json says it: the figure to fill in, the key, and a
-/// second figure where the words take one. LOCKSTEP with `words` in web/shared/spec-sheet.js.
+/// second figure where the words take one.
 pub fn said(unit: Unit, n: f64) -> (&'static str, String, Option<String>) {
     let one = |key: &'static str, decimals: usize, n: f64| (key, number(n, decimals), None);
     match unit {

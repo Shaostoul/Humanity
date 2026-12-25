@@ -14,6 +14,7 @@
 // the real world's, drawn by colony-market.js), and the spaces for the captain, the crew and the
 // hangars, which say what will be there. The figures come from data/game_example.json
 // (scripts/gen-game-example.js `colonies`, `colony_layout` and `colony_plant`). It saves nothing.
+// A ship colony's Spec sheet button opens the ship's sheet (/shared/spec-sheet.js), as the desktop's does.
 (function () {
   'use strict';
 
@@ -21,6 +22,7 @@
   var cardsEl = document.getElementById('game-cards');
   var switchEl = document.getElementById('colony-switch');
   var aboutEl = document.getElementById('colony-about');
+  var sheetEl = document.getElementById('colony-sheet');
 
   // Each widget's tint, the desktop's (colony.rs `widget`).
   var TINT = { where: 'green', planet: 'magenta', power: 'red', air: 'cyan', yard: 'magenta', ways: 'blue', captain: 'yellow', crew: 'yellow', hangars: 'cyan', market: 'yellow' };
@@ -96,6 +98,8 @@
       switchEl.appendChild(i18n.hint(b, c.about));
     });
     aboutEl.textContent = i18n.t(chosen.about);
+    sheetEl.hidden = chosen.kind !== 'ship';
+    sheetEl.firstElementChild.onclick = function () { HosSpecSheet.open('ship', chosen.name); };
     cardsEl.textContent = '';
     chosen.widgets.forEach(function (id) {
       var d = card(id, lay, data, chosen);

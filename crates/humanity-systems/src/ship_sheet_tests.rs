@@ -62,3 +62,54 @@ fn the_sheets_words_hold_no_figures() {
         assert!(!said.bytes().any(|b| b.is_ascii_digit()), "{key} has a figure typed into it: {said}");
     }
 }
+
+/// The website's sheet: its rows with their answers already said, for the ship people live on (web/shared/spec-sheet.js
+/// puts the words round them). The generator does not run in a browser, so the app writes it.
+fn web_sheet(ship: &ShipSheet) -> Value {
+    let row = |r: &humanity_core::spec_sheet::Row| {
+        let figure = |n: f64| humanity_core::spec_sheet::said(r.unit, n);
+        let mut out = match r.answer(&ship.facts) {
+            Answer::Name(key) => json!({ "name": key }),
+            Answer::Number(n) => {
+                let (unit, n, m) = figure(n);
+                json!({ "unit": unit, "n": n, "m": m })
+            }
+            Answer::Two(a, b) => {
+                let (unit, n, m) = figure(b);
+                json!({ "first": figure(a).1, "unit": unit, "n": n, "m": m })
+            }
+            Answer::None | Answer::Unknown => return None,
+        };
+        out["label"] = json!(r.label);
+        out["hint"] = json!(r.hint);
+        out["more"] = json!(r.more);
+        out.as_object_mut()?.retain(|_, v| !v.is_null() && *v != json!(false));
+        Some(out)
+    };
+    let sheet = rows();
+    let groups: Vec<Value> = sheet.groups.iter().map(|g| json!({ "title": g.title, "rows": g.rows.iter().filter_map(row).collect::<Vec<_>>() })).collect();
+    json!({
+        "_generated": "By the app (crates/humanity-systems/src/ship_sheet_tests.rs, `the_websites_sheet_is_the_apps`) from data/sheets/ship.ron and the ship generated from data/ship/, with ship.glb beside it. Do not edit by hand: run HUMANITY_WRITE_SPEC_SHEETS=1 node scripts/lib-tests.js --crate humanity-systems the_websites_sheet after a change to the ship.",
+        "about": sheet.about,
+        "groups": groups,
+    })
+}
+
+/// THE WEBSITE'S SHEET IS THE APP'S, its numbers and its model: web/shared/sheets/ship.json and ship.glb are what the
+/// app makes of the ship people live on today. Fails when the ship changed and they were not written again.
+#[test]
+fn the_websites_sheet_is_the_apps() {
+    let folder = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("web/shared/sheets");
+    let ship = world_ship_sheet(&data_dir()).expect("the world ship's figures");
+    let words = serde_json::to_string_pretty(&web_sheet(&ship)).expect("plain JSON") + "\n";
+    let model = humanity_ship::ship_model::load_glb(&data_dir(), &ship.plan, &ship.order.hull_material).expect("its model");
+    if std::env::var("HUMANITY_WRITE_SPEC_SHEETS").as_deref() == Ok("1") {
+        std::fs::create_dir_all(&folder).expect("web/shared/sheets/");
+        std::fs::write(folder.join("ship.json"), &words).expect("write ship.json");
+        std::fs::write(folder.join("ship.glb"), &model).expect("write ship.glb");
+    }
+    let again = "write them again with HUMANITY_WRITE_SPEC_SHEETS=1 node scripts/lib-tests.js --crate humanity-systems the_websites_sheet";
+    let have = std::fs::read_to_string(folder.join("ship.json")).unwrap_or_default().replace("\r\n", "\n");
+    assert!(have == words, "web/shared/sheets/ship.json is not the app's sheet of the ship; {again}");
+    assert!(std::fs::read(folder.join("ship.glb")).unwrap_or_default() == model, "web/shared/sheets/ship.glb is not the app's model of the ship; {again}");
+}

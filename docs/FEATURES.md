@@ -3402,6 +3402,16 @@ page's right edge, in a strip of its own, which opens it again; each page rememb
 `data/help/topics.json`, the sizes `data/help/page_guides.json`. Code: `src/gui/widgets/page_guide.rs`,
 `web/shared/page-guide.js`. Design: `docs/design/page-guides.md`.
 
+### Spec sheets (rung 1, 2026-12-24)
+
+A thing's own sheet: a model of it you can turn, by dragging or with the arrow keys, and its numbers beside it, with "More numbers"
+for the rest. The first is the mothership's, from "Spec sheet" on the Colony page, read only. No number is typed: the rows are
+`data/sheets/ship.ron` (Notepad, read again when saved), and each says where its number comes from in what the ship generator
+worked out, so another order is another sheet. The model is made from the same plan, with the ring's real floor on it. Code:
+`src/gui/widgets/spec_sheet.rs`, `crates/humanity-core/src/spec_sheet.rs`, `crates/humanity-systems/src/ship_sheet.rs`,
+`crates/humanity-ship/src/ship_model.rs`; web: `web/shared/spec-sheet.js` with `web/shared/sheets/`, which the app writes.
+Design: `docs/design/spec-sheets.md`.
+
 ### The Theme page (2026-12-23)
 How the whole app looks, in one place (docs/design/theme-page.md, src/gui/pages/theme_page/), in the
 System corner beside Settings, with a button at the top of Settings. Eleven parts: Buttons and sizes,

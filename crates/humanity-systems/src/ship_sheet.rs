@@ -30,7 +30,7 @@ pub fn ship_sheet(data: &GenData, id: &str, power: &ShipPowerData, homes_open: O
 /// The world's own ship: the one people live on (data/ship/drums.ron's `world_ship`).
 pub fn world_ship_sheet(data_dir: &std::path::Path) -> Result<ShipSheet, String> {
     let drums = humanity_ship::drums::Drums::load(data_dir)?;
-    let open = humanity_ship::ring_plots::world_ship(data_dir)?.plots.iter().filter(|p| p.kind == humanity_ship::ship_structure::PLOT_KIND).count();
+    let open = humanity_ship::ring_plots::world_ship(data_dir)?.plots.iter().filter(|p| p.kind == humanity_ship::ring_plots::PLOT_KIND).count();
     ship_sheet(&GenData::load(data_dir)?, &drums.world_ship, &ShipPowerData::load(), Some(open))
 }
 
