@@ -264,6 +264,9 @@ fn draw_who(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
         say(ui, theme, t(if late { "household.who_no_answer" } else { "household.who_telling" }), if late { theme.danger() } else { theme.text_muted() });
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(500));
     }
+    if state.chat.protected.setup.permit_allowed() && widgets::with_hint(ui, "household.hear_knocks_hint", |ui| widgets::toggle(ui, theme, t("household.hear_knocks"), &mut state.prefs.settings.hear_knocks)) {
+        state.prefs.settings_dirty = true;
+    }
     ui.add_space(theme.spacing_sm);
     with_draft(|d| d.opening = opening);
     if let Some(who) = chosen {

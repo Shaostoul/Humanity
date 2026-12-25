@@ -1219,6 +1219,14 @@ mod park_unpark_tests {
                 building: p1(),
                 walkable: p1(),
                 lit: Some("r0-32-0".into()),
+                open_homes: p1(),
+                friends_homes: [("ada".to_string(), "r0-34-0".to_string())].into_iter().collect(),
+                friends_passes: [("01".repeat(16), "ada".to_string())].into_iter().collect(),
+                friends_shown: 1,
+                friends_next_at: 60.0,
+                let_in_until: [("r0-36-0".to_string(), u64::MAX)].into_iter().collect(),
+                near: Some("r0-32-0".into()),
+                near_looked_s: 5,
                 asked: [(7, (key, 2.0))].into_iter().collect(),
                 last_req: 7,
                 next_check_at: 300.0,
@@ -1239,6 +1247,8 @@ mod park_unpark_tests {
             assert_eq!(h.my_plot, None, "this server's plot is forgotten");
             assert!(!h.welcomed, "the next server's welcome is waited for");
             assert!(h.verdicts.is_empty() && h.usable.is_empty() && h.building.is_empty() && h.asked.is_empty(), "and what it said of each permit");
+            assert!(h.open_homes.is_empty() && h.friends_homes.is_empty() && h.friends_passes.is_empty() && h.let_in_until.is_empty() && h.near.is_none(), "and which doors stood open there");
+            assert_eq!((h.friends_shown, h.friends_next_at), (0, 0.0), "whose friends are asked about afresh");
             assert_eq!(h.next_check_at, 0.0, "the next welcome asks afresh");
             assert!(h.line.is_empty(), "the card's line was about that server");
             assert_eq!(h.on_their_way.len(), 1, "a permit on its way to a friend is kept");

@@ -285,7 +285,18 @@ pub const OPEN_HOMES: &str = "game_open_homes";
 pub const FRIENDS_HOMES: &str = "game_friends_homes";
 /// The most passes in one such question: a pass is 8 KB at most, and with whose it is that is well under the server's 128 KB.
 pub const PASSES_AT_ONCE: usize = 8;
-/// The answer to either, to the asker alone: `HomeAnswer` plus `type`.
+/// A knock at the home on `plot`; and to the person who lives there, whose (`by`, and the `name` they go by in the world). Whoever knocked gets no answer to it.
+pub const KNOCK: &str = "game_knock";
+/// The person who lives there lets `by` in; and to that one, into which home and for how long (`plot`, `for_s`).
+pub const LET_IN: &str = "game_let_in";
+/// How long after a knock the next one goes, at whichever door, seconds.
+pub const KNOCK_AGAIN_S: f64 = 60.0;
+/// How long after a knock its door can still be opened, seconds.
+pub const ANSWER_KNOCK_S: f64 = 120.0;
+/// How long somebody let in after a knock may stay, seconds.
+pub const LET_IN_FOR_S: f64 = 3600.0;
+/// The answer to every question and wish about one's own home here (`HOME_REQUEST` to `HOME_GUESTS`), to the asker alone:
+/// `HomeAnswer` plus `type`.
 pub const HOME_ANSWER: &str = "game_home";
 
 /// The home the asker holds on this server: the plot id, its kind, and the start that kind is.

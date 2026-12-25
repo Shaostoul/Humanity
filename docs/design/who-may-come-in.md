@@ -1,7 +1,7 @@
 # Who may come into your home
 
-A plan (2026-12-25). Rung 1 and the choice itself (rung 2) are written, and have not been walked by two players yet; knocking and the rest
-are not built. It is for one choice every person makes about their home on a server: who may walk
+A plan (2026-12-25). Rungs 1 and 2, the choice and knocking, are written and have not been walked by two players yet; the rest
+is not built. It is for one choice every person makes about their home on a server: who may walk
 in, which rooms they see, and how somebody at the door asks. The operator wants their own home on the ship "fully unlocked and
 explorable" for everybody, so **home number 1 is the first open house**. The list of who decides what gives this choice to the person who
 lives there, never to the server's owner and never to a vote.
@@ -10,6 +10,7 @@ It builds on the household permits, which exist: [ship-homes-increment-5b-plan.m
 3.1 to 3.8. Code and data today: `src/engine/household.rs`, `src/engine/household_world.rs`, `src/net/household.rs`,
 `src/relay/handlers/shared_build.rs`, `src/relay/handlers/home_doors.rs` (the server's own line at the gate),
 `src/relay/handlers/home_guests.rs` and `src/relay/storage/home_guests.rs` (the choice: who is told, and what is kept),
+`src/engine/home_door.rs`, `src/gui/home_door.rs` and `src/relay/handlers/home_knocks.rs` (knocking),
 `crates/humanity-protocol/src/pq_crypto.rs` (`build_plot_permit`), `data/ship/household.ron`.
 
 ## 1. What there was before
@@ -21,7 +22,7 @@ It builds on the household permits, which exist: [ship-homes-increment-5b-plan.m
 - **You give each one by hand**, to one friend, for 90 days at most.
 - **A visitor does not see your home** (still so, until rung 3). They stand in the standard house of its kind: no furniture, no machines, nothing you
   changed but the pieces built on a server.
-- **There is no way to knock**, and no way to ask a guest to go but to take their permit back.
+- **There was no way to knock**, and there is still no way to ask a guest to go but to take their permit back.
 
 ## 2. The choice
 
@@ -33,7 +34,7 @@ One line on the Home page, in the Household card: **Who may come in**.
 | **Friends** | and whoever holds a friendship pass from you: the people you follow who follow you back here, and anybody you sent a contact request | that they can look round, take, move and build nothing, and will know where you live |
 | **Everybody** | and anyone on this server | the same, and that people will know whose home it is |
 
-The words are `household.who_*` in `data/i18n/en.json`. They promise only what is built: knocking and the sign join them with their rungs.
+The words are `household.who_*` in `data/i18n/en.json`. They promise only what is built: the sign joins them with its rung.
 
 **Everybody is asked once more before it is on**, in one sentence with two buttons: "People will know that this is your home. Open it
 to everybody?"
@@ -56,14 +57,19 @@ whole street whether you are there. So a home is open or it is not, whether you 
 
 ## 3. Knocking
 
-The simplest thing, and for most homes enough. At a gate that is not open to you, hold F: "Knock".
+The simplest thing, and for most homes enough. At a gate that is not open to you the use key knocks: "[E] Knock", from the street, looking in, within
+3 m of it.
 
 - The person who lives there reads: "Somebody is at your door", with the name the visitor goes by here, and two buttons: **Let them in**
-  (for one hour) and **Not now**.
+  (for one hour) and **Not now**. It is a card at the top of the screen, as a call's is, on whichever page they are, with one chime, and takes
+  neither the mouse nor the keys from them: it says which key frees the mouse. It goes by itself after two minutes.
 - The visitor reads "You knocked", and after half a minute, if the door did not open: "Nobody answers." It is the same line and
-  the same half minute whether the person is away, busy or said no, so knocking tells nobody whether you are at home.
+  the same half minute whether the person is away, busy or said no, so knocking tells nobody whether you are at home. The server never
+  answers a knock at all; the half minute is counted by the visitor's own app.
 - Once a minute at most, and nothing at all from somebody you blocked: to them it is always "Nobody answers."
-- **Let me rest** switches knocks off, for good or until tomorrow.
+- After "Not now" you hear no knock of that person for ten minutes.
+- **Tell me when somebody knocks**, under the choice in the Household card, switches knocks off; with the protected setup on, nobody's is heard,
+  since that setup lets nobody in.
 
 ## 4. How a door knows
 
@@ -84,7 +90,9 @@ The rule of the house stays: no server keeps a list of who your friends are.
   person's name plate if they wear one, from what stands in the rooms, or from meeting them. We say so to the owner first, because we
   cannot promise the opposite.
 - **A home that shuts** gives whoever is inside a minute to go.
-- **An hour after a knock** is a `come_in` permit for an hour.
+- **An hour after a knock** is kept in the server's memory only, beside the friends let in: who may step into which home, until when. It ends sooner
+  when the visitor leaves the world or the person moves house, and leaves nothing behind on either side. Only whoever knocked at that
+  home within two minutes can be let in so: nobody can be sent a door they did not ask for.
 - **The server holds the line, not only the app.** An app somebody changed can walk through any wall it draws. The server already checks
   how fast a person moves (`src/relay/handlers/move_check.rs`); with this it also refuses a step into somebody's home without a permit it
   has checked (`home_doors.rs`): they stay where they stood, outside. A permit that stops while its holder is inside leaves them a
@@ -150,8 +158,8 @@ They are told: "You were shown out." Not why, and not by whom.
    relay's check, the server keeping whoever has none at the gate. Its tests are of the parts and of one real relay with two
    connections; the walk with two games is still to do. Proof: two players, one permit of each kind; the one who may only come in is refused
    every piece, and the same visitor with an app that ignores walls is put back at the gate.
-2. **Who may come in**, all three choices (written 2026-12-25: the choice, the server's side, the card in the app; the website's card says
-   nothing of it yet), and knocking (not built). Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
+2. **Who may come in**, all three choices (written 2026-12-25: the choice, the server's side, the card in the app; and knocking. The website's card says
+   nothing of either yet). Proof: a new friend walks in with nothing pressed; a removed one is stopped; a knock at an
    empty home and at one whose person said no look the same to the visitor, by a test that reads what was sent.
 3. **Your real rooms**, with the home showcase's copy. Proof: a home with a marker word in every private place, copied, and the bytes searched for
    the markers; a shut room's things absent from it. And home number 1, once its owner switches it on: a stranger walks in from the

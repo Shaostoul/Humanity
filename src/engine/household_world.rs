@@ -16,7 +16,7 @@ use humanity_core::build_permission::PermitMay;
 
 /// THE OPEN PLOTS NOW (plan 3.7; [`apply_open`]'s core, pure on its parts). Sets `household.usable`
 /// (and `building`, those of them that may be built on) from the permits `held` (works this session, not run out at `now_s`, a neighbour's plot of
-/// `ship`), then `walkable` = usable, plus the nearest home open to friends or to everybody ([`near_open`]), plus the
+/// `ship`), then `walkable` = usable, plus the nearest home open to friends, to everybody or to me after a knock ([`near_open`]), plus the
 /// plot the player stands in or in the corridor of
 /// (`standing`, ship metres; None while not aboard) when it was walkable already, and `lit` = that
 /// plot when walkable. Standing somewhere never opens a plot that was shut, so nobody opens a home
@@ -39,6 +39,7 @@ pub(crate) fn open_for(
     };
     // Once a second is soon enough for a walk, and there may be 16,600 homes to look through.
     if standing.is_none() || household.near_looked_s != now_s {
+        household.let_in_until.retain(|_, until| *until > now_s);
         household.near = standing.and_then(|p| near_open(household, ship, (p.x, p.z)));
         household.near_looked_s = now_s;
     }
@@ -58,24 +59,24 @@ pub(crate) fn open_for(
     humanity_ship::ship_structure::OpenPlots { plots: household.walkable.clone(), lit: household.lit.clone() }
 }
 
-/// How near a home open to friends or to everybody has to be before it opens, metres: well before anybody is at its gate.
+/// How near a home open to friends, to everybody or after a knock has to be before it opens, metres: well before anybody is at its gate.
 const NEAR_M: f32 = 30.0;
 /// The one that is open stays so until another is nearer by this much, or it is this much farther than [`NEAR_M`]
 /// away, metres: walking along the middle of a street must not open two in turn.
 const KEEP_M: f32 = 8.0;
 
-/// The nearest home that friends or everybody may come into, for somebody at `at` (ship metres, x and z). One at a time
+/// The nearest home that friends or everybody may come into, or whose person let me in, for somebody at `at` (ship metres, x and z). One at a time
 /// opens, however many there are: a home that is open is built in full, with its inside (`ShipStructure::open`), and
 /// there may be thousands of them. Those of the permits I hold are open wherever I am, as before.
 fn near_open(household: &hh::Household, ship: &humanity_ship::ship_structure::ShipStructure, at: (f32, f32)) -> Option<String> {
-    if household.open_homes.is_empty() && household.friends_homes.is_empty() {
+    if household.open_homes.is_empty() && household.friends_homes.is_empty() && household.let_in_until.is_empty() {
         return None;
     }
     let far = |p: &humanity_ship::ship_structure::Plot| {
         let kept = if household.near.as_deref() == Some(p.id.as_str()) { KEEP_M } else { 0.0 };
         ship.off_plot(p, at).sqrt() - kept
     };
-    let open = |id: &String| household.open_homes.contains(id) || household.friends_homes.values().any(|h| h == id);
+    let open = |id: &String| household.open_homes.contains(id) || household.friends_homes.values().any(|h| h == id) || household.let_in_until.contains_key(id);
     // How far first: it costs less than whether one is open, and hardly any is near.
     let near = ship.plots.iter().map(|p| (far(p), p)).filter(|(d, p)| *d < NEAR_M && household.my_plot.as_ref() != Some(&p.id) && open(&p.id));
     near.min_by(|a, b| a.0.total_cmp(&b.0)).map(|(_, p)| p.id.clone())

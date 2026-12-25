@@ -466,7 +466,7 @@ fn who_may_come_in_is_the_servers_word_and_everybody_asks_first() {
     assert!(frames(&sent).iter().any(|f| f["type"] == "game_home_request"), "which the card asks");
 
     gs.homes.home_answer = Some(open_to(HomeGuests::Nobody));
-    let shut = "Your home is shut. Only friends you give a permit can walk in. Anybody inside who has none gets a minute to leave.";
+    let shut = "Your home is shut. Only friends you give a permit, and whoever you let in when they knock, can walk in. Anybody inside who has none gets a minute to leave.";
     let gone = missing(&body_frame(&ctx, &theme, &mut gs), &["Who may come in".into(), "Nobody".into(), "Friends".into(), "Everybody".into(), shut.into()]);
     assert!(gone.is_empty(), "missing: {gone:?}");
 

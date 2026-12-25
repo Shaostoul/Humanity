@@ -1826,6 +1826,11 @@ fn a_home_open_to_everybody_opens_when_i_am_near_it() {
     assert!(g.open_at(Some(in_p1()), 7).plots.is_empty(), "and it stays shut");
     household_glue::heard_open_homes(&mut g.gui, &serde_json::json!({ "open": ["r0-32-0"], "shut": [] }));
     assert_eq!(g.open_at(Some(in_p1()), 8).plots, only("r0-32-0"));
+    // And somebody who let me in after a knock, for as long as they said.
+    g.gui.homes.household.let_in_until.insert("r0-28-0".into(), 60);
+    assert_eq!(g.open_at(Some(there), 9).plots, only("r0-28-0"));
+    assert_eq!(g.open_at(Some(there), 61).plots, only("r0-28-0"), "the hour is over, and I can walk out");
+    assert!(g.open_at(Some(commons()), 62).plots.is_empty() && g.gui.homes.household.let_in_until.is_empty());
     g.frame(0.016);
     g.out(0.016);
     assert!(g.gui.homes.household.open_homes.is_empty(), "another server has other homes");

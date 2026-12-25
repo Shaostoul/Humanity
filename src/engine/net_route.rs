@@ -42,6 +42,10 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
     if crate::engine::world_line::on_game_message(state, &v) {
         return;
     }
+    // A knock at my door, and the one I knocked at opening (engine/home_door.rs).
+    if crate::engine::home_door::on_game_message(state, &v) {
+        return;
+    }
     // How an attack on the ship there stands (2026-12-23, engine/attack_events.rs).
     if crate::engine::attack_events::on_game_message(&state.data_store, &v, in_shared_world) {
         return;

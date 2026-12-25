@@ -359,7 +359,9 @@ pub struct Household {
     /// How many passes of this round were shown, and when the next are due (the game's clock, seconds).
     pub friends_shown: usize,
     pub friends_next_at: f64,
-    /// The one of those homes that is near enough to go in: it opens as those of the permits do, one at a time.
+    /// The homes whose person let me in after a knock, by their plots, and until when, Unix seconds.
+    pub let_in_until: BTreeMap<String, u64>,
+    /// The one of all those homes that is near enough to go in: it opens as those of the permits do, one at a time.
     pub near: Option<String>,
     /// When that was last looked for, Unix seconds.
     pub near_looked_s: u64,

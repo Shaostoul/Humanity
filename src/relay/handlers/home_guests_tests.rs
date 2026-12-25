@@ -1,14 +1,16 @@
-//! A home open to friends or to everybody (home_guests.rs), on the shipped ship and a relay with a database.
+//! A home open to friends or to everybody (home_guests.rs), and a knock at one that is not (home_knocks.rs), on the shipped
+//! ship and a relay with a database.
 use super::*;
 use crate::relay::handlers::friend_passes::test_pass;
 use crate::relay::handlers::home_doors::LEAVE_S;
+use crate::relay::handlers::home_knocks;
 use crate::relay::handlers::home_plots::home_answer;
 use crate::relay::relay::RelayMessage;
 use crate::relay::storage::{now_millis, Storage};
 use glam::Vec3;
 use humanity_core::build_permission::HomeGuests;
 use humanity_core::test_clock::ManualClock;
-use humanity_ship::starts::{HomeRefusal, HOME_GUESTS, MOVE_HOME};
+use humanity_ship::starts::{HomeRefusal, HOME_GUESTS, KNOCK, KNOCK_AGAIN_S, LET_IN, LET_IN_FOR_S, MOVE_HOME};
 use serde_json::json;
 use std::time::Duration;
 
@@ -48,6 +50,31 @@ impl Relay {
         let mut world = self.state.game_world.write().await;
         let at = world.default_spawn_position();
         world.spawn_player(key, at)
+    }
+
+    /// `key` is in the world with their home at `plot`.
+    async fn at_home(&self, key: &str, plot: &str) {
+        self.lives_at(key, plot).await;
+        let me = self.joins(key).await;
+        self.state.game_world.write().await.entities.get_mut(&me).expect("in the world").components["home_plot"] = json!({ "id": plot });
+    }
+
+    /// `player` stands on the street before the home on `plot`.
+    async fn stands_before(&self, player: u64, plot: &str) {
+        let mut world = self.state.game_world.write().await;
+        let p = world.ship_plots.plot(plot).expect("a home of the ship");
+        let at = world.outside_of(plot, Vec3::from(p.origin) + Vec3::from(p.size) * 0.5);
+        world.entities.get_mut(&player).expect("in the world").position = at;
+    }
+
+    async fn knocks(&self, key: &str, plot: &str) {
+        self.clock.advance(Duration::from_millis(250));
+        home_knocks::knock(&self.state, key, &json!({ "type": KNOCK, "plot": plot })).await;
+    }
+
+    async fn lets_in(&self, key: &str, by: &str) {
+        self.clock.advance(Duration::from_millis(250));
+        home_knocks::let_in(&self.state, key, &json!({ "type": LET_IN, "by": by })).await;
     }
 
     /// `key` says who may come into their home; what the server then says of it.
@@ -170,4 +197,67 @@ async fn a_pass_taken_back_opens_no_door() {
     r.asks(&bo, &[(&ann, &pass)]).await;
     assert_eq!(r.told(&bo, FRIENDS_HOMES), vec![json!({ "type": FRIENDS_HOMES, "asked": [serial], "homes": [] })]);
     assert!(r.shut(friend, ANNS, false, 0.0).await);
+}
+
+/// A KNOCK reaches the person who lives there, once, and tells whoever knocked nothing. When she opens, he may come in for an
+/// hour; nobody else may, and she opens to nobody who did not knock.
+#[tokio::test]
+async fn a_knock_is_heard_inside_and_never_answered_by_the_server() {
+    let mut r = Relay::new("knock");
+    let (ann, bo, cy) = ("a11ce0", "b0b0b0", "c1c1c1");
+    r.at_home(ann, ANNS).await;
+    let (guest, other) = (r.joins(bo).await, r.joins(cy).await);
+    r.state.game_world.write().await.entities.get_mut(&guest).expect("in the world").components["name"] = json!("Bo");
+
+    r.stands_before(guest, NEXT).await;
+    r.knocks(bo, ANNS).await;
+    assert!(r.told(ann, KNOCK).is_empty(), "from the other end of the ring");
+    r.stands_before(guest, ANNS).await;
+    r.lets_in(ann, bo).await;
+    assert!(r.told(bo, LET_IN).is_empty() && r.shut(guest, ANNS, false, 0.0).await, "he has not knocked");
+    r.knocks(bo, ANNS).await;
+    let mut heard = Vec::new();
+    while let Ok(m) = r.rx.try_recv() {
+        if let RelayMessage::GameTo { to, message } = m {
+            heard.push((HashSet::clone(&to), serde_json::from_str::<serde_json::Value>(message.trim_start_matches("__game__:")).expect("a game message")));
+        }
+    }
+    assert_eq!(heard, vec![(HashSet::from([ann.to_string()]), json!({ "type": KNOCK, "by": bo, "name": "Bo" }))], "she is told, and he nothing");
+    r.knocks(bo, ANNS).await;
+    assert!(r.told(ann, KNOCK).is_empty(), "not again within the minute");
+    assert!(r.shut(guest, ANNS, false, 0.0).await, "a knock opens nothing");
+
+    r.lets_in(cy, bo).await;
+    r.lets_in(ann, cy).await;
+    assert!(r.shut(guest, ANNS, false, 0.0).await && r.shut(other, ANNS, false, 0.0).await, "nor does anybody else, or for anybody else");
+    r.lets_in(ann, bo).await;
+    assert_eq!(r.told(bo, LET_IN), vec![json!({ "type": LET_IN, "plot": ANNS, "for_s": LET_IN_FOR_S })]);
+    assert!(!r.shut(guest, ANNS, false, 0.0).await && r.shut(other, ANNS, false, 0.0).await, "he may come in, and only he");
+
+    r.stands_before(other, NEXT).await;
+    r.knocks(cy, NEXT).await;
+    assert!(r.rx.try_recv().is_err(), "nobody lives there, and he is told nothing of it");
+}
+
+/// The hour of whoever was let in after a knock ends, with a minute to go; and the next knock goes after a minute.
+#[test]
+fn an_hour_after_a_knock_is_an_hour() {
+    let db = Storage::open_temp("knock_hour");
+    let mut world = GameWorld::new();
+    let ship = world.ship_plots.ship_id.clone();
+    db.claim_plot(&ship, &plot_owner_id("a11ce0"), &[ANNS], &[ANNS]).expect("the database answers");
+    let at = world.default_spawn_position();
+    let bo = world.spawn_player("b0b0b0", at);
+    let p = world.ship_plots.plot(ANNS).expect("a home of the ship");
+    let garden = Vec3::from(p.origin) + Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
+
+    let now = relay_now_s();
+    assert!(world.home_doors.knock(bo, ANNS, now - LET_IN_FOR_S - 1.0));
+    assert!(!world.home_doors.knock(bo, NEXT, now - LET_IN_FOR_S), "at whichever door");
+    assert!(world.home_doors.opens_after_knock(bo, ANNS, "a11ce0", now - LET_IN_FOR_S));
+    world.reread_let_in(bo, garden.to_array(), &db);
+    assert_eq!(world.shut_home(bo, garden, true, now), None, "a minute to go");
+    assert!(world.shut_home(bo, garden, false, now).is_some(), "and not to come back in");
+    assert!(world.home_doors.knock(bo, ANNS, now - LET_IN_FOR_S + KNOCK_AGAIN_S), "he may knock again");
+    assert!(!world.home_doors.opens_after_knock(bo, ANNS, "a11ce0", now), "which she has to hear in time");
 }

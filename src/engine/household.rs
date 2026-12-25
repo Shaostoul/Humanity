@@ -892,6 +892,7 @@ fn forget_open_homes(hh: &mut hh::Household) {
     hh.open_homes.clear();
     hh.friends_homes.clear();
     hh.friends_passes.clear();
+    hh.let_in_until.clear();
     (hh.friends_shown, hh.friends_next_at, hh.near) = (0, 0.0, None);
 }
 

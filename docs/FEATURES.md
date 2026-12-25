@@ -6213,9 +6213,11 @@ nobody (as every home starts), friends, or everybody, who is asked about once mo
 build nothing. A household permit by name lets a friend come in, and build there too only if you tick it. The server stops
 whoever may not come in at the gate, whatever their game does, gives those inside a minute when a home shuts, and tells
 everybody which homes are open to all, never whose they are; a friend's game finds out with the friendship pass it holds.
-Only the nearest open home is built in full. Not yet: knocking, the furniture of the real home, a sign by the door, the website's card.
-- App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`)
-- Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/storage/home_guests.rs`
+Only the nearest open home is built in full. At any other gate the use key knocks: the person who lives there reads who it is and
+lets them in for an hour or says "Not now", and whoever knocked reads "Nobody answers" after half a minute, the same whether the person is
+away, busy or said no. Not yet: the furniture of the real home, a sign by the door, the website's card.
+- App: `src/gui/pages/household.rs` (`draw_who`), `src/engine/household.rs` (`let_in`, `ask_friends`), `src/engine/household_world.rs` (`near_open`); knocking: `src/engine/home_door.rs`, `src/gui/home_door.rs`
+- Relay: `src/relay/handlers/home_doors.rs` (the gate), `src/relay/handlers/home_guests.rs` (who is told), `src/relay/handlers/home_knocks.rs`, `src/relay/storage/home_guests.rs`
 **Homes from outside, bunks and the transport list (2026-12-24, ship-homes-and-logistics.md 10.3):** `GET
 /api/ship/homes?ring=0` gives anybody the map of free and taken homes with the ship's totals and how fast they
 grow, made once a minute, never who. When no home is free: a bunk in the barracks (`data/ship/barracks.ron`), and when no bunk is

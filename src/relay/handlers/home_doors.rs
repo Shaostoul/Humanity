@@ -2,7 +2,8 @@
 //!
 //! A person's game stops them at the edge of a home they were not let into, but a changed game would walk
 //! straight through. So the server keeps its own list, by the permits it has checked itself
-//! (shared_build.rs `permit_check`) and by what each home's person chose (home_guests.rs), and the speed check asks it
+//! (shared_build.rs `permit_check`), by what each home's person chose (home_guests.rs) and by whom they opened to
+//! after a knock (home_knocks.rs), and the speed check asks it
 //! about every step (move_check.rs `judge_move`):
 //! - a step INTO somebody else's home without leave is not taken: they stay where they stood, outside;
 //! - whoever is inside when their leave ends has [`LEAVE_S`] to go by themselves, and is then stood on the
@@ -22,6 +23,7 @@ use glam::Vec3;
 use humanity_core::build_permission::Permit;
 use humanity_core::round_the_ring::{counted_both_ways, counted_near};
 use humanity_ship::ship_structure::{PlotArrival, ShipPlots};
+use humanity_ship::starts::{ANSWER_KNOCK_S, KNOCK_AGAIN_S, LET_IN_FOR_S};
 use humanity_ship::zone_finder::Near;
 use std::collections::{BTreeSet, HashMap};
 
@@ -36,6 +38,10 @@ const REREAD_S: f64 = 30.0;
 /// How long whoever is inside has to leave once their permit stops, seconds.
 pub const LEAVE_S: f64 = 60.0;
 
+/// A knock may come so much sooner than a minute after the last, seconds: the game counts the minute, and the way here takes
+/// one knock longer than another.
+const KNOCK_EARLY_S: f64 = 5.0;
+
 /// The most homes kept for one person, the newest first to stay: each needs a permit or a pass signed by its
 /// holder, so nobody honest comes near it.
 const MOST_LET_IN: usize = 64;
@@ -47,14 +53,24 @@ const OFF_THE_EDGE_M: f32 = 1.0;
 /// numbers may be counted on the other side of it.
 const HOME_LONG_M: f32 = 64.0;
 
-/// One home somebody was let into: the permit that did it, or the friendship pass, where the home is open to friends.
+/// What let somebody into a home.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum By {
+    /// A household permit, until `expiry`, Unix seconds.
+    Permit { expiry: u64 },
+    /// A friendship pass, where the home is open to friends. It has no end date.
+    Pass,
+    /// Its person, after a knock, until `until_s`, relay seconds.
+    Knock { until_s: f64 },
+}
+
+/// One home somebody was let into, by whom, and with which permit or pass (its number; after a knock none).
 #[derive(Debug, Clone, PartialEq)]
 struct LetIn {
     plot: String,
     issuer: String,
     serial: String,
-    /// Unix seconds; None: a pass, which has no end date.
-    expiry: Option<u64>,
+    by: By,
     /// When the server last read that it works, relay seconds.
     read_s: f64,
     /// When it was found to work no more, relay seconds.
@@ -70,6 +86,8 @@ pub struct HomeDoors {
     everybody: BTreeSet<String>,
     /// Those that no longer are, and since when, relay seconds.
     shut_s: HashMap<String, f64>,
+    /// Where each person knocked last, and when, relay seconds.
+    knocked: HashMap<u64, (String, f64)>,
 }
 
 impl HomeDoors {
@@ -80,18 +98,38 @@ impl HomeDoors {
 
     /// Permit `p` of `player` works, the server has just read: it lets them into its home from now on.
     pub fn lets_in(&mut self, player: u64, p: &Permit, now_s: f64) {
-        self.keep(player, LetIn { plot: p.plot.clone(), issuer: p.issuer.clone(), serial: p.serial.clone(), expiry: Some(p.expiry), read_s: now_s, ended_s: None });
+        self.keep(player, LetIn { plot: p.plot.clone(), issuer: p.issuer.clone(), serial: p.serial.clone(), by: By::Permit { expiry: p.expiry }, read_s: now_s, ended_s: None });
     }
 
     /// `friend` lives at `plot`, lets friends in, and gave `player` pass `serial`, the server has just read.
     pub fn lets_friend_in(&mut self, player: u64, plot: &str, friend: &str, serial: &str, now_s: f64) {
-        self.keep(player, LetIn { plot: plot.into(), issuer: friend.into(), serial: serial.into(), expiry: None, read_s: now_s, ended_s: None });
+        self.keep(player, LetIn { plot: plot.into(), issuer: friend.into(), serial: serial.into(), by: By::Pass, read_s: now_s, ended_s: None });
     }
 
-    /// The newest permit for a home, and the newest pass: one may end while the other still lets them in.
+    /// `player` knocks at the home on `plot`. False when it is too soon after their last knock, at whichever door.
+    pub fn knock(&mut self, player: u64, plot: &str, now_s: f64) -> bool {
+        if self.knocked.get(&player).is_some_and(|(_, t)| now_s - t < KNOCK_AGAIN_S - KNOCK_EARLY_S) {
+            return false;
+        }
+        self.knocked.insert(player, (plot.to_string(), now_s));
+        true
+    }
+
+    /// `person`, who lives at `plot`, opens to `player`, for [`LET_IN_FOR_S`]. False when that one has not knocked there
+    /// just now: nobody is let in, or told of a door, who did not ask.
+    pub fn opens_after_knock(&mut self, player: u64, plot: &str, person: &str, now_s: f64) -> bool {
+        let asked = self.knocked.get(&player).is_some_and(|(at, t)| at == plot && now_s - t < ANSWER_KNOCK_S);
+        if asked {
+            let by = By::Knock { until_s: now_s + LET_IN_FOR_S };
+            self.keep(player, LetIn { plot: plot.into(), issuer: person.into(), serial: String::new(), by, read_s: now_s, ended_s: None });
+        }
+        asked
+    }
+
+    /// The newest of each kind for a home: a permit may end while a pass still lets them in.
     fn keep(&mut self, player: u64, new: LetIn) {
         let list = self.let_in.entry(player).or_default();
-        list.retain(|l| l.plot != new.plot || l.expiry.is_some() != new.expiry.is_some());
+        list.retain(|l| l.plot != new.plot || std::mem::discriminant(&l.by) != std::mem::discriminant(&new.by));
         if list.len() >= MOST_LET_IN {
             list.remove(0);
         }
@@ -103,7 +141,7 @@ impl HomeDoors {
     pub fn friend_moved(&mut self, owner: &str, plot: Option<&str>, now_s: f64) -> Vec<(u64, String)> {
         let mut moved = Vec::new();
         for (player, list) in &mut self.let_in {
-            let theirs = |l: &&mut LetIn| l.expiry.is_none() && l.ended_s.is_none() && plot != Some(l.plot.as_str()) && plot_owner_id(&l.issuer) == owner;
+            let theirs = |l: &&mut LetIn| l.by == By::Pass && l.ended_s.is_none() && plot != Some(l.plot.as_str()) && plot_owner_id(&l.issuer) == owner;
             for l in list.iter_mut().filter(theirs) {
                 l.ended_s = Some(now_s);
                 moved.push((*player, l.issuer.clone(), l.serial.clone()));
@@ -143,6 +181,7 @@ impl HomeDoors {
 
     pub fn forget(&mut self, player: u64) {
         self.let_in.remove(&player);
+        self.knocked.remove(&player);
     }
 
     /// Whether `player` may be in home `plot`: `inside`, they are already, and may take their time to leave.
@@ -183,6 +222,13 @@ impl GameWorld {
         self.home_at(to, false).is_some_and(|h| self.home_at(from, true).is_some_and(|f| f.id == h.id))
     }
 
+    /// Whether `p` is at the home on `plot`, or no more than `off_m` from its ground.
+    pub(super) fn beside_home(&self, p: Vec3, plot: &str, off_m: f32) -> bool {
+        let Some(h) = self.ship_plots.plot(plot) else { return false };
+        let off = Vec3::new(off_m, 0.0, off_m);
+        counted_both_ways(p, HOME_LONG_M, self.round_m).any(|q| humanity_ship::build_frames::box_holds(Vec3::from(h.origin) - off, Vec3::from(h.size) + 2.0 * off, q))
+    }
+
     /// On the street outside home `plot`, as near to `from` as it gets, at eye height. With no such street (a
     /// ship made by hand) where a guest arrives.
     pub(crate) fn outside_of(&self, plot: &str, from: Vec3) -> [f32; 3] {
@@ -198,7 +244,8 @@ impl GameWorld {
 
     /// Before a step of `player` to `to` is judged: when that is at a home they were let into, whether the permit or
     /// the pass still does, read again every [`REREAD_S`]: the list of those taken back, and a permit's end date and who
-    /// holds the home now, or whether the pass's giver still lets friends in there. Its signature does not change.
+    /// holds the home now, or whether the pass's giver still lets friends in there. Its signature does not change. Whoever
+    /// was let in after a knock has their time, as long as the one who opened lives there.
     pub fn reread_let_in(&mut self, player: u64, to: [f32; 3], db: &Storage) {
         if !self.home_doors.let_in.contains_key(&player) {
             return;
@@ -210,14 +257,17 @@ impl GameWorld {
         l.read_s = now_s;
         let (ship, giver) = (&self.ship_plots.ship_id, plot_owner_id(&l.issuer));
         // A home that cannot be read just now says nothing: it is read again.
-        let over = match l.expiry {
-            Some(expiry) => {
+        let gone = || db.plot_holder(ship, &plot).is_ok_and(|h| h.as_deref() != Some(giver.as_str()));
+        let taken_back = || db.friend_cert_withdrawn(&l.issuer, &l.serial);
+        let over = match l.by {
+            By::Permit { expiry } => {
                 let out = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).is_ok_and(|t| t.as_secs() >= expiry);
-                out || db.plot_holder(ship, &plot).is_ok_and(|h| h.as_deref() != Some(giver.as_str()))
+                out || gone() || taken_back()
             }
-            None => db.open_home_of(ship, &giver).is_ok_and(|home| home.is_none_or(|(at, _)| at != plot)),
+            By::Pass => db.open_home_of(ship, &giver).is_ok_and(|home| home.is_none_or(|(at, _)| at != plot)) || taken_back(),
+            By::Knock { until_s } => now_s >= until_s || gone(),
         };
-        if over || db.friend_cert_withdrawn(&l.issuer, &l.serial) {
+        if over {
             l.ended_s = Some(now_s);
         }
     }

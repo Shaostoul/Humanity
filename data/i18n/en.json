@@ -16066,6 +16066,8 @@
     "give_question_build": "Give {{name}} a household permit for your plot {{plot}} until {{date}}? {{name}} can walk in, build there, and take down only what {{name}} builds. You can take down anything on your plot. You can take it back at any time.",
     "given_line": "{{name}} has a permit for your plot {{plot}} until {{date}}.",
     "guest": "You have no plot on this ship (the server had none free), so there is nothing to give a permit for.",
+    "hear_knocks": "Tell me when somebody knocks",
+    "hear_knocks_hint": "Off: whoever knocks at your gate reads \"Nobody answers\", as when you are out.",
     "held_plot": "{{name}}'s plot {{plot}}.",
     "held_plot_until": "{{name}}'s plot {{plot}}, until {{date}} {{left}}.",
     "held_ran_out": "Ran out on {{date}}. Ask {{name}} for a new one.",
@@ -16120,7 +16122,7 @@
     "who_friends_hint": "Your friends on this server, and anybody you sent a contact request, can walk in and look round. They can take, move and build nothing. They will know where you live.",
     "who_no_answer": "The server did not answer. Try again.",
     "who_nobody": "Nobody",
-    "who_nobody_hint": "Your home is shut. Only friends you give a permit can walk in. Anybody inside who has none gets a minute to leave.",
+    "who_nobody_hint": "Your home is shut. Only friends you give a permit, and whoever you let in when they knock, can walk in. Anybody inside who has none gets a minute to leave.",
     "who_open_it": "Open it",
     "who_question": "People will know that this is your home. Open it to everybody?",
     "who_telling": "Telling the server...",
@@ -26516,6 +26518,24 @@
       "width_full": "Full",
       "width_hint": "The widest a page's words and boxes run, in pixels. 0 lets them fill the window"
     }
+  },
+  "home_door": {
+    "come_in": "The door is open. You can walk in for an hour.",
+    "free_mouse": "Hold {{key}} to free the mouse.",
+    "knock": "[{{key}}] Knock",
+    "knocks": "{{name}} is knocking.",
+    "let_in": "Let them in",
+    "let_in_hint": "They can walk in and look round for an hour. They can take, move and build nothing.",
+    "may_come_in": "{{name}} can come in for an hour.",
+    "more": {
+      "one": "And one more person.",
+      "other": "And {{n}} more people."
+    },
+    "nobody": "Nobody answers.",
+    "not_now": "Not now",
+    "not_now_hint": "They read \"Nobody answers\", as when you are out. You hear no knock of theirs for ten minutes.",
+    "title": "At your door",
+    "you_knocked": "You knocked."
   },
   "home_map": {
     "address": "{{number}} Street {{street}}",

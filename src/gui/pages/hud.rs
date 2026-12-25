@@ -696,6 +696,10 @@ pub fn draw(
             if !state.world_dev.effects_row.prompt.is_empty() && !e_builds {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.world_dev.effects_row.prompt, 13.0, theme.accent());
             }
+            // The gate of a home that is not open to you (engine/home_door.rs), after everything the E chain tries first.
+            if !state.homes.door.prompt.is_empty() && !e_builds {
+                text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.homes.door.prompt, 13.0, theme.accent());
+            }
             // Door control panel prompt at the crosshair (v0.567): looking at a panel within reach
             // shows [E] open/close (or "locked"). Precomputed in the walk-up block in lib.rs.
             if !state.homes.control_panel_prompt.is_empty() && state.world_people.npc_prompt.is_empty() && !e_taken {
