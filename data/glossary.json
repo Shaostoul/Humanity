@@ -1350,13 +1350,8 @@
     "escrow": {
       "term": "Escrow",
       "category": "platform",
-      "definition": "A neutral hold on the goods in a deal until both sides do their part, so neither has to go first. HumanityOS trades are not true escrow yet, because the server holds no one's items: a trade happens only when both of you confirm, changing an offer clears both confirmations, and the desktop game will not let you confirm until you carry everything you offered.",
+      "definition": "A neutral hold on the goods in a deal until both sides do their part, so neither has to go first. HumanityOS has no escrow: on the Market you settle with the other person yourselves, and no server ever holds anyone's goods or money.",
       "link": "https://en.wikipedia.org/wiki/Escrow"
-    },
-    "sell order": {
-      "term": "Sell Order",
-      "category": "platform",
-      "definition": "A standing offer, on the Colony page, to sell a number of one kind of game item, such as wood or iron, at a set price for each one, in Credits or SOL. Orders are listed cheapest first, and other players can buy some or all of what is left of one until it runs out or the seller takes it down. For now the server only records each sale and the last price paid; it holds no one's items or money, so nothing changes hands by itself: to get the items, trade with the seller."
     },
     "listing": {
       "term": "Listing",
@@ -2342,7 +2337,7 @@
     "npc": {
       "term": "NPC (Non-Player Character)",
       "category": "gaming",
-      "definition": "Anyone in the world run by the game rather than by a person. Animals, creatures, and vendors are all NPCs.",
+      "definition": "Anyone in the world run by the game rather than by a person. Animals, creatures, and the crew of the ship are all NPCs.",
       "link": "https://en.wikipedia.org/wiki/Non-player_character"
     },
     "spawn": {
@@ -2369,11 +2364,6 @@
       "term": "Dev Mode",
       "category": "gaming",
       "definition": "A play mode that unlocks the developer tools: spawning creatures, teleporting, faster-than-light flight, and editing the whole ship instead of only your home. It exists for building and debugging, not for normal play."
-    },
-    "credits": {
-      "term": "Credits (CR)",
-      "category": "gaming",
-      "definition": "The currency inside the simulation, earned by selling goods and spent with vendors and other players. It has no connection to real money or to any cryptocurrency."
     },
     "xp": {
       "term": "XP (Experience Points)",
@@ -2940,7 +2930,7 @@
     "sync": {
       "term": "Sync",
       "category": "platform",
-      "definition": "Keeping two or more copies of the same thing alike: when you change it on one device, the change is copied to your others. HumanityOS syncs your own tasks, your block list and the folders you choose, as sealed mail to yourself, so the server carrying it cannot read it."
+      "definition": "Keeping two or more copies of the same thing alike: when you change it on one device, the change is copied to your others. HumanityOS syncs your own tasks, your block list and the folders you choose, always sealed, so the server carrying them cannot read them."
     },
     "garden plan": {
       "term": "Garden plan",

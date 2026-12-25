@@ -123,7 +123,7 @@ impl Storage {
             // storage/fleet_ledger.rs), oldest first. Without the row number: it counts every
             // player's lines, so the gaps in one player's numbers would say how much everyone
             // else did in between (the review's finding 8).
-            grab("fleet_ledger", "SELECT kind, direction, item_id, quantity, value, game_time, real_day, give_id, home, adjusted FROM fleet_ledger WHERE public_key = ?1 ORDER BY id ASC", &[&key]);
+            grab("fleet_ledger", "SELECT kind, direction, item_id, quantity, game_time, real_day, give_id, home, adjusted FROM fleet_ledger WHERE public_key = ?1 ORDER BY id ASC", &[&key]);
             // The friendship passes they took back (2026-10-09, storage/friend_passes.rs): the
             // random serials and the day of each, held under a keyed fingerprint of their key,
             // which is computed here to find them. Who a pass was given to is not here, because
@@ -138,6 +138,9 @@ impl Storage {
             // Who can reach them (2026-10-09, storage/reach.rs): the audience they chose for each
             // kind of contact. A kind with no row is at its default, which is not stored.
             grab("reach_settings", "SELECT kind, audience FROM reach_settings WHERE public_key = ?1 ORDER BY kind ASC", &[&key]);
+            // Their block list (2026-12-24, storage/block_lists.rs), sealed as it is held: only
+            // their own app can read it.
+            grab("block_list", "SELECT data, version FROM block_lists WHERE public_key = ?1", &[&key]);
             // The server's books, when they are its owner and published some (2026-12-22,
             // storage/server_books.rs): the signed version anyone may read.
             grab("server_books", "SELECT published_at, object FROM server_books WHERE author_key = ?1", &[&key]);
@@ -203,11 +206,6 @@ impl Storage {
             grab("ai_status", "SELECT subject_class, last_updated FROM ai_status WHERE did = ?1", &[&plot_owner]);
             grab("issuer_trust", "SELECT observer_server, trust, good_count, bad_count FROM issuer_trust WHERE issuer_did = ?1", &[&plot_owner]);
             grab("reputation_events_i_caused", "SELECT id, event_type, points, created_at FROM reputation_events WHERE source_key = ?1 ORDER BY id ASC", &[&key]);
-            grab("trades", "SELECT id, status, initiator_items, recipient_items, created_at, completed_at FROM trades WHERE initiator_key = ?1 OR recipient_key = ?1", &[&key]);
-            grab("trade_orders", "SELECT id, item_type, item_id, quantity, remaining_qty, price_per_unit, currency, status, created_at FROM trade_orders WHERE seller_key = ?1", &[&key]);
-            grab("trade_history", "SELECT id, item_type, item_id, quantity, price_per_unit, total_price, timestamp FROM trade_history WHERE buyer_key = ?1 OR seller_key = ?1", &[&key]);
-            grab("streams", "SELECT id, title, category, started_at, ended_at FROM streams WHERE streamer_key = ?1", &[&key]);
-            grab("stream_chat", "SELECT id, stream_id, content, timestamp FROM stream_chat WHERE from_name = ?1 COLLATE NOCASE", &[&name]);
             grab("assets", "SELECT id, filename, file_type, category, size_bytes, url, uploaded_at FROM assets WHERE owner_key = ?1", &[&key]);
             grab("projects_owned", "SELECT id, name, created_at FROM projects WHERE owner_key = ?1", &[&key]);
             grab("skills", "SELECT skill_id, reality_xp, fantasy_xp, level, updated_at FROM user_skills WHERE user_key = ?1", &[&key]);
@@ -425,6 +423,8 @@ impl Storage {
             del("fleet_ledger", "DELETE FROM fleet_ledger WHERE public_key = ?1", &[&key]);
             // Who can reach them (2026-10-09, storage/reach.rs).
             del("reach_settings", "DELETE FROM reach_settings WHERE public_key = ?1", &[&key]);
+            // Their sealed block list (2026-12-24, storage/block_lists.rs).
+            del("block_lists", "DELETE FROM block_lists WHERE public_key = ?1", &[&key]);
             // The books of a server they ran (2026-12-22, storage/server_books.rs).
             del("server_books", "DELETE FROM server_books WHERE author_key = ?1", &[&key]);
             // Recovery through trusted people (2026-10-21): the answers the requests naming them
@@ -492,14 +492,6 @@ impl Storage {
             // Their votes on bug reports, each report's count with them.
             let _ = conn.execute("UPDATE bug_reports SET votes = MAX(votes - 1, 0) WHERE id IN (SELECT bug_id FROM bug_votes WHERE voter_key = ?1)", params![key]);
             del("bug_votes", "DELETE FROM bug_votes WHERE voter_key = ?1", &[&key]);
-            // Trades and market orders with their key; another person's record of a finished trade
-            // keeps the trade with their key taken out.
-            del("trades", "DELETE FROM trades WHERE initiator_key = ?1 OR recipient_key = ?1", &[&key]);
-            del("trade_orders", "DELETE FROM trade_orders WHERE seller_key = ?1", &[&key]);
-            // Their streams with what was said in them, and what they said in anyone's.
-            del("streams_chat", "DELETE FROM stream_chat WHERE stream_id IN (SELECT id FROM streams WHERE streamer_key = ?1)", &[&key]);
-            del("streams", "DELETE FROM streams WHERE streamer_key = ?1", &[&key]);
-            del("stream_chat", "DELETE FROM stream_chat WHERE from_name = ?1 COLLATE NOCASE", &[&name]);
             del("assets", "DELETE FROM assets WHERE owner_key = ?1", &[&key]);
             del("skills", "DELETE FROM user_skills WHERE user_key = ?1", &[&key]);
             del("skill_verifications", "DELETE FROM skill_verifications WHERE to_key = ?1 OR from_key = ?1", &[&key]);
@@ -510,14 +502,12 @@ impl Storage {
             del("key_rotations", "DELETE FROM key_rotations WHERE old_key = ?1 OR new_key = ?1", &[&key]);
             // What stays for other people, with their key and name taken out: a pin they made of
             // someone else's message, a bug report they sent (for the admins to fix), the events
-            // they caused in someone else's reputation, the other side of a finished trade, an
+            // they caused in someone else's reputation, an
             // invite of someone else's they used, a project and a room they made.
             for (label, sql) in [
                 ("pins_i_made_unnamed", "UPDATE pinned_messages SET pinned_by = '' WHERE pinned_by = ?1"),
                 ("bug_reports_unnamed", "UPDATE bug_reports SET reporter_key = '', reporter_name = '', browser_info = '', page_url = '' WHERE reporter_key = ?1"),
                 ("reputation_events_i_caused_unnamed", "UPDATE reputation_events SET source_key = '' WHERE source_key = ?1"),
-                ("trade_history_bought_unnamed", "UPDATE trade_history SET buyer_key = '' WHERE buyer_key = ?1"),
-                ("trade_history_sold_unnamed", "UPDATE trade_history SET seller_key = '' WHERE seller_key = ?1"),
                 ("invite_codes_used_unnamed", "UPDATE invite_codes SET used_by = NULL WHERE used_by = ?1"),
                 ("projects_owned_unnamed", "UPDATE projects SET owner_key = '' WHERE owner_key = ?1"),
                 ("rooms_created_unnamed", "UPDATE channels SET created_by = '' WHERE created_by = ?1"),
@@ -613,6 +603,7 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM player_progress WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM fleet_ledger WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM reach_settings WHERE public_key = ?1)
+            OR EXISTS(SELECT 1 FROM block_lists WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM server_books WHERE author_key = ?1)
             OR EXISTS(SELECT 1 FROM key_cards WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM media_items WHERE uploader_key = ?1)
@@ -641,9 +632,6 @@ impl Storage {
             OR EXISTS(SELECT 1 FROM reputation_events WHERE public_key = ?1)
             OR EXISTS(SELECT 1 FROM bug_votes WHERE voter_key = ?1)
             OR EXISTS(SELECT 1 FROM bug_reports WHERE reporter_key = ?1)
-            OR EXISTS(SELECT 1 FROM trades WHERE initiator_key = ?1 OR recipient_key = ?1)
-            OR EXISTS(SELECT 1 FROM trade_orders WHERE seller_key = ?1)
-            OR EXISTS(SELECT 1 FROM streams WHERE streamer_key = ?1)
             OR EXISTS(SELECT 1 FROM assets WHERE owner_key = ?1)
             OR EXISTS(SELECT 1 FROM user_skills WHERE user_key = ?1)
             OR EXISTS(SELECT 1 FROM skill_verifications WHERE to_key = ?1 OR from_key = ?1)

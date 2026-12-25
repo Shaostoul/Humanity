@@ -339,7 +339,6 @@ pub(crate) fn tiles(s: &GuiCivStats) -> Vec<(&'static str, String, String, f32)>
         (t("civilization.channels"), tf("civilization.channels_value", &[("n", &s.channels), ("voice", &s.voice_channels)]), String::new(), 0.0),
         (t("civilization.projects"), s.projects.to_string(), String::new(), 0.0),
         (t("civilization.market_listings"), s.active_listings.to_string(), String::new(), 0.0),
-        (t("civilization.trades_completed"), s.total_trades.to_string(), String::new(), 0.0),
         (t("civilization.tasks_done"), tf("civilization.tasks_done_value", &[("done", &s.tasks_completed), ("total", &s.total_tasks)]), String::new(), task_progress),
     ]
 }

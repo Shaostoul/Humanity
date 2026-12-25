@@ -284,12 +284,12 @@ setTimeout(injectAccountDataButtons, 500);
 // ── Safety: who can reach me (step B, 2026-10-09) ────────────────────────
 // docs/design/blocking-and-safe-mode.md 10c, mirroring native Settings >
 // Safety. One row per kind of contact (Messages, Voice messages, Calls,
-// Trades; voice messages since 2026-12-08), each with
+// Gifts; voice messages since 2026-12-08), each with
 // one of five audiences; the words, defaults and rules are /shared/reach.js.
 // The relay enforces the choice and its `reach_settings` is the source of
 // truth for what this page shows: a change goes out as `reach_set` and the
 // row shows the relay's answer, not our guess. Also here: the "People I
-// choose" list (10c-ii: each friend with a Message, Call and Trade tick; a
+// choose" list (10c-ii: each friend with a Message, Call and Give tick; a
 // change re-issues their pass with the `may` the ticks give, chat-social.js
 // setFriendTick), the refusal notice (`reach_refused`) with the contact request
 // that goes by itself when the person's own Follow or message was refused
@@ -451,7 +451,8 @@ function receiveContactRequest(req, live) {
  * A DM (opened, its signature checked) whose text is a contact request:
  * returns true when it was one, and then the caller neither stores nor shows
  * it. From someone else, its pass must have been given to me, on this server,
- * by the signed sender; one that does not check is dropped. My own, echoed
+ * by the signed sender; one that does not check is dropped, and one from
+ * somebody I follow makes us friends. My own, echoed
  * from another of my devices, records the pass I gave and that I follow them.
  * `live`: as receiveContactRequest's.
  */
@@ -461,13 +462,7 @@ async function ingestContactRequest(inner, live) {
   const store = reachStore();
   if (inner.from === myKey) {
     const pass = req ? friendPassParse(req.pass) : null;
-    // Sent from a device that had not heard I blocked them yet: the pass is
-    // withdrawn at once and the follow is not taken up (step C).
-    if (store && inner.to && store.isBlocked(inner.to)) {
-      if (pass) store.recordPassSent(inner.to, pass.serial, pass.may);
-      if (typeof withdrawPassesTo === 'function') withdrawPassesTo(inner.to);
-      return true;
-    }
+    if (voidSinceABlock(store, inner, pass)) return true;
     if (store && pass && inner.to) {
       // A pass this device is already withdrawing (10m R5: I unfollowed them
       // here) brings nothing back, not even the follow (10o O7, the desktop
@@ -475,15 +470,64 @@ async function ingestContactRequest(inner, live) {
       if (store.withdrawalsPending.includes(pass.serial)) return true;
       // An echo of my own pass, like any other (10n N4): standing, unless it
       // grants beyond my choice for them (then withdrawn at once).
-      if (store.adoptEchoedPass(inner.to, pass.serial, pass.may).length && typeof sendPendingWithdrawals === 'function') sendPendingWithdrawals();
-      store.setFollowing(inner.to, true);
+      if (store.adoptEchoedPass(inner.to, pass.serial, pass.may, inner.ts).length && typeof sendPendingWithdrawals === 'function') sendPendingWithdrawals();
+      store.setFollowing(inner.to, true, inner.ts);
     }
     if (inner.to && typeof myFollowing !== 'undefined') myFollowing.add(inner.to);
     return true;
   }
   if (!req || !await pqVerifyFriendCert(inner.from, myKey, req.pass)) return true;
+  if (requestSettlesItself(inner.from)) {
+    takeRequestAsFollow(inner.from, req.pass);
+    if (typeof sendFriendCertTo === 'function') await sendFriendCertTo(inner.from); // when they hold none from me
+    if (typeof updateFriendIndicators === 'function') updateFriendIndicators();
+    renderRequestsEverywhere();
+    return true;
+  }
   receiveContactRequest({ key: inner.from, pass: req.pass, ts: inner.ts }, live);
   return true;
+}
+
+/**
+ * Does a request from `peer` make us friends with nothing to accept (BUG-748; the desktop app's
+ * settles_itself in engine/reach.rs)? When I follow them already: I asked them too, so their request
+ * is their answer. (A block took the follow back, 10d.) Not while my pass to them is held back: by
+ * the protected setup, or by my other device having withdrawn theirs (10m R3). That would leave half
+ * a friend, so such a request is listed, and its Accept asks for the PIN (10h) or clears the mark.
+ */
+function requestSettlesItself(peer) {
+  const store = reachStore();
+  return !!store && store.following.has(peer) && !store.passChangedOnOtherDevice(peer)
+    && (typeof protectedPassAllowed !== 'function' || protectedPassAllowed(peer));
+}
+
+/** The requests that waited though I follow who sent them, from before that rule or from while my pass
+ *  was held back: settled on each connection, before the passes owed go (chat-social.js sweepFriendPasses). */
+async function settleWaitingRequests() {
+  const store = reachStore();
+  for (const peer of store ? Object.keys(store.contactRequests) : []) if (requestSettlesItself(peer)) await takeListedRequest(peer);
+}
+
+/** `peer`'s contact request is their follow: it leaves the list, and the pass it carried (checked by
+ *  the caller) is kept (chat-social.js keepPassFrom), so everything I send them presents it. */
+function takeRequestAsFollow(peer, pass) {
+  const store = reachStore();
+  if (store) store.removeContactRequest(peer);
+  if (typeof keepPassFrom === 'function') keepPassFrom(peer, pass);
+}
+
+/**
+ * Following somebody who asked me is accepting them, whichever button it was (BUG-748): their listed
+ * request, when it carries a pass, is taken as their follow. One that is only a message my settings
+ * refused carries none and stays. chat-social.js setFollowLocal calls this before anything goes to them.
+ */
+async function takeListedRequest(peer) {
+  const store = reachStore();
+  const req = store && store.contactRequests[peer];
+  if (!req || !req.pass || !await pqVerifyFriendCert(peer, myKey, req.pass)) return;
+  takeRequestAsFollow(peer, req.pass);
+  if (typeof updateFriendIndicators === 'function') updateFriendIndicators();
+  renderRequestsEverywhere();
 }
 
 /**
@@ -587,10 +631,10 @@ function reachNoticesSay(to) {
 function reachAskIfWanted(peer) {
   const at = reachWanted.get(peer);
   const fresh = !!at && Date.now() - at < REACH_ACT_WAIT_MS;
-  // One went already, or none may: the person's act is answered, and nothing is kept for later
-  // (so a request the server then does not confirm waits for their next message, as the notice
-  // says, instead of going again on an older act).
-  if (!fresh || reachAsked.has(peer) || reachNotTaking.has(peer)) {
+  // One went already, or none may (nor to someone blocked since): the person's act is answered, and
+  // nothing is kept for later (so a request the server then does not confirm waits for their next
+  // message, as the notice says, instead of going again on an older act).
+  if (!fresh || reachAsked.has(peer) || reachNotTaking.has(peer) || isBlockedKey(peer)) {
     reachWanted.delete(peer);
     return false;
   }
@@ -623,8 +667,19 @@ function reachAskIfWanted(peer) {
  */
 async function sendContactRequest(peer, opts) {
   if (!peer || peer === myKey) return false;
+  const kept = reachStore();
+  if (kept && kept.isBlocked(peer)) { // a block takes back what a request gives: Unblock first
+    reachSay(i18n.t('chat.safety.blocked_first'));
+    return false;
+  }
   if (!ws || ws.readyState !== WebSocket.OPEN) {
     reachSay(i18n.t('chat.safety.request_offline'));
+    return false;
+  }
+  // They asked me first, and now I ask them: both have said yes, so this is my Accept (BUG-748),
+  // and no request goes.
+  if (kept && kept.contactRequests[peer] && kept.contactRequests[peer].pass) {
+    await acceptContactRequest(peer);
     return false;
   }
   // A request carries my pass for them and follows them: it makes a friend
@@ -648,7 +703,7 @@ async function sendContactRequest(peer, opts) {
   // Recorded only when the server takes it; the self-copy is held until then.
   const held = typeof holdPassPut === 'function' && holdPassPut(peer, built, {
     serial: built.serial, may: built.may, kind: 'request',
-    onAnswer: (answer) => contactRequestAnswered(peer, answer, opts),
+    onAnswer: (answer) => contactRequestAnswered(peer, answer, opts, built.inner.ts),
   });
   if (!held) {
     reachSay(i18n.t('chat.safety.request_loading'));
@@ -669,12 +724,13 @@ async function sendContactRequest(peer, opts) {
  * Add, with no notice, says so here. Refused or unanswered: nothing is recorded
  * and I do not follow them, the notice goes back to saying the next message
  * sends one, and the person is told, except for a reach refusal, which
- * onReachRefused already explains (they are not taking requests).
+ * onReachRefused already explains (they are not taking requests). `at`: the
+ * request's signed time, which my other devices date the follow by too.
  */
-function contactRequestAnswered(peer, answer, opts) {
+function contactRequestAnswered(peer, answer, opts, at) {
   if (answer && answer.taken) {
     const store = reachStore();
-    if (store) store.setFollowing(peer, true);
+    if (store) store.setFollowing(peer, true, at);
     if (typeof myFollowing !== 'undefined') myFollowing.add(peer);
     if (typeof updateFriendIndicators === 'function') updateFriendIndicators();
     if (!reachNotices.has(peer)) reachSay(i18n.t('chat.safety.request_sent'));
@@ -695,10 +751,6 @@ function contactRequestAnswered(peer, answer, opts) {
 function onReachRefused(msg) {
   const to = msg && msg.to;
   if (!to) return;
-  if (msg.kind === 'trade') {
-    reachSay(REACH_REFUSED_TRADE);
-    return;
-  }
   // A refused voice message (2026-12-08): its own words, with no contact request (they may well
   // take my texts) and the way that does work, typing.
   if (msg.kind === 'voice_message') {
@@ -845,8 +897,10 @@ function safetyModel() {
     requests: store ? store.contactRequestList() : [],
     // Reports about my groups (10j, chat-reports.js); null when there is nothing to show.
     groupReports: typeof groupReportsModel === 'function' ? groupReportsModel() : null,
-    // Blocked people (step C): newest first, by the member list's name (or short key).
-    blocked: store ? store.blockedList().map((b) => ({ key: b.key, name: reachDisplayName(b.key), ts: b.ts, date: blockDateLabel(b.ts) })) : [],
+    // Blocked people (step C): newest first, by the name they went by (or short key).
+    blocked: store ? store.blockedList().map((b) => ({ id: b.id, name: blockedName(b), date: blockDateLabel(b.ts) })) : null,
+    // What could not be read of the list (null above: the store on this browser is not open).
+    blockedUnread: [store && store.blocksLost ? i18n.t('safety.blocked_lost') : '', blockListUnread ? blockListUnreadLine() : ''].filter(Boolean),
     // Warnings on messages (step F, chat-warnings.js): On by default; the
     // switch waits for the local store, where it is kept.
     warningsOn: typeof messageWarningsOn === 'function' ? messageWarningsOn() : true,
@@ -893,7 +947,7 @@ function safetyPanelHtml(model) {
       + `<span style="flex:1 1 8rem;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(c.name)}`
       + (c.updating ? ` <span style="color:var(--text-muted);font-size:var(--text-sm);">${reachEsc(i18n.t('chat.safety.updating_pass'))}</span>` : '')
       + '</span>'
-      // A tick for Message, Call and Trade (voice messages ride on Message: REACH_TICK_KINDS).
+      // A tick for Message, Call and Give (voice messages ride on Message: REACH_TICK_KINDS).
       + REACH_TICK_KINDS.map((kind) =>
         '<label style="display:inline-flex;align-items:center;gap:var(--space-xs);color:var(--text);cursor:pointer;">'
         + `<input type="checkbox" data-tick-key="${reachEsc(c.key)}" data-tick-kind="${kind}"`
@@ -915,14 +969,17 @@ function safetyPanelHtml(model) {
   // Reports about your groups (10j, chat-reports.js): when there are any, or I created a group.
   if (model.groupReports && typeof groupReportsSafetyHtml === 'function') html += groupReportsSafetyHtml(model.groupReports);
   html += `<h3 style="${SAFETY_H3}">${reachEsc(i18n.t('chat.safety.blocked'))}</h3>`
-    + `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.blocked_note'))}</p>`;
-  if (model.blocked.length) {
+    + `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.blocked_note'))}</p>`
+    + model.blockedUnread.map((line) => `<p class="safety-unread" style="${SAFETY_NOTE}color:var(--warning);">${reachEsc(line)}</p>`).join('');
+  if (model.blocked === null) {
+    html += `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('safety.blocked_locked'))}</p>`;
+  } else if (model.blocked.length) {
     html += model.blocked.map((b) =>
-      `<div class="safety-blocked" data-blocked-key="${reachEsc(b.key)}" style="display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-xs) 0;">`
+      `<div class="safety-blocked" style="display:flex;align-items:center;gap:var(--space-sm);padding:var(--space-xs) 0;">`
       + '<div style="flex:1;min-width:0;">'
       + `<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text);">${reachEsc(b.name)}</div>`
       + `<div style="color:var(--text-muted);font-size:var(--text-sm);">${reachEsc(i18n.t('chat.safety.blocked_on', { date: b.date }))}</div></div>`
-      + `<button class="vr-btn" data-unblock="${reachEsc(b.key)}" style="font-size:0.7rem;flex:none;">${reachEsc(i18n.t('chat.blocking.unblock'))}</button></div>`).join('');
+      + `<button class="vr-btn" data-unblock="${reachEsc(b.id)}" style="font-size:0.7rem;flex:none;">${reachEsc(i18n.t('chat.blocking.unblock'))}</button></div>`).join('');
   } else {
     html += `<p style="${SAFETY_NOTE}">${reachEsc(i18n.t('chat.safety.nobody_blocked'))}</p>`;
   }
@@ -1061,7 +1118,7 @@ function renderSafetyPanel() {
   wireContactRequestButtons(card);
   if (typeof wireGroupReportButtons === 'function') wireGroupReportButtons(card);
   card.querySelectorAll('[data-unblock]').forEach((b) => {
-    b.onclick = () => { b.disabled = true; unblockKey(b.dataset.unblock); };
+    b.onclick = () => { b.disabled = true; unblockListed(b.dataset.unblock); };
   });
   const warningsSwitch = card.querySelector('[data-warnings-switch]');
   if (warningsSwitch && typeof setMessageWarningsOn === 'function') {
@@ -1282,13 +1339,14 @@ function drawCallConnection(box) {
 }
 
 // ── Block (step C, 2026-10-09) ───────────────────────────────────────────
-// docs/design/blocking-and-safe-mode.md 10d, mirroring the desktop app. A
-// block is kept on my own devices only (section 4.4, option A); the relay
-// does its part because blocking withdraws every pass I gave them, so under
-// the safe defaults it refuses their messages, calls and trades from then on.
+// docs/design/blocking-and-safe-mode.md 10d, mirroring the desktop app. The
+// server cannot read whom I blocked; it does its part because blocking withdraws
+// every pass I gave them, so under the safe defaults it refuses their messages,
+// calls and gifts from then on.
 //
 // Block, at once and without a confirmation (it is undoable):
-//   1. puts their identity key (never a name) on the list, with the date;
+//   1. puts them on the list, by their identity key, with the date and the name
+//      they went by (/shared/block.js);
 //   2. withdraws every pass I gave them (`cert_revoke` for each serial, to the
 //      relay) and unfollows them here, telling them nothing;
 //   3. hides everything from them: DMs, knocks, follow notices, passes and
@@ -1298,14 +1356,24 @@ function drawCallConnection(box) {
 //      (app.js, chat-messages.js, and blockScreenFrame below); a ring is
 //      ignored with no reject sent (chat-voice-calls.js); a direct-connection
 //      offer is not answered (chat-p2p.js mayAnswerDirectOffer);
-//   4. tells my other devices with a sealed note to myself only,
-//      [[hum:block:v1]]<key> (/shared/block.js), and shows one line.
-// Unblock takes them off the list and sends [[hum:unblock:v1]]<key> the same
-// way. It does not follow them again or give them a pass: being friends again
-// is a fresh follow or contact request.
+//   4. gives the server the sealed list for my other devices, and shows one line.
+// Unblock takes them off the list the same way. It does not follow them again or
+// give them a pass: being friends again is a fresh follow or contact request.
+//
+// My other devices (2026-12-24, BUG-437): the server keeps a sealed copy of the
+// list, says what it holds at every sign-in and whenever that changes
+// (`block_list`), and is given this page's when that holds more
+// (`block_list_put`, src/relay/handlers/block_lists.rs). So a block made with no
+// connection, or years before a phone was set up from the recovery phrase, holds there.
 
 function blockSameKey(a, b) {
   return typeof a === 'string' && typeof b === 'string' && a !== '' && a.toLowerCase() === b.toLowerCase();
+}
+
+/** The name a person on the block list went by when I blocked them, as reachDisplayName writes one. */
+function blockedName(b) {
+  if (b.name) return typeof shownName === 'function' ? shownName(b.name) : b.name;
+  return typeof shortKey === 'function' ? shortKey(b.id) : b.id.slice(0, 8);
 }
 
 /** The date a person was blocked, as the Safety page shows it. */
@@ -1371,68 +1439,144 @@ function renderBlockEverywhere() {
 }
 
 /**
- * Block `key` on this device: the list, my passes withdrawn, the follow
- * dropped here (no notice to them), any request from them gone, and the
- * screen. Shared by Block and by a block note from another of my devices.
- * Returns false when they were already blocked.
+ * Take back what I gave `key`, blocked at `at`: my passes withdrawn, the
+ * follow dropped here (no notice to them), any request from them gone. While
+ * the block stands (`on`) all of it goes. Once lifted, only what is from up to
+ * `at`: this page may hear of the block long after I gave them something again.
+ * Each thing goes by its own date, but a pass of whatever date goes with the
+ * follow it stood on, since my devices renew passes by themselves, and none
+ * stays that allows more than the choice left for them. So it can be done again
+ * at any time (the desktop's engine/block.rs enforce_on_store).
  */
-function blockLocally(key, ts) {
-  const store = reachStore();
-  if (!store || !store.setBlocked(key, true, ts)) return false;
+function takeBackFrom(store, key, at, on) {
+  const until = on ? Infinity : at;
+  store.clearChoice(key, at, until);
+  const ended = (store.befriendedAt[key] || 0) <= until;
+  // Their pass "changed on my other device" (10m R3) because that one blocked them: a friendship begun
+  // again starts without the mark.
+  if (ended) store.clearPassChangedElsewhere(key);
+  const unfollow = ended && store.following.has(key);
+  if (unfollow) {
+    store.setFollowing(key, false);
+    if (typeof myFollowing !== 'undefined' && myFollowing) myFollowing.delete(key);
+  }
+  if (typeof takeBackPasses === 'function') takeBackPasses(key, (p) => unfollow || !(p.at > until) || store.grantsBeyondChoice(key, p.may));
   // Block never needs the PIN; with the protected setup on, being friends again needs it (10h).
-  if (typeof protectedForget === 'function') protectedForget(key);
-  store.setFollowing(key, false);
-  if (typeof myFollowing !== 'undefined' && myFollowing) myFollowing.delete(key);
+  if (!store.following.has(key) && !store.passMayHeld(key) && typeof protectedForget === 'function') protectedForget(key);
   // An Unfollow of them still waiting to go is dropped, never sent (10o O3):
-  // nothing goes to someone I blocked, and the block note tells my other devices.
-  store.dropQueuedUnfollow(key);
-  // My choice for them is cleared whatever its time (10n N3; a choice note
-  // about someone I blocked is ignored, so every device ends cleared).
-  if (typeof withdrawPassesTo === 'function') withdrawPassesTo(key, ts, true);
-  store.removeContactRequest(key);
-  applyBlockToView(key, true);
-  renderBlockEverywhere();
-  return true;
+  // nothing goes to someone I blocked, and my other devices learn of the block.
+  if (store.followsPending.some((u) => u.peer === key && u.at <= until)) store.dropQueuedFollow(key);
+  const request = store.contactRequests[key];
+  if (request && !(request.ts > until)) store.removeContactRequest(key);
 }
 
-/** Unblock `key` on this device. Returns false when they were not blocked. */
-function unblockLocally(key) {
-  const store = reachStore();
-  if (!store || !store.setBlocked(key, false)) return false;
-  applyBlockToView(key, false);
-  renderBlockEverywhere();
-  return true;
+/** Take back from everyone ever blocked what is from before that (chat-social.js sweepFriendPasses): a
+ *  page closed between keeping a block and acting on it does so when it is open again. */
+function takeBackFromEveryone(store) {
+  for (const key of new Set(store.peopleGiven())) {
+    const mark = store.blockMarks[HosBlockList.idOf(key)];
+    if (mark) takeBackFrom(store, key, mark[0], HosBlockList.isOn(mark));
+  }
+}
+
+/** A call with `key`, ringing or under way, ends here with nothing sent to them. */
+function endCallWith(key) {
+  if (typeof callState !== 'undefined' && callState !== 'idle' && blockSameKey(callPeerKey, key)) cleanupCall();
+}
+
+/** Everyone a change of the list could change something for here, `key` among them: the list names
+ *  people by a hash of their key, so a block that arrives is looked for among these. */
+function blockPeopleHere(store, key) {
+  const drawn = (selector, name) => Array.from(document.querySelectorAll(selector), (el) => el && el.dataset && el.dataset[name]);
+  const setup = typeof protectedCurrent === 'function' ? protectedCurrent() : null;
+  const inCall = typeof callPeerKey !== 'undefined' ? callPeerKey : null;
+  return new Set([key, activeDmPartner, inCall, ...(setup ? setup.approved : []), ...store.peopleGiven(),
+    ...drawn('.message[data-from]', 'from'), ...drawn('.peer[data-pubkey]', 'pubkey')].filter(Boolean));
 }
 
 /**
- * Send the notes to myself that have not gone yet (queued by Block and
- * Unblock, and on every connection). A note goes to my own mailbox only, so
- * my other devices learn of it; the blocked person is sent nothing. One send
- * runs at a time, so a quick Block then Unblock go out once each, in order.
+ * Change the block list with `change` (a HosBlockList function that says whether
+ * it did), and make this page follow: from everyone blocked since, what I gave
+ * them is taken back, and what is drawn from them hidden; from everyone
+ * unblocked it is shown again. Somebody whose block is news was blocked on
+ * another device, also when they are unblocked again by now: unblocking gives
+ * nothing back. Returns false when nothing changed.
  */
-let blockNotesSending = Promise.resolve();
-function flushBlockNotes() {
-  blockNotesSending = blockNotesSending.then(sendPendingBlockNotes, sendPendingBlockNotes);
-  return blockNotesSending;
+function changeBlockList(store, change, key) {
+  const here = blockPeopleHere(store, key);
+  const markOf = (k) => store.blockMarks[HosBlockList.idOf(k)];
+  const before = new Map([...here].map((k) => [k, markOf(k)]));
+  if (!store.changeBlocks(change)) return false;
+  for (const [k, was] of before) {
+    const mark = markOf(k);
+    if (!mark || mark === was) continue;
+    const on = HosBlockList.isOn(mark);
+    if (mark[0] > (was ? was[0] : 0)) takeBackFrom(store, k, mark[0], on);
+    if (on) endCallWith(k);
+    applyBlockToView(k, on);
+  }
+  if (window.hosOutbox) hosOutbox.dropBlocked();
+  renderBlockEverywhere();
+  return true;
 }
 
-async function sendPendingBlockNotes() {
+// The server's newest word on what it holds (its `block_list` frame), until it is read; what that
+// said, {sock, version, marks}; and the connection it was last said on. Reading and giving go one at a
+// time, in order.
+let blockListFrame = null;
+let blockListHeld = null;
+let blockListSaidOn = null;
+let blockListWork = Promise.resolve();
+// The server could not give the list when it was last asked: people blocked on another device only may
+// not be blocked here yet. Said once while it lasts, and at the top of the list in the Safety panel.
+let blockListUnread = false;
+function sayBlockListUnread(unread) {
+  const news = unread && !blockListUnread;
+  blockListUnread = unread;
+  if (news) reachSay(blockListUnreadLine());
+  if (typeof renderSafetyPanel === 'function') renderSafetyPanel();
+}
+function blockListUnreadLine() {
+  return i18n.t('safety.blocked_unread', { server: location.host });
+}
+function inBlockListOrder(work) {
+  blockListWork = blockListWork.then(work).catch((e) => console.error('block list:', e && e.message));
+  return blockListWork;
+}
+
+/** The key the list is sealed under, from the recovery phrase; null without one. */
+async function blockListKey() {
+  const seed = typeof identitySeed === 'function' ? await identitySeed() : null;
+  return seed && typeof pqBlockListKey === 'function' ? pqBlockListKey(seed) : null;
+}
+
+/** Read what the server said it holds, once the list here is loaded, and give it what it lacks. */
+async function readHeldBlockList() {
   const store = reachStore();
-  if (!store || !ws || ws.readyState !== WebSocket.OPEN) return;
-  for (const note of store.blockNotesPending.slice()) {
-    const text = blockNoteText(note.action, note.key);
-    if (!text) { store.blockNoteSent(note.action, note.key); continue; }
-    // Signed with the time it was made (one sent late keeps its own), which is
-    // the date my other devices show and the time they clear my choice for
-    // them as of (10n).
-    const built = typeof pqBuildSelfNote === 'function' ? await pqBuildSelfNote(text, note.at) : null;
-    if (!built || !ws || ws.readyState !== WebSocket.OPEN) return; // tried again on the next connection
-    // At once: a block note pairs with nothing (nothing goes to the person blocked), and it stays
-    // marked unsent until it has gone (shared/self-mail.js, BUG-259).
-    if (typeof hosSelfMailSendNow === 'function') hosSelfMailSendNow(ws, JSON.stringify(built.put));
-    else ws.send(JSON.stringify(built.put));
-    store.blockNoteSent(note.action, note.key);
-  }
+  const key = store && blockListFrame ? await blockListKey() : null;
+  if (!key) return;
+  const { sock, msg } = blockListFrame;
+  blockListFrame = null;
+  // A server that could not read its own is given nothing; a copy that does not open undoes nothing
+  // here, and is written over by what this page knows.
+  const marks = msg.failed ? null : await HosBlockList.open(key, msg.data);
+  blockListHeld = msg.failed ? null : { sock, version: msg.version, marks: marks || {} };
+  sayBlockListUnread(!marks);
+  if (marks) changeBlockList(store, (mine) => HosBlockList.join(mine, marks));
+  await giveBlockList();
+}
+
+/** Give the server my list when it holds less. One that has not said yet what it holds is given
+ *  nothing: it says so as it signs this page in, and readHeldBlockList answers. */
+async function giveBlockList() {
+  const store = reachStore();
+  const held = blockListHeld;
+  if (!store || !held || held.sock !== ws || ws.readyState !== WebSocket.OPEN) return;
+  const text = HosBlockList.owed(store.blockMarks, held.marks);
+  const key = text ? await blockListKey() : null;
+  if (!key) return;
+  const data = await HosBlockList.seal(key, text);
+  if (held.sock === ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'block_list_put', data, after: held.version }));
 }
 
 /** Block someone (the button and the command). Returns true when they are blocked now. */
@@ -1443,10 +1587,9 @@ async function blockKey(rawKey) {
   const store = reachStore();
   if (!store) { reachSay(i18n.t('chat.safety.block_loading')); return false; }
   if (store.isBlocked(key)) { reachSay(i18n.t('chat.safety.already_blocked', { name: reachDisplayName(key) })); return true; }
-  const at = Date.now();
-  blockLocally(key, at);
-  store.queueBlockNote('block', key, at);
-  await flushBlockNotes();
+  const known = reachPeers()[key];
+  changeBlockList(store, (marks) => HosBlockList.set(marks, HosBlockList.idOf(key), true, known && known.display_name, Math.max(Date.now(), store.givenAt(key) + 1)), key);
+  await inBlockListOrder(giveBlockList);
   reachSay(BLOCKED_LINE);
   sayOtherDevicesKeepPasses();
   return true;
@@ -1465,9 +1608,14 @@ async function unblockKey(rawKey) {
   const store = reachStore();
   if (!key || !store) return false;
   if (!store.isBlocked(key)) { reachSay(i18n.t('chat.safety.not_blocked', { name: reachDisplayName(key) })); return true; }
-  unblockLocally(key);
-  store.queueBlockNote('unblock', key, Date.now());
-  await flushBlockNotes();
+  return unblockListed(HosBlockList.idOf(key), key);
+}
+
+/** The same for a person of the list, by its id for them (Settings > Safety, /unblock). */
+async function unblockListed(id, key) {
+  const store = reachStore();
+  if (!store || !changeBlockList(store, (marks) => HosBlockList.set(marks, id, false, '', Date.now()), key)) return false;
+  await inBlockListOrder(giveBlockList);
   reachSay(UNBLOCKED_LINE);
   return true;
 }
@@ -1479,24 +1627,13 @@ function blockContactRequest(id) {
   return blockKey((req && req.key) || id);
 }
 
-/**
- * The key for a name typed after /block or /unblock: the member list's name
- * (letter case aside), a whole key, or, for /unblock, the name or short key
- * a blocked person is listed under. Null when there is no such person.
- */
-function blockKeyForName(name, blockedOnly) {
+/** The key for a name typed after /block: the member list's name (letter case
+ *  aside), or a whole key. Null when there is no such person. */
+function blockKeyForName(name) {
   const want = String(name || '').trim().replace(/^@/, '');
   if (!want) return null;
   const asKey = blockKeyNorm(want);
   if (asKey && asKey.length >= 64) return asKey;
-  const lower = want.toLowerCase();
-  const store = reachStore();
-  if (blockedOnly && store) {
-    for (const b of store.blockedList()) {
-      if (HosNames.same(reachDisplayName(b.key), want) || b.key.startsWith(lower)) return b.key;
-    }
-    return null;
-  }
   for (const [key, p] of Object.entries(reachPeers())) {
     if (p && typeof p.display_name === 'string' && HosNames.same(p.display_name, want)) return key;
   }
@@ -1505,55 +1642,44 @@ function blockKeyForName(name, blockedOnly) {
 
 /** `/block <name>`. */
 function blockByName(name) {
-  const key = blockKeyForName(name, false);
+  const key = blockKeyForName(name);
   if (!key) { reachSay(i18n.t('chat.safety.no_such_member', { name })); return Promise.resolve(false); }
   return blockKey(key);
 }
 
-/** `/unblock <name>`. */
+/** `/unblock <name>`: the name or the short key a blocked person is listed under, their name on
+ *  the member list now, or their whole key. */
 function unblockByName(name) {
-  const key = blockKeyForName(name, true);
-  if (!key) { reachSay(i18n.t('chat.safety.no_such_blocked', { name })); return Promise.resolve(false); }
-  return unblockKey(key);
+  const want = String(name || '').trim().replace(/^@/, '');
+  const store = reachStore();
+  const list = store && want ? store.blockedList() : [];
+  const key = blockKeyForName(want);
+  const person = list.find((b) => HosNames.same(blockedName(b), want) || (want.length >= 4 && b.id.startsWith(want.toLowerCase())))
+    || (key && list.find((b) => b.id === HosBlockList.idOf(key)));
+  if (!person) { reachSay(i18n.t('chat.safety.no_such_blocked', { name })); return Promise.resolve(false); }
+  return unblockListed(person.id, key);
 }
 
 /** `/blocklist`: who is blocked, and where to change it. */
 function showBlockList() {
   const store = reachStore();
-  const list = store ? store.blockedList() : [];
+  if (!store) { reachSay(i18n.t('safety.blocked_locked')); return; }
+  const list = store.blockedList();
   if (!list.length) { reachSay(i18n.t('chat.safety.none_blocked')); return; }
-  const people = list.map((b) => i18n.t('chat.safety.block_list_person', { name: reachDisplayName(b.key), date: blockDateLabel(b.ts) }));
+  const people = list.map((b) => i18n.t('chat.safety.block_list_person', { name: blockedName(b), date: blockDateLabel(b.ts) }));
   reachSay(i18n.t('chat.safety.block_list', { people: people.join(i18n.t('common.list_separator')) }));
-}
-
-/**
- * Apply a note I sent myself (from another of my devices, or this one's own
- * coming back). A block note's date is when it was written, so every device
- * shows the same one.
- */
-function applyBlockNote(note, ts) {
-  if (!note || !note.key) return;
-  if (note.action === 'block') blockLocally(note.key, Number(ts) || Date.now());
-  else if (note.action === 'unblock') unblockLocally(note.key);
 }
 
 /**
  * Screen an opened, signature-checked DM (app.js dm_new and dm_batch,
  * chat-p2p.js). Returns true when the caller must neither store nor show it:
- * a block note (acted on only when I sent it to myself; a note addressed to
- * anyone else is ignored), or anything at all from someone I blocked.
+ * anything at all from someone I blocked.
  */
 function blockScreenDm(inner) {
   if (!inner) return false;
   // Notifications rung 3: a note to myself about the always-allow list is applied (chat-notify.js),
   // never stored or shown; one from anyone else is dropped unread.
   if (window.HosChatNotify && HosChatNotify.screenAllowNote(inner)) return true;
-  // (Guarded: on the DM path a missing /shared/block.js must not stop mail.)
-  if (typeof isBlockNoteText === 'function' && isBlockNoteText(inner.text)) {
-    const note = blockNoteFromSelf(inner, myKey);
-    if (note) applyBlockNote(note, inner.ts);
-    return true;
-  }
   return !!(inner.from && !blockSameKey(inner.from, myKey) && isBlockedKey(inner.from));
 }
 
@@ -1579,15 +1705,20 @@ function blockScreenFrame(msg) {
   }
 }
 
-/** The store has loaded (app.js): hide what was drawn before, and send notes owed. */
-function onBlockListLoaded() {
+/**
+ * The store has loaded (app.js), before my mail is asked for: hide what was
+ * drawn before, then read what the server said it holds, so that my mail is read
+ * with the list as every device of mine has it.
+ */
+async function onBlockListLoaded() {
   const store = reachStore();
   if (!store) return;
-  for (const b of store.blockedList()) applyBlockToView(b.key, true);
+  for (const key of blockPeopleHere(store)) if (store.isBlocked(key)) applyBlockToView(key, true);
+  if (store.blocksLost) reachSay(i18n.t('safety.blocked_lost'));
   // Warnings drawn before the store loaded used the default (On): follow the kept switch (step F).
   if (typeof applyWarningsSwitchToView === 'function') applyWarningsSwitchToView();
   renderBlockEverywhere();
-  flushBlockNotes();
+  await inBlockListOrder(readHeldBlockList);
 }
 
 // The relay's frames for this section.
@@ -1596,6 +1727,9 @@ handleMessage = function (msg) {
   if (blockScreenFrame(msg)) return;
   if (msg && msg.type === 'reach_settings') { onReachSettings(msg.settings); return; }
   if (msg && msg.type === 'reach_refused') { onReachRefused(msg); return; }
+  if (msg && msg.type === 'block_list') { blockListSaidOn = ws; blockListFrame = { sock: ws, msg }; return inBlockListOrder(readHeldBlockList); }
+  // The channel list comes after it: a server that has said nothing of the list by then never will.
+  if (msg && msg.type === 'channel_list' && blockListSaidOn !== ws) { blockListSaidOn = ws; sayBlockListUnread(true); }
   return _origHandleMessageReach(msg);
 };
 
@@ -1618,7 +1752,6 @@ window.showBlockList = showBlockList;
 window.blockContactRequest = blockContactRequest;
 window.blockScreenDm = blockScreenDm;
 window.onBlockListLoaded = onBlockListLoaded;
-window.flushBlockNotes = flushBlockNotes;
 
 window.maybeShowPrivacyTierModal = maybeShowPrivacyTierModal;
 window.applyPrivacyTier = applyPrivacyTier;

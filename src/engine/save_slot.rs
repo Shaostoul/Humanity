@@ -209,8 +209,8 @@ pub fn may_swap(world_loaded: bool, restore_waiting: bool, editor_open: bool) ->
 /// (`save_load::spawn_player_of_start`: its kit in the backpack and its opening accepted), the
 /// new world's asteroids (`save_load::fresh_asteroids`) and what already grows in the home
 /// (`save_load::fresh_garden`) into a world of its own, then setting every
-/// field: no skills, the default credits, a fresh body (`body: None`), the start's storage as the
-/// home's, no own home, no vehicles, drone, builds, machine levels, packs or settled trades,
+/// field: no skills, a fresh body (`body: None`), the start's storage as the
+/// home's, no own home, no vehicles, drone, builds, machine levels, packs or settled gifts,
 /// no place aboard yet, no meals counted, and `look`'s name, look and outfit, which is all that
 /// crosses from the world you came from (the operator's rule of 2026-10-04). `server` is the
 /// server it is for ("server" saves); empty makes a new home of your own ("offline").
@@ -235,7 +235,6 @@ pub fn fresh_save(data_dir: &Path, starts: &Starts, start: &str, household: &str
     save.inventory_state = new.inventory_state;
     save.inventory_age = new.inventory_age;
     save.skills = Default::default();
-    save.credits = humanity_core::ecs::components::Wallet::default().credits;
     // What already grows there (`Start::growing`), its ages from the new world's clock.
     save.crops = new.crops;
     // The start's opening and nothing done: Some, so a load replaces the quests of the world it
@@ -430,7 +429,7 @@ pub fn what_to_apply(data_dir: &Path, starts: &Starts, save: &WorldSave, fresh_w
     }
     let mut home = fresh_save(data_dir, starts, &save.start, &save.household, &save.server, &Look::of_save(save));
     home.kind = save.kind.clone();
-    home.settled_trades = save.settled_trades.clone();
+    home.settled_gifts = save.settled_gifts.clone();
     home
 }
 

@@ -465,7 +465,7 @@ growing trays, nesters lay eggs. Most they can take from a shared store is a ten
 ### 3.5 For people who do not fight
 
 This is most of the work, so it is most of the design. Each job is a row in `data/attacks/jobs.ron`
-naming its skill, and it pays the same as fighting (J).
+naming its skill, and the ship thanks whoever did it as it thanks whoever fought.
 
 | Job | What you really do | Skills it trains |
 |---|---|---|
@@ -780,7 +780,7 @@ treat anybody but yourself, no pay for an attack, and no crew at all in your own
 only from a server). Each part is finished and checked before the next.
 
 *3a. The door, and thanks (built 2026-12-22).* A job is a row of `data/attacks/jobs.ron`: when it can be done, how long it
-takes, what it does, what it teaches and what it pays.
+takes, what it does, and what it teaches.
 
 - **One press starts it.** Stand at the inside of the door, press the Use key, and the work goes on by
   itself until it is done. Press again or step away and it stops. Nobody has to hold a key down.
@@ -794,8 +794,8 @@ takes, what it does, what it teaches and what it pays.
   crew's own hour goes on meanwhile, so it is mended either way.
 - **The ship supplies the plate and the rods.** It is the ship's door. Nothing is counted out of a store,
   because the ship keeps no count of its own stores in your own world yet.
-- **Everybody who helped is thanked and paid the same** when it is over, 25 CR (J), whether they set braces
-  or stopped attackers. Going home pays nothing and costs nothing. Mending pays 15 CR (J).
+- **Everybody who helped is thanked the same** when it is over, whether they set braces or stopped attackers. Going
+  home costs nothing. (The ship paid credits for it until 2026-12-24, when money left the game.)
 - **Settings > Gameplay > Fighting** starts here (section 6): Forgiving or Realistic. For now it decides
   only how a door is mended, and it says so.
 
@@ -805,7 +805,7 @@ mall's food hall, a short walk from the door, each with a ring that says what is
 
 - **Treating one is the same kind of job** at a person instead of a door: stand by them, face them, press the
   Use key once. Forgiving: one go of first aid. Realistic: each kind of hurt in its own steps, with the
-  reason for each. It pays 5 CR a person (J) and trains first aid.
+  reason for each. It trains first aid.
 - **Three kinds:** bleeding (press, bandage over the pad, keep warm), a bite (wash, cover) and an arm that may
   be broken (keep still, splint where it lies, check the fingers). What each step says comes from the
   first-aid guides in the Library, which name their sources, because somebody may do in life what they
@@ -829,7 +829,7 @@ go wrong half way.
 - **The door gives and is whole again.** What it stands is the drill's own number, and no drill is held at a
   door that is really broken.
 - **Crew play the hurt**, so treating them can be practised too, and somebody you have begun on stays until you
-  have finished, though the drill is over. A drill pays nothing. It trains the same
+  have finished, though the drill is over. It trains the same
   skills as the real work.
 - **The clock to the next real attack stands still** while a drill is on.
 - **The ship holds the first one after five hours played** (J), before a new character's first real attack at
@@ -1201,7 +1201,7 @@ If you die out there you wake as usual, and your pack follows the Death setting.
 
 Flying and docking; reading the air and the gauges; cutting and opening what is stuck; handling lines;
 first aid in a suit; reading the makers' records; sorting and weighing salvage; quarantine at home. A raid
-where nothing moves is finished by these alone, and pays the same (J).
+where nothing moves is finished by these alone, and is thanked the same.
 
 ### 13.7 What it needs, and what it costs
 

@@ -408,7 +408,6 @@ pub(crate) fn player_summary(done: &Value) -> Value {
         "vitals": hs.get("vitals"),
         "planet_r": f0.get("planet_r"),
         "carrying": { "kinds": stacks.len(), "items": total, "largest": largest },
-        "credits": hs.get("credits"),
         "save": { "slot": hs.get("slot"), "path": hs.get("path"), "start": hs.get("start") },
         "falls": done.get("falls"),
         "notices": done.get("notices"),

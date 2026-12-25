@@ -76,7 +76,11 @@ class FakeElement {
   get textContent() { return this.childNodes.map((c) => c.textContent).join(""); }
   set textContent(v) { this.replaceChildren(); if (String(v)) this.appendChild(new FakeText(v)); }
   get innerHTML() { throw new Error("the page read innerHTML"); }
-  set innerHTML(v) { throw new Error("the page set innerHTML: " + String(v).slice(0, 80)); }
+  // Nothing written is no markup: it only empties the element, as in a browser (a stand-in hosIcon draws "").
+  set innerHTML(v) {
+    if (v !== "") throw new Error("the page set innerHTML: " + String(v).slice(0, 80));
+    this.replaceChildren();
+  }
   get value() {
     if (this.tagName === "SELECT") {
       const opts = this.children.filter((c) => c.tagName === "OPTION");

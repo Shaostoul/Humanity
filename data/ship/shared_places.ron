@@ -45,8 +45,8 @@
 //   wide (`mall-arcade`, local x 30..38) running round the ring between two blocks and open at both ends,
 //   five trees down its middle (data/homes/gardens/mall_arcade.ron). On the square's side a cafe on the
 //   corner of Main Street, three shops and the food hall; on the other three shops, the provisions
-//   market, and the service yard behind them where goods come in. Each shop's trading post is where its
-//   goods change hands (data/machines/ship.ron).
+//   market, and the service yard behind them where goods come in. Each shop's hatch of the ship's stores is
+//   where its goods are handed out (data/machines/ship.ron).
 // GENERAL SERVICES (docs/design/game-setting-and-intro.md 5.5) is the town hall's fore end, its
 // rooms where they stood when it was a place of its own: its hall (`gs-hall`, local z 34..48), where
 // the corridor from the street comes in and the ship's PUBLIC RESPAWNER stands against the west wall

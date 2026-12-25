@@ -50,21 +50,24 @@ people about changes, CalOPPA 22575(b)(3)).
 No table holds an IP address. The database, its log, the keys and every backup the relay makes are
 readable by the relay's own account alone (0600, folders 0700), set at each start and by the unit's
 `UMask=0077` (`src/relay/owner_only.rs`, BUG-285). Settings that drive expiry: `dm_mailbox_ttl_days` 30
-(`src/relay/storage/server_settings.rs`, `default_dm_mailbox_ttl_days`), `message_retention_days` 365
-since 2026-12-24, 0 = kept (`server_settings.rs`, `ROOM_DAYS_DEFAULT`, BUG-469); the expiry pass runs at start, every 6 hours and after a settings
-change (`src/relay/storage/expiry.rs`, its header and `run_expiry_sweeps_in`).
+(`src/relay/storage/server_settings.rs`, `default_dm_mailbox_ttl_days`), `message_keep_minutes` 525,600
+(one year) since 2026-12-24, 0 = kept (`server_settings.rs`, `ROOM_MINUTES_DEFAULT`, BUG-469), and a room's own
+time where an admin gave it one (`src/relay/storage/keep_time.rs`); the expiry pass runs at start, every 6 hours and after a settings
+change (`src/relay/storage/expiry.rs`, its header and `run_expiry_sweeps_in`), and every minute for rooms that
+keep a day or less.
 
 | Data | About the person | Who can see it | Kept | Erase removes it |
 |---|---|---|---|---|
 | Membership, names, roles, status | Key, chosen name, role, joined, last seen, hide-presence | Members (hidden people shown offline, `src/relay/handlers/member_list.rs`, and left out of `/api/peers`, the live lists and the join announcement, BUG-278); the public directory only if listed (`src/relay/storage/members.rs` `MEMBER_DIR_VISIBLE`) | Until erased | Yes (`src/relay/storage/account.rs` `delete_account_in`) |
 | Profile, signed profile | What the person fills in; friends-only fields kept back (`src/relay/storage/profile.rs` `public_field`) | Anyone, and copied to linked servers | Until changed or erased | Yes, and withdrawn from linked servers |
-| Room messages, reactions | Key, name, text, time | Rooms open to anyone are public (`crates/humanity-protocol/src/chat_access.rs`, `ReadLevel::admits`); others members only | One year unless the owner set another number of days (0 = until deleted); pinned messages and all of #announcements stay (`src/relay/storage/channels.rs`, `expire_messages_in`) | Yes, and linked servers are asked to remove them |
+| Room messages, reactions | Key, name, text, time | Rooms open to anyone are public (`crates/humanity-protocol/src/chat_access.rs`, `ReadLevel::admits`); others members only | One year unless the owner set another time for the server or the room (0 = until deleted); pinned messages stay, and #announcements comes set to 0 (`src/relay/storage/keep_time.rs`) | Yes, and linked servers are asked to remove them |
 | Pinned copies | A copy of the author's key, name and text | As the room | Until unpinned (`src/relay/storage/expiry.rs`, header: pins always kept) | Yes; a pin they made of another's message stays without their key (BUG-279) |
 | Direct messages | Recipient key and a sealed blob; no sender (`src/relay/storage/dms.rs`, header) | Nobody; the server cannot open it | 30 days | Yes |
 | Uploads | Key, file name, size; Files page title, description, licence, totals | Chat attachments: as the room they were posted in, a members-only room's to its readers alone (upload token or room ticket, `src/relay/upload_rooms.rs`, BUG-282), and every stored name carries 128 random bits; members-only Files: members; DM and group files sealed by the sender's app | Chat: until deleted or the role's keep count; private sealed files: 30 days; unpublished Files: 1 day (`src/relay/storage/files.rs` `UNPUBLISHED_KEEP_MS`; private files by `dm_mailbox_ttl_days`, `expire_private_files_in` in `src/relay/storage/expiry.rs`) | Yes (`src/relay/storage/account.rs` `delete_account_in`) |
 | Encrypted settings sync (`user_data`) | Notes, to-dos, garden, settings, sealed with a key from the recovery phrase; never sent or kept unsealed (`web/chat/app.js` `encryptSyncData`, the relay's `is_sealed_sync_blob`, BUG-283) | The person | Until erased | Yes, and exported (BUG-279) |
 | Computer specs (`system_profiles`) | OS, CPU, GPU, memory, only when the person presses Save | The person | Until the person deletes it | Yes, and exported (BUG-279) |
 | Vault backup | Sealed by the person's app | Nobody else | Until erased | Yes |
+| Block list (`block_lists`, 2026-12-24) | Whom the person has blocked, sealed with a key from the recovery phrase; the server sees that there is a list, when it changes, and its size to the next power of two (`src/relay/storage/block_lists.rs`) | The person | Until erased | Yes, and exported |
 | Push subscriptions | The browser's push address and keys (the `push_subscriptions` table in `src/relay/storage/mod.rs`) | The server | Until the push service says it is gone, a 404 or 410 (`src/relay/push_send.rs` `send_push_notification`) | Yes |
 | Key cards | The public key others seal messages to | Anyone, and linked servers | Until erased | Yes here; linked servers keep theirs |
 | Bans, mutes | Key, name, reason | Admins | Kept, on purpose (`src/relay/storage/account.rs`, the test `sanctions_are_visible_in_the_export_and_survive_erasure`) | No, by design |

@@ -29,8 +29,8 @@ fn link(gs: &mut GuiState, name: &str) -> Receiver<String> {
 
 /// A frame on the socket of the server the app is on.
 fn frame(gs: &mut GuiState, val: Value) {
-    let (mut world, mut out, socket) = (hecs::World::new(), Vec::new(), crate::gui::pages::own_profile::socket_name(gs));
-    crate::engine::frame_ws_poll::on_frame(gs, &mut world, &|_: &str| true, &val, &socket, 0.0, &mut out);
+    let (mut out, socket) = (Vec::new(), crate::gui::pages::own_profile::socket_name(gs));
+    crate::engine::frame_ws_poll::on_frame(gs, &val, &socket, 0.0, &mut out);
 }
 
 fn asked(sent: &Receiver<String>) -> Vec<String> {

@@ -50,7 +50,7 @@ pub(crate) fn run(state: &mut EngineState) {
             .unwrap_or_default();
         let gear_mult = state
             .data_store
-            .get::<humanity_systems::economy::EquipmentRegistry>("equipment_registry")
+            .get::<humanity_systems::equipment::EquipmentRegistry>("equipment_registry")
             .map(|reg| {
                 reg.net_stat_multiplier(worn.iter().map(|s| s.as_str()), "speed")
             })

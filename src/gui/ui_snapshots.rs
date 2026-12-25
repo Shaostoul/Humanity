@@ -256,7 +256,7 @@ pub(crate) fn demo_state() -> GuiState {
         id: id.into(),
         name: name.into(),
         description: String::new(),
-        category: "Text".into(),
+        heading: String::new(),
         voice_joined: false,
         voice_enabled: voice,
         post_level: if ro { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members },
@@ -266,6 +266,8 @@ pub(crate) fn demo_state() -> GuiState {
         voice_participants: vec![],
         unread: false,
         max_chars: 0,
+        pinned_text: crate::relay::default_channels::get(id).map(|c| c.pinned_words()).unwrap_or_default(),
+        keep_minutes: None,
     };
     s.chat.chat_channels = vec![
         mk_channel("global", "global", true, false),
@@ -1077,7 +1079,6 @@ fn settings_panel(
     render_page_png("hud_vitals", 900, 360, |ctx, theme, state| {
         state.world.player_health = 72.0;
         state.world.player_health_max = 100.0;
-        state.market.wallet_credits = 140;
         state.world.vitals = crate::gui::GuiVitals {
             satiation: 68.0,
             hydration: 22.0,
@@ -1433,11 +1434,11 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
 }
 
 // Settings > Safety (step B of docs/design/blocking-and-safe-mode.md 10c, 2026-10-09): "Who
-// can reach me" as the server last said it (messages and calls from people I choose, trades from
+// can reach me" as the server last said it (messages and calls from people I choose, gifts from
 // friends), "People I choose" (10c-ii, 2026-10-10) with four friends, each once with Message,
-// Call and Trade ticks: one on the defaults, one with all three ticked, one whose new choice
+// Call and Give ticks: one on the defaults, one with all three ticked, one whose new choice
 // (Message off, Call on) is still being re-issued, one with nothing ticked; the lines above the
-// list read "In use now: Messages and Calls. Trades are set to Friends, ...". Then two requests:
+// list read "In use now: Messages and Calls. Gifts are set to Friends, ...". Then two requests:
 // one the member list names, one from someone not on it right now. The store is built in memory
 // and never saved, so nothing lands on disk. Taller since step F (10g, 2026-10-10) so the
 // Warnings section and its switch are in the picture, and again for the two lines and the fourth
@@ -1452,7 +1453,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
             state.profile.profile_public_key = "me".to_string();
             let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "wss://snapshot.safety.invalid");
             store.set_reach_settings(ReachSettings { message: Audience::Chosen, ..ReachSettings::default() });
-            let t = |message, call, trade| FriendTicks { message, call, trade };
+            let t = |message, call, give| FriendTicks { message, call, give };
             // (key, name, the ticks chosen, the ticks the pass they hold was given under)
             for (key, name, chosen, given) in [
                 ("ann", "Ann", FriendTicks::default(), FriendTicks::default()),
@@ -1463,7 +1464,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
                 store.set_following(key, true);
                 store.set_follower(key, true);
                 store.set_ticks(key, chosen);
-                store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: intended_may_wire(given) });
+                store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: intended_may_wire(given), at: 0 });
                 state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
             }
             state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
@@ -1478,7 +1479,7 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
 }
 
 // Settings > Safety > Blocked people (step C of docs/design/blocking-and-safe-mode.md 10d,
-// 2026-10-09): two people blocked, one the member list names and one not on it right now, each
+// 2026-10-09): two people blocked, one whose name was known and one whose was not, each
 // with the date blocked and Unblock, then the line saying what blocking cannot do. The list is
 // built in memory and never saved, so nothing lands on disk.
 #[test]
@@ -1488,10 +1489,9 @@ fn theme_under_attack(name: &str, style: u8, time: f32) {
         if state.chat.block_list.is_none() {
             state.profile.profile_public_key = "me".to_string();
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), "me", "snapshot");
-            list.block("dana", 1_791_504_000_000); // 2026-10-09
-            list.block("e1f2a3b4c5d6", 1_790_726_400_000); // 2026-09-30
+            list.block("dana", "Dana Okafor", 1_791_504_000_000); // 2026-10-09
+            list.block("e1f2a3b4c5d6", "", 1_790_726_400_000); // 2026-09-30
             state.chat.block_list = Some(list);
-            state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
         }
         settings_panel(ctx, theme, state, |ui, theme, state| {
             crate::gui::pages::safety::draw_blocked_people(ui, theme, state, theme.info())
@@ -1518,7 +1518,7 @@ fn protected_fixture(state: &mut GuiState, on: bool) {
     for (key, name) in [("ann", "Ann"), ("ben", "Ben")] {
         store.set_following(key, true);
         store.set_follower(key, true);
-        store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "invite,message,trade,voice_message".into() });
+        store.record_pass_sent(key, SentPass { serial: format!("{key:0>32}"), may: "give,invite,message,voice_message".into(), at: 0 });
         state.chat.chat_users.push(crate::gui::ChatUser { name: name.into(), public_key: key.into(), role: String::new(), status: "online".into() });
     }
     state.chat.chat_users.push(crate::gui::ChatUser { name: "Dana Okafor".into(), public_key: "dana".into(), role: String::new(), status: "online".into() });
@@ -2316,7 +2316,7 @@ fn snapshot_report_reasons() -> Vec<crate::net::report::ReportReason> {
                 is_creator: true,
             }];
             let mut list = crate::net::block_list::BlockList::in_temp(&crate::net::keys::IdentityKeys::from_seed(&[7u8; 32]).unwrap(), &me, "snapshot-group-reports");
-            list.block(&dee, 1_791_417_600_000);
+            list.block(&dee, "Dee", 1_791_417_600_000);
             state.chat.block_list = Some(list);
             let item = |n: u8, ts: u64, text: &str, found: bool| CheckedItem {
                 id: format!("{n:02x}").repeat(32),
@@ -2982,7 +2982,6 @@ fn snapshot_fleet_ledger() {
         state.homes.fleet.ledger = Some(fleet::tests::demo_ledger());
         state.homes.fleet.stores = vec![fleet::FleetStore { entity_id: 12, name: "The mess hall's stores".into(), position: [67.0, 1.0, 22.0] }];
         state.homes.fleet.my_position = Some([68.0, 1.7, 22.0]);
-        state.homes.fleet.prices.insert("bread_0".into(), 3.0);
         state.world.inventory_items = vec![Some(GuiItemSlot { item_id: "bread_0".into(), name: "Bread".into(), quantity: 3, ..Default::default() })];
         ctx.root_ui(|root| egui::CentralPanel::default()
             .frame(egui::Frame::NONE.fill(theme.bg_panel()).inner_margin(theme.card_padding))
@@ -5007,7 +5006,7 @@ fn snapshot_mission() {
         state.governance.civ_stats = Some(crate::gui::GuiCivStats::from_relay_json(&serde_json::json!({
             "population": {"total_members": 1234, "online_now": 17, "new_this_week": 3},
             "infrastructure": {"channels": 12, "voice_channels": 2, "projects": 7, "total_messages": 98765, "messages_today": 41},
-            "economy": {"active_listings": 5, "total_trades": 9, "total_reviews": 4},
+            "economy": {"active_listings": 5, "total_reviews": 4},
             "resources": {"total_tasks": 20, "tasks_completed": 15, "tasks_in_progress": 3, "tasks_open": 2},
             "social": {"total_dms": 6},
             "activity": {"most_active_channel": "welcome", "peak_online": 31}
@@ -5109,15 +5108,13 @@ fn snapshot_roadmap() {
 }
 page_snapshot!(snapshot_chat, "chat", chat, 1280, 900);
 
-/// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), on the
-/// operator's 2560 x 1440 screen: under the server the app is on, #announcements, #local (an
-/// ordinary row now, no longer the server's name), #global (the old #general) and #feedback, each
-/// with its level badge, and a room of the server's own with an unread mark; a second saved server
-/// below, folded, one line (the others start folded).
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_chat_channels() {
-    render_page_png("chat_channels", 2560, 1440, |ctx, theme, state| {
+/// The channels as every server makes them (2026-11-02, docs/design/chat-channels.md), from their own
+/// file, on the operator's 2560 x 1440 screen: under the server the app is on, the default rooms, each
+/// with its level badge, a room of the server's own with an unread mark, and the ship's rooms under
+/// their heading (section 10); a second saved server below, folded, one line (the others start folded).
+/// `open` is the room shown, with its pinned text on top (section 8) and `lines` of it by the box.
+fn chat_channels(name: &str, open: &'static str, lines: &'static [(&'static str, &'static str)]) {
+    render_page_png(name, 2560, 1440, move |ctx, theme, state| {
         // The closure runs once per frame: seed on the first only.
         if state.chat.connections.is_empty() {
             use humanity_protocol::chat_access::{PostLevel, ReadLevel};
@@ -5131,14 +5128,23 @@ fn snapshot_chat_channels() {
                 voice_enabled: voice,
                 ..Default::default()
             };
-            state.chat.chat_channels = vec![
-                room("announcements", ReadLevel::Anyone, PostLevel::Mods, true, false, false),
-                room("local", ReadLevel::Members, PostLevel::Members, false, true, true),
-                room("global", ReadLevel::Anyone, PostLevel::Members, true, false, true),
-                room("feedback", ReadLevel::Anyone, PostLevel::Members, true, false, false),
-                room("garden", ReadLevel::Members, PostLevel::Members, false, false, true),
-            ];
-            state.chat.chat_channels[4].unread = true;
+            let mut defaults: Vec<_> = crate::relay::default_channels::all().iter().collect();
+            defaults.sort_by_key(|c| c.position);
+            state.chat.chat_channels = defaults
+                .into_iter()
+                .map(|c| ChatChannel {
+                    description: c.words(),
+                    pinned_text: c.pinned_words(),
+                    heading: c.heading.as_deref().map_or(String::new(), |key| crate::relay::default_channels::english(key).to_string()),
+                    ..room(&c.id, c.read(), c.post(), c.federated, c.local_only, c.voice)
+                })
+                .collect();
+            state.chat.chat_channels.push(ChatChannel { unread: true, ..room("garden", ReadLevel::Members, PostLevel::Members, false, false, true) });
+            state.chat.chat_messages = lines
+                .iter()
+                .enumerate()
+                .map(|(i, (who, words))| ChatMessage { sender_name: (*who).into(), content: (*words).into(), timestamp: format!("12:{}", 30 + 2 * i), channel: open.into(), ..Default::default() })
+                .collect();
             if let Some(s) = state.chat.chat_servers.first_mut() {
                 s.channels = state.chat.chat_channels.clone();
             }
@@ -5157,12 +5163,36 @@ fn snapshot_chat_channels() {
                 channels: vec![room("local", ReadLevel::Members, PostLevel::Members, false, true, true), room("lounge", ReadLevel::Members, PostLevel::Members, false, false, true)],
                 ..Default::default()
             });
-            state.chat.chat_active_channel = "global".into();
+            state.chat.chat_active_channel = open.into();
             // Wide enough that each server's whole name shows.
             state.chat.chat_left_panel_width = 360.0;
         }
         crate::gui::pages::chat::draw(ctx, theme, state);
     });
+}
+
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_channels() {
+    chat_channels("chat_channels", "global", &[("Ada", "Good morning, everyone."), ("Rosa", "Good evening from here! The tomatoes are up.")]);
+}
+
+/// A town's own room.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_town_room() {
+    chat_channels("chat_town_room", "town-1", &[
+        ("Ada", "I'm planting beans along the square today. Come and help if you like."),
+        ("Rosa", "On my way. Shall I bring the watering cans?"),
+        ("Ada", "Yes please! Saturday 18:00 UTC we eat together under the trees."),
+    ]);
+}
+
+/// The room of questions, as an admin who answers there makes it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
+fn snapshot_chat_ama_room() {
+    chat_channels("chat_ama_room", "ama", &[("Rosa", "What was the first thing you built?")]);
 }
 
 /// BUG-242: the chat sidebar with each of two servers active, the operator's two screenshots
@@ -5763,7 +5793,7 @@ fn snapshot_garden_modal_tower() {
 /// looking at a mutual-follow "verified" user, so every section renders: Send
 /// DM / Call / Follow, "Your settings for Aria" (2026-11-03, per-person
 /// controls: notifications at "Only calls, mentions and replies", files up to
-/// 25 MB, her Message, Call and Trade ticks, her conversation muted), Report
+/// 25 MB, her Message, Call and Give ticks, her conversation muted), Report
 /// and Block, Moderation, Admin (Ban/Mod/Verify/Role).
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -5804,7 +5834,7 @@ fn user_profile_fixture(ctx: &egui::Context, theme: &crate::gui::theme::Theme, s
         let mut store = crate::net::dm_store::DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&[5u8; 32]).unwrap(), &me, "wss://snapshot-profile.invalid");
         store.set_following(&target, true);
         store.set_follower(&target, true);
-        store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "invite,message,trade,voice_message".into() });
+        store.record_pass_sent(&target, crate::net::dm_store::SentPass { serial: "b2".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
         state.chat.dm_store = Some(store);
     }
     state.prefs.settings.person_controls.set(&me, &target, crate::net::person_controls::Controls {
@@ -6106,7 +6136,7 @@ fn snapshot_settings_ai_low_memory() {
 
 /// THE TALK CARD WITH NOTHING INSTALLED (embeddable-ai.md rung 3, 2026-11-12; CLAUDE.md: AI is
 /// optional): Botanist Yara's name, job and what she is doing, her line, the written choices of
-/// data/npc/talk.ron (Talk about, Work, Show me the way, More, Goodbye; she does not trade), and the
+/// data/npc/talk.ron (Talk about, Work, Show me the way, More, Goodbye; she hands nothing out), and the
 /// one-time offer of AI with its size.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
@@ -6627,56 +6657,12 @@ fn snapshot_tasks_board() {
     });
     set_for_snapshot(Kind::Mine, None, &[]);
 }
-/// Life's Market (2026-12-20: the real listings only, since the game's trading became Play's
-/// Market): the line saying where game items are traded, then the listings.
+/// Life's Market: the line saying that nothing in the game is bought, then the real listings.
 #[test]
 #[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
 fn snapshot_market() {
     render_page_png("market", 1280, 900, |ctx, theme, state| {
         crate::gui::pages::market::draw(ctx, theme, state);
-    });
-}
-
-/// Trading between players on Colony (docs/design/top-menu-and-game-pages.md section 11), opened at its card as
-/// Life's Market opens it: your trades in progress (a request to you with Accept and Decline, a trade under way), the
-/// history folded with one finished trade, and the sell orders beside them.
-fn colony_trading(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    {
-        if state.market.trades.is_empty() {
-            state.shell.colony_focus = Some("trading");
-            let me = state.profile.profile_public_key.clone();
-            let trade = |id: &str, from: &str, to: &str, status: &str| crate::gui::GuiTrade {
-                id: id.into(),
-                initiator_key: from.into(),
-                recipient_key: to.into(),
-                status: status.into(),
-                ..Default::default()
-            };
-            let mut asked = trade("t-1", "ada-key-7f3c9e21", &me, "pending");
-            asked.message = "Your hand axe for my wheat?".into();
-            let mut making = trade("t-2", &me, "ben-key-2d81aa07", "active");
-            let item = |name: &str, n: u32| crate::gui::GuiTradeItem { name: name.into(), quantity: n, ..Default::default() };
-            making.initiator_items = vec![item("Wheat", 20)];
-            making.recipient_items = vec![item("Hand axe", 1)];
-            state.market.trades = vec![asked, making, trade("t-3", &me, "cy-key-90be4410", "completed")];
-        }
-        crate::gui::pages::colony::draw(ctx, theme, state);
-    }
-}
-
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_colony_trading() {
-    render_page_png("colony_trading", 1600, 1000, |ctx, theme, state| colony_trading(ctx, theme, state));
-}
-
-/// The same on a phone upright, in one long picture.
-#[test]
-#[ignore = "GPU snapshot; run via `just snapshots` (single-threaded)"]
-fn snapshot_colony_trading_phone() {
-    render_page_png_covered("colony_trading_phone", PHONE_UPRIGHT.0, 7000, 200.0, PHONE_BARS, |ctx, theme, state| {
-        theme.touch_style(ctx);
-        colony_trading(ctx, theme, state);
     });
 }
 

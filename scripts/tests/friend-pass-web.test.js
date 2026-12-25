@@ -21,7 +21,7 @@
 //     until the relay answers `cert_revoked`, and stops then.
 //  3. A pass from a friend is checked (its words, over the address it names) and kept; their unfollow drops it; the
 //     echo of a pass we gave from another device records its serial.
-//  4. A DM, a call ring and a trade note carry the pass we hold (the ring here).
+//  4. A DM, a call ring and a give note carry the pass we hold (the ring here).
 //  5. A new server identity voids every pass held or given.
 //  6. 10l (2026-10-10): a pass put carries a ref and counts as given only after the relay's
 //     `dm_put_ok` (only then does the self-copy go); refused or unanswered for 30 seconds,
@@ -145,6 +145,7 @@ async function loadChat() {
   run("shared/i18n.js");
   run("shared/events.js");
   run("shared/friend-pass.js");
+  run("shared/block.js");
   run("shared/key-card.js");
   run("shared/strict-json.js");
   run("shared/key-store.js");
@@ -209,6 +210,9 @@ async function answerPuts(ctx, sock, type = "dm_put_ok", reason = "rate") {
   }
   await settle();
 }
+/** Passes on record, without their dates (block-web.test.js looks at those). */
+const undated = (passes) => passes.map(({ serial, may }) => ({ serial, may }));
+
 
 test("mutual follows get a pass on the member list, once; withdrawals resend until answered", async () => {
   const { ctx, sock, store } = await loadChat();
@@ -224,7 +228,7 @@ test("mutual follows get a pass on the member list, once; withdrawals resend unt
     const pass = fp.friendPassParse(m.cert);
     assert.ok(pass, "the pass is a v3 pass in canonical form");
     assert.equal(pass.aud, AUD, "it names the address this page opened, not the did:hum the server claimed");
-    assert.equal(pass.may, "invite,message,trade,voice_message", "the defaults: no calls");
+    assert.equal(pass.may, "give,invite,message,voice_message", "the defaults: no calls");
     // The stand-in signature is the signed words: they name this server, me and them.
     assert.equal(Buffer.from(pass.sig, "base64").toString(), fp.friendPassPreimage(AUD, ME, m.to, pass.serial, pass.may));
     assert.ok(store.certSentTo(m.to));
@@ -255,7 +259,7 @@ test("a friend's pass is checked, kept, carried and dropped when they unfollow",
   const { ctx, sock, store } = await loadChat();
   const fp = require(path.join(WEB, "shared", "friend-pass.js"));
   const serial = "00112233445566778899aabbccddeeff";
-  const may = "invite,message,trade,voice_message";
+  const may = "give,invite,message,voice_message";
   const passFrom = (issuer, aud) => fp.friendPassJson(aud, serial, may, Buffer.from(fp.friendPassPreimage(aud, issuer, ME, serial, may)).toString("base64"));
   const ingest = (inner) => vm.runInContext("ingestDmControl", ctx)(inner);
   await memberList(ctx); // the store learns which server its passes name
@@ -359,7 +363,7 @@ test("10l: a first pass is recorded only after dm_put_ok; refused or unanswered,
   puts = passesSent(sock);
   assert.equal(puts.length, 2, "Ann is still owed a pass");
   const second = puts[1];
-  assert.equal(fp.friendPassParse(second.cert).may, "invite,message,trade,voice_message", "with the same may");
+  assert.equal(fp.friendPassParse(second.cert).may, "give,invite,message,voice_message", "with the same may");
   assert.notEqual(second.ref, first.ref);
   assert.notEqual(fp.friendPassParse(second.cert).serial, fp.friendPassParse(first.cert).serial);
 
@@ -382,7 +386,7 @@ test("10l: a first pass is recorded only after dm_put_ok; refused or unanswered,
   const thirdSerial = fp.friendPassParse(third.cert).serial;
   await handle({ type: "dm_put_ok", ref: third.ref });
   await settle();
-  assert.deepEqual(store.certsSent[ANN], [{ serial: thirdSerial, may: "invite,message,trade,voice_message" }], "given once the server took it");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: thirdSerial, may: "give,invite,message,voice_message" }], "given once the server took it");
   assert.equal(selfCopies(sock).length, 1, "and my other devices are told now");
   // The unanswered one may be standing on the server: Ann holds the new one, so it is withdrawn.
   // The refused one was never stored, so nothing is sent for it.

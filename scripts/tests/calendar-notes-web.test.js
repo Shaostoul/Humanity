@@ -440,9 +440,9 @@ test('BUG-466: a note skipped on the way, or after a resync, is fetched, and the
 
 test('the chat swallows a calendar note, whoever sent it', async () => {
   const src = fs.readFileSync(path.join(WEB, 'chat', 'chat-social.js'), 'utf8').replace(/\r\n/g, '\n');
-  const start = src.indexOf('async function ingestDmControl(inner)');
-  assert.ok(start >= 0, 'chat-social.js has ingestDmControl');
-  const end = src.indexOf('\n}\n', start);
+  const at = src.indexOf('async function ingestDmControl(inner)'), start = src.indexOf('function isUnknownNote(inner)');
+  assert.ok(start >= 0 && at > start, 'chat-social.js has ingestDmControl after what it asks');
+  const end = src.indexOf('\n}\n', at);
   const ctx = {
     CTL_PERMIT: '[[hum:permit:v1]]', CTL_TASK: '[[hum:task:v1]]', CTL_ORG: '[[hum:org:v1]]', CTL_FILES: '[[hum:files:v1]]',
     CTL_CAL: chatMarker(),

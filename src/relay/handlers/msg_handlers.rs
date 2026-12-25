@@ -2,18 +2,16 @@
 //! Each function handles one logical group of WebSocket message types.
 //! Pure refactor — no behavior changes.
 
-use std::collections::HashSet;
 use std::sync::Arc;
 
-use rand::RngExt;
-
 use crate::relay::relay::*;
-use crate::relay::storage::Confirmed;
 // The handler test modules below reach it through `use super::*`.
 #[cfg(test)]
 use crate::relay::storage::Storage;
 use crate::relay::handlers::broadcast::*;
-use crate::relay::handlers::reach::{self, DM_KNOCKS_PER_DAY};
+use crate::relay::handlers::reach;
+#[cfg(test)]
+use crate::relay::handlers::reach::DM_KNOCKS_PER_DAY;
 use crate::relay::handlers::dm_rate;
 use crate::relay::handlers::dm_answer::{answer_dm_put_stating, answered_ref, DmPutRefusal};
 
@@ -667,7 +665,7 @@ pub async fn handle_dm_purge(
 ///
 /// Presence privacy (2026-10-09, blocking-and-safe-mode.md 3.7.3): a person who
 /// hides their presence is shown offline in every member list, but a call, a
-/// connection offer or a trade request sent to them used to answer "not
+/// connection offer sent to them used to answer "not
 /// online" only when they really were offline and stay silent when they were
 /// online. So anyone could learn a hidden person's real presence by ringing
 /// them. Now the relay answers a hidden target's senders as it would if they
@@ -679,9 +677,7 @@ pub async fn handle_dm_purge(
 /// it is most people. The offline answer would land on every ring and on every
 /// ICE frame of a call that is actually working, and in a voice room on every
 /// frame sent to a hidden participant, telling the caller "not online" while
-/// the call connects. And a trade cannot be both refused and delivered:
-/// the trade the relay creates for an online target shows up in the sender's
-/// own trade list. What silence still tells a sender is that the target hides
+/// the call connects. What silence still tells a sender is that the target hides
 /// their presence (someone who does not would have been reported offline), which
 /// is the default setting and says nothing about where they are or whether they
 /// are connected.
@@ -2236,17 +2232,6 @@ pub async fn handle_federation_hello(
 // moved to federation.rs on 2026-12-20 (BUG-580), beside the frames that carry it, under the
 // file-size ratchet.
 
-// ── Stream handlers ──
-//
-// Livestreaming moved to its own file in 2026-09-19 under the file-size
-// ratchet: eleven handlers, a WebRTC signalling triangle and their own test
-// module, all talking only to each other and to `state.live_streams`. A
-// `#[path]` CHILD, so `use super::*` gives it everything this file has and
-// the re-export keeps every `handle_stream_*` call in relay.rs resolving.
-#[path = "stream.rs"]
-mod stream;
-pub use stream::*;
-
 // ── Project handlers ──
 
 /// Build a ProjectData from a storage record + task count.
@@ -2403,367 +2388,6 @@ pub async fn handle_project_delete(
             let _ = state.broadcast_tx.send(private);
         }
         Err(e) => tracing::error!("Project delete error: {e}"),
-    }
-}
-
-// ── Trade handlers ──
-
-/// Helper: convert a TradeRecord to a TradeDataPayload for sending to clients.
-fn trade_to_payload(t: &crate::relay::storage::TradeRecord) -> TradeDataPayload {
-    let initiator_items: Vec<TradeItem> = serde_json::from_str(&t.initiator_items).unwrap_or_default();
-    let recipient_items: Vec<TradeItem> = serde_json::from_str(&t.recipient_items).unwrap_or_default();
-    TradeDataPayload {
-        id: t.id.clone(),
-        initiator_key: t.initiator_key.clone(),
-        recipient_key: t.recipient_key.clone(),
-        status: t.status.clone(),
-        initiator_items,
-        recipient_items,
-        offers: t.offers(),
-        initiator_confirmed: t.initiator_confirmed,
-        recipient_confirmed: t.recipient_confirmed,
-        created_at: t.created_at,
-        completed_at: t.completed_at,
-        message: t.message.clone(),
-    }
-}
-
-/// Send trade data to both parties. TARGETED private wrappers only (v0.756):
-/// an earlier untargeted `TradeData` broadcast here delivered every trade's
-/// item lists to every connected client; the private `__trade_data__:` path
-/// (which web and native both consume) was always the intended delivery.
-fn send_trade_data(state: &Arc<RelayState>, trade: &crate::relay::storage::TradeRecord) {
-    let payload = trade_to_payload(trade);
-    let json = serde_json::to_string(&RelayMessage::TradeData { trade: payload }).unwrap_or_default();
-    let priv_init = RelayMessage::Private {
-        to: trade.initiator_key.clone(),
-        message: format!("__trade_data__:{}", json),
-    };
-    let priv_recv = RelayMessage::Private {
-        to: trade.recipient_key.clone(),
-        message: format!("__trade_data__:{}", json),
-    };
-    let _ = state.broadcast_tx.send(priv_init);
-    let _ = state.broadcast_tx.send(priv_recv);
-}
-
-/// The longest note a trade request may carry when its sender holds no
-/// friendship certificate from the person they are asking. Longer notes are
-/// cut to this many characters.
-///
-/// Why 80 (2026-10-09, blocking-and-safe-mode.md 3.7.5): the note is there for
-/// "optional greeting / what you are after" (the hint on both clients), and one
-/// such line fits easily: "Hi, I have 20 wheat seeds, would you trade a hand
-/// axe?" is 54. The trade itself is in the structured item lists, which this
-/// does not touch. What 80 rules out is the trade request working as a free
-/// letter box to strangers: paragraphs of pitch or abuse that would otherwise
-/// arrive outside the knock budget and, unlike a DM, in plain text that the
-/// relay stores (`trades.message`). Friends are not cut: they can send each
-/// other unlimited sealed DMs anyway.
-const TRADE_NOTE_MAX_CHARS_NON_FRIEND: usize = 80;
-
-pub async fn handle_trade_request(
-    state: &Arc<RelayState>,
-    my_key: &str,
-    raw: &serde_json::Value,
-) {
-    let target_key = match raw.get("target_key").and_then(|v| v.as_str()) {
-        Some(k) if !k.is_empty() && k != my_key => k,
-        _ => {
-            let private = RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "Invalid trade target.".to_string(),
-            };
-            let _ = state.broadcast_tx.send(private);
-            return;
-        }
-    };
-    let message = raw.get("message").and_then(|v| v.as_str()).unwrap_or("");
-
-    // Who can reach me (handlers/reach.rs): the target's trade audience, checked with the pass
-    // they gave the sender, before anything is said about their presence. Refused: the sender
-    // gets `reach_refused` and nothing is stored.
-    let Some(admitted) = reach::admit(state, target_key, my_key, reach::Kind::Trade, raw.get("friend_cert").and_then(|v| v.as_str())) else {
-        return;
-    };
-
-    // Check target is online. A target who hides their presence is treated
-    // as reachable whether they are connected or not (see may_report_offline):
-    // the trade is created either way, and reaches them now if they are online
-    // or in their trade list when they next look.
-    let target_online = state.peers.read().await.contains_key(target_key);
-    if !target_online && may_report_offline(state, target_key) {
-        let private = RelayMessage::Private {
-            to: my_key.to_string(),
-            message: "Trade target is not online.".to_string(),
-        };
-        let _ = state.broadcast_tx.send(private);
-        return;
-    }
-
-    // Limit active trades per user (max 10): the ones this person started and has not finished,
-    // and the received ones they took up. Requests others sent them that they have not answered
-    // do not count (2026-10-10): otherwise ten strangers' pending requests stopped a person from
-    // starting a trade of their own (strangers' requests are already capped by the knock budget).
-    if let Ok(trades) = state.db.get_trades_for_user(my_key) {
-        let active = trades
-            .iter()
-            .filter(|t| {
-                (t.initiator_key == my_key && (t.status == "pending" || t.status == "active"))
-                    || (t.recipient_key == my_key && t.status == "active")
-            })
-            .count();
-        if active >= 10 {
-            let private = RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "Too many active trades (max 10). Cancel some first.".to_string(),
-            };
-            let _ = state.broadcast_tx.send(private);
-            return;
-        }
-    }
-
-    // A trade request is a way to put words in front of someone, so it obeys
-    // the same rule as a DM (2026-10-09, blocking-and-safe-mode.md 3.7.5): with
-    // a friendship pass from the target it is unlimited; let in without one (an
-    // `anyone` or `groups` trade audience) it is a knock, spent from the sender's
-    // one daily budget for DMs and trade requests together, and its note is cut
-    // short. The pass was checked by `reach::admit` above, exactly as a DM's is
-    // (handlers/friend_passes.rs), so the relay still keeps no record of who is
-    // friends with whom. Admins and moderators skip the budget, as they do for DMs.
-    let is_friend = admitted.pass.is_some();
-    if !is_friend {
-        let user_role = state.db.get_role(my_key).unwrap_or_default();
-        let budget_exempt = is_staff_role(&user_role);
-        if !budget_exempt && !reach::spend_knock(state, my_key).await {
-            let _ = state.broadcast_tx.send(RelayMessage::Private {
-                to: my_key.to_string(),
-                message: format!(
-                    "🔒 Daily limit for trade requests to people who haven't befriended you yet ({DM_KNOCKS_PER_DAY}/day, shared with messages). Once they add you as a friend, trade requests are unlimited."
-                ),
-            });
-            return;
-        }
-    }
-    let note: String = if is_friend {
-        message.to_string()
-    } else {
-        message.chars().take(TRADE_NOTE_MAX_CHARS_NON_FRIEND).collect()
-    };
-    if note.len() < message.len() {
-        let _ = state.broadcast_tx.send(RelayMessage::Private {
-            to: my_key.to_string(),
-            message: format!(
-                "Your trade note was shortened to {TRADE_NOTE_MAX_CHARS_NON_FRIEND} characters: notes to people who haven't befriended you yet are kept to one short line."
-            ),
-        });
-    }
-
-    let trade_id = format!("trade_{}", rand::rng().random::<u64>());
-    match state.db.create_trade(&trade_id, my_key, target_key, if note.is_empty() { None } else { Some(note.as_str()) }) {
-        Ok(()) => {
-            if let Ok(Some(trade)) = state.db.get_trade(&trade_id) {
-                send_trade_data(state, &trade);
-            }
-        }
-        Err(e) => tracing::error!("Trade create error: {e}"),
-    }
-}
-
-pub async fn handle_trade_response(
-    state: &Arc<RelayState>,
-    my_key: &str,
-    raw: &serde_json::Value,
-) {
-    let trade_id = match raw.get("trade_id").and_then(|v| v.as_str()) {
-        Some(id) => id,
-        None => return,
-    };
-    let accepted = raw.get("accepted").and_then(|v| v.as_bool()).unwrap_or(false);
-
-    // Only the recipient can respond.
-    if let Ok(Some(trade)) = state.db.get_trade(trade_id) {
-        if trade.recipient_key != my_key {
-            let private = RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "Only the trade recipient can accept/reject.".to_string(),
-            };
-            let _ = state.broadcast_tx.send(private);
-            return;
-        }
-        match state.db.respond_to_trade(trade_id, accepted) {
-            Ok(true) => {
-                if let Ok(Some(updated)) = state.db.get_trade(trade_id) {
-                    send_trade_data(state, &updated);
-                }
-            }
-            Ok(false) => {
-                let private = RelayMessage::Private {
-                    to: my_key.to_string(),
-                    message: "Trade not found or not pending.".to_string(),
-                };
-                let _ = state.broadcast_tx.send(private);
-            }
-            Err(e) => tracing::error!("Trade response error: {e}"),
-        }
-    }
-}
-
-pub async fn handle_trade_update_items(
-    state: &Arc<RelayState>,
-    my_key: &str,
-    raw: &serde_json::Value,
-) {
-    let trade_id = match raw.get("trade_id").and_then(|v| v.as_str()) {
-        Some(id) => id,
-        None => return,
-    };
-    let Some(items) = raw.get("items") else { return };
-    let read = serde_json::from_value::<Vec<TradeItem>>(items.clone()).map_err(|_| "Invalid items format.".to_string());
-    let items = match read.and_then(super::trade_offers::checked) {
-        Ok(items) => serde_json::to_string(&items).unwrap_or_else(|_| "[]".to_string()),
-        Err(message) => {
-            let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
-            return;
-        }
-    };
-
-    if let Ok(Some(trade)) = state.db.get_trade(trade_id) {
-        let side = if my_key == trade.initiator_key {
-            "initiator"
-        } else if my_key == trade.recipient_key {
-            "recipient"
-        } else {
-            let private = RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "You are not part of this trade.".to_string(),
-            };
-            let _ = state.broadcast_tx.send(private);
-            return;
-        };
-
-        match state.db.update_trade_items(trade_id, side, &items) {
-            Ok(true) => {
-                if let Ok(Some(updated)) = state.db.get_trade(trade_id) {
-                    send_trade_data(state, &updated);
-                }
-            }
-            Ok(false) => {
-                let private = RelayMessage::Private {
-                    to: my_key.to_string(),
-                    message: "Trade not active or not found.".to_string(),
-                };
-                let _ = state.broadcast_tx.send(private);
-            }
-            Err(e) => tracing::error!("Trade update items error: {e}"),
-        }
-    }
-}
-
-pub async fn handle_trade_confirm(
-    state: &Arc<RelayState>,
-    my_key: &str,
-    raw: &serde_json::Value,
-) {
-    let trade_id = match raw.get("trade_id").and_then(|v| v.as_str()) {
-        Some(id) => id,
-        None => return,
-    };
-
-    let tell = |message: String| {
-        let _ = state.broadcast_tx.send(RelayMessage::Private { to: my_key.to_string(), message });
-    };
-    if let Some(Err(why)) = state.db.get_trade(trade_id).ok().flatten().filter(|t| t.status == "active").map(|t| super::trade_offers::both_hold(&t)) {
-        return tell(why);
-    }
-    let seen = raw.get("seen").and_then(|v| v.as_str()).unwrap_or("");
-    match state.db.confirm_trade(trade_id, my_key, seen) {
-        Ok(Confirmed::Changed) => {
-            if let Ok(Some(now)) = state.db.get_trade(trade_id) {
-                send_trade_data(state, &now);
-            }
-            tell("The trade changed before you confirmed it. Look at both offers again.".to_string());
-        }
-        Ok(done @ (Confirmed::One | Confirmed::Both)) => {
-            if done == Confirmed::Both {
-                // Both confirmed — complete the trade.
-                match state.db.complete_trade(trade_id) {
-                    Ok(true) => {
-                        if let Ok(Some(completed)) = state.db.get_trade(trade_id) {
-                            send_trade_data(state, &completed);
-                            // Also send a completion notification.
-                            let comp_msg1 = RelayMessage::Private {
-                                to: completed.initiator_key.clone(),
-                                message: format!("__trade_complete__:{{\"trade_id\":\"{}\"}}", trade_id),
-                            };
-                            let comp_msg2 = RelayMessage::Private {
-                                to: completed.recipient_key.clone(),
-                                message: format!("__trade_complete__:{{\"trade_id\":\"{}\"}}", trade_id),
-                            };
-                            let _ = state.broadcast_tx.send(comp_msg1);
-                            let _ = state.broadcast_tx.send(comp_msg2);
-                        }
-                    }
-                    Ok(false) => tracing::warn!("Trade completion failed for {trade_id}"),
-                    Err(e) => tracing::error!("Trade complete error: {e}"),
-                }
-            } else {
-                // Only one side confirmed so far — notify both.
-                if let Ok(Some(updated)) = state.db.get_trade(trade_id) {
-                    send_trade_data(state, &updated);
-                }
-            }
-        }
-        Ok(Confirmed::No) => tell("Trade not active, not found, or you're not part of it.".to_string()),
-        Err(e) => tracing::error!("Trade confirm error: {e}"),
-    }
-}
-
-pub async fn handle_trade_cancel(
-    state: &Arc<RelayState>,
-    my_key: &str,
-    raw: &serde_json::Value,
-) {
-    let trade_id = match raw.get("trade_id").and_then(|v| v.as_str()) {
-        Some(id) => id,
-        None => return,
-    };
-
-    match state.db.cancel_trade(trade_id, my_key) {
-        Ok(true) => {
-            if let Ok(Some(cancelled)) = state.db.get_trade(trade_id) {
-                send_trade_data(state, &cancelled);
-            }
-        }
-        Ok(false) => {
-            let private = RelayMessage::Private {
-                to: my_key.to_string(),
-                message: "Trade not found, already completed, or you're not part of it.".to_string(),
-            };
-            let _ = state.broadcast_tx.send(private);
-        }
-        Err(e) => tracing::error!("Trade cancel error: {e}"),
-    }
-}
-
-pub async fn handle_trade_list_request(
-    state: &Arc<RelayState>,
-    my_key: &str,
-) {
-    match state.db.get_trades_for_user(my_key) {
-        Ok(trades) => {
-            let payloads: Vec<TradeDataPayload> = trades.iter().map(trade_to_payload).collect();
-            let json = serde_json::json!({
-                "type": "trade_list",
-                "trades": payloads,
-            }).to_string();
-            let private = RelayMessage::Private {
-                to: my_key.to_string(),
-                message: format!("__trade_list__:{}", json),
-            };
-            let _ = state.broadcast_tx.send(private);
-        }
-        Err(e) => tracing::error!("Trade list error: {e}"),
     }
 }
 
@@ -4412,8 +4036,7 @@ mod dm_mailbox_tests {
 
 /// Who can reach whom, and what a sender learns by trying (2026-10-09,
 /// docs/design/blocking-and-safe-mode.md 3.7.3 and 3.7.5): hidden presence must
-/// not leak through a call, a connection offer or a trade request, and a trade
-/// request to a non-friend is a knock with a short note.
+/// not leak through a call or a connection offer.
 #[cfg(test)]
 #[path = "msg_handlers_reach_tests.rs"]
 mod reach_tests;

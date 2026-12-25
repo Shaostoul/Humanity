@@ -495,8 +495,8 @@ The game has soap, lye, animal fat, and a recipe that joins them.
   Mutton into 1 Animal Fat (`data/recipes.csv`). The home's refinery gives
   lye out of asteroid rock: a tonne of the carbon-rich kind holds enough
   sodium for about 6.4 kg, a tonne of the stony kind 10.5 kg
-  (`data/asteroids/rock.ron`). The trading post sells it as well
-  (`data/trade_goods.ron`), and in the Dev play mode with
+  (`data/asteroids/rock.ron`). The ship's stores give it out as well
+  (`data/ship/stores.ron`), and in the Dev play mode with
   the cheats switch on, the Cheats page's "Stock all materials"
   button gives it, as described under the settings below. The default
   family home has a Chemistry Set in its workshop and a stove in its
@@ -686,7 +686,7 @@ read through a page reader that returns the page's own text.
 
 - Soap, lye and fat: `data/recipes.csv` (`craft_soap_bar` and its
   note, `render_tallow`, `mix_insecticidal_soap`), `data/items.csv`
-  (`soap_bar_0`, `lye_0`, `animal_fat_0`), `data/trade_goods.ron`
+  (`soap_bar_0`, `lye_0`, `animal_fat_0`), `data/ship/stores.ron`
   (`lye_0`), `data/asteroids/rock.ron` (the refinery's lye, checked
   2026-12-23), and `data/chemistry/compounds.csv` (the molecular weights).
 - Containers: `data/containers/content_classes.ron` (the corrosive

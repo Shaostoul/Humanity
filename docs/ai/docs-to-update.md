@@ -27,6 +27,39 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, one block list for all your devices (blocking-and-safe-mode.md 10d, BUG-437)
+
+What a person sees: whoever you block on one device is blocked on every device you use with the same recovery phrase, also
+one that was off for months and one you set up later. A message still waiting for a connection when you block somebody never
+goes to them, and says "Not sent: you blocked them." The Blocked people list shows the name each person went by when you
+blocked them. Anyone blocked before this update must be blocked once more. A device added with a link code still has a list
+of its own, and both apps go on saying so under Block. Updated in the commit, English and Chinese: the words on the Safety
+page and its technical page. English: blocking-and-safe-mode.md, dm-forward-secrecy.md, device-mesh.md, accounts-on-a-server.md,
+privacy-notice.md, the privacy policy, retention_and_deletion_semantics.md, cryptography.md, storage.md, FEATURES.md and the
+glossary's "sync". Left: the Chinese of the privacy policy and the glossary, if they are translated, and any guide that says
+blocks go to your other devices by private message.
+
+### 2026-12-25, every chat room has a text at its top, a keep time of its own, and the ship has rooms (docs/design/chat-channels.md 8 to 10)
+
+What a person sees: a few lines at the top of every room say what it is for and how to use it, and a press folds them; the messages
+start at the bottom, beside the text box. New rooms: #help and #showcase, and under the heading "The ship" #ship, #ring-1, #ring-2 and
+#town-1. #ama comes with its text when an admin makes it, for a server whose owner answers there. An admin sets in Server Settings >
+Channels what a room's text says, the heading it stands under, and how long it keeps its messages, from a minute to forever; a shorter
+time deletes at once, and the room says its time. A room made again by hand comes with its settings.
+
+- Done in the same change: chat-channels.md, chat-layout.md, federation-activation.md, mobile-pilot.md, privacy-notice.md,
+  storage.md, FEATURES.md, and the Chinese.
+- Out of date: the chat guides name none of the new rooms and do not say that a press folds the text or where a room shows its time;
+  the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
+  the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
+  backups and linked servers still hold.
+
+### 2026-12-24, two people who follow each other are friends at once (blocking-and-safe-mode.md 10c, BUG-748)
+
+What a person sees: when you both follow each other you are friends, with nothing to accept, whoever followed first. Pressing
+Follow or Add on somebody whose contact request is waiting counts as Accept. A request from somebody you do not follow is still listed
+under Requests. Updated in the commit: the design. Left: any guide that says you must accept somebody you already follow.
+
 ### 2026-12-24, the mothership has a spec sheet on the Colony page (spec-sheets.md, rung 1)
 
 What a person sees, in the app and on the website: with the mothership chosen, the Colony page has a "Spec sheet" button at its
@@ -59,17 +92,20 @@ as the dock's printer with the vehicles). Structures (walls, a campfire) are in 
 - `data/i18n/zh/`: the Workshop's words (`workshop.*`, `nav.workshop`), the help topic `workshop` (it was `crafting`),
   Avatar's topic and hints, and the quest steps that say where to craft.
 
-### 2026-12-24, trading between players is on Colony; Play has no Market page (docs/design/top-menu-and-game-pages.md section 11)
+### 2026-12-24, there is no money in the game (docs/design/ship-stores.md)
 
-Two pages were called Market. Life's Market (real things) stays; Play's is gone from the app and the website
-(`/game-market` has no redirect). What it held is a wide card on Colony: how a trade works, your trades, Trade with
-someone, the sell orders. Life's Market has a button to it, and `/colony#trading` opens it on the website. On the
-website you ask, answer, watch and cancel a trade and use the sell orders; what you offer is chosen and confirmed in
-the desktop app.
+The player has no credits any more, nothing in the game has a price, and the trade window is gone, in the app, on the
+website and on the server. The trading post is the **ship's stores**: take what you need, give back anything, and
+the ship thanks you. Vehicles are built (the Workshop's laboratory), not handed out. What each player uses and gives is
+still counted, by weight and in kilowatt-hours, in the red or the black. Life's Market (real things, real money),
+donations, tips and the server's books are unchanged. Play has no Market page either: `/game-market` has no redirect.
 
-- Then out of date: anything in `docs/user/`, `docs/admin/` and the outreach notes that says "Play's Market" or "the
-  Market page under Play" (the two trading guides are done).
-- `data/i18n/zh/`: the glossary's Listing and Sell order, the Colony help topic, and the how-to about trading.
+- Done in the same change: the design docs, the modder guides (`docs/user/creating/`), every skill guide that named the
+  trading post, `docs/FEATURES.md`, `docs/STATUS.md`, `docs/PAGES.md`. The how-to about trading with another player is deleted.
+- Worth a read: `docs/user/skills/trading_fairly.md` and `docs/user/skills/making_an_agreement_that_holds.md` say how the
+  game handles giving; `docs/OVERVIEW.md` and the outreach notes, for "credits", "buy" and "sell" about the game.
+- `data/i18n/zh/`: the ship's stores (`ship_stores.*`), "who may hold something out to me" (it was "who may trade with
+  me"), the fleet ledger's words, the engagement mode "Stores", the guides above.
 
 ### 2026-12-23, a map of the ship's homes on Your home, waiting for its server (docs/FEATURES.md, "Where you live: a map of the ship's homes")
 

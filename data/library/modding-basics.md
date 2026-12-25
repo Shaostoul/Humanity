@@ -177,7 +177,7 @@ after the save, with no restart and no rebuild:
 `stages.json`, `families.json`, `practice.json`, `practice_quality.json` and `guides.json`), every
 `.ron` file in `quests/` (a new one you add counts too), `entities/destinations.ron`,
 `entities/livestock.ron`, `entities/wild_spawns.ron`, `livestock/care.ron`, `blueprints/basic.ron`,
-`weather/events.ron`, `trade_goods.ron`, `vehicles/kits.ron`, the five files in `containers/`,
+`weather/events.ron`, `ship/stores.ron`, `vehicles/kits.ron`, the five files in `containers/`,
 `garden/nutrients.ron`, `manufacturing.ron`, `environment/climate.ron`,
 `environment/region_kinds.ron`, `asteroids/rock.ron` (what rock is made of), `printing/printers.ron`,
 `printing/made_how.ron` and `printing/recycler.ron` (the home's printers and recycler),
@@ -237,7 +237,6 @@ changed since it last read them. With nothing changed, it reads nothing.
 | `gui/avatar.ron` | the Avatar page: which column each section stands in, and in what order (the page's Arrange button writes the same file) | |
 | `gui/workshop.json` | the Workshop page: its columns' order, and how narrow each may get | |
 | `gui/colony.json` | the Colony page: which widgets show, their order and pictures, and the card size | |
-| `market/order_currencies.json` | what a sell order between players can ask for | |
 | `gui/your_home.ron` | the Your home page: which widgets show, their order and pictures, which sections Your things holds, the tile and card sizes, each air reading's good range (with its source), and how far back the power, water and air graphs can go | [tuning-numbers.md](/library#tuning-numbers) |
 | `garden/plant_icons.json` | the picture each plant's tile shows on Your home | |
 | `ship/gen_rules.ron`, `ship/drums.ron`, `ship/looks.ron` and the orders in `ship/orders/` | the generated ship's shape and look, drawn again about a second after you save (where the plots and homes stand waits for the next time the world is built) | [ship-and-home.md](/library#ship-and-home) |

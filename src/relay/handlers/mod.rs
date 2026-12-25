@@ -5,6 +5,8 @@ pub mod account_erase;
 pub mod announce;
 /// One attack on the ship for everybody in the shared world (2026-12-23).
 pub mod attacks;
+/// A person's sealed block list, kept for all their devices (2026-12-24, BUG-437).
+pub mod block_lists;
 pub mod broadcast;
 pub mod chat_gate;
 pub mod chat_rate;
@@ -46,6 +48,7 @@ pub mod owner;
 /// An admin's role and name commands and the role picker, each refused for the owner (2026-11-20).
 pub mod role_commands;
 /// Key cards (2026-10-22): kept at sign-in, served on request, passed on to linked servers.
+pub mod keep_time;
 pub mod key_cards;
 pub mod live_conns;
 /// Whose offers this server's market shows and takes: nobody's who is banned or muted here.
@@ -54,8 +57,6 @@ pub mod market_access;
 pub mod member_list;
 pub mod move_check;
 pub mod msg_handlers;
-/// What a trade's two offers have to be (2026-12-23).
-pub mod trade_offers;
 /// What a mute stops (2026-12-22).
 pub mod mute;
 /// The name a person goes by here, and changing it (2026-12-21).

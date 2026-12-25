@@ -706,4 +706,16 @@ test('G5. today\'s docs/BUGS.md uses each number once and closes every explanati
   assert.strictEqual(B.exemptLines(text).unclosed, null);
   assert.ok(B.headings(text).nums.length > 500, 'the headings are read (both ## and ### entries)');
 });
+
+// The script leaves the explanations alone (test 10), but a merge numbered by a search and replace of its
+// own put BUG-731 where the rule means the second placeholder (4bbe6ab695, 2026-12-24).
+// Seen red on that commit's docs/BUGS.md: "docs/BUGS.md: BUG-NEW-2 is still a placeholder".
+test('G7. the rules still show the placeholders they explain, not a number somebody filled in', () => {
+  const B = require(SCRIPT);
+  for (const [file, shown] of [['docs/BUGS.md', ['BUG-NEW', 'BUG-NEW-2', 'BUG-NEW-3', 'BUG_NEW', 'bug_new']], ['CLAUDE.md', ['BUG-NEW', 'BUG-NEW-2', 'BUG_NEW', 'bug_new']]]) {
+    const { lines, exempt } = B.exemptLines(fs.readFileSync(path.join(process.env.HOS_BUG_GUIDE_DIR || ROOT, file), 'utf8'));
+    const explained = lines.filter((_, i) => exempt.has(i)).join('\n');
+    for (const word of shown) assert.ok(explained.includes('`' + word + '`'), `${file}: ${word} is still a placeholder`);
+  }
+});
 // bug-numbers:on

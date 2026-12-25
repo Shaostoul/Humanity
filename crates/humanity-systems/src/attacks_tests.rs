@@ -11,7 +11,6 @@ use crate::attack_guns::GunIs;
 use crate::combat::damage::DamageEvent;
 use crate::hit_feel::KEY_HITS;
 use crate::notices;
-use humanity_core::ecs::components::Wallet;
 use humanity_ship::crowd_nav::{CrowdParams, FloorRect};
 use humanity_ship::wall_collision::WallSegment;
 
@@ -65,23 +64,22 @@ fn ways(strength: f32) -> Ways {
 fn jobs() -> attack_jobs::Jobs {
     attack_jobs::Jobs::from_ron(
         br#"(
-        helped_pays: 25,
         hurt_most: 3,
         medic_min: 15.0,
         hurts: [(id: "bleeding", says: "attack.hurt.bleeding", worst: 3), (id: "bite", says: "attack.hurt.bite", worst: 2)],
         jobs: [
-            (id: "first_aid", does: Treat(forgiving, ["bleeding", "bite"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", pays: 5, sound: none),
+            (id: "first_aid", does: Treat(forgiving, ["bleeding", "bite"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", sound: none),
             (id: "press", does: Treat(realistic, ["bleeding"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", sound: none),
-            (id: "dress", does: Treat(realistic, ["bleeding"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", pays: 5, sound: none),
-            (id: "wash", does: Treat(realistic, ["bite"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", pays: 5, sound: none),
+            (id: "dress", does: Treat(realistic, ["bleeding"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", sound: none),
+            (id: "wash", does: Treat(realistic, ["bite"]), work_s: 5.0, what: "w", why: "w", practice: "care_work.first_aid", sound: none),
             (id: "brace", does: Brace(adds: 120.0, most: 8), work_s: 10.0, what: "w", why: "w", did: "attack.job.brace_did", practice: "door_work.brace", sound: hammer),
             (id: "gun_on", does: SwitchOn, work_s: 4.0, what: "w", why: "w", did: "attack.job.gun_on_did", practice: "door_work.gun_on", sound: none),
             (id: "gun_load", does: Load, work_s: 2.0, what: "w", why: "w", did: "attack.job.gun_load_did", practice: "gun.load", sound: none),
             (id: "gun_safe", does: Clear, work_s: 1.0, what: "w", why: "w", practice: "gun.clear", sound: none),
             (id: "gun_back", does: Clear, work_s: 1.0, what: "w", why: "w", did: "attack.job.gun_back_did", practice: "gun.clear", sound: none),
-            (id: "patch", does: Mend(forgiving), work_s: 15.0, what: "w", why: "w", practice: "door_work.weld", pays: 15, sound: none),
+            (id: "patch", does: Mend(forgiving), work_s: 15.0, what: "w", why: "w", practice: "door_work.weld", sound: none),
             (id: "clean", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.clean", sound: none),
-            (id: "weld", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.weld", pays: 15, sound: none),
+            (id: "weld", does: Mend(realistic), work_s: 5.0, what: "w", why: "w", practice: "door_work.weld", sound: none),
         ],
     )"#,
     )
@@ -117,7 +115,7 @@ impl Scene {
         register(&mut data);
         let mut world = hecs::World::new();
         // Strong, so several come.
-        world.spawn((Controllable, Transform::default(), Health { current: 2500.0, max: 2500.0 }, Wallet { credits: 100 }));
+        world.spawn((Controllable, Transform::default(), Health { current: 2500.0, max: 2500.0 }));
         Scene { world, data, attacks: AttackSystem::default(), ai: AISystem::new() }
     }
 
@@ -216,8 +214,9 @@ impl Scene {
         self.now(|a| a.hurt.clone())
     }
 
-    fn credits(&self) -> i64 {
-        self.world.query::<&Wallet>().iter().map(|w| w.credits).sum()
+    /// How often the ship has thanked the person at this computer.
+    fn thanked(&self) -> usize {
+        notices::said(&self.data).iter().filter(|n| n.starts_with("The ship thanks you")).count()
     }
 
     /// The skills practised so far.
@@ -495,18 +494,13 @@ fn the_shipped_attacks_name_what_there_is() {
             assert!(hurts.iter().all(|h| jobs.hurts.iter().any(|k| k.id == *h)), "{} treats {hurts:?}", j.id);
         }
     }
-    // Everybody who can be hurt has a seat to be taken to, and each way of being hurt has its words and
-    // pays the same to treat in both modes.
+    // Everybody who can be hurt has a seat to be taken to, and each way of being hurt has its words.
     let crew = attack_jobs::crew_names(&read(attack_jobs::CREW_FILE)).expect("the crew read");
     assert!(crew.len() >= jobs.hurt_most as usize && !crew.iter().any(|n| n == "CB-7"), "a robot is not hurt: {crew:?}");
     assert!(w.ways.iter().all(|w| w.seats.len() >= jobs.hurt_most as usize));
     for h in &jobs.hurts {
         assert!(said(&h.says), "{}: {} has no words", h.id, h.says);
-        let pays = |mode| jobs.treating(&h.id, mode).map(|j| j.pays).sum::<i64>();
-        assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "{}", h.id);
     }
-    let pays = |mode| jobs.mending(mode).map(|j| j.pays).sum::<i64>();
-    assert_eq!(pays(Fighting::Forgiving), pays(Fighting::Realistic), "a mended door pays the same in both modes");
     // The setting says the hours the file holds.
     for (level, key) in [(Level::Drills, "attacks_drills"), (Level::Few, "attacks_few"), (Level::Normal, "attacks_normal")] {
         let (from, to) = s.levels[&level].every_h;
@@ -530,8 +524,7 @@ fn who_never_strikes_a_blow_holds_the_door_and_is_credited() {
     left.start();
     left.until(None, 300.0);
     assert_ne!(left.now(|a| a.last), Some(Outcome::Held), "left alone, it breaks");
-    assert_eq!(left.credits(), 100, "and who did nothing is paid nothing");
-    assert!(!notices::said(&left.data).iter().any(|n| n.contains("thanks")), "{:?}", notices::said(&left.data));
+    assert_eq!(left.thanked(), 0, "and who did nothing is not thanked: {:?}", notices::said(&left.data));
 
     let mut s = Scene::new(200.0, Level::Few);
     s.start();
@@ -547,18 +540,16 @@ fn who_never_strikes_a_blow_holds_the_door_and_is_credited() {
     }
     assert_eq!(s.now(|a| a.last), Some(Outcome::Held));
     assert!(presses < 4, "one press goes on by itself: {presses}");
-    assert_eq!(s.credits(), 125, "thanked and paid, once");
+    assert_eq!(s.thanked(), 1, "thanked, once");
     let said = notices::said(&s.data);
-    assert!(said.iter().any(|n| n.contains("braces set: ") && n.contains("25 CR")), "{said:?}");
+    assert!(said.iter().any(|n| n.contains("braces set: ")), "{said:?}");
     assert!(s.practised().iter().all(|k| k == "construction") && !s.practised().is_empty(), "{:?}", s.practised());
 }
 
-/// A BLOW IS PAID THE SAME AS A JOB: whoever stopped them is thanked with the same 25 credits, and one
-/// that is called off pays nobody.
-///
-/// RED 2026-12-22 with the pay left out: thanked in words, and still 100 credits.
+/// A BLOW IS THANKED THE SAME AS A JOB: whoever stopped them is thanked, and nobody is for one that is
+/// called off. (Until 2026-12-24 the ship also paid 25 credits; there is no money in the game now.)
 #[test]
-fn a_blow_is_paid_the_same_as_a_job() {
+fn a_blow_is_thanked_the_same_as_a_job() {
     let mut s = Scene::new(200.0, Level::Few);
     s.start();
     s.until(Some(Stage::Approach), 30.0);
@@ -566,7 +557,7 @@ fn a_blow_is_paid_the_same_as_a_job() {
         h.0.current = 0.0;
     }
     s.until(None, 5.0);
-    assert_eq!(s.credits(), 125, "{:?}", notices::said(&s.data));
+    assert_eq!(s.thanked(), 1, "{:?}", notices::said(&s.data));
 
     let mut off = Scene::new(200.0, Level::Few);
     off.start();
@@ -576,7 +567,7 @@ fn a_blow_is_paid_the_same_as_a_job() {
     }
     off.now(|a| a.ask = Some(Ask::Stop));
     off.tick();
-    assert_eq!((off.stage(), off.credits()), (None, 100));
+    assert_eq!((off.stage(), off.thanked()), (None, 0));
 }
 
 /// A BRACED DOOR IS SHUT before they are out, holds no more braces than there is room for, and shows
@@ -647,12 +638,10 @@ fn a_broken_door_is_mended_by_hand() {
         assert!(!s.press(), "a whole door needs nothing");
         s.now(|a| a.broken.push(Broken { way: "shop".into(), mended_in_s: 1800.0, steps: 0 }));
         for step in 1..=steps {
-            assert_eq!(s.credits(), 100, "{mode:?}: not paid before it is mended");
             assert!(s.press(), "{mode:?}: step {step}");
             s.work_done();
         }
         assert!(s.now(|a| a.broken.is_empty()), "{mode:?}: mended after {steps}");
-        assert_eq!(s.credits(), 115, "{mode:?}");
         assert_eq!(s.practised(), skills, "{mode:?}");
         assert!(notices::said(&s.data).iter().any(|n| n.starts_with("You have mended")), "{:?}", notices::said(&s.data));
     }
@@ -660,7 +649,6 @@ fn a_broken_door_is_mended_by_hand() {
     crew.now(|a| a.broken.push(Broken { way: "shop".into(), mended_in_s: 1800.0, steps: 1 }));
     crew.play_h(0.6);
     assert!(crew.now(|a| a.broken.is_empty()));
-    assert_eq!(crew.credits(), 100);
 }
 
 /// THE CREW AT A DOOR THAT GAVE ARE HURT, one for each attacker at it and three at the most, each
@@ -702,14 +690,14 @@ fn the_crew_at_a_door_that_gave_are_hurt_and_the_medics_come() {
     s.play_h(1.0);
     assert!(s.hurt().iter().all(|h| h.well_s.is_some()) && s.hurt().len() == hurt.len(), "all seen to and still there: {:?}", s.hurt());
     assert_eq!(notices::said(&s.data).iter().filter(|n| n.starts_with("The medics have seen to")).count(), hurt.len());
-    assert_eq!(s.credits(), 100, "the medics' work pays nobody else");
+    assert_eq!(s.thanked(), 0, "nobody else is thanked for the medics' work");
     s.ground(|g| g.people = vec![(ME, Vec3::new(500.0, 0.0, 500.0))]);
     s.play_h(0.1);
     assert_eq!(s.hurt(), vec![], "gone once nobody is looking");
 }
 
 /// THE HURT ARE TREATED BY HAND: once in the forgiving mode, each step in its order in the realistic
-/// one, paid once, at the end; it teaches first aid, and somebody treated while the attack is on is
+/// one; it teaches first aid, and somebody treated while the attack is on is
 /// among what the ship thanks for. Somebody already seen to needs nothing.
 ///
 /// RED 2026-12-22 with any step taken for the last one: Realistic bleeding was seen to after one.
@@ -723,13 +711,12 @@ fn the_hurt_are_treated_by_hand() {
         s.start();
         s.now(|a| a.hurt.push(Hurt { name: "Ada".into(), hurt: hurt.into(), way: "shop".into(), seat: 0, steps: 0, medic_in_s: 900.0, well_s: None, acting: false }));
         for step in 1..=steps {
-            assert_eq!(s.credits(), 100, "{mode:?} {hurt}: not paid before it is done");
             assert!(s.press_at(ada()), "{mode:?} {hurt}: step {step}");
             s.work_done();
         }
         assert!(s.hurt()[0].well_s.is_some(), "{mode:?} {hurt}: seen to after {steps}");
         assert!(!s.press_at(ada()), "and needs nothing more");
-        assert_eq!((s.credits(), s.practised()), (105, vec!["first_aid".to_string(); steps]), "{mode:?} {hurt}");
+        assert_eq!(s.practised(), vec!["first_aid".to_string(); steps], "{mode:?} {hurt}");
         s.until(None, 400.0);
         let said = notices::said(&s.data);
         assert!(said.iter().any(|n| n.starts_with("You have seen to Ada")) && said.iter().any(|n| n.contains("people treated: 1")), "{said:?}");
@@ -740,18 +727,18 @@ fn the_hurt_are_treated_by_hand() {
 /// Everything a drill must leave as it was, of the attacks and of the world.
 fn as_it_was(s: &Scene) -> String {
     let a = s.now(|a| (a.broken.clone(), a.hurt.clone(), a.fought, a.last, a.next_in_s.map(|n| n.round()), a.part(ME).out_s, a.now.is_some()));
-    let mut q = s.world.query::<(&Health, &Wallet)>();
-    let people: Vec<_> = q.iter().map(|(h, w)| (h.current, w.credits)).collect();
+    let mut q = s.world.query::<&Health>();
+    let people: Vec<_> = q.iter().map(|h| h.current).collect();
     format!("{a:?} {people:?} {} creatures", s.creatures())
 }
 
 /// AFTER A DRILL NOTHING IS CHANGED: with raiders at the door and in the shop, a person among them and
-/// struck, crew playing the hurt and one of them treated, the door, everybody's health, the pay and the
+/// struck, crew playing the hurt and one of them treated, the door, everybody's health and the
 /// clock to the next real attack are what they were. No blow is dealt, so no wound comes of it; a hit
 /// marks the person out, and then they are left alone and can do nothing at the door until the time is up.
 ///
-/// RED 2026-12-22, twice: the first time it ran, because somebody treated in the drill kept their seat for
-/// a minute after it; and with those who act hurt paid for like the rest: 105 credits for 100.
+/// RED 2026-12-22, the first time it ran, because somebody treated in the drill kept their seat for a
+/// minute after it.
 #[test]
 fn after_a_drill_nothing_is_changed() {
     let mut s = Scene::new(200.0, Level::Few);
@@ -827,7 +814,7 @@ fn a_treatment_goes_on_when_the_drill_ends() {
         s.ground(|g| g.people = vec![(ME, Vec3::new(500.0, 0.0, 500.0))]);
         s.tick();
         s.tick();
-        assert_eq!((s.hurt(), s.credits()), (vec![], 100), "and then it is all as it was");
+        assert_eq!(s.hurt(), vec![], "and then it is all as it was");
     }
 }
 
@@ -859,7 +846,7 @@ fn a_raider_who_is_hit_is_out_of_the_drill() {
     s.until(None, 60.0);
     let said = notices::said(&s.data);
     assert!(said.iter().any(|n| n.contains("held")) && said.iter().any(|n| n.contains(&format!("attackers stopped: {}", raiders.len()))), "{said:?}");
-    assert_eq!((s.creatures(), s.credits()), (0, 100));
+    assert_eq!((s.creatures(), s.thanked()), (0, 0));
 }
 
 /// BLOWS ARE FORGOTTEN LITTLE BY LITTLE in Peaceful, while the attack goes on: whoever keeps away for a while can take as many
@@ -947,7 +934,7 @@ fn in_peaceful_an_attack_hurts_nobody() {
         t += DT;
         assert!(t < 100.0, "they never leave: {:?}", s.stage());
     }
-    assert_eq!((s.now(|a| a.last), s.creatures(), s.credits()), (Some(Outcome::Held), 0, 125));
+    assert_eq!((s.now(|a| a.last), s.creatures(), s.thanked()), (Some(Outcome::Held), 0, 1));
     assert_eq!(s.now(|a| a.part(ME).taken), 0.0, "and it is forgotten");
 }
 
@@ -1069,7 +1056,7 @@ fn a_gun_with_power_stops_them_and_one_without_does_not() {
     // Six of 45, at 5 a round.
     assert!(hits >= 54 && fired >= hits, "{hits} of {fired}");
     assert!(s.now(|a| a.now.is_none()) && draws(&s) == 20.0, "off again: {} W", draws(&s));
-    assert_eq!(s.credits(), 125, "whoever switched it on has helped");
+    assert_eq!(s.thanked(), 1, "whoever switched it on has helped");
     let seen = s.felt().iter().filter(|h| h.what == crate::hit_feel::What::Shot && h.struck.is_some()).count();
     assert!(seen >= 20, "what is hit is seen to be: {seen}");
 

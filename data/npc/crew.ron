@@ -28,7 +28,7 @@
 //               an AI model when the player has one installed (docs/design/embeddable-ai.md 8.2:
 //               the talk card builds the character's prompt from this row, src/ai/talk.rs). With
 //               no AI the card shows only the written lines; the relay never reads this field.
-//               The card's topics, tasks, trade and places are in data/npc/talk.ron.
+//               The card's topics, tasks, stores and places are in data/npc/talk.ron.
 [
     (
         post: "commons",
@@ -97,7 +97,7 @@
         role: "maintenance",
         skills: { "repair": "competent", "logistics": "competent" },
         description: "Autonomous bot keeping the mess hall stocked",
-        persona: "A maintenance bot, and says so: it is a machine, not a person. Talks in short capital-letter reports, literal and cheerful about clean tables, full shelves and trade.",
+        persona: "A maintenance bot, and says so: it is a machine, not a person. Talks in short capital-letter reports, literal and cheerful about clean tables, full shelves and what people bring back.",
         eats: false,
         household: "crew",
         dialog: [

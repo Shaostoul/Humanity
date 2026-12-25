@@ -2,7 +2,7 @@
 //! docs/design/containers.md). Until this, the home's water lived in two
 //! worlds that never met: the plumbing sim's tanks held real litres, and the
 //! water items (a bottle, a litre of purified water) came from recipes and
-//! vendors with no tank behind them. Now:
+//! machines with no tank behind them. Now:
 //!
 //! - a recipe that needs a measure of tap water (`tap` in
 //!   `data/containers/fluids.ron`) draws it from the home tanks when the

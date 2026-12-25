@@ -44,11 +44,11 @@ pub(crate) fn ensure_dm_store(gui_state: &mut GuiState) -> bool {
         return false;
     }
     let server = crate::gui::pages::chat::norm_server_url(address);
-    gui_state.chat.dm_store = Some(crate::net::dm_store::DmStore::load(
-        &keys,
-        &gui_state.profile.profile_public_key.clone(),
-        &server,
-    ));
+    let mut store = crate::net::dm_store::DmStore::load(&keys, &gui_state.profile.profile_public_key, &server);
+    if crate::engine::block::catch_up(gui_state, &mut store) {
+        store.save();
+    }
+    gui_state.chat.dm_store = Some(store);
     true
 }
 
@@ -231,8 +231,8 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
         return false;
     }
     // Step C (2026-10-09, blocking-and-safe-mode.md 10d), before anything is stored, listed or
-    // notified: a note to ourselves about the block list is applied, and anything from a key we
-    // blocked (a message, a knock, a follow notice, a pass, a contact request) is dropped.
+    // notified: anything from a key we blocked (a message, a knock, a follow notice, a pass, a
+    // contact request) is dropped.
     if crate::engine::block::screens_dm(gui_state, inner) {
         return false;
     }
@@ -300,6 +300,9 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
     if crate::engine::file_transfer::screens_dm(gui_state, inner) {
         return false;
     }
+    if crate::net::dm_pq::is_unknown_note(inner) {
+        return false;
+    }
     let peer = {
         let store = gui_state.chat.dm_store.as_mut().unwrap();
         if !store.insert(inner) {
@@ -350,127 +353,161 @@ pub(crate) fn ingest_dm(gui_state: &mut GuiState, inner: &DmInner) -> bool {
 /// theirs drops the pass they gave us (they withdrew it).
 fn ingest_control(gui_state: &mut GuiState, inner: &DmInner) {
     let me = gui_state.profile.profile_public_key.clone();
-    let from_me = inner.from == me;
-    let peer = if from_me { inner.to.clone() } else { inner.from.clone() };
-    let mut want_cert_for: Option<String> = None;
-    let mut withdraw_from: Option<String> = None;
-    let mut forget_approval: Option<String> = None;
-    let mut send_withdrawals = false;
+    let peer = if inner.from == me { &inner.to } else { &inner.from };
     // This device's own passes still waiting for the server's answer.
-    let on_its_way = gui_state.chat.pending_puts.serials_to(&peer);
-    if let Some(store) = gui_state.chat.dm_store.as_mut() {
-        match inner.text.as_str() {
-            crate::net::dm_pq::CTL_FOLLOW => {
-                if from_me {
-                    // Our own follow echoed from another device (and any Unfollow of ours still
-                    // waiting to go out for them is void: they are followed again, 10n N3).
-                    store.set_following(&peer, true);
-                    store.drop_pending_unfollow(&peer);
-                } else {
-                    store.set_follower(&peer, true);
-                    // Mutual now? Hand them our pass (once).
-                    if store.is_following(&peer) && !store.cert_sent_to(&peer) {
-                        want_cert_for = Some(peer.clone());
-                    }
-                }
-            }
-            crate::net::dm_pq::CTL_UNFOLLOW => {
-                if from_me {
-                    // Our own unfollow, from another device: the passes we gave go too
-                    // (that device withdrew the ones it knew of; a repeat is harmless), and so
-                    // does our choice of what they may do (10c-ii), as it does on that device:
-                    // back to the defaults as of the Unfollow's own time (10n), so a choice made
-                    // after it, read later, still wins.
-                    store.set_following(&peer, false);
-                    store.clear_choice_at(&peer, inner.ts);
-                    withdraw_from = Some(peer.clone());
-                    // Step G: off the protected setup's approved list here too.
-                    forget_approval = Some(peer.clone());
-                } else {
-                    store.set_follower(&peer, false);
-                    store.forget_cert_from(&peer);
-                }
-            }
-            crate::net::dm_pq::CTL_FRIEND_CERT => {
-                if let Some(cert) = inner.cert.as_deref() {
-                    if from_me {
-                        // A pass we gave, echoed from another device (10n N4): remember its
-                        // serial, so any device can withdraw it, unless it allows more than the
-                        // choice for them, which travels in its own note (engine/choice.rs). An
-                        // echo never changes the choice and never withdraws another pass: echoes
-                        // arrive late, out of order, or never, and rebuilding the choice from them
-                        // is what lost or reversed choices across devices before 10n.
-                        match humanity_protocol::pq_crypto::parse_friend_cert(cert) {
-                            // Already on the record: this device's own pass, whose self-copy goes
-                            // out once the server took it (10l) and so comes back after it was
-                            // recorded. Nothing to learn.
-                            Ok((pass, _)) if store.passes_sent_to(&peer).iter().any(|p| p.serial == pass.serial) => {}
-                            // One this device is withdrawing (10m R5, the web's `adoptEchoedPass`):
-                            // an echo arriving late must not bring back a pass the person took back.
-                            Ok((pass, _)) if store.pending_withdrawals().contains(&pass.serial) => {}
-                            // This device's own pass whose answer has not come (on its way, or
-                            // never answered): its answer, `dm_put_ok`, records it if it comes.
-                            // (Since 10n N5 every self-copy waits for that answer, so this is a
-                            // guard, not a path.)
-                            Ok((pass, _)) if on_its_way.contains(&pass.serial) || store.passes_unanswered_to(&peer).iter().any(|p| p.serial == pass.serial) => {}
-                            // It allows more than the choice for them (an older pass read after a
-                            // newer choice): withdrawn at once, never recorded.
-                            Ok((pass, _)) if crate::net::reach::grants_beyond(&pass.may.wire(), &store.intended_may_wire(&peer)) => {
-                                store.withdraw_serial(&pass.serial);
-                                send_withdrawals = true;
-                            }
-                            Ok((pass, _)) => {
-                                // The device that knows has spoken for them (10m R3): this one may
-                                // look after their pass on its own again.
-                                store.clear_changed_elsewhere(&peer);
-                                store.record_pass_sent(&peer, SentPass { serial: pass.serial, may: pass.may.wire() });
-                            }
-                            Err(e) => log::warn!("our own friendship pass echoed unreadable ({e:?}); ignored"),
-                        }
-                    } else {
-                        // Any server address the pass names: the relay that receives it is the
-                        // judge of its own names (pq_crypto.rs `verify_friend_cert`).
-                        match humanity_protocol::pq_crypto::verify_friend_cert(&inner.from, &me, cert) {
-                            Ok(_) => {
-                                store.store_cert_from(&inner.from, cert);
-                                // Their pass gets us past their gate now: the refusal notice in
-                                // our conversation with them (step B) has done its job.
-                                gui_state.chat.reach.refused.remove(&inner.from);
-                                // And ours, refused by their settings before (10m R7), can go now:
-                                // it rides their pass, so the pacer sends it soon.
-                                if gui_state.chat.reach.pass_refused.remove(&inner.from) {
-                                    gui_state.chat.pass_pacer.held = true;
-                                }
-                            }
-                            Err(e) => log::warn!("friendship pass from {} failed its check ({e:?}); dropped", humanity_core::text::prefix(&inner.from, 12)),
-                        }
-                    }
-                }
-            }
-            _ => {}
+    let on_its_way = gui_state.chat.pending_puts.serials_to(peer);
+    let Some(store) = gui_state.chat.dm_store.as_mut() else { return };
+    let after = apply_control(store, &me, inner, &on_its_way);
+    store.save();
+    match after {
+        AfterControl::Nothing => {}
+        AfterControl::OwedPass => {
+            send_friend_cert(gui_state, peer);
         }
-        store.save();
-    }
-    if let Some(peer) = want_cert_for {
-        send_friend_cert(gui_state, &peer);
-    }
-    if let Some(peer) = withdraw_from {
-        withdraw_passes(gui_state, &peer);
-    }
-    if let Some(peer) = forget_approval {
-        crate::engine::protected::forget(gui_state, &peer);
-    }
-    if send_withdrawals {
-        send_pending_withdrawals(gui_state);
+        AfterControl::WeUnfollowed => {
+            withdraw_passes(gui_state, peer);
+            // Step G: off the protected setup's approved list here too.
+            crate::engine::protected::forget(gui_state, peer);
+        }
+        AfterControl::Withdrawal => send_pending_withdrawals(gui_state),
+        AfterControl::TheirPass => {
+            // Their pass gets us past their gate now: the refusal notice in our conversation with
+            // them (step B) has done its job.
+            gui_state.chat.reach.refused.remove(peer);
+            // And ours, refused by their settings before (10m R7), can go now: it rides their pass,
+            // so the pacer sends it soon.
+            if gui_state.chat.reach.pass_refused.remove(peer) {
+                gui_state.chat.pass_pacer.held = true;
+            }
+        }
     }
     refresh_social_mirrors(gui_state);
+}
+
+/// [`ingest_control`] for a parked server's store (engine/bg_connections.rs), so a follow or a pass
+/// that arrives while the app is on another server is not filed as a message and lost. What it leaves
+/// to send (a pass owed, a withdrawal) waits in that store for the sweep there, once that server is the
+/// active one. The caller saves. True when the DM was one of these notes.
+pub(crate) fn ingest_control_parked(gui_state: &mut GuiState, store: &mut crate::net::dm_store::DmStore, inner: &DmInner) -> bool {
+    use crate::net::dm_pq::{CTL_FOLLOW, CTL_FRIEND_CERT, CTL_UNFOLLOW};
+    if !matches!(inner.text.as_str(), CTL_FOLLOW | CTL_UNFOLLOW | CTL_FRIEND_CERT) {
+        return false;
+    }
+    if let AfterControl::WeUnfollowed = apply_control(store, &gui_state.profile.profile_public_key, inner, &[]) {
+        store.withdraw_passes_to(&inner.to);
+        crate::engine::protected::forget(gui_state, &inner.to);
+    }
+    true
+}
+
+/// What a control note asks of the app once its server's store has taken it in.
+enum AfterControl {
+    Nothing,
+    /// They follow us back: they are owed our pass.
+    OwedPass,
+    /// We unfollowed them on another device: every pass of ours to them goes.
+    WeUnfollowed,
+    /// A pass of ours is to be withdrawn.
+    Withdrawal,
+    /// They gave us a pass.
+    TheirPass,
+}
+
+/// Take a control note into one server's store. `on_its_way`: the serials of this device's own passes
+/// still waiting for that server's answer.
+fn apply_control(store: &mut crate::net::dm_store::DmStore, me: &str, inner: &DmInner, on_its_way: &[String]) -> AfterControl {
+    use crate::net::dm_pq::{CTL_FOLLOW, CTL_FRIEND_CERT, CTL_UNFOLLOW};
+    let from_me = inner.from == me;
+    let peer = if from_me { inner.to.as_str() } else { inner.from.as_str() };
+    match (inner.text.as_str(), from_me, inner.cert.as_deref()) {
+        // A follow or an Unfollow of ours from before the one still waiting to go out from here: the
+        // later word stands.
+        (CTL_FOLLOW | CTL_UNFOLLOW, true, _) if store.said_later(peer, inner.ts) => AfterControl::Nothing,
+        (CTL_FOLLOW, true, _) => {
+            // Our own follow echoed from another device (and any older Unfollow of ours still
+            // waiting to go out for them is void: they are followed again, 10n N3).
+            store.follow(peer, inner.ts);
+            store.drop_pending_follow(peer);
+            AfterControl::Nothing
+        }
+        (CTL_FOLLOW, false, _) => {
+            store.set_follower(peer, true);
+            // Mutual now? Hand them our pass (once).
+            if store.is_following(peer) && !store.cert_sent_to(peer) { AfterControl::OwedPass } else { AfterControl::Nothing }
+        }
+        (CTL_UNFOLLOW, true, _) => {
+            // Our own unfollow, from another device: the passes we gave go too
+            // (that device withdrew the ones it knew of; a repeat is harmless), and so
+            // does our choice of what they may do (10c-ii), as it does on that device:
+            // back to the defaults as of the Unfollow's own time (10n), so a choice made
+            // after it, read later, still wins.
+            store.set_following(peer, false);
+            store.drop_pending_follow(peer);
+            store.clear_choice_at(peer, inner.ts);
+            AfterControl::WeUnfollowed
+        }
+        (CTL_UNFOLLOW, false, _) => {
+            store.set_follower(peer, false);
+            store.forget_cert_from(peer);
+            AfterControl::Nothing
+        }
+        (CTL_FRIEND_CERT, true, Some(cert)) => {
+            // A pass we gave, echoed from another device (10n N4): remember its serial, so any
+            // device can withdraw it, unless it allows more than the choice for them, which travels
+            // in its own note (engine/choice.rs). An echo never changes the choice and never
+            // withdraws another pass: echoes arrive late, out of order, or never, and rebuilding the
+            // choice from them is what lost or reversed choices across devices before 10n.
+            match humanity_protocol::pq_crypto::parse_friend_cert(cert) {
+                // Already on the record: this device's own pass, whose self-copy goes out once the
+                // server took it (10l) and so comes back after it was recorded. Nothing to learn.
+                Ok((pass, _)) if store.passes_sent_to(peer).iter().any(|p| p.serial == pass.serial) => {}
+                // One this device is withdrawing (10m R5, the web's `adoptEchoedPass`): an echo
+                // arriving late must not bring back a pass the person took back.
+                Ok((pass, _)) if store.pending_withdrawals().contains(&pass.serial) => {}
+                // This device's own pass whose answer has not come (on its way, or never answered):
+                // its answer, `dm_put_ok`, records it if it comes. (Since 10n N5 every self-copy
+                // waits for that answer, so this is a guard, not a path.)
+                Ok((pass, _)) if on_its_way.contains(&pass.serial) || store.passes_unanswered_to(peer).iter().any(|p| p.serial == pass.serial) => {}
+                // It allows more than the choice for them (an older pass read after a newer choice):
+                // withdrawn at once, never recorded.
+                Ok((pass, _)) if crate::net::reach::grants_beyond(&pass.may.wire(), &store.intended_may_wire(peer)) => {
+                    store.withdraw_serial(&pass.serial);
+                    return AfterControl::Withdrawal;
+                }
+                Ok((pass, _)) => {
+                    // The device that knows has spoken for them (10m R3): this one may look after
+                    // their pass on its own again.
+                    store.clear_changed_elsewhere(peer);
+                    store.record_pass_sent(peer, SentPass { serial: pass.serial, may: pass.may.wire(), at: inner.ts });
+                }
+                Err(e) => log::warn!("our own friendship pass echoed unreadable ({e:?}); ignored"),
+            }
+            AfterControl::Nothing
+        }
+        // Any server address the pass names: the relay that receives it is the judge of its own names
+        // (pq_crypto.rs `verify_friend_cert`).
+        (CTL_FRIEND_CERT, false, Some(cert)) => match humanity_protocol::pq_crypto::verify_friend_cert(peer, me, cert) {
+            Ok(_) => {
+                store.store_cert_from(peer, cert);
+                // Only somebody who follows us gives us one, so it is their follow too: the notice
+                // itself may have been turned away (BUG-748).
+                store.set_follower(peer, true);
+                AfterControl::TheirPass
+            }
+            Err(e) => {
+                log::warn!("friendship pass from {} failed its check ({e:?}); dropped", humanity_core::text::prefix(peer, 12));
+                AfterControl::Nothing
+            }
+        },
+        _ => AfterControl::Nothing,
+    }
 }
 
 /// Seal + send one control message to `peer` (recipient copy + self copy,
 /// exactly like a chat DM so other devices stay in sync). Returns false
 /// when we can't seal yet (no kyber key for the peer).
 pub(crate) fn send_dm_control(gui_state: &mut GuiState, peer: &str, text: &str, cert: Option<String>) -> bool {
-    send_dm_control_at(gui_state, peer, text, cert.as_deref(), now_ms())
+    send_dm_control_at(gui_state, peer, text, cert.as_deref(), crate::engine::block::date_for(gui_state, peer))
 }
 
 /// [`send_dm_control`] signed at `ts` rather than now: an Unfollow that waited for a connection
@@ -487,17 +524,13 @@ pub(crate) fn send_dm_control_at(gui_state: &GuiState, peer: &str, text: &str, c
     true
 }
 
-fn now_ms() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis() as u64
-}
-
 /// The two `dm_put` frames of one control message to `peer` (theirs, then our self-copy), built
 /// without sending, so what goes on the wire can be tested. Theirs carries the pass THEY gave us
 /// when we hold one (`friend_cert`), so it rides the friend lane past their "who can reach me"
 /// gate: after Accept that is the pass their contact request brought (step B). None when it
 /// cannot be sealed yet (locked, or no key for them from a key card checked here, engine/key_cards.rs).
 pub(crate) fn control_puts(gui_state: &GuiState, peer: &str, text: &str, cert: Option<&str>) -> Option<(serde_json::Value, serde_json::Value)> {
-    control_puts_at(gui_state, peer, text, cert, now_ms())
+    control_puts_at(gui_state, peer, text, cert, crate::engine::block::date_for(gui_state, peer))
 }
 
 /// [`control_puts`] signed at `ts`.
@@ -580,7 +613,7 @@ fn mint_and_send_pass(gui_state: &mut GuiState, peer: &str, held: Held) -> bool 
     }
     let words: Vec<&str> = may.split(',').collect();
     let Some((cert, sent)) = mint_pass(gui_state, peer, &words) else { return false };
-    let Some((theirs, ours)) = control_puts(gui_state, peer, crate::net::dm_pq::CTL_FRIEND_CERT, Some(&cert)) else { return false };
+    let Some((theirs, ours)) = control_puts_at(gui_state, peer, crate::net::dm_pq::CTL_FRIEND_CERT, Some(&cert), sent.at) else { return false };
     send_held(gui_state, peer, theirs, ours, sent, held)
 }
 
@@ -646,7 +679,7 @@ pub(crate) fn mint_pass(gui_state: &GuiState, peer: &str, may: &[&str]) -> Optio
     // The minting step lives with its check in relay::core::pq_crypto, so both feature sets can
     // reach it (the relay's own tests mint passes too).
     match keys.lend_secret(crate::net::keys::Signing::Pass, |s| build_friend_cert(s, &audience, &gui_state.profile.profile_public_key, peer, &serial, may)) {
-        Ok(cert) => Some((cert, SentPass { serial, may: FriendMay::from_words(may.iter().copied()).ok()?.wire() })),
+        Ok(cert) => Some((cert, SentPass { serial, may: FriendMay::from_words(may.iter().copied()).ok()?.wire(), at: crate::engine::block::date_for(gui_state, peer) })),
         Err(e) => {
             log::warn!("friendship pass not minted: {e:?}");
             None
@@ -675,7 +708,7 @@ pub(crate) fn follow_choice(gui_state: &mut GuiState, peer: &str) -> bool {
 
 /// Step 1 of [`follow_choice`]: withdraw every pass to `peer`, given or still unanswered, that
 /// allows a kind the relay checks which the choice does not (net/reach.rs `grants_beyond`; going
-/// from `invite` alone to Trade takes nothing away, so a friend's only pass is never withdrawn
+/// from `invite` alone to Give takes nothing away, so a friend's only pass is never withdrawn
 /// early for that). Also used when a choice arrives in a note (engine/choice.rs).
 pub(crate) fn withdraw_beyond_choice(gui_state: &mut GuiState, peer: &str) {
     let Some(store) = gui_state.chat.dm_store.as_mut() else { return };
@@ -724,16 +757,11 @@ pub(crate) fn withdraw_passes(gui_state: &mut GuiState, peer: &str) {
 /// Block, a re-issue taken, the sweep), so my other devices hear the new choice before they hear
 /// that an old pass was withdrawn. The withdrawals go even when a note cannot go yet: taking
 /// consent back is never held up.
-///
-/// Ship homes 5b (amendment A1): first, every household permit given to someone blocked is taken
-/// back beside their passes (engine/household.rs `take_back_from_blocked`), connected or not, so
-/// every Block path, which calls this right after it withdraws the passes, takes them back too.
 pub(crate) fn send_pending_withdrawals(gui_state: &mut GuiState) {
-    crate::engine::household::take_back_from_blocked(gui_state);
     if !gui_state.chat.ws_client.as_ref().is_some_and(|c| c.is_connected()) {
         return;
     }
-    if gui_state.chat.dm_store.as_ref().is_some_and(|s| !s.pending_choices().is_empty() || !s.pending_unfollows().is_empty()) {
+    if gui_state.chat.dm_store.as_ref().is_some_and(|s| !s.pending_choices().is_empty() || !s.pending_follows().is_empty()) {
         crate::engine::choice::flush(gui_state);
     }
     let Some(store) = gui_state.chat.dm_store.as_ref() else { return };
@@ -784,7 +812,7 @@ pub(crate) fn note_server_did(gui_state: &mut GuiState, did: Option<&str>) {
 /// sent as the budget refills (`pace_owed_passes`, every frame).
 ///
 /// 10n N7: it runs only once this connection's mailbox has been read and applied
-/// (`mailbox_read`), so a device that was offline learns my notes (a choice, a block) before it
+/// (`mailbox_read`), so a device that was offline learns my notes (a choice) before it
 /// sends anything; the member list usually arrives first, and the last mailbox page then runs it
 /// (`on_mailbox_read`). Then, in this order: the notes and Unfollows made while not connected
 /// (N1, N3: before any withdrawal or pass of theirs), what a block made elsewhere takes back, the
@@ -802,8 +830,8 @@ pub(crate) fn sweep_friend_passes(gui_state: &mut GuiState) {
     crate::engine::calendar_notes::flush(gui_state); // my own events changed while no server was connected (rung 3b)
     crate::engine::synced_folders::on_mailbox_read(gui_state); // each synced folder's manifest, so my devices catch up
     send_pending_withdrawals(gui_state);
+    crate::engine::reach::settle_requests(gui_state); // before the passes owed: a friend it makes is owed one
     gui_state.chat.pass_pacer.held = send_owed_passes(gui_state, std::time::Instant::now());
-    crate::engine::reach::settle_requests(gui_state);
 }
 
 /// 10n N7: has this connection's mailbox been read to its last page and applied? The fetch goes
@@ -862,7 +890,7 @@ pub(crate) fn pace_owed_passes(gui_state: &mut GuiState, now: std::time::Instant
     gui_state.chat.pass_pacer.held = send_owed_passes(gui_state, now);
 }
 
-/// The pass `peer` gave me, to attach whenever I reach them (dm_put, a trade request, a call
+/// The pass `peer` gave me, to attach whenever I reach them (dm_put, a thing held out, a call
 /// ring, a direct-connection offer).
 pub(crate) fn pass_for(gui_state: &GuiState, peer: &str) -> Option<String> {
     gui_state.chat.dm_store.as_ref().and_then(|s| s.cert_for(peer)).map(str::to_string)
@@ -908,12 +936,14 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     }
     // The person's own choice for them, made here (10m R3, R7).
     person_chose(gui_state, peer);
-    let mut at = now_ms();
+    let mut at = crate::engine::block::date_for(gui_state, peer);
     if let Some(store) = gui_state.chat.dm_store.as_mut() {
-        store.set_following(peer, on);
         if on {
-            store.drop_pending_unfollow(peer); // followed again: an Unfollow still waiting is void
+            store.follow(peer, at);
+            store.drop_pending_follow(peer); // the last word counts: an Unfollow still waiting is void
+            crate::engine::reach::take_listed_request(store, peer); // they asked first: this is our Accept
         } else {
+            store.set_following(peer, false);
             // Unfollow clears our choice of what they may do (10c-ii): a friendship begun again
             // later starts from the defaults, like any new one. As of the Unfollow's own signed
             // time (10n, as the web chat does): my other devices clear it as of that same time
@@ -938,12 +968,13 @@ pub(crate) fn set_follow(gui_state: &mut GuiState, peer: &str, on: bool) {
     } else if !on {
         gui_state.chat.reach.wants_request.remove(peer);
     }
-    if !on && !sent {
-        // 10n N3: an Unfollow that cannot go out now (nothing connected, or no DM key for them)
-        // waits, both its copies, and goes on the next connection (engine/choice.rs `flush`);
-        // until 10n it was simply lost, and my other devices kept following them.
+    if !sent {
+        // 10n N3: one that cannot go out now (nothing connected, or no DM key for them) waits, both
+        // its copies, and goes on the next connection (engine/choice.rs `flush`). Until 10n an
+        // Unfollow was simply lost, and my other devices kept following them; until BUG-757 a follow
+        // was, and they were never told.
         if let Some(store) = gui_state.chat.dm_store.as_mut() {
-            store.queue_unfollow(peer, at);
+            store.queue_follow(peer, on, at);
             store.save();
         }
     }

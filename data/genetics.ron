@@ -98,7 +98,7 @@
         (
             id: "plant_flavor",
             name: "Flavor Quality",
-            description: "Taste profile affecting food value and market price. Subjective but measurable in-game.",
+            description: "Taste profile affecting food value. Subjective but measurable in-game.",
             applies_to: "plant",
             inheritance_pattern: "polygenic",
             mutation_chance: 0.006,
@@ -309,7 +309,7 @@
         (
             id: "animal_meat_quality",
             name: "Meat Quality",
-            description: "Tenderness, marbling, and flavor of the animal's meat. Affects food value and sale price.",
+            description: "Tenderness, marbling, and flavor of the animal's meat. Affects food value.",
             applies_to: "animal",
             inheritance_pattern: "polygenic",
             mutation_chance: 0.004,

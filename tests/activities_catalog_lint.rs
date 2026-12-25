@@ -425,7 +425,7 @@ fn broken_fixture_trips_every_check() {
     let fixture = r#"{
       "statuses": {"live": "", "partial": "", "designed": "", "idea": ""},
       "families": [{"id": "body"}],
-      "engagement_modes": ["direct", "trade", "automation", "cooperative", "background"],
+      "engagement_modes": ["direct", "stores", "automation", "cooperative", "background"],
       "tiers": ["T0"],
       "frame_budgets": {"none": ""},
       "network_classes": {"local": ""},
@@ -435,7 +435,7 @@ fn broken_fixture_trips_every_check() {
         {"id": "bad_status", "family": "nowhere", "name": "X", "skills": ["pyromancy"], "status": "rumoured",
          "evidence": ["src/engine/fruting_tent.rs"], "design_doc": "docs/design/nope.md", "tier": "T9",
          "levels_setting": "no_such_level", "features_heading": "No Such Heading",
-         "engagement_modes": ["trade", "telepathy"], "budget": {"frame": "huge", "network": "psychic"}},
+         "engagement_modes": ["stores", "telepathy"], "budget": {"frame": "huge", "network": "psychic"}},
         {"id": "live_no_source", "family": "body", "name": "Y", "skills": ["farming"], "status": "live",
          "evidence": ["data/plants.csv"], "tier": "T0", "engagement_modes": ["direct"],
          "budget": {"frame": "none", "network": "local"}},

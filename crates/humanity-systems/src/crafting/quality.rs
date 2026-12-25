@@ -15,12 +15,11 @@
 //!   clamped to 0..1, then the band it falls in. There is no assembly-line
 //!   error rate for a person at a bench.
 //! - A grade changes how long a tool lasts (durability x multiplier; a
-//!   defective one breaks on first use) and what a vendor pays for it
-//!   (price x multiplier; defective goods are not sellable).
+//!   defective one breaks on first use).
 //! - Automated machines turn out standard goods.
 //!
 //! `ItemStack::quality` stores the grade as index + 1 into the levels,
-//! worst first; 0 means ungraded (materials, bought goods, older saves).
+//! worst first; 0 means ungraded (materials, things from the ship's stores).
 
 use serde::Deserialize;
 
@@ -32,26 +31,17 @@ pub struct QualityLevel {
     pub threshold_min: f32,
     pub threshold_max: f32,
     #[serde(default = "one")]
-    pub price_multiplier: f32,
-    #[serde(default = "one")]
     pub durability_multiplier: f32,
-    #[serde(default = "yes")]
-    pub sellable: bool,
 }
 
 fn one() -> f32 {
     1.0
-}
-fn yes() -> bool {
-    true
 }
 
 /// The grades, worst first.
 #[derive(Debug, Clone, Default)]
 pub struct QualityLevels {
     pub levels: Vec<QualityLevel>,
-    /// What the trading post counts a second of making as, credits (BUG-643, `economy::parts::Work`).
-    pub making_pays_per_second: f64,
 }
 
 /// A beginner's skill factor: level 1 of any skill is a competent beginner
@@ -68,17 +58,12 @@ impl QualityLevels {
         struct File {
             #[serde(default)]
             quality_levels: Vec<QualityLevel>,
-            #[serde(default)]
-            making_pays_per_second: f64,
         }
         let s = std::str::from_utf8(bytes).map_err(|e| e.to_string())?;
         let f: File = ron::from_str(s).map_err(|e| format!("{}: {e}", Self::FILE))?;
         let mut levels = f.quality_levels;
         levels.sort_by(|a, b| a.threshold_min.partial_cmp(&b.threshold_min).unwrap_or(std::cmp::Ordering::Equal));
-        if !(0.0..=1000.0).contains(&f.making_pays_per_second) {
-            return Err(format!("{}: making_pays_per_second is {}, which is not 0 to 1000", Self::FILE, f.making_pays_per_second));
-        }
-        Ok(Self { levels, making_pays_per_second: f.making_pays_per_second })
+        Ok(Self { levels })
     }
 
     /// The grade stored as `q` (index + 1); None for 0 (ungraded).
@@ -98,12 +83,6 @@ impl QualityLevels {
         }
         let m = self.get(q).map_or(1.0, |l| l.durability_multiplier);
         ((base as f32 * m).round() as u32).max(1)
-    }
-
-    /// What grade `q` does to a vendor's price: its multiplier, or 0 for a
-    /// grade that is not sellable. Ungraded goods sell at the base price.
-    pub fn price_multiplier(&self, q: u8) -> f32 {
-        self.get(q).map_or(1.0, |l| if l.sellable { l.price_multiplier } else { 0.0 })
     }
 
     /// A grade (1 = the lowest band) as a 0..1 quality: the lowest band 0, the top 1. None for
@@ -194,16 +173,13 @@ mod tests {
     }
 
     #[test]
-    fn a_grade_changes_how_long_a_tool_lasts_and_what_it_sells_for() {
+    fn a_grade_changes_how_long_a_tool_lasts() {
         let q = levels();
         assert_eq!(q.durability(200, 0), 200, "ungraded: the base");
         assert_eq!(q.durability(200, q.standard()), 200);
         assert_eq!(q.durability(200, 1), 1, "defective breaks on first use");
         assert!(q.durability(200, 6) > 400, "masterwork lasts over twice as long");
         assert_eq!(q.durability(0, 6), 0, "no durability stays none");
-        assert_eq!(q.price_multiplier(1), 0.0, "defective is not sellable");
-        assert_eq!(q.price_multiplier(0), 1.0);
-        assert!(q.price_multiplier(4) > 1.0);
     }
 
     #[test]

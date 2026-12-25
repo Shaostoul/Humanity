@@ -218,7 +218,6 @@
             power_draw_watts: 2000,
             speed_mps: 1.5,
             width_m: 0.8,
-            cost_per_meter: 15.0,
             description: "Continuous loop belt for bulk material transport between facilities",
         ),
         (
@@ -229,7 +228,6 @@
             speed_mps: 8.0,
             max_capsule_kg: 10.0,
             tube_diameter_mm: 200,
-            cost_per_meter: 25.0,
             description: "Pressurized tube system launching capsules for small parcel delivery",
         ),
         (
@@ -287,7 +285,6 @@
             power_draw_watts: 8000,
             speed_mps: 3.0,
             pipe_diameter_mm: 300,
-            cost_per_meter: 20.0,
             description: "Pressurized pipeline moving ore slurry or grain between processing facilities",
         ),
     ],

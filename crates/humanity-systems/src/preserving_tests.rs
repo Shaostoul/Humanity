@@ -264,7 +264,7 @@ fn a_preserved_state_round_trips_through_its_byte() {
         assert_eq!(PreserveState::from_byte(s.to_byte()), Some(s));
         assert!(crate::cooking::DishState::from_byte(s.to_byte()).is_none(), "{s:?}'s byte is no dish state");
     }
-    assert_eq!(PreserveState::from_byte(0), None, "0 is a bought food");
+    assert_eq!(PreserveState::from_byte(0), None, "0 is a food from the stores");
 }
 
 // -- The systems the model reaches ----------------------------------------------------------------

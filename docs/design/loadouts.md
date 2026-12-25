@@ -48,7 +48,7 @@ Build on these; never a second system.
 | Eight equipment slots: head, chest, legs, feet, hands (gloves), grip_r and grip_l (what each hand holds), back | `data/inventory/equipment_slots.json`, read by `load_equipment_slots` (`src/gui/loaders.rs`) | Live. One item per slot. No waist, shoulder, arm, neck or face place |
 | Worn state: slot id to item id | `Outfit` in `crates/humanity-core/src/ecs/components.rs`, saved in the WorldSave | Live. Holds an item id only, so a worn item's wear and quality are dropped (below) |
 | The equip bridge | `src/engine/frame_settles.rs` ("Equip/unequip bridge") | Live. Moves one item from the pack to its slot and back; a grip that takes a second hand (`data/characters/grips.ron`) clears grip_l |
-| Wearable stats | `data/equipment.csv` and `EquipmentRegistry` (`crates/humanity-systems/src/economy/mod.rs`): armor per channel, clo, damage, range, grip, skill, stat modifiers | Live. `armor_from_worn` sums every worn item per channel and caps at 0.85, for the whole body |
+| Wearable stats | `data/equipment.csv` and `EquipmentRegistry` (`crates/humanity-systems/src/equipment.rs`): armor per channel, clo, damage, range, grip, skill, stat modifiers | Live. `armor_from_worn` sums every worn item per channel and caps at 0.85, for the whole body |
 | Mounts between items | `data/attachments.csv` (310 rows) over `data/mount_kinds.csv` (107 kinds); the fitted rule | Data only, merged today; no code reads it |
 | The one mount concept in code | `HardpointSlot` and `Hardpoints` (components.rs) | No consumer |
 | The pack | `Inventory` (`crates/humanity-systems/src/inventory/mod.rs`): flat slots of `ItemStack` (item id, quantity, wear, quality, food age), 65 L and 50 kg by default | Live. Volume is a hard gate since v0.727; items have no dimensions |
@@ -359,8 +359,8 @@ an older save does on load and that nothing else is lost by accident:
 | 4 | `On` places for mounts | No mounts to lose |
 | 5 | `charge_wh`, rounds as stacks on feed points, vessel contents | Loads full and empty as the item type says |
 
-Trades, vendors and fleet gives refuse a container that is not empty ("Empty it first"), as a
-shop would, so a pouch can never carry its contents through a trade twice or not at all.
+The ship's stores and the fleet's storage refuse a container that is not empty ("Empty it first"),
+so a pouch can never carry its contents through a gift twice or not at all.
 
 ## 6. Supporting gear: power, connections, mounts
 

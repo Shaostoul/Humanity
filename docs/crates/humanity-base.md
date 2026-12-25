@@ -21,7 +21,7 @@ game's crates may not use it, so nothing running inside the game can reach the k
 <!-- generated: crate-cards.js; `just code-map` and `just brief` rewrite this block from scripts/crate-layers.json and the code, so never edit it by hand -->
 - **Owns** (from `scripts/crate-layers.json`; paths under `src/`), by the gate each compiles under:
   - `all(feature = "native", not(target_os = "android"))`: `base/`
-- **Size:** 3,953 lines in 10 files, 281 of them in 1 test files.
+- **Size:** 3,949 lines in 10 files, 281 of them in 1 test files.
 - **Gates inside its files** (`#[cfg]` attributes in non-test code, by the feature they name): none.
 - **May use** (the plan): core, first, protocol, net, gui, dm; through those, also ship, terrain, systems, relay, renderer, music, ai-protocol. **Uses today** (references in non-test code): gui 74, core 19, net 12, protocol 7, first 5, renderer 2.
 - **May be used by** (the plan): app, big-part. **Used today by:** nothing.

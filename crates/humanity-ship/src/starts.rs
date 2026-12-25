@@ -24,12 +24,12 @@ use std::path::Path;
 pub const STARTS_FILE: &str = "homes/starts.ron";
 
 /// How a domain (food, water, energy, fertilizer) is looked after by default
-/// (docs/design/engagement-modes.md): by your own hands, by trade, by machines you set up, with
+/// (docs/design/engagement-modes.md): by your own hands, from the ship's stores, by machines you set up, with
 /// others, or in the background by the ship.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Engagement {
     Direct,
-    Trade,
+    Stores,
     Automation,
     Cooperative,
     Background,

@@ -61,7 +61,7 @@ pub fn escape_closes_cloud_dev(gui: &mut GuiState) -> bool {
 /// Alt is held (v0.735), while the F10 sidebar is expanded (2026-09-05, the
 /// held-Alt rule made sticky), while an in-world modal is open (chat v0.772,
 /// creature editor v0.778, talk card v0.797), while an in-world panel is
-/// open (the vendor window, the privacy chooser or a pinned machine card,
+/// open (the stores window, the privacy chooser or a pinned machine card,
 /// 2026-10-04: they needed Alt held) and while dead (the Respawn button
 /// needs the cursor), and in photo mode, whose panel stands beside the picture.
 /// Everything else is first-person play: grabbed.
@@ -302,35 +302,35 @@ mod tests {
         crate::gui::MachineLabel {
             pos: glam::Vec3::ZERO,
             foot_y: 0.0,
-            name: "Trading post".into(),
+            name: "Ship's stores".into(),
             stats: Vec::new(),
             room: "room-vehicle".into(),
-            machine_id: "trading_1".into(),
+            machine_id: "stores_hatch_1".into(),
             on_use: None,
         }
     }
 
     /// THE WINDOWS THAT NEEDED ALT HELD (2026-10-04, the first-hour audit's
-    /// F2): the trading post's vendor window, the first-connect "Choose your
-    /// privacy" window and a pinned machine card (whose Fill, Take and Trade
+    /// F2): the ship's stores' window, the first-connect "Choose your
+    /// privacy" window and a pinned machine card (whose Fill, Take and Stores
     /// buttons sit under it) all have buttons, and the captured-mouse rule
     /// counted none of them, so the cursor stayed grabbed and the camera turned
     /// under it until the player held Alt, which nothing on screen mentions.
     /// Each now frees the cursor and stops mouse-look, the way a page does.
     ///
     /// Red, run on the rule before this (both rules with the terms they had):
-    /// "the vendor window must free the cursor", the first of the three it
+    /// "the vendor window must free the cursor" (as it was then), the first of the three it
     /// checks; that rule had no term for the other two either.
     #[test]
-    fn the_vendor_privacy_and_pinned_card_windows_free_the_cursor() {
-        let mut vendor = in_world();
-        vendor.acting.vendor_open = true;
+    fn the_stores_privacy_and_pinned_card_windows_free_the_cursor() {
+        let mut stores = in_world();
+        stores.acting.stores_open = true;
         let mut privacy = in_world();
         privacy.profile.privacy_tier_prompt_open = true;
         let mut pinned = in_world();
         pinned.build.machine_labels.push(a_label());
         pinned.build.selected_machine = Some(0);
-        for (what, g) in [("the vendor window", &vendor), ("the privacy window", &privacy), ("the pinned machine card", &pinned)] {
+        for (what, g) in [("the stores window", &stores), ("the privacy window", &privacy), ("the pinned machine card", &pinned)] {
             assert!(cursor_free_for(g, false), "{what} must free the cursor");
             assert!(!mouse_look_allowed(g, false), "{what} must stop the camera turning under the pointer");
         }
@@ -366,7 +366,7 @@ mod tests {
         cases.push(g);
         cases.push(expanded_in_world());
         let mut g = in_world();
-        g.acting.vendor_open = true;
+        g.acting.stores_open = true;
         cases.push(g);
         let mut g = in_world();
         g.profile.privacy_tier_prompt_open = true;

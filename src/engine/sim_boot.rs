@@ -451,11 +451,6 @@ pub(crate) fn boot(opts: SimBootOptions) -> SimBoot {
     // AI creatures - predators hunt prey INCLUDING the player and
     // their bites ride the damage_events channel above.
     system_runner.register(humanity_systems::ai::AISystem::new());
-    // EconomySystem (v0.747, ladder rung 3, FIRST registration): pays the
-    // passive income (1 CR per game day) into every Wallet — economy.ron's
-    // "nobody is ever stuck at zero". Vendor buy/sell runs in the frame
-    // bridge (one-shot GUI ops), not here.
-    system_runner.register(humanity_systems::economy::EconomySystem::new());
     // SkillSystem ticks LAST so it drains the xp_grants the action systems
     // pushed THIS frame (craft → recipe skill, harvest → farming, mine → mining)
     // and applies level-ups before the frame's ECS→GUI sync reads them.

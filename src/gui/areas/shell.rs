@@ -95,14 +95,6 @@ pub struct ShellArea {
     pub debug_console_visible: bool,
     /// Ring buffer of timestamped debug log lines for the overlay.
     pub debug_log: Vec<String>,
-    /// Preview opt-in: render the new two-tier nav (Reality / Sim / Tools /
-    /// Settings + sub-pages) instead of the legacy single-row nav. Toggled
-    /// from the [≡] / [▤] button in the nav itself. Not persisted yet so
-    /// each launch starts on the legacy nav until operator picks a winner.
-    pub nav_two_tier: bool,
-    /// Active top-tier category id when nav_two_tier is on.
-    /// One of: "reality", "sim", "tools", "settings".
-    pub nav_top_category: String,
     /// Registry of help topics. Populated at startup from data/help/topics.json.
     pub help_registry: crate::gui::widgets::help_modal::HelpRegistry,
     /// The language the help topics and the Library's documents were read in (gui/texts.rs reads
@@ -126,9 +118,6 @@ pub struct ShellArea {
     /// "things/" and one of pages/your_home/layout.rs `THINGS`), set by `GuiState::go_your_home_at` and taken by the
     /// page's next frame, which scrolls there and outlines it a moment.
     pub your_home_focus: Option<&'static str>,
-    /// The Colony page's card to open at (one of pages/colony.rs `KINDS`), set by `GuiState::go_colony_at` and
-    /// taken the same way.
-    pub colony_focus: Option<&'static str>,
 }
 
 impl Default for ShellArea {
@@ -159,8 +148,6 @@ impl Default for ShellArea {
             show_help_modal: false,
             debug_console_visible: false,
             debug_log: Vec::new(),
-            nav_two_tier: true,
-            nav_top_category: "reality".to_string(),
             help_registry: crate::gui::widgets::help_modal::HelpRegistry::new(),
             texts_language: "en",
             active_help_topic: None,
@@ -168,7 +155,6 @@ impl Default for ShellArea {
             onboarding_quest_progress: std::collections::HashMap::new(),
             avatar_focus: None,
             your_home_focus: None,
-            colony_focus: None,
         }
     }
 }

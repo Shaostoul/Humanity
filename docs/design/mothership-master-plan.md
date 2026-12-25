@@ -4568,7 +4568,7 @@ settled, one marked OPEN keeps its recommendation until he answers.
    platform, its ramp and the teleporter pair from it (transit belongs to the ship); a respawn pod
    beside the bedroom when respawn-and-revival.md settles how waking works.
 6. **Your garden and save.** The garden: DECIDED 2026-11-07, "Wipe it." The rest OPEN.
-   *Recommendation:* keep your character (name, look, outfit, skills, credits, inventory,
+   *Recommendation:* keep your character (name, look, outfit, skills, inventory,
    quests); move your car home.
 7. **The old walls in the Commons.** DECIDED 2026-11-06: the showroom ring to its own exhibit room,
    the room block retired.

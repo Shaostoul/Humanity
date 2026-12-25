@@ -241,7 +241,7 @@ fn a_strangers_link_to_a_friends_picture_is_left_out_by_the_protected_setup() {
     let mut store = DmStore::load(&crate::net::keys::IdentityKeys::from_seed(&seed).unwrap(), &me, &format!("https://card-protected-{nanos}.example"));
     store.set_following("ann", true);
     store.set_follower("ann", true);
-    store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "invite,message,trade,voice_message".into() });
+    store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
     state.chat.dm_store = Some(store);
     assert!(crate::engine::protected::ensure_preset(&mut state), "the preset loads");
     let preset = state.chat.protected.preset.clone().unwrap();
