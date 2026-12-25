@@ -734,8 +734,8 @@ pub(crate) fn bed_colour(data_dir: &std::path::Path, beds: &[Bed]) -> [f32; 3] {
 ///
 /// Drawn at EVERY distance, unlike the plants: the design's floor under it is part of the ship's
 /// meshes, drawn at every distance, so a ground that stopped at `FAR_M` would turn back to
-/// pavement there. Its budget: four vertices an area and seven areas a homestead, so a ring of a
-/// hundred plots is 2,800 vertices in one mesh a look, one draw a look; built when the plots or the
+/// pavement there. Its budget: four vertices an area and at most a dozen areas a homestead, so a ring of a
+/// hundred plots is 4,800 vertices in one mesh a look, one draw a look; built when the plots or the
 /// own home's zones change (`prepare_planted`), never in the frame's own work.
 pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_plans: &SitePlans) -> BTreeMap<String, (Vec<Vertex>, Vec<u32>)> {
     let plans_of = |site: &str| plot_plans.get(site).into_iter().flatten().filter_map(|(id, _)| plans.iter().find(|(pid, _)| pid == id)).map(|(_, p)| p);
