@@ -433,15 +433,16 @@
     ),
     (
         // The homes that stand round you follow you (2026-12-23, engine/surroundings.rs): the frame's
-        // part of it, the swap; they are made ready on a thread of their own.
+        // part of it, the swap; they are made ready on a thread of their own. And the open home you
+        // come to, as its owner built it (2026-12-25, engine/shown_home.rs): the frame's part of that.
         id: "cpu_surroundings",
         display: "Homes round you",
         category: "cpu",
-        sources: ["cpu.surroundings"],
+        sources: ["cpu.surroundings", "cpu.shown_home"],
         locked: false,
         base_frac: 0.02,
         color: "chart_1",
-        note: "Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between.",
+        note: "Putting the homes nearest you in place as you walk along the ring: a moment every few dozen metres, and nothing in between. At an open home, also what its owner built inside.",
     ),
     (
         id: "cpu_vegetation",
