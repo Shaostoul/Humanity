@@ -12443,6 +12443,13 @@ on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than 
 - **Fix**: the loader is told points and works out the pixels, for every page alike.
 - **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
 
+## BUG-795: the member list did not take its locks in one order (FIXED 2026-12-26, found 2026-12-26)
+
+- **Found**: in the load test.
+- **Fix**: who is here is read and let go before the statuses are asked for, at sign-in (`src/relay/handlers/live_conns.rs`) and in
+  the member list (`src/relay/handlers/member_list.rs`).
+- **Held by**: `relay::handlers::member_list::tests::the_member_list_takes_its_locks_in_one_order`.
+
 ## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: while the town centres past Main Street's were kept out of "Find your bearings".

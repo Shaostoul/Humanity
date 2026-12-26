@@ -256,10 +256,13 @@ async fn read_one(state: &RelayState, lower: &str) -> Result<Option<Member>, ()>
     let failed = |e| tracing::error!("member list: {e}");
     let Some((name, keys, role)) = state.db.member_with_keys(lower).map_err(failed)? else { return Ok(None) };
     let first = keys.first().cloned().unwrap_or_default();
+    // One after the other, as in live_conns.rs `peer_list_for` (BUG-795).
+    let online = state.peers.read().await.values().any(|p| p.display_name.as_ref().is_some_and(|n| n.to_lowercase() == lower));
+    let status = state.user_statuses.read().await.get(lower).cloned();
     let now = Now {
-        online: state.peers.read().await.values().any(|p| p.display_name.as_ref().is_some_and(|n| n.to_lowercase() == lower)),
+        online,
         hidden: state.db.presence_hidden(&first),
-        status: state.user_statuses.read().await.get(lower).cloned(),
+        status,
         live: state.db.live_time_of(&name),
         card: state.db.key_card_at(&first),
     };
