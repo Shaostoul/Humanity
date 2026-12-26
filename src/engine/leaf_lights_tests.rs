@@ -133,6 +133,7 @@ fn a_leaf_shines_at_its_edge_and_a_sick_one_less() {
 
 /// EVERY LEAF TELLS ITS NUMBER AND HOW ITS PLANT IS, as the shader reads it off its faces, and is otherwise the leaf it was: the leaves of one crop
 /// have many numbers, a corner's face only one, and the more a crop has wilted the worse they say it is. A stem tells neither.
+/// Seen red with every leaf built as a well one: "wilted 0.3, a leaf says 1".
 #[test]
 fn a_crops_leaves_say_how_it_is() {
     use humanity_terrain::crop_mesh::{build_crop, Detail, Growing, OPEN_GROUND};
