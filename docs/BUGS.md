@@ -12585,3 +12585,15 @@ as a direction, so a face went with a plate of the ring's floor that could be an
 
 **Fix:** `soft_edges::direction` gives the way a corner looks whether it has been told of its edges or not, and `by_plate` asks that. Test:
 `frame_floor_a_house_told_of_its_edges_stays_where_it_is`.
+
+## BUG-NEW-27: the game ended at start without a word, its first thread out of stack (FIXED 2026-12-25, found 2026-12-25)
+
+A release build of the new ship joined with this branch ended about a second after it began, before its window showed anything: exit code
+0xC00000FD, a stack overflow, which writes nothing to the crash log. `EngineState::boot` builds the app's whole state on the first thread
+and returns it by value, and each new field makes several copies of it on the stack longer: its own frame was 585 KB in the build of
+2026-12-24 16:49, 694 KB in the ship's of 2026-12-25 15:18, which still started, and 704 KB in this one, with what calls it on top. Windows
+gives a program's first thread 1 MB unless its header asks for more; Linux and macOS give 8. No test saw it, since tests run on threads of
+their own, and GitHub starts the program on Linux only.
+
+Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
+size. The same program, with only that number changed in its header, started and reached the world.
