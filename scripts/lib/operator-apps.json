@@ -1,5 +1,46 @@
 {
   "_comment": "The operator's own programs that use the GPU heavily (2026-10-22: 'dedicate ... 1 GPU core to whatever I want to do on my PC, like play Helldivers 2'). While any of these runs, a rig whose checks are about behaviour boots its game in LOW IMPACT beside it (minimum graphics, a low frame cap, a small window: src/engine/low_impact.rs), and a rig that judges the picture or times frames waits for it to close (2026-10-22 evening: 'I'd rather development testing continue if possible ... minimum graphics vs max'; which rig is which: scripts/lib/rig-needs.js). Add a program by its .exe name, lower case. Light programs (Discord, a browser playing YouTube) need no entry: a rig at 30 frames a second does not disturb them.",
+  "_builds": "How compiles make way for a game (2026-12-25: 'We want to make the most of the hardware we have while still allowing me to play video games randomly'; scripts/build-slot/hos-build-slot.rs, docs/ai/builds.md). A game is a program in 'apps', or one whose window fills the screen and is not in 'not_games'. While one is open a compile starts only when it leaves keep_free_gb of memory free for the game to grow into, and runs on that many processors with the lowest disk priority. A game counts as closed that many minutes after it was last seen. The numbers are first guesses: every decision beside a game is a line in %LOCALAPPDATA%/HumanityOS/build-slot/beside-games.txt, to set them by. make_way is the operator's own switch: false, and builds look for no game. The builds read this file in the main checkout, C:/Humanity, again every 10 seconds.",
+  "builds": {
+    "make_way": true,
+    "keep_free_gb": 6,
+    "processors": 2,
+    "closed_after_minutes": 2,
+    "full_screen_counts": true
+  },
+  "_not_games": "Programs that may fill the screen and are no game: browsers and players (a film), slides, and Windows' own (the desktop, the lock screen, the start menu, a screenshot being taken).",
+  "not_games": [
+    "applicationframehost.exe",
+    "brave.exe",
+    "chrome.exe",
+    "claude.exe",
+    "code.exe",
+    "discord.exe",
+    "explorer.exe",
+    "firefox.exe",
+    "kodi.exe",
+    "lockapp.exe",
+    "logonui.exe",
+    "microsoft.photos.exe",
+    "mpc-hc64.exe",
+    "mpv.exe",
+    "msedge.exe",
+    "obs64.exe",
+    "opera.exe",
+    "plex.exe",
+    "powerpnt.exe",
+    "screenclippinghost.exe",
+    "searchapp.exe",
+    "shellexperiencehost.exe",
+    "snippingtool.exe",
+    "spotify.exe",
+    "startmenuexperiencehost.exe",
+    "video.ui.exe",
+    "vivaldi.exe",
+    "vlc.exe",
+    "wmplayer.exe"
+  ],
+  "_names": "What a waiting build calls a program; one without a name goes by its file name.",
   "_found": "Exe names read from the operator's Steam library (D:\\Steam\\steamapps\\common) and Epic library (D:\\Epic, Fortnite: its bootstrapper starts one of the two client exes, the _EAC_EOS one when anti-cheat is on) on 2026-10-22.",
   "apps": [
     "helldivers2.exe",
@@ -11,5 +52,17 @@
     "fortniteclient-win64-shipping.exe",
     "fortniteclient-win64-shipping_eac_eos.exe",
     "dunesandbox-win64-shipping.exe"
-  ]
+  ],
+  "names": {
+    "helldivers2.exe": "Helldivers 2",
+    "mechwarrior-win64-shipping.exe": "MechWarrior 5",
+    "mwoclient.exe": "MechWarrior Online",
+    "rsdragonwilds-win64-shipping.exe": "RuneScape: Dragonwilds",
+    "nms.exe": "No Man's Sky",
+    "darktide.exe": "Darktide",
+    "fortniteclient-win64-shipping.exe": "Fortnite",
+    "fortniteclient-win64-shipping_eac_eos.exe": "Fortnite",
+    "dunesandbox-win64-shipping.exe": "Dune: Awakening",
+    "humanityos.exe": "HumanityOS"
+  }
 }

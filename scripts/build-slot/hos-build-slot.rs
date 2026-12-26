@@ -16,6 +16,31 @@
 //! operator's PC. So the slot keys on FREE PHYSICAL MEMORY (with commit as the second
 //! limit), and the out-of-memory retry stays as the safety net.
 //!
+//! THE OPERATOR'S GAMES KEEP THEIR ROOM (2026-12-25; operator: "We want to make the most of the
+//! hardware we have while still allowing me to play video games randomly."). That evening a session
+//! compiled for an hour beside their game: a low priority gives the game the processor, never the
+//! memory. The measure is the room the game keeps, not that one is open (operator: "Is this the right
+//! metric? I feel like we're not being nuanced enough."): while a game is open a compile starts only
+//! when its expected peak fits in the free physical memory with 6 GB left over for the game to grow
+//! into (a loading map). So a 3 GB compile passes beside almost anything, and a 19 GB one waits and
+//! says so: "waiting: Fortnite is open, 9 GB free, this build needs 19 and leaves 6 for the game".
+//!   - A GAME is a program in scripts/lib/operator-apps.json (the rigs' list), or the program whose
+//!     window in front fills its screen, browsers, players and Windows' own left out by name (its
+//!     `not_games`). It counts as closed 2 minutes after it was last seen, and until then the free
+//!     memory counts as what it was beside it: a restart between two matches starts nothing big.
+//!   - A COMPILE BESIDE A GAME, also one that ran before the game opened, runs on 2 processors, the
+//!     same two for every compile and never the operator's own core, with the lowest disk priority
+//!     (Windows; Linux keeps the memory rule only). Looked at every 10 seconds, both ways.
+//!   - THE LIMITS below (10 and 60 minutes) do not count the time a game was open, and nothing
+//!     starts for being overdue beside one. A compile that could not start beside the game even with
+//!     none of ours running is out of the line until it could, so the others pass it, and it keeps
+//!     its place for later.
+//!   - THE NUMBERS and the switch are in that data file (`builds`), read again at every look, and every
+//!     decision beside a game is a line in beside-games.txt with the free memory before and during,
+//!     so that the numbers can be set from real evenings. The switch is the operator's: with it on,
+//!     HUMANITY_BUILD_SLOT=off counts for nothing while a game is open. A list that is missing or
+//!     broken changes nothing for any build.
+//!
 //! WHAT IT DOES. Cargo runs this in front of rustc for the workspace's own units only
 //! (`[build] rustc-workspace-wrapper` in C:\Humanity\.cargo\config.toml, installed by
 //! `just build-slot`), so the 500 dependency crates are never gated. For each compile:
@@ -48,11 +73,13 @@
 //! Everything lives in %LOCALAPPDATA%\HumanityOS\build-slot\ (HOS_BUILD_SLOT_DIR names
 //! another folder; the tests use their own).
 //!
-//! Turn it off for one command: HUMANITY_BUILD_SLOT=off (it then only runs rustc).
+//! Turn the wait for memory off for one command: HUMANITY_BUILD_SLOT=off (it then only runs rustc,
+//! unless one of the operator's games is open).
 //!
 //! Other commands (no rustc path first):
 //!   hos-build-slot --status   who holds room, who waits, the memory and the budget
 //!   hos-build-slot --mem      the memory figures, key=value (scripts read these)
+//!   hos-build-slot --games    the operator's games it makes way for, and which are open now
 //!   hos-build-slot --source   the SHA-256 of the source this exe was built from
 //!   hos-build-slot --measure <program> <args...>
 //!                             run a whole command (a cargo build) and print its wall time,
@@ -60,7 +87,7 @@
 //!                             measure on a machine other builds share
 //!
 //! Environment (all optional):
-//!   HUMANITY_BUILD_SLOT=off          no gating at all
+//!   HUMANITY_BUILD_SLOT=off          no waiting for memory, no retry (nothing while a game is open)
 //!   HOS_BUILD_SLOT_DIR=<dir>         the slot's folder
 //!   HOS_BUILD_SLOT_MARGIN_MB=2048    room kept free beyond the expected peak
 //!   HOS_BUILD_SLOT_IDLE_MARGIN_MB=<margin/2>  the margin with none of our compiles running
@@ -68,6 +95,9 @@
 //!   HOS_BUILD_SLOT_MAX_WAIT_MIN=60   the ceiling on one wait
 //!   HOS_BUILD_SLOT_IDLE_WAIT_MIN=10  how long the head waits for room it cannot get even with
 //!                                    none of ours running before it starts anyway
+//!   HOS_BUILD_SLOT_SMALL_MB=3072     a compile needing at most this is small (decide, rule 4)
+//!   HOS_BUILD_SLOT_APPS_FILE=<f>     another list of the operator's programs (tests)
+//!   HOS_BUILD_SLOT_GAME_LOOK_MS=10000  how often a compile beside a game looks again
 //!   HOS_BUILD_SLOT_POLL_MS=2000      how often a waiting compile looks again
 //!   HOS_BUILD_SLOT_ATTEMPTS=3        attempts per compile (1 = never retry)
 //!   HOS_BUILD_SLOT_PEAK_MB=<n>       use this expected peak for every unit (tests)
@@ -336,6 +366,14 @@ struct Policy {
     small_mb: u64,
 }
 
+impl Policy {
+    /// The rule's numbers while a game is open: the game's room is the margin, whether ours run or
+    /// not, nothing pages, and nobody is overdue (decide_beside).
+    fn beside(&self, reserve_mb: u64) -> Policy {
+        Policy { margin_mb: reserve_mb, idle_margin_mb: reserve_mb, paging_mb: 0, overdue_ms: u64::MAX, small_mb: self.small_mb }
+    }
+}
+
 /// The rule's numbers, from the environment or the defaults: 2 GB kept free beyond the
 /// expected peak, and no paging. Paging is the waste this exists to stop (see the header).
 /// With none of our compiles running, half the margin, and the head of the line stops waiting
@@ -346,7 +384,7 @@ fn policy() -> Policy {
         margin_mb,
         paging_mb: env_u64("HOS_BUILD_SLOT_PAGING_MB", 0),
         idle_margin_mb: env_u64("HOS_BUILD_SLOT_IDLE_MARGIN_MB", margin_mb / 2).min(margin_mb),
-        overdue_ms: env_u64("HOS_BUILD_SLOT_IDLE_WAIT_MIN", 10) * 60_000,
+        overdue_ms: env_minutes("HOS_BUILD_SLOT_IDLE_WAIT_MIN", 10.0).as_millis() as u64,
         small_mb: env_u64("HOS_BUILD_SLOT_SMALL_MB", 3072),
     }
 }
@@ -394,6 +432,9 @@ fn fits(mem: &Mem, policy: &Policy, promised: Need, need: Need, margin_mb: u64) 
 struct InLine {
     pid: u32,
     since_ms: u64,
+    /// how much of the time since then a game of the operator's was open: its place in line
+    /// counts from `since_ms`, its patience (rule 3) does not count this
+    game_ms: u64,
     need: Need,
 }
 
@@ -489,13 +530,23 @@ fn decide(mem: &Mem, policy: &Policy, running: &[Need], growth: Need, line: &[In
     let alone = |w: &InLine| fits(mem, policy, Need::default(), w.need, policy.idle_margin_mb);
     // Rule 3: the head that cannot fit even on its own goes once it is overdue.
     let head = &line[0];
-    if !alone(head) && now_ms.saturating_sub(head.since_ms) >= policy.overdue_ms {
+    if !alone(head) && now_ms.saturating_sub(head.since_ms + head.game_ms) >= policy.overdue_ms {
         return if pos == 0 { Verdict::Overdue } else { Verdict::Wait };
     }
     match line.iter().position(alone) {
         Some(first) if first == pos => Verdict::Alone { passed: pos },
         _ => Verdict::Wait,
     }
+}
+
+/// THE RULE WHILE A GAME IS OPEN (2026-12-25): decide(), with the game's room as the margin
+/// (Policy::beside). `held_now` is what our running compiles hold. A compile that could not start
+/// even with none of them running waits for the game, not for us, so nobody behind it counts its
+/// need: the line is the ones that could.
+fn decide_beside(mem: &Mem, policy: &Policy, held_now: Need, running: &[Need], growth: Need, line: &[InLine], me: u32, now_ms: u64) -> Verdict {
+    let without_ours = Mem { avail_commit_mb: mem.avail_commit_mb + held_now.commit_mb, avail_phys_mb: mem.avail_phys_mb + held_now.phys_mb, ..*mem };
+    let could: Vec<InLine> = line.iter().filter(|w| fits(&without_ours, policy, Need::default(), w.need, policy.margin_mb)).copied().collect();
+    decide(mem, policy, running, growth, &could, me, now_ms)
 }
 
 /// The expected peak from the ledger's observations for a kind (newest last): the largest
@@ -591,18 +642,23 @@ struct Record {
     /// the expected physical (working set) peak, MB
     phys_mb: u64,
     since_ms: u64,
+    /// of the time since then, how long a game of the operator's was open
+    game_ms: u64,
     cwd: String,
 }
 
 impl Record {
     fn to_text(&self) -> String {
         format!(
-            "pid={}\nstart={}\nchild_pid={}\nkind={}\ncrate={}\nmb={}\nphys_mb={}\nsince_ms={}\ncwd={}\n",
-            self.pid, self.start, self.child_pid, self.kind, self.crate_name, self.mb, self.phys_mb, self.since_ms, self.cwd
+            "pid={}\nstart={}\nchild_pid={}\nkind={}\ncrate={}\nmb={}\nphys_mb={}\nsince_ms={}\ngame_ms={}\ncwd={}\n",
+            self.pid, self.start, self.child_pid, self.kind, self.crate_name, self.mb, self.phys_mb, self.since_ms, self.game_ms, self.cwd
         )
     }
     fn need(&self) -> Need {
         Need { commit_mb: self.mb, phys_mb: self.phys_mb }
+    }
+    fn in_line(&self) -> InLine {
+        InLine { pid: self.pid, since_ms: self.since_ms, game_ms: self.game_ms, need: self.need() }
     }
     fn parse(text: &str) -> Option<Record> {
         let mut r = Record::default();
@@ -621,6 +677,7 @@ impl Record {
                 "mb" => r.mb = v.parse().ok()?,
                 "phys_mb" => phys = Some(v.parse().ok()?),
                 "since_ms" => r.since_ms = v.parse().ok()?,
+                "game_ms" => r.game_ms = v.parse().ok()?,
                 "cwd" => r.cwd = v.to_string(),
                 _ => {}
             }
@@ -745,8 +802,73 @@ mod sys {
     pub const JOB_OBJECT_MSG_NEW_PROCESS: u32 = 6;
     pub const INVALID_HANDLE_VALUE: Handle = usize::MAX as Handle;
 
+    /// PROCESSENTRY32W: one line of the snapshot of every running process.
+    #[repr(C)]
+    pub struct ProcessEntry {
+        pub size: u32,
+        pub usage: u32,
+        pub pid: u32,
+        pub heap: usize,
+        pub module: u32,
+        pub threads: u32,
+        pub parent: u32,
+        pub base_priority: i32,
+        pub flags: u32,
+        pub exe_file: [u16; 260],
+    }
+    pub const TH32CS_SNAPPROCESS: u32 = 0x0000_0002;
+    pub const PROCESS_SET_INFORMATION: u32 = 0x0200;
+    pub const PROCESS_QUERY_INFORMATION: u32 = 0x0400;
+    pub const JOB_OBJECT_LIMIT_AFFINITY: u32 = 0x0000_0010;
+    /// NtSetInformationProcess' class for a process's disk priority (System Informer's "I/O
+    /// priority" sets the same). The documented way, PROCESS_MODE_BACKGROUND_BEGIN, works only on
+    /// the calling process and also squeezes its memory.
+    pub const PROCESS_IO_PRIORITY: i32 = 33;
+    pub const IO_PRIORITY_VERY_LOW: i32 = 0;
+    pub const IO_PRIORITY_NORMAL: i32 = 2;
+    pub const GWL_STYLE: i32 = -16;
+    pub const MONITOR_DEFAULTTONEAREST: u32 = 2;
+
+    #[repr(C)]
+    #[derive(Debug, Clone, Copy, Default)]
+    pub struct Rect {
+        pub left: i32,
+        pub top: i32,
+        pub right: i32,
+        pub bottom: i32,
+    }
+
+    #[repr(C)]
+    pub struct MonitorInfo {
+        pub size: u32,
+        pub monitor: Rect,
+        pub work: Rect,
+        pub flags: u32,
+    }
+
+    #[link(name = "user32")]
+    extern "system" {
+        pub fn GetForegroundWindow() -> Handle;
+        pub fn GetWindowThreadProcessId(window: Handle, pid: *mut u32) -> u32;
+        pub fn GetWindowLongW(window: Handle, index: i32) -> i32;
+        pub fn GetWindowRect(window: Handle, rect: *mut Rect) -> i32;
+        pub fn MonitorFromWindow(window: Handle, flags: u32) -> Handle;
+        pub fn GetMonitorInfoW(monitor: Handle, info: *mut MonitorInfo) -> i32;
+    }
+
+    #[link(name = "ntdll")]
+    extern "system" {
+        pub fn NtSetInformationProcess(process: Handle, class: i32, info: *const c_void, len: u32) -> i32;
+        pub fn NtQueryInformationProcess(process: Handle, class: i32, info: *mut c_void, len: u32, got: *mut u32) -> i32;
+    }
+
     #[link(name = "kernel32")]
     extern "system" {
+        pub fn GetCurrentProcess() -> Handle;
+        pub fn GetProcessAffinityMask(process: Handle, own: *mut usize, system: *mut usize) -> i32;
+        pub fn CreateToolhelp32Snapshot(flags: u32, pid: u32) -> Handle;
+        pub fn Process32FirstW(snapshot: Handle, entry: *mut ProcessEntry) -> i32;
+        pub fn Process32NextW(snapshot: Handle, entry: *mut ProcessEntry) -> i32;
         pub fn GlobalMemoryStatusEx(buffer: *mut MemoryStatusEx) -> i32;
         pub fn OpenProcess(access: u32, inherit: i32, pid: u32) -> Handle;
         pub fn CloseHandle(h: Handle) -> i32;
@@ -873,6 +995,26 @@ mod procfs {
             if let Some(s) = read(root, pid, "stat").and_then(|t| parse_stat(&t)) {
                 if s.state != 'Z' && s.state != 'X' {
                     out.push((pid, s.ppid, s.start));
+                }
+            }
+        }
+        out
+    }
+
+    /// The file name of every program running now, lower case: the exe file's own, and the first
+    /// word of its command line, which for a Windows game run by Proton is the game's
+    /// ("Z:\\games\\nms.exe") while the exe file is Wine's.
+    pub fn programs(root: &Path) -> Vec<(u32, String)> {
+        let mut out = Vec::new();
+        let Ok(entries) = fs::read_dir(root) else { return out };
+        for e in entries.flatten() {
+            let Some(pid) = e.file_name().to_str().and_then(|n| n.parse::<u32>().ok()) else { continue };
+            let first = read(root, pid, "cmdline").and_then(|t| t.split('\0').next().map(str::to_string));
+            let exe = fs::read_link(e.path().join("exe")).ok().map(|p| p.to_string_lossy().to_string());
+            for path in [first, exe].into_iter().flatten() {
+                let name = path.rsplit(['/', '\\']).next().unwrap_or("").to_lowercase();
+                if !name.is_empty() {
+                    out.push((pid, name));
                 }
             }
         }
@@ -1336,6 +1478,25 @@ fn job_notice_port(job: sys::Handle) -> sys::Handle {
     }
 }
 
+/// Every process of a job now.
+#[cfg(windows)]
+fn job_pids(job: sys::Handle) -> Vec<u32> {
+    unsafe {
+        let mut list: sys::JobProcessIdList = std::mem::zeroed();
+        let ok = sys::QueryInformationJobObject(
+            job,
+            sys::JOB_OBJECT_BASIC_PROCESS_ID_LIST,
+            &mut list as *mut _ as *mut _,
+            std::mem::size_of::<sys::JobProcessIdList>() as u32,
+            std::ptr::null_mut(),
+        );
+        if ok == 0 {
+            return Vec::new();
+        }
+        list.ids.iter().take((list.in_list as usize).min(list.ids.len())).map(|&id| id as u32).collect()
+    }
+}
+
 #[cfg(windows)]
 impl TreeWatch {
     /// Watch `job` until finish() (or drop). The job must outlive the watch: declare the watch
@@ -1371,20 +1532,8 @@ impl TreeWatch {
             loop {
                 // Read the flag BEFORE listing, so the last pass still lists once after it is set.
                 let last = flag.load(Ordering::Acquire);
-                unsafe {
-                    let mut list: sys::JobProcessIdList = std::mem::zeroed();
-                    let ok = sys::QueryInformationJobObject(
-                        job_h.0,
-                        sys::JOB_OBJECT_BASIC_PROCESS_ID_LIST,
-                        &mut list as *mut _ as *mut _,
-                        std::mem::size_of::<sys::JobProcessIdList>() as u32,
-                        std::ptr::null_mut(),
-                    );
-                    if ok != 0 {
-                        for &id in list.ids.iter().take((list.in_list as usize).min(list.ids.len())) {
-                            open(id as u32);
-                        }
-                    }
+                for pid in job_pids(job_h.0) {
+                    open(pid);
                 }
                 if port_h.0.is_null() {
                     if last {
@@ -1453,10 +1602,620 @@ impl Drop for TreeWatch {
     }
 }
 
+// ── the operator's games (2026-12-25) ──────────────────────────────────────────────
+
+/// Just enough JSON for the operator's list, as strict as the rigs' JSON.parse: the two read the
+/// same file, or neither does.
+mod json {
+    #[derive(Debug, Clone, PartialEq)]
+    pub enum Value {
+        Bool(bool),
+        Text(String),
+        List(Vec<Value>),
+        Map(Vec<(String, Value)>),
+        Number(f64),
+        Null,
+    }
+
+    impl Value {
+        /// The value of `key` in a map (the last one, as JSON.parse has it).
+        pub fn get(&self, key: &str) -> Option<&Value> {
+            match self {
+                Value::Map(m) => m.iter().rev().find(|(k, _)| k == key).map(|(_, v)| v),
+                _ => None,
+            }
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<Value> {
+        let chars: Vec<char> = text.chars().collect();
+        let mut at = 0;
+        let v = value(&chars, &mut at, 0)?;
+        space(&chars, &mut at);
+        (at == chars.len()).then_some(v)
+    }
+
+    fn space(c: &[char], at: &mut usize) {
+        while matches!(c.get(*at), Some(' ' | '\t' | '\n' | '\r')) {
+            *at += 1;
+        }
+    }
+
+    /// Past `want`, with the space before it, when it is next.
+    fn take(c: &[char], at: &mut usize, want: char) -> bool {
+        space(c, at);
+        let there = c.get(*at) == Some(&want);
+        if there {
+            *at += 1;
+        }
+        there
+    }
+
+    fn word(c: &[char], at: &mut usize, w: &str, v: Value) -> Option<Value> {
+        for want in w.chars() {
+            if c.get(*at) != Some(&want) {
+                return None;
+            }
+            *at += 1;
+        }
+        Some(v)
+    }
+
+    fn value(c: &[char], at: &mut usize, depth: u32) -> Option<Value> {
+        if depth > 32 {
+            return None;
+        }
+        space(c, at);
+        match *c.get(*at)? {
+            '"' => text(c, at).map(Value::Text),
+            't' => word(c, at, "true", Value::Bool(true)),
+            'f' => word(c, at, "false", Value::Bool(false)),
+            'n' => word(c, at, "null", Value::Null),
+            '[' => {
+                *at += 1;
+                let mut list = Vec::new();
+                if take(c, at, ']') {
+                    return Some(Value::List(list));
+                }
+                loop {
+                    list.push(value(c, at, depth + 1)?);
+                    if take(c, at, ']') {
+                        return Some(Value::List(list));
+                    }
+                    if !take(c, at, ',') {
+                        return None;
+                    }
+                }
+            }
+            '{' => {
+                *at += 1;
+                let mut map = Vec::new();
+                if take(c, at, '}') {
+                    return Some(Value::Map(map));
+                }
+                loop {
+                    space(c, at);
+                    let key = text(c, at)?;
+                    if !take(c, at, ':') {
+                        return None;
+                    }
+                    map.push((key, value(c, at, depth + 1)?));
+                    if take(c, at, '}') {
+                        return Some(Value::Map(map));
+                    }
+                    if !take(c, at, ',') {
+                        return None;
+                    }
+                }
+            }
+            '-' | '0'..='9' => {
+                let from = *at;
+                while matches!(c.get(*at), Some('-' | '+' | '.' | 'e' | 'E' | '0'..='9')) {
+                    *at += 1;
+                }
+                c[from..*at].iter().collect::<String>().parse::<f64>().ok().map(Value::Number)
+            }
+            _ => None,
+        }
+    }
+
+    fn text(c: &[char], at: &mut usize) -> Option<String> {
+        if c.get(*at) != Some(&'"') {
+            return None;
+        }
+        *at += 1;
+        let mut out: Vec<u16> = Vec::new();
+        let mut buf = [0u16; 2];
+        loop {
+            let ch = *c.get(*at)?;
+            *at += 1;
+            let plain = match ch {
+                '"' => return String::from_utf16(&out).ok(),
+                '\\' => {
+                    let e = *c.get(*at)?;
+                    *at += 1;
+                    match e {
+                        '"' | '\\' | '/' => e,
+                        'b' => '\u{8}',
+                        'f' => '\u{c}',
+                        'n' => '\n',
+                        'r' => '\r',
+                        't' => '\t',
+                        'u' => {
+                            let mut n = 0;
+                            for _ in 0..4 {
+                                n = n * 16 + c.get(*at)?.to_digit(16)?;
+                                *at += 1;
+                            }
+                            out.push(n as u16);
+                            continue;
+                        }
+                        _ => return None,
+                    }
+                }
+                ch if (ch as u32) < 0x20 => return None,
+                ch => ch,
+            };
+            out.extend_from_slice(plain.encode_utf16(&mut buf));
+        }
+    }
+}
+
+/// The operator's list: scripts/lib/operator-apps.json, one list for the rigs
+/// (scripts/lib/machine-guard.js, which read `apps`) and for this, which also reads `builds`,
+/// `not_games` and `names`.
+#[derive(Debug, Clone, PartialEq)]
+struct Games {
+    /// the operator's switch: false, and no build looks for a game at all
+    make_way: bool,
+    /// the memory a game keeps to grow into, MB
+    reserve_mb: u64,
+    /// the processors all compiles share beside a game
+    processors: u32,
+    /// how long after it was last seen a game counts as closed
+    closed_after_ms: u64,
+    /// does the program that fills the screen count as a game?
+    full_screen: bool,
+    /// exe file names in lower case
+    apps: Vec<String>,
+    not_games: Vec<String>,
+    /// (exe file name in lower case, the name a person knows it by)
+    names: Vec<(String, String)>,
+}
+
+/// None when it is not JSON. A program is an exe's file name, by the rigs' own rule (OPERATOR_APPS);
+/// a number that is missing or makes no sense is the one written here.
+fn games_from(text: &str) -> Option<Games> {
+    use json::Value;
+    let j = json::parse(text)?;
+    let exes = |key: &str| -> Vec<String> {
+        let Some(Value::List(list)) = j.get(key) else { return Vec::new() };
+        let program = |v: &Value| match v {
+            Value::Text(t) => Some(t.to_lowercase()).filter(|t| t.strip_suffix(".exe").is_some_and(|stem| !stem.is_empty() && stem.chars().all(|c| c.is_ascii_alphanumeric() || "_ .()-".contains(c)))),
+            _ => None,
+        };
+        list.iter().filter_map(program).collect()
+    };
+    let setting = |key: &str| j.get("builds").and_then(|b| b.get(key));
+    let number = |key: &str, default: f64, low: f64, high: f64| match setting(key) {
+        Some(Value::Number(n)) if (low..=high).contains(n) => *n,
+        _ => default,
+    };
+    let on = |key: &str| setting(key) != Some(&Value::Bool(false));
+    let names = match j.get("names") {
+        Some(Value::Map(m)) => m.iter().filter_map(|(k, v)| if let Value::Text(n) = v { Some((k.to_lowercase(), n.trim().to_string())) } else { None }).collect(),
+        _ => Vec::new(),
+    };
+    Some(Games {
+        make_way: on("make_way"),
+        reserve_mb: (number("keep_free_gb", 6.0, 0.0, 1024.0) * 1024.0) as u64,
+        processors: number("processors", 2.0, 1.0, 64.0) as u32,
+        closed_after_ms: (number("closed_after_minutes", 2.0, 0.0, 600.0) * 60_000.0) as u64,
+        full_screen: on("full_screen_counts"),
+        apps: exes("apps"),
+        not_games: exes("not_games"),
+        names,
+    })
+}
+
+impl Games {
+    /// What a person calls a program: its name in the list, else its file name.
+    fn name(&self, exe: &str) -> String {
+        match self.names.iter().find(|(k, n)| k == exe && !n.is_empty()) {
+            Some((_, n)) => n.clone(),
+            None => exe.strip_suffix(".exe").unwrap_or(exe).to_string(),
+        }
+    }
+    /// The game among what runs, and how it was found: listed, or `front`, the program that fills
+    /// its screen (an .exe: a screensaver is an .scr, and then nobody is at the computer).
+    fn open(&self, running: &[(u32, String)], front: Option<String>) -> Option<(String, &'static str)> {
+        if let Some(exe) = self.apps.iter().find(|a| running.iter().any(|(_, r)| r == *a)) {
+            return Some((self.name(exe), "list"));
+        }
+        front.filter(|f| self.full_screen && f.ends_with(".exe") && !self.not_games.contains(f)).map(|f| (self.name(&f), "screen"))
+    }
+}
+
+/// The list beside this exe's own checkout (<checkout>/.cargo/hos-build-slot.exe), which on this
+/// machine is the main one, whichever worktree is building.
+fn games_path() -> Option<PathBuf> {
+    if let Some(f) = env::var_os("HOS_BUILD_SLOT_APPS_FILE") {
+        return Some(PathBuf::from(f));
+    }
+    let exe = env::current_exe().ok()?;
+    Some(exe.parent()?.parent()?.join("scripts").join("lib").join("operator-apps.json"))
+}
+
+fn read_games() -> Option<Games> {
+    games_from(&fs::read_to_string(games_path()?).ok()?)
+}
+
+/// Every program running now: its process id and its file name in lower case.
+#[cfg(windows)]
+fn running_programs() -> Vec<(u32, String)> {
+    let mut out = Vec::new();
+    unsafe {
+        let snapshot = sys::CreateToolhelp32Snapshot(sys::TH32CS_SNAPPROCESS, 0);
+        if snapshot == sys::INVALID_HANDLE_VALUE {
+            return out;
+        }
+        let mut e: sys::ProcessEntry = std::mem::zeroed();
+        e.size = std::mem::size_of::<sys::ProcessEntry>() as u32;
+        let mut more = sys::Process32FirstW(snapshot, &mut e);
+        while more != 0 {
+            let end = e.exe_file.iter().position(|&c| c == 0).unwrap_or(e.exe_file.len());
+            out.push((e.pid, String::from_utf16_lossy(&e.exe_file[..end]).to_lowercase()));
+            more = sys::Process32NextW(snapshot, &mut e);
+        }
+        sys::CloseHandle(snapshot);
+    }
+    out
+}
+#[cfg(target_os = "linux")]
+fn running_programs() -> Vec<(u32, String)> {
+    procfs::programs(std::path::Path::new("/proc"))
+}
+#[cfg(not(any(windows, target_os = "linux")))]
+fn running_programs() -> Vec<(u32, String)> {
+    Vec::new()
+}
+
+/// Does a window fill its screen the way a game does? It covers the whole monitor, the taskbar's
+/// strip too, and has no title bar: an ordinary window made as large as the screen keeps the
+/// title bar's style even when it draws none (an editor, a chat app).
+#[cfg_attr(not(windows), allow(dead_code))]
+fn fills_the_screen(style: u32, window: (i32, i32, i32, i32), monitor: (i32, i32, i32, i32)) -> bool {
+    const CAPTION: u32 = 0x00C0_0000;
+    let (l, t, r, b) = window;
+    // A pixel or two of rounding on a scaled screen.
+    style & CAPTION != CAPTION && l <= monitor.0 + 2 && t <= monitor.1 + 2 && r >= monitor.2 - 2 && b >= monitor.3 - 2
+}
+
+/// The program whose window is in front and fills its screen. Windows' own answer to "is
+/// something full screen" (SHQueryUserNotificationState) does not say who, and a browser's film
+/// answers it as a game does. Asked of the window in front only: overlays (a graphics driver's, a
+/// chat's) cover the screen all day without being in front.
+#[cfg(windows)]
+fn front_program(running: &[(u32, String)]) -> Option<String> {
+    unsafe {
+        let window = sys::GetForegroundWindow();
+        if window.is_null() {
+            return None;
+        }
+        let mut rect = sys::Rect::default();
+        let mut info: sys::MonitorInfo = std::mem::zeroed();
+        info.size = std::mem::size_of::<sys::MonitorInfo>() as u32;
+        if sys::GetWindowRect(window, &mut rect) == 0 || sys::GetMonitorInfoW(sys::MonitorFromWindow(window, sys::MONITOR_DEFAULTTONEAREST), &mut info) == 0 {
+            return None;
+        }
+        let m = info.monitor;
+        if !fills_the_screen(sys::GetWindowLongW(window, sys::GWL_STYLE) as u32, (rect.left, rect.top, rect.right, rect.bottom), (m.left, m.top, m.right, m.bottom)) {
+            return None;
+        }
+        let mut pid = 0u32;
+        sys::GetWindowThreadProcessId(window, &mut pid);
+        running.iter().find(|(p, _)| *p == pid).map(|(_, name)| name.clone())
+    }
+}
+#[cfg(not(windows))]
+fn front_program(_running: &[(u32, String)]) -> Option<String> {
+    None
+}
+
+/// A game that is open, or counts as open because it closed less than `closed_after_ms` ago.
+#[derive(Debug, Clone, PartialEq)]
+struct Playing {
+    name: String,
+    /// "list", "screen", or "closed" in the time after
+    seen: &'static str,
+    /// free physical memory at the last look that saw the game, MB
+    free_mb: u64,
+    games: Games,
+}
+
+/// The note every look that sees a game leaves for the other compiles (game.txt).
+fn game_note(now_ms: u64, free_mb: u64, name: &str) -> String {
+    format!("{now_ms} {free_mb} {name}\n")
+}
+
+/// (free memory beside it, name) of the game a note names, when it was seen at most `within_ms` ago.
+fn just_closed(note: &str, now_ms: u64, within_ms: u64) -> Option<(u64, String)> {
+    let mut parts = note.trim_end().splitn(3, ' ');
+    let seen: u64 = parts.next()?.parse().ok()?;
+    let free = parts.next()?.parse().ok()?;
+    let ago = now_ms.checked_sub(seen)?;
+    (ago < within_ms).then(|| (free, parts.next().unwrap_or("a game").to_string()))
+}
+
+/// The game builds are to make way for now. None when none is open, the list cannot be read or the
+/// switch is off: then builds run as they did before.
+fn playing(dir: &std::path::Path, free_mb: u64) -> Option<Playing> {
+    let games = read_games().filter(|g| g.make_way)?;
+    let note = dir.join("game.txt");
+    let running = running_programs();
+    if let Some((name, seen)) = games.open(&running, front_program(&running)) {
+        let tmp = dir.join(format!(".tmp-{}-game", std::process::id()));
+        if fs::write(&tmp, game_note(now_ms(), free_mb, &name)).is_ok() {
+            let _ = fs::rename(&tmp, &note);
+        }
+        return Some(Playing { name, seen, free_mb, games });
+    }
+    let (free_mb, name) = just_closed(&fs::read_to_string(&note).ok()?, now_ms(), games.closed_after_ms)?;
+    Some(Playing { name, seen: "closed", free_mb, games })
+}
+
+impl Playing {
+    /// The memory to decide by. A game that just closed may be starting again, and wants back what
+    /// it held: until it counts as closed, no more is free than was beside it.
+    fn mem(&self, mem: Mem) -> Mem {
+        Mem { avail_phys_mb: if self.seen == "closed" { mem.avail_phys_mb.min(self.free_mb) } else { mem.avail_phys_mb }, ..mem }
+    }
+    /// Why a build waits, in one line, in whole GB: what is free rounded down and what is needed
+    /// up, so the sum on the screen says the same as the rule.
+    fn waits(&self, mem: &Mem, need: Need) -> String {
+        format!(
+            "waiting: {} {}, {} GB free, this build needs {} and leaves {} for the game",
+            self.name,
+            if self.seen == "closed" { "closed a moment ago" } else { "is open" },
+            mem.avail_phys_mb / 1024,
+            need.phys_mb.div_ceil(1024),
+            self.games.reserve_mb.div_ceil(1024)
+        )
+    }
+}
+
+/// How long a compile beside a game sleeps between two looks.
+fn game_look() -> Duration {
+    Duration::from_millis(env_u64("HOS_BUILD_SLOT_GAME_LOOK_MS", 10_000).max(50))
+}
+
+/// One line of beside-games.txt: what was decided beside a game, and the memory it was decided by.
+/// `did`: waits (it began to wait for the game's room), goes (it started; `secs` it had waited),
+/// ran (it ended; `free_low_mb` the least that was free while it ran beside the game, `secs` it
+/// took, `held_mb` its own peak). The numbers in operator-apps.json are to be set from these.
+fn game_ledger_line(epoch_s: u64, did: &str, p: &Playing, kind: &str, need: Need, free_mb: u64, more: &str) -> String {
+    format!(
+        "t={epoch_s} did={did} kind={kind} need_mb={} free_mb={free_mb} keep_mb={} processors={} seen={}{more} game={}\n",
+        need.phys_mb, p.games.reserve_mb, p.games.processors, p.seen, p.name
+    )
+}
+
+/// The processors compiles share beside a game: the last `count` of those they may use at all,
+/// which leaves out the last core as the PC share guard does (scripts/pc-share-guard.ps1: the
+/// operator's own). Games lean on the first ones. (all of ours, those beside a game)
+#[cfg_attr(not(windows), allow(dead_code))]
+fn processors(own: usize, system: usize, count: u32) -> (usize, usize) {
+    let logical = system.count_ones();
+    let last_core = if logical >= 4 { 2 } else { 1 };
+    let ours = match own & ((1usize << logical.saturating_sub(last_core)) - 1) {
+        0 => own,
+        mask => mask,
+    };
+    let mut few = 0usize;
+    for bit in (0..usize::BITS).rev() {
+        if few.count_ones() == count {
+            break;
+        }
+        few |= ours & (1usize << bit);
+    }
+    (ours, few)
+}
+
+/// The limits on a compile's processes while a game is open (Windows).
+#[cfg(windows)]
+struct Limits {
+    job: SendHandle,
+    on: Option<u32>,
+    /// the disk priority the compile had before: a build may run under something that lowered it
+    disk_before: i32,
+}
+#[cfg(windows)]
+impl Limits {
+    /// `Some(n)`: n processors and the lowest disk priority; None: as it was. Asked at every look,
+    /// because the disk priority is set process by process and a linker may have started since.
+    fn set(&mut self, want: Option<u32>) {
+        if want.is_none() && self.on.is_none() {
+            return;
+        }
+        let pids = job_pids(self.job.0);
+        if self.on.is_none() {
+            self.disk_before = pids.first().and_then(|&pid| disk_priority(pid)).unwrap_or(sys::IO_PRIORITY_NORMAL);
+        }
+        if want != self.on {
+            let (mut own, mut system) = (0usize, 0usize);
+            if unsafe { sys::GetProcessAffinityMask(sys::GetCurrentProcess(), &mut own, &mut system) } != 0 {
+                let (ours, few) = processors(own, system, want.unwrap_or(0));
+                self.affinity(if want.is_some() { few } else { ours });
+            }
+        }
+        let priority = if want.is_some() { sys::IO_PRIORITY_VERY_LOW } else { self.disk_before };
+        for pid in pids {
+            unsafe {
+                let h = sys::OpenProcess(sys::PROCESS_SET_INFORMATION, 0, pid);
+                if !h.is_null() {
+                    sys::NtSetInformationProcess(h, sys::PROCESS_IO_PRIORITY, &priority as *const i32 as *const _, 4);
+                    sys::CloseHandle(h);
+                }
+            }
+        }
+        if want.is_none() && self.on.is_some() {
+            self.affinity(0);
+        }
+        self.on = want;
+    }
+    /// Hold every process of the job to `mask`, or with 0 stop holding them (they keep the last
+    /// one). While the job holds them, the share guard's own setting is refused.
+    fn affinity(&self, mask: usize) {
+        unsafe {
+            let mut info: sys::JobExtendedLimit = std::mem::zeroed();
+            let len = std::mem::size_of::<sys::JobExtendedLimit>() as u32;
+            let at = &mut info as *mut sys::JobExtendedLimit as *mut _;
+            if sys::QueryInformationJobObject(self.job.0, sys::JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, at, len, std::ptr::null_mut()) == 0 {
+                return;
+            }
+            info.basic.limit_flags &= !sys::JOB_OBJECT_LIMIT_AFFINITY;
+            if mask != 0 {
+                info.basic.limit_flags |= sys::JOB_OBJECT_LIMIT_AFFINITY;
+                info.basic.affinity = mask;
+            }
+            sys::SetInformationJobObject(self.job.0, sys::JOB_OBJECT_EXTENDED_LIMIT_INFORMATION, &mut info as *mut sys::JobExtendedLimit as *mut _, len);
+        }
+    }
+}
+
+/// A process's disk priority (0 the lowest, 2 normal).
+#[cfg(windows)]
+fn disk_priority(pid: u32) -> Option<i32> {
+    unsafe {
+        let h = sys::OpenProcess(sys::PROCESS_QUERY_INFORMATION, 0, pid);
+        if h.is_null() {
+            return None;
+        }
+        let (mut io, mut got) = (0i32, 0u32);
+        let status = sys::NtQueryInformationProcess(h, sys::PROCESS_IO_PRIORITY, &mut io as *mut i32 as *mut _, 4, &mut got);
+        sys::CloseHandle(h);
+        (status == 0).then_some(io)
+    }
+}
+
+/// What a process may use now, for --status: "on 2 of 12 processors, lowest disk priority".
+#[cfg(windows)]
+fn limits_text(pid: u32) -> String {
+    unsafe {
+        let h = sys::OpenProcess(sys::PROCESS_QUERY_INFORMATION, 0, pid);
+        if h.is_null() {
+            return String::new();
+        }
+        let (mut own, mut system) = (0usize, 0usize);
+        sys::GetProcessAffinityMask(h, &mut own, &mut system);
+        sys::CloseHandle(h);
+        let disk = match disk_priority(pid) {
+            Some(sys::IO_PRIORITY_VERY_LOW) => "lowest",
+            Some(1) => "low",
+            Some(sys::IO_PRIORITY_NORMAL) => "normal",
+            _ => "unknown",
+        };
+        format!(", on {} of {} processors, {disk} disk priority", own.count_ones(), system.count_ones())
+    }
+}
+#[cfg(not(windows))]
+fn limits_text(_pid: u32) -> String {
+    String::new()
+}
+
+/// The job a compile runs in, as its game watch may use it.
+#[cfg(windows)]
+type JobRef = SendHandle;
+#[cfg(not(windows))]
+type JobRef = ();
+
+/// Looks for a game while a compile runs: puts the limits on and takes them off as one opens and
+/// closes, and keeps the least memory that was free beside it.
+struct GameWatch {
+    stop: std::sync::mpsc::Sender<()>,
+    thread: Option<std::thread::JoinHandle<Option<(Playing, u64)>>>,
+}
+
+impl GameWatch {
+    /// `at_start`: what the look that admitted the compile saw.
+    fn start(dir: PathBuf, at_start: Option<Playing>, job: Option<JobRef>) -> GameWatch {
+        let (stop, stopped) = std::sync::mpsc::channel();
+        let look = game_look();
+        let thread = std::thread::spawn(move || {
+            #[cfg(windows)]
+            let mut limits = job.map(|job| Limits { job, on: None, disk_before: sys::IO_PRIORITY_NORMAL });
+            #[cfg(not(windows))]
+            let _ = job;
+            let mut limited = at_start.is_some();
+            let mut now = at_start;
+            let mut beside: Option<(Playing, u64)> = None;
+            loop {
+                #[cfg(windows)]
+                if let Some(l) = limits.as_mut() {
+                    l.set(now.as_ref().map(|p| p.games.processors));
+                }
+                if now.is_some() != limited {
+                    limited = now.is_some();
+                    say(&match (&now, &beside) {
+                        (Some(p), _) => format!("{} opened: this build goes on beside it{}", p.name, if cfg!(windows) { format!(", on {} processor{} and with the lowest disk priority", p.games.processors, if p.games.processors == 1 { "" } else { "s" }) } else { String::new() }),
+                        (None, Some((p, _))) => format!("{} closed: this build has the computer back", p.name),
+                        _ => String::new(),
+                    });
+                }
+                if let Some(p) = &now {
+                    let free = memory().avail_phys_mb;
+                    let low = beside.as_ref().map_or(free, |(_, low)| free.min(*low));
+                    beside = Some((p.clone(), low));
+                }
+                // Anything but a timeout is finish(), or a compile that failed to run.
+                if stopped.recv_timeout(look) != Err(std::sync::mpsc::RecvTimeoutError::Timeout) {
+                    return beside;
+                }
+                now = playing(&dir, memory().avail_phys_mb);
+            }
+        });
+        GameWatch { stop, thread: Some(thread) }
+    }
+    /// The game it ran beside, if any, and the least memory free meanwhile.
+    fn finish(&mut self) -> Option<(Playing, u64)> {
+        let _ = self.stop.send(());
+        self.thread.take().and_then(|t| t.join().ok()).flatten()
+    }
+}
+impl Drop for GameWatch {
+    fn drop(&mut self) {
+        let _ = self.finish();
+    }
+}
+
+/// What `--games` prints, key=value: the file, the numbers, the programs, and what is open.
+fn print_games() -> i32 {
+    println!("file={}", games_path().map(|p| p.display().to_string()).unwrap_or_default());
+    let Some(games) = read_games() else {
+        println!("cannot be read: builds make way for no game");
+        return 1;
+    };
+    println!("make_way={}\nkeep_free_mb={}\nprocessors={}\nclosed_after_s={}\nfull_screen_counts={}", games.make_way, games.reserve_mb, games.processors, games.closed_after_ms / 1000, games.full_screen);
+    for exe in &games.apps {
+        println!("app={exe}\t{}", games.name(exe));
+    }
+    let running = running_programs();
+    let front = front_program(&running);
+    println!("fills_the_screen={}", front.as_deref().unwrap_or("none"));
+    println!("open={}", games.open(&running, front).map(|(name, seen)| format!("{name}\t{seen}")).unwrap_or_else(|| "none".to_string()));
+    0
+}
+
 // ── the slot folder ───────────────────────────────────────────────────────────────
 
 fn env_u64(name: &str, default: u64) -> u64 {
     env::var(name).ok().and_then(|v| v.trim().parse().ok()).unwrap_or(default)
+}
+
+/// A time in minutes; a test may ask for a part of one.
+fn env_minutes(name: &str, default: f64) -> Duration {
+    let min = env::var(name).ok().and_then(|v| v.trim().parse::<f64>().ok()).filter(|m| *m >= 0.0 && *m < 1e6);
+    Duration::from_secs_f64(min.unwrap_or(default) * 60.0)
 }
 
 fn slot_dir() -> PathBuf {
@@ -1585,6 +2344,15 @@ impl Slot {
         }
     }
 
+    /// Add a line to beside-games.txt (the last megabyte or two is kept).
+    fn game_ledger(&self, line: &str) {
+        let path = self.dir.join("beside-games.txt");
+        if fs::metadata(&path).is_ok_and(|m| m.len() > MB) {
+            let _ = fs::rename(&path, self.dir.join("beside-games.old.txt"));
+        }
+        append_ledger_line(&path, line);
+    }
+
     /// The expected peak for a kind: the ledger's, or the seed.
     fn expected(&self, kind: &str) -> Need {
         if let Some(p) = env::var("HOS_BUILD_SLOT_PEAK_MB").ok().and_then(|v| v.parse().ok()) {
@@ -1630,6 +2398,9 @@ impl Drop for AdmitLock {
 struct Held<'a> {
     slot: &'a Slot,
     rec: Record,
+    /// the game it was admitted beside, and the free physical memory then
+    beside: Option<Playing>,
+    free_mb: u64,
 }
 impl<'a> Held<'a> {
     fn set_child(&mut self, pid: u32) {
@@ -1671,12 +2442,14 @@ fn need_text(n: Need) -> String {
 }
 
 /// Wait until this compile fits, then hold its room. Never fails: past the ceiling it
-/// proceeds anyway, saying so.
-fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &Policy) -> Held<'a> {
+/// proceeds anyway, saying so. While a game is open (looked for before every decision) the game's
+/// room is the margin and there is no ceiling (decide_beside); `game` is the time one was open since
+/// the compile arrived, and neither limit counts it.
+fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, game: &mut Duration, policy: &Policy) -> Held<'a> {
     let poll = Duration::from_millis(env_u64("HOS_BUILD_SLOT_POLL_MS", 2000).max(50));
-    let ceiling = Duration::from_secs(env_u64("HOS_BUILD_SLOT_MAX_WAIT_MIN", 60) * 60);
+    let ceiling = env_minutes("HOS_BUILD_SLOT_MAX_WAIT_MIN", 60.0);
     let wait_name = format!("wait-{}.txt", slot.me);
-    let mine = Record {
+    let mut mine = Record {
         pid: slot.me,
         start: slot.my_start,
         child_pid: 0,
@@ -1685,31 +2458,57 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &
         mb: need.commit_mb,
         phys_mb: need.phys_mb,
         since_ms: arrived_ms,
+        game_ms: game.as_millis() as u64,
         cwd: env::current_dir().map(|p| p.display().to_string()).unwrap_or_default(),
     };
-    let t0 = Instant::now();
+    // The clock the limits and the lines go by; time beside a game moves it on by as much.
+    let mut t0 = Instant::now();
+    let mut beside: Option<Playing> = None;
+    let mut looked = t0;
+    // Since when it waits for a game's room, and when it last said so.
+    let mut making_way: Option<(Instant, Instant)> = None;
     let mut announced = false;
     let mut last_note = Instant::now();
     loop {
+        if beside.is_some() {
+            // The last look saw a game: the time since then was the game's.
+            t0 += looked.elapsed();
+            *game += looked.elapsed();
+            mine.game_ms = game.as_millis() as u64;
+        }
+        looked = Instant::now();
+        beside = playing(&slot.dir, memory().avail_phys_mb);
+        let rule = match &beside {
+            Some(p) => policy.beside(p.games.reserve_mb),
+            None => *policy,
+        };
+        let policy = &rule;
         let decision = {
             let _lock = slot.lock();
             let mem = memory();
+            let mem = beside.as_ref().map_or(mem, |p| p.mem(mem));
             let holders: Vec<Record> = slot.live("held-").into_iter().filter(|h| h.pid != slot.me).collect();
             let waiters = slot.live("wait-");
             // The line: every waiting compile's record, this one's as it is now.
-            let mut line: Vec<InLine> = waiters.iter().filter(|w| w.pid != slot.me).map(|w| InLine { pid: w.pid, since_ms: w.since_ms, need: w.need() }).collect();
-            line.push(InLine { pid: slot.me, since_ms: arrived_ms, need });
+            let mut line: Vec<InLine> = waiters.iter().filter(|w| w.pid != slot.me).map(Record::in_line).collect();
+            line.push(mine.in_line());
             let growth = promised_by_holders(&holders, slot.me);
             let running: Vec<Need> = holders.iter().map(Record::need).collect();
-            let verdict = decide(&mem, policy, &running, growth, &line, slot.me, now_ms());
-            let over_ceiling = t0.elapsed() >= ceiling;
+            let verdict = if beside.is_some() {
+                let held_now = holders.iter().fold(Need::default(), |a, h| a.plus(usage_mb(h.child_pid)));
+                decide_beside(&mem, policy, held_now, &running, growth, &line, slot.me, now_ms())
+            } else {
+                decide(&mem, policy, &running, growth, &line, slot.me, now_ms())
+            };
+            let over_ceiling = beside.is_none() && t0.elapsed() >= ceiling;
             if verdict != Verdict::Wait || over_ceiling {
                 let held = Record { since_ms: now_ms(), ..mine.clone() };
                 let _ = slot.write_record(&format!("held-{}.txt", slot.me), &held);
                 slot.remove(&wait_name);
                 Ok((held, mem, growth, verdict, over_ceiling, holders.len()))
             } else {
-                if !announced {
+                // Beside a game it is written at every look: the others read its `game_ms`.
+                if !announced || beside.is_some() {
                     let _ = slot.write_record(&wait_name, &mine);
                 }
                 Err((mem, growth, holders, line))
@@ -1718,6 +2517,15 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &
         match decision {
             Ok((rec, mem, growth, verdict, over_ceiling, n_holders)) => {
                 let waited = t0.elapsed().as_secs();
+                let made_way = making_way.map(|(since, _)| since.elapsed().as_secs());
+                if let Some(secs) = made_way {
+                    let msg = format!("going on after {} min of making way for a game: {} free now", (secs + 30) / 60, gb(mem.avail_phys_mb));
+                    say(&msg);
+                    slot.log(&format!("{} ({}): {msg}", unit.crate_name, unit.kind));
+                }
+                if let Some(p) = &beside {
+                    slot.game_ledger(&game_ledger_line(now_ms() / 1000, "goes", p, &unit.kind, need, mem.avail_phys_mb, &format!(" secs={}", made_way.unwrap_or(0))));
+                }
                 if verdict == Verdict::Wait && over_ceiling {
                     let msg = format!(
                         "{} ({}): WAITED {} min, the ceiling, and the machine never had room for {} (+{} margin); compiling anyway. Room now {} with {} promised to {} other compile(s). Out of memory here is retried.",
@@ -1765,10 +2573,23 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &
                         unit.crate_name, unit.kind, need.phys_mb, need.commit_mb, mem.avail_commit_mb, mem.avail_phys_mb, growth.phys_mb
                     ));
                 }
-                return Held { slot, rec };
+                return Held { slot, rec, beside, free_mb: mem.avail_phys_mb };
             }
             Err((mem, growth, holders, line)) => {
-                if !announced || last_note.elapsed() >= Duration::from_secs(60) {
+                // Not enough room beside the game, whatever ours are doing: one plain line, and
+                // again every 10 minutes.
+                let short = beside.as_ref().filter(|p| mem.avail_phys_mb < need.phys_mb + p.games.reserve_mb);
+                if let Some(p) = short {
+                    if making_way.is_none() {
+                        slot.game_ledger(&game_ledger_line(now_ms() / 1000, "waits", p, &unit.kind, need, mem.avail_phys_mb, ""));
+                    }
+                    if making_way.map_or(true, |(_, said)| said.elapsed() >= Duration::from_secs(600)) {
+                        let msg = p.waits(&mem, need);
+                        say(&msg);
+                        slot.log(&format!("{} ({}): {msg}", unit.crate_name, unit.kind));
+                        making_way = Some((making_way.map_or_else(Instant::now, |(since, _)| since), Instant::now()));
+                    }
+                } else if !announced || last_note.elapsed() >= Duration::from_secs(60) {
                     let others: Vec<String> = holders
                         .iter()
                         .map(|h| format!("{} ({}, {} of {})", h.crate_name, h.kind, gb(usage_mb(h.child_pid).phys_mb), gb(h.phys_mb)))
@@ -1796,7 +2617,7 @@ fn admit<'a>(slot: &'a Slot, unit: &Unit, need: Need, arrived_ms: u64, policy: &
                     announced = true;
                     last_note = Instant::now();
                 }
-                std::thread::sleep(poll);
+                std::thread::sleep(if beside.is_some() { game_look() } else { poll });
             }
         }
     }
@@ -1830,6 +2651,12 @@ fn run_once(rustc: &OsStr, args: &[OsString], held: &mut Held, cap_mb: Option<u6
     // Declared after the job, so it drops (joining its thread) before the job closes.
     #[cfg(windows)]
     let mut watch = job.as_ref().map(TreeWatch::start);
+    #[cfg(windows)]
+    let job_ref = job.as_ref().map(|j| SendHandle(j.0));
+    #[cfg(not(windows))]
+    let job_ref = None;
+    // After the job too: its thread uses it until it is joined.
+    let mut game_watch = GameWatch::start(held.slot.dir.clone(), held.beside.clone(), job_ref);
     #[cfg(not(windows))]
     let _ = cap_mb; // the retry proof's cap is a job object: Windows only
     #[cfg(target_os = "linux")]
@@ -1863,6 +2690,7 @@ fn run_once(rustc: &OsStr, args: &[OsString], held: &mut Held, cap_mb: Option<u6
     }
     let status = child.wait()?;
     let code = status.code();
+    let beside = game_watch.finish();
     if oom.is_none() {
         oom = oom_exit_signature(code);
     }
@@ -1887,6 +2715,10 @@ fn run_once(rustc: &OsStr, args: &[OsString], held: &mut Held, cap_mb: Option<u6
     };
     #[cfg(not(any(windows, target_os = "linux")))]
     let (peak_mb, ws_mb, own_ws_mb, cpu_s) = (0, 0, 0, 0.0);
+    if let Some((p, low)) = beside {
+        let more = format!(" free_low_mb={low} secs={} held_mb={ws_mb}", t0.elapsed().as_secs());
+        held.slot.game_ledger(&game_ledger_line(now_ms() / 1000, "ran", &p, &held.rec.kind, held.rec.need(), held.free_mb, &more));
+    }
     Ok(Outcome { code, oom: if status.success() { None } else { oom }, held_lines, peak_mb, ws_mb, own_ws_mb, cpu_s, secs: t0.elapsed().as_secs() })
 }
 
@@ -1920,10 +2752,11 @@ fn gated(rustc: &OsStr, args: &[OsString], unit: Unit) -> i32 {
     let attempts = env_u64("HOS_BUILD_SLOT_ATTEMPTS", 3).max(1);
     let test_cap = env::var("HOS_BUILD_SLOT_TEST_OOM_MB").ok().and_then(|v| v.parse::<u64>().ok());
     let arrived = now_ms();
+    let mut game = Duration::ZERO;
     let mut need = slot.expected(&unit.kind);
     let mut last: Option<Outcome> = None;
     for attempt in 1..=attempts {
-        let mut held = admit(&slot, &unit, need, arrived, &policy);
+        let mut held = admit(&slot, &unit, need, arrived, &mut game, &policy);
         let cap = if attempt == 1 { test_cap } else { None };
         if let Some(c) = cap {
             say(&format!("{} ({}): TEST: capping this first attempt at {} (HOS_BUILD_SLOT_TEST_OOM_MB), so it runs out of memory", unit.crate_name, unit.kind, gb(c)));
@@ -2038,6 +2871,23 @@ fn print_status() -> i32 {
         gb(room_mb(&m, &policy, 0).max(0) as u64),
         gb(policy.paging_mb)
     );
+    let beside = playing(&slot.dir, m.avail_phys_mb);
+    match (&beside, read_games()) {
+        (Some(p), _) => println!(
+            "game            {} ({}): builds leave {} free for it and share {} processors",
+            p.name,
+            match p.seen {
+                "list" => "open",
+                "screen" => "open: it fills the screen",
+                _ => "closed a moment ago, counts as open",
+            },
+            gb(p.games.reserve_mb),
+            p.games.processors
+        ),
+        (None, None) => println!("game            the list cannot be read, so builds make way for none ({})", games_path().map(|p| p.display().to_string()).unwrap_or_default()),
+        (None, Some(g)) if !g.make_way => println!("game            builds make way for none (the operator's switch, builds.make_way in operator-apps.json)"),
+        (None, Some(g)) => println!("game            none open ({} listed)", g.apps.len()),
+    }
     let holders = slot.live("held-");
     let mut waiters = slot.live("wait-");
     waiters.sort_by_key(|w| (w.since_ms, w.pid));
@@ -2045,7 +2895,7 @@ fn print_status() -> i32 {
     for h in &holders {
         let now = usage_mb(h.child_pid);
         println!(
-            "  {} ({}) pid {} rustc {}: now {} of {} physical ({} of {} commit), for {} s, in {}",
+            "  {} ({}) pid {} rustc {}: now {} of {} physical ({} of {} commit), for {} s{}, in {}",
             h.crate_name,
             h.kind,
             h.pid,
@@ -2055,17 +2905,22 @@ fn print_status() -> i32 {
             gb(now.commit_mb),
             gb(h.mb),
             now_ms().saturating_sub(h.since_ms) / 1000,
+            limits_text(h.child_pid),
             h.cwd
         );
     }
     // The line in its order, and what the rule says to each one right now (none of them is
     // started by this: each decides for itself on its next look).
-    let line: Vec<InLine> = waiters.iter().map(|w| InLine { pid: w.pid, since_ms: w.since_ms, need: w.need() }).collect();
+    let line: Vec<InLine> = waiters.iter().map(Record::in_line).collect();
     let growth = promised_by_holders(&holders, 0);
     println!("waiting         {} (first in line first)", waiters.len());
+    let held_now = holders.iter().fold(Need::default(), |a, h| a.plus(usage_mb(h.child_pid)));
     let running: Vec<Need> = holders.iter().map(Record::need).collect();
     for w in &waiters {
-        let v = decide(&m, &policy, &running, growth, &line, w.pid, now_ms());
+        let v = match &beside {
+            Some(p) => decide_beside(&p.mem(m), &policy.beside(p.games.reserve_mb), held_now, &running, growth, &line, w.pid, now_ms()),
+            None => decide(&m, &policy, &running, growth, &line, w.pid, now_ms()),
+        };
         println!("  {} ({}) pid {}: needs {}, waiting {} s, rule says {:?}, in {}", w.crate_name, w.kind, w.pid, need_text(w.need()), now_ms().saturating_sub(w.since_ms) / 1000, v, w.cwd);
     }
     let kinds = ["lib-check-native", "lib-build-native", "lib-test-native", "lib-release-native", "lib-check-relay", "lib-test-relay", "bin-release-native", "bin-build-native"];
@@ -2125,7 +2980,7 @@ fn main() {
     let first = match args.first() {
         Some(a) => a.to_string_lossy().to_string(),
         None => {
-            eprintln!("hos-build-slot: cargo runs this as `hos-build-slot <rustc> <args...>` (rustc-workspace-wrapper). Commands: --status, --mem, --source.");
+            eprintln!("hos-build-slot: cargo runs this as `hos-build-slot <rustc> <args...>` (rustc-workspace-wrapper). Commands: --status, --mem, --games, --source.");
             std::process::exit(2);
         }
     };
@@ -2135,6 +2990,7 @@ fn main() {
             print_mem();
             return;
         }
+        "--games" => std::process::exit(print_games()),
         "--source" => {
             println!("{SRC_SHA256}");
             return;
@@ -2147,6 +3003,9 @@ fn main() {
     let off = env::var("HUMANITY_BUILD_SLOT").map(|v| v.eq_ignore_ascii_case("off") || v == "0").unwrap_or(false);
     let code = match (off, classify(&text_args(rest))) {
         (false, Some(unit)) => gated(rustc, rest, unit),
+        // The switch for games is the operator's own (operator-apps.json): agents have switched the
+        // slot off to get past a wait before (2026-12-08).
+        (true, Some(unit)) if playing(&slot_dir(), memory().avail_phys_mb).is_some() => gated(rustc, rest, unit),
         _ => passthrough(rustc, rest),
     };
     std::process::exit(code);
@@ -2364,7 +3223,7 @@ mod tests {
 
     #[test]
     fn records_round_trip() {
-        let r = Record { pid: 42, start: 133_000_000_000, child_pid: 7, kind: "lib-test-native".into(), crate_name: "humanity_engine".into(), mb: 11_000, phys_mb: 9_000, since_ms: 5, cwd: "C:\\Humanity".into() };
+        let r = Record { pid: 42, start: 133_000_000_000, child_pid: 7, kind: "lib-test-native".into(), crate_name: "humanity_engine".into(), mb: 11_000, phys_mb: 9_000, since_ms: 5, game_ms: 3, cwd: "C:\\Humanity".into() };
         assert_eq!(Record::parse(&r.to_text()), Some(r));
         assert_eq!(Record::parse("garbage"), None);
         // A record with no physical need (a wrapper from before it, still compiling while this
@@ -2414,7 +3273,7 @@ mod tests {
                 };
                 let line: Vec<InLine> = (0..jobs.len())
                     .filter(|&j| jobs[j].arrive <= t && started[j].is_none())
-                    .map(|j| InLine { pid: j as u32 + 1, since_ms: jobs[j].arrive * 2000, need: jobs[j].need })
+                    .map(|j| InLine { pid: j as u32 + 1, since_ms: jobs[j].arrive * 2000, game_ms: 0, need: jobs[j].need })
                     .collect();
                 let needs: Vec<Need> = running.iter().map(|&j| jobs[j].need).collect();
                 if decide(&mem, policy, &needs, growth, &line, i as u32 + 1, t * 2000) != Verdict::Wait {
@@ -2562,7 +3421,7 @@ mod tests {
     #[test]
     fn a_small_one_passes_only_beside_a_big_one_and_with_its_margin() {
         let mem = |phys: u64| Mem { avail_commit_mb: 100_000, avail_phys_mb: phys, commit_limit_mb: 132_000, total_phys_mb: 32_768 };
-        let at = |pid: u32, mb: u64| InLine { pid, since_ms: pid as u64, need: Need::both(mb) };
+        let at = |pid: u32, mb: u64| InLine { pid, since_ms: pid as u64, game_ms: 0, need: Need::both(mb) };
         let line = [at(1, 9_728), at(2, 1_536), at(3, 1_536), at(4, 5_000)];
         let big = [Need::both(9_182)];
         let ask = |phys: u64, running: &[Need], growth: u64, me: u32| decide(&mem(phys), &P, running, Need::both(growth), &line, me, 1_000);
@@ -2576,6 +3435,127 @@ mod tests {
         assert_eq!(ask(16_000, &big, 0, 2), Verdict::Start, "room for the head and it: first come, first served");
         assert_eq!(ask(12_500, &big, 0, 2), Verdict::Wait, "the head can start this moment: it goes first");
         assert_eq!(ask(12_500, &big, 0, 1), Verdict::Start);
+    }
+
+    /// The measure while a game is open (2026-12-25; operator: "Is this the right metric? I feel
+    /// like we're not being nuanced enough."): the room it keeps. 32 GB, a light game and a heavy one.
+    #[test]
+    fn a_build_starts_beside_a_game_when_the_game_keeps_its_room() {
+        const RESERVE: u64 = 6 * 1024;
+        let p = P.beside(RESERVE);
+        let gb = |n: u64| Need::both(n * 1024);
+        let at = |pid: u32, n: u64| InLine { pid, since_ms: pid as u64, game_ms: 0, need: gb(n) };
+        let ask = |free_gb: u64, held: u64, running: &[Need], line: &[InLine], me: u32| {
+            decide_beside(&mem(100_000, free_gb * 1024), &p, gb(held), running, Need::default(), line, me, 600 * 60_000)
+        };
+        let line = [at(1, 19), at(2, 3), at(3, 9)];
+        assert_eq!(ask(26, 0, &[], &line, 1), Verdict::Start, "a light game: 19 and 6 fit in 26");
+        assert_eq!(ask(24, 0, &[], &line, 1), Verdict::Wait, "19 and 6 do not fit in 24, and no wait is long enough to start it");
+        assert_eq!(ask(9, 0, &[], &line, 2), Verdict::Start, "3 and 6 fit in 9: the 19 ahead of it waits for the game, not for us");
+        assert_eq!(ask(8, 0, &[], &line, 2), Verdict::Wait, "nothing small passes into the game's room either");
+        assert_eq!(ask(17, 0, &[], &line, 3), Verdict::Wait, "9 and 6 fit in 17, but not with the 3 that came before it");
+        assert_eq!(ask(18, 0, &[], &line, 3), Verdict::Start);
+        // Ours holds 9 of the memory: the one that could start once it ends keeps its turn.
+        let line = [at(1, 9), at(2, 5)];
+        assert_eq!(ask(12, 9, &[gb(9)], &line, 2), Verdict::Wait, "the 9 ahead of it goes next");
+        assert_eq!(ask(12, 0, &[gb(9)], &line, 2), Verdict::Start, "the 9 ahead of it could not go either way");
+    }
+
+    #[test]
+    fn a_game_counts_as_closed_two_minutes_after_it_was_last_seen() {
+        let note = game_note(1_000_000, 9_000, "No Man's Sky");
+        assert_eq!(just_closed(&note, 1_000_000, 120_000), Some((9_000, "No Man's Sky".to_string())));
+        assert_eq!(just_closed(&note, 1_119_999, 120_000), Some((9_000, "No Man's Sky".to_string())));
+        assert_eq!(just_closed(&note, 1_120_000, 120_000), None);
+        assert_eq!(just_closed(&note, 999_999, 120_000), None, "a clock set back: not from the future");
+        assert_eq!(just_closed("garbage", 1, 120_000), None);
+        // Until then no more is free than was beside it: it may be starting again.
+        let mut p = Playing { name: "No Man's Sky".into(), seen: "closed", free_mb: 9_300, games: games_from("{}").unwrap() };
+        assert_eq!(p.mem(mem(100_000, 25_000)).avail_phys_mb, 9_300);
+        assert_eq!(p.waits(&p.mem(mem(100_000, 25_000)), Need::both(18_500)), "waiting: No Man's Sky closed a moment ago, 9 GB free, this build needs 19 and leaves 6 for the game");
+        p.seen = "list";
+        assert_eq!(p.mem(mem(100_000, 25_000)).avail_phys_mb, 25_000);
+        assert_eq!(p.waits(&mem(100_000, 9_300), Need::both(18_500)), "waiting: No Man's Sky is open, 9 GB free, this build needs 19 and leaves 6 for the game");
+    }
+
+    /// A game is found by its name or because it fills the screen; a browser's film fills it too.
+    #[test]
+    fn a_game_is_listed_or_fills_the_screen_and_a_film_is_no_game() {
+        let g = games_from(r#"{"apps": ["nms.exe"], "not_games": ["chrome.exe"], "names": {"nms.exe": "No Man's Sky"}}"#).unwrap();
+        let run = |names: &[&str]| names.iter().enumerate().map(|(i, n)| (i as u32, n.to_string())).collect::<Vec<_>>();
+        let front = |n: &str| Some(n.to_string());
+        assert_eq!(g.open(&run(&["explorer.exe", "nms.exe"]), None), Some(("No Man's Sky".to_string(), "list")));
+        assert_eq!(g.open(&run(&["new game.exe"]), front("new game.exe")), Some(("new game".to_string(), "screen")));
+        assert_eq!(g.open(&run(&["chrome.exe"]), front("chrome.exe")), None);
+        assert_eq!(g.open(&run(&["new game.exe"]), None), None);
+        assert_eq!(g.open(&run(&["ribbons.scr"]), front("ribbons.scr")), None, "a screensaver");
+        let off = games_from(r#"{"apps": [], "builds": {"full_screen_counts": false}}"#).unwrap();
+        assert_eq!(off.open(&run(&["new game.exe"]), front("new game.exe")), None);
+
+        const POPUP: u32 = 0x9400_0000; // a game's window: WS_POPUP | WS_VISIBLE | WS_CLIPSIBLINGS
+        const WINDOW: u32 = 0x14CF_0000; // an ordinary one: WS_OVERLAPPEDWINDOW | WS_VISIBLE | WS_CLIPSIBLINGS
+        let screen = (0, 0, 2560, 1440);
+        assert!(fills_the_screen(POPUP, screen, screen));
+        assert!(fills_the_screen(POPUP, (2560, 0, 4480, 1080), (2560, 0, 4480, 1080)), "on the second screen");
+        assert!(!fills_the_screen(POPUP, (0, 0, 2560, 1400), screen), "the taskbar shows");
+        assert!(!fills_the_screen(WINDOW, (-8, -8, 2568, 1448), screen), "an ordinary window, made as large as it goes");
+    }
+
+    /// The last two processors a compile may use, and never the last core: that is the operator's.
+    #[test]
+    fn beside_a_game_all_compiles_share_the_same_two_processors() {
+        assert_eq!(processors(0xFFF, 0xFFF, 2), (0x3FF, 0x300));
+        assert_eq!(processors(0x3FF, 0xFFF, 2), (0x3FF, 0x300), "the share guard has already set its mask");
+        assert_eq!(processors(0xF, 0xF, 2), (0x3, 0x3));
+        assert_eq!(processors(0x3, 0x3, 2), (0x1, 0x1));
+        assert_eq!(processors(0xC00, 0xFFF, 1), (0xC00, 0x800), "allowed only the last core: then there");
+        assert_eq!(processors(usize::MAX, usize::MAX, 0).1, 0);
+    }
+
+    /// The operator's game (2026-12-25): an hour of making way for it is not an hour of waiting for
+    /// room. A head that cannot fit is overdue 10 minutes after it began to wait for memory, and
+    /// everyone still goes in the order they came.
+    #[test]
+    fn making_way_for_a_game_counts_for_no_limit_and_keeps_the_place_in_line() {
+        const MIN: u64 = 60_000;
+        let machine = mem(100_000, 6_000);
+        let head = |game_ms: u64| [InLine { pid: 1, since_ms: 0, game_ms, need: Need::both(9_000) }, InLine { pid: 2, since_ms: 1, game_ms: 0, need: Need::both(4_000) }];
+        let ask = |line: &[InLine], me: u32, now: u64| decide(&machine, &P, &[], Need::default(), line, me, now);
+        assert_eq!(ask(&head(0), 1, 65 * MIN), Verdict::Overdue, "65 minutes of waiting for room");
+        assert_eq!(ask(&head(60 * MIN), 1, 65 * MIN), Verdict::Wait, "60 of them were the game's");
+        assert_eq!(ask(&head(60 * MIN), 2, 65 * MIN), Verdict::Alone { passed: 1 });
+        assert_eq!(ask(&head(60 * MIN), 1, 70 * MIN), Verdict::Overdue, "10 minutes of its own");
+        let fits = [InLine { pid: 1, since_ms: 0, game_ms: 60 * MIN, need: Need::both(4_500) }, InLine { pid: 2, since_ms: 1, game_ms: 0, need: Need::both(4_500) }];
+        assert_eq!(ask(&fits, 1, 61 * MIN), Verdict::Alone { passed: 0 }, "it was first in line, and still is");
+        assert_eq!(ask(&fits, 2, 61 * MIN), Verdict::Wait);
+    }
+
+    #[test]
+    fn the_operators_list_is_read_as_the_rigs_read_it() {
+        let g = games_from(r#"{ "_comment": "a \"quoted\" word, [brackets] and \u00e9", "n": [1, -2.5e3, null, {}], "apps": ["Nms.exe", "a game (2).exe", "no-ending", "bad/slash.exe", ".exe", 7], "names": { "nms.exe": "No Man's Sky" } }"#).unwrap();
+        assert_eq!(g.apps, vec!["nms.exe".to_string(), "a game (2).exe".to_string()]);
+        assert_eq!((g.name("nms.exe"), g.name("a game (2).exe")), ("No Man's Sky".to_string(), "a game (2)".to_string()));
+        assert_eq!((g.make_way, g.reserve_mb, g.processors, g.closed_after_ms, g.full_screen), (true, 6144, 2, 120_000, true), "what counts when the file does not say");
+        let g = games_from(r#"{"builds": {"make_way": false, "keep_free_gb": 4.5, "processors": 3, "closed_after_minutes": 0, "full_screen_counts": false}}"#).unwrap();
+        assert_eq!((g.make_way, g.reserve_mb, g.processors, g.closed_after_ms, g.full_screen), (false, 4608, 3, 0, false));
+        let g = games_from(r#"{"builds": {"keep_free_gb": "six", "processors": 0, "closed_after_minutes": -1}}"#).unwrap();
+        assert_eq!((g.reserve_mb, g.processors, g.closed_after_ms), (6144, 2, 120_000), "a number that makes no sense is no number");
+        for broken in ["", "{", r#"{"apps": ["nms.exe",]}"#, r#"{"apps": ["nms.exe"]} x"#, r#"{"apps": ["nms.exe"] "names": {}}"#, "{'apps': []}", "\u{feff}{}"] {
+            assert_eq!(games_from(broken), None, "JSON.parse refuses it too: {broken}");
+        }
+    }
+
+    /// Proton runs a Windows game under Wine's own exe file, with the game's path as the first word
+    /// of its command line.
+    #[test]
+    fn linux_programs_are_known_by_file_and_by_command() {
+        let root = fake_proc("programs");
+        fs::write(root.join("500").join("cmdline"), "Z:\\home\\me\\Steam\\NMS.exe\0-windowed\0").unwrap();
+        fs::write(root.join("100").join("cmdline"), "/usr/bin/bash\0/games/darktide.exe\0").unwrap();
+        let mut got = procfs::programs(&root);
+        got.sort();
+        assert_eq!(got, vec![(100, "bash".to_string()), (500, "nms.exe".to_string())], "a word after the program is not the program");
+        let _ = fs::remove_dir_all(&root);
     }
 
     // ── Linux's /proc, on captured text and a fake tree (2026-11-20). These run on every platform:

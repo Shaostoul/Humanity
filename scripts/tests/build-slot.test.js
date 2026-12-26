@@ -25,8 +25,18 @@
 //     names a missing or stale sccache wrapper. The test's server is kept busy while each build
 //     runs and every read checks it is still the test's own (2026-12-21, BUG-592: its idle clock
 //     ran out mid-build on a busy machine, and sccache reads no server as zero counts).
-// Every test uses a slot folder of its own (HOS_BUILD_SLOT_DIR) and fake memory figures
-// (HOS_BUILD_SLOT_FAKE_MEM_FILE), so none of them waits on, or is waited on by, a real build.
+//   - the operator's games (2026-12-25): a stand-in program with a name of its own (a copy of node)
+//     plays the game, never a real one. Each rule seen red when written,
+//     on GitHub's Windows and Linux: with no room kept, "neither started beside the game"; with the
+//     closed game's memory counted as free, "found a build in its place 191 ms after it closed";
+//     with the game's time counted, "it waited for memory a time of its own"; with the waiting
+//     one's need counted, the unit test a_build_starts_beside_a_game_when_the_game_keeps_its_room.
+//     On Windows: with no limits set, "it has one processor and the lowest disk priority"; with any
+//     window as large as the screen taken for a game, the one with a title bar.
+// Every test uses a slot folder of its own (HOS_BUILD_SLOT_DIR), fake memory figures
+// (HOS_BUILD_SLOT_FAKE_MEM_FILE) and a list of games of its own (HOS_BUILD_SLOT_APPS_FILE, none
+// unless the test writes one), so none of them waits on, or is waited on by, a real build or a game
+// the operator has open.
 
 "use strict";
 
@@ -94,6 +104,7 @@ function slotEnv(dir, extra = {}) {
     ...process.env,
     HOS_BUILD_SLOT_DIR: path.join(dir, "slot"),
     HOS_BUILD_SLOT_FAKE_MEM_FILE: mem,
+    HOS_BUILD_SLOT_APPS_FILE: path.join(dir, "apps.json"),
     HOS_BUILD_SLOT_POLL_MS: "100",
     HUMANITY_BUILD_SLOT: "",
     ...extra,
@@ -213,6 +224,259 @@ test("with none of ours running, a head the full margin does not fit starts, and
     for (let i = 1; i < starts.length; i++) assert.ok(starts[i].at >= ends[i - 1].at, `run ${i} started beside another: ${JSON.stringify(runs)}`);
   } finally {
     clearTimeout(killer);
+    fs.rmSync(d, { recursive: true, force: true });
+  }
+});
+
+// ── the operator's games ──
+
+const GAME = "hos-stand-in-game.exe";
+
+/** The stand-in: node under a file name of its own, doing nothing until it is stopped. */
+async function openGame(dir) {
+  const exe = path.join(dir, GAME);
+  fs.copyFileSync(process.execPath, exe);
+  fs.chmodSync(exe, 0o755);
+  const c = spawn(exe, ["-e", "console.log('open'); setInterval(() => {}, 1000)"], { windowsHide: true, stdio: ["ignore", "pipe", "ignore"] });
+  await new Promise((resolve, reject) => {
+    c.stdout.once("data", resolve);
+    c.once("error", reject);
+    c.once("exit", (code) => reject(new Error(`the stand-in ended (${code})`)));
+  });
+  return {
+    close: () =>
+      new Promise((resolve) => {
+        if (c.exitCode !== null || c.signalCode !== null) return resolve();
+        c.once("close", resolve);
+        c.kill();
+      }),
+  };
+}
+
+/** A list of the test's own: the stand-in is a game, the program that fills this computer's screen
+ *  is not looked for (somebody may be playing), and a closed game is closed at once unless asked. */
+const listGames = (dir, builds = {}) =>
+  fs.writeFileSync(
+    path.join(dir, "apps.json"),
+    JSON.stringify({ apps: ["another-game.exe", GAME], names: { [GAME]: "Stand-in Game" }, builds: { closed_after_minutes: 0, full_screen_counts: false, ...builds } }),
+  );
+
+/** A compile of our crate through the slot that a test can watch while it runs. */
+function watchFake(exe, env) {
+  const c = spawn(exe, [process.execPath, FAKE, "--crate-name", "humanity_engine", "--emit=dep-info,link", "--test", "--cfg", 'feature="native"'], { env, windowsHide: true });
+  const w = { out: "", kill: () => c.kill() };
+  c.stdout.on("data", (d) => (w.out += d));
+  c.stderr.on("data", () => {});
+  w.done = new Promise((resolve) => c.on("close", (code) => resolve(code)));
+  return w;
+}
+
+async function until(what, fn, ms = 15_000) {
+  for (const end = Date.now() + ms; !fn(); ) {
+    if (Date.now() > end) throw new Error(`never happened: ${what}`);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
+
+/** Compiles in folders of their own beside the stand-in game, all of it ended whatever happens.
+ *  Every compile needs 8,000 MB unless it says otherwise, and a game keeps 6 GB (6,144 MB). */
+async function withGame(body, { open = true } = {}) {
+  const EXE = wrapper();
+  const dirs = [];
+  const running = [];
+  const root = tmp("game");
+  const game = { close: async () => {}, open: async () => Object.assign(game, await openGame(root)) };
+  if (open) await game.open();
+  const watch = (dir, env) => {
+    const w = watchFake(EXE, env);
+    running.push(w);
+    const runs = (what) => runsOf(dir).filter((x) => x.what === what);
+    return Object.assign(w, {
+      dir,
+      env,
+      free: (mb) => fs.writeFileSync(path.join(dir, "mem.txt"), `${mb} ${mb}`),
+      started: () => runs("start"),
+      status: () => spawnSync(EXE, ["--status"], { env, encoding: "utf8", windowsHide: true }).stdout,
+      ledger: () => {
+        const f = path.join(dir, "slot", "beside-games.txt");
+        const lines = fs.existsSync(f) ? fs.readFileSync(f, "utf8").split("\n").filter(Boolean) : [];
+        return lines.map((l) => ({ ...Object.fromEntries([...l.split(" game=")[0].matchAll(/(\w+)=(\S+)/g)].map((m) => [m[1], m[2]])), game: l.split(" game=")[1] }));
+      },
+    });
+  };
+  const start = ({ free = 12000, builds = {}, ...extra } = {}) => {
+    const d = tmp("game_slot");
+    dirs.push(d);
+    fs.writeFileSync(path.join(d, "mem.txt"), `${free} ${free}`);
+    if (builds) listGames(d, builds);
+    return watch(d, slotEnv(d, { FAKE_RUSTC_DIR: d, FAKE_RUSTC_MS: "200", HOS_BUILD_SLOT_ATTEMPTS: "1", HOS_BUILD_SLOT_PEAK_MB: "8000", HOS_BUILD_SLOT_GAME_LOOK_MS: "200", ...extra }));
+  };
+  try {
+    await body({ start, game, beside: (w, extra) => watch(w.dir, { ...w.env, ...extra }) });
+  } finally {
+    for (const w of running) w.kill();
+    await game.close();
+    await Promise.all(running.map((w) => w.done));
+    for (const d of [...dirs, root]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+}
+
+// 12,000 MB free: 8,000 fit, but not with the 6,144 the game keeps; 3,000 do.
+const WAITS = "waiting: Stand-in Game is open, 11 GB free, this build needs 8 and leaves 6 for the game";
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+
+test("beside a game a build starts only when the game keeps its room, and by itself once it does", { skip: !measured && UNMEASURED }, async () => {
+  await withGame(async ({ start, beside }) => {
+    const big = start({ FAKE_RUSTC_MS: "1500" });
+    // The slot switched off by whoever builds is no way past the operator's game.
+    const off = start({ HUMANITY_BUILD_SLOT: "off" });
+    for (const w of [big, off]) await until("a build that leaves the game too little says so, in numbers", () => w.out.includes(WAITS) || w.started().length);
+    assert.deepStrictEqual([big.started().length, off.started().length], [0, 0], "neither started beside the game");
+    // One that leaves the game its room goes past it.
+    const small = beside(big, { HOS_BUILD_SLOT_PEAK_MB: "3000", FAKE_RUSTC_MS: "200" });
+    assert.strictEqual(await Promise.race([small.done, pause(10_000).then(() => "still waiting")]), 0, small.out);
+    assert.doesNotMatch(small.out, /waiting/i, "it passes without a word");
+    await pause(1000); // five more looks
+    assert.strictEqual(big.started().length, 1, "only the small one has compiled");
+    assert.strictEqual(big.out.split("waiting: ").length - 1, 1, `it says so once: ${big.out}`);
+    // The game goes on, and now there is room for both of them: a light game holds nobody up.
+    big.free(20000);
+    await until("it started beside the game", () => big.started().length === 2);
+    assert.match(big.out, /going on after 0 min of making way for a game: 19\.5 GB free now/);
+    await pause(500);
+    big.free(15000);
+    assert.strictEqual(await big.done, 0, big.out);
+    assert.deepStrictEqual(fs.readdirSync(path.join(big.dir, "slot")).filter((f) => /^(held|wait)-/.test(f)), []);
+    // The ledger: what was decided, and the memory before and during.
+    const lines = big.ledger();
+    const about = (did, need) => lines.filter((l) => l.did === did && l.need_mb === need);
+    assert.deepStrictEqual(lines.map((l) => [l.game, l.seen, l.keep_mb, l.processors].join(" ")), Array(5).fill("Stand-in Game list 6144 2"));
+    assert.deepStrictEqual(about("waits", "8000").map((l) => l.free_mb), ["12000"]);
+    assert.deepStrictEqual(about("goes", "8000").map((l) => l.free_mb), ["20000"]);
+    assert.deepStrictEqual(about("ran", "8000").map((l) => [l.free_mb, l.free_low_mb]), [["20000", "15000"]]);
+    assert.deepStrictEqual([about("waits", "3000").length, about("goes", "3000").length, about("ran", "3000").length], [0, 1, 1]);
+  });
+});
+
+test("a game counts as closed only after a while, and until then its memory is still its own", { skip: !measured && UNMEASURED }, async () => {
+  await withGame(async ({ start, game }) => {
+    const w = start({ builds: { closed_after_minutes: 0.05 } }); // 3 seconds
+    await until("it waits", () => w.out.includes(WAITS));
+    await game.close();
+    const closed = Date.now();
+    w.free(30000); // what the game held is free, for the moment
+    assert.strictEqual(await w.done, 0, w.out);
+    const after = w.started()[0].at - closed;
+    assert.ok(after >= 2500, `a game that starts again found a build in its place ${after} ms after it closed`);
+  });
+});
+
+test("the time a game is open counts for neither of the slot's limits", { skip: !measured && UNMEASURED }, async () => {
+  await withGame(async ({ start, game }) => {
+    // 3 seconds each, and never room: what ends the wait for memory is the limit alone.
+    const both = [start({ free: 3000, HOS_BUILD_SLOT_MAX_WAIT_MIN: "0.05" }), start({ free: 3000, HOS_BUILD_SLOT_IDLE_WAIT_MIN: "0.05" })];
+    for (const w of both) await until("both make way for the game", () => w.out.includes("waiting: Stand-in Game is open, 2 GB free") || w.started().length);
+    await pause(4000); // past both limits
+    for (const w of both) assert.strictEqual(w.started().length, 0, `a limit ended the wait beside the game: ${w.out}`);
+    await game.close();
+    const closed = Date.now();
+    for (const w of both) {
+      assert.strictEqual(await w.done, 0, w.out);
+      const after = w.started()[0].at - closed;
+      assert.ok(after >= 2500, `it waited for memory a time of its own (it started ${after} ms after the game closed): ${w.out}`);
+    }
+    assert.match(both[0].out, /WAITED 0 min, the ceiling/);
+    assert.match(both[1].out, /although the machine has no room/);
+  });
+});
+
+test("with no list, a broken one or the operator's switch off, builds run beside a game as before", { skip: !measured && UNMEASURED }, async () => {
+  await withGame(async ({ start }) => {
+    const waits = start(); // the control: the same compile, the same game, the list read
+    await until("the control waits", () => waits.out.includes(WAITS));
+    const none = start({ builds: null });
+    fs.writeFileSync(path.join(waits.dir, "broken.json"), `{ "apps": ["${GAME}",] }`);
+    const broken = start({ HOS_BUILD_SLOT_APPS_FILE: path.join(waits.dir, "broken.json") });
+    const off = start({ builds: { make_way: false } });
+    for (const [what, w] of Object.entries({ none, broken, off })) {
+      assert.strictEqual(await w.done, 0, w.out);
+      assert.doesNotMatch(w.out, /waiting: /, what);
+      assert.deepStrictEqual(w.ledger(), [], what);
+    }
+    assert.strictEqual(waits.started().length, 0, "the control still waits");
+    // The switch turned off while a build waits: it goes on, the game still open.
+    listGames(waits.dir, { make_way: false });
+    assert.strictEqual(await waits.done, 0, waits.out);
+  });
+});
+
+test("a compile gives a game that opens its processors and the disk, and takes them back after", { skip: !windows && "processors and disk priority are set on Windows only" }, async () => {
+  await withGame(async ({ start, game }) => {
+    const w = start({ free: 30000, builds: { processors: 1 }, FAKE_RUSTC_MS: "30000" });
+    const has = () => (w.status().match(/on (\d+) of \d+ processors, (\w+) disk priority/) || []).slice(1).join(" ");
+    await until("it compiles", () => w.started().length);
+    const [processors, disk] = has().split(" ");
+    assert.ok(Number(processors) >= 2 && ["low", "normal"].includes(disk), w.status()); // GitHub's Windows runs everything at "low"
+    await game.open();
+    await until(`it has one processor and the lowest disk priority (it has: ${has()})`, () => has() === "1 lowest");
+    await until("it says so", () => w.out.includes("Stand-in Game opened: this build goes on beside it, on 1 processor and with the lowest disk priority"));
+    // The PC share guard sets every compile's processors every few seconds: it does not undo this.
+    const pid = w.started()[0].pid;
+    spawnSync("powershell", ["-NoProfile", "-Command", `(Get-Process -Id ${pid}).ProcessorAffinity = 3`], { windowsHide: true });
+    assert.strictEqual(has(), "1 lowest", "the share guard's wider setting won");
+    await game.close();
+    await until("it has the computer back, and the disk as it was", () => Number(has().split(" ")[0]) >= 2 && has().split(" ")[1] === disk);
+    await until("it says so", () => w.out.includes("Stand-in Game closed: this build has the computer back"));
+    process.kill(pid); // the stand-in compile, long before its time
+  }, { open: false });
+});
+
+// On GitHub only: anywhere else it would cover the screen of whoever sits at the computer.
+test("a program that fills the screen is a game, an ordinary window as large as the screen is not", { skip: !(windows && process.env.GITHUB_ACTIONS) && "a real full-screen window: GitHub's Windows only" }, async () => {
+  const exe = wrapper();
+  const d = tmp("full_screen");
+  const show = async (style, grow) => {
+    const ps = `Add-Type -AssemblyName System.Windows.Forms; $f = New-Object Windows.Forms.Form; $f.FormBorderStyle = '${style}'; $f.StartPosition = 'Manual'; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b.Inflate(${grow}, ${grow}); $f.Bounds = $b; $f.TopMost = $true; $f.Add_Shown({ $f.Activate(); [Console]::Out.WriteLine('shown') }); [Windows.Forms.Application]::Run($f)`;
+    const c = spawn("powershell", ["-NoProfile", "-STA", "-Command", ps]);
+    await new Promise((r) => c.stdout.once("data", r));
+    await pause(1500);
+    const games = (list) => {
+      fs.writeFileSync(path.join(d, "apps.json"), JSON.stringify(list));
+      return spawnSync(exe, ["--games"], { env: slotEnv(d), encoding: "utf8", windowsHide: true }).stdout.split(/\r?\n/).filter((l) => /^(open|fills)/.test(l));
+    };
+    const said = [games({ names: { "powershell.exe": "A New Game" } }), games({ not_games: ["powershell.exe"] })];
+    await new Promise((r) => (c.once("close", r), c.kill()));
+    return said;
+  };
+  try {
+    assert.deepStrictEqual(await show("None", 0), [["fills_the_screen=powershell.exe", "open=A New Game\tscreen"], ["fills_the_screen=powershell.exe", "open=none"]]);
+    assert.deepStrictEqual(await show("Sizable", 8), [["fills_the_screen=none", "open=none"], ["fills_the_screen=none", "open=none"]]);
+  } finally {
+    fs.rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+});
+
+test("the slot and the rigs read one list, the one beside the slot's own checkout", () => {
+  const exe = wrapper();
+  const d = tmp("game_list");
+  try {
+    const MG = require("../lib/machine-guard.js");
+    const env = { ...process.env, HOS_BUILD_SLOT_DIR: path.join(d, "slot") };
+    delete env.HOS_BUILD_SLOT_APPS_FILE;
+    const copy = path.join(d, ".cargo", path.basename(exe));
+    const list = path.join(d, "scripts", "lib", "operator-apps.json");
+    for (const f of [copy, list]) fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.copyFileSync(exe, copy);
+    const missing = spawnSync(copy, ["--games"], { env, encoding: "utf8", windowsHide: true });
+    assert.match(missing.stdout, /cannot be read: builds make way for no game/);
+    fs.copyFileSync(path.join(REPO, "scripts", "lib", "operator-apps.json"), list);
+    const r = spawnSync(copy, ["--games"], { env, encoding: "utf8", windowsHide: true });
+    assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, /^make_way=true\r?\nkeep_free_mb=6144\r?\nprocessors=2\r?\nclosed_after_s=120\r?\nfull_screen_counts=true\r?$/m);
+    const apps = r.stdout.split(/\r?\n/).filter((l) => l.startsWith("app=")).map((l) => l.slice(4).split("\t"));
+    assert.deepStrictEqual(apps.map((a) => a[0]), MG.OPERATOR_APPS);
+    for (const [file, name] of apps) assert.ok(name && !name.includes("win64") && name !== file.replace(/\.exe$/, ""), `${file} has no name a person knows it by ("names" in operator-apps.json)`);
+  } finally {
     fs.rmSync(d, { recursive: true, force: true });
   }
 });

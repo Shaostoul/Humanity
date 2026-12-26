@@ -115,7 +115,7 @@ function configText({ sccache = false } = {}) {
     "# turns instead of paging the 32 GB PC into the ground (scripts/build-slot/hos-build-slot.rs).",
     "# The dependency crates are not gated.",
     "#",
-    "#   HUMANITY_BUILD_SLOT=off cargo ...   compile without waiting, this once",
+    "#   HUMANITY_BUILD_SLOT=off cargo ...   compile without waiting for memory, this once",
     "#   just build-slot-status              who is compiling, who waits, the memory",
     "#   just build-slot                     rebuild the wrapper (after its source changed)",
     "#",
