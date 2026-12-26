@@ -1,0 +1,27 @@
+// WHAT THE BIG LEAVES LET THROUGH, as the star sees them (2026-12-26, renderer/big_leaves.rs `shade_nearest` and `shade`; where it is read:
+// pbr/09-ship-shade.wgsl and big_leaves.wgsl `shade_on_leaf`). It stands behind big_leaves.wgsl, whose `film_of` says what the film is
+// like at a place, and behind ship_view.wgsl (big_leaves.rs `shade_source`).
+
+// Colored as its glass is; nothing through the stripes on its edge. The rest of what comes through goes to all sides and is part of
+// the light on the hull already (`light_of_leaves` in ship_outside.wgsl).
+fn lets_through(s: Seen) -> vec4<f32> {
+    let f = film_of(s);
+    let share = leaves.lets.x * (1.0 - f.cells) * f.open * (1.0 - f.rim) * leaves.through.x;
+    return vec4<f32>(f.glass * deeper(f) * share, ship_metric(s.at));
+}
+
+// The nearest leaf by itself, for the shade of one leaf on the next.
+@fragment
+fn fs_nearest(s: Seen) -> @location(0) vec4<f32> {
+    return lets_through(s);
+}
+
+// Every leaf, one multiplied by the other, for the ship behind them.
+@fragment
+fn fs_through(s: Seen) -> @location(0) vec4<f32> {
+    let o = lets_through(s);
+    if (ship_behind(s.clip)) {
+        discard;
+    }
+    return o;
+}

@@ -96,7 +96,7 @@ impl Renderer {
             rp.set_vertex_buffer(0, vbuf.slice(..));
             rp.draw(0..verts.len() as u32, 0..1);
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// Step every effect's particles by the time that passed and draw them onto an already-rendered
@@ -176,7 +176,7 @@ impl Renderer {
             let timing = [(); 2].map(|_| self.gpu_timers.as_deref().and_then(|t| t.writes("gpu.bends")));
             self.bend_pass.apply(&self.device, &self.queue, &mut encoder, &self.scene.texture, &self.camera_bind_group, &seen, &pieces.bends, timing);
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 
     /// Orbit paths drawn with the CELESTIAL far plane (v0.451) so the AU-scale rings
@@ -237,6 +237,6 @@ impl Renderer {
             rp.set_vertex_buffer(0, vbuf.slice(..));
             rp.draw(0..verts.len() as u32, 0..1);
         }
-        self.queue.submit(std::iter::once(encoder.finish()));
+        self.queue.hand_in(encoder);
     }
 }

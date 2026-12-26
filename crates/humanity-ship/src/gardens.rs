@@ -40,12 +40,13 @@
 //! trees of the town centre's square. Its zone may be any room (a paved
 //! square is no garden), so a planter is one small area of soil, raised
 //! to the planter's rim (`GroundArea::height`), and what stands on an area stands at its height.
+//! A plan whose `place` is "town-street" is the trees along the towns' streets instead (crate::street_trees).
 
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
 
-use crate::home_structure::Zone;
+use crate::home_structure::{Zone, SLAB_DRAW_LIFT_M};
 
 /// The garden plans' folder, relative to the data dir.
 pub const GARDENS_DIR: &str = "homes/gardens";
@@ -99,8 +100,8 @@ pub struct GardenPlan {
     /// The design kinds (`HomeDesign::kind`) this is the garden of, until a plot picks its own.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub default_for: Vec<String>,
-    /// The shared place this is the garden of (its zone id in data/ship/shared_places.ron); None: a
-    /// design's.
+    /// The shared place this is the garden of (its zone id in data/ship/shared_places.ron), or the towns' streets
+    /// (`street_trees::TOWN_STREET`), where its `zone` names no room; None: a design's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub place: Option<String>,
     /// The zone the garden fills (its id in the design's, or the place's, `zones`), and with it every
@@ -132,7 +133,9 @@ pub struct GardenPlan {
 /// One area of a garden's ground: a rectangle of its room's floor from one corner to the
 /// opposite one, (x, z) metres, drawn in `look`, a material id of data/ship/looks.ron (its
 /// colours and pattern: "soil_on_steel_deck" is grass and soil in patches). `height`, metres over
-/// the floor, 0 unless written: the soil in a raised planter, and the beds and plants on it.
+/// the floor, 0 unless written: the soil in a raised planter, and the beds and plants on it. `shape`: what of the
+/// rectangle is laid, all of it unless written: of a raised bed, in a look no lawn's blades grow on, which are laid by rectangles; or
+/// a round one on the floor itself, which is a bed heaped on the lawn (`Mound`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GroundArea {
@@ -141,13 +144,179 @@ pub struct GroundArea {
     pub to: (f32, f32),
     #[serde(default, skip_serializing_if = "is_zero")]
     pub height: f32,
+    #[serde(default, skip_serializing_if = "Shape::whole")]
+    pub shape: Shape,
+    /// Which side the back of a planted bed is, where its tall plants stand (`lawns::Planted`): a wall's or a fence's. It says nothing
+    /// for any other ground.
+    #[serde(default, skip_serializing_if = "Side::far")]
+    pub back: Side,
+}
+
+/// A side of a rectangle of the plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum Side {
+    /// Toward greater z.
+    #[default]
+    HighZ,
+    LowZ,
+    HighX,
+    LowX,
+}
+
+impl Side {
+    fn far(&self) -> bool {
+        *self == Side::HighZ
+    }
+
+    /// The corners of a face as `GroundArea::faces` gives them, from the first on so that the first two are its front edge and the
+    /// other two its back, round it the same way.
+    pub fn from_the_front<T: Copy>(self, [a, b, c, d]: [T; 4]) -> [T; 4] {
+        match self {
+            Side::HighZ => [a, b, c, d],
+            Side::LowX => [b, c, d, a],
+            Side::LowZ => [c, d, a, b],
+            Side::HighX => [d, a, b, c],
+        }
+    }
 }
 
 fn is_zero(v: &f32) -> bool {
     *v == 0.0
 }
 
+/// What of its rectangle an area lays (2026-12-25, the round place on the town hall's roof).
+#[derive(Debug, Clone, Copy, PartialEq, Default, Serialize, Deserialize)]
+pub enum Shape {
+    #[default]
+    Whole,
+    /// Only what lies within so many metres of a point, (x, z) metres: a round bed.
+    Round((f32, f32), f32),
+    /// All but that: a bed whose edge follows a round place.
+    Hollow((f32, f32), f32),
+}
+
+/// How many straight pieces the edge of a whole round is drawn in: at 4.4 m none is a centimetre off the curve.
+const ROUND_PIECES: usize = 48;
+
+impl Shape {
+    pub fn whole(&self) -> bool {
+        *self == Shape::Whole
+    }
+
+    /// With its point moved by `to`.
+    fn moved(self, to: impl Fn((f32, f32)) -> (f32, f32)) -> Self {
+        match self {
+            Shape::Whole => self,
+            Shape::Round(at, r) => Shape::Round(to(at), r),
+            Shape::Hollow(at, r) => Shape::Hollow(to(at), r),
+        }
+    }
+
+    fn holds(&self, at: (f32, f32)) -> bool {
+        let off = |c: &(f32, f32)| crate::det_math::hypot(at.0 - c.0, at.1 - c.1);
+        match self {
+            Shape::Whole => true,
+            Shape::Round(c, r) => off(c) <= *r,
+            Shape::Hollow(c, r) => off(c) >= *r,
+        }
+    }
+}
+
+/// A ROUND BED HEAPED ON A GARDEN'S FLOOR (2026-12-25, the one under home 1's apple tree, which was a square until then): the floor goes on
+/// under it, and the lawn's own blades close over its edge.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Mound {
+    /// Its middle, (x, z), and how far it reaches round it, metres.
+    pub at: (f32, f32),
+    pub r: f32,
+}
+
+/// How far below the floor its edge ends, how high its soil rises within `MOUND_STEEP_M` of it, and how much more to the middle, metres: by
+/// eye, a bed cut with a spade and heaped with mulch by the hand's breadth.
+const MOUND_UNDER_M: f32 = 0.03;
+const MOUND_RISE_M: f32 = 0.1;
+const MOUND_STEEP_M: f32 = 0.24;
+const MOUND_MORE_M: f32 = 0.04;
+
+impl Mound {
+    /// How high over the floor its soil is `off` metres from its middle.
+    pub fn height(&self, off: f32) -> f32 {
+        let inside = (self.r - off).max(0.0);
+        let steep = (inside / MOUND_STEEP_M).min(1.0);
+        steep * steep * (3.0 - 2.0 * steep) * MOUND_RISE_M + inside / self.r * MOUND_MORE_M - MOUND_UNDER_M
+    }
+
+    /// How high it is at a spot of the floor, None beside it.
+    pub fn at_spot(&self, spot: (f32, f32)) -> Option<f32> {
+        let off = crate::det_math::hypot(spot.0 - self.at.0, spot.1 - self.at.1);
+        (off <= self.r).then(|| self.height(off))
+    }
+
+    /// Its faces from above, four corners each, round them as `GroundArea::faces` has them, with how far off its middle each corner is.
+    pub fn faces(&self) -> Vec<[((f32, f32), f32); 4]> {
+        let spot = |off: f32, k: usize| {
+            let (sin, cos) = crate::det_math::sin_cos(k as f32 * std::f32::consts::TAU / ROUND_PIECES as f32);
+            ((self.at.0 + off * cos, self.at.1 + off * sin), off)
+        };
+        // Close together where it is steep.
+        let steep = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0].map(|s| self.r - (s * MOUND_STEEP_M).min(self.r * 0.6));
+        let rings: Vec<f32> = steep.into_iter().chain([self.r * 0.35]).collect();
+        let mut out = Vec::new();
+        for w in rings.windows(2) {
+            out.extend((0..ROUND_PIECES).map(|k| [spot(w[1], k), spot(w[0], k), spot(w[0], k + 1), spot(w[1], k + 1)]));
+        }
+        let last = self.r * 0.35;
+        out.extend((0..ROUND_PIECES).step_by(2).map(|k| [(self.at, 0.0), spot(last, k), spot(last, k + 1), spot(last, k + 2)]));
+        out
+    }
+}
+
 impl GroundArea {
+    /// The bed it is heaped as, if it is a round one on the floor.
+    pub fn mound(&self) -> Option<Mound> {
+        match self.shape {
+            Shape::Round(at, r) if is_zero(&self.height) => Some(Mound { at, r }),
+            _ => None,
+        }
+    }
+
+    /// Whether `at` lies on it, its edges included.
+    pub fn holds(&self, at: (f32, f32)) -> bool {
+        let (x0, z0, x1, z1) = self.rect();
+        at.0 >= x0 && at.0 <= x1 && at.1 >= z0 && at.1 <= z1 && self.shape.holds(at)
+    }
+
+    /// Its faces, four corners each, (x, z): the low one, along x, the high one, and back. A rectangle is one; with a round in it,
+    /// slices across z whose ends follow the round.
+    pub fn faces(&self) -> Vec<[(f32, f32); 4]> {
+        let (x0, z0, x1, z1) = self.rect();
+        let ((cx, cz), r, hollow) = match self.shape {
+            Shape::Whole => return vec![[(x0, z0), (x1, z0), (x1, z1), (x0, z1)]],
+            Shape::Round(c, r) => (c, r, false),
+            Shape::Hollow(c, r) => (c, r, true),
+        };
+        // Half the round's width so far off its middle.
+        let half = |off: f32| (r * r - off * off).max(0.0).sqrt();
+        // A slice ends at each corner of the round's pieces, and where the round crosses the rectangle's sides.
+        let corners = (0..=ROUND_PIECES / 2).map(|k| cz - r * crate::det_math::cos(k as f32 * std::f32::consts::TAU / ROUND_PIECES as f32));
+        let crossings = [x0, x1].into_iter().flat_map(|x| [cz - half(x - cx), cz + half(x - cx)]);
+        let mut cuts: Vec<f32> = corners.chain(crossings).filter(|z| *z > z0 && *z < z1).chain([z0, z1]).collect();
+        cuts.sort_by(f32::total_cmp);
+        let mut out = Vec::new();
+        for w in cuts.windows(2).filter(|w| w[1] - w[0] > 1e-4) {
+            let [(a0, a1), (b0, b1)] = [half(w[0] - cz), half(w[1] - cz)].map(|h| ((cx - h).clamp(x0, x1), (cx + h).clamp(x0, x1)));
+            let ends = if hollow { vec![((x0, a0), (x0, b0)), ((a1, x1), (b1, x1))] } else { vec![((a0, a1), (b0, b1))] };
+            let wide = |(a, b): &((f32, f32), (f32, f32))| a.1 - a.0 > 1e-4 || b.1 - b.0 > 1e-4;
+            out.extend(ends.into_iter().filter(wide).map(|(a, b)| [(a.0, w[0]), (a.1, w[0]), (b.1, w[1]), (b.0, w[1])]));
+        }
+        out
+    }
+
+    /// How much ground it is, square metres.
+    pub fn area_m2(&self) -> f32 {
+        self.faces().iter().map(|[a, b, c, d]| ((b.0 - a.0) + (c.0 - d.0)) * 0.5 * (c.1 - b.1)).sum()
+    }
+
     /// Its rectangle, (x0, z0, x1, z1), the corners sorted.
     pub fn rect(&self) -> (f32, f32, f32, f32) {
         (self.from.0.min(self.to.0), self.from.1.min(self.to.1), self.from.0.max(self.to.0), self.from.1.max(self.to.1))
@@ -259,7 +428,8 @@ pub struct TrainedRow {
     pub arm: f32,
 }
 
-/// A BORDER (2026-12-25): a line of small plants beside a path or a lawn, its kinds in turn, "lavender, lavender, rose".
+/// A BORDER (2026-12-25): a line of small plants beside a path or a lawn, its kinds in turn, "lavender, lavender, rose". With
+/// `about` it runs round that point instead of straight, both its ends as far from it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Border {
@@ -273,14 +443,35 @@ pub struct Border {
     /// How grown they are drawn, 0 to 1 (`Planting::growth`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub growth: Option<f32>,
+    /// The point it runs round, (x, z) metres: with the clock on a plan whose x goes right and z down, and all the way round
+    /// where both ends are one spot.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<(f32, f32)>,
 }
 
 impl Border {
     /// Each plant and where it stands.
     pub fn standing(&self) -> Vec<(&str, (f32, f32))> {
         let kinds = self.plants.iter().map(String::as_str).cycle();
-        kinds.zip(along(self.from, self.to, self.every)).collect()
+        let spots = match self.about {
+            Some(c) => round_about(c, self.from, self.to, self.every),
+            None => along(self.from, self.to, self.every),
+        };
+        kinds.zip(spots).collect()
     }
+}
+
+/// The spots `every` metres apart round `c`, from `from` to `to` (`Border::about`).
+fn round_about(c: (f32, f32), from: (f32, f32), to: (f32, f32), every: f32) -> Vec<(f32, f32)> {
+    use std::f32::consts::TAU;
+    let angle = |p: (f32, f32)| crate::det_math::atan2(p.1 - c.1, p.0 - c.0);
+    let r = crate::det_math::hypot(from.0 - c.0, from.1 - c.1);
+    let way = (angle(to) - angle(from)).rem_euclid(TAU);
+    // All the way round, the spare length is shared by all of them.
+    let way = if way < 1e-3 { TAU } else { way };
+    let every = if way == TAU { r * TAU / (r * TAU / every).floor().max(1.0) } else { every };
+    let spot = |s: f32| crate::det_math::sin_cos(angle(from) + s / r);
+    along((0.0, 0.0), (r * way, 0.0), every).into_iter().map(|(s, _)| spot(s)).map(|(sin, cos)| (c.0 + r * cos, c.1 + r * sin)).collect()
 }
 
 /// The spots `every` metres apart on the line `from`..`to`, its spare length shared by its two ends.
@@ -458,9 +649,9 @@ impl GardenPlan {
         out
     }
 
-    /// The garden of the shared place whose zone id is `place`: the first plan, by id, that names it.
-    pub fn for_place(data_dir: &Path, place: &str) -> Option<(String, GardenPlan)> {
-        Self::load_all(data_dir).into_iter().find(|(_, p)| p.place.as_deref() == Some(place))
+    /// The gardens of the shared place whose zone id is `place`, by id: every plan that names it, each filling a room of its own.
+    pub fn for_place(data_dir: &Path, place: &str) -> Vec<(String, GardenPlan)> {
+        Self::load_all(data_dir).into_iter().filter(|(_, p)| p.place.as_deref() == Some(place)).collect()
     }
 
     /// The zone of `zones` area `g` is drawn in (`GroundArea::zone_in`): an open garden zone, the
@@ -479,8 +670,8 @@ impl GardenPlan {
         out.beds.iter_mut().for_each(|b| b.origin = to(b.origin));
         out.plants.iter_mut().for_each(|p| p.at = to(p.at));
         out.rows.iter_mut().for_each(|r| (r.from, r.to) = (to(r.from), to(r.to)));
-        out.borders.iter_mut().for_each(|b| (b.from, b.to) = (to(b.from), to(b.to)));
-        out.ground.iter_mut().for_each(|g| (g.from, g.to) = (to(g.from), to(g.to)));
+        out.borders.iter_mut().for_each(|b| (b.from, b.to, b.about) = (to(b.from), to(b.to), b.about.map(to)));
+        out.ground.iter_mut().for_each(|g| (g.from, g.to, g.shape) = (to(g.from), to(g.to), g.shape.moved(to)));
         // No garden is laid in the room two homes share (joined.rs), which stands on part of it.
         let shared = zones.iter().find(|z| z.id == crate::joined::ROOM).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2));
         if let Some(room) = shared {
@@ -489,10 +680,10 @@ impl GardenPlan {
         }
         if let Some(look) = out.floor.take() {
             let mut open: Vec<_> = zones.iter().filter(|z| of_room(&z.id, &self.zone)).map(|z| (z.origin.0, z.origin.2, z.origin.0 + z.size.0, z.origin.2 + z.size.2)).collect();
-            for hole in out.ground.iter().filter(|g| is_zero(&g.height)).map(GroundArea::rect).chain(shared) {
+            for hole in out.ground.iter().filter(|g| is_zero(&g.height) && g.mound().is_none()).map(GroundArea::rect).chain(shared) {
                 open = open.into_iter().flat_map(|part| round(part, hole)).collect();
             }
-            let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0 });
+            let laid = open.into_iter().map(|(x0, z0, x1, z1)| GroundArea { look: look.clone(), from: (x0, z0), to: (x1, z1), height: 0.0, shape: Shape::Whole, back: Side::default() });
             out.ground = laid.chain(std::mem::take(&mut out.ground)).collect();
         }
         Some(out)
@@ -500,11 +691,12 @@ impl GardenPlan {
 
     /// The plan's ground on a design, or a shared place, with `zones`, in that body's metres: each area
     /// that lies where it may (`ground_zone`), with the height it is drawn at (its zone's floor and its
-    /// own height), in the plan's order. An area that lies in none is left out: on a player's own
+    /// own height; upstairs over the slab as that is drawn, since two faces in one plane flicker), in the plan's order. An area that lies in none is left out: on a player's own
     /// design, a room built where the garden was keeps its own floor.
     pub fn ground_on(&self, zones: &[Zone]) -> Vec<(GroundArea, f32)> {
         let Some(here) = self.stood(zones) else { return Vec::new() };
-        let laid = |g: &GroundArea| here.ground_zone(g, zones).map(|z| (g.clone(), z.origin.1 + g.height));
+        let over = |g: &GroundArea, z: &Zone| if g.height == 0.0 && z.origin.1 > 1.0 { SLAB_DRAW_LIFT_M } else { 0.0 };
+        let laid = |g: &GroundArea| here.ground_zone(g, zones).map(|z| (g.clone(), z.origin.1 + g.height + over(g, z)));
         here.ground.iter().filter_map(laid).collect()
     }
 
@@ -512,11 +704,8 @@ impl GardenPlan {
     /// highest area holding it), 0 on none. `at` is in the plan's own metres, or the body's when the plan
     /// is `stood`; so are `placed`'s.
     pub fn height_at(&self, at: (f32, f32)) -> f32 {
-        let holds = |g: &&GroundArea| {
-            let (x0, z0, x1, z1) = g.rect();
-            at.0 >= x0 && at.0 <= x1 && at.1 >= z0 && at.1 <= z1
-        };
-        self.ground.iter().filter(holds).map(|g| g.height).fold(0.0, f32::max)
+        let of = |g: &GroundArea| g.mound().map_or(g.height, |m| m.at_spot(at).unwrap_or(0.0));
+        self.ground.iter().filter(|g| g.holds(at)).map(of).fold(0.0, f32::max)
     }
 
     /// Every bed and plant where it stands: the beds block by block, row by row, then the plants, then
@@ -583,6 +772,16 @@ impl GardenPlan {
             if self.ground_zone(g, zones).is_none() {
                 out.push(format!("{}: the {} ground from {:?} to {:?} lies in no open garden or run (room types {}), nor in its own greenhouse {}", self.name, g.look, g.from, g.to, GROUND_ROOMS.join(", "), self.zone));
             }
+            let (x0, z0, x1, z1) = g.rect();
+            match (g.mound(), g.shape) {
+                (Some(m), _) if m.at.0 - m.r < x0 - 1e-3 || m.at.0 + m.r > x1 + 1e-3 || m.at.1 - m.r < z0 - 1e-3 || m.at.1 + m.r > z1 + 1e-3 => {
+                    out.push(format!("{}: the round {} bed at {:?} reaches out of its rectangle from {:?} to {:?}", self.name, g.look, m.at, g.from, g.to));
+                }
+                (None, Shape::Round(..) | Shape::Hollow(..)) if g.height <= 0.0 => {
+                    out.push(format!("{}: the {} ground from {:?} to {:?} has a hole in it and lies on the floor: only a raised bed may", self.name, g.look, g.from, g.to));
+                }
+                _ => {}
+            }
         }
         for p in &self.plants {
             if let Some(g) = p.growth {
@@ -613,6 +812,12 @@ impl GardenPlan {
             let line = format!("{}: the border from {:?} to {:?}", self.name, b.from, b.to);
             if b.standing().is_empty() {
                 out.push(format!("{line} holds no plant, {} m apart", b.every));
+            }
+            if let Some(c) = b.about {
+                let off = |p: (f32, f32)| crate::det_math::hypot(p.0 - c.0, p.1 - c.1);
+                if (off(b.from) - off(b.to)).abs() > 0.05 {
+                    out.push(format!("{line} runs round {c:?}, and its ends are {} and {} m from it", off(b.from), off(b.to)));
+                }
             }
             if let Some(g) = b.growth.filter(|g| !(0.0..=1.0).contains(g)) {
                 out.push(format!("{line} is drawn {g} grown, outside 0 to 1"));
@@ -669,13 +874,24 @@ mod tests {
             .collect()
     }
 
+    /// How far `q` is from the way people walk from `from` to `to`, metres: straight across the grass, or, where the plan lays a walk
+    /// (its look `garden_path`), straight in and then to the side, as the walk goes.
+    fn off_way(plan: &GardenPlan, from: (f32, f32), to: (f32, f32), q: (f32, f32)) -> f32 {
+        if plan.ground.iter().any(|g| g.look == "garden_path") {
+            let turn = (to.0, from.1);
+            off_segment(from, turn, q).min(off_segment(turn, to, q))
+        } else {
+            off_segment(from, to, q)
+        }
+    }
+
     /// EVERY HOMESTEAD GARDEN IS PLANTED (2026-12-20, home-grid.md rung 9; every garden its recipe
     /// deals since the variety rung, 13.6 rung 3). The homestead has a default plan, and its recipe
     /// deals at least three; each parses, every bed and plant stands inside the design's garden,
     /// every crop is a row of data/plants.csv, it has soil beds, the minimum-home's trees are in it
     /// ("The garden square is 5 m tall and holds dwarf fig, citrus and banana."), and the walk from
     /// the gate on the street (the design's door, (0, 31)) to the house's front door ((31.5, 34),
-    /// data/homes/homestead.ron's header) stays clear: nothing stands within 1.2 m of that line.
+    /// data/homes/homestead.ron's header) stays clear: nothing stands within 1.2 m of the way there (`off_way`).
     ///
     /// Seen red 2026-12-20 before data/homes/gardens/ existed: "the homestead has no garden plan".
     #[test]
@@ -690,13 +906,6 @@ mod tests {
         let defs = crate::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
         let footprint = |m: &str| defs.get(m).map(|d| (d.size.0, d.size.2));
         let ids = plant_ids();
-        let (a, b) = ((design.door.0, design.door.1), (31.5f32, 34.0f32));
-        let off_walk = |q: (f32, f32)| {
-            let (dx, dz) = (b.0 - a.0, b.1 - a.1);
-            let t = (((q.0 - a.0) * dx + (q.1 - a.1) * dz) / (dx * dx + dz * dz)).clamp(0.0, 1.0);
-            let (px, pz) = (a.0 + t * dx, a.1 + t * dz);
-            ((q.0 - px).powi(2) + (q.1 - pz).powi(2)).sqrt()
-        };
         for id in &gardens {
             let plan = GardenPlan::load(&data(), id).unwrap_or_else(|| panic!("{id} loads"));
             let problems = plan.problems(&design.body.zones, &footprint);
@@ -711,7 +920,7 @@ mod tests {
             }
             for p in &placed {
                 let half = p.machine.as_deref().and_then(footprint).map_or(0.0, |(w, d)| 0.5 * w.max(d));
-                assert!(off_walk(p.at) - half >= 1.2, "{id}: the {} at {:?} stands on the walk from the gate to the door", p.crop, p.at);
+                assert!(off_way(&plan, design.door, (31.5, 34.0), p.at) - half >= 1.2, "{id}: the {} at {:?} stands on the walk from the gate to the door", p.crop, p.at);
             }
         }
     }
@@ -734,13 +943,13 @@ mod tests {
         ("commons_street", &[(17.0, 27.5)]),
     ];
 
-    /// The same for each shared place a plan names: the ways across it, each from one point to
-    /// another, in the place's metres.
+    /// The same for each room of a shared place that a plan fills (`GardenPlan::zone`): the ways across it, each from one
+    /// point to another, in the place's metres.
     const PLACE_WALKS: &[(&str, &[((f32, f32), (f32, f32))])] = &[
         // Across the town centre's square: in from Main Street to the council chamber's doors and to
         // the town hall's, from the next street to both, and along each side of the planters.
         (
-            "town-centre",
+            "town-square",
             &[
                 ((53.5, 0.0), (53.5, 55.0)),
                 ((37.0, 0.0), (37.0, 55.0)),
@@ -751,10 +960,33 @@ mod tests {
                 ((36.0, 23.6), (34.0, 27.5)),
             ],
         ),
+        // The planted roof of its town hall: up the long path from the stair and the lift, round by the terrace over the
+        // square and back, across the middle to the bench at its west end, and through the middle.
+        (
+            "town-roof",
+            &[
+                ((10.8, 48.0), (10.8, 5.9)),
+                ((10.8, 5.9), (31.7, 5.9)),
+                ((31.7, 5.9), (31.7, 44.9)),
+                ((31.7, 44.9), (10.8, 44.9)),
+                ((4.6, 26.5), (18.55, 26.5)),
+                ((24.05, 26.5), (31.7, 26.5)),
+                ((21.3, 5.9), (21.3, 23.75)),
+                ((21.3, 29.25), (21.3, 44.9)),
+                // Round the bed in the middle of it.
+                ((21.3, 23.75), (24.05, 26.5)),
+                ((24.05, 26.5), (21.3, 29.25)),
+                ((21.3, 29.25), (18.55, 26.5)),
+                ((18.55, 26.5), (21.3, 23.75)),
+                ((6.7, 47.0), (10.8, 47.0)),
+            ],
+        ),
+        // The green behind the hall: from the street to the lift, and round to the foot of the stair.
+        ("town-back", &[((0.0, 51.2), (8.6, 51.2)), ((8.6, 51.2), (8.6, 54.2)), ((8.6, 54.2), (10.8, 54.2))]),
         // Down the mall's arcade on each side of its trees, and across it from the food hall's middle
         // doors to the market's, between the third tree and the fourth (z 33) and up the far side.
         (
-            "mall",
+            "mall-arcade",
             &[
                 ((31.5, 0.0), (31.5, 55.0)),
                 ((36.5, 0.0), (36.5, 55.0)),
@@ -764,13 +996,12 @@ mod tests {
         ),
         // In from Main Street past the tram's lifts to the low wall at the back, and across from one street
         // to the next, on both greens.
-        ("fore-green", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
-        ("hub-green", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
+        ("room_lawns", &[((37.0, 0.0), (37.0, 55.0)), ((0.0, 27.5), (68.0, 27.5))]),
         // The Commons: from the mess hall's court door to the garden rooms, along both sides of them and up
         // between the kitchen's beds and the small orchard, down its east walk past the market, along the
         // market's far side, and across the green to the next street.
         (
-            "commons",
+            "commons-green",
             &[
                 ((11.0, 8.0), (11.0, 22.0)),
                 ((0.0, 21.0), (24.0, 21.0)),
@@ -784,7 +1015,7 @@ mod tests {
         // The South Commons: from the hall's wide door across the court to its far side, along the west
         // wing's doors, down the way in from Main Street, before the allotments, and across the orchard.
         (
-            "commons-2",
+            "south-green",
             &[
                 ((9.4, 8.0), (9.4, 37.0)),
                 ((9.4, 9.4), (34.0, 9.4)),
@@ -866,13 +1097,13 @@ mod tests {
                     assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
                     let half = p.machine.as_deref().and_then(footprint).map_or(0.0, |(w, d)| 0.5 * w.max(d));
                     for to in walks {
-                        let off = off_segment(design.door, *to, p.at) - half;
+                        let off = off_way(&plan, design.door, *to, p.at) - half;
                         assert!(off >= 1.2, "{id} on {design_id}: the {} at {:?} stands {off:.2} m from the walk from the gate to {to:?}", p.crop, p.at);
                     }
                 }
                 for (r, post) in plan.rows.iter().flat_map(|r| r.posts().into_iter().map(move |p| (r, p))) {
                     for to in walks {
-                        let off = off_segment(design.door, *to, post) - r.arm * 0.5;
+                        let off = off_way(&plan, design.door, *to, post) - r.arm * 0.5;
                         assert!(off >= 1.2, "{id} on {design_id}: the {} row's post at {post:?} stands {off:.2} m from the walk from the gate to {to:?}", r.plant);
                     }
                 }
@@ -888,32 +1119,75 @@ mod tests {
         assert_eq!(round((0.0, 0.0, 10.0, 10.0), (12.0, 0.0, 14.0, 10.0)), [(0.0, 0.0, 10.0, 10.0)]);
         let left = round((0.0, 0.0, 10.0, 10.0), (4.0, 5.0, 6.0, 20.0));
         assert_eq!((left.len(), left.iter().map(|r| area(*r)).sum::<f32>()), (3, 90.0), "{left:?}");
-        let mut on_floors = 0;
+        let (mut on_floors, mut heaped) = (0, 0);
         for (id, plan) in GardenPlan::load_all(&data()).into_iter().filter(|(_, p)| p.floor.is_some() && p.place.is_none()) {
-            for design in plan.default_for.iter().filter_map(|k| HomeDesign::built_in_ref(k)) {
+            for design in plan.default_for.iter().cloned().chain(dealt_to(&id)).filter_map(|k| HomeDesign::built_in_ref(&k)) {
                 on_floors += plan.ground.iter().filter(|g| is_zero(&g.height)).count();
+                heaped += plan.ground.iter().filter(|g| g.mound().is_some()).count();
                 let zones = &design.body.zones;
                 let laid = plan.ground_on(zones);
                 let room: f32 = zones.iter().filter(|z| of_room(&z.id, &plan.zone)).map(|z| z.size.0 * z.size.2).sum();
-                let sum: f32 = laid.iter().filter(|(g, _)| is_zero(&g.height)).map(|(g, _)| area(g.rect())).sum();
+                // Under a bed that is heaped on it the floor goes on.
+                let sum: f32 = laid.iter().filter(|(g, _)| is_zero(&g.height) && g.mound().is_none()).map(|(g, _)| area(g.rect())).sum();
                 assert!((sum - room).abs() < 0.05, "{id}: {sum} m2 laid in a room of {room} m2");
                 assert!(zones.iter().filter(|z| of_room(&z.id, &plan.zone)).all(|z| bare_spot(z, &laid).is_none()), "{id} leaves its room bare");
             }
         }
         assert!(on_floors > 0, "no plan has an area on its floor");
+        assert!(heaped > 0, "no plan has a bed heaped on its floor");
+    }
+
+    /// A ROUND BED IS HEAPED ON THE LAWN: its edge ends below the floor and everything else of it stands over it, higher and higher to its
+    /// middle; its faces cover its round once and look up; a tree in it stands on its soil; and one that reaches out of its rectangle is told.
+    #[test]
+    fn a_round_bed_is_heaped_on_the_floor() {
+        let m = Mound { at: (3.0, 4.0), r: 1.05 };
+        let heights: Vec<f32> = (0..=20).map(|n| m.height(1.05 * (1.0 - n as f32 / 20.0))).collect();
+        assert!(heights[0] < -0.02 && heights[2] > 0.0 && heights.windows(2).all(|w| w[1] > w[0]) && (0.08..0.15).contains(&heights[20]), "{heights:?}");
+        assert_eq!((m.at_spot((3.0, 5.2)), m.at_spot((3.0, 4.0))), (None, Some(heights[20])));
+        let mut sum = 0.0;
+        for f in m.faces() {
+            let [a, b, c, d] = f.map(|(at, off)| {
+                assert!(((at.0 - 3.0).hypot(at.1 - 4.0) - off).abs() < 1e-4);
+                at
+            });
+            // Each of its two triangles, from above.
+            for (p, q, r) in [(a, b, c), (a, c, d)] {
+                let twice = (q.0 - p.0) * (r.1 - p.1) - (q.1 - p.1) * (r.0 - p.0);
+                assert!(twice > 0.0, "{f:?} looks down, or is none");
+                sum += twice * 0.5;
+            }
+        }
+        let round = std::f32::consts::PI * 1.05 * 1.05;
+        assert!(sum < round && sum > round * 0.99, "{sum} m2 of {round}");
+        let bed = GroundArea { look: "under_a_tree".into(), from: (1.95, 2.95), to: (4.05, 5.05), height: 0.0, shape: Shape::Round(m.at, m.r), back: Side::default() };
+        let mut plan = GardenPlan::load_all(&data()).into_iter().find(|(id, _)| id == "lawn_and_beds").expect("home 1's garden").1;
+        plan.ground = vec![bed];
+        assert_eq!((plan.height_at((3.0, 4.0)), plan.height_at((3.0, 5.2))), (heights[20], 0.0));
+        let zones = &HomeDesign::built_in_ref("homestead").expect("the shipped homestead").body.zones;
+        let told = |plan: &GardenPlan| plan.problems(zones, &|_| Some((2.0, 1.0))).iter().any(|p| p.contains("round"));
+        assert!(!told(&plan));
+        plan.ground[0].to.0 = 3.5;
+        assert!(told(&plan), "it reaches out of its rectangle");
     }
 
     /// A BORDER STANDS IN A LINE, its kinds in turn from one end to the other and the spare length shared by its ends; and one
     /// that could hold nothing is said to.
     #[test]
     fn a_border_stands_in_a_line_its_kinds_in_turn() {
-        let border = Border { plants: vec!["lavender".into(), "lavender".into(), "rose".into()], from: (1.0, 2.0), to: (11.0, 2.0), every: 2.4, growth: None };
+        let border = Border { plants: vec!["lavender".into(), "lavender".into(), "rose".into()], from: (1.0, 2.0), to: (11.0, 2.0), every: 2.4, growth: None, about: None };
         let stands = border.standing();
         assert_eq!(stands.iter().map(|(p, _)| *p).collect::<Vec<_>>(), ["lavender", "lavender", "rose", "lavender"]);
         let ends = (stands[0].1 .0 - 1.0, 11.0 - stands[3].1 .0);
         assert!((ends.0 - 1.4).abs() < 1e-4 && (ends.1 - 1.4).abs() < 1e-4, "{ends:?}");
         assert!(stands.iter().all(|(_, at)| at.1 == 2.0));
         assert!(Border { every: 0.0, ..border.clone() }.standing().is_empty());
+        // Round a point: the short way or the long one, as the clock goes, and all the way round.
+        let round = |from, to| -> Vec<(f32, f32)> { Border { from, to, every: 1.0, about: Some((10.0, 10.0)), ..border.clone() }.standing().iter().map(|s| s.1).collect() };
+        let (quarter, rest, whole) = (round((8.0, 10.0), (10.0, 8.0)), round((10.0, 8.0), (8.0, 10.0)), round((12.0, 10.0), (12.0, 10.0)));
+        assert_eq!((quarter.len(), rest.len(), whole.len()), (3, 9, 12));
+        assert!(quarter.iter().all(|at| at.0 < 10.0 && at.1 < 10.0) && rest.iter().all(|at| at.0 > 10.0 || at.1 > 10.0), "{quarter:?} {rest:?}");
+        assert!(whole.iter().chain(&quarter).all(|at| ((at.0 - 10.0).hypot(at.1 - 10.0) - 2.0).abs() < 1e-3), "{whole:?}");
         assert!(Border { plants: Vec::new(), ..border }.standing().is_empty());
     }
 
@@ -1072,24 +1346,31 @@ mod tests {
     /// `place` names one of data/ship/shared_places.ron, and no design besides; it has no problem
     /// there; every plant is a row of data/plants.csv and stands on the plan's own ground, so none
     /// grows out of the paving; that ground's looks are drawn rows of data/ship/looks.ron; a raised
-    /// area lies inside walls taller than its soil and no more than 0.3 m taller (the planter round
-    /// it), so no soil hangs in the air; and nothing grows within 1.2 m of a way across the place
+    /// area has a wall taller than its soil and no more than 0.3 m taller (the planter's) all along each side, or soil as high
+    /// that goes on from it, so no soil hangs in the air; and nothing grows within 1.2 m of a way across the room
     /// (`PLACE_WALKS`).
     #[test]
     fn every_place_s_garden_fits_it() {
         let shared = crate::ring_plots::SharedPlaces::load(&data()).expect("data/ship/shared_places.ron");
         let looks = crate::ship_looks::ShipLooks::load(&data()).expect("data/ship/looks.ron");
+        let lawns = crate::lawns::Lawns::load(&data()).expect("data/ship/lawns.ron");
         let ids = plant_ids();
         let plans = GardenPlan::load_all(&data());
         let defs = crate::machines::catalog::MachineCatalog::load(Some(&data().join("machines"))).defs();
-        assert_eq!(GardenPlan::for_place(&data(), "town-centre").map(|(id, _)| id).as_deref(), Some("town_square"), "the town centre has its trees");
+        let ids_of = |place| GardenPlan::for_place(&data(), place).into_iter().map(|(id, _)| id).collect::<Vec<_>>();
+        assert_eq!(ids_of("town-centre"), ["town_back", "town_roof", "town_square"], "the town centre's gardens: its square, its hall's roof and the green behind it");
         for (id, plan) in &plans {
             let Some(place) = &plan.place else { continue };
             assert!(plan.default_for.is_empty() && dealt_to(id).is_empty(), "{id} is {place}'s garden and a design's too");
+            // Along the streets no room is there to fit: engine/street_trees_tests.rs.
+            if place == crate::street_trees::TOWN_STREET {
+                continue;
+            }
             let body = &shared.places.iter().find(|p| &p.zone.id == place).unwrap_or_else(|| panic!("{id}: no shared place {place}")).zone.body;
             let problems = plan.problems(&body.zones, &|m| defs.get(m).map(|d| (d.size.0, d.size.2)));
             assert!(problems.is_empty(), "{id} on {place}: {problems:#?}");
-            let paved = plan.floor.clone();
+            // What its floor is laid in, where nothing grows from that.
+            let paved = plan.floor.clone().filter(|look| lawns.on(look).is_none());
             let plan = plan.stood(&body.zones).expect("its room is there");
             for g in &plan.ground {
                 let row = looks.looks.iter().find(|l| l.material == g.look);
@@ -1097,23 +1378,35 @@ mod tests {
                 if g.height == 0.0 {
                     continue;
                 }
-                // Each side of a raised area runs along a wall that hides it.
+                // All along each side of a raised area a wall on its floor hides it, or soil as high goes on from it.
                 let (x0, z0, x1, z1) = g.rect();
-                for mid in [((x0 + x1) * 0.5, z0), ((x0 + x1) * 0.5, z1), (x0, (z0 + z1) * 0.5), (x1, (z0 + z1) * 0.5)] {
+                let floor = body.zones.iter().find(|z| z.id == plan.zone).expect("its room is there").origin.1;
+                let steps = |a: f32, b: f32| {
+                    let n = ((b - a) / 0.5).ceil().max(1.0) as usize;
+                    (0..n).map(move |k| a + (b - a) * (k as f32 + 0.5) / n as f32)
+                };
+                let sides = steps(x0, x1).flat_map(|x| [(x, z0), (x, z1)]).chain(steps(z0, z1).flat_map(|z| [(x0, z), (x1, z)]));
+                // Of a bed with a round in it, the sides it has left, and the round's own edge.
+                assert!(g.shape.whole() || lawns.on(&g.look).is_none(), "{id}: blades grow on {} by rectangles, not up to a round", g.look);
+                let edge = match g.shape {
+                    Shape::Whole => Vec::new(),
+                    Shape::Round(c, r) | Shape::Hollow(c, r) => (0..180).map(|k| (k as f32 * 2.0).to_radians().sin_cos()).map(|(s, co)| (c.0 + r * co, c.1 + r * s)).collect(),
+                };
+                let inside = |at: &(f32, f32)| at.0 > x0 && at.0 < x1 && at.1 > z0 && at.1 < z1;
+                for at in sides.filter(|at| g.shape.holds(*at)).chain(edge.into_iter().filter(inside)) {
                     let walled = body.walls.iter().any(|w| {
                         let rise = w.height - g.height;
-                        off_segment(w.a, w.b, mid) <= w.thickness.unwrap_or(0.1) * 0.5 + 0.02 && rise > 0.0 && rise <= 0.3
+                        (w.base - floor).abs() < 0.01 && off_segment(w.a, w.b, at) <= w.thickness.unwrap_or(0.1) * 0.5 + 0.02 && rise > 0.0 && rise <= 0.3
                     });
-                    assert!(walled, "{id}: the soil {} m up from {:?} to {:?} shows its open side at {mid:?}", g.height, g.from, g.to);
+                    let near = [(0.0, 0.0), (1e-3, 0.0), (-1e-3, 0.0), (0.0, 1e-3), (0.0, -1e-3)].map(|(x, z)| (at.0 + x, at.1 + z));
+                    let goes_on = plan.ground.iter().any(|o| o != g && o.height == g.height && near.iter().any(|p| o.holds(*p)));
+                    assert!(walled || goes_on, "{id}: the soil {} m up from {:?} to {:?} shows its open side at {at:?}", g.height, g.from, g.to);
                 }
             }
-            let walks = PLACE_WALKS.iter().find(|(p, _)| p == place).unwrap_or_else(|| panic!("{id}: {place} has no walks in PLACE_WALKS")).1;
+            let walks = PLACE_WALKS.iter().find(|(room, _)| *room == plan.zone).unwrap_or_else(|| panic!("{id}: {} has no walks in PLACE_WALKS", plan.zone)).1;
             for p in plan.placed() {
                 assert!(ids.contains(&p.crop), "{id}: {} is not a row of data/plants.csv", p.crop);
-                let on_ground = plan.ground.iter().filter(|g| Some(&g.look) != paved.as_ref()).any(|g| {
-                    let (x0, z0, x1, z1) = g.rect();
-                    p.at.0 > x0 && p.at.0 < x1 && p.at.1 > z0 && p.at.1 < z1
-                });
+                let on_ground = plan.ground.iter().filter(|g| Some(&g.look) != paved.as_ref()).any(|g| g.holds(p.at));
                 assert!(on_ground, "{id}: the {} at {:?} grows out of the paving", p.crop, p.at);
                 for (a, b) in walks {
                     let off = off_segment(*a, *b, p.at);

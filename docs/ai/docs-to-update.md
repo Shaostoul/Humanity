@@ -63,6 +63,30 @@ use daily joined the catalog by name (Steam, Discord, Firefox and others).
   the catalog's new entries.
 - Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
 
+### 2026-12-25, people under the ship's street lamps (lighting.md 2.4d, surface-finishes.md)
+
+What a person sees: at night on the ship's streets a face has a soft edge to its shade and a glint in its eyes, and the lit paving
+throws some light back up, so chins, benches and the undersides of things are no longer black. No new setting.
+
+- Done in the same change: lighting.md, surface-finishes.md, FEATURES.md, BUGS.md.
+- Out of date: pictures of people on the ship's streets at night.
+
+### 2026-12-25, the picture is got ready on several cores (concurrency-roadmap.md)
+
+The game shares the work of getting a picture ready between up to five processor cores, always leaves one free, and sends the
+graphics card only what can be in view. Two new switches on the Performance page for chasing bugs: "Use one core only" and "Draw what
+is out of view too", with a line that says how many solid things were sent. Out of date after it:
+- `docs/dev/performance-profiling.md`: the two switches, the `counts` in the costs file, `just same-picture`;
+- any guide that says what the game needs of a processor, or that a faster single core is all that helps;
+- `docs/STATUS.md`: the row on multithreading, if it has one.
+
+### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
+
+Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
+Graphics, "Leaves and grass in the light": Full or Simplified. A leaf's veins hold light back. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
+lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
+`docs/user/creating/` where it lists the files under `data/lighting/`.
+
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
 What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer
@@ -211,6 +235,7 @@ time deletes at once, and the room says its time. A room made again by hand come
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what
   backups and linked servers still hold.
+
 ### 2026-12-24, people have photographed skin, a slider for each muscle and a space suit under their clothes (bodies-from-bones.md)
 
 In the look editor, Skin's age gives a face the lines, freckles, stubble and lips of a photograph in the skin colour
@@ -224,7 +249,8 @@ and while one is worn a Hair group has sliders for its length, curl, fullness, f
 opens with Start from somebody: 63 made-up people from all over the world, one or up to four mixed like a family, taking
 their face, skin, hair or body each on its own; a new character starts as anybody of them. In the wardrobe, "Armor on the
 suit" puts plates on the suit's mounts, over any clothes; it is looks only so far, and the page says so. The crew and the
-people of a town wear the grown hair too. Out of date:
+people of a town wear the grown hair too. In a crowd everybody wears their real clothes and shoes however far off, not
+clothes painted on. Out of date:
 - `docs/user/getting-started.md`, where it lists what the look editor changes;
 - `docs/user/skills/how_your_body_works.md` could point to the Muscles sliders, whose hints say what each muscle does;
 - `docs/STATUS.md`, the people's row.
@@ -407,6 +433,17 @@ and reads every file in its data folder, edits included. A choice in the setting
 version does not know is drawn as the usual one and stays chosen. Whoever had clothes, mirrors, shadows, bounced light or
 furniture detail lowered by v0.1598.0 or before chooses it once more. Out of date: nothing known; a line in the guides about
 modding that says to start the app from its own folder can go, if there is one.
+
+### 2026-12-22, "Everything glossy mirrors its room" (renderer-roadmap.md rungs 3a and 3b)
+
+What a person sees: every surface in the world, as much as it is smooth, mirrors what is round it. Indoors that is
+the room with its furniture; on the ship's deck the land overhead; on a planet the sky. People do not show in it yet,
+only in a mirror. New setting: Settings > Graphics > Light and sky > Surface reflections (Off, Low, Medium, High; High
+as it ships), its levels in `data/gui/reflection_levels.json`. Updated in the commit: renderer-roadmap.md,
+render-frame.md, materials-and-pipelines.md, mirrors.md, blender-models.md, docs/ai/renderer.md, FEATURES.md. To check:
+any list of the graphics settings, and the modder guides' list of files under `data/gui`. Its Chinese is in, to be
+read by somebody who speaks it (`graphics.surface_reflections*`, `graphics.pass.reflect*`, `graphics.pass.room_pictures*`,
+and the Performance page's "Screen effects" line, 反射 for reflections). Since 2026-12-25 skin, lacquer and eyes take part.
 
 ### 2026-12-23, lightning and thunder in storms
 
@@ -964,6 +1001,20 @@ player guides in `docs/user/` are content, not agent reading. One pull request p
 smallest first, keeps each reviewable.
 
 ## Coming (still on a branch: leave these docs alone)
+
+### 2026-12-25, people as real as the ship (docs/design/bodies-from-bones.md, character-animation.md, surface-finishes.md)
+
+What a person sees, up close: hair shines by every lamp and in the shade, waves and ringlets are round, an afro and short
+coils are made of small springs, and within about two metres hair and lashes are drawn hair by hair. Everybody has an iris of
+their own with fibres and a dark rim, and the wet of the eye mirrors the room. People near you blink, look about, now and then
+meet your eye, and their mouths move a little. Skin has pores and fine lines, and lips have creases. Hair shades the forehead,
+a chin the neck, a collar the shirt. T-shirts, joggers and the business suit have folds. New setting: Settings > Graphics >
+Single hairs (Off, Some, Full; Full as it ships).
+
+- Done in the same change: bodies-from-bones.md, surface-finishes.md, near-shade.md, character-animation.md, FEATURES.md, the
+  notes at the top of `hair.ron` and `characters.ron`, and the Chinese of the new words.
+- Out of date: the player guide of the character page (eyes, hair), any list of the graphics settings, and pictures of people
+  from before.
 
 - **Bug fixes**: each fix adds its own entry when it lands.
 - **Four corners, the rest**: the "You are here" line naming a corner's realm, a realm holding one

@@ -62,10 +62,13 @@ use std::collections::BTreeSet;
 use serde::{Deserialize, Serialize};
 
 use humanity_core::i18n;
+use humanity_protocol::home_seal::MOST_PEOPLE;
+use humanity_protocol::strict_json::canonical_b64;
 use crate::gui::GuiState;
 use crate::net::dm_pq::{DmInner, CTL_PERMIT};
 use crate::net::dm_store::DmStore;
 use crate::net::household::{self as hh, Arrival, GivenPermit, GivenState, HeldPermit, Kept, PermitPut, Verdict};
+use crate::net::open_rooms::Seen;
 use crate::net::put_answers::{Answer, ANSWER_WAIT};
 use crate::relay::storage::plot_owner_id;
 use humanity_ship::home_cells::address_words;
@@ -964,13 +967,64 @@ fn plots_in<'a>(v: &'a serde_json::Value, key: &str) -> impl Iterator<Item = Str
     v.get(key).and_then(|l| l.as_array()).into_iter().flatten().filter_map(|p| p.as_str()).map(str::to_string)
 }
 
+/// May anybody but me come into my home here without knocking: friends or everybody, as the server keeps it, or somebody I gave a permit for it?
+pub fn somebody_may_come_in(gs: &GuiState) -> bool {
+    let Some(home) = gs.homes.home_answer.as_ref() else { return false };
+    let given = |plot: &str| gs.chat.dm_store.as_ref().is_some_and(|s| s.permits_given().iter().any(|g| g.plot == plot && gs.homes.household.given_state(g).may_stand()));
+    home.guests.is_some_and(|who| who != HomeGuests::Nobody) || home.plot.as_ref().is_some_and(|p| given(&p.id))
+}
+
+/// Did I open my home here to `who`, or to more, on this computer? The server says who may come in, and its word alone sends nobody my
+/// rooms (engine/open_rooms.rs): without mine a server could have them by saying that my home is open to everybody.
+pub fn i_chose(gs: &GuiState, who: HomeGuests) -> bool {
+    gs.chat.dm_store.as_ref().is_some_and(|store| who <= store.home_open_to())
+}
+
+/// Who may see the copy of my home on `plot`, whose door is open to `who`: nobody at all on an app that is set up to protect a person. None:
+/// there are some, and no key card of theirs has come yet.
+pub fn seen_by(gs: &GuiState, plot: &str, who: HomeGuests, now_s: u64) -> Option<Seen> {
+    if !gs.chat.protected.setup.home_copy_allowed() {
+        return Some(Seen::ByNobody);
+    }
+    if who == HomeGuests::Everybody {
+        return Some(Seen::ByEverybody);
+    }
+    let store = gs.chat.dm_store.as_ref()?;
+    // Whoever holds a permit first: when there are more people than one copy may be sealed to, the last are left out.
+    let mut people: Vec<&String> = Vec::new();
+    let holds = |g: &&GivenPermit| g.plot == plot && g.expiry > now_s && gs.homes.household.given_state(g).may_stand();
+    let mut holders: Vec<&String> = store.permits_given().iter().filter(holds).map(|g| &g.to).collect();
+    let mut friends: Vec<&String> = match who {
+        HomeGuests::Friends => store.holders_of_my_passes().collect(),
+        _ => Vec::new(),
+    };
+    holders.sort();
+    friends.sort();
+    for key in holders.into_iter().chain(friends) {
+        if !people.contains(&key) && !crate::engine::block::is_blocked(gs, key) {
+            people.push(key);
+        }
+    }
+    if people.is_empty() {
+        return Some(Seen::ByNobody);
+    }
+    let card = |key: &String| canonical_b64(gs.identity.peer_kyber_keys.get(key)?);
+    let keys: Vec<Vec<u8>> = people.into_iter().filter_map(card).take(MOST_PEOPLE).collect();
+    let me = gs.identity.identity_keys.clone().filter(|_| !keys.is_empty())?;
+    Some(Seen::By { keys, me })
+}
+
 /// Open my home here to `who`, or shut it (the Household card). The server keeps it and answers with `game_home`,
-/// which says who may come in now. Err with the sentence to show when it cannot be asked.
-pub fn let_in(gs: &GuiState, who: HomeGuests) -> Result<(), String> {
+/// which says who may come in now; that I chose it is kept here ([`i_chose`]). Err with the sentence to show when it cannot be asked.
+pub fn let_in(gs: &mut GuiState, who: HomeGuests) -> Result<(), String> {
     if who != HomeGuests::Nobody && !gs.chat.protected.setup.permit_allowed() {
         return Err(protected().to_string());
     }
-    ask_server(gs, serde_json::json!({ "type": humanity_ship::starts::HOME_GUESTS, "who": who.as_str() }))
+    ask_server(gs, serde_json::json!({ "type": humanity_ship::starts::HOME_GUESTS, "who": who.as_str() }))?;
+    if let Some(store) = gs.chat.dm_store.as_mut() {
+        store.open_home_to(who);
+    }
+    Ok(())
 }
 
 /// Send the server a wish of mine about my home. Err with the sentence to show when it cannot be reached.
@@ -1012,7 +1066,7 @@ pub(crate) fn heard_shown_out(gs: &mut GuiState, v: &serde_json::Value) {
 /// The protected setup lets nobody in: a home the server does not say is shut, shuts. When the setup goes on
 /// (engine/protected.rs `apply`), and with every round of [`ask_friends`], as the setup may have gone on while this
 /// server was away.
-pub(crate) fn shut_if_protected(gs: &GuiState) {
+pub(crate) fn shut_if_protected(gs: &mut GuiState) {
     let shut = gs.homes.home_answer.as_ref().is_some_and(|a| a.guests.is_none_or(|who| who == HomeGuests::Nobody));
     if !gs.chat.protected.setup.permit_allowed() && !shut {
         let _ = let_in(gs, HomeGuests::Nobody);

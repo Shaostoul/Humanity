@@ -357,6 +357,8 @@ pub struct WorldArea {
     /// How far the homes on the ship's far plots stand at a ship detail of 1 (data/ship/drums.ron's
     /// `far_plots`), for Settings > Graphics to say what the setting comes to; None before a ship is drawn.
     pub homes_reach: Option<humanity_ship::plot_copies::Reach>,
+    /// How many heads stand close enough for single hairs, and their triangles, for Settings > Graphics to say.
+    pub single_hairs: (u32, u32),
     /// A showcase pin over drums.ron's world ship (`zone_view_ship`): a rig's vantage per size.
     pub zone_view_ship: Option<String>,
     /// F11 live weather panel (v0.1050). Permanent operator tooling: the
@@ -552,6 +554,7 @@ impl Default for WorldArea {
             ship_stands: Default::default(),
             ship_stands_ask: None,
             homes_reach: None,
+            single_hairs: (0, 0),
             zone_view_ship: None,
             show_weather_panel: false,
             photo: Default::default(),

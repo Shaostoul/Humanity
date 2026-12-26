@@ -8,6 +8,7 @@
 //! and never write it, and read it to glow where they go through a wall or a floor. They have shaders
 //! of their own: the main one has two picture slots left, and none of its materials change here.
 
+use super::hand_in::TakesWork;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat3, Quat, Vec3};
 
@@ -587,7 +588,7 @@ impl ShapePass {
     }
 
     /// Put this frame's on the card.
-    pub fn write(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, pieces: &Pieces) {
+    pub fn write(&mut self, device: &wgpu::Device, queue: &impl TakesWork, pieces: &Pieces) {
         let put = |to: &mut wgpu::Buffer, label: &str, bytes: &[u8]| {
             if bytes.len() as u64 > to.size() {
                 *to = vertices(device, label, (bytes.len() as u64).next_power_of_two());

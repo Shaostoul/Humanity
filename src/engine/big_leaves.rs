@@ -10,11 +10,12 @@
 //! Only for the eye: nothing collides with a leaf, nothing is saved, and nothing of them is sent.
 
 use glam::DVec3;
-use humanity_ship::leaves_and_armor::{LeavesAndArmor, ShipEdges};
+use humanity_ship::leaves_and_armor::{LeavesAndArmor, ShipEdges, Stands};
 
 use crate::engine::state::EngineState;
 use crate::engine::big_leaves_fill::{fill, Stand};
 use crate::engine::ship_outside_fill;
+use crate::renderer::ship_shade::ShipShadeAsk;
 
 #[derive(Default)]
 pub(crate) struct State {
@@ -82,9 +83,24 @@ fn ring_x(ship: &ShipEdges, parts: &LeavesAndArmor) -> Option<f64> {
     ship.still_rings(parts.ring.gap_m).last().copied()
 }
 
-/// The leaves and the rest of the ship's outside for this frame's picture. Called once a frame before the scene is drawn; `shut_in`: in a closed room nothing of the
-/// outside is.
-pub(crate) fn before_scene(state: &mut EngineState, shut_in: bool) {
+/// How far aft the middle of all that throws shade is, and how far from there the farthest of it, metres.
+pub(crate) fn all_of_it(ship: &ShipEdges, parts: &LeavesAndArmor, ring_x: f64, crowns: &[Stands]) -> (f64, f64) {
+    let petals = parts.armor.rows.iter().map(|r| r.long_m + r.out_m + r.ahead_m).fold(0.0, f64::max);
+    let bow = ship.drums.first().map_or(0.0, |d| d.0);
+    let stern = ship.disc.map_or_else(|| ship.drums.last().map_or(0.0, |d| d.1), |d| d.1);
+    let mut all = (bow - petals, stern, ship.hull_r + petals);
+    for (crown, stands) in crowns.iter().enumerate().take(parts.flower.crowns.len()) {
+        for row in parts.flower.rows(crown, *stands, 8) {
+            let curl = row.half_m + row.curl_m;
+            all = (all.0.min(ring_x + row.on.x - row.curl_m), all.1.max(ring_x + row.on.x + row.curl_m), all.2.max(row.on.r.hypot(curl)));
+        }
+    }
+    ((all.0 + all.1) / 2.0, ((all.1 - all.0) / 2.0).hypot(all.2))
+}
+
+/// The leaves and the rest of the ship's outside for this frame's picture. Called once a frame, before its shadows are drawn; `shut_in`:
+/// in a closed room nothing of the outside is.
+pub(crate) fn before_shadows(state: &mut EngineState, shut_in: bool) {
     if state.big_leaves.parts.is_none() {
         let (parts, wrong) = LeavesAndArmor::load(&state.data_dir);
         wrong.iter().for_each(|w| log::error!("the ship's leaves and armor: {w}"));
@@ -126,6 +142,13 @@ pub(crate) fn before_scene(state: &mut EngineState, shut_in: bool) {
                 let shut = if let Outside::Shut(shut) = how { shut } else { 0.0 };
                 let stand = ship_outside_fill::Stand { parts: &parts, ship, to_render: &to_render, leaves: &crowns, shut, lit, star, clock_s, name: &state.station_def.name };
                 ship_outside_fill::fill(&mut gpu.renderer.ship_outside, &mut state.big_leaves.made, &state.camera, half_pixel, &stand);
+                // The star's view over all of it, for the shade it throws on itself.
+                if let Some(still) = to_render.first().filter(|_| lit > 0.0) {
+                    let (middle, half_m) = all_of_it(ship, &parts, ring_x(ship, &parts).unwrap_or(0.0), if hidden { &[] } else { &crowns });
+                    let middle = still.point(DVec3::X * middle).as_vec3();
+                    gpu.renderer.ship_shade.ask = Some(ShipShadeAsk { middle, toward_star: star, half_m: half_m as f32 });
+                    gpu.renderer.send_ship_outside();
+                }
             }
             _ => gpu.renderer.ship_outside.none(),
         }

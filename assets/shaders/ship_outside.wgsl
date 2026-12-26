@@ -8,7 +8,10 @@
 // THE PAINT IS DRAWN BY RULE from where on the hull a point is, in metres, so a number is as sharp at 50 metres as at 50
 // kilometres. A line narrower than a pixel is as faint as its share of it.
 //
-// TAKEN, NOT COPIED: the camera, anti-aliasing and light as in big_leaves.wgsl, and from big_leaves.wgsl itself `covers`,
+// The same corners are what the star sees of it (renderer/ship_shade.rs), with the star in the eye's place (big_leaves.rs
+// `from_the_star`).
+//
+// TAKEN, NOT COPIED: the camera, anti-aliasing, light and shade as in big_leaves.wgsl, and from big_leaves.wgsl itself `covers`,
 // `from_mark`, `any_of`, `stroke`, `digit`, `number_on`, `star_light` and `drawn` (ship_outside.rs `source`).
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -539,7 +542,16 @@ fn bar(s: Seen, span: vec4<f32>, dark: f32) -> Paint {
     return leg;
 }
 
-fn shown(p: Paint, s: Seen, n: vec3<f32>) -> FragOut {
+// How much of the star a face gets past the rest of the ship, and in which colors past the leaves.
+fn shade_here(s: Seen, n: vec3<f32>) -> vec3<f32> {
+    if (dot(n, camera.true_sun.xyz) <= 0.0) {
+        return vec3<f32>(1.0);
+    }
+    let parts = ship_shade_parts(s.at + camera.view_pos.xyz, n);
+    return parts.rgb * parts.w;
+}
+
+fn shown(p: Paint, s: Seen, n: vec3<f32>, shade: vec3<f32>) -> FragOut {
     let to_eye = -normalize(s.at);
     let star = camera.true_sun.xyz;
     let light = star_light(ship.lit.x) / PI;
@@ -547,20 +559,21 @@ fn shown(p: Paint, s: Seen, n: vec3<f32>) -> FragOut {
     // How far aft it is, along the ship's own middle line.
     let aft = dot(s.at + camera.view_pos.xyz - ship.now[0][3].xyz, ship.now[0][0].xyz);
     let metal = pow(max(dot(n, normalize(star + to_eye)), 0.0), 60.0) * 3.0 * p.shine;
-    let seen = p.color * light * (falls + metal * smoothstep(0.0, 0.02, falls) + light_of_leaves(n, aft)) + p.glow;
+    let seen = p.color * light * ((falls + metal * smoothstep(0.0, 0.02, falls)) * shade + light_of_leaves(n, aft)) + p.glow;
     return drawn(seen, s);
 }
 
 // How much of a face stands in the dark, 0 to 1: that much of its glow is there.
-fn in_the_dark(n: vec3<f32>) -> f32 {
-    return 1.0 - ship.lit.x * smoothstep(0.0, 0.12, dot(n, camera.true_sun.xyz));
+fn in_the_dark(n: vec3<f32>, shade: vec3<f32>) -> f32 {
+    return 1.0 - ship.lit.x * smoothstep(0.0, 0.12, dot(n, camera.true_sun.xyz) * max(shade.r, max(shade.g, shade.b)));
 }
 
 @fragment
 fn fs_solid(s: Seen) -> FragOut {
     let span = fwidth(s.on);
     let n = normalize(s.out);
-    let dark = in_the_dark(n);
+    let shade = shade_here(s, n);
+    let dark = in_the_dark(n, shade);
     var p: Paint;
     if (s.which.x == KIND_HULL) {
         p = hull(s, span, dark);
@@ -569,7 +582,7 @@ fn fs_solid(s: Seen) -> FragOut {
     } else {
         p = still(s, span, dark);
     }
-    return shown(p, s, n);
+    return shown(p, s, n, shade);
 }
 
 @fragment
@@ -585,7 +598,8 @@ fn fs_petal(s: Seen) -> FragOut {
     let out = normalize(s.out);
     let outer = dot(out, s.at) < 0.0;
     let n = select(-out, out, outer);
-    let glow = ship.lit.y * in_the_dark(n);
+    let shade = shade_here(s, n);
+    let glow = ship.lit.y * in_the_dark(n, shade);
 
     // White at the foot, pink toward the point; steel plates of 12 by 6 metres.
     let luck = any_of(i32(floor(own / 12.0)), i32(floor(s.on.y / 6.0)), i32(s.which.z));
@@ -614,7 +628,7 @@ fn fs_petal(s: Seen) -> FragOut {
     let ink = max(number_on(at, s.which.z + 1u, tall, foot), covers(arrow, 0.07 * tall, foot));
     p.color = mix(p.color, vec3<f32>(0.05, 0.05, 0.07), ink);
     p.glow = (ship.petal_glows.rgb * max(vein, glowing(half - d, 10.0, foot_d)) * wave(own, f32(s.which.z)) + ship.number.rgb * ink * 0.5) * glow;
-    return shown(p, s, n);
+    return shown(p, s, n, shade);
 }
 
 // ---- The lamps ----

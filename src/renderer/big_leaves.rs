@@ -8,18 +8,27 @@
 //! THREE LEVELS: every line, every other, every fourth, as soon as the flat pieces of the next are within half a pixel of the
 //! round leaf. A leaf out of view is not drawn at all.
 //!
-//! NOT YET: a leaf throws no shade on the ship nor on another leaf, and a mirror or a camera screen shows none.
+//! THEIR SHADE (ship_shade.rs) on the ship and on each other: the star has a view of its own over the whole ship. Into it goes what
+//! each leaf lets through, by the same shader with the star in the eye's place. All of them multiplied fall on the ship behind them;
+//! for the shade of one leaf on the next the nearest to the star is drawn once more by itself, into a texture kept here.
+//!
+//! NOT YET: a mirror or a camera screen shows none.
 //!
 //! Where they stand comes from the engine, every frame: engine/big_leaves.rs says how, engine/big_leaves_fill.rs works out the
 //! numbers here.
 
 use glam::Mat4;
 
-use super::{scene_target::SCENE_FORMAT, taa, Renderer};
+use super::hand_in::TakesWork;
+use super::shadow_transmit::{NOTHING_M, TRANSMIT_FORMAT};
+use super::{scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/big_leaves.wgsl"));
 const BINDINGS: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl"));
 const TONE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/07-tone-curve.wgsl"));
+const SHIP_SHADE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/09-ship-shade.wgsl"));
+const SHIP_VIEW: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/ship_view.wgsl"));
+const SHADE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/leaves_shade.wgsl"));
 const SHARED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
 
 /// LOCKSTEP with the shader: the pieces a leaf is long and wide, how many crowns there is room for, and colors in one.
@@ -65,6 +74,7 @@ pub struct Told {
     pub stripe_a: [f32; 4],
     pub stripe_b: [f32; 4],
     pub number: [f32; 4],
+    pub through: [f32; 4],
     pub crowns: [Crown; CROWNS],
 }
 
@@ -75,11 +85,20 @@ pub const ALL_LINES: usize = CROWNS * (LINES + SLEEVE);
 /// One leaf: the sine and cosine of its place round the ship, its crown and number; how coarse it is drawn.
 pub type Leaf = [f32; 8];
 
+/// The nearest leaf to the star, pixels a side: 34 m each over the whole ship. 12 MB with its depth.
+const NEAREST: u32 = 1024;
+
 struct Step {
     leaf: wgpu::RenderPipeline,
     keel: wgpu::RenderPipeline,
     sleeve: wgpu::RenderPipeline,
+    /// The star's view: all that the leaves let through, and the nearest by itself, with where that is drawn.
+    through: wgpu::RenderPipeline,
+    nearest: wgpu::RenderPipeline,
+    onto: [wgpu::TextureView; 2],
     group: wgpu::BindGroup,
+    /// Without the picture of the nearest, for the passes that draw it.
+    alone: wgpu::BindGroup,
     told: wgpu::Buffer,
     leaves: wgpu::Buffer,
 }
@@ -99,6 +118,36 @@ pub struct BigLeaves {
     step: Option<Step>,
 }
 
+/// What the ship's outside asks its shade of (pbr/09-ship-shade.wgsl), and that part itself.
+pub(super) fn shade_text() -> String {
+    let bindings = BINDINGS.replace("\r\n", "\n");
+    let held = ["@group(0) @binding(8) ", "@group(0) @binding(9) ", "@group(0) @binding(10) ", "@group(0) @binding(11) "];
+    let held: Vec<&str> = held.iter().map(|start| bindings.lines().find(|l| l.starts_with(start)).unwrap_or_else(|| panic!("no {start}"))).collect();
+    format!("{}\n{}\n", held.join("\n"), SHIP_SHADE.replace("\r\n", "\n"))
+}
+
+/// A shader of the ship's outside with the star in the eye's place: its corners go through the star's view over the ship
+/// (ship_view.wgsl). Nothing it draws there may ask the camera for anything: it holds zeros.
+pub(super) fn from_the_star(whole: &str) -> String {
+    let mut text = whole.to_string();
+    for (eye, star) in EYE_AND_STAR {
+        text = text.replace(eye, star);
+    }
+    format!("{}\n{text}", SHIP_VIEW.replace("\r\n", "\n"))
+}
+
+/// What is said otherwise there. Each stands once in both shaders (all_shaders_tests.rs).
+pub(super) const EYE_AND_STAR: [(&str, &str); 3] = [
+    ("@group(0) @binding(0) var<uniform> camera: CameraUniforms;", "var<private> camera: CameraUniforms;"),
+    ("let clip = camera.view_proj * world;", "let clip = ship_view.view_proj * world;"),
+    ("s.clip = taa_jitter(clip);", "s.clip = clip;"),
+];
+
+/// The leaves as the star sees them.
+pub fn shade_source() -> String {
+    format!("{}\n{}", from_the_star(&source()), SHADE.replace("\r\n", "\n"))
+}
+
 /// The whole shader: the megashader's own text for what it shares with it, then its own.
 pub fn source() -> String {
     let (bindings, tone, shared) = (BINDINGS.replace("\r\n", "\n"), TONE.replace("\r\n", "\n"), SHARED.replace("\r\n", "\n"));
@@ -115,42 +164,68 @@ pub fn source() -> String {
         out.push_str(super::clear_vessels::block(src, start));
         out.push('\n');
     }
-    out.push_str(BODY);
+    out.push_str(&shade_text());
+    out.push_str(&BODY.replace("\r\n", "\n"));
     out
 }
 
 fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> Step {
-    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
-        label: Some("big_leaves"),
-        entries: &[wgpu::BindGroupLayoutEntry {
-            binding: 0,
-            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
-            ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
-            count: None,
-        }],
+    let numbers = wgpu::BindGroupLayoutEntry {
+        binding: 0,
+        visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+        ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
+        count: None,
+    };
+    let picture = wgpu::BindGroupLayoutEntry {
+        binding: 1,
+        visibility: wgpu::ShaderStages::FRAGMENT,
+        ty: wgpu::BindingType::Texture { sample_type: wgpu::TextureSampleType::Float { filterable: false }, view_dimension: wgpu::TextureViewDimension::D2, multisampled: false },
+        count: None,
+    };
+    let layout = |entries: &[wgpu::BindGroupLayoutEntry]| device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor { label: Some("big_leaves"), entries });
+    let (layout, layout_alone) = (layout(&[numbers, picture]), layout(&[numbers]));
+    let onto = [TRANSMIT_FORMAT, wgpu::TextureFormat::Depth32Float].map(|format| {
+        let texture = device.create_texture(&wgpu::TextureDescriptor {
+            label: Some("nearest leaf"),
+            size: wgpu::Extent3d { width: NEAREST, height: NEAREST, depth_or_array_layers: 1 },
+            mip_level_count: 1,
+            sample_count: 1,
+            dimension: wgpu::TextureDimension::D2,
+            format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+            view_formats: &[],
+        });
+        texture.create_view(&Default::default())
     });
     let buffer = |size: usize, usage: wgpu::BufferUsages| {
         device.create_buffer(&wgpu::BufferDescriptor { label: Some("big_leaves"), size: size as u64, usage: usage | wgpu::BufferUsages::COPY_DST, mapped_at_creation: false })
     };
     let told = buffer(TOLD, wgpu::BufferUsages::UNIFORM);
     let leaves = buffer(most * std::mem::size_of::<Leaf>(), wgpu::BufferUsages::VERTEX);
-    let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
-        label: Some("big_leaves"),
-        layout: &layout,
-        entries: &[wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }],
-    });
-    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("big_leaves"), source: wgpu::ShaderSource::Wgsl(source().into()) });
-    let whole = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("big_leaves"),
-        bind_group_layouts: &[Some(camera), Some(&layout)],
-        immediate_size: 0,
-    });
-    let pipeline = |vertex: &str, fragment: &str| {
+    let entries = [wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }, wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&onto[0]) }];
+    let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("big_leaves"), layout: &layout, entries: &entries });
+    let alone = device.create_bind_group(&wgpu::BindGroupDescriptor { label: Some("big_leaves"), layout: &layout_alone, entries: &entries[..1] });
+    let module = |text: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("big_leaves"), source: wgpu::ShaderSource::Wgsl(text.into()) });
+    let (eye, star) = (module(source()), module(shade_source()));
+    let whole = |first: &wgpu::BindGroupLayout, second: &wgpu::BindGroupLayout| {
+        device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("big_leaves"), bind_group_layouts: &[Some(first), Some(second)], immediate_size: 0 })
+    };
+    let (by_eye, by_star) = (whole(camera, &layout), whole(&ship_shade::view_layout(device), &layout_alone));
+    let nearer = |depth_compare| {
+        Some(wgpu::DepthStencilState {
+            format: wgpu::TextureFormat::Depth32Float,
+            depth_write_enabled: Some(true),
+            depth_compare: Some(depth_compare),
+            stencil: Default::default(),
+            bias: Default::default(),
+        })
+    };
+    let pipeline = |whole: &wgpu::PipelineLayout, module: &wgpu::ShaderModule, vertex: &str, fragment: &str, targets: &[Option<wgpu::ColorTargetState>], depth_stencil: Option<wgpu::DepthStencilState>| {
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("big_leaves"),
-            layout: Some(&whole),
+            layout: Some(whole),
             vertex: wgpu::VertexState {
-                module: &module,
+                module,
                 entry_point: Some(vertex),
                 buffers: &[Some(wgpu::VertexBufferLayout {
                     array_stride: std::mem::size_of::<Leaf>() as u64,
@@ -159,33 +234,41 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout, most: usize) -> 
                 })],
                 compilation_options: Default::default(),
             },
-            fragment: Some(wgpu::FragmentState {
-                module: &module,
-                entry_point: Some(fragment),
-                targets: &taa::scene_targets(SCENE_FORMAT, wgpu::BlendState::REPLACE, true),
-                compilation_options: Default::default(),
-            }),
+            fragment: Some(wgpu::FragmentState { module, entry_point: Some(fragment), targets, compilation_options: Default::default() }),
             // A film has two sides and both are seen.
             primitive: wgpu::PrimitiveState { cull_mode: None, ..Default::default() },
-            // As everything solid in the scene: the larger depth is the nearer.
-            depth_stencil: Some(wgpu::DepthStencilState {
-                format: wgpu::TextureFormat::Depth32Float,
-                depth_write_enabled: Some(true),
-                depth_compare: Some(wgpu::CompareFunction::Greater),
-                stencil: Default::default(),
-                bias: Default::default(),
-            }),
+            depth_stencil,
             multisample: Default::default(),
             multiview_mask: None,
             cache: None,
         })
     };
-    Step { leaf: pipeline("vs_leaf", "fs_leaf"), keel: pipeline("vs_keel", "fs_keel"), sleeve: pipeline("vs_sleeve", "fs_sleeve"), group, told, leaves }
+    // As everything solid in the scene: the larger depth is the nearer. In the star's view the smaller is.
+    let targets = taa::scene_targets(SCENE_FORMAT, wgpu::BlendState::REPLACE, true);
+    let solid = |vertex: &str, fragment: &str| pipeline(&by_eye, &eye, vertex, fragment, &targets, nearer(wgpu::CompareFunction::Greater));
+    // What each lets through times what the others do, and the nearest one's distance, as the panes of glass there (shadow_transmit.rs).
+    let times = wgpu::BlendState {
+        color: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::Dst, dst_factor: wgpu::BlendFactor::Zero, operation: wgpu::BlendOperation::Add },
+        alpha: wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Min },
+    };
+    let light = |blend| [Some(wgpu::ColorTargetState { format: TRANSMIT_FORMAT, blend, write_mask: wgpu::ColorWrites::ALL })];
+    Step {
+        leaf: solid("vs_leaf", "fs_leaf"),
+        keel: solid("vs_keel", "fs_keel"),
+        sleeve: solid("vs_sleeve", "fs_sleeve"),
+        through: pipeline(&by_star, &star, "vs_leaf", "fs_through", &light(Some(times)), None),
+        nearest: pipeline(&by_star, &star, "vs_leaf", "fs_nearest", &light(None), nearer(wgpu::CompareFunction::Less)),
+        onto,
+        group,
+        alone,
+        told,
+        leaves,
+    }
 }
 
 impl BigLeaves {
     /// This frame's numbers to the card.
-    pub fn send(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, camera: &wgpu::BindGroupLayout) {
+    pub fn send(&mut self, device: &wgpu::Device, queue: &impl TakesWork, camera: &wgpu::BindGroupLayout) {
         let Some(told) = &self.told else { return };
         let room = self.leaves.len();
         if self.step.as_ref().is_none_or(|s| s.leaves.size() < (room * std::mem::size_of::<Leaf>()) as u64) {
@@ -217,6 +300,45 @@ impl BigLeaves {
         }
     }
 
+    /// Every leaf once, as the star sees it. `view`: the star's (ship_view.wgsl).
+    fn as_the_star_sees(&self, pass: &mut wgpu::RenderPass, view: &wgpu::BindGroup, step: &Step, pipeline: &wgpu::RenderPipeline) {
+        pass.set_bind_group(0, view, &[]);
+        pass.set_bind_group(1, &step.alone, &[]);
+        pass.set_vertex_buffer(0, step.leaves.slice(..));
+        pass.set_pipeline(pipeline);
+        pass.draw(0..corners(LEVELS[LEVELS.len() - 1].0), self.all.clone());
+    }
+
+    /// What all of them let through, into the pass of the panes of glass, its viewport set.
+    pub fn shade(&self, pass: &mut wgpu::RenderPass, view: &wgpu::BindGroup) {
+        if let (Some(step), Some(_)) = (&self.step, &self.told) {
+            self.as_the_star_sees(pass, view, step, &step.through);
+        }
+    }
+
+    /// The nearest of them by itself, for the shade of one leaf on the next.
+    pub fn shade_nearest(&self, encoder: &mut wgpu::CommandEncoder, view: &wgpu::BindGroup, timer: Option<wgpu::RenderPassTimestampWrites>) {
+        let (Some(step), Some(_)) = (&self.step, &self.told) else { return };
+        let nothing = wgpu::Color { r: 1.0, g: 1.0, b: 1.0, a: f64::from(NOTHING_M) };
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("nearest leaf"),
+            timestamp_writes: timer,
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &step.onto[0],
+                depth_slice: None,
+                resolve_target: None,
+                ops: wgpu::Operations { load: wgpu::LoadOp::Clear(nothing), store: wgpu::StoreOp::Store },
+            })],
+            depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                view: &step.onto[1],
+                depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(1.0), store: wgpu::StoreOp::Discard }),
+                stencil_ops: None,
+            }),
+            ..Default::default()
+        });
+        self.as_the_star_sees(&mut pass, view, step, &step.nearest);
+    }
+
     /// No leaves this frame.
     pub fn none(&mut self) {
         self.told = None;
@@ -240,6 +362,23 @@ const KEEL_CORNERS: u32 = PIECES as u32 * 4 * 6;
 const SLEEVE_CORNERS: u32 = (SLEEVE as u32 - 1) * 4 * 6;
 
 impl Renderer {
+    /// The numbers of the ship's outside to the card ahead of the frame's shadows, which draw it as the star sees it. How it moved
+    /// since the last picture comes with the picture itself.
+    pub fn send_ship_outside(&mut self) {
+        self.big_leaves.send(&self.device, &self.queue, &self.pipeline.camera_bind_group_layout);
+        self.ship_outside.send(&self.device, &self.queue, &self.pipeline.camera_bind_group_layout);
+    }
+
+    /// The nearest leaf's color and distance (ship_shade.rs), in a pass and a texture of the leaves' own.
+    pub(super) fn shade_nearest(&self, encoder: &mut wgpu::CommandEncoder, view: &wgpu::BindGroup) {
+        self.big_leaves.shade_nearest(encoder, view, self.pass_timer("gpu.shadow_ship_leaves"));
+    }
+
+    /// Every leaf (ship_shade.rs), in the transmittance atlas's pass, the viewport set.
+    pub(super) fn shade_leaves(&self, pass: &mut wgpu::RenderPass<'_>, view: &wgpu::BindGroup) {
+        self.big_leaves.shade(pass, view);
+    }
+
     /// Draw the leaves over `view`. Call when everything solid of the scene is drawn, before its distances are read.
     pub fn render_big_leaves_onto(&mut self, view: &wgpu::TextureView) {
         let _cost = humanity_core::frame_costs::stage("cpu.big_leaves");
@@ -250,7 +389,7 @@ impl Renderer {
             b.send(&self.device, &self.queue, &self.pipeline.camera_bind_group_layout);
             let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("big_leaves") });
             {
-                let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+                let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("big_leaves"),
                     timestamp_writes: self.pass_timer("gpu.big_leaves"),
@@ -263,6 +402,7 @@ impl Renderer {
                         }),
                         motion,
                         near,
+                        surf,
                     ],
                     depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                         view: &self.depth_view,
@@ -273,7 +413,7 @@ impl Renderer {
                 });
                 b.paint(&mut pass, &self.camera_bind_group);
             }
-            self.queue.submit([encoder.finish()]);
+            self.queue.hand_in(encoder);
         }
         self.big_leaves = b;
     }

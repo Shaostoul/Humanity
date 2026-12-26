@@ -499,7 +499,8 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     // below ~160 px the shell march is
     // at most ~26k rays and the map
     // would be invisible detail anyway.
-    let temporal = quality > 0.5 && px >= 160.0;
+    // One planet's clouds a frame: a second planet, a dot, wiped Earth's from 12,000 km up (BUG-NEW-47).
+    let (temporal, owns) = crate::renderer::clouds::cloud_pass_for(quality, px, state.renderer.cloud_temporal_mat.is_some());
     if temporal {
         state.renderer.set_cloud_temporal(Some(cmat));
     }
@@ -579,8 +580,10 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
     // probe ladder, not assumed.
     let near_mix = if temporal { 1.0 } else { 0.0 };
     let near = near_mix > 0.0;
-    state.renderer.cloud_mode_near = near;
-    state.renderer.cloud_near_mix = near_mix;
+    if owns {
+        state.renderer.cloud_mode_near = near;
+        state.renderer.cloud_near_mix = near_mix;
+    }
     if near {
         state.renderer.ensure_cloud_screen();
     }
@@ -635,6 +638,8 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         mesh: cloud_mesh,
         material: cmat,
     });
+    // Everything from here is the shared pass's own state: only its planet writes it.
+    if owns {
     // Map basis anchor with HYSTERESIS
     // (Wave D fix 2): the camera's
     // planet-local direction, re-anchored
@@ -1103,6 +1108,7 @@ if let Some(cov) = d.cloud_coverage.filter(|c| *c > 0.0 && clouds_on) {
         position.x, position.y, position.z,
         rotation.x, rotation.y, rotation.z, rotation.w,
     ));
+    }
 } else if d.cloud_coverage.is_some_and(|c| c > 0.0) {
     // Clouds off: the ovals go up on their own (emission_pass::upload_ovals_alone).
     let kinds = state.data_store.get::<crate::renderer::env_regions::RegionKinds>("region_kinds");

@@ -276,7 +276,7 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
     let greenhouse = share(&trim, &shell.glass_walls.iter().map(|(v, i, _)| (&v[..], &i[..])).collect::<Vec<_>>());
     let flat = share(&[(&shell.glass_roof_frame.0, &shell.glass_roof_frame.1)], &[(&shell.glass_roof.0, &shell.glass_roof.1)]);
     let mut out: Vec<Piece> = Vec::new();
-    for ShellGroup { part, vertices, indices, colour } in shell.opaque {
+    for ShellGroup { part, vertices, indices, colour, .. } in shell.opaque {
         if part != ShellPart::Trim || detail == Detail::Whole {
             add(&mut out, part, Skin::Solid(colour), (vertices, indices));
         }
@@ -300,7 +300,7 @@ pub fn pieces(body: &HomeStructure, detail: Detail) -> Vec<Piece> {
 /// home shows most of from above.
 pub fn roof_pieces(body: &HomeStructure, shape: &RoofShape) -> Vec<Piece> {
     let mut out = Vec::new();
-    for ShellGroup { part, vertices, indices, colour } in body.bake_roof(shape) {
+    for ShellGroup { part, vertices, indices, colour, .. } in body.bake_roof(shape) {
         add(&mut out, part, Skin::Solid(colour), (vertices, indices));
     }
     out.into_iter().map(without_insides).collect()
@@ -310,7 +310,7 @@ pub fn roof_pieces(body: &HomeStructure, shape: &RoofShape) -> Vec<Piece> {
 /// one drawn without its frames.
 pub fn flower_pieces(body: &HomeStructure, row: &FlowerRow) -> Vec<Piece> {
     let mut out = Vec::new();
-    for ShellGroup { part, vertices, indices, colour } in body.bake_flowers(row, false) {
+    for ShellGroup { part, vertices, indices, colour, .. } in body.bake_flowers(row, false) {
         add(&mut out, part, Skin::Solid(colour), (vertices, indices));
     }
     out
@@ -320,7 +320,7 @@ pub fn flower_pieces(body: &HomeStructure, row: &FlowerRow) -> Vec<Piece> {
 /// every detail.
 pub fn fence_pieces(body: &HomeStructure, shape: &FenceShape) -> Vec<Piece> {
     let mut out = Vec::new();
-    for ShellGroup { part, vertices, indices, colour } in body.bake_fence(shape, &[], &[], false) {
+    for ShellGroup { part, vertices, indices, colour, .. } in body.bake_fence(shape, &[], &[], false) {
         add(&mut out, part, Skin::Solid(colour), (vertices, indices));
     }
     out

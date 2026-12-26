@@ -10,7 +10,11 @@
 // and on the inner part strips of solar cells. A line narrower than a pixel is as faint as its share of it.
 //
 // TAKEN, NOT COPIED: `CameraUniforms`, `taa_jitter`, `taa_motion`, `taa_hash_threshold`, `FragOut`, `sun_shown` and
-// `light_out` are the megashader's own text, put before this file when it is built (big_leaves.rs `source`).
+// `light_out` are the megashader's own text, put before this file when it is built (big_leaves.rs `source`), and so is the shade of
+// the ship's outside (pbr/09-ship-shade.wgsl).
+//
+// THE STAR'S VIEW over the ship is drawn by this file too, with leaves_shade.wgsl behind it and the star in the eye's place
+// (big_leaves.rs `from_the_star`): what a leaf lets through is the same there and here.
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
 
@@ -69,10 +73,15 @@ struct Leaves {
     stripe_b: vec4<f32>,
     // The numbers' color, and which way round the ship is up for them, radians.
     number: vec4<f32>,
+    // How much of what comes through a leaf goes straight on, 0 to 1: that much falls on what is behind it.
+    through: vec4<f32>,
     crowns: array<Crown, 3>,
     lines: array<Line, 210>,
 };
 @group(1) @binding(0) var<uniform> leaves: Leaves;
+// The leaf nearest to the star at each place of the star's view: what it lets through, and how far along the light it is
+// (`ship_metric` in ship_view.wgsl).
+@group(1) @binding(1) var nearest_leaf: texture_2d<f32>;
 
 struct Leaf {
     // The sine and cosine of its place round the ship, its crown, its number less one.
@@ -286,11 +295,64 @@ fn drawn(light: vec3<f32>, s: Seen) -> FragOut {
     o.color = vec4<f32>(light_out(light * camera.exposure.x), 1.0);
     o.motion = vec4<f32>(taa_motion(s.now, s.before), 0.0, 1.0);
     o.near = vec2<u32>(0u);
+    // The leaves give their own mirror light; the reflections pass has nothing to add.
+    o.surf = vec2<u32>(0u);
     return o;
 }
 
-@fragment
-fn fs_leaf(s: Seen) -> FragOut {
+// How much of the star a place of a leaf gets past the ship and past the leaves before it. `out`: the way out of its skin, to
+// either side. Of the leaves the nearest to the star counts: all of them together would hold the place's own leaf as well.
+fn shade_on_leaf(p: vec3<f32>, out: vec3<f32>) -> vec3<f32> {
+    let told = shadow_table[SHIP_SHADE_ROW];
+    if (told.x < 0.5) {
+        return vec3<f32>(1.0);
+    }
+    let star = camera.true_sun.xyz;
+    let faces = dot(out, star);
+    let solid = ship_shade_parts(p, select(-out, out, faces > 0.0)).w;
+    let row = u32(told.x + 0.5);
+    let ndc = shadow_table[row].xy * p.x + shadow_table[row + 1u].xy * p.y + shadow_table[row + 2u].xy * p.z + shadow_table[row + 3u].xy;
+    let size = vec2<i32>(textureDimensions(nearest_leaf));
+    let t = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * vec2<f32>(size) - vec2<f32>(0.5);
+    let first = vec2<i32>(floor(t));
+    let f = fract(t);
+    let along = told.w - dot(p, star);
+    // The more the leaf slants, the farther along the light its own next pixel is.
+    let straight = max(abs(faces), 0.08);
+    let same = told.z + 1.5 * shadow_table[row + 6u].w / f32(size.x) * sqrt(1.0 - straight * straight) / straight;
+    var film = vec3<f32>(0.0);
+    for (var k = 0u; k < 4u; k = k + 1u) {
+        let o = vec2<i32>(i32(k & 1u), i32(k >> 1u));
+        let there = textureLoad(nearest_leaf, clamp(first + o, vec2<i32>(0), size - vec2<i32>(1)), 0);
+        let share = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1);
+        film = film + share * select(vec3<f32>(1.0), there.rgb, along > there.a + same);
+    }
+    return film * solid;
+}
+
+// What the film is like at a place, whatever light falls on it.
+struct Film {
+    // The color of its glass, and how much of the light gets past the lines, the tapes, the keel and the stem.
+    glass: vec3<f32>,
+    open: f32,
+    stripes: vec3<f32>,
+    cells: f32,
+    // Which way across the leaf is, and how many layers of film lie on each other.
+    across: vec3<f32>,
+    layers: f32,
+    // How each pane leans in its frame.
+    bulge: vec2<f32>,
+    // The dark lines between the fields, the keel, the striped edge, the stem at its foot.
+    lead: f32,
+    keel: f32,
+    rim: f32,
+    stem: f32,
+    // How many metres one pixel spans, at most and across the leaf.
+    foot: f32,
+    foot_across: f32,
+};
+
+fn film_of(s: Seen) -> Film {
     let crown = s.which.x;
     let c = leaves.crowns[crown];
     let leaf = i32(s.which.y);
@@ -369,6 +431,32 @@ fn fs_leaf(s: Seen) -> FragOut {
     let stem = 1.0 - smoothstep(60.0, 260.0, 2.0 * half);
     let keel = covers(d / layers, 16.0 + 20.0 * (1.0 - clamp(own / c.glows.w, 0.0, 1.0)), foot_real);
     let open = (1.0 - 0.95 * lead) * (1.0 - 0.75 * tape) * (1.0 - 0.8 * keel) * clear * (1.0 - stem);
+    return Film(glass, open, stripes, cells, across, layers, bulge, lead, keel, rim, stem, foot, foot_across);
+}
+
+// Through several layers the color is deeper and the light less.
+fn deeper(f: Film) -> vec3<f32> {
+    return pow(max(f.glass, vec3<f32>(0.02)), vec3<f32>(0.5 * (min(f.layers, 8.0) - 1.0)));
+}
+
+@fragment
+fn fs_leaf(s: Seen) -> FragOut {
+    let c = leaves.crowns[s.which.x];
+    let leaf = i32(s.which.y);
+    let own = s.on.x;
+    let f = film_of(s);
+    let glass = f.glass;
+    let open = f.open;
+    let stripes = f.stripes;
+    let cells = f.cells;
+    let layers = f.layers;
+    let bulge = f.bulge;
+    let lead = f.lead;
+    let keel = f.keel;
+    let rim = f.rim;
+    let stem = f.stem;
+    let foot = f.foot;
+    let foot_across = f.foot_across;
 
     // WHICH SIDE of it the eye is on, and which the star.
     let to_eye = -normalize(s.at);
@@ -381,10 +469,10 @@ fn fs_leaf(s: Seen) -> FragOut {
     let folded = 1.0 - 1.0 / layers;
     if (folded > 0.001) {
         let lean = select(-1.0, 1.0, fract(s.on.y / (2.0 * leaves.film.y)) < 0.5) * (1.0 - smoothstep(0.3, 1.0, foot_across / leaves.film.y));
-        n = normalize(n * (1.0 - 0.8 * folded) + normalize(across + n * 1.0e-6) * lean * folded);
+        n = normalize(n * (1.0 - 0.8 * folded) + normalize(f.across + n * 1.0e-6) * lean * folded);
     }
     let star = camera.true_sun.xyz;
-    let light = star_light(leaves.lets.z) / PI;
+    let light = star_light(leaves.lets.z) / PI * shade_on_leaf(s.at + camera.view_pos.xyz, out);
     let falls = dot(n, star);
     // The Sun is half a degree wide and the film no mirror: grazing light still finds it.
     let face = smoothstep(0.02, 0.4, abs(dot(n, to_eye)));
@@ -392,16 +480,14 @@ fn fs_leaf(s: Seen) -> FragOut {
     // LIGHT THROUGH IT: the glass throws most of it a little to every side, some straight on, so a leaf before the star
     // glows as a church window does.
     let ahead = max(dot(-to_eye, star), 0.0);
-    let lets = film_t * (1.0 - cells);
-    // Through several layers the color is deeper and the light less.
-    let deeper = pow(max(glass, vec3<f32>(0.02)), vec3<f32>(0.5 * (min(layers, 8.0) - 1.0)));
+    let lets = leaves.lets.x * (1.0 - cells);
     let through = max(-falls, 0.0) * lets * open * (0.55 + 1.6 * pow(ahead, 14.0) + 5.0 * pow(ahead, 190.0)) * (0.35 + 0.65 * face) * 1.6;
     // LIGHT ON IT: the film's own color, darker where cells are, and the star in its skin.
     let halfway = normalize(star + to_eye);
     let mirrored = pow(max(dot(n, halfway), 0.0), 160.0) * 6.0 * (0.04 + 0.96 * pow(1.0 - max(dot(halfway, to_eye), 0.0), 5.0));
     let dark_cells = vec3<f32>(0.015, 0.02, 0.05);
     let skin = mix(0.34 * glass + 0.03, dark_cells, 0.85 * cells) * open + vec3<f32>(0.05) * (1.0 - open);
-    var seen = light * (glass * deeper * through + max(falls, 0.0) * (skin + vec3<f32>(mirrored * open)));
+    var seen = light * (glass * deeper(f) * through + max(falls, 0.0) * (skin + vec3<f32>(mirrored * open)));
     // Its own paint: the stripes, the number, the stem.
     let tall = leaves.stripe_a.w;
     // It stands upright whichever way the leaf points, and reads from left to right on both sides.
@@ -458,7 +544,7 @@ fn fs_keel(s: Seen) -> FragOut {
     let star = camera.true_sun.xyz;
     // A round tube shows the star some of its skin whichever way its side of the truss looks.
     let falls = 0.35 + 0.65 * max(dot(select(-n, n, dot(n, to_eye) > 0.0), star), 0.0);
-    return drawn(star_light(leaves.lets.z) / PI * falls * vec3<f32>(0.62, 0.60, 0.56), s);
+    return drawn(star_light(leaves.lets.z) / PI * shade_on_leaf(s.at + camera.view_pos.xyz, s.out) * falls * vec3<f32>(0.62, 0.60, 0.56), s);
 }
 
 @fragment
@@ -471,5 +557,5 @@ fn fs_sleeve(s: Seen) -> FragOut {
     let to_eye = -normalize(s.at);
     let n = normalize(s.out);
     let falls = max(dot(select(-n, n, dot(n, to_eye) > 0.0), camera.true_sun.xyz), 0.0);
-    return drawn(star_light(leaves.lets.z) / PI * (0.04 + falls) * paint, s);
+    return drawn(star_light(leaves.lets.z) / PI * shade_on_leaf(s.at + camera.view_pos.xyz, s.out) * (0.04 + falls) * paint, s);
 }

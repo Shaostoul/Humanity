@@ -18,6 +18,7 @@
 //! users can see a size comparison"): the ring's floor, its streets, parks and town centres are your own ship's, and no other home stands on
 //! it, near (`homes_round`) or far (`by_itself`, read by far_plots.rs and plot_copies.rs).
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
@@ -135,15 +136,37 @@ fn leave(gui: &mut GuiState, asked: bool) {
     }
 }
 
+/// The home standing in the world and what grows in it, as it is now: all a copy of it is made of, so that one can be made on
+/// a thread of its own (engine/open_rooms.rs).
+pub(crate) struct Stands {
+    start: String,
+    home: SavedHome,
+    crops: Vec<CropInstance>,
+    /// The rooms its owner keeps closed.
+    closed: BTreeSet<String>,
+}
+
+impl Stands {
+    /// The copy, called `name`.
+    pub(crate) fn copy(&self, name: &str) -> Result<HomeCopy, String> {
+        HomeCopy::but_for(&self.closed, name, &self.start, &self.home, &self.crops).map_err(words)
+    }
+}
+
 /// A copy of the home standing in the world, as it is now.
 fn mine(state: &EngineState) -> Result<HomeCopy, String> {
+    as_it_stands(state)?.copy(i18n::t("home_look.mine_name"))
+}
+
+/// What a copy of the home standing in the world is made of. Err in words when none stands.
+pub(crate) fn as_it_stands(state: &EngineState) -> Result<Stands, String> {
     let gui = &state.gui_state;
     let home = crate::engine::own_home::capture(gui.build.ship_structure.as_ref(), gui.homes.home_machines.as_ref());
     let home = home.ok_or_else(|| i18n::t("home_look.no_home").to_string())?;
     let mut growing = state.game_world.world.query::<&CropInstance>();
     let crops: Vec<CropInstance> = growing.iter().cloned().collect();
     let closed = closed_rooms(&home.design, &gui.homes.private_kinds, &gui.homes.closed_to_visitors);
-    HomeCopy::but_for(&closed, i18n::t("home_look.mine_name"), &active_home().start, &home, &crops).map_err(words)
+    Ok(Stands { start: active_home().start, home, crops, closed })
 }
 
 /// What grows in the example home (data/homes/example.ron).

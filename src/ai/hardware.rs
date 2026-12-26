@@ -125,8 +125,9 @@ fn memory() -> (Option<u64>, Option<u64>) {
     (None, None)
 }
 
+/// How many cores the processor really has, not how many threads it runs at once.
 #[cfg(windows)]
-fn physical_cores() -> Option<u32> {
+pub(crate) fn physical_cores() -> Option<u32> {
     use windows::Win32::System::SystemInformation::{GetLogicalProcessorInformation, RelationProcessorCore, SYSTEM_LOGICAL_PROCESSOR_INFORMATION};
     let mut bytes = 0u32;
     // SAFETY: a first call with no buffer asks for the size it needs (it fails, as documented).
@@ -143,7 +144,7 @@ fn physical_cores() -> Option<u32> {
 }
 
 #[cfg(target_os = "linux")]
-fn physical_cores() -> Option<u32> {
+pub(crate) fn physical_cores() -> Option<u32> {
     let text = std::fs::read_to_string("/proc/cpuinfo").ok()?;
     let mut seen = std::collections::BTreeSet::new();
     let (mut package, mut core) = (None, None);
@@ -165,7 +166,7 @@ fn physical_cores() -> Option<u32> {
 }
 
 #[cfg(not(any(windows, target_os = "linux")))]
-fn physical_cores() -> Option<u32> {
+pub(crate) fn physical_cores() -> Option<u32> {
     None
 }
 

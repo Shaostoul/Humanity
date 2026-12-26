@@ -920,7 +920,7 @@ mod sky_dome_tests {
         assert!(!atmo.contains("camera.sun_direction.xyz"), "the sky's air or the aurora asks the leading light, by night the Moon, where the Sun is");
         let shared = read("assets/shaders/pbr/80-fragment-shared.wgsl");
         assert!(shared.contains("fn layer_sun() -> vec4<f32>") && shared.contains("fn is_frame_layer() -> bool"), "80-fragment-shared.wgsl has no layer_sun");
-        let clouds = read("assets/shaders/pbr/40-clouds.wgsl");
+        let clouds = read("assets/shaders/pbr/40-clouds.wgsl") + &read("assets/shaders/pbr/42-cloud-far.wgsl");
         assert!(!clouds.contains("camera.sun_color.rgb * camera.sun_direction.w"), "a cloud site still reads the camera's sun");
         assert_eq!(clouds.matches("let sun_energy = layer_sun_energy();").count(), 4, "the deck's four sun sites");
         let pipe = read("src/renderer/pipeline.rs");

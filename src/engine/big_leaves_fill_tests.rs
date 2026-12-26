@@ -77,14 +77,15 @@ fn big_leaves_are_drawn_when_seen_and_finer_when_near() {
 #[test]
 #[ignore]
 fn snapshot_big_leaves() {
-    use crate::renderer::particle_pool::tests::on_the_card::{camera_layout, half, read};
+    use crate::renderer::particle_pool::tests::on_the_card::{half, read};
+    use crate::renderer::ship_shade::pictures::Shades;
     use crate::renderer::test_gpu::{open, Ask};
     const WIDE: u32 = 960;
     const TALL: u32 = 540;
     let Some(gpu) = open(Ask::new("big leaves")) else { return };
     let (device, queue) = (&gpu.device, &gpu.queue);
     let parts = parts();
-    let layout = camera_layout(device);
+    let shades = Shades::new(device);
     // A place on a leaf, and the way from it to the bow's side and along it to its end.
     let on = |crown: usize, leaf: usize, share: f64, across: f64, position: f64| {
         let (f, long) = (&parts.flower, parts.flower.crowns[crown].long_m);
@@ -124,7 +125,7 @@ fn snapshot_big_leaves() {
             view_formats: &[],
         })
     };
-    let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
+    let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, crate::renderer::reflect::SURF_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
     let seen = targets.each_ref().map(|t| t.create_view(&Default::default()));
     let mut out = image::RgbImage::new(WIDE * 2, TALL * views.len().div_ceil(2) as u32);
     for (n, (eye, at, (open, to), lens, lit, exposure)) in views.into_iter().enumerate() {
@@ -146,18 +147,18 @@ fn snapshot_big_leaves() {
             mapped_at_creation: false,
         });
         queue.write_buffer(&held, 0, bytemuck::bytes_of(&told));
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: held.as_entire_binding() }] });
+        let group = shades.group(device, &held);
         let mut b = BigLeaves::default();
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
         fill(&mut b, &camera, half_pixel, &Stand { parts: &parts, ring_x: 0.0, to_render: z_up(), crowns: &parts.flower.opened(open, to), lit, clock_s: 5.0 });
-        b.send(device, queue, &layout);
+        b.send(device, queue, &shades.layout);
         let mut enc = device.create_command_encoder(&Default::default());
         {
             let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } });
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2])],
+                color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2]), clear(&seen[3])],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &seen[3],
+                    view: &seen[4],
                     depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }),
                     stencil_ops: None,
                 }),

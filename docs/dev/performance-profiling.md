@@ -285,6 +285,21 @@ cycles from Windows' `QueryThreadCycleTime`, turned into milliseconds at the
 thread's own learned rate): a pause or a wait shows as clock time without
 CPU time, so a span's CPU-time worst is the code's own spike, busy PC or not.
 
+**What a picture usually costs (2026-12-25): the one to read with a rig.** `frame_ms` and every average beside it follow the last six
+or seven pictures, and a rig reads them in the moment its screenshot is saved, so that one slow picture is in them: Main Street
+read 53.6 ms where it took about 41. The drop's `usual` holds the same ids over the last 120 pictures, averaged without the slowest and
+the fastest tenth: `frame_ms`, `cpu_ms`, `thread_ms`, `gpu_ms`, how many `pictures` it is over, `frame_ms_one_in_twenty_over`, and
+`frame_ms_longest`, the single freeze somebody feels. Leave 6 s
+after a change before reading it, or pictures from before the change are among them. A script reads it through
+`scripts/lib/usual-costs.js`, which puts it where the averages were.
+
+**Who held a slow picture up (2026-12-25).** Each of the `spikes` also says `own_ms`, what the main thread itself worked in it, and how much
+of all cores' time was in use meanwhile, by anything (`pc_busy`) and by the game (`game_busy`), 0 to 1. A picture of 240 ms with 50 of its
+own waited. With `pc_busy` near 1 and little of it the game's, other programs held the cores; with idle cores it was the graphics driver, the
+card or the disk. Windows counts by its clock tick, up to 16 ms, so read this for freezes, not for a picture 5 ms over.
+(`crates/humanity-core/src/frame_costs/held_up.rs`) Of the 32 slow pictures kept, up to 16 are freezes, at least twice as long as
+their average, and small ones never push those out.
+
 **The reuse switch (2026-10-30, CLAUDE.md's reuse rule).** Dev > Performance,
 "Turn off all reuse" (`HUMANITY_NO_REUSE=1` for a rig): every in-memory reuse
 (the time-sliced Garden rows, the draw lists' memory, the request watcher,

@@ -216,6 +216,7 @@ Budget: the interior frame is about 14 ms and stays at or below 15.5 ms.
 
 | Step | Half its width | Texel on Full | Where |
 | --- | --- | --- | --- |
+| A head near you (2026-12-26) | 40 cm | 1.6 mm | the three nearest within 5 m, on Full |
 | Near | 16 m | 1.6 cm | everywhere |
 | Middle | 64 m | 12.5 cm | everywhere |
 | Far | 240 m | 47 cm | on a planet |
@@ -228,10 +229,46 @@ the atlas, and a 2,048 tile would have taken the lamps' room, so it has 1,024. S
 
 - **One hands on to the next.** Each view fades out over the last eighth of its width, and a place takes from the next step
   what the last has faded by there (`near_sun_visibility`, `AtlasView::beyond`), so no edge shows between two.
+- **A head near you** (`renderer/head_shade.rs`). A nose shades 2 cm of a cheek, one texel of the near view, so that shade had steps. A head's
+  own small view holds the head, its hair and what is on it, from 40 cm over it to 50 cm under it. What stands higher is still the near view's to say: a place in
+  the small view asks the near view from the small one's top, so no two views shade it with the same thing. Only surfaces with a finish ask (skin, cloth,
+  eyes); hair does not, for its strands lie nearer each other than a texel. The contact shade leaves the Sun out there (`near_shade.wgsl`).
+  The light that comes through an ear is measured in it too. Showcase `{"face_shade":"0"}` leaves these views out. Its cost: `FACE_SHADE_MEASURED`.
 - **What is drawn in a step** is at least four of its texels across: half a metre in the middle one, 1.9 m in the far one, where
   a person's room to move counts, so people are in both. Glass casts nothing past the near view.
 - **Cost:** in `gpu.shadow_near`, with the near view. On the RTX 4070 at 2560 x 1440 too little to measure on the front promenade,
 0.5 ms over a town, 2 ms in a forest, where each leaf in the Sun asks (2.7 before the steps took four looks each). Showcase `{"sun_steps":"0"}` leaves the steps out.
+
+## 6. The whole ship's own view (2026-12-26)
+
+The views of section 5 go with the eye and end a few hundred metres off. The ship's big leaves are kilometres long and stand kilometres from the hull
+they shade. So the ship has a view of its own (`renderer/ship_shade.rs`): from the star over the whole of it, a tile of the same atlas, 17 m a pixel
+from outside and half as fine from inside a ring, where lamps fill the atlas. It stays with the ship, so nothing in it swims.
+
+1. **What is solid**, by depth: the scene's own casters at least four pixels across (68 m), then the hulls, still rings, posts and petals, which draw
+   themselves (`shade_solids`).
+2. **The leaves**, multiplied into the transmittance atlas as panes of glass are, each with how many metres along the light it is from the ship's middle
+   (`shade_leaves`). Not measured from the eye: a half float ends at 65 km. A leaf behind the first solid thing is left out (`ship_behind`).
+3. **The nearest leaf alone**, in a texture of the leaves' own (`shade_nearest`), for a leaf in the shade of another: among all of them it would find itself.
+
+**Who asks:** `ship_shade` (`assets/shaders/pbr/09-ship-shade.wgsl`), in the megashader for every place outside the rings that the star lights
+(`with_ship_shade`), and in the shaders of the hull and the leaves. A ring's deck never asks, it has a light of its own. An edge is as soft as the
+Sun is wide: about 90 m, 10 km behind what shades, and 10 m at 1 km (a pixel is the least).
+
+**Known limits.** A solid thing BETWEEN two leaves gets the shade of both. What stands less than about 40 m over a hull throws no shade on it here.
+
+**Checked in software** (2026-12-26, the two shader files as they are, on a processor): dark behind a plate, half light at its edge, a leaf's colors behind
+it, both leaves' behind two, none before them, and a face leaning 60 degrees finds no shade of its own.
+
+**Budget:** at most 0.4 ms of graphics time from outside, 0.2 from inside a ring (`gpu.shadow_ship`), nothing with no ship near; no video memory but its
+tile, and 12 MB for the nearest leaves (`gpu.shadow_ship_leaves`). Showcase `{"ship_shade":"0"}` leaves it out. **Not seen in the game yet.**
+
+**How the leaves and the hull draw into it** (`renderer/big_leaves.rs`, `renderer/ship_outside.rs`): the very shader of the picture, with three lines said
+otherwise (`from_the_star`), so that a corner goes through the star's view and not the eye's. What a leaf lets through is what its paint says there: its
+fields of colored glass, nothing through the stripes on its edge. Half of it goes straight on and lays the leaf's colors on what is behind it, as a church
+window does (`straight_on` in `data/ship/outside_look.ron`); the other half goes to all sides and is part of the light on the hull already. The engine works
+out how the ship stands before the shadows are drawn (`engine/big_leaves.rs` `before_shadows`) and says there where it is (`ShipShadeAsk`). The dark side's
+glow comes on wherever the star does not reach, in a shadow too.
 
 **What would prove the first increment wrong:** a shelf-to-floor ratio above 0.9 after
 increment 1 (casters not staged, or `station_off` or culling wrong); the open

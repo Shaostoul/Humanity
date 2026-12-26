@@ -361,19 +361,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         changed = true;
     }
 
-    let mut shape_on = !state.world_dev.cloud_dev_shape_off;
-    test_mark(ui, theme, "Cloud shape frame", &tests);
-    if ui
-        .checkbox(
-            &mut shape_on,
-            t("cloud_dev.shape"),
-        )
-        .changed()
-    {
-        state.world_dev.cloud_dev_shape_off = !shape_on;
-        changed = true;
-    }
-
     // Clock pin (v0.1268). Not a look control - a MEASUREMENT one.
     // The cloud clock is app-start-relative, so two rig runs of one
     // build rendered different cloud fields (20% of pixels differing
@@ -451,23 +438,12 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         state.world_dev.cloud_dev_int_sat = sat;
         changed = true;
     }
-    // Perf increment 3 (v0.1287): keep each cell's built lobe cluster
-    // for the whole ray instead of rebuilding it at every sample.
     // Perf increment 2 (v0.1288): far rays stop taking 22 m steps and
     // opaque rays relax their step; 0 = off, 1 = full.
     let mut eco = state.world_dev.cloud_dev_step_eco;
     test_mark(ui, theme, "step economy", &tests);
     if dev_slider(ui, theme, &mut eco, 0.0..=1.0, t("cloud_dev.step_economy")) {
         state.world_dev.cloud_dev_step_eco = eco;
-        changed = true;
-    }
-    let mut bc = state.world_dev.cloud_dev_body_cache;
-    test_mark(ui, theme, "Body cluster cache", &tests);
-    if ui
-        .checkbox(&mut bc, t("cloud_dev.body_cache"))
-        .changed()
-    {
-        state.world_dev.cloud_dev_body_cache = bc;
         changed = true;
     }
     let mut fld = state.world_dev.cloud_dev_field;
@@ -583,15 +559,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         state.world_dev.cloud_dev_est = estb;
         changed = true;
     }
-    let mut wbl = state.world_dev.cloud_dev_warp_bl;
-    test_mark(ui, theme, "Warp band-limited to its own tile", &tests);
-    if ui
-        .checkbox(&mut wbl, t("cloud_dev.warp_band"))
-        .changed()
-    {
-        state.world_dev.cloud_dev_warp_bl = wbl;
-        changed = true;
-    }
     // The lean (v0.1275): if the fan is the prism walls, its
     // convergence point moves off straight-down as this rises.
     let mut sh = state.world_dev.cloud_dev_shear;
@@ -701,12 +668,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
             state.world_dev.cloud_dev_edge_mul = m;
             changed = true;
         }
-        let mut r = if state.world_dev.cloud_dev_rind_wide_m > 0.0 { state.world_dev.cloud_dev_rind_wide_m } else { 300.0 };
-        test_mark(ui, theme, "body rind", &tests);
-        if dev_slider(ui, theme, &mut r, 90.0..=1500.0, t("cloud_dev.body_rind")) {
-            state.world_dev.cloud_dev_rind_wide_m = r;
-            changed = true;
-        }
     }
 
     let mut wsl = state.world_dev.cloud_dev_world_shape_lod;
@@ -719,19 +680,6 @@ fn draw_body(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> bool {
         .changed()
     {
         state.world_dev.cloud_dev_world_shape_lod = wsl;
-        changed = true;
-    }
-
-    let mut chord = state.world_dev.cloud_dev_chord_foot;
-    test_mark(ui, theme, "Old chord detail scale", &tests);
-    if ui
-        .checkbox(
-            &mut chord,
-            t("cloud_dev.old_chord"),
-        )
-        .changed()
-    {
-        state.world_dev.cloud_dev_chord_foot = chord;
         changed = true;
     }
 

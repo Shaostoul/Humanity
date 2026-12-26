@@ -51,7 +51,12 @@ pub enum SceneView {
     /// view, its passes under `gpu.mirror_*` so the Performance page and Settings > Graphics > Mirror
     /// reflections show what it costs on its own.
     Mirror,
+    /// One face of a room's picture for the glossy things in it (renderer/room_capture.rs, 2026-12-22):
+    /// the opaque scene alone, so it has the one pair of keys.
+    Room,
 }
+
+const ROOM_IDS: (&str, &str) = ("gpu.room_pictures", "cpu.room_pictures_pass");
 
 impl SceneView {
     /// (GPU pass id, CPU stage id) for the opaque scene pass.
@@ -61,6 +66,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_scene", "cpu.screen_scene"),
             SceneView::MapTile => ("gpu.map_tile_scene", "cpu.map_tile_scene"),
             SceneView::Mirror => ("gpu.mirror_scene", "cpu.mirror_scene"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -71,6 +77,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_transparent", "cpu.screen_transparent"),
             SceneView::MapTile => ("gpu.map_tile_transparent", "cpu.map_tile_transparent"),
             SceneView::Mirror => ("gpu.mirror_transparent", "cpu.mirror_transparent"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -83,6 +90,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_sky", "cpu.screen_sky"),
             SceneView::MapTile => ("gpu.map_tile_clear", "cpu.map_tile_clear"),
             SceneView::Mirror => ("gpu.mirror_clear", "cpu.mirror_clear"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -95,6 +103,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_overlay", "cpu.screen_overlay"),
             SceneView::MapTile => ("gpu.map_tile_overlay", "cpu.map_tile_overlay"),
             SceneView::Mirror => ("gpu.mirror_overlay", "cpu.mirror_overlay"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -105,6 +114,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_lines", "cpu.screen_lines"),
             SceneView::MapTile => ("gpu.map_tile_lines", "cpu.map_tile_lines"),
             SceneView::Mirror => ("gpu.mirror_lines", "cpu.mirror_lines"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -118,6 +128,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_present", "cpu.screen_present"),
             SceneView::MapTile => ("gpu.map_tile_present", "cpu.map_tile_present"),
             SceneView::Mirror => ("gpu.mirror_present", "cpu.mirror_present"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 }
@@ -461,6 +472,14 @@ impl Renderer {
         self.gpu_timers.as_ref().and_then(|t| t.writes(id))
     }
 
+    /// `pass_timer` over a pass that is cut into several (renderer/scene_share.rs): what the first of them carries, which
+    /// starts the clock, and what the last one does, which stops it.
+    pub(crate) fn pass_timer_over(&self, id: &'static str) -> [Option<wgpu::RenderPassTimestampWrites<'_>>; 2] {
+        let whole = self.pass_timer(id);
+        let first = whole.clone().map(|t| wgpu::RenderPassTimestampWrites { end_of_pass_write_index: None, ..t });
+        [first, whole.map(|t| wgpu::RenderPassTimestampWrites { beginning_of_pass_write_index: None, ..t })]
+    }
+
     /// The compute-pass twin of `pass_timer`, for a `ComputePassDescriptor`.
     pub(crate) fn compute_pass_timer(
         &self,
@@ -502,6 +521,7 @@ impl Renderer {
         } else {
             discard_frame();
         }
+        self.queue.count_frame();
         if let Some(t) = self.gpu_timers.as_ref() {
             t.begin_frame(&self.device, &self.queue, world);
         }
@@ -585,8 +605,9 @@ impl Renderer {
         // Engine-global textures and render targets.
         let targets = self.scene_target_bytes()
             + texture_bytes(&self.depth_texture)
-            // The motion and near shade targets beside the depth (renderer/taa.rs).
+            // The targets beside the depth (renderer/taa.rs), and the sky cube.
             + self.beside.bytes()
+            + self.reflect.vram_bytes()
             + texture_bytes(&self.tree_atlas_texture)
             + texture_bytes(&self.weather_map_tex)
             + self.sky_view.vram_bytes()

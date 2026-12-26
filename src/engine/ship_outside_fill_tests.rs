@@ -148,14 +148,15 @@ fn ship_outside_petals_stand_where_the_armors_file_says() {
 fn snapshot_ship_outside() {
     use crate::engine::big_leaves_fill::{self, tests::z_up};
     use crate::renderer::big_leaves::BigLeaves;
-    use crate::renderer::particle_pool::tests::on_the_card::{camera_layout, half, read};
+    use crate::renderer::ship_shade::{pictures::Shades, ShipShadeAsk};
+    use crate::renderer::particle_pool::tests::on_the_card::{half, read};
     use crate::renderer::test_gpu::{open, Ask};
     const WIDE: u32 = 960;
     const TALL: u32 = 540;
     let Some(gpu) = open(Ask::new("ship outside")) else { return };
     let (device, queue) = (&gpu.device, &gpu.queue);
     let (parts, ship) = (parts(), ship());
-    let layout = camera_layout(device);
+    let shades = Shades::new(device);
     let aspect = WIDE as f32 / TALL as f32;
     let middle = Vec3::new(2700.0, 0.0, 0.0);
     // The star behind the ship and a little beside it, as it always is; and one abeam, for the paint.
@@ -199,7 +200,7 @@ fn snapshot_ship_outside() {
             view_formats: &[],
         })
     };
-    let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
+    let targets = [SCENE_FORMAT, taa::MOTION_FORMAT, crate::renderer::near_shade::SHARE_FORMAT, crate::renderer::reflect::SURF_FORMAT, wgpu::TextureFormat::Depth32Float].map(target);
     let seen = targets.each_ref().map(|t| t.create_view(&Default::default()));
     let mut out = image::RgbImage::new(WIDE * 2, TALL * views.len().div_ceil(2) as u32);
     for (n, (eye, at, lens, star, lit, (open_so_far, shut), exposure)) in views.into_iter().enumerate() {
@@ -216,22 +217,27 @@ fn snapshot_ship_outside() {
             mapped_at_creation: false,
         });
         queue.write_buffer(&held, 0, bytemuck::bytes_of(&told));
-        let group = device.create_bind_group(&wgpu::BindGroupDescriptor { label: None, layout: &layout, entries: &[wgpu::BindGroupEntry { binding: 0, resource: held.as_entire_binding() }] });
+        let group = shades.group(device, &held);
         let (mut b, mut o) = (BigLeaves::default(), ShipOutside::default());
         let half_pixel = f64::from((lens.to_radians() / 2.0).tan()) / f64::from(TALL);
         let crowns = parts.flower.opened(open_so_far, 2.0);
         let ring_x = ship.still_rings(parts.ring.gap_m)[2];
         big_leaves_fill::fill(&mut b, &camera, half_pixel, &big_leaves_fill::Stand { parts: &parts, ring_x, to_render: z_up(), crowns: &crowns, lit, clock_s: 5.0 });
         fill(&mut o, &mut None, &camera, half_pixel, &Stand { parts: &parts, ship: &ship, to_render: &[z_up(); 3], leaves: &crowns, shut, lit, star, clock_s: 5.0, name: NAME });
-        b.send(device, queue, &layout);
-        o.send(device, queue, &layout);
+        b.send(device, queue, &shades.layout);
+        o.send(device, queue, &shades.layout);
+        if lit > 0.0 {
+            let (middle, half_m) = crate::engine::big_leaves::all_of_it(&ship, &parts, ring_x, &crowns);
+            let ask = ShipShadeAsk { middle: z_up().point(DVec3::X * middle).as_vec3(), toward_star: star, half_m: half_m as f32 };
+            shades.draw(device, queue, &ask, &b, &o);
+        }
         let mut enc = device.create_command_encoder(&Default::default());
         {
             let clear = |view| Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store } });
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {
-                color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2])],
+                color_attachments: &[clear(&seen[0]), clear(&seen[1]), clear(&seen[2]), clear(&seen[3])],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                    view: &seen[3],
+                    view: &seen[4],
                     depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Clear(0.0), store: wgpu::StoreOp::Store }),
                     stencil_ops: None,
                 }),

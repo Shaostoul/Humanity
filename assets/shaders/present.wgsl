@@ -272,7 +272,8 @@ fn own_light(uv: vec2<f32>) -> f32 {
     return dot(light_out(textureLoad(scene_tex, at, 0).rgb), OWN_WEIGHTS);
 }
 
-fn own_share(light: vec3<f32>, uv: vec2<f32>, does: f32) -> f32 {
+// `veil`: the Sun's glare here, which is in `light` and in no picture that is looked up, so it stands for what is round the spot too.
+fn own_share(light: vec3<f32>, veil: f32, uv: vec2<f32>, does: f32) -> f32 {
     let y = dot(light, OWN_WEIGHTS);
     // The most it can be taken for is OWN_APART times itself, or that part of it, so nearly every pixel is done here.
     let closes = params.own.x > 0.0 && y * OWN_APART > params.own.x;
@@ -288,19 +289,38 @@ fn own_share(light: vec3<f32>, uv: vec2<f32>, does: f32) -> f32 {
     // alone. Under a sixteenth of where the dark begins all is as black.
     let least = select(begins / 16.0, 1.0e-9, closes);
     var sum = vec2<f32>(log2(max(y, least)), 1.0) * 0.1;
+    // The brightest of the looks, and what it counts for.
+    var top = vec2<f32>(-1.0e9, 0.0);
     for (var i = 0; i < OWN_LOOKS; i = i + 1) {
         // Spread evenly over a disc, each a golden angle on from the last.
         let turn = f32(i) * 2.39996;
         let off = vec2<f32>(cos(turn), sin(turn)) * sqrt((f32(i) + 0.5) / f32(OWN_LOOKS));
-        let there = max(own_light(uv + off * wide), least);
+        let here = own_light(uv + off * wide) + veil;
+        let there = max(here, least);
         let bright = smoothstep(0.5, 1.5, there / begins);
-        sum = sum + vec2<f32>(log2(there), 1.0) * select(1.0 - bright, bright, closes);
+        // Black space is no thing in the shade: where the first look fell into it the sea was lifted at a stroke, a sharp
+        // circle inside Earth's edge (2026-12-26).
+        let seen = smoothstep(begins / 256.0, begins / 32.0, here);
+        let look = vec2<f32>(log2(there), select((1.0 - bright) * seen, bright, closes));
+        sum = sum + vec2<f32>(look.x, 1.0) * look.y;
+        top = select(top, look, look.x > top.x);
+    }
+    // The brightest look does not count: the Sun or a lamp is smaller than the gaps between them, and each look that met it
+    // printed a dark copy of it, a dozen round the Sun (2026-12-26).
+    if (closes) {
+        sum = sum - vec2<f32>(top.x, 1.0) * top.y;
     }
     let round = clamp(exp2(sum.x / sum.y), y / OWN_APART, y * OWN_APART);
     if (closes) {
-        return pow(max(round / begins, 1.0), does * (params.own.y - 1.0));
+        // With a kink where it begins the Sun's glow was a flat disc with an edge (2026-12-26), so the glare gets it rounded off.
+        let over = round / begins;
+        let power = does * (params.own.y - 1.0);
+        let rounded = pow(1.0 + pow(over, 4.0), 0.25 * power);
+        return mix(pow(max(over, 1.0), power), rounded, clamp(veil / max(y, 1.0e-9), 0.0, 1.0));
     }
-    return min(pow(max(begins / max(round, least), 1.0), does * (1.0 - params.dark.y)), params.dark.z);
+    // What is bright enough by itself is lifted the less for the dark beside it, and at OWN_APART times that not at all.
+    let dim = 1.0 - smoothstep(1.0, OWN_APART, y / begins);
+    return min(pow(max(begins / max(round, least), 1.0), does * dim * (1.0 - params.dark.y)), params.dark.z);
 }
 
 // The finished frame's light at a pixel: the scene, the glow, the Sun's glare and the look.
@@ -323,12 +343,14 @@ fn light_at(frag: vec2<f32>, does: f32) -> vec3<f32> {
         // A share leaves the pixel and the same share of what is round it lands.
         light = mix(light, textureSampleLevel(bloom_tex, bloom_smp, uv, 0.0).rgb, params.flags.z);
     }
+    var veil = vec3<f32>(0.0);
     if (glare.view.w > 0.5) {
-        light = light + sun_glare_at(glare, frag / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
+        veil = sun_glare_at(glare, frag / vec2<f32>(textureDimensions(scene_tex))) * textureLoad(sun_vis, vec2<i32>(0, 0), 0).r;
+        light = light + veil;
     }
     let seen = as_used_to(light);
     // Not the stars (alpha 0): a black sky is as dark as it is.
-    let own = own_share(light, frag / vec2<f32>(textureDimensions(scene_tex)), does);
+    let own = own_share(light, dot(veil, OWN_WEIGHTS), frag / vec2<f32>(textureDimensions(scene_tex)), does);
     return looked(by_night(light, seen) * select(own, mix(1.0, own, clamp(known.a, 0.0, 1.0)), own > 1.0));
 }
 

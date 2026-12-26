@@ -47,6 +47,7 @@
 //! (an orchestrator decision): every tree there has its 3D model, which casts its own shadow, so
 //! the card's was a second, board-shaped one. Showcase `card_sun_hide` "0" is that rule's red twin.
 
+use super::hand_in::TakesWork;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -223,7 +224,7 @@ impl CardRecords {
     }
 
     /// Take `n` records, growing the buffer when no free range fits.
-    fn take(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, n: u32) -> Option<u32> {
+    fn take(&mut self, device: &wgpu::Device, queue: &impl TakesWork, n: u32) -> Option<u32> {
         loop {
             if let Some(at) = self.alloc.alloc(n) {
                 return Some(at);
@@ -240,7 +241,7 @@ impl CardRecords {
             let buf = Self::buffer(device, grown);
             let mut enc = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Tree Card Records Grow") });
             enc.copy_buffer_to_buffer(&self.buf, 0, &buf, 0, cap as u64 * RECORD_BYTES);
-            queue.submit(Some(enc.finish()));
+            queue.hand_in(enc);
             self.buf = buf;
             self.alloc.grow_to(grown);
             self.generation += 1;
@@ -428,7 +429,7 @@ impl CardCull {
     /// showcase pin, or a device without multi-draw indirect) leaves every patch drawing whole.
     /// `timer` is asked only when the pass is recorded (a timer pair taken and never written reads
     /// as an unrecorded pass).
-    pub fn dispatch<'t>(&self, device: &wgpu::Device, queue: &wgpu::Queue, inputs: &Inputs<'_>, draws: &[PatchDraw], on: bool, timer: impl FnOnce() -> Option<wgpu::ComputePassTimestampWrites<'t>>) {
+    pub fn dispatch<'t>(&self, device: &wgpu::Device, queue: &impl TakesWork, inputs: &Inputs<'_>, draws: &[PatchDraw], on: bool, timer: impl FnOnce() -> Option<wgpu::ComputePassTimestampWrites<'t>>) {
         let flags = if sun_hide() { JOB_SUN_HIDE } else { 0 };
         let p = plan(draws, on, inputs.region, flags, |v| self.records.tail(v));
         if on {
@@ -488,7 +489,7 @@ impl CardCull {
             pass.set_bind_group(0, f.group.as_ref(), &[]);
             pass.dispatch_workgroups(f.n_jobs, 1, 1);
         }
-        queue.submit(Some(enc.finish()));
+        queue.hand_in(enc);
     }
 
     /// Patch draw `i`'s ground index count this frame: its ground only when its cards are culled,

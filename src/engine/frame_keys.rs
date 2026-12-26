@@ -617,7 +617,9 @@ pub(crate) fn run(state: &mut EngineState, event: winit::event::KeyEvent, egui_c
                     .door_panels
                     .get(cp)
                     .map_or(false, |panel| door_locked_now(&panel.0, state.door_locks.get(cp)));
-                if locked {
+                if locked && crate::engine::shown_home::has_door(state, cp) {
+                    // Somebody else's home: what its owner locked stays locked, a closed room's door too.
+                } else if locked {
                     if let Some(live) = state.door_locks.get_mut(cp) {
                         for s in live.iter_mut() {
                             if *s == humanity_ship::lock_types::LockState::Locked {

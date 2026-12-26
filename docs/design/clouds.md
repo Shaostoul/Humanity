@@ -60,12 +60,22 @@ the machinery below exists to get a converged, stable picture without paying for
   the slab, not by the shell.
 - **The coverage field.** Where clouds are is a weather field: either the procedural five-octave field
   or the live satellite map (section 2.5), warped by synoptic storms and jet shear
-  (`cloud_synoptic_warp`) and advected by the wind.
+  (`cloud_synoptic_warp`). All of it drifts as one, 8 m/s at the equator (`cloud_place_ang`): the clouds,
+  their families, their inner grain and their shadows on far ground (2026-12-26; before, each had a
+  wind of its own, and hours of play tore them apart). After the storms and the jet, a flow of four
+  curls, coarse to fine, draws the pattern out into bands and winds their ends in (`cloud_flow`); a step
+  along a curl neither bunches nor thins, so the amount of cloud stays.
+- **From far away.** From 700 km on most clouds are smaller than a pixel or two, and nothing is marched: the
+  cover is worked out for one place a ray, how thick it is and how high its top stands, and lit as the
+  thin sheet it is (`42-cloud-far.wgsl`). Grain down to a pixel follows the same flow, streaked in high
+  thin cloud, broken in low cloud. Between 700 and 250 km the march takes over by degrees. Every
+  quality uses it, and so do Low and planets smaller than 160 px at any distance. The clouds' shadows
+  on far ground read the same cover, moved aside by the slant of the Sun.
 - **Seven families, blended.** A low-frequency type field picks the family at each place. Seven
   overlapping weights (cirrus, altocumulus, cumulus, cumulonimbus, stratus, nimbostratus,
   stratocumulus; `clouds::cloud_regime_weights`, `clouds.rs:570`) blend per-family tables
   (`CloudRegime`, `:520`): height band, opacity, coverage bias, edge fray, stretch, filaments, tint,
-  physical extinction per km (cumulus 45, cirrus 1.2), base undulation and wind at the band's bottom
+  physical extinction per km (cumulus 45, cirrus 1.2), base undulation
   and top. The tables are code, mirrored byte for byte between `clouds.rs` and `40-clouds.wgsl`.
 - **The body.** At High, a cloud's shape is carved out of two noise volumes baked at startup by
   `cloud_noise.rs`: SHAPE 384 cubed (Perlin-Worley plus Worley octaves) and DETAIL 256 cubed
@@ -274,8 +284,9 @@ The march resolution is the largest single lever: half resolution costs about fo
 
 ## 6. Limits and known gaps
 
-- **BUG-079 is reopened (2026-09-20):** from orbit the deck can still read as black-and-white static;
-  v0.1326's footprint-widened edges are a partial fix and the far rung, the other half, is off.
+- **BUG-079 (reopened 2026-09-20):** from orbit the deck could read as black-and-white static. Since
+  2026-12-26 nothing is marched from 700 km on, so there is no static there; below that the edges
+  widened in v0.1326 are what there is, and the far rung is off. Not seen in the game yet.
 - **Medium may cost what High costs on a planet you are near.** With the screen march armed, the
   shell fragment discards for both, and the screen march calls `cloud_march_core`, whose only quality
   test I found is the Ultra one (`params.y >= 2.5`). So the "lighter march" the Settings hint
@@ -306,6 +317,9 @@ Written plans:
   finest cells are 0.5 to 1.8 km, so from a few hundred metres one cell fills the view and is a ball. Next come bodies from our own simulation of
   rising moist air, light worked out ahead inside each, and a skin whose billows go down to about a metre. One cloud right first, then the family. It takes the
   place of increments 14 to 16 below.
+  Built at Ultra: the simulated bodies, and since 2026-12-26 a light law of their own (`cloud_made_light`), with shaded billows and
+  blue-gray hollows. Next is their cost, 142 ms for the pass among large clouds at half resolution on an RTX 4070 (aim: near High's 7
+  to 11), then High takes them over.
 - **Environment program increments 13 to 18** ([environment-program.md](environment-program.md)):
   cloud streets (13), the constructed-body segment march with a hard cost gate (14), the far-field
   crossfade and an operator acceptance sitting (15), promotion of constructed bodies to High and

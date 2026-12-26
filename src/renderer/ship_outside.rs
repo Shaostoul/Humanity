@@ -5,13 +5,15 @@
 //! and its light; the shader turns them round the ship and with their drum. So turning rings and a shutting lotus cost what a
 //! still ship does, and what a hull looks like is drawn by rule, as sharp from 50 metres as from 50 kilometres.
 //!
-//! They are drawn in one pass, right after the leaves. NOT YET: they throw no shade, and a mirror or a camera screen shows none.
+//! They are drawn in one pass, right after the leaves, and once more as the star sees them, for the shade (ship_shade.rs). NOT YET: a mirror
+//! or a camera screen shows none.
 //!
 //! What stands where comes from the engine: engine/ship_outside_fill.rs.
 
 use glam::Mat4;
 
-use super::{scene_target::SCENE_FORMAT, taa, Renderer};
+use super::hand_in::TakesWork;
+use super::{big_leaves, scene_target::SCENE_FORMAT, ship_shade, taa, Renderer};
 
 pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/ship_outside.wgsl"));
 
@@ -89,6 +91,8 @@ struct Step {
     bar: wgpu::RenderPipeline,
     petal: wgpu::RenderPipeline,
     lamp: wgpu::RenderPipeline,
+    /// The star's view of hoops, bars and petals.
+    shade: [wgpu::RenderPipeline; 3],
     group: wgpu::BindGroup,
     told: wgpu::Buffer,
 }
@@ -116,7 +120,7 @@ pub struct ShipOutside {
 
 /// The whole shader: what it shares with the megashader and with the leaves', then its own.
 pub fn source() -> String {
-    let leaves = super::big_leaves::source().replace("\r\n", "\n");
+    let leaves = big_leaves::source();
     let mut out = String::new();
     for start in [
         "struct CameraUniforms {",
@@ -138,8 +142,14 @@ pub fn source() -> String {
         out.push_str(super::clear_vessels::block(&leaves, start));
         out.push('\n');
     }
-    out.push_str(BODY);
+    out.push_str(&big_leaves::shade_text());
+    out.push_str(&BODY.replace("\r\n", "\n"));
     out
+}
+
+/// It as the star sees it.
+pub fn shade_source() -> String {
+    big_leaves::from_the_star(&source())
 }
 
 fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
@@ -163,38 +173,35 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
         layout: &layout,
         entries: &[wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }],
     });
-    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("ship_outside"), source: wgpu::ShaderSource::Wgsl(source().into()) });
-    let whole = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("ship_outside"),
-        bind_group_layouts: &[Some(camera), Some(&layout)],
-        immediate_size: 0,
-    });
+    let module = |text: String| device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("ship_outside"), source: wgpu::ShaderSource::Wgsl(text.into()) });
+    let (eye, star) = (module(source()), module(shade_source()));
+    let whole = |first: &wgpu::BindGroupLayout| {
+        device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("ship_outside"), bind_group_layouts: &[Some(first), Some(&layout)], immediate_size: 0 })
+    };
+    let (by_eye, by_star) = (whole(camera), whole(&ship_shade::view_layout(device)));
     const ROWS: [wgpu::VertexAttribute; 4] = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4];
-    // `rows`: how many rows of four numbers one of them is.
-    let pipeline = |vertex: &str, fragment: &str, rows: usize, cull_mode: Option<wgpu::Face>, solid: bool| {
+    // `rows`: how many rows of four numbers one of them is. Without a `fragment` it is what the star sees: a depth alone.
+    let pipeline = |vertex: &str, fragment: Option<&str>, rows: usize, cull_mode: Option<wgpu::Face>, solid: bool| {
+        let (whole, module) = if fragment.is_some() { (&by_eye, &eye) } else { (&by_star, &star) };
         let add = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
         let blend = if solid { wgpu::BlendState::REPLACE } else { wgpu::BlendState { color: add, alpha: add } };
+        let targets = taa::scene_targets(SCENE_FORMAT, blend, solid);
         device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("ship_outside"),
-            layout: Some(&whole),
+            layout: Some(whole),
             vertex: wgpu::VertexState {
-                module: &module,
+                module,
                 entry_point: Some(vertex),
                 buffers: &[Some(wgpu::VertexBufferLayout { array_stride: 16 * rows as u64, step_mode: wgpu::VertexStepMode::Instance, attributes: &ROWS[..rows] })],
                 compilation_options: Default::default(),
             },
-            fragment: Some(wgpu::FragmentState {
-                module: &module,
-                entry_point: Some(fragment),
-                targets: &taa::scene_targets(SCENE_FORMAT, blend, solid),
-                compilation_options: Default::default(),
-            }),
+            fragment: fragment.is_some().then_some(wgpu::FragmentState { module, entry_point: fragment, targets: &targets, compilation_options: Default::default() }),
             primitive: wgpu::PrimitiveState { cull_mode, ..Default::default() },
-            // As everything solid in the scene: the larger depth is the nearer.
+            // As everything solid in the scene: the larger depth is the nearer. In the star's view the smaller is.
             depth_stencil: Some(wgpu::DepthStencilState {
                 format: wgpu::TextureFormat::Depth32Float,
                 depth_write_enabled: Some(solid),
-                depth_compare: Some(wgpu::CompareFunction::Greater),
+                depth_compare: Some(if fragment.is_some() { wgpu::CompareFunction::Greater } else { wgpu::CompareFunction::Less }),
                 stencil: Default::default(),
                 bias: Default::default(),
             }),
@@ -204,11 +211,12 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
         })
     };
     Step {
-        hoop: pipeline("vs_hoop", "fs_solid", 4, Some(wgpu::Face::Back), true),
-        bar: pipeline("vs_bar", "fs_solid", 4, Some(wgpu::Face::Back), true),
+        hoop: pipeline("vs_hoop", Some("fs_solid"), 4, Some(wgpu::Face::Back), true),
+        bar: pipeline("vs_bar", Some("fs_solid"), 4, Some(wgpu::Face::Back), true),
         // A petal has no thickness, so both its sides are the same corners.
-        petal: pipeline("vs_petal", "fs_petal", 1, None, true),
-        lamp: pipeline("vs_lamp", "fs_lamp", 2, None, false),
+        petal: pipeline("vs_petal", Some("fs_petal"), 1, None, true),
+        lamp: pipeline("vs_lamp", Some("fs_lamp"), 2, None, false),
+        shade: [("vs_hoop", 4), ("vs_bar", 4), ("vs_petal", 1)].map(|(vertex, rows)| pipeline(vertex, None, rows, None, true)),
         group,
         told,
     }
@@ -216,7 +224,7 @@ fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
 
 impl ShipOutside {
     /// This frame's numbers to the card.
-    pub fn send(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, camera: &wgpu::BindGroupLayout) {
+    pub fn send(&mut self, device: &wgpu::Device, queue: &impl TakesWork, camera: &wgpu::BindGroupLayout) {
         let Some(told) = &self.told else { return };
         let step = self.step.get_or_insert_with(|| build(device, camera));
         queue.write_buffer(&step.told, 0, bytemuck::bytes_of(told));
@@ -264,6 +272,23 @@ impl ShipOutside {
         }
     }
 
+    /// What of it is solid, as the star sees it (ship_shade.rs), into a pass with a depth alone, its viewport set. A hoop is one face, so
+    /// both its sides count here.
+    pub fn shade(&self, pass: &mut wgpu::RenderPass, view: &wgpu::BindGroup) {
+        let (Some(step), Some(_)) = (&self.step, &self.told) else { return };
+        pass.set_bind_group(0, view, &[]);
+        pass.set_bind_group(1, &step.group, &[]);
+        let [hoop, bar, petal] = &step.shade;
+        let (hoops, pieces) = (self.hoops, self.pieces.len() as u32);
+        for (held, pipeline, corners, these) in [(0, hoop, HOOP_CORNERS, 0..hoops), (0, bar, BAR_CORNERS, hoops..pieces), (1, petal, PETAL_CORNERS, 0..self.petals.len() as u32)] {
+            if let (Some(held), false) = (&self.held[held], these.is_empty()) {
+                pass.set_vertex_buffer(0, held.slice(..));
+                pass.set_pipeline(pipeline);
+                pass.draw(0..corners, these);
+            }
+        }
+    }
+
     /// Nothing of it this frame.
     pub fn none(&mut self) {
         self.told = None;
@@ -298,7 +323,7 @@ impl Renderer {
             o.send(&self.device, &self.queue, &self.pipeline.camera_bind_group_layout);
             let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("ship_outside") });
             {
-                let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+                let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
                 let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                     label: Some("ship_outside"),
                     timestamp_writes: self.pass_timer("gpu.ship_outside"),
@@ -311,6 +336,7 @@ impl Renderer {
                         }),
                         motion,
                         near,
+                        surf,
                     ],
                     depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                         view: &self.depth_view,
@@ -321,9 +347,14 @@ impl Renderer {
                 });
                 o.paint(&mut pass, &self.camera_bind_group);
             }
-            self.queue.submit([encoder.finish()]);
+            self.queue.hand_in(encoder);
         }
         self.ship_outside = o;
+    }
+
+    /// Hulls, still rings, posts and petals (ship_shade.rs), in the shadow atlas's depth pass, the viewport set.
+    pub(super) fn shade_solids(&self, pass: &mut wgpu::RenderPass<'_>, view: &wgpu::BindGroup) {
+        self.ship_outside.shade(pass, view);
     }
 
     /// Toward the Sun itself, in render space.

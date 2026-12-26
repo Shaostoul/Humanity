@@ -75,6 +75,7 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // (a pages-only start, a phone: engine/renderer_slot.rs), which rebuilds them once it is.
     if state.gpu.as_ref().is_some_and(|g| g.renderer.world_built()) {
         // First which homes stand round you, whose gardens the plants are planned for.
+        crate::engine::shown_home::step(state);
         crate::engine::surroundings::step(state);
         crate::engine::home_meshes::rebuild_plant_meshes(state);
     }
@@ -129,6 +130,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     // The sea near the eye (2026-12-23): the same for data/water/clear_water.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::clear_water::FILE)) {
         gpu!(state).renderer.clear_water.reread();
+    }
+    // Leaves and grass in the light (2026-12-25): the same for data/lighting/leaves.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").contains(crate::renderer::leaves::FILE)) {
+        gpu!(state).renderer.leaf_light.reread();
     }
     // Clear tanks and pipes (2026-12-24): the same for data/homes/clear_vessels.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_ship::clear_vessels::FILE)) {

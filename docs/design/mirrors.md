@@ -142,8 +142,8 @@ by `-station_off` (`engine::mirrors::eye_home`).
    place and not a room
    (`Renderer::cull_to_view`, `cpu.mirror_cull`: the glass is a narrow window onto the room, and
    every draw costs the processor about a microsecond whatever it covers), then
-   `Renderer::mirror_begin` (the mirror's own colour, depth and motion textures swapped in,
-   the colour cleared, the light tiles off), the scene and see-through passes under
+   `Renderer::mirror_begin` (a side view, `renderer/side_view.rs`: the mirror's own depth, motion and
+   surface textures swapped in, its colour cleared, the light tiles off), the scene and see-through passes under
    `SceneView::Mirror`, `Renderer::mirror_end` (the window's depth and motion back, the tiles back).
    The glass's material (type 24, `MIRROR_PARAMS2`) samples the texture in the live scene pass.
 
@@ -172,8 +172,8 @@ The levels are data (`data/gui/mirror_levels.json`), each saying what it changes
 | Low | half the screen's sharpness each way (a quarter of the pixels) | 1024 px | about 10 MB |
 | High (default) | the screen's sharpness | 2048 px | about 40 MB |
 
-Memory is 20 bytes a pixel: the colour (four 16-bit floats), the depth (32-bit) and the motion target
-every scene pass writes beside its colour. The control's cost line is measured live
+Memory is 32 bytes a pixel: the colour (four 16-bit floats), the depth (32-bit), and what every scene pass
+writes beside its colour: the motion, the near shade's share and the surface target. The control's cost line is measured live
 (`gpu.mirror_scene`, `gpu.mirror_transparent`, `cpu.mirror_scene`, `cpu.mirror_cull`, `vram.mirror`),
 and a line under it says what the mirrors were doing in the world ("In the world: a mirror reflects
 at W x H pixels" or "no mirror is in view"; Settings is a page over the world, which draws nothing

@@ -118,12 +118,13 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                         // same function the off-screen views use.
                         star_r.render_pass(&mut pass, daylight);
                     }
-                    gpu!(state).renderer.queue.submit(std::iter::once(encoder.finish()));
+                    gpu!(state).renderer.queue.hand_in(encoder);
                 }
 
                 // Update point lights (up to 8 nearest to camera)
                 {
                     let mut lights = state.room_lights.clone();
+                    crate::engine::tried_lamps::put_among(&mut lights, &state.tried_lamps);
                     // The lamps over a door under attack (engine/attacks.rs).
                     lights.extend(crate::engine::attacks::lamps(state));
                     lights.extend(crate::engine::trams::lamps(state));
@@ -374,6 +375,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let far_gardens = state.gui_state.prefs.settings.far_gardens;
                 let imp = &mut gpu!(state).renderer.plant_impostors;
                 imp.off = !imp.pin.unwrap_or(far_gardens);
+                // Surface reflections (2026-12-22, renderer/reflect.rs): the setting; the pin is its own.
+                gpu!(state).renderer.reflect.level.clone_from(&state.gui_state.prefs.settings.surface_reflections);
                 gpu!(state).renderer.shadow_strength =
                     state.gui_state.prefs.settings.shadow_strength.clamp(0.0, 1.0);
                 gpu!(state).renderer.godray_intensity =
@@ -412,6 +415,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     gpu!(state).renderer.surface_relief.level = state.gui_state.prefs.settings.surface_relief.clone();
                 }
                 state.camera.relief = gpu!(state).renderer.surface_relief.camera_rows();
+                // Leaves and grass in the light (2026-12-25, renderer/leaves.rs).
+                if gpu!(state).renderer.leaf_light.level != state.gui_state.prefs.settings.leaf_light {
+                    gpu!(state).renderer.leaf_light.level = state.gui_state.prefs.settings.leaf_light.clone();
+                }
+                state.camera.leaves = gpu!(state).renderer.leaf_light.camera_rows();
                 // The sea near the eye (renderer/clear_water.rs).
                 if gpu!(state).renderer.clear_water.level != state.gui_state.prefs.settings.clear_water {
                     gpu!(state).renderer.clear_water.level = state.gui_state.prefs.settings.clear_water.clone();
@@ -571,6 +579,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     gpu!(state).renderer.taa_note_body(glam::DVec3::ZERO, sky);
                 }
                 gpu!(state).renderer.taa_begin_frame(&state.camera, home.ship());
+                // Pass 0.88: how the ship's leaves, hull and armor stand (engine/big_leaves.rs), for the shade they throw and then
+                // for the picture (passes 2.02 and 2.03).
+                let rooms = crate::engine::closed_rooms::around_the_eye(state);
+                crate::engine::big_leaves::before_shadows(state, rooms.is_some());
                 // Pass 0.9: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): the room
                 // lights' shadows and the near sun view, drawn from the scene's casters (the home's
                 // list rides the station) and the celestial build pieces, BEFORE the celestial pass,
@@ -649,11 +661,9 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 state.camera.sky_up = crate::engine::frame_sky_light::sky_up_beside_the_eye(state);
                 crate::engine::furniture_detail::before_scene(state); // a changed Furniture detail or model pack rebuilds the bodies
                 crate::engine::clear_vessels::before_scene(state); // and so does the switch for clear tanks
-                let rooms = crate::engine::closed_rooms::around_the_eye(state);
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
                 // room none of them.
                 state.zone_view.far.copies.ship_drawn &= rooms.is_none();
-                crate::engine::big_leaves::before_scene(state, rooms.is_some());
                 crate::engine::plot_copies::place(state, &mut f.all_objects, std::mem::take(&mut f.ship_solids));
                 // In a closed room, only what reaches into it (engine/closed_rooms.rs), until 2.5 is drawn.
                 let (hidden, hidden_glass) = {
@@ -668,16 +678,19 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 gpu!(state).renderer.render_ship_outside_onto(&view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
-                // before the glass is blended over them (engine/plot_gardens.rs `impostor_instances`).
+                // before the glass is blended over them (engine/plot_gardens.rs `draw_impostors`).
                 if rooms.is_none() {
                     let _cost = humanity_core::frame_costs::stage("cpu.impostors");
-                    let impostors = crate::engine::plot_gardens::impostor_instances(state);
-                    gpu!(state).renderer.render_impostors_onto(&impostors, &view);
+                    crate::engine::plot_gardens::draw_impostors(state, &view);
                 }
                 // Pass 2.1: THE NEAR SHADE (renderer/near_shade.rs): the dark in corners, under things and where
                 // one stands on another, over everything that is not see-through.
                 gpu!(state).renderer.view_distance_scene(&state.camera);
                 gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
+                // Pass 2.15: WHAT GLOSSY SURFACES MIRROR (renderer/reflect.rs): added in one full-screen
+                // pass from the surface target every opaque pass so far left. After the near shade, which
+                // dims only the light the surfaces had until here; before the sea, which mirrors what it stands beside.
+                gpu!(state).renderer.render_reflections_onto(&state.camera, sun_dir_f, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
                 // Pass 2.3: THE LIQUIDS in clear tanks and pipes (renderer/clear_vessels.rs), under their glass.

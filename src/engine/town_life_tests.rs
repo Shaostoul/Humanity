@@ -101,7 +101,77 @@ fn the_people_shown_are_the_people_worked_out() {
     assert_eq!(labels.len(), near, "a name for each near one");
     let label = labels.iter().find(|l| (l.pos.x - one.feet.x).hypot(l.pos.z - one.feet.z) < 0.01).expect("theirs");
     assert!(label.name.contains(' ') && label.pos.y > one.feet.y + 1.6, "{} over their head", label.name);
-    assert!(!label.activity.is_empty() && label.activity != day.errands[one.errand].id, "in words: {}", label.activity);
+    let Brings::Errand(errand) = one.brings else { panic!("the square's people come on errands") };
+    assert!(!label.activity.is_empty() && label.activity != day.errands[errand].id, "in words: {}", label.activity);
+}
+
+/// THE PEOPLE ON THE TOWN HALL'S ROOF sit on the benches that stand there and have their hands in the leaves. Whoever sits
+/// stands before a seat of the ship's furniture, their back to it; the act goes in, holds and comes out again inside the stop,
+/// their feet beginning and ending where they walked to; and only those on the ground open doors.
+#[test]
+fn the_people_on_a_planted_roof_sit_on_its_benches_and_tend_its_beds() {
+    let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+    let ship = humanity_ship::ring_plots::world_ship(&data).expect("the world ship");
+    let rows = humanity_ship::machines::MachineHome::load_file(&data.join("machines/ship.ron")).expect("data/machines/ship.ron parses");
+    let pieces = rows.placements(&HashMap::new(), Some(&ship.zone_rects()));
+    let types = rows.instance_types();
+    let lib = crate::engine::animation::read_library(&data).expect("the shipped character data reads");
+    let day = told().day.expect("data/crowd/town_day.ron reads");
+    let site = sites(&ship, &day).into_iter().next().expect("the ship has a town centre");
+    let mut life = TownLife::default();
+    // The seats, found as the app finds them: the nearest of the ship's own.
+    for (round, r) in day.elsewhere.rounds.iter().enumerate() {
+        let mut feet = Vec3::ZERO;
+        for (leg, l) in r.way.iter().enumerate() {
+            match l {
+                Leg::To(x, y, z) => feet = site.corner + Vec3::new(*x, *y, *z),
+                Leg::Sit { seat, look, .. } => {
+                    let anchor = lib.anchors.index(seat).unwrap_or_else(|| panic!("no seat {seat} in interactions.ron"));
+                    let def = &lib.anchors.anchors[anchor];
+                    let of_it = |p: &&humanity_ship::machines::PlacedMachine| types.get(&p.id).and_then(|t| rows.catalog.get(t)).is_some_and(|m| m.anchors.contains(seat));
+                    let seats = pieces.iter().filter(of_it).map(|p| Placed { anchor, origin: Vec3::from(p.pos), yaw: p.anchor_yaw_deg().to_radians(), object: ObjectRef::Shown });
+                    let placed = seats.min_by(|a, b| a.approach(def).distance(feet).total_cmp(&b.approach(def).distance(feet))).expect("a seat");
+                    let off = placed.approach(def).distance(feet);
+                    assert!(off < 0.05, "{}: sits down {off:.2} m from the seat, at {:?}", r.id, feet - site.corner);
+                    let (ahead, at) = (placed.root(def).1, feet - site.corner);
+                    let to = Vec2::new(look.0 - at.x, look.1 - at.z).normalize();
+                    assert!(to.dot(Vec2::new(ahead.sin(), ahead.cos())) > 0.98, "{}: turns {to:?} on a seat that faces {:.0} degrees", r.id, ahead.to_degrees());
+                    life.seats.found.insert((round, leg), Some(placed));
+                }
+                _ => {}
+            }
+        }
+    }
+    let rhythm = Rhythm { rate: 1.0, day_s: 86_400.0, ahead_h: 0.0 };
+    let over = site.corner + Vec3::new(20.0, 5.0, 27.0);
+    let (mut sat, mut tended, mut idle, mut before) = (0, 0, 0, HashMap::<u32, Vec3>::new());
+    for k in 0..30 * 60 * 10 {
+        let t = 60.0 * 3600.0 + f64::from(k) * 0.1;
+        // Only who was there the moment before can jump: a gardener goes in by one side of a door and comes out by the other.
+        let mut now = HashMap::new();
+        for p in on_rounds(&site, &day, rhythm, t, &[over]) {
+            assert_eq!(p.by_a_door, p.feet.y - site.corner.y < 1.0, "a door is opened from the ground");
+            let Brings::Round(_, stop) = p.brings else { panic!("they come on rounds") };
+            let act = life.act_in(&lib, &p, 0);
+            let leg = stop.and_then(|at| leg_at(&day, at));
+            match (&act, leg) {
+                (Some((a, ..)), Some(Leg::Sit { .. })) => sat += usize::from(a.phase == Some(Phase::Hold)),
+                (Some((a, ..)), Some(Leg::Tend { .. })) => tended += usize::from(a.phase == Some(Phase::Hold)),
+                (Some(_), other) => panic!("somebody acts at {other:?}"),
+                (None, Some(Leg::Tend { .. })) => idle += 1,
+                _ => {}
+            }
+            let feet = act.map_or(p.feet, |(_, feet, _)| feet);
+            if let Some(was) = before.get(&p.id) {
+                assert!(was.distance(feet) < 0.3, "{} jumped {:.2} m at {t:.1}", p.id, was.distance(feet));
+            }
+            now.insert(p.id, feet);
+        }
+        before = now;
+    }
+    // In half an hour each round comes round once at least: 26 minutes on a bench, 33 beside a bush.
+    assert!(sat > 20 * 600, "{} s on a bench", sat / 10);
+    assert!(tended > 12 * 600 && idle > 5 * 600, "{} s with their hands in the leaves, {} s without", tended / 10, idle / 10);
 }
 
 /// A player who stands almost on somebody has room a second later, where the ship's own metres say the
@@ -135,7 +205,8 @@ fn somebody_makes_way_for_a_player_where_the_player_is() {
 fn every_level_and_errand_has_its_words() {
     let day = told().day.expect("data/crowd/town_day.ron reads");
     let levels = day.levels.iter().flat_map(|l| [format!("graphics.townspeople_choice.{}", l.id), format!("graphics.townspeople_says.{}", l.id)]);
-    for key in levels.chain(day.errands.iter().map(|e| format!("town_life.doing.{}", e.id))) {
+    let doing = day.errands.iter().map(|e| &e.id).chain(day.elsewhere.rounds.iter().map(|r| &r.id));
+    for key in levels.chain(doing.map(|id| format!("town_life.doing.{id}"))) {
         assert!(humanity_core::words::known(&key).is_some(), "no words for {key}");
     }
     assert!(day.levels.iter().any(|l| l.id == humanity_ship::town_life::DEFAULT_LEVEL));

@@ -173,7 +173,7 @@ fn pieces(o: &mut ShipOutside, s: &Stand) {
 }
 
 /// What light the leaves send to the ship, as a share of the star's, at three places along its middle line: for red, green and blue
-/// at each, how it leans (in render space) and how much there is. Each leaf is eight flat pieces that let their colors through
+/// at each, how it leans (in render space) and how much there is. Each leaf is eight flat pieces that send what does not go straight on
 /// evenly to all sides.
 fn leaf_light(s: &Stand, stations: [f64; 3]) -> [[f32; 4]; 9] {
     const PIECES: usize = 8;
@@ -185,7 +185,7 @@ fn leaf_light(s: &Stand, stations: [f64; 3]) -> [[f32; 4]; 9] {
     for crown in 0..flower.crowns.len().min(s.leaves.len()).min(look.leaves.len()) {
         let color = look.from_afar(crown);
         // About a quarter of a leaf is cells.
-        let lets = 0.75 * look.film_lets_through + 0.25 * look.cells_let_through;
+        let lets = (0.75 * look.film_lets_through + 0.25 * look.cells_let_through) * (1.0 - look.straight_on);
         let rows: Vec<_> = flower.rows(crown, s.leaves[crown], PIECES).collect();
         for leaf in 0..flower.leaves as usize {
             let (sin, cos) = sin_cos(flower.theta(crown, leaf));

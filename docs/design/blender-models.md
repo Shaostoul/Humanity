@@ -40,6 +40,11 @@ files are committed, CC0 like the rest of our own media (`assets/models/machines
 `scripts/tests/blender-models.test.js` runs without Blender and refuses a script or a surface changed
 without a rebuild, a model over its budget, and a row whose size is not the script's.
 
+**After a change to a home's rows** (`data/machines/home*.ron`), two files made from them are made again, or
+the full test run refuses them: `node scripts/gen-game-example.js` (the website's example of the game), and
+`HUMANITY_WRITE_SHIP_PLAN=1 node scripts/lib-tests.js the_web_ship_plan` (the ship map's finds; it compiles, so
+on a busy computer let GitHub run it). `scripts/tests/home-chairs.test.js` refuses a chair with its back to its table.
+
 **No maker's name, mark or design.** Proportions come from the common sizes of the real thing.
 
 ### Why this way and not an AI inside Blender
@@ -89,10 +94,10 @@ palettes, every plant) draws as type 19, whose clear parts are cut away.
     pinprick. `panel_m` in `data/lighting/light_types.ron` says how wide a panel is, and it is reflected so;
   - **the open deck of the world ship**, where there is no room round it.
 
-**What it cannot show yet:** other furniture, and you. The room is reflected as an empty box. That is
-rungs 3b and 3c of the [renderer roadmap](renderer-roadmap.md) (a picture of each room with its furniture,
-then reflections of what is on the screen), which fall back to exactly this where they have no answer. Walls and floors do not reflect yet:
-polishing them waits for those rungs, or a polished floor would show a room with nothing in it.
+**What it shows of the room:** since rungs 3a and 3b of the [renderer roadmap](renderer-roadmap.md)
+(2026-12-22) every opaque surface reflects, walls and floors too, and a room is reflected with its
+furniture, from a picture taken again and again from its middle. **What it cannot show yet:** you, and
+anyone else. That is rung 3c (reflections of what is on the screen).
 
 **The simplified mode** is Settings > Graphics > Furniture detail: Simple halves each side of a model's
 pictures, Boxes draws the plain boxes and none of this.

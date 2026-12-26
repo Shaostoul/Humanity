@@ -290,7 +290,7 @@ impl Renderer {
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("clear_water") });
         w.copy.take(&device, &mut encoder, view, far, self.pass_timer("gpu.scene_copy"));
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("clear_water"),
                 timestamp_writes: self.pass_timer("gpu.clear_water"),
@@ -303,6 +303,7 @@ impl Renderer {
                     }),
                     motion,
                     near,
+                    surf,
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: depth,
@@ -336,7 +337,7 @@ impl Renderer {
                 }
             }
         }
-        self.queue.submit([encoder.finish()]);
+        self.queue.hand_in(encoder);
     }
 }
 

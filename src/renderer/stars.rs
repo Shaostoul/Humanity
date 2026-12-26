@@ -34,6 +34,7 @@
 //! the shader-mirrored math is locked by [`halo_tangent_frame`] and
 //! [`halo_falloff`]. Toggle: Settings > Graphics > "Star halos".
 
+use super::hand_in::TakesWork;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat4, Vec3, Vec4};
 use std::collections::HashMap;
@@ -411,10 +412,11 @@ impl StarRenderer {
                 entry_point: Some("fs_main"),
                 targets: &[Some(wgpu::ColorTargetState {
                     format: scene_format,
+                    // A star ADDS its light (2026-12-26): laid over, a faint one was a dark speck on the Milky Way or in the Sun's glow.
                     blend: Some(wgpu::BlendState {
                         color: wgpu::BlendComponent {
                             src_factor: wgpu::BlendFactor::SrcAlpha,
-                            dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                            dst_factor: wgpu::BlendFactor::One,
                             operation: wgpu::BlendOperation::Add,
                         },
                         alpha: wgpu::BlendComponent::OVER,
@@ -481,7 +483,7 @@ impl StarRenderer {
                             blend: Some(wgpu::BlendState {
                                 color: wgpu::BlendComponent {
                                     src_factor: wgpu::BlendFactor::SrcAlpha,
-                                    dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+                                    dst_factor: wgpu::BlendFactor::One,
                                     operation: wgpu::BlendOperation::Add,
                                 },
                                 alpha: wgpu::BlendComponent::OVER,
@@ -511,8 +513,8 @@ impl StarRenderer {
 
         // ── Star halo pass (2026-07-11) ──
         // The brightest catalog stars get a soft photographic halo quad
-        // drawn additively AFTER the points (additive never overdraws a
-        // point into flicker - the v0.787 lesson only bites alpha blending).
+        // drawn AFTER the points, which add their light as it does (what adds never
+        // overdraws a point into flicker: the v0.787 lesson).
         // Selection + amplitude/size policy are pure CPU fns (tested); the
         // GPU side is one 40 B/vertex buffer (~128 quads = ~30 KB, so no
         // packing heroics) + one pipeline reusing the SAME rotation-only
@@ -665,7 +667,7 @@ impl StarRenderer {
     /// visibility toggle + the 0..2 intensity slider. The intensity is a
     /// uniform, so changes apply live; the write is skipped while the value
     /// is unchanged, making a per-frame call nearly free.
-    pub fn set_glow_style(&mut self, queue: &wgpu::Queue, show: bool, intensity: f32) {
+    pub fn set_glow_style(&mut self, queue: &impl TakesWork, show: bool, intensity: f32) {
         self.show_glow = show;
         if let Some(g) = &mut self.glow {
             if (g.intensity - intensity).abs() > f32::EPSILON {
@@ -739,7 +741,7 @@ impl StarRenderer {
     /// picture's height in pixels (`star_light`, in `true_sun.x`).
     pub fn update_camera(
         &self,
-        queue: &wgpu::Queue,
+        queue: &impl TakesWork,
         camera: &super::camera::Camera,
         sky_rot: glam::Quat,
         fades: super::sky_frame::SkyFades,
@@ -795,7 +797,7 @@ impl StarRenderer {
             street_lamps: [[0.0; 4]; 8],
             ship_lines: [[0.0; 4]; 5],
             exposure: super::camera::exposure_row(camera.exposure, camera.sunlit),
-            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
+            cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], leaves: [[0.0; 4]; 2], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2],
         };
         queue.write_buffer(&self.camera_buffer, 0, bytemuck::bytes_of(&uniforms));
     }
@@ -1158,7 +1160,7 @@ fn build_glow_layer(
             targets: &[Some(wgpu::ColorTargetState {
                 format: scene_format,
                 // ADDITIVE: glow adds light on top of the cleared-black sky;
-                // the star points then alpha-blend over it. Space stays
+                // the star points then add theirs. Space stays
                 // black because the baked texture is black off-band.
                 blend: Some(wgpu::BlendState {
                     color: wgpu::BlendComponent {
@@ -2215,49 +2217,34 @@ fn load_constellations(catalog: &StarCatalog, data_dir: &Path) -> Vec<StarVertex
     out
 }
 
-/// Convert B-V color index to RGB.
-/// Approximation based on the Planck spectrum / stellar classification.
+/// The colour of a star for each 0.2 of its B-V index from -0.4: that of a glowing body of its temperature, linear, its brightest channel 1. Its
+/// temperature is Ballesteros 2012, "New insights into black bodies" (EPL 97, 34008); the colour is Planck's law seen by the CIE 1931
+/// observer (sun_disc.rs's test works it out again). Until 2026-12-26 these were chosen by eye, and the coolest were as red as a
+/// lamp on a mast.
+const STAR_RGB: [[f32; 3]; 13] = [
+    [0.396, 0.526, 1.0],
+    [0.489, 0.603, 1.0],
+    [0.604, 0.691, 1.0],
+    [0.749, 0.791, 1.0],
+    [0.929, 0.904, 1.0],
+    [1.0, 0.898, 0.868],
+    [1.0, 0.828, 0.7],
+    [1.0, 0.764, 0.565],
+    [1.0, 0.705, 0.455],
+    [1.0, 0.651, 0.367],
+    [1.0, 0.602, 0.295],
+    [1.0, 0.558, 0.236],
+    [1.0, 0.517, 0.189],
+];
+
+/// The colour of a star of this B-V index (`STAR_RGB`).
 /// pub(crate): the Maps page's galaxy view colors its catalog stars with the
 /// SAME curve the skybox uses (one physics, two renderers).
 pub(crate) fn ci_to_rgb(ci: f32) -> [f32; 3] {
-    // Clamp to valid range
-    let ci = ci.clamp(-0.4, 2.0);
-
-    let r;
-    let g;
-    let b;
-
-    if ci < 0.0 {
-        // Hot blue-white stars (O/B type)
-        r = 0.6 + ci * 0.5; // 0.8 at ci=-0.4, 0.6 at ci=0
-        g = 0.7 + ci * 0.25;
-        b = 1.0;
-    } else if ci < 0.4 {
-        // White to yellow-white (A/F type)
-        r = 0.6 + ci * 1.0; // 0.6 to 1.0
-        g = 0.7 + ci * 0.75; // 0.7 to 1.0
-        b = 1.0 - ci * 0.5; // 1.0 to 0.8
-    } else if ci < 0.8 {
-        // Yellow (G type, like our Sun)
-        let t = (ci - 0.4) / 0.4;
-        r = 1.0;
-        g = 1.0 - t * 0.15; // 1.0 to 0.85
-        b = 0.8 - t * 0.3; // 0.8 to 0.5
-    } else if ci < 1.4 {
-        // Orange (K type)
-        let t = (ci - 0.8) / 0.6;
-        r = 1.0;
-        g = 0.85 - t * 0.35; // 0.85 to 0.5
-        b = 0.5 - t * 0.3; // 0.5 to 0.2
-    } else {
-        // Red (M type)
-        let t = (ci - 1.4) / 0.6;
-        r = 1.0 - t * 0.2; // 1.0 to 0.8
-        g = 0.5 - t * 0.2; // 0.5 to 0.3
-        b = 0.2 - t * 0.1; // 0.2 to 0.1
-    }
-
-    [r.clamp(0.0, 1.0), g.clamp(0.0, 1.0), b.clamp(0.0, 1.0)]
+    let at = (ci.clamp(-0.4, 2.0) + 0.4) / 0.2;
+    let i = (at as usize).min(STAR_RGB.len() - 2);
+    let (a, b, t) = (STAR_RGB[i], STAR_RGB[i + 1], at - i as f32);
+    [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * t)
 }
 
 /// The star shader as built into the exe, used when no assets folder is beside it.
