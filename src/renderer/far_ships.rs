@@ -28,7 +28,6 @@
 //! before it shows. Under a planet's air: with the stars, before the planet's pass, so the air and the clouds lie over it.
 
 use bytemuck::{Pod, Zeroable};
-use glam::Vec3;
 
 use super::Renderer;
 
@@ -428,9 +427,9 @@ impl Renderer {
 
 #[path = "far_ships_sums.rs"]
 pub mod sums;
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "far_ships_twin.rs"]
 pub(crate) mod twin;
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "far_ships_tests.rs"]
 pub(crate) mod tests;
