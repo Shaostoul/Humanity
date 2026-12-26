@@ -51,8 +51,9 @@
     ),
 
     // THE GLOW. How bright, candela a square metre: in the planet's shadow, and by day, when sunlit glass beside it is so
-    // bright that a weak glow would look black. `half_m`: half the width of a glowing vein on the armor.
-    glow: (night_cd_m2: 10.0, day_cd_m2: 500.0, half_m: 15.0, clear_m: 1300.0),
+    // bright that a weak glow would look black. By day that takes 6 GW, a third of what the leaves' own cells make. `half_m`: half
+    // the width of a glowing vein on the armor.
+    glow: (night_cd_m2: 10.0, day_cd_m2: 3000.0, half_m: 15.0, clear_m: 1300.0),
     // It lives: slow waves run outward, one every `every_s` seconds, `long_m` from one to the next. `least` is how bright a
     // place still is between two of them. Never near three a second: that can make people ill.
     waves: (every_s: 16.0, long_m: 2600.0, least: 0.30),

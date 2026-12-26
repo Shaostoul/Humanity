@@ -162,7 +162,7 @@ fn the_colors_mix_and_the_glow_never_flashes() {
     let light: Vec<f64> = (0..400).map(|i| l.wave(4000.0, 2.0, f64::from(i) * 0.1)).collect();
     assert!(light.iter().all(|v| (l.waves.least..=1.0).contains(v)), "{light:?}");
     assert!(light.windows(2).all(|w| (w[1] - w[0]).abs() < 0.03), "{light:?}");
-    assert_eq!((l.glow_cd_m2(0.0), l.glow_cd_m2(1.0)), (10.0, 500.0));
+    assert_eq!((l.glow_cd_m2(0.0), l.glow_cd_m2(1.0)), (10.0, 3000.0));
 }
 
 #[test]
