@@ -137,6 +137,10 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // THE LIGHT OF THE SHIPS OUT THERE near the world ship (2026-12-26, renderer/far_ships_sums.rs `LightRound`): irradiance
+    // over pi on a surface that faces +x, -x, +y, -y, +z, -z; w = 1 while there are ships. 80-fragment-shared.wgsl
+    // `fleet_light`.
+    fleet_light: array<vec4<f32>, 6>,
 };
 
 struct ObjectUniforms {

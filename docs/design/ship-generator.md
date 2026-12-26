@@ -1418,8 +1418,17 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
 - **Light in real units.** Half of the ships are brighter than magnitude -6.7, which is brighter than Venus ever is; one
   in ten is brighter than -9.5. In the Earth's shadow a ship goes dark, and the shadow's edge is soft. Its own lamps
   shine when it is night aboard: each ship has its own clock.
-- **All together they would give about 900 lux**, most of it from 63,000 sails: as much as an overcast morning. That
-  light on our own ship is not in this piece; it is one more lamp from the band, later.
+- **Their light falls on our own ship,** from the same records by the same sums as the picture
+  (`src/renderer/far_ships_sums.rs`): the processor adds up one slice of the ships a frame into the light on a surface
+  facing each of six ways, and the scene's shader (`fleet_light` in `assets/shaders/pbr/80-fragment-shared.wgsl`) puts it on
+  the hull, and on the floors and gardens of a ring as much of it as the open bow lets in, half at the first street and
+  6% two ring radii behind it. By night aboard that is more than the street lamps give near the bow. Left out: shadows in it,
+  the far pictures of plants, and the light on the Earth's ground.
+- **How much it is:** about 900 lux from all ways together, as much as an overcast morning, nearly all of it from 63,000 sails.
+  It is about the same with the leaves open and with them cupped round the rings, the everyday state of the story: cupped, a
+  flower like ours still catches the star with 417 km2 of film, against 376 swept back
+  (Fleet design's sums in `cup.js`, on their branch), so about 1,000 lux. What would
+  make it less is fewer sails or a film that scatters less (`sail.share` and `film` in the file).
 - **Behind a planet** a ship is hidden by the planet's depth, and it is drawn before the scene, so our own hull and
   roof cover it.
 
@@ -1445,10 +1454,14 @@ the Sun lights each rightly and near parts move against far ones, and a mask for
 - **A set for each kind is too much:** the list has 94 kinds, 330 to 380 MB. **A set for each part is enough:** a pair of
   rings in 4 sizes and 3 lengths, a disc in 4 sizes, one flower for all sizes. That is 17 sets, about 60 MB, or 45 with the
   rings at 96 points; laid over each other by depth they make every kind. Against the 16 MB the whole fleet was allowed,
-  this is the only large thing in it.
+  this is the only large thing in it. The 60 MB are fine if it looks better (orchestrator, 2026-12-26, by the operator's
+  rule "working and looking real first, then optimize"); the 330 MB are not, since they show nothing more.
 - **What it buys:** only ships from 8 pixels up have room for more than the shape gives them. That is 130 hulls, but
   2,600 sails. So **the flower's set comes first, 4 MB:** 39 leaves with their own shadows for every sail in the sky.
   The rings' sets buy the look of streets, roofs and hull plates on about 130 ships.
+- **The flower's set is made by a program that reads the leaves from data** and can be run again: their shape is still
+  changing (Fleet design, 2026-12-26: big leaves on a hinge, swept back, straight out or cupped round the rings, and a
+  lotus of armor at the bow). So one set for each position, 12 MB, taken from whatever the file says that day.
 - **What a picture can't do:** the rings turn, 150 m/s at the floor, three pixels a second on a ship 100 wide. The pattern
   on a ring has to be laid on by its angle and the clock, as the shape does it, with the picture giving only depth and
   relief.

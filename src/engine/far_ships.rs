@@ -19,6 +19,7 @@ use rayon::prelude::*;
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::FarShipLabel;
+use crate::renderer::far_ships::sums::{self, LightRound};
 use crate::renderer::far_ships::{self as card, Corner, FarFrame, Look, Place, HOURS, NEAR, SLICES, TURNS_S};
 use crate::renderer::light::{units, LUX_PER_UNIT};
 
@@ -89,6 +90,8 @@ struct FarFleet {
     /// reuse off every slice, every frame.
     at: Vec<Place>,
     slices: [Slice; SLICES],
+    /// What each slice's ships sent to our own ship then (the same site).
+    light: Vec<LightRound>,
     next: usize,
     /// The search for the ship looked at: which part is next, and the best so far.
     look: usize,
@@ -175,6 +178,7 @@ impl FarFleet {
             core: [rules.spine.radius_m, rules.mast.tip_m, rules.discs.past_floor_m, roof].map(|m| m as f32),
             at: vec![[0.0; 6]; n],
             slices: [Slice::default(); SLICES],
+            light: vec![LightRound::default(); SLICES],
             next: 0,
             look: 0,
             best: (0.0, None),
@@ -191,8 +195,27 @@ impl FarFleet {
 
     /// What the graphics card keeps of each ship: the last 12 bytes of its record and the low half of its seed.
     fn looks(&self) -> Vec<Look> {
-        let word = |b: &[u8; ShipRecord::BYTES], i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
-        self.ships.ships.iter().map(|s| { let b = s.to_bytes(); [word(&b, 20), word(&b, 24), word(&b, 28), word(&b, 0)] }).collect()
+        self.ships.ships.iter().map(look_of).collect()
+    }
+
+    /// THE LIGHT OF ALL SHIPS on our own: that of these slices worked out anew, from the same records and by the same sums as
+    /// the picture (renderer/far_ships_sums.rs), and all slices added up. `f` is this frame's; its eye is not asked.
+    fn shine(&mut self, f: &FarFrame, slices: &[usize]) -> LightRound {
+        let len = card::slice_len(self.at.len());
+        let of = |i: &usize| {
+            let from = (i * len).min(self.at.len());
+            let mut sum = LightRound::default();
+            for (ship, p) in self.ships.ships[from..].iter().zip(&self.at[from..]).take(len).filter(|(s, _)| is_there(s)) {
+                let at = Vec3::new(p[0], p[1], p[2]);
+                sum.add(at.normalize_or_zero(), sums::sends(f, &self.tables, look_of(ship), at));
+            }
+            (*i, sum)
+        };
+        let new: Vec<(usize, LightRound)> = if slices.len() > 8 { slices.par_iter().map(of).collect() } else { slices.iter().map(of).collect() };
+        for (i, sum) in new {
+            self.light[i] = sum;
+        }
+        self.light.iter().fold(LightRound::default(), LightRound::and)
     }
 
     /// Work out where the ships of the next slice are, and of every slice that is stale (the clock jumped, or runs fast);
@@ -345,15 +368,20 @@ impl FarFleet {
 
     /// What the graphics card needs to know to draw the ships for this eye.
     fn frame(&self, state: &EngineState, camera: &crate::renderer::camera::Camera, now: &Now, (w, h): (u32, u32)) -> FarFrame {
-        let to_world = humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot);
-        let to_render = (DMat3::from_quat(to_world.inverse()) * now.axes).as_mat3();
-        let to_view = Mat3::from_mat4(camera.view_matrix()) * to_render;
-        let to_clip = camera.celestial_projection() * Mat4::from_mat3(to_view);
+        let to_view = Mat3::from_mat4(camera.view_matrix()) * to_render(state, now);
+        FarFrame {
+            to_clip: (camera.celestial_projection() * Mat4::from_mat3(to_view)).to_cols_array_2d(),
+            eye: [w as f32, h as f32, pixel_rad(camera, h), camera.exposure],
+            ..self.told(state, now)
+        }
+    }
+
+    /// The same but for what depends on where the camera looks.
+    fn told(&self, state: &EngineState, now: &Now) -> FarFrame {
         let sun = (now.axes.transpose() * (state.sun_world_pos - state.ship_world_pos)).normalize_or(DVec3::X).as_vec3();
         // At a stop between two stars there is no sun and no planet.
         let by_a_star = !crate::engine::zone_view::at_a_stop(state);
         let planet = (DVec3::new(-now.a_m, 0.0, 0.0) - now.eye).as_vec3();
-        let pixel = pixel_rad(camera, h);
         let file = &self.files.fleet;
         let (from, to) = file.sail.rings_wide;
         // A craft is a round one as wide as the file says: in full light its middle is as bright as its paint, and all round
@@ -366,10 +394,10 @@ impl FarFleet {
         let turned = (f64::from(seconds) / TURNS_S).fract() as f32;
         let slice = |s: &Slice| { let d = (s.from - now.eye).as_vec3(); [d.x, d.y, d.z, (now.turn - s.turn) as f32] };
         FarFrame {
-            to_clip: to_clip.to_cols_array_2d(),
+            to_clip: Mat4::IDENTITY.to_cols_array_2d(),
             sun: [sun.x, sun.y, sun.z, if by_a_star { crate::renderer::atmo_luts::SUN_UNITS } else { 0.0 }],
             planet: [planet.x, planet.y, planet.z, if by_a_star { PLANET_M as f32 } else { 0.0 }],
-            eye: [w as f32, h as f32, pixel, camera.exposure],
+            eye: [0.0; 4],
             rules: [self.ships.ships.len() as f32, SHAPE_PX.0, SHAPE_PX.1, (file.facing.lean_deg as f32).to_radians()],
             more: [humanity_systems::time::ship_hour(&state.data_store) / 24.0, turned, from as f32, to as f32],
             lamps: [self.lamps[0], self.lamps[1], self.lamps[2], file.film],
@@ -382,6 +410,18 @@ impl FarFleet {
             slices: self.slices.each_ref().map(slice),
         }
     }
+}
+
+/// From the frame that travels to the one the world is drawn in.
+fn to_render(state: &EngineState, now: &Now) -> Mat3 {
+    let to_world = humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot);
+    (DMat3::from_quat(to_world.inverse()) * now.axes).as_mat3()
+}
+
+/// What the graphics card keeps of a ship: the last 12 bytes of its record and the low half of its seed.
+fn look_of(ship: &ShipRecord) -> Look {
+    let b = ship.to_bytes();
+    [20usize, 24, 28, 0].map(|i| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]))
 }
 
 /// Whether the sky draws this ship: it is somebody's, and not the one we are aboard of.
@@ -407,6 +447,7 @@ pub(crate) fn step(state: &mut EngineState) {
         state.gui_state.world.test_fleet_there = 0;
         state.gui_state.world.test_fleet_word = None;
         gpu!(state).renderer.set_far_ships(&[], &[], 0);
+        gpu!(state).renderer.fleet_light = [[0.0; 4]; 6];
         if asked > 0 {
             let (tx, rx) = std::sync::mpsc::channel();
             let data = state.data_dir.clone();
@@ -440,7 +481,11 @@ pub(crate) fn step(state: &mut EngineState) {
     let Some(mut fleet) = state.far_sky.fleet.take() else { return };
     let now = Now::of(state);
     let len = card::slice_len(fleet.at.len());
-    for i in fleet.work_out(&now) {
+    let slices = fleet.work_out(&now);
+    let told = fleet.told(state, &now);
+    let round = fleet.shine(&told, &slices);
+    gpu!(state).renderer.fleet_light = if state.gui_state.world_dev.gi_enabled { round.rows(to_render(state, &now)) } else { [[0.0; 4]; 6] };
+    for i in slices {
         let from = (i * len).min(fleet.at.len());
         gpu!(state).renderer.place_far_ships(from, &fleet.at[from..(from + len).min(fleet.at.len())]);
     }

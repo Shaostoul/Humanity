@@ -21,7 +21,8 @@
 //!
 //! THE LIGHT is in real units: the star's light on the ship's hull, ends and sail, dimmed by the planet's shadow, its own
 //! day seen in at an open end, and its lamps by night. A spot's is the shape's, added up in closed form, so a ship changes
-//! from one to the other with nothing to see (`light_of` and `trace` in the shader).
+//! from one to the other with nothing to see (`light_of` and `trace` in the shader). The processor adds the same light up for
+//! all of them, and it falls on our own ship (`sums::LightRound`, `Renderer::fleet_light`).
 //!
 //! WHERE IN THE FRAME. Out in space: after the planets, against their depth, so a planet hides what is behind it and a ship
 //! before it shows. Under a planet's air: with the stars, before the planet's pass, so the air and the clouds lie over it.
@@ -425,6 +426,8 @@ impl Renderer {
     }
 }
 
+#[path = "far_ships_sums.rs"]
+pub mod sums;
 #[cfg(test)]
 #[path = "far_ships_twin.rs"]
 pub(crate) mod twin;

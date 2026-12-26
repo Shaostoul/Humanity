@@ -528,6 +528,33 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
 }
 
+// ── THE LIGHT OF THE SHIPS OUT THERE (2026-12-26, docs/design/ship-generator.md 12.5) ──
+// All of them together on a surface that faces `n`, irradiance over pi, from the six rows of camera.fleet_light.
+fn fleet_on(n: vec3<f32>) -> vec3<f32> {
+    let q = n * n;
+    return camera.fleet_light[select(0u, 1u, n.x < 0.0)].rgb * q.x + camera.fleet_light[select(2u, 3u, n.y < 0.0)].rgb * q.y
+        + camera.fleet_light[select(4u, 5u, n.z < 0.0)].rgb * q.z;
+}
+// The same at `p` on our own ship. Outside, all of it (nothing casts a shadow in it: it comes from everywhere). In a ring,
+// what the open bow lets in: seen from the floor that is a round window straight ahead, and a floor `back` behind it gets
+// the form factor of a tube's side to its open end of what falls on the window. Zero away from the ship.
+fn fleet_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
+    let ring = camera.ring_key[1];
+    if (ring.x < 1.0) {
+        return vec3<f32>(0.0);
+    }
+    let up = ring_up(p);
+    if (up.w < 0.5) {
+        return fleet_on(n);
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let back = max(dot(p - camera.ring_light[0].xyz, along) - ring.y, 0.0);
+    let h = back / (2.0 * ring.x);
+    let share = (h * h + 0.5) / sqrt(h * h + 1.0) - h;
+    let way = normalize(up.xyz * ring.x - along * back);
+    return fleet_on(-along) * (share * max(dot(n, way), 0.0) / max(dot(up.xyz, way), 0.2));
+}
+
 // ── THE ROOF IS A SKY BY DAY (2026-12-25, data/ship/sunline.ron `sky`) ──
 // The panes over a ring's deck are a little milky, so they shine, evenly in every direction, with the part of the
 // light from overhead that is theirs (`above` in ring_env holds it too). Seen from under them: from the axis' side
@@ -1267,6 +1294,9 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
             lo = lo + street_lamps(in.world_position, normal, view_dir, albedo, metallic, roughness, f0);
+        }
+        if (open_air && camera.fleet_light[0].w > 0.5) {
+            room_rgb = room_rgb + fleet_light(in.world_position, normal) * deck.x;
         }
         indirect = max(room_rgb, floor_light);
     }

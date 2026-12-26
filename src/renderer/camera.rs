@@ -216,6 +216,10 @@ pub struct CameraUniforms {
     /// near), from where to where along the axis its own light is, the hull's radius. The camera fills zeros;
     /// `Renderer::lit_uniform` stamps it.
     pub ring_key: [[f32; 4]; 2],
+    /// THE LIGHT OF THE SHIPS OUT THERE near the world ship (2026-12-26, `far_ships::sums::LightRound::rows`): irradiance over
+    /// pi on a surface that faces +x, -x, +y, -y, +z, -z; w = 1 while there are ships. The camera fills zeros;
+    /// `Renderer::lit_uniform` stamps it.
+    pub fleet_light: [[f32; 4]; 6],
 }
 
 /// `CameraUniforms::exposure` for an exposure of `x`, with a white surface in full sun held to `sunlit`.
@@ -853,6 +857,7 @@ impl Camera {
             sea: self.sea.map(|s| s.rows(self.drawn_from().as_dvec3())).unwrap_or_default(),
             waves: self.waves,
             ring_key: [[0.0; 4]; 2],
+            fleet_light: [[0.0; 4]; 6],
         }
     }
 
@@ -2104,8 +2109,8 @@ mod uniform_layout_tests {
         // lamps' reach (32, 2026-12-22); + the ring's shade (48, 2026-12-22); + the streets' lamps
         // (128, 2026-12-23, their last two rows 2026-12-24); + the roof's far bars (64, 2026-12-23); + the exposure (16, 2026-12-22); + the wet ground
         // and the snow (48, 2026-12-22); + the raised surfaces (48, 2026-12-23); + the sea (32, 2026-12-23) and its waves
-        // (128, 2026-12-23); + whose light a place has (32, 2026-12-23).
-        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 64 + 16 + 48 + 48 + 32 + 128 + 32);
+        // (128, 2026-12-23); + whose light a place has (32, 2026-12-23); + the light of the ships out there (96, 2026-12-26).
+        assert_eq!(std::mem::size_of::<CameraUniforms>(), 672 + 14 * 16 + 64 + 16 + 16 + 32 + 32 + 48 + 128 + 64 + 16 + 48 + 48 + 32 + 128 + 32 + 96);
     }
 }
 

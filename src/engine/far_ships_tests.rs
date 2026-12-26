@@ -30,6 +30,41 @@ fn planned_ships() -> (Vec<[f32; 4]>, Vec<(Look, Plan)>) {
     (fleet.tables.clone(), first.map(|(s, look)| (look, plan_of(&fleet.files, s))).collect())
 }
 
+/// THE LIGHT ON OUR SHIP IS WHAT THE SKY SENDS: the whole list added up slice by slice, as the game does, is on every way a
+/// surface can face what the ships send there one by one. It says how much that is.
+#[test]
+fn the_light_on_our_ship_is_what_all_the_ships_send() {
+    let mut fleet = FarFleet::make(std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data")), crate::gui::areas::world::ALL_SHIPS).unwrap();
+    let f = frame(Vec3::new(0.8, 0.5, 0.3), fleet.ships.ships.len());
+    let now = Now { a_m: f64::from(f.inside[3]), turn: 1.0, axes: DMat3::IDENTITY, eye: DVec3::ZERO };
+    let slices = fleet.work_out(&now);
+    assert_eq!(slices.len(), SLICES, "none was worked out before");
+    let round = fleet.shine(&f, &slices);
+    let mut sent: Vec<(Vec3, Vec3)> = Vec::new();
+    let mut of_sails = Vec3::ZERO;
+    for (ship, p) in fleet.ships.ships.iter().zip(&fleet.at).filter(|(s, _)| is_there(s)) {
+        let at = Vec3::new(p[0], p[1], p[2]);
+        let light = sends(&f, &fleet.tables, look_of(ship), at);
+        assert!(light.is_finite() && light.min_element() >= 0.0, "{ship:?} sends {light}");
+        of_sails += if ship.has(humanity_ship::fleet::parts::SAIL) { light } else { Vec3::ZERO };
+        sent.push((at.normalize(), light));
+    }
+    let all: Vec3 = sent.iter().map(|s| s.1).sum();
+    let lux = |v: Vec3| v.dot(Vec3::new(0.2126, 0.7152, 0.0722)) * LUX_PER_UNIT;
+    println!("{:.0} lux from all ways together, {:.0} of it from sails; on surfaces facing out, in, ahead, astern, up, down: {:.0?}", lux(all), lux(of_sails), round.0.map(lux));
+    assert!((200.0..4000.0).contains(&lux(all)));
+    for n in [Vec3::X, -Vec3::X, Vec3::Y, -Vec3::Y, Vec3::Z, -Vec3::Z, Vec3::new(1.0, 1.0, 0.0), Vec3::new(0.0, -1.0, 1.0), Vec3::new(1.0, 1.0, -1.0), Vec3::new(-2.0, 1.0, 0.5)] {
+        let (n, exact) = (n.normalize(), if n.abs().max_element() == n.length() { 0.001 } else { 0.2 });
+        let one_by_one: Vec3 = sent.iter().map(|(way, light)| *light * way.dot(n).max(0.0)).sum();
+        assert!((lux(round.on(n)) / lux(one_by_one) - 1.0).abs() < exact, "facing {n}: {:.0} lux against {:.0}", lux(round.on(n)), lux(one_by_one));
+    }
+    // Turned into the world's frame, it is the same light from the same side.
+    let turn = Mat3::from_rotation_y(std::f32::consts::FRAC_PI_2);
+    let rows = round.rows(turn);
+    assert!((rows[2][0] * std::f32::consts::PI / round.0[2].x - 1.0).abs() < 1e-3 && rows[0][3] == 1.0);
+    assert!((rows[0][0] * std::f32::consts::PI / round.on(turn.transpose() * Vec3::X).x - 1.0).abs() < 1e-3);
+}
+
 /// A SHIP'S OWN PLAN STANDS WHERE ITS SHAPE STOOD: seen from the bow, the side and the stern, the two cover the same of the
 /// sky, but for the little things only a plan has. (On the back of a disc out alone its piers are no little thing.)
 #[test]
