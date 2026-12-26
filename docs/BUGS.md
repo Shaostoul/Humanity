@@ -12637,7 +12637,22 @@ Tests: `the_nearest_heads_in_sight_have_a_view_each`, `a_face_has_its_brim_from_
 twelve times. And the Sun's glare counted in the pixel but not in what is round it.
 
 **Fix:** the brightest of the twelve looks does not count, and the glare counts in both. Test (graphics card): `the_sun_has_no_dark_copies_round_it`.
-Read from the shader and the film's picture; not run and not seen in the game yet.
+Seen in the game on 2026-12-26 from 42,000 km over Earth: no copies. The test has not run on a card yet.
+
+**Beside it:** the glow round the Sun then lay there as a flat disc with an edge, where the eye's rule sets in with a kink. For the
+glare alone it is rounded off over two doublings of light. Not seen in the game yet.
+
+## BUG-NEW-48: a sharp circle inside Earth's edge, and an evening side too bright (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** from the ship a line ran along Earth's evening side at nine tenths of its width; outside it the sea was a quarter brighter.
+
+**Cause:** by day the eye's rule lifts what is in the shade (`own_share`, present.wgsl), going by the dark things in twelve places round a
+spot. Black space counted as such a thing, so where the first of the twelve fell into it the sea was lifted at a stroke. With
+`{"eye_own":"0"}` the line is gone (seen in the game).
+
+**Fix:** what is all but black counts for nothing, and a spot is lifted the less the brighter it is itself. Test (graphics card):
+`the_sea_has_no_circle_inside_earths_edge`. Neither run nor seen in the game yet. What lies in the shade itself is lifted as before, so
+Earth's evening side is still a little brighter than a camera would show it.
 
 ## BUG-NEW-46: after a jump from far off the ship back to a garden, two pictures a second (FIXED 2026-12-26, found 2026-12-26)
 

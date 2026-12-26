@@ -295,9 +295,13 @@ fn own_share(light: vec3<f32>, veil: f32, uv: vec2<f32>, does: f32) -> f32 {
         // Spread evenly over a disc, each a golden angle on from the last.
         let turn = f32(i) * 2.39996;
         let off = vec2<f32>(cos(turn), sin(turn)) * sqrt((f32(i) + 0.5) / f32(OWN_LOOKS));
-        let there = max(own_light(uv + off * wide) + veil, least);
+        let here = own_light(uv + off * wide) + veil;
+        let there = max(here, least);
         let bright = smoothstep(0.5, 1.5, there / begins);
-        let look = vec2<f32>(log2(there), select(1.0 - bright, bright, closes));
+        // Black space is no thing in the shade: where the first look fell into it the sea was lifted at a stroke, a sharp
+        // circle inside Earth's edge (2026-12-26).
+        let seen = smoothstep(begins / 256.0, begins / 32.0, here);
+        let look = vec2<f32>(log2(there), select((1.0 - bright) * seen, bright, closes));
         sum = sum + vec2<f32>(look.x, 1.0) * look.y;
         top = select(top, look, look.x > top.x);
     }
@@ -308,9 +312,15 @@ fn own_share(light: vec3<f32>, veil: f32, uv: vec2<f32>, does: f32) -> f32 {
     }
     let round = clamp(exp2(sum.x / sum.y), y / OWN_APART, y * OWN_APART);
     if (closes) {
-        return pow(max(round / begins, 1.0), does * (params.own.y - 1.0));
+        // With a kink where it begins the Sun's glow was a flat disc with an edge (2026-12-26), so the glare gets it rounded off.
+        let over = round / begins;
+        let power = does * (params.own.y - 1.0);
+        let rounded = pow(1.0 + pow(over, 4.0), 0.25 * power);
+        return mix(pow(max(over, 1.0), power), rounded, clamp(veil / max(y, 1.0e-9), 0.0, 1.0));
     }
-    return min(pow(max(begins / max(round, least), 1.0), does * (1.0 - params.dark.y)), params.dark.z);
+    // What is bright enough by itself is lifted the less for the dark beside it, and at OWN_APART times that not at all.
+    let dim = 1.0 - smoothstep(1.0, OWN_APART, y / begins);
+    return min(pow(max(begins / max(round, least), 1.0), does * dim * (1.0 - params.dark.y)), params.dark.z);
 }
 
 // The finished frame's light at a pixel: the scene, the glow, the Sun's glare and the look.

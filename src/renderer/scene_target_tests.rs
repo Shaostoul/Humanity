@@ -648,6 +648,46 @@ fn a_dark_roof_over_a_sunlit_square_is_no_black_shape() {
     }
 }
 
+/// THE SEA HAS NO CIRCLE INSIDE EARTH'S EDGE (2026-12-26, present.wgsl `own_share`) on a real device: a sea a little darker than the
+/// eye is used to is shown the same to the bit beside black space as far from it, and a shaded sea is still lifted right up to it.
+/// Seen red with black space counted as a thing in the shade.
+#[cfg(feature = "native")]
+#[test]
+fn the_sea_has_no_circle_inside_earths_edge() {
+    let Some(gpu) = device() else {
+        println!("no GPU adapter; skipping the sea beside black space");
+        return;
+    };
+    let (device, queue) = (&gpu.device, &gpu.queue);
+    let look = super::super::exposure::curve::Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("it reads");
+    let used_to = 4000.0;
+    let exposure = look.exposure_for(used_to);
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut present = PresentPass::new(device, format);
+    present.set_dither(queue, false);
+    // Space at the left, the sea at the right; what a place in the shade begins under is 1,000 nits here.
+    let n = 128u32;
+    let mut shown = |sea: f32, dark: [f32; 4]| {
+        let light: Vec<[f32; 4]> = (0..n * n)
+            .map(|i| {
+                let l = if i % n < 40 { 0.0 } else { sea * exposure / super::super::exposure::curve::LUX_PER_UNIT };
+                [l, l, l, if i % n < 40 { 0.0 } else { 1.0 }]
+            })
+            .collect();
+        let scene = SceneTarget::new(device, &present, n, n);
+        upload_f16(queue, &scene, &light, n, n);
+        present.set_seen(queue, Seen { dark, ..Seen::PLAIN });
+        let got = present_and_read(device, queue, &present, &scene, format);
+        (40..n).map(|x| got[((64 * n + x) * 4 + 1) as usize]).collect::<Vec<u8>>()
+    };
+    let eye = look.own.dark.told(exposure, used_to);
+    let sunlit = shown(2_000.0, eye);
+    println!("beside space {}, far from it {}", sunlit[0], sunlit[60]);
+    assert!(sunlit.iter().all(|&v| v == sunlit[60]), "a circle in the sea: {sunlit:?}");
+    let (shade, camera) = (shown(300.0, eye), shown(300.0, [0.0; 4]));
+    assert!(shade[0] > camera[0] + 10 && shade.iter().all(|&v| v.abs_diff(shade[60]) <= 2), "a shaded sea: {shade:?} from {}", camera[0]);
+}
+
 /// WHAT STANDS IN A LIT ROOM IS SEEN FROM THE STREET (2026-12-24, renderer/eye_own.rs) on a real device: behind a window two hundred
 /// times as bright as the street, things four times apart are shown well over twice apart (1.4 times while each pixel
 /// was held back by its own light: seen red), its edge is as bright as its middle, and the street right beside it is the same

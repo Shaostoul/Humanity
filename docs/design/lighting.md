@@ -343,7 +343,8 @@ the pixel alone, which left a quarter of the contrast too: seen from the street,
 light the ground does. That is right, but a screen shows it as black, where a person there sees ribs and bolts: the cells that look at the
 roof have opened. So by day what is under `own.dark.below` (0.25) times what the eye is used to is lifted by half of what it lacks
 (`keeps` 0.5 of every halving is left), at most 2.5 times (`most`). It goes by the dark things round a spot, as above, so the sky beside a
-beam puts no rim on it and a rib stays darker than its plate. It begins where the eye is used to 300 nits and is in full from 1,500
+beam puts no rim on it and a rib stays darker than its plate. Black space is no dark thing: it counts for nothing, and a spot is lifted
+the less the brighter it is itself, not at all at three times where it begins (2026-12-26). It begins where the eye is used to 300 nits and is in full from 1,500
 (`by_day`): out of doors by day. In rooms and at night nothing is lifted, nor are the stars. Showcase `{"eye_own":"bright"}` leaves only the
 first half on.
 
