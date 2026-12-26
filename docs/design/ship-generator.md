@@ -1303,3 +1303,114 @@ under 0.05 ms of processor time, nothing on the graphics card, nothing sent. F3 
 today's number, so the frame's cost does not grow with the number of homes.
 
 **Nothing here needs the operator to choose.**
+
+## 12. A test fleet: 160,000 made-up ships in the sky (planned 2026-12-25)
+
+The operator, 2026-12-25: "Now imagine chilling in your own ship looking out into a sea of 160,000 ships. All real
+places able to be visited with people living on them." Then: "We can start with fake ships for testing purposes. Like
+of procedural ship gen and all that." And: "Let's see if we can manage 160,000 ships with proper LODs".
+
+Later every light is somebody's server with a ship of its own. Until then the generator fills the sky, for our own
+tests: a switch on the Dev page, off as shipped, and the view says that the ships are made up.
+
+### 12.1 Where 160,000 ships can be: not in a ball
+
+A ball round our ship does not hold. A ship one kilometre higher falls behind by 9.4 km a day, so the edge of a ball
+10,000 km in radius would be 94,000 km away after the first day.
+
+What holds is a cloud in which **every ship's orbit takes exactly as long as ours, one day.** Each flies a slightly
+long and slightly tilted orbit, with the two leanings turned the same way. Satellites that share one place over the
+Equator are kept apart by this rule (D'Amico and Montenbruck, "Proximity Operations of Formation-Flying Spacecraft
+Using an Eccentricity/Inclination Vector Separation", Journal of Guidance, Control, and Dynamics 29(3), 2006). Seen
+along our path the whole fleet then turns like a wheel, once a day, and each ship slides forward and back along the
+path by up to twice its distance from the middle.
+
+- **A place** is three numbers: two for where on the wheel, one for how far ahead. Places are thrown at random, as
+  stars look, on shells counted outward from the middle, which is ours. The first ten are the ten nearest; ship
+  160,001 would take the next place outside. (A grid was tried on paper first, and one laid out like a sunflower's
+  seeds: seen from their own middle both show rows.)
+- **Nobody meets anybody, by one rule.** Two ships `d` apart on the wheel and `s` apart along the path come as close
+  as the root of `d` squared plus (`s` less twice `d`, if that is more than nothing) squared, once a day. A place where
+  that is under 130 km to any earlier one is thrown again; a ship needs 1.8 throws.
+- **How it looks:** a long, flat, tilted lens, about 8,500 km up and down, 7,800 to each side and 22,000 ahead and
+  behind. From inside it is a band across the sky, seven in ten ships ahead or astern, as the Milky Way is.
+- **How close two come:** 103 km, the closest pair of all 160,000 over a whole day, by true orbits (Kepler's equation
+  solved, not the straight-line rule the wheel comes from). A test holds them to 100.
+- **All of them are nearer to us than the Earth is**, and none comes closer to it than 34,000 km from its middle.
+- **What is not true to life:** the Earth's bulge, the Moon and the Sun pull the wheel apart slowly. Holding it asks
+  the outermost ships for about 125 m/s a year (worked out by hand: 50, as real satellites up there spend, and about
+  75 for the bulge); our own ship's drives give 27. The test fleet leaves this out. Real ships would hold a smaller
+  or a looser cloud.
+
+### 12.2 What a ship is: one record of 32 bytes
+
+`ShipRecord` (`crates/humanity-ship/src/fleet/`): the seed (8 bytes; a server's ship puts the start of its id
+there), its place (12: three whole numbers of centimetres), the ring's radius and length (4), how many rings, which
+parts it has, which way it faces and its clock (4), paint, sail, state and how much of it is lived in (4).
+
+- **The seed makes the order.** `data/ship/test_fleet.ron` holds the shares: sizes, trains, hulls, sails, colours,
+  which way ships face, names. The order is an ordinary `Order`, made by the ordinary generator within
+  `gen_rules.ron`, and a test asks the generator for every kind of order the file can make: none may be refused.
+- **Sizes are the fleet study's**, whole numbers of 8-block pieces, mostly small: 0.58 km across (52%), 1.16 (26%),
+  1.74 (13%), 2.90 (6%), 4.64 as ours (2.75%) and 10.2 (0.25%).
+- **A real ship takes a made-up one's place** by writing its record there. Nothing that draws, names or lights a ship
+  asks which of the two it is; the `state` says so for the label.
+
+### 12.3 Positions from the clock
+
+In f64 on the processor, relative to our orbit's own turning frame, where ships move slowly (up to 1.3 km/s, and
+at most 16 m/s against each other for each 100 km between them). Each frame works out one ship in 128 anew and writes its place relative to
+the camera and how fast that changes; the graphics card adds the few seconds since. The error of that is
+at most 20 cm at 60 pictures a second and 2 m at 20, and is held under 5 m at any speed of the clock (a faster one
+works out more ships a frame). Places are
+kept relative to the camera, so rounding in f32 stays a ten-millionth of the distance: never a pixel.
+Keeping places for 128 frames is a reuse: with "turn off all reuse" every ship is worked out every frame.
+
+### 12.4 Three levels, chosen on the graphics card
+
+A compute pass looks at every record once a frame, drops what is out of view and writes two short lists, which are
+drawn with one indirect draw each. No ship costs the processor a draw.
+
+| Level | When | What is drawn |
+|---|---|---|
+| Point | under 3 pixels, fading out until 5 | a spot of 4 x 4 pixels whose shares always add up to one (cubic B-spline), so it neither twinkles nor steps as the view moves |
+| Shape | from 3 pixels, fading in until 5 | one shared mesh whose corners say which part they are; the vertex shader stretches it to the record's numbers: rings turning, spine, disc, mast, sail |
+| The real plan | from about 80 pixels, when it is ready, at most 6 ships | the generator's own plan of the ship's own order, its surfaces built on a background thread into one mesh a ship |
+
+- **No step between levels, by one rule:** a point holds exactly the light its shape would send: each part's lit
+  face, worked out in closed form from the sun, the view and the ship's axis, times its paint. A test adds up the
+  shape's light, triangle by triangle, and compares.
+- **Light in real units.** A 2 km ship in sunlight 1,000 km off is of magnitude -10; the middle ship of the fleet
+  -3 to -4, as bright as Venus. In the Earth's shadow a ship goes dark, and the shadow's edge is soft. Its own lamps
+  shine when it is night aboard: each ship has its own clock.
+- **All together they would give about 55 lux**, two hundred full Moons. That light on our own ship is not in this
+  piece; it is one more lamp from the band, later.
+- **Behind a planet** a ship is hidden by the planet's depth, and it is drawn before the scene, so our own hull and
+  roof cover it.
+
+What the numbers say at 2560 across and 80 degrees wide, hulls alone: about 5,000 ships over 1 pixel all round, 320
+over 3, 130 over 4 and none over 40. A ship of the commonest size is 3 pixels at 300 km.
+With a sail three to six rings wide on three in ten of the ships (ours is to have one 28 km across, six wide), 18,600
+are over 1 pixel, 2,600 over 3, 1,400 over 4 and three over 40. Looking ahead along the path 42,000 are in view at
+once, to the side 7,000.
+
+### 12.5 Budgets, before it is built
+
+| At 160,000 ships | Budget |
+|---|---|
+| Graphics card, all of it | 0.6 ms a frame: 0.15 the compute pass, 0.25 points, 0.2 shapes |
+| Processor | 0.4 ms a frame on one core, no draw per ship |
+| Switching on | under 1 s, on a background thread |
+| Video memory | 16 MB: 48 bytes a ship, and the two lists |
+| Memory | 25 MB |
+| Network | nothing. A real fleet: 32 bytes a ship, 5 MB once, then what changes |
+| A near ship's real plan | under 60,000 triangles and 5 MB each |
+
+Measured at 0, 10, 1,000 and 160,000, processor and graphics card apart, with the switch on the Dev page.
+
+### 12.6 The rungs
+
+1. **The fleet as data:** `test_fleet.ron`, records, orders, places, names, people; its tests. No renderer.
+2. **Points at 160,000,** the Dev page's switch, the mark in the view, the name of the ship you look at.
+3. **Shapes.**
+4. **The real plan for the nearest,** and small craft flying between a near ship's docks and out to others.
