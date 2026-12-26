@@ -20,6 +20,7 @@ pub struct OutsideLook {
     pub film_lets_through: f32,
     pub cells_let_through: f32,
     pub straight_on: f32,
+    pub keeps_white: f32,
     pub armor: ArmorLook,
     pub hull: HullLook,
     pub glow: Glow,
@@ -196,7 +197,7 @@ impl Checked for OutsideLook {
         if self.leaves.iter().flat_map(|l| l.glass.iter().chain([&l.glows])).chain(&few).any(|c| [c.0, c.1, c.2].iter().any(|v| !(0.0..=1.0).contains(v))) {
             return Err("every color must be 0 to 1".into());
         }
-        if ![self.film_lets_through, self.cells_let_through, self.straight_on].iter().all(|v| (0.0..=1.0).contains(v)) || !(0.0..=1.0).contains(&self.waves.least) {
+        if ![self.film_lets_through, self.cells_let_through, self.straight_on, self.keeps_white].iter().all(|v| (0.0..=1.0).contains(v)) || !(0.0..=1.0).contains(&self.waves.least) {
             return Err("what the film and the cells let through and the waves' least must be 0 to 1".into());
         }
         if !(self.waves.every_s >= NEVER_FASTER_S) || !(self.waves.long_m > 0.0) {

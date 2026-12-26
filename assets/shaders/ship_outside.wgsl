@@ -547,8 +547,7 @@ fn shade_here(s: Seen, n: vec3<f32>) -> vec3<f32> {
     if (dot(n, camera.true_sun.xyz) <= 0.0) {
         return vec3<f32>(1.0);
     }
-    let parts = ship_shade_parts(s.at + camera.view_pos.xyz, n);
-    return parts.rgb * parts.w;
+    return ship_shade(s.at + camera.view_pos.xyz, n);
 }
 
 fn shown(p: Paint, s: Seen, n: vec3<f32>, shade: vec3<f32>) -> FragOut {

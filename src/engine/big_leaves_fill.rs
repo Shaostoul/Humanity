@@ -103,7 +103,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     told.stripe_a = four(rgb(stripes.colors.0), numbers.on_leaf.tall_m as f32);
     told.stripe_b = four(rgb(stripes.colors.1), numbers.on_leaf.at);
     told.number = four(rgb(numbers.color), numbers.up_deg.to_radians() as f32);
-    told.through = [look.straight_on, 0.0, 0.0, 0.0];
+    told.through = [look.straight_on, look.keeps_white, 0.0, 0.0];
     b.told = Some(told);
 
     // Which are in view, how near, and so how fine.

@@ -73,7 +73,8 @@ struct Leaves {
     stripe_b: vec4<f32>,
     // The numbers' color, and which way round the ship is up for them, radians.
     number: vec4<f32>,
-    // How much of what comes through a leaf goes straight on, 0 to 1: that much falls on what is behind it.
+    // How much of what comes through a leaf goes straight on, 0 to 1: that much falls on the ship behind it. And how much of it
+    // keeps the star's own color.
     through: vec4<f32>,
     crowns: array<Crown, 3>,
     lines: array<Line, 210>,
@@ -309,22 +310,24 @@ fn shade_on_leaf(p: vec3<f32>, out: vec3<f32>) -> vec3<f32> {
     }
     let star = camera.true_sun.xyz;
     let faces = dot(out, star);
-    let solid = ship_shade_parts(p, select(-out, out, faces > 0.0)).w;
+    let solid = ship_shade_solid(p, select(-out, out, faces > 0.0));
     let row = u32(told.x + 0.5);
     let ndc = shadow_table[row].xy * p.x + shadow_table[row + 1u].xy * p.y + shadow_table[row + 2u].xy * p.z + shadow_table[row + 3u].xy;
     let size = vec2<i32>(textureDimensions(nearest_leaf));
-    let t = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * vec2<f32>(size) - vec2<f32>(0.5);
-    let first = vec2<i32>(floor(t));
+    let t = vec2<f32>(ndc.x * 0.5 + 0.5, 0.5 - ndc.y * 0.5) * vec2<f32>(size);
+    let middle = vec2<i32>(floor(t));
     let f = fract(t);
+    // Nine pixels, each on its own, by a curve without a corner (a quadratic B-spline), so that an edge shows no steps.
+    var shares = array<vec2<f32>, 3>(0.5 * (1.0 - f) * (1.0 - f), 0.75 - (f - 0.5) * (f - 0.5), 0.5 * f * f);
     let along = told.w - dot(p, star);
     // The more the leaf slants, the farther along the light its own next pixel is.
     let straight = max(abs(faces), 0.08);
-    let same = told.z + 1.5 * shadow_table[row + 6u].w / f32(size.x) * sqrt(1.0 - straight * straight) / straight;
+    let same = told.z + 2.0 * shadow_table[row + 6u].w / f32(size.x) * sqrt(1.0 - straight * straight) / straight;
     var film = vec3<f32>(0.0);
-    for (var k = 0u; k < 4u; k = k + 1u) {
-        let o = vec2<i32>(i32(k & 1u), i32(k >> 1u));
-        let there = textureLoad(nearest_leaf, clamp(first + o, vec2<i32>(0), size - vec2<i32>(1)), 0);
-        let share = select(1.0 - f.x, f.x, o.x == 1) * select(1.0 - f.y, f.y, o.y == 1);
+    for (var k = 0; k < 9; k = k + 1) {
+        let o = vec2<i32>(k % 3, k / 3);
+        let there = textureLoad(nearest_leaf, clamp(middle + o - vec2<i32>(1), vec2<i32>(0), size - vec2<i32>(1)), 0);
+        let share = shares[o.x].x * shares[o.y].y;
         film = film + share * select(vec3<f32>(1.0), there.rgb, along > there.a + same);
     }
     return film * solid;
