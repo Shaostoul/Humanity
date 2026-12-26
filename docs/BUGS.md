@@ -12642,6 +12642,17 @@ Seen in the game on 2026-12-26 from 42,000 km over Earth: no copies. The test ha
 **Beside it:** the glow round the Sun then lay there as a flat disc with an edge, where the eye's rule sets in with a kink. For the
 glare alone it is rounded off over two doublings of light. Not seen in the game yet.
 
+## BUG-NEW-47: Earth had no clouds from 12,000 km up, only their shadows (FIXED 2026-12-26, found 2026-12-26)
+
+**Symptom:** clouds from 6,000 km, none from 12,000 km to the ship's own distance, at every quality, while their shadows lay on the land.
+
+**Cause:** one cloud pass a frame draws one planet's clouds. Every planet with clouds wrote its settings, also one too small for the
+pass: Agartha, nine pixels wide in that part of the sky, came after Earth and set "nothing to draw". It also wrote its own way into what
+the pass keeps from one frame to the next.
+
+**Fix:** `clouds::cloud_pass_for`: the first planet large enough takes the pass, and only its planet writes to what the pass keeps. Test:
+`a_dot_of_a_planet_leaves_the_near_ones_clouds_alone`. Not seen in the game yet.
+
 ## BUG-NEW-48: a sharp circle inside Earth's edge, and an evening side too bright (FIXED 2026-12-26, found 2026-12-26)
 
 **Symptom:** from the ship a line ran along Earth's evening side at nine tenths of its width; outside it the sea was a quarter brighter.

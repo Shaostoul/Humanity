@@ -814,9 +814,28 @@ pub fn cloud_step_back_frac(dtau: f32) -> f32 {
     (1.0 - u_mean / dtau).clamp(0.0, 1.0)
 }
 
+/// Which planet the frame's one cloud pass draws. `temporal`: this planet takes the pass, which wants a quality above Low, a
+/// disc of 160 pixels, and that no planet took it before. `owns`: it may write what the pass keeps from frame to frame. A second
+/// planet far off, a dot of nine pixels, wrote there after Earth did, and Earth had no clouds from 12,000 km up (2026-12-26).
+pub fn cloud_pass_for(quality: f32, px: f32, taken: bool) -> (bool, bool) {
+    (quality > 0.5 && px >= 160.0 && !taken, !taken)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_dot_of_a_planet_leaves_the_near_ones_clouds_alone() {
+        // Earth fills the picture and takes the pass; the dot drawn after it draws its own and writes nothing.
+        assert_eq!(cloud_pass_for(2.0, 954.0, false), (true, true));
+        assert_eq!(cloud_pass_for(2.0, 9.0, true), (false, false));
+        // Nor does a second large one take it away.
+        assert_eq!(cloud_pass_for(2.0, 400.0, true), (false, false));
+        // Alone, a small planet, or any on Low, keeps the state in step and draws its own shell.
+        assert_eq!(cloud_pass_for(2.0, 9.0, false), (false, true));
+        assert_eq!(cloud_pass_for(0.0, 954.0, false), (false, true));
+    }
 
     /// Deterministic direction sampler: a spherical Fibonacci-ish spiral, so
     /// tests cover the whole sphere (both hemispheres, all octants) without
