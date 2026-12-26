@@ -1465,6 +1465,11 @@ the Sun lights each rightly and near parts move against far ones, and a mask for
 - **The flower's set is made by a program that reads the leaves from data** and can be run again: their shape is still
   changing (Fleet design, 2026-12-26: big leaves on a hinge, swept back, straight out or cupped round the rings, and a
   lotus of armor at the bow). So one set for each position, 12 MB, taken from whatever the file says that day.
+  Since 26 December the leaves are data and shapes (Ship design's `data/ship/flower.ron` (planned) and its `leaves_and_armor`, on
+  their branch until it lands): three crowns on the still ring before the disc, every day cupped round the rings, their ends 4.8 km
+  ahead of that ring and 15.6 km out. So the fleet's one flat sail behind the stern becomes that cup, first in the far
+  shape and its light, then in the set. The disc then stands 80 m behind the last ring instead of 30 (`discs.gap_m`), which waits for
+  the ship's landing.
 - **What a picture can't do:** the rings turn, 150 m/s at the floor, three pixels a second on a ship 100 wide. The pattern
   on a ring has to be laid on by its angle and the clock, as the shape does it, with the picture giving only depth and
   relief.
