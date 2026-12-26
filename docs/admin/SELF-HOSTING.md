@@ -2,7 +2,7 @@
 
 Run your own Humanity Network server in under 10 minutes. Single binary, zero external dependencies, SQLite built-in.
 
-**Checked against the code 2026-12-11:** where the owner claim code file lives (the relay's working folder, not beside the database), and what turning `voice` off refuses (`call_credentials` and the call forwarder's UDP port too). **Again 2026-12-21:** what a linked server copies of a shared room's earlier posts (`src/relay/handlers/federation_history.rs`).
+**Checked against the code 2026-12-11:** where the owner claim code file lives (the relay's working folder, not beside the database), and what turning `voice` off refuses (`call_credentials` and the call forwarder's UDP port too). **Again 2026-12-21:** what a linked server copies of a shared room's earlier posts (`src/relay/handlers/federation_history.rs`). **Again 2026-12-26:** what a crowd needs, claiming the server, the sections on rooms, on attacks and on a crowd (`data/admin/actions.json`, `data/i18n/en.json`, `data/server/`, `data/attacks/schedule.ron`).
 
 ## What you get (in plain words)
 
@@ -48,6 +48,26 @@ people connected at once need more memory):
   below) -- the normal path is a ready-made download, no compiler needed.
   Building needs 1 to 2 GB of memory, which is why the download exists: a
   small Pi or a 1 GB server runs a node it could never compile.
+
+**For a crowd in the shared world.** What costs is people who walk about together in one place, because each of
+them is told of all the others. Measured on a computer with 4 cores, everybody in one town square (2026-12-24;
+the row for 100 people is from the day before, when each movement still took more bytes):
+
+| People in one square | The server sends, all together | Processor | Memory (the relay alone) |
+|---|---|---|---|
+| 50 | 2.7 Mbit/s | less than a tenth of a core | 98 MB |
+| 100 | 40 Mbit/s or less | 0.15 to 0.24 of a core | 123 MB |
+| 200 | 17 Mbit/s | about a third of a core | 309 MB |
+| 400 | 52 Mbit/s | one core | 793 MB |
+
+People who only chat cost next to nothing: 400 of them took a hundredth of a core. The test ran without a real
+network, nginx or calls, so leave some room above these figures. At most 500 connections are open at once
+(`max_connections` in `data/server-config.json`, read when the server starts), a fifth of them kept for members the
+server knows. What a crowd costs depends most on `others_every_s` in `data/ship/shared_world.ron`, how often each person
+is sent the people farther off; the file explains its numbers, and the server reads it when it starts. How it was
+measured: `docs/design/flood-defense.md`, sections 14 and 16. To measure your own
+computer, run `just load-test 25,50,100` in a copy of the repository: it starts a server of its own there, and never
+touches a live one. How the server handles more people than fit: "When a crowd comes", below.
 
 ---
 
@@ -303,8 +323,12 @@ runs in (its working folder), wherever `DATABASE_PATH` puts the database (with
 the default `data/relay.db` the two sit side by side). Only someone who can
 read the server machine can see it: no app, page or route ever shows it, not
 even to an admin. Sign in with the desktop app or the website once (that sends
-your key card to the server), then paste the code into **Claim ownership**
-(in Server settings, in the desktop app and on the website), or type in chat:
+your key card to the server), then open **Server settings**. While the server
+has no owner, **Claim ownership** stands at the top of that page: in the
+desktop app paste the code there and press **Claim**; on the website the
+button opens a window that takes it. The chat says nothing about it by itself.
+You can also type the code in the chat (a line that starts with `/claim` is
+never sent to anyone):
 
 ```
 /claim <code>
@@ -382,6 +406,43 @@ Admin map**. Only the actions it lists under **Server config file** and **VPS
 shell** are done on the server machine itself; the others never require a
 terminal.
 
+## Your server's rooms (what they say, and how long they keep messages)
+
+Every server starts with #announcements, #local, #global, #feedback, #help and #showcase, and, under the heading
+"The ship", #ship, #ring-1, #ring-2 and #town-1. Each has a few lines at its top that say what it is for. All of it
+is set in **Server Settings > ADMIN > Channels**, in the desktop app or on the website's Server settings page. Under
+each room's row:
+
+- **Pinned text**: the lines at the room's top, at most 1,000 characters. Everybody sees them above the messages, and
+  each person can fold them to one line. Write your own, or empty the box to take them away; a later release then
+  leaves yours as it is. People who may not read a room can still see its text, so put nothing private in it.
+- **Keep messages**: how long this room keeps them. Choose minutes, hours or days and a number, **forever**, or
+  **as the server**. #announcements comes with forever, because the front page and the Devlog show the releases from there.
+- **Heading**: the words the room stands under in the list of rooms, at most 40 letters. Rooms with the same heading
+  stand together, below the rooms without one.
+
+Press **Save** at the top of the table; a line then says for each room what was saved.
+
+**The server's own time** counts for every room set to **as the server**. It is one year until you change it, anything
+from a minute to ten years, or forever: in the desktop app under **How long rooms keep their messages**, further down in
+the ADMIN section (then **Save Changes**); on the website right under the rooms.
+
+**A shorter time deletes at once.** Before you save, the page says what will go, and it cannot be undone. Messages that
+someone pinned stay. Older messages leave everybody's screen, with their reactions and the files that came with them.
+Three copies stay out of reach: a backup made before then holds them until that backup is deleted, a linked server
+keeps its copies for as long as it chooses, and whoever read a message may have kept it. Each room says its own
+time, above the box people type in.
+
+**A new room:** type its name under **+ New channel** and press **Create**. If you make a room that comes with
+HumanityOS again after deleting it, it has its settings and its text again.
+
+**#ama** ("ask me anything") is not there by itself, because its text says that Shaostoul, who started HumanityOS,
+answers there. Make a room named `ama` only if that is true on your server. If somebody else answers, change its pinned text as well.
+
+An AI or a script can do the same with `channels.pinned_text`, `channels.keep` and `channels.heading`
+(`data/admin/actions.json`). How it works: `docs/design/chat-channels.md`, sections 8 to 10. (Checked against the
+code, 2026-12-26.)
+
 ## Your server's gameplay rules (Forgiving, Realistic or Custom)
 
 Everyone in your server's shared world plays by the same gameplay rules: body heat, illness and
@@ -442,6 +503,82 @@ What people feel depends on the server's gameplay rules (above): with Ship life 
 level they get a warning only. The numbers are in `data/ship/air.ron`, and how it all works is in
 `docs/design/ship-life-support.md`, sections 12 and 13. (Checked against `data/admin/actions.json`, 2026-12-22.)
 
+## Attacks on the ship, and drills to practise for them
+
+In your server's shared world, attackers sometimes try to break in at one place on the ship, the mall's goods door.
+Everybody aboard has the same attack at the same moment: a warning first, then people can brace the door, fight,
+or treat the crew who were hurt. Nobody has to go, a home is never the target, and it always ends by itself. On a
+Peaceful server nobody can be hurt in it.
+
+**How often** is part of your gameplay rules (above): **Custom**, then **Attacks**. A new server has **Few**, about
+once in 16 to 28 hours; **Normal**, which the Realistic rules have, is about once in 5 to 10; **Drills only** has only
+practice, where crew in bright tops play the attackers and everything is left as it was; **Off** has none. Those hours
+count only while at least two people are in the shared world, and a drill comes before the first real one.
+
+**To start one yourself,** open **Server Settings > ADMIN > Every admin action** (in the desktop app, or on the
+website) and find **Attacks on the ship**:
+
+- **Hold a drill** sounds the alarm for everyone in the shared world, about a minute before it begins.
+- **Start an attack** starts a real one, with its ten minutes of warning first. A door that was broken stays broken until
+  somebody or the crew mend it.
+- **See how things stand** says what is under way, which door is broken and how many of the crew are hurt.
+- **End it** stops whatever is under way at once and leaves nothing broken.
+
+Both starts need somebody in the shared world, and Attacks not on Off; Start an attack is also refused on Drills only,
+and Hold a drill while the door is really broken.
+
+**To have none come by itself, and still start your own:** open `data/attacks/schedule.ron` in a text editor on the
+server's computer, set `enough_on: 0`, and restart the server. The same number says how many people have to be on
+before one can come (2 as shipped). How it all works: `docs/design/alien-invasions.md`, section 10. (Checked against
+the code, 2026-12-26.)
+
+## When a crowd comes (the line, the month's traffic, the homes)
+
+Four parts of **Server Settings > ADMIN**, in the desktop app and on the website, are for the day when many people come at
+once. You do not have to set anything: each works with the numbers it comes with. The chat and the website never
+have a line.
+
+**The line for the shared world.** At most 200 people are in the shared world at once. Whoever comes next stands in a
+line, sees their place and about how long it takes, and plays in their own world meanwhile; at their turn they press
+**Go in**.
+
+- **People at once** is that number; 0 means no limit. A smaller number puts nobody out. The table under Requirements says
+  what more people cost.
+- **From one internet address (%)**: the most of the places that people behind one address may hold (10%, never fewer
+  than 5 people). Raise it for a school or an office where everybody shares one address.
+- **Moderators and admins do not wait** (on), and **Members go before newcomers** (off).
+- **Places for friends who are brought ahead (%)** is 0: nobody goes ahead. Above 0, somebody in the shared world can press
+  **Bring into the shared world** on a friend's card.
+- The rest say how long a turn is held (120 seconds), how long a place is kept for somebody whose connection dropped (5
+  minutes), and after how long without doing anything somebody is asked whether they are still there (15 minutes while
+  others wait).
+
+**Traffic this month.** Some hosts switch a server off for the rest of the month once it has sent more than the plan
+allows. The server cannot know what yours allows, so type it in: **Allowed in a month (GB)**, the day your host's
+month begins, what your host's own page says is used so far, and whether it counts what comes in too. When the month
+would not last, the shared world takes fewer people at once; at 95% it takes nobody new, and the chat and the website
+keep the rest. Staff are told at 50, 75, 90 and 95%. With 0 (as shipped) it only counts.
+
+**Homes on the ship.** **Days a home is kept** is 30. Nobody loses a home while any is free. Once every home is taken and
+somebody asks for one, the home of the person away longest goes to them, if that person has not signed in here
+for more than 30 days. What they had built is packed and kept, and is put up again on their next home. 0 keeps every
+home for good. **Homes are open** and **Show the map of homes** are off on a new server: until you turn on the first,
+people who join are guests.
+
+**New accounts**, under **Flood defense**. When many people sign up from one address in the same hour (a class, a
+village behind one phone mast), the first 5 get in as usual and each further one's device does a short calculation
+first: **New accounts an hour per address**. Past 100 nobody new gets in from there until the hour is over: **The most
+new accounts an hour per address**. Raise that on the day of a big event in one place.
+
+**Is the server keeping up?** Look at **Slowest connection**, under **System health** on the website's Server settings page (in
+the desktop app on the page **Servers you run**, with the server's health): how many messages the slowest one is behind, and
+how many times somebody missed some in the last hour. If it stays near zero, the server keeps up.
+
+All of these but the new accounts are files too: `data/server/world_line.ron`, `data/server/traffic.ron` and
+`data/server/homes.ron`, each number explained beside it. The server reads a change within ten seconds, with no
+restart. A number changed in Server Settings wins over the file. How it works: `docs/design/flood-defense.md`, sections 15
+to 20. (Checked against the code, 2026-12-26.)
+
 ## Your server's books (what it costs, and what comes in)
 
 You can show everyone what running your server costs, what comes in, and every payment you made. It is
@@ -490,8 +627,8 @@ server; until you fill it in, it says "This server's operator has not said who t
   the owner can; an admin cannot put another name there. On the website, the same action is
   `operator.set` under the Server settings page's Every admin action.
 - The privacy page then shows it with what the server keeps, why, how long (your own settings: the
-  private-message mailbox days, how long rooms keep their messages (one year unless you change it;
-  0 keeps them forever), the erased-account record), who sees it,
+  private-message mailbox days, how long rooms keep their messages (one year unless you change it,
+  in "Your server's rooms", above), the erased-account record), who sees it,
   people's rights and where to complain. The rules page gives your address for legal notices.
 - Stored in your relay's database (`server_settings.operator`), served to anyone at
   `GET /api/server-operator`.
