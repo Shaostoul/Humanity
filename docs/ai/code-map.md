@@ -6,7 +6,7 @@
 > `grep -i <word> docs/ai/code-map.md` before searching the source. Features (what a person can do)
 > are in `docs/FEATURES.md`; pages in `docs/PAGES.md`.
 
-2768 Rust files (1,211,606 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,611 lines) under `web/`.
+2768 Rust files (1,211,609 lines) under `src/` and `crates/*/src/`; 259 JavaScript files (151,611 lines) under `web/`.
 
 ## Folders
 
@@ -1047,7 +1047,7 @@
 - `home_address.rs` (359): MOVING HOUSE (docs/design/ship-homes-and-logistics.md section 10.3, 2026-12-23): the home a person lives in, with everything in it, goes to another address on the ship. Main items: poll, hear, on_server.
 - `home_door.rs` (162): Knocking at a home, the engine's half (docs/design/who-may-come-in.md, section 3): the gate before the player, the E press there, and the messages. Main items: frame, activate, on_game_message.
 - `home_look.rs` (295): LOOKING ROUND A COPY OF A HOME (the home showcase, docs/design/home-showcase.md): a copy (`humanity_systems::home_copy`) stands in the world in place of your own home, you walk through it, and one... Main items: Stands, poll, picture_due, pictured, as_it_stands, example, held, by_itself (+3 more).
-- `home_meshes.rs` (3900): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, GizmoRoom, GardenDraw, TentDraw (+69 more).
+- `home_meshes.rs` (3901): The 3D home's meshes, built and uploaded: homestead rooms, hull wrap, machines and their pipes, the garden's plants, door and window panels, and room lights. Main items: Slot, ShellPiece, HomeDraw, ShellPart, MadeShell, GizmoRoom, GardenDraw, TentDraw (+69 more).
 - `home_plot.rs` (4495): Your home on the shared ship (increment 1b of docs/design/ship-homes-and-logistics.md). Main items: PlotBox, HomeMove, WelcomeHome, WelcomeContext, OtherKind, JoinGate, JoinStep, ServerFollow (+83 more).
 - `home_probe.rs` (103): The home's air, water and power as the HUD reads them, for the dev IPC's recorder (the `home_systems` block of `debug/remote_players_done.json`, engine/ipc.rs) and the dev MCP's `game_home_state` t... Main items: json.
 - `home_reload.rs` (482): The home live (hot reload rung 3, 2026-12-12): save the home's design, the ship file or the household's machines, and the home is rebuilt around you, where you stand, without a restart. Main items: HomeFiles, Saved, Did, Outcome, HomeReload, read_saved, waits, poll (+4 more).
@@ -2497,7 +2497,7 @@
 - `lightning.rs` (316): A FLASH OF LIGHTNING, as the picture has it (2026-12-23, docs/design/lightning.md). Main items: Strip, Flash, FlashPass, Lightning, COLOR, NEAREST_M.
 - `line.rs` (254): World-space thin-line renderer (v0.262.20). Main items: LineVertex, push_circle, push_circle_3d, push_polyline, build_line_pipeline.
 - `lit_air.rs` (600): AIR THAT HOLDS LIGHT, the graphics half (2026-12-23, docs/design/lit-air.md): dust in a sunbeam, fog round a lamp, smoke over a fire (assets/shaders/lit_air.wgsl, lit_air_through.wgsl). Main items: AirLevel, Haze, Plume, AirNow, LitAir, parse_levels, levels, level (+3 more).
-- `local_shadows.rs` (2989): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, FromAbove, ShadowStats, FastRun, CasterList, LocalShadows (+51 more).
+- `local_shadows.rs` (2991): SHADOWS FROM ROOM LIGHTS AND THE SUN NEAR YOU, RUNG 1 (2026-11-10; docs/design/local-light-shadows.md, the plan of record). Main items: ShadowLevel, FaceTest, AtlasView, FromAbove, ShadowStats, FastRun, CasterList, LocalShadows (+51 more).
 - `material_bind_groups.rs` (236): GROUP 3 BIND GROUPS: the entry lists that hand the shader its albedo and the engine-global texture set, and the ONE place a binding may be added.
 - `materials.rs` (498): Material registry: everything that creates, textures or rewrites the `Material` slots the render passes bind at group 2 (uniforms) and group 3 (albedo + the engine-global texture set). Main items: MATERIAL_TYPE_SCREEN, MATERIAL_TYPE_CHARACTER, MATERIAL_TYPE_HAIR, HAIR_CUTOFF.
 - `mesh_pool.rs` (506): THE OWN-MESH POOL (2026-11-10, the look's follow-up; docs/design/character-animation.md section 16): each near person's own shaped and dressed mesh lives in ranges of a few GPU buffers allocated ON... Main items: MeshClass, Held, Refusal, Side, Step, MeshPool, VERTEX_BYTES, INDEX_BYTES.

@@ -355,7 +355,7 @@ impl Renderer {
         for t in things {
             let [_, _, _, radius] = t.shape.bounds;
             let of = self.materials.get(t.material).map_or(0.0, |m| m.material_type);
-            sum.add(KINDS[self.kind_of(t)].trim_start_matches("gpu.kind_"), format!("mesh {} (type {of}, {radius:.1} m)", t.mesh), t.shape.index_count as u64 / 3);
+            sum.add(KINDS[self.kind_of(t)].rsplit('_').next().unwrap_or_default(), format!("mesh {} (type {of}, {radius:.1} m)", t.mesh), t.shape.index_count as u64 / 3);
         }
         for d in self.copies.drawn() {
             if let Some(m) = self.meshes.get(d.mesh) {
