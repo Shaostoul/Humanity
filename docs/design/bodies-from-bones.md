@@ -323,6 +323,27 @@ A list of races leaves people out, and one face for a nation says that its peopl
 Before it is called finished, people from those places have to look at their faces and say what is wrong. Still missing, for
 everybody: freckles and birthmarks one can place, vitiligo, scars, glasses, hearing aids, prosthetic limbs and wheelchairs.
 
+## Folds in cloth (built 2026-12-25)
+
+The operator, with a picture of two people on a home street: "Are we missing from PBR textures/shaders?" Partly. The jeans in
+that picture have their folds in a relief picture; the T-shirts above them had an empty one, and so did a pair of joggers and
+the whole business suit: eight pieces in six outfits, each as smooth as painted plastic.
+
+- **The cloth is let hang, once.** `scripts/gen-cloth-folds.js` takes the garment and the body it was made for, cuts the
+  garment's surface into pieces of about 4 mm, makes its cloth a little larger than that surface, lets the arms down from the
+  pose it was modelled in, and lets it fall under its own weight between the body and how far it may stand off. It folds
+  where cloth does: under the arms, across the waist, down the back. This is the method of Müller and Chentanez,
+  "Wrinkle Meshes" (2010). All six take about 40 seconds.
+- **What it writes** is `<id>_folds.png` beside the garment's other pictures: how the folds lean the surface, and in the
+  alpha how much light gets into them. `scripts/gen-makehuman-look.js` adds the lean to the garment's own relief (its seams
+  stay) and takes the lost light off its colour. **Nothing costs more in the game:** the same textures, the same shader.
+- **The cloths are data**, `scripts/cloth-folds.json`: a jersey has 6% to spare round the body and bends easily, a suit
+  jacket 2.5% and is stiff. To give another garment folds, name it there with a cloth and run both scripts.
+- **A test keeps it so:** no shirt, jacket or pair of trousers may be one smooth sheet (`scripts/tests/cloth-folds.test.js`).
+
+Limits: the folds are those of somebody standing with the arms down, and stay as they are when a knee or an elbow bends.
+Next: folds that come and go as the body moves, from the same method on the graphics card for the nearest few.
+
 ## What the first plan had wrong
 
 Checked against the code 2026-12-24:
@@ -370,6 +391,7 @@ Checked against the code 2026-12-24:
   Research and Technology, 2017), table 2: https://eprints.whiterose.ac.uk/id/eprint/100718/
 - Lu and others, The International Skin Spectra Archive (ISSA): a multicultural human skin phenotype and colour spectra
   collection (Scientific Data 12:487, 2025), table 1 and figure 2, CC BY 4.0: https://doi.org/10.1038/s41597-025-04857-5
+- Müller and Chentanez, Wrinkle Meshes (Symposium on Computer Animation, 2010)
 - McIlroy and Maki, Preferred placement of the feet during quiet stance (Clinical Biomechanics, 1997; its abstract):
   17 cm between the heels, 14 degrees between the feet
 - Chris Hecker, My Liner Notes for Spore: https://www.chrishecker.com/My_Liner_Notes_for_Spore

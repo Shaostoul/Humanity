@@ -1,0 +1,32 @@
+{
+  "_comment": "Which of Windows' own list of apps (its Start menu) the Apps page leaves out (src/software/start_menu.rs, 2026-12-24). Windows lists uninstallers, manuals and web links beside the programs; a person looking for an app wants the programs. Change it in Notepad: a line taken out shows those again after Refresh. names: regular expressions for the name shown, letter case ignored. starts and endings: how the item's address begins or ends (a web link, a text file). ids: single items by Windows' own id. windows_folders: Windows' own tool folders, all left out but the ones in windows_keep.",
+  "names": [
+    "\\buninstall(er)?\\b",
+    "\\b(documentation|manuals?|module docs|help|faqs?|read ?me|release notes|licen[cs]e|changelog)\\b",
+    "\\bwebsite\\b",
+    "\\bsupport( center)?$",
+    "^what is new\\b",
+    "^sample (desktop|uwp) apps$",
+    "^install additional tools\\b",
+    "\\breset preferences\\b",
+    "\\(safe mode\\)$",
+    "\\bprivate browsing$",
+    "\\bskinned$",
+    "\\b(native|cross) tools command prompt\\b",
+    "卸载"
+  ],
+  "starts": ["http://", "https://", "steam://", "com.epicgames.launcher://"],
+  "endings": [".url", ".txt", ".chm", ".html", ".htm", ".pdf", ".rtf", ".msi", ".msc"],
+  "ids": [
+    "Microsoft.Windows.AdministrativeTools",
+    "Microsoft.Windows.Computer",
+    "Microsoft.Windows.ControlPanel",
+    "Microsoft.Windows.Shell.RunDialog"
+  ],
+  "windows_folders": [
+    "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}",
+    "{D65231B0-B2F1-4857-A4CE-A8E7C6EA7D27}",
+    "{F38BF404-1D43-42F2-9305-67DE0B28FC23}"
+  ],
+  "windows_keep": ["cmd.exe", "magnify.exe", "mspaint.exe", "narrator.exe", "notepad.exe", "osk.exe", "powershell.exe", "SnippingTool.exe"]
+}

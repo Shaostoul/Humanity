@@ -67,13 +67,13 @@ fn flick(page: GuiPage, reduce: bool) -> (f32, Vec<f32>) {
     for _ in 0..4 {
         out = tick(vec![]);
     }
-    // A text low on the screen that is drawn once, followed by its words.
+    // The text drawn once nearest a place low on the screen, followed by its words.
     let start = texts(&out);
     let (words, top) = start
         .iter()
-        .filter(|(w, y)| (760.0..880.0).contains(y) && start.iter().filter(|(o, _)| o == w).count() == 1)
+        .filter(|(w, y)| (640.0..1000.0).contains(y) && start.iter().filter(|(o, _)| o == w).count() == 1)
+        .min_by(|a, b| (a.1 - 820.0).abs().total_cmp(&(b.1 - 820.0).abs()))
         .map(|(w, y)| (w.clone(), *y))
-        .next()
         .unwrap_or_else(|| panic!("a text low on {page:?}'s screen to follow: {start:?}"));
     let y_of = |out: &egui::FullOutput| texts(out).into_iter().find(|(w, _)| *w == words).map(|(_, y)| y).unwrap_or(f32::NAN);
     tick(vec![touch(700.0, egui::TouchPhase::Start), egui::Event::PointerMoved(at(700.0)), button(700.0, true)]);

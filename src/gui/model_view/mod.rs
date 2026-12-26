@@ -229,7 +229,7 @@ impl Viewer {
     /// takes the height left, never more than `canvas_most` (BUG-251, operator 2026-11-04: "The
     /// close 3D view button at the bottom left of the file upload is pushed offscreen a bit." The
     /// view was sized from the width alone, the line and the button after it, so a short window, a
-    /// long name or a large Font Size pushed the button past its panel's edge). While the model
+    /// long name or a large size of everything pushed the button past its panel's edge). While the model
     /// loads, or when it cannot be shown, the words, then the foot.
     pub fn show_fit(&mut self, ui: &mut Ui, theme: &Theme, room: egui::Vec2, canvas_most: f32, foot: &mut dyn FnMut(&mut Ui)) {
         self.poll();
@@ -442,7 +442,7 @@ pub const CHAT_WINDOW_ID: &str = "chat_model_view";
 /// The window a model posted in chat opens in (View in 3D on its card), with Close the 3D view:
 /// its body held to the room a dialog has on this screen (`widgets::dialog::body_room`) and the
 /// viewer fitted into it, so the button always sits inside the window at every window size and
-/// Font Size (BUG-251).
+/// size of everything (BUG-251).
 pub fn draw_window(ctx: &egui::Context, theme: &Theme, model_view: &mut Option<Viewer>) {
     let Some(viewer) = model_view.as_mut() else { return };
     let mut open = true;

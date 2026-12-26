@@ -282,7 +282,7 @@
       "color_depth": "Profundidad de color",
       "copied": "Se copiaron los datos del sistema al portapapeles.",
       "copy_ai": "Copiar para la IA",
-      "copy_cpu": "Núcleos de CPU: {{count}}",
+      "copy_cpu": "Hilos de CPU: {{count}}",
       "copy_disk": "Disco: {{size}} GB",
       "copy_display": "Pantalla: {{width}}x{{height}}",
       "copy_gpu": "GPU: {{gpu}}",
@@ -293,7 +293,7 @@
       "copy_timezone": "Zona horaria: {{zone}}",
       "copy_title": "Mi computadora",
       "copy_vram": "Memoria de la GPU: {{size}} GB",
-      "cpu_cores": "Núcleos de CPU",
+      "cpu_threads": "Hilos de CPU",
       "disk_size": "Tamaño del disco (GB)",
       "disk_size_example": "p. ej., 1000",
       "gpu": "GPU",
@@ -851,7 +851,7 @@
     "older_retry": "Reintentar",
     "older_retry_hint": "Vuelve a leer los mensajes anteriores de este canal.",
     "older_show": "Mostrar mensajes anteriores",
-    "older_show_hint": "Lee los mensajes publicados antes del más antiguo que se ve aquí, y los pone encima.",
+    "older_show_hint": "Lee los mensajes publicados antes del más antiguo que se ve aquí, y los pone debajo.",
     "older_start": "Este es el comienzo de #{{channel}}: no hay mensajes anteriores que leer aquí.",
     "online": "en línea",
     "channel_desc_ring_1": "Para todas las personas del primer anillo de la nave.",
@@ -2534,7 +2534,55 @@
       "notes_merged": "Las notas y el registro diario de esta copia de seguridad se combinaron con los que guarda este navegador."
     },
     "basics": "Básico",
-    "font_size": "Tamaño de letra",
+    "find": {
+      "all": "Todas las secciones",
+      "all_hint": "Vacía la búsqueda y vuelve a mostrar la lista de secciones.",
+      "box": "Buscar un ajuste",
+      "box_hint": "Escribe una palabra de lo que quieres cambiar, como tamaño, sonido o mouse, y presiona el ajuste para ir a él.",
+      "none": "No hay nada con ese nombre. Prueba otra palabra, como sonido, luz o tecla.",
+      "result_hint": "Va ahí. El ajuste queda marcado un momento, para que veas dónde está.",
+      "words": {
+        "brightness": "brillo, oscuro, más oscuro, claro, luz, gamma, exposición",
+        "developer": "depurar, modo desarrollador, herramientas de desarrollo, debug",
+        "effects": "efectos de sonido, sonidos del juego",
+        "field_of_view": "FOV, cámara, ancho, ángulo, zoom",
+        "frame_rate": "FPS, cuadros por segundo, límite de cuadros, límite de FPS, fotogramas",
+        "glow": "bloom, resplandor",
+        "hints": "ayuda, descripciones, explicaciones, tooltips",
+        "in_accessibility": "contraste, alto contraste, movimiento, lector de pantalla, teclado",
+        "in_account": "perfil, iniciar sesión, entrar, contraseña, frase de contraseña, frase de recuperación, 24 palabras, llave, clave, copia de seguridad, borrar, eliminar mi cuenta, página de inicio",
+        "in_advanced": "desarrollador, depurar, restablecer",
+        "in_ai": "inteligencia artificial, asistente, modelo",
+        "in_app": "página de inicio, general, sin conexión",
+        "in_audio": "sonido, volumen, altavoces, bocinas, parlantes, audífonos, auriculares, micrófono, voz, video",
+        "in_basics": "general, reloj, hora, fecha, recorrido",
+        "in_chat": "mensajes, sonido, Enter para enviar",
+        "in_controls": "teclas, teclado, atajos, ratón, mouse",
+        "in_credits": "licencia, gracias, código fuente, código abierto",
+        "in_data": "almacenamiento, archivos, carpetas, copia de seguridad, partidas guardadas, sincronizar, paquetes de mapas, registro, espacio en disco",
+        "in_gameplay": "hambre, sed, dificultad, diseño de la casa, hora del día",
+        "in_graphics": "imagen, pantalla, ventana, pantalla completa, resolución, calidad, rendimiento, FPS, texturas, árboles, planetas, cielo, captura de pantalla, capturas, foto",
+        "in_media": "ffmpeg, video, convertir",
+        "in_music": "canciones, género, afinación, zumbido",
+        "in_notifications": "avisos, alertas, campana, ventanas emergentes, no molestar",
+        "in_privacy": "visible, en línea, ocultar, visto, llamadas, archivos",
+        "in_safety": "bloquear, reportar, advertencias, solicitudes de contacto, niños",
+        "in_server": "reglas, roles, límites, comandos, estadísticas",
+        "in_theme": "oscuro, claro, modo oscuro, modo claro, colores, iconos, esquinas, menú, aspecto, estilo, apariencia, piel, fondo",
+        "in_updates": "versión, actualizar, lanzamiento, descargar",
+        "in_vault": "contraseñas, notas, secretos, cifrado",
+        "in_wallet": "dinero, monedas, Solana, dirección, propinas",
+        "language": "traducir, traducción, español, inglés, English, chino, 中文",
+        "loudness": "fuerte, bajo, silenciar, sonido",
+        "microphone": "micrófono, volumen del micrófono, mi voz",
+        "motion": "animación, movimiento, mareo, quieto",
+        "mouse_flip": "ratón al revés, mouse al revés, invertir, invertido",
+        "mouse_speed": "velocidad de la vista, velocidad de la cámara, velocidad al apuntar, velocidad del ratón, velocidad del mouse, sensibilidad",
+        "size": "escala, escala de la interfaz, zoom, letra, tamaño de letra, tamaño del texto, fuente, más grande, más pequeño, agrandar, lupa, DPI",
+        "vsync": "sincronización vertical, imagen cortada, tearing"
+      }
+    },
+    "font_size": "Tamaño de todo",
     "font_size_desc": "Qué tan grande se dibuja todo en la app: las palabras, los botones y los menús a la vez, del 100 % al 200 %. Más grande es más fácil de leer, pero cabe menos en la pantalla. Ctrl con + o - lo cambia en cualquier parte de la app, y Ctrl con 0 lo devuelve al 100 %. El tamaño de cada tipo de texto por separado está en la página Tema, en Botones y tamaños.",
     "time": {
       "custom_speed": "Velocidad a tu medida",
@@ -2935,7 +2983,7 @@
         "words_warning": "Esto reemplazará para siempre tu identidad actual en este dispositivo."
       },
       "basics": {
-        "desc": "Tamaño del texto, idioma y cuánta ayuda muestra cada página."
+        "desc": "El tamaño de todo, el idioma y cuánta ayuda muestra cada página."
       },
       "chat": {
         "desc": "Ajusta los mensajes y el chat en red a tu gusto.",
@@ -2986,7 +3034,7 @@
       "page": {
         "eli5_expert": "Todo lo que puedes ajustar en un solo lugar: tamaño del texto, idioma, notificaciones, privacidad, comportamiento del chat, teclas, accesibilidad, audio y video, administración del almacenamiento. Incluye el panel Datos del servidor (estadísticas en vivo de /api/stats). La sección Bóveda guarda credenciales cifradas con AES-256-GCM, con derivación de llave PBKDF2 (600 mil iteraciones), sincronización en la nube por /api/vault/sync y temporizador de bloqueo automático.",
         "eli5_simple": "Cambia cómo suena y funciona la app, y también tu bóveda de seguridad. Cómo se ve está en la página Tema.",
-        "intro": "Tu configuración. Cambia cómo funcionan las cosas: tamaño del texto, sonidos, notificaciones, privacidad y más. El aspecto de todo tiene su propia página, Tema.",
+        "intro": "Tu configuración. Cambia cómo funcionan las cosas: el tamaño de todo, sonidos, notificaciones, privacidad y más. El aspecto de todo tiene su propia página, Tema.",
         "save": "Guardar la configuración",
         "saved": "¡Se guardó!"
       },
@@ -4388,6 +4436,12 @@
     "open": "Leer la política de contenido",
     "open_hint": "Abre la política de contenido en la Biblioteca: qué no se permite nunca en los servidores de HumanityOS, cómo reportarlo aquí o directamente a las autoridades, y qué hace con un reporte quien opera un servidor."
   },
+  "contents_list": {
+    "fold_hint": "Pliega esta parte.",
+    "go_hint": "Va a esta parte de la lista.",
+    "heading": "{{name}}: {{n}}",
+    "unfold_hint": "Muestra esta parte."
+  },
   "controls": {
     "action": {
       "attack_swing": "Usar herramienta / atacar",
@@ -4411,7 +4465,7 @@
       "duplicate": "Duplicar",
       "duplicate_hint": "En el editor de construcción, hace una copia de lo que está seleccionado.",
       "font_larger": "Texto más grande",
-      "font_larger_hint": "Agranda todo en la app (Configuración > Básico > Tamaño de letra).",
+      "font_larger_hint": "Agranda todo en la app (Configuración > Básico > Tamaño de todo).",
       "font_reset": "Texto al 100 %",
       "font_reset_hint": "Devuelve a lo normal el tamaño de todo en la app.",
       "font_smaller": "Texto más pequeño",
@@ -10407,7 +10461,7 @@
         "color_depth": "bcfaf8",
         "copied": "9c1b0d",
         "copy_ai": "0e4c27",
-        "copy_cpu": "933b4d",
+        "copy_cpu": "915e0d",
         "copy_disk": "2c6ac6",
         "copy_display": "55fc62",
         "copy_gpu": "6ba2a1",
@@ -10418,7 +10472,7 @@
         "copy_timezone": "90b858",
         "copy_title": "3a531c",
         "copy_vram": "55472a",
-        "cpu_cores": "76caff",
+        "cpu_threads": "b80739",
         "disk_size": "1dfea7",
         "disk_size_example": "c233bf",
         "gpu": "1608bf",
@@ -10976,7 +11030,7 @@
       "older_retry": "3e90db",
       "older_retry_hint": "c3f43c",
       "older_show": "5e7532",
-      "older_show_hint": "5c6662",
+      "older_show_hint": "4857d9",
       "older_start": "70faea",
       "online": "733005",
       "channel_desc_ring_1": "382874",
@@ -12659,7 +12713,55 @@
         "notes_merged": "f7b34d"
       },
       "basics": "cddd87",
-      "font_size": "1ca253",
+      "find": {
+        "all": "c12ead",
+        "all_hint": "fa1160",
+        "box": "e9a097",
+        "box_hint": "e08fdc",
+        "none": "023e65",
+        "result_hint": "849cd6",
+        "words": {
+          "brightness": "a8b7a3",
+          "developer": "9903da",
+          "effects": "3ead4b",
+          "field_of_view": "f70ad4",
+          "frame_rate": "eb693b",
+          "glow": "ee9e38",
+          "hints": "7f8a77",
+          "in_accessibility": "66957d",
+          "in_account": "9341dd",
+          "in_advanced": "6e5e2c",
+          "in_ai": "c8ef07",
+          "in_app": "e4f290",
+          "in_audio": "44103f",
+          "in_basics": "d7cc22",
+          "in_chat": "7589b1",
+          "in_controls": "14e2a5",
+          "in_credits": "97a71e",
+          "in_data": "df4081",
+          "in_gameplay": "76edeb",
+          "in_graphics": "527aac",
+          "in_media": "dda0b8",
+          "in_music": "3e65ec",
+          "in_notifications": "d6e9e3",
+          "in_privacy": "01028f",
+          "in_safety": "79827c",
+          "in_server": "14401e",
+          "in_theme": "09d431",
+          "in_updates": "215f9e",
+          "in_vault": "9a1fca",
+          "in_wallet": "27e517",
+          "language": "556cbb",
+          "loudness": "7a6eed",
+          "microphone": "7d1ee6",
+          "motion": "60d6da",
+          "mouse_flip": "eda04c",
+          "mouse_speed": "408b2c",
+          "size": "56f83e",
+          "vsync": "be957b"
+        }
+      },
+      "font_size": "bfa2b8",
       "font_size_desc": "9d3308",
       "time": {
         "custom_speed": "48004e",
@@ -13060,7 +13162,7 @@
           "words_warning": "4e5d0f"
         },
         "basics": {
-          "desc": "41cce7"
+          "desc": "958067"
         },
         "chat": {
           "desc": "b97f3a",
@@ -13111,7 +13213,7 @@
         "page": {
           "eli5_expert": "72d5d4",
           "eli5_simple": "eca75e",
-          "intro": "c629db",
+          "intro": "0a58f9",
           "save": "3afedc",
           "saved": "0ab1b6"
         },
@@ -14513,6 +14615,12 @@
       "open": "b56bec",
       "open_hint": "f17c2d"
     },
+    "contents_list": {
+      "fold_hint": "f64d2d",
+      "go_hint": "3db272",
+      "heading": "55dd59",
+      "unfold_hint": "449378"
+    },
     "controls": {
       "action": {
         "attack_swing": "731b09",
@@ -14536,7 +14644,7 @@
         "duplicate": "3303ca",
         "duplicate_hint": "6b5d17",
         "font_larger": "f4cf54",
-        "font_larger_hint": "756c84",
+        "font_larger_hint": "affe1b",
         "font_reset": "e6206a",
         "font_reset_hint": "318ff1",
         "font_smaller": "9ae7ae",

@@ -27,6 +27,30 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-24, Settings has a search, and Font Size is Size of everything (docs/design/settings-page.md 2.1b)
+
+What a person sees: "Find a setting" over the list of sections, in the app and on the website. A word people use for a
+setting finds it (GUI scale, zoom, mic, dark mode), a press goes to it and rings it for a moment. The setting that sizes the
+whole app is called Size of everything, in Settings > Basics and Theme > Text. Settings > Credits shows its contents again.
+- Done in the same change: settings-page.md, FEATURES.md, STATUS.md, the design docs that named the setting, the Chinese.
+- Out of date: any guide, post draft or picture that says "Font Size" for this setting, or that tells a person to scroll to
+  a setting where typing its name is quicker.
+
+### 2026-12-24, the Apps page is a list with details and this computer beside it (docs/design/apps-page.md 2.1)
+
+What a person sees: Project Universe, our own game, is the first row, with Play in its details. The Apps page opens as one list, A to Z, under four headings that never leave it and fold away: HumanityOS,
+On this computer, Not installed yet, and Websites, help and services. The picked one's details are in the middle. At the right,
+this computer: processor, memory, graphics card, drives, screens, system and what is plugged in, read only and never sent; for a
+program whose maker says what it needs, whether each part is enough. Every app Windows' Start menu lists is there with its own
+icon and starts from there, not only games and the catalog's programs. The arrow keys move and Enter starts. A narrow window and
+a phone show one column at a time, with Back. The covers in six coloured parts are the page's other look, Grid. The website has the
+same list; it cannot see what is installed, so it says so, and shows what the browser tells of the device. Eleven programs and shops people
+use daily joined the catalog by name (Steam, Discord, Firefox and others).
+
+- Done in the same change: apps-page.md, FEATURES.md, PAGES.md, the page's help topic, and the Chinese for the page, its help and
+  the catalog's new entries.
+- Out of date: any guide that says "the six parts" of the Apps page or starts at its Grid. No how-to yet for finding out whether a computer can run a program.
+
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
 What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer
@@ -169,6 +193,8 @@ time deletes at once, and the room says its time. A room made again by hand come
 
 - Done in the same change: chat-channels.md, chat-layout.md, federation-activation.md, mobile-pilot.md, privacy-notice.md,
   storage.md, FEATURES.md, and the Chinese.
+- Since 2026-12-25 the page for visitors without a name (`/chat/read`) has the newest message on top and older ones below; the chat itself
+  keeps the newest at the bottom, beside the text box. A guide that shows a visitor reading should say so.
 - Out of date: the chat guides name none of the new rooms and do not say that a press folds the text or where a room shows its time;
   the server admin's guide does not say how to write a room's text, give it a heading or a time, or how to make #ama; it calls one year
   the time messages are kept, which is now a setting; the privacy guide should say that a shorter time deletes at once and what

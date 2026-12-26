@@ -148,15 +148,15 @@ fn tile(ui: &mut egui::Ui, theme: &Theme, faces: &Faces, i: usize, place: &str, 
         let corners = egui::CornerRadius::same(theme.border_radius as u8);
         ui.painter().rect_filled(rect, corners, theme.bg_card());
         let path = humanity_core::storage::data_dir().join("characters/faces").join(format!("{}.jpg", faces.faces[i].id));
-        let dots = w * TALL * ui.ctx().pixels_per_point();
-        match thumbnails::get(ui.ctx(), &path, dots) {
+        let across = w * TALL;
+        match thumbnails::get(ui.ctx(), &path, across) {
             Some((picture, size)) => {
                 // The middle of it, as wide or as high as the tile.
                 let fill = (rect.width() / size.x).max(rect.height() / size.y);
                 let part = rect.size() / (size * fill) / 2.0;
                 egui::Image::new((picture, rect.size())).uv(Rect::from_min_max((egui::vec2(0.5, 0.5) - part).to_pos2(), (egui::vec2(0.5, 0.5) + part).to_pos2())).corner_radius(corners).paint_at(ui, rect);
             }
-            None if thumbnails::failed(&path, dots) => {
+            None if thumbnails::failed(ui.ctx(), &path, across) => {
                 let words = ui.painter().layout(place.to_string(), egui::FontId::proportional(theme.font_size_small), theme.text_secondary(), rect.width() - 2.0 * theme.spacing_xs);
                 ui.painter().galley(rect.center() - words.size() / 2.0, words, theme.text_secondary());
             }

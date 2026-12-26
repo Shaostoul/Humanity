@@ -8,12 +8,14 @@
 
 use std::path::{Path, PathBuf};
 
+#[cfg(windows)]
 use super::entry_detail as detail;
 use super::programs::*;
-use super::tests::{at, click, click_at, count, ctx_and_theme, exact, frame, in_row, opened, settled, texts};
+use super::tests::{at, click, click_at, count, ctx_and_theme, exact, frame, in_row, opened, press_on, settled, texts};
 use super::*;
 use crate::games::launch::recorder;
 use crate::software::records::{AppPath, Hive, Records, Uninstall};
+use crate::software::start_menu::{LeftOut, StartApp};
 use crate::software::{self, CatalogEntry};
 
 /// Draw until the programs' worker answer is in (it reads the test's own records, so it is quick).
@@ -74,8 +76,27 @@ pub(crate) fn fixture(tag: &str) -> Fixture {
         app_paths: vec![AppPath { exe_name: "notepad++.exe".into(), path: notepad.clone() }],
         shortcuts: vec![],
         store: vec![],
+        start_apps: listed_apps(&dir, &gimp),
     };
-    Fixture { _dir: dir, sources: software::Sources { records, steam_root: Some(steam) }, gimp_folder, gimp, notepad }
+    Fixture { _dir: dir, sources: software::Sources { records, steam_root: Some(steam), left_out: LeftOut::load(Path::new("data")) }, gimp_folder, gimp, notepad }
+}
+
+/// What Windows' own list holds in the fixture: GIMP again (the catalog's, so shown once), two
+/// programs and a Store app of its own, and three things that are no apps (an uninstaller, a
+/// manual, a web link).
+fn listed_apps(dir: &Path, gimp: &Path) -> Vec<StartApp> {
+    let app = |id: &str, name: &str, program: Option<&Path>| StartApp { id: id.into(), name: name.into(), program: program.map(Path::to_path_buf), icon: None };
+    let paint = program(dir, "Easel/easel.exe");
+    let notes = program(dir, "Pocket Notes/notes.exe");
+    vec![
+        app("GIMP.Project", "GIMP 3.2.4", Some(gimp)),
+        app("Example.Easel", "Easel", Some(&paint)),
+        app("Example.PocketNotes", "Pocket Notes", Some(&notes)),
+        app("Example.Weather_8wekyb3d8bbwe!App", "Weather", None),
+        app("Example.Easel.Uninstall", "Uninstall Easel", None),
+        app("Example.Easel.Manual", "Easel Manual", None),
+        app("https://easel.example/", "Easel on the web", None),
+    ]
 }
 
 /// The shipped catalog.
@@ -95,14 +116,19 @@ pub(crate) fn page_with(fx: &Fixture, view: View) -> GuiState {
     state
 }
 
+/// Everything, as covers: what these tests are of (the List's own are in contents_tests.rs).
+fn grid() -> View {
+    View { shown_as: Layout::Grid, ..View::default() }
+}
+
 /// The other programs in one category (few enough tiles to be on screen at once).
 fn category(id: &str) -> View {
-    View { section: Some(Section::Programs), programs_category: Some(id.into()), ..View::default() }
+    View { section: Some(Section::Programs), programs_category: Some(id.into()), ..grid() }
 }
 
 /// The help services of one Services category.
 fn services(id: &str) -> View {
-    View { section: Some(Section::Services), services_category: Some(id.into()), ..View::default() }
+    View { section: Some(Section::Services), services_category: Some(id.into()), ..grid() }
 }
 
 /// Entry `name`'s place in the catalog.
@@ -133,6 +159,7 @@ fn tile_button(out: &egui::FullOutput, name: &str, button: &str) -> Option<egui:
 }
 
 /// Click exactly `text` in the details (a tile may have the same words: Install, say).
+#[cfg(windows)]
 fn click_in_details(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, text: &str) -> egui::FullOutput {
     let out = settled(ctx, theme, state);
     let at = texts(&out).into_iter().find(|(t, r)| t == text && r.left() >= details_left()).map(|(_, r)| r.center()).unwrap_or_else(|| panic!("{text:?} is drawn in the details"));
@@ -165,7 +192,8 @@ fn the_shelf_shows_what_is_installed_and_what_is_not() {
     assert!(exact(&out, found_line()), "how what is installed is found");
     state.prefs.settings.apps_how_open = false;
     let out = settled(&ctx, &theme, &mut state);
-    let n = state.tools.external_catalog.len();
+    // The catalog's, and the three apps only Windows' own list knows.
+    let n = state.tools.external_catalog.len() + 3;
     for chip in [format!("{} {n}", t("things.all")), format!("Other programs {}", library::count(&state, Section::Programs)), format!("Help {}", library::count(&state, Section::Help)), format!("Services {}", library::count(&state, Section::Services))] {
         assert!(exact(&out, &chip), "the {chip} chip");
     }
@@ -204,29 +232,21 @@ fn the_shelf_shows_what_is_installed_and_what_is_not() {
 fn launch_goes_through_the_one_launcher() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixture("tl_launch");
-    let mut state = page_with(&fx, View { section: Some(Section::Programs), sort: SortBy::InstalledFirst, layout: Layout::List, ..View::default() });
+    let mut state = page_with(&fx, View { section: Some(Section::Programs), sort: SortBy::InstalledFirst, shown_as: Layout::List, ..grid() });
     found_in(&ctx, &theme, &mut state);
     let _ = recorder::recorded();
-    // Where Launch is on a program's row now (the status line above the shelf moves the rows).
-    let launch_on = |state: &mut GuiState, name: &str| {
-        let out = settled(&ctx, &theme, state);
-        in_row(&out, name, t("apps_shelf.launch")).unwrap_or_else(|| panic!("Launch on {name}'s row")).center()
-    };
+    let launch = |state: &mut GuiState, name: &str| press_on(&ctx, &theme, state, name, t("apps_shelf.launch"));
 
-    let gimp = launch_on(&mut state, "GIMP");
-    click_at(&ctx, &theme, &mut state, gimp);
+    launch(&mut state, "GIMP");
     assert_eq!(recorder::recorded(), vec![Launch::Program { exe: fx.gimp.clone(), args: String::new(), dir: fx.gimp_folder.join("bin") }], "GIMP: its own program");
     assert_eq!(state.tools.apps.status, Some(("Started GIMP.".into(), false)));
-    let gimp = launch_on(&mut state, "GIMP");
-    click_at(&ctx, &theme, &mut state, gimp);
+    launch(&mut state, "GIMP");
     assert!(recorder::recorded().is_empty(), "a second Launch straight after is the same press");
 
-    let notepad = launch_on(&mut state, "Notepad++");
-    click_at(&ctx, &theme, &mut state, notepad);
+    launch(&mut state, "Notepad++");
     assert_eq!(recorder::recorded(), vec![Launch::Program { exe: fx.notepad.clone(), args: String::new(), dir: fx.notepad.parent().unwrap().to_path_buf() }], "Notepad++: the program App Paths names");
 
-    let blender = launch_on(&mut state, "Blender");
-    click_at(&ctx, &theme, &mut state, blender);
+    launch(&mut state, "Blender");
     assert_eq!(recorder::recorded(), vec![Launch::Link("steam://rungameid/365670".into())], "Blender from Steam: Steam's own link");
     assert_eq!(state.tools.apps.status, Some(("Asked Steam to start Blender.".into(), false)));
 
@@ -238,8 +258,7 @@ fn launch_goes_through_the_one_launcher() {
     recorder::answer_with(Err("Windows could not start it (test)".into()));
     std::thread::sleep(std::time::Duration::from_millis(10));
     state.tools.apps.programs.last_launch = None;
-    let notepad = launch_on(&mut state, "Notepad++");
-    click_at(&ctx, &theme, &mut state, notepad);
+    launch(&mut state, "Notepad++");
     assert_eq!(state.tools.apps.status, Some(("Notepad++ did not start: Windows could not start it (test).".into(), true)), "a program that will not start says why");
     recorder::answer_with(Ok(()));
 }
@@ -350,12 +369,10 @@ fn davinci_resolve_starts_from_its_start_menu_shortcut() {
     let lnk = menu.join("Blackmagic Design").join("DaVinci Resolve").join("DaVinci Resolve.lnk");
     crate::software::shortcuts::write_for_test(&lnk, &resolve, "", resolve.parent().unwrap());
     fx.sources.records.shortcuts = crate::software::shortcuts::list(&[menu]);
-    let mut state = page_with(&fx, View { layout: Layout::List, ..category("video-editing") });
+    let mut state = page_with(&fx, View { shown_as: Layout::List, ..category("video-editing") });
     found_in(&ctx, &theme, &mut state);
     let _ = recorder::recorded();
-    let out = settled(&ctx, &theme, &mut state);
-    let launch = in_row(&out, "DaVinci Resolve", t("apps_shelf.launch")).expect("Launch on DaVinci Resolve's row");
-    click_at(&ctx, &theme, &mut state, launch.center());
+    press_on(&ctx, &theme, &mut state, "DaVinci Resolve", t("apps_shelf.launch"));
     assert_eq!(recorder::recorded(), vec![Launch::Program { exe: resolve.clone(), args: String::new(), dir: resolve.parent().unwrap().to_path_buf() }], "the program its shortcut names, in its folder");
     assert_eq!(state.tools.apps.status, Some(("Started DaVinci Resolve.".into(), false)));
     click(&ctx, &theme, &mut state, "DaVinci Resolve");
@@ -376,7 +393,7 @@ fn davinci_resolve_starts_from_its_start_menu_shortcut() {
 fn help_and_services_are_split_by_the_data() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixture("tl_split");
-    let mut state = page_with(&fx, View { section: Some(Section::Help), ..View::default() });
+    let mut state = page_with(&fx, View { section: Some(Section::Help), ..grid() });
     found_in(&ctx, &theme, &mut state);
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Help") && exact(&out, help_line()), "Help's band, under its name, and its line");
@@ -384,7 +401,7 @@ fn help_and_services_are_split_by_the_data() {
         assert!(exact(&out, name), "{name} is in Help");
     }
     assert!(!exact(&out, "Feeding America"), "Feeding America is not in Help");
-    state.prefs.settings.apps_view = View { section: Some(Section::Services), ..View::default() };
+    state.prefs.settings.apps_view = View { section: Some(Section::Services), ..grid() };
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "Services") && !exact(&out, services_line()), "Services' band; its line is in How this page works (2026-10-20)");
     state.prefs.settings.apps_how_open = true;
@@ -509,15 +526,12 @@ fn install_on_the_tile_opens_the_consent_step_and_runs_nothing() {
     assert!(matches!(state.tools.apps.programs.install, Some(Installing::Asking { entry, .. }) if entry == krita), "the consent step still showing");
 
     click_in_details(&ctx, &theme, &mut state, t("common.cancel"));
-    state.prefs.settings.apps_view.layout = Layout::List;
-    let out = settled(&ctx, &theme, &mut state);
-    let name = texts(&out).into_iter().find(|(t, r)| t == "Krita" && r.left() < details_left()).map(|(_, r)| r).expect("Krita's row");
-    let row = texts(&out).into_iter().find(|(t, r)| t == humanity_core::i18n::t("app_update.install") && r.left() < details_left() && (r.center().y - name.center().y).abs() < 14.0).map(|(_, r)| r).expect("Install on Krita's row");
-    click_at(&ctx, &theme, &mut state, row.center());
+    state.prefs.settings.apps_view.shown_as = Layout::List;
+    press_on(&ctx, &theme, &mut state, "Krita", t("app_update.install"));
     let asked = winget_asked();
-    assert!(asked.len() == 1 && asked[0].starts_with("winget show"), "the row's Install asks winget about it only: {asked:?}");
+    assert!(asked.len() == 1 && asked[0].starts_with("winget show"), "Install in the List's details asks winget about it only: {asked:?}");
     assert!(recorder::recorded().is_empty(), "nothing went through the program launcher");
-    click_in_details(&ctx, &theme, &mut state, t("common.cancel"));
+    click(&ctx, &theme, &mut state, t("common.cancel"));
     assert!(!winget_asked().iter().any(|l| l.starts_with("winget install")), "nothing was ever installed");
 }
 
@@ -679,7 +693,7 @@ fn website_only_saying_whose_rule() {
     let (ctx, theme) = ctx_and_theme();
     let mut fx = fixture("tl_website_only");
     fx.sources.records.uninstall.retain(|u| !u.display_name.starts_with("DaVinci"));
-    let mut state = page_with(&fx, View { section: Some(Section::Programs), layout: Layout::List, ..View::default() });
+    let mut state = page_with(&fx, View { section: Some(Section::Programs), shown_as: Layout::List, ..grid() });
     found_in(&ctx, &theme, &mut state);
     for name in ["DaVinci Resolve", "Aseprite", "Ardour", "Vectr", "Boxy SVG"] {
         // Lower case, so the search field's own text is not the name clicked.
@@ -699,11 +713,10 @@ fn website_only_saying_whose_rule() {
     assert!(crate::software::install::recorder::recorded().is_empty(), "winget was never asked anything");
 }
 
-/// THE VIEW, THE SORT AND THE FILTERS SURVIVE A RESTART: List, Installed first, the Other programs
-/// chip and a category are picked on the page, marked for saving, written by `from_gui_state` and
-/// read back by `apply_to_gui_state` (what a restart does, config.json `apps_view`); the List draws
-/// its headings; a click on a heading sorts by it; the All chip shows every part again and keeps
-/// the category; a config without it shows every part in a Grid by name.
+/// THE VIEW, THE SORT AND THE FILTERS SURVIVE A RESTART: Installed first, the Other programs chip, a
+/// category and List are picked on the page, marked for saving, written by `from_gui_state` and read
+/// back by `apply_to_gui_state` (what a restart does, config.json `apps_view`); the All chip shows
+/// every part again and keeps the category; a config without it shows the List of everything.
 ///
 /// Seen red 2026-10-19 with `apply_to_gui_state` not reading `tools_view` (the field before
 /// `apps_view`): "the view survives a restart" (left: View { layout: Grid, sort: Name, kind: None,
@@ -712,21 +725,20 @@ fn website_only_saying_whose_rule() {
 fn the_view_the_sort_and_the_filters_survive_a_restart() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixture("tl_view");
-    let mut state = page_with(&fx, View::default());
+    let mut state = page_with(&fx, grid());
     found_in(&ctx, &theme, &mut state);
-    assert_eq!(state.prefs.settings.apps_view, View::default(), "a Grid of everything by name first");
-    click(&ctx, &theme, &mut state, t("shelf.list"));
-    assert!(state.prefs.settings_dirty, "kept in the settings");
+    assert_eq!(state.prefs.settings.apps_view, grid(), "everything, by name, first");
     click(&ctx, &theme, &mut state, "Installed first");
+    assert!(state.prefs.settings_dirty, "kept in the settings");
     let chip = format!("Other programs {}", library::count(&state, Section::Programs));
     click(&ctx, &theme, &mut state, &chip);
     click(&ctx, &theme, &mut state, "Image Editing and Digital Art");
-    let want = View { layout: Layout::List, sort: SortBy::InstalledFirst, section: Some(Section::Programs), programs_category: Some("image-editing".into()), ..View::default() };
+    click(&ctx, &theme, &mut state, t("shelf.list"));
+    let want = View { shown_as: Layout::List, sort: SortBy::InstalledFirst, section: Some(Section::Programs), programs_category: Some("image-editing".into()), ..grid() };
     assert_eq!(state.prefs.settings.apps_view, want);
     let out = settled(&ctx, &theme, &mut state);
-    assert!(exact(&out, "Licence") && exact(&out, "Runs on"), "the List's headings");
     let y = |n: &str| at(&out, n).unwrap_or_else(|| panic!("{n} is drawn")).center().y;
-    assert!(y("GIMP") < y("Krita") && y("Krita") < y("Paint.NET"), "installed first, then by name");
+    assert!(y("GIMP") < y("Krita") && y("Krita") < y("Paint.NET"), "what is here above what is not, each by name");
 
     let json = serde_json::to_string(&crate::config::AppConfig::from_gui_state(&state)).unwrap();
     let back: crate::config::AppConfig = serde_json::from_str(&json).unwrap();
@@ -734,8 +746,9 @@ fn the_view_the_sort_and_the_filters_survive_a_restart() {
     back.apply_to_gui_state(&mut fresh);
     assert_eq!(fresh.prefs.settings.apps_view, want, "the view survives a restart");
 
+    click(&ctx, &theme, &mut state, t("shelf.grid"));
     click(&ctx, &theme, &mut state, "Name");
-    assert_eq!(state.prefs.settings.apps_view.sort, SortBy::Name, "a click on a heading sorts by it");
+    assert_eq!(state.prefs.settings.apps_view.sort, SortBy::Name);
     let all = format!("{} {}", t("things.all"), Section::ALL.iter().map(|s| library::count(&state, *s)).sum::<usize>());
     click(&ctx, &theme, &mut state, &all);
     assert_eq!((state.prefs.settings.apps_view.section, state.prefs.settings.apps_view.programs_category.as_deref()), (None, Some("image-editing")), "All shows every part again, the category kept");
@@ -743,7 +756,7 @@ fn the_view_the_sort_and_the_filters_survive_a_restart() {
     let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
     old.as_object_mut().unwrap().retain(|k, _| k != "apps_view");
     let older: crate::config::AppConfig = serde_json::from_value(old).unwrap();
-    assert_eq!(older.apps_view, View::default(), "a config without it shows a Grid of everything by name");
+    assert_eq!(older.apps_view, View::default(), "a config without it shows the List of everything");
 }
 
 /// THE SORT AND THE SEARCH: by name; installed first (each part by name); by category; the search
@@ -757,7 +770,7 @@ fn the_view_the_sort_and_the_filters_survive_a_restart() {
 fn the_sort_and_the_search() {
     let (ctx, theme) = ctx_and_theme();
     let fx = fixture("tl_sort");
-    let mut state = page_with(&fx, View::default());
+    let mut state = page_with(&fx, grid());
     found_in(&ctx, &theme, &mut state);
     let catalog = state.tools.external_catalog.clone();
     let found = state.tools.apps.programs.found.clone();
@@ -774,7 +787,7 @@ fn the_sort_and_the_search() {
     let installed_only = order_of(&catalog, found.as_ref(), "software", None, None, true, SortBy::Name, "");
     assert_eq!(installed_only.iter().map(|i| catalog[*i].name.as_str()).collect::<Vec<_>>(), vec!["Blender", "DaVinci Resolve", "GIMP", "Notepad++"], "only what is on this computer");
 
-    state.prefs.settings.apps_view = View { sort: SortBy::Category, section: Some(Section::Programs), ..View::default() };
+    state.prefs.settings.apps_view = View { sort: SortBy::Category, section: Some(Section::Programs), ..grid() };
     let out = settled(&ctx, &theme, &mut state);
     assert!(exact(&out, "3D Modeling and Animation") && exact(&out, "Image Editing and Digital Art"), "each category under its name");
     let field = at(&out, t("apps_shelf.search")).expect("the search field's hint").center();
@@ -788,7 +801,7 @@ fn the_sort_and_the_search() {
 
 /// WHAT IS INSTALLED IS FOUND WHEN THE PAGE OPENS AND ON REFRESH, NEVER EVERY FRAME, AND DRAWING
 /// READS NOTHING: thirty frames of the open page start one read; the page opened again reads again;
-/// Refresh reads again and shows what changed (GIMP's record gone); a Refresh while a read is under
+/// Refresh reads again and shows what changed (GIMP gone, its record and its Start-menu app); a Refresh while a read is under
 /// way starts no second; and with a program's details open, sixty frames of the Grid and the List
 /// read no file and no record on the UI thread (the counter moves when this thread reads).
 ///
@@ -810,6 +823,7 @@ fn found_on_open_and_refresh_and_drawing_reads_nothing() {
     assert_eq!(state.tools.apps.programs.reads_started, 2, "opened again, it reads again");
 
     fx.sources.records.uninstall.retain(|u| !u.display_name.starts_with("GIMP"));
+    fx.sources.records.start_apps.retain(|a| !a.name.starts_with("GIMP"));
     state.tools.apps.programs.sources = Where::These(fx.sources.clone());
     assert_eq!(count(&settled(&ctx, &theme, &mut state), t("apps_shelf.launch")), 1, "until it reads again it shows what it found");
     click(&ctx, &theme, &mut state, t("common.refresh"));
@@ -826,7 +840,7 @@ fn found_on_open_and_refresh_and_drawing_reads_nothing() {
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }
-    state.prefs.settings.apps_view.layout = Layout::List;
+    state.prefs.settings.apps_view.shown_as = Layout::List;
     for _ in 0..30 {
         frame(&ctx, &theme, &mut state, 0.0, Vec::new());
     }

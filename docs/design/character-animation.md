@@ -934,6 +934,8 @@ targets the GPU adds, and so can a garment on it.
 
 ### Garment texture levels
 
+- **Eight pieces of clothing have folds of our own** (2026-12-25), because MakeHuman made them with none: how, in
+  [bodies-from-bones.md](bodies-from-bones.md), "Folds in cloth". The 2K pack is version 2 for it.
 - **The levels are data** (`data/gui/garment_textures.json`: 512, 1K, 2K, 4K; 1K the default), and **a garment
   is never drawn larger than its own colour map was made** (`garments.ron`'s `art_px`). 24 garments were made at
   2048 (the 12 outfits, 2 hats and 10 hair styles), the 6 shoes at 1024, the 16 brows and lashes at 512. No
