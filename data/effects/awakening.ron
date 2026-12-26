@@ -1,30 +1,30 @@
 // One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
 // it. Save it while the game runs and the effect changes on the spot.
+//
+// Waking up: a wave runs out from you and pushes the smoke of the dream away, and behind it the light of the morning comes
+// up, once and slowly, and stays a while. Nothing in it flickers.
 
 (
-    lasts_s: 2.4,
+    lasts_s: 4.0,
     layers: [
-        Surface(
-            form: Ball, for_s: 0.9, from: (0.0, 1.0, 0.0), size: (5.0, 5.0, 5.0), grow: [0.05, 0.65, 0.9, 1.0],
-            color: (1.0, 0.86, 0.6), edge_color: (1.0, 0.95, 0.8), light: 2.6,
-            face: 0.35, edge: 1.0, edge_width: 0.5, uneven: 0.5, uneven_m: 0.5,
-            strength: [1.0, 0.5, 0.15, 0.0],
-        ),
-        Surface(
-            form: Tube, for_s: 1.9, size: (0.9, 7.0, 0.9),
-            color: (1.0, 0.85, 0.55), edge_color: (1.0, 0.95, 0.8), light: 2.0, face: 0.45, edge: 0.4, top: 0.0,
-            uneven: 0.7, uneven_m: 0.5, uneven_speed: 0.3, strength: [1.0, 0.8, 0.3, 0.0],
-        ),
-        Particles(effect: "magic_sparkle", for_s: 0.35, amount: 14.0, size: 1.1, speed: 4.0, tint: (1.0, 0.85, 0.5)),
-        Particles(effect: "healing", at_s: 0.3, for_s: 1.4, amount: 2.0, size: 0.9, speed: 1.5, tint: (1.6, 0.85, 0.6)),
-        Light(for_s: 2.0, from: (0.0, 1.2, 0.0), color: (1.0, 0.86, 0.62), power: 45.0, reach_m: 18.0, strength: [1.0, 0.6, 0.35, 0.15, 0.0]),
-        Look(look: "waking", for_s: 1.6, strength: [1.0, 0.6, 0.25, 0.0], within_m: 2.0),
-        Sound(id: "sfx.heal_pulse"),
+        // The wave: it pushes smoke, and you see it pass as the air bends along its edge.
+        Wave(for_s: 2.4, from: (0.0, 1.0, 0.0), reach_m: 8.0, color: (1.0, 0.76, 0.48), light: 1.8),
+        Bend(kind: Wave, for_s: 2.4, from: (0.0, 1.0, 0.0), size_m: 16.0, push: 0.05, grow: [0.0, 0.34, 0.6, 0.78, 0.9, 1.0], strength: [0.0, 1.0, 0.8, 0.45, 0.15, 0.0]),
+        // The morning: one rise, one slow fall.
+        Light(for_s: 4.0, from: (0.0, 1.6, 0.0), color: (1.0, 0.82, 0.56), power: 26.0, reach_m: 16.0, strength: [0.0, 0.35, 0.75, 1.0, 0.9, 0.7, 0.45, 0.2, 0.0]),
+        Look(look: "waking", for_s: 3.2, strength: [0.0, 0.3, 0.55, 0.5, 0.35, 0.2, 0.0], within_m: 2.0),
+        // Gold dust that hangs in it.
+        Particles(effect: "magic_sparkle", at_s: 0.3, for_s: 1.8, from: (0.0, 0.4, 0.0), amount: 3.0, size: 0.8, speed: 1.6, tint: (1.0, 0.85, 0.5)),
+        Particles(effect: "healing", at_s: 0.5, for_s: 1.6, amount: 1.4, size: 0.8, speed: 1.2, tint: (1.6, 0.85, 0.6)),
+        // A deep breath of wind, and then the birds.
+        Sound(id: "sfx.wind_gust"),
+        Sound(id: "sfx.bird_chirp", at_s: 1.5),
+        Sound(id: "sfx.bird_chirp", at_s: 2.7),
     ],
     // The light alone, coming up and going once.
     still: Instead([
-        Light(for_s: 2.4, from: (0.0, 1.2, 0.0), color: (1.0, 0.86, 0.62), power: 14.0, reach_m: 14.0, strength: [0.0, 1.0, 0.5, 0.0]),
-        Surface(form: Tube, for_s: 2.4, size: (0.9, 7.0, 0.9), color: (1.0, 0.85, 0.55), light: 1.2, face: 0.4, edge: 0.4, top: 0.0, strength: [0.0, 1.0, 0.0]),
-        Sound(id: "sfx.heal_pulse"),
+        Light(for_s: 4.0, from: (0.0, 1.6, 0.0), color: (1.0, 0.82, 0.56), power: 14.0, reach_m: 14.0, strength: [0.0, 0.5, 1.0, 0.9, 0.6, 0.3, 0.0]),
+        Sound(id: "sfx.wind_gust"),
+        Sound(id: "sfx.bird_chirp", at_s: 1.5),
     ]),
 )

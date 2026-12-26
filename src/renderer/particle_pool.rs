@@ -132,20 +132,22 @@ impl Blocks {
     }
 }
 
+/// Where a lamp's light comes from for a place: the nearest point of a strip, or the lamp itself.
+pub fn shines_from(l: &RoomLight, at: Vec3) -> Vec3 {
+    if l.cos_outer >= -1.5 {
+        return l.pos;
+    }
+    let ab = l.dir - l.pos;
+    l.pos + ab * ((at - l.pos).dot(ab) / ab.length_squared().max(1e-6)).clamp(0.0, 1.0)
+}
+
 /// The lamps' and the sky's light at a place, one number for each colour: the main shader's own
 /// falloff (80-fragment-shared.wgsl), for something with no side of its own, so with no angle. The
 /// room's shadows are not asked: a puff of smoke behind a crate is lit as the crate's front is.
 pub fn light_at(at: Vec3, lamps: &[RoomLight], sky: [f32; 3]) -> [f32; 3] {
     let mut out = Vec3::from_array(sky);
     for l in lamps {
-        let from = if l.cos_outer < -1.5 {
-            // A strip: the nearest point of it.
-            let ab = l.dir - l.pos;
-            l.pos + ab * ((at - l.pos).dot(ab) / ab.length_squared().max(1e-6)).clamp(0.0, 1.0)
-        } else {
-            l.pos
-        };
-        let to = from - at;
+        let to = shines_from(l, at) - at;
         let d = to.length();
         if d >= l.range {
             continue;

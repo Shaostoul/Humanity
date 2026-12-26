@@ -134,6 +134,8 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             Layer::Beam(b) => t(if b.jagged > 0.0 { "effects_row.layer_bolt" } else { "effects_row.layer_beam" }).to_string(),
             Layer::Trail(_) => t("effects_row.layer_trail").to_string(),
             Layer::Bend(b) => humanity_core::i18n::t_dyn(&format!("effects_row.bend.{:?}", b.kind).to_lowercase()).to_string(),
+            Layer::Smoke(_) => t("effects_row.layer_smoke").to_string(),
+            Layer::Wave(_) => t("effects_row.layer_wave").to_string(),
             Layer::Look { .. } => t("effects_row.layer_look").to_string(),
             Layer::Sound { .. } => t("effects_row.layer_sound").to_string(),
         };
@@ -192,6 +194,24 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             (Layer::Bend(b), Layer::Bend(f)) => {
                 number(ui, theme, "effects_row.across", "effects_row.across_hint", &mut b.size_m, 0.05, top(f.size_m, 1.0));
                 number(ui, theme, "effects_row.push", "effects_row.push_hint", &mut b.push, 0.0, 0.5);
+            }
+            (Layer::Smoke(s), Layer::Smoke(f)) => {
+                number(ui, theme, "effects_row.thick", "effects_row.thick_hint", &mut s.thick, 0.1, 40.0);
+                number(ui, theme, "effects_row.life", "effects_row.smoke_life_hint", &mut s.lasts_s, 0.2, top(f.lasts_s, 6.0));
+                number(ui, theme, "effects_row.wisps", "effects_row.wisps_hint", &mut s.wisps, 0.0, 4.0);
+                let mut stars = s.stars as f32;
+                if number(ui, theme, "effects_row.stars", "effects_row.stars_hint", &mut stars, 0.0, top(f.stars as f32, 6000.0).min(20_000.0)) {
+                    s.stars = stars.round() as u32;
+                }
+                number(ui, theme, "effects_row.star_light", "effects_row.star_light_hint", &mut s.star_light, 0.0, top(f.star_light, 20.0));
+                number(ui, theme, "effects_row.edge_light", "effects_row.edge_light_hint", &mut s.edge_light, 0.0, top(f.edge_light, 1.0));
+                color_row(ui, theme, "effects_row.smoke_color", "effects_row.smoke_color_hint", &mut s.color);
+                color_row(ui, theme, "effects_row.edge_color", "effects_row.edge_color_hint", &mut s.edge_color);
+            }
+            (Layer::Wave(w), Layer::Wave(f)) => {
+                number(ui, theme, "effects_row.reach", "effects_row.wave_reach_hint", &mut w.reach_m, 0.5, top(f.reach_m, 10.0));
+                number(ui, theme, "effects_row.push", "effects_row.wave_push_hint", &mut w.strong, 0.0, top(f.strong, 2.0));
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut w.light, 0.0, top(f.light, 4.0));
             }
             (Layer::Look { .. }, _) => {
                 ui.label(RichText::new(t("effects_row.layer_look_desc")).size(theme.font_size_small).color(theme.text_muted()));

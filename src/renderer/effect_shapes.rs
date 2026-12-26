@@ -327,6 +327,7 @@ pub struct Piece {
 #[derive(Default)]
 pub struct Pieces {
     pub bends: Vec<super::effect_bend::Bent>,
+    pub smokes: Vec<super::smoke::Smoke>,
     surfaces: Vec<Instance>,
     corners: Vec<StripVertex>,
     pieces: Vec<Piece>,
@@ -334,7 +335,7 @@ pub struct Pieces {
 
 impl Pieces {
     pub fn is_empty(&self) -> bool {
-        self.pieces.is_empty() && self.bends.is_empty()
+        self.pieces.is_empty() && self.bends.is_empty() && self.smokes.is_empty()
     }
 
     /// Where the corners of its strips are, in the order they were made: for the tests.

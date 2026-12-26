@@ -27,6 +27,7 @@ use super::effect_bend::{Bend, Bent};
 use super::effect_shapes::{bolt, cover, forks, Beam, Instance, Now, Paint, Pieces, Surface, Trail};
 use super::flash_guard::{held, Ask, Yes, LIVES_S, MOST_PAST};
 use super::light::RoomLight;
+use super::smoke::{self, Flight, Smoke, SmokeLook, Wave, WaveLook};
 use crate::assets::ron_edit;
 use super::particles::{EmitterDef, EmitterId, Frames, ParticleSystem, Space};
 use super::tone_curve::{tone_curve, tone_curve_inverse};
@@ -198,6 +199,10 @@ pub enum Layer {
     /// Something that bends the picture behind it: a shockwave, hot air, a heavy thing. There is
     /// none with Reduce motion on, whatever the file says.
     Bend(Bend),
+    /// A thick smoke with tiny stars in it that trails what moves and lies round the feet of who stands.
+    Smoke(SmokeLook),
+    /// A wave of pressure: it pushes the smoke of every effect away. There is none with Reduce motion on.
+    Wave(WaveLook),
     /// A look of `data/looks.ron` on the picture of whoever stands in the effect, for a moment.
     Look {
         look: String,
@@ -261,7 +266,10 @@ impl Layer {
             // It gives no light, and one that came and went would make light and dark change places.
             Layer::Bend(_) => Does::Change(1.0),
             Layer::Look { look, .. } => Does::Change(super::effect_looks::all().loud(look).max(1.0)),
-            Layer::Particles { .. } | Layer::Sound { .. } => Does::Change(0.0),
+            // It comes a puff at a time over seconds, and its stars shine evenly.
+            Layer::Particles { .. } | Layer::Sound { .. } | Layer::Smoke(_) => Does::Change(0.0),
+            // Its light is on what smoke there is, which is dark.
+            Layer::Wave(w) => Does::Glow(of(&w.color, w.light * 0.3).to_array(), 0.0),
         }
     }
 
@@ -289,6 +297,17 @@ impl Layer {
             Layer::Beam(b) => vec![("width_m", n(&b.width_m)), ("color", three(&b.color)), ("light", n(&b.light)), ("jagged", n(&b.jagged)), ("forks", b.forks.to_string())],
             Layer::Trail(t) => vec![("width_m", n(&t.width_m)), ("color", three(&t.color)), ("light", n(&t.light)), ("lasts_s", n(&t.lasts_s))],
             Layer::Bend(b) => vec![("size_m", n(&b.size_m)), ("push", n(&b.push))],
+            Layer::Smoke(s) => vec![
+                ("color", three(&s.color)),
+                ("edge_color", three(&s.edge_color)),
+                ("edge_light", n(&s.edge_light)),
+                ("thick", n(&s.thick)),
+                ("lasts_s", n(&s.lasts_s)),
+                ("wisps", n(&s.wisps)),
+                ("stars", s.stars.to_string()),
+                ("star_light", n(&s.star_light)),
+            ],
+            Layer::Wave(w) => vec![("reach_m", n(&w.reach_m)), ("strong", n(&w.strong)), ("light", n(&w.light))],
             Layer::Look { .. } | Layer::Sound { .. } => Vec::new(),
         }
     }
@@ -315,6 +334,9 @@ impl Layer {
             Layer::Beam(b) => [&away(&b.from)[..], &away(&b.to), &three(&b.color), &[b.at_s, b.for_s, b.rise_s, b.width_m, b.light, b.covers, b.jagged, b.again_s, b.beads, b.beads_speed.abs()], &b.strength].concat(),
             Layer::Trail(t) => [&away(&t.from)[..], &three(&t.color), &[t.at_s, t.for_s, t.lasts_s, t.width_m, t.light, t.covers, t.circle_m, t.circle_s], &t.strength].concat(),
             Layer::Bend(b) => [&away(&b.from)[..], &[b.at_s, b.for_s, b.rise_s, b.size_m, b.push], &b.grow, &b.strength].concat(),
+            // The rest has bounds of its own (SmokeLook::check).
+            Layer::Smoke(s) => vec![s.at_s, s.for_s],
+            Layer::Wave(w) => [&away(&w.from)[..], &three(&w.color), &[w.at_s, w.for_s, w.reach_m, w.ahead_m, w.behind_m, w.strong, w.ripples as f32, w.light], &w.grow].concat(),
             Layer::Look { at_s, for_s, strength, within_m, .. } => [&[*at_s, *for_s, *within_m][..], strength].concat(),
             Layer::Sound { at_s, .. } => vec![*at_s],
         }
@@ -368,6 +390,11 @@ impl Effect {
     fn check(&self) -> Result<(), String> {
         if !(0.0..=600.0).contains(&self.lasts_s) {
             return Err("lasts_s must be 0 to 600 seconds".into());
+        }
+        for l in self.layers.iter().chain(self.instead()) {
+            if let Layer::Smoke(s) = l {
+                s.check()?;
+            }
         }
         match self.layers.iter().chain(self.instead()).flat_map(Layer::all_numbers).find(|n| !(0.0..=1000.0).contains(n)) {
             Some(n) => Err(format!("{n} is not a number a layer can have (0 to 1000)")),
@@ -459,18 +486,20 @@ pub struct Place {
     pub up: Vec3,
     /// Where its beams end, when that is somewhere the game knows (whom it hits) and not the file.
     pub to: Option<Vec3>,
+    /// How its body flies, for its smoke: known for a ghost, and otherwise made out from how the place moves.
+    pub flies: Option<Flight>,
     pub space: Space,
 }
 
 impl Place {
     /// On the home, standing up, in its own metres.
     pub fn home(at: Vec3) -> Self {
-        Self { at, along: Vec3::ZERO, up: Vec3::Y, to: None, space: Space::Home }
+        Self { at, along: Vec3::ZERO, up: Vec3::Y, to: None, flies: None, space: Space::Home }
     }
 
     /// In render space, with the up of the ground there.
     pub fn render(at: Vec3, up: Vec3) -> Self {
-        Self { at, along: Vec3::ZERO, up, to: None, space: Space::Render }
+        Self { at, along: Vec3::ZERO, up, to: None, flies: None, space: Space::Render }
     }
 
     pub fn facing(self, along: Vec3) -> Self {
@@ -514,6 +543,10 @@ struct Running {
     size: f32,
     /// Where a trail has been, the oldest first, and how long ago each was.
     path: Vec<(Vec3, f32)>,
+    /// The smoke its body and its hands have left, how the body flew last, and how fast its place goes.
+    smoke: Option<Box<[smoke::Trail; 2]>>,
+    flies: Option<Flight>,
+    goes: Vec3,
 }
 
 impl Running {
@@ -521,6 +554,16 @@ impl Running {
     fn of(l: &Layer, age: f32) -> Self {
         let (kind, of) = l.kind();
         Self { kind: Some((kind, of.to_string())), begun: matches!(l, Layer::Sound { at_s, .. } if age > *at_s), ..Default::default() }
+    }
+
+    /// How something flies of which only its place is known: as its place goes, 8 m a second as its fastest.
+    fn flight(&mut self, at: Vec3, up: Vec3, dt: f32) -> Flight {
+        let was = self.path.pop().map_or(at, |(was, _)| was);
+        self.path.push((at, 0.0));
+        self.goes += ((at - was) / dt.max(1.0e-3) - self.goes) * (dt / 0.2).min(1.0);
+        let up = up.normalize_or(Vec3::Y);
+        let side = up.any_orthonormal_vector();
+        Flight { way: self.goes.normalize_or(side), pace: (self.goes.length() / 8.0).min(1.0), up, feet: up * -1.1, hands: [1.0, -1.0].map(|s| side * (0.27 * s) - up * 0.4) }
     }
 
     fn is(&self, l: &Layer) -> bool {
@@ -627,6 +670,9 @@ fn lit_parts(worth: &[f32], at_most: usize) -> Vec<f32> {
 /// How long the lights of an effect that is ended take to go out.
 const FADE_S: f32 = 0.4;
 
+/// The most smokes in one picture, the nearest: each has a million cells. A body and its hands are two.
+const MOST_SMOKES: usize = 8;
+
 /// How much more or less of an effect to play: the rows of the effects row, a small spell and a great one.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Scale {
@@ -732,7 +778,33 @@ fn waver_at(t: f32, seed: f32) -> f32 {
     ((t * 7.3 + seed).sin() + (t * 11.9 + seed * 2.1).sin() + (t * 4.1 + seed * 0.7).sin()) / 3.0
 }
 
+/// Where the middle of what leaves a smoke is: the chest of the body that flies, or as high above the place somebody stands at.
+fn chest(place: &Place, size: f32) -> Vec3 {
+    place.at + if place.flies.is_some() { Vec3::ZERO } else { place.up.normalize_or(Vec3::Y) * (1.15 * size) }
+}
+
+/// The wave that is out where this is played, in its own metres.
+fn pushes(waves: &[(Space, Wave)], place: &Place, size: f32) -> Option<Wave> {
+    let (_, w) = waves.iter().find(|(space, _)| *space == place.space)?;
+    Some(Wave { from: (w.from - chest(place, size)) / size, edge_m: w.edge_m / size, ahead_m: w.ahead_m / size, behind_m: w.behind_m / size, ..*w })
+}
+
 impl EffectPlayer {
+    /// The waves of pressure that are out, each in the frame it is played in: for all that one pushes.
+    pub fn waves(&self) -> Vec<(Space, Wave)> {
+        let mut out = Vec::new();
+        for p in &self.playing {
+            let layers = self.live.get(&p.effect).map_or(&[][..], |e| e.layers(p.still));
+            for (l, run) in layers.iter().zip(&p.layers) {
+                if let (Layer::Wave(w), true) = (l, run.bright > 0.0) {
+                    let from = p.place.at + p.place.turn() * (Vec3::from(w.from) * p.scale.size);
+                    out.push((p.place.space, w.now(from, grown(&w.grow, through(p.age_s, w.at_s, w.for_s)), run.bright, p.scale.size)));
+                }
+            }
+        }
+        out
+    }
+
     /// Read every file in the folder. One with a mistake is left out, or stays as it was when it had
     /// been read before; the log says which and why. The names that could not be read come back.
     pub fn read(&mut self, data_dir: &Path, effects: &dyn Fn(&str) -> bool, sounds: &dyn Fn(&str) -> bool) -> Vec<(String, String)> {
@@ -1011,13 +1083,14 @@ impl EffectPlayer {
     /// Let `dt` seconds pass. `still` is Reduce motion; `ask` is the screen's flash guard. The sounds
     /// that begin now come back: whose, which and where.
     pub fn step(&mut self, dt: f32, still: bool, particles: &mut ParticleSystem, ask: &mut dyn FnMut(Ask) -> Option<Yes>) -> Vec<(PlayId, String, Place)> {
-        let (mut sounds, eyes) = (Vec::new(), self.eyes());
+        let (mut sounds, eyes, waves) = (Vec::new(), self.eyes(), self.waves());
         // What all of them together add to the light now, without having asked.
         let mut unasked: f32 = self.playing.iter().flat_map(|p| &p.layers).map(|l| l.unasked).sum();
         for p in &mut self.playing {
             let Some(effect) = self.live.get(&p.effect) else {
                 // Its file is gone: it goes out like one that was ended.
                 *p.ending_s.get_or_insert(0.0) += dt;
+                p.layers.iter_mut().for_each(|l| l.smoke = None);
                 continue;
             };
             let layers = effect.layers(still);
@@ -1045,6 +1118,7 @@ impl EffectPlayer {
                 p.hits.clear();
                 for run in &mut p.layers {
                     run.path.clear();
+                    run.smoke = None;
                     if let Some(e) = run.emitter.take() {
                         run.begun = !particles.get_mut(e).is_some_and(|e| e.streams);
                         particles.end(e);
@@ -1137,6 +1211,22 @@ impl EffectPlayer {
                         let size = grown(&b.grow, through(age, b.at_s, b.for_s));
                         run.show(want, (size, 0.0, b.grow.len() > 1), does, unasked, &mut asks);
                     }
+                    Layer::Smoke(s) => {
+                        let flies = place.flies.unwrap_or_else(|| run.flight(place.at, place.up, dt));
+                        let wave = pushes(&waves, &place, scale.size);
+                        // It leaves none any more once it ends, and what is there lives its life: smoke is never gone at once.
+                        let leaves = wave.is_none() && p.ending_s.is_none() && strong(age, (s.at_s, s.for_s, 0.0), &[]) > 0.0;
+                        let [body, hands] = &mut **run.smoke.get_or_insert_with(|| Box::new([smoke::Trail::default(), smoke::Trail::of_hands()]));
+                        body.step(dt * scale.speed, s, &flies, wave.as_ref(), leaves);
+                        hands.step(dt * scale.speed, &s.of_hands(), &flies, wave.as_ref(), leaves);
+                        run.bright = f32::from(u8::from(!body.is_empty() || !hands.is_empty()));
+                        run.flies = Some(flies);
+                    }
+                    Layer::Wave(w) => {
+                        // It dies down over the last fifth of its time.
+                        let want = if still { 0.0 } else { strong(age, (w.at_s, w.for_s, 0.0), &[1.0, 1.0, 1.0, 1.0, 1.0, 0.0]) * fade };
+                        run.show(want, AS_IT_IS, does, unasked, &mut asks);
+                    }
                     Layer::Look { at_s, for_s, strength, .. } => {
                         let want = strong(age, (*at_s, *for_s, 0.0), strength) * fade;
                         run.show(want, AS_IT_IS, does, unasked, &mut asks);
@@ -1160,7 +1250,8 @@ impl EffectPlayer {
             }
         }
         self.playing.retain(|p| {
-            let over = p.ending_s.is_some_and(|s| s > FADE_S);
+            let smokes = p.layers.iter().filter_map(|l| l.smoke.as_deref()).flatten().any(|t| !t.is_empty());
+            let over = p.ending_s.is_some_and(|s| s > FADE_S) && !smokes;
             if over {
                 for e in p.layers.iter().filter_map(|l| l.emitter) {
                     particles.end(e);
@@ -1214,7 +1305,7 @@ impl EffectPlayer {
     /// The surfaces, beams, trails and bends to draw now, in render space, seen from `eye`; `measured` is the one
     /// whose cost is being read.
     pub fn pieces(&self, still: bool, frames: &Frames, eye: Vec3, measured: Option<PlayId>) -> Pieces {
-        let mut out = Pieces::default();
+        let (mut out, waves) = (Pieces::default(), self.waves());
         for p in &self.playing {
             let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             let mine = measured == Some(p.id);
@@ -1268,9 +1359,21 @@ impl EffectPlayer {
                     Layer::Bend(b) => {
                         out.bends.push(Bent::of(b, here(own(b.from)), turn * p.place.turn() * Vec3::Y, p.scale.size * run.grown, bright, age));
                     }
-                    Layer::Particles { .. } | Layer::Light { .. } | Layer::Look { .. } | Layer::Sound { .. } => {}
+                    Layer::Smoke(s) => {
+                        let (Some(both), Some(flight)) = (&run.smoke, run.flies) else { continue };
+                        let at = here(chest(&p.place, p.scale.size));
+                        for (trail, look) in [(&both[0], s.clone()), (&both[1], s.of_hands())] {
+                            let wave = pushes(&waves, &p.place, p.scale.size);
+                            out.smokes.push(Smoke { trail: trail.clone(), look, flight, wave, at, turn, size: p.scale.size, away: at.distance(eye) });
+                        }
+                    }
+                    Layer::Particles { .. } | Layer::Light { .. } | Layer::Look { .. } | Layer::Sound { .. } | Layer::Wave(_) => {}
                 }
             }
+        }
+        if out.smokes.len() > MOST_SMOKES {
+            out.smokes.sort_by(|a, b| a.away.total_cmp(&b.away));
+            out.smokes.truncate(MOST_SMOKES);
         }
         out
     }

@@ -811,6 +811,83 @@ fn a_trail_is_where_its_head_has_been() {
     assert!(player.pieces(false, &Frames { ground: Some((Quat::IDENTITY, Vec3::ZERO)), ..Default::default() }, Vec3::ZERO, None).strip_corners().is_empty());
 }
 
+/// Where the puffs of the first layer's smoke are, by how far they are from its point; and how many there are.
+fn puffs(player: &EffectPlayer) -> (f32, usize) {
+    let all = player.pieces(false, &Frames::default(), Vec3::ZERO, None).smokes.first().map_or(Vec::new(), |s| s.trail.puffs(&s.look));
+    (all.iter().map(|p| Vec3::from(p.at).length()).sum::<f32>() / all.len().max(1) as f32, all.len())
+}
+
+/// A SMOKE STREAMS BACK FROM WHAT FLIES, and ends a puff at a time: nothing thick is gone from one picture to the next.
+/// Seen red (2026-12-26), with the smoke let go when its effect ends: "84 puffs went at once, and 0 are left".
+#[test]
+fn a_smoke_trails_what_flies_and_dies_a_puff_at_a_time() {
+    let (mut player, mut ps) = one_file("(still: AsItIs, layers: [Smoke(lasts_s: 2.0)])");
+    let at = |x: f32| Place::home(Vec3::X * x);
+    let id = player.play("x", at(0.0)).unwrap();
+    for i in 0..180 {
+        player.move_to(id, at(i as f32 * 8.0 * FRAME));
+        player.step(FRAME, false, &mut ps, &mut yes);
+    }
+    let pieces = player.pieces(false, &Frames::default(), Vec3::ZERO, None);
+    assert_eq!(pieces.smokes.len(), 2, "its body's and its hands'");
+    let s = &pieces.smokes[0];
+    assert!((s.at - Vec3::new(179.0 * 8.0 * FRAME, 1.15, 0.0)).length() < 1.0e-3, "it hangs on the chest: {}", s.at);
+    assert!(s.flight.pace > 0.95 && s.trail.middle().x < -1.5, "at {} of full pace its middle is at {}", s.flight.pace, s.trail.middle());
+    player.end(id);
+    let mut last = puffs(&player).1;
+    let mut most = 0;
+    for _ in 0..60 * 4 {
+        player.step(FRAME, false, &mut ps, &mut yes);
+        let now = puffs(&player).1;
+        most = most.max(last.saturating_sub(now));
+        last = now;
+    }
+    assert!(most <= 6 && last == 0 && !player.is_playing(id), "{most} puffs went at once, and {last} are left");
+}
+
+/// A WAVE OF ONE EFFECT PUSHES THE SMOKE OF ANOTHER, in the same frame of places only, and there is none with Reduce motion on.
+/// Seen red (2026-12-26), with a push of nothing: "pushed, the puffs are 1.0789976 m away; left alone, 1.0481024".
+#[test]
+fn a_wave_pushes_every_smoke_in_its_place() {
+    let after = |still: bool, space: Space| {
+        let (mut player, mut ps) = one_file("(still: AsItIs, layers: [Smoke(lasts_s: 2.6)])");
+        let wave = Effect::parse("(lasts_s: 3.0, still: AsItIs, layers: [Wave(for_s: 2.0, from: (0.0, 1.0, 0.0))])", &|_| true, &|_| true).unwrap();
+        player.live.insert("w".into(), wave);
+        player.play("x", Place::home(Vec3::ZERO)).unwrap();
+        (0..180).for_each(|_| _ = player.step(FRAME, still, &mut ps, &mut yes));
+        player.play("w", Place { space, ..Place::home(Vec3::ZERO) }).unwrap();
+        (0..40).for_each(|_| _ = player.step(FRAME, still, &mut ps, &mut yes));
+        (puffs(&player).0, player.waves().len())
+    };
+    let (pushed, left) = (after(false, Space::Home), after(false, Space::Ground));
+    let still = after(true, Space::Home);
+    assert!(pushed.1 == 1 && pushed.0 > left.0 + 0.6, "pushed, the puffs are {} m away; left alone, {}", pushed.0, left.0);
+    assert!(still.1 == 0 && (still.0 - left.0).abs() < 0.3, "with Reduce motion on there are {} waves and the puffs are {} m away", still.1, still.0);
+}
+
+/// WHAT IS SEEN THROUGH A DOT of the picture is the same for the smoke, in its own turned and smaller metres, as for the camera.
+/// Seen red (2026-12-26), with its rays left unturned: "0, 0 is drawn at -0.6151931, 0.27847612".
+#[test]
+fn a_smoke_sees_the_eye_from_its_own_place() {
+    let mut camera = crate::renderer::Camera::new();
+    (camera.position, camera.yaw, camera.pitch) = (Vec3::new(3.0, 2.0, 7.0), 0.6, -0.2);
+    let (at, turn) = (Vec3::new(1.0, 0.5, 2.0), Quat::from_rotation_y(0.8) * Quat::from_rotation_x(0.3));
+    let flight = Flight { way: Vec3::X, pace: 0.0, up: Vec3::Y, feet: Vec3::NEG_Y, hands: [Vec3::Z, Vec3::NEG_Z] };
+    let s = Smoke { trail: Default::default(), look: Default::default(), flight, wave: None, at, turn, size: 0.5, away: 0.0 };
+    let lamp = RoomLight::lamp(Vec3::new(1.0, 3.0, 2.0), [1.0; 3], 800.0, 12.0);
+    let seen = s.seen(&camera, (1280, 720), ([0.0, 1.0, 0.0], [1.0; 3], 1.0), Vec3::ZERO, &[lamp]).unwrap();
+    for (x, y) in [(0.0, 0.0), (0.8, -0.5), (-0.4, 0.9)] {
+        // A point 5 m down that ray, by the smoke's own numbers: the camera draws it in that dot.
+        let own = seen.eye + (seen.ahead + seen.right * x + seen.up * y) * 10.0;
+        let dot = camera.view_projection_matrix().project_point3(at + turn * own * 0.5);
+        assert!((dot.x - x).abs() < 1.0e-3 && (dot.y - y).abs() < 1.0e-3, "{x}, {y} is drawn at {}, {}", dot.x, dot.y);
+        let (a, b) = (seen.view_proj.project_point3(own), dot);
+        assert!(a.distance(b) < 1.0e-3, "{a} is not {b}");
+    }
+    // The lamp stands 2.5 m over it: five of its own metres.
+    assert!((seen.lamp_at.length() - 5.0).abs() < 1.0e-3 && seen.lamp.x > 0.0, "the lamp is at {}", seen.lamp_at);
+}
+
 /// A FILE WITH NO STILL VERSION DOES NOT LOAD, nor one that names particles or a sound there are none
 /// of, nor one with a wild number; a good file that is then spoiled stays as it was, and the others
 /// are not disturbed.

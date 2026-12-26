@@ -54,8 +54,8 @@ If all you want is a bigger campfire, that panel is enough. The rest of this gui
 
 1. **Copy `effects/campfire.ron`** in the same folder and name the copy `green_fire.ron`. Use small
    letters, numbers and `_`. The name may not be one that `particles.ron` already has.
-2. **Change it.** Take layers out, add others: `effects/README.md` lists all eight kinds
-   (particles, light, sound, surface, beam, trail, bend and look) and what each of their lines does.
+2. **Change it.** Take layers out, add others: `effects/README.md` lists all ten kinds
+   (particles, light, sound, surface, beam, trail, bend, smoke, wave and look) and what each of their lines does.
 3. **Save it.** It has a stand of its own on the street right away.
 
 Two lines matter in every effect:

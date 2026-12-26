@@ -237,7 +237,7 @@ impl Stand {
     }
 
     fn place(&self, s: &Start) -> Place {
-        Place { at: self.foot + self.turn * Vec3::from(s.from), along: self.turn * Vec3::from(s.along), up: self.turn * Vec3::Y, to: None, space: self.space }
+        Place { at: self.foot + self.turn * Vec3::from(s.from), along: self.turn * Vec3::from(s.along), up: self.turn * Vec3::Y, to: None, flies: None, space: self.space }
     }
 }
 

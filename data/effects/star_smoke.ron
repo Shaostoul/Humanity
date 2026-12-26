@@ -1,0 +1,26 @@
+// One effect. README.md beside this file says what each line means, and data/effects_when.ron what starts
+// it. Save it while the game runs and the effect changes on the spot.
+//
+// The smoke of who dreams or has left their body: dark, with tiny stars in it. It streams out behind while they fly,
+// catches up and wraps round them when they slow, and lies round their feet when they stand.
+
+(
+    lasts_s: 0.0,
+    layers: [
+        Smoke(
+            color: (0.21, 0.065, 0.36),       // the smoke itself, as light shows it
+            edge_color: (0.40, 0.11, 1.0),    // the glow of its thin edges, and how bright
+            edge_light: 0.17,
+            thick: 8.0,                       // 2 is a haze, 8 dense, 20 black
+            lasts_s: 2.6,                     // how long a puff stays: the length of the trail
+            wisps: 1.0,                       // what streams off the hands and forearms, 0 is none
+            stars: 3200,
+            star_color: (0.80, 0.78, 1.0),
+            star_light: 9.0,
+        ),
+    ],
+    // It hangs in the air and does not swirl.
+    still: Instead([
+        Smoke(color: (0.21, 0.065, 0.36), edge_color: (0.40, 0.11, 1.0), edge_light: 0.17, thick: 8.0, lasts_s: 2.6, streams: 1.2, curls: 0.6, turns: 0.0, wisps: 0.5, stars: 1600, star_color: (0.80, 0.78, 1.0), star_light: 6.0),
+    ]),
+)

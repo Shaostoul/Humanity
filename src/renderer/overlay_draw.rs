@@ -141,16 +141,32 @@ impl Renderer {
         let right = camera.right();
         let up = right.cross(camera.forward()).normalize_or_zero();
         let seen = self.particle_pool.view_group(&self.device, &self.queue, right, up, &camera.projection_matrix(), soft, &self.depth_view);
+        // What comes from all round, without the leading light's own part.
+        let direct = glam::Vec3::from(self.cur_sun.1) * (self.cur_sun.2 * 0.5 * std::f32::consts::FRAC_1_PI);
+        let round = (glam::Vec3::from(sky) - direct).max(glam::Vec3::ZERO);
+        let format = self.scene_format();
+        self.smoke.ready(&self.device, &self.queue, format, pieces.smokes.len());
         enum Next<'a> {
+            Smoke(usize, &'a smoke::Smoke),
             Particles(&'a particle_pool::Draw),
             Piece(effect_shapes::Piece),
         }
         let mut all: Vec<(f32, bool, Next)> = draws.iter().map(|d| (d.away, d.measured, Next::Particles(d))).collect();
         all.extend(pieces.sorted().into_iter().map(|p| (p.away, p.measured, Next::Piece(p))));
+        all.extend(pieces.smokes.iter().enumerate().map(|(k, s)| (s.away, false, Next::Smoke(k, s))));
         // Farthest first; what is equally far keeps the order it came in.
         all.sort_by(|a, b| b.0.total_cmp(&a.0));
-        // One pass for each run of draws timed alike: one in all, or three round the measured one.
-        for run in all.chunk_by(|a, b| a.1 == b.1) {
+        // One pass for each run of draws timed alike: one in all, or three round the measured one. A smoke has passes of its own.
+        let alone = |n: &Next| matches!(n, Next::Smoke(..));
+        for run in all.chunk_by(|a, b| a.1 == b.1 && !alone(&a.2) && !alone(&b.2)) {
+            if let Next::Smoke(k, s) = run[0].2 {
+                let seen = s.seen(camera, self.scene.size(), self.cur_sun, round, &self.cur_lights);
+                if let (Some(pass), Some(seen)) = (self.smoke.pass(), seen) {
+                    let timers = (self.compute_pass_timer("gpu.smoke_cells"), self.pass_timer("gpu.smoke"));
+                    pass.one(&self.device, &self.queue, &mut encoder, view, &self.depth_view, s, &seen, k, timers);
+                }
+                continue;
+            }
             let timer = if run[0].1 { "gpu.particles_one" } else { "gpu.particles" };
             let mut rp = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Particle Pass"),
@@ -167,6 +183,7 @@ impl Renderer {
             for (_, _, next) in run {
                 match next {
                     Next::Particles(d) => self.particle_pool.draw(&mut rp, &self.camera_bind_group, &seen, std::slice::from_ref(d)),
+                    Next::Smoke(..) => {}
                     Next::Piece(p) => self.shape_pass.draw(&mut rp, &self.camera_bind_group, &seen, p),
                 }
             }

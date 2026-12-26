@@ -32,7 +32,7 @@ All eight blocks of section 2 are built. What stood here before them, and what b
 | Abilities (about 110) | Each one that can be used is seen, by its own effect or its kind's (`data/effects_when.ron`). One that neither harms, heals nor builds is still refused by the ability system, so a shield or a summoning is seen only on the row |
 | `vfx_id` on disasters (`crates/humanity-systems/src/disasters.rs`) | Named on every disaster, read by nothing |
 
-## 2. Eight blocks, not one-off effects
+## 2. Ten blocks, not one-off effects
 
 Each effect is a file that names blocks, so a new one is a text file and no new code.
 
@@ -66,18 +66,26 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
    scene again, so one portal at a time.
    **Built:** `portals.rs`. A teleporter with a pair is one: its frame shows the place it leads to, as far as
    the eye reaches. The picture stands 5 cm behind the shimmer: in one plane they show through each other.
+9. **Thick smoke with a body.** Smoke that casts its own shade, hides what is behind it and hangs on somebody who
+   moves. Particles are flat cards and cannot do that.
+   **Built:** `smoke.rs` and `smoke.wgsl` (2026-12-26), a `Smoke` layer. Section 3b.
+10. **A wave of pressure.** A shell that grows, and one number from 0 to 1 for any place that says how much of it is
+   there. Whatever should move in it reads that number.
+   **Built:** `Wave` in `smoke.rs`, a `Wave` layer; `EffectPlayer::waves` hands out the ones there are now. Smoke reads
+   it; cloth, grass and hair can.
 
 ## 3. The effects, most used first
 
 | Effect | Now (2026-12-22) | Blocks (1 drives all) |
 |---|---|---|
-| Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`, `awakening`: a column of light, sparkle, and the picture itself for whoever is in it | 2, 4, 7 |
+| Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`: a column of light, sparkle, and the picture itself for whoever is in it. `awakening`: a wave that pushes smoke away and one slow rise of light | 2, 4, 5, 7, 10 |
 | Abilities and magic | An effect for each kind of harm and for healing, and one of their own for some (`bolt`, `gravity_well`, `singularity`) | 2, 3, 4, 5 |
 | Outlines on things you can use | Built; Settings, Graphics turns them off | 6 |
 | Dissolve and appear | `dissolve` on the row; nothing in the game dissolves yet | 4, 2 |
 | Beams, lightning, trails | `beam`, `lightning`, `electric_arc`, `orbit` | 3 |
 | Shields with ripples where they are hit | `shield`; seen on the row, as shields cannot be used in play yet | 4 |
 | Holograms | `hologram` | 4 |
+| The smoke of who dreams or has left their body | `star_smoke`, on the row; a ghost gets it when ghosts are in | 9 |
 | Shockwaves, heat haze | In `blast`, `force_push`, `campfire`, `thruster`, `tailpipe` | 5 |
 | Cartoon, sketch, big pixels, night and heat views | Settings, Graphics, Look | 7, 6 |
 | The ship's jump | `ship_jump`: what it looks like from aboard. Nothing in the game makes the ship jump yet; it is on the row, and "Try it on me" there shows it full size | 4, 5, 7 |
@@ -138,6 +146,27 @@ Both, because each answers a different question:
 - **More than 256 lamps and every pixel asks every lamp.** The first boot added the effects' lamps after the list
   was cut to 256, and the same street took 47.4 ms. The nearest 256 are kept now, theirs among them
   (`lamp_slabs::keep_nearest`).
+
+## 3b. Smoke with a body (2026-12-26)
+
+The operator wanted a dense, dark purple smoke full of tiny stars that trails a player's ghost, catches up when they slow
+and lies round their feet when they stand. Its look is our own.
+
+- **How it moves.** Puffs leave the back while the ghost flies and the legs while it stands; thinner ones leave the hands and
+  forearms, so that they stream past the edges of the view from the ghost's own eyes. A puff keeps a part of the speed and comes to rest
+  in its own air. It is told the way the body flies and a pace from 0 to 1, never the true speed: at thousands of kilometres an hour
+  the trail would be one straight line.
+- **How it is drawn.** Every frame a box round the puffs is divided into 128 x 88 x 88 cells, closest together where the smoke
+  leaves. Each cell is told how thick the smoke is: the puffs, turned in on themselves by the curl of a noise (Bridson,
+  Houriham and Nordenstam 2007) and torn by billows. Then how much of the strongest light, of the nearest lamp and of the light
+  all round gets there through the smoke. Then a ray for each dot of the picture adds it up in 96 steps, with finer billows eating the
+  edges. Red and blue go further through it than green, so an edge with a light behind it shines violet.
+- **The stars** belong to their puffs and shine evenly. Most are white, some gold, some blue.
+- **Safety.** A puff at a time comes and goes, so nothing is dark and light in turns. The light a wave brings asks the flash guard as every
+  other does. With Reduce motion on the smoke hangs and does not swirl, and there is no wave.
+- **Limits.** The nearest eight smokes are drawn (a body and its hands are two). A room's shadows are not asked, as for all
+  particles. **Its cost is not measured yet**; should it be too much, the picture of it can be drawn at half size.
+- Pictures without the game: `just snapshot star_smoke`, and `star_smoke_film` for one that moves.
 
 ## 4. Safety, built into block 1
 
