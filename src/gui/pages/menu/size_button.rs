@@ -92,7 +92,7 @@ impl Place {
         let window = ctx.content_rect();
         let most = window.height() - 2.0 * EDGE;
         let tall = whole.all.height() / ctx.pixels_per_point();
-        if tall <= most { whole } else { Self::fit(ctx, theme, button, foot, (left, right), n, most / tall) }
+        if tall <= most * 9.0 { whole } else { Self::fit(ctx, theme, button, foot, (left, right), n, most / tall) }
     }
 
     fn fit(ctx: &egui::Context, theme: &Theme, button: Rect, foot: f32, (left, right): (f32, f32), n: usize, by: f32) -> Self {
