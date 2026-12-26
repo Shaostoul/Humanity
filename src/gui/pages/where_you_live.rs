@@ -156,12 +156,15 @@ pub(crate) fn refused_words(why: HomeRefusal, wait_s: Option<u32>) -> String {
 
 /// What a person who comes back is told of a home that went to somebody else while they were away and the ship was full
 /// (2026-12-24, the server's src/relay/handlers/homes_away.rs): with a home again (`has_home`), all of their things on
-/// it or some kept still; or none yet.
+/// it or some kept still; or none yet. Or of one whose plot the ship has no more (`days` 0).
 pub(crate) fn went_words(went: &HomeWent, has_home: bool) -> String {
-    let key = match (has_home, went.kept) {
-        (true, 0) => "where_you_live.went_new",
-        (true, _) => "where_you_live.went_new_kept",
-        (false, _) => "where_you_live.went_none",
+    let key = match (went.days, has_home, went.kept) {
+        (0, true, 0) => "where_you_live.moved_new",
+        (0, true, _) => "where_you_live.moved_new_kept",
+        (0, false, _) => "where_you_live.moved_none",
+        (_, true, 0) => "where_you_live.went_new",
+        (_, true, _) => "where_you_live.went_new_kept",
+        (_, false, _) => "where_you_live.went_none",
     };
     tf(key, &[("days", &went.days)])
 }
@@ -252,7 +255,7 @@ pub fn held_line(starts: &Starts, answer: &HomeAnswer) -> Option<String> {
         .map(|o| o.name.clone())
         .or_else(|| starts.get(&held.start).map(|s| s.name.clone()))
         .unwrap_or_else(|| held.kind.replace(['_', '-'], " "));
-    Some(tf("where_you_live.held", &[("home", &a_or_an(&name)), ("plot", &humanity_ship::home_cells::address_words(&held.id))]))
+    Some(tf("where_you_live.held", &[("home", &a_or_an(&name)), ("plot", &humanity_ship::home_cells::home_words(&held.id, held.number))]))
 }
 
 /// "12 free", "1 free", "none free".
@@ -566,7 +569,10 @@ pub fn draw_server(ui: &mut egui::Ui, theme: &Theme, starts: &Starts, answer: Op
             } else {
                 ui.label(RichText::new(t("where_you_live.no_home_here")).strong().color(theme.text_primary()));
                 ui.add_space(theme.spacing_xs);
-                if a.open == Some(false) {
+                if let Some(held) = &a.held_for_you {
+                    say(ui, theme, &tf("home_map.held_for_you", &[("held", &humanity_ship::home_cells::home_words(held, None))]), theme.success());
+                    ui.add_space(theme.spacing_xs);
+                } else if a.open == Some(false) {
                     say(ui, theme, t("where_you_live.refused_not_open"), theme.warning());
                     ui.add_space(theme.spacing_xs);
                 }

@@ -709,7 +709,7 @@ test("respawn: judged like a rejoin, under its own check ids", () => {
 // (crates/humanity-ship/src/door_points.rs). These tests route on the seed ship's report, seen from
 // p1, as the game made it before that ship was deleted (2026-12-18): one level, straight halls, every
 // number below worked out by hand. The ring's own report, which a Rust test holds to what the game
-// reports today (door_points::the_rigs_fixture_is_what_the_game_reports), is fixtures/door-points-r0-32-0.json:
+// reports today (door_points::the_rigs_fixture_is_what_the_game_reports), is fixtures/door-points-r0-33-0.json:
 // copresence-stage.test.js plans every stage on it, and the tests at the end of this file route on it.
 const { doorRoute, routeClear, routeWalls, groundWalls, farPlaces, farthestFrom, placeAt, judgeMeet, judgeReboot, inViewM, FAR_VIEW_MARGIN_M, farPlacesAlong, farPlaceInView } = require("../lib/copresence-judge.js");
 const DOORS = require("./fixtures/door-points-seed-ship.json");

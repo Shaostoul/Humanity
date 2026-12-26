@@ -9,6 +9,31 @@
 
 use super::*;
 
+const LIVED: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/91-lived-in.wgsl"));
+/// The mean colour and gloss of 32 by 32 spots on a grey board, over 2 m along it and 6 cm down it, `below` metres under its upper edge (a wall) or
+/// from its edge (a top), its lower edge an inner one where `inner` says how far off it is.
+const AGED: &str = "
+fn aged(top: bool, below: f32, inner: f32, over: f32, sky: f32, most: vec4<f32>, rest: vec2<f32>) -> vec4<f32> {
+    var sum = vec4<f32>(0.0);
+    let up = vec3<f32>(0.0, 1.0, 0.0);
+    let n = select(vec3<f32>(0.0, 0.0, 1.0), up, top);
+    // Down the wall, or in from the top's edge.
+    let down = select(vec3<f32>(0.0, -1.0, 0.0), vec3<f32>(0.0, 0.0, -1.0), top);
+    let step = 0.002;
+    // How often is asked of the camera (1): the Windows compiler works a loop through whose length it knows, for minutes.
+    let often = i32(1024.0 * camera.view_pos.y);
+    for (var i = 0; i < often; i = i + 1) {
+        // Two metres along it, since moss and lichen come in patches.
+        let x = f32(i % 32) * 0.0613;
+        let y = f32(i / 32) * step;
+        let own = vec3<f32>(x + 0.37, 0.0, 0.0) + down * (y + below);
+        let told = vec4<f32>(2.0 * (below + y + 0.0005), -2.0 * (inner + y), 1.0e3, 1.0e3);
+        let at = Near(told, vec4<f32>(0.0), vec4<f32>(2.0 * step, -2.0 * step, 0.0, 0.0), own, vec3<f32>(step, 0.0, 0.0), down * step, vec3<f32>(step, 0.0, 0.0), down * step, false);
+        let look = lived_in(at, n, up, max(over - y, 0.0), sky, most, vec3<f32>(rest, 0.0), vec3<f32>(0.0, 0.0, 1.0), NearLook(n, vec3<f32>(0.5), 0.5, 0.0, vec2<f32>(NOT_TOLD)));
+        sum = sum + vec4<f32>(look.albedo, look.roughness);
+    }
+    return sum / 1024.0;
+}";
 const SHADER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/89-surface-relief.wgsl"));
 
 #[test]
@@ -27,6 +52,16 @@ fn the_shipped_file_reads_and_names_every_ground_and_kind() {
     assert_eq!(full[0], [32.0, 8.0, 15.0, 8.0]);
     let dirt = grounds.iter().position(|g| g == "dirt").expect("there is dirt");
     assert!((full[1 + dirt / 4][dirt % 4] - 0.022).abs() < 1e-6, "dirt goes 22 mm down: {full:?}");
+    assert_eq!(full[2][2..], [1.0, 8.0], "soft edges, what time leaves not yet, and eight sizes");
+    let pinned = |lived, no_edges| {
+        let mut now = SurfaceRelief { lived, no_edges, ..Default::default() };
+        now.level = "full".to_string();
+        now.camera_rows()[2][2]
+    };
+    assert_eq!([pinned(None, false), pinned(Some(true), false), pinned(Some(false), false), pinned(Some(true), true)], [1.0, 2.0, 1.0, 0.0], "a look at it");
+    for id in ["off", "simplified"] {
+        assert_eq!(r.rows(r.level(id), &grounds)[2][2..], [0.0; 2], "{id} has neither");
+    }
     assert_eq!(r.rows(r.level("off"), &grounds), [[0.0; 4]; 3], "off sends nothing");
 }
 
@@ -42,7 +77,9 @@ fn a_file_that_cannot_be_drawn_is_refused_with_the_reason() {
     assert!(with("most: 32, least: 8", "most: 32, least: 40").contains("least"));
     assert!(with("\"grass\": 18.0", "\"grass\": -1.0").contains("grass"));
     assert!(with("\"leather\":", "\"lether\":").contains("lether"));
-    assert!(with("grain_mm: 0.5", "grain_mm: -0.5").contains("concrete"));
+    assert!(with("grain_mm: 0.2", "grain_mm: -0.2").contains("leather"));
+    assert!(with("sizes: 8", "sizes: 80").contains("full"));
+    assert!(with("    edge_mm: 1.5,", "    edge_mm: -1.5,").contains("edge_mm"));
 }
 
 /// The shader's own functions with only what they ask of the rest of the surface shader, and `body` run once:
@@ -53,6 +90,7 @@ fn ask(body: &str, answers: usize) -> Option<Vec<[f32; 4]>> {
     let gpu = test_gpu::open(test_gpu::Ask::new("surface relief test"))?;
     let (device, queue) = (&gpu.device, &gpu.queue);
     let patterns = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/10-lighting-patterns.wgsl")).replace('\r', "");
+    let vertex = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl")).replace('\r', "");
     let from = |start: &str, end: &str| {
         let at = patterns.find(start).unwrap_or_else(|| panic!("10-lighting-patterns.wgsl has {start}"));
         patterns[at..at + patterns[at..].find(end).expect("it ends") + end.len()].to_owned()
@@ -66,7 +104,7 @@ fn ask(body: &str, answers: usize) -> Option<Vec<[f32; 4]>> {
          var<private> GROUND_TILE_M: array<f32, 2> = array<f32, 2>(1.0, 1.0);\nvar<private> GROUND_COLOR_LAYER: array<i32, 2> = array<i32, 2>(0, 0);\n\
          fn taa_hashed() -> bool {{ return false; }}\nfn taa_hash_threshold(p: vec2<f32>) -> f32 {{ return 0.5; }}\n\
          fn body_sun_dir() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\nfn true_sun() -> vec3<f32> {{ return vec3<f32>(0.0, 1.0, 0.0); }}\n\
-         fn is_sky_body() -> bool {{ return false; }}\n{constants}\n{}\n{}\n{SHADER}\n\
+         fn is_sky_body() -> bool {{ return false; }}\nstruct Stuff {{ relief: array<vec4<f32>, 5> }}\nvar<private> material: Stuff;\n{constants}\n{}\n{}\n{}\n{}\n{SHADER}\n{AGED}\n\
          // An eye 1 m off, `slant` metres sideways for every metre up; the light the same way round.\n\
          fn from_side(slant: f32, light: f32) -> Sight {{\n\
              return Sight(vec3<f32>(0.0, 1.0, 0.0), normalize(vec3<f32>(slant, 1.0, 0.0)), normalize(vec3<f32>(light, 1.0, 0.0)), 1.0, 0.0001, 0.5);\n}}\n\
@@ -75,6 +113,8 @@ fn ask(body: &str, answers: usize) -> Option<Vec<[f32; 4]>> {
          @compute @workgroup_size(1) fn ask() {{\n_ = camera.view_pos;\n_ = ground_tex;\n_ = ground_samp;\n_ = albedo_texture;\n_ = albedo_sampler;\n{body}\n}}\n",
         from("fn lattice_hash(", "\n}\n"),
         from("fn value_noise(", "\n}\n"),
+        &LIVED.replace('\r', "")[..].split_once("// How far beside a wall its ground").map(|(on, rest)| on.to_owned() + &rest[rest.find("// Colonies of lichen").expect("the rules")..]).expect("91-lived-in.wgsl's parts"),
+        &vertex[vertex.find("struct Corner {").expect("00-bindings-vertex.wgsl has it")..vertex.find("// The jitter (renderer/taa.rs)").expect("and what follows it")],
     );
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("surface relief test"), source: wgpu::ShaderSource::Wgsl(source.into()) });
     let pipeline = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
@@ -222,4 +262,163 @@ fn the_ground_and_bark_are_met_at_their_own_heights() {
     near(a[6][1], 0.5, 1e-3, "and so is one the other way");
     assert!(a[6][2].abs() < 1e-4 && a[6][3].abs() < 1e-4, "and neither moves the other: {:?}", a[6]);
     near(a[7][0], 0.23, 0.001, "bark 40 mm down is seen 40 mm on, 0.02 of a picture 2 m round");
+}
+
+/// A metre of a flat face seen straight down, each pixel 0.1 mm wide, at 0, a half and one radius from its hard edge: the
+/// surface leans as a rounded edge of that radius does, by half the two faces' angle at the edge and not at all at
+/// the radius. An inner edge stays as it is, and one narrower than a pixel keeps its share.
+#[test]
+fn an_edge_is_round_where_the_light_meets_it() {
+    let Some(got) = ask(
+        "let up = vec3<f32>(0.0, 1.0, 0.0);
+         let dx = vec3<f32>(0.0001, 0.0, 0.0);
+         let dy = vec3<f32>(0.0, 0.0, 0.0001);
+         let far = vec3<f32>(1000.0);
+         // The edge of a box runs along z: a distance grows by 2 for each metre along x.
+         let grow = vec4<f32>(0.0002, 0.0, 0.0, 0.0);
+         let still = vec4<f32>(0.0);
+         answers[0] = vec4<f32>(edge_lean(vec4<f32>(0.0000001, far), grow, still, up, dx, dy, 0.01, false), 0.0);
+         answers[1] = vec4<f32>(edge_lean(vec4<f32>(0.01, far), grow, still, up, dx, dy, 0.01, false), 0.0);
+         answers[2] = vec4<f32>(edge_lean(vec4<f32>(0.0201, far), grow, still, up, dx, dy, 0.01, false), 0.0);
+         answers[3] = vec4<f32>(edge_lean(vec4<f32>(-0.0000001, far), -grow, still, up, dx, dy, 0.01, false), 0.0);
+         answers[4] = vec4<f32>(edge_lean(vec4<f32>(0.0000001, far), grow * 400.0, still, up, dx * 400.0, dy * 400.0, 0.01, false), 0.0);
+         // A box of a metre stretched to two: a distance grows by 1 a metre, and 5 mm in it says 5 mm.
+         answers[5] = vec4<f32>(edge_lean(vec4<f32>(0.005, far), grow * 0.5, still, up, dx, dy, 0.01, true), 0.0);",
+        6,
+    ) else { return };
+    let near = |a: [f32; 4], b: [f32; 3]| (0..3).all(|k| (a[k] - b[k]).abs() < 0.002);
+    assert!(near(got[0], [-1.0, 0.0, 0.0]), "at the edge of a box it looks 45 degrees out: {:?}", got[0]);
+    assert!(near(got[1], [-0.5, 0.0, 0.0]), "half a radius in, half as far: {:?}", got[1]);
+    assert!(near(got[2], [0.0; 3]), "a radius in, flat: {:?}", got[2]);
+    assert!(near(got[3], [0.0; 3]), "an inner edge is as it was: {:?}", got[3]);
+    assert!(near(got[4], [-0.25, 0.0, 0.0]), "a 10 mm edge in a pixel of 40 is a quarter of it: {:?}", got[4]);
+    assert!(near(got[5], [-0.5, 0.0, 0.0]), "a stretched box's edge is as wide as any: {:?}", got[5]);
+}
+
+/// The bumps' slope is their height's, a size narrower than a pixel is gone, and the finest that is seen is worked out.
+#[test]
+fn detail_fades_before_it_is_smaller_than_a_pixel() {
+    let Some(got) = ask(
+        "// The slope against the height a hair to each side, over 64 places: the worst of them.
+         var worst = 0.0;
+         var most = 0.0;
+         for (var i = 0; i < 64; i = i + 1) {
+             let p = vec3<f32>(f32(i) * 0.737, f32(i) * 0.311 - 9.0, 4.0 - f32(i) * 0.171);
+             let here = simplex_slope(p);
+             let e = 0.01;
+             let by = vec3<f32>(
+                 simplex_slope(p + vec3<f32>(e, 0.0, 0.0)).w - simplex_slope(p - vec3<f32>(e, 0.0, 0.0)).w,
+                 simplex_slope(p + vec3<f32>(0.0, e, 0.0)).w - simplex_slope(p - vec3<f32>(0.0, e, 0.0)).w,
+                 simplex_slope(p + vec3<f32>(0.0, 0.0, e)).w - simplex_slope(p - vec3<f32>(0.0, 0.0, e)).w) / (2.0 * e);
+             worst = max(worst, length(by - here.xyz));
+             most = max(most, abs(here.w));
+         }
+         answers[0] = vec4<f32>(worst, most, 0.0, 0.0);
+         let p = vec3<f32>(0.31, 1.27, -0.4);
+         let near = detail_at(p, 0.012, 0.16, 0.5, 0.0, 8, 0.0001);
+         let one = detail_at(p, 0.012, 0.16, 0.5, 0.0, 1, 0.0001);
+         let off = detail_at(p, 0.012, 0.16, 0.5, 0.0, 8, 0.1);
+         let few = detail_at(p, 0.012, 0.16, 0.5, 0.0, 8, 0.05);
+         let wide = detail_at(p, 0.012, 0.16, 0.5, 0.0, 1, 0.05);
+         answers[1] = vec4<f32>(near.lean, near.high);
+         answers[2] = vec4<f32>(one.lean, one.high);
+         answers[3] = vec4<f32>(off.lean, off.high);
+         answers[4] = vec4<f32>(few.lean, few.high);
+         answers[5] = vec4<f32>(wide.lean, wide.high);",
+        6,
+    ) else { return };
+    assert!(got[0][0] < 0.05 && got[0][1] > 0.4 && got[0][1] <= 1.01, "slope and height go together: {:?}", got[0]);
+    assert!(got[1][..3] != got[2][..3], "eight sizes are more than one: {:?}", got[1]);
+    assert_eq!(got[3], [0.0; 4], "from where a pixel is 10 cm wide, nothing");
+    assert!(got[4] == got[5] && got[4] != [0.0; 4], "from where a pixel is 5 cm, the widest alone: {:?}, {:?}", got[4], got[5]);
+}
+
+/// The vertex step reads a corner back as renderer/soft_edges.rs packed it, and one that was told nothing as it is.
+#[test]
+fn the_card_reads_a_corner_as_it_was_told() {
+    use crate::renderer::soft_edges::{pack_normal, pack_two};
+    let way = glam::Vec3::new(-0.36, -0.48, -0.8);
+    let told = [pack_normal(way), pack_two(0.0123, -2.5), pack_two(1000.0, 0.0001)].map(f32::to_bits);
+    let body = format!(
+        "let c = corner_of(vec3<f32>(bitcast<f32>({}u), bitcast<f32>({}u), bitcast<f32>({}u)));
+         answers[0] = vec4<f32>(c.way, 0.0);
+         answers[1] = c.edges;
+         let plain = corner_of(vec3<f32>(1.0, 0.0, 0.0));
+         answers[2] = vec4<f32>(plain.way, plain.edges.x);",
+        told[0], told[1], told[2]
+    );
+    let Some(got) = ask(&body, 3) else { return };
+    assert!((0..3).all(|k| (got[0][k] - way[k]).abs() < 0.0005), "its direction: {:?}, not {way}", got[0]);
+    for (g, w) in got[1].iter().zip([0.0123, -2.5, 1000.0, 0.0001f32]) {
+        assert!((g - w).abs() <= w.abs() * 0.001, "{g}, not {w}");
+    }
+    assert_eq!(got[2], [1.0, 0.0, 0.0, 0.0], "a plain direction is a plain direction");
+}
+
+#[test]
+fn time_leaves_each_thing_where_it_belongs() {
+    // How much moss, lichen, splashed soil, streaks, worn paint, dust.
+    let none = [0.0_f32; 6];
+    let moss = [0.5, 0.0, 0.0, 0.0, 0.0, 0.0];
+    let lichen = [0.0, 1.0, 0.0, 0.0, 0.0, 0.0];
+    let splash = [0.0, 0.0, 1.0, 0.0, 0.0, 0.0];
+    let streaks = [0.0, 0.0, 0.0, 1.0, 0.0, 0.0];
+    let worn = [0.0, 0.0, 0.0, 0.0, 1.0, 0.0];
+    let dust = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0];
+    // A top or a wall, metres under the upper edge, from an inner edge, over the ground, the sky it sees, how much of what.
+    let at = |top: bool, below: f32, inner: f32, over: f32, sky: f32, w: [f32; 6]| [[f32::from(u8::from(top)), below, inner, over], [sky, w[4], w[5], 0.0], [w[0], w[1], w[2], w[3]]];
+    let places = [
+        at(false, 0.3, 9.0, 1.0, 0.6, none),
+        // 1 to 3: moss on a top, in the middle of a wall, and on a top indoors.
+        at(true, 0.2, 9.0, 1.0, 1.0, moss),
+        at(false, 0.5, 9.0, 1.0, 0.55, moss),
+        at(true, 0.2, 9.0, 1.0, 0.0, moss),
+        // 4 and 5: lichen in the open, and indoors.
+        at(true, 0.2, 9.0, 1.0, 1.0, lichen),
+        at(true, 0.2, 9.0, 1.0, 0.0, lichen),
+        // 6 to 8: soil at the foot of a wall, a metre up, and on a step's top.
+        at(false, 1.0, 9.0, 0.08, 0.6, splash),
+        at(false, 0.5, 9.0, 1.0, 0.6, splash),
+        at(true, 0.2, 9.0, 0.0, 1.0, splash),
+        // 9 and 10: rain runs down from the upper edge, and has dried 3 m further down.
+        at(false, 0.05, 9.0, 1.0, 0.6, streaks),
+        at(false, 3.0, 9.0, 1.0, 0.6, streaks),
+        // 11 and 12: paint at an edge, and a hand's width in.
+        at(false, 0.0, 9.0, 1.0, 0.0, worn),
+        at(false, 0.1, 9.0, 1.0, 0.0, worn),
+        // 13 to 16: dust on a shelf, on a wall, in the corner of a wall and a floor, and on a table in the garden.
+        at(true, 0.2, 9.0, 1.0, 0.0, dust),
+        at(false, 0.5, 9.0, 1.0, 0.0, dust),
+        at(false, 0.5, 0.0, 1.0, 0.0, dust),
+        at(true, 0.2, 9.0, 1.0, 1.0, dust),
+        // 17: a square people walk on, with the little moss of the streets' slabs. As the foot of a wall it was half green.
+        at(true, 0.5, 9.0, 0.0, 1.0, [0.1, 0.0, 0.0, 0.0, 0.0, 0.0]),
+    ];
+    // The rules stand in the program once, in a loop: written out for every place it takes minutes to compile.
+    let rows: Vec<String> = places.iter().flatten().map(|r| format!("vec4<f32>({:?}, {:?}, {:?}, {:?})", r[0], r[1], r[2], r[3])).collect();
+    let n = places.len();
+    let body = format!(
+        "var places = array<vec4<f32>, {}>({});\nfor (var i = 0; i < i32({n}.0 * camera.view_pos.y); i = i + 1) {{\n    let a = places[3 * i];\n    let b = places[3 * i + 1];\n    \
+         answers[i] = aged(a.x > 0.5, a.y, a.z, a.w, b.x, places[3 * i + 2], b.yz);\n}}",
+        3 * n,
+        rows.join(", ")
+    );
+    let Some(a) = ask(&body, n) else { return };
+    let changed = |i: usize| (0..3).map(|c| (a[i][c] - 0.5).abs()).fold(0.0, f32::max);
+    for (i, p) in places.iter().enumerate() {
+        println!("{i}: {p:?}: {:?}", a[i]);
+    }
+    // The mean over two metres: patches of moss on a broad top move it by a fiftieth, a splashed foot by a quarter, and
+    // lichen, a fifth of a top in colours near its own, by a hundredth.
+    let wrong: Vec<String> = (0..n)
+        .filter_map(|i| {
+            let there = [1, 4, 6, 9, 11, 13, 15].contains(&i);
+            let right = if there { changed(i) > if i == 4 { 0.008 } else { 0.015 } } else { changed(i) < 0.001 };
+            (!right).then(|| format!("{i}: {} belongs here, and it moved by {:.4}", if there { "something" } else { "nothing" }, changed(i)))
+        })
+        .collect();
+    assert!(wrong.is_empty(), "{wrong:#?}");
+    assert!(a[1][1] > a[1][0] && a[1][1] > a[1][2], "moss is green: {:?}", a[1]);
+    // The paint's under is told as pure blue.
+    assert!(a[11][2] > a[11][0] + 0.1, "what is under the paint shows at its edge: {:?}", a[11]);
 }

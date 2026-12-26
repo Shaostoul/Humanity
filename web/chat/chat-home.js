@@ -15,7 +15,7 @@
 //
 // Nobody is told who lives where (plan 3.11): the server answers about the asker's own plot and
 // gives counts, and this window reads only those fields of the answer (`plot`, `starts`, `chose`,
-// `refused`, `message`, `open`, `away_days`, `went`, `guests`), so nothing else an answer carried could reach the screen.
+// `refused`, `message`, `open`, `held_for_you`, `away_days`, `went`, `guests`), so nothing else an answer carried could reach the screen.
 //
 // Transport: the chat's own signed-in socket, as chat-fleet.js. Sends `game_home_request` (where do I
 // live, what is free), `game_choose_home` {start} (give me a home of this kind, while I hold none) and
@@ -64,10 +64,17 @@
     return T('maps.find.address', { n: column * 2 + row % 2 + 1, street: street });
   }
 
+  /** The address and the home's number, where the server says one (the app's twin is home_cells.rs `home_words`). */
+  function homeWords(id, number) {
+    var address = addressOf(id), cell = /^r(\d+)-/.exec(id), ring = cell ? Number(cell[1]) + 1 : 1;
+    if (!number) return address;
+    return ring > 1 ? T('home_map.address_ring_home', { address: address, ring: ring, n: number }) : T('home_map.address_home', { address: address, n: number });
+  }
+
   // ── The answer, read ────────────────────────────────────────────────────────
 
-  // The last answer shown ({plot, starts, chose, refused, message, open, away_days, went, guests}), and what is being asked:
-  // null, 'request', TELLING (who may come in), or the id of the start being chosen (a-z, 0-9, - and _ only).
+  // The last answer shown ({plot, starts, chose, refused, message, open, held_for_you, away_days, went, guests}), and what is being
+  // asked: null, 'request', TELLING (who may come in), or the id of the start being chosen (a-z, 0-9, - and _ only).
   var TELLING = '!who';
   var shown = null;
   var asking = null;
@@ -84,7 +91,7 @@
     if (!game || typeof game !== 'object' || game.type !== HOME_ANSWER) return null;
     var p = game.plot;
     var plot = p && typeof p === 'object' && text(p.id)
-      ? { id: text(p.id), kind: text(p.kind), start: text(p.start) }
+      ? { id: text(p.id), kind: text(p.kind), start: text(p.start), number: whole(p.number) }
       : null;
     var starts = (Array.isArray(game.starts) ? game.starts : []).filter(function (s) {
       return s && typeof s === 'object' && text(s.id) && text(s.name);
@@ -106,6 +113,7 @@
       refused: text(game.refused),
       message: text(game.message),
       open: game.open !== false,
+      held_for_you: text(game.held_for_you),
       away_days: whole(game.away_days),
       went: game.went && typeof game.went === 'object' ? { days: whole(game.went.days), kept: whole(game.went.kept) } : null,
       guests: GUESTS.indexOf(game.guests) >= 0 ? game.guests : ''
@@ -131,7 +139,7 @@
   // was shown before, so the choices do not vanish under its sentence.
   function merged(answer, before) {
     if (answer.refused && !answer.plot && !answer.starts.length && before) {
-      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message, open: before.open, away_days: before.away_days, went: before.went, guests: before.guests };
+      return { plot: before.plot, starts: before.starts, chose: false, refused: answer.refused, message: answer.message, open: before.open, held_for_you: before.held_for_you, away_days: before.away_days, went: before.went, guests: before.guests };
     }
     return answer;
   }
@@ -334,16 +342,22 @@
     body.textContent = '';
     var status = '';
     if (shown) {
-      // What became of their home while they were away and the ship was full (the desktop's `went_words`).
-      if (shown.went) body.appendChild(el('p', '', T('where_you_live.' + (!shown.plot ? 'went_none' : shown.went.kept ? 'went_new_kept' : 'went_new'), { days: shown.went.days })));
+      // What became of their home while they were away and the ship was full, or when the ship changed (0 days): the
+      // desktop's `went_words`.
+      if (shown.went) {
+        var became = shown.went.days ? (!shown.plot ? 'went_none' : shown.went.kept ? 'went_new_kept' : 'went_new')
+          : (!shown.plot ? 'moved_none' : shown.went.kept ? 'moved_new_kept' : 'moved_new');
+        body.appendChild(el('p', '', T('where_you_live.' + became, { days: shown.went.days })));
+      }
       if (shown.plot) {
         var held = heldName(shown);
-        body.appendChild(el('h3', 'fleet-headline', T('where_you_live.held', { home: aOrAn(held.name), plot: addressOf(shown.plot.id) })));
+        body.appendChild(el('h3', 'fleet-headline', T('where_you_live.held', { home: aOrAn(held.name), plot: homeWords(shown.plot.id, shown.plot.number) })));
         if (held.sentence) body.appendChild(el('p', 'gameadmin-hint', held.sentence));
         if (shown.guests) body.appendChild(whoPart());
       } else {
         body.appendChild(el('h3', 'fleet-headline', T('where_you_live.no_home_here')));
-        if (!shown.open) body.appendChild(el('p', '', T('where_you_live.refused_not_open')));
+        if (shown.held_for_you) body.appendChild(el('p', '', T('home_map.held_for_you', { held: addressOf(shown.held_for_you) })));
+        else if (!shown.open) body.appendChild(el('p', '', T('where_you_live.refused_not_open')));
         if (shown.starts.length) {
           shown.starts.forEach(function (s) { body.appendChild(startRow(s)); });
           var choosing = el('p', 'gameadmin-hint', T('chat.home_web.choosing'));

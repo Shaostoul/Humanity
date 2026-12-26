@@ -40,7 +40,7 @@ fn squares(cols: usize) -> Vec<(usize, usize)> {
 fn steel_ring() -> Plan {
     let (rows, cols) = (72, 256);
     let cross_m = (14_592.0 - cols as f64 * 55.0) / 64.0;
-    Plan::new(plan::Ring { ring: 0, rows, cols, block: 4, along_m: 34.0, around_m: 55.0, path_m: 6.0, cross_m, margin_m: 0.0, line_every: 4, squares: squares(cols), kinds: kinds(rows, cols) }).unwrap()
+    Plan::new(plan::Ring { ring: 0, rows, cols, block: 4, along_m: 34.0, around_m: 55.0, path_m: 6.0, cross_m, margin_m: 0.0, line_every: 4, squares: squares(cols), hall_m: (34.5, 1311.0), kinds: kinds(rows, cols), fixed: false, written: Vec::new() }).unwrap()
 }
 
 const MINE: Address = Address { street: 18, number: 21 };
@@ -307,6 +307,47 @@ fn how_long_a_home_is_kept_and_the_last_seven_days_are_spoken_of() {
     assert!(grown.contains(&tn("home_map.new_homes", 19, &[("count", &19)])) && !grown.contains(" 0 "), "{grown}");
     assert!(w.drawn(&grown), "{grown}");
     assert_eq!(growth(New7Days::default()), None);
+}
+
+/// A HOME FOUND BY ITS NUMBER (the Orchestrator, 2026-12-24: "the search on the map of homes takes a number and shows that home, or the nearest
+/// free number when it is taken"): one kept for a prize says so and is not to be had, and beside it is the free one with the nearest number.
+#[test]
+fn a_number_that_is_not_to_be_had_has_the_nearest_free_one_beside_it() {
+    let mut w = Window::new(1200.0, STREETS);
+    let ring = w.map.ring.as_mut().unwrap();
+    let of = |n: u32| ring.plan.home_numbered(n).unwrap();
+    let (asked, near) = (of(69), of(71));
+    for n in 60..80 {
+        ring.st[of(n)] = if n == 71 || n == 66 { Standing::Free } else { Standing::Taken };
+    }
+    ring.st[asked] = Standing::Prize;
+    w.map.choose(asked, true, 0.0);
+    assert!(w.drawn(&tf("home_map.home_n", &[("n", &69)])) && w.drawn(t("home_map.state_prize")) && w.drawn(t("home_map.key_prize")));
+    assert!(!w.drawn(t("home_map.live_here")));
+    w.click_words(&tf("home_map.nearest_number", &[("n", &71)]));
+    assert_eq!(w.map.chosen, near);
+    assert!(w.drawn(t("home_map.live_here")) && !w.drawn(&tf("home_map.nearest_number", &[("n", &71)])));
+}
+
+/// WHILE HOMES ARE NOT OPEN the numbers may still change, and the page says so; whoever a home is held for reads that under the hens' sign, finds it by
+/// a button and can move there.
+#[test]
+fn a_held_home_can_be_moved_into_while_homes_are_not_open() {
+    let mut w = Window::on(Day::Before, 1200.0, STREETS);
+    let may_change = t("home_map.numbers_may_change");
+    assert_eq!(w.map.ring.as_ref().unwrap().st[w.map.chosen], Standing::Free);
+    assert!(w.drawn(t("flood_day.title")) && w.drawn(may_change) && !w.drawn(t("home_map.live_here")));
+    let ring = w.map.ring.as_mut().unwrap();
+    let held = (0..ring.st.len()).filter(|i| *i != w.map.chosen).find(|i| ring.st[*i] == Standing::Free).unwrap();
+    ring.held = Some(held);
+    ring.plan.said.fixed = true;
+    let words = tf("home_map.held_for_you", &[("held", &ring.home_words(held))]);
+    assert!(w.drawn(&words) && w.drawn(t("flood_day.title")) && !w.drawn(may_change) && !w.drawn(t("home_map.live_here")), "{words}");
+    w.click_words(t("home_map.find_held"));
+    assert_eq!(w.map.chosen, held);
+    w.click_words(t("home_map.live_here"));
+    let (row, col) = w.map.ring.as_ref().unwrap().plan.row_col(held);
+    assert_eq!(w.map.take_ask(), Some(Ask::Home { row, col }));
 }
 
 /// Before Flood Day: the hens' sign, wide and on a phone, and every home there to look at, but no way to ask

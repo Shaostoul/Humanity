@@ -67,13 +67,13 @@ fn the_shipped_file_parses_and_a_bad_one_says_why() {
     assert!(ShipAirData::parse(&SHIP_AIR_RON.replace("rot_years: 15.0", "rot_years: 0.0")).is_err());
 }
 
-/// The ring is the generator's: the design's table 12.2, less the homes that gave way to the pasture belt.
+/// The ring is the generator's: the design's table 12.2, less the homes that gave way to the pasture belt, the town centres and the rows kept free.
 #[test]
 fn a_ring_holds_the_air_the_generator_gives_it() {
     let m = model();
-    assert_eq!((m.rings, m.size.homes), (2, 16_577.0));
-    assert!((m.size.volume_m3 / 2.089e9 - 1.0).abs() < 0.01, "{:.4e} m3", m.size.volume_m3);
-    assert!((m.m3_per_home() / 126_019.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
+    assert_eq!((m.rings, m.size.homes), (2, 16_005.0));
+    assert!((m.size.volume_m3 / 2.122e9 - 1.0).abs() < 0.01, "{:.4e} m3", m.size.volume_m3);
+    assert!((m.m3_per_home() / 131_877.0 - 1.0).abs() < 0.01, "{:.0} m3 a home", m.m3_per_home());
 }
 
 /// air.ron's garden areas are the garden plans': each house design with each home garden by their
@@ -146,23 +146,23 @@ fn the_planted_areas_are_the_garden_plans() {
 
 /// THE HERDS' GRASS IS IN THE AIR'S SUMS (2026-12-23). The homes that gave way to it took their gardens with them,
 /// so without it a ring would have lost the work of 4% of its grass and said nothing. Its size is the ship generator's,
-/// 496 plots, and it does what as much of the homes' grass does, no more.
+/// 504 plots, and it does what as much of the homes' grass does, no more.
 #[test]
 fn the_pasture_catches_what_its_grass_does() {
     let m = model();
-    assert_eq!(m.size.pasture_m2, 496.0 * 34.0 * 55.0);
+    assert_eq!(m.size.pasture_m2, 504.0 * 34.0 * 55.0);
     let without = ShipAirModel { size: RingSize { pasture_m2: 0.0, ..m.size }, ..m.clone() };
     let day = |m: &ShipAirModel| -> f64 { m.data.plants.iter().map(|p| m.kg(m.catch_g_m3_day(p, 400.0))).sum() };
     let more = day(&m) - day(&without);
     println!("a ring's plants catch {:.0} kg a day, the pasture {more:.0} of it", day(&m));
-    assert!((more - 927_520.0 * 0.0244).abs() < 1.0, "{more} kg a day");
+    assert!((more - 942_480.0 * 0.0244).abs() < 1.0, "{more} kg a day");
     let water = |m: &ShipAirModel| {
         let mut air = m.settled();
         m.step(&mut air, 0.0, 1.0);
         m.kg(air.yesterday.water_in)
     };
     let more = water(&m) - water(&without);
-    assert!((more / (927_520.0 * 2.34) - 1.0).abs() < 1e-6, "{more} kg of water a day");
+    assert!((more / (942_480.0 * 2.34) - 1.0).abs() < 1e-6, "{more} kg of water a day");
     let bad = ShipAirData::parse(&SHIP_AIR_RON.replace("pasture: \"grass_and_trees\"", "pasture: \"hay\"")).unwrap_err();
     assert!(bad.contains("'hay'"), "{bad}");
 }
@@ -719,7 +719,7 @@ fn the_status_says_how_the_ring_stands_and_what_comes_next() {
     assert!((taken / given - 1.0).abs() < 0.05, "{taken:.0} kg taken in and {given:.0} given back");
     // A person a home breathes out about 0.78 kg a day (air.ron).
     let people = s.gives_back.iter().find(|f| f.key == words::BY_PEOPLE).expect("people breathe").kg_day;
-    assert!((people / 16_577.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 16,577 people");
+    assert!((people / 16_005.0 / 0.78 - 1.0).abs() < 0.05, "{people:.0} kg from 16,005 people");
 
     let mut r = Run::new(dark());
     let t = std::time::Instant::now();
@@ -801,7 +801,7 @@ fn a_step_is_cheap() {
 fn the_ring_counts_its_animals_by_the_head() {
     let m = model();
     let hens = m.herds.iter().find(|h| h.creature == "chicken").expect("hens");
-    assert_eq!(hens.heads, 49_731.0);
+    assert_eq!(hens.heads, 48_015.0);
     assert!((hens.co2_g_day / 112.0 - 1.0).abs() < 0.02, "a hen breathes out {:.1} g a day", hens.co2_g_day);
     let herds: Vec<(&str, f64)> = m.herds.iter().filter(|h| h.creature != "chicken").map(|h| (h.creature.as_str(), h.heads)).collect();
     assert_eq!(herds, [("sheep", 440.0), ("goat", 60.0), ("cow", 40.0)]);
@@ -810,7 +810,7 @@ fn the_ring_counts_its_animals_by_the_head() {
     println!("the herds give off {co2:.0} kg of carbon dioxide and {methane:.1} kg of methane a day");
     let year = m.methane_ppm(&RingAir { ch4_g_m3: methane * 365.0 * 1000.0 / m.size.volume_m3, ..RingAir::default() });
     println!("which is {year:.2} ppm of methane a year");
-    assert!((1000.0..1400.0).contains(&co2) && (methane - 35.0).abs() < 0.2 && (year - 9.2).abs() < 0.1, "{co2} and {methane} kg a day, {year} ppm a year");
+    assert!((1000.0..1400.0).contains(&co2) && (methane - 35.0).abs() < 0.2 && (year - 9.0).abs() < 0.1, "{co2} and {methane} kg a day, {year} ppm a year");
     // Every hen lost: the air a year later, against the same ring with them.
     let mut with = Run::new(Working::default());
     let mut without = Run::new(Working { animals: BTreeMap::from([("chicken".to_string(), 0.0)]), ..Working::default() });

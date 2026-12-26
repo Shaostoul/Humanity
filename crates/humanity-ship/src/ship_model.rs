@@ -212,7 +212,8 @@ pub fn glb(plan: &ShipPlan, hull: &str, rules: &GenRules, drums: &Drums, looks: 
         let mesh = meshes.entry(skin(look, s.two_sided, ring.map(|r| floor_of[r]))).or_default();
         if let SurfaceShape::Walls { first, last } = s.shape {
             for q in &shell.walls[first..last] {
-                mesh.quad(&frame, *q, (q[1] - q[0]).cross(q[3] - q[0]).normalize_or_zero());
+                let mix = |c: &[DVec3; 4], u: f64, v: f64| c[0].lerp(c[1], u).lerp(c[3].lerp(c[2], u), v);
+                mesh.sheet(&frame, 1, 1, &|u, v| (mix(&q.at, u, v), mix(&q.normals, u, v).normalize_or_zero(), [0.0; 2]));
             }
             continue;
         }
@@ -319,9 +320,10 @@ fn floor_map(grid: &RingGrid, rules: &GenRules, set: &SmallModel, looks: &ShipLo
             (pair >= 0.0 && row < 2.0 && (pair as u64) < grid.pairs).then(|| (pair as u64 * 2 + row as u64, if row < 1.0 { row } else { 2.0 - row }))
         })
         .collect();
+    let ways = grid.ways_round();
     let around: Vec<Option<(u64, f64)>> = (0..width * SAMPLES)
         .map(|i| {
-            let s = (i as f64 + 0.5) / (width * SAMPLES) as f64 * round_m - grid.path_around_m / 2.0;
+            let s = ways.evened((i as f64 + 0.5) / (width * SAMPLES) as f64 * round_m) - grid.path_around_m / 2.0;
             let block = (s / grid.block_pitch_m).floor();
             let cell = (s - block * grid.block_pitch_m) / rules.grid.cell_around_m;
             (block >= 0.0 && cell < per as f64 && (block as u64) < grid.blocks).then(|| (block as u64 * per + cell as u64, cell.fract()))
@@ -333,8 +335,8 @@ fn floor_map(grid: &RingGrid, rules: &GenRules, set: &SmallModel, looks: &ShipLo
             Some(CellKind::Home) if HOUSE_ALONG.contains(&a) && HOUSE_AROUND.contains(&b) => house,
             Some(CellKind::Home) => home,
             Some(CellKind::Shared(k)) if rules.shared_cells[*k].zone == "open_land" => park,
-            Some(CellKind::Shared(_)) => built,
-            Some(CellKind::Grass(_)) => pasture,
+            Some(CellKind::Shared(_) | CellKind::Centre(_)) => built,
+            Some(CellKind::Grass(_) | CellKind::Kept(_)) => pasture,
             None => street,
         }
     };

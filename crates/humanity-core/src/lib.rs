@@ -125,6 +125,8 @@ pub mod spec_sheet;
 /// An adaptive patch tree over any surface given in parameters (the ship generator's shell, rung 1,
 /// docs/design/ship-generator.md section 9): small patches near the eye, large far away, in a budget.
 pub mod surface_patches;
+/// How fine a surface is up close: its rounded edges and its bumps of every size, as the data files say it.
+pub mod surface_fineness;
 /// Boot-phase timing -> log summary + debug/boot_timing.json (dev tooling).
 pub mod boot_timing;
 /// The one "turn off all reuse" switch every in-memory reuse obeys (CLAUDE.md's reuse rule, 2026-10-30).
