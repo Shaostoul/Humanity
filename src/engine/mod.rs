@@ -560,6 +560,8 @@ pub mod shared_build;
 /// the frame the player builds, shelters and looks in, the ground under the
 /// crosshair, and drawing built pieces where they stand.
 pub mod planet_build;
+/// What a built campfire looks like: its stones, its logs and its ash.
+pub mod campfire;
 /// The survival environment context (the home's air or the weather) and the
 /// body heat mode, published once a frame (moved out of lib.rs 2026-09-27).
 pub mod survival_env;

@@ -653,9 +653,9 @@ pub(crate) struct EngineState {
     pub(crate) vehicle_meshes: Option<[usize; 2]>, // [unit_box, wheel_cylinder]
     /// Blueprint structures render (v0.746, ladder rung 2): one unit box,
     /// scaled per Construction/Structure Transform each frame.
-    pub(crate) structure_mesh: Option<usize>,
+    pub(crate) structure_mesh: Option<[usize; 3]>,
     /// [scaffold amber, wood, stone, metal] — picked by blueprint category.
-    pub(crate) structure_mats: Option<[usize; 6]>,
+    pub(crate) structure_mats: Option<[usize; 7]>,
     /// Stage 3 take-over (v0.690): the vehicle the player is DRIVING (camera
     /// glued to the cab, WASD steers the vehicle). Deliberately NOT the
     /// Controllable-transfer path -- moving Controllable off the player would

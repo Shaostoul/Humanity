@@ -12,6 +12,7 @@ use super::hand_in::TakesWork;
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat3, Quat, Vec3};
 
+use super::effect_flames::{Burning, BURNING_BYTES};
 use super::flash_guard::held;
 
 /// The forms a surface can have, each one metre across before `size`.
@@ -314,6 +315,7 @@ pub struct Paint {
 enum What {
     Surface(Form, u32),
     Strip(u32, u32),
+    Flames(u32),
 }
 
 /// One thing to draw: how far away it is, and whether its cost is being read.
@@ -331,6 +333,7 @@ pub struct Pieces {
     pub smokes: Vec<super::smoke::Smoke>,
     surfaces: Vec<Instance>,
     corners: Vec<StripVertex>,
+    flames: Vec<Burning>,
     pieces: Vec<Piece>,
 }
 
@@ -360,7 +363,7 @@ impl Pieces {
             (most(&s.color) * s.look[0]).max(most(&s.edge)) * across * across * (1.0 - s.uneven[3])
         });
         let strips = self.corners.iter().map(|c| most(&c.color)).fold(0.0, f32::max);
-        surfaces.sum::<f32>() + strips + self.bends.iter().map(|b| b.push()).sum::<f32>()
+        surfaces.sum::<f32>() + strips + self.flames.iter().map(Burning::shines).sum::<f32>() + self.bends.iter().map(|b| b.push()).sum::<f32>()
     }
 
     /// Everything, farthest first.
@@ -373,6 +376,11 @@ impl Pieces {
     pub fn surface(&mut self, form: Form, instance: Instance, away: f32, measured: bool) {
         self.pieces.push(Piece { away, measured, what: What::Surface(form, self.surfaces.len() as u32) });
         self.surfaces.push(instance);
+    }
+
+    pub fn flames(&mut self, burning: Burning, away: f32, measured: bool) {
+        self.pieces.push(Piece { away, measured, what: What::Flames(self.flames.len() as u32) });
+        self.flames.push(burning);
     }
 
     /// A strip along `points`: each is a place, and how wide and how bright the strip is there beside
@@ -513,11 +521,13 @@ fn corners() -> (Vec<[f32; 6]>, [std::ops::Range<u32>; 7]) {
 pub struct ShapePass {
     surface: wgpu::RenderPipeline,
     strip: wgpu::RenderPipeline,
+    flames: wgpu::RenderPipeline,
     forms: wgpu::Buffer,
     ranges: [std::ops::Range<u32>; 7],
     /// This frame's; made bigger when a frame has more.
     instances: wgpu::Buffer,
     corners: wgpu::Buffer,
+    fires: wgpu::Buffer,
 }
 
 fn vertices(device: &wgpu::Device, label: &str, size: u64) -> wgpu::Buffer {
@@ -529,7 +539,7 @@ impl ShapePass {
     /// the camera's way, and the scene's depth.
     pub fn new(device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat, camera: &wgpu::BindGroupLayout, seen: &wgpu::BindGroupLayout) -> Self {
         let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor { label: Some("Effect shapes"), bind_group_layouts: &[Some(camera), Some(seen)], immediate_size: 0 });
-        let pipeline = |label: &str, text: &'static str, buffers: &[Option<wgpu::VertexBufferLayout<'_>>]| {
+        let pipeline = |label: &str, text: &'static str, buffers: &[Option<wgpu::VertexBufferLayout<'_>>], only: wgpu::CompareFunction| {
             let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some(label), source: wgpu::ShaderSource::Wgsl(super::tone_curve::with_curve(text).into()) });
             device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
                 label: Some(label),
@@ -547,7 +557,7 @@ impl ShapePass {
                 depth_stencil: Some(wgpu::DepthStencilState {
                     format: wgpu::TextureFormat::Depth32Float,
                     depth_write_enabled: Some(false),
-                    depth_compare: Some(wgpu::CompareFunction::Greater),
+                    depth_compare: Some(only),
                     stencil: Default::default(),
                     bias: Default::default(),
                 }),
@@ -570,26 +580,38 @@ impl ShapePass {
             step_mode: wgpu::VertexStepMode::Vertex,
             attributes: &wgpu::vertex_attr_array![0 => Float32x3, 1 => Float32, 2 => Float32x3, 3 => Float32, 4 => Float32x4, 5 => Float32x4],
         };
+        // (A slot is asked for by no more than one layout at a time: the box is the same as a surface's.)
+        let fire = wgpu::VertexBufferLayout {
+            array_stride: BURNING_BYTES,
+            step_mode: wgpu::VertexStepMode::Instance,
+            attributes: &wgpu::vertex_attr_array![
+                2 => Float32x4, 3 => Float32x4, 4 => Float32x4, 5 => Float32x4, 6 => Float32x4, 7 => Float32x4, 8 => Float32x4, 9 => Float32x4
+            ],
+        };
         let (all, ranges) = corners();
         let forms = vertices(device, "Effect forms", (all.len() * 24) as u64);
         queue.write_buffer(&forms, 0, bytemuck::cast_slice(&all));
+        let before = wgpu::CompareFunction::Greater;
         Self {
-            surface: pipeline("Effect surface", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_surface.wgsl")), &[Some(form), Some(instance)]),
-            strip: pipeline("Effect strip", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_strip.wgsl")), &[Some(strip)]),
+            surface: pipeline("Effect surface", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_surface.wgsl")), &[Some(form.clone()), Some(instance)], before),
+            strip: pipeline("Effect strip", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_strip.wgsl")), &[Some(strip)], before),
+            // Its own shader stops at what stands in the scene: behind the box's far side a wall may still have flames before it.
+            flames: pipeline("Effect flames", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/effect_flames.wgsl")), &[Some(form), Some(fire)], wgpu::CompareFunction::Always),
             forms,
             ranges,
             instances: vertices(device, "Effect surfaces", 16 * INSTANCE_BYTES),
             corners: vertices(device, "Effect strips", 1024 * STRIP_BYTES),
+            fires: vertices(device, "Effect fires", 16 * BURNING_BYTES),
         }
     }
 
     /// What it holds on the card, in bytes.
     pub fn bytes(&self) -> u64 {
-        self.forms.size() + self.instances.size() + self.corners.size()
+        self.forms.size() + self.instances.size() + self.corners.size() + self.fires.size()
     }
 
-    /// Put this frame's on the card.
-    pub fn write(&mut self, device: &wgpu::Device, queue: &impl TakesWork, pieces: &Pieces) {
+    /// Put this frame's on the card. `around`: what light falls on smoke from all round; `fine`: how fine a fire is drawn, 1 or less.
+    pub fn write(&mut self, device: &wgpu::Device, queue: &impl TakesWork, pieces: &Pieces, around: Vec3, fine: f32) {
         let put = |to: &mut wgpu::Buffer, label: &str, bytes: &[u8]| {
             if bytes.len() as u64 > to.size() {
                 *to = vertices(device, label, (bytes.len() as u64).next_power_of_two());
@@ -600,6 +622,8 @@ impl ShapePass {
         };
         put(&mut self.instances, "Effect surfaces", bytemuck::cast_slice(&pieces.surfaces));
         put(&mut self.corners, "Effect strips", bytemuck::cast_slice(&pieces.corners));
+        let fires: Vec<Burning> = pieces.flames.iter().map(|f| f.lit(around, fine)).collect();
+        put(&mut self.fires, "Effect fires", bytemuck::cast_slice(&fires));
     }
 
     /// Draw one into the effects' pass.
@@ -612,6 +636,14 @@ impl ShapePass {
                 pass.set_bind_group(0, camera, &[]);
                 pass.set_bind_group(1, seen, &[]);
                 pass.draw(self.ranges[form as usize].clone(), i..i + 1);
+            }
+            What::Flames(i) => {
+                pass.set_pipeline(&self.flames);
+                pass.set_vertex_buffer(0, self.forms.slice(..));
+                pass.set_vertex_buffer(1, self.fires.slice(..));
+                pass.set_bind_group(0, camera, &[]);
+                pass.set_bind_group(1, seen, &[]);
+                pass.draw(self.ranges[Form::Box as usize].clone(), i..i + 1);
             }
             What::Strip(from, to) => {
                 pass.set_pipeline(&self.strip);

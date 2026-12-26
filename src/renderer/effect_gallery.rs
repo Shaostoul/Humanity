@@ -153,7 +153,7 @@ impl Studio {
         let dots: Vec<u16> = (0..DOTS * DOTS).flat_map(|i| self.room_at(i % DOTS, i / DOTS, lamps).extend(1.0).to_array().map(to_half)).collect();
         let rows = wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(DOTS * 8), rows_per_image: Some(DOTS) };
         queue.write_texture(self.color.as_image_copy(), bytemuck::cast_slice(&dots), rows, self.color.size());
-        self.shapes.write(device, queue, pieces);
+        self.shapes.write(device, queue, pieces, glam::Vec3::splat(0.02), 1.0);
         let mut enc = device.create_command_encoder(&Default::default());
         {
             let mut pass = enc.begin_render_pass(&wgpu::RenderPassDescriptor {

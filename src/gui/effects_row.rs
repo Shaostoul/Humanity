@@ -135,6 +135,7 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
             Layer::Trail(_) => t("effects_row.layer_trail").to_string(),
             Layer::Bend(b) => humanity_core::i18n::t_dyn(&format!("effects_row.bend.{:?}", b.kind).to_lowercase()).to_string(),
             Layer::Smoke(_) => t("effects_row.layer_smoke").to_string(),
+            Layer::Flames(_) => t("effects_row.layer_flames").to_string(),
             Layer::Wave(_) => t("effects_row.layer_wave").to_string(),
             Layer::Look { .. } => t("effects_row.layer_look").to_string(),
             Layer::Sound { .. } => t("effects_row.layer_sound").to_string(),
@@ -208,6 +209,21 @@ fn layers(ui: &mut egui::Ui, theme: &Theme, now: &mut [Layer], file: &[Layer], a
                 number(ui, theme, "effects_row.behind_light", "effects_row.behind_light_hint", &mut s.behind_light, 0.0, top(f.behind_light, 0.5).min(1.0));
                 color_row(ui, theme, "effects_row.smoke_color", "effects_row.smoke_color_hint", &mut s.color);
                 color_row(ui, theme, "effects_row.edge_color", "effects_row.edge_color_hint", &mut s.edge_color);
+            }
+            (Layer::Flames(now), Layer::Flames(file)) => {
+                let f = *file.look();
+                let l = now.look_mut();
+                number(ui, theme, "effects_row.fire_tall", "effects_row.fire_tall_hint", &mut l.tall_m, 0.02, top(f.tall_m, 2.0));
+                number(ui, theme, "effects_row.fire_wide", "effects_row.fire_wide_hint", &mut l.wide_m, 0.05_f32.min(f.wide_m), top(f.wide_m, 1.0));
+                // No quicker than its width allows (effect_flames.rs MOST_RISES).
+                number(ui, theme, "effects_row.fire_pace", "effects_row.fire_pace_hint", &mut l.pace, 0.0, l.wide_m * crate::renderer::effect_flames::MOST_RISES * 0.99);
+                l.pace = l.pace.min(l.wide_m * crate::renderer::effect_flames::MOST_RISES * 0.99);
+                number(ui, theme, "effects_row.fire_curl", "effects_row.fire_curl_hint", &mut l.curl, 0.0, 3.0);
+                number(ui, theme, "effects_row.power", "effects_row.glow_hint", &mut l.light, 0.0, top(f.light, 2.0));
+                number(ui, theme, "effects_row.fire_smoke", "effects_row.fire_smoke_hint", &mut l.smoke, 0.0, top(f.smoke, 2.0).min(10.0));
+                number(ui, theme, "effects_row.fire_coals", "effects_row.fire_coals_hint", &mut l.coals, 0.0, top(f.coals, 2.0));
+                color_row(ui, theme, "effects_row.fire_hot", "effects_row.fire_hot_hint", &mut now.hot);
+                color_row(ui, theme, "effects_row.fire_cool", "effects_row.fire_cool_hint", &mut now.cool);
             }
             (Layer::Wave(w), Layer::Wave(f)) => {
                 number(ui, theme, "effects_row.reach", "effects_row.wave_reach_hint", &mut w.reach_m, 0.5, top(f.reach_m, 10.0));

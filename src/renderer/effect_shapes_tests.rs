@@ -163,7 +163,7 @@ mod on_the_card {
     fn painted(gpu: &Gpu, pieces: &Pieces, soft: bool, wall: f32) -> Vec<[f32; 4]> {
         let pool = pool(gpu);
         let mut pass = ShapePass::new(&gpu.device, &gpu.queue, scene_format(), &camera_layout(&gpu.device), pool.seen_layout());
-        pass.write(&gpu.device, &gpu.queue, pieces);
+        pass.write(&gpu.device, &gpu.queue, pieces, Vec3::ZERO, 1.0);
         paint(gpu, &pool, soft, wall, &|rp, camera, seen| pieces.sorted().iter().for_each(|p| pass.draw(rp, camera, seen, p)))
     }
 

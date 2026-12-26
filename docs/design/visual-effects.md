@@ -175,6 +175,29 @@ and lies round their feet when they stand. Its look is our own.
   particles. **Its cost is not measured yet**; should it be too much, the picture of it can be drawn at half size.
 - Pictures without the game: `just snapshot star_smoke`, and `star_smoke_film` for one that moves.
 
+## 3c. Fire with a body (2026-12-26)
+
+A campfire was flame pictures on flat cards over a grey box. Now its flames, the glow of what lies in it and its smoke are one
+thing you can walk round (`Flames` in an effect's file; `src/renderer/effect_flames.rs`, `assets/shaders/effect_flames.wgsl`).
+
+- **The flames.** A flame's light comes from the thin sheet where hot gas meets air, and from soot that glows inside it. So for
+  each dot of the picture a line of sight walks through one box, up to 72 steps, and adds up the sheets and the soot it goes through.
+  The sheet is the skin of nine tongues that melt into each other, each reaching up and sinking back at its own time. Two sizes of
+  eddy bend it, carried up with the gas and stronger the higher they are, so the foot stands still and the tips tear off. White-hot
+  where a sheet is seen along itself, orange and red where it cools, a thin blue edge at the foot.
+- **The bed.** The shader knows from the scene's depth what stands in the fire, whatever it is. There, low and in the middle, wood and
+  ground glow in their cracks and breathe slowly.
+- **The smoke** climbs out of the tips, widens, sways and comes apart. The fire lights it from below, less the more smoke lies between;
+  by day the sky lights it too.
+- **What it stands on.** A built campfire is a ring of thirteen stones round five leaning logs and their ash (`src/engine/campfire.rs`).
+- **Two sets of numbers** in `data/effects/campfire.ron`: `show`, 1.2 m high and livelier than life, and `real`, 0.75 m and calmer.
+- **Safety.** Its gas never rises more than 2.6 of its widths a second, however fast it is played, and the light of all of it is tested as a
+  flash would be. With Reduce motion on it moves at two fifths of its pace. A light beside it wavers by 4.5 % at most, as before.
+- **Limits.** Its light does not come from the flames' own shape: one lamp stands in the middle. It does not lean with the wind yet.
+  **Its cost is not measured yet**; close up it fills the screen with 72 steps a dot. Without soft edges (the Simplified level) its steps are
+  nearly twice as long.
+- Pictures without the game: `just snapshot fire`.
+
 ## 4. Safety, built into block 1
 
 - **At most three flashes in any one second, on the whole screen,** because faster flashing can cause
