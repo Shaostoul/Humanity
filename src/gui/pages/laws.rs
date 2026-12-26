@@ -296,7 +296,7 @@ mod tests {
         assert!(has(&shapes, t("laws.place_none")), "it says no place is chosen");
         for j in laws.jurisdictions.iter().filter(|j| laws.rules.iter().any(|r| r.jurisdiction == j.id)) {
             let title = &laws.rules.iter().find(|r| r.jurisdiction == j.id).unwrap().title;
-            assert_eq!(has(&shapes, title), j.id == laws.everyone(), "{}: {title}", j.name);
+            assert_eq!(has(&shapes, title), j.parent.is_none(), "{}: {title}", j.name);
         }
         state.governance.laws_filter_tab = 2;
         assert!(has(&drawn(&mut state), t("laws.place_first")), "Real laws wait for a place");
