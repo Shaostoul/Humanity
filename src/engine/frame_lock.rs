@@ -425,8 +425,7 @@ pub(crate) fn sun_cloud_alpha(state: &EngineState) -> f32 {
     }
 
     // ── Procedural term: the same five-octave pinned field the sky draws
-    // (weather_pinned_field is the CURRENT mirror; clouds::cloud_weather is
-    // the documented-stale one). Works with live weather OFF - the state the
+    // (weather_pinned_field). Works with live weather OFF - the state the
     // operator reported from.
     let (seed, cov, clouds_on) = cloud_ground_params(state);
     let proc_a = if clouds_on {

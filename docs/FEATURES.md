@@ -4648,17 +4648,13 @@ than High; its celestial pass dropped 21.5 to 7.0 ms). Orbit and
 unarmed cases keep their existing paths.
 - Native: src/renderer/cloud_temporal.rs (size), src/lib.rs (Medium gate), assets/shaders/pbr/40-clouds.wgsl (dispatch + map texel angle), 45-cloud-temporal.wgsl (jitter stratum), src/renderer/clouds.rs (size-angle lock)
 
-### Clouds Move Like Weather (v0.1163, phase 7 stage 1)
-Per-family winds replace the single solid-body drift (which moved every
-family at every altitude at 127 m/s equatorial, 10-40x too fast for a
-low deck). CloudRegime carries wind_lo/wind_hi per family (cirrus rides
-the jet at 28-60 m/s, stratus ambles at 3-7); the carve and erosion
-domains drift at the sample's own band height so tower tops outrun
-their bases (wind-shear skew), and placement follows the family's base
-wind (coherence: silhouettes never slide through interiors). Realistic
-rates also make the temporal map's deep EMA sub-texel for standing
-viewers - the motion fix and the smear fix are the same change.
-- Native: assets/shaders/pbr/40-clouds.wgsl (CloudRegime winds, cloud_wind_omega, cloud_weather_adv), src/renderer/clouds.rs (mirror + regime_winds_follow_the_real_ladder)
+### Clouds Move Like Weather, and Flow Together From Far Away (2026-12-26)
+Storms, a jet stream and a flow of four curls wind the clouds into bands and swirls. All of it drifts as
+one, 8 m/s at the equator, and the clouds' shadows drift with them; until then each family had a wind of
+its own, and hours of play tore them apart. From 1,200 km and more the cover is drawn as the thin sheet it
+is, with veils, thin edges and grain down to a pixel; from 1,200 to 500 km it gives way to the clouds you
+can fly into. Every quality level shows the same far view.
+- Native: assets/shaders/pbr/42-cloud-far.wgsl, 40-clouds.wgsl (cloud_flow, cloud_place_ang), src/renderer/clouds.rs (the same on the processor, and the tests)
 
 ### The Luminous Deck (v0.1162, phase 6)
 The cloud lighting energy rework (fidelity findings 3/4/5/11): the

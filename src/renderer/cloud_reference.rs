@@ -30,8 +30,7 @@
 //! - Weather: the PINNED path only (showcase cloud_cover/cloud_type pins,
 //!   bypass = 1, pure five-octave procedural field) - the canonical
 //!   verification vantages all pin, and the offline path has no MODIS
-//!   texture. NOTE: the older `clouds::cloud_weather` Rust mirror predates
-//!   the five-octave split and is NOT this field.
+//!   texture.
 //!
 //! Constant values transcribed here are locked to the WGSL source by
 //! `wgsl_reference_constants_stay_in_sync` below, same discipline as
@@ -204,12 +203,11 @@ impl<'a> RefVolume<'a> {
 /// Everything the reference march needs about one scene. Positions are in
 /// PLANET-RADIUS units (surface at r = 1), which sidesteps the drawn-shell
 /// scaling entirely - only ratios enter the math.
-/// The five-octave PINNED weather field (cloud_weather_adv with bypass = 1:
+/// The five-octave PINNED weather field (cloud_weather_parts with bypass = 1:
 /// pure procedural, no MODIS term), as a free function so non-capture
 /// consumers can share the ONE current mirror. First outside consumer: the
 /// god-ray sun-ward cloud dimming (frame_lock::godray_weather_scale,
-/// v0.1243) - the stale three-octave clouds::cloud_weather must NOT be used
-/// for anything that has to match the rendered sky (its own doc says so).
+/// v0.1243).
 /// The drift-octave lockstep test that guards weather_pinned guards this
 /// body identically (weather_pinned delegates here).
 pub fn weather_pinned_field(dir: [f32; 3], t: f32, seed: f32, drift_ang: f32) -> f32 {
@@ -266,7 +264,7 @@ struct CarveOut {
 }
 
 impl<'a> CloudRefCtx<'a> {
-    /// The five-octave PINNED weather field (cloud_weather_adv with
+    /// The five-octave PINNED weather field (cloud_weather_parts with
     /// bypass = 1: pure procedural, no MODIS term).
     fn weather_pinned(&self, dir: [f32; 3], drift_ang: f32) -> f32 {
         weather_pinned_field(dir, self.t, self.seed, drift_ang)

@@ -12665,6 +12665,16 @@ spot. Black space counted as such a thing, so where the first of the twelve fell
 `the_sea_has_no_circle_inside_earths_edge`. Neither run nor seen in the game yet. What lies in the shade itself is lifted as before, so
 Earth's evening side is still a little brighter than a camera would show it.
 
+## BUG-NEW-51: From far away Earth's clouds are white cotton balls, all one size
+
+**Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km.
+**Cause:** the clouds' noise has cells 45 km wide with a sharp edge. Near by they are broken up by finer noise; from thousands of
+kilometres that is gone and the bare cells are left. The weather over them showed its noise's squares as well.
+**Mended:** a flow of four curls draws the weather out into bands and swirls (`cloud_flow`), and from 1,200 km on nothing is marched:
+the cover is drawn as a thin sheet with thin edges (`42-cloud-far.wgsl`), from 500 to 1,200 km both, each by its share. Drawn with the
+shader's own functions on the processor, from 1,200, 6,000 and 12,000 km; not seen in the game yet. Tests:
+`from_far_away_clouds_are_a_cover_and_not_a_march`, `the_flow_follows_the_noise_it_is_made_of`.
+
 ## BUG-NEW-50: Clouds' shadows wander away from their clouds, and the sky tears the longer the game runs
 
 **Found 2026-12-26** (session "Light and surfaces"), in the picture of Earth from 6,000 km: dark patches with no cloud over them.

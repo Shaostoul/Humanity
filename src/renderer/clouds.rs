@@ -387,6 +387,27 @@ pub fn cloud_noise(dir: [f32; 3], freq: f32, seed: f32) -> f32 {
     mix(mix(x00, x10, u[1]), mix(x01, x11, u[1]), u[2])
 }
 
+/// Mirrors `cloud_noise_slope`: how fast [`cloud_noise`] grows along each axis, for each of its cells.
+pub fn cloud_noise_slope(dir: [f32; 3], freq: f32, seed: f32) -> [f32; 3] {
+    let p = [dir[0] * freq + seed, dir[1] * freq + seed * 0.617, dir[2] * freq + seed * 0.317];
+    let i = p.map(f32::floor);
+    let f = p.map(|v| v.fract_pos());
+    let u = f.map(|v| v * v * v * (v * (v * 6.0 - 15.0) + 10.0));
+    let du = f.map(|v| 30.0 * v * v * (v * (v - 2.0) + 1.0));
+    let i1 = i.map(|v| (v as i32).wrapping_add(1) as f32);
+    let (a, b) = (hash13(i), hash13([i1[0], i[1], i[2]]));
+    let (c, d) = (hash13([i[0], i1[1], i[2]]), hash13([i1[0], i1[1], i[2]]));
+    let (e, g) = (hash13([i[0], i[1], i1[2]]), hash13([i1[0], i[1], i1[2]]));
+    let (h, k) = (hash13([i[0], i1[1], i1[2]]), hash13(i1));
+    let (xy, yz, zx) = (a - b - c + d, a - c - e + h, a - b - e + g);
+    let xyz = b + c - a - d + e - g - h + k;
+    [
+        du[0] * (b - a + xy * u[1] + zx * u[2] + xyz * u[1] * u[2]),
+        du[1] * (c - a + yz * u[2] + xy * u[0] + xyz * u[2] * u[0]),
+        du[2] * (e - a + zx * u[0] + yz * u[1] + xyz * u[0] * u[1]),
+    ]
+}
+
 /// Mirrors `cloud_field`: the 5-octave, two-set drifting density field.
 /// Pure in (dir, t, seed). Set A is band-stretched (see
 /// `CLOUD_BAND_STRETCH`) and carries four octaves down to filigree scale;
@@ -510,31 +531,6 @@ pub fn cloud_phase(cos_t: f32) -> f32 {
     )
 }
 
-/// Mirrors `cloud_weather`: increment 1's cloud_field minus its two finest
-/// octaves (the 3D volumes own sub-50 km detail at High), renormalized
-/// (0.5 + 0.25 + 0.35 = 1.10) through the same contrast window.
-/// STALE MIRROR (noted at increment 8, 2026-08-21): this is the pre-v0.874
-/// THREE-octave weather field. The shipped WGSL cloud_weather_adv is a
-/// FIVE-octave macro/meso split with MODIS blending and pin bypass - see
-/// cloud_reference::CloudRefCtx::weather_pinned for the current pinned-path
-/// mirror. Only module-local smoke tests consume this fn; do not use
-/// it for anything that must match the rendered sky.
-pub fn cloud_weather(dir: [f32; 3], t: f32, seed: f32) -> f32 {
-    let da0 = cloud_rot_y(dir, t * CLOUD_DRIFT_ZONAL);
-    let stretched = [da0[0], da0[1] * CLOUD_BAND_STRETCH, da0[2]];
-    let len = (stretched[0] * stretched[0]
-        + stretched[1] * stretched[1]
-        + stretched[2] * stretched[2])
-        .sqrt()
-        .max(1e-9);
-    let da = [stretched[0] / len, stretched[1] / len, stretched[2] / len];
-    let db = cloud_rot_x(dir, t * CLOUD_DRIFT_CROSS);
-    let mut f = 0.5 * cloud_noise(da, 9.0, seed);
-    f += 0.25 * cloud_noise(da, 19.0, seed + 19.0);
-    f += 0.35 * cloud_noise(db, 13.0, seed + 101.0);
-    smoothstep(CLOUD_FIELD_LO, CLOUD_FIELD_HI, f / 1.10)
-}
-
 /// Mirrors the WGSL `CloudRegime` struct: the blended per-regime parameters
 /// for one ray. Order everywhere is cirrus / cumulus / stratus / stratocumulus.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -644,9 +640,35 @@ pub const CLOUD_JET_LAT: f32 = 0.70;
 pub const CLOUD_JET_WIDTH: f32 = 0.25;
 pub const CLOUD_JET_SHEAR: f32 = 0.35;
 
-/// Mirrors `cloud_synoptic_warp`: storm twists plus jet shear, rotations only,
-/// so the field's statistics over the sphere are unchanged.
+/// The four curls of the flow, coarse to fine: how many cells of its noise lie on the planet's radius, what is added to the seed, and
+/// how many cells a place is carried. Mirrors the calls in `cloud_flow`.
+pub const CLOUD_FLOW_CURLS: [(f32, f32, f32); 4] = [(3.1, 500.0, 0.30), (8.0, 520.0, 0.25), (21.0, 540.0, 0.20), (55.0, 560.0, 0.15)];
+
+/// Mirrors `cloud_synoptic_warp`: storm twists plus jet shear, then the flow that draws the pattern out into bands and winds their ends
+/// in. Rotations and steps along curls only, so the field's statistics over the sphere are unchanged.
 pub fn cloud_synoptic_warp(dir: [f32; 3], drift_ang: f32, seed: f32) -> [f32; 3] {
+    let mut v = cloud_rot_y(cloud_storms(dir, drift_ang, seed), drift_ang);
+    for (freq, more, cells) in CLOUD_FLOW_CURLS {
+        v = cloud_curl(v, freq, seed + more, cells);
+    }
+    cloud_rot_y(v, -drift_ang)
+}
+
+/// Mirrors `cloud_curl`: a direction carried `cells` of a noise's cells along the contour of that noise.
+fn cloud_curl(v: [f32; 3], freq: f32, seed: f32, cells: f32) -> [f32; 3] {
+    let g = cloud_noise_slope(v, freq, seed);
+    let k = cells / freq;
+    let w = [
+        v[0] + (v[1] * g[2] - v[2] * g[1]) * k,
+        v[1] + (v[2] * g[0] - v[0] * g[2]) * k,
+        v[2] + (v[0] * g[1] - v[1] * g[0]) * k,
+    ];
+    let len = (w[0] * w[0] + w[1] * w[1] + w[2] * w[2]).sqrt();
+    [w[0] / len, w[1] / len, w[2] / len]
+}
+
+/// Mirrors `cloud_storms` at its full turning.
+fn cloud_storms(dir: [f32; 3], drift_ang: f32, seed: f32) -> [f32; 3] {
     let mut v = dir;
     for k in 0..2 * CLOUD_STORMS_PER_HEMI {
         let fk = k as f32;
@@ -1375,6 +1397,41 @@ mod tests {
         }
     }
 
+    /// The slope the flow follows is the noise's own, or the steps along it would bunch the clouds in some places and thin them in others.
+    #[test]
+    fn the_flow_follows_the_noise_it_is_made_of() {
+        let (freq, seed, step) = (8.0f32, 42.0f32, 0.004f32);
+        for d in sample_dirs(200) {
+            let slope = cloud_noise_slope(d, freq, seed);
+            for axis in 0..3 {
+                let (mut on, mut back) = (d, d);
+                on[axis] += step;
+                back[axis] -= step;
+                let measured = (cloud_noise(on, freq, seed) - cloud_noise(back, freq, seed)) / (2.0 * step * freq);
+                assert!((slope[axis] - measured).abs() < 0.02, "axis {axis} at {d:?}: {} by the formula, {measured} by two looks", slope[axis]);
+            }
+        }
+        let shader = std::fs::read_to_string(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/40-clouds.wgsl")).expect("the clouds' shader");
+        for (freq, more, cells) in CLOUD_FLOW_CURLS {
+            let call = format!(", {freq:.1}, seed + {more:.1}, {cells:.2});");
+            assert!(shader.lines().any(|l| l.contains("cloud_curl(") && l.ends_with(&call)), "the shader has no curl{call}");
+        }
+    }
+
+    /// From 1,200 km and more a cloud is smaller than a pixel: the march is not asked there, or its largest cells are seen, white balls 45 km
+    /// wide. Shadows on far ground read the same cover, or they lie where no cloud is.
+    #[test]
+    fn from_far_away_clouds_are_a_cover_and_not_a_march() {
+        let part = |f: &str| std::fs::read_to_string(format!("{}/assets/shaders/pbr/{f}", env!("HUMANITY_REPO_ROOT"))).expect("a shader part").replace("\r\n", "\n");
+        let clouds = part("40-clouds.wgsl");
+        let core = clouds.split_once("fn cloud_march_core(").expect("the clouds' one way in").1;
+        let (far, near) = (core.find("return far.look;").expect("the far view alone"), core.find("cloud_march_near(").expect("the march"));
+        assert!(far < near, "the far view is asked first and spares the march");
+        let ground = part("90-fragment-main.wgsl");
+        assert!(ground.contains("cloud_far_shade(") && !ground.contains("cloud_weather("), "far ground is shaded by the cover that is seen");
+        assert!(part("42-cloud-far.wgsl").contains("cloud_weather_wound("), "both read one weather");
+    }
+
     #[test]
     fn type_coord_is_deterministic_and_in_range() {
         for dir in sample_dirs(200) {
@@ -1433,17 +1490,17 @@ mod tests {
     #[test]
     fn weather_is_deterministic_in_range_and_tracks_coverage() {
         let dirs = sample_dirs(400);
+        let drawn = |d, t| super::super::cloud_reference::weather_pinned_field(d, t, 42.0, cloud_place_ang(t));
         for &d in dirs.iter().take(50) {
-            let a = cloud_weather(d, 123.0, 42.0);
-            assert_eq!(a, cloud_weather(d, 123.0, 42.0));
+            let a = drawn(d, 123.0);
+            assert_eq!(a, drawn(d, 123.0));
             assert!((0.0..=1.0).contains(&a), "weather out of range: {a}");
         }
-        // The coverage knob must still map monotonically through the
-        // 3-octave weather variant (same guard as the 5-octave field).
+        // The coverage knob must still map monotonically through the weather (same guard as the field above).
         let mean_alpha = |cov: f32| -> f32 {
             let sum: f32 = dirs
                 .iter()
-                .map(|&d| cloud_alpha_from_field(cloud_weather(d, 33.0, 42.0), cov))
+                .map(|&d| cloud_alpha_from_field(drawn(d, 33.0), cov))
                 .sum();
             sum / dirs.len() as f32
         };

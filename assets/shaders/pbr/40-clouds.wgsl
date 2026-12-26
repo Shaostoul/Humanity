@@ -1362,6 +1362,31 @@ fn cloud_noise(dir: vec3<f32>, freq: f32, seed: f32) -> f32 {
     return mix(mix(x00, x10, u.y), mix(x01, x11, u.y), u.z);
 }
 
+/// How fast `cloud_noise` grows along each axis, for each of its cells.
+fn cloud_noise_slope(dir: vec3<f32>, freq: f32, seed: f32) -> vec3<f32> {
+    let p = dir * freq + vec3<f32>(seed, seed * 0.617, seed * 0.317);
+    let i = floor(p);
+    let f = fract(p);
+    let u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    let du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    let i1 = vec3<f32>(vec3<i32>(i) + vec3<i32>(1)); // by whole numbers, as in cloud_noise
+    let a = hash13(i);
+    let b = hash13(vec3<f32>(i1.x, i.y, i.z));
+    let c = hash13(vec3<f32>(i.x, i1.y, i.z));
+    let d = hash13(vec3<f32>(i1.x, i1.y, i.z));
+    let e = hash13(vec3<f32>(i.x, i.y, i1.z));
+    let g = hash13(vec3<f32>(i1.x, i.y, i1.z));
+    let h = hash13(vec3<f32>(i.x, i1.y, i1.z));
+    let k = hash13(i1);
+    let xy = a - b - c + d;
+    let yz = a - c - e + h;
+    let zx = a - b - e + g;
+    let xyz = b + c - a - d + e - g - h + k;
+    return du * vec3<f32>(b - a + xy * u.y + zx * u.z + xyz * u.y * u.z,
+        c - a + yz * u.z + xy * u.x + xyz * u.z * u.x,
+        e - a + zx * u.x + yz * u.y + xyz * u.x * u.y);
+}
+
 // The cloud density field: 4 octaves in two independently drifting sets.
 // Set A (3 octaves, zonal drift) carries the main cloud masses; set B (one
 // mid-frequency octave on a different axis and speed) makes the sum evolve
@@ -1731,78 +1756,15 @@ fn cloud_layer_flat(world_position: vec3<f32>, front_facing: bool) -> vec4<f32> 
         return cloud_layer_flat_profile(world_position, center, shell_r, dir, inv_model, cam_inside, t, seed);
     }
 
-    // v0.1284: the SAME field the ground shadow and the volumetric tiers use
-    // (blended live+procedural weather), not the older purely procedural
-    // cloud_field - from orbit the two patterns differed and the ground own
-    // darkening showed through the translucent sheet as hard-edged patches.
-    let field = cloud_weather(dir, t, seed);
-    let body = cloud_alpha_from_field(field, coverage);
-    if (body <= 0.002) {
-        // Clear sky at this fragment: fully transparent, skip the lighting.
-        return vec4<f32>(0.0);
-    }
-
-    // Macro lighting from the SPHERE normal: the deck is a thin wrap, so the
-    // planet's own day/night curvature dominates. Computed from geometry
-    // (position - center), not the interpolated mesh normal, so the level-3
-    // icosphere facets never show in the shading.
+    // The same cover as seen from far away at every level (42-cloud-far.wgsl).
     let n = normalize(world_position - center);
-    let sun = layer_sun_dir();
-    let ndl = dot(n, sun);
-    // Soft terminator: the side turned from the light fades to near-black.
-    let day = smoothstep(-0.05, 0.3, ndl);
-
-    // Cheap self-shadow: re-sample the field a short great-circle step
-    // TOWARD the sun (sun projected into the tangent plane at dir; the
-    // projection goes to zero when the sun is overhead, so the step -- and
-    // the shadow -- smoothly vanish there, with no normalize-of-zero NaN).
-    // If density RISES toward the sun, this fragment sits on the shaded
-    // flank of a cloud mass -> darken. Fake but effective from orbit: flat
-    // coverage blobs pick up an internal sun-facing gradient and read puffy.
-    let sun_local = normalize((inv_model * vec4<f32>(sun, 0.0)).xyz);
-    let tang = sun_local - dir * dot(sun_local, dir);
-    let sdir = normalize(dir + tang * CLOUD_SHADOW_STEP);
-    let field_sun = cloud_weather(sdir, t, seed);
-    let shade = 1.0
-        - CLOUD_SHADOW_STRENGTH
-            * clamp((field_sun - field) * CLOUD_SHADOW_SHARP, 0.0, 1.0);
-
-    // Silver lining: HG forward lobe (the atmosphere's phase function,
-    // reused) at THIN edges -- thick cores block the forward-scattered sun,
-    // so weight by (1 - body). Gated by a twilight-wide day window so the
-    // deep night limb never glows.
-    let rd = normalize(world_position - camera.view_pos.xyz);
-    let cos_vs = dot(rd, sun);
-    let silver = CLOUD_SILVER_GAIN * atmo_mie_phase(cos_vs) * (1.0 - body)
-        * smoothstep(-0.15, 0.1, ndl);
-
-    // Sun energy matches the celestial pass's directional light so the deck
-    // sits in the same exposure regime as the surface below it.
-    let sun_energy = layer_sun_energy();
-    let lit = clamp(ndl, 0.0, 1.0);
-    var radiance = material.base_color.rgb
-        * (sun_energy * (CLOUD_AMBIENT + lit * shade) * day
-            + vec3<f32>(CLOUD_NIGHT_FLOOR * camera.exposure.y));
-    radiance = radiance + sun_energy * silver;
-
-    // Density ramp (2026-07-11 orbital field test): `body` saturates within
-    // CLOUD_EDGE of the threshold, which painted every deck the same solid
-    // white ("cue ball"). Re-shape by the field's headroom above the
-    // threshold so cloud SKIRTS stay translucent and only the dense cores
-    // approach max alpha -- the surface reads through most of the deck.
-    let thr = mix(1.0, -CLOUD_EDGE, clamp(coverage, 0.0, 1.0));
-    let t_core = clamp((field - thr) / max(1.0 - thr, CLOUD_EDGE), 0.0, 1.0);
-    let density = 0.40 + 0.60 * t_core * t_core * (3.0 - 2.0 * t_core);
-    // Limb fade: near the disc edge the shell is seen almost edge-on and
-    // stacks over the atmosphere's own limb brightening into a hard white
-    // ring; ease the deck off as the view grazes the sphere.
-    let mu = clamp(abs(dot(rd, n)), 0.0, 1.0);
-    let limb = mix(0.55, 1.0, smoothstep(0.0, 0.35, mu));
+    let mu = abs(dot(normalize(world_position - camera.view_pos.xyz), n));
+    let planet_km = material.params2.z;
+    let foot_km = length(world_position - camera.view_pos.xyz) / shell_r * cloud_pix_ang_screen() * planet_km;
+    let sun_local = normalize((inv_model * vec4<f32>(layer_sun_dir(), 0.0)).xyz);
+    let look = cloud_far_look(dir, mu, t, seed, coverage, foot_km, planet_km, sun_local);
     let low_haze = cloud_low_cam_haze(world_position, cam_inside, center, shell_r);
-    // Dense cores approach opaque (a real deck from orbit hides the ground);
-    // thin cloud keeps the CLOUD_MAX_ALPHA cap.
-    let cap = mix(CLOUD_MAX_ALPHA, 0.97, t_core);
-    return vec4<f32>(light_seen(radiance), body * density * limb * low_haze * cap);
+    return vec4<f32>(light_seen(look.rgb), look.a * low_haze * CLOUD_HI_MAX_ALPHA);
 }
 
 // Increment-2 raymarch: real thickness, parallax, and volumetric
@@ -1827,12 +1789,19 @@ fn cloud_layer_march(world_position: vec3<f32>, front_facing: bool) -> vec4<f32>
     // time), which the design doc allowed only until Medium had its own
     // probe-rig vantage - it has one now (silverdale-2km-medium).
     cloud_set_slab_bounds();
+    let rd_w = normalize(world_position - camera.view_pos.xyz);
+    let far = cloud_far_ray(rd_w, shell_r, cloud_pix_ang_screen());
+    if (far.share >= 1.0) {
+        return far.look;
+    }
+    return cloud_far_over(far, cloud_layer_march_near(world_position, rd_w, center, shell_r, cam_inside));
+}
 
+fn cloud_layer_march_near(world_position: vec3<f32>, rd_w: vec3<f32>, center: vec3<f32>, shell_r: f32, cam_inside: bool) -> vec4<f32> {
     // transpose(normal_matrix) IS model.inverse() exactly (see the flat
     // path); it maps world points into the unit-icosphere local frame.
     let inv_model = transpose(obj_normal_matrix());
     let ro = (inv_model * vec4<f32>(camera.view_pos.xyz, 1.0)).xyz;
-    let rd_w = normalize(world_position - camera.view_pos.xyz);
     let rd = normalize((inv_model * vec4<f32>(rd_w, 0.0)).xyz);
     let dirf = normalize((inv_model * vec4<f32>(world_position, 1.0)).xyz);
 
@@ -2013,10 +1982,6 @@ fn cloud_place_ang(t: f32) -> f32 {
     return t * CLOUD_PLACE_DRIFT;
 }
 
-fn cloud_weather(dir: vec3<f32>, t: f32, seed: f32) -> f32 {
-    return cloud_weather_adv(dir, t, seed, cloud_place_ang(t), 0.0);
-}
-
 // ── SYNOPTIC ORGANISATION (operator, 2026-09-24: continent sheets) ──
 //
 // Isotropic noise can never make what reads as Earth from orbit: comma-shaped
@@ -2056,7 +2021,28 @@ const CLOUD_JET_LAT: f32 = 0.70; // 40 degrees
 const CLOUD_JET_WIDTH: f32 = 0.25; // radians of latitude, 1/e half-width
 const CLOUD_JET_SHEAR: f32 = 0.35; // radians of zonal displacement at the core
 
+// 3. The flow (2026-12-26). Between the storms the pattern still lay in the noise's own squares, blobs side by side. Four curls, each
+//    of a noise finer than the last, carry every place along: that draws the blobs out into bands and winds their ends in. A step
+//    along a curl neither bunches nor thins (curl noise, Bridson and others 2007), so the amount of cloud stays. It is asked in the
+//    drifted frame, like the storms, so it moves with the clouds.
 fn cloud_synoptic_warp(dir: vec3<f32>, drift_ang: f32, seed: f32) -> vec3<f32> {
+    return cloud_rot_y(cloud_flow(cloud_rot_y(cloud_storms(dir, drift_ang, seed, 1.0), drift_ang), seed), -drift_ang);
+}
+
+fn cloud_flow(start: vec3<f32>, seed: f32) -> vec3<f32> {
+    var v = cloud_curl(start, 3.1, seed + 500.0, 0.30);
+    v = cloud_curl(v, 8.0, seed + 520.0, 0.25);
+    v = cloud_curl(v, 21.0, seed + 540.0, 0.20);
+    return cloud_curl(v, 55.0, seed + 560.0, 0.15);
+}
+
+// A direction carried `cells` of a noise's cells, by that noise's slope, along the slope's contour.
+fn cloud_curl(v: vec3<f32>, freq: f32, seed: f32, cells: f32) -> vec3<f32> {
+    return normalize(v + cross(v, cloud_noise_slope(v, freq, seed)) * (cells / freq));
+}
+
+// Storms and jet; `part` of their turning.
+fn cloud_storms(dir: vec3<f32>, drift_ang: f32, seed: f32, part: f32) -> vec3<f32> {
     var v = dir;
     for (var k = 0; k < 2 * CLOUD_STORMS_PER_HEMI; k = k + 1) {
         let fk = f32(k);
@@ -2079,19 +2065,19 @@ fn cloud_synoptic_warp(dir: vec3<f32>, drift_ang: f32, seed: f32) -> vec3<f32> {
             hash13(vec3<f32>(fk, seed, 6.1)));
         // exp(-12.25) is the profile's value at 3.5 R: subtracting it makes the
         // twist reach exactly zero at the cutoff.
-        let ang = hemi * theta * max(exp(-(r * r) / (rr * rr)) - exp(-12.25), 0.0);
+        let ang = part * hemi * theta * max(exp(-(r * r) / (rr * rr)) - exp(-12.25), 0.0);
         let sn = sin(ang);
         let cs = cos(ang);
         v = v * cs + cross(c, v) * sn + c * (dot(c, v) * (1.0 - cs));
     }
     let lat_v = asin(clamp(v.y, -1.0, 1.0));
     let dj = (abs(lat_v) - CLOUD_JET_LAT) / CLOUD_JET_WIDTH;
-    return cloud_rot_y(v, CLOUD_JET_SHEAR * exp(-dj * dj));
+    return cloud_rot_y(v, part * CLOUD_JET_SHEAR * exp(-dj * dj));
 }
 
 // The weather field as (procedural, live, live weight). Placement callers on
 // the High path want the two parts windowed DIFFERENTLY (cloud_weather_alpha);
-// everything else wants them mixed first (cloud_weather_adv).
+// everything else mixes them.
 fn cloud_weather_parts(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32) -> vec3<f32> {
     let dw = cloud_synoptic_warp(dir, drift_ang, seed);
     return cloud_weather_wound(dir, dw, t, seed, drift_ang, wlod);
@@ -2185,11 +2171,6 @@ fn cloud_weather_wound(dir: vec3<f32>, dw: vec3<f32>, t: f32, seed: f32, drift_a
     }
     let live_w = w.g * (1.0 - bypass);
     return vec3<f32>(proc, live, live_w);
-}
-
-fn cloud_weather_adv(dir: vec3<f32>, t: f32, seed: f32, drift_ang: f32, wlod: f32) -> f32 {
-    let w = cloud_weather_parts(dir, t, seed, drift_ang, wlod);
-    return mix(w.x, w.y, w.z);
 }
 
 // Placement alpha for the High path: the procedural part through the wide
@@ -4969,6 +4950,26 @@ var<private> g_march_frac_acc: f32 = 0.0;
 // fragment-specific discard/limb concerns. Callable from the inline
 // fragment path and the temporal octa pass.
 fn cloud_march_core(
+    rd_w: vec3<f32>,
+    center: vec3<f32>,
+    shell_r: f32,
+    jitter: f32,
+    pix_ang: f32,
+) -> vec4<f32> {
+    // From far away the cover as a thin sheet (42-cloud-far.wgsl), near by the march, and between the two both.
+    let far = cloud_far_ray(rd_w, shell_r, pix_ang);
+    if (far.share >= 1.0) {
+        g_march_first_t = far.first_t;
+        return far.look;
+    }
+    let near = cloud_march_near(rd_w, center, shell_r, jitter, pix_ang);
+    if (far.share > 0.5 || (far.share > 0.0 && g_march_first_t <= 0.0)) {
+        g_march_first_t = far.first_t;
+    }
+    return cloud_far_over(far, near);
+}
+
+fn cloud_march_near(
     rd_w: vec3<f32>,
     center: vec3<f32>,
     shell_r: f32,

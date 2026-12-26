@@ -72,6 +72,7 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
         "41-cloud-bodies.wgsl",
         include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/41-cloud-bodies.wgsl")),
     ),
+    ("42-cloud-far.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/42-cloud-far.wgsl"))),
     ("45-cloud-temporal.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/45-cloud-temporal.wgsl"))),
     ("50-brdf.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/50-brdf.wgsl"))),
     ("80-fragment-shared.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"))),

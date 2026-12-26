@@ -2558,8 +2558,10 @@ fn fs_terrain(in: VertexOutput) -> FragOut {
         // 48 km, and all of it from orbit. It takes the same three things a
         // cloud does to light: less Sun, less blue sky, a grey light of its own.
         if (has_tex && camera.light_count.w > 0.5 && g_shade.w < 1.0) {
-            let cw = cloud_weather(dir, camera.sun_color.w, camera.light_count.y);
-            let ca = cloud_alpha_from_field(cw, camera.light_count.z) * (1.0 - g_shade.w);
+            let planet_km = 0.001 * length(in.world_position - material.base_color.xyz);
+            let sun_here = normalize((transpose(obj_normal_matrix()) * vec4<f32>(body_sun_dir(), 0.0)).xyz);
+            let ca = cloud_far_shade(dir, sun_here, camera.sun_color.w, camera.light_count.y, camera.light_count.z,
+                0.001 * footprint, planet_km) * (1.0 - g_shade.w);
             g_shade = vec4<f32>(g_shade.x * (1.0 - CLOUD_FAR_STOPS * ca), g_shade.y + ca, g_shade.z + CLOUD_FAR_GLOW * ca, g_shade.w);
         }
         // Ocean sun glint (v0.810): every orbital photo has a bright specular
