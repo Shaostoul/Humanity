@@ -192,7 +192,9 @@ fn healed(b: &mut PlantMeshBuilder, c: &Cut, barks: &Barks) {
     };
     skin(b, &stub, barks.old);
     let inner = ring_at(end - 0.12 * r, 0.72 * r);
-    skin(b, &[ring_at(end, r), inner.clone()], barks.old);
+    // From the lip into the hollow its bark looks out of the cut and to the middle of it.
+    let hollow = |ring: &[Corner]| -> Vec<Corner> { ring.iter().map(|(p, out)| (*p, (c.way * 0.92 - *out * 0.39).normalize())).collect() };
+    skin(b, &[hollow(&ring_at(end, r)), hollow(&inner)], barks.old);
     let looks = c.way.to_array();
     let middle = b.corner((c.at + c.way * (end - 0.02 * r)).to_array(), looks, barks.cut);
     for i in 0..SIDES {
