@@ -62,6 +62,11 @@ impl RingTurns {
         self
     }
 
+    /// The same with the eye in `part`.
+    pub fn seen_by(self, part: Option<usize>) -> Self {
+        RingTurns { eye: part, ..self }
+    }
+
     /// The ring a place of the plan's metres is in; None for what stands still, and for all that is outside.
     pub fn part_at(&self, p: DVec3) -> Option<usize> {
         let out = p.y.hypot(p.z);

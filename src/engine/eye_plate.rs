@@ -97,8 +97,7 @@ fn turn(state: &mut EngineState) {
             }
         }
     }
-    let eye = state.ring_turns.eye;
-    state.ring_turns = humanity_ship::ring_turns::RingTurns { eye, ..rings }.at(now);
+    state.ring_turns = rings.seen_by(state.ring_turns.eye).at(now);
 }
 
 /// The ship's frame is another from here on, in which the old one's numbers are turned and moved `by`: the station and

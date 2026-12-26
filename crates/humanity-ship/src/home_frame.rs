@@ -295,7 +295,7 @@ mod tests {
             let aboard = HomeFrame { on: Some((floor, HOME)), turns, ..HomeFrame::at(Vec3::ZERO) };
             assert_eq!(aboard.to_render(home), home, "your own ring stands still");
             for (n, part) in [Some(0), Some(1), None].into_iter().enumerate() {
-                let f = HomeFrame { turns: RingTurns { eye: part, ..turns }, ..aboard };
+                let f = HomeFrame { turns: turns.seen_by(part), ..aboard };
                 for (p, of) in [(home, Some(0)), (second, Some(1)), (between, None), (outside, None)] {
                     assert_eq!(f.standing_on(p).map(|(_, part)| part), Some(of), "{p}");
                     let back = f.to_home(f.to_render(p));
