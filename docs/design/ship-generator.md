@@ -549,8 +549,8 @@ kilometres away, the 1,000,000 module from thousands, and single homes from a fe
   for bit. Bounded by data/ship/drums.ron (2026-12-18):
   - **Draws:** at most `max_leaves` (2,000) a frame.
   - **Roots:** every size together, whole, is 777 (tested at under half the leaves).
-  - **Patch size:** about 20 KB a patch (357 points and 2,304 indices at grid 16).
-  - **Video memory:** up to about 120 MB kept (three budgets' worth) and about 40 MB in view.
+  - **Patch size:** about 20 KB a patch (357 points and 2,304 indices at grid 16), 32 KB on average with the members (2026-12-26).
+  - **Video memory:** 54 to 80 MB in view on Main Street, up to 200 MB kept (three budgets' worth), held by `drums_the_patches_keep_to_their_memory`.
   - **CPU:** up to `build_ms` (2 ms) a frame while building, then the selection alone.
   - **Measured:** at the vantages in rung 1.
 - **The world ship round the home (rung 3), measured 2026-12-22** on the RTX 4070 at 2560 x 1387,

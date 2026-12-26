@@ -482,6 +482,86 @@ mod tests {
             assert_eq!((f.builds, f.sel.draws == first.sel.draws), (0, true), "frame {n} of the still camera built {} patches and drew {} against {} (let {} go)", f.builds, f.sel.draws.len(), first.sel.draws.len(), f.let_go);
         }
     }
+    /// THE MEMORY ITS PATCHES TAKE, held to a budget (2026-12-26). In the town square Light read 1.1 GB: the disc's dishes were drawn
+    /// up to a thousand times over (BUG-NEW-28), and nothing had said that the ship's plates had outgrown the 120 MB they were
+    /// planned with. So, with every mesh as large as it is: a view on Main Street by home 1 takes no more than `VIEW_MB`; once
+    /// round there stays kept, so the second turn builds nothing; and after flying round the ring no more than `KEPT_MB` is kept.
+    /// Seen red with the dishes as they were: 370 MB in one view, 836 kept. Now 80 and 194.
+    #[test]
+    fn drums_the_patches_keep_to_their_memory() {
+        use crate::ship_gen::shell::Cutaway;
+        use crate::ship_looks::ShipLooks;
+        use humanity_core::det_math::{acos, asin, atan, sin_cos, tan};
+        use humanity_core::surface_patches::{PatchCache, PatchSurface};
+        const VIEW_MB: f64 = 110.0;
+        const KEPT_MB: f64 = 260.0;
+        let drums = Drums::load(&data_dir()).expect("data/ship/drums.ron parses");
+        let d = GenData::load(&data_dir()).expect("the generator's data loads");
+        let looks = ShipLooks::load(&data_dir()).expect("looks.ron");
+        let shared = crate::ring_plots::SharedPlaces::load(&data_dir()).expect("shared_places.ron");
+        let order = &d.orders.iter().find(|(id, _)| *id == drums.world_ship).expect("the world ship's order").1;
+        let plan = generate(&drums.world_ship, order, &d.rules, &d.bow);
+        let floor = crate::ring_plots::floor_of(&plan, &d.rules, &shared, &crate::home_cells::Homes::load(&data_dir()).expect("homes.ron")).expect("the world ship has a floor");
+        let shell = drums.shell_of(&plan, Cutaway::Whole, &order.hull_material, &looks, true, DVec3::ZERO);
+        let fov = 75f64.to_radians();
+        let params = drums.patches.select_params(1440.0 / fov);
+        let half = atan(tan(fov / 2.0).hypot(tan(fov / 2.0) * 16.0 / 9.0));
+        // What is turned away from may go at once, so that what stays, stays by the cache's cap alone.
+        let keep = CacheParams { idle_frames: 3, ..drums.patches.cache_params(true) };
+        let mut cache: PatchCache<u64> = PatchCache::default();
+        let run = |cache: &mut PatchCache<u64>, cam: DVec3, look: DVec3| {
+            let look = look.normalize();
+            let visible = |c: DVec3, r: f64| {
+                let to = c - cam;
+                let dist = to.length();
+                dist <= r || acos((to.dot(look) / dist).clamp(-1.0, 1.0)) <= half + asin((r / dist).min(1.0))
+            };
+            let mut mesh = |k: &humanity_core::surface_patches::PatchKey, _: Option<u64>| {
+                shell.patch_mesh(k).map(|m| (m.vertices.len() * std::mem::size_of::<humanity_core::vertex::Vertex>() + m.indices.len() * 4) as u64)
+            };
+            cache.step(&shell, cam, &visible, &params, &keep, &mut |_| true, &mut mesh, &mut |_| {})
+        };
+        let settle = |cache: &mut PatchCache<u64>, cam: DVec3, look: DVec3| {
+            let mut builds = 0;
+            for _ in 0..400 {
+                let f = run(cache, cam, look);
+                if f.builds == 0 {
+                    let view: u64 = f.sel.draws.iter().chain(&f.sel.split).filter_map(|k| cache.built.get(k)).map(|k| k.item).sum();
+                    return (builds, view, f.sel.draws.iter().filter(|k| shell.draws(k)).count());
+                }
+                builds += f.builds;
+            }
+            panic!("the view from {cam} never settles");
+        };
+        let eye = DVec3::new(20.0, 1.7, -5.75);
+        let cam = floor.to_plan(eye);
+        let ways: Vec<DVec3> = (0..8).map(|k| sin_cos(k as f64 * std::f64::consts::FRAC_PI_4)).map(|(s, c)| floor.to_plan(eye + DVec3::new(s, 0.03, c)) - cam).collect();
+        let first: Vec<_> = ways.iter().map(|w| settle(&mut cache, cam, *w)).collect();
+        let held = |cache: &PatchCache<u64>| cache.built.values().map(|k| k.item).sum::<u64>() as f64 / 1e6;
+        let turn = held(&cache);
+        let again: usize = ways.iter().map(|w| settle(&mut cache, cam, *w).0).sum();
+        // Round the ring as in the still camera's test, higher and lower, then back in the street.
+        let rp = &plan.rings[0];
+        for k in 0..12 {
+            let (s, c) = sin_cos(k as f64 * 0.5);
+            let lift = 0.15 + 0.06 * k as f64;
+            let at = DVec3::new(floor.origin_x + ((k * 5 % 12) as f64 - 6.0) * (rp.x1 - rp.x0) / 14.0, -rp.radius_m * (1.0 - lift) * c, rp.radius_m * (1.0 - lift) * s);
+            for _ in 0..20 {
+                run(&mut cache, at, DVec3::new(0.3, c, -s) + DVec3::new(0.0, s, c));
+            }
+        }
+        settle(&mut cache, cam, ways[0]);
+        for _ in 0..5 {
+            run(&mut cache, cam, ways[0]);
+        }
+        let flown = held(&cache);
+        let views: Vec<String> = first.iter().map(|(n, b, drawn)| format!("{drawn} drawn {:.0} MB ({n} built)", *b as f64 / 1e6)).collect();
+        let said = format!("each way {views:?}; once round {turn:.0} MB; round again built {again}; after the flight {flown:.0} MB in {} patches", cache.built.len());
+        let most = first.iter().map(|(_, b, _)| *b).max().unwrap_or(0) as f64 / 1e6;
+        assert!(most > 0.0 && most <= VIEW_MB, "one view takes {most:.0} MB of {VIEW_MB}: {said}");
+        assert_eq!(again, 0, "a turn on the spot is not kept: {said}");
+        assert!(flown <= KEPT_MB, "{flown:.0} MB kept of {KEPT_MB}: {said}");
+    }
     /// THE ROOF OVERHEAD IS WHOLE WITHIN SECONDS (2026-12-21, the roof rung's rig pictures: turning
     /// from the bow to look round the ring, the deep arches overhead ended in mid-air, cut off at a
     /// patch's edge, 8 seconds after the turn). Nothing stands in for a patch of members until it is
