@@ -87,7 +87,6 @@ pub(crate) fn make_walkers(figures: &mut [CrowdFigure], origin: Vec3, roam: f32,
         let speed = match &f.motion {
             CrowdMotion::Circle { speed, .. } => speed.abs(),
             CrowdMotion::Turn { rate, .. } if *rate == 0.0 => 0.0,
-            CrowdMotion::Sway { .. } => 0.0,
             _ => continue,
         };
         let (feet, facing) = crowd_place(f, now);
