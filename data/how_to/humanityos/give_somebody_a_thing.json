@@ -1,0 +1,178 @@
+{
+  "id": "give_somebody_a_thing",
+  "title": "Give somebody a thing in the game",
+  "summary": "Hand something you carry to another player: hold it out to them face to face, or put it down for anybody to pick up.",
+  "for": "Anyone playing in the shared world of a server, in the HumanityOS desktop app. It is free: nothing in the game has a price, and nothing is asked in return.",
+  "audience": "everyone",
+  "category": "humanityos_start",
+  "tags": ["project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 2, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": ["join_a_server"],
+  "tools": [],
+  "steps": [
+    {
+      "id": "enter",
+      "kind": "do",
+      "text": "Open the Avatar page, under Play, and enter the world of the server where the other person is.",
+      "detail": ["Pick the server under Choose who and where, then press Enter the world. What your character carries in one world does not come along into another, so give something you have there."],
+      "cites": ["giving", "design"]
+    },
+    {
+      "id": "way",
+      "kind": "choose",
+      "text": "How do you want to give it?",
+      "options": [
+        { "id": "hold_out", "label": "Hold it out to one person, who stands with you" },
+        { "id": "put_down", "label": "Put it down, for anybody to pick up" }
+      ],
+      "cites": ["design"]
+    },
+    {
+      "id": "face",
+      "kind": "do",
+      "text": "Walk up to the person, within three metres, and look at them. A line says [E] Give something to them, with their name.",
+      "if": { "way": "hold_out" },
+      "cites": ["giving", "numbers"]
+    },
+    {
+      "id": "card",
+      "kind": "do",
+      "text": "Press E (the Use key). Their card opens with everything you carry: what is in your hands first, then your backpack.",
+      "if": { "way": "hold_out" },
+      "cites": ["giving", "card"]
+    },
+    {
+      "id": "give",
+      "kind": "do",
+      "text": "Choose how many, and press Give beside the thing.",
+      "if": { "way": "hold_out" },
+      "detail": ["You can hold out one thing at a time. To take it back before they have it, tap T."],
+      "cites": ["card", "giving"]
+    },
+    {
+      "id": "they_take",
+      "kind": "do",
+      "text": "The other person looks at you and presses E to take it, or taps T for no thanks.",
+      "if": { "way": "hold_out" },
+      "detail": ["A line on their screen says what it is, how worn it is, and for food whether it will still keep, before they decide. They have a minute."],
+      "cites": ["giving", "numbers"]
+    },
+    {
+      "id": "taken",
+      "kind": "check",
+      "text": "Does a line say that they took it?",
+      "if": { "way": "hold_out" },
+      "no": "not_taken",
+      "cites": ["giving"]
+    },
+    {
+      "id": "hold_t",
+      "kind": "do",
+      "text": "Take the thing in your hand and hold T until the ring is full. For something in your backpack, pick it on the Avatar page and press Drop: that puts down all of it.",
+      "if": { "way": "put_down" },
+      "detail": ["It lies in front of you. If it was a slip, tap T within a minute to take it back, as long as nobody else has it and you are still near."],
+      "cites": ["giving", "numbers", "backpack"]
+    },
+    {
+      "id": "they_pick_up",
+      "kind": "do",
+      "text": "Whoever is to have it walks up to it, looks at it and presses E.",
+      "if": { "way": "put_down" },
+      "detail": ["Anybody can pick it up, not only the person you mean it for. What nobody picks up within ten minutes is in your home storage again."],
+      "cites": ["giving", "numbers"]
+    }
+  ],
+  "worked_if": [
+    "The thing is in the other person's backpack, as worn and as good as it was in yours."
+  ],
+  "problems": [
+    {
+      "id": "no_line",
+      "sign": "No line about giving shows when you look at the person.",
+      "why": "You are too far away, one of you is not in the shared world, you blocked them, or something else is nearer that the Use key works on.",
+      "fix": "Step closer, to within three metres on the same floor, and look straight at them. If you blocked them, nothing can pass between you.",
+      "cites": ["giving", "numbers"]
+    },
+    {
+      "id": "friends_only",
+      "sign": "It says that they do not take things from you that way.",
+      "why": "Everybody chooses who may hold something out to them. Until they change it, only their friends can.",
+      "fix": "Put it down for them instead. Or become friends: follow each other. They can also let more people do it in Settings, Safety, in the row Gifts.",
+      "cites": ["reach", "giving"]
+    },
+    {
+      "id": "not_taken",
+      "sign": "The thing is back in your backpack.",
+      "why": "They tapped T for no thanks, or a minute went by.",
+      "fix": "Nothing is lost. Ask them in the chat, and hold it out again.",
+      "cites": ["giving", "numbers"]
+    },
+    {
+      "id": "no_room",
+      "sign": "They pressed E, and it says that their backpack has no room.",
+      "why": "A thing is taken whole or not at all.",
+      "fix": "They put something away first, or you give fewer.",
+      "cites": ["giving"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "giving",
+      "in_project": "src/engine/giving.rs",
+      "title": "Putting a thing down, picking one up and holding one out to somebody",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "The Use key at a person or a thing in reach, the key that is held (drop_thing, T in data/keybinds.toml) and tapped, and what a block does. The words are giving.* in data/i18n/en.json. As the code stood on 2026-12-26."
+    },
+    {
+      "key": "card",
+      "in_project": "src/gui/pages/person_card.rs",
+      "title": "The card of another person in the world",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "quote": "You hold it out to them. If they do not take it within a minute, it is back in your backpack.",
+      "note": "One row for each hand that holds something and each stack of the backpack, with how many and Give."
+    },
+    {
+      "key": "backpack",
+      "in_project": "src/gui/pages/inventory.rs",
+      "title": "Drop, on a stack in the backpack",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "The whole stack is put down in front of the person, for anybody to have."
+    },
+    {
+      "key": "numbers",
+      "in_project": "data/world/giving.ron",
+      "title": "The distances and times of giving",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "reach_m 3, hold_s 0.5, again_s 60, offer_s 60, lies_minutes 10. A server reads its own copy, so another server may have other numbers."
+    },
+    {
+      "key": "reach",
+      "in_project": "src/relay/handlers/reach.rs",
+      "title": "Who can reach me: the kind give",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "The default audience for give is friends; the words are reach.kind.give (Gifts) and reach.meaning.give.* in data/i18n/en.json."
+    },
+    {
+      "key": "design",
+      "in_project": "docs/design/game-modes.md",
+      "title": "Game modes, section 7.6: giving",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "What is a thing stays in its world, and only the look goes along to a server."
+    }
+  ],
+  "review": { "status": "sourced", "hash": "27a7e70d30ea51062eed6dfc1d1ef3b67808695f415440e262b759625075b52e", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-26"
+}
