@@ -12904,3 +12904,9 @@ those. Tests: `only_the_paved_pso_has_the_streets_in_it`, `whatever_streets_lie_
 particles; the plain sandstorm the weather turns to by itself has no event, so there was its brown air and no more. **Fixed**: while it lasts
 grains race past with the wind and low clouds of dust roll along the ground (`frame_particles.rs` `sand_blows`, `data/particles.ron`).
 Test: `a_sandstorm_blows_its_sand_along_the_ground`.
+
+## BUG-NEW-56: The depth under water stayed on the screen with the display off (FIXED 2026-12-26, found 2026-12-25)
+
+**Found**: on the tour of the whole game (31.5 north, 17.5 east): every picture taken under water had a "12 m" at its top. **Cause**:
+`draw_depth_readout` asked only whether you are under water. **Fixed**: it goes with the display. Test:
+`the_depth_shows_under_water_and_goes_with_the_display`.

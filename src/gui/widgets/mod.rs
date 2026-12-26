@@ -212,7 +212,8 @@ pub use tree::{tree_node, tree_leaf, tree_leaf_colored, TreeState, TreeNodeRespo
 /// How deep the camera is under the sea. (Until 2026-12-23 a wash of colour over the whole screen stood in for
 /// the water; the water itself takes the light now, `underwater_apply` and `day_under` in the shaders.)
 pub fn draw_depth_readout(ctx: &egui::Context, state: &super::GuiState) {
-    if !state.world.underwater {
+    // With the display off it is off too: a film of a dive has no number in it.
+    if !state.world.underwater || !state.world.show_hud {
         return;
     }
     let painter = crate::gui::layers::painter(ctx, egui::Id::unique("underwater_depth"), crate::gui::layers::Layer::Page);
@@ -2263,6 +2264,28 @@ pub fn rgb_section_divider(ui: &mut Ui, theme: &Theme) {
 #[cfg(test)]
 #[path = "settings_row_tests.rs"]
 mod settings_row_tests;
+
+#[cfg(test)]
+mod depth_readout_tests {
+    use crate::gui::GuiState;
+
+    /// THE DEPTH IS PART OF THE DISPLAY: it shows under water, and not with the display off (a picture of a dive had "12 m" in it).
+    #[test]
+    fn the_depth_shows_under_water_and_goes_with_the_display() {
+        let drawn = |s: &GuiState| {
+            let ctx = crate::gui::headless::context();
+            crate::gui::fonts::install_font_fallbacks(&ctx);
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(1280.0, 900.0))), ..Default::default() };
+            ctx.run_pass(input, |ctx| super::draw_depth_readout(ctx, s)).shapes.len()
+        };
+        let mut s = GuiState::default();
+        (s.world.underwater, s.world.underwater_depth_m) = (true, 12.0);
+        let shown = drawn(&s);
+        s.world.show_hud = false;
+        let hidden = drawn(&s);
+        assert!(shown == 1 && hidden == 0, "{shown} drawn with the display on, {hidden} with it off");
+    }
+}
 
 #[cfg(test)]
 mod slider_snap_tests {
