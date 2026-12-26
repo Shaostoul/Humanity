@@ -12,11 +12,11 @@
     // inside it, `veil_m` large, at `veil_mps`. `halo` is the light that reaches `halo_m` out past the skin.
     skin: (
         color: (0.62, 0.86, 1.0),
-        hides: 0.14, rim_hides: 0.45,
-        glows: 0.07, rim_glows: 0.72, top_glows: 0.08,
-        rim: 1.8,
-        veils: 0.12, veil_m: 0.045, veil_mps: 0.03,
-        halo_m: 0.014, halo: 0.2,
+        hides: 0.06, rim_hides: 0.4,
+        glows: 0.03, rim_glows: 0.62, top_glows: 0.05,
+        rim: 3.0,
+        veils: 0.05, veil_m: 0.045, veil_mps: 0.03,
+        halo_m: 0.009, halo: 0.16,
     ),
 
     // THE SPARKS: how many a second from each hand (when you look out of its eyes) and from the whole body (seen from

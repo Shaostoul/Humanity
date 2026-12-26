@@ -3269,10 +3269,8 @@ pub(crate) fn draw_people(
         let mut shadow_rows: Option<Vec<[f32; 4]>> = None;
         if p.first_person {
             if let Some(h) = hand_rig {
-                let eye_model = match h.eyes {
-                    [Some(l), Some(r)] => (rt.model[l].w_axis.truncate() + rt.model[r].w_axis.truncate()) * 0.5,
-                    _ => h.head.map_or(Vec3::new(0.0, 1.6, 0.1), |j| rt.model[j].w_axis.truncate() + Vec3::new(0.0, 0.08, 0.1)),
-                };
+                let eye_model = humanity_animation::interact::first_person_eye(skel, &rt.model, h)
+                    .unwrap_or_else(|| h.head.map_or(Vec3::new(0.0, 1.6, 0.1), |j| rt.model[j].w_axis.truncate() + Vec3::new(0.0, 0.08, 0.1)));
                 my_eye = Some(world.transform_point3(eye_model));
                 if fp_head_hidden {
                     if let Some(neck) = first_person_fold(h) {

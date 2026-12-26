@@ -87,7 +87,7 @@ fn vs_halo(@location(0) position: vec3<f32>, @location(1) normal: vec3<f32>, @lo
 }
 
 // How much of one arm is at a place (x), and how brightly it is burning away there (y).
-fn arm(k: u32, at: vec3<f32>, own: vec3<f32>) -> vec2<f32> {
+fn arm(k: u32, at: vec3<f32>, own: vec3<f32>, whole: f32) -> vec2<f32> {
     let wrist = g.wrist[k].xyz;
     let elbow = g.elbow[k].xyz;
     let tip = g.tip[k].xyz;
@@ -96,7 +96,7 @@ fn arm(k: u32, at: vec3<f32>, own: vec3<f32>) -> vec2<f32> {
     // The hand is what is near the wrist, the forearm what is near its own line: the rest of the body is not theirs.
     let hand = 1.0 - smoothstep(0.24, 0.26, length(at - wrist));
     let forearm = 1.0 - smoothstep(0.09, 0.105, length(at - wrist - fore * behind));
-    let mine = select(hand, forearm, behind > 0.0) * (1.0 - smoothstep(g.fades.z, g.fades.w, behind));
+    let mine = select(hand, forearm, behind > 0.0) * max(1.0 - smoothstep(g.fades.z, g.fades.w, behind), whole);
     var here = 1.0;
     var ember = 0.0;
     let gone = g.elbow[k].w;
@@ -110,10 +110,11 @@ fn arm(k: u32, at: vec3<f32>, own: vec3<f32>) -> vec2<f32> {
     return vec2<f32>(here, ember) * (mine * g.wrist[k].w);
 }
 
-fn there(at: vec3<f32>, own: vec3<f32>) -> vec2<f32> {
+// `whole` 1: the forearm as if it did not fade out toward the elbow.
+fn there(at: vec3<f32>, own: vec3<f32>, whole: f32) -> vec2<f32> {
     var part = vec2<f32>(1.0, 0.0);
     if (g.veils.w > 0.5) {
-        part = max(arm(0u, at, own), arm(1u, at, own));
+        part = max(arm(0u, at, own, whole), arm(1u, at, own, whole));
     }
     return part * (g.color.w * smoothstep(g.fades.y, g.fades.x, length(at)));
 }
@@ -126,22 +127,23 @@ const CUT_UNDER: f32 = 0.35;
 // Less of it than this is none of it.
 const NONE: f32 = 0.004;
 
+// The depth goes on where the forearm has faded away, or the far wall of the sleeve is seen through its open end, a disc.
 @fragment
 fn fs_depth(in: Out) {
-    if (there(in.at, in.own).x < NONE) {
+    if (there(in.at, in.own, 1.0).x < NONE) {
         discard;
     }
 }
 
 @fragment
 fn fs_depth_cut(in: Out) {
-    if (there(in.at, in.own).x < NONE || cut(in.uv) < CUT_UNDER) {
+    if (there(in.at, in.own, 1.0).x < NONE || cut(in.uv) < CUT_UNDER) {
         discard;
     }
 }
 
 fn lit(in: Out) -> vec4<f32> {
-    let part = there(in.at, in.own);
+    let part = there(in.at, in.own, 0.0);
     if (part.x < NONE) {
         discard;
     }
@@ -177,7 +179,7 @@ fn fs_halo(in: Out) -> @location(0) vec4<f32> {
     if (away < 0.0) {
         discard;
     }
-    let part = there(in.at, in.own).x;
+    let part = there(in.at, in.own, 0.0).x;
     return vec4<f32>(light_shown(g.color.rgb * (g.hides.w * pow(away, 1.5) * part)), 0.0);
 }
 
