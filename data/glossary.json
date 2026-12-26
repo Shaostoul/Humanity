@@ -1526,7 +1526,7 @@
     "touch target": {
       "term": "Touch Target",
       "category": "platform",
-      "definition": "The area of the screen a fingertip has to hit for a button, box or link to answer a tap. On a phone HumanityOS makes its controls at least 44 by 44 points, about the size of a fingertip (Apple asks 44, Android 48), and the app's Touch target on a phone slider in Settings, Widgets makes them bigger or smaller."
+      "definition": "The area of the screen a fingertip has to hit for a button, box or link to answer a tap. On a phone HumanityOS makes its controls at least 44 by 44 points, about the size of a fingertip (Apple asks 44, Android 48), and the slider Touch target on a phone, on the app's Theme page under Buttons and sizes, makes them bigger or smaller."
     },
     "screenshot": {
       "term": "Screenshot",
@@ -2343,7 +2343,7 @@
     "spawn": {
       "term": "Spawn",
       "category": "gaming",
-      "definition": "To create something in the world at a chosen spot, or the act of appearing there. The Dev page can spawn creatures in front of you and clear them out again."
+      "definition": "To create something in the world at a chosen spot, or the act of appearing there. The Cheats page can spawn creatures in front of you and clear them out again."
     },
     "vitals": {
       "term": "Vitals",

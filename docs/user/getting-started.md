@@ -11,7 +11,8 @@ Settings > Notifications' Stay connected while HumanityOS is closed) are where i
 the four corners again on 2026-12-23: the page each corner opens, the icons in a column down the
 side from it, the tabs of the pages that share a button, the language button and the bell beside the
 WIP badge, and System's **More** with each page's help and the choice of top bar in it (`data/gui/navigation.json`, `src/gui/pages/menu/`,
-`web/shared/shell.js`). The words come from the app's own word list, `data/i18n/en.json`.)
+`web/shared/shell.js`). Again on 2026-12-26: Play's pages, the guide beside each page, Find a setting, Size of
+everything, Developer mode, and the language choice in Settings on the website. The words come from the app's own word list, `data/i18n/en.json`.)
 
 ---
 
@@ -124,9 +125,9 @@ Everything in HumanityOS sits in one of four groups:
 - **Society**: you and other people. Chat, groups and organisations, rules and votes, and
   HumanityOS itself.
 - **Play**: the game, in four pages. **Avatar** is you: your character, the way into the world, what
-  you wear and carry, your skills, quests and crafting. **Your home** is your home there, with its
-  storage, garden, mining and vehicles. **Colony** is the place your home stands in, and **Market** is
-  where players trade game items.
+  you wear and carry, your skills and quests. **Your home** is your home there, with its
+  storage, garden, mining and vehicles. **Workshop** is where you make things. **Colony** is the
+  place your home stands in.
 - **System**: how the app itself works. Its settings, the servers you run, and the developer's
   tools.
 
@@ -135,7 +136,7 @@ under **Top bar**, or under **How buttons show** at the end of the Menu (with th
 is no Menu button: press **More**, the last icon in the column under System, top right, and it is at
 the end of the list that opens):
 
-- **Two rows** (what the desktop app starts with on a computer): every group along the top, and the pages of the
+- **Two rows** (what the desktop app starts with on a computer): every section along the top, and the pages of the
   one you are in under it. It needs a wide screen.
 - **Menu and path** (what a phone shows): one row with Back, Forward, the Menu button and
   where you are.
@@ -155,7 +156,8 @@ the end of the list that opens):
   Beside Society, the chat button opens the chat in a box at the bottom right of whatever page you
   are on (Alt+C does the same), and a small dot on it means a conversation is unread. The **bell**, at
   the top right, is yellow with a number while there are notices you have not opened, and black when
-  there are none: press it to read them in the chat. Buttons light up with an outline under the pointer, and Tab
+  there are none: press it to read them in the chat. A short message, such as "Theme saved", comes out to the left
+  of the bell and goes away by itself. Buttons light up with an outline under the pointer, and Tab
   goes from each corner along its column. The small yellow **WIP** band beside
   System is the unfinished-software warning: press it to read what that means. Beside it, on a darker
   yellow, stands the language button (below). System's column always ends in **More**: its list closes with **Help**
@@ -166,7 +168,20 @@ the end of the list that opens):
 corners it is on the dark yellow beside the WIP band, top right; with the two rows it stands near the right end
 of the bar; on a phone, or with Menu and path, it is at the top right of the Menu page. Its list
 gives every language by its own name, and the words change as soon as you choose one. The same choice
-is in Settings > Basics > Language (on the website, Settings > App).
+is in Settings > Basics > Language.
+
+**Each page explains itself.** On a computer, a page's guide stands beside it, at the right. **Fold** puts it
+away, and the **Guide** tab at the right edge of the page brings it back; each page remembers what you chose. In a
+small window, and on Chat, Maps, Roadmap, Studio and Watch, it starts folded. On a phone it is in the Menu, under
+Help.
+
+**To find a setting**, open Settings and type a word for it in **Find a setting**, such as *size*, *sound* or
+*mouse*. Press the one you want and the page goes to it. If everything looks too small, the setting is
+**Size of everything**: it makes the words, the buttons and the menus larger together. (In the desktop app, Ctrl
+with + or - does the same on any page.)
+
+**For shorter menus** in the desktop app, turn off **Developer mode** in Settings > Basics. The pages for the
+people who build HumanityOS, such as Dev and Testing, leave the menus. Bugs stays, so you can always report a problem.
 
 ## The icon beside the clock (computers)
 
@@ -264,9 +279,11 @@ Then please tell us which version it was, on the Bugs page, so that it can be he
 ## Next steps
 
 - Find your way around: **[every page of HumanityOS](every-page.md)**, what each is for and where
-  it is. Each page's own help is in the Menu, under Help (with the four corners, under **More**, the
-  last icon in the column under System).
+  it is. Each page's own guide stands beside it on a computer, and is in the Menu, under Help (with the
+  four corners, under **More**, the last icon in the column under System).
 - Read the fuller story in **[ONBOARDING.md](ONBOARDING.md)**.
-- See what is coming in **[the roadmap](../ROADMAP.md)**.
+- See what is coming in **[the roadmap](../ROADMAP.md)**. The Roadmap page (`/roadmap` on the website) shows it as a
+  path through space with a world for each thing: press a world to read what it is, or press **As a list** for plain
+  words.
 - Want to run this for your own community? **[Self-hosting](../admin/SELF-HOSTING.md)**
   takes under 10 minutes.

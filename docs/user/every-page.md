@@ -14,21 +14,23 @@ the page you were on (the same words as the sections below this guide links to),
 show**, where you choose pictures, names or both on the buttons and which top bar you use. With the
 four corners (on a computer; the website starts with them) there is no Menu button. Each corner opens
 a page of its own: Life your Profile, System Settings, Play Avatar and Society Humanity. Its other
-pages are the buttons beside it, and pages that belong together share one button, with a row across
-the top of the page to go between them (Planner, then Notes; Profile, then Wallet). Help and How
-buttons show are under **More**, the last button beside System, top right.
+pages are icons in a column along the side of the window, and pages that belong together share one icon,
+with tabs in the top bar, after Back and Forward, to go between them (Planner, then Notes; Profile, then
+Wallet). Help and How buttons show are under **More**, the last icon in the column under System, top right.
 
 Rest the pointer on any button or box and a short hint says what it does. On the website, reaching
 it with the Tab key shows the hint too, and a click or a tap closes it. A word underlined in colour
 shows what it means.
 
-Two things to know:
+Three things to know:
 
 - **The app's pages are your real life. The game is a place you go into through Play.** Pressing
-  Play opens the game's own page; only its Enter the world button takes you into the 3D world, and
-  the 3D world is in the desktop app only.
+  Play opens the game's own page; only its Enter the world button (or, with the four corners, the door
+  beside Play) takes you into the 3D world, and the 3D world is in the desktop app only.
 - **Desktop only** below means the page needs the desktop app, usually because it uses the game or
   this computer. On the website the Menu still lists it, dimmed, and opens the download page.
+- **The pages under Dev are for the people who build HumanityOS.** The desktop app lists them while
+  Settings > Basics > **Developer mode** is on, which it is until you turn it off. With it off, only Bugs stays.
 
 ## The pages
 
@@ -152,10 +154,11 @@ Pages you reach another way than the two rows.
 
 ## More help
 
-- **Help on each page**: the Menu's Help chapter (with the four corners, under **More**, the last
-  button beside System), or, on the website with the two rows, the help button. Each page's
-  guidance is in `data/help/topics.json`, one file both apps read.
+- **Help on each page**: on a computer each page's guide stands beside it, at the right (**Fold** puts it
+  away, the **Guide** tab at the page's edge brings it back). It is also in the Menu's Help chapter (with
+  the four corners, under **More**, the last icon in the column under System), and that is where a phone has
+  it. The words are in `data/help/topics.json`, one file both apps read.
 - **New here?** [Getting started](getting-started.md) answers who, what, when, where, why and how.
 - **Your privacy on calls**: [privacy.md](privacy.md).
-- **Something not working?** The Bugs page, under Dev (with the four corners, a button of its own
-  beside System), sends a report to the people building HumanityOS.
+- **Something not working?** The Bugs page, under Dev (with the four corners, an icon of its own in the
+  column under System), sends a report to the people building HumanityOS.
