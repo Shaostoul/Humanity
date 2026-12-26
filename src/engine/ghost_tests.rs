@@ -132,7 +132,7 @@ fn stood(ghost: &GhostDef, told: &Told) -> Stood {
         ArmSeen { wrist, elbow: wrist + own(p.elbow).normalize() * 0.26, fingertip: wrist + Vec3::new(0.0, 0.08, 0.16), there: p.there, gone: p.gone }
     });
     let skin = arms.iter().flat_map(|a| (0..40).map(move |i| turn * a.fingertip.lerp(a.elbow, i as f32 / 40.0))).collect();
-    Stood { turn, scale: 1.0, eyes: Vec3::ZERO, arms: Some(arms), chest: Vec3::ZERO, hips: Vec3::ZERO, hands: [Vec3::ZERO; 2], pieces: Vec::new(), skin }
+    Stood { turn, scale: 1.0, eyes: Vec3::ZERO, arms: Some(arms), chest: Vec3::ZERO, hips: Vec3::ZERO, feet: Vec3::ZERO, hands: [Vec3::ZERO; 2], pieces: Vec::new(), skin }
 }
 
 /// SPARKS COME OFF BOTH HANDS and are left behind, as many as the file says; as it sinks they run together into the

@@ -3311,6 +3311,7 @@ pub(crate) fn draw_people(
                 arms,
                 chest: role("chest").unwrap_or(Vec3::new(0.0, -0.42, -0.05)),
                 hips: role("hips").unwrap_or(Vec3::new(0.0, -0.7, -0.05)),
+                feet: ["leftFoot", "rightFoot"].map(|r| role(r).unwrap_or(Vec3::new(0.0, -1.5, -0.05))).iter().sum::<Vec3>() * 0.5,
                 hands: ["leftHand", "rightHand"].map(|r| role(r).unwrap_or_default()),
                 pieces: Vec::new(),
                 skin: crate::engine::ghost::skin_points(model, gpu_weights, &rt.rows, &crate::engine::ghost::Stood::from_eyes(rotation, scale, eyes)),

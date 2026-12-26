@@ -56,6 +56,8 @@ pub struct Seen {
     pub turn: Quat,
     pub chest: Vec3,
     pub hips: Vec3,
+    /// The middle between its ankles.
+    pub feet: Vec3,
     /// Its left and right wrist.
     pub hands: [Vec3; 2],
     pub way: Vec3,
@@ -75,6 +77,7 @@ pub(crate) struct Stood {
     /// From its eyes, in its own directions.
     pub chest: Vec3,
     pub hips: Vec3,
+    pub feet: Vec3,
     pub hands: [Vec3; 2],
     pub pieces: Vec<(usize, usize)>,
     /// Points of its skin from its eyes, in the world's directions.
@@ -365,7 +368,7 @@ fn step(g: &mut Ghosts, def: &GhostDef, dt: f32) {
     };
     let (mist, sparks) = (g.mist.iter().map(|f| dot(f, true)).collect(), g.sparks.iter().map(|f| dot(f, false)).collect());
     let place = |v: Vec3| stood.turn * v;
-    g.seen = Some(Seen { eyes_from_camera: told.from_camera, turn: stood.turn, chest: place(stood.chest), hips: place(stood.hips), hands: stood.hands.map(place), way, pace, there, color });
+    g.seen = Some(Seen { eyes_from_camera: told.from_camera, turn: stood.turn, chest: place(stood.chest), hips: place(stood.hips), feet: place(stood.feet), hands: stood.hands.map(place), way, pace, there, color });
     g.drawn.push(Ghost {
         model: Mat4::from_translation(told.from_camera) * Stood::from_eyes(stood.turn, stood.scale, stood.eyes),
         pieces: stood.pieces,
