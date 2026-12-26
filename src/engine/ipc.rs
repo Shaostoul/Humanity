@@ -2286,9 +2286,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         log::info!("Showcase: soft_shadows -> {t}");
     }
     // {"kept_lamps":"0"}: only the few lamps that matter most have shadows and every other one shines through the
-    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back.
+    // walls, as before 2026-12-23 (renderer/kept_lamps.rs, the red twin); "1" or "auto" puts the kept maps back,
+    // "turn" draws some of them again each frame whether or not anything round them changed, as before 2026-12-25.
     if let Some(t) = grab("kept_lamps") {
-        gpu!(state).renderer.local_shadows.kept.off = t == "0";
+        let kept = &mut gpu!(state).renderer.local_shadows.kept;
+        (kept.off, kept.in_turn) = (t == "0", t == "turn");
         log::info!("Showcase: kept_lamps -> {t}");
     }
     // {"ring_env":"0"}: the shade on a ring's deck has the old fixed floor and the sunline's shadows end
