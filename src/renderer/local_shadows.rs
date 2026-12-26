@@ -1481,6 +1481,7 @@ impl Renderer {
         let gpu_on = path == shadow_gpu::DrawPath::Gpu;
         if gpu_on {
             self.local_shadows.gpu.book.begin_frame(humanity_core::reuse::enabled());
+            self.local_shadows.gpu.book.forget_replaced(&self.mesh_serials);
         }
         let mut fast_left = 0u32;
         // This frame's draw sets (a pipeline and a vertex source each) and the skinned vertex sources
