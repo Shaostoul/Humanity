@@ -2090,7 +2090,7 @@ fn fs_people(in: VertexOutput) -> FragOut {
             // The person's hair colour laid over the strands' light and dark (params2.w is the
             // texture's mean luminance, so the average is the colour chosen).
             let ch_luma = dot(ch_col.rgb, vec3<f32>(0.2126, 0.7152, 0.0722));
-            albedo = material.base_color.rgb * clamp(ch_luma / max(material.params2.w, 0.02), 0.0, 3.0);
+            albedo = material.base_color.rgb * clamp(ch_luma / max(material.params2.w, 0.005), 0.0, 3.0);
             metallic = 0.0;
             // The plain PBR's highlight off (a rough surface); the strand's own lobes below.
             roughness = 0.95;
