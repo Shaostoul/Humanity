@@ -63,6 +63,11 @@ pub(super) fn draw_banned(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     list(ui, theme, state, &BANNED, all);
 }
 
+/// The day of `ms`, as people write it: "25 December 2026".
+fn day(ms: i64) -> String {
+    crate::gui::pages::money::day_words(humanity_core::text::prefix(&super::format_ban_date(ms), 10))
+}
+
 /// One list: a row for each, on two grounds in turn, with their picture, their name, since when, and the way back.
 fn list(ui: &mut Ui, theme: &Theme, state: &mut GuiState, says: &Words, all: Vec<Out>) {
     widgets::subsection_label(ui, theme, t(says.title));
@@ -90,7 +95,7 @@ fn list(ui: &mut Ui, theme: &Theme, state: &mut GuiState, says: &Words, all: Vec
                     ui.spacing_mut().item_spacing.y = 0.0;
                     let ink = hue.map_or(theme.text_primary(), |h| theme.people().name(h));
                     ui.add(emoji::Label::new(RichText::new(name).size(theme.font_size_body).color(ink)).truncate());
-                    let since = if who.since > 0 { tf(says.since, &[("when", &super::format_ban_date(who.since))]) } else { String::new() };
+                    let since = if who.since > 0 { tf(says.since, &[("when", &day(who.since))]) } else { String::new() };
                     ui.label(RichText::new(since).size(theme.font_size_small).color(theme.text_secondary()));
                 });
                 if ui.push_id(&who.key, |ui| Button::secondary(t(says.back)).hint_dyn(says.hint).show(ui, theme)).inner {

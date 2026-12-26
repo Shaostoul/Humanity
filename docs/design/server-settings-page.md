@@ -329,7 +329,9 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
    in it): both apps read it, the search finds a setting in a topic that is not open, and a test draws every topic for
    every role and fails when a part has no topic, stands in two, or is listed and not drawn. So nothing gets lost.
 3. **Nobody sees a topic they may not use**: everybody has three, a moderator five more, an admin the rest, the
-   owner the books. A heading with nothing under it for you is not drawn. The relay still decides.
+   owner the books. A heading with nothing under it for you is not drawn. The relay still decides. What
+   only an admin has inside a part that moderators see too stands in the file as `for_admins`, so the search offers
+   it to admins alone.
 4. **What waits for you stands over any topic** while it waits: claiming a server with no owner, a change of owner to check.
 5. **Save and Put back are the topic's own**: the server's settings are one record, and until now one Save sent all
    of it. A topic sends its own fields over what the server has, and leaves what was typed in another topic alone.

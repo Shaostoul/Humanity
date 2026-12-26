@@ -57,6 +57,8 @@ pub struct Page {
     folded: BTreeSet<String>,
     /// The topics whose part for experts is open.
     experts: BTreeSet<String>,
+    /// The topic the list last had chosen: another one, wherever it was opened from, is brought into its sight.
+    listed: String,
     /// The two panes' shares, once a drag moved them.
     shares: Vec<f32>,
     /// The topics, read when the page opens, so an edit to the file is there the next time.
@@ -136,7 +138,7 @@ fn found(typed: &str, seen: &[(&Heading, Vec<&Topic>)], role: &str) -> Vec<Found
     for (_, topic) in &topics {
         let mut said = BTreeSet::from([topic.name()]);
         for part in topic.parts_for(role) {
-            for key in &part.settings {
+            for key in part.settings_for(role) {
                 let name = t_dyn(key);
                 if said.insert(name) {
                     let it = Found { topic: topic.id.clone(), setting: Some((part.id.clone(), name)) };
@@ -273,6 +275,9 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
         .map(|(i, (h, topics))| Group { title: h.name(), rows: topics.len(), open: !page.folded.contains(&h.id), folds: true, empty: "", tint: Some(tint_of(seen, i)) })
         .collect();
     let chosen = shown(page, seen).and_then(|(h, topic)| seen[h].1.iter().position(|t| t.id == topic.id).map(|r| (h, r)));
+    let now = chosen.map_or("", |(h, r)| seen[h].1[r].id.as_str());
+    let bring = bring || page.listed != now;
+    state.servers.server_settings_page.listed = now.to_string();
     let did = contents_list::show(
         ui,
         theme,

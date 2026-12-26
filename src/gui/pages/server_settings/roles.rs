@@ -140,11 +140,15 @@ pub(super) fn name_of(roles: &[RoleDef], role: &str) -> String {
     }
 }
 
-/// Who has it, in a sentence.
-fn who_has(theme: &Theme, roles: &[RoleDef], role: &RoleDef) -> String {
-    match role.id.as_str() {
-        PLAIN => t("server_settings.members.role_plain").to_string(),
-        _ => role_badge::of(theme, roles, &role.id).map_or_else(String::new, |b| b.words),
+/// Who has the role `id`, in a sentence that stands under its name.
+pub(super) fn means(id: &str) -> &'static str {
+    match id {
+        PLAIN => t("server_settings.members.role_plain"),
+        "verified" => t("server_settings.roles.means.verified"),
+        "donor" => t("server_settings.roles.means.donor"),
+        "mod" => t("server_settings.roles.means.moderator"),
+        "admin" => t("server_settings.roles.means.admin"),
+        _ => t("server_settings.roles.means.own"),
     }
 }
 
@@ -158,12 +162,19 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     }
     // One that is gone meanwhile.
     page.shown.take_if(|s| matches!(s, Shown::Role(id) if !roles.iter().any(|r| r.id == *id)));
-    // A setting somebody went to is a role's, whichever: the first will do.
+    // A setting somebody went to is a role's, whichever: the first that has it will do.
     if let Some(name) = contents::going_to(state, PART).map(str::to_string) {
         let page = &mut state.servers.server_settings_roles;
         if name == t("server_settings.roles.whole") || name == t("server_settings.roles.new") {
             // Both stand in the list, whatever the window.
             page.shown = None;
+        } else if name == t("server_settings.roles.name") || name == t("server_settings.roles.color") {
+            // Only a role this server made has them, and a new one.
+            let own = |r: &&RoleDef| !r.built_in;
+            let here = roles.iter().filter(own).any(|r| page.shown == Some(Shown::Role(r.id.clone())));
+            if !here {
+                page.shown = Some(roles.iter().find(own).map_or(Shown::New, |r| Shown::Role(r.id.clone())));
+            }
         } else if !matches!(page.shown, Some(Shown::Role(_))) {
             page.shown = roles.first().map(|r| Shown::Role(r.id.clone()));
         }
@@ -218,7 +229,7 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, roles: &[RoleDef]
         false,
         Rows { tall: Some(tall), banded: true, drags: false },
         |g, r| if g == 0 { t("server_settings.roles.whole").to_string() } else { name_of(roles, &roles[r].id) },
-        |g, r| if g == 0 { t("server_settings.roles.whole_about").to_string() } else { who_has(theme, roles, &roles[r]) },
+        |g, r| if g == 0 { t("server_settings.roles.whole_about").to_string() } else { means(&roles[r].id).to_string() },
         |ui, rect, g, r| row(ui, theme, state, rect, (g > 0).then(|| &roles[r]), roles),
     );
     for d in did {
@@ -243,7 +254,7 @@ fn row(ui: &mut Ui, theme: &Theme, state: &GuiState, rect: Rect, role: Option<&R
         Some(r) => {
             let name = name_of(roles, &r.id);
             letter(ui, theme, mark, &name, role_badge::color(&r.color).unwrap_or(theme.text_muted()));
-            (name, who_has(theme, roles, r), state.chat.roles_drafts.contains_key(&r.id))
+            (name, means(&r.id).to_string(), state.chat.roles_drafts.contains_key(&r.id))
         }
     };
     let mut end = rect.right();
@@ -337,7 +348,7 @@ fn editor(ui: &mut Ui, theme: &Theme, state: &mut GuiState, roles: &[RoleDef], r
     let title = name_of(roles, &role.id);
     head(ui, theme, &title, |ui| pressed = save_row::show(ui, theme, changed, undo, hints));
     scrolled(ui, theme, &format!("server_settings_role_{}", role.id), still, |ui| {
-        widgets::body_hint(ui, theme, &who_has(theme, roles, role));
+        widgets::body_hint(ui, theme, means(&role.id));
         ui.add_space(theme.spacing_md);
         if !role.built_in {
             looks(ui, theme, &mut draft);

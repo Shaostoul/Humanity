@@ -24,17 +24,18 @@ pub(crate) const NUMBERS: [Number; 3] = [
 fn sentences(view: &Value) -> Vec<String> {
     let date = |v: &Value| day_words(v.as_str().unwrap_or(""));
     let ends = date(&view["ends"]);
-    let used = &view["used_gb"];
+    // Under ten, a tenth more or less says something; over it nobody needs it.
+    let used = view["used_gb"].as_f64().map_or_else(String::new, |n| if n < 10.0 { format!("{n:.1}") } else { format!("{n:.0}") });
     let mut says = Vec::new();
-    if view["percent"].is_number() {
-        says.push(tf("traffic_admin.used_of", &[("used", used), ("allowed", &view["rules"]["allowance_gb"]), ("percent", &view["percent"]), ("date", &ends)]));
+    if let Some(percent) = view["percent"].as_f64() {
+        says.push(tf("traffic_admin.used_of", &[("used", &used), ("allowed", &view["rules"]["allowance_gb"]), ("percent", &format!("{percent:.0}")), ("date", &ends)]));
         says.push(match view["lasts"].as_str() {
             Some("until") => tf("traffic_admin.lasts_until", &[("date", &date(&view["until"]))]),
             Some(_) => t("traffic_admin.lasts_month").to_string(),
             None => t("traffic_admin.lasts_unknown").to_string(),
         });
     } else {
-        says.push(tf("traffic_admin.used", &[("used", used), ("date", &ends)]));
+        says.push(tf("traffic_admin.used", &[("used", &used), ("date", &ends)]));
     }
     match view["people"].as_u64() {
         Some(0) => says.push(tf("traffic_admin.closed", &[("date", &ends)])),
@@ -109,11 +110,14 @@ mod tests {
         };
         let says = |v: &Value| sentences(v).join(" ");
         let now = says(&view(json!("until"), json!("2026-12-28"), json!(104)));
-        assert!(now.starts_with("1512.3 of 3000 GB used (50.4%). The count begins again on 1 January 2027. At this rate it lasts until 28 December 2026. The shared world takes 104 people"), "{now}");
+        assert!(now.starts_with("1512 of 3000 GB used (50%). The count begins again on 1 January 2027. At this rate it lasts until 28 December 2026. The shared world takes 104 people"), "{now}");
         assert!(says(&view(json!("month"), Value::Null, Value::Null)).contains("it lasts the month. One person in the shared world costs 7.9 KB"));
         assert!(says(&view(Value::Null, Value::Null, json!(0))).contains("We can't tell yet how long it lasts: the server has counted for less than an hour. The shared world takes nobody new until 1 January 2027."));
         let mut open = view(Value::Null, Value::Null, Value::Null);
         open["percent"] = Value::Null;
-        assert!(says(&open).starts_with("1512.3 GB used, with no limit set."), "{}", says(&open));
+        open["used_gb"] = json!(1.26);
+        assert!(says(&open).starts_with("1.3 GB used"), "a tenth counts while it is little: {}", says(&open));
+        open["used_gb"] = json!(1512.3);
+        assert!(says(&open).starts_with("1512 GB used, with no limit set."), "{}", says(&open));
     }
 }

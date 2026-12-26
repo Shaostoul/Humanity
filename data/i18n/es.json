@@ -2274,7 +2274,7 @@
     "apply": "Aplicar al mundo compartido",
     "apply_hint": "Desde ahora, todas las personas del mundo compartido de este servidor juegan con las reglas elegidas, sin reiniciar.",
     "asked": "Se le pidió al servidor jugar con {{preset}}.",
-    "explainer": "Las reglas con las que juegan todas las personas en el mundo compartido de este servidor: los niveles de Configuración > Juego (calor del cuerpo, enfermedades y lesiones, llevar peso, muerte, las pérdidas del huerto y lo demás), iguales para todas, para que nadie juegue un juego más fácil al lado de alguien que juega uno más difícil. Lo que cada persona eligió para sí sigue valiendo cuando juega en solitario. Un cambio les llega de inmediato a todas las personas de ese mundo.",
+    "explainer": "Las reglas con las que se juega en el mundo compartido de este servidor, iguales para cada persona. Quien juega a solas conserva lo que eligió. Un cambio vale al momento, para todo el mundo que esté allí.",
     "level_hint": "Elige este nivel para el ajuste, en las reglas personalizadas que estás preparando. Nada cambia hasta que las aplicas.",
     "not_connected": "Conéctate a un servidor para ver sus reglas de juego.",
     "not_sent": "Sin conexión con el servidor.",
@@ -2533,6 +2533,7 @@
       "kind_s3_hint": "Un servicio que alquila almacenamiento por internet. El tipo que funciona aquí se llama S3.",
       "kind_server": "Otro servidor",
       "kind_server_hint": "Un servidor como este, de alguien que aceptó guardar tu copia.",
+      "no_identity": "Tu cuenta no está abierta en esta app, así que el servidor no puede saber que eres tú.",
       "none_yet": "todavía ninguna",
       "nowhere_yet": "todavía en ningún lugar",
       "numbers_title": "Cómo va la segunda copia",
@@ -2741,7 +2742,7 @@
           "name": "Leer los reportes"
         },
         "somebody": {
-          "more": "Dar un rol, silenciar o banear",
+          "more": "Para silenciar y más",
           "name": "Buscar a alguien"
         },
         "welcome": {
@@ -2772,7 +2773,7 @@
         "backup_old": {
           "go": "Hacer una ahora",
           "what": "La última copia de seguridad es de hace {{age}}.",
-          "why": "El servidor hace una cada día, así que algo se lo impide."
+          "why": "El servidor hace una cada pocas horas, así que algo se lo impide."
         },
         "backup_stopped": {
           "go": "Ver por qué",
@@ -2868,6 +2869,7 @@
       "extensions_label": "Tipos de archivo que se pueden enviar",
       "files_open": "Abrir la página Archivos",
       "files_open_hint": "Todo lo que la gente puso en la página Archivos del servidor, y sus propios ajustes.",
+      "heading_hint": "Las palabras bajo las que está este canal en la lista. Los canales con el mismo título están juntos, debajo de los que no tienen. Vacío: sin título.",
       "health_build": "Versión",
       "health_connected": "Gente aquí ahora",
       "health_intro": "Cómo va {{server}} ahora mismo. Aquí no se puede cambiar nada.",
@@ -2885,10 +2887,11 @@
       "map_vps": "Siempre en la computadora del servidor ({{n}})",
       "map_vps_intro": "Lo que no se puede hacer desde la app, y por qué.",
       "network_status": "Conexión",
-      "notification_prefs": "Qué me avisa",
+      "notification_prefs": "Elegir qué me avisa",
       "notification_prefs_hint": "Abre la configuración, donde eliges qué te avisa: mensajes privados, que alguien te nombre, horas de silencio.",
       "open_profile": "Mi perfil",
       "open_profile_hint": "Abre tu perfil, donde cambias tu nombre y lo que la gente lee sobre ti.",
+      "pinned_text_hint": "Lo primero que se ve en este canal, encima de sus mensajes: para qué sirve y cómo usarlo. Cada persona puede plegarlo. Quien no puede leer el canal también ve este texto. Vacío: no hay nada fijado.",
       "policy_last_updated": "Último cambio: {{when}}, por {{who}}",
       "policy_never_modified": "Nadie ha cambiado esto todavía.",
       "policy_waiting": "Esperando la configuración del servidor.",
@@ -3015,6 +3018,13 @@
         }
       },
       "mb": "MB",
+      "means": {
+        "admin": "Ayudan a llevar este servidor.",
+        "donor": "Apoyan a este servidor.",
+        "moderator": "Cuidan el chat.",
+        "own": "Un rol que creó este servidor.",
+        "verified": "Un admin de este servidor les conoce."
+      },
       "name": "Su nombre",
       "name_hint": "Lo que la gente lee como nombre del rol, como Enseñanza o Ayuda.",
       "new": "+ Rol nuevo",
@@ -3052,7 +3062,7 @@
         "name": "Cuentas"
       },
       "channels": {
-        "about": "Las salas donde la gente habla: cómo se llaman, quién puede leer y quién puede escribir.",
+        "about": "Donde la gente habla: cómo se llama cada canal, quién puede leer y quién puede escribir.",
         "called": "salas, fijar, mensaje fijado, descripción, título, voz, llamada, borrar un canal, orden",
         "name": "Canales"
       },
@@ -3134,7 +3144,7 @@
         "name": "Servidores enlazados"
       },
       "members": {
-        "about": "Todas las personas de este servidor. Buscar a alguien, darle un rol, silenciar o banear.",
+        "about": "Todas las personas de este servidor. Toca a alguien para ver qué puedes hacer.",
         "called": "gente, usuarios, lista, ascender, moderación, verificar, expulsar, callar, borrar sus datos",
         "name": "Integrantes"
       },
@@ -4519,6 +4529,14 @@
       "one": "un minuto",
       "other": "{{n}} minutos"
     },
+    "room_hint": "Cuánto tiempo guarda sus mensajes este canal: un tiempo propio, para siempre, o el del servidor. Los más antiguos se borran automáticamente y desaparecen de todas las pantallas; los fijados se quedan. Una copia de seguridad sellada hecha antes los conserva hasta que se borra, y un servidor enlazado guarda sus copias el tiempo que elija.",
+    "server_hint": "Cuánto tiempo guardan sus mensajes los canales sin un tiempo propio. Los fijados siempre se quedan. Un tiempo más corto borra los mensajes más antiguos en cuanto guardas.",
+    "server_intro": "Los mensajes de los canales se borran automáticamente cuando tienen este tiempo: un año, si no eliges otra cosa. Un canal puede tener un tiempo propio, en Canales: #announcements guarda sus mensajes para siempre. Cuanto más corto el tiempo, menos podría obtener una orden judicial o alguien que entre en el servidor.",
+    "server_label": "Canales sin un tiempo propio",
+    "server_not_saved": "Canales sin un tiempo propio: no se guardó. {{why}}",
+    "server_saved": "Canales sin un tiempo propio: {{time}}. Guardado.",
+    "server_title": "Cuánto tiempo guardan sus mensajes los canales",
+    "shorter_server": "Al guardar se borran todos los mensajes de más de {{time}} en los canales sin un tiempo propio, salvo los fijados. No se puede deshacer.",
     "year": "un año"
   },
   "kept_files": {
@@ -13488,7 +13506,7 @@
       "apply": "e79346",
       "apply_hint": "17167c",
       "asked": "d79ad7",
-      "explainer": "4cf8a3",
+      "explainer": "adb4ec",
       "level_hint": "14fcfd",
       "not_connected": "5030c3",
       "not_sent": "e74e3d",
@@ -13747,6 +13765,7 @@
         "kind_s3_hint": "74ae4f",
         "kind_server": "ef18ea",
         "kind_server_hint": "83a881",
+        "no_identity": "c5b996",
         "none_yet": "20bc93",
         "nowhere_yet": "7e71de",
         "numbers_title": "546bd4",
@@ -13955,7 +13974,7 @@
             "name": "2acb36"
           },
           "somebody": {
-            "more": "c065a0",
+            "more": "2c5da1",
             "name": "27a285"
           },
           "welcome": {
@@ -13986,7 +14005,7 @@
           "backup_old": {
             "go": "a2ec84",
             "what": "d1b0e9",
-            "why": "e46c8d"
+            "why": "edb014"
           },
           "backup_stopped": {
             "go": "1b5e83",
@@ -14082,6 +14101,7 @@
         "extensions_label": "668d93",
         "files_open": "c4eddd",
         "files_open_hint": "be2a2d",
+        "heading_hint": "7f3ba7",
         "health_build": "cdd56a",
         "health_connected": "76dd8c",
         "health_intro": "d82d4b",
@@ -14099,10 +14119,11 @@
         "map_vps": "271094",
         "map_vps_intro": "a3a008",
         "network_status": "ea4ff0",
-        "notification_prefs": "4db61b",
+        "notification_prefs": "e1a550",
         "notification_prefs_hint": "684bea",
         "open_profile": "ea0789",
         "open_profile_hint": "3ee353",
+        "pinned_text_hint": "db3d24",
         "policy_last_updated": "5d3e0b",
         "policy_never_modified": "3cb382",
         "policy_waiting": "2a76a2",
@@ -14229,6 +14250,13 @@
           }
         },
         "mb": "dfd4ea",
+        "means": {
+          "admin": "c83307",
+          "donor": "50efa2",
+          "moderator": "268303",
+          "own": "e02eb3",
+          "verified": "a4deaa"
+        },
         "name": "cfb640",
         "name_hint": "8fe395",
         "new": "566b46",
@@ -14266,7 +14294,7 @@
           "name": "d03668"
         },
         "channels": {
-          "about": "5d2d69",
+          "about": "c49b11",
           "called": "5a56fc",
           "name": "40945c"
         },
@@ -14348,7 +14376,7 @@
           "name": "177ed2"
         },
         "members": {
-          "about": "c690de",
+          "about": "81d78b",
           "called": "8e9f17",
           "name": "3c965d"
         },
@@ -15733,6 +15761,14 @@
         "one": "af90fc",
         "other": "81652d"
       },
+      "room_hint": "88f829",
+      "server_hint": "75efa4",
+      "server_intro": "bdb4ce",
+      "server_label": "7fd9ce",
+      "server_not_saved": "368266",
+      "server_saved": "6866fc",
+      "server_title": "a2a590",
+      "shorter_server": "b2fbae",
       "year": "520aa5"
     },
     "kept_files": {

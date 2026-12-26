@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::gui::pages::apps::tests::{at, count, exact, texts};
+use crate::gui::widgets::tint_section::texts_at;
 use crate::gui::{ChatChannel, ChatUser};
 use crate::gui::AdminReply;
 use crate::relay::storage::ServerSettings;
@@ -224,13 +225,36 @@ fn every_setting_the_file_names_can_be_found() {
     for role in ["member", "mod", "admin", "owner"] {
         let seen = file.seen_by(role);
         for topic in seen.iter().flat_map(|(_, topics)| topics) {
-            for key in topic.parts_for(role).flat_map(|p| &p.settings) {
+            for key in topic.parts_for(role).flat_map(|p| p.settings_for(role)) {
                 let name = t_dyn(key);
                 let all = found(name, &seen, role);
                 assert!(all.iter().any(|f| f.topic == topic.id), "{role}: {name:?} ({key}) leads to {}: {all:?}", topic.id);
             }
         }
     }
+    // What only an admin has in a part that moderators see too is not offered to a moderator.
+    let seen = file.seen_by("mod");
+    let admins: Vec<&str> = seen.iter().flat_map(|(_, topics)| topics).flat_map(|t| t.parts_for("mod")).flat_map(|p| &p.for_admins).map(|k| t_dyn(k)).collect();
+    assert!(!admins.is_empty(), "Members has some");
+    let offered: Vec<&str> = admins.into_iter().filter(|name| found(name, &seen, "mod").iter().any(|f| f.setting.as_ref().is_some_and(|(_, n)| n == name))).collect();
+    assert_eq!(offered, Vec::<&str>::new());
+}
+
+/// THE TOPIC SHOWN IS IN SIGHT IN THE LIST, wherever it was opened from: in a low window the list scrolls to it, clear
+/// of the headings that wait at its edges.
+#[test]
+fn the_topic_shown_is_in_sight_in_the_list() {
+    let mut p = as_a("owner", Vec2::new(1400.0, 560.0));
+    p.ctx.all_styles_mut(|s| s.scroll_animation = egui::style::ScrollAnimation::none());
+    // Its name in the list, not over the topic itself.
+    let row = |out: &egui::FullOutput| texts_at(out, topic_name("cleanup")).into_iter().find(|r| r.right() < 400.0);
+    assert_eq!(row(&p.settled()), None, "past the window's edge at first");
+    open(&mut p.state, "cleanup");
+    let out = p.settled();
+    let at = row(&out).unwrap_or_else(|| panic!("in sight: {:?}", said(&out)));
+    let file = topics::read();
+    let over: Vec<&str> = file.headings.iter().map(Heading::name).filter(|h| !h.is_empty() && texts_at(&out, h).iter().any(|r| r.right() < 400.0 && r.top() < at.bottom() && r.bottom() > at.top())).collect();
+    assert_eq!(over, Vec::<&str>::new(), "no heading lies over it");
 }
 
 /// WHAT IS FOUND IS THERE: a press on it in the list shows that very name in the topic, an expert's too, which
@@ -243,7 +267,7 @@ fn every_setting_that_is_found_is_on_its_page() {
         let (mut p, _sent) = whole_server(role);
         for topic in file.seen_by(role).iter().flat_map(|(_, topics)| topics) {
             for part in topic.parts_for(role) {
-                for key in &part.settings {
+                for key in part.settings_for(role) {
                     open_at(&mut p.state, &topic.id, Some((part.id.clone(), t_dyn(key))));
                     let out = p.settled();
                     if !exact(&out, t_dyn(key)) {
@@ -261,13 +285,33 @@ fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
     let (mut p, sent) = connected_as(role, Vec2::new(1600.0, 6000.0));
     let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.repeat(32), role: role.into(), status: "online".into() };
     p.state.chat.chat_users.extend([user("Ann", "a1", "member"), user("Zed", "ed", "owner")]);
-    p.state.chat.chat_roles = vec![crate::relay::storage::RoleDef { id: "helper".into(), label: "Helper".into(), ..Default::default() }];
+    let role = |id: &str, label: &str, built_in: bool| crate::relay::storage::RoleDef { id: id.into(), label: label.into(), built_in, ..Default::default() };
+    p.state.chat.chat_roles = vec![role("unverified", "Unverified", true), role("helper", "Helper", false)];
     p.state.servers.service_state = vec![crate::relay::services::ServiceInfo { id: "p2p".into(), label: "p2p".into(), soft_enabled: true, daemon_installed: true, daemon_active: true, daemon_enabled: true }];
+    p.state.servers.system_health = Some(crate::gui::SystemHealth { status: "ok".into(), version: "abc-1".into(), uptime_seconds: 90, total_messages: 5, connected_peers: 3 });
+    let held = &mut p.state.chat.reports.held;
+    held.requested = true;
+    held.list = Some(crate::net::held::HeldList {
+        can_keep: true,
+        i_am_owner: true,
+        items: vec![crate::net::held::HeldItem { id: 1, report_id: 1, sealed_to_owner: true, author_name: "Loud Larry".into(), ..Default::default() }],
+        successor: Some(crate::net::owner::Successor { key: "a1".repeat(32), name: "Ann".into() }),
+        ..Default::default()
+    });
+    p.state.identity.identity_keys = crate::net::keys::IdentityKeys::from_seed(&[1; 32]);
+    let base = p.state.servers.server_url.clone();
+    p.state.governance.books.server.clone_from(&base);
+    p.state.governance.books.shown = crate::gui::server_books::Shown::Nothing;
+    super::super::continuous_backup::answered(json!({ "stream": { "state": "up_to_date", "words": "" }, "config": { "enabled": false }, "host": { "senders": [] } }));
     let console = &mut p.state.servers.admin_console;
+    console.registry = Some(serde_json::from_str(crate::relay::admin::REGISTRY_JSON).expect("the registry reads"));
+    console.homes = Some(json!({ "rules": { "open": true, "map": true, "away_days": 30 } }));
+    console.operator.server = base;
+    console.operator.view = Some(Ok(super::super::operator::sample(true)));
     console.line = Some(json!({ "in_world": 3, "waiting": 0, "rules": { "people": 200, "staff_go_ahead": true } }));
     console.traffic = Some(json!({ "used_gb": 12.0, "rules": { "allowance_gb": 3000, "begins_on": 1 }, "ends": "2027-01-01" }));
     console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "settings": { "attack": "auto", "allowances": { "new": {}, "member": {} } } }));
-    console.federation = Some(json!({ "peers": [], "channels": [], "own_key": "cd".repeat(32), "local_room_guaranteed": true }));
+    console.federation = Some(json!({ "peers": [], "channels": [{ "id": "garden", "name": "garden", "federated": true, "can_federate": true }], "own_key": "cd".repeat(32), "local_room_guaranteed": true }));
     console.alerts = Some(json!({ "channels": [{ "index": 0, "kind": "ntfy", "label": "My phone", "enabled": true, "address": "" }] }));
     console.answers.insert("registration.status".into(), json!({ "open": true }));
     console.results.insert("registration.status".into(), (true, String::new()));
@@ -312,12 +356,12 @@ fn what_only_an_expert_needs_is_folded() {
     p.state.servers.server_settings_page.topic = "keep".into();
     let (experts, why) = (t("server_settings.topics.experts"), t("server_settings.topics.keep.experts"));
     let out = p.settled();
-    assert!(!exact(&out, t("orgs.door.server_ttl")), "not shown yet: {:?}", said(&out));
+    assert!(!exact(&out, t("orgs.door.server_budget")), "not shown yet: {:?}", said(&out));
     let last = at(&out, t("server_settings.page.dm_retention_title")).expect("what everybody needs");
     let fold = at(&out, experts).expect("the fold").top();
     assert!(fold > last.bottom() && at(&out, why).is_some_and(|r| r.top() > last.bottom()), "under it, with when it is needed: {:?}", said(&out));
     p.press(experts);
-    assert!(exact(&p.settled(), t("orgs.door.server_ttl")), "{:?}", said(&p.settled()));
+    assert!(exact(&p.settled(), t("orgs.door.server_budget")), "{:?}", said(&p.settled()));
 }
 
 /// ONE SAVE FOR A TOPIC'S SETTINGS, and the list says where something is not saved: under every form of the

@@ -72,6 +72,9 @@ pub struct Part {
     /// The keys of the words it shows, for "Find a setting".
     #[serde(default)]
     pub settings: Vec<String>,
+    /// Those only an admin has in it, where moderators see the part too.
+    #[serde(default)]
+    pub for_admins: Vec<String>,
 }
 
 /// Who a part is for: they, and everybody with more to say than they.
@@ -94,6 +97,14 @@ impl Who {
             Who::Admin => is_admin_role(role),
             Who::Owner => is_owner_role(role),
         }
+    }
+}
+
+impl Part {
+    /// The keys of the words it shows somebody of this `role`.
+    pub fn settings_for(&self, role: &str) -> impl Iterator<Item = &String> {
+        let admin = Who::Admin.sees(role);
+        self.settings.iter().chain(self.for_admins.iter().filter(move |_| admin))
     }
 }
 

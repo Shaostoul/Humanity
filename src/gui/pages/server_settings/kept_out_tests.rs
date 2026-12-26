@@ -18,7 +18,7 @@ fn a_press_gives_it_back() {
     p.state.chat.chat_muted_users = vec![MutedUser { public_key: "a1".into(), name: "Ann".into(), muted_at: when }];
     p.state.chat.chat_banned_users = vec![BannedUser { public_key: "b2".into(), name: String::new(), banned_at: 0 }];
     let out = p.settled();
-    let since = tf("server_settings.kept_out.since", &[("when", &super::super::format_ban_date(when))]);
+    let since = tf("server_settings.kept_out.since", &[("when", &day(when))]);
     assert!(exact(&out, "Ann") && exact(&out, &since), "{:?}", said(&out));
     let nameless = t("server_settings.kept_out.no_name");
     assert!(exact(&out, nameless), "one from before the server kept names with a ban: {:?}", said(&out));

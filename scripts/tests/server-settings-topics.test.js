@@ -61,6 +61,6 @@ test('no two topics of one language have one name, and none is about a machine',
 });
 
 test('every setting the search knows is a word the app has', () => {
-  const missing = topics.flatMap((t) => t.parts.flatMap((p) => p.settings || [])).filter((k) => typeof word(languages.en, k) !== 'string');
+  const missing = topics.flatMap((t) => t.parts.flatMap((p) => [...(p.settings || []), ...(p.for_admins || [])])).filter((k) => typeof word(languages.en, k) !== 'string');
   assert.deepStrictEqual(missing, []);
 });

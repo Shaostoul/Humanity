@@ -1230,7 +1230,8 @@ pub fn custom_checkbox(ui: &mut Ui, theme: &Theme, value: &mut bool) -> bool {
             // (operator: "the outline of the setting is also black or very dark
             // gray, hard to read"). A faint fill lifts it off the background too.
             painter.rect_filled(rect, rounding, theme.bg_tertiary());
-            painter.rect_stroke(rect, rounding, Stroke::new(1.5_f32, theme.text_muted()), egui::epaint::StrokeKind::Outside);
+            // Inside, so an empty box is as big as a ticked one, and nothing cuts its side off at the edge of a pane.
+            painter.rect_stroke(rect, rounding, Stroke::new(1.5_f32, theme.text_muted()), egui::epaint::StrokeKind::Inside);
         }
     }
 

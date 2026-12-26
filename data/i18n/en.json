@@ -2690,7 +2690,7 @@
     "apply": "Apply to the shared world",
     "apply_hint": "Everyone in this server's shared world plays by the chosen rules from now on, without a restart.",
     "asked": "Asked the server to play {{preset}}.",
-    "explainer": "The rules every player plays by in this server's shared world: the levels of Settings > Gameplay (body heat, illness and injury, carrying weight, death, the garden's losses and the rest), the same for everyone there, so nobody plays an easier game beside someone playing a harder one. Each person's own choices still play when they play alone. A change reaches everyone in the world at once.",
+    "explainer": "The rules everybody plays by in this server's shared world, the same for all of them. Whoever plays alone keeps their own choices. A change counts at once, for everybody in the world.",
     "level_hint": "Picks this level for the setting, in the custom rules you are making. Nothing changes until you apply them.",
     "not_connected": "Connect to a server to see its gameplay rules.",
     "not_sent": "Not connected to the server.",
@@ -3053,7 +3053,7 @@
       "kind_server": "Another server",
       "kind_server_hint": "A server like this one, run by somebody who agreed to keep your copy.",
       "never": "never",
-      "no_identity": "No identity loaded: sign in first.",
+      "no_identity": "Your account is not open in this app, so the server can't tell that it is you.",
       "no_update": "This server does not have continuous backup yet (it needs an update).",
       "none_yet": "none yet",
       "not_connected": "Connect to the server to see its backups.",
@@ -3309,7 +3309,7 @@
           "name": "Read the reports"
         },
         "somebody": {
-          "more": "Give a role, mute or ban",
+          "more": "To mute them, and more",
           "name": "Look somebody up"
         },
         "welcome": {
@@ -3340,7 +3340,7 @@
         "backup_old": {
           "go": "Make one now",
           "what": "The last backup is {{age}} old.",
-          "why": "The server makes one every day, so something is in its way."
+          "why": "The server makes one every few hours, so something is in its way."
         },
         "backup_stopped": {
           "go": "See why",
@@ -3455,7 +3455,7 @@
       "files_title": "Files page",
       "find_label": "Find a member:",
       "heading": "Heading",
-      "heading_hint": "The words this room stands under in the list of rooms. Rooms with the same heading stand together, below the rooms without one. Empty: no heading.",
+      "heading_hint": "The words this channel stands under in the list. Channels with the same heading stand together, below the ones without one. Empty: no heading.",
       "health_build": "Version",
       "health_connected": "People here now",
       "health_garbled": "Could not understand the answer from {{path}}: {{error}}",
@@ -3484,12 +3484,12 @@
       "network_status": "Connection",
       "new_role_edit_ship": "edit ship",
       "new_role_image": "image",
-      "notification_prefs": "What tells me",
+      "notification_prefs": "Choose what notifies me",
       "notification_prefs_hint": "Opens Settings, where you choose what tells you: private messages, somebody naming you, quiet hours.",
       "open_profile": "My profile",
       "open_profile_hint": "Opens your profile, where you change your name and what people read about you.",
       "pinned_text": "Pinned text",
-      "pinned_text_hint": "What everybody sees first in this room, above its messages: what it is for and how to use it. Each person can fold it. People who may not read the room can still see this text. Empty: nothing is pinned.",
+      "pinned_text_hint": "What everybody sees first in this channel, above its messages: what it is for and how to use it. Each person can fold it. People who may not read the channel can still see this text. Empty: nothing is pinned.",
       "policy_last_updated": "Last changed {{when}}, by {{who}}",
       "policy_never_modified": "Nobody has changed this yet.",
       "policy_waiting": "Waiting for the server's settings.",
@@ -3673,6 +3673,13 @@
         }
       },
       "mb": "MB",
+      "means": {
+        "admin": "They help run this server.",
+        "donor": "They support this server.",
+        "moderator": "They look after the chat.",
+        "own": "A role this server made itself.",
+        "verified": "An admin of this server knows them."
+      },
       "name": "Its name",
       "name_hint": "What people read as this role's name, such as Teacher or Helper.",
       "new": "+ New role",
@@ -3718,7 +3725,7 @@
         "name": "Books"
       },
       "channels": {
-        "about": "The rooms people talk in: what they are called, who may read and who may write.",
+        "about": "Where people talk: what each channel is called, who may read and who may write.",
         "called": "rooms, pin, pinned message, description, heading, voice, call, delete a channel, order",
         "name": "Channels"
       },
@@ -3800,7 +3807,7 @@
         "name": "Linked servers"
       },
       "members": {
-        "about": "Everybody on this server. Find somebody, give them a role, mute them or ban them.",
+        "about": "Everybody on this server. Press somebody to see what you can do.",
         "called": "people, users, roster, promote, moderator, verify, kick, silence, erase their data",
         "name": "Members"
       },
@@ -5188,15 +5195,15 @@
       "other": "{{n}} minutes"
     },
     "number_hint": "How many minutes, hours or days, as chosen beside it. Drag it, or click it and type.",
-    "room_hint": "How long this room keeps its messages: a time of its own, forever, or as long as the server keeps them. Older ones are deleted by themselves and leave everybody's screen; pinned ones stay. A sealed backup made before then still holds them until it is deleted, and a linked server keeps its copies for as long as it chooses.",
-    "server_hint": "How long rooms without a time of their own keep their messages. Pinned ones always stay. A shorter time deletes the older messages as soon as you save.",
-    "server_intro": "Messages in rooms are deleted by themselves once they are this old: one year unless you choose otherwise, down to minutes if you like. Under Channels a room can be given a time of its own: #announcements keeps its posts forever, because the front page and the Devlog show the releases from there. The shorter the time, the less a court order or a break-in at this server could ever reach.",
-    "server_label": "Rooms without a time of their own",
-    "server_not_saved": "Rooms without a time of their own: not saved. {{why}}",
-    "server_saved": "Rooms without a time of their own: {{time}}. Saved.",
-    "server_title": "How long rooms keep their messages",
+    "room_hint": "How long this channel keeps its messages: a time of its own, forever, or as long as the server keeps them. Older ones are deleted by themselves and leave everybody's screen; pinned ones stay. A sealed backup made before then still holds them until it is deleted, and a linked server keeps its copies for as long as it chooses.",
+    "server_hint": "How long channels without a time of their own keep their messages. Pinned ones always stay. A shorter time deletes the older messages as soon as you save.",
+    "server_intro": "Messages in channels are deleted by themselves once they are this old: one year unless you choose otherwise. A channel can have a time of its own, under Channels: #announcements keeps its posts forever. The shorter the time, the less a court order or a break-in could ever reach.",
+    "server_label": "Channels without a time of their own",
+    "server_not_saved": "Channels without a time of their own: not saved. {{why}}",
+    "server_saved": "Channels without a time of their own: {{time}}. Saved.",
+    "server_title": "How long channels keep their messages",
     "shorter_room": "Saving deletes every message in #{{name}} older than {{time}}, except pinned ones. That cannot be undone.",
-    "shorter_server": "Saving deletes every message older than {{time}} in the rooms without a time of their own, except pinned ones. That cannot be undone.",
+    "shorter_server": "Saving deletes every message older than {{time}} in the channels without a time of their own, except pinned ones. That cannot be undone.",
     "unit_days": "days",
     "unit_hours": "hours",
     "unit_minutes": "minutes",

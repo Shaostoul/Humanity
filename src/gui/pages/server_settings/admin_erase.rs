@@ -115,6 +115,7 @@ pub(crate) fn draw_receipt(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiStat
 
 #[cfg(test)]
 mod tests {
+    use super::super::contents::tests::frames;
     use super::*;
     use crate::gui::screen_surface::find_text_in_shapes;
     use crate::gui::ChatUser;
@@ -225,7 +226,9 @@ mod tests {
         click(&ctx, &theme, &mut state, admin_erase::action_label());
         let open = state.identity.admin_erase.confirm.clone().expect("the action opens the confirm");
         assert_eq!((open.target.as_str(), open.name.as_str()), ("ann", "Ann"), "the confirm is for the one picked");
-        assert!(sent.try_iter().next().is_none(), "opening the confirm sent something");
+        // The page asks for its lists meanwhile; of an erase, nothing.
+        let erases = || frames(&sent, "admin_erase");
+        assert!(erases().is_empty(), "opening the confirm sent something");
         let out = settled(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, &admin_erase::confirm_words("Ann")).is_some(), "10i's words are not shown");
 
@@ -235,7 +238,7 @@ mod tests {
         frame(&ctx, &theme, &mut state, vec![egui::Event::Text("ann".into())]);
         assert_eq!(state.identity.admin_erase.confirm.as_ref().map(|c| c.typed.as_str()), Some("ann"), "typing did not reach the field");
         click(&ctx, &theme, &mut state, t("server_settings.admin_erase.erase"));
-        assert!(sent.try_iter().next().is_none(), "a wrong name sent a frame");
+        assert!(erases().is_empty(), "a wrong name sent a frame");
         assert!(state.identity.admin_erase.confirm.is_some(), "a wrong name closed the confirm");
 
         click_at(&ctx, &theme, &mut state, field);
@@ -243,8 +246,7 @@ mod tests {
         frame(&ctx, &theme, &mut state, vec![select_all]);
         frame(&ctx, &theme, &mut state, vec![egui::Event::Text(" Ann ".into())]);
         click(&ctx, &theme, &mut state, t("server_settings.admin_erase.erase"));
-        let frames: Vec<serde_json::Value> = sent.try_iter().map(|f| serde_json::from_str(&f).expect("a JSON frame")).collect();
-        assert_eq!(frames, vec![serde_json::json!({ "type": "admin_erase", "target": "ann", "confirm_name": "Ann" })]);
+        assert_eq!(erases(), vec![serde_json::json!({ "type": "admin_erase", "target": "ann", "confirm_name": "Ann" })]);
         assert!(state.identity.admin_erase.confirm.is_none(), "the confirm stayed open after Erase");
         assert_eq!(state.identity.admin_erase.status, tf("server_settings.admin_erase.asked", &[("name", &"Ann")]), "the status says what was asked");
         let asks: Vec<(&str, &str)> = state.identity.admin_erase.asked.iter().map(|a| (a.target.as_str(), a.name.as_str())).collect();

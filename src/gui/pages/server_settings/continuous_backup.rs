@@ -214,6 +214,12 @@ fn ago(now_ms: u64, then_ms: u64) -> String {
     }
 }
 
+/// In a test: the server said this of its second copy.
+#[cfg(test)]
+pub(super) fn answered(status: serde_json::Value) {
+    PANEL.with(|cell| cell.borrow_mut().status = Some(status));
+}
+
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     PANEL.with(|cell| {
         let mut p = cell.borrow_mut();

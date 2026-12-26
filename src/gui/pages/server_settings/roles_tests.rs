@@ -87,7 +87,7 @@ fn a_new_role_is_made_and_shown() {
     let got = |k: &str| told[0]["role"][k].clone();
     assert_eq!((told.len(), got("id"), got("label"), got("built_in"), got("can_voice")), (1, "helper-2".into(), "Helper".into(), false.into(), true.into()), "{told:?}");
     p.state.chat.chat_roles.push(role("helper-2", "Helper two", false));
-    assert_eq!(count(&p.settled(), "Helper two"), 2, "in the list, and open");
+    assert_eq!(count(&p.settled(), "Helper two"), 3, "in the list, and open: over its page, and in the box for its name");
 
     for (name, id) in [("Garden Friends!", "garden-friends"), ("老师", "role"), ("  Admin ", "admin-2"), ("member", "member-2")] {
         assert_eq!(new_id(name, &p.state.chat.chat_roles), id, "{name:?}");

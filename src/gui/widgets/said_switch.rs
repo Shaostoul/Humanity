@@ -33,3 +33,29 @@ pub fn said_switch(ui: &mut Ui, theme: &Theme, name: &str, value: &mut bool, on:
     named_rows::note(ui, name, row.response.rect);
     flipped
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// AN EMPTY BOX IS AS BIG AS A TICKED ONE and stays in its own place, so the edge of a pane never cuts it.
+    #[test]
+    fn an_empty_box_is_as_big_as_a_ticked_one() {
+        let ctx = crate::gui::headless::context();
+        let theme = crate::gui::theme::load_theme();
+        let drawn = |ticked: bool| {
+            let mut value = ticked;
+            let input = egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::Pos2::ZERO, egui::vec2(200.0, 100.0))), ..Default::default() };
+            let out = ctx.run_pass(input, |ctx| {
+                ctx.root_ui(|root| {
+                    custom_checkbox(root, &theme, &mut value); // hint-exempt: a test's own box
+                });
+            });
+            let small = out.shapes.iter().map(|s| s.shape.visual_bounding_rect()).filter(|r| r.is_positive() && r.width() < 60.0);
+            small.fold(egui::Rect::NOTHING, egui::Rect::union)
+        };
+        let (empty, ticked) = (drawn(false), drawn(true));
+        assert!(ticked.is_positive(), "the box is drawn");
+        assert_eq!(empty, ticked);
+    }
+}

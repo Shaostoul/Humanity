@@ -23,7 +23,7 @@ use crate::gui::theme::Theme;
 use crate::gui::widgets::ask_first::{self, Ask};
 use crate::gui::widgets::contents_list::{self, Did, Group, Rows};
 use crate::gui::widgets::panes::{self, Arrange};
-use crate::gui::widgets::{self, emoji, finder, icons, role_badge, Button, Hint as _};
+use crate::gui::widgets::{self, emoji, finder, icons, Button, Hint as _};
 use crate::gui::GuiState;
 use crate::net::roles::{is_admin_role, is_owner_role};
 
@@ -301,8 +301,8 @@ fn what_they_are(ui: &mut Ui, theme: &Theme, state: &mut GuiState, who: &Row) {
     let names: Vec<String> = all.iter().map(|r| roles::name_of(&all, &r.id)).collect();
     let hints = vec![t("server_settings.members.role_hint"); all.len()];
     let pressed = ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, at, &hints)).inner;
-    let means = role_badge::of(theme, &all, &now).map_or_else(|| t("server_settings.members.role_plain").to_string(), |b| b.words);
-    widgets::body_hint(ui, theme, &means);
+    let means = roles::means(&now);
+    widgets::body_hint(ui, theme, means);
     let asks = format!("admin:{}", who.id);
     if let Some(to) = pressed.filter(|i| *i != at).map(|i| &all[i]) {
         if is_admin_role(&to.id) {
