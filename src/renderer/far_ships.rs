@@ -419,7 +419,7 @@ impl Renderer {
 
 #[cfg(test)]
 #[path = "far_ships_twin.rs"]
-mod twin;
+pub(crate) mod twin;
 #[cfg(test)]
 #[path = "far_ships_tests.rs"]
-mod tests;
+pub(crate) mod tests;

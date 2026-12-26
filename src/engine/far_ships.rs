@@ -507,3 +507,7 @@ pub(crate) fn view(state: &EngineState, camera: &crate::renderer::camera::Camera
     let under_air = crate::engine::frame_station::camera_world(state).length() < PLANET_M + AIR_M;
     Some(FarView { frame: fleet.frame(state, camera, &Now::of(state), size), under_air })
 }
+
+#[cfg(test)]
+#[path = "far_ships_tests.rs"]
+mod tests;

@@ -1,5 +1,6 @@
 //! The ships out there: a spot sends the light its shape does, a shape is built as the record says, and the graphics card
-//! does what its twin does (far_ships_twin.rs).
+//! does what its twin does (far_ships_twin.rs). What takes a ship of the ship generator too is in
+//! engine/far_ships_tests.rs.
 
 use super::twin::*;
 use super::*;
@@ -9,7 +10,7 @@ use glam::{Mat3, Mat4, Vec3, Vec4};
 const PX: u32 = 256;
 
 /// A frame with the eye at the origin looking along +y (ahead along the path), the planet far below and the star at `sun`.
-fn frame(sun: Vec3, ships: usize) -> FarFrame {
+pub(crate) fn frame(sun: Vec3, ships: usize) -> FarFrame {
     // Right is x, up is z, and the way back is -y.
     let look = Mat4::from_mat3(Mat3::from_cols(Vec3::X, Vec3::Z, -Vec3::Y).transpose());
     let sun = sun.normalize();
@@ -32,7 +33,7 @@ fn frame(sun: Vec3, ships: usize) -> FarFrame {
 }
 
 /// Day from 6 to 18 at half a unit, the lamps the rest of the time; two sails and three hulls.
-fn some_tables() -> Vec<[f32; 4]> {
+pub(crate) fn some_tables() -> Vec<[f32; 4]> {
     let hours = std::array::from_fn(|i| if (16..48).contains(&i) { [0.6, 0.5, 0.4, 0.0] } else { [0.0, 0.0, 0.0, 1.0] });
     tables(&hours, &[[0.9, 0.7, 0.2], [0.5, 0.3, 0.9]], &[[0.4, 0.4, 0.45], [0.7, 0.69, 0.66], [0.2, 0.24, 0.28]])
 }
@@ -172,8 +173,6 @@ fn the_shader_and_this_file_say_the_same_numbers() {
     for line in lines {
         assert!(FAR_SHIPS_WGSL.contains(&line), "the shader has no \"{line}\"");
     }
-    use humanity_ship::fleet::parts;
-    assert_eq!([DISC, SPINE, MAST, SAIL, BAND], [parts::DISC, parts::SPINE, parts::MAST, parts::SAIL, parts::BAND].map(u32::from));
     assert_eq!(slice_len(160_000), 1250);
     assert_eq!((slice_len(10), slice_len(129), slice_len(0)), (1, 2, 1));
 }
@@ -214,77 +213,6 @@ fn a_craft_flies_without_a_jump_and_no_harder_than_it_can() {
     }
 }
 
-/// Ships of the made-up fleet with their records as the card has them and the generator's own plan of each from outside:
-/// the first of every design.
-fn planned_ships() -> Vec<(Look, humanity_ship::ship_gen::outside::Outside)> {
-    use humanity_ship::{fleet, ship_gen};
-    let dir = std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"));
-    let (file, data) = (fleet::TestFleet::load(dir).unwrap(), ship_gen::GenData::load(dir).unwrap());
-    let mut kinds = std::collections::HashSet::new();
-    fleet::Fleet::made_up(&file, &data.rules, 1000)
-        .ships
-        .iter()
-        .filter(|s| kinds.insert((s.parts, s.rings > 2)))
-        .map(|s| {
-            let b = s.to_bytes();
-            let word = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
-            let plan = ship_gen::generate("near", &file.order(s.seed), &data.rules, &data.bow);
-            ([word(20), word(24), word(28), word(0)], ship_gen::outside::Outside::of(&plan))
-        })
-        .collect()
-}
-
-/// A SHIP'S OWN PLAN STANDS WHERE ITS SHAPE STOOD: seen from the bow, the side and the stern, the two cover the same of the
-/// sky, but for the little things only a plan has.
-#[test]
-fn a_ships_own_plan_covers_what_its_shape_does() {
-    const N: usize = 160;
-    let (f, t) = (frame(Vec3::X, 1), some_tables());
-    let ships = planned_ships();
-    assert!(ships.len() >= 5, "{} kinds of ship", ships.len());
-    for (look, plan) in &ships {
-        let ship = Ship::of(*look);
-        let mut o = shape_of(&f, &t, &ship, Vec3::Y, 1.0);
-        // No plan has a sail: the shape's stays, alone.
-        o.sail = 0.0;
-        let [middle, wide] = bounds(&f, &o);
-        for eye in [[1.0, 0.3, 0.1], [0.1, 1.0, 0.2], [-0.8, 0.5, 0.4]] {
-            let eye = Vec3::from(eye).normalize();
-            let (u, v) = eye.any_orthonormal_pair();
-            // The plan's faces laid on a grid across the line of sight.
-            let on = |c: &humanity_ship::ship_gen::outside::Corner| {
-                let p = Vec3::from(c.at) - Vec3::X * middle;
-                glam::Vec2::new(p.dot(u), p.dot(v)) / wide * (N as f32 / 2.0) + N as f32 / 2.0 - 0.5
-            };
-            let mut covered = vec![false; N * N];
-            for face in plan.indices.chunks(3) {
-                let [a, b, c] = [0, 1, 2].map(|i| on(&plan.corners[face[i] as usize]));
-                let (lo, hi) = (a.min(b).min(c).ceil().max(glam::Vec2::ZERO), a.max(b).max(c).floor().min(glam::Vec2::splat(N as f32 - 1.0)));
-                for y in lo.y as i32..=hi.y as i32 {
-                    for x in lo.x as i32..=hi.x as i32 {
-                        let p = glam::Vec2::new(x as f32, y as f32);
-                        let sides = [(b - a).perp_dot(p - a), (c - b).perp_dot(p - b), (a - c).perp_dot(p - c)];
-                        if sides.iter().all(|s| *s >= 0.0) || sides.iter().all(|s| *s <= 0.0) {
-                            covered[y as usize * N + x as usize] = true;
-                        }
-                    }
-                }
-            }
-            let (mut both, mut only_shape, mut only_plan) = (0, 0, 0);
-            for (i, plan) in covered.iter().enumerate() {
-                let step = |k: usize| ((k as f32 + 0.5) / N as f32 * 2.0 - 1.0) * wide;
-                let shape = trace(&f, &o, Vec3::X * middle + u * step(i % N) + v * step(i / N), -eye, 0.0).w > 0.0;
-                both += usize::from(*plan && shape);
-                only_shape += usize::from(!*plan && shape);
-                only_plan += usize::from(*plan && !shape);
-            }
-            println!("{ship:?} from {eye}: both {both}, only the shape {only_shape}, only the plan {only_plan}");
-            assert!(both > 200, "{ship:?} from {eye}: the plan covers {both} of its shape");
-            assert!(only_shape + only_plan < both / 10, "{ship:?} from {eye}: both {both}, only the shape {only_shape}, only the plan {only_plan}");
-        }
-    }
-}
-
 /// Where ship `i` is from the eye: `place_of` in the shader.
 fn place_of(f: &FarFrame, places: &[Place], i: usize) -> Vec3 {
     let p = places[i];
@@ -303,21 +231,20 @@ fn half_float(bits: u16) -> f32 {
 
 /// What the card made of some ships: how many spots and shapes, the spots (where in the picture, how bright), and the
 /// picture's light, a pixel a row after row.
-struct Drawn {
-    shapes: usize,
-    craft: usize,
-    spots: Vec<([f32; 2], Vec3)>,
-    pixels: Vec<Vec3>,
+pub(crate) struct Drawn {
+    pub shapes: usize,
+    pub craft: usize,
+    pub spots: Vec<([f32; 2], Vec3)>,
+    pub pixels: Vec<Vec3>,
 }
 
-fn drawn_by_the_card(gpu: &test_gpu::Gpu, f: &FarFrame, looks: &[Look], places: &[Place], plan: Option<&humanity_ship::ship_gen::outside::Outside>) -> Drawn {
+pub(crate) fn drawn_by_the_card(gpu: &test_gpu::Gpu, f: &FarFrame, looks: &[Look], places: &[Place], plan: Option<(&[Corner], &[u32])>) -> Drawn {
     let (device, queue) = (&gpu.device, &gpu.queue);
     let mut ships = FarShips::default();
     ships.set(device, queue, crate::renderer::scene_target::SCENE_FORMAT, looks, &some_tables(), f.craft[0] as u32);
     ships.place(queue, 0, places);
-    if let Some(p) = plan {
-        let corners: Vec<Corner> = p.corners.iter().map(|c| Corner { at: c.at, out: c.out, what: c.what }).collect();
-        ships.set_near(device, queue, 0, Some((0, &corners, &p.indices)));
+    if let Some((corners, indices)) = plan {
+        ships.set_near(device, queue, 0, Some((0, corners, indices)));
     }
     let picture = |format, usage| {
         device.create_texture(&wgpu::TextureDescriptor {
@@ -456,34 +383,6 @@ fn the_card_draws_a_ship_as_its_twin_does() {
             let want = added_up(&f, &shape, axes * -Vec3::Y, 300, smoothstep(10.0, 30.0, wide)) / sky;
             let drawn: Vec3 = got.pixels.iter().copied().sum();
             assert!((drawn - want).length() < 0.08 * want.length(), "kind {kind}, {wide} pixels wide: {drawn} against {want}");
-        }
-    }
-}
-
-/// THE CARD GOES FROM A SHIP'S SHAPE TO ITS OWN PLAN WITH THE SAME LIGHT: every kind of ship of the made-up fleet 150
-/// pixels wide, before, halfway and after, sends the eye nearly as much, and with craft about it each of them is a spot more.
-#[test]
-fn the_card_draws_a_ships_own_plan_as_bright_as_its_shape() {
-    let Some(gpu) = test_gpu::open(Ask::new("far ships")) else { return };
-    let t = some_tables();
-    for (look, plan) in &planned_ships() {
-        let ship = Ship::of(*look);
-        for sun in [Vec3::new(0.6, -0.7, 0.4), Vec3::new(-0.5, -0.3, 0.8)] {
-            let mut f = frame(sun, 1);
-            f.slices = [[0.0; 4]; SLICES];
-            let axes = axes_of(&f, &ship).transpose();
-            let shape = shape_of(&f, &t, &ship, axes * xyz(f.sun), 1.0);
-            let far = 2.0 * bounds(&f, &shape)[1] / (150.0 * f.eye[2]);
-            let mut light = |there: f32, craft: f32| {
-                f.near[0] = [1.0, there, 0.0, 0.0];
-                f.craft[0] = craft;
-                let got = drawn_by_the_card(&gpu, &f, &[*look], &[[0.0, far, 0.0, 0.0, 0.0, 0.0]], Some(plan));
-                (got.pixels.iter().copied().sum::<Vec3>().x, got.craft)
-            };
-            let [before, halfway, after] = [0.0, 0.75, 1.0].map(|there| light(there, 0.0).0);
-            println!("{ship:?}, the star at {sun}: {before} as a shape, {halfway} halfway, {after} from its plan");
-            assert!((after / before - 1.0).abs() < 0.3 && (halfway / before - 1.0).abs() < 0.3, "{ship:?}, the star at {sun}: {before}, {halfway}, {after}");
-            assert!(light(1.0, 12.0).1 > 3, "craft about {ship:?}");
         }
     }
 }
