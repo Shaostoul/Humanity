@@ -12643,3 +12643,21 @@ Ten kinds measured in the wild (Juola, Hovi and Rautiainen 2022) send back 0.111
 **Fix:** the measured colours, each the mean of its bark, in the forest's bark pictures too; and furrows a centimetre and a half
 apart for wood without a picture (`81-leaves.wgsl` `bark_at`). Tests: `a_trunk_is_as_light_as_trunks_are`,
 `bark_is_as_light_close_by_as_from_afar`. Not seen in the game yet.
+
+## BUG-NEW-32: after a long walk the shadows alone took a quarter of a second a picture (FIXED 2026-12-25, found 2026-12-25)
+
+**Seen** by Homesteads: after some forty minutes in one game, at the moment a plant's file was saved, the four passes that draw shadows
+went from 12 to 280 ms and stayed there.
+
+**Why.** The shadows keep a copy of every mesh that casts one in one large buffer on the graphics card
+(`src/renderer/shadow_gpu.rs`). A copy only left it when its own mesh cast again as another: what a person had walked away from
+stayed for good. It held 4,438 meshes while a picture drew 1,100 to 1,500. When it was full it grew by half, and while it did, the old
+buffer and the new one stood side by side: 1.3 and 1.9 GB on a card with little room left. The game's main memory grew by just as
+much at that moment, so the new one most likely lay there, and the card read every corner over the bus. (Read from the logs, not
+measured by itself.)
+
+**Now** a mesh that was emptied or replaced leaves at once; when the buffer is full, whatever has cast nothing for 300 frames goes first;
+and if it must still grow, it does so by 256 MB at the most. What comes back is copied in again, once.
+
+**Tests:** `a_full_arena_lets_go_of_what_casts_nothing`, `an_emptied_meshs_copy_goes`, `a_large_arena_grows_in_small_steps`
+(`src/renderer/shadow_gpu_tests.rs`). Not seen in the game yet.
