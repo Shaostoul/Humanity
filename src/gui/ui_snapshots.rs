@@ -2772,7 +2772,7 @@ pub(crate) fn shipped_garment_plan(compressed: bool) -> crate::gui::garment_text
 /// `the_snapshot_shows_the_shipped_own_pool_plan` holds these equal to the plan the engine works out
 /// from the library (`engine::animation::own_pool_plan`), so the picture cannot drift from it (the
 /// GUI's tests may not reach the engine to work it out here: scripts/crate-layers.json).
-pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (133_024_560, 17);
+pub(crate) const SHIPPED_OWN_POOL: (u64, u32) = (133_723_600, 17);
 
 fn shipped_mesh_plan() -> crate::gui::garment_textures::MeshPlan {
     crate::gui::garment_textures::MeshPlan { bytes: SHIPPED_OWN_POOL.0, people: SHIPPED_OWN_POOL.1 }

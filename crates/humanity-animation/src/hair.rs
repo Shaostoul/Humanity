@@ -202,28 +202,41 @@ struct Root {
 fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up: f32, dice: &mut Dice) -> Vec<Root> {
     let raw = |v: u32| Vec3::from(who.raw[v as usize]);
     let tris: Vec<[u32; 3]> = who.scalp.iter().filter(|t| t.iter().all(|&v| within(&r.head, raw(v), up) > -0.012)).copied().collect();
-    let mut area = 0.0f32;
-    let upto: Vec<f32> = tris
+    // On the parting: from the hairline back over the top.
+    let over = r.head.crown - 0.087;
+    let parting: Vec<[u32; 3]> = tris
         .iter()
-        .map(|t| {
-            area += (raw(t[1]) - raw(t[0])).cross(raw(t[2]) - raw(t[0])).length() / 2.0;
-            area
+        .filter(|t| {
+            let p = t.map(raw);
+            let most = p[0].max(p[1]).max(p[2]);
+            part.is_some_and(|x| p[0].min(p[1]).min(p[2]).x <= x + 0.004 && most.x >= x - 0.004 && most.z >= 0.03 && most.y >= over)
         })
+        .copied()
         .collect();
-    if tris.is_empty() {
-        return Vec::new();
-    }
+    // Each triangle with all the area up to its end, so that a place is as likely anywhere on them.
+    let upto = |tris: Vec<[u32; 3]>| -> Vec<(f32, [u32; 3])> {
+        let mut area = 0.0f32;
+        let far = |t: [u32; 3]| {
+            area += (raw(t[1]) - raw(t[0])).cross(raw(t[2]) - raw(t[0])).length() / 2.0;
+            (area, t)
+        };
+        tris.into_iter().map(far).collect()
+    };
+    let (tris, parting) = (upto(tris), upto(parting));
     let on_part = part.map_or(0, |_| ((style.strips as f32 * ON_PART) as u32).max(PARTED).min(style.strips));
     let mut out: Vec<Root> = Vec::new();
     for i in 0..style.strips + FINE + style.coat {
         let kind = if i < style.strips { Kind::Hair } else if i < style.strips + FINE { Kind::Fine } else { Kind::Coat };
         let parted = i < on_part;
         let mut best: Option<(f32, Root)> = None;
-        // (Hardly a sixtieth of the scalp is on the parting: with fewer tries a third of its strips were never placed.)
-        let tries = if parted { 220 } else if kind == Kind::Fine { 70 } else { 8 };
+        // (The parting's own are tried on its triangles, one side and the other in turn: tried on the whole scalp, of which it
+        // is a sixtieth, some never found a place, and one side could have half as many again as the other.)
+        let from = if parted { &parting } else { &tris };
+        let tries = if parted { 60 } else if kind == Kind::Fine { 70 } else { 8 };
         for _ in 0..tries {
+            let Some(&(area, _)) = from.last() else { break };
             let want = dice.next() * area;
-            let t = tris[upto.partition_point(|&a| a < want).min(tris.len() - 1)];
+            let t = from[from.partition_point(|a| a.0 < want).min(from.len() - 1)].1;
             let (mut x, mut y) = (dice.next(), dice.next());
             if x + y > 1.0 {
                 (x, y) = (1.0 - x, 1.0 - y);
@@ -236,8 +249,7 @@ fn roots(r: &HairRecipe, style: &HairStyle, who: &Wearer, part: Option<f32>, up:
                 Kind::Fine => (-0.002..=0.012).contains(&deep),
                 Kind::Coat => deep >= 0.016,
             };
-            // (On the parting: from the hairline back over the top.)
-            let there = !parted || part.is_some_and(|x| (p.x - x).abs() <= 0.004 && p.z >= 0.03 && p.y >= r.head.crown - 0.087);
+            let there = !parted || part.is_some_and(|x| (p.x - x).abs() <= 0.004 && (p.x > x) == (i % 2 == 0) && p.z >= 0.03 && p.y >= over);
             if !fits || !there {
                 continue;
             }
@@ -611,8 +623,8 @@ mod tests {
     /// A PARTING HAS HAIR ALL ALONG BOTH ITS SIDES (2026-12-25): with a third of its strips never placed, and long
     /// strips clear at their roots, a bald patch two centimetres wide stood over the forehead. The first points out of
     /// the skin lie along the parting, on both sides, without a gap; and the picture starts sooner on a longer strip.
-    /// (Within 8 mm of it 49 points or more, 5.8 mm apart at most.) Seen red 2026-12-25 with eight tries for a place on
-    /// the parting for 220: "13 points along the parting, the widest gap 26.1 mm"; the same with no strips kept for it.
+    /// Seen red 2026-12-25 with no strips kept for it: "13 points along the parting, the widest gap 26.1 mm"; and with their
+    /// places tried on the whole scalp: "hair_bob, side -1: 36 points along the parting, the widest gap 6.6 mm".
     #[test]
     fn a_parting_has_hair_all_along_both_its_sides() {
         for style in ["hair_long_straight", "hair_bob", "hair_side_part"] {
@@ -679,7 +691,8 @@ mod tests {
 
     /// SHORT HAIR IS TRIMMED AT THE HAIRLINE (2026-12-25): the sides of the side parting hung into the ear and frayed at the
     /// nape once the line came down to the ear. No hair of a style with `past_mm` hangs further past the line than that (and
-    /// 3 mm for the curve between two points).
+    /// 3 mm for the curve between two points). Seen red 2026-12-25 not trimmed: "hair_side_part: hair hangs 12.4 mm past the
+    /// hairline".
     #[test]
     fn short_hair_is_trimmed_at_the_hairline() {
         let (r, plain) = (recipe(), HairValues::default());
@@ -695,6 +708,7 @@ mod tests {
     }
 
     /// NO STRIP IS WIDER THAN IT IS LONG (2026-12-25), but for springs: at the hairline such strips showed as blocks.
+    /// Seen red 2026-12-25 with any width allowed: "hair_wavy: a strip 12.4 mm long is 12.7 mm wide".
     #[test]
     fn short_hair_is_narrow_hair() {
         for style in &recipe().styles {
