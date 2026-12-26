@@ -1324,6 +1324,7 @@ fn the_head_is_painted_up_to_grown_hairs_line() {
 /// place of the skull, taken for the ear on a round test head that has none. So on the head people have: the ear is what
 /// its own slider moves; the line stands 3 to 15 mm over its top and leaves all of it out, so nothing grows on it; and
 /// over its middle no skin between its front edge and the back of the head is bare further than 15 mm from it.
+/// Seen red 2026-12-25 with the line there was: "female, l-ear-wing-incr: the hairline is 48.3 mm over the ear's top".
 #[test]
 fn the_hairline_goes_round_the_ear() {
     let lib = read_library(&repo_data()).unwrap();
