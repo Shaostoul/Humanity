@@ -506,6 +506,7 @@ fn the_ground_shines_as_the_tufts_do() {
 
 /// A TUFT GLOWS AND A LAWN DOES NOT. What says how bright a tuft's tips are says of a lawn how far its patch has come or gone, so
 /// a lawn that asked for the glow would light up patch by patch as you walk.
+/// Seen red (2026-12-25), without the shader's question whether it is a lawn: "a lawn whose patch has come this far glows: 0.3".
 #[test]
 fn a_lawn_never_glows() {
     let module = Evaluator::parse(&shader(None)).expect("the part parses");
@@ -788,7 +789,8 @@ fn striped(deal: &Deal, kind: &[[f32; 4]; KIND_ROWS], lux: f32, walks: &[(f32, f
 /// fail.
 /// Seen red (2026-12-24), when a whorl stood right beside the next: "Swirls from [1.75, 90.0, 90.0]: strong stripes over 57%
 /// of the view". And (2026-12-25) while a sunflower was seeds from its middle to its rim, close to the next: "Sunflowers from
-/// [1.75, 90.0, 90.0]: strong stripes over 58% of the view".
+/// [1.75, 90.0, 90.0]: strong stripes over 58% of the view". And with waves two thirds as wide, on both sidewalks at once: "Waves on
+/// 2 in 0 lux from [7.0, 90.0, 45.0]: strong stripes over 52% of the view".
 #[test]
 fn no_pattern_fills_the_view_with_strong_stripes() {
     let (p, noon) = (shipped(), the_day().day.lux);
@@ -826,6 +828,8 @@ fn no_pattern_fills_the_view_with_strong_stripes() {
 /// THE TOWN CENTRES SHINE, and the quiet streets less: by the centre of a town its own street has all of the light, halfway to the
 /// next town another has little more than the file's `quiet` of it, and no two stretches of those are quite alike. The grass, which
 /// asks Rust, and the stones, which ask the shader, agree.
+/// Seen red (2026-12-25), when in the shader alone a town's own street shone no further than another: "path 0, 400 m from the
+/// centre: the shader has 0.5826052, not 0.8579799".
 #[test]
 fn the_town_centres_shine() {
     let (plan, p) = (the_plan(), shipped());
@@ -867,6 +871,8 @@ fn the_town_centres_shine() {
 
 /// A TOWN RUNS INTO THE NEXT: where two of them meet halfway, the light on both sides of the avenue between them has the same color,
 /// and further off each has its own.
+/// Seen red (2026-12-25), with towns that end at a line: "where the towns meet the light goes from [0.021403128, 0.42141986,
+/// 0.557177] to [0.6115447, 0.31497025, 0.073485024]".
 #[test]
 fn a_town_runs_into_the_next() {
     let (plan, day, p) = (the_plan(), the_day(), shipped());
@@ -983,10 +989,10 @@ fn way(xy: vec2<f32>) -> vec3<f32> {
     return normalize(vec3<f32>(ahead * c - a.x * s, up, ahead * s + a.x * c));
 }
 // What a street is laid in, `a` metres in from the nearer edge of one whose bands end there and there.
-fn band(a: f32, walk_to: f32, strip_to: f32, curb_to: f32, middle: f32, paved: bool) -> vec3<f32> {
+fn band(a: f32, walk_to: f32, strip_to: f32, curb_to: f32, paved: bool) -> vec3<f32> {
     let curb = vec3<f32>(0.617, 0.578, 0.491);
     if (a < strip_to) { return select(vec3<f32>(0.069, 0.042, 0.023), vec3<f32>(0.434, 0.323, 0.188), a < walk_to || paved); }
-    return select(vec3<f32>(0.162, 0.165, 0.168), curb, a < curb_to || a > middle - 0.05);
+    return select(vec3<f32>(0.162, 0.165, 0.168), curb, a < curb_to);
 }
 // Where that meets the floor: the eye is this far under the axis.
 fn ground(xy: vec2<f32>) -> vec3<f32> {
@@ -1008,7 +1014,7 @@ fn land(p: vec3<f32>, round: f32) -> vec3<f32> {
         let on = near.stretch + 40.0;
         let paved = abs(near.crossing) < 3.0 || on < 8.0 || (on > 20.5 && on < 25.5) || (on > 36.0 && on < 44.5) || (on > 54.5 && on < 61.0) || on > 69.5;
         let a = half - abs(near.across);
-        return slab * select(band(a, 1.5, 1.85, 2.0, half, paved), band(a, 2.0, 2.85, 3.0, half, paved), near.own);
+        return slab * select(band(a, 1.5, 1.85, 2.0, paved), band(a, 2.0, 2.85, 3.0, paved), near.own);
     }
     if (abs(near.crossing) < 2.0) { return vec3<f32>(0.162, 0.165, 0.168); }
     return vec3<f32>(0.10, 0.12, 0.07) + value_noise(vec2<f32>(near.stretch, near.block) * 0.13 + 50.0) * vec3<f32>(0.06, 0.05, 0.05);

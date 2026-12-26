@@ -30,9 +30,11 @@ make sure you inform the duet to update docs as you develop them."
 ### 2026-12-24, glowing stones in every sidewalk of the ship (docs/design/surface-marks.md, "Glowing stones")
 
 - Player guides that describe walking on the ship at night, and any page that lists what "Surface marks" in Settings >
-  Graphics turns off: the sidewalks now glow, each town in a pattern and tint of its own, and Off takes them away.
+  Graphics turns off: the sidewalks are a mosaic of colored glass by day and
+  glow after dark, brightest round the eight town centres, each town in a pattern and tint of its own that runs into the
+  next town's, and Off takes them away.
 - The modder guides (docs/user/creating/): `data/marks/paths.ron` is a new file to change in Notepad (kinds of stones,
-  which side of which street, what a town may be dealt; the roads' lines, crossings and reflectors; where the grass
+  which side of which street, what a town may be dealt; how brightly which streets shine, `shines`; the roads' lines, crossings and reflectors; where the grass
   stands). It reloads live. `data/plants_visual.ron` has a new part, `glows`: how a plant glows after dark.
 - The guide to the graphics settings, where there is one: a new slider, Glowing plants.
 - Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
