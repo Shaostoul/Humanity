@@ -1399,6 +1399,8 @@ mod tests {
     }
 
     /// The slope the flow follows is the noise's own, or the steps along it would bunch the clouds in some places and thin them in others.
+    ///
+    /// Seen red 2026-12-26 with 20 for the formula's 30: "-0.200835 by the formula, -0.3014151 by two looks".
     #[test]
     fn the_flow_follows_the_noise_it_is_made_of() {
         let (freq, seed, step) = (8.0f32, 42.0f32, 0.004f32);
@@ -1421,6 +1423,8 @@ mod tests {
 
     /// From 700 km and more most clouds are smaller than a pixel or two: the march is not asked there, or its largest cells are seen, white balls 45 km
     /// wide. Shadows on far ground read the same cover, or they lie where no cloud is.
+    ///
+    /// Seen red 2026-12-26 with the march added to the far view: "the far view alone".
     #[test]
     fn from_far_away_clouds_are_a_cover_and_not_a_march() {
         let part = |f: &str| std::fs::read_to_string(format!("{}/assets/shaders/pbr/{f}", env!("HUMANITY_REPO_ROOT"))).expect("a shader part").replace("\r\n", "\n");
@@ -1548,6 +1552,8 @@ mod tests {
 
     /// The clouds' places, their families and the shadows they throw on far ground all drift by one angle, so a shadow stays under its
     /// cloud however long the game runs. Each is asked in the shader with `cloud_place_ang` and nothing else.
+    ///
+    /// Seen red 2026-12-26 with one of them three times as fast: "let wind_ang = 3.0 * cloud_place_ang(t);".
     #[test]
     fn clouds_and_their_shadows_drift_as_one() {
         let (t, seed) = (36_000.0, 42.0);
