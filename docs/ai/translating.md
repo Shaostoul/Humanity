@@ -10,7 +10,7 @@ never code). Everything here runs on Linux with Node alone.
 | Language | File | State |
 |---|---|---|
 | Simplified Chinese | `data/i18n/zh.json`, `data/i18n/zh/` | Complete but for what English gained this week. Keep it so |
-| Spanish | `data/i18n/es.json`, `data/i18n/es/` | The starter set is done: about 125,000 of 538,000 words |
+| Spanish | `data/i18n/es.json`, `data/i18n/es/` | 9293 of 25294 lines of the app and website (91,000 of 232,000 words), 4023 of 17264 of the longer texts. The starter set, the Library page and the How-to page are done |
 | French, Japanese | `fr.json`, `ja.json` | 39 lines, from the first tests. Start them from nothing |
 
 `node scripts/i18n-translate.js status <code>`, and the same with `--texts all`, gives today's count.
