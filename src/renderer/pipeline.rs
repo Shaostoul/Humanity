@@ -97,6 +97,8 @@ pub struct Pipeline {
     /// A SURFACE that leaves no dot out (`SOLID`, `is_solid`), so that the card leaves out its hidden dots before they are lit; and a
     /// plant or a baked bark that does not.
     pub solid_render_pipeline: wgpu::RenderPipeline,
+    /// The grounds streets lie on (`PAVED`, `Material::paved`).
+    pub paved_render_pipeline: wgpu::RenderPipeline,
     pub solid_plants_pipeline: wgpu::RenderPipeline,
     /// PEOPLE class (25 and 26: skin, eyes, clothes, hair), opaque state. The one entry that keeps the finishes
     /// (88-surface-finishes.wgsl): walls do not carry them.
@@ -865,6 +867,7 @@ impl Pipeline {
                 grass_depth: grass_depth_pipeline,
                 solid_depth: solid_depth_pipeline,
                 solid_render: solid_render_pipeline,
+                paved_render: paved_render_pipeline,
                 solid_plants: solid_plants_pipeline,
                 people_render: people_render_pipeline,
                 people_transparent: people_transparent_pipeline,
@@ -921,6 +924,7 @@ impl Pipeline {
             grass_depth_pipeline,
             solid_depth_pipeline,
             solid_render_pipeline,
+            paved_render_pipeline,
             solid_plants_pipeline,
             people_render_pipeline,
             people_transparent_pipeline,
@@ -1272,6 +1276,7 @@ impl Pipeline {
             (&mut self.grass_depth_pipeline, fresh.grass_depth),
             (&mut self.solid_depth_pipeline, fresh.solid_depth),
             (&mut self.solid_render_pipeline, fresh.solid_render),
+            (&mut self.paved_render_pipeline, fresh.paved_render),
             (&mut self.solid_plants_pipeline, fresh.solid_plants),
             (&mut self.people_render_pipeline, fresh.people_render),
             (&mut self.people_transparent_pipeline, fresh.people_transparent),
@@ -1576,6 +1581,7 @@ impl Pipeline {
             let twins = std::thread::scope(|s| {
                 let surface_render = spawn_compile(s, "surface render (variant)", || pbr(at("PBR-lite Surface Render Pipeline"), OPAQUE_STATE));
                 let solid_render = spawn_compile(s, "solid render (variant)", || pbr(solid_label(SURFACE, atlas), OPAQUE_STATE));
+                let paved_render = spawn_compile(s, "paved render (variant)", || pbr(paved_label(atlas), OPAQUE_STATE));
                 let solid_plants = spawn_compile(s, "solid plants (variant)", || pbr(solid_label(PLANTS, atlas), OPAQUE_STATE));
                 let surface_transparent = spawn_compile(s, "surface transparent (variant)", || pbr(at("PBR-lite Surface Transparent Pipeline"), TRANSPARENT_STATE));
                 let surface_overlay = spawn_compile(s, "surface overlay (variant)", || pbr(at("PBR-lite Surface Overlay Pipeline"), OVERLAY_STATE));
@@ -1591,6 +1597,7 @@ impl Pipeline {
                 AtlasTwins {
                     surface_render: join(surface_render),
                     solid_render: join(solid_render),
+                    paved_render: join(paved_render),
                     solid_plants: join(solid_plants),
                     surface_transparent: join(surface_transparent),
                     surface_overlay: join(surface_overlay),
@@ -1617,9 +1624,10 @@ impl Pipeline {
 
     /// Put a finished variant in place: each PSO into the field it replaces, by name.
     fn install_atlas_twins(&mut self, t: AtlasTwins) {
-        let AtlasTwins { surface_render, solid_render, solid_plants, surface_transparent, surface_overlay, terrain_render, vegetation_render, grass_render, people_render, people_transparent, patch_render, wall_s: _ } = t;
+        let AtlasTwins { surface_render, solid_render, paved_render, solid_plants, surface_transparent, surface_overlay, terrain_render, vegetation_render, grass_render, people_render, people_transparent, patch_render, wall_s: _ } = t;
         self.surface_render_pipeline = surface_render;
         self.solid_render_pipeline = solid_render;
+        self.paved_render_pipeline = paved_render;
         self.solid_plants_pipeline = solid_plants;
         self.surface_transparent_pipeline = surface_transparent;
         self.surface_overlay_pipeline = surface_overlay;
@@ -2319,6 +2327,7 @@ impl Pipeline {
             let grass_depth = spawn_compile(s, "PBR-lite Grass Depth Pipeline", || timed("PBR-lite Grass Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
             let solid_depth = spawn_compile(s, "PBR-lite Solid Depth Pipeline", || timed("PBR-lite Solid Depth Pipeline", |l| pbr(l, OPAQUE_STATE)));
             let solid_render = spawn_compile(s, "PBR-lite Solid Render Pipeline", || timed(solid_label(SURFACE, atlas), |l| pbr(l, OPAQUE_STATE)));
+            let paved_render = spawn_compile(s, "PBR-lite Paved Render Pipeline", || timed(paved_label(atlas), |l| pbr(l, OPAQUE_STATE)));
             let solid_plants = spawn_compile(s, "PBR-lite Solid Plants Pipeline", || timed(solid_label(PLANTS, atlas), |l| pbr(l, OPAQUE_STATE)));
             let people_render =
                 spawn_compile(s, "PBR-lite People Render Pipeline", || timed(at("PBR-lite People Render Pipeline"), |l| pbr(l, OPAQUE_STATE)));
@@ -2434,6 +2443,7 @@ impl Pipeline {
             let grass_depth = join(grass_depth, "grass depth");
             let solid_depth = join(solid_depth, "solid depth");
             let solid_render = join(solid_render, "solid render");
+            let paved_render = join(paved_render, "paved render");
             let solid_plants = join(solid_plants, "solid plants");
             let people_render = join(people_render, "people render");
             let people_transparent = join(people_transparent, "people transparent");
@@ -2465,6 +2475,7 @@ impl Pipeline {
                 grass_depth.1,
                 solid_depth.1,
                 solid_render.1,
+                paved_render.1,
                 solid_plants.1,
                 people_render.1,
                 people_transparent.1,
@@ -2501,6 +2512,7 @@ impl Pipeline {
                 grass_depth: grass_depth.0,
                 solid_depth: solid_depth.0,
                 solid_render: solid_render.0,
+                paved_render: paved_render.0,
                 solid_plants: solid_plants.0,
                 people_render: people_render.0,
                 people_transparent: people_transparent.0,
@@ -2690,6 +2702,7 @@ struct MegashaderPsos {
     grass_depth: wgpu::RenderPipeline,
     solid_depth: wgpu::RenderPipeline,
     solid_render: wgpu::RenderPipeline,
+    paved_render: wgpu::RenderPipeline,
     solid_plants: wgpu::RenderPipeline,
     people_render: wgpu::RenderPipeline,
     people_transparent: wgpu::RenderPipeline,
@@ -2735,6 +2748,7 @@ enum CloudsWhen {
 struct AtlasTwins {
     surface_render: wgpu::RenderPipeline,
     solid_render: wgpu::RenderPipeline,
+    paved_render: wgpu::RenderPipeline,
     solid_plants: wgpu::RenderPipeline,
     surface_transparent: wgpu::RenderPipeline,
     surface_overlay: wgpu::RenderPipeline,
@@ -2944,6 +2958,10 @@ pub const ALL_FEATURE_SWITCHES: &[&str] =
 /// Whether a surface or a plant may leave a dot out (2026-12-25). It belongs to no class, so it is in none of the lists: every PSO keeps it
 /// on but the solid ones (`SOLID`), each another's own with this one switch off.
 pub const HOLES: &str = "HAS_HOLES";
+/// Whether a surface can have the streets' stones, lines, paint and drawings on it (2026-12-26, 87-path-stones.wgsl). Like `HOLES` it belongs
+/// to no class: one PSO alone keeps it (`PAVED`), for the grounds a street can lie on (`Material::paved`). In every surface's shader it cost
+/// the whole of a picture, walls, chairs and leaves, far more than the streets themselves.
+pub const PAVING: &str = "HAS_PAVING";
 const SURFACE: &str = "PBR-lite Surface Render Pipeline";
 const PLANTS: &str = "PBR-lite Vegetation Render Pipeline";
 /// The PSOs for what leaves no dot out (`is_solid`): each with the one it is made of, its own name, and its name without the
@@ -2953,6 +2971,17 @@ const SOLID: [(&str, &str, &str); 2] = [
     (PLANTS, "PBR-lite Solid Plants Pipeline", "PBR-lite Solid Plants Pipeline (no shadow atlas)"),
 ];
 
+/// The PSO for the grounds streets lie on: the solid surface's, and the only one with `PAVING`; without the shadow atlas too.
+const PAVED: (&str, &str, &str) = (SURFACE, "PBR-lite Paved Render Pipeline", "PBR-lite Paved Render Pipeline (no shadow atlas)");
+
+fn paved_label(atlas: bool) -> &'static str {
+    if atlas { PAVED.1 } else { PAVED.2 }
+}
+
+fn is_paved(label: &str) -> bool {
+    label == PAVED.1 || label == PAVED.2
+}
+
 /// The label of the solid PSO made of `of`, with the shadow atlas compiled in or out.
 fn solid_label(of: &str, atlas: bool) -> &'static str {
     let (_, with, without) = SOLID.iter().find(|s| s.0 == of).expect("a PSO that has a solid one");
@@ -2961,7 +2990,7 @@ fn solid_label(of: &str, atlas: bool) -> &'static str {
 
 /// The PSO a solid one is made of, None for any other label.
 fn made_of(label: &str) -> Option<&'static str> {
-    SOLID.iter().find(|s| label == s.1 || label == s.2).map(|s| atlas_label(s.0, label == s.1))
+    SOLID.iter().chain([&PAVED]).find(|s| label == s.1 || label == s.2).map(|s| atlas_label(s.0, label == s.1))
 }
 
 /// The same; any other label is its own.
@@ -2969,9 +2998,9 @@ fn with_holes(label: &str) -> &str {
     made_of(label).unwrap_or(label)
 }
 
-/// Every switch the megashader declares: `ALL_SWITCHES` and `HOLES`.
+/// Every switch the megashader declares: `ALL_SWITCHES`, `HOLES` and `PAVING`.
 pub fn every_switch() -> impl Iterator<Item = &'static str> {
-    ALL_SWITCHES.iter().copied().chain([HOLES])
+    ALL_SWITCHES.iter().copied().chain([HOLES, PAVING])
 }
 
 /// Every switch of a class, in declaration order: the shell
@@ -3370,6 +3399,9 @@ fn twin_base(label: &str) -> Option<&'static str> {
 /// Panics on an unregistered label (see `pso_row`).
 pub fn pso_constants(label: &str) -> Vec<(&'static str, f64)> {
     let mut list: Vec<(&'static str, f64)> = pso_row(label).dead.iter().map(|name| (*name, 0.0)).collect();
+    if !is_paved(label) {
+        list.push((PAVING, 0.0));
+    }
     if twin_base(with_holes(label)).is_some() {
         list.push((FEATURE_SHADOW_ATLAS, 0.0));
     }
@@ -3874,6 +3906,9 @@ mod permutation_tests {
         // indirect term, 2026-09-27) and never a shell switch: a shell
         // dispatch in the tail would compile the shell into every class.
         let mut read = switches_read_by(&code, "frag_tail");
+        // The streets' stones are asked for here too, by the one PSO that has them (`PAVED`).
+        assert!(read.iter().any(|s| s == super::PAVING), "frag_tail asks whether a street can lie there");
+        read.retain(|s| s != super::PAVING);
         read.sort();
         let mut features: Vec<String> = ALL_FEATURE_SWITCHES.iter().map(|s| s.to_string()).collect();
         features.sort();
@@ -4226,7 +4261,8 @@ mod permutation_tests {
             // Every dead name is a declared switch, and the map carries 0.0
             // (naga's bool mapping: value != 0.0) for exactly those names.
             let map = pso_constants(label);
-            assert_eq!(map.len(), row.dead.len(), "{label}: one constant per dead branch");
+            // The streets are no class's switch: `only_the_paved_pso_has_the_streets_in_it` is their test.
+            assert_eq!(map.iter().filter(|(n, _)| *n != PAVING).count(), row.dead.len(), "{label}: one constant per dead branch");
             for name in row.dead {
                 assert!(ALL_SWITCHES.contains(name), "{label}: {name} is not a declared switch");
                 assert_eq!(map.iter().find(|(n, _)| n == name).map(|(_, v)| *v), Some(0.0), "{label}: {name} must be switched OFF (0.0)");
@@ -4247,7 +4283,7 @@ mod permutation_tests {
             ("Patch Batch Render Pipeline", terrain_dead.as_slice()),
         ] {
             let map = pso_constants(label);
-            assert_eq!(map.len(), dead.len(), "{label}: {dead:?} off");
+            assert_eq!(map.iter().filter(|(n, _)| *n != PAVING).count(), dead.len(), "{label}: {dead:?} off");
             assert!(dead.iter().all(|d| map.iter().any(|(n, _)| n == d)), "{label}: {dead:?} off");
         }
         // Every class that draws opaque has an opaque row and vice versa.
@@ -4511,6 +4547,29 @@ mod permutation_tests {
             assert_eq!(pso_constants(solid), want);
         }
         assert!(PSO_REGISTRY.iter().all(|r| made_of(r.label).is_none() && !pso_constants(r.label).iter().any(|(n, _)| *n == HOLES)), "nobody else gives it up");
+    }
+
+    /// ONLY THE STREETS' GROUNDS PAY FOR THE STREETS: one PSO alone can have their stones, lines, paint and drawings, the solid surface's in all
+    /// else; and in the shared code whatever draws them is asked for behind the switch.
+    ///
+    /// Seen red (2026-12-26) with the switch off in the solid pipelines alone: "PBR-lite Surface Render Pipeline leaves the streets out".
+    #[test]
+    fn only_the_paved_pso_has_the_streets_in_it() {
+        for atlas in [true, false] {
+            let (paved, solid) = (paved_label(atlas), solid_label(SURFACE, atlas));
+            assert_eq!((pso_row(paved), pso_fragment_entry(paved)), (pso_row(solid), pso_fragment_entry(solid)));
+            let mut want = pso_constants(solid);
+            want.retain(|(n, _)| *n != PAVING);
+            assert_eq!(want.len() + 1, pso_constants(solid).len(), "{solid} leaves the streets out");
+            assert_eq!(pso_constants(paved), want);
+        }
+        for r in PSO_REGISTRY {
+            assert!(pso_constants(r.label).contains(&(PAVING, 0.0)), "{} leaves the streets out", r.label);
+        }
+        let code: String = code_only(crate::renderer::shader_loader::assembled_pbr_source()).split_whitespace().collect();
+        assert_eq!(code.matches("path_stones(").count(), 2, "the function and one call");
+        assert!(code.contains("if(HAS_PAVING){path=path_stones("), "the stones are asked for behind the switch");
+        assert!(code.contains("if(shape==MARK_ART){if(!HAS_PAVING){continue;}"), "and so are the drawings");
     }
 
     #[test]

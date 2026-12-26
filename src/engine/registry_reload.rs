@@ -191,6 +191,8 @@ pub(crate) struct RegistryReload {
     in_flight: Option<InFlight>,
     /// The language the registries' names and descriptions were read in.
     language: &'static str,
+    /// What `look` found saved, until the answer to whoever asked says so.
+    found: Vec<String>,
 }
 
 /// What a load gives back from its worker thread: the data, its report, and how long it took.
@@ -223,6 +225,7 @@ impl RegistryReload {
             last: None,
             in_flight: None,
             language: humanity_core::i18n::language(),
+            found: Vec::new(),
         };
         r.take_marks(report, &Marks::default());
         r
@@ -402,6 +405,14 @@ impl RegistryReload {
     }
 }
 
+/// Asked by hand: look for every file saved since the start or the last look, for the gates of the next frame (engine/hot_reload_gates.rs)
+/// to read again. The registries know their own by their marks; the other files had none who looked, and the answer said that nothing
+/// had changed (2026-12-26).
+pub(crate) fn look(state: &mut EngineState) {
+    let found = state.hot_reload.look();
+    state.registry_reload.found.extend(found);
+}
+
 /// Reload now and wait for it: the dev verb (its answer is the outcome) and the world opening (the
 /// world needs the registries). A load already running is swapped in first. Returns the sentence.
 pub(crate) fn reload(state: &mut EngineState, trigger: Trigger) -> String {
@@ -424,13 +435,16 @@ fn conclude(state: &mut EngineState, outcome: Outcome, recipes: Option<Vec<crate
     if outcome.trigger == Trigger::Language {
         garden_words(&mut state.data_store);
     }
-    let sentence = outcome.sentence();
+    let mut others = if outcome.trigger == Trigger::ByHand { std::mem::take(&mut state.registry_reload.found) } else { Vec::new() };
+    others.retain(|f| !outcome.changed.contains(f));
+    others.dedup();
+    let sentence = said(&outcome, &others);
     match &outcome.result {
         Did::Unchanged if outcome.trigger != Trigger::ByHand => {}
         Did::Refused(_) => log::warn!("Data reload: {sentence}"),
         _ => log::info!("Data reload: {sentence}"),
     }
-    tell(&mut state.gui_state, &outcome, state.registry_reload.watched());
+    tell(&mut state.gui_state, &outcome, &others, state.registry_reload.watched());
     if outcome.result != Did::Unchanged || outcome.trigger == Trigger::ByHand {
         state.registry_reload.last = Some(outcome);
     }
@@ -452,6 +466,7 @@ pub(crate) fn poll(state: &mut EngineState, changes: &[String]) {
         return;
     }
     let trigger = if std::mem::take(&mut state.gui_state.world_dev.data_reload.requested) {
+        look(state);
         Trigger::ByHand
     } else if state.registry_reload.due(now) {
         Trigger::Saved
@@ -465,10 +480,19 @@ pub(crate) fn poll(state: &mut EngineState, changes: &[String]) {
     }
 }
 
+/// The outcome in one sentence, with the `others` that were saved and are not the registries'.
+fn said(outcome: &Outcome, others: &[String]) -> String {
+    if others.is_empty() {
+        return outcome.sentence();
+    }
+    let lists = if outcome.result == Did::Unchanged { "the lists are as the game read them".to_string() } else { outcome.sentence() };
+    format!("{lists}; also changed: {} (what the game reads while it runs shows from the next frame, the rest after a restart)", others.join(", "))
+}
+
 /// Put the outcome in front of the person: Settings > Data's line, and a toast for anything read
 /// or refused (and for a press that found nothing to read, so the press is answered). A refusal goes
 /// through gui/unread_files.rs, which says each save of a file once however many readers refuse it.
-fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome, watched: usize) {
+fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome, others: &[String], watched: usize) {
     use humanity_core::i18n::{t, tf};
     gui.world_dev.data_reload.watched = watched;
     if matches!(outcome.trigger, Trigger::ByHand | Trigger::Language) {
@@ -478,6 +502,7 @@ fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome, watched: usize) {
         Did::Unchanged if outcome.trigger != Trigger::ByHand => return,
         // Only the language changed: the person sees it on the page, and no file was read anew.
         Did::Swapped { .. } if outcome.changed.is_empty() => return,
+        Did::Unchanged if !others.is_empty() => None,
         Did::Unchanged => Some((t("data_reload.unchanged_toast").to_string(), crate::gui::ToastKind::Info)),
         Did::Swapped { .. } => Some((tf("data_reload.swapped_toast", &[("files", &outcome.changed.join(", "))]), crate::gui::ToastKind::Success)),
         Did::Refused(problems) => {
@@ -486,9 +511,13 @@ fn tell(gui: &mut crate::gui::GuiState, outcome: &Outcome, watched: usize) {
         }
     };
     gui.shell.pending_toasts.extend(toast);
+    if !others.is_empty() {
+        gui.shell.pending_toasts.push((tf("data_reload.others_toast", &[("files", &others.join(", "))]), crate::gui::ToastKind::Success));
+    }
     gui.world_dev.data_reload.last = Some(crate::gui::pages::settings::data_reload::LastDataReload {
         at: SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0),
         changed: outcome.changed.clone(),
+        others: others.to_vec(),
         problems: match &outcome.result {
             Did::Refused(p) => p.clone(),
             _ => Vec::new(),

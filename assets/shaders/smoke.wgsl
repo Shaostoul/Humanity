@@ -41,9 +41,9 @@ struct Smoke {
     edge: vec4<f32>,       // its edges' own light; w: how many stars
     star: vec4<f32>,       // w: how wide the widest is, m
     key_way: vec4<f32>,    // toward the strongest light; w: how far its light is thrown forward, 0 to 1
-    key: vec4<f32>,
+    key: vec4<f32>,        // its light; w: how surely who sees it is who it comes from
     lamp_at: vec4<f32>,    // w: how wide the lamp is, m
-    lamp: vec4<f32>,       // its light at 1 m
+    lamp: vec4<f32>,       // its light at 1 m; w: how much of their view it may hide from them, at most
     around: vec4<f32>,     // the light from everywhere; w: how far round the eye it stays clear, m
     wave_at: vec4<f32>,    // where the wave began; w: how far it has come, m
     wave: vec4<f32>,       // how wide its edge fades ahead and behind, m; how strong; how many ripples follow
@@ -256,6 +256,12 @@ fn thick_fine(p: vec3<f32>) -> f32 {
     return clamp((d - cut) / (1.0 - cut), 0.0, 1.5);
 }
 
+// How much of the view behind it the smoke hides: from others what it does, and from the one whose own it is never more than `most`,
+// its thin wisps as they are.
+fn hides_from(hidden: f32, own: f32, most: f32) -> f32 {
+    return mix(hidden, most * (1.0 - exp(-hidden / max(most, 1.0e-3))), own);
+}
+
 @fragment
 fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
     let ray = s.ahead.xyz + s.right.xyz * in.uv.x + s.up.xyz * in.uv.y;
@@ -317,7 +323,9 @@ fn fs_smoke(in: Over) -> @location(0) vec4<f32> {
             break;
         }
     }
-    return vec4<f32>(light, 1.0 - dot(left, vec3<f32>(0.3, 0.4, 0.3)));
+    let hidden = 1.0 - dot(left, vec3<f32>(0.3, 0.4, 0.3));
+    let shown = hides_from(hidden, s.key.w, s.lamp.w);
+    return vec4<f32>(light * (shown / max(hidden, 1.0e-4)), shown);
 }
 
 // ---- 4. The stars ----

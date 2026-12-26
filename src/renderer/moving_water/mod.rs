@@ -556,8 +556,26 @@ impl MovingWater {
     }
 }
 
+/// Every shader of the moving water by what it draws, put together as the game does. LOCKSTEP with who builds it: draw.rs, pool.rs, room.rs.
+#[cfg(all(test, feature = "native"))]
+pub(super) fn sources(surface: &str) -> Vec<(&'static str, String)> {
+    use draw::{look_source, APART, FLY, SKIN, WATER};
+    use room::{ROOM, SEEN, SHOWN, STEPS};
+    let look = look_source(surface, None);
+    vec![
+        ("the pool", pool::WGSL.to_owned()),
+        ("the thrown water", [WATER, APART, FLY].concat()),
+        ("its skin", [WATER, SKIN].concat()),
+        ("a room's steps", format!("{ROOM}\n{STEPS}")),
+        ("a room's picture", format!("{WATER}\n{ROOM}\n{SHOWN}")),
+        ("a room's skin", format!("{WATER}\n{ROOM}\n{SKIN}\n{SEEN}")),
+        ("a room's look", draw::room_look_source(&look)),
+        ("the look", look),
+    ]
+}
+
 #[cfg(test)]
 mod apart_tests;
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "tests.rs"]
 mod tests;

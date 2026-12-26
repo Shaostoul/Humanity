@@ -164,6 +164,10 @@ fn marks_on(p: vec3<f32>, flat_n: vec3<f32>, dx: vec3<f32>, dy: vec3<f32>, base:
         let k2 = bitcast<vec4<f32>>(surface_marks[kind + 2u]);
         let at2 = vec2<f32>(select(l.x, -l.x, left), l.z);
         if (shape == MARK_ART) {
+            // They lie on the streets alone.
+            if (!HAS_PAVING) {
+                continue;
+            }
             // Seen from above its right-hand side is the way -x goes. What wears off goes from the low grains first.
             let flip = vec2<f32>(select(-1.0, 1.0, left), 1.0);
             let pic = art_over(m2.y >> 17u, half - vec2<f32>(at2.x, -at2.y), mark_turned(q, dx).xz * flip, mark_turned(q, dy).xz * flip);

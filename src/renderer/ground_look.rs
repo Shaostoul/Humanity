@@ -257,7 +257,7 @@ impl Renderer {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 mod tests {
     use super::*;
     use crate::renderer::mesh::Mesh;

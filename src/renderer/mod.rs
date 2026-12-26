@@ -361,6 +361,8 @@ pub struct Material {
     finish: surface_finishes::Packed,
     /// What the shader's `material.relief` holds (renderer/surface_relief.rs).
     relief: surface_relief::Rows,
+    /// A ground streets lie on, drawn by the one pipeline that has their stones and drawings (pipeline.rs `PAVED`).
+    paved: bool,
     buffer: wgpu::Buffer,
     bind_group: wgpu::BindGroup,
     /// Group-3 texture bind groups for materials that carry real imagery

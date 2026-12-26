@@ -339,6 +339,12 @@ lines over the stones, the drawings and the grass beside the streets are the sam
 On the RTX 4070 at 2560 x 1440, off, on and off again in one running game with a few dozen marks in view: 0.0 to 0.2 ms, which
 is no more than the readings differ by themselves. (Measured 2026-12-23; not yet with all 512.)
 
+Only the grounds a street can lie on carry the stones, the lines, the paint and the drawings in their shader (2026-12-26): a pipeline of
+their own (`pipeline::PAVED`, `HAS_PAVING`) for the floors of the home's ship and the rings' ground, soil and lawns
+(`Material::paved`, set where those materials are made), drawn after whatever stands on them. Before that every wall, thing and plant
+carried them, and the empty square at 20:00 took 74 to 76 ms a picture where it had taken 45 (BUG-NEW-54). Not measured since. A drawing
+for a wall needs a flag of its own first.
+
 The five layers among the stones (2026-12-26) are not measured yet. The guess is 1 to 3 ms, over the 4.7 ms of the stones and
 the roads' paint.
 

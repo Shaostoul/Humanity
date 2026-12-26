@@ -12874,3 +12874,26 @@ edge, the shoulders and sleeves were rags. **Cause**: the first-person eye sat b
 as far as the camera looks down, so the eye sank to 10 cm above the chest and the camera cut away what is nearer than that.
 **Fixed**: `interact::first_person_eye` stays where the eyes are with the head held straight. Test:
 `looking_down_cuts_nothing_of_ones_own_body`.
+
+## BUG-NEW-52: From a ghost's own eyes, an arm held out turned half the picture black (FIXED 2026-12-26, found 2026-12-26)
+
+**Found**: by People and clothes in the game at night, with a hand reaching for something. **Cause**: the wisps that come off one's own
+forearms lie a hand's breadth before the eyes, thick and unlit. **Fixed**: to the eyes it comes from, the smoke hides at most
+`own_hides` of the view (0.4, `data/effects/star_smoke.ron`'s kind of layer; `hides_from` in `assets/shaders/smoke.wgsl`); everybody
+else sees it whole. Test: `ones_own_smoke_never_takes_the_view`.
+
+## BUG-NEW-53: "Reload data files now" said that nothing had changed when something had (FIXED 2026-12-26, found 2026-12-26)
+
+**Found**: by People and clothes, who saved another night color in `data/marks/paths.ron` and saw no change. **Cause**: their data folder
+holds links to other folders, and Windows says nothing of a save behind one. The button and the dev verb `reload_data` are there for that,
+but looked at the game's lists and the home alone, and not at the forty other files a save reads again. **Fixed**: asked by hand, the game
+looks through the whole folder for whatever was saved (`HotReloadCoordinator::look`), reads it through the same gates and names it.
+Tests: `a_look_finds_what_was_saved`, `a_saved_file_of_no_list_is_told_of`.
+
+## BUG-NEW-54: Every wall and leaf paid for the streets' stones (FIXED 2026-12-26, not yet measured in the game, found 2026-12-26)
+
+**Found**: by People and clothes: the empty square at 20:00 took 74 to 76 ms a picture at 2560x1440, 62 ms with the marks off, 45 ms the
+night before. **Cause**: the streets' stones, lines, paint and drawings, some 1,900 lines, were in the shader of every surface, plant and
+person, which is dear even where nothing of it is drawn (skin had cost every wall 2.4 ms the same way). **Fixed**: one pipeline has them
+now, drawn on floors, the ground between the homes and the rings' ground alone (`HAS_PAVING`, `pipeline::PAVED`, `Material::paved`), and after whatever stands on
+those. Tests: `only_the_paved_pso_has_the_streets_in_it`, `whatever_streets_lie_on_says_so`, `the_rings_floor_is_ground`.

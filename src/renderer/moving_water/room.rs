@@ -594,6 +594,6 @@ impl Room {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "room_tests.rs"]
 mod tests;

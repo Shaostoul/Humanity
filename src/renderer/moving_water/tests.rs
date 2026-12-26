@@ -9,7 +9,7 @@ use std::path::Path;
 use glam::{Quat, Vec3};
 use wgpu::util::DeviceExt;
 
-use super::draw::{draw, look_source, Bits, Blocks, Eye, Into, Kit, Lamp, Onto, Pictures, Shot, WaterRow, APART, FLY, LAMPS, SKIN, WATER};
+use super::draw::{draw, look_source, Bits, Blocks, Eye, Into, Kit, Lamp, Onto, Pictures, Shot, WaterRow, FLY, LAMPS, WATER};
 use super::pool::buffer_entry;
 use super::*;
 use crate::renderer::scene_copy::SceneCopy;
@@ -34,14 +34,8 @@ pub(super) fn town() -> (Setup, fountain::Look) {
 
 #[test]
 fn the_shaders_validate_as_the_game_puts_them_together() {
-    for (name, src) in [
-        ("the pool", pool::WGSL.to_string()),
-        ("the thrown water", [WATER, APART, FLY].concat()),
-        ("its skin", [WATER, SKIN].concat()),
-        ("the look", look_source(crate::renderer::shader_loader::assembled_pbr_source(), None)),
-        ("the look in the test's place", look_source(&surface(), Some(PLAIN_PLACE))),
-        ("a room's look", draw::room_look_source(&look_source(crate::renderer::shader_loader::assembled_pbr_source(), None))),
-    ] {
+    let surface_shader = crate::renderer::shader_loader::assembled_pbr_source();
+    for (name, src) in sources(surface_shader).into_iter().chain([("the look in the test's place", look_source(&surface(), Some(PLAIN_PLACE)))]) {
         let module = wgpu::naga::front::wgsl::parse_str(&src).unwrap_or_else(|e| panic!("{name}: {}", e.emit_to_string(&src)));
         wgpu::naga::valid::Validator::new(wgpu::naga::valid::ValidationFlags::all(), wgpu::naga::valid::Capabilities::all())
             .validate(&module)

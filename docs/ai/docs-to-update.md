@@ -54,6 +54,8 @@ make sure you inform the duet to update docs as you develop them."
   and fish of every pattern, one row a piece), and `art` in `data/marks/levels.ron` (which level shows which of them).
 - Player guides on finding your way aboard: colored lines on the sidewalks lead to the park, the town hall, the tram, the reactors
   and your own home (only you see that one). The modder guides: `ways` in `data/marks/paths.ron`.
+- 2026-12-26: "Reload data files now" (Settings > Data) finds every saved file of the data folder and names it; a guide that says it reads
+  only the lists (items, recipes, plants) is out of date.
 - 2026-12-26: near you the five lines come alive (Surface marks on Detailed or Full): steam trains to the tram, a leafy vine to the park, a
   stream with koi to the town hall, lightning to the reactors, little houses on the way home. Player guides that name the lines, and
   the modder guides: `data/marks/living.ron` is new (every part, how many, how fast, and `uses: Show` or `Real`), beside its short entry

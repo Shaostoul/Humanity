@@ -175,7 +175,7 @@ fn snapshot_street_chalk() {
     let (chalk, paint) = (buffer(&children), buffer(&painted));
     let covered = cut(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/84-ground-cover.wgsl")), "struct Covered {", "// `v` turned");
     let look = Look::parse(humanity_core::embedded_data::LIGHTING_EXPOSURE_RON).expect("the eye's file reads");
-    let src = [patterns(), covered, PART, MARKS, LOOK].concat();
+    let src = ["const HAS_PAVING: bool = true;\n", patterns(), covered, PART, MARKS, LOOK].concat();
     const SIZE: (u32, u32) = (1920, 1080);
     let looks = [("day", &chalk, 1.65f32, 24.0f32, 20_000.0), ("night", &chalk, 1.65, 24.0, 3.0), ("close", &chalk, 0.75, 30.0, 20_000.0), ("paint", &paint, 1.65, 24.0, 20_000.0), ("paint_night", &paint, 1.65, 24.0, 3.0)];
     for (name, rows, eye, down, lux) in looks {

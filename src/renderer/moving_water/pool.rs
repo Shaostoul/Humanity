@@ -198,6 +198,7 @@ pub(super) struct Pool {
     step: wgpu::Buffer,
     presses: wgpu::Buffer,
     /// How deep and how fast each cell is (`now`), for the tests to read.
+    #[cfg(all(test, feature = "native"))]
     pub cells: wgpu::Buffer,
     groups: [wgpu::BindGroup; 2],
     shown: wgpu::TextureView,
@@ -253,7 +254,20 @@ impl Pool {
                 ],
             })
         };
-        Self { kernel: kernel(), groups: [group(0), group(1)], grid, step, presses, cells: now, shown, side: 0, owed: 0.0, waiting: Vec::new(), hurry: 0.0 }
+        Self {
+            kernel: kernel(),
+            groups: [group(0), group(1)],
+            grid,
+            step,
+            presses,
+            #[cfg(all(test, feature = "native"))]
+            cells: now,
+            shown,
+            side: 0,
+            owed: 0.0,
+            waiting: Vec::new(),
+            hurry: 0.0,
+        }
     }
 
     /// Its cells as they are to be now. True: these are those, and it drains or fills to the level they say; else it has to
@@ -341,6 +355,6 @@ const LEVEL_BACK: f32 = 0.25;
 const LEVEL_QUICK: f32 = 4.0;
 const HURRY_S: f32 = 1.5;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "pool_tests.rs"]
 mod tests;

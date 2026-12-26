@@ -305,6 +305,13 @@ impl SurfaceMarks {
 }
 
 impl super::Renderer {
+    /// Whether streets can lie on what wears the material at `idx`.
+    pub fn set_paved(&mut self, idx: usize, paved: bool) {
+        if let Some(mat) = self.materials.get_mut(idx) {
+            mat.paved = paved;
+        }
+    }
+
     /// The pictures marks can be (surface_art.rs `pack`), after everything that is made again every frame.
     pub fn set_surface_art(&mut self, rows: &[[u32; 4]]) {
         self.queue.write_buffer(&self.surface_marks.buffer, BYTES, bytemuck::cast_slice(rows));

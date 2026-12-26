@@ -99,6 +99,7 @@ who stands. Each puff leaves when the one before it has gone, so a smoke never b
 | `wisps` | How much comes off the skin in thin wisps, 0 to 4 | 1 |
 | `stars`, `star_color`, `star_light`, `star_m` | How many tiny stars, their color, how bright they are and how big, metres | 3200, white, 9, 0.006 |
 | `clear_m` | How near the eye there is none of it, metres | 0.45 |
+| `own_hides` | How much of your view the smoke off your own body may hide from you, at most (0 to 1) | 0.4 |
 
 **Flames**: a fire with a body, which you can walk round: its flames, the glow of the wood and the ground in it, and its
 own smoke, lit from below. It stands on `from` and rises the way the effect's place does. It has two sets of numbers,

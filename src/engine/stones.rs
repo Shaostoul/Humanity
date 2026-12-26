@@ -206,7 +206,7 @@ impl Laid {
             return;
         }
         let Ok(looks) = ShipLooks::load(&humanity_core::storage::data_dir()).map_err(|e| log::warn!("stones: not drawn: {e}")) else { return };
-        let material = in_look(renderer, have.map(|(m, _)| m), looks.of(look));
+        let material = in_look(renderer, have.map(|(m, _)| m), looks.of(look), false);
         self.looks.insert(look.to_string(), (material, true));
     }
 
