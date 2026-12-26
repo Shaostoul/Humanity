@@ -170,6 +170,7 @@ fn skin_far_off_is_as_rough_as_its_relief() {
 }
 
 /// How many pores the shipped file puts at a place on the skins' picture, and how much of it is lip.
+#[cfg(feature = "native")]
 pub(crate) fn here(r: &Relief, uv: [f32; 2]) -> (f32, f32) {
     let on = |p: Place, from: f64, to: f64| 1.0 - smooth(from, to, f64::from((uv[0] - p.down) / p.reach.0).hypot(f64::from(((uv[1] - r.middle).abs() - p.aside) / p.reach.1))) as f32;
     let lips = on(r.lips, 0.75, 1.05);
