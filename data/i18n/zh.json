@@ -24829,6 +24829,14 @@
     "ship_detail_hint": "在大飞船里，街道两旁的住家和它们的树木，在一定距离以内用 3D 画出。更远的住家，只画成铺在地面上的一张平面图片。调高：顺着街道看过去，有更多房屋立起来。调低：更快，平面图片从离你更近的地方开始。设为 0 时，除了紧挨着你家的住家，其余都是平的。",
     "ship_detail_now": "目前：带门窗的住家画到 {{windows}} 米，较简单的住家画到 {{homes}} 米，树木画到 {{trees}} 米。",
     "ship_detail_off": "已关闭：除了紧挨着你家的住家，整个镇子都是地面上的平面图片。",
+    "ship_roof": "白天的飞船屋顶",
+    "ship_roof_choice": {
+      "clear": "透明玻璃",
+      "milk_glass": "乳白玻璃",
+      "pale_sky": "浅蓝天空"
+    },
+    "ship_roof_choice_hint": "让飞船街道上方的玻璃屋顶白天看起来是这个样子。",
+    "ship_roof_hint": "飞船街道和花园上方的玻璃屋顶，白天看起来是什么样子。透明玻璃：能看到头顶上的家和星星。浅蓝天空或乳白玻璃：屋顶发出柔和的光，阴影更淡，到傍晚之前几乎看不透它。改变的只是你看到的样子；植物得到的光照不变。",
     "show_roof": "显示屋顶（R）",
     "show_roof_hint": "关闭：从敞开的顶部能看到天空（恒星和真实的太阳系）；打开：家是封闭的，呈现室内的样子。",
     "trees": "树木",
@@ -52684,6 +52692,14 @@
       "ship_detail_hint": "1664f0",
       "ship_detail_now": "dca5ec",
       "ship_detail_off": "b0545b",
+      "ship_roof": "e8b78b",
+      "ship_roof_choice": {
+        "clear": "d78b71",
+        "milk_glass": "288807",
+        "pale_sky": "0eaac4"
+      },
+      "ship_roof_choice_hint": "2a0209",
+      "ship_roof_hint": "79f1d7",
       "show_roof": "51bcdb",
       "show_roof_hint": "08627a",
       "trees": "df524f",

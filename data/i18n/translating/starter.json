@@ -13,7 +13,8 @@
         "orgs",
         "governance",
         "market",
-        "names"
+        "names",
+        "keep_time"
       ],
       "not": [
         "chat.game_admin",
@@ -170,7 +171,9 @@
       "name": "safety and first aid",
       "careful": true,
       "what": "The guides somebody may need the day they arrive. A second reader compares each with the English, and each says that no speaker of the language has checked it until one has.",
-      "keys": [],
+      "keys": [
+        "library.translated_by_ai"
+      ],
       "not": [],
       "texts": [
         "library/first_aid_until_help_arrives.md",

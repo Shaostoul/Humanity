@@ -587,8 +587,9 @@ takes about 2.3 million tokens. What the readers found:
 ## 12. One plan for every language: voice, dialects, plurals, right to left (planned 2026-12-25)
 
 The base set, one at a time: Spanish, Hindi, French, Portuguese (Brazil), Indonesian, Bengali,
-Russian, Arabic, Urdu, Japanese, German, Filipino, Ilocano. The laws of the United States are
-translated into Spanish only.
+Russian, Arabic, Urdu, Japanese, German, Filipino, Ilocano. In each,
+the laws come last. The cloud project does this work: its brief, with the order and every command, is
+[translating.md](../ai/translating.md).
 
 **One voice a language.** Warm and respectful, the form of address that good everyday apps use there.
 It is written with its reason into the language file's `meta` (`voice`, `voice_why`), decided once, before
