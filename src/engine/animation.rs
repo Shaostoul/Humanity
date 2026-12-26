@@ -211,6 +211,8 @@ pub(crate) fn shape_of(lib: &CharacterLibrary, body: &humanity_animation::Loaded
 pub(crate) enum CrowdMotion {
     Circle { centre: Vec3, radius: f32, speed: f32 },
     Turn { at: Vec3, rate: f32 },
+    /// Turning to and fro where they stand, `by` radians to each side, once in two seconds: for what swings.
+    Sway { at: Vec3, by: f32 },
     Path { points: Vec<Vec3>, speed: f32 },
     /// Walking somewhere on the navigation mesh, through doors, round furniture and the others
     /// (crowd navigation rung 1, engine/crowd_walk.rs): its place is the walker's, stepped each
@@ -1003,6 +1005,7 @@ pub(crate) fn crowd_place(fig: &CrowdFigure, clock: f32) -> (Vec3, f32) {
             (at, facing)
         }
         CrowdMotion::Turn { at, rate } => (*at, fig.phase * std::f32::consts::TAU + clock * rate),
+        CrowdMotion::Sway { at, by } => (*at, fig.phase * std::f32::consts::TAU + by * (clock * std::f32::consts::PI).sin()),
         CrowdMotion::Path { points, speed } => path_place(points, *speed, fig.phase, clock),
         CrowdMotion::Nav(w) => (w.feet(), w.agent.facing),
     }
@@ -1080,7 +1083,8 @@ pub(crate) fn parse_crowd(spec: &str, origin: Vec3) -> Option<Vec<CrowdFigure>> 
 /// `forward` (flat), `gap_m` apart, each facing back toward the camera at idle, drawn with `body`
 /// and the spec's slider values: `"muscle=0,weight=1"`, or `"-"` for the body as made. It also takes what they
 /// wear (`hair=bob01,skin=old,wear:chest=none`) and whose colours they have (`colours=african/0`), or somebody whole
-/// from the wall of faces (`face=east_asia_2`, what follows it changing them). Values are clamped to 0 to 1 when
+/// from the wall of faces (`face=east_asia_2`, what follows it changing them), and whether they turn to and fro
+/// (`sways=60`, degrees to each side) or walk round their place (`walks=1.4`, metres a second). Values are clamped to 0 to 1 when
 /// drawn, as a look's are.
 pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Faces>, feet: Vec3, forward: Vec3) -> Option<Vec<CrowdFigure>> {
     let mut parts = spec.split('|').map(str::trim);
@@ -1110,6 +1114,7 @@ pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Face
             let mut dress = humanity_animation::DressChoice::default();
             let mut colours = None;
             let mut body = body.clone();
+            let (mut sways, mut walks) = (0.0f32, 0.0f32);
             if *s != "-" {
                 for kv in s.split(',') {
                     let (k, v) = kv.split_once('=')?;
@@ -1121,6 +1126,8 @@ pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Face
                         "brows" => dress.brows = Some(plain(v)),
                         "lashes" => dress.lashes = Some(plain(v)),
                         "skin" => dress.skin = Some(plain(v)),
+                        "sways" => sways = v.parse().ok().filter(|x: &f32| x.is_finite())?,
+                        "walks" => walks = v.parse().ok().filter(|x: &f32| x.is_finite())?,
                         "colours" => {
                             let (list, n) = v.split_once('/')?;
                             colours = Some(CrowdColours::Row(plain(list), n.parse().ok()?));
@@ -1155,7 +1162,14 @@ pub(crate) fn parse_lineup(spec: &str, faces: Option<&humanity_core::faces::Face
                 }
             }
             let at = feet + fwd * ahead + right * ((i as f32 - (n - 1.0) * 0.5) * gap);
-            Some(CrowdFigure { motion: CrowdMotion::Turn { at, rate: 0.0 }, phase, born: 0.0, look: Some(CrowdLook { body, shape, detail, dress, colours }), crouch: false, act: None })
+            let motion = if walks != 0.0 {
+                CrowdMotion::Circle { centre: at, radius: 1.2, speed: walks.clamp(-6.0, 6.0) }
+            } else if sways != 0.0 {
+                CrowdMotion::Sway { at, by: sways.clamp(-180.0, 180.0).to_radians() }
+            } else {
+                CrowdMotion::Turn { at, rate: 0.0 }
+            };
+            Some(CrowdFigure { motion, phase, born: 0.0, look: Some(CrowdLook { body, shape, detail, dress, colours }), crouch: false, act: None })
         })
         .collect()
 }
