@@ -1360,26 +1360,34 @@ parts it has, which way it faces and its clock (4), paint, sail, state and how m
 
 In f64 on the processor, relative to our orbit's own turning frame, where ships move slowly (up to 1.3 km/s, and
 at most 16 m/s against each other for each 100 km between them). Each frame works out one ship in 128 anew and writes its place relative to
-the camera and how fast that changes; the graphics card adds the few seconds since. The error of that is
-at most 20 cm at 60 pictures a second and 2 m at 20, and is held under 5 m at any speed of the clock (a faster one
-works out more ships a frame). Places are
+the camera and how fast that changes; the graphics card adds the few seconds since, bent by the planet's pull and the
+frame's own turn. The error of that is held under 5 m at any speed of the clock (a faster one works out more ships a
+frame). Places are
 kept relative to the camera, so rounding in f32 stays a ten-millionth of the distance: never a pixel.
 Keeping places for 128 frames is a reuse: with "turn off all reuse" every ship is worked out every frame.
 
 ### 12.4 Three levels, chosen on the graphics card
 
-A compute pass looks at every record once a frame, drops what is out of view and writes two short lists, which are
-drawn with one indirect draw each. No ship costs the processor a draw.
+A compute pass looks at every record once a frame, drops what is out of view and writes three short lists (points,
+shapes, small craft), which are drawn with one indirect draw each. No ship costs the processor a draw but the six
+nearest. The code: `assets/shaders/far_ships.wgsl`, `src/renderer/far_ships.rs`, `src/engine/far_ships.rs`; the plan's
+mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 2026-12-26.)
 
 | Level | When | What is drawn |
 |---|---|---|
 | Point | under 3 pixels, fading out until 5 | a spot of 4 x 4 pixels whose shares always add up to one (cubic B-spline), so it neither twinkles nor steps as the view moves |
-| Shape | from 3 pixels, fading in until 5 | one shared mesh whose corners say which part they are; the vertex shader stretches it to the record's numbers: rings turning, spine, disc, mast, sail |
-| The real plan | from about 80 pixels, when it is ready, at most 6 ships | the generator's own plan of the ship's own order, its surfaces built on a background thread into one mesh a ship |
+| Shape | from 3 pixels, fading in until 5 | one quad a ship, the same for all, on which each pixel looks along its line of sight for the ship's drums, turning rings, ground inside, spine, disc, mast and sail, built from the record's numbers. That is a few square roots, since all are round about one axis (ray-cast quads: Sigg and others, "GPU-Based Ray-Casting of Quadratic Surfaces", 2006). Triangles of a ship four pixels wide would flicker; this does not |
+| The real plan | from 60 pixels, sail and all, when it is ready, the 6 most in view | the generator's own plan of the ship's own order from outside, one mesh a ship, made on a background thread |
 
 - **No step between levels, by one rule:** a point holds exactly the light its shape would send: each part's lit
   face, worked out in closed form from the sun, the view and the ship's axis, times its paint. A test adds up the
-  shape's light, triangle by triangle, and compares.
+  shape's light, line of sight by line of sight, and compares.
+- **The plan comes in under the shape,** in the same colors and turning the same way; then the shape goes. No plan has a
+  sail, so the shape's stays, alone in its own plane, and takes over exactly as much as the shape gives up. A test lays
+  the plan's faces beside the shape and compares what they cover.
+- **Small craft** (`craft` in the file) fly round every ship over 8 pixels wide, twelve each, a spot of light each: half
+  of them to another ship, pushing half the way and braking the other half, half out to wait a little way off and back.
+  They are worked out from the clock alone, so nothing is kept or sent.
 - **Light in real units.** A 2 km ship in sunlight 1,000 km off is of magnitude -10; the middle ship of the fleet
   -3 to -4, as bright as Venus. In the Earth's shadow a ship goes dark, and the shadow's edge is soft. Its own lamps
   shine when it is night aboard: each ship has its own clock.
@@ -1401,7 +1409,7 @@ once, to the side 7,000.
 | Graphics card, all of it | 0.6 ms a frame: 0.15 the compute pass, 0.25 points, 0.2 shapes |
 | Processor | 0.4 ms a frame on one core, no draw per ship |
 | Switching on | under 1 s, on a background thread |
-| Video memory | 16 MB: 48 bytes a ship, and the two lists |
+| Video memory | 16 MB. As built 13 MB: 40 bytes a ship, 20 a point, 8 a shape, 2 MB for craft; and up to 5 MB for each of the six plans |
 | Memory | 25 MB |
 | Network | nothing. A real fleet: 32 bytes a ship, 5 MB once, then what changes |
 | A near ship's real plan | under 60,000 triangles and 5 MB each |
@@ -1413,4 +1421,6 @@ Measured at 0, 10, 1,000 and 160,000, processor and graphics card apart, with th
 1. **The fleet as data:** `test_fleet.ron`, records, orders, places, names, people; its tests. No renderer.
 2. **Points at 160,000,** the Dev page's switch, the mark in the view, the name of the ship you look at.
 3. **Shapes.**
-4. **The real plan for the nearest,** and small craft flying between a near ship's docks and out to others.
+4. **The real plan for the nearest,** and small craft flying from ship to ship.
+
+All four are written (2026-12-26) and wait for their first look in the game and the measurements above.

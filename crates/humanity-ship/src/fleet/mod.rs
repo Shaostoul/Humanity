@@ -168,6 +168,7 @@ pub struct TestFleet {
     pub lamps: Lamps,
     pub inside: (f32, f32, f32),
     pub film: f32,
+    pub craft: Craft,
     pub names: Names,
 }
 
@@ -231,6 +232,20 @@ pub struct Lamps {
     pub lumens_a_home: f64,
     pub color: (f32, f32, f32),
 }
+
+/// The small craft round the ships close by.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Craft {
+    pub a_ship: u32,
+    pub wide_m: f32,
+    pub paint: f32,
+    pub drive_lumens: f32,
+    pub pushes_m_s2: f32,
+}
+
+/// The most craft a ship may have, so the lists of them stay small.
+pub const MOST_CRAFT: u32 = 64;
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -323,6 +338,10 @@ impl TestFleet {
             return Err(format!("counts: each is 1 to {MOST_SHIPS}"));
         }
         self.cloud.check(self.most())?;
+        let c = &self.craft;
+        if c.a_ship > MOST_CRAFT || !(c.wide_m >= 0.0 && (0.0..=1.0).contains(&c.paint) && c.drive_lumens >= 0.0 && c.pushes_m_s2 > 0.0) {
+            return Err(format!("craft: up to {MOST_CRAFT} a ship, their numbers 0 or more, paint to 1, and pushes_m_s2 above 0"));
+        }
         for s in &self.sizes {
             let r = s.radius_m;
             if !(r >= 1.0 && r <= f64::from(u16::MAX) / 4.0) {

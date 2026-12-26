@@ -10,6 +10,10 @@
 // (`trace`). They are all round about one axis, so that is a few square roots, the edges come out smooth however small the
 // ship is, and its light is the spot's light, so nothing shows where one turns into the other.
 //
+// The few ships near enough to look at are the generator's own plan, a mesh each (`vs_near`, `fs_near`), in the same
+// colours and turning the same way. A mesh comes in under the shape, and the shape then goes; the sail, which no plan has,
+// stays as it was, drawn alone where it stands. Round the ships close by small craft fly, a spot each.
+//
 // LENGTHS ARE FROM THE EYE, in the frame that travels with our ship (x away from the planet, y ahead along the path, z
 // square to both), so a ship's error is a ten-millionth of its distance and never shows.
 //
@@ -41,6 +45,13 @@ struct Frame {
     // Metres: the spine's radius; how far the mast reaches ahead of the first ring; how far the disc's rim is past the floor;
     // how high a band's roof stands over the floor.
     core: vec4<f32>,
+    // Small craft: how many a ship that is close by has; the light of one the star shines on; of its lamps; how hard it
+    // pushes, metres a second a second.
+    craft: vec4<f32>,
+    // How far to one side this picture is drawn (anti-aliasing over time), in the picture's -1 to 1.
+    aside: vec4<f32>,
+    // The ships whose own plan is ready: which, counted from 1 (0: none), and how much of it is there, 0 to 1.
+    near: array<vec4<f32>, NEAR>,
     // One for each slice of the ships, which are cut into SLICES even ones in their order: from the eye to where the slice's lengths are counted from, and how far our ship has
     // gone round since they were worked out, radians.
     slices: array<vec4<f32>, SLICES>,
@@ -68,6 +79,11 @@ struct Ship {
 };
 
 const SLICES: u32 = 128u;
+const NEAR: u32 = 6u;
+// Only the first so many ships, the nearest, have craft about.
+const CRAFT_SHIPS: u32 = 4096u;
+// Craft show round a ship from this many pixels wide on, and all of their light from the second on.
+const CRAFT_PX: vec2<f32> = vec2<f32>(8.0, 16.0);
 // The bits of `Ship.parts` (fleet::parts).
 const DISC: u32 = 1u;
 const SPINE: u32 = 2u;
@@ -92,13 +108,20 @@ const LEAF_SHARE: f32 = 0.96;
 @group(0) @binding(2) var<storage, read> places: array<f32>;
 @group(0) @binding(3) var<storage, read> tables: array<vec4<f32>>;
 
-// The points' indirect draw: vertices, ships, first vertex, first ship.
-@group(1) @binding(0) var<storage, read_write> point_draw: array<atomic<u32>, 4>;
+// Three indirect draws of four numbers (corners, how many, first corner, first of them): the points, the shapes, and the
+// craft that are drawn after those.
+@group(1) @binding(0) var<storage, read_write> draws: array<atomic<u32>, 12>;
+const POINTS: u32 = 1u;
+const SHAPES: u32 = 5u;
+const CRAFT: u32 = 9u;
 // Five numbers a point: where in the picture, how deep, its light as half floats.
 @group(1) @binding(1) var<storage, read_write> points: array<u32>;
-// The shapes' the same, and two numbers a shape: which ship, and how much of it is there yet, 0 to 1.
-@group(1) @binding(2) var<storage, read_write> shape_draw: array<atomic<u32>, 4>;
-@group(1) @binding(3) var<storage, read_write> shapes: array<vec2<u32>>;
+// Two numbers a shape: which ship, and how much of it is there yet, 0 to 1. With SAIL_ALONE it is the ship's sail and
+// nothing else, and the second number is how much of the whole shape stands over it.
+@group(1) @binding(2) var<storage, read_write> shapes: array<vec2<u32>>;
+// Craft, as the points.
+@group(1) @binding(3) var<storage, read_write> crafts: array<u32>;
+const SAIL_ALONE: u32 = 0x80000000u;
 
 fn ship_of(i: u32) -> Ship {
     let l = looks[i];
@@ -433,6 +456,85 @@ fn as_shape(wide: f32) -> f32 {
     return smoothstep(frame.rules.y, frame.rules.z, wide);
 }
 
+// How much of ship `i`'s own plan is there, 0 to 1.
+fn planned(i: u32) -> f32 {
+    var there = 0.0;
+    for (var k = 0u; k < NEAR; k++) {
+        if (u32(frame.near[k].x) == i + 1u) {
+            there = frame.near[k].y;
+        }
+    }
+    return there;
+}
+
+// One more spot on the points' list, or on the craft's: `light` is what the thing at `at` sends to the eye, as if from one
+// point.
+fn add_spot(at: vec3<f32>, light: vec3<f32>, is_craft: bool) {
+    let clip = frame.to_clip * vec4<f32>(at, 1.0);
+    // It reaches two pixels past its middle.
+    if (clip.w <= 0.0 || any(abs(clip.xy) > (vec2<f32>(1.0) + 4.0 / frame.eye.xy) * clip.w)) {
+        return;
+    }
+    let far = length(at);
+    // The same light spread over the sky a pixel there covers, which is smaller away from the middle of the picture.
+    let sky = frame.eye.z * frame.eye.z * (clip.w / far) * (clip.w / far) * (clip.w / far) * far * far;
+    let shown = light * (frame.eye.w / sky);
+    // Under a thirtieth of the darkest step a display shows, even four of them on one pixel do not.
+    if (max(shown.r, max(shown.g, shown.b)) < 1.0e-5) {
+        return;
+    }
+    let rg = pack2x16float(min(shown.rg, vec2<f32>(LIGHT_MAX)));
+    let spot = array<u32, 5>(bitcast<u32>(clip.x / clip.w), bitcast<u32>(clip.y / clip.w), bitcast<u32>(clip.z / clip.w), rg, pack2x16float(vec2<f32>(min(shown.b, LIGHT_MAX), 0.0)));
+    // Both lists have room for all there can be.
+    if (is_craft) {
+        let n = 5u * atomicAdd(&draws[CRAFT], 1u);
+        crafts[n] = spot[0];
+        crafts[n + 1u] = spot[1];
+        crafts[n + 2u] = spot[2];
+        crafts[n + 3u] = spot[3];
+        crafts[n + 4u] = spot[4];
+    } else {
+        let n = 5u * atomicAdd(&draws[POINTS], 1u);
+        points[n] = spot[0];
+        points[n + 1u] = spot[1];
+        points[n + 2u] = spot[2];
+        points[n + 3u] = spot[3];
+        points[n + 4u] = spot[4];
+    }
+}
+
+// A way from 0 to 1 that speeds up to the middle and slows down after it, as a craft flies that pushes all the way.
+fn pushed(s: f32) -> f32 {
+    return select(1.0 - 2.0 * (1.0 - s) * (1.0 - s), 2.0 * s * s, s < 0.5);
+}
+
+// Where craft `k` of ship `i` (at `at` from the eye, as large as `large`, along `bow`) is by the clock; w = how much of it
+// shows, none while it is in a hangar. Half of them go from it to another ship, half out to wait a little way off and back in.
+fn craft_at(i: u32, k: u32, at: vec3<f32>, bow: vec3<f32>, large: f32) -> vec4<f32> {
+    let a = f32(i);
+    let b = f32(k);
+    let start = mixed(a, b, 3.0);
+    let ships = u32(frame.rules.x);
+    let other = (i + 1u + u32(mixed(a, b, 2.0) * 16.0)) % ships;
+    if (k % 2u == 0u && other != i && ship_of(other).state != 0u) {
+        let way = place_of(other) - at;
+        let far = length(way);
+        // As long as pushing half the way and braking the other half takes, a whole number of times in the clock.
+        let trips = max(round(TURNS_S / (2.0 * sqrt(far / frame.craft.w))), 1.0);
+        let s = fract(trips * frame.more.y + start);
+        // From the hull of one to the hull of the other.
+        let rim = min(0.5 * large / far, 0.4);
+        return vec4<f32>(at + way * mix(rim, 1.0 - rim, pushed(s)), smoothstep(0.0, 0.02, min(s, 1.0 - s)));
+    }
+    let round = 2.0 * PI * mixed(a, b, 4.0);
+    let up = select(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 0.0), abs(bow.z) > 0.7);
+    let u = normalize(cross(up, bow));
+    let out = normalize(u * cos(round) + cross(bow, u) * sin(round) + bow * (2.0 * mixed(a, b, 5.0) - 0.6));
+    let s = fract(floor(1.0 + 3.0 * mixed(a, b, 6.0)) * frame.more.y + start);
+    let gone = select(select(1.0, pushed((1.0 - s) / 0.35), s > 0.65), pushed(s / 0.35), s < 0.35);
+    return vec4<f32>(at + out * (large * (0.4 + (1.5 + 4.0 * mixed(a, b, 7.0)) * gone)), smoothstep(0.0, 0.02, gone));
+}
+
 @compute @workgroup_size(64)
 fn choose(@builtin(global_invocation_id) id: vec3<u32>) {
     let i = id.x;
@@ -444,36 +546,48 @@ fn choose(@builtin(global_invocation_id) id: vec3<u32>) {
         return;
     }
     let at = place_of(i);
-    let clip = frame.to_clip * vec4<f32>(at, 1.0);
     let far = length(at);
     let axes = axes_of(s);
-    let shape = shape_of(s, frame.sun.xyz * axes, sunlit(at));
-    // Its width in pixels, and how far past its middle it reaches in the picture: a spot reaches two pixels.
-    let wide = 2.0 * bounds(shape).y / (far * frame.eye.z);
-    let reach = max(wide * 1.5, 2.0) * far / max(clip.w, 0.05 * far);
-    if (clip.w <= -0.5 * wide * frame.eye.z * far || any(abs(clip.xy) > (vec2<f32>(1.0) + 2.0 * reach / frame.eye.xy) * max(clip.w, 0.05 * far))) {
-        return;
+    let lit = sunlit(at);
+    let shape = shape_of(s, frame.sun.xyz * axes, lit);
+    // Its width in pixels.
+    let large = bounds(shape).y;
+    let wide = 2.0 * large / (far * frame.eye.z);
+    // How much of its own plan is there: only ever for a wide one.
+    var own = 0.0;
+    if (wide > CRAFT_PX.x) {
+        own = planned(i);
+    }
+    if (i < CRAFT_SHIPS && wide > CRAFT_PX.x) {
+        for (var k = 0u; k < u32(frame.craft.x); k++) {
+            let craft = craft_at(i, k, at, axes[0], large);
+            let away = length(craft.xyz);
+            let day = frame.craft.y * lit * (0.5 - 0.5 * dot(craft.xyz / away, frame.sun.xyz));
+            let light = vec3<f32>(day) + frame.craft.z * vec3<f32>(1.0, 0.9, 0.75);
+            // One behind its ship goes under it. Where the ship's own plan stands the depth sorts them.
+            add_spot(craft.xyz, light * (craft.w * smoothstep(CRAFT_PX.x, CRAFT_PX.y, wide)), away < far || own > 0.0);
+        }
     }
     let there = as_shape(wide);
     if (there > 0.0) {
-        shapes[atomicAdd(&shape_draw[1], 1u)] = vec2<u32>(i, bitcast<u32>(there));
+        // How far past its middle it reaches in the picture, pixels.
+        let clip = frame.to_clip * vec4<f32>(at, 1.0);
+        let ahead = max(clip.w, 0.05 * far);
+        let reach = 1.5 * wide * far / ahead;
+        if (clip.w > -large && all(abs(clip.xy) <= (vec2<f32>(1.0) + 2.0 * reach / frame.eye.xy) * ahead)) {
+            // Once its own plan stands under it, it goes; its sail, drawn first, takes over what the shape had of it.
+            let left = there * (1.0 - smoothstep(0.5, 1.0, own));
+            if (left < there && shape.sail > 0.0) {
+                shapes[atomicAdd(&draws[SHAPES], 1u)] = vec2<u32>(i | SAIL_ALONE, bitcast<u32>(left));
+            }
+            if (left > 0.0) {
+                shapes[atomicAdd(&draws[SHAPES], 1u)] = vec2<u32>(i, bitcast<u32>(left));
+            }
+        }
     }
-    if (there >= 1.0 || clip.w <= 0.0) {
-        return;
+    if (there < 1.0) {
+        add_spot(at, light_of(shape, (-at / far) * axes) * (1.0 - there), false);
     }
-    // The same light spread over the sky a pixel there covers, which is smaller away from the middle of the picture.
-    let sky = frame.eye.z * frame.eye.z * (clip.w / far) * (clip.w / far) * (clip.w / far) * far * far;
-    let light = light_of(shape, (-at / far) * axes) * (frame.eye.w / sky * (1.0 - there));
-    // Under a thirtieth of the darkest step a display shows, even four of them on one pixel do not.
-    if (max(light.r, max(light.g, light.b)) < 1.0e-5) {
-        return;
-    }
-    let n = 5u * atomicAdd(&point_draw[1], 1u);
-    points[n] = bitcast<u32>(clip.x / clip.w);
-    points[n + 1u] = bitcast<u32>(clip.y / clip.w);
-    points[n + 2u] = bitcast<u32>(clip.z / clip.w);
-    points[n + 3u] = pack2x16float(min(light.rg, vec2<f32>(LIGHT_MAX)));
-    points[n + 4u] = pack2x16float(vec2<f32>(min(light.b, LIGHT_MAX), 0.0));
 }
 
 struct Point {
@@ -522,14 +636,17 @@ struct Seen {
     @location(5) @interpolate(flat) hull: vec4<f32>,
     @location(6) @interpolate(flat) ground: vec4<f32>,
     @location(7) @interpolate(flat) inner: vec4<f32>,
-    @location(8) @interpolate(flat) film: vec3<f32>,
+    // w: 1 when it is the sail alone.
+    @location(8) @interpolate(flat) film: vec4<f32>,
     @location(9) @interpolate(flat) lamps: vec3<f32>,
 };
 
 @vertex
 fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -> Seen {
-    let s = ship_of(which.x);
-    let at = place_of(which.x);
+    let i = which.x & ~SAIL_ALONE;
+    let alone = i != which.x;
+    let s = ship_of(i);
+    let at = place_of(i);
     let far = length(at);
     let axes = axes_of(s);
     let o = shape_of(s, frame.sun.xyz * axes, sunlit(at));
@@ -540,11 +657,20 @@ fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -
     let right = normalize(cross(ahead, select(vec3<f32>(0.0, 0.0, 1.0), vec3<f32>(1.0, 0.0, 0.0), abs(ahead.z) > 0.7)));
     let way = vec2<f32>(f32(corner & 1u), f32(corner >> 1u)) * 2.0 - 1.0;
     let out_to = round.y + 1.5 * frame.eye.z * far;
-    let from_ship = axes[0] * round.x + (right * way.x + cross(right, ahead) * way.y) * out_to;
+    var from_ship = axes[0] * round.x + (right * way.x + cross(right, ahead) * way.y) * out_to;
     let wide = 2.0 * round.y / (far * frame.eye.z);
+    if (alone) {
+        // In the sail's own plane, a little behind the disc: as deep as it is.
+        let film_at = -o.half - frame.train.z - frame.train.w - 20.0;
+        from_ship = axes * vec3<f32>(film_at, way * (o.sail + 1.5 * frame.eye.z * far));
+    }
 
     var out: Seen;
     out.at = frame.to_clip * vec4<f32>(at + from_ship, 1.0);
+    if (!alone) {
+        // As deep as the near side of the ship, so it is not lost behind its own plan.
+        out.at.z *= far / max(far - round.y, 0.1 * far);
+    }
     out.p = from_ship * axes;
     out.from_eye = vec4<f32>(at * axes, smoothstep(10.0, 30.0, wide));
     out.size = vec4<f32>(o.outer, o.hole, o.half, o.ring);
@@ -553,7 +679,7 @@ fn vs_shape(@builtin(vertex_index) corner: u32, @location(0) which: vec2<u32>) -
     out.hull = vec4<f32>(o.hull, bitcast<f32>(which.y));
     out.ground = vec4<f32>(o.ground, o.mast);
     out.inner = vec4<f32>(o.inner, select(2.0, 4.0, wide < 40.0));
-    out.film = o.film;
+    out.film = vec4<f32>(o.film, select(0.0, 1.0, alone));
     out.lamps = o.lamps;
     return out;
 }
@@ -574,7 +700,7 @@ fn fs_shape(in: Seen) -> @location(0) vec4<f32> {
     o.hull = in.hull.rgb;
     o.ground = in.ground.rgb;
     o.inner = in.inner.rgb;
-    o.film = in.film;
+    o.film = in.film.rgb;
     o.lamps = in.lamps;
     let across = dpdx(in.p);
     let down = dpdy(in.p);
@@ -585,9 +711,99 @@ fn fs_shape(in: Seen) -> @location(0) vec4<f32> {
     for (var j = 0.0; j < n; j += 1.0) {
         for (var i = 0.0; i < n; i += 1.0) {
             let p = in.p + across * ((i + 0.5) / n - 0.5) + down * ((j + 0.5) / n - 0.5);
-            sum += trace(o, p, d, in.from_eye.w);
+            if (in.film.w > 0.0) {
+                sum += sail_at(o, p.yz, in.from_eye.w);
+            } else {
+                sum += trace(o, p, d, in.from_eye.w);
+            }
         }
+    }
+    if (in.film.w > 0.0) {
+        // As much as makes it whole together with the shape that is still over it.
+        sum /= n * n;
+        sum *= (1.0 - in.hull.w) / max(1.0 - in.hull.w * sum.a, 1e-3);
+        return vec4<f32>(light_out(sum.rgb * frame.eye.w), sum.a);
     }
     sum *= in.hull.w / (n * n);
     return vec4<f32>(light_out(sum.rgb * frame.eye.w), sum.a);
+}
+
+// ─────────────────────────────── The nearest ships, their own plan ───────────────────────────────
+
+struct Near {
+    @invariant @builtin(position) at: vec4<f32>,
+    // In the ship's own axes, metres and the way out of the face.
+    @location(0) p: vec3<f32>,
+    @location(1) out: vec3<f32>,
+    // What the face is, which ship it is, and which ring turns it (0: none).
+    @location(2) @interpolate(flat) what: vec3<u32>,
+};
+
+@vertex
+fn vs_near(@location(0) corner: vec3<f32>, @location(1) out: vec4<f32>, @location(2) what: vec4<u32>, @builtin(instance_index) i: u32) -> Near {
+    let s = ship_of(i);
+    let at = place_of(i);
+    let o = shape_of(s, frame.sun.xyz, 1.0);
+    // A ring's corners go round with it, the way its blocks do.
+    let turn = select(0.0, -2.0 * PI * turned(o, f32(what.y) - 1.0), what.y > 0u);
+    let c = cos(turn);
+    let n = sin(turn);
+    var to: Near;
+    to.p = vec3<f32>(corner.x, c * corner.y - n * corner.z, n * corner.y + c * corner.z);
+    to.out = vec3<f32>(out.x, c * out.y - n * out.z, n * out.y + c * out.z);
+    to.what = vec3<u32>(what.x, i, what.y);
+    to.at = frame.to_clip * vec4<f32>(at + axes_of(s) * to.p, 1.0);
+    to.at = vec4<f32>(to.at.xy + frame.aside.xy * to.at.w, to.at.zw);
+    return to;
+}
+
+@fragment
+fn fs_near_depth(in: Near) -> @location(0) vec4<f32> {
+    return vec4<f32>(0.0);
+}
+
+@fragment
+fn fs_near(in: Near) -> @location(0) vec4<f32> {
+    let s = ship_of(in.what.y);
+    let at = place_of(in.what.y);
+    let sun = frame.sun.xyz * axes_of(s);
+    let o = shape_of(s, sun, sunlit(at));
+    // How many pixels the smaller blocks are wide: they come in as they grow past a few.
+    let block = 2.0 * PI * o.outer / 384.0 / (length(at) * frame.eye.z);
+    let fine = smoothstep(2.0, 6.0, block);
+    let on_ring = ring_at(o, in.p.x);
+    let out = normalize(in.out);
+    let star = o.sun.w * max(dot(out, sun), 0.0);
+    var light = vec3<f32>(0.0);
+    switch (in.what.x) {
+        case 0u: {
+            var paint = 1.0;
+            var lamps = 1.0;
+            if (in.what.z > 0u && abs(out.x) < 0.5) {
+                paint = mix(1.0, blocks(o, on_ring, in.p.yz, 24.0, 1.0), 0.15) * mix(1.0, blocks(o, on_ring, in.p.yz, 384.0, 1.0), 0.12 * fine);
+                // By night a window here and there, and the rest of the block dark.
+                let window = blocks(o, on_ring, in.p.yz, 768.0, 1.0);
+                lamps = blocks(o, on_ring, in.p.yz, 96.0, 1.0) * mix(1.0, select(0.2, 4.2, window > 1.6), fine);
+            }
+            light = o.hull * (star * paint) + o.lamps * lamps * f32(in.what.z > 0u);
+        }
+        case 2u: {
+            light = o.ground * mix(1.0, blocks(o, on_ring, in.p.yz, 48.0, 1.0), 0.5) * mix(1.0, blocks(o, on_ring, in.p.yz, 384.0, 1.0), 0.4 * fine);
+        }
+        case 3u: {
+            light = o.inner;
+        }
+        case 4u: {
+            light = o.hull * (star * 1.6);
+        }
+        case 5u: {
+            light = o.hull * (star * 0.35);
+        }
+        default: {
+            light = o.hull * (star * 0.75);
+        }
+    }
+    // It comes in under the shape, and what stands out from under that with it.
+    let there = smoothstep(0.0, 0.5, planned(in.what.y));
+    return vec4<f32>(light_out(light * (frame.eye.w * there)), there);
 }

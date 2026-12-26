@@ -32,6 +32,7 @@ use std::path::Path;
 
 pub mod fittings;
 pub mod mast;
+pub mod outside;
 pub mod sizing;
 mod parts;
 /// Where a ring's deck stands open over a shaft (a lift's, a public stair's).

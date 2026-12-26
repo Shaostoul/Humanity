@@ -1,21 +1,25 @@
 //! THE SHIPS OUT THERE, the engine's half (docs/design/ship-generator.md section 12): it makes the test fleet when the Dev
 //! page asks for one, works out where a slice of the ships is each frame, and hands both to the renderer
-//! (renderer/far_ships.rs). Which ship you look at comes from here too, for the name in the view.
+//! (renderer/far_ships.rs). Which ship you look at comes from here too, for the name in the view, and which few are near
+//! enough for the ship generator's own plan of them.
 //!
 //! Until servers have ships of their own, the ships are made up (`data/ship/test_fleet.ron`, off as shipped).
 
 use std::sync::mpsc::{Receiver, TryRecvError};
+use std::sync::Arc;
+use std::time::Instant;
 
 use glam::{DMat3, DVec3, Mat3, Mat4, Vec3};
-use humanity_ship::fleet::{cloud, state as whose, Fleet, ShipRecord, TestFleet};
-use humanity_ship::ship_gen::{sizing, GenData, GenRules};
+use humanity_ship::fleet::{cloud, parts, state as whose, Fleet, ShipRecord, TestFleet};
+use humanity_ship::ship_gen::outside::Outside;
+use humanity_ship::ship_gen::{sizing, GenData};
 use humanity_ship::station::orbit;
 use humanity_ship::sunline::Sunline;
 use rayon::prelude::*;
 
 use crate::engine::state::EngineState;
 use crate::gui::areas::world::FarShipLabel;
-use crate::renderer::far_ships::{self as card, FarFrame, Look, Place, HOURS, SLICES, TURNS_S};
+use crate::renderer::far_ships::{self as card, Corner, FarFrame, Look, Place, HOURS, NEAR, SLICES, TURNS_S};
 use crate::renderer::light::{units, LUX_PER_UNIT};
 
 /// The planet's radius, metres.
@@ -31,8 +35,12 @@ const SHAPE_PX: (f32, f32) = (3.0, 5.0);
 /// How far from the middle of the view a ship may be to be named, and where being off starts to count, radians.
 const NAMED_WITHIN: f32 = 0.02;
 const NAMED_NEAR: f32 = 0.004;
-/// How many frames it takes to look through all of them for that.
+/// How many frames it takes to look through all of them for that, and for the largest.
 const LOOKS: usize = 8;
+/// A ship this many pixels wide, sail and all, is drawn from its own plan, if it is one of the `NEAR` most seen.
+const PLAN_PX: f32 = 60.0;
+/// How long a plan takes to come in or go, seconds.
+const PLAN_COMES_S: f32 = 1.2;
 
 /// The fleet the Dev page asked for, the one on its way, and the one in the sky.
 #[derive(Default)]
@@ -49,10 +57,26 @@ struct Slice {
     turn: f64,
 }
 
+/// The files a fleet is made from.
+struct Files {
+    fleet: TestFleet,
+    gen: GenData,
+}
+
+/// A ship's own plan as the graphics card draws it.
+type Plan = (Vec<Corner>, Vec<u32>);
+
+/// One of the nearest, drawn from its own plan.
+struct NearShip {
+    ship: usize,
+    /// How much of it is there, 0 to 1.
+    there: f32,
+    made: Instant,
+}
+
 /// A fleet in the sky.
 struct FarFleet {
-    file: TestFleet,
-    rules: GenRules,
+    files: Arc<Files>,
     ships: Fleet,
     /// What does not change: the light aboard through a day, the sails' colours, the hulls' paint.
     tables: Vec<[f32; 4]>,
@@ -71,6 +95,14 @@ struct FarFleet {
     best: (f32, Option<usize>),
     /// The one the last whole search found.
     named: Option<usize>,
+    /// The ships large enough for a plan of their own that this search has found, and the best of the last one.
+    large: Vec<(f32, usize)>,
+    wanted: Vec<usize>,
+    /// The ships drawn from their own plan.
+    /// reuse: site: a ship's plan is made once and kept while it is near; with reuse off they are made again all the time.
+    near: [Option<NearShip>; NEAR],
+    making: Option<(usize, Receiver<Plan>)>,
+    last: Instant,
 }
 
 /// Where our ship's circle is this moment, and the eye.
@@ -106,10 +138,10 @@ impl Now {
 impl FarFleet {
     /// Read the file and make `count` ships. A second or so for 160,000: on a thread of its own.
     fn make(data_dir: &std::path::Path, count: u32) -> Result<FarFleet, String> {
-        let file = TestFleet::load(data_dir)?;
-        let rules = GenData::load(data_dir)?.rules;
+        let files = Files { fleet: TestFleet::load(data_dir)?, gen: GenData::load(data_dir)? };
         let sunline = Sunline::load(data_dir)?;
-        let ships = Fleet::made_up(&file, &rules, count);
+        let (file, rules) = (&files.fleet, &files.gen.rules);
+        let ships = Fleet::made_up(file, rules, count);
         // The light aboard at 64 moments of a day, as our own ship has it.
         let hours: [[f32; 4]; HOURS] = std::array::from_fn(|i| {
             let hour = i as f32 * 24.0 / HOURS as f32;
@@ -121,8 +153,8 @@ impl FarFleet {
         let sails: Vec<[f32; 3]> = file.sail.colors.iter().map(rgb).collect();
         let hulls: Vec<[f32; 3]> = file.hulls.iter().map(|h| rgb(&h.color)).collect();
         // The floor there is for a home, streets, parks and farms and all: a ring of our own ship's.
-        let (radius, length) = (2322.4, sizing::ring_length(&rules, 2322.4, Some(36)));
-        let floor_a_home = std::f64::consts::TAU * radius * length / sizing::RingGrid::new(&rules, radius, length).homes.max(1) as f64;
+        let (radius, length) = (2322.4, sizing::ring_length(rules, 2322.4, Some(36)));
+        let floor_a_home = std::f64::consts::TAU * radius * length / sizing::RingGrid::new(rules, radius, length).homes.max(1) as f64;
         let color = rgb(&file.lamps.color);
         let level = units((file.lamps.lumens_a_home / floor_a_home) as f32, color);
         // How high a band's roof stands over the floor.
@@ -139,8 +171,12 @@ impl FarFleet {
             look: 0,
             best: (0.0, None),
             named: None,
-            file,
-            rules,
+            large: Vec::new(),
+            wanted: Vec::new(),
+            near: Default::default(),
+            making: None,
+            last: Instant::now(),
+            files: Arc::new(files),
             ships,
         })
     }
@@ -186,14 +222,27 @@ impl FarFleet {
         Vec3::new(p[0], p[1], p[2]) + (s.from - now.eye).as_vec3() + Vec3::new(p[3], p[4], p[5]) * t
     }
 
+    /// How wide a ship is, sail and mast and all, metres: the shader's `bounds`, near enough to choose by.
+    fn width_m(&self, ship: &ShipRecord) -> f32 {
+        let radius = f32::from(ship.radius_q) * 0.25;
+        let rings = f32::from(ship.rings) * f32::from(ship.ring_q) * 0.25;
+        let (from, to) = self.files.fleet.sail.rings_wide;
+        let sail = from as f32 + (to - from) as f32 * f32::from(ship.sail >> 4) / 15.0;
+        rings.hypot(2.0 * radius).max(if ship.has(parts::SAIL) { 2.0 * radius * sail } else { 0.0 })
+    }
+
     /// The ship most looked at: the largest there is near the middle of the view, a part of them a frame. None until all
-    /// have been looked through once.
-    fn looked_at(&mut self, now: &Now, ahead: Vec3) -> Option<usize> {
+    /// have been looked through once. On the way it finds the largest there are, for plans of their own (`pixel`: how wide
+    /// one is, radians).
+    fn looked_at(&mut self, now: &Now, ahead: Vec3, pixel: f32) -> Option<usize> {
         let (n, was) = (self.at.len(), self.named);
         let part = n.div_ceil(LOOKS).max(1);
-        let score = |i: usize| {
+        let mut large = std::mem::take(&mut self.large);
+        if self.look == 0 {
+            large.clear();
+        }
+        let score = |i: usize, at: Vec3| {
             let ship = &self.ships.ships[i];
-            let at = self.at(i, now);
             let far = at.length().max(1.0);
             // The angle off the middle, from the length of the step between two directions (an arc cosine of nearly one
             // is all rounding).
@@ -207,16 +256,80 @@ impl FarFleet {
         let mut best = if self.look == 0 { (0.0, None) } else { self.best };
         let from = (self.look * part).min(n);
         for i in from..(from + part).min(n) {
-            if let Some(s) = score(i).filter(|s| *s > best.0) {
+            let at = self.at(i, now);
+            if let Some(s) = score(i, at).filter(|s| *s > best.0) {
                 best = (s, Some(i));
+            }
+            let ship = &self.ships.ships[i];
+            let far = at.length().max(1.0);
+            let wide = self.width_m(ship) / (far * pixel);
+            if wide > PLAN_PX && ship.state != whose::EMPTY {
+                // One in view goes before one behind you, the one looked at before all, and one that has its plan keeps it
+                // over one hardly larger.
+                let seen = if was == Some(i) { 4.0 } else if at.dot(ahead) > 0.5 * far { 1.0 } else { 0.2 };
+                let held = if self.near.iter().flatten().any(|s| s.ship == i) { 1.3 } else { 1.0 };
+                large.push((wide * seen * held, i));
             }
         }
         // One turned away from loses its name at once.
-        let named = was.filter(|i| score(*i).is_some());
+        let named = was.filter(|i| score(*i, self.at(*i, now)).is_some());
         self.best = best;
         self.look = (self.look + 1) % LOOKS;
         self.named = if self.look == 0 { best.1 } else { named };
+        if self.look == 0 {
+            large.sort_by(|a, b| b.0.total_cmp(&a.0));
+            self.wanted = large.iter().take(NEAR).map(|l| l.1).collect();
+        }
+        self.large = large;
         self.named
+    }
+
+    /// The plans of the nearest: those that are wanted come in, the others go, and one at a time a new one is made in the
+    /// background. Returns which place to fill anew, with whose plan or none.
+    fn tend_near(&mut self) -> Vec<(usize, Option<(usize, Plan)>)> {
+        let dt = self.last.elapsed().as_secs_f32().min(0.1) / PLAN_COMES_S;
+        self.last = Instant::now();
+        let mut changed = Vec::new();
+        for (slot, place) in self.near.iter_mut().enumerate() {
+            let Some(s) = place else { continue };
+            s.there = (s.there + if self.wanted.contains(&s.ship) { dt } else { -dt }).clamp(0.0, 1.0);
+            if s.there == 0.0 {
+                *place = None;
+                changed.push((slot, None));
+            }
+        }
+        match self.making.as_ref().map(|(ship, rx)| (*ship, rx.try_recv())) {
+            Some((ship, Ok(plan))) => {
+                self.making = None;
+                // In its own place if it has one, else in one that is free.
+                let own = self.near.iter().position(|s| s.as_ref().is_some_and(|s| s.ship == ship));
+                if let Some(slot) = own.or_else(|| self.near.iter().position(Option::is_none)) {
+                    // The first step, so it is not taken for one that has gone.
+                    let there = self.near[slot].as_ref().map_or(1e-3, |s| s.there);
+                    self.near[slot] = Some(NearShip { ship, there, made: Instant::now() });
+                    changed.push((slot, Some((ship, plan))));
+                }
+            }
+            Some((_, Err(TryRecvError::Disconnected))) => self.making = None,
+            Some((_, Err(TryRecvError::Empty))) | None => {}
+        }
+        if self.making.is_none() {
+            let here = |i: usize| self.near.iter().flatten().any(|s| s.ship == i);
+            let next = self.wanted.iter().copied().find(|i| !here(*i)).filter(|_| self.near.iter().any(Option::is_none));
+            // With reuse off the oldest is made again.
+            let again = || self.near.iter().flatten().filter(|s| self.wanted.contains(&s.ship)).min_by_key(|s| s.made).map(|s| s.ship);
+            if let Some(i) = next.or_else(|| (!humanity_core::reuse::enabled()).then(again).flatten()) {
+                let (tx, rx) = std::sync::mpsc::channel();
+                let (files, seed) = (self.files.clone(), self.ships.ships[i].seed);
+                let started = std::thread::Builder::new().name("far_ship_plan".into()).spawn(move || {
+                    let _ = tx.send(plan_of(&files, seed));
+                });
+                if started.is_ok() {
+                    self.making = Some((i, rx));
+                }
+            }
+        }
+        changed
     }
 
     /// What the graphics card needs to know to draw the ships for this eye.
@@ -229,8 +342,14 @@ impl FarFleet {
         // At a stop between two stars there is no sun and no planet.
         let by_a_star = !crate::engine::zone_view::at_a_stop(state);
         let planet = (DVec3::new(-now.a_m, 0.0, 0.0) - now.eye).as_vec3();
-        let pixel = 2.0 * (camera.fov_degrees.to_radians() * 0.5).tan() / h.max(1) as f32;
-        let (from, to) = self.file.sail.rings_wide;
+        let pixel = pixel_rad(camera, h);
+        let file = &self.files.fleet;
+        let (from, to) = file.sail.rings_wide;
+        // A craft is a round one as wide as the file says: in full light its middle is as bright as its paint, and all round
+        // it goes down to nothing at the dark side. Its drive shines the same every way.
+        let craft = &file.craft;
+        let day = craft.paint * std::f32::consts::FRAC_PI_4 * craft.wide_m * craft.wide_m / std::f32::consts::PI * crate::renderer::atmo_luts::SUN_UNITS;
+        let drive = craft.drive_lumens / (4.0 * std::f32::consts::PI) / LUX_PER_UNIT;
         // The rings turn by the clock the clouds drift by, so a rig that holds that one holds them too.
         let seconds = state.anim_clock_pin.unwrap_or_else(|| state.start_time.elapsed().as_secs_f32());
         let turned = (f64::from(seconds) / TURNS_S).fract() as f32;
@@ -240,15 +359,25 @@ impl FarFleet {
             sun: [sun.x, sun.y, sun.z, if by_a_star { crate::renderer::atmo_luts::SUN_UNITS } else { 0.0 }],
             planet: [planet.x, planet.y, planet.z, if by_a_star { PLANET_M as f32 } else { 0.0 }],
             eye: [w as f32, h as f32, pixel, camera.exposure],
-            rules: [self.ships.ships.len() as f32, SHAPE_PX.0, SHAPE_PX.1, (self.file.facing.lean_deg as f32).to_radians()],
+            rules: [self.ships.ships.len() as f32, SHAPE_PX.0, SHAPE_PX.1, (file.facing.lean_deg as f32).to_radians()],
             more: [humanity_systems::time::ship_hour(&state.data_store) / 24.0, turned, from as f32, to as f32],
-            lamps: [self.lamps[0], self.lamps[1], self.lamps[2], self.file.film],
-            inside: [self.file.inside.0, self.file.inside.1, self.file.inside.2, now.a_m as f32],
+            lamps: [self.lamps[0], self.lamps[1], self.lamps[2], file.film],
+            inside: [file.inside.0, file.inside.1, file.inside.2, now.a_m as f32],
             train: self.train,
             core: self.core,
+            craft: [craft.a_ship as f32, if by_a_star { day } else { 0.0 }, drive, craft.pushes_m_s2],
+            aside: [0.0; 4],
+            near: self.near.each_ref().map(|s| s.as_ref().map_or([0.0; 4], |s| [s.ship as f32 + 1.0, s.there, 0.0, 0.0])),
             slices: self.slices.each_ref().map(slice),
         }
     }
+}
+
+/// The ship of this seed as the ship generator builds it, from outside.
+fn plan_of(files: &Files, seed: u64) -> Plan {
+    let plan = humanity_ship::ship_gen::generate("near", &files.fleet.order(seed), &files.gen.rules, &files.gen.bow);
+    let made = Outside::of(&plan);
+    (made.corners.iter().map(|c| Corner { at: c.at, out: c.out, what: c.what }).collect(), made.indices)
 }
 
 /// Once a frame, before the world is drawn: the fleet asked for, and where its ships are now.
@@ -259,7 +388,7 @@ pub(crate) fn step(state: &mut EngineState) {
         state.far_sky = FarSky { asked, ..Default::default() };
         state.gui_state.world.far_ship = None;
         state.gui_state.world.test_fleet_word = None;
-        gpu!(state).renderer.set_far_ships(&[], &[]);
+        gpu!(state).renderer.set_far_ships(&[], &[], 0);
         if asked > 0 {
             let (tx, rx) = std::sync::mpsc::channel();
             let data = state.data_dir.clone();
@@ -277,7 +406,7 @@ pub(crate) fn step(state: &mut EngineState) {
         Some(Ok(Ok(fleet))) => {
             log::info!("[FarShips] {} made-up ships", fleet.ships.ships.len());
             let looks = fleet.looks();
-            gpu!(state).renderer.set_far_ships(&looks, &fleet.tables);
+            gpu!(state).renderer.set_far_ships(&looks, &fleet.tables, fleet.files.fleet.craft.a_ship);
             state.far_sky.fleet = Some(Box::new(fleet));
             state.far_sky.coming = None;
         }
@@ -297,6 +426,10 @@ pub(crate) fn step(state: &mut EngineState) {
         gpu!(state).renderer.place_far_ships(from, &fleet.at[from..(from + len).min(fleet.at.len())]);
     }
     state.gui_state.world.far_ship = label(state, &mut fleet, &now);
+    for (slot, plan) in fleet.tend_near() {
+        let plan = plan.as_ref().map(|(ship, (corners, indices))| (*ship as u32, corners.as_slice(), indices.as_slice()));
+        gpu!(state).renderer.set_near_ship(slot, plan);
+    }
     state.far_sky.fleet = Some(fleet);
 }
 
@@ -305,7 +438,8 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
     let to_world = humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot);
     let to_fleet = now.axes.transpose() * DMat3::from_quat(to_world);
     let ahead = (to_fleet * state.camera.forward().as_dvec3()).normalize_or(DVec3::Y).as_vec3();
-    let i = fleet.looked_at(now, ahead)?;
+    let pixel = pixel_rad(&state.camera, gpu_ref!(state).renderer.world_size().1);
+    let i = fleet.looked_at(now, ahead, pixel)?;
     let at = fleet.at(i, now);
     let ship = fleet.ships.ships[i];
     let way = (to_fleet.transpose() * at.as_dvec3().normalize()).as_vec3();
@@ -322,8 +456,9 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
     let (name, homes, people) = match was {
         Some(l) => (l.name.clone(), l.homes, l.people),
         None => {
-            let homes = fleet.file.homes(&fleet.rules, &ship);
-            (fleet.file.name(ship.seed), homes, fleet.file.people(&ship, homes))
+            let file = &fleet.files.fleet;
+            let homes = file.homes(&fleet.files.gen.rules, &ship);
+            (file.name(ship.seed), homes, file.people(&ship, homes))
         }
     };
     Some(FarShipLabel {
@@ -335,6 +470,11 @@ fn label(state: &EngineState, fleet: &mut FarFleet, now: &Now) -> Option<FarShip
         km: at.length() / 1e3,
         place: [seen.x / seen.w * 0.5 + 0.5, 0.5 - seen.y / seen.w * 0.5],
     })
+}
+
+/// How wide a pixel in the middle of a picture this many high is, radians.
+fn pixel_rad(camera: &crate::renderer::camera::Camera, high: u32) -> f32 {
+    2.0 * (camera.fov_degrees.to_radians() * 0.5).tan() / high.max(1) as f32
 }
 
 /// Whether our own ship, the home's walls or the planet stand in this way out from the eye.

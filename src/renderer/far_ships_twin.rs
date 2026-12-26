@@ -212,6 +212,32 @@ fn mixed(a: f32, b: f32, c: f32) -> f32 {
     fract(Vec3::new(a, b, c).dot(Vec3::new(12.9898, 78.233, 37.719)).sin() * 43758.547)
 }
 
+/// A way from 0 to 1 that speeds up to the middle and slows down after it.
+fn pushed(s: f32) -> f32 {
+    if s < 0.5 { 2.0 * s * s } else { 1.0 - 2.0 * (1.0 - s) * (1.0 - s) }
+}
+
+/// Where craft `k` of ship `i` is, and how much of it shows. `other`: where the ship is that `other_of` names.
+pub fn craft_at(f: &FarFrame, i: u32, k: u32, at: Vec3, other: Option<Vec3>, bow: Vec3, large: f32) -> Vec4 {
+    let (a, b) = (i as f32, k as f32);
+    let start = mixed(a, b, 3.0);
+    if let Some(other) = other.filter(|_| k % 2 == 0) {
+        let way = other - at;
+        let far = way.length();
+        let trips = (TURNS_S as f32 / (2.0 * (far / f.craft[3]).sqrt())).round().max(1.0);
+        let s = fract(trips * f.more[1] + start);
+        let rim = (0.5 * large / far).min(0.4);
+        return (at + way * (rim + (1.0 - 2.0 * rim) * pushed(s))).extend(smoothstep(0.0, 0.02, s.min(1.0 - s)));
+    }
+    let round = 2.0 * PI * mixed(a, b, 4.0);
+    let up = if bow.z.abs() > 0.7 { Vec3::X } else { Vec3::Z };
+    let u = up.cross(bow).normalize();
+    let out = (u * round.cos() + bow.cross(u) * round.sin() + bow * (2.0 * mixed(a, b, 5.0) - 0.6)).normalize();
+    let s = fract((1.0 + 3.0 * mixed(a, b, 6.0)).floor() * f.more[1] + start);
+    let gone = if s < 0.35 { pushed(s / 0.35) } else if s > 0.65 { pushed((1.0 - s) / 0.35) } else { 1.0 };
+    (at + out * (large * (0.4 + (1.5 + 4.0 * mixed(a, b, 7.0)) * gone))).extend(smoothstep(0.0, 0.02, gone))
+}
+
 fn ring_at(f: &FarFrame, o: &Shape, x: f32) -> [f32; 2] {
     let u = (x + o.half).clamp(0.0, 2.0 * o.half);
     let k = (u / (o.ring + f.train[1])).floor().min(o.rings - 1.0);

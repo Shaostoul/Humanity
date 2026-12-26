@@ -80,6 +80,12 @@
     // THE FILM of a sail sends on this share of the light on it, evenly to both sides, the gaps between its leaves counted.
     film: 0.12,
 
+    // SMALL CRAFT flying round every ship that is close by, half of them to another ship and back in at its hull, half out to
+    // wait a little way off: how many a ship has; how wide one is, metres, and how much of the light on it comes back; how
+    // much light its drive gives, lumens, as a drive of a gigawatt does that loses a hundredth of it as light; and how hard
+    // it pushes, metres a second faster each second.
+    craft: (a_ship: 12, wide_m: 36.0, paint: 0.5, drive_lumens: 1.0e8, pushes_m_s2: 1.0),
+
     // THE NAMES: "UHS", one word of each list. 160,000 ships share them, so each also has its number.
     names: (
         before: "UHS",
