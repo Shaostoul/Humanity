@@ -2,6 +2,18 @@
    (home-map.js), this is what stands round it. Theme tokens only. The app's twin: src/gui/pages/home_map.rs. */
 #home-map { margin: var(--space-sm) 0 var(--space-lg); }
 #home-map [hidden] { display: none; }
+/* The hens' sign while homes cannot be chosen yet: a board on its two posts and the hens beside it, on their meadow. */
+.home-map-closed { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: var(--space-md) var(--space-xl); margin: var(--space-sm) 0 var(--space-md); padding: var(--space-lg) var(--space-md) var(--space-sm); border: var(--line-edge) var(--line-style) var(--border); border-radius: var(--radius); background: url('/data/gui/pictures/flood_day_meadow.svg') bottom center / cover no-repeat; }
+.home-map-board { position: relative; box-sizing: border-box; max-width: 100%; margin-bottom: 52px; padding: var(--space-lg) var(--space-xl); border: 5px solid color-mix(in srgb, var(--accent) 62%, var(--text-on-accent)); border-radius: 14px; background: var(--accent); color: var(--text-on-accent); text-align: center; }
+.home-map-board::before, .home-map-board::after { content: ''; position: absolute; top: calc(100% + 5px); width: 16px; height: 48px; border-radius: 0 0 4px 4px; background: color-mix(in srgb, var(--accent) 50%, var(--text-on-accent)); }
+.home-map-board::before { left: 14%; }
+.home-map-board::after { right: 14%; }
+.home-map-board p { margin: 0; }
+.home-map-board-title { font-size: var(--text-3xl); font-weight: 700; }
+.home-map-board-when { font-size: var(--text-xl); font-weight: 600; }
+.home-map-board .home-map-board-hens { margin: var(--space-sm) 0; font-size: var(--text-lg); }
+.home-map-board-snacks { font-size: var(--text-base); }
+.home-map-hens { flex: none; height: 230px; width: auto; }
 #home-map .game-widget-title { margin-top: 0; }
 .home-map-where { margin: 0; color: var(--text); font-size: var(--text-lg); }
 .home-map-better { margin: var(--space-xs) 0 0; color: var(--map-home-free); font-size: var(--text-lg); font-weight: 600; }
@@ -56,5 +68,5 @@
 .home-map-key .key-line::before { --key: var(--map-home-street); width: 16px; height: 3px; margin: 0; border-radius: 0; }
 .home-map-key .key-shut::before { --key: var(--map-label-minor); opacity: 0.5; width: 6px; height: 6px; margin: 0 5px; }
 /* Narrow, the totals stand on the left, one under the other, and so does what they grew by. */
-@media (max-width: 700px) { #home-map .home-map-growth { text-align: left; } .home-map-totals { margin-left: 0; width: 100%; } }
+@media (max-width: 700px) { .home-map-hens { height: 170px; } .home-map-board { padding: var(--space-md); } #home-map .home-map-growth { text-align: left; } .home-map-totals { margin-left: 0; width: 100%; } }
 @media (pointer: coarse) { .home-map-sign { min-width: var(--touch-target); } .home-map-row, .home-map-field input { min-height: var(--touch-target); } .home-map-keys { display: none; } }

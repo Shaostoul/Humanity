@@ -26,56 +26,28 @@ fn the_steps_reach_from_the_near_view_to_240_m() {
     }
     assert!(!sun_keeps(&on_a_planet[0].planes, 0.0, a_person(100.0), BODY_RADIUS_M), "100 m is past the middle one");
 
-    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], eye_m: 1.7, roof_m: 30.0 };
+    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 1.7, roof_m: 30.0 };
     let on_a_ring = steps(&level, eye, Vec3::Y, Some(&deck));
     assert_eq!(on_a_ring.len(), 1);
     assert!(sun_keeps(&on_a_ring[0].planes, on_a_ring[0].least_m(), eye + Vec3::new(50.0, -0.8, 0.0), BODY_RADIUS_M));
     assert!(steps(&ShadowLevel { mid_tile: 0, far_tile: 0, ..level }, eye, sun, None).is_empty(), "a level without them has none");
 }
 
-/// THE CHAIN ON A CARD: three views of the Sun, straight overhead, each with one sheet over its own stretch of ground. A
-/// place under a sheet is dark in whichever view it falls to, a place between them is lit, and past them all it is lit.
-/// The near view's glass still tints, and nothing further out does.
-#[test]
-fn a_place_asks_the_view_it_falls_to() {
-    let Some(gpu) = test_gpu::open(test_gpu::Ask::new("sun steps test")) else {
-        println!("no graphics card here: skipped");
-        return;
-    };
+/// What `near_sun_visibility` says of `places` on level ground (x, height, z), through `views` of the Sun straight overhead whose depths
+/// `depth` gives (the view, metres along x and z), and the tint: the mean of `turns` filters turned as from frame to frame (0: one that is
+/// not turned). The near view's glass is red wherever it is asked. None without a graphics card.
+fn seen(views: &[AtlasView], half: &[f32], depth: &dyn Fn(usize, f32, f32) -> f32, places: &[[f32; 3]], turns: u32) -> Option<Vec<[f32; 4]>> {
+    let gpu = test_gpu::open(test_gpu::Ask::new("sun steps test"))?;
     let (device, queue) = (&gpu.device, &gpu.queue);
-    const RES: u32 = 256;
-    let half = [16.0f32, 64.0, 240.0];
-    let views: Vec<AtlasView> = half
-        .iter()
-        .enumerate()
-        .map(|(k, &h)| AtlasView {
-            view_proj: view_from_above(Vec3::ZERO, Vec3::Y, h, RES, 40.0, 10.0),
-            tile: (k as u32 % 2 * RES, k as u32 / 2 * RES, RES),
-            origin: Vec3::Y,
-            ortho: true,
-            texel_m: h * 2.0 / RES as f32,
-            range: f32::INFINITY,
-            partial: k == 0,
-            beyond: (k < 2).then_some(k + 1),
-            deep_m: 50.0,
-            light: 0.0,
-        })
-        .collect();
-    // Dark where the sheet of the view that a place falls to is: x from and to, metres.
-    let sheets = [(4.0f32, 8.0f32), (30.0, 40.0), (120.0, 160.0)];
-    // What each view holds: every sheet but the one that only a finer view could tell it of.
-    let depth = 0.5f32;
     let mut texels = vec![1.0f32; (RES * 2 * RES * 2) as usize];
     for (k, v) in views.iter().enumerate() {
+        // The view's own axes: which way along x and z a texel lies is the matrix's to say.
+        let (right, up) = (v.view_proj.row(0).truncate().normalize(), v.view_proj.row(1).truncate().normalize());
         for y in 0..RES {
             for x in 0..RES {
-                let across = (x as f32 + 0.5) / RES as f32 * 2.0 - 1.0;
-                // The view's own axes: which way along x a texel lies is the matrix's to say.
-                let right = Vec3::new(v.view_proj.row(0).x, v.view_proj.row(0).y, v.view_proj.row(0).z).normalize();
-                let at = right.x * across * half[k];
-                if sheets.iter().any(|&(a, b)| at.abs() > a && at.abs() < b) {
-                    texels[((v.tile.1 + y) * RES * 2 + v.tile.0 + x) as usize] = depth;
-                }
+                let (across, down) = ((x as f32 + 0.5) / RES as f32 * 2.0 - 1.0, (y as f32 + 0.5) / RES as f32 * 2.0 - 1.0);
+                let at = (right * across - up * down) * half[k];
+                texels[((v.tile.1 + y) * RES * 2 + v.tile.0 + x) as usize] = depth(k, at.x, at.z);
             }
         }
     }
@@ -120,10 +92,8 @@ fn a_place_asks_the_view_it_falls_to() {
         pass.set_bind_group(0, &group, &[]);
         pass.draw(0..3, 0..1);
     }
-    let table = pack_table(&[], &[], &views, Some(0), Default::default(), RES * 2, 1.0, 4);
-    // Under each sheet and beside it, on the ground and out of every sheet's edge.
-    let places = [(1.0f32, 1.0f32), (6.0, 0.0), (10.0, 1.0), (25.0, 1.0), (35.0, 0.0), (50.0, 1.0), (90.0, 1.0), (140.0, 0.0), (190.0, 1.0), (400.0, 1.0)];
-    let asked: Vec<[f32; 4]> = places.iter().map(|&(x, _)| [x, 0.0, 0.3, 0.0]).collect();
+    let table = pack_table(&[], &[], views, Some(0), Default::default(), RES * 2, 1.0, 4);
+    let asked: Vec<[f32; 4]> = places.iter().map(|&[x, y, z]| [x, y, z, 0.0]).collect();
     let text = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/00-bindings-vertex.wgsl")).replace('\r', "");
     let part = |start: &str| {
         let i = text.find(start).unwrap_or_else(|| panic!("the shader has {start}"));
@@ -137,10 +107,16 @@ fn a_place_asks_the_view_it_falls_to() {
          @group(0) @binding(4) var<storage, read_write> answers: array<vec4<f32>>;\nconst shadow_u: Far = Far(vec4<f32>(1.0));\nvar<private> g_shadow_tint: vec3<f32>;\nvar<private> g_face_n: vec3<f32>;\n\
          var<private> g_soft_turn: vec2<f32>;\nvar<private> g_shadow_coarse: bool;\n{constants}fn shadow_transmit_at(uv: vec2<f32>, rect: vec4<f32>, metric: f32, bias: f32) -> vec3<f32> {{ return vec3<f32>(1.0, 0.5, 0.5); }}\n{}{}{}\
          @compute @workgroup_size(16) fn cs(@builtin(global_invocation_id) id: vec3<u32>) {{\n    if (id.x >= arrayLength(&asked)) {{ return; }}\n\
-             g_shadow_tint = vec3<f32>(1.0);\n    let lit = near_sun_visibility(asked[id.x].xyz, 1.0, vec3<f32>(0.0, 1.0, 0.0));\n    answers[id.x] = vec4<f32>(lit, g_shadow_tint);\n}}\n",
+             g_shadow_tint = vec3<f32>(1.0);\n    var lit = 0.0;\n    for (var k = 0u; k < {}u; k = k + 1u) {{\n\
+                 let a = 6.2831853 * fract(f32(id.x) * 0.7548777 + f32(k) * 0.618034);\n        g_soft_turn = vec2<f32>(cos(a), sin(a)) * {}.0;\n\
+                 lit = lit + near_sun_visibility(asked[id.x].xyz, 1.0, vec3<f32>(0.0, 1.0, 0.0));\n    }}\n\
+             answers[id.x] = vec4<f32>(lit / {}.0, g_shadow_tint);\n}}\n",
         part("fn shadow_atlas_view"),
         part("fn shadow_soft("),
         part("fn near_sun_visibility"),
+        turns.max(1),
+        turns.min(1),
+        turns.max(1),
     );
     let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("sun steps test"), source: wgpu::ShaderSource::Wgsl(source.into()) });
     let pipe = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor { label: None, layout: None, module: &module, entry_point: Some("cs"), compilation_options: Default::default(), cache: None });
@@ -173,7 +149,89 @@ fn a_place_asks_the_view_it_falls_to() {
     queue.submit([encoder.finish()]);
     back.slice(..).map_async(wgpu::MapMode::Read, |r| r.expect("mapped"));
     device.poll(wgpu::PollType::wait_indefinitely()).expect("the card answers");
-    let got: Vec<[f32; 4]> = bytemuck::cast_slice(&back.slice(..).get_mapped_range().expect("mapped")).to_vec();
+    let got = bytemuck::cast_slice(&back.slice(..).get_mapped_range().expect("mapped")).to_vec();
+    Some(got)
+}
+
+const RES: u32 = 256;
+
+/// THE STRIP'S SHADOWS ARE SOFT (2026-12-25): it is 600 m wide and 2,286 m up, so the edge of what stands h metres over the ground blurs
+/// h x 0.13 either way: a quarter lit half of that inside, half lit under the edge itself, whole and dark past it. What is as small as a cup and
+/// near the ground still has its shadow, though the looks round a place go out over a metre.
+/// Seen red 2026-12-25 with the Sun's own slope: a crown's edge was dark 30 cm inside it and lit 30 cm out.
+#[test]
+fn under_the_strip_a_shadow_softens_with_the_height_of_what_casts_it() {
+    let deck = super::super::super::ring_shade::RingShade { from_above: [0.0; 3], from_below: [0.0; 3], panes: [0.0; 3], key: 0.0, floor_radius_m: 2286.0, ends_m: [-100.0, 2500.0], along: 1.0, strip_half_m: 300.0, eye_m: 1.7, roof_m: 30.0 };
+    let slope = deck.strip_slope();
+    // One view 8 m to a side, 3 cm a texel, 40 m over the ground and 10 under it.
+    let half = [4.0f32];
+    let view = AtlasView {
+        view_proj: view_from_above(Vec3::ZERO, Vec3::Y, half[0], RES, 40.0, 10.0),
+        tile: (0, 0, RES),
+        origin: Vec3::Y,
+        ortho: true,
+        texel_m: half[0] * 2.0 / RES as f32,
+        range: f32::INFINITY,
+        partial: false,
+        beyond: None,
+        deep_m: 50.0,
+        light: slope,
+    };
+    let at = |height: f32| (40.0 - height) / 50.0;
+    let ground = at(0.0);
+    // A tile's thirty-second is the widest blur there is: here 25 cm, so an awning's edge 1.6 m up blurs 21 cm either way.
+    let high = 1.6;
+    let awning = move |_: usize, x: f32, _: f32| if x < 0.0 { at(high) } else { ground };
+    let blur = slope * high;
+    let places = [[-2.0 * blur, 0.0, 0.3], [-0.5 * blur, 0.0, 0.3], [0.0, 0.0, 0.3], [0.5 * blur, 0.0, 0.3], [2.0 * blur, 0.0, 0.3]];
+    let Some(got) = seen(&[view], &half, &awning, &places, 32) else {
+        println!("no graphics card here: skipped");
+        return;
+    };
+    let lit: Vec<f32> = got.iter().map(|g| g[0]).collect();
+    // The share of a round light seen past a straight edge: 0.196 where the edge hides its middle by half its radius.
+    for (i, want, off) in [(0, 0.0, 0.02), (1, 0.196, 0.1), (2, 0.5, 0.1), (3, 0.804, 0.1), (4, 1.0, 0.02)] {
+        assert!((lit[i] - want).abs() < off, "{} m past the awning's edge {} of the light is there, not {want}: {lit:?}", places[i][0], lit[i]);
+    }
+    // A cup 9 cm wide that stands 10 cm high: dark beside its foot, lit 30 cm away.
+    let cup = move |_: usize, x: f32, z: f32| if x.abs() < 0.045 && z.abs() < 0.045 { at(0.1) } else { ground };
+    let got = seen(&[view], &half, &cup, &[[0.0, 0.0, 0.0], [0.3, 0.0, 0.0]], 32).expect("the card was there a moment ago");
+    assert!(got[0][0] < 0.35 && got[1][0] > 0.98, "under the cup {} is lit, and 30 cm off {}", got[0][0], got[1][0]);
+}
+
+/// THE CHAIN ON A CARD: three views of the Sun, straight overhead, each with one sheet over its own stretch of ground. A
+/// place under a sheet is dark in whichever view it falls to, a place between them is lit, and past them all it is lit.
+/// The near view's glass still tints, and nothing further out does.
+#[test]
+fn a_place_asks_the_view_it_falls_to() {
+    let half = [16.0f32, 64.0, 240.0];
+    let views: Vec<AtlasView> = half
+        .iter()
+        .enumerate()
+        .map(|(k, &h)| AtlasView {
+            view_proj: view_from_above(Vec3::ZERO, Vec3::Y, h, RES, 40.0, 10.0),
+            tile: (k as u32 % 2 * RES, k as u32 / 2 * RES, RES),
+            origin: Vec3::Y,
+            ortho: true,
+            texel_m: h * 2.0 / RES as f32,
+            range: f32::INFINITY,
+            partial: k == 0,
+            beyond: (k < 2).then_some(k + 1),
+            deep_m: 50.0,
+            light: 0.0,
+        })
+        .collect();
+    // Dark where the sheet of the view that a place falls to is: x from and to, metres.
+    let sheets = [(4.0f32, 8.0f32), (30.0, 40.0), (120.0, 160.0)];
+    // What each view holds: every sheet.
+    let depth = |_: usize, x: f32, _: f32| if sheets.iter().any(|&(a, b)| x.abs() > a && x.abs() < b) { 0.5f32 } else { 1.0 };
+    // Under each sheet and beside it, on the ground and out of every sheet's edge.
+    let places = [(1.0f32, 1.0f32), (6.0, 0.0), (10.0, 1.0), (25.0, 1.0), (35.0, 0.0), (50.0, 1.0), (90.0, 1.0), (140.0, 0.0), (190.0, 1.0), (400.0, 1.0)];
+    let asked = places.map(|(x, _)| [x, 0.0, 0.3]);
+    let Some(got) = seen(&views, &half, &depth, &asked, 0) else {
+        println!("no graphics card here: skipped");
+        return;
+    };
     for (&(x, want), g) in places.iter().zip(&got) {
         assert!((g[0] - want).abs() < 0.02, "{x} m away: {} lit, not {want}", g[0]);
         // Past the near view no glass is known.

@@ -44,6 +44,9 @@ pub enum Pattern {
     /// Mottle, and over it, on the world ship's floor, the homes and gardens standing there seen
     /// from above (`plot_floor`, `plot_bake`), wherever they are too far to be drawn as themselves.
     Homes,
+    /// A lawn seen from past where its blades are drawn (data/ship/lawns.ron says what grows on it): Mottle's
+    /// two greens, and over them its tufts, light and dark, down to a few centimetres.
+    Lawn,
 }
 
 impl Pattern {
@@ -56,6 +59,7 @@ impl Pattern {
             Pattern::Mottle => 3,
             Pattern::Smooth => 4,
             Pattern::Homes => 5,
+            Pattern::Lawn => 6,
         }
     }
 }
@@ -126,6 +130,10 @@ pub struct Look {
     /// bare glass reflects 16%.
     #[serde(default)]
     pub coated: bool,
+    /// Whether its panes are a little milky, as greenhouse glass is: over a ring's deck they send part of the day's light on in
+    /// every direction, a sky (how much, and its colour: `sky` in data/ship/sunline.ron).
+    #[serde(default)]
+    pub milky: bool,
     /// For a Smooth look: a strip of lamps hangs under it, dark while the ship stands by a star, and seen to shine only from
     /// within its beam while it stands between two (data/ship/lamps.ron, docs/design/ship-lamps.md).
     #[serde(default)]
@@ -148,14 +156,14 @@ pub const MAX_SIZE_M: f64 = 167.76;
 
 impl Look {
     /// The shader's `material.params2` for this look (material type 29): x the pattern's code times
-    /// 1,000, plus the glass's surfaces times 10 and 1 if they are coated, plus 0.9 times the
+    /// 1,000, plus the glass's surfaces times 10, 1 if they are coated and 2 if they are milky, plus 0.9 times the
     /// variation (its fraction); y and z each way's size in centimetres times 1,000 plus that way's
     /// line width in millimetres; w the second colour as one 24-bit sRGB number. An f32 holds every
     /// integer to 2^24 exactly, so a size up to `MAX_SIZE_M` packs whole.
     pub fn shader_params2(&self) -> [f32; 4] {
         let second = self.second.unwrap_or(self.colour);
         let packed = (second.0 as u32) << 16 | (second.1 as u32) << 8 | second.2 as u32;
-        let glass = self.surfaces.min(99) * 10 + self.coated as u32;
+        let glass = self.surfaces.min(99) * 10 + self.coated as u32 + 2 * self.milky as u32;
         let x = self.pattern.code() as f32 * 1000.0 + glass as f32 + 0.9 * self.variation.clamp(0.0, 1.0);
         let way = |size: f64, line: u32| ((size * 100.0).round() as u32 * 1000 + line.min(999)) as f32;
         [x, way(self.size_m.0, self.line_mm.0), way(self.size_m.1, self.line_mm.1), packed as f32]
@@ -232,7 +240,7 @@ impl ShipLooks {
             }
             let needs = match look.pattern {
                 Pattern::Plates | Pattern::Grid => look.size_m.0 > 0.0 && look.size_m.1 > 0.0,
-                Pattern::Mottle | Pattern::Homes => look.size_m.0 > 0.0,
+                Pattern::Mottle | Pattern::Homes | Pattern::Lawn => look.size_m.0 > 0.0,
                 Pattern::Smooth | Pattern::Void => true,
             };
             if !needs {
@@ -334,7 +342,7 @@ mod tests {
                         assert_eq!((UV_WRAP_M / l.size_m.1).round() as u64 % 2, 0, "{}: an odd number of rows a span", l.material);
                     }
                 }
-                Pattern::Mottle => assert!(divides(l.size_m.0), "{}: {} m must divide {UV_WRAP_M} m", l.material, l.size_m.0),
+                Pattern::Mottle | Pattern::Lawn => assert!(divides(l.size_m.0), "{}: {} m must divide {UV_WRAP_M} m", l.material, l.size_m.0),
                 // Homes is drawn on metres that never start again (ShellSurface::whole_uv).
                 Pattern::Smooth | Pattern::Void | Pattern::Homes => {}
             }
@@ -365,6 +373,7 @@ mod tests {
             alpha: 1.0,
             surfaces: 4,
             coated: true,
+            milky: true,
             lamps: false,
         };
         let relief = look.shader_relief();
@@ -378,9 +387,10 @@ mod tests {
         let code = (p[0] / 1000.0).floor();
         let variation = (p[0] - p[0].floor()) / 0.9;
         assert_eq!(code, 1.0);
-        // The glass's surfaces and coating, as the shader takes them apart (`ship_glass_pass`).
+        // The glass's surfaces, coating and milkiness, as the shader takes them apart (`ship_glass_pass`, `ship_glass_milky`).
         let glass = (p[0] - code * 1000.0).floor();
-        assert_eq!(((glass / 10.0).floor(), glass - (glass / 10.0).floor() * 10.0), (4.0, 1.0));
+        assert_eq!(((glass / 10.0).floor(), glass - (glass / 10.0).floor() * 10.0), (4.0, 3.0));
+        assert_eq!((Look { milky: false, ..look }.shader_params2()[0] - code * 1000.0).floor(), 41.0);
         assert!((variation - 0.35).abs() < 0.002, "{variation}");
         // Each way as the shader takes it apart, in whole numbers (a float division near 2^24 could
         // round up into the next centimetre): u32(v) / 1000 centimetres, u32(v) % 1000 millimetres.

@@ -68,6 +68,7 @@ const PRIVATE_KEYS = new Set([
   "donate_addresses",
   "default_character",
   "online_status_visible",
+  "picture_folder",
 ]);
 const PRIVATE_PATTERN =
   /(^|_)(key|keys|secret|token|pass|passphrase|password|seed|salt|private|encrypted|signature|auth|address|wallet|email|url|host|hostname|server)s?(_|$)/i;
@@ -89,6 +90,7 @@ const NOT_VISUAL = new Set([
   "nav_display_mode",
   "default_page",
   "timestamp_format",
+  "picture_without_interface",
   "voice_input_device",
   "voice_output_device",
   "voice_gain",
@@ -126,7 +128,7 @@ const RECORD_ONLY = {
   fps_foreground_unlimited: "frame cap: would corrupt the rig's fps readings",
   fps_background: "frame cap: would corrupt the rig's fps readings",
   fps_background_sync: "frame cap: would corrupt the rig's fps readings",
-  font_size: "the Font Size, the zoom of the whole UI (gui/font_size.rs): resizes every overlay in a capture and moves what a rig clicks, not a 3D setting",
+  font_size: "the size of everything, the zoom of the whole UI (gui/font_size.rs): resizes every overlay in a capture and moves what a rig clicks, not a 3D setting",
   dark_mode: "egui theme: HUD only, not a 3D setting",
   play_mode: "dev/creative gates, gameplay not graphics; every rig runs Dev (lib/rig-gameplay.js, pinned by spawnGame)",
   effects_row: "the Dev mode's stands of effects on the street: a dev tool; every rig starts with it off (lib/rig-gameplay.js)",
@@ -295,8 +297,10 @@ const KNOWN_VISUAL = new Set([
   "near_shade",
   "surface_relief",
   "clear_water",
+  "clear_vessels",
   "depth_of_field",
   "picture_look",
+  "ship_roof",
   "render_scale",
   "screens_light",
   "hdr_display",

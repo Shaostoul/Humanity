@@ -184,6 +184,9 @@ pub(crate) fn start_attach(state: &mut GuiState, path: &std::path::Path, name: &
 
 /// [`start_attach`] through `t` (the tests' simulated server).
 pub(crate) fn start_attach_with(state: &mut GuiState, path: &std::path::Path, name: &str, len: u64, to: super::api_items::AttachTo, t: Arc<dyn Transport>) -> Result<(), String> {
+    if let Some(words) = crate::gui::home_look::stays_here(state, name) {
+        return Err(words.to_string());
+    }
     let Some(token) = super::token_here(state) else {
         return Err(crate::gui::pages::chat::not_signed_in_yet().to_string());
     };
@@ -285,6 +288,12 @@ pub(crate) fn sweep_cleaned(state: &mut GuiState) {
     state.tools.files.last_sweep = Some(std::time::Instant::now());
     let in_use: Vec<std::path::PathBuf> = state.tools.files.uploads.iter().map(|e| e.record.path.clone()).chain(state.tools.files.unfinished.iter().map(|u| u.path.clone())).collect();
     crate::net::file_clean::sweep_cleaned(&crate::net::file_clean::cleaned_dir(), &in_use, 10 * minute);
+    // A copy of the home made ready to post, a day after: the server keeps an upload waiting to be published as long. One in the
+    // open form is not an upload yet.
+    if state.tools.files.form.is_none() {
+        let endings = [humanity_systems::home_copy::ENDING, "png"];
+        crate::net::file_clean::sweep_homes(&crate::net::file_clean::posted_homes_dir(), &endings, &in_use, 24 * 60 * minute);
+    }
 }
 
 /// One event from upload `local`'s worker.
@@ -369,6 +378,12 @@ pub(crate) fn on_event(state: &mut GuiState, local: u64, e: Event) {
 /// or, made from an item's edit form (round 5), add it to that item instead.
 fn publish_entry(state: &mut GuiState, local: u64, filename: String) {
     let Some(record) = entry(state, local).map(|e| e.record.clone()) else { return };
+    if let Some(words) = crate::gui::home_look::stays_here(state, &record.name) {
+        if let Some(e) = entry(state, local) {
+            e.after = After::NotPublished { filename, words: words.to_string() };
+        }
+        return;
+    }
     match signer_here(state) {
         Some(signer) => {
             match &record.attach {
@@ -404,7 +419,7 @@ fn attach_more(state: &mut GuiState, published: &Value, more: Vec<resumable::Mor
     let mut started = 0;
     let mut problems = Vec::new();
     for m in more {
-        let to = super::api_items::AttachTo { id: item.id, filename: item.filename.clone(), role: super::api_items::FileRole::File };
+        let to = super::api_items::AttachTo { id: item.id, filename: item.filename.clone(), role: m.role };
         match start_attach(state, &m.path, &m.name, m.size, to) {
             Ok(()) => started += 1,
             Err(words) => problems.push(humanity_core::i18n::tf("common.label_value", &[("label", &m.name), ("value", &words)])),

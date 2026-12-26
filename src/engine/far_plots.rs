@@ -8,7 +8,7 @@
 //! out of the same parts the near plots are drawn from: the design's shell as a neighbour's, its
 //! garden plan's ground, beds and plants (`plot_gardens`, `plant_pass::build_group`). The frame that
 //! finds it done uploads the pictures and binds each ring floor's table; until then the floor is
-//! grass. Each frame after that costs nothing here: the shader reads three layers of one picture at
+//! grass. The worker shares the pictures out among up to six threads (`side_by_side`): one alone took 29 to 39 s. Each frame after that costs nothing here: the shader reads three layers of one picture at
 //! each pixel of the floor (`ship_homes`, 90-fragment-main.wgsl).
 //!
 //! BUDGET (stated before it was built): 4.2 MB of video memory a picture at 512 texels a side, twenty-eight
@@ -17,7 +17,8 @@
 
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
-use std::sync::{mpsc, Arc};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use glam::Vec3;
@@ -35,6 +36,7 @@ use humanity_ship::ring_plots::{self, SharedPlaces};
 use humanity_ship::ship_gen::{self, GenData};
 use humanity_ship::ship_looks::{Look, Pattern, ShipLooks};
 use humanity_ship::ship_structure::{HomeDesign, ShipStructure, ShipZone};
+use humanity_ship::window_flowers::FlowerRow;
 use humanity_systems::grow_machines::GrowMedium;
 use humanity_terrain::plant_mesh::PlantVisualRegistry;
 
@@ -45,6 +47,7 @@ use crate::engine::state::EngineState;
 use crate::engine::zone_view::ZoneViewState;
 use crate::renderer::plot_pictures::{PictureLevel, PlotPictures};
 use crate::renderer::ring_shade::GroundSquares;
+use crate::renderer::world_build::build_thread;
 
 /// How often, at most, the pictures are drawn again: after a file they come from changes, and all
 /// the time with reuse switched off (a bake takes a worker a few seconds).
@@ -101,6 +104,8 @@ pub(crate) struct FarPlots {
     checked: Option<Instant>,
     /// The floor materials that carry the present pictures.
     bound: BTreeSet<usize>,
+    /// Whether they were given the table with no homes on it (engine/home_look.rs `by_itself`).
+    bare: bool,
     /// The homes that stand on them near the eye (rung 3c), of the same bake.
     pub copies: PlotCopies,
     /// For the probe report: how many pictures, their memory, how long the bake took, and why it
@@ -204,7 +209,7 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
             state.zone_view.far.copies.take(&mut gpu!(state).renderer, b.copies);
             let far = &mut state.zone_view.far;
             let names: Vec<String> = b.names.iter().map(|(kind, model)| format!("{kind}/{}", model.map_or("bare".to_string(), |m| m.to_string()))).collect();
-            log::info!("the far homes: {} pictures from above in {:.0} ms on the worker ({})", b.pictures.len(), b.ms, names.join(", "));
+            log::info!("the far homes: {} pictures from above in {:.0} ms beside the frame ({})", b.pictures.len(), b.ms, names.join(", "));
             far.report = FarReport { pictures: b.pictures.len(), bytes: uploaded.as_ref().map_or(0, |p| p.bytes), bake_ms: b.ms, error: None };
             far.grounds = b.grounds;
             far.made += 1;
@@ -215,15 +220,20 @@ pub(crate) fn step(state: &mut EngineState, ship_stamp: u64) {
 }
 
 /// Give each ring floor's material its table and the pictures, once each bake (`look_materials`, the
-/// zone view's, made as its patches are first built).
+/// zone view's, made as its patches are first built), and again when a home is looked at by itself, whose ring shows no other.
 pub(crate) fn bind(state: &mut EngineState) {
+    let bare = crate::engine::home_look::by_itself(&state.gui_state);
     let ZoneViewState { far, look_materials, .. } = &mut state.zone_view;
     let renderer = &mut gpu!(state).renderer;
+    if std::mem::replace(&mut far.bare, bare) != bare {
+        far.bound.clear();
+    }
     let Some((floors, pictures)) = &far.ready else { return };
     for (id, &m) in look_materials.iter() {
         let Some(floor) = ring_of(id).and_then(|i| floors.get(i)) else { continue };
         if far.bound.insert(m) {
-            renderer.set_plot_floor(m, floor.width, floor.height, &floor.texels, pictures);
+            let texels = if bare { std::borrow::Cow::Owned(floor.bare()) } else { std::borrow::Cow::Borrowed(&floor.texels) };
+            renderer.set_plot_floor(m, floor.width, floor.height, &texels, pictures);
         }
     }
 }
@@ -241,6 +251,26 @@ fn start(inputs: Inputs) -> Option<mpsc::Receiver<Result<Baked, String>>> {
             None
         }
     }
+}
+
+/// `each` of `list`, in its order, by up to six threads that leave the frame a core of its own (`build_thread`). Six, as
+/// for the models (machine_models.rs): a picture needs some 60 MB while it is drawn, the shapes of its plants not counted.
+fn side_by_side<T: Sync, R: Send>(list: &[T], each: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    let (next, out) = (AtomicUsize::new(0), Mutex::new(Vec::with_capacity(list.len())));
+    let work = || {
+        build_thread();
+        loop {
+            let i = next.fetch_add(1, Ordering::Relaxed);
+            let Some(item) = list.get(i) else { break };
+            let made = each(item);
+            out.lock().unwrap_or_else(|e| e.into_inner()).push((i, made));
+        }
+    };
+    let threads = std::thread::available_parallelism().map_or(2, |n| n.get() / 2).clamp(1, 6).min(list.len());
+    std::thread::scope(|s| (0..threads).for_each(|_| drop(s.spawn(&work))));
+    let mut out = out.into_inner().unwrap_or_else(|e| e.into_inner());
+    out.sort_by_key(|(i, _)| *i);
+    out.into_iter().map(|(_, made)| made).collect()
 }
 
 /// Every ring's table and every picture they name.
@@ -276,7 +306,14 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
     let ground = Ground { along_m: g.cell_along_m as f32, around_m: g.cell_around_m as f32 };
     // Each picture is one of its kind's model homes, whole: the home that stands there itself near you.
     let finishing = finishing_of(dir, &plan.order_id, &names);
-    let pictures: Vec<Vec<Level>> = names.iter().map(|p| picture(p, &shared, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs)).collect();
+    let (pictures, copies): (Vec<Vec<Level>>, _) = std::thread::scope(|s| {
+        let copies = s.spawn(|| {
+            build_thread();
+            plot_copies::make(&names, finishing.as_ref(), &floors, &plan, &data.rules, dir, &inputs.media)
+        });
+        let pictures = side_by_side(&names, |p| picture(p, &shared, finishing.as_ref(), ground, drums.far_plots.px, &looks, inputs));
+        (pictures, copies.join().unwrap_or_else(|died| std::panic::resume_unwind(died)))
+    });
     let bare = look_colour(&looks, GRASS);
     let seen: Vec<Option<Seen>> = pictures.iter().map(|p| Seen::of(p)).collect();
     let grounds = plan
@@ -299,7 +336,6 @@ fn bake_all(inputs: &Inputs) -> Result<Baked, String> {
             }
         })
         .collect();
-    let copies = plot_copies::make(&names, finishing.as_ref(), &floors, &plan, &data.rules, dir, &inputs.media);
     Ok(Baked { floors, grounds, pictures, names, copies, ms: start.elapsed().as_secs_f64() * 1000.0 })
 }
 
@@ -359,7 +395,7 @@ fn look_colour(looks: &ShipLooks, material: &str) -> ([f32; 3], f32) {
 pub(crate) fn from_afar(look: &Look) -> ([f32; 3], f32) {
     let lin = |c: (u8, u8, u8)| [c.0, c.1, c.2].map(srgb_to_linear);
     let (a, b) = (lin(look.colour), lin(look.second.unwrap_or(look.colour)));
-    let share = if matches!(look.pattern, Pattern::Mottle | Pattern::Homes) { SECOND_SHARE } else { 0.0 };
+    let share = if matches!(look.pattern, Pattern::Mottle | Pattern::Homes | Pattern::Lawn) { SECOND_SHARE } else { 0.0 };
     ([0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * share), look.roughness)
 }
 
@@ -426,10 +462,16 @@ impl<'a> Worn<'a> {
         f.fence(finish)
     }
 
+    /// The flowers at its windows and doors, if it has any.
+    pub(crate) fn flowers(&self) -> Option<&'a FlowerRow> {
+        let (f, finish) = self.0.as_ref()?;
+        f.flowers(finish)
+    }
+
     /// What stands on and round `body`'s shell in this finish: its roof, and its hedge or wall.
     fn over(&self, body: &HomeStructure) -> Vec<ShellGroup> {
         let roof = self.roof().map(|shape| body.bake_roof(shape));
-        let fence = self.fence().map(|shape| body.bake_fence(shape, &[], false));
+        let fence = self.fence().map(|shape| body.bake_fence(shape, &[], &[], false));
         roof.into_iter().chain(fence).flatten().collect()
     }
 }
@@ -579,6 +621,20 @@ mod tests {
         }
     }
 
+    /// Several threads make the pictures, and each stands where its name does: a picture out of its place would put
+    /// one home's garden on another's plot.
+    #[test]
+    fn far_plots_side_by_side_keeps_the_order() {
+        let list: Vec<u64> = (0..200).collect();
+        // The first ones take longest, so they are done last.
+        let twice = side_by_side(&list, |n| {
+            std::thread::sleep(Duration::from_micros(200u64.saturating_sub(*n) * 5));
+            n * 2
+        });
+        assert_eq!(twice, list.iter().map(|n| n * 2).collect::<Vec<_>>());
+        assert!(side_by_side(&[] as &[u64], |n| *n).is_empty(), "nothing to do is done at once");
+    }
+
     /// THE WHOLE FAR FLOOR BAKES FROM THE SHIPPED FILES (2026-12-22): a table for each ring; every
     /// picture any of them names, no more than there is room for; every homestead's garden green in
     /// the middle and its home not, so neither is missing; its lamps lighting some of it and most of
@@ -664,7 +720,7 @@ mod tests {
     }
 
     /// THE GROUND SENDS UP ITS OWN COLOUR (2026-12-22): on the shipped ship every street has its bands' own colours, none
-    /// greener than it is red, and Main Street's sidewalks send up over twice what the floor does on average; a garden
+    /// greener than it is red, and Main Street's sidewalks send up well over half as much again as the floor does on average; a garden
     /// beside one is not so; and a spot far round the ring has a colour too.
     fn check_ground(g: &RingGround) {
         assert!(g.places.len() >= 5, "{} places stand as themselves", g.places.len());
@@ -681,7 +737,8 @@ mod tests {
         assert!(streets >= 12, "{streets} streets");
         // Half a metre in from Main Street's edge, away from the lowest point, where the way round starts again.
         let walk = g.colour(floor.round_at(-11.0), 400.0);
-        assert!(ratio(walk)[1] > 2.0, "the sidewalk sends up {walk:?}, {:?} of the floor's average", ratio(walk));
+        // Over twice, until the lawns got the lighter green of real grass (2026-12-25): 1.94 since.
+        assert!(ratio(walk)[1] > 1.6, "the sidewalk sends up {walk:?}, {:?} of the floor's average", ratio(walk));
         let all: Vec<[f32; 3]> = (0..400).map(|i| g.colour(7000.0 + f64::from(i) * 1.7, 400.0)).collect();
         assert!(all.iter().any(|c| c[1] > c[0] * 1.1), "gardens on the far side");
         eprintln!("{} places, {streets} streets, a sidewalk {:?} of the average", g.places.len(), ratio(walk));

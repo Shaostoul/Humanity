@@ -44,6 +44,12 @@ pub fn view_tip(size: &str) -> String {
 /// slow line takes as long as it needs while bytes keep coming: only a connection that will not
 /// open, or a minute of silence, ends it.
 pub fn fetch(url: &str, header: Option<(&str, &str)>) -> Result<Vec<u8>, String> {
+    fetch_at_most(url, header, load::MAX_MODEL_BYTES, load::too_large_words, |why| fetch_failed(why))
+}
+
+/// [`fetch`] for a file of any kind: at most `max` bytes, with the words for a larger one (told its size) and for a fetch
+/// that did not work (told why).
+pub fn fetch_at_most(url: &str, header: Option<(&str, &str)>, max: usize, too_large: impl Fn(i64) -> String, failed: impl Fn(String) -> String) -> Result<Vec<u8>, String> {
     let agent = crate::net::http::config()
         .timeout_connect(Some(std::time::Duration::from_secs(30)))
         .timeout_per_read(Some(std::time::Duration::from_secs(60)))
@@ -56,17 +62,16 @@ pub fn fetch(url: &str, header: Option<(&str, &str)>) -> Result<Vec<u8>, String>
         // A members-only room's file answers its readers alone (BUG-282).
         req = req.header(crate::net::upload_auth::HEADER, &token);
     }
-    let resp = req.call().map_err(|e| fetch_failed(e))?;
-    let max = load::MAX_MODEL_BYTES;
+    let resp = req.call().map_err(|e| failed(e.to_string()))?;
     if let Some(declared) = crate::net::http::header(&resp, "Content-Length").and_then(|v| v.trim().parse::<usize>().ok()) {
         if declared > max {
-            return Err(load::too_large_words(declared as i64));
+            return Err(too_large(declared as i64));
         }
     }
     let mut bytes = Vec::new();
-    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), max as u64 + 1), &mut bytes).map_err(|e| fetch_failed(e))?;
+    std::io::Read::read_to_end(&mut std::io::Read::take(resp.into_body().into_reader(), max as u64 + 1), &mut bytes).map_err(|e| failed(e.to_string()))?;
     if bytes.len() > max {
-        return Err(load::too_large_words(bytes.len() as i64));
+        return Err(too_large(bytes.len() as i64));
     }
     Ok(bytes)
 }
@@ -224,7 +229,7 @@ impl Viewer {
     /// takes the height left, never more than `canvas_most` (BUG-251, operator 2026-11-04: "The
     /// close 3D view button at the bottom left of the file upload is pushed offscreen a bit." The
     /// view was sized from the width alone, the line and the button after it, so a short window, a
-    /// long name or a large Font Size pushed the button past its panel's edge). While the model
+    /// long name or a large size of everything pushed the button past its panel's edge). While the model
     /// loads, or when it cannot be shown, the words, then the foot.
     pub fn show_fit(&mut self, ui: &mut Ui, theme: &Theme, room: egui::Vec2, canvas_most: f32, foot: &mut dyn FnMut(&mut Ui)) {
         self.poll();
@@ -437,7 +442,7 @@ pub const CHAT_WINDOW_ID: &str = "chat_model_view";
 /// The window a model posted in chat opens in (View in 3D on its card), with Close the 3D view:
 /// its body held to the room a dialog has on this screen (`widgets::dialog::body_room`) and the
 /// viewer fitted into it, so the button always sits inside the window at every window size and
-/// Font Size (BUG-251).
+/// size of everything (BUG-251).
 pub fn draw_window(ctx: &egui::Context, theme: &Theme, model_view: &mut Option<Viewer>) {
     let Some(viewer) = model_view.as_mut() else { return };
     let mut open = true;

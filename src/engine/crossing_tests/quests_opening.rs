@@ -142,8 +142,9 @@ fn stored_in(rel: &str) -> HashMap<String, u32> {
 /// recreation room), General Services and the South Commons (with the second
 /// mess hall) between them. (From increment 6's ship lane until then, the seed
 /// ship with its cabin row, which this helper checked was there.)
+/// Two columns of homes are open on it: tests here go home by home, and the shipped file opens thousands.
 fn ship_file() -> ShipStructure {
-    let ship = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
+    let ship = humanity_ship::test_homes::ship_with_columns(2);
     ship.validate().unwrap_or_else(|e| panic!("the shipped ship: {e}"));
     ship
 }
@@ -158,10 +159,14 @@ fn shipped_household() -> String {
 /// `plot` (`HomeDesign::built_in`, never data/homes/<kind>.ron, which in a
 /// repo checkout is the developer's own home).
 fn ship_on(plot: &str) -> ShipStructure {
-    let file = ship_file();
+    home_on(&ship_file(), plot)
+}
+
+/// The shipped home of `plot`'s kind on `plot` of the ship `file`.
+fn home_on(file: &ShipStructure, plot: &str) -> ShipStructure {
     let kind = file.plots.iter().find(|p| p.id == plot).unwrap_or_else(|| panic!("the ship has no plot {plot}")).kind.clone();
     let design = HomeDesign::built_in(&kind).unwrap_or_else(|| panic!("no {kind} design is built in"));
-    file.assemble(design, plot).unwrap_or_else(|e| panic!("the home assembles on {plot}: {e}"))
+    file.clone().assemble(design, plot).unwrap_or_else(|e| panic!("the home assembles on {plot}: {e}"))
 }
 
 /// The world lib.rs spawns for a new player: the starting kit, fresh vitals,
@@ -1141,9 +1146,13 @@ fn every_step_of_every_shipped_quest_fits_the_hud_line() {
     let file = ship_file();
     // Every way a front door can read: each plot's, and none.
     let mut doors: Vec<(String, DataStore)> = vec![("no plot".to_string(), DataStore::new())];
-    for plot in &file.plots {
+    // And, of all the streets of the shipped file, one with the longest name.
+    let shipped = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
+    let long = |p: &&humanity_ship::ship_structure::Plot| shipped.zones.iter().find(|z| z.id == p.door.zone).map_or(0, |z| z.label.chars().count());
+    let longest = shipped.plots.iter().filter(|p| p.kind == "homestead").max_by_key(long).expect("the ship has homes");
+    for (file, plot) in file.plots.iter().map(|p| (&file, p)).chain([(&shipped, longest)]) {
         let mut data = DataStore::new();
-        let ship = ship_on(&plot.id);
+        let ship = home_on(file, &plot.id);
         publish_front_door(&mut data, Some(&ship));
         publish_ship_places(&mut data, Some(&ship));
         doors.push((format!("plot {}", plot.id), data));

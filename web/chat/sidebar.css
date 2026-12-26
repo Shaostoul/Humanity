@@ -113,6 +113,17 @@
   margin-right: 5px;
   vertical-align: middle;
 }
+/* A heading over the rooms that stand under it (/shared/room-headings.js), its words where their names start. */
+.room-heading {
+  padding: var(--space-xs) 4px 0 calc(var(--item-padding) + 7px + var(--icon-small));
+  background: var(--server-row-bg);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .channel-item .ch-mic:hover { color: var(--text); opacity: 1; }
 .channel-item.active .ch-mic { color: var(--text); opacity: 0.95; }
 .channel-item .ch-mic.joined { color: var(--accent); opacity: 1; }
@@ -630,6 +641,7 @@ body.notices-open .sidebar-unified-left .unified-scratch-row.active { background
   line-height: 1.4;
   letter-spacing: 0.02em;
 }
+.role-owner { background: var(--badge-owner); color: #fff; }
 .role-admin { background: var(--badge-admin); color: #fff; }
 .role-mod { background: var(--badge-mod); color: #fff; }
 .role-verified { background: var(--badge-verified); color: #fff; }

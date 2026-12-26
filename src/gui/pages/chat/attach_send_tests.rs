@@ -482,3 +482,19 @@ fn bytes_for_a_dm_go_sealed_under_their_name() {
     let (out, seen) = run_recorded(job);
     assert_private("the log", out, seen, &text, "run-log-2026-12-03.txt", "text/plain");
 }
+
+/// UNDER THE PROTECTED SETUP THE CHAT'S ATTACH SENDS NO COPY OF A HOME, to a friend neither (gui/home_look.rs `stays_here`): it
+/// says why, and no attach step opens. Any other file opens one, and so does a home with the setup off.
+#[test]
+fn attach_sends_no_copy_of_a_home_from_a_protected_device() {
+    let words = humanity_core::i18n::t("home_look.protected");
+    for (ending, on, opens) in [("home", true, false), ("home", false, true), ("txt", true, true)] {
+        let file = humanity_core::test_temp::file("attach_home", ending);
+        std::fs::write(&file, b"{}").unwrap();
+        let mut gs = viewing("dm:ann");
+        gs.chat.protected.setup.on = on;
+        start_attach(&mut gs, &file);
+        let said = gs.shell.pending_notices.iter().any(|n| n == words);
+        assert_eq!((gs.tools.files_flow.step.is_some(), said), (opens, !opens), ".{ending}, the setup {on}: {:?}", gs.shell.pending_notices);
+    }
+}

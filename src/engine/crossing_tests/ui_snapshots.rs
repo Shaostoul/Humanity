@@ -389,7 +389,7 @@ fn your_home_state() -> std::cell::RefCell<Option<GuiState>> {
 }
 
 /// The homestead's page state put in place of the snapshot's, keeping the snapshot's settings (its
-/// Font Size above all: a phone snapshot is drawn at 200%, and the homestead's state says 100%).
+/// size of everything above all: a phone snapshot is drawn at 200%, and the homestead's state says 100%).
 fn take_home(state: &mut GuiState, mut home: GuiState) {
     std::mem::swap(&mut home.prefs.settings, &mut state.prefs.settings);
     *state = home;
@@ -499,6 +499,7 @@ fn snapshot_home_map() {
         ("home_map", plan::WHOLE, Day::Settled),
         ("home_map_streets", plan::STREETS, Day::Settled),
         ("home_map_one", plan::ONE, Day::Settled),
+        ("home_map_before", plan::WHOLE, Day::Before),
         ("home_map_first_day", plan::STREETS, Day::First),
         ("home_map_bunk", plan::WHOLE, Day::BunksLeft),
         ("home_map_list", plan::STREETS, Day::OnTheList),
@@ -521,6 +522,7 @@ fn snapshot_home_map_phone() {
     let pictures = [
         ("home_map_phone", plan::WHOLE, Day::Settled),
         ("home_map_phone_streets", plan::STREETS, Day::Settled),
+        ("home_map_phone_before", plan::WHOLE, Day::Before),
         ("home_map_phone_bunk", plan::WHOLE, Day::BunksLeft),
         ("home_map_phone_list", plan::WHOLE, Day::OnTheList),
     ];

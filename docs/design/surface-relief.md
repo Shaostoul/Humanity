@@ -79,8 +79,10 @@ Not there yet: one number for a whole home, from new to lived in; hands and feet
 ## Settings and modes
 
 Settings > Graphics > Surface relief: Full (8 to 32 steps down, 8 back out to the Sun), Simplified (4 to 8, no
-shade between the stones) and Off (flat pictures, as before). Soft edges, detail and what time leaves come with Full. The dev request `{"surface_relief":"off"}` is the red
-twin; `{"soft_edges":"0"}` and `{"fine_detail":"0"}` leave out one of them, `{"lived_in":"0"}` what time leaves. It needs no memory: the heights were there.
+shade between the stones) and Off (flat pictures, as before). Soft edges and detail come with Full. What time leaves is off until its
+pictures are approved (2026-12-25): `lived: true` in the level "full" of `data/materials/surface_relief.ron` turns it on, and its words in
+Settings then say so again. The dev request `{"surface_relief":"off"}` is the red
+twin; `{"soft_edges":"0"}` and `{"fine_detail":"0"}` leave out one of them, `{"lived_in":"1"}` puts what time leaves in, "0" takes it out. It needs no memory: the heights were there.
 
 ## Checks
 
@@ -93,9 +95,13 @@ soil at the foot and not a metre up). Each was seen failing with a fault put in.
 **Cost** on the RTX 4070 at 2560 x 1440, on and off in one running game: 0.1 to 0.2 ms on the front promenade, in a room at
 night and in a forest.
 
-Soft edges and detail: SOFT_MEASURED.
+Soft edges and detail, measured 2026-12-25 on the RTX 4070 at 2560 x 1440 with the operator's own graphics settings, on, off and on
+again in one running game: 0.6 to 2.2 ms a frame over nine views (the paving 0.6, the mess hall 0.7, Main Street 1.0, a lamp at midnight 1.0,
+the town hall's front 1.3, its wall 1.4, lit windows at midnight 1.7, the stone wall 1.9, the town hall close by 2.2). The limit agreed
+was 2 to 3 ms.
 
-Lived in: LIVED_MEASURED.
+Lived in, the same day over the same views, on top of soft edges: 0 to 0.9 ms, and 4.6 ms close to the stone wall, which is too much and has to
+come down before it is switched on.
 
 ## Limits
 

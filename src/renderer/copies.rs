@@ -125,21 +125,43 @@ impl Renderer {
         }
         pass.set_bind_group(1, &self.object_bind_group, &[256 * slot as u32]);
         let mut bound: Option<ShaderClass> = None;
+        let mut first = !see_through;
         for d in self.copies.draws.iter().filter(|d| d.see_through == see_through && !d.at.is_empty()) {
             let (Some(mesh), Some(material)) = (self.meshes.get(d.mesh), self.materials.get(d.material)) else { continue };
             let class = pipeline::shader_class(material.material_type);
+            if class == ShaderClass::Grass && first {
+                first = false;
+                bound = None;
+                self.draw_grass_depth(pass, buffer);
+            }
             if bound != Some(class) {
                 let pso = if see_through { self.pipeline.transparent_for(class) } else { Some(self.pipeline.opaque_for(class)) };
                 let Some(pso) = pso else { continue };
                 bound = Some(class);
                 pass.set_pipeline(pso);
             }
-            pass.set_bind_group(2, &material.bind_group, &[]);
-            pass.set_bind_group(3, material.albedo_group().unwrap_or(&self.default_texture_bind_group), &[]);
-            mesh.bind_vertices(pass);
-            pass.set_vertex_buffer(1, buffer.slice(..));
-            pass.set_index_buffer(mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
-            pass.draw_indexed(mesh.indices(), mesh.base_vertex, d.at.clone());
+            self.draw_copy(pass, d, (mesh, material), buffer);
+        }
+    }
+
+    fn draw_copy(&self, pass: &mut wgpu::RenderPass<'_>, d: &CopyDraw, (mesh, material): (&Mesh, &Material), buffer: &wgpu::Buffer) {
+        pass.set_bind_group(2, &material.bind_group, &[]);
+        pass.set_bind_group(3, material.albedo_group().unwrap_or(&self.default_texture_bind_group), &[]);
+        mesh.bind_vertices(pass);
+        pass.set_vertex_buffer(1, buffer.slice(..));
+        pass.set_index_buffer(mesh.index_buffer.slice(..), wgpu::IndexFormat::Uint32);
+        pass.draw_indexed(mesh.indices(), mesh.base_vertex, d.at.clone());
+    }
+
+    /// Every solid copy of grass for its depth alone, before the first of them is lit, so that of the blades one before another
+    /// only the nearest is. MEASURED 2026-12-25 in the Commons' meadow (engine/lawns.rs): 3.2 ms with it, 5.0 without.
+    fn draw_grass_depth(&self, pass: &mut wgpu::RenderPass<'_>, buffer: &wgpu::Buffer) {
+        pass.set_pipeline(&self.pipeline.grass_depth_pipeline);
+        for d in self.copies.draws.iter().filter(|d| !d.see_through && !d.at.is_empty()) {
+            let (Some(mesh), Some(material)) = (self.meshes.get(d.mesh), self.materials.get(d.material)) else { continue };
+            if pipeline::shader_class(material.material_type) == ShaderClass::Grass {
+                self.draw_copy(pass, d, (mesh, material), buffer);
+            }
         }
     }
 }
@@ -163,6 +185,19 @@ mod tests {
         let last = grass[at..].split("grass: [").nth(1).and_then(|t| t.split(']').next()).expect("its last four numbers");
         let w = last.split(',').map(str::trim).filter(|s| !s.is_empty()).next_back();
         assert_eq!(w, Some("0.0"), "a blade of grass must not be marked as a copy");
+    }
+
+    /// A COPY'S SHADE IS NO ROOM'S NUMBER (BUG-NEW-13, 2026-12-25): a pane inside a room carries that room's number
+    /// where a copy carries its shade, so the fragment takes it only from a pane that is no copy. Every far home's
+    /// greenhouse mirrored the lamps of the room nearest the player, evenly white at midnight.
+    #[test]
+    fn copies_shade_is_no_rooms_number() {
+        let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl"));
+        let asks: Vec<&str> = shader.lines().filter(|l| l.contains("inst_data.y") && !l.trim_start().starts_with("//")).collect();
+        assert!(asks.iter().any(|l| l.contains("if (")), "a pane still asks for its room");
+        for l in asks.iter().filter(|l| l.contains("if (")) {
+            assert!(l.contains("in.inst_data.x <= 0.0 &&"), "asked of a copy too: {}", l.trim());
+        }
     }
 
     /// A STRETCHED COPY IS STILL MARKED, AND ITS STRETCHES COME OUT AS THEY WENT IN (2026-12-24), read as the

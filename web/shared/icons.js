@@ -64,6 +64,7 @@
     hammer: '<rect class="c" x="10.8" y="9.6" width="26.4" height="9.6" rx="1" fill="currentColor" stroke="none"/><line x1="26.4" y1="19.2" x2="38.4" y2="40.8" stroke-width="5.8"/>',
     'heart-filled': '<path d="M24.0,17.3 L24.1,16.7 L24.5,15.1 L25.7,13.1 L27.7,11.0 L30.5,9.7 L33.7,9.3 L37.0,10.2 L39.8,12.2 L41.7,15.1 L42.4,18.4 L41.7,21.8 L39.8,25.2 L37.0,28.3 L33.7,31.3 L30.5,34.0 L27.7,36.7 L25.7,39.0 L24.5,40.9 L24.1,42.1 L24.0,42.5 L23.9,42.1 L23.5,40.9 L22.3,39.0 L20.3,36.7 L17.5,34.0 L14.3,31.3 L11.0,28.3 L8.2,25.2 L6.3,21.8 L5.6,18.4 L6.3,15.1 L8.2,12.2 L11.0,10.2 L14.3,9.3 L17.5,9.7 L20.3,11.0 L22.3,13.1 L23.5,15.1 L23.9,16.7 Z" fill="currentColor"/>',
     heart: '<path class="f" d="M24,40 L6,24 A10,10 0 0 1 24,12 A10,10 0 0 1 42,24 Z" fill="none"/>',
+    helmet: '<path d="M30,4 C18,2 4.5,9.5 4.5,26.5 L14,31.2 M30,4 L22.6,28 M25.6,36.9 L37,42.5"/><polygon class="f" points="17.1,28.2 21.4,26.9 25,28.9 26.1,33.2 24,37.1 19.8,38.4 15.9,36.3 14.8,32.1" fill="none"/><path d="M28.6,8.8 C46,15.5 44.5,34 37,42.5 L31.5,39.3 C36.8,37.8 35.6,34.6 34.4,32.2 L35.2,28.4 C36.2,23.6 30.5,20.5 28.2,13.2 Z" fill="currentColor" stroke-width="1.5"/>',
     home: '<polyline points="6,24 24,6 42,24"/><polyline points="10,22 10,42 38,42 38,22"/><rect class="f c" x="18" y="28" width="12" height="14" rx="1"/>',
     house: '<rect class="f c" x="9.9" y="22" width="28.2" height="18.1" rx="1"/><path class="f" d="M5.9,22 H42.1 L24,5.9 Z"/>',
     image: '<rect class="f c" x="6" y="10" width="36" height="28" rx="2"/><circle class="f" cx="16" cy="20" r="4"/><polyline points="42,30 32,22 20,34 14,28 6,36"/>',
@@ -136,6 +137,7 @@
     watch: '<rect class="f c" x="4" y="7" width="40" height="28" rx="3"/><path d="M20,15 L30,21 L20,27 Z" fill="currentColor"/><line x1="16" y1="42" x2="32" y2="42"/><line x1="24" y1="35" x2="24" y2="42"/>',
     weather: '<circle class="f" cx="16" cy="16" r="6"/><line x1="25" y1="16" x2="28" y2="16"/><line x1="16" y1="25" x2="16" y2="28"/><line x1="9.6" y1="22.4" x2="7.5" y2="24.5"/><line x1="7" y1="16" x2="4" y2="16"/><line x1="9.6" y1="9.6" x2="7.5" y2="7.5"/><line x1="16" y1="7" x2="16" y2="4"/><line x1="22.4" y1="9.6" x2="24.5" y2="7.5"/><path class="f" d="M17,40 A5,5 0 0 1 18.05,30.11 A8,8 0 0 1 33.49,28.2 A6,6 0 0 1 35,40 Z"/>',
     website: '<circle class="f" cx="24" cy="20" r="16"/><ellipse class="f" cx="24" cy="20" rx="7" ry="16"/><line x1="8" y1="20" x2="40" y2="20"/><path d="M10,12 Q24,16 38,12" fill="none"/><path d="M10,28 Q24,24 38,28" fill="none"/><line x1="24" y1="36" x2="24" y2="42"/><line x1="16" y1="42" x2="32" y2="42"/>',
+    window: '<rect class="f c" x="6" y="8" width="36" height="32" rx="3"/><line x1="6" y1="18" x2="42" y2="18"/><line x1="12" y1="13" x2="13" y2="13"/>',
     wrench: '<path class="f" d="M35.4,5.5 L29.2,11.8 L36.2,18.8 L42.5,12.6 A11,11 0 0 1 28.1,26.25 L11.9,42.5 A4.5,4.5 0 0 1 5.5,36.1 L21.75,19.9 A11,11 0 0 1 35.4,5.5 Z"/>',
     // END GENERATED ICONS
   };

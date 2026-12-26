@@ -6,7 +6,8 @@
 //!
 //! WHERE IT GOES. Into the corner's own direction: `normal` holds the direction as one number and four distances
 //! as half floats, so a mesh stays as large as it was. 00-bindings-vertex.wgsl `corner_of` reads it. Only the
-//! copy on the card is so: whoever reads the vertices on the processor reads them before `mark`.
+//! copy on the card is so: whoever reads the vertices on the processor reads them before `mark`, or asks
+//! `direction`.
 //!
 //! A DISTANCE SAYS THREE THINGS. Below 0 the edge is an inner one (a shelf on its wall), where dust gathers and
 //! nothing is rounded. How fast it grows across the face says how sharp the edge is: `1 + tan(half the angle)`
@@ -38,6 +39,22 @@ pub(crate) fn pack_normal(n: Vec3) -> f32 {
     let o = if n.z >= 0.0 { Vec2::new(n.x, n.y) } else { Vec2::new(turned(n.x, n.y), turned(n.y, n.x)) };
     let step = |v: f32| ((v * 0.5 + 0.5) * STEPS).round();
     step(o.x) * 4096.0 + step(o.y) + PACKED
+}
+
+/// The way a corner looks, whether its mesh has been told of its edges (`mark`) or not. Twin of `corner_of`.
+/// Only the app cuts a told mesh (`by_plate`), so the server's build is without it, and without the tests below, which read by it.
+#[cfg(feature = "native")]
+pub(crate) fn direction(v: &Vertex) -> Vec3 {
+    let n = v.normal[0];
+    if n < 1.5 {
+        return Vec3::from(v.normal);
+    }
+    let p = (n - PACKED) as u32;
+    let o = Vec2::new((p >> 12) as f32, (p & 4095) as f32) / STEPS * 2.0 - 1.0;
+    let z = 1.0 - o.x.abs() - o.y.abs();
+    let t = (-z).max(0.0);
+    let back = |v: f32| v - if v >= 0.0 { t } else { -t };
+    Vec3::new(back(o.x), back(o.y), z).normalize()
 }
 
 /// Two distances as half floats in one number's bits. Never one that is not a number: the largest is 1,000.
@@ -204,6 +221,6 @@ pub fn mark(vertices: &[Vertex], indices: &[u32]) -> (Vec<Vertex>, Vec<u32>) {
     (out, turned)
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "native"))]
 #[path = "soft_edges_tests.rs"]
 mod tests;

@@ -60,6 +60,8 @@ A **save slot** (`SaveSlot`, `persistence.rs:358`) is which file is live:
   hex digits of your identity's public key, so a file list never names where you play. A server
   world starts you fresh from the start you choose there; only your name, look and outfit cross
   over (`src/engine/save_slot.rs`, the operator's rule of 2026-10-04).
+- **Shown**: a copy of a home being looked around (2026-12-25, [home-showcase.md](home-showcase.md)). It has no file:
+  `save_load::save_active_home` writes nothing while it is live, and your own world waits in memory and on disk.
 
 Which slot is live comes from the pairing the character picker made (`live_save::slot_for`,
 `live_save.rs:241`): a home pairing, no identity, no server, or an account erased on that server all

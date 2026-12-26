@@ -1,0 +1,14 @@
+{
+  "words": {
+    "categories/water/name": "Agua",
+    "categories/energy/name": "Energía",
+    "categories/health/name": "Salud",
+    "categories/education/name": "Educación"
+  },
+  "made_from": {
+    "categories/water/name": "355666",
+    "categories/energy/name": "278da2",
+    "categories/health/name": "614537",
+    "categories/education/name": "97d223"
+  }
+}

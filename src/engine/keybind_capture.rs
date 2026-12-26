@@ -156,8 +156,8 @@ mod tests {
     #[test]
     fn free_key_binds_and_marks_the_key_file() {
         let mut gui = armed(GameAction::Inventory, false);
-        assert!(handle_keybind_capture(&mut gui, "KeyT", Mods::NONE, true));
-        assert!(gui.prefs.keybinds.is(GameAction::Inventory, "KeyT"));
+        assert!(handle_keybind_capture(&mut gui, "KeyN", Mods::NONE, true));
+        assert!(gui.prefs.keybinds.is(GameAction::Inventory, "KeyN"));
         assert!(!gui.prefs.keybinds.is(GameAction::Inventory, "KeyI"));
         assert!(gui.prefs.keybinds_dirty);
         assert!(!gui.prefs.settings_dirty, "config.json is not saved for a key");

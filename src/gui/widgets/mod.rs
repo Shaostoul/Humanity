@@ -7,6 +7,8 @@
 pub mod amount_field; // One control for picking an amount: a count, or a weight of a material.
 pub mod button;
 pub mod row;
+// The letter beside the name of whoever has a role on a server, and what it means (2026-12-25).
+pub mod role_badge;
 // The app's own voice in the chat: its mark, which no network row can carry (2026-11-21).
 pub mod app_line;
 // Characters past a field's limit in red on dark red, and its count (2026-10-24).
@@ -21,8 +23,12 @@ pub mod image_cache_view;
 pub mod form_row;
 pub mod alert;
 pub mod dialog;
+// A vector picture of data/gui/pictures/ on a page, such as the hens' sign on the map of homes.
+pub mod drawing;
 // A list that drops down under (or up over) the button that opens it (egui 0.32's `Popup`).
 pub mod drop_down;
+// The settings a page draws, by name, for the Settings page's search (2026-12-24).
+pub mod named_rows;
 // Every window fits the visible area: a phone's, above its keyboard (2026-11-23).
 pub mod window_fit;
 // A finger's controls on a phone: the small button, text boxes and short buttons at the touch
@@ -43,6 +49,12 @@ pub mod level_picker;
 // A card floating over a picture, as tall as what is in it (2026-12-22): the Map page's Find box and level
 // picker, and where they stand for the names that keep off them.
 pub mod floating_card;
+/// A box with two corners cut off, for words, cards and buttons over a picture.
+pub mod cut_box;
+/// Space behind a page, and the worlds in it.
+pub mod space;
+/// How long a room's messages are kept: the words, and the picker Server Settings sets it with.
+pub mod keep_time;
 pub mod markdown;
 pub mod msg_format;
 pub mod msg_links;
@@ -72,6 +84,8 @@ pub mod coin_facts;
 // A library shelf (2026-10-19): the toolbar, the Grid and its tiles, the List, and the details panel
 // the Apps page's parts share.
 pub mod shelf;
+// One long list under headings that never leave it, like a table of contents (2026-12-24): the Apps page.
+pub mod contents_list;
 // Cards that use the width (2026-10-30): a grid of cards in rows that fill the window, and a card's
 // parts (a status pill, a have-of-need gauge, a fold for the long words). The Home page first.
 pub mod cards;
@@ -790,11 +804,12 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
     // was laid out that much wider).
     if settings_row_stacks(ui, theme) {
         let words = row_words(ui, theme, label, switch);
-        ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control));
+        let control = ui.horizontal_wrapped(|ui| hint::with_name(ui, label, add_control)).response.rect;
+        named_rows::note(ui, label, words.rect.union(control));
         return words;
     }
     let mut words = None;
-    ui.horizontal_top(|ui| {
+    let row = ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(theme.settings_label_width, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -820,6 +835,7 @@ fn labelled_row(ui: &mut Ui, theme: &Theme, label: &str, switch: bool, add_contr
             ui.allocate_ui_with_layout(row, egui::Layout::left_to_right(egui::Align::Min).with_main_wrap(true), add_control);
         });
     });
+    named_rows::note(ui, label, row.response.rect);
     words.expect("the row drew its words")
 }
 
@@ -1240,7 +1256,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
     wrap_before(ui, room + box_w);
     let label_w = room.max(40.0);
     let mut changed = false;
-    ui.horizontal_top(|ui| {
+    let row = ui.horizontal_top(|ui| {
         ui.allocate_ui_with_layout(
             Vec2::new(label_w, ui.spacing().interact_size.y),
             egui::Layout::left_to_right(egui::Align::Center),
@@ -1255,6 +1271,7 @@ pub fn toggle(ui: &mut Ui, theme: &Theme, label: &str, value: &mut bool) -> bool
         );
         changed |= custom_checkbox(ui, theme, value);
     });
+    named_rows::note(ui, label, row.response.rect);
     changed
 }
 
@@ -2016,7 +2033,7 @@ pub fn section_nav_wrapped(ui: &mut Ui, theme: &Theme, items: &[SectionNavItem],
 /// chat channel switcher, all of them.
 pub fn tab_bar(ui: &mut Ui, theme: &Theme, tabs: &[&str], active: &mut usize) -> bool {
     let mut changed = false;
-    ui.horizontal(|ui| {
+    let mut draw = |ui: &mut Ui| {
         for (i, tab) in tabs.iter().enumerate() {
             let is_active = i == *active;
             if Button::tab(tab, is_active).show(ui, theme) && !is_active {
@@ -2024,25 +2041,15 @@ pub fn tab_bar(ui: &mut Ui, theme: &Theme, tabs: &[&str], active: &mut usize) ->
                 changed = true;
             }
         }
-    });
-    changed
-}
-
-/// Role badge pill.
-pub fn role_badge(ui: &mut Ui, theme: &Theme, role: &str) {
-    let (color, letter) = match role {
-        "admin" => (Theme::c32(&theme.badge_admin), "A"),
-        "mod" => (Theme::c32(&theme.badge_mod), "M"),
-        "verified" => (Theme::c32(&theme.badge_verified), "V"),
-        "donor" => (Theme::c32(&theme.badge_donor), "D"),
-        _ => return,
     };
-    let text = RichText::new(letter).size(theme.font_size_small).color(Theme::ink_on(color));
-    egui::Frame::NONE
-        .fill(color)
-        .corner_radius(CornerRadius::same(3))
-        .inner_margin(Vec2::new(4.0, 1.0))
-        .show(ui, |ui| { ui.label(text); });
+    // In a row of the page's own the tabs are that row's items: a row inside a row starts one line
+    // tall and grows downward, so a second bar beside the first stood 4 points lower (BUG-760).
+    if ui.layout().main_dir() == egui::Direction::LeftToRight {
+        draw(ui);
+    } else {
+        ui.horizontal(draw);
+    }
+    changed
 }
 
 // ─────────────────────── UNIVERSAL WIDGETS ───────────────────────

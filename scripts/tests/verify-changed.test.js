@@ -48,13 +48,13 @@ const REPO = path.resolve(__dirname, "..", "..");
 /** The workspace as `cargo metadata --no-deps` described it on 2026-12-20, in its JSON shape, so
  *  membersFromMetadata (the code that reads the real graph) is what builds the fixture. */
 function fakeMetadata(root) {
-  const m = (name, dir, deps = [], dev = []) => ({
+  const m = (name, dir, deps = [], dev = [], kind = "lib") => ({
     id: `path+file:///${name}#0.1.0`,
     name,
     manifest_path: path.join(root, dir, "Cargo.toml"),
-    targets: [{ kind: ["lib"] }],
+    targets: [{ kind: [kind] }],
     dependencies: [
-      ...deps.map((d) => ({ name: d, path: path.join(root, "crates", d), kind: null })),
+      ...deps.map((d) => ({ name: d, path: d === "humanity-engine" ? root : path.join(root, "crates", d), kind: null })),
       ...dev.map((d) => ({ name: d, path: path.join(root, "crates", d), kind: "dev" })),
       { name: "serde", kind: null }, // a registry dependency: no path, not a member
     ],
@@ -71,8 +71,11 @@ function fakeMetadata(root) {
     m("humanity-systems", "crates/humanity-systems", ["humanity-core", "humanity-ship", "humanity-terrain"]),
     m("humanity-terrain", "crates/humanity-terrain", ["humanity-core"]),
     m("humanity-dm", "crates/humanity-dm"),
+    // The whole program as one file for Windows: it needs the engine and has no tests, and lib-tests.js
+    // refuses its name. Every change to the app failed here from 2026-12-24, when it came, to 12-25.
+    m("humanity-big-part", "crates/humanity-big-part", ["humanity-engine"], [], "cdylib"),
   ];
-  assert.strictEqual(packages.length, crates.length + 1);
+  assert.strictEqual(packages.length, crates.length + 2);
   return { packages, workspace_members: packages.map((p) => p.id) };
 }
 
@@ -278,6 +281,7 @@ function fixtureMetadata(root) {
     id: `path+file:///${name}#0.1.0`,
     name,
     manifest_path: path.join(root, dir, "Cargo.toml"),
+    targets: [{ kind: ["lib"] }],
     dependencies: deps.map((d) => ({ name: d, path: path.join(root, "crates", d), kind: null })),
   });
   const packages = [m("engine", ".", ["kitchen", "plumbing", "music"]), m("kitchen", "crates/kitchen"), m("plumbing", "crates/plumbing"), m("music", "crates/music"), m("pages", "crates/pages")];
@@ -388,6 +392,23 @@ test("the changed paths: commits off main, staged, unstaged, deleted and untrack
   } finally {
     fs.rmSync(d, { recursive: true, force: true });
   }
+});
+
+// Seen red 2026-12-25: with the lib tests counted to the data part, "no machine stands idle"; with the steps left to
+// others unnamed, "what a part leaves is named: 9 !== 12"; with the node steps in every part, "no step twice".
+test("three machines side by side: every step runs in exactly one part, and each part names what it leaves", () => {
+  // Every kind of step at once: a website page, a data file, Rust in the engine and a KAT's input.
+  const whole = V.plan(["web/shared/shell.js", "data/i18n/en.json", "src/lib.rs", "Cargo.lock"], V.readContext(REPO));
+  const ids = (p) => p.steps.map((s) => s.id);
+  assert.ok(["lints", "rig-tests", "ratchet-relay", "validate-data", "lib-tests"].every((id) => ids(whole).includes(id)), ids(whole).join(", "));
+  const parts = V.PARTS.map((part) => V.onlyPart(whole, part));
+  assert.deepStrictEqual(parts.flatMap(ids).sort(), ids(whole).sort(), "the parts together are the whole check, no step twice");
+  assert.ok(parts.every((p) => p.steps.length), "no machine stands idle");
+  for (const p of parts) assert.strictEqual(p.steps.length + p.skipped.filter((s) => /^left to the part/.test(s.why)).length, whole.steps.length, "what a part leaves is named");
+  // The workflow starts one machine for each part, by the tool's own list.
+  const yml = fs.readFileSync(path.join(REPO, ".github", "workflows", "changed.yml"), "utf8");
+  assert.deepStrictEqual(/part: \[([a-z, ]+)\]/.exec(yml)[1].split(", "), V.PARTS);
+  assert.match(yml, /verify-changed\.js --part/);
 });
 
 test("the runner: node steps first and all of them, cargo steps skipped after a cargo failure, exit 1", () => {

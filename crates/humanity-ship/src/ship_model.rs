@@ -277,7 +277,7 @@ fn far_colour(look: &Look) -> [f32; 4] {
             let way = |line: u32, size: f64| 1.0 - (line as f64 / 1000.0 / size).clamp(0.0, 1.0);
             (1.0 - way(look.line_mm.0, look.size_m.0) * way(look.line_mm.1, look.size_m.1)) as f32
         }
-        Pattern::Mottle | Pattern::Homes => 0.5,
+        Pattern::Mottle | Pattern::Homes | Pattern::Lawn => 0.5,
         Pattern::Smooth | Pattern::Void => 0.0,
     };
     // The lines hide all that is behind them; the panes, their own alpha.

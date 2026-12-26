@@ -1110,7 +1110,7 @@ mod tests {
             "@location(5) inst_up_scale: vec4<f32>",
             "@location(6) inst_grass: vec4<f32>",
             // vertex: the per-instance transform gate
-            "let is_grass = material.params.z >= 22.5 && material.params.z < 23.5;",
+            "let is_grass = material.params.z >= 22.5 && material.params.z < 23.5 && !is_lawn();",
             // vertex: the wind arm
             "wind_mt >= 22.5 && wind_mt < 23.5",
             // vertex: grass wind constants (W3 - the tree cap renders a gale

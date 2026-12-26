@@ -546,7 +546,6 @@ const BUDGETS: &[(&str, usize)] = &[
     ("web/pages/files-app.js", 2_500),
     ("src/relay/handlers/msg_handlers.rs", 4_660),
     ("src/relay/handlers/profile.rs", 650),
-    ("src/relay/handlers/stream.rs", 550),
     ("crates/humanity-terrain/src/planet_chunks.rs", 4_740),
     ("crates/humanity-terrain/src/water_patches.rs", 450),
     ("crates/humanity-terrain/src/grass.rs", 2_640),

@@ -9,6 +9,7 @@
 use super::*;
 use crate::relay::storage::files::MEDIA_SHELF;
 use crate::relay::storage::{ServerSettings, Storage};
+use crate::relay::upload_limits::PICTURE_MAX_BYTES;
 use humanity_core::test_temp::TempPath;
 use std::path::PathBuf;
 

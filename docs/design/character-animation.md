@@ -67,7 +67,8 @@ core game (decision 1, section 12).
 | The two MakeHuman bodies, Quaternius's clips, the state machine, the walking pace | built, rung 1 | 2.3, 13, 14 |
 | Body shape sliders: build, proportions, ancestry | built | 14 |
 | Feet on the world, crouch, jump | built, rung 2a | 4, 15 |
-| The look: each near person's own mesh, 248 face and body sliders, clothes, shoes, hats, hair | built | 2.4, 16 |
+| The look: each near person's own mesh, 239 face and body sliders, clothes, shoes, hats, hair | built | 2.4, 16 |
+| A slider for each muscle, left and right; photographed skin | built 2026-12-24 | [bodies-from-bones.md](bodies-from-bones.md) |
 | Sit, lie, climb, a workbench, a door; grips; look-at; your own body in first person | built, rung 2b | 3.3, 5, 17 |
 | Stance, pitch and act over the network | built | 8.5 |
 | Strafing, swimming, zero-g and carrying as movement of their own; limps, shivers, slumps | not built | 3.2 |
@@ -197,7 +198,7 @@ and land, with a hard landing whenever `falls.rs` says the landing hurt; carry h
 gravity-and-movement.md). **Styles from the body's state**: a leg wound limps (`wounds.rs`), cold
 shivers (`body_heat.rs`), fatigue slumps, illness slows.
 
-Built: idle, walk, jog, sprint, turning on the spot, walking backwards, crouch, stairs, slopes,
+Built: standing in seven ways (section 19), walk, jog, sprint, turning on the spot, walking backwards, crouch, stairs, slopes,
 ladders, jump, fall and land. The rest waits for rung 3's captured data.
 
 ### 3.3 Interactions are anchors on things (the smart-primitive idea, as our data)
@@ -370,7 +371,8 @@ specifications).
 - **Each near person's own mesh**: about 2 MB of GPU for a dressed person (21,184 vertices), 3.9 MB for
   the largest dressed person (40,389 vertices and 203,916 indices). They live in the own-mesh pool,
   allocated once at world entry for 17 people all at the largest: 65.6 MB of buffers, and 16.9 MB
-  more for the shared bodies' near places made with it, 82.5 MB in all. Typical people fill about
+  more for the shared bodies' near places made with it, 82.5 MB in all; 90.8 MB since everybody wears
+  the space suit (2026-12-24). Typical people fill about
   half; the rest keeps meshes for people who just left the near tier.
 - **Garment textures**, in pools allocated once and sized for the near tier's worst case, never more
   than the library: 30.7 MB at 512, 90.7 MB at 1K (the default), 282.7 MB at 2K, and four times each on
@@ -478,9 +480,13 @@ garments' mean colours. Decided by measurement (2026-11-09); MakeHuman's proxy m
     crew's ranges of shape and height);
   - `skeletons/*.ron`, `role_maps/*.ron`, `joint_maps/*.ron`;
   - `bodies/*.ron`: a body's mesh, its skeleton, and which shape targets the look drives;
-  - `clips.ron`: each clip's file, tags, loop flag, speed and its credit id in `data/credits.ron`;
+  - `clips.ron`: each clip's file, tags, loop flag, speed and its credit id in `data/credits.ron`, and
+    since 2026-12-24 whose fingers its own open toward (`hands`, applied once at load, `ease.rs`): the
+    library walks like a fighter, with fists;
+  - `standing.ron`: how people stand when they do nothing (section 19);
   - `locomotion.ron`: the state machine;
   - `interactions.ron` and `grips.ron`: the anchors and the hands;
+  - `poses.ron`: how the people you add to a photograph stand ([`camera-blur.md`](camera-blur.md) section 4);
   - `details.ron`, `garments.ron` and `garment_packs.ron`: written by
     `scripts/gen-makehuman-look.js`, never by hand;
   - `gaits.csv` (planned, rung 5).
@@ -616,7 +622,7 @@ landed. The questions as asked, with the recommendation each carried, are sectio
   atlas (the room lights and the near sun view; [local-light-shadows.md](local-light-shadows.md)). The
   far sun map holds no body. A middle body that reaches a shadowed view is compute-skinned once a frame
   into a shadow pool for it (`renderer/shadow_pool.rs`).
-- **The state machine**: `locomotion.ron`. States idle, turn (turn right, idle, turn left over the turn
+- **The state machine**: `locomotion.ron`. States idle, turn (turn right, stand, turn left over the turn
   rate), move (walk, jog and sprint over the speed, one stride phase, played at the body's speed within
   0.55 to 1.6 times, backwards for a backwards walk), crouch and jump, crossfaded by data. Its inputs
   are read from positions by one motion tracker for every body (teleports reset it).
@@ -827,7 +833,8 @@ fitted to that shape (decisions 10 and 13).
 
 - **The detail targets are data**: `scripts/gen-makehuman-look.js` (our own converter, none of MakeHuman's
   AGPL code) reads MakeHuman's detail targets and slider list and writes `makehuman_details.bin` and
-  `data/characters/details.ron`: 248 sliders in 21 groups. A left and a right target are ONE slider moving
+  `data/characters/details.ron`: 239 sliders in 21 groups (the muscles' own shapes are divided by
+  `recipes/person.ron` instead, [bodies-from-bones.md](bodies-from-bones.md)). A left and a right target are ONE slider moving
   both sides together (a person shapes a face, not half of one); the asymmetry targets move one side on
   purpose. The measurement targets are sliders too ("Bust, around", "Waist, around", "Forearm length").
 - **The page**: "Face and body details", one group at a time, each slider a row with a word at each end, a
@@ -838,8 +845,8 @@ fitted to that shape (decisions 10 and 13).
 
 ### Over the network
 
-`PlayerLook` carries `detail` (only the nonzero values, at most 128), `wear` (the hair, brows and lashes by
-garment id, the outfit's cosmetics by slot, at most 8) and `eyes`, each left out when empty. ONE reader,
+`PlayerLook` carries `detail` (only the nonzero values, muscles among them, at most 128), `wear` (the hair, brows and
+lashes by garment id, the skin's age, the outfit's cosmetics by slot, at most 8) and `eyes`, each left out when empty. ONE reader,
 `PlayerLook::from_json`, at the relay and in the app: an unknown slider, garment or cosmetic is dropped, a
 value is clamped to its slider's range, the counts are capped (`LookIds::shipped()`). The look goes out when
 Done is pressed, never per drag (`game_look`), at most once every 10 s (`LOOK_EVERY_S`; a change sooner waits
@@ -915,7 +922,8 @@ written whole, and both are planned again whenever the library is read again.
 - With anti-aliasing Off, the player's own hair fringe is not blended on a planet (their body stands in render
   space there, which has no transparent list; the solid core is drawn).
 - Hair has no strand-depth occlusion or deep shadow map (next rungs: Yuksel and Keyser 2008, then strands).
-- The generated eyes stay (MakeHuman's eye meshes, teeth and tongue are converted nowhere yet).
+- The generated eyes stay (MakeHuman's eye meshes, teeth and tongue are converted nowhere yet; the skins are, since
+  2026-12-24).
 - A single-ended detail slider such as a head shape adds its whole shape at full, so several at once can be
   extreme (MakeHuman's own behaviour).
 - Measurement sliders do not yet read back in centimetres (it needs MakeHuman's measuring loops), and the
@@ -962,7 +970,7 @@ player sees their own body in first person; other players see where someone look
     (`HandRig::reach`). Worked out on every screen for everyone drawn, like the door itself, so never sent.
 - **What plays each one.** Sitting is Quaternius's three sit clips. The free library has no lie-down, ladder
   climb, lean on a bench or door push, so those are TARGET POSES WITH ANALYTIC IK, said plainly:
-  - **lying** is the idle turned onto its back about its hips, from the REST pelvis with the legs laid straight
+  - **lying** is somebody who stands at ease turned onto their back about the hips, from the REST pelvis with the legs laid straight
     from the rest pose, and laid on the covers by the measured drop;
   - **the ladder** puts each hand on a rung and each foot on a rung below, from the piece's own size and rung
     count (`climb_limbs`), a diagonal gait on a two-rung cycle; a hand whose next rung would be past the top holds
@@ -1048,6 +1056,37 @@ Made for how a hit feels ([alien-invasions.md](alien-invasions.md) section 14); 
   Library (CC0), the file the crew's other clips come from.
 - **Not built:** other people's swings on a server (nothing says they swung), and creatures' own movements, which
   need their skeletons first (rung 5).
+
+## 19. How people stand (2026-12-25)
+
+Whoever stood still did it like the clip library's fighter: legs wide, hunched, fists up. In a crowd that shows more
+than any face. Now everybody stands at ease, each in a way of their own, and the fighter's stance is for fights.
+
+- **Data:** `data/characters/standing.ron`, in the words of `poses.ron`: the feet under the hips, the weight on one leg
+  and the other hip let down, a slow breath, a sway of 6 mm, and seven ways to stand: at ease, arms folded, a hand on the
+  hip, hands behind the back, hands in front, looking around, and talking with small gestures. A new way is a new row; a
+  way with `moves` does things on the way, such as a nod. A mistake is named in the log, and until it is mended everybody
+  stands on guard.
+- **A movement like any other:** each row is worked out once for each body at load (`Standing::bake`), in memory, as a
+  looped clip at ten frames a second: the pose struck, the breath and the sway laid over it, and the legs solved in every
+  frame so that the feet stay where they are. A joint that never moves keeps one frame. From then on it is sampled and
+  blended like a walk, so a crowd that stands costs a frame what one that walks does. Nothing of it crosses the network.
+- **Who stands how** (`stands` in `src/engine/animation.rs`, `Standing::way_at`) is worked out anew every frame from the
+  person's own number (`figure_seed`) and the clock, with nothing remembered:
+  - the crew and the people of a town each take another way every 25 to 70 seconds, and half of them stand the other way
+    round, on the other leg, for good;
+  - they talk with their hands only when somebody is within 1.8 m and the two face each other, and look around only when
+    nobody has their eye;
+  - you, another player, and whoever holds something, stand at ease;
+  - whoever plays an attacker (`on_guard` in `characters.ron`), and anybody for 8 seconds after a blow given or taken,
+    stands on guard: the clip `guard`.
+- **The change** from one way to another takes 0.9 seconds and moves no foot, because the feet and the hips are the same
+  in all of them (`Animator::stand_as`). Up to guard it is a quarter of a second, and the feet do move.
+- **The hands:** the grip `relaxed` lays the fingers side by side and the thumb beside the palm (`together`,
+  `thumb_in_deg` in `grips.ron`). A hand can lie on a part of the body (`on`), in a photo pose too.
+- **Not built:** leaning on a wall or a rail, sitting down on what is near, shifting the weight from one leg to the other,
+  and gestures that go with what is said. A hand on the hip is put there from the joints, so on somebody much heavier than
+  the body as made it can go into them.
 
 ## References
 

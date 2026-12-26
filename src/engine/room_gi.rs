@@ -38,6 +38,7 @@ use humanity_ship::door_panels::PanelPlacement;
 use humanity_ship::fibonacci::RoomInfo;
 use humanity_ship::open_halls::CELL;
 use humanity_ship::home_structure::{perimeter_pieces, FloorSlab, HomeStructure, OPAQUE_CEILING_RGBA, ROOM_DIVIDER_MIN_M, STOREY_EPS};
+use humanity_ship::joined;
 use humanity_ship::ship_structure::ShipStructure;
 use humanity_ship::zone_finder::{Near, ZoneIndex, Zones};
 
@@ -256,6 +257,21 @@ pub fn room_openings(ship: Option<&ShipStructure>, boxes: &[RoomBox]) -> Vec<Roo
             out.push(RoomOpening { room, min, max, face, passes: light_through(p, 0.0), beyond, panel: Some(panel) });
         }
     }
+    // The other half of a shared room has the same windows onto its own garden, turned half round. They are the home behind's
+    // and in no list of this ship's, so each goes by the one it is the copy of.
+    if let Some(middle) = shared_middle(ship) {
+        let at = |v: Vec3| (v.x - middle.x).abs() + (v.z - middle.z).abs() < 0.05;
+        let whole = |b: &RoomBox| !b.open && at((b.min + b.max) * 0.5);
+        let theirs: Vec<RoomOpening> = out
+            .iter()
+            .filter(|o| o.beyond == Beyond::OpenAir && whole(&boxes[o.room]))
+            .map(|o| {
+                let (p, q) = (half_round(o.min, middle), half_round(o.max, middle));
+                RoomOpening { min: p.min(q), max: p.max(q), face: o.face ^ 1, ..*o }
+            })
+            .collect();
+        out.extend(theirs);
+    }
     out
 }
 
@@ -367,7 +383,42 @@ struct Seg {
 pub fn room_boxes(ship: Option<&ShipStructure>, rooms: &[RoomInfo]) -> Vec<RoomBox> {
     let index = ship.map(ZoneIndex::of);
     let zones = ship.zip(index.as_ref()).map(|(s, i)| i.on(s));
-    rooms.iter().map(|r| room_box(zones, r)).collect()
+    let mut boxes: Vec<RoomBox> = rooms.iter().map(|r| room_box(zones, r)).collect();
+    // The home's own half of a room it shares with the home behind is lit as the whole room.
+    let own = rooms.iter().position(|r| r.id == joined::ROOM);
+    if let Some((middle, i)) = ship.and_then(shared_middle).zip(own) {
+        boxes[i] = with_its_turned_half(&boxes[i], middle);
+    }
+    boxes
+}
+
+/// The middle of the floor of the room the player's home shares with the home behind, ship metres: turned half round
+/// there, one home's half of it is the other's (`joined`). None for a home that shares none.
+fn shared_middle(ship: &ShipStructure) -> Option<Vec3> {
+    let (lo, hi) = joined::own_ground(ship)?;
+    Some(Vec3::new((lo.0 + hi.0) * 0.5, 0.0, (lo.1 + hi.1) * 0.5))
+}
+
+/// `a` turned half round about the upright line through `middle`, its height kept.
+fn half_round(a: Vec3, middle: Vec3) -> Vec3 {
+    Vec3::new(2.0 * middle.x - a.x, a.y, 2.0 * middle.z - a.z)
+}
+
+/// ONE BOX FOR TWO HALVES. The player's home has rooms of its own and the home behind has them by its plot
+/// (engine/neighbour_rooms.rs), so a room over the line between the two was two rooms: the player's half ended in a wall
+/// where there is none, and what stood past it took no light from this side. `b` is the player's half: the whole room is
+/// `b` and `b` turned half round. Of its four sides two are one half's whole wall, and two are half the one's and half the
+/// other's, their middle.
+fn with_its_turned_half(b: &RoomBox, middle: Vec3) -> RoomBox {
+    let (p, q) = (half_round(b.min, middle), half_round(b.max, middle));
+    let mean = |a: [f32; 3], b: [f32; 3]| std::array::from_fn(|k| (a[k] + b[k]) * 0.5);
+    let mut out = RoomBox { min: b.min.min(p.min(q)), max: b.max.max(p.max(q)), ..b.clone() };
+    // Which way the home lies on the ship says which of the two is its own garden's side; the other is the line's.
+    let (own, line) = if (b.min.x + b.max.x) * 0.5 < middle.x { (FACE_NEG_X, FACE_POS_X) } else { (FACE_POS_X, FACE_NEG_X) };
+    out.refl[line] = b.refl[own];
+    out.refl[FACE_NEG_Z] = mean(b.refl[FACE_NEG_Z], b.refl[FACE_POS_Z]);
+    out.refl[FACE_POS_Z] = out.refl[FACE_NEG_Z];
+    out
 }
 
 fn room_box(ship: Option<Zones>, r: &RoomInfo) -> RoomBox {
@@ -660,6 +711,52 @@ mod tests {
         assert!(home.iter().all(|b| over(b)), "over the line half way round, {} of the home's {} rooms", home.iter().filter(|b| over(*b)).count(), home.len());
     }
 
+    /// A ROOM TWO HOMES SHARE IS LIT AS ONE (docs/design/joined-homes.md, rung 2), whichever of the two is the player's: one box
+    /// of light from house to house over the line at x 34, with each half's windows, and no room of the home behind's in it.
+    ///
+    /// Seen red 2026-12-25 with the player's half taken for a hall open to a garden: "r0-32-0: what stands at [29.5, 1.7, 27.5] is lit by another room".
+    #[test]
+    fn a_shared_room_is_one_box_of_light() {
+        let data = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data");
+        let file = joined::Joined::load(&data).expect("data/homes/joined.ron");
+        for (mine, theirs) in [("r0-32-0", "r0-33-0"), ("r0-33-0", "r0-32-0")] {
+            let ship = ShipStructure::load_and_assemble_shipped(&data, Some(mine)).expect("the shipped ship");
+            let mut design = ship.home_design().expect("a home");
+            joined::build(&mut design, &mut Default::default(), file.room_for(2).expect("a room for two")).expect("the room fits");
+            let ship = ship.ship_file().assemble(design, mine).expect("the home with its room");
+            let rooms = ship.generate_meshes().room_info;
+            let boxes = room_boxes(Some(&ship), &rooms);
+            let at = rooms.iter().position(|r| r.id == joined::ROOM).expect("the ship's rooms name it");
+            let one = &boxes[at];
+            let spots = [29.5, 33.9, 34.1, 38.5].map(|x| Vec3::new(x, 1.7, 27.5));
+            assert!(spots.iter().all(|p| one.contains(*p, 0.0)), "{mine}: the light's box is {one:?}");
+            let s = one.size();
+            assert!((s.x - 10.0).abs() < 0.6 && (s.z - 13.0).abs() < 0.6, "{mine}: 10 m by 13 m, not {s:?}");
+            let windows: Vec<RoomOpening> = room_openings(Some(&ship), &boxes).into_iter().filter(|o| o.room == at && o.beyond == Beyond::OpenAir).collect();
+            let on = |face: usize| windows.iter().filter(|o| o.face == face).count();
+            assert!(on(FACE_NEG_X) > 0 && on(FACE_NEG_X) == on(FACE_POS_X), "{mine}: windows onto both gardens: {windows:?}");
+            for o in &windows {
+                let plane = [one.min.x, one.max.x, 0.0, 0.0, one.min.z, one.max.z][o.face];
+                let (lo, hi) = if o.face < 2 { (o.min.x, o.max.x) } else { (o.min.z, o.max.z) };
+                assert!((lo - plane).abs() < 0.01 && (hi - plane).abs() < 0.01 && o.area() > 0.0, "{mine}: {o:?} is off its wall at {plane}");
+            }
+            // As the game hands them over, with the halls that stand open: whatever stands in the room picks that one box, from
+            // whichever half, and the box has its windows still.
+            let (halls, ways) = hall_boxes(Some(&ship));
+            let near = ShipRooms::of(boxes.clone(), halls, ways).round(spots[1], None).0;
+            for p in spots {
+                let picked = crate::renderer::room_probes::pick_order(&near).into_iter().map(|i| &near[i]).find(|b| b.contains(p, 0.0));
+                assert_eq!(picked, Some(one), "{mine}: what stands at {p} is lit by another room");
+            }
+            let given = room_openings(Some(&ship), &near).iter().filter(|o| near[o.room] == *one && o.beyond == Beyond::OpenAir).count();
+            assert_eq!(given, windows.len(), "{mine}: its windows light another room");
+            let next = crate::engine::neighbour_rooms::neighbour_light(&ship, Vec3::new(34.0, 1.7, 10.0), &[]);
+            assert!(next.plots.iter().any(|p| p == theirs), "{mine}: the home behind is lit: {:?}", next.plots);
+            let over = next.boxes.iter().filter(|b| !b.open && spots.iter().any(|p| b.contains(*p, 0.0))).count();
+            assert_eq!(over, 0, "{mine}: rooms of the home behind's in the shared one");
+        }
+    }
+
     /// The home's windows and doorways: each lies on its room's own wall and inside it, a doorway
     /// between two rooms is one for each of them, some look out on the open air, and a shut door
     /// passes nothing while a pane always passes what its glass does.
@@ -797,7 +894,7 @@ mod tests {
         assert!(windows >= 12, "{windows} windows and doors");
     }
 
-    /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-NEW-6): the town hall's two roofs, 48 and 55 m along the
+    /// A ROOF ON ANOTHER PLATE OF THE RING IS NOT IN ITS OWN SHADE (BUG-785): the town hall's two roofs, 48 and 55 m along the
     /// ring's curve, seen from the cross street beside them, from their own plate and from two plates on. All over them the
     /// light from straight up falls on the roof and not on what is under it, and a lamp under the ceiling lights the floor under
     /// it and not the roof. They and the station's roofs on the square lie in one plane, so they are one layer to walk.
@@ -1218,7 +1315,7 @@ mod tests {
                 thickness: 0.25,
                 material: if glass { SlabMaterial::Glass } else { SlabMaterial::Solid },
                 label: None,
-                roof_eaves: None, greenhouse: None,
+                roof_eaves: None, climbs: None, greenhouse: None,
             })
             .collect();
         design.body.height = 6.0;

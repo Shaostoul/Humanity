@@ -189,10 +189,11 @@ pub(crate) fn keep_dm(gs: &mut GuiState, peer: &str, to_them: &str, to_me: &str,
     if !crate::engine::dm::ensure_dm_store(gs) {
         return false;
     }
+    let at = crate::engine::block::date_for(gs, peer);
     let Some(store) = gs.chat.dm_store.as_mut() else { return false };
     store.insert(inner);
     store.mark_read(peer, inner.ts);
-    store.keep_outgoing(OutboxDm { reference, peer: peer.to_string(), ts: inner.ts, to_them: put.to_string(), to_me: to_me.to_string() });
+    store.keep_outgoing(OutboxDm { reference, peer: peer.to_string(), ts: inner.ts, to_them: put.to_string(), to_me: to_me.to_string(), at });
     store.save();
     true
 }
@@ -226,6 +227,7 @@ pub(crate) fn dm_state(gs: &GuiState, peer: &str, ts: u64) -> LineSend {
 /// connection's mailbox to be read; they still keep the relay's pace (finding 4: pressing Send
 /// once sent every waiting message at once and the relay refused the ones over its burst).
 pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
+    drop_blocked(gs);
     if !connected(gs) || !gs.chat.ws_identified {
         // What went on a connection that is gone goes again on the next signed-in one.
         unanswered(gs);
@@ -256,6 +258,24 @@ pub(crate) fn pump(gs: &mut GuiState, now: Instant, pressed: bool) {
         }
         gs.chat.chat_outbox.went.push((e.reference.clone(), e.peer.clone(), e.ts));
         set_row(gs, &format!("dm:{}", e.peer), e.ts, LineSend::Sending);
+    }
+}
+
+/// Nothing that waited for somebody goes to them once I blocked them, unblocked since or not (section 10d
+/// of docs/design/blocking-and-safe-mode.md): it reads "Not sent" with why. One on its way when I did
+/// has gone; without an answer it waits again, and is dropped then.
+fn drop_blocked(gs: &mut GuiState) {
+    let waits = |e: &&OutboxDm| !gs.chat.chat_outbox.went.iter().any(|(r, _, _)| *r == e.reference);
+    let ended = |e: &&OutboxDm| waits(e) && crate::engine::block::blocked_since(gs, &e.peer, e.at);
+    let gone: Vec<OutboxDm> = gs.chat.dm_store.iter().flat_map(|s| s.outbox()).filter(ended).cloned().collect();
+    let Some(store) = gs.chat.dm_store.as_mut().filter(|_| !gone.is_empty()) else { return };
+    for e in &gone {
+        store.take_outgoing(&e.reference);
+        store.mark_not_sent(&e.peer, e.ts, "blocked");
+    }
+    store.save();
+    for e in gone {
+        set_row(gs, &format!("dm:{}", e.peer), e.ts, LineSend::NotSent { reason: "dm_blocked".into(), limit: None });
     }
 }
 
@@ -302,22 +322,31 @@ pub(crate) fn on_answer(gs: &mut GuiState, answer: &Answer) -> bool {
 /// Does this message of mine show the sent mark: posted to a room or taken into a direct message's
 /// mailbox? Never on the scratch pad (nothing leaves it) or a group's line (another way, not this).
 pub(crate) fn shows_mark(msg: &crate::gui::ChatMessage, me: &str) -> bool {
-    !me.is_empty()
-        && msg.sender_key == me
-        && msg.timestamp_ms > 0
-        && msg.send_state == LineSend::Posted
-        && (msg.channel.starts_with("dm:") || super::line_limit::measured(&msg.channel))
+    msg.send_state == LineSend::Posted && may_show_mark(msg, me)
+}
+
+/// Is this a message the mark is for, now or once the server has it?
+fn may_show_mark(msg: &crate::gui::ChatMessage, me: &str) -> bool {
+    !me.is_empty() && msg.sender_key == me && msg.timestamp_ms > 0 && (msg.channel.starts_with("dm:") || super::line_limit::measured(&msg.channel))
+}
+
+/// The room a line keeps for the mark, between the name and the time: until BUG-767 it kept none, and
+/// the mark lay over the name's last letter. A message still on its way keeps it too, so its words do not
+/// move when the server answers.
+pub(crate) fn mark_room(theme: &Theme, msg: &crate::gui::ChatMessage, me: &str) -> f32 {
+    if may_show_mark(msg, me) { theme.font_size_small * 1.2 } else { 0.0 }
 }
 
 /// The glyph of the sent mark (one the app's font draws; icon_glyph_lint).
 pub(crate) const MARK: &str = "\u{2713}";
 
-/// The sent mark, quiet, just left of the message's time (`pill`, the rect the row keeps for it),
+/// The sent mark, quiet, just left of the message's time (`pill`, the rect it is drawn in), in the
+/// room the line kept for it ([`mark_room`]),
 /// with its words for a screen reader and its hint, by key.
 pub(crate) fn draw_mark(ui: &mut egui::Ui, theme: &Theme, pill: Rect, id: egui::Id) {
     use crate::gui::widgets::hint::Hint;
     let size = theme.font_size_small;
-    let rect = Rect::from_center_size(egui::pos2(pill.left() - size * 0.8, pill.center().y), egui::vec2(size * 1.2, size * 1.2));
+    let rect = Rect::from_center_size(egui::pos2(pill.left() - size * 0.6, pill.center().y), egui::vec2(size * 1.2, size * 1.2));
     let words = humanity_core::i18n::t("chat.sent_mark");
     let resp = ui.interact(rect, id, egui::Sense::hover());
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, words));

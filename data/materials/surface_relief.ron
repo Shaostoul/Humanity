@@ -21,11 +21,12 @@
     //   edges         whether hard edges are rounded up close
     //   sizes         how many sizes of bumps a surface with a `detail` has at the most, each 2.17 times smaller
     //                 than the one before. Only those a pixel can show are worked out. 0: none.
-    //   lived         whether time shows: moss, splashed soil, worn paint, dust (it needs `edges`)
+    //   lived         whether time shows: moss, splashed soil, worn paint, dust (it needs `edges`). Off until its pictures are
+    //                 approved (2026-12-25); true in "full" turns it on, {"lived_in":"1"} for a look at it.
     levels: [
         (id: "off", most: 0, least: 0, shade: 0, edges: false, sizes: 0, lived: false),
         (id: "simplified", most: 8, least: 4, shade: 0, edges: false, sizes: 0, lived: false),
-        (id: "full", most: 32, least: 8, shade: 8, edges: true, sizes: 8, lived: true),
+        (id: "full", most: 32, least: 8, shade: 8, edges: true, sizes: 8, lived: false),
     ],
 
     // From the highest to the lowest point of each ground material (data/ground/materials.ron), millimetres.

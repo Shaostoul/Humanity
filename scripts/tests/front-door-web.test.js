@@ -286,19 +286,36 @@ function inLanguage(code, I18N) {
 test("7d. a person in danger is understood in the many ways people write it", () => {
   // Seen red 2026-12-22 on rows of one phrase each: 120 of the second reader's 161 sentences opened no
   // right guide ("grandma suddenly cant speak properly and her arm is weak: undefined").
-  const words = PW.read(data("front_door/search_words.json"), { "plants.csv": PW.tableNames(fs.readFileSync(path.join(ROOT, "data", "plants.csv"), "utf8")) });
-  const idx = FD.buildIndex(data("how_to/index.json"), data("how_to/planned.json"), data("library/index.json"), words);
-  const cases = data("../tests/fixtures/danger-search-cases.json");
-  const missed = [];
-  for (const [slug, sentences] of Object.entries(cases.danger)) {
-    for (const q of sentences) {
-      const first = (FD.search(idx, q).docs[0] || {}).slug;
-      if (first !== slug) missed.push(q + ": " + first + ", not " + slug);
+  // Another language's own rows are held to its own sentences, danger-search-cases.<code>.json. Seen red
+  // 2026-12-25 on the Spanish rows without `sounds`: "ataque al corason: undefined, not first-aid-until-help-arrives".
+  const codes = fs.readdirSync(path.join(ROOT, "tests", "fixtures")).map((f) => (f.match(/^danger-search-cases\.([\w-]+)\.json$/) || [])[1]).filter(Boolean);
+  assert.ok(codes.includes("es"), "Spanish has its sentences");
+  for (const [rows, sentencesOf] of [["", ""]].concat(codes.map((c) => ["i18n/" + c + "/", "." + c]))) {
+    const words = PW.read(data(rows + "front_door/search_words.json"), { "plants.csv": PW.tableNames(fs.readFileSync(path.join(ROOT, "data", "plants.csv"), "utf8")) });
+    const idx = FD.buildIndex(data("how_to/index.json"), data("how_to/planned.json"), data("library/index.json"), words);
+    const cases = data("../tests/fixtures/danger-search-cases" + sentencesOf + ".json");
+    const missed = [];
+    for (const [slug, sentences] of Object.entries(cases.danger)) {
+      for (const q of sentences) {
+        const first = (FD.search(idx, q).docs[0] || {}).slug;
+        if (first !== slug) missed.push(q + ": " + first + ", not " + slug);
+      }
     }
+    assert.deepStrictEqual(missed, []);
+    const dangers = words.dangers.map((d) => d.row);
+    assert.deepStrictEqual(cases.everyday.filter((q) => dangers.includes(PW.groupsOf(q, words)[0])), [], "everyday searches no danger may decide");
   }
-  assert.deepStrictEqual(missed, []);
-  const dangers = words.dangers.map((d) => d.row);
-  assert.deepStrictEqual(cases.everyday.filter((q) => dangers.includes(PW.groupsOf(q, words)[0])), [], "everyday searches no danger may decide");
+});
+
+test("7f. accents do not count, and a space after a row's word makes it the whole word", () => {
+  // Seen red 2026-12-25: a search for "corazon" did not find "corazón", and "menta" (mint) found the
+  // guide on mental health.
+  assert.strictEqual(PW.plain("El niño SE CAYÓ, e\u0301l está pálido"), "el nino se cayo, el esta palido");
+  assert.strictEqual(PW.plain("がぎ, 한글, 叶子"), "がぎ, 한글, 叶子", "a mark that makes another letter stays");
+  const words = PW.read({ same: [["corazón", "heart"], ["menta ", "my plant"]], ignore: ["mi"] });
+  for (const typed of ["mi corazón", "MI CORAZON"]) assert.deepStrictEqual(PW.groupsOf(typed, words), [["corazon", "corazon", "heart"]], typed);
+  assert.deepStrictEqual(PW.groupsOf("mi menta", words), [["menta ", "my plant"]]);
+  assert.ok(PW.holds(PW.plain("El corazón"), ["corazon"]) && PW.holds("la menta, seca", ["menta "]) && !PW.holds("mental health", ["menta "]));
 });
 
 test("7e. a guide that is written stands above a how-to that is only planned", async () => {
@@ -343,7 +360,7 @@ test("7c. what people type in their own language finds its guides, cut the brows
   for (const code of lists) {
     const { texts, table } = inLanguage(code, I18N);
     // The desktop app cuts the small words out and looks for what stands between them (plain_words.rs `pieces`).
-    const small = data("i18n/" + code + "/front_door/search_words.json").ignore.slice().sort((a, b) => b.length - a.length);
+    const small = data("i18n/" + code + "/front_door/search_words.json").ignore.filter((w) => PW.UNSPACED.test(w)).sort((a, b) => b.length - a.length);
     const desktop = (q) => small.reduce((text, w) => text.split(w).join(" "), q);
     const browser = new Intl.Segmenter(code, { granularity: "word" });
     const web = (q) => Array.from(browser.segment(q), (w) => w.segment).join(" ");
@@ -547,8 +564,9 @@ test("11b. the Devlog's Follow line is data/devlog/follow.json, the desktop's li
 // ── The Roadmap ──
 
 // Seen red 2026-12-17 in a copy of web/ (HOS_WEB_DIR) whose filter buttons stored no press:
-// the filter stayed "all" (expected "next").
-test("11c. the Roadmap reads data/roadmap.json, every word by key; its filter, folds and newest three cards work", async () => {
+// the filter stayed "all" (expected "next"). 2026-12-25, with every item's whole text always open: "and its line, with
+// its whole text a press away".
+test("11c. the Roadmap's list reads data/roadmap.json, every word by key; its filter, folds and newest three cards work", async () => {
   const html = fs.readFileSync(path.join(WEB, "pages", "roadmap.html"), "utf8");
   const at = (s) => html.indexOf(s);
   assert.ok(at('src="/shared/i18n.js"') > 0 && at('src="/shared/i18n.js"') < at('src="/pages/roadmap-app.js"'), "the words load before the page");
@@ -581,10 +599,10 @@ test("11c. the Roadmap reads data/roadmap.json, every word by key; its filter, f
   assert.deepStrictEqual(buttons().map((b) => b.textContent), [t("roadmap.filter_all")].concat(ROADMAP.STATUSES.map((s) => t("roadmap.status_" + s))), "the filter's words by key, in order");
   assert.ok(buttons().every((b) => b.getAttribute("data-hint-key")), "every filter button has its hint");
   assert.ok(texts().includes(t("roadmap.now_title")) && texts().includes(t("roadmap.recent_title")));
-  const once = (s) => map.now.concat(map.recent, ...map.themes.map((th) => th.items)).filter((i) => i.text === s).length === 1;
-  const done = map.themes.flatMap((th) => th.items).find((i) => i.status === "done" && once(i.text)).text;
-  const shows = (s) => byClass(box, "rm-text").some((e) => e.textContent.startsWith(s));
-  assert.ok(shows(done));
+  const name = (i) => t("roadmap.items." + i.id + ".name");
+  const done = name(map.themes.flatMap((th) => th.items).find((i) => i.status === "done"));
+  const shows = (s) => byClass(box, "rm-title").some((e) => e.textContent === s);
+  assert.ok(shows(done), "an item is its name");
   buttons().find((b) => b.getAttribute("data-filter") === "next").click();
   assert.strictEqual(page.state.filter, "next");
   assert.ok(!shows(done), "Next hides the done items");
@@ -592,7 +610,14 @@ test("11c. the Roadmap reads data/roadmap.json, every word by key; its filter, f
   buttons().find((b) => b.getAttribute("data-filter") === "all").click();
   assert.ok(shows(done), "All shows them again");
 
-  const first = map.themes[0].items.find((i) => once(i.text)).text;
+  const item = map.themes[0].items[0], first = name(item);
+  assert.ok(texts().includes(t("roadmap.items." + item.id + ".line")) && !texts().includes(item.text), "and its line, with its whole text a press away");
+  const open = byClass(box, "rm-open").find((b) => all(b).some((e) => e.textContent === first));
+  assert.strictEqual(open.getAttribute("data-hint-key"), "roadmap.item_hint");
+  open.click();
+  assert.ok(texts().includes(item.text) && open.getAttribute("aria-expanded") === "true", "a press opens the whole text");
+  open.click();
+  assert.ok(!texts().includes(item.text), "and closes it");
   const header = byClass(box, "tier-header")[0];
   assert.strictEqual(header.getAttribute("data-hint-key"), "roadmap.theme_fold_hint");
   header.click();

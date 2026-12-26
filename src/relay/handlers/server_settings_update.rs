@@ -56,7 +56,7 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         local_channel_enabled,
         dm_mailbox_ttl_days,
         org_mail_ttl_days, door_day_mib,
-        message_retention_days,
+        message_keep_minutes,
         erased_accounts_ttl_days, erased_accounts_cap,
         world_time_scale,
         fleet_supply_mode,
@@ -170,9 +170,9 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         if let Some(v) = org_mail_ttl_days { current.org_mail_ttl_days = v.clamp(1, 365); }
         use crate::relay::storage::DOOR_DAY_MIB_RANGE as DOOR;
         if let Some(v) = door_day_mib { current.door_day_mib = v.clamp(DOOR.0, DOOR.1); }
-        // Message retention: 0 = forever, else clamp to a year.
-        if let Some(v) = message_retention_days {
-            current.message_retention_days = if v <= 0 { 0 } else { v.min(3650) };
+        // How long rooms without a time of their own keep their messages: 0 = forever.
+        if let Some(v) = message_keep_minutes {
+            current.message_keep_minutes = humanity_protocol::keep_time::server_time(v);
         }
         // Erased accounts remembered (BUG-135): held to the ranges the page offers.
         use crate::relay::storage::{ERASED_ACCOUNTS_CAP_RANGE as CAP, ERASED_ACCOUNTS_TTL_DAYS_RANGE as TTL};
@@ -203,13 +203,8 @@ pub async fn handle(state: &Arc<RelayState>, my_key: &str, upd: RelayMessage) {
         }
         match state_clone.db.set_server_settings(&current, &my_key_for_recv) {
             Ok(true) => {
-                // A lowered window or cap holds at once (storage/expiry.rs), on a blocking thread: the
-                // held-copy sweep takes the held folder's lock, which a hide holds across its whole
-                // seal (the owner branch's seventh review, L1).
-                let sweeper = state_clone.clone();
-                if let Err(e) = tokio::task::spawn_blocking(move || sweeper.db.run_expiry_sweeps()).await {
-                    tracing::error!("Server settings: the expiry sweeps stopped ({e})");
-                }
+                // A shorter time or a lowered cap holds at once (storage/expiry.rs).
+                super::keep_time::sweep_all(state).await;
                 // Saved first, then the running world: a restart keeps it.
                 set_world_clock(state, current.world_time_scale).await;
                 super::fleet_ledger::set_fleet_supply(state, &current.fleet_supply_mode).await;

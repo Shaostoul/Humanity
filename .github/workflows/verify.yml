@@ -48,6 +48,8 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        # About a minute as a rule. On 2026-12-25 one hung for an hour and kept every newer push waiting.
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |
@@ -187,6 +189,7 @@ jobs:
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |
@@ -256,12 +259,14 @@ jobs:
   native-tests-linux:
     name: native lib tests (Linux)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # 51 to over 60 minutes on 2026-12-25, by how fast a machine GitHub hands out: at 60 a slow one was stopped with no test failing.
+    timeout-minutes: 90
     concurrency:
       group: native-tests-${{ github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |
@@ -328,6 +333,7 @@ jobs:
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         shell: bash
@@ -364,6 +370,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        timeout-minutes: 5
 
       - name: Install Rust (the version rust-toolchain.toml pins)
         run: |

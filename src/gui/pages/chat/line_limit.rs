@@ -179,6 +179,7 @@ pub(crate) fn status_words(msg: &ChatMessage, now_ms: u64) -> Option<String> {
             "dm_rate" => t("chat.line_not_sent_dm_rate").to_string(),
             "dm_reach" => t("chat.line_not_sent_dm_reach").to_string(),
             "dm_size" => t("chat.line_not_sent_dm_size").to_string(),
+            "dm_blocked" => t("chat.line_not_sent_dm_blocked").to_string(), // before it went (chat/outbox.rs)
             _ => t("chat.line_not_sent").to_string(),
         }),
     }

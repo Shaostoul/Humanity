@@ -162,6 +162,7 @@ function buildCss(tokens) {
   v('border-focus');
   lines.push('');
   lines.push('  /* Badges */');
+  v('badge-owner');
   v('badge-admin');
   v('badge-mod');
   v('badge-verified');
@@ -189,6 +190,11 @@ function buildCss(tokens) {
   v('map-home-street');
   v('map-home-cloud');
   v('map-home-cloud-2');
+  lines.push('  /* The Roadmap\'s path (web/pages/roadmap.html) */');
+  v('map-road-done');
+  v('map-road-now');
+  v('map-road-next');
+  v('map-road-later');
   v('map-orbit-width');
   v('map-label-size');
   lines.push('  /* Maps increment 3, the level shown inside the ship: a room with no type colour, the line');
@@ -287,7 +293,7 @@ function buildCss(tokens) {
   v('modal-width');
   // The widest a single-column page's column stands, in the middle of the page (theme.css
   // .hos-page.column; widgets/single_column.rs). In rem, so larger text gets a wider column, as it
-  // does in the app, where Font Size grows every point.
+  // does in the app, where size of everything grows every point.
   v('column-width');
   v('row-height');
   v('row-accent-width');
@@ -452,6 +458,7 @@ const SAME = [
   '--map-belt', '--map-belt-outer', '--map-reference', '--map-room-fill', '--map-room-edge',
   // The map of homes is drawn on space too.
   '--map-home-free', '--map-home-taken', '--map-home-yours', '--map-home-park', '--map-home-shared', '--map-home-street', '--map-home-cloud', '--map-home-cloud-2',
+  '--map-road-done', '--map-road-now', '--map-road-next', '--map-road-later', // and the Roadmap
   '--emoji-outline', // off by its width
   '--pressed-fill', // a see-through black, over a pale button as over a dark one
 ];

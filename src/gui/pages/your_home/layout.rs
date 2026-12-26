@@ -30,7 +30,7 @@ pub const FILE: &str = "gui/your_home.ron";
 /// The widgets the page knows how to draw, by the id the file names them with. The page's code
 /// draws each one, so this is the code's own list of kinds (an enum spelled as words), not a list
 /// of things in the world: the home's machines, crops and rooms all come from its data.
-pub const KINDS: &[&str] = &["where", "status", "needs", "crops", "water", "power", "air", "animals", "storage", "machines", "drone", "loops", "things"];
+pub const KINDS: &[&str] = &["where", "show", "status", "needs", "crops", "water", "power", "air", "animals", "storage", "machines", "drone", "loops", "things"];
 
 /// The sections Your things can hold (the "things" widget, 2026-12-20, top-menu-and-game-pages.md
 /// section 10), by the id the file's `things` names them with: the inventory's own sections for
@@ -305,6 +305,7 @@ pub fn save(data_dir: &Path, layout: &Layout) -> Result<(), String> {
 pub fn name(id: &str) -> &'static str {
     match id {
         "where" => t("where_you_live.heading"),
+        "show" => t("home_look.title"),
         "status" => t("your_home.w_status"),
         "needs" => t("your_home.needs"),
         "crops" => t("your_home.crops"),

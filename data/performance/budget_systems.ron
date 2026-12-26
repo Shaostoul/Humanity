@@ -141,7 +141,9 @@
         // relights the rooms' irradiance probes each frame before the scene
         // pass (renderer/room_probes_gpu.rs, 2026-09-27). gpu.instanced was
         // retired with render_instanced (HDR scene target increment 1).
-        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors"],
+        // gpu.clear_vessels and gpu.vessels_copy: the clear water tanks and pipes, and the picture of
+        // the scene that they bend (renderer/clear_vessels.rs, 2026-12-24).
+        sources: ["gpu.scene", "gpu.transparent", "gpu.film_far", "gpu.overlay", "gpu.room_probes", "gpu.impostors", "gpu.clear_vessels", "gpu.vessels_copy"],
         locked: true,
         base_frac: 0.15,
         color: "chart_6",
@@ -384,7 +386,7 @@
         id: "cpu_post",
         display: "Post-process submit",
         category: "cpu",
-        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
+        sources: ["cpu.godrays", "cpu.near_shade", "cpu.clear_water", "cpu.clear_vessels", "cpu.sea_waves", "cpu.lightning", "cpu.camera_blur", "cpu.sun_vis", "cpu.taa", "cpu.edges_only"],
         locked: false,
         base_frac: 0.05,
         color: "chart_1",
@@ -578,7 +580,7 @@
         // holds its transmittance atlas too, renderer/shadow_transmit.rs.)
         display: "Shadow atlas + anti-aliasing history",
         category: "vram",
-        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.hdr_display", "vram.render_scale", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.sea_waves", "vram.camera_blur"],
+        sources: ["vram.shadow_atlas", "vram.taa_history", "vram.hdr_display", "vram.render_scale", "vram.edges_only", "vram.film_blur", "vram.bloom", "vram.lit_air", "vram.near_shade", "vram.view_distance", "vram.clear_water", "vram.clear_vessels", "vram.sea_waves", "vram.camera_blur"],
         locked: false,
         base_frac: 0.02,
         // Not "warning": Grass sits beside it in the wedge and has that one (the Performance page's

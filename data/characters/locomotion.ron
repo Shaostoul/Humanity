@@ -16,7 +16,7 @@
 //   StateTime seconds since the graph entered its current state (only in conditions)
 //
 // A state is a 1D blend space: `samples` place clips (ids in data/characters/clips.ron) at points
-// along its input, and the body plays the two around its input, weighted. `sync` plays them on one
+// along its input ("stand" is a row of data/characters/standing.ron instead), and the body plays the two around its input, weighted. `sync` plays them on one
 // shared stride phase (a walk and a run blended put the same foot down together); `stride` plays
 // them faster or slower so the clip's own speed (its `speed_mps`) matches the body's, within
 // min_rate..max_rate, and backwards when the body walks backwards.
@@ -35,7 +35,8 @@
         (
             id: "idle",
             param: Speed,
-            samples: [(at: 0.0, clip: "idle")],
+            // Everybody's own way of standing (standing.ron), and on guard whoever fights.
+            samples: [(at: 0.0, clip: "stand")],
         ),
         (
             // Turning on the spot: the turn steps, left at positive rates.
@@ -43,7 +44,7 @@
             param: TurnRate,
             samples: [
                 (at: -2.5, clip: "turn_right"),
-                (at: 0.0, clip: "idle"),
+                (at: 0.0, clip: "stand"),
                 (at: 2.5, clip: "turn_left"),
             ],
         ),

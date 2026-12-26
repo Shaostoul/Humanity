@@ -95,6 +95,32 @@ fn street_lamps_stand_in_nobodys_way() {
     assert!(looked > 20 && near > 100, "{looked} ways, {near} posts");
 }
 
+/// NO POST STANDS IN A HEDGE OR A STONE WALL. A thick fence (home_fence.rs) stands half on each side of its plot's edge, so
+/// it reaches over the street's: every post of every row keeps clear of both edges of its street by the thickest of
+/// them, its leaves and stones, and the post's own half.
+///
+/// The fault (BUG-789, 2026-12-25): the row 12 cm from the plots' line stood in the grass's wall along the home street.
+///
+/// Seen red 2026-12-25 with that row put back: "Row { across_m: 0.12, first_m: 16.15, count: 8 } stands 0.12 m from a
+/// plot's edge, where a hedge or a wall may reach 0.41 m".
+#[test]
+fn street_lamps_stand_in_no_thick_fence() {
+    let (plan, data, _) = world_plan(&data_dir()).expect("the world ship generates");
+    let lamps = shipped();
+    let shapes = crate::home_variety::Finishes::load(&data_dir()).expect("data/homes/finishes.ron").fence_shapes;
+    let thick = shapes.iter().map(|s| f64::from(s.thick_m)).fold(0.0, f64::max);
+    assert!(thick > 0.3, "the thickest fence is {thick} m");
+    let clear = thick / 2.0 + 0.1 + f64::from(lamps.post.pole_m) / 2.0;
+    let ways = plan.rings[0].grid.ways_round();
+    let streets = lamps.streets.iter().map(|r| (r.across_m, data.rules.grid.path_min_m));
+    // An avenue is wider in a town centre, and its lamps stand elsewhere there.
+    let avenues = lamps.avenues.iter().flat_map(|r| [(r.across_m, ways.path), (r.in_town_m, ways.town)]);
+    for (across, wide) in streets.chain(avenues) {
+        let off = across.min(wide - across);
+        assert!(off >= clear, "a post {across} m across a street of {wide} m stands {off:.2} m from a plot's edge, where a hedge or a wall may reach {clear:.2} m");
+    }
+}
+
 /// THE STREETS ARE BRIGHT ENOUGH TO WALK BY AND NEVER DARK BETWEEN THE LAMPS (the operator's orders,
 /// 2026-12-22: the streets were almost black at night): over the whole paving the lamps give at least
 /// twice the night's own light, and the darkest spot gets at least a fifth of the average (EN 13201-2's

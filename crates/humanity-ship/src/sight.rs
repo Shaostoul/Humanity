@@ -516,8 +516,8 @@ pub mod fixtures {
 
     /// THE TWO-STOREY HOMESTEAD AS THE GAME WALKS IT: the test world of `crate::test_homes` (the
     /// two-storey homestead on p1 at the origin, opening into the Commons), its sight blockers as lib.rs builds them (the ship's sight spans with every
-    /// door open, and its solid slabs), and every machine of data/machines/home.ron where the
-    /// game places it, its label where it hangs (`PlacedMachine::label_at`).
+    /// door open, and its solid slabs), and every machine of data/machines/home.ron, and of the shared places this world has,
+    /// where the game places it, its label where it hangs (`PlacedMachine::label_at`).
     pub struct Aboard {
         pub blockers: SightBlockers,
         /// The home zone's origin: the homestead's own (body-local) coordinates plus this are
@@ -538,9 +538,14 @@ pub mod fixtures {
         let origin = Vec3::new(hz.origin.0, hz.origin.1, hz.origin.2);
         let blockers = SightBlockers { walls: ship_sight_segments(&ship), slabs: ship_solid_slabs(&ship).collect(), pieces: ship_solid_pieces(&ship).collect() };
         let home = crate::machines::MachineHome::load(&root.join("data").join("machines").join("home.ron")).expect("home.ron parses");
+        // The shared places' own things are read with the household's (data/machines/ship.ron). Those of a place this world
+        // does not have would be put into the home, under whatever is over that spot.
+        let not_here = |zone: &str| ship.zones.iter().all(|z| z.id != zone);
+        let elsewhere: Vec<String> = home.all_instances().into_iter().filter(|m| not_here(&m.zone)).map(|m| m.id).collect();
         let machines = home
             .placements(&HashMap::new(), Some(&ship.zone_rects()))
             .into_iter()
+            .filter(|p| !elsewhere.contains(&p.id))
             .map(|p| {
                 let label = p.label_at();
                 (p.id, p.room, label, p.pos.1)
@@ -649,7 +654,7 @@ mod tests {
             thickness: 0.25,
             material: SlabMaterial::Solid,
             label: None,
-            roof_eaves: None, greenhouse: None,
+            roof_eaves: None, climbs: None, greenhouse: None,
         }];
         let b = SightBlockers { walls: Vec::new(), slabs: solid_slabs(&home).collect(), pieces: Vec::new() };
         assert_eq!(b.slabs, vec![SlabBox { min: Vec3::new(0.0, 2.75, 0.0), max: Vec3::new(10.0, 3.0, 10.0) }]);
@@ -751,7 +756,7 @@ mod tests {
         let mut home = crate::ship_structure::HomeDesign::built_in("homestead").expect("the homestead is built in").body;
         home.floors = tops
             .iter()
-            .map(|&top| FloorSlab { a: (-50.0, -50.0), b: (50.0, 50.0), top, thickness: 0.25, material: SlabMaterial::Glass, label: None, roof_eaves: None, greenhouse: None })
+            .map(|&top| FloorSlab { a: (-50.0, -50.0), b: (50.0, 50.0), top, thickness: 0.25, material: SlabMaterial::Glass, label: None, roof_eaves: None, climbs: None, greenhouse: None })
             .collect();
         let storeys = home.storeys();
         move |p: Vec3, _: Foot| Some(storeys[storey_index(&storeys, p.y)].floor)

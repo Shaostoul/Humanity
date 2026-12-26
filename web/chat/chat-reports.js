@@ -659,7 +659,7 @@ function reportActiveDm() {
 
 /** `/report <name>`: the member list's name (letter case aside) or a whole key. */
 function reportByName(name) {
-  const key = typeof blockKeyForName === 'function' ? blockKeyForName(name, false) : null;
+  const key = typeof blockKeyForName === 'function' ? blockKeyForName(name) : null;
   if (!key) { repSay(i18n.t('chat.report_web.not_in_list', { name })); return Promise.resolve(null); }
   return openReportDialog({ target: key, context: 'profile' });
 }

@@ -108,7 +108,7 @@ async function bootRead(answers) {
   ctx.window = ctx;
   ctx.i18n = { t, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   vm.createContext(ctx);
-  for (const rel of ["shared/message-links.js", "chat/read.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
+  for (const rel of ["shared/message-links.js", "shared/room-headings.js", "chat/read.js"]) vm.runInContext(fs.readFileSync(path.join(WEB, rel), "utf8"), ctx, { filename: rel });
   await H.settle();
   return { doc, asked, ctx };
 }
@@ -130,6 +130,7 @@ test("2. a visitor without a name reads the channels anyone may read, as plain w
   for (const u of asked) assert.ok(u.startsWith("/api/"), "only this server: " + u);
   const rows = all(doc.getElementById("read-list")).filter((e) => e.className === "read-line");
   assert.strictEqual(rows.length, 2);
+  rows.reverse(); // the page has the newest first
   assert.ok(rows[0].textContent.startsWith("ann"), "the poster's name");
   assert.ok(rows[0].textContent.includes("see https://a.example and /uploads/1_cat.png"), "the words as written");
   assert.ok(rows[1].textContent.includes("<b>not markup</b>"), "words from the server stay words");
@@ -192,6 +193,7 @@ function loadChat() {
   run("shared/safe-markup.js"); // as the pages load it in their <head> (hosArg, hosNum, hosOn; 2026-11-20)
   run("shared/events.js");
   run("shared/chat-access.js");
+  run("shared/keep-time.js"); // how long a room keeps its messages (2026-12-24), the same way
   run("shared/chat-commands.js"); // what a typed command is (2026-12-21), as web/chat/index.html loads it before app.js
   run("shared/message-links.js"); // what in a message is a link (2026-12-22), before app.js the same way
   run("shared/names.js"); // the name rules (2026-12-22), the same way
@@ -243,23 +245,18 @@ test("3. the line above the box says who can read the channel and what I may pos
 // server's own number (GET /api/server-operator). Seen red 2026-12-24 against the website before:
 // "A.keptWords is not a function"; and with only the page's part taken out, "asked once" (left []).
 test("3b. the line above the box says how long the room keeps its messages", async () => {
-  const words = (id, days) => { const k = A.keptWords(id, days); return k && t(k.key).replace("{{days}}", k.vars ? k.vars.days : ""); };
-  assert.strictEqual(words("global", 365), "Messages here are kept for one year. Pinned ones stay.");
-  assert.strictEqual(words("global", 30), "Messages here are kept for 30 days. Pinned ones stay.");
-  assert.strictEqual(words("global", 1), "Messages here are kept for one day. Pinned ones stay.");
-  assert.strictEqual(words("global", 0), "Messages here stay until someone deletes them.");
-  assert.strictEqual(words("announcements", 365), "Messages here stay until someone deletes them.", "#announcements is kept whole");
-  assert.strictEqual(words("global", null), null, "nothing is said while the server has not answered");
-
   const { ctx, audience, set } = loadChat();
   const asked = [];
-  ctx.fetch = (url) => { asked.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve({ keeps: { room_message_days: 365 } }) }); };
+  ctx.fetch = (url) => { asked.push(url); return Promise.resolve({ ok: true, json: () => Promise.resolve({ keeps: { room_message_minutes: 525600 } }) }); };
   set("myKey = 'me'; activeDmPartner = null; activeChannel = 'global'; peerData = { me: { public_key: 'me', role: 'verified' } };");
-  set("channelList = [{ id: 'global', name: 'global', read_level: 'anyone', post_level: 'members' }];");
+  set("channelList = [{ id: 'global', name: 'global', read_level: 'anyone', post_level: 'members' }, { id: 'quick', name: 'quick', read_level: 'anyone', post_level: 'members', keep_minutes: 5 }];");
   set("renderAudienceLine(); renderAudienceLine();");
+  assert.strictEqual(audience.textContent.trim(), t("chat.access_read_anyone"), "nothing is said while the server has not answered");
   await new Promise((r) => setImmediate(r));
   assert.deepStrictEqual(asked, ["/api/server-operator"], "asked once");
   assert.strictEqual(audience.textContent.trim(), t("chat.access_read_anyone") + " Messages here are kept for one year. Pinned ones stay.");
+  set("activeChannel = 'quick'; renderAudienceLine();");
+  assert.strictEqual(audience.textContent.trim(), t("chat.access_read_anyone") + " Messages here are kept for 5 minutes. Pinned ones stay.", "a room's own time");
 });
 
 test("4. a poster below verified has links, pictures and files drawn as plain words", () => {
@@ -290,23 +287,28 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   statusEl.setAttribute("id", "channels-status");
   doc.body.append(list, statusEl);
   const ran = [];
-  const chan = (id, read, post) => ({ id, name: id, read_level: read, post_level: post });
-  const view = { channels: [chan("announcements", "anyone", "mods"), chan("lounge", "members", "members"), chan("news", "members", "members")], read_levels: A.READ_LEVELS, post_levels: A.POST_LEVELS };
+  const chan = (id, read, post) => ({ id, name: id, read_level: read, post_level: post, pinned_text: "About #" + id, heading: id === "news" ? "Papers" : "", keep_minutes: id === "announcements" ? 0 : null });
+  const view = { server_keep_minutes: 525600, pinned_text_ceiling: 1000, heading_ceiling: 40, channels: [chan("announcements", "anyone", "mods"), chan("lounge", "members", "members"), chan("news", "members", "members")], read_levels: A.READ_LEVELS, post_levels: A.POST_LEVELS };
   const ctx = { document: doc, console };
   ctx.window = ctx;
   const tp = (key, vars) => t(key).replace(/\{\{(\w+)\}\}/g, (_m, k) => (vars && k in vars ? String(vars[k]) : ""));
-  ctx.i18n = { t: tp, hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
+  ctx.i18n = { t: tp, tn: (key, n) => tp(key + (n === 1 ? ".one" : ".other"), { n }), hint: (el, key) => { el.setAttribute("data-i18n-tip", key); el.setAttribute("data-tip-desc", t(key)); return el; } };
   ctx.HosAdminActions = {
     adminRun: async (action, inputs) => {
       ran.push([action, inputs]);
       if (inputs.channel === "news") throw new Error("There is no channel #news.");
+      if (!inputs.channel) { view.server_keep_minutes = inputs.minutes; return { message: "done", data: JSON.parse(JSON.stringify(view)) }; }
       const c = view.channels.find((x) => x.id === inputs.channel);
       if (action === "channels.length") c.max_chars = inputs.max_chars;
+      else if (action === "channels.pinned_text") c.pinned_text = inputs.text;
+      else if (action === "channels.keep") c.keep_minutes = inputs.minutes < 0 ? null : inputs.minutes;
+      else if (action === "channels.heading") c.heading = inputs.heading;
       else { c.read_level = inputs.read; c.post_level = inputs.post; }
       return { message: "done", data: JSON.parse(JSON.stringify(view)) };
     },
   };
   vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(WEB, "shared", "keep-time.js"), "utf8"), ctx, { filename: "keep-time.js" });
   vm.runInContext(fs.readFileSync(path.join(WEB, "pages", "server-settings-console.js"), "utf8"), ctx, { filename: "server-settings-console.js" });
   ctx.hosAdminChannels.renderChannels(JSON.parse(JSON.stringify(view)));
 
@@ -348,20 +350,52 @@ test("5. the Server settings page's Channels panel: one Save at the end of the t
   assert.strictEqual(lengthBox(lounge).getAttribute("data-i18n-tip"), "server_settings.page.channel_max_chars_box_hint", "with its hint");
   lengthBox(lounge).value = "10000";
   lengthBox(lounge).dispatch("input");
+  // The text pinned at a channel's top (chat-channels.md section 8): its own line under the row.
+  // Seen red 2026-12-24 with the page not sending it: "one Save sends every changed row, ...".
+  const pinnedBoxes = () => all(list).filter((e) => e.tagName === "TEXTAREA");
+  assert.deepStrictEqual(pinnedBoxes().map((e) => e.value), ["About #announcements", "About #lounge", "About #news"], "each channel's pinned text, under its row");
+  assert.strictEqual(pinnedBoxes()[1].getAttribute("maxlength"), "1000", "as long as the server keeps");
+  assert.strictEqual(pinnedBoxes()[1].getAttribute("data-i18n-tip"), "server_settings.page.pinned_text_hint", "with its hint");
+  pinnedBoxes()[1].value = "  Games and rest.\nBe kind.  ";
+  pinnedBoxes()[1].dispatch("input");
+  // How long a channel keeps its messages (section 9), under its pinned text, and the server's own
+  // time under them all; before Save it says what a shorter time deletes. Seen red 2026-12-24 with the
+  // time not sent, with "as the server" sent as 0 (forever), and with no warning ("what goes at once, ...").
+  const keepLines = () => all(list).filter((e) => e.className === "channel-keep");
+  const keepOf = (line) => { const [n, u] = all(line).filter((e) => e.tagName === "INPUT" || e.tagName === "SELECT"); return { n, u, warn: all(line).find((e) => e.className === "channel-keep-warn").textContent }; };
+  assert.strictEqual(keepLines().length, 4, "one under each channel, and the server's own");
+  assert.deepStrictEqual(keepLines().map((l) => keepOf(l).u.value), ["forever", "server", "server", "days"], "as the server until a channel is given its own");
+  const choose = (line, unit, n) => { const k = keepOf(line); k.u.value = unit; k.u.dispatch("change"); k.n.value = String(n); k.n.dispatch("input"); };
+  choose(keepLines()[1], "minutes", 15);
+  assert.strictEqual(keepOf(keepLines()[1]).warn, tp("keep_time.shorter_room", { name: "lounge", time: "15 minutes" }), "what goes at once, said before Save");
+  choose(keepLines()[0], "server", 30); // sent as such, never as forever
+  assert.strictEqual(keepOf(keepLines()[0]).warn, tp("keep_time.shorter_room", { name: "announcements", time: t("keep_time.year") }), "nor does going by the server pass unsaid");
+  choose(keepLines()[3], "days", 700);
+  assert.strictEqual(keepOf(keepLines()[3]).warn, "", "a longer time deletes nothing");
+  // The heading a channel stands under in the list of rooms (section 10). Seen red 2026-12-24 with it
+  // not sent, and with its box without a hint or an end.
+  const headingBoxes = () => all(list).filter((e) => e.className === "hos-text channel-heading");
+  assert.deepStrictEqual(headingBoxes().map((e) => e.value), ["", "", "Papers"], "each channel's heading");
+  assert.strictEqual(headingBoxes()[1].getAttribute("maxlength"), "40", "as long as the server keeps");
+  assert.strictEqual(headingBoxes()[1].getAttribute("data-i18n-tip"), "server_settings.page.heading_hint", "with its hint");
+  headingBoxes()[1].value = " The ship ";
+  headingBoxes()[1].dispatch("input");
   save.click();
   await H.settle();
   // Compared as JSON: the inputs objects were made in the page's own realm.
   assert.strictEqual(
     JSON.stringify(ran),
-    JSON.stringify([["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.length", { channel: "lounge", max_chars: 10000 }], ["channels.access", { channel: "news", read: "members", post: "verified" }]]),
+    JSON.stringify([["channels.keep", { channel: "announcements", minutes: -1 }], ["channels.access", { channel: "lounge", read: "anyone", post: "mods" }], ["channels.length", { channel: "lounge", max_chars: 10000 }], ["channels.pinned_text", { channel: "lounge", text: "Games and rest.\nBe kind." }], ["channels.keep", { channel: "lounge", minutes: 15 }], ["channels.heading", { channel: "lounge", heading: "The ship" }], ["channels.access", { channel: "news", read: "members", post: "verified" }], ["channels.keep", { minutes: 1008000 }]]),
     "one Save sends every changed row, and only those, with what was picked"
   );
   const lines = all(statusEl).filter((e) => e.tagName === "P");
   assert.deepStrictEqual(
     lines.map((l) => [l.className, l.textContent]),
     [
-      ["ok", tp("server_settings.page.channels_saved_row", { name: "lounge", what: t("chat.level_read_label") + ", " + t("chat.level_post_label") + ", " + t("server_settings.page.col_max_chars") })],
+      ["ok", tp("server_settings.page.channels_saved_row", { name: "announcements", what: t("keep_time.label") })],
+      ["ok", tp("server_settings.page.channels_saved_row", { name: "lounge", what: t("chat.level_read_label") + ", " + t("chat.level_post_label") + ", " + t("server_settings.page.col_max_chars") + ", " + t("server_settings.page.pinned_text") + ", " + t("keep_time.label") + ", " + t("server_settings.page.heading") })],
       ["err", tp("server_settings.page.channels_not_saved_row", { name: "news", why: "There is no channel #news." })],
+      ["ok", tp("keep_time.server_saved", { time: "700 days" })],
     ],
     "a line per row: what it saved, or what failed and why"
   );

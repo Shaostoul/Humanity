@@ -592,6 +592,46 @@ fn add_a_file_takes_several_files_at_once() {
     let _ = ctx;
 }
 
+/// WALK THROUGH IS ON A HOME, AND BRINGS THAT HOME: the button stands on the copy of a home and nothing else; a press fetches
+/// the file from its own address, reads it by the game's rules, and it goes by the title its owner gave it, whatever name the
+/// file itself holds. A file that is no home says so.
+#[test]
+fn walk_through_brings_a_posted_home_by_its_title() {
+    use humanity_ship::ship_structure::HomeDesign;
+    use humanity_systems::{home_copy::HomeCopy, persistence::SavedHome};
+    let (ctx, theme) = ctx_and_theme();
+    let home = SavedHome { design: HomeDesign::built_in("homestead").unwrap(), machines: Default::default() };
+    let copy = HomeCopy::of("What the file says", "homestead", &home, &[]).unwrap();
+    let body: &'static str = Box::leak(String::from_utf8(copy.to_bytes()).unwrap().into_boxed_str());
+    let (base, seen) = serve_routes(vec![("/uploads/91_", body), ("/uploads/92_", "not a home")]);
+    let walk = humanity_core::i18n::t("home_look.walk");
+    let posted = |n: i64, title: &str| {
+        let filename = format!("{n}_Home.home");
+        let own = ItemFile { file: 0, filename: filename.clone(), original_name: "Home.home".into(), kind: "home".into(), size_bytes: 9_000, url: format!("/uploads/{filename}") };
+        let extra = ItemFile { file: 1, filename: "93_notes.txt".into(), original_name: "notes.txt".into(), kind: "file".into(), size_bytes: 10, url: "/uploads/93_notes.txt".into() };
+        Item { title: title.into(), kind: "home".into(), url: own.url.clone(), stored: filename, original_name: "Home.home".into(), files: vec![own, extra], file_count: 2, ..rich_item(("ann", "Ann")) }
+    };
+    let came = |item: &Item| {
+        let mut state = page_on(&base, answer_of(vec![item.clone()]), TOKEN);
+        crate::gui::pages::files::item_view::open(&mut state, item);
+        let out = settled(&ctx, &theme, &mut state);
+        assert_eq!(every_exact(&out, walk).len(), 1, "on the home, not on the notes");
+        click_top(&ctx, &theme, &mut state, walk);
+        let coming = state.homes.look.coming.take().expect("it is on its way");
+        coming.from.recv_timeout(Duration::from_secs(20)).expect("an answer")
+    };
+    let got = came(&posted(91, "The blue house")).expect("the home");
+    assert_eq!((got.name.as_str(), got.design.body.walls.len()), ("The blue house", home.design.body.walls.len()));
+    assert!(seen.lock().unwrap().iter().any(|r| r.contains("GET /uploads/91_Home.home")), "{:?}", seen.lock().unwrap());
+    assert_eq!(came(&posted(92, "Not one")).unwrap_err(), humanity_core::i18n::t("home_look.broken"));
+
+    let model = rich_item(("ann", "Ann"));
+    let mut state = page_on(&base, answer_of(vec![model.clone()]), TOKEN);
+    crate::gui::pages::files::item_view::open(&mut state, &model);
+    let out = settled(&ctx, &theme, &mut state);
+    assert!(every_exact(&out, walk).is_empty(), "a 3D model is no home");
+}
+
 /// VIEW IN 3D IS ON .GLB AND .STL FILES, AND FETCHES THE FILE'S OWN ADDRESS (2026-10-16,
 /// docs/design/model-viewer.md): the button sits beside Download on the .glb and the .stl rows only
 /// (not the .blend); nothing is fetched before it is pressed; pressed, the viewer opens in the cover's

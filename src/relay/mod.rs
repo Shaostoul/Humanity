@@ -908,7 +908,7 @@ pub async fn run_relay() {
     // retention window, erased accounts past their window or over the cap, Media uploads
     // not published within a day, row and file), so a relay that was down for a while
     // doesn't wait 6 hours for the periodic pass.
-    db.run_expiry_sweeps();
+    let _ = db.run_expiry_sweeps(); // no app is connected yet to be told
 
     // The Media page's content labels (data/files/labels.json), read now rather than at the
     // first publish, so a broken file is in the log from the start (media.rs `labels`).
@@ -1148,12 +1148,16 @@ pub async fn run_relay() {
     // Players' movement, one message a beat to each of them (handlers/game_moves.rs).
     if game_enabled {
         crate::relay::handlers::game_moves::start(state.clone());
+        crate::relay::handlers::home_watch::start(state.clone()); // who may still be in whose home
     }
 
     // The attacks on the ship, for everybody in the shared world (2026-12-23): in a task and behind a
     // lock of their own, so the world's tick never waits for one.
     if game_enabled {
         tokio::spawn(crate::relay::handlers::attacks::run(state.clone()));
+        // What people put down there and nobody picks up goes home (2026-12-23).
+        tokio::spawn(crate::relay::handlers::lying::run(state.clone()));
+        tokio::spawn(crate::relay::handlers::lending::run(state.clone()));
     }
 
     // Who may be in the shared world, and the line for the rest (world_line.rs).
@@ -1277,6 +1281,9 @@ pub async fn run_relay() {
         });
     }
 
+    // The rooms that keep their messages a day or less, cleaned every minute (handlers/keep_time.rs).
+    tokio::spawn(crate::relay::handlers::keep_time::watch(state.clone()));
+
     // Voice rooms: whoever may no longer be in one is taken out (handlers/voice_access.rs).
     tokio::spawn(crate::relay::handlers::voice_access::watch(state.clone()));
 
@@ -1316,15 +1323,10 @@ pub async fn run_relay() {
                 tokio::time::sleep(wait).await;
                 wait = every;
 
-                // The expiry pass (storage/expiry.rs: the DM mailbox, public
-                // messages past the retention window, erased accounts) BEFORE
-                // the backup runs, so nothing expired rides into the backup.
-                // On a blocking thread: its held-copy sweep takes the held folder's lock, which a
-                // hide holds across its whole seal (the owner branch's seventh review, L1).
-                let sweeper = sweep_state.clone();
-                if let Err(e) = tokio::task::spawn_blocking(move || sweeper.db.run_expiry_sweeps()).await {
-                    tracing::error!("Expiry sweeps stopped ({e})");
-                }
+                // The expiry pass (storage/expiry.rs: the DM mailbox, rooms'
+                // messages past their time, erased accounts) BEFORE the
+                // backup runs, so nothing expired rides into the backup.
+                crate::relay::handlers::keep_time::sweep_all(&sweep_state).await;
 
                 // Ensure backup directory exists.
                 if let Err(e) = std::fs::create_dir_all(&backup_dir) {

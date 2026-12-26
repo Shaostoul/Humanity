@@ -177,7 +177,7 @@ pub struct CameraUniforms {
     pub lamp_reach: [[f32; 4]; 2],
     /// THE LIGHT IN THE SHADE on a ring's open deck (ship generator rung 3f, 2026-12-22;
     /// renderer/ring_shade.rs `RingShade::rows`): row 0 = from overhead, w = the deck's radius from
-    /// the axis (0 while there is none); row 1 = from the ground; row 2 = the ring's two ends along
+    /// the axis (0 while there is none); row 1 = from the ground, w = the panes' part of row 0, packed; row 2 = the ring's two ends along
     /// the axis from `ring_light`'s point. The camera fills zeros; `Renderer::lit_uniform` stamps it.
     pub ring_shade: [[f32; 4]; 3],
     /// THE STREETS' LAMPS on a ring (ship generator rung 3g, 2026-12-23; `StreetLamps::rows` and

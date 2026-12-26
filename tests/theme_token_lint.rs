@@ -47,7 +47,7 @@ use std::path::{Path, PathBuf};
 /// 5. Remove the file from this list.
 const LEGACY_OFFENDERS: &[&str] = &[
     // (crates/humanity-core/src/debug.rs removed 2026-07-16: it is outside SCAN_DIRS so this entry was
-    // inert; its F12-console literals are now theme-exempt annotated in place anyway.)
+    // inert; its debug console literals are now theme-exempt annotated in place anyway.)
     // gui/mod.rs migrated 2026-09-19 and REMOVED from this list. Its last
     // unexempted literal was the fallback guild colour in
     // `GuiGuild::from_relay_json`, whose `theme-exempt` note sat on the line

@@ -15,6 +15,7 @@ const CHILDREN: &[(&str, &str, &str)] = &[
     ("garments.rs", "garments::draw_garment_textures(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/garments.rs"))),
     ("new_packs.rs", "new_packs::draw_new_packs(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/new_packs.rs"))),
     ("mirrors.rs", "mirrors::draw_mirror_reflections(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/mirrors.rs"))),
+    ("pictures.rs", "pictures::draw_pictures(", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/src/gui/pages/settings/pictures.rs"))),
 ];
 
 /// The calls that draw a control a person can press, drag or type into (the hint lint's, as they

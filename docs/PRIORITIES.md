@@ -58,7 +58,8 @@ crowd (the waiting line, less traffic, a home freed after a month away when the 
 
 1. **The recovery program** (it starts before the game): green on GitHub, waits for its try on the operator's PC.
 2. **No money in the game:** credits, prices and the trade window go; the game's market will show designs with their build codes.
-3. **Security and privacy bugs:** BUG-437 (blocking on every device; the device cards come first).
+3. **Security and privacy bugs:** BUG-437: devices with one recovery phrase share one sealed block list
+   (2026-12-24); a device added with a link code is still open, a choice for the operator.
 4. **Homes for everybody:** 56 more homes by hand-made plans, eight town centres a ring, one list of towns with a code for each
    home and bunk, and a folder for each place (the Places page stands on it).
 5. **Pictures:** the townspeople, light, softer stones, chalk and graffiti, colored lines that show
@@ -346,7 +347,7 @@ Cut to a line each on 2026-12-19; the full text of every arc, word for word, is 
   rest in frame-cost-arc.md.
 - **C. The playable game.** The gameplay arc's shipped outline and its unticked list.
 - **D. Populate the ship, and seat a dozen.** NOT STARTED; crowd-simulation.md.
-- **E. The Library curriculum.** About 90 of 143 topics without a document; `just curriculum`.
+- **E. The Library curriculum.** 9 of 143 topics without a document (2026-12-25), and most not yet checked a second time; `just curriculum`.
 - **F. Watching things on the in-world monitors.** media-stance.md, embedded-browser.md.
 - **G. Realistic fire props, fire, smoke and gases.** fire-props-and-combustion.md.
 - **H. Video for social media (the clip maker).** `just clips`, `scripts/clips.json`.
@@ -509,9 +510,9 @@ agreement), so ad-blocking defaults do not apply there.
     Phase A system-info reporting and a My Devices dashboard, B backup
     designation and pull (subsumes the shipped PowerShell stopgap), C restore
     flow, D LAN direct-sync plus mobile members and remote wipe.
-11. **Real-life-first boot and the real/fake multi-save model** (revised
-    2026-06-30; the operator rejected the "game/simulator toggle" framing as too
-    confusing). Multiple saves, each house or character flagged real or fake.
+11. **Real life and the game kept apart: DONE, another way.** The plan of 2026-06-30 marked every saved
+    home and character real or fake. The rule of 2026-07-16 (`docs/design/two-realities.md`: no switch,
+    the two kept apart by where you are) took its place, and that is built.
 12. **Continuous backup: BUILT 2026-10-22, released v0.1544.0, TURNED ON 2026-10-25**
     (both ways between united-humanity.us and public.guide; the nginx block for
     /api/backup-host/ applied to both; restore drills passed; keys on the PC). WAL shipping inside the relay (`src/relay/backup_stream/`,

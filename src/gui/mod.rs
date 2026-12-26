@@ -58,7 +58,7 @@ pub mod screen_tuning;
 /// at the bottom right of every page but Chat (docs/design/navigation-redesign.md 13.17).
 #[cfg(feature = "native")]
 pub mod chat_box;
-/// The Font Size setting as the whole app's zoom (BUG-225): set before every main pass.
+/// The "Size of everything" setting as the whole app's zoom (BUG-225): set before every main pass.
 #[cfg(feature = "native")]
 pub mod font_size;
 /// The window less a phone's bars and keyboard, given to egui before every pass (2026-11-22).
@@ -104,6 +104,8 @@ pub mod world_prep_choice;
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)
+#[cfg(feature = "native")] pub mod home_door; // a knock at a home, as the two people see it (engine/home_door.rs)
+pub mod home_look; // looking round a copy of a home (engine/home_look.rs)
 pub mod world_line; // waiting for a place in a server's shared world (engine/world_line.rs)
 pub mod wake_view; // the death screen's list of where to wake (game-setting-and-intro.md 5.6)
 /// The characters' bodies and animation as the pages see them (`GuiState.player.characters`).
@@ -175,6 +177,8 @@ pub use quest_types::*;
 
 #[cfg(test)]
 pub(crate) mod ui_snapshots;
+#[cfg(all(test, feature = "native"))]
+mod translation_fit_tests;
 #[cfg(all(test, feature = "native"))]
 mod page_flash_tests;
 /// Contexts that draw with no painter, for the tests (egui 0.36's unapplied-texture check).
@@ -847,7 +851,7 @@ impl GuiState {
     }
 
     /// True while an in-world MODAL PANEL is open (the interactive chat panel,
-    /// the walk-up creature editor, or the NPC dialogue card). THE single
+    /// the walk-up creature editor, the NPC dialogue card, or a person's card). THE single
     /// predicate for the modal input plumbing in lib.rs -- reconcile_cursor's
     /// want_free, the mouse-look gate, the keyboard guard, the mouse-button
     /// guard, and the wheel gate all call this, so a future in-world modal is
@@ -855,7 +859,7 @@ impl GuiState {
     /// one site re-introduces the "typing 'i' opens the inventory" class of
     /// bug). (v0.779; NPC talk card joined v0.797)
     pub fn in_world_modal_open(&self) -> bool {
-        self.chat.chat_input_active || self.world_dev.cheat_edit_target.is_some() || self.world_people.npc_talk_target.is_some()
+        self.chat.chat_input_active || self.world_dev.cheat_edit_target.is_some() || self.world_people.npc_talk_target.is_some() || self.world.giving.person.is_some()
     }
 
     /// True while an in-world PANEL with buttons is open that is not a modal
@@ -916,6 +920,7 @@ impl GuiState {
         self.world_dev.cheat_edit_target = None;
         self.world_dev.cheat_edit_snapshot_pending = false;
         self.world_people.npc_talk_target = None;
+        self.world.giving.person = None;
     }
 
     /// Advance the open NPC dialogue card to its next line (v0.797). Shared by

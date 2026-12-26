@@ -109,6 +109,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::death_pack::push_render_objects(state, &mut f.all_objects, &mut f.celestial_objects);
         // The effects row's stands, in Developer mode.
         crate::engine::effects_row::push_render_objects(state, &mut f.all_objects);
+        // The boards at the gates of the open houses near you.
+        crate::engine::home_sign::push_render_objects(state, &mut f.all_objects);
     }
     crate::engine::planet_build::push_render_objects(
         state,
@@ -432,7 +434,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
 
 /// Whose noon the clock on the screen goes by, as a longitude: the ground a person stands on (`anchor`, in the
 /// body's own frame), else the home's, aboard it (the clock its panels and crops follow, BUG-090) and adrift outside it
-/// alike (BUG-NEW-3: outside, it was longitude 0's). None while no home hangs anywhere.
+/// alike (BUG-782: outside, it was longitude 0's). None while no home hangs anywhere.
 fn clock_longitude(anchor: glam::DVec3, data: &humanity_core::hot_reload::data_store::DataStore) -> Option<f64> {
     if anchor.length_squared() > 1.0 {
         let (_, lon) = humanity_terrain::planet_heightmap::dir_to_latlon_deg(anchor.normalize().as_vec3());
@@ -446,7 +448,7 @@ mod tests {
     use super::*;
     use humanity_systems::time::{local_hour, ship_hour, GameTime, HOME_LONGITUDE_KEY};
 
-    /// ONE CLOCK FOR THE SHIP, INSIDE AND OUT (BUG-NEW-3): off every planet's ground the clock on the screen
+    /// ONE CLOCK FOR THE SHIP, INSIDE AND OUT (BUG-782): off every planet's ground the clock on the screen
     /// reads what the ring's daylight goes by; on the ground it is the ground's own.
     #[test]
     fn off_the_ground_the_clock_is_the_ships() {

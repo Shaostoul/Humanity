@@ -184,7 +184,7 @@ fn turning_it_on_stores_a_verifier_and_never_the_pin() {
 /// TURNING IT ON SENDS ONE `reach_set` AND NOTHING ELSE (10h, a recorded-frames test): reading,
 /// choosing the PIN and the review send nothing; applying sends exactly the preset's rows as the
 /// ordinary frame, with no field naming the setup, and turns warnings on (locally); the server's
-/// answer, and a sign-in again later, send nothing more.
+/// answer, and a sign-in again later, send nothing more. A home that stands open here is shut as well.
 /// Seen red 2026-10-10 with `apply` also sending a `privacy_update`: "nothing else" failed.
 #[test]
 fn turning_it_on_sends_one_reach_set_and_nothing_else() {
@@ -212,6 +212,16 @@ fn turning_it_on_sends_one_reach_set_and_nothing_else() {
     let looser = serde_json::json!({ "type": "reach_settings", "settings": { "message": "anyone", "voice_message": "anyone", "call": "anyone", "give": "anyone" } });
     crate::engine::reach::on_frame(&mut gs, &looser);
     assert!(frames(&sent).is_empty(), "nor does a later sign-in: exactly one, at turn-on");
+
+    use humanity_core::build_permission::HomeGuests;
+    gs.chat.ws_identified = true;
+    let mut shuts = |guests: Option<HomeGuests>| {
+        gs.homes.home_answer = Some(humanity_ship::starts::HomeAnswer { guests, ..Default::default() });
+        crate::engine::household::shut_if_protected(&gs);
+        frames(&sent)
+    };
+    assert_eq!(shuts(Some(HomeGuests::Everybody)), [serde_json::json!({ "type": "game_home_guests", "who": "nobody" })]);
+    assert!(shuts(Some(HomeGuests::Nobody)).is_empty() && shuts(None).is_empty(), "nothing to shut");
     tidy(&gs);
 }
 
@@ -262,7 +272,7 @@ fn every_locked_action_needs_the_pin() {
     {
         let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_follower(&ben, true); // Ben follows us: "Follow back"
-        store.record_pass_sent("cy", SentPass { serial: "c1".repeat(16), may: "give,invite,message,voice_message".into() });
+        store.record_pass_sent("cy", SentPass { serial: "c1".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
         store.add_request(ContactRequest { key: "dana".into(), ts: 1, pass: String::new() });
     }
     gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, ..Default::default() });
@@ -418,7 +428,7 @@ fn never_locked_actions_go_without_the_pin() {
         for peer in ["ben", "cy"] {
             store.set_following(peer, true);
             store.set_follower(peer, true);
-            store.record_pass_sent(peer, SentPass { serial: format!("{peer:0>32}"), may: "give,invite,message,voice_message".into() });
+            store.record_pass_sent(peer, SentPass { serial: format!("{peer:0>32}"), may: "give,invite,message,voice_message".into(), at: 0 });
         }
     }
     gs.chat.chat_channels.push(crate::gui::ChatChannel { id: "lounge".into(), name: "lounge".into(), post_level: humanity_protocol::chat_access::PostLevel::Mods, voice_enabled: true, voice_joined: true, ..Default::default() });
@@ -472,7 +482,7 @@ fn the_review_steps_remove_for_a_friend_a_group_and_a_room() {
         let store = gs.chat.dm_store.as_mut().unwrap();
         store.set_following("ben", true);
         store.set_follower("ben", true);
-        store.record_pass_sent("ben", SentPass { serial: "b1".repeat(16), may: "give,invite,message,voice_message".into() });
+        store.record_pass_sent("ben", SentPass { serial: "b1".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
         store.set_following("cy", true); // a mutual follow still owed a pass
         store.set_follower("cy", true);
     }
@@ -574,7 +584,7 @@ fn pictures_from_people_who_are_not_friends_are_left_out() {
             store.set_following(k, true);
             store.set_follower(k, true);
         }
-        store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "give,invite,message,voice_message".into() });
+        store.record_pass_sent("ann", SentPass { serial: "a1".repeat(16), may: "give,invite,message,voice_message".into(), at: 0 });
         store.set_following("ivy", true);
     }
     assert!(!hides_pictures_from(&gs, "stranger"), "off: the ordinary rule");
@@ -706,25 +716,22 @@ fn forgot_the_pin_takes_this_identitys_recovery_phrase() {
     tidy(&gs);
 }
 
-/// PER DEVICE, NEVER SYNCED (10h): with the setup on, the self-sync note Block deposits for our
-/// other devices holds exactly the block and the key, and nothing of the setup (no word of it, not
-/// its salt or hash); the export request carries only the key, the time and the signature.
-/// Seen red 2026-10-10 with block.rs `note_put` appending " protected" to the note's text: "the
-/// note is the block and the key, nothing else" failed.
+/// PER DEVICE, NEVER SYNCED (10h): with the setup on, a block goes to the server for our other
+/// devices, and nothing sent holds anything of the setup (no word of it, not its salt or hash);
+/// the export request carries only the key, the time and the signature.
 #[test]
-fn the_setup_stays_out_of_the_self_sync_notes_and_the_export() {
+fn the_setup_stays_out_of_what_a_block_sends_and_the_export() {
     crate::config::keep_saves_off_disk();
     let (seed, me) = identity(172);
     let (mut gs, sent) = app(&me, seed.secret(), "protected-sync");
     protect(&mut gs, "7391", &["ben"]);
     let verifier = gs.chat.protected.setup.pin.clone().unwrap();
 
+    let server = gs.active_server_key();
+    crate::engine::block::on_held(&mut gs, &server, &serde_json::json!({ "type": "block_list", "data": null, "version": 0 }));
     crate::engine::block::block(&mut gs, "ben");
     let out = frames(&sent);
-    let note = out.iter().find(|f| f["type"] == "dm_put" && f["to"] == me.as_str()).expect("the note to our other devices");
-    let mine = crate::net::dm_pq::DmPqKeypair::from_bip39_seed(seed.secret()).unwrap();
-    let inner = crate::net::dm_pq::parse_verify_inner(&crate::net::dm_pq::open_v2(&mine, note["content"].as_str().unwrap()).unwrap()).unwrap();
-    assert_eq!(inner.text, "[[hum:block:v1]]ben", "the note is the block and the key, nothing else");
+    assert_eq!(out.iter().filter(|f| f["type"] == "block_list_put" && f["after"] == 0).count(), 1, "the block goes to our other devices: {out:?}");
     for f in &out {
         let text = f.to_string();
         assert!(!text.to_lowercase().contains("protect") && !text.contains(&verifier.salt) && !text.contains(&verifier.hash), "no frame carries the setup: {text}");

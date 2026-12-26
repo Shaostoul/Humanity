@@ -39,6 +39,7 @@ fn read(rel: &str) -> String {
 const INTENTIONALLY_TRANSIENT: &[&str] = &[
     "category",                    // which settings section is open
     "scroll_to_section",           // one-frame scroll request
+    "find",                        // what is typed in "Find a setting"
     "seed_phrase_input",           // typed recovery phrase, never persist
     "seed_phrase_visible",         // reveal toggle for the above
     "seed_phrase_show_recover",    // panel open/closed
@@ -57,6 +58,8 @@ const SETTINGS_FILES: &[&str] = &[
     // Settings > Graphics moved to its own file on 2026-11-10 (every control with its cost on this
     // computer, docs/design/graphics-settings.md): its settings round-trip as before.
     "src/gui/pages/settings/graphics.rs",
+    // The folder a person's pictures go to (2026-12-24), a section of Settings > Graphics > Image.
+    "src/gui/pages/settings/pictures.rs",
     "src/gui/pages/safety.rs",
     "src/gui/pages/chat/report_dialog.rs",
     // Settings > Privacy's Files in messages and Settings > Data's Kept files (2026-10-11), and the
@@ -95,6 +98,10 @@ const SETTINGS_FILES: &[&str] = &[
     // pages/files/how.rs. Seen red 2026-10-20 with its save leg removed from config.rs:
     // "files_how_open: never written by from_gui_state".
     "src/gui/pages/files/how.rs",
+    // The Roadmap's "As a list" and "As a path" (`roadmap_list`, 2026-12-25). Seen red 2026-12-25 with its
+    // load leg removed from config.rs: "roadmap_list: never read by apply_to_state".
+    "src/gui/pages/roadmap/fly.rs",
+    "src/gui/pages/roadmap/list.rs",
     // Settings > Privacy's "Calls and voice rooms" (10p, 2026-10-22): how calls connect
     // (`call_connection`) and the public service the third mode asks (`call_public_stun`), drawn
     // by settings/calls.rs. Seen red 2026-10-22 with the load leg of `call_connection` removed

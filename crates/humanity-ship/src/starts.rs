@@ -275,7 +275,40 @@ pub const MOVE_HOME: &str = "game_move_home";
 /// A bunk in the barracks, for somebody no home is free for; and on or off the emergency transport list (`join`).
 pub const TAKE_BUNK: &str = "game_take_bunk";
 pub const TRANSPORT_LIST: &str = "game_transport_list";
-/// The answer to either, to the asker alone: `HomeAnswer` plus `type`.
+/// "Who may come into my home" (`who`: build_permission.rs `HomeGuests`).
+pub const HOME_GUESTS: &str = "game_home_guests";
+/// To everybody in the shared world: which homes everybody may now come into (`open`) and may no longer (`shut`),
+/// by their plots. The welcome's `open_homes` has them all.
+pub const OPEN_HOMES: &str = "game_open_homes";
+/// "Which of my friends' homes may I come into?" (`passes`: whose `key`, and the `pass` they gave the asker), and its
+/// answer (`asked`, the serial numbers of the passes it is about; `homes`, a `serial` and a `plot` each).
+pub const FRIENDS_HOMES: &str = "game_friends_homes";
+/// The most passes in one such question: a pass is 8 KB at most, and with whose it is that is well under the server's 128 KB.
+pub const PASSES_AT_ONCE: usize = 8;
+/// The server takes such a question from one person this often at the most, milliseconds: every pass in it costs a signature check.
+pub const FRIENDS_ASK_EVERY_MS: u64 = 2000;
+/// A knock at the home on `plot`; and to the person who lives there, whose (`by`, and the `name` they go by in the world). Whoever knocked gets no answer to it.
+pub const KNOCK: &str = "game_knock";
+/// The person who lives there lets `by` in; and to that one, into which home and for how long (`plot`, `for_s`).
+pub const LET_IN: &str = "game_let_in";
+/// How long after a knock the next one goes, at whichever door, seconds.
+pub const KNOCK_AGAIN_S: f64 = 60.0;
+/// How long after a knock its door can still be opened, seconds.
+pub const ANSWER_KNOCK_S: f64 = 120.0;
+/// How long somebody let in after a knock may stay, seconds.
+pub const LET_IN_FOR_S: f64 = 3600.0;
+/// "Who is in my home now?", and its answer to the asker alone (`people`, a `key` and a `name` each).
+pub const IN_MY_HOME: &str = "game_in_my_home";
+/// The person who lives there shows `who` out, or lets them come again (`out`, true or false); and to that one, of which home
+/// (`plot`, `out`).
+pub const SHOW_OUT: &str = "game_show_out";
+/// What the asker built at the home of whoever gave them `permit`, to live there, goes home with them; its answer (`plot`, and
+/// `pieces`, a `piece_id` and a `blueprint_id` each); and that they have put those away (`got`).
+pub const THINGS_HOME: &str = "game_things_home";
+/// How long somebody shown out stays out, seconds.
+pub const SHOWN_OUT_FOR_S: f64 = 86_400.0;
+/// The answer to every question and wish about one's own home here (`HOME_REQUEST` to `HOME_GUESTS`), to the asker alone:
+/// `HomeAnswer` plus `type`.
 pub const HOME_ANSWER: &str = "game_home";
 
 /// The home the asker holds on this server: the plot id, its kind, and the start that kind is.
@@ -432,6 +465,9 @@ pub struct HomeAnswer {
     /// or have none again (`plot` says which).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub went: Option<HomeWent>,
+    /// Who may come into the asker's home; not there when they have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub guests: Option<humanity_core::build_permission::HomeGuests>,
 }
 
 impl HomeAnswer {
@@ -594,10 +630,11 @@ mod tests {
         use crate::ship_structure::{HomeDesign, ShipStructure};
         let starts = the_file();
         let ship = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
+        let of_each = crate::test_homes::one_of_each_kind(&ship);
         let types = crate::structure::zone_types();
         // The drafts for developers too (`dev`): a Dev game makes them, so they must stand.
         for s in starts.starts.iter().filter(|s| s.offered) {
-            let plots: Vec<&str> = ship.plots.iter().filter(|p| p.kind == s.plot_kind).map(|p| p.id.as_str()).collect();
+            let plots: Vec<&str> = ship.plots.iter().filter(|p| p.kind == s.plot_kind && of_each.contains(&p.id)).map(|p| p.id.as_str()).collect();
             assert!(!plots.is_empty(), "the {} start lives on {} plots, and the shipped ship has none", s.id, s.plot_kind);
             let design = HomeDesign::built_in(&s.design).expect("the design is built in");
             for id in &plots {

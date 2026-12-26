@@ -22,12 +22,10 @@ pub const WORDS: &str = "You are muted on this server: you can read, but not pos
 
 /// The messages that put someone's words, reaction or picture before others. Not here on purpose:
 /// taking something down, a person's own settings and profile, and all that only reads.
-const POSTS: [&str; 15] = [
+const POSTS: [&str; 13] = [
     "chat",
     "edit",
     "reaction",
-    "stream_chat",
-    "stream_start",
     "task_create",
     "task_update",
     "task_comment",

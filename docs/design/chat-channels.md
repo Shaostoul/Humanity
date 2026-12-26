@@ -1,7 +1,8 @@
 # The chat's channels: #global, #feedback, and #local as a channel row
 
 **Status: built 2026-11-02** (sections 2 to 5), in three steps, each its own commit; a channel's own
-longest line (section 3's last part) built 2026-12-21 (GitHub #85). The chat access levels it
+longest line (section 3's last part) built 2026-12-21 (GitHub #85); the pinned texts, the keep times
+and the ship's rooms (sections 8 to 10) built 2026-12-24. The chat access levels it
 builds on are `docs/design/chat-access.md`.
 
 ## 1. Why, in the operator's words (2026-11-02)
@@ -132,12 +133,17 @@ them (`make_missing`, at every start, from relay/mod.rs `run_relay`); before, #g
 `Storage::ensure_default_channel`, #announcements in a first-boot seed in relay/mod.rs (and again in
 `scripts/seed-announcements.js`), #local in the guaranteed-local-room block beside it.
 
+Each also has the word key of the text pinned at its top (`pinned`, section 8).
+
 | Channel | Reads | Posts | Place | Federated | Voice | Longest line | Made |
 |---|---|---|---:|---|---|---:|---|
 | #announcements | Anyone | Moderators and admins | 2 | yes | no | by role | once |
 | #local | Members | Members | 3 | never (local only) | yes | by role | always, while the guaranteed local room is on |
 | #global | Anyone | Members | 10 | yes | yes | by role | always |
 | #feedback | Anyone | Members | 11 | yes | no | 10,000 | once |
+| #ama | Anyone | Members | 12 | yes | no | by role | asked |
+| #help, #showcase | Anyone | Members | 13, 14 | yes | no | by role | once |
+| #ship, #ring-1, #ring-2, #town-1 (section 10) | Anyone | Members | 30, 31, 32, 40 | no | yes | by role | once |
 
 - **Always**: made at every start when missing. #global is the channel every server has; #local is
   made while Server Settings > Federation keeps the guaranteed local room on and no local-only
@@ -147,6 +153,8 @@ them (`make_missing`, at every start, from relay/mod.rs `run_relay`); before, #g
   (`default_channel_made:<id>`), so a channel an admin deleted stays deleted (BUG-036). The old
   single `default_channels_seeded` record and the one-time "voice off on #announcements" correction
   went with the code that wrote them.
+- **Asked**: never by itself; made by an admin under that name, it gets the file's settings and text
+  (`settle_if_default`, 2026-12-24, section 10). So does any other default channel made again by hand.
 - A channel already there keeps whatever its admin set (name, words, levels, place, voice); only one
   made here gets the file's. The one exception is the longest line, once: when the `max_chars`
   column comes (`src/relay/storage/mod.rs`, the chat access upgrade), each default channel already
@@ -244,7 +252,7 @@ voice column too (`web/chat/chat-ui.js` `renderServerList`, `.ch-voice-slot` in 
 
 Held by `src/gui/pages/chat/channel_row_tests.rs`
 `a_room_row_is_the_same_under_the_active_server_and_another` (the same left edge with and without
-voice, height and steps, at 100% and 200% Font Size, whichever server is active) and the website's
+voice, height and steps, at 100% and 200% size, whichever server is active) and the website's
 `every room keeps the voice column, so a voice mark moves no name`
 (`scripts/tests/chat-channels-web.test.js`), each seen red first; the pictures are the
 `chat_rooms_home_active` and `chat_rooms_second_active` snapshots.
@@ -285,7 +293,7 @@ both answered 401 "for members", the missing-channel default). So a visitor lear
 name in the link they already hold is a channel here, and its level, and no other channel's
 name. Every signed-in socket is sent the whole channel list regardless of rank
 (`build_channel_list`), so this tells a visitor nothing a fresh key would not; whether a members'
-channel's name should be kept from keys without a name is an open question (section 8).
+channel's name should be kept from keys without a name is an open question (section 9).
 
 **Copy link** is the first item of a room's right-click (every server's rooms, each with its own
 server's address: the desktop's old "Copy Channel Link" always built
@@ -304,13 +312,123 @@ Held by `scripts/tests/chat-links-web.test.js` (seven tests), `src/relay/chat_ac
 `a_visitor_holding_a_link_is_told_whether_the_channel_is_for_members_or_not_there` and
 `src/gui/pages/chat/channel_link_tests.rs`, each seen red first.
 
-## 8. Open, for the operator
+## 8. The text pinned at a room's top (2026-12-24)
+
+The operator, 2026-12-24: "We should also make sure all channels have the perfect pinned message
+that defaults shown at the top of the channel. The channel messages appear south of the pinned
+message originating from the bottom of the page next the text entry box."
+
+Of the texts themselves, the same day: "Works for me. If you can ever think of ways of improve them.
+Possibly adding widgets relevant to the channel, let me know. We want simple, clean, and if possible,
+beautiful. We don't want everything to look like a sterile lab." So the texts stand as they are, and
+the look comes next: a small widget of the room's own between its text and its messages. Not built.
+
+- **What it is.** A few lines saying what the room is for and how to use it, above its messages: a
+  row of the channel (`pinned_text`, at most 1,000 characters,
+  `humanity_protocol::chat_access::PINNED_TEXT_CEILING`), not a message, so nobody has to post one
+  first, it never scrolls away and the clean-up of old messages never reaches it. An admin writes it
+  in Server Settings > Channels, in both apps (the desktop's `channel_update`, the website's
+  `channels.pinned_text`); empty takes it away. Whoever may read the room, visitors included, may
+  read it; everybody signed in is sent it with the channel list.
+- **The default rooms come with one.** `pinned` in `data/server/default_channels.json` is a word key
+  (`chat.room_text.<id>`). A server that already has the room gets it at its next start, and a text a
+  release changes is changed there too, as long as the text on the server is still ours: the last one
+  we wrote is kept in `server_state` (`default_pinned_text:<id>`), so an admin's own words stay, and
+  so does a text an admin took away. The server keeps the English; an app that sees a text that is
+  still ours shows it in the reader's language, with its glossary words
+  (`src/relay/default_channels.rs` `pinned_key`; the website's `keyFor`).
+- **A room without a text** shows its newest pinned message there, with who wrote it. The other
+  pinned messages open from a button beside it, as from the pin beside the text box.
+- **Folding.** A press folds it to one line, another opens it. That is kept on the device for this
+  room and these words, so a new text is shown whole once more. A long text scrolls in a third of
+  the room. In a window too short for both (a phone with its keyboard up) it is one line.
+- **From the bottom.** A room with few messages shows them at the bottom of the list, next to the
+  text box, and the empty room is above them (every conversation: rooms, direct messages, groups).
+- **Where the code is.** The desktop: `src/gui/pages/chat/pinned_text.rs` and `from_the_bottom` in
+  `chat/conversation.rs`. The website: `web/chat/pinned-text.js` (the chat, and the visitors'
+  `/chat/read`), `web/chat/layout.css`. The old one-line bar "pinned, click to expand", which a phone
+  did not show, went with it.
+
+Held by `src/relay/default_channels_tests.rs`
+`the_pinned_texts_reach_every_server_and_an_admins_words_stay`,
+`src/gui/pages/chat/pinned_text_tests.rs`, `scripts/tests/pinned-text-web.test.js` and the Channels
+table's own tests, each seen red.
+
+## 9. How long each room keeps its messages (2026-12-24)
+
+The operator, 2026-12-24, on the one year every room had: "This is configurable, correct? In server
+settings? Some people might want shorter. Even minutes short."
+
+- **Two times, one unit.** The server has a time of its own (`message_keep_minutes`, one year unless
+  its owner says otherwise, BUG-469), and each room may have one (`channels.keep_minutes`), which then
+  counts instead. Both are in minutes, from 1 to ten years; 0 is forever. A room without one (NULL)
+  goes by the server's. #announcements comes with 0, because the front page and the Devlog read every
+  release from there; that is an ordinary setting now, not a rule in the code, and an admin may change
+  it. The rules both apps and the relay go by: `crates/humanity-protocol/src/keep_time.rs`.
+- **Where it is set.** Server Settings > Channels, under each room's pinned text: a number with
+  minutes, hours or days, forever, or as the server (which says how long that is). The server's own
+  time is under Server Settings in the desktop app and under the Channels table on the website. Before
+  Save both say what a shorter time deletes at once. An AI sets either with `channels.keep`.
+- **What goes, and when.** A message goes with its reactions, its uploaded files and its words in the
+  log linked servers catch up from; a pinned one stays. Rooms that keep a day or less are cleaned every
+  minute, all others every six hours, before the backup, and every room as soon as its time or the
+  server's is changed (`src/relay/storage/keep_time.rs`, `src/relay/handlers/keep_time.rs`).
+- **The screens follow.** The server says which lines went (`messages_expired`, the room and the time;
+  no room named is every room without a time of its own) and both apps take them off. No app counts
+  down by itself: a device's clock may be wrong. The line above the box you type in says how long the
+  room keeps its messages.
+- **What it cannot reach**, said in the setting's hint: a sealed backup made before the messages went
+  still holds them until the backup is deleted, a linked server keeps its copies by its own time, and
+  whoever read a message may have kept it.
+
+Held by the tests in `crates/humanity-protocol/src/keep_time.rs`, `src/relay/storage/keep_time_tests.rs`,
+`src/relay/admin/tests.rs`, `src/gui/widgets/keep_time_tests.rs`, `src/gui/pages/chat/keep_time_tests.rs`
+and `scripts/tests/keep-time-web.test.js`, with one list of answers for all of them
+(`scripts/tests/fixtures/keep-time-v1.json`).
+
+## 10. The ship's rooms, and the heading they stand under (2026-12-24)
+
+The operator, 2026-12-24: "Okay, let's start with orgzz/channels for all the towns. One for each ring.
+One for each ship. We have global which refers to all, even Earth. We'll leave earth off the channel
+list. We want to fill out the homeships. We should also add an AMA channel."
+
+- **The rooms.** #ship, #ring-1, #ring-2 and #town-1 stand under the heading "The ship". Anyone reads
+  them and people with a name post, as in #global. They are not federated: each server has a ship of
+  its own, and its rooms are never mixed with another server's.
+- **An id says which place it is, never what it is called** ("ring-1", as the ship's own parts are
+  named). A vote may later rename the place, and an admin the room; its messages stay under the id. A
+  town gets its row in `data/server/default_channels.json` on the day its centre stands on the ship:
+  no room stands for a place nobody can go to.
+- **#help and #showcase** come with every server and reach every linked one, as #feedback does.
+- **#ama is made by an admin, never by itself** (`made: "asked"`): its text says that Shaostoul answers
+  there, which is true only where he reads it. An admin makes it by its name in Server Settings >
+  Channels, and it comes with its settings and its text, as any default channel made again by hand
+  does.
+- **A heading is a room's own setting**, some words of at most 40 letters (`channels.heading`), not a
+  thing of its own: rooms with the same words stand together below the rooms without any, each heading
+  where its first room is in the list. It is set under each room in Server Settings > Channels, on the
+  website's Server settings page, and by an AI with `channels.heading`. One of ours is shown in the
+  reader's language. Before, a table of categories could be filled by four chat commands and was shown
+  nowhere; it is gone, and a category somebody made became its rooms' heading.
+- **Where the code is.** The desktop: `src/gui/pages/chat/headings.rs`. The website:
+  `web/shared/room-headings.js` (the chat, and the visitors' `/chat/read`).
+
+**Not built: an organization for each place.** An organization would hold votes and members for a
+ring or a town (`docs/design/organisations.md`); the room comes first, and who lives where is shown to nobody:
+a place's page may give counts, never names.
+
+Held by `src/relay/default_channels_tests.rs`, `src/relay/storage/keep_time_tests.rs`
+`a_category_becomes_its_rooms_heading`, `src/relay/admin/tests.rs` `a_rooms_heading_is_set`,
+`src/gui/pages/chat/headings_tests.rs`, `scripts/tests/chat-channels-web.test.js` and
+`scripts/tests/chat-links-web.test.js`.
+
+## 11. Open, for the operator
 
 - **#feedback's levels.** Anyone reads it and people with a name post. Opening posting to people
   without a name would gather more but invites spam; keeping reading open is what lets
   `just feedback` read it without a key.
-- **The order of the default rooms.** #announcements, #local, #global, #feedback: the live servers'
-  order, with #feedback after #global. An admin reorders them in Server Settings.
+- **The order of the default rooms.** #announcements, #local, #global, #feedback, #ama, #help,
+  #showcase, then the ship's: the live servers' order, with the newer ones after #global. An admin reorders them in Server Settings.
 - **public.guide's #general.** It becomes #global when the next release reaches it; until then the
   two servers' main rooms do not link (section 2).
 - **Members' channel names for a key with no name (section 7).** Every signed-in socket is sent the
@@ -324,7 +442,7 @@ Held by `scripts/tests/chat-links-web.test.js` (seven tests), `src/relay/chat_ac
   channels is not clickable. The recommendation: draw a link to this server's own chat as a link
   from anyone, since it opens nothing outside the app and is how people point each other at a room.
 
-## 9. Not done here
+## 12. Not done here
 
 - ~~The server cog's "Copy Invite Link" (chat/left_panel.rs) and Server Settings' invite link
   (server_settings.rs) still build `https://united-humanity.us/chat`, whichever server they are

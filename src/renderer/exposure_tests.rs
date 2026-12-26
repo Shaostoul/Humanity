@@ -74,7 +74,7 @@ fn the_meter_leaves_out_what_was_chosen_for_the_screen() {
         let mut eye = Eye::new(device);
         let mut encoder = device.create_command_encoder(&Default::default());
         // A new eye's exposure is 1: this much sunlight is drawn at an eighth.
-        let sun = 8.0 * look.sunlit * std::f32::consts::PI;
+        let sun = 8.0 * look.sunlit_at(1.0) * std::f32::consts::PI;
         assert!(pass.encode(device, queue, &mut encoder, &scene, &motion, (w, h), &eye, &look, sun, (&glare.0, &glare.1), (&sky, &rooms, Some([200, 3])), None));
         queue.submit(std::iter::once(encoder.finish()));
         eye.sent();
@@ -121,4 +121,47 @@ fn the_light_round_the_eye_is_the_rooms_or_the_skys() {
     near(Falls { room: true, sky: None, ..open }.whole(read), Vec3::new(2.0, 2.0, 0.0));
     near(Falls { room: true, ..open }.whole(read), Vec3::new(2.0 + 2.5 / 16.0, 2.0 + 2.5 / 16.0, 2.5 / 16.0));
     near(Falls { sky: None, ..open }.whole(read), Vec3::X);
+}
+
+/// A STREET AT NIGHT IS SEEN BY ITS LAMPS, wherever between them you stand and however you hold your head; with no lamp
+/// about, by the night's own amber. Seen red 2026-12-25 with the light counted at the eye alone: 18 m before the first lamp it
+/// held 0.033 of blue, the night's.
+#[test]
+fn a_street_at_night_is_seen_by_its_lamps() {
+    use crate::renderer::light::RoomLight;
+    // The ship's night (data/ship/sunline.ron) and its lamps (data/ship/street_lamps.ron).
+    let night = (Vec3::new(1.0, 0.312, 0.033) * (0.25 / LUX_PER_UNIT / std::f32::consts::PI)).to_array();
+    let lamps: Vec<_> = (0..5).map(|i| RoomLight::lamp(Vec3::new(5.0, 4.0, -20.0 * i as f32), [1.0, 0.85, 0.6], 4800.0, 16.0)).collect();
+    let seen = |lamps: &[RoomLight], street: Option<&StreetLight>, z: f32, right: Vec3| {
+        let c = light_before(Vec3::new(0.0, 1.7, z), right, Vec3::Y, lamps, street, night, UNDER_M);
+        c.z / c.x
+    };
+    let blue = |lamps: &[RoomLight], z: f32, right: Vec3| seen(lamps, None, z, right);
+    for z in [18.0, 0.0, -10.0, -30.0, -50.0] {
+        let b = blue(&lamps, z, Vec3::X);
+        assert!((0.5..0.6).contains(&b), "at {z} m the light holds {b} of blue, the lamps 0.6 and the night 0.033");
+        assert!((blue(&[], z, Vec3::X) - 0.033).abs() < 1e-3, "with no lamp at {z} m");
+    }
+    // Turned round with every lamp behind and out of reach.
+    let away = blue(&lamps, 18.0, -Vec3::X);
+    assert!((away - 0.033).abs() < 1e-3, "looking away from the last lamp: {away}");
+    // The lamps along a ring's own streets stand in no list, and light the eye the same. Seen in the game on 2026-12-25 with
+    // the list alone: on the town square the colours were right, and round its corner, on Main Street, they were not.
+    let k = crate::renderer::light::RoomLight::lamp(Vec3::ZERO, [1.0, 0.85, 0.6], 4800.0, 16.0).intensity;
+    let street = StreetLight {
+        lamps: [[k, 0.85 * k, 0.6 * k, 16.0], [0.0, -1.0, 0.0, 4.0], [0.0, 5.0, 400.0, 20.0], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4], [0.0; 4]],
+        axis: Vec3::Y * 2286.0,
+        along: Vec3::X,
+        floor_radius_m: 2286.0,
+        ends_m: [-1000.0, 1000.0],
+    };
+    for (z, right) in [(18.0, Vec3::X), (0.0, Vec3::X), (-10.0, Vec3::X), (-10.0, -Vec3::X), (5.0, Vec3::Z)] {
+        let b = seen(&[], Some(&street), z, right);
+        assert!((0.5..0.61).contains(&b), "at {z} m of a street the light holds {b} of blue, its lamps 0.6 and the night 0.033");
+    }
+    // From a balcony over the lamps, the street before the house.
+    let above = |under: f32| light_before(Vec3::new(0.0, 6.0, 5.0), Vec3::X, Vec3::Y, &[], Some(&street), night, under);
+    let (b, floating) = (above(5.5), above(UNDER_M));
+    assert!((0.5..0.61).contains(&(b.z / b.x)), "from a balcony: {b}");
+    assert!(floating.z / floating.x < 0.05, "the same places left hanging over the lamps find none: {floating}");
 }

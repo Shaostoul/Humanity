@@ -23,6 +23,9 @@ pub mod attack;
 /// The crosshair, the bars, the cards and the words' edge, by the theme (the Theme page, 2026-12-23).
 #[path = "hud_look.rs"]
 pub(crate) mod look;
+/// A thing in reach that was put down, and the ring while one is (2026-12-23).
+#[path = "hud_giving.rs"]
+pub(crate) mod giving;
 /// The mark at the screen's edge towards where a hit came from (2026-12-23).
 #[path = "hud_hit.rs"]
 pub mod hit;
@@ -229,7 +232,11 @@ pub fn draw(
             // see you're in the VPS shared session and watch when someone else
             // joins. The roster comes from GuiState, mirrored from the ECS each
             // frame by the multiplayer block in lib.rs.
-            if state.world_people.copresence_active {
+            if let Some((whose, key)) = state.homes.look.hud_lines(&crate::gui::home_look::keys(state)) {
+                // In a copy of a home (gui/home_look.rs): whose, and the way back.
+                text_shadowed(painter, Pos2::new(16.0, y), Align2::LEFT_TOP, &whose, 12.0, theme.accent());
+                text_shadowed(painter, Pos2::new(16.0, y + 16.0), Align2::LEFT_TOP, &key, 11.0, theme.text_secondary());
+            } else if state.world_people.copresence_active {
                 // One shared URL-to-display-name formatter (v0.779): the launcher
                 // row and chat sidebar use server_display_name; a third inline
                 // trim chain here would drift on the next URL-shape change.
@@ -692,9 +699,15 @@ pub fn draw(
                     theme.accent(),
                 );
             }
+            // Something that was put down, and the ring while one is (engine/giving.rs, 2026-12-23).
+            giving::paint(painter, theme, screen, &state.world.giving, e_taken);
             // A stand of the effects row (engine/effects_row.rs), after everything the E chain tries first.
             if !state.world_dev.effects_row.prompt.is_empty() && !e_builds {
                 text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.world_dev.effects_row.prompt, 13.0, theme.accent());
+            }
+            // The gate of a home that is not open to you (engine/home_door.rs), after everything the E chain tries first.
+            if !state.homes.door.prompt.is_empty() && !e_builds {
+                text_shadowed(painter, Pos2::new(center.x, center.y + 22.0), Align2::CENTER_TOP, &state.homes.door.prompt, 13.0, theme.accent());
             }
             // Door control panel prompt at the crosshair (v0.567): looking at a panel within reach
             // shows [E] open/close (or "locked"). Precomputed in the walk-up block in lib.rs.
@@ -1621,7 +1634,7 @@ pub(crate) fn text_shadowed(
 }
 
 /// The chat feed's line pitch, the width of its lines, and their inset from the screen's left
-/// edge (points; the Font Size scales points, gui/font_size.rs).
+/// edge (points; the size of everything scales points, gui/font_size.rs).
 const CHAT_FEED_LINE_H: f32 = 15.0;
 const CHAT_FEED_WIDTH: f32 = 420.0;
 const CHAT_FEED_X: f32 = 14.0;
@@ -1632,7 +1645,7 @@ const ROOM_CARD_GAP: f32 = 8.0;
 /// THE BOTTOM-LEFT STACK (BUG-236, 2026-11-03). The HUD's bottom-left corner holds two blocks:
 /// the in-game chat feed and the room purpose card. Both stood at fixed offsets from the bottom of
 /// the screen, so a room's name, its purpose and its "Here: ..." line were painted across the
-/// feed's status line and messages, at every Font Size (both are in points). They stack now: the
+/// feed's status line and messages, at every size of everything (both are in points). They stack now: the
 /// feed is laid out first, in the corner, because its height is the one that changes (one to
 /// seven lines, or switched off), and the card stands on its block.
 ///

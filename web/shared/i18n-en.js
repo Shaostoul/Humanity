@@ -627,7 +627,7 @@ window.HOS_I18N_EN = {
       "color_depth": "Color Depth",
       "copied": "System context copied to clipboard.",
       "copy_ai": "Copy for AI",
-      "copy_cpu": "CPU Cores: {{count}}",
+      "copy_cpu": "CPU threads: {{count}}",
       "copy_disk": "Disk: {{size}} GB",
       "copy_display": "Display: {{width}}x{{height}}",
       "copy_gpu": "GPU: {{gpu}}",
@@ -638,7 +638,7 @@ window.HOS_I18N_EN = {
       "copy_timezone": "Timezone: {{zone}}",
       "copy_title": "My Computer",
       "copy_vram": "GPU VRAM: {{size}} GB",
-      "cpu_cores": "CPU Cores",
+      "cpu_threads": "CPU threads",
       "disk_size": "Disk Size (GB)",
       "disk_size_example": "e.g. 1000",
       "gpu": "GPU",
@@ -749,6 +749,19 @@ window.HOS_I18N_EN = {
       "whole_mismatch": "{{file}} did not match what {{name}} offered, so it was not saved."
     },
     "type_message": "Type a message...",
+    "room_text": {
+      "ama": "Ask me anything! Shaostoul, who started HumanityOS, answers here: why it exists, how it is paid for, what comes next, or anything else. Put one question in each message, so each gets its own answer. An answer can take a few days.",
+      "announcements": "What is new in HumanityOS, in plain words. Only the people who run a server post here. To talk about something you read, go to #global. If something broke, tell us in #feedback.",
+      "feedback": "Tell us what works, what does not, and what you would like next. If something broke, write three things: what you did, what you expected, and what happened. A picture helps. Everything written here gets read. Anyone can see this room, so cover anything private in a picture first.",
+      "global": "Welcome, wherever in the galaxy you are! This room is for everyone, on this server and every server linked to it. Say hello and ask anything. Anyone can read this room, even without signing up, so leave out your address and phone number. Be kind. To block or report somebody, press their name.",
+      "help": "Stuck? Ask here. No question is too small. Say what you are trying to do, what happens instead, and whether you use the app or the website. Never share your [[recovery phrase]]: nobody who helps you needs it, and whoever asks for it wants your account. If somebody is in danger, call your local emergency number first.",
+      "local": "Only people signed in to this server can read this room, and nothing here goes to another server. The people who run this server can still read it. For something private, send a direct message: it is sealed, so only the two of you can open it.",
+      "ring_1": "For everybody along the first ring: its streets, parks and gardens, and the trams below them. Later, the people of each ring will vote on its name, its climate and its paint. Writing here does not tell anybody which home is yours.",
+      "ring_2": "The second ring turns the other way, which keeps the ship steady. Nobody lives there yet, so now is the time to dream. A warm ring for bananas and coffee, beside a cool one for apples? Tell us what you would grow and build.",
+      "ship": "Everybody aboard, this room is yours. The ship has two great rings that turn to give us weight, with streets, homes and gardens inside. Talk about the whole ship here. What should it be called? Where should it fly? Voting on that is planned. Writing here does not tell anybody where you live.",
+      "showcase": "Show what you made! A home or a machine in the game, a garden, a meal, a repair, a drawing. Say how you made it, so others can try. Post your own work, or say whose it is. Before you post a photo, check that it does not show your address, or a person who did not say yes.",
+      "town_1": "The first town on the ship. Meet at the square, under the fruit trees, with the town hall beside it and the mall close by. Planning something? Say the day, the time and your time zone. Later, the people of each town will vote on its name and its look. Writing here does not tell anybody which home is yours."
+    },
     "rows": {
       "commons_empty": "No messages here yet. History from your servers loads in the background; new posts appear as they arrive.",
       "commons_loading": "Loading this room's newest messages from your server…",
@@ -984,10 +997,6 @@ window.HOS_I18N_EN = {
         "ban": "Ban a user",
         "block": "Block someone (hides their messages)",
         "blocklist": "Show who you have blocked",
-        "category_create": "Create a channel category",
-        "category_delete": "Delete a channel category",
-        "category_rename": "Rename a channel category",
-        "channel_category": "Move a channel into a category",
         "channel_create": "Create a channel",
         "channel_delete": "Delete a channel",
         "channel_edit": "Rename a channel",
@@ -1187,9 +1196,14 @@ window.HOS_I18N_EN = {
     "older_retry": "Try again",
     "older_retry_hint": "Reads the older messages of this channel again.",
     "older_show": "Show older messages",
-    "older_show_hint": "Reads the messages posted before the oldest one shown here, and puts them above it.",
+    "older_show_hint": "Reads the messages posted before the oldest one shown here, and puts them below it.",
     "older_start": "This is the start of #{{channel}}: there are no older messages to read here.",
     "online": "online",
+    "channel_desc_ring_1": "For everybody along the ship's first ring.",
+    "channel_desc_ring_2": "For everybody along the ship's second ring.",
+    "channel_desc_ship": "For everybody aboard this server's ship.",
+    "channel_desc_showcase": "Show what you made, and how.",
+    "channel_desc_town_1": "For everybody in the first town on the ship.",
     "channel_list": {
       "ask_name": "Channel name (letters, numbers, dashes, underscores):",
       "create": "+ Create Channel",
@@ -1394,7 +1408,7 @@ window.HOS_I18N_EN = {
       "fleet_stocked": "Stocked (realistic: stores can run empty)",
       "fleet_title": "Fleet supply",
       "fleet_unlimited": "Unlimited (never runs out)",
-      "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world; their own home and saves are untouched, and they get another free home, or a guest place, when they come back.",
+      "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world. What was built there comes down with it; the home on their own computer and their saves are untouched, and they get another free home, or a guest place, when they come back.",
       "homes_title": "Homes on the ship",
       "key_placeholder": "player public key (hex)",
       "list_asked": "Requested the latest game-ban list.",
@@ -1486,6 +1500,7 @@ window.HOS_I18N_EN = {
     "access_post_members": "Choose a name on this server to post here.",
     "access_one_link": "One link a message. Pictures and files need a [[verified|verified_member]] account: an admin of this server verifies people.",
     "line_not_sent_post_level": "Not sent: you cannot post in this channel.",
+    "line_not_sent_dm_blocked": "Not sent: you blocked them.",
     "line_not_sent_dm_rate": "Not sent: too many messages at once, or today's limit for people who have not added you yet. Try again later.",
     "line_not_sent_dm_reach": "Not sent: this person takes messages only from people they chose.",
     "line_not_sent_dm_size": "Not sent: the message is too big.",
@@ -1496,9 +1511,7 @@ window.HOS_I18N_EN = {
     "level_read_hint": "Who can read this channel. Anyone: everyone, even without signing up; visitors see only what is posted after you choose it. Members: people with a name on this server. Verified: verified members, moderators and admins.",
     "level_post_hint": "Who can post in this channel. Nobody can post where they cannot read.",
     "kept_always": "Messages here stay until someone deletes them.",
-    "kept_day": "Messages here are kept for one day. Pinned ones stay.",
-    "kept_days": "Messages here are kept for {{days}} days. Pinned ones stay.",
-    "kept_year": "Messages here are kept for one year. Pinned ones stay.",
+    "kept_for": "Messages here are kept for {{time}}. Pinned ones stay.",
     "key_change": {
       "accept": "Accept the new key",
       "accept_hint": "Lock what you send them with their new key from now on. Do it once you are sure the new key is really theirs.",
@@ -1833,7 +1846,9 @@ window.HOS_I18N_EN = {
       "unfollow_hint": "Stops following them. If you were friends, you no longer are.",
       "you_follow": "You follow this user"
     },
+    "channel_desc_ama": "Ask the person who started HumanityOS anything.",
     "channel_desc_announcements": "Project updates and news",
+    "channel_desc_help": "Questions about using HumanityOS, and answers.",
     "channel_desc_local": "This server only. Never bridged to other servers.",
     "channel_desc_global": "Talk with everyone, on this server and on every server linked to it.",
     "channel_desc_feedback": "Tell the people building HumanityOS what works, what does not, and what you would like next. Anyone can read it, on every linked server.",
@@ -2044,8 +2059,18 @@ window.HOS_I18N_EN = {
     "picture_mobile_data_no_size": "{{name}}: not loaded on mobile data (its size is not known).",
     "pin": "Pin",
     "pin_message": "Pin message",
+    "pinned_text": {
+      "by": "Pinned, from {{name}}",
+      "fold_hint": "Folds the pinned text to one line. New words in it open it again.",
+      "more": {
+        "one": "{{n}} pinned message",
+        "other": "{{n}} pinned messages"
+      },
+      "more_hint": "Opens this room's pinned messages.",
+      "open_hint": "Shows the whole pinned text.",
+      "title": "Pinned text"
+    },
     "pins": {
-      "bar_after": "pinned, click to expand",
       "mine": "My Pins",
       "none": "No pinned messages in this channel yet.",
       "server": "Server Pins"
@@ -2194,7 +2219,18 @@ window.HOS_I18N_EN = {
       "p2p_test_hint": "A developer's check: opens a direct connection to this person's app, without the server in between, and notes in the debug log whether it worked.",
       "you_follow_tip": "You follow them (not followed back yet)"
     },
+    "role_badge": {
+      "admin": "Admin: helps run this server.",
+      "donor": "Donor: supports this server.",
+      "mod": "Moderator: looks after the chat on this server.",
+      "own": "{{role}}: a role this server made itself.",
+      "owner": "Owner: this server is theirs.",
+      "verified": "Verified: an admin of this server marked this person as known."
+    },
     "room_gap": "Some messages are missing here. Your connection fell behind while they were sent, and the app fetches only the newest {{count}} at once. The server still keeps them.",
+    "room_heading": {
+      "ship": "The ship"
+    },
     "room_read_busy": "Too many requests came from your address at once, so the server asked this one to wait. This channel's messages load by themselves in {{seconds}} seconds.",
     "room_read_failed": "This channel's messages could not be read just now.",
     "room_read_retry": "Try again",
@@ -2222,6 +2258,7 @@ window.HOS_I18N_EN = {
       "admin_actions": "Admin Actions",
       "badge_admin": "ADMIN",
       "badge_mod": "MOD",
+      "badge_owner": "OWNER",
       "badge_user": "USER",
       "bot_status": "Status",
       "bot_summary": "Today's Summary",
@@ -2644,7 +2681,7 @@ window.HOS_I18N_EN = {
     "long_logs": "The web server's log of visits, with your internet address: about 3 days on a server set up the standard way.",
     "long_private": "Private messages: {{days}} days, then deleted.",
     "long_reports": "Reports: {{days}} days after a decision.",
-    "long_rooms_days": "Messages in rooms: {{days}} days, or until you delete them. Pinned ones and everything in #announcements stay. Your profile and your files: until you delete them or erase your account.",
+    "long_rooms_for": "Messages in rooms: {{time}}, or until you delete them. Some rooms keep theirs for a time of their own, which each says above the box you type in. Pinned ones stay. Your profile and your files: until you delete them or erase your account.",
     "long_rooms_kept": "Messages in rooms, your profile and your files: until you delete them or erase your account.",
     "no_answer": "The server did not answer just now, so its own details are not shown here.",
     "not_connected": "Connect to a server to see who runs it.",
@@ -3110,6 +3147,8 @@ window.HOS_I18N_EN = {
       "friend_code": "Generate friend code",
       "friend_code_hint": "Creates a code you can share. Whoever redeems it follows you, and you are friends once you follow them back. The code appears privately in Chat.",
       "glossary_tip": "Tip: rest the pointer on any underlined word to read what it means.",
+      "heading": "Heading",
+      "heading_hint": "The words this room stands under in the list of rooms. Rooms with the same heading stand together, below the rooms without one. Empty: no heading.",
       "health_build": "Deployed build",
       "health_connected": "Connected now",
       "health_garbled": "Could not understand the answer from {{path}}: {{error}}",
@@ -3158,10 +3197,6 @@ window.HOS_I18N_EN = {
       "members_none": "Nobody to show yet. The list comes from the server once you are signed in.",
       "members_title": "Members",
       "mod_intro": "Mods can take action on members and review reported messages. Type a username below, then click an action. Leave the field blank to use a [[slash command|slash_command]] in chat instead.",
-      "msg_retention_hint": "How many days, from 0 to 3650, rooms keep their messages; 0 keeps them forever. Pinned messages and everything in #announcements always stay. Saving a lower number deletes older messages at once.",
-      "msg_retention_intro": "Messages in rooms older than this many days are deleted by themselves: one year (365) unless you choose otherwise, and 0 keeps them forever. Pinned messages always stay, and so does everything in #announcements, because the front page and the Devlog show the releases from there. The fewer days, the less a court order or a break-in at this server could ever reach. Saving a lower number (or a number in place of 0) deletes every older message at once, and that cannot be undone.",
-      "msg_retention_label": "Keep messages for (days, 0 = forever)",
-      "msg_retention_title": "How long rooms keep their messages",
       "mute": "Mute",
       "mute_hint": "Stops this person from sending messages. They can still read. Unmute undoes it.",
       "muted_count": "{{n}} muted",
@@ -3202,6 +3237,8 @@ window.HOS_I18N_EN = {
       "peers_unloaded": "The Federation section below lists the peers these channels bridge with.",
       "pin_last": "Pin last message",
       "pin_last_hint": "Pins the newest message in the channel you have open. Pinned messages stay easy to find from the channel's header.",
+      "pinned_text": "Pinned text",
+      "pinned_text_hint": "What everybody sees first in this room, above its messages: what it is for and how to use it. Each person can fold it. People who may not read the room can still see this text. Empty: nothing is pinned.",
       "policy_intro": "True server-wide settings: the server's name and description, the total upload disk cap, how long messages and mail are kept, erased accounts, and the allowed file extensions. The master sharing / voice / streaming kill-switches live as the 'Server master' row at the top of the Roles table below, same columns as every role, so it's one table instead of a second detached set of toggles. Per-role limits (chars / upload MB / uploads kept) are per-role in that table too. Changes broadcast to all connected clients on Save.",
       "policy_last_updated": "Last changed {{when}}, by {{who}}",
       "policy_never_modified": "Never modified, defaults active.",
@@ -3622,8 +3659,8 @@ window.HOS_I18N_EN = {
     },
     "sections_title": "Settings",
     "show_dev": "Developer mode",
-    "show_dev_hint": "Shows or hides the Dev pages in the menu: testing, bugs and diagnostics.",
-    "show_dev_note": "Shows the Dev pages in the menu (testing, bugs, the journal, performance). On by default while the app is being built; turn it off for a shorter menu.",
+    "show_dev_hint": "Shows or hides the developer's pages in the menus: testing, performance and diagnostics. Bugs stays, so you can always report a problem.",
+    "show_dev_note": "Lists the developer's pages in the menus (testing, the journal, performance). On by default while the app is being built; turn it off for shorter menus. Bugs stays, so you can always report a problem.",
     "show_expert": "Show Expert Details",
     "show_expert_desc": "Technical info for developers and power users",
     "audio": {
@@ -3683,7 +3720,55 @@ window.HOS_I18N_EN = {
       "notes_merged": "Your notes and log in this backup were merged into the ones this browser keeps."
     },
     "basics": "Basics",
-    "font_size": "Font Size",
+    "find": {
+      "all": "All sections",
+      "all_hint": "Empties the search and shows the list of sections again.",
+      "box": "Find a setting",
+      "box_hint": "Type a word for what you want to change, like size, sound or mouse, then press the setting to go to it.",
+      "none": "Nothing here by that name. Try another word, like sound, light or key.",
+      "result_hint": "Goes there. A setting is marked for a moment, so you see where it is.",
+      "words": {
+        "brightness": "dark, darker, bright, light, gamma, exposure",
+        "developer": "debug, dev mode, developer tools",
+        "effects": "sound effects, game sounds",
+        "field_of_view": "FOV, camera, wide, zoom",
+        "frame_rate": "FPS, frame rate, frames per second, frame limit, FPS cap",
+        "glow": "bloom",
+        "hints": "help, tooltips, descriptions, explanations",
+        "in_accessibility": "contrast, high contrast, motion, screen reader, keyboard",
+        "in_account": "profile, sign in, log in, password, passphrase, recovery phrase, 24 words, key, backup, erase, delete my account, boot page",
+        "in_advanced": "developer, debug, reset",
+        "in_ai": "artificial intelligence, assistant, model",
+        "in_app": "start page, general, offline",
+        "in_audio": "sound, volume, speakers, headphones, microphone, voice, video",
+        "in_basics": "general, clock, time, date, timestamps, tour",
+        "in_chat": "messages, sound, enter to send",
+        "in_controls": "keys, keyboard, key bindings, shortcuts, mouse",
+        "in_credits": "licence, license, thanks, source code, open source",
+        "in_data": "storage, files, folders, backup, saves, sync, map packs, log, disk space",
+        "in_gameplay": "hunger, thirst, difficulty, home design, time of day",
+        "in_graphics": "picture, display, screen, window, full screen, resolution, quality, performance, FPS, textures, trees, planets, sky, screenshot, screenshots, photo",
+        "in_media": "ffmpeg, video, convert",
+        "in_music": "songs, genre, tuning, hum",
+        "in_notifications": "alerts, bell, pop-ups, badges, do not disturb",
+        "in_privacy": "visible, online, hide, seen, calls, files",
+        "in_safety": "block, report, warnings, contact requests, children",
+        "in_server": "rules, roles, limits, commands, statistics",
+        "in_theme": "dark, light, dark mode, light mode, colors, colours, icons, corners, menu, look, style, appearance, skin, background",
+        "in_updates": "version, upgrade, release, download",
+        "in_vault": "passwords, notes, secrets, encrypted",
+        "in_wallet": "money, coins, Solana, address, tips",
+        "language": "translate, translation, English, Chinese, 中文",
+        "loudness": "loud, quiet, mute, sound",
+        "microphone": "microphone, mic volume, my voice",
+        "motion": "animation, movement, moving, motion sickness, dizzy, still",
+        "mouse_flip": "mouse upside down, flip, inverted",
+        "mouse_speed": "look speed, camera speed, aim speed, mouse speed",
+        "size": "scale, GUI scale, UI scale, interface scale, zoom, font, text size, bigger, larger, smaller, magnify, DPI",
+        "vsync": "vertical sync, screen tearing, tearing"
+      }
+    },
+    "font_size": "Size of everything",
     "font_size_desc": "How big everything in the app is drawn: the words, buttons and menus together, from 100% to 200%. Bigger is easier to read and fits less on the screen. Ctrl with + or - changes it anywhere in the app, and Ctrl with 0 puts it back to 100%. The size of each kind of text on its own is on the Theme page, under Buttons and sizes.",
     "time": {
       "custom_speed": "Custom speed",
@@ -4084,7 +4169,7 @@ window.HOS_I18N_EN = {
         "words_warning": "This will permanently replace your current identity on this device."
       },
       "basics": {
-        "desc": "Text size, language, and how much help each page shows."
+        "desc": "The size of everything, the language, and how much help each page shows."
       },
       "chat": {
         "desc": "Configure your messaging and network chat experience.",
@@ -4135,7 +4220,7 @@ window.HOS_I18N_EN = {
       "page": {
         "eli5_expert": "Everything you can set in one place: text size, language, notifications, privacy, chat behavior, keybinds, accessibility, audio/video, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.",
         "eli5_simple": "Change how the app sounds and works, plus your security vault. How it looks is on the Theme page.",
-        "intro": "Your settings. Change how things work: text size, sounds, notifications, privacy and more. How everything looks has a page of its own, Theme.",
+        "intro": "Your settings. Change how things work: the size of everything, sounds, notifications, privacy and more. How everything looks has a page of its own, Theme.",
         "save": "Save Settings",
         "saved": "Saved!"
       },
@@ -4708,6 +4793,37 @@ window.HOS_I18N_EN = {
     "web_chat_hint": "Opens this server's chat in your browser, with nothing to install.",
     "web_chat_small": "Nothing to install. Works on any phone, iPhones too."
   },
+  "keep_time": {
+    "as_server": "as the server: {{time}}",
+    "days": {
+      "one": "one day",
+      "other": "{{n}} days"
+    },
+    "forever": "forever",
+    "hours": {
+      "one": "one hour",
+      "other": "{{n}} hours"
+    },
+    "label": "Keep messages",
+    "minutes": {
+      "one": "one minute",
+      "other": "{{n}} minutes"
+    },
+    "number_hint": "How many minutes, hours or days, as chosen beside it. Drag it, or click it and type.",
+    "room_hint": "How long this room keeps its messages: a time of its own, forever, or as long as the server keeps them. Older ones are deleted by themselves and leave everybody's screen; pinned ones stay. A sealed backup made before then still holds them until it is deleted, and a linked server keeps its copies for as long as it chooses.",
+    "server_hint": "How long rooms without a time of their own keep their messages. Pinned ones always stay. A shorter time deletes the older messages as soon as you save.",
+    "server_intro": "Messages in rooms are deleted by themselves once they are this old: one year unless you choose otherwise, down to minutes if you like. In the Channels table a room can be given a time of its own: #announcements keeps its posts forever, because the front page and the Devlog show the releases from there. The shorter the time, the less a court order or a break-in at this server could ever reach.",
+    "server_label": "Rooms without a time of their own",
+    "server_not_saved": "Rooms without a time of their own: not saved. {{why}}",
+    "server_saved": "Rooms without a time of their own: {{time}}. Saved.",
+    "server_title": "How long rooms keep their messages",
+    "shorter_room": "Saving deletes every message in #{{name}} older than {{time}}, except pinned ones. That cannot be undone.",
+    "shorter_server": "Saving deletes every message older than {{time}} in the rooms without a time of their own, except pinned ones. That cannot be undone.",
+    "unit_days": "days",
+    "unit_hours": "hours",
+    "unit_minutes": "minutes",
+    "year": "one year"
+  },
   "kept_files": {
     "cap": "Keep at most",
     "cap_none": "Nothing (do not keep copies)",
@@ -5208,6 +5324,7 @@ window.HOS_I18N_EN = {
       "permit_bad": "this household permit does not check out; ask the plot's holder for a new one",
       "permit_expired": "your household permit for this plot has run out; ask its holder for a new one",
       "permit_not_from_holder": "this permit is not from the plot's holder (it may have changed hands)",
+      "permit_only_to_come_in": "your household permit lets you walk in here, not build; ask the plot's holder for one to build with",
       "permit_too_long": "a household permit lasts at most {{days}} days, and this one runs longer; ask the plot's holder for a new one",
       "permit_withdrawn": "the plot's holder took this permit back",
       "place_full": "this place already holds as many pieces as the server allows ({{n}})",
@@ -8046,6 +8163,12 @@ window.HOS_I18N_EN = {
     "open": "Read the content policy",
     "open_hint": "Opens the content policy in the Library: what is never allowed on HumanityOS servers, how to report it here or straight to the authorities, and what a server's operator does about a report."
   },
+  "contents_list": {
+    "fold_hint": "Fold this part away.",
+    "go_hint": "Go to this part of the list.",
+    "heading": "{{name}}: {{n}}",
+    "unfold_hint": "Show this part."
+  },
   "controls": {
     "action": {
       "attack_swing": "Swing tool / attack",
@@ -8064,16 +8187,20 @@ window.HOS_I18N_EN = {
       "debug_console_hint": "Shows the app's latest log lines.",
       "fly_mode": "Fly mode on or off",
       "fly_mode_hint": "Flies without gravity, through walls. Only in the Dev play mode with the cheats switch on (the Cheats page).",
+      "drop_thing": "Put down what you hold",
+      "drop_thing_hint": "Hold it to put down what is in your hand, for anybody to pick up. Tap it for no thanks when somebody holds something out to you, or to take back what you held out or put down last.",
       "duplicate": "Duplicate",
       "duplicate_hint": "In the construction editor, makes a copy of what is selected.",
       "font_larger": "Bigger text",
-      "font_larger_hint": "Makes everything in the app larger (Settings > Basics > Font Size).",
+      "font_larger_hint": "Makes everything in the app larger (Settings > Basics > Size of everything).",
       "font_reset": "Text size back to 100%",
       "font_reset_hint": "Puts the size of everything in the app back to normal.",
       "font_smaller": "Smaller text",
       "font_smaller_hint": "Makes everything in the app smaller.",
       "free_cursor": "Free the mouse (hold)",
       "free_cursor_hint": "While held in the world, frees the mouse pointer so you can click buttons.",
+      "go_back_home": "Go back from a copy of a home",
+      "go_back_home_hint": "Takes you out of a copy of a home you're looking around, back to where you stood.",
       "held_light": "Light on / off",
       "held_light_hint": "Turns on the best light you carry: a headlamp, a flashlight or a lantern. With none in your pack you still get a small flashlight.",
       "history_back": "Back a page",
@@ -8142,6 +8269,8 @@ window.HOS_I18N_EN = {
       "rotate_piece_right_hint": "In the construction editor, turns the piece you hold 15 degrees the other way.",
       "save_bookmark": "Save a place bookmark (dev)",
       "save_bookmark_hint": "Saves where the camera stands and looks, for taking the same picture again.",
+      "screenshot": "Take a picture",
+      "screenshot_hint": "Saves a picture of the screen, with the date and the place in its name, to the folder chosen in Settings > Graphics > Image.",
       "ship_look": "Ship look",
       "ship_look_hint": "Swaps how the ship zone view draws the generated colony ships: every surface flat in its zone kind's colour, or as what it is made of (the white plates of the water shield's tanks outside, glass panes, grass and soil, and the water where a cut opens the ship).",
       "shoulder_swap": "Shoulder swap / roll",
@@ -8802,6 +8931,45 @@ window.HOS_I18N_EN = {
       "version_not_found": "Version {{version}} not found"
     }
   },
+  "apps_computer": {
+    "browser": "Browser",
+    "camera": "Camera",
+    "close_hint": "Close this column. This computer, above, opens it again.",
+    "controller": "Controller",
+    "cores": "{{n}} cores",
+    "cores_threads": "{{cores}} cores, {{threads}} threads",
+    "disks": "Drives",
+    "enough": "Enough for {{name}} ({{need}})",
+    "free_now": "{{free}} GB free now",
+    "free_of": "{{free}} GB free of {{total}} GB",
+    "gb": "{{n}} GB",
+    "graphics": "Graphics card",
+    "keyboard": "Keyboard",
+    "made_of": "Made of",
+    "mb": "{{n}} MB",
+    "memory": "Memory",
+    "microphone": "Microphone",
+    "mouse": "Mouse",
+    "needs_from": "What {{name}} needs, from its maker: {{from}}",
+    "own_memory": "{{n}} GB of its own memory",
+    "plugged_in": "Plugged in",
+    "printer": "Printer",
+    "private_line": "Only you see this. It is read here and never sent anywhere.",
+    "processor": "Processor",
+    "reading": "Reading this computer...",
+    "screen": "Screen",
+    "screen_hz": "{{width}} x {{height}}, {{hz}} times a second",
+    "screen_n": "Screen {{n}}",
+    "screen_size": "{{width}} x {{height}}",
+    "shares_memory": "Shares the computer's memory",
+    "short": "{{name}} asks for {{need}}",
+    "show_hint": "What this computer is made of and what is plugged in.",
+    "speakers": "Speakers",
+    "system": "System",
+    "threads": "{{n}} threads",
+    "title": "This computer",
+    "web_line": "A web page sees only this much. The desktop app shows the rest, and what is plugged in."
+  },
   "apps_shelf": {
     "about": "About",
     "achievement_hidden": "Hidden: its description shows once you unlock it.",
@@ -8822,10 +8990,12 @@ window.HOS_I18N_EN = {
     "agree_install": "I agree, install",
     "agree_words": "Pressing \"{{button}}\" means you agree to {{name}}'s licence and to the agreements above, and HumanityOS tells winget that you agreed.",
     "already_added": "{{name}} is already on the list.",
+    "also_here": "Also on this computer",
     "another_install": "One install at a time: another is under way.",
     "asked_epic": "Asked the Epic Games Store to start {{name}}.",
     "asked_steam": "Asked Steam to start {{name}}.",
     "asking_winget": "Asking winget about its package...",
+    "back_to_list_hint": "Go back to the list.",
     "bad_package_id": "Its package id in the catalog is not one winget can use.",
     "being_installed": "Being installed by {{store}}",
     "being_removed": "Being removed by {{store}}",
@@ -8848,6 +9018,7 @@ window.HOS_I18N_EN = {
     "from_store_version": "Installed from the Microsoft Store, version {{version}}",
     "from_winget": "{{id}}, from winget's community source",
     "from_winget_version": "{{id}} {{version}}, from winget's community source",
+    "game_play_hint": "Enters the 3D world, as the character you played last.",
     "games_not_read": "The games could not be looked for: {{why}}.",
     "games_reading": "Looking for the games on this computer...",
     "gog_game_unnamed": "GOG game {{id}}",
@@ -8869,13 +9040,16 @@ window.HOS_I18N_EN = {
     "installed_only_hint": "Leave out the help and services, and the other programs not found on this computer. Games, HumanityOS's own tools and what you added always are.",
     "installed_steam": "Installed through Steam",
     "installed_version": "Installed, version {{version}}",
-    "installed_yes": "Yes",
     "installing_name": "Installing {{name}}...",
     "installing_with_winget": "Installing {{name}} with winget.",
     "intro": "Your games, HumanityOS's own tools, other programs, and real-world help, in one place.",
     "is_installed": "{{name}} is installed.",
     "its_agreements": "Its agreements",
     "its_name": "Its name",
+    "kind_game": "Game, {{store}}",
+    "kind_ours": "Part of HumanityOS",
+    "kind_program": "Program",
+    "kind_website": "Website",
     "last_updated": "Last updated",
     "launch": "Launch",
     "licence_not_stated": "Not stated",
@@ -8887,7 +9061,15 @@ window.HOS_I18N_EN = {
     "link_steamdb_hint": "Opens its SteamDB page in your web browser: its updates, prices and player counts, from a site not run by Valve.",
     "link_store_page": "Store page",
     "link_store_page_hint": "Opens its store page in Steam.",
-    "list_hint": "A row for each, its facts in columns.",
+    "list_empty": "Nothing here.",
+    "list_here": "On this computer",
+    "list_hint": "One list, A to Z, with details beside it.",
+    "list_none_match": "Nothing matches. Try another word, or press All.",
+    "list_not_here": "Not installed yet",
+    "list_ours": "HumanityOS",
+    "list_pick": "Your apps",
+    "list_pick_line": "Pick one on the left to see what it is and start it. The arrow keys move through the list, and Enter starts the one you picked.",
+    "list_websites": "Websites, help and services",
     "makers_not_affiliated": "HumanityOS is not made by, or affiliated with, the makers of these programs.",
     "minutes": {
       "one": "{{n}} minute",
@@ -8992,6 +9174,7 @@ window.HOS_I18N_EN = {
     "start_err_administrator": "Windows says it must run as an administrator: start it from its own shortcut",
     "start_err_no_program": "its program is not there",
     "start_err_no_shortcut": "its Start-menu shortcut is not there",
+    "start_err_not_listed": "Windows no longer lists it. Press Refresh.",
     "start_err_not_store_app": "that is not a Microsoft Store app's id",
     "start_err_not_store_link": "that is not a link to a game store's own app",
     "start_err_shortcut": "Windows could not open its shortcut ({{error}})",
@@ -9002,6 +9185,7 @@ window.HOS_I18N_EN = {
     "start_from": "Start it from {{store}}",
     "start_from_own_app": "Start it from {{store}}'s own app.",
     "start_gog_hint": "Starts its own program, as its desktop shortcut does.",
+    "start_listed_hint": "Starts it as the Start menu does.",
     "start_program_hint": "Starts its program.",
     "start_shortcut_hint": "Opens its Start-menu shortcut, as a click on it in the Start menu does.",
     "start_steam_hint": "Asks Steam to start it.",
@@ -9016,11 +9200,6 @@ window.HOS_I18N_EN = {
     "store_copy_no_app": "This copy came from the Microsoft Store, so the Store keeps it up to date. Windows lists no app in it to start from here, so start it from the Start menu.",
     "stores_line": "HumanityOS starts your games through each store's own app. Downloads and updates stay with the store, because the stores' terms keep those for their own software. That is a platform holder's rule, not a law.",
     "stores_not_affiliated": "HumanityOS is not affiliated with Valve, Epic Games or GOG.",
-    "tag_folder": "Folder missing",
-    "tag_in_store": "In its store",
-    "tag_installing": "Installing",
-    "tag_program": "Program missing",
-    "tag_removing": "Removing",
     "through_steam": "Through Steam",
     "tile_install_hint": "Opens its details with its licence and agreements, for you to agree to first. Nothing is installed until you press I agree, install.",
     "too_many": "At most {{max}} programs can be added here. Remove one first.",
@@ -9028,23 +9207,28 @@ window.HOS_I18N_EN = {
     "tool_open_hint": "Opens its page here.",
     "updated_on": "updated {{day}}",
     "usage_data_line": "winget is Microsoft's tool, and it sends Microsoft data about its use unless that is turned off on this computer.",
+    "version": "Version",
     "via_app_paths": "Windows' list of programs it can start by name (App Paths)",
+    "via_file": "The folder its maker's installer puts it in",
+    "via_start_menu": "Windows' Start menu",
     "via_store": "Windows' list of your Microsoft Store apps",
     "via_windows": "Windows' list of installed programs",
     "web": {
       "added_line": "In the desktop app, you can add any game or program on your computer by its program, such as one downloaded from its maker's own website.",
       "category_of": "{{part}}: category",
       "desktop_only_hint": "This website has no page for it. Opens the page where you can get the desktop app.",
+      "game_needs": "To play, get the desktop app: the 3D world runs on the graphics card of a computer with Windows, macOS or Linux. What works here on the website: the game's pages below.",
       "games_line": "The desktop app lists the games installed through Steam, the Epic Games Store and GOG, and starts them through each store's own app.",
       "get_desktop_app": "Get the desktop app",
+      "here_line": "A web page cannot see what is installed on your computer. The desktop app lists your games and programs here, and starts them.",
       "in_desktop_app": "In the desktop app",
-      "link": "Link",
       "load_failed": "Could not load this part. Reload the page, or report it on the Bugs page.",
       "no_install": "The desktop app has no Install for it. {{why}}",
       "no_script": "This page lists HumanityOS's own tools, the free programs and the help services with JavaScript. The same lists are in the desktop app's Apps page.",
       "not_in_winget": "The desktop app has no Install for it: it is not in winget, Windows' own package manager, so Download opens its maker's own page.",
       "open_hint": "Opens its page.",
       "parts": "Parts",
+      "pick_line": "Pick one on the left to see what it is. The arrow keys move through the list, and Enter opens the page of the one you picked.",
       "programs_line": "The desktop app can also find the programs on your computer, start them, and install them after you agree to their licence.",
       "showing": "Showing {{n}} of {{total}}.",
       "tool_desktop_only": "This website has no page for it: it is in the desktop app.",
@@ -9053,7 +9237,6 @@ window.HOS_I18N_EN = {
     },
     "web_browser": "Web browser",
     "website_hint": "Opens its website in your browser.",
-    "what_it_is": "What it is",
     "where_from": "Each program comes from its maker: Download and Website open the maker's own pages in your browser, and Install uses the maker's own installer through winget, Windows' own package manager, after you agree to its licence.",
     "why": "Why",
     "why_pictures_hint": "What the stores and the law say about game pictures, store names and logos, play records and links, as researched on 19 October 2026, in the Library.",
@@ -9643,6 +9826,66 @@ window.HOS_I18N_EN = {
     "web_line": "The HumanityOS desktop app's Donate page sends it, locked so only the people who look after HumanityOS can open it. The website cannot send it yet.",
     "yourself": "You look after HumanityOS yourself, so there is no one to send it to."
   },
+  "giving": {
+    "back": "{{items}} is back in your backpack.",
+    "brought_home": "Nobody picked up {{items}}. It is in your home storage.",
+    "card": {
+      "close": "Close",
+      "close_hint": "Closes this card. Walking away closes it too.",
+      "give": "Give",
+      "give_hint": "You hold it out to them. If they do not take it within a minute, it is back in your backpack.",
+      "in_hand": "in your hand",
+      "intro": "Give {{name}} something you carry. It is free: they take it, or you get it back.",
+      "nothing": "You carry nothing you could give."
+    },
+    "down": "You put down {{items}}. Tap {{key}} to pick it up again.",
+    "down_shared": "You put down {{items}}. Anybody here can pick it up. Tap {{key}} to take it back.",
+    "gone_bad": "gone bad",
+    "got": "You picked up {{items}}.",
+    "hand_empty": "Your hand is empty. To put down something from your backpack, press {{key}}, choose it and press Drop.",
+    "hands_full": "You already hold out {{items}} to {{name}}.",
+    "held_out": "You hold out {{items}} to {{name}}. Tap {{key}} to take it back.",
+    "how_it_is": "{{items}}, {{state}}",
+    "loan": {
+      "back_hand": "You have your {{items}} back in your hand.",
+      "back_pack": "You have your {{items}} back. It is in your backpack.",
+      "borrow": "[{{key}}] Borrow {{items}}",
+      "borrow_from": "[{{key}}] Borrow {{items}} from {{name}}, who is down",
+      "borrowed": "You borrowed {{items}}. {{name}} gets it back when the fight is over. Hold {{key}} to let go of it.",
+      "lent": "{{name}} borrowed your {{items}} while you were down. You get it back when the fight is over.",
+      "let_go": "You let go of {{items}}. It is {{name}}'s again.",
+      "no_hand": "Your hands are full, and your backpack has no room for what you hold.",
+      "over": "{{name}} has {{items}} back.",
+      "slot_borrowed": "{{slot}}, borrowed",
+      "slot_borrowed_hint": "This belongs to somebody who went down in the fight. They get it back when it is over, or now if you press here.",
+      "slot_lent": "{{slot}}, lent",
+      "slot_lent_hint": "Somebody borrowed this while you were down. You get it back when the fight is over. You do not have to do anything."
+    },
+    "no_floor": "There is no floor here to put anything down on.",
+    "no_room": "Your backpack has no room for {{items}}.",
+    "not_down": "{{items}} is back in your backpack: {{why}}",
+    "not_free": "That is not in your backpack any more.",
+    "not_here": "You can put things down while you are on your feet in the world.",
+    "not_long": "will not keep for long",
+    "not_up": "You did not get {{items}}: {{why}}",
+    "offered": "{{name}} holds out {{items}} to you. Face them and press {{key}} to take it, or tap {{no}} for no thanks.",
+    "one_moment": "One moment. Your game is still asking the server what is yours.",
+    "over": "Your backpack was full, so {{items}} went to your home storage.",
+    "pick_up": "[{{key}}] Pick up {{items}}",
+    "pick_up_from": "[{{key}}] Pick up {{items}}, put down by {{name}}",
+    "take": "[{{key}}] Take {{items}} from {{name}}",
+    "taken": "{{name}} took {{items}}.",
+    "too_late": "Too late: it is gone.",
+    "uses_left": "{{left}} of {{full}} uses left",
+    "why_gone": "it is not there any more.",
+    "why_hands_full": "you already hold out something else.",
+    "why_not_from_you": "{{name}} does not take things from you that way: only friends can, or whoever they chose. You can still put it down for them: hold {{key}}.",
+    "why_not_kept": "this server does not keep it.",
+    "why_shut": "it lies in a home that is not open to you.",
+    "why_too_far": "you are too far from there.",
+    "why_too_many": "too many things lie about there already.",
+    "with": "[{{key}}] Give something to {{name}}"
+  },
   "glossary": {
     "learn_more": "Learn more",
     "learn_more_at": "Learn more: {{link}}",
@@ -9661,7 +9904,7 @@ window.HOS_I18N_EN = {
     "bandwidth_a": " Each role has a forwarded amount per day, ",
     "bandwidth_b": ": 2,048 MB by default for every built-in role except Admin, which has no limit. It is counted in memory per UTC day, at most 16 file allocations per person at once. Calls and voice rooms are never counted.",
     "bandwidth_lead": "The server pays bandwidth, not disk.",
-    "block_body": "Adds the person's key (never a name) to your list, withdraws every pass you gave them and unfollows. Your app then discards everything from that key on every path: messages, contact requests, posts, calls, group messages, and their figure in the game. They are not told. Your other devices learn of it from a sealed note to yourself; the server never stores who blocked whom.",
+    "block_body": "Adds the person to your list by their key, withdraws every pass you gave them and unfollows. Your app then discards everything from that key on every path: messages, contact requests, posts, calls, group messages, and their figure in the game. They are not told. Your servers keep your list for your other devices, sealed with a key from your recovery phrase, so a server cannot read who blocked whom.",
     "block_lead": "Block.",
     "building_a": "Every piece placed or removed on a plot is a",
     "building_b": "that the relay judges: the plot's holder builds there, anyone else needs a household permit, and an admin can take something down.",
@@ -9865,7 +10108,7 @@ window.HOS_I18N_EN = {
     "passes_intro": "The server keeps no friends or follows table. Following someone is a sealed note between the two of you, and friendship is a pass: a certificate the person you gave it to carries, which the relay checks without storing who is friends with whom.",
     "passes_title": "Friendship passes and who can reach you",
     "permits_a": "A plot's holder signs",
-    "permits_b": " to let a friend build on that plot of that server, for at most 90 days. The relay checks it statelessly against its own DID, the plot and the sender, then that the serial is not withdrawn and that the signer holds the plot now. Built so far: the v2 permit, taken back through the same withdrawal list as friendship passes; giving, renewing and taking back in the game, with Block taking back every permit given to that person; permits travelling between devices as sealed notes; the relay answering whether a held permit works now; and walking into a permitted plot. Being built now: the glue that ties these into a session, the Household card on the Home page, and the two-person proof run.",
+    "permits_b": " to let a friend walk into the home on that plot of that server, or also build there, for at most 90 days. The relay checks it statelessly against its own names, the plot and the sender, then that the serial is not withdrawn and that the signer holds the plot now. Built so far: giving, renewing and taking back in the game, with Block taking back every permit given to that person; permits travelling between devices as sealed notes; the relay answering whether a held permit works now; and walking into a permitted home and building there. Being built now: one plain choice of who may come in (nobody, friends or everybody), and your real rooms behind the door.",
     "permits_lead": "Household permits.",
     "phrase_guard_body": "Before anything you write is sent, your app checks it against your own recovery phrase, and a run of four or more of its words in order stops the send. There is no switch and no \"send anyway\".",
     "phrase_guard_lead": "A guard on your recovery phrase.",
@@ -10019,7 +10262,7 @@ window.HOS_I18N_EN = {
     "shot_size_wrong": "Enter a positive whole number for width and height",
     "shot_width": "width",
     "shot_window": "Window",
-    "shots_intro": "Saves to debug/screenshot_N.png. Window captures this frame as shown (GUI included). 4K, 8K, and Custom re-render the current 3D view at that exact resolution without the GUI -- independent of the window size.",
+    "shots_intro": "Saves to your pictures folder (Settings > Graphics > Image), with the date and the place in the name. Window takes this frame as shown, buttons and all. 4K, 8K and Custom draw the world again at that exact size, without the buttons, whatever the size of the window.",
     "shots_title": "SCREENSHOTS",
     "tip": "Tip: switch to the chat tab to see your reports queued for the developer.",
     "title": "Verify features Claude shipped",
@@ -13243,9 +13486,13 @@ window.HOS_I18N_EN = {
   "characters": {
     "enter_as": "Enter as {{who}} -> {{world}} ({{how}})",
     "shared": "shared",
+    "skin_plain": "Plain",
+    "skin_plain_hint": "One even colour all over, with no lines, freckles or lips of its own.",
     "solo": "solo",
     "enter": "Enter",
     "enter_hint": "Play as this character in this world.",
+    "armor": "Armor on the suit",
+    "armor_note": "Plates for the places the space suit has for them. This changes how you look, not how well you are protected.",
     "back": "< Back",
     "back_hint": "Return to the menu without entering the world. Same as Esc.",
     "who": "Who",
@@ -13255,11 +13502,49 @@ window.HOS_I18N_EN = {
     "character_hint": "Shows this character on the stage, ready to play.",
     "new_character": "+ New character",
     "new_character_hint": "Start fresh: a new name and look, in a new home.",
+    "mount_back_plate": "Back plate",
+    "mount_collar": "Collar",
+    "mount_front_plate": "Front plate",
+    "mount_shoulder_guards": "Shoulder guards",
+    "mount_side_plates": "Side plates",
+    "muscle_arm_back": "Back of the upper arms",
+    "muscle_arm_back_hint": "The muscle that straightens the elbow, as when you push yourself up.",
+    "muscle_arm_front": "Front of the upper arms",
+    "muscle_arm_front_hint": "The muscle that bends the elbow, as when you lift a bucket.",
+    "muscle_back": "Back",
+    "muscle_back_hint": "The wide muscles at the sides of the back. They pull things closer and lift you when you climb.",
+    "muscle_belly": "Belly",
+    "muscle_belly_hint": "The belly muscles. Less is a softer belly, more is a firm one.",
+    "muscle_calf": "Calves",
+    "muscle_calf_hint": "The muscles at the back of the lower leg that lift you onto your toes.",
+    "muscle_chest": "Chest",
+    "muscle_chest_hint": "The chest muscles. They push things away.",
+    "muscle_forearm": "Forearms",
+    "muscle_forearm_hint": "The muscles below the elbow that close the hand and hold a tool.",
+    "muscle_left": "{{muscle}}, left",
+    "muscle_neck": "Neck",
+    "muscle_neck_hint": "The muscles round the neck that hold and turn the head.",
+    "muscle_right": "{{muscle}}, right",
+    "muscle_same_sides": "Both sides the same",
+    "muscle_same_sides_hint": "On: one slider moves the left and the right together. Off: each side has its own slider. Turned on again, the right becomes like the left.",
+    "muscle_seat": "Bottom",
+    "muscle_seat_hint": "The seat muscles. They stand you up and take you up the stairs.",
+    "muscle_shoulder": "Shoulders",
+    "muscle_shoulder_hint": "The round cap of the shoulder. It lifts the arm.",
+    "muscle_thigh_back": "Back of the thighs",
+    "muscle_thigh_back_hint": "The muscles that bend the knee, as when you run.",
+    "muscle_thigh_front": "Front of the thighs",
+    "muscle_thigh_front_hint": "The muscles that straighten the knee, as when you stand up.",
+    "muscle_trapezius": "Neck to shoulders",
+    "muscle_trapezius_hint": "The slope from the neck to the shoulders and down the upper back. It lifts the shoulders and grows from carrying things.",
     "name": "Name",
     "name_hint": "This character's name. Type to change it.",
     "characters_hint": "Your characters on this computer. Scroll when there are more than fit.",
     "edit_look": "Edit look",
     "edit_look_hint": "Skin, hair, eyes, height and the backdrop. Done returns here.",
+    "wears_a_thing": "You are wearing {{item}} here. To show a look instead, take it off on your backpack's page.",
+    "wear_skin": "Skin's age",
+    "wear_skin_hint": "The lines, freckles and stubble a real skin has, from a photograph. Its colour is always the skin colour you chose above.",
     "where": "Where",
     "where_line": "Pick the world this character enters.",
     "your_homes": "Your Homes",
@@ -13292,10 +13577,29 @@ window.HOS_I18N_EN = {
       "other": "{{n}} members"
     },
     "people": "{{members}}, {{online}} online now, {{in_world}} in the world",
+    "place_andes_amazon": "First peoples of the Andes and the Amazon",
+    "place_arctic": "First peoples of the Arctic",
+    "place_australia": "First peoples of Australia",
+    "place_central_asia": "Central Asia",
+    "place_east_africa": "East Africa",
+    "place_east_asia": "East Asia",
+    "place_eastern_europe": "Eastern Europe",
+    "place_horn_of_africa": "The Horn of Africa",
+    "place_mesoamerica": "First peoples of Mexico and Central America",
+    "place_north_africa_middle_east": "North Africa and the Middle East",
+    "place_north_america": "First peoples of North America",
+    "place_northern_europe": "Northern Europe",
+    "place_pacific": "The Pacific Islands",
+    "place_south_asia": "South Asia",
+    "place_southeast_asia": "Southeast Asia",
+    "place_southern_africa": "Southern Africa",
+    "place_southern_europe": "Southern Europe",
+    "place_west_africa": "West Africa",
     "rules": "Rules: {{rules}}",
     "server_details": "Server details",
     "server_details_hint": "Opens the rest of this server's details: its address, version, channels, and whether it follows the Humanity Accord.",
     "address": "Address",
+    "take_off_hint": "Takes this off. The space suit underneath stays on: everybody wears one.",
     "version": "Version",
     "channels": "Channels",
     "accord": "Accord",
@@ -13319,6 +13623,10 @@ window.HOS_I18N_EN = {
     "done": "Done",
     "done_hint": "Keeps this look. From the picker it goes back there; in the world it closes the mirror.",
     "skin": "Skin",
+    "skin_age_hint": "Gives your character's skin the marks of this age. It changes the skin, not the shape of the face.",
+    "skin_age_middle": "Middle-aged",
+    "skin_age_old": "Old",
+    "skin_age_young": "Young",
     "skin_hint": "Picks this character's skin colour.",
     "hair": "Hair",
     "hair_hint": "Picks this character's hair colour.",
@@ -13335,11 +13643,11 @@ window.HOS_I18N_EN = {
     "wear_hint": "Wears this here.",
     "name_in_mirror_hint": "Your game character's name, separate from your chat profile.",
     "body": "Body",
-    "body_hint": "The body your character is drawn with. Everyone you meet sees the one you choose.",
+    "body_hint": "The body your character starts from. Every slider below works on both, and everyone you meet sees the one you choose.",
     "body_female": "Female",
-    "body_female_hint": "Draw your character with the female body.",
+    "body_female_hint": "Start from the female body. Your sliders keep their settings.",
     "body_male": "Male",
-    "body_male_hint": "Draw your character with the male body.",
+    "body_male_hint": "Start from the male body. Your sliders keep their settings.",
     "shape": "Body shape",
     "shape_note": "These sliders blend the body shapes [[MakeHuman|makehuman]] made for its bodies. Your height stays as you set it above, and everyone you meet sees the shape you choose.",
     "shape_group_build": "Build",
@@ -13386,10 +13694,14 @@ window.HOS_I18N_EN = {
     "detail_group_chin_hint": "The chin and the jaw.",
     "detail_group_ears": "Ears",
     "detail_group_ears_hint": "The ears, both sides together.",
+    "detail_group_muscles": "Muscles",
+    "detail_group_muscles_hint": "Each muscle of the body, bigger or smaller. The clothes follow, and everyone you meet sees it.",
     "detail_group_neck": "Neck",
     "detail_group_neck_hint": "The neck.",
+    "detail_group_suit": "Space suit",
+    "detail_group_suit_hint": "How the space suit everybody wears fits: tight on the skin, or looser, going straight across the armpits, the waist and the small of the back. Under other clothes it stays tight.",
     "detail_group_torso": "Torso",
-    "detail_group_torso_hint": "The chest and back as a whole, and their muscles.",
+    "detail_group_torso_hint": "The chest and back as a whole.",
     "detail_group_chest": "Chest",
     "detail_group_chest_hint": "The breasts and chest.",
     "detail_group_stomach": "Belly",
@@ -13398,6 +13710,8 @@ window.HOS_I18N_EN = {
     "detail_group_hips_hint": "The hips, the waist and the bottom.",
     "detail_group_arms": "Arms",
     "detail_group_arms_hint": "The upper arms and forearms, both sides together.",
+    "detail_group_hair": "Hair",
+    "detail_group_hair_hint": "Your hairstyle, made your own: how long, how curly, how full and how smooth it is, where the parting goes and where the hair begins on your forehead. In the middle each slider leaves the style as it is.",
     "detail_group_hands": "Hands",
     "detail_group_hands_hint": "The hands and fingers, both sides together.",
     "detail_group_legs": "Legs",
@@ -13524,6 +13838,7 @@ window.HOS_I18N_EN = {
     "detail_neck_trans_up": "Neck, up or down",
     "detail_neck_trans_forward": "Neck, forward or back",
     "detail_neck_back_depth": "Neck back depth",
+    "detail_suit_fit": "Fit",
     "detail_torso_depth": "Torso depth",
     "detail_torso_horiz": "Torso width",
     "detail_torso_vert": "Torso height",
@@ -13531,18 +13846,13 @@ window.HOS_I18N_EN = {
     "detail_torso_trans_up": "Torso, up or down",
     "detail_torso_trans_forward": "Torso, forward or back",
     "detail_torso_vshape": "Torso V shape",
-    "detail_torso_muscle_dorsi": "Back muscles",
-    "detail_torso_muscle_pectoral": "Chest muscles",
     "detail_breast_size": "Breast size",
     "detail_breast_firmness": "Breast firmness",
     "detail_breast_trans": "Breast height",
     "detail_breast_dist": "Breast spacing",
     "detail_breast_point": "Breast point",
     "detail_breast_volume_vert": "Breast fullness, high or low",
-    "detail_nipple_size": "Nipple size",
-    "detail_nipple_point": "Nipple point",
     "detail_stomach_navel_out": "Navel, in or out",
-    "detail_stomach_tone": "Belly firmness",
     "detail_stomach_pregnant": "Pregnancy",
     "detail_stomach_navel_up": "Navel height",
     "detail_hip_depth": "Hips depth",
@@ -13552,20 +13862,22 @@ window.HOS_I18N_EN = {
     "detail_hip_trans_up": "Hips, up or down",
     "detail_hip_trans_forward": "Hips, forward or back",
     "detail_hip_waist": "Waist height",
-    "detail_buttocks_volume": "Bottom fullness",
     "detail_pelvis_tone": "Pelvis firmness",
     "detail_lowerarm_depth": "Forearms depth",
     "detail_lowerarm_horiz": "Forearms width",
     "detail_lowerarm_vert": "Forearms length",
     "detail_lowerarm_fat": "Forearms fat",
-    "detail_lowerarm_muscle": "Forearms muscle",
     "detail_upperarm_depth": "Upper arms depth",
     "detail_upperarm_horiz": "Upper arms width",
     "detail_upperarm_vert": "Upper arms length",
     "detail_upperarm_fat": "Upper arms fat",
-    "detail_upperarm_shoulder_muscle": "Shoulder muscle",
-    "detail_upperarm_muscle": "Upper arms muscle",
     "detail_hand_fingers_distance": "Finger spacing",
+    "detail_hair_curl": "Curl",
+    "detail_hair_frizz": "Frizz",
+    "detail_hair_length": "Length",
+    "detail_hair_line": "Hairline",
+    "detail_hair_part": "Parting",
+    "detail_hair_volume": "Fullness",
     "detail_hand_fingers_diameter": "Finger thickness",
     "detail_hand_fingers_length": "Finger length",
     "detail_hand_scale": "Hand size",
@@ -13574,12 +13886,10 @@ window.HOS_I18N_EN = {
     "detail_lowerleg_depth": "Lower legs depth",
     "detail_lowerleg_horiz": "Lower legs width",
     "detail_lowerleg_fat": "Lower legs fat",
-    "detail_lowerleg_muscle": "Lower legs muscle",
     "detail_upperleg_depth": "Thighs depth",
     "detail_upperleg_horiz": "Thighs width",
     "detail_upperleg_vert": "Thighs length",
     "detail_upperleg_fat": "Thighs fat",
-    "detail_upperleg_muscle": "Thighs muscle",
     "detail_lowerlegs_height": "Lower leg length",
     "detail_upperlegs_height": "Thigh length",
     "detail_foot_scale": "Foot size",
@@ -13650,13 +13960,17 @@ window.HOS_I18N_EN = {
     "detail_asym_top_2": "Top of the head 2",
     "detail_asym_breast_1": "Breast 1",
     "detail_asym_trunk_1": "Trunk 1",
+    "detail_end_curlier": "curlier",
     "detail_end_decr": "less",
     "detail_end_incr": "more",
     "detail_end_down": "down",
     "detail_end_up": "up",
+    "detail_end_fuller": "fuller",
+    "detail_end_higher": "higher",
     "detail_end_in": "in",
     "detail_end_out": "out",
     "detail_end_backward": "back",
+    "detail_end_flatter": "flatter",
     "detail_end_forward": "forward",
     "detail_end_concave": "hollow",
     "detail_end_convex": "rounded",
@@ -13664,10 +13978,18 @@ window.HOS_I18N_EN = {
     "detail_end_uncompress": "open",
     "detail_end_left": "left",
     "detail_end_right": "right",
+    "detail_end_longer": "longer",
+    "detail_end_loose": "loose",
+    "detail_end_lower": "lower",
     "detail_end_none": "none",
+    "detail_end_frizzier": "frizzier",
     "detail_end_full": "full",
     "detail_end_pointed": "pointed",
+    "detail_end_straighter": "straighter",
+    "detail_end_tight": "tight",
     "detail_end_triangle": "triangular",
+    "detail_end_shorter": "shorter",
+    "detail_end_smoother": "smoother",
     "detail_end_square": "square",
     "detail_end_round": "round",
     "garment_fedora01": "Fedora 1",
@@ -13690,10 +14012,36 @@ window.HOS_I18N_EN = {
     "garment_shoes04": "Shoes 4",
     "garment_shoes05": "Shoes 5",
     "garment_shoes06": "Shoes 6",
+    "faces": "Start from somebody",
+    "faces_again": "Another mix",
+    "faces_again_hint": "Another child of the same parents: more of one here, more of another there, as brothers and sisters differ.",
+    "faces_back": "Back to my own look",
+    "faces_back_hint": "Leaves everybody out and brings back your look as it was before you picked somebody here.",
+    "faces_note": "Made-up people from all over the world, in a new order every time. Click one to start from them, or up to {{n}} to mix them like a family. Every slider below goes on from there.",
+    "faces_one": "{{place}}, person {{n}}",
+    "faces_one_hint": "Click to start from this person. Click others too to mix them like a family, and click one again to leave them out.",
+    "faces_take": "Take their",
+    "faces_take_body": "Body",
+    "faces_take_body_hint": "Take over a female or a male body, and how strong and how heavy it is. Your height stays as you set it.",
+    "faces_take_face": "Face",
+    "faces_take_face_hint": "Take over their features, the colour of their eyes and their eyebrows. Turned off, your own stay.",
+    "faces_take_hair": "Hair",
+    "faces_take_hair_hint": "Take over their hair style and its colour. Turned off, your own stays: any hair goes with any face.",
+    "faces_take_skin": "Skin",
+    "faces_take_skin_hint": "Take over the colour and the age of their skin. Turned off, your own stays: any skin goes with any face.",
+    "faces_wall_hint": "Scroll to see everybody. They are grouped by where their families come from, and no place has only one face.",
     "garment_afro01": "Afro 1",
     "garment_bob01": "Bob 1",
     "garment_bob02": "Bob 2",
     "garment_braid01": "Braid 1",
+    "garment_hair_afro": "Afro",
+    "garment_hair_bob": "Bob",
+    "garment_hair_fringe": "Fringe",
+    "garment_hair_long_straight": "Long and straight",
+    "garment_hair_ringlets": "Ringlets",
+    "garment_hair_short_coils": "Short coils",
+    "garment_hair_side_part": "Short, side parting",
+    "garment_hair_wavy": "Long waves",
     "garment_long01": "Long 1",
     "garment_ponytail01": "Ponytail 1",
     "garment_short01": "Short 1",
@@ -13994,6 +14342,24 @@ window.HOS_I18N_EN = {
     "channels_none": "This server has no channels yet.",
     "channels_read_hint": "Who can read this channel.",
     "channels_post_hint": "Who can post in this channel."
+  },
+  "pictures": {
+    "choose": "Choose a folder",
+    "choose_hint": "Pictures go to the folder you pick, from the next one on. The ones already taken stay where they are.",
+    "clean": "Leave the game's interface out",
+    "clean_hint": "In the world, the key saves only what is around you: no bars, no buttons, no words on top. A picture of a page always shows the page.",
+    "folder": "Saved in: {{path}}",
+    "key": "{{key}} saves a picture of the screen, wherever you are in the game.",
+    "pick_verb": "Use this folder",
+    "picker_title": "Where pictures go",
+    "place_ship": "The ship",
+    "place_space": "Space",
+    "show": "Open the folder",
+    "show_hint": "Shows the folder in this computer's file manager. It is made when you take your first picture.",
+    "steam": "F12 is Steam's key for pictures too. If you start the game from Steam, Steam saves one of its own as well.",
+    "title": "Pictures",
+    "usual": "Use the usual folder",
+    "usual_hint": "Goes back to a HumanityOS folder inside your Pictures folder."
   },
   "planet_tuner": {
     "air_bad": "not breathable (suit rules)",
@@ -16074,28 +16440,48 @@ window.HOS_I18N_EN = {
     "act_locked": "Unlock your identity to give or take back household permits.",
     "bad": "It does not check out. Ask {{name}} for a new one.",
     "bad_length": "A household permit lasts 1 to 90 days.",
-    "blocked": "You blocked {{name}}: that takes back every permit you gave them, and none can be given until you unblock them. What {{name}} built stays; you can take it down.",
+    "blocked": "You blocked {{name}}: that takes back every permit you gave them, and none can be given until you unblock them. What {{name}} built stays, or goes home with them if they lived with you; you can take it down.",
     "build_checking": "your household permit for this plot is being checked with the server; try again in a moment",
-    "came": "{{name}} gave you a household permit for plot {{plot}} until {{date}}. Home > Household lists it.",
-    "can_build_until": "Can build on your plot until {{date}} {{left}}.",
+    "came": "{{name}} lets you walk into their home at {{plot}} until {{date}}. Home > Household lists it.",
+    "came_build": "{{name}} lets you walk into their home at {{plot}} and build there until {{date}}. Home > Household lists it.",
+    "came_live": "{{name}} shares their home with you until {{date}}: {{plot}}. You can build there and wake up there. Home > Household has the button Wake up here.",
+    "can_build_until": "Can walk into your home and build on your plot until {{date}} {{left}}.",
+    "can_come_in_until": "Can walk into your home until {{date}} {{left}}.",
+    "can_live_until": "Shares your home until {{date}} {{left}}: can walk in, build on your plot and wake up here.",
     "checking": "Checking it with the server...",
+    "come_again": "Let them come again",
+    "come_again_hint": "They can come in again as before: if your home is open to them, if they have a permit, or if they knock.",
     "days_left": "({{days}} left)",
+    "friend_lets_in": "{{name}} lets friends in: {{plot}}.",
     "give_again": "Give again",
     "give_again_after_move": "You moved house, so these friends need a new permit to walk in: {{names}}. Give it on the Home page, under Household.",
     "give_new": "Give a new one",
     "give_offline": "Connect to a server to give a household permit.",
     "give_permit": "Give a permit",
-    "give_question": "Give {{name}} a household permit for your plot {{plot}} until {{date}}? {{name}} can build there and take down only what {{name}} builds. You can take down anything on your plot. You can take it back at any time.",
+    "give_question": "Give {{name}} a household permit for your plot {{plot}} until {{date}}? {{name}} can walk in and look round, and can build nothing there. You can take it back at any time.",
+    "give_question_build": "Give {{name}} a household permit for your plot {{plot}} until {{date}}? {{name}} can walk in, build there, and take down only what {{name}} builds. You can take down anything on your plot. You can take it back at any time.",
+    "give_question_live": "Share your home at {{plot}} with {{name}} until {{date}}? {{name}} can walk in, build there, take down only what {{name}} builds, and wake up there. {{name}} keeps a home of their own. When it ends, what {{name}} built goes home with them. You can end it at any time.",
     "given_line": "{{name}} has a permit for your plot {{plot}} until {{date}}.",
     "guest": "You have no plot on this ship (the server had none free), so there is nothing to give a permit for.",
+    "hear_knocks": "Tell me when somebody knocks",
+    "hear_knocks_hint": "Off: whoever knocks at your gate reads \"Nobody answers\", as when you are out.",
     "held_plot": "{{name}}'s plot {{plot}}.",
     "held_plot_until": "{{name}}'s plot {{plot}}, until {{date}} {{left}}.",
     "held_ran_out": "Ran out on {{date}}. Ask {{name}} for a new one.",
     "holds_none": "{{name}} holds no permit from you to take back.",
-    "intro": "A household permit lets a friend build on your plot on this server, and walk into your home, until the date you choose. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.",
+    "inside_title": "In your home now",
+    "intro": "A household permit lets a friend walk into your home on this server until the date you choose, and build there or live there with you if you allow it. Permits are kept on your devices; the server checks each one when it is used. You can take a permit back at any time.",
     "joining": "Joining this server's shared world...",
     "locked": "Unlock your identity to see your household permits.",
-    "may_build_on": "Plots you may build on",
+    "may_build": "Walk in and build",
+    "may_build_hint": "They can also put up walls, floors and roofs on your plot, and take down only what they built.",
+    "may_come_in": "Walk in",
+    "may_come_in_hint": "They can walk in and look round, and build nothing.",
+    "may_live": "Live here with me",
+    "may_live_hint": "They can walk in, build, wake up here after a death and come into the world here. They keep a home of their own. When it ends, what they built here goes home with them.",
+    "may_walk_into": "Homes you may walk into",
+    "move_out": "Take my things home",
+    "move_out_hint": "What you built there is taken down, and what it was made of goes into the storage of your own home. You wake up at your own home again. You can still walk in.",
     "no_friends": "No friends here yet: people you follow who follow you back on this server are listed here.",
     "no_plot_yet": "Step into this server's shared world first: the server says which plot is yours when you arrive.",
     "no_server_yet": "The server has not said who it is yet; try again in a moment.",
@@ -16108,7 +16494,10 @@ window.HOS_I18N_EN = {
     "not_on_ship": "Plot {{plot}} is not on this ship any more.",
     "not_online": "{{name}} has not been online on this server since you started the app, so a permit cannot be sealed for them yet.",
     "not_the_holder": "It no longer works: {{name}} does not hold plot {{plot}} any more.",
+    "nothing_there": "You have built nothing at {{plot}}.",
     "old_plot": "For plot {{plot}}, which is no longer yours here: it does not work any more.",
+    "open_to_everybody": "Open to everybody: {{homes}}.",
+    "open_to_everybody_more": "Open to everybody: {{homes}} and {{n}} more.",
     "protected": "The protected setup is on, so this device does not give household permits: a permit lets someone into your home. You can still take one back.",
     "ran_out": "Their permit ran out on {{date}}.",
     "refused_other": "The server did not take it; try again.",
@@ -16118,6 +16507,8 @@ window.HOS_I18N_EN = {
     "renew_old_plot": "{{name}}'s permit is for plot {{plot}}, which is no longer yours here, so it cannot be renewed. Give a new one for {{mine}}.",
     "sending": "Sending the permit...",
     "sending_line": "Sending {{name}} a permit for your plot {{plot}} until {{date}}...",
+    "show_out": "Show out",
+    "show_out_hint": "They stand on the street at once and cannot come in for a day, not even with a permit. They read that they were shown out.",
     "still_on_its_way": "A permit for {{name}} is still on its way; wait for the server's answer.",
     "stopped_not_holder": "Your household permit for plot {{plot}} no longer works: {{name}} does not hold that plot any more.",
     "stopped_other": "Your household permit for plot {{plot}} no longer works: {{why}}.",
@@ -16125,15 +16516,43 @@ window.HOS_I18N_EN = {
     "stopped_withdrawn": "Your household permit for plot {{plot}} no longer works: {{name}} took it back.",
     "take_back": "Take back",
     "take_back_question": "Take back {{name}}'s household permit for plot {{plot}}? {{name}} can no longer build there or walk in. What {{name}} built stays; you can take it down.",
+    "take_back_question_live": "Stop sharing your home at {{plot}} with {{name}}? {{name}} can no longer walk in, build or wake up there. What {{name}} built goes home with them.",
     "taken_back": "You took their permit back.",
     "taking_back": "Taking it back...",
     "taking_back_line": "Taking back {{name}}'s permit...",
+    "things_came": "What you built at {{plot}} came home with you. In your home's storage: {{items}}.",
+    "things_coming": "Bringing home what you built at {{plot}}...",
     "title": "Household",
     "unconfirmed": "The server did not say whether {{name}} got the permit. Give it again to be sure.",
+    "visited": {
+      "one": "You have seen 1 visitor since you came aboard.",
+      "other": "You have seen {{n}} visitors since you came aboard."
+    },
+    "wake_at_own": "Wake up at my own home",
+    "wake_at_own_hint": "After a death you wake at your own home again, and you come into the world there.",
+    "wake_here": "Wake up here",
+    "wake_here_hint": "After a death you wake inside this home's front door, and you come into the world there. Your own home stays yours.",
+    "was_shown_out": "{{name}} was shown out.",
+    "who_cancel_hint": "Leaves your door as it is.",
+    "who_everybody": "Everybody",
+    "who_everybody_hint": "Everybody on this server can walk in and look round. They can take, move and build nothing. A sign stands at your gate, and people will know that this is your home.",
+    "who_friends": "Friends",
+    "who_friends_hint": "Your friends on this server, and anybody you sent a contact request, can walk in and look round. They can take, move and build nothing. They will know where you live.",
+    "who_no_answer": "The server did not answer. Try again.",
+    "who_nobody": "Nobody",
+    "who_nobody_hint": "Your home is shut. Only friends you give a permit, and whoever you let in when they knock, can walk in. Anybody inside who has none gets a minute to leave.",
+    "who_open_it": "Open it",
+    "who_open_it_hint": "From now on everybody on this server can walk in and look round, and a sign stands at your gate. You can shut it again at any time.",
+    "who_question": "People will know that this is your home. Open it to everybody?",
+    "who_telling": "Telling the server...",
+    "who_title": "Who may come in",
     "withdrawn": "{{name}} took this permit back.",
-    "works": "The server says it works: plot {{plot}}'s door opens for you, and you can build there and take down what you build.",
+    "works": "The server says it works: the door of plot {{plot}} opens for you, and you can walk in and look round.",
+    "works_build": "The server says it works: plot {{plot}}'s door opens for you, and you can build there and take down what you build.",
+    "works_live": "The server says it works: you share the home at {{plot}}. Its door opens for you, and you can build there and take down what you build.",
     "works_outside": "The server checks it when you step into its shared world.",
     "you_blocked": "You blocked {{name}}. Unblock them first, in Settings > Safety > Blocked people.",
+    "you_wake_here": "You wake up here after a death, and come into the world here.",
     "your_own_plot": "That plot is your own on this ship now, so you need no permit for it.",
     "your_plot": "Your plot",
     "your_plot_here": "Your plot on this server: {{plot}}."
@@ -16308,6 +16727,7 @@ window.HOS_I18N_EN = {
     "wake_here_prompt": "[E] wake at this {{name}} after a death",
     "wake_home": "your home's respawner",
     "wake_not_yours": "This respawner belongs to the homes of its block. You can wake at your own respawner, or in General Services.",
+    "wake_shared": "{{name}}'s home",
     "wake_up": "Wake up",
     "wake_up_hint": "Wake up in a new body at your front door. This home has no respawner of its own.",
     "wake_usual": "your usual place",
@@ -16315,10 +16735,14 @@ window.HOS_I18N_EN = {
   },
   "photo": {
     "about": "{{move}} fly the camera, {{up}} and {{down}} take it up and down, and the right mouse button held turns it. The wheel changes the lens. {{leave}} closes.",
+    "add_person": "Add a person",
+    "add_person_hint": "Puts somebody made up where you are looking. Only you see them, and they are gone when you close photo mode.",
     "blur": "Blur what is out of focus",
     "blur_hint": "As a camera does, so what you photograph stands out from what is behind it.",
     "brightness": "Brighter or darker",
     "brightness_hint": "One step brighter doubles the light, as one stop on a camera does.",
+    "crew": "In crew clothes",
+    "crew_hint": "Dresses them as one of the ship's crew.",
     "f_number": "Opening (f)",
     "f_number_hint": "A smaller number opens the lens wider and blurs more: 1.8 for a face, 11 to keep a landscape sharp.",
     "focus_by_hand": "Set the focus by hand",
@@ -16326,6 +16750,7 @@ window.HOS_I18N_EN = {
     "focus_click": "Click on what should be sharp.",
     "focus_m": "Focus (metres)",
     "focus_m_hint": "What stands this far from the camera is sharp.",
+    "full": "A picture holds {{most}} people. Take somebody away to add another.",
     "hide_me": "Leave me out of the picture",
     "hide_me_hint": "Your own body is not drawn while you take pictures.",
     "hold_still": "Hold the world still",
@@ -16334,16 +16759,46 @@ window.HOS_I18N_EN = {
     "in_focus_far": "In focus: everything far away.",
     "lens": "Lens (mm)",
     "lens_hint": "24 sees wide, 50 about as you do, 135 brings a far face near.",
+    "middle": "Stand them where I look",
+    "middle_hint": "Moves them to the middle of the picture, facing the camera. Point the camera at a place on the floor first.",
+    "no_poses": "Nobody can be added: the poses in data/characters/poses.ron could not be read. The game's log says why.",
     "not_alone": "Others are in this world, so it goes on while you photograph it.",
     "not_saved": "The picture was not saved: {{why}}",
+    "off": "How far off (metres)",
+    "off_hint": "From the camera. They stand on the floor or the ground that is there.",
+    "over_m": "Higher (metres)",
+    "over_m_hint": "Over the floor there, to stand them on a wall or fit them to a seat.",
+    "person_hint": "Press to move this person or change their pose.",
+    "pose": {
+      "carry_a_crate": "Carrying a crate",
+      "dance": "Dancing",
+      "handstand": "Handstand",
+      "high_five": "High five (two people)",
+      "high_five_back": "Answering a high five",
+      "show_muscles": "Showing their muscles",
+      "sit_on_a_bench": "Sitting on a bench",
+      "sit_on_a_step": "Sitting on a step",
+      "sleep_on_a_bench": "Asleep on a bench",
+      "wave": "Waving"
+    },
+    "pose_hint": "How they stand. Add poses of your own in data/characters/poses.ron: a text file you can open in Notepad.",
+    "right": "To the right (metres)",
+    "right_hint": "From the middle of the picture. Below zero is to the left.",
     "saved": "Saved: {{path}}",
     "show": "Show it in its folder",
     "show_hint": "Opens the folder on this computer with the picture selected.",
+    "somebody_else": "Somebody else",
+    "somebody_else_hint": "Another made-up person, in the same place and pose.",
     "take": "Take the picture ({{key}})",
-    "take_hint": "Saves what you see now, without this panel, in your Pictures folder.",
+    "take_away": "Take them away",
+    "take_away_hint": "Removes this person from the picture.",
+    "take_hint": "Saves what you see now, without this panel, in the folder chosen in Settings > Graphics > Image.",
     "tilt": "Tilt (degrees)",
     "tilt_hint": "Leans the camera to one side, so the horizon slopes.",
-    "title": "Photograph"
+    "title": "Photograph",
+    "turned": "Turned (degrees)",
+    "turned_hint": "At 0 they face the camera. At 180 you see their back.",
+    "two_people": "{{one}} and {{other}}"
   },
   "phrase_cover": {
     "code_hidden": "Code hidden",
@@ -17332,6 +17787,13 @@ window.HOS_I18N_EN = {
     "received": "Report received. This server's admins and moderators will look at it. The person is not told who reported them."
   },
   "roadmap": {
+    "as_list": "As a list",
+    "as_list_hint": "Shows the same things as a plain list, with the newest updates.",
+    "as_path": "As a path",
+    "as_path_hint": "Shows the same things as worlds along a path you can fly along.",
+    "back": "The world before",
+    "back_hint": "Goes one world back along the path.",
+    "count": "{{n}} of {{total}} done",
     "done_count": "{{n}} done",
     "every_update": "Every update",
     "every_update_hint": "Opens the Devlog: every release of HumanityOS, newest first.",
@@ -17343,10 +17805,582 @@ window.HOS_I18N_EN = {
     "filter_future_hint": "Shows only ideas for further ahead.",
     "filter_next_hint": "Shows only what is planned to be built next.",
     "filter_planned_hint": "Shows only what is planned for later.",
+    "fly_note": "Press a world to see what it is. Turn the mouse wheel to fly along.",
     "intro": "Where HumanityOS is going, by theme. This is the same list the people building it work from: when their to-do list changes, this page changes.",
+    "item_hint": "Opens everything there is to say about it, or folds it away.",
+    "items": {
+      "abuse": {
+        "line": "Limits that stop floods of messages and false requests.",
+        "name": "Keeping abuse out"
+      },
+      "accord": {
+        "line": "What we promise each other, for anyone to read and use.",
+        "name": "The Humanity Accord"
+      },
+      "ai_helper": {
+        "line": "An AI on your own computer, only if you choose to download one.",
+        "name": "A helper, if you want"
+      },
+      "ai_rules": {
+        "line": "AIs that take part follow rules, and can ask for a second look.",
+        "name": "Rules for AI"
+      },
+      "android": {
+        "line": "HumanityOS as an app on your phone.",
+        "name": "On Android"
+      },
+      "app_video": {
+        "line": "Share your camera and your screen from the app too.",
+        "name": "Video in the app"
+      },
+      "app_words": {
+        "line": "Point at a marked word in the app to see what it means.",
+        "name": "Words in the app"
+      },
+      "arena": {
+        "line": "A place to practice shooting and to compete.",
+        "name": "An arena"
+      },
+      "asteroid_mining": {
+        "line": "Send a drone to an asteroid and bring back what it digs.",
+        "name": "Asteroid mining"
+      },
+      "better_builder": {
+        "line": "Put walls where you like, with doors that slide, swing or fold.",
+        "name": "A better builder"
+      },
+      "better_files": {
+        "line": "Older versions, shared folders and your photos in one place.",
+        "name": "Better files"
+      },
+      "better_voice": {
+        "line": "Turn one person up or down, or mute them.",
+        "name": "Better voice rooms"
+      },
+      "between_planets": {
+        "line": "Messages that can wait for hours, as they would on Mars.",
+        "name": "Between planets"
+      },
+      "big_files": {
+        "line": "Send large files from device to device, and go on where you stopped.",
+        "name": "Big files"
+      },
+      "big_picture": {
+        "line": "What you are doing, and what we are doing together.",
+        "name": "The big picture"
+      },
+      "body_heat": {
+        "line": "Cold, wind and wet clothes matter, as much or as little as you like.",
+        "name": "Body heat"
+      },
+      "build_inside": {
+        "line": "Move walls, doors and windows, seen from above or from inside.",
+        "name": "Build your home"
+      },
+      "buy_together": {
+        "line": "Neighbors share one order when one part alone can't be bought.",
+        "name": "Buying together"
+      },
+      "by_hand": {
+        "line": "Carry your things on a stick, by radio or as a picture to scan.",
+        "name": "Without internet"
+      },
+      "characters": {
+        "line": "Keep your character with you, or on a server you choose.",
+        "name": "Your character"
+      },
+      "chat": {
+        "line": "Talk in channels, answer in threads and write to one person.",
+        "name": "Chat"
+      },
+      "cooking": {
+        "line": "Cook, eat and stay well fed.",
+        "name": "Cooking"
+      },
+      "crafting": {
+        "line": "Dig up ore, melt it down and make things from it.",
+        "name": "Crafting"
+      },
+      "deep_gardening": {
+        "line": "Light, soil, pests and damp air all change your harvest.",
+        "name": "Deeper gardening"
+      },
+      "disasters": {
+        "line": "A plan for storms, floods and long power cuts where you live.",
+        "name": "Ready for disasters"
+      },
+      "earned_trust": {
+        "line": "People who know your work can sign for your skills.",
+        "name": "Earned trust"
+      },
+      "easy_eyes": {
+        "line": "Stronger contrast, less movement and colors that stay apart.",
+        "name": "Easy on the eyes"
+      },
+      "edit_documents": {
+        "line": "Write and count in the app, then save or print.",
+        "name": "Edit office files"
+      },
+      "email": {
+        "line": "Read the mailbox you already have, inside the app.",
+        "name": "Email"
+      },
+      "engine": {
+        "line": "The program that draws the world and runs everything in it.",
+        "name": "Our own engine"
+      },
+      "everyone": {
+        "line": "Made to work with no server, with one small one, or with many.",
+        "name": "Everyone on Earth"
+      },
+      "family": {
+        "line": "Time limits, and a map that only your family can see.",
+        "name": "Family safety"
+      },
+      "first_day": {
+        "line": "A first day with help, and a second chance when it goes wrong.",
+        "name": "Your first day"
+      },
+      "first_minutes": {
+        "line": "A short tour when you open the app for the first time.",
+        "name": "The first minutes"
+      },
+      "forms": {
+        "line": "Ask questions, and only you can read the answers.",
+        "name": "Forms and surveys"
+      },
+      "gardening": {
+        "line": "Plant, water and harvest your own food.",
+        "name": "Gardening"
+      },
+      "give_and_take": {
+        "line": "See what everyone aboard makes and what they use.",
+        "name": "Giving and taking"
+      },
+      "group_reports": {
+        "line": "A group's creator sees reports and can remove someone.",
+        "name": "Safer groups"
+      },
+      "group_votes": {
+        "line": "Every vote is signed, so anyone can check the count.",
+        "name": "Voting in groups"
+      },
+      "groups": {
+        "line": "Groups that only their members can read.",
+        "name": "Private groups"
+      },
+      "groups_alone": {
+        "line": "Groups that go on even when their server is gone.",
+        "name": "Groups on their own"
+      },
+      "grow_towers": {
+        "line": "Grow plants without soil, with a list of parts for building one for real.",
+        "name": "Growing towers"
+      },
+      "guarded_code": {
+        "line": "Only signed changes reach the program people use.",
+        "name": "Guarded code"
+      },
+      "hand_over": {
+        "line": "People you trust can take over when you no longer can.",
+        "name": "Handing it on"
+      },
+      "heals_itself": {
+        "line": "Copies in more than one place, and a server that restarts itself.",
+        "name": "It heals itself"
+      },
+      "hidden_unlock": {
+        "line": "Unlock without anyone seeing what you type.",
+        "name": "Unlock on camera"
+      },
+      "hints": {
+        "line": "Point at any button to see what it does.",
+        "name": "A hint on everything"
+      },
+      "home_designs": {
+        "line": "A home that makes its own power, water and food.",
+        "name": "Home designs"
+      },
+      "home_power": {
+        "line": "Sun, batteries and machines that share what there is.",
+        "name": "Home power"
+      },
+      "home_sensors": {
+        "line": "A small, cheap part shows your real water and temperature here.",
+        "name": "Home sensors"
+      },
+      "hours": {
+        "line": "Help someone for an hour, and get an hour of help back.",
+        "name": "Hours for hours"
+      },
+      "in_background": {
+        "line": "Messages and calls keep coming while the big window is closed.",
+        "name": "Always there"
+      },
+      "iphone": {
+        "line": "The same app for iPhone and iPad.",
+        "name": "On iPhone"
+      },
+      "languages": {
+        "line": "English, Spanish, French, Japanese and Chinese, some only in part.",
+        "name": "Five languages"
+      },
+      "learning_paths": {
+        "line": "Learn one thing, have someone confirm it, go on to the next.",
+        "name": "Learning paths"
+      },
+      "less_kept": {
+        "line": "The server doesn't keep who wrote to whom.",
+        "name": "Less kept about you"
+      },
+      "library_guides": {
+        "line": "Plain guides to real skills, with where each fact comes from.",
+        "name": "Library guides"
+      },
+      "linked_servers": {
+        "line": "Servers run by different people, joined together.",
+        "name": "Linked servers"
+      },
+      "live_backup": {
+        "line": "Every change copied within seconds, sealed, and easy to bring back.",
+        "name": "Constant copies"
+      },
+      "live_shows": {
+        "line": "Watch HumanityOS being made, live from our own server.",
+        "name": "Live shows"
+      },
+      "locked_keys": {
+        "line": "Your keys are locked on your device until you open them.",
+        "name": "Keys kept locked"
+      },
+      "looks_real": {
+        "line": "Light, soil and surfaces like the real thing.",
+        "name": "Looking real"
+      },
+      "make_a_thing": {
+        "line": "Add a plant, a recipe or a lesson by filling in a form.",
+        "name": "Make a thing"
+      },
+      "many_sites": {
+        "line": "One server that shows more than one website.",
+        "name": "Many websites"
+      },
+      "market": {
+        "line": "Offer and find things, with pictures and reviews.",
+        "name": "Market"
+      },
+      "mission_pulse": {
+        "line": "Totals from every server, and never one person's own data.",
+        "name": "How we are doing"
+      },
+      "more_languages": {
+        "line": "Arabic, Hindi, Portuguese, Russian, German, Swahili and others.",
+        "name": "More languages"
+      },
+      "more_shops": {
+        "line": "More places to download it from.",
+        "name": "More ways to get it"
+      },
+      "more_world": {
+        "line": "More places, people and things that change each other.",
+        "name": "More to find"
+      },
+      "mothership": {
+        "line": "From one home to a whole ship, with trains between its parts.",
+        "name": "The mothership"
+      },
+      "my_devices": {
+        "line": "Your own devices keep copies for each other.",
+        "name": "My devices"
+      },
+      "needs_money": {
+        "line": "Keeping everyone's email and files takes paid people and big computers.",
+        "name": "When there is money"
+      },
+      "now_by_hand": {
+        "line": "A few steps that only the person who holds the keys can take.",
+        "name": "Steps by hand"
+      },
+      "now_people": {
+        "line": "Crew who live their own days, and room for a dozen players.",
+        "name": "People aboard"
+      },
+      "now_playable": {
+        "line": "What you build and grow is kept, and the game tells you what is happening.",
+        "name": "A game you can follow"
+      },
+      "now_screens": {
+        "line": "The app's own pages, and video, on walls in the game.",
+        "name": "Screens in the world"
+      },
+      "now_talk": {
+        "line": "Calls and phones, then groups that plan and vote together.",
+        "name": "Talking first"
+      },
+      "now_together": {
+        "line": "Seeing each other in the same world, and choosing a character.",
+        "name": "Two in one world"
+      },
+      "now_worlds": {
+        "line": "Skies, seas, clouds and light, as you would see them from orbit.",
+        "name": "Worlds that look real"
+      },
+      "one_crew": {
+        "line": "A ship that only works when everyone looks after it.",
+        "name": "One crew"
+      },
+      "one_look": {
+        "line": "The same buttons and menus on every page.",
+        "name": "One look"
+      },
+      "one_program": {
+        "line": "The app and the server are the same download.",
+        "name": "One program"
+      },
+      "open_documents": {
+        "line": "Read documents, sheets and slides without another program.",
+        "name": "Open office files"
+      },
+      "open_to_all": {
+        "line": "A full check that people with disabilities can use every page.",
+        "name": "Open to all"
+      },
+      "opponents": {
+        "line": "Computer players that learn by playing each other.",
+        "name": "Clever opponents"
+      },
+      "parts_checked": {
+        "line": "The parts we build on, checked for known weak spots.",
+        "name": "Parts, checked"
+      },
+      "parts_lists": {
+        "line": "Everything you need to build a thing for real.",
+        "name": "Real parts lists"
+      },
+      "passwords": {
+        "line": "Your passwords and sign-in codes, locked on your own device.",
+        "name": "A password safe"
+      },
+      "pipes": {
+        "line": "Power, water and air only go where you lay them.",
+        "name": "Wires and pipes"
+      },
+      "private_messages": {
+        "line": "Sealed on your device, so the server can't read them.",
+        "name": "Private messages"
+      },
+      "profile_copies": {
+        "line": "Linked servers each hold a copy, so you never depend on one.",
+        "name": "Your profile, kept"
+      },
+      "proof": {
+        "line": "The server asks for proof, so nobody can pass for you.",
+        "name": "Proof it's you"
+      },
+      "prove_part": {
+        "line": "Prove one fact about yourself without showing the rest.",
+        "name": "Prove, don't show"
+      },
+      "radio": {
+        "line": "Messages from radio to radio, with no network between.",
+        "name": "Radio"
+      },
+      "real_home": {
+        "line": "Watch and run a real home's water, power and plants from here.",
+        "name": "Your real home"
+      },
+      "real_materials": {
+        "line": "Metal, plastic and glass counted by weight, and recycled at home.",
+        "name": "Real materials"
+      },
+      "real_or_game": {
+        "line": "Your real life and the game, each in a place of its own.",
+        "name": "Real or game"
+      },
+      "real_places": {
+        "line": "The hills and valleys where you live, from real maps.",
+        "name": "Real places"
+      },
+      "recovery_phrase": {
+        "line": "24 words bring your account back if you lose your device.",
+        "name": "Getting back in"
+      },
+      "run_a_group": {
+        "line": "Members, events, sign-ups and files for a club, a class or a team.",
+        "name": "Run a group together"
+      },
+      "run_from_app": {
+        "line": "Everything a server's owner does, as buttons in the app.",
+        "name": "Run it from the app"
+      },
+      "sage": {
+        "line": "Someone on the ship who answers and shows you how.",
+        "name": "A teacher aboard"
+      },
+      "same_website": {
+        "line": "Made to look and work like the app.",
+        "name": "The website"
+      },
+      "sandbox": {
+        "line": "Grow, make, learn and stay alive, all in one world.",
+        "name": "A world to live in"
+      },
+      "saving": {
+        "line": "What you carry and what you learned are there when you come back.",
+        "name": "Saving your game"
+      },
+      "screens": {
+        "line": "Use the app, watch video and read the web on walls in the game.",
+        "name": "Screens in the world"
+      },
+      "second_device": {
+        "line": "Add another device by scanning a code.",
+        "name": "A second device"
+      },
+      "seeds": {
+        "line": "Every harvest gives you seeds for the next one.",
+        "name": "Seeds"
+      },
+      "shared_calendar": {
+        "line": "The same calendar on all your devices, and invitations to events.",
+        "name": "A shared calendar"
+      },
+      "shared_notes": {
+        "line": "Notes on all your devices, and a board to draw on together.",
+        "name": "Shared notes"
+      },
+      "ship_air": {
+        "line": "The ship cleans its own air and water, as a real one has to.",
+        "name": "Air and water"
+      },
+      "signed_updates": {
+        "line": "The app only takes updates that carry our signature.",
+        "name": "Safe updates"
+      },
+      "skill_passport": {
+        "line": "Show what you can do anywhere, even without internet.",
+        "name": "Skill passport"
+      },
+      "skills": {
+        "line": "Get better at what you do, and unlock new things to make.",
+        "name": "Skills"
+      },
+      "stairs": {
+        "line": "Stairs, ladders, lifts and roads that you can really use.",
+        "name": "Stairs and lifts"
+      },
+      "start_guides": {
+        "line": "One for everyone, one for people who run a server, one for AI.",
+        "name": "Guides for starting"
+      },
+      "staying_safe": {
+        "line": "Choose who can reach you, and block or report anyone.",
+        "name": "Staying safe"
+      },
+      "strength": {
+        "line": "The sums that tell whether a building will stand.",
+        "name": "Buildings that hold"
+      },
+      "survival_book": {
+        "line": "Facts and sums about food, water and land, without internet.",
+        "name": "Survival book"
+      },
+      "tasks": {
+        "line": "One board for work of any size, from one person's to everybody's.",
+        "name": "Tasks"
+      },
+      "ten_billion": {
+        "line": "A ship for ten billion people, to see what it would take.",
+        "name": "Room for everyone"
+      },
+      "time_away": {
+        "line": "Sleep the night and store your things. Your home goes on while you are away.",
+        "name": "Beds and chests"
+      },
+      "together": {
+        "line": "Meet other people in the same world.",
+        "name": "Playing together"
+      },
+      "trading": {
+        "line": "Offer something you carry, agree, and swap.",
+        "name": "Trading"
+      },
+      "trusted_people": {
+        "line": "A few friends you choose can help you get back in.",
+        "name": "Trusted people"
+      },
+      "two_homes": {
+        "line": "The program is kept in two places, one of them our own.",
+        "name": "Two places to get it"
+      },
+      "update_check": {
+        "line": "A check that each update can really reach you.",
+        "name": "Updates, checked"
+      },
+      "vehicles": {
+        "line": "Printed at the dock from real materials. They can drive themselves to you.",
+        "name": "Vehicles"
+      },
+      "voice_rooms": {
+        "line": "Talk with everyone in a channel, with less of the noise around you.",
+        "name": "Voice rooms"
+      },
+      "vr": {
+        "line": "Put on a headset and step in.",
+        "name": "Virtual reality"
+      },
+      "walk_up": {
+        "line": "Walk up to a thing and use it, with someone to show you how.",
+        "name": "Easy to start"
+      },
+      "ways_to_grow": {
+        "line": "Towers, trays, beds and tanks. You can add your own in a text file.",
+        "name": "Ways to grow"
+      },
+      "web_calls": {
+        "line": "Talk, see each other and share your screen from a browser.",
+        "name": "Calls on the website"
+      },
+      "word_list": {
+        "line": "Point at a hard word on the website to see what it means.",
+        "name": "Words explained"
+      },
+      "worlds": {
+        "line": "Whole worlds to see and visit from the ship.",
+        "name": "Planets and asteroids"
+      },
+      "write_together": {
+        "line": "Several people in one document, even without internet.",
+        "name": "Writing together"
+      },
+      "your_gear": {
+        "line": "Set up your mouse and keyboard without their own programs.",
+        "name": "Your gear"
+      },
+      "your_key": {
+        "line": "Your account is a key on your own device, made to hold against quantum computers.",
+        "name": "Your own key"
+      }
+    },
     "loading": "Loading the roadmap...",
     "now_sub": "what is being worked on next",
     "now_title": "Right now",
+    "on": "The next world",
+    "on_hint": "Goes one world on along the path.",
+    "part_done": "Done",
+    "part_done_hint": "Flies to the newest finished worlds.",
+    "part_later": "Later",
+    "part_later_hint": "Flies to what comes later.",
+    "part_next": "Next",
+    "part_next_hint": "Flies to what comes next.",
+    "part_now": "Now",
+    "part_now_hint": "Flies to what is being built.",
+    "path_label": "The roadmap as a path of worlds. The arrow keys go from world to world, and Enter reads more. The same things are in the list.",
+    "path_value": "{{name}}, {{status}}. {{line}} {{n}} of {{total}}.",
+    "read_less": "Close",
+    "read_less_hint": "Folds the long text away.",
+    "read_more": "Read more",
+    "read_more_hint": "Opens everything there is to say about it.",
     "recent_title": "Recently shipped",
     "status_building": "Building",
     "status_done": "Done",
@@ -17495,11 +18529,14 @@ window.HOS_I18N_EN = {
   },
   "safety": {
     "blocked": "Blocked people",
-    "blocked_intro": "You see nothing from someone you block: no messages, posts, reactions, calls or contact requests, on every server you use from this device. Blocking also takes back the pass you gave them. They are not told. Your other devices on the same server learn it too.",
+    "blocked_afresh": "Is somebody missing here? This list was started again in late December 2026. Anyone you blocked before then has to be blocked once more.",
+    "blocked_intro": "You see nothing from someone you block: no messages, posts, reactions, calls or contact requests, on every server you use from this device. Blocking also takes back the pass you gave them. They are not told. Every device you use with the same recovery phrase blocks them too, a new one included. The server that passes your list on cannot read it.",
     "blocked_limits": "What blocking cannot do: it cannot stop them seeing your public posts or public profile, cannot stop someone making a new key, cannot remove them from a public channel, voice room or group you do not run, and cannot stop them standing near you in a shared world.",
     "blocked_locked": "Unlock your identity to see the people you blocked.",
+    "blocked_lost": "The block list on this device could not be read. It is filled again from the copy your servers keep. Look through it, and block anyone who is missing.",
     "blocked_none": "Nobody. Block someone from a message's menu, their profile, a DM or a contact request.",
     "blocked_on": "Blocked {{date}}",
+    "blocked_unread": "{{server}} could not give your block list. The people this device already blocks stay blocked. Somebody you blocked only on another device may still reach you here.",
     "chosen_intro": "Everyone you have given a pass, each with what they may do: message you, call you, or hold something out to you in the game. Changing a tick re-issues the pass they hold from you, so the server goes by it at once. Unticking everything does not end a friendship.",
     "chosen_none": "No friends on this server yet. People you follow who follow you back appear here, and so does anyone you send a contact request.",
     "chosen_updating": "(updating their pass)",
@@ -21917,6 +22954,15 @@ window.HOS_I18N_EN = {
     "tier_verified": "Verified",
     "title": "Flood defense"
   },
+  "flood_day": {
+    "hens": "Until then the hens are checking every single one for comfy spots.",
+    "hint": "Every home on the ship. You may look round, and from Flood Day on you can pick one.",
+    "picture": "A hen in a hard hat and glasses ticks homes off a list, with two chicks to help.",
+    "snacks": "(It is a flood of people. Bring snacks, not a boat.)",
+    "tip": "Look round the homes on the ship; from Flood Day on you can pick yours. Under the map is an example of the game's Your home page; the game itself runs in the desktop app.",
+    "title": "Sorry, not yet!",
+    "when": "Homes open on Flood Day."
+  },
   "footer": {
     "content_policy": "Content policy",
     "content_policy_hint": "Opens the content policy in the Library: what is never allowed on HumanityOS servers, how to report it, and what a server's operator does about a report.",
@@ -23297,7 +24343,7 @@ window.HOS_I18N_EN = {
   },
   "garment_textures": {
     "title": "Garment textures",
-    "hint": "How sharp the pictures ([[textures|texture]]) on the clothes, shoes, hats, hair, brows and lashes of the people near you are drawn. They take video memory, set aside once for everyone near you when you enter the world, and the figure beside each level is what it takes on this graphics card. A garment is never drawn sharper than its picture was made, so a level no garment reaches is not offered. 1K and 512 come with the app; a level above 1K is a download, made only when you pick it, and until it has installed the largest level already here is drawn. A change shows at once.",
+    "hint": "How sharp the pictures ([[textures|texture]]) on the clothes, shoes, hats, hair, brows, lashes and skin of the people near you are drawn. They take video memory, set aside once for everyone near you when you enter the world, and the figure beside each level is what it takes on this graphics card. Nothing is ever drawn sharper than its picture was made, so a level no picture reaches is not offered. 1K and 512 come with the app; a level above 1K is a download for the clothes, made only when you pick it, and until it has installed the largest level already here is drawn. A change shows at once.",
     "level": {
       "512": "512",
       "1k": "1K",
@@ -23307,7 +24353,7 @@ window.HOS_I18N_EN = {
     "note": {
       "512": "Pictures up to 512 pixels across: a quarter of 1K's memory, softer up close.",
       "1k": "Pictures up to 1024 pixels across, as the app ships: sharp at arm's length.",
-      "2k": "Up to 2048 across for the clothes, hats and hair made that sharp: finer weave and strands up close.",
+      "2k": "Up to 2048 across for the skin, clothes, hats and hair made that sharp: pores, finer weave and strands up close.",
       "4k": "Up to 4096 across, for the garments whose pictures were made that large."
     },
     "memory": "about {{memory}} of video memory",
@@ -23390,6 +24436,7 @@ window.HOS_I18N_EN = {
       "window_mode": "Nothing measurable: it only changes how the window sits on your screen.",
       "photo_mode": "Nothing until you open it.",
       "new_packs": "Nothing in the speed of the picture. While a pack arrives it uses your network and your disk; its size stands below.",
+      "pictures": "Nothing while you play. A picture is saved in the background, and one at 2560 by 1440 takes about 5 MB of your disk.",
       "presets": "What the controls it sets cost: each says so under it.",
       "fps_background": "It only matters while the game is behind other windows: the lower the cap, the more of your graphics card and processor go to what you switched to.",
       "shader_number": "Nothing measurable: it changes a number the shading already uses, with no extra pass.",
@@ -23417,6 +24464,7 @@ window.HOS_I18N_EN = {
       "motion_blur": "the streaks of motion",
       "near_shade": "the shade close to things",
       "screen_light": "what the screens near you show, averaged for the light they throw",
+      "vessels_copy": "a copy of the picture for the water in tanks",
       "view_distance": "how far off everything is",
       "present": "showing the finished picture",
       "render_scale": "the smaller world's own pictures",
@@ -23424,6 +24472,7 @@ window.HOS_I18N_EN = {
       "stars": "the star and Milky Way pass",
       "celestial_lines": "the sky lines pass",
       "overlay": "the labels and markers pass",
+      "clear_vessels": "the water in clear tanks and pipes",
       "clear_water": "the sea near you",
       "cloud_shade": "the clouds' shade on the land",
       "clouds": "the cloud passes",
@@ -23462,6 +24511,7 @@ window.HOS_I18N_EN = {
       "exposure": "measuring how bright the picture is",
       "film_blur": "the blur behind frosted plastic",
       "film_blur_memory": "the blur behind frosted plastic",
+      "animation": "working out where everybody in sight is and how each of them stands",
       "bends": "hot air and shockwaves bending the picture",
       "open_sky": "how much of the sky each place on a planet sees",
       "outline": "the line round what you can use",
@@ -23560,11 +24610,11 @@ window.HOS_I18N_EN = {
       "off": "Off",
       "simplified": "Simplified"
     },
-    "surface_relief_hint": "Gravel, rock, bark, bricks and boards stand out of the ground and the walls and shade each other, instead of looking painted on. Hard edges are a little rounded and catch the light, and stone, brick and plaster are rough down to their grain. Things look used: moss on old stone, soil splashed on the foot of a wall, paint worn off the edges. Seen up close, within 15 metres.",
+    "surface_relief_hint": "Gravel, rock, bark, bricks and boards stand out of the ground and the walls and shade each other, instead of looking painted on. Hard edges are a little rounded and catch the light, and stone, brick and plaster are rough down to their grain. Seen up close, within 15 metres.",
     "surface_relief_level": {
-      "full": "Follows your view down into the surface in up to 32 steps, and the sunlight back out. Edges are rounded, and stone, brick and plaster have their grain, and moss, dust, splashed soil and worn paint lie where years would leave them.",
+      "full": "Follows your view down into the surface in up to 32 steps, and the sunlight back out. Edges are rounded, and stone, brick and plaster have their grain.",
       "off": "Stones and bricks are flat pictures with a painted light on them.",
-      "simplified": "Up to 8 steps, no shade between the stones, sharp edges, no grain and no wear: faster, and rougher when you look along a wall."
+      "simplified": "Up to 8 steps, no shade between the stones, sharp edges and no grain: faster, and rougher when you look along a wall."
     },
     "surface_relief_level_hint": "Choose how finely raised surfaces are drawn. The line below says what it takes on this computer now.",
     "terrain_builds_per_frame": "Terrain stream speed (pieces a frame)",
@@ -23591,16 +24641,31 @@ window.HOS_I18N_EN = {
     "veg_tree_card_effective": "Effective right now: {{effective}} m of the {{requested}} m asked for. Ground carrying silhouette cards reaches {{reach}} m from where you stand, measured on the ground drawn this frame.",
     "veg_tree_card_too_far": "Asking for more than the ground can carry. Everything between {{effective}} m and {{requested}} m has trees asked for and no ground built at the 215 m detail level to stand them on, so it looks like open field until you walk into it. For real distance, lower Terrain sharpness and raise Ground pieces kept at once until the reach above grows.",
     "veg_tree_card_unmeasured": "Effective right now: not measured yet. The real limit is how far the ground is built at the 215 m detail level, measured while you stand on a planet; open this page in the world to see it.",
+    "townspeople": "Townspeople",
+    "townspeople_choice": {
+      "busy": "Busy",
+      "few": "A few",
+      "life": "As in life",
+      "off": "Nobody"
+    },
+    "townspeople_hint": "How many people go about their day on the town square: shopping, eating, meeting friends, on their way somewhere, and the crew who look after the place. Everybody aboard the same ship with the same choice sees the same people at the same places, and nothing is sent over the internet for them: each computer works them out from the clock. It changes only how many there are, never what you can do.",
+    "townspeople_level_hint": "Shows this many people from now on.",
+    "townspeople_says": {
+      "busy": "About 120 people at the busiest of the evening and a few at night: three times what a town of this size would show, for a ship that feels lived in. At the busiest they take about 3 ms of the processor's time and 3.4 ms of the graphics card's each frame (an i7-8700K and an RTX 4070, in a window 2,560 dots wide, with everything at its best).",
+      "few": "About 20 people at the busiest of the evening and a few at night: half of what a town of this size would show.",
+      "life": "About 40 people at the busiest and a few at night: what the square of a small town with 1,900 people round it shows on an ordinary day. 50 people in sight take about 1 ms of the processor's time and half a millisecond of the graphics card's each frame (an i7-8700K and an RTX 4070).",
+      "off": "An empty square, for a computer that has nothing to spare, or a picture without people. It costs nothing."
+    },
     "tree_density": "Trees: forest density",
     "tree_density_hint": "How many trees grow on each piece of land. 1.0 is dense forest, 0.6 open woodland, 0 no trees at all (the cheapest: no tree cards are baked and no tree models placed). The ground rebuilds as you move, so a change appears piece by piece.",
     "grass_far_m": "Grass: draw distance (m)",
-    "grass_far_m_hint": "How far grass reaches before it fades out completely. The 6 m and 12 m density steps stay put, so raising this stretches the fade and thickens the middle distance too. It buys area: doubling it costs about two and a half times as many tufts near the default, closer to four times past 100 m. Gathering the grass runs on the frame and walks a plain disc, so it shows up as a hitch every few metres of walking rather than a lower frame rate.",
+    "grass_far_m_hint": "How far grass reaches before it fades out completely. The 6 m and 12 m density steps stay put, so raising this stretches the fade and thickens the middle distance too. It buys area: doubling it costs about two and a half times as many tufts near the default, closer to four times past 100 m. Gathering the grass runs on the frame and walks a plain disc, so it shows up as a hitch every few metres of walking rather than a lower frame rate. The ship's lawns reach just as far, and there it costs less: at 80 m a lawn costs about twice what it does at 22 m (worked out).",
     "grass_far_cost": "At {{far}} m with this ground cover: about {{drawn}} tufts drawn (about {{tris}} triangles at full blade detail), gathered from about {{harvest}} candidates; gathering costs {{walk}} times what it does at the default 22 m (worked out).",
     "grass_far_over_cap": "Too far for the current tuft cap. About {{harvest}} tufts are needed, but the cap below stops gathering at {{cap}}. Gathering fills nearest first and then stops, so the grass ends in a hard circle instead of fading out. Raise the cap, lower the ground cover, or pull this back to about {{fits}} m.",
     "grass_harvest_cap": "Grass: tuft cap",
-    "grass_harvest_cap_hint": "The hard ceiling on how many tufts one gathering may make. It exists so a bad mix of distance and ground cover cannot lock the game up; it is here so raising it is your choice. Memory and gathering time grow in a straight line with it; grass stops looking better long before this stops rising.",
+    "grass_harvest_cap_hint": "The hard ceiling on how many tufts one gathering may make. It exists so a bad mix of distance and ground cover cannot lock the game up; it is here so raising it is your choice. Memory and gathering time grow in a straight line with it; grass stops looking better long before this stops rising. The ship's lawns keep to the same ceiling.",
     "grass_density": "Grass: ground cover",
-    "grass_density_hint": "How much grass is on the ground. 1.0 is a real lawn or pasture; 3.0 deep meadow you wade through; below 0.5 the ground shows between tufts; 0 no grass at all (nothing gathered or drawn, so the distance and cap above cost nothing).",
+    "grass_density_hint": "How much grass is on the ground. 1.0 is a real lawn or pasture; 3.0 deep meadow you wade through; below 0.5 the ground shows between tufts; 0 no grass at all (nothing gathered or drawn, so the distance and cap above cost nothing). The ship's lawns follow it too: 3.0 is three times the blades and three times their cost, and at 0 they are bare ground. Aboard, tall meadow costs the most: with everything at its best and this at 1.0, the meadow on the ship's green takes about 3 ms of a frame on an RTX 4070 at 2560 by 1387, and a mown lawn 2 ms at most (measured); at 3.0 count on up to three times that (worked out).",
     "grass_detail": "Grass: blade detail",
     "grass_detail_hint": "How finely each tuft is modelled. Turn this down for frames: blades get fewer but wider, so the ground keeps exactly as much grass and only the close-up sharpness changes. 0.1 is the coarsest tuft; 0 switches the grass off, as ground cover 0 does.",
     "water_detail_depth": "Water: wave detail (14 to 20)",
@@ -23684,6 +24749,7 @@ window.HOS_I18N_EN = {
     "picture_look_hint": "Finishes the colours the way a photographer does: warmer, cooler, softer or stronger. Nothing in the world changes, only how you see it. For black and white, old film, cartoons and drawings use Look, further down. You can add colour looks of your own in data/lighting/picture_looks.ron.",
     "picture_look_strength": "How strong the colour look is",
     "picture_look_strength_hint": "0 is the picture as it is, 1 the whole look.",
+    "pictures_hint": "Every picture has the date, the time and the place in its name, and never replaces another. Photo mode and the Testing page save to the same folder. The key is yours to change under Settings > Controls.",
     "planet_atmo_scatter": "Scattering atmosphere",
     "planet_atmo_scatter_hint": "Planets' air shaded the way sunlight really scatters: a blue edge seen from orbit, a warm line where day meets night, a pale horizon from inside the air. Off: a simple tinted shell.",
     "planet_clouds": "Cloud layer",
@@ -23703,6 +24769,8 @@ window.HOS_I18N_EN = {
     "brightness_stops": "Brightness",
     "brightness_stops_hint": "Makes the whole picture brighter or darker. 0 is as it was made, 1 is twice the light, -1 is half.",
     "camera_blur_choice_hint": "Choose when this happens. The line below says what it takes on this computer now.",
+    "clear_vessels": "Clear pipes and tanks",
+    "clear_vessels_hint": "Water tanks and pipes have a clear wall, so you see how much is in them and how it moves: small bubbles go along as fast as the water does, and beads run to the printers while they print. Off: solid walls, as most real ones have.",
     "clear_water": "Water surface",
     "clear_water_choice": {
       "full": "Full",
@@ -23821,6 +24889,14 @@ window.HOS_I18N_EN = {
     "ship_detail_hint": "Inside the big ship, the homes along the streets and their trees are built in 3D out to a distance. Past it, a home is a flat picture of itself on the ground. Higher: more of the town stands up as you look down a street. Lower: faster, with the flat pictures starting nearer to you. At 0, every home past the ones next to yours is flat.",
     "ship_detail_now": "Now: homes with windows and doors to {{windows}} m, plainer homes to {{homes}} m, trees to {{trees}} m.",
     "ship_detail_off": "Off: past the homes next to yours, the town is flat pictures on the ground.",
+    "ship_roof": "The ship's roof by day",
+    "ship_roof_choice": {
+      "clear": "Clear glass",
+      "milk_glass": "Milk glass",
+      "pale_sky": "Pale blue sky"
+    },
+    "ship_roof_choice_hint": "Make the glass roof over the ship's streets look like this by day.",
+    "ship_roof_hint": "How the glass roof over the ship's streets and gardens looks by day. Clear glass: you see the homes overhead and the stars. Pale blue sky or milk glass: the roof shines softly, the shade is lighter, and you hardly see through it until the evening. Only what you see changes; the plants get the same light.",
     "show_roof": "Show roof (R)",
     "show_roof_hint": "Off: the sky (stars and the real solar system) shows through the open top; on: the home is sealed, for an indoor look.",
     "trees": "Trees",
@@ -23914,7 +24990,7 @@ window.HOS_I18N_EN = {
     "banned_count": "{{n}} game-banned",
     "banned_none": "No one is game-banned. A clean slate.",
     "banned_title": "Game-banned players",
-    "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world; their own home and saves are untouched, and they get another free home, or a guest place, when they come back.",
+    "homes_intro": "Each player who joins gets a home on the ship, and keeps it when they leave. To free a home (someone left for good, and the ship is full), enter its address (3 Street 17, say) or the public key of the player who lives there. It works only while they are out of the world. What was built there comes down with it; the home on their own computer and their saves are untouched, and they get another free home, or a guest place, when they come back.",
     "homes_title": "Homes on the ship",
     "key_placeholder": "player public key (hex)",
     "list_asked": "Requested the latest game-ban list.",
@@ -24612,6 +25688,7 @@ window.HOS_I18N_EN = {
     "overlay_background": "Background Opacity",
     "overlay_background_hint": "How solid the dark ground behind the chat messages looks: 0 is none, 1 is fully solid.",
     "overlay_channel_hint": "The channel whose messages the chat overlay shows.",
+    "overlay_font": "Font size",
     "overlay_font_hint": "How large the letters in the chat overlay are.",
     "overlay_max": "Max Messages",
     "overlay_max_hint": "The most messages the chat overlay shows at once. Older ones drop off.",
@@ -25818,6 +26895,7 @@ window.HOS_I18N_EN = {
         "badge_donor": "Badge: donor",
         "badge_live": "Badge: live",
         "badge_mod": "Badge: mod",
+        "badge_owner": "Badge: owner",
         "badge_verified": "Badge: verified",
         "bg_card": "Background (card)",
         "bg_modal": "Background (modal overlay)",
@@ -25867,6 +26945,10 @@ window.HOS_I18N_EN = {
         "map_orbit_moon": "Maps: moon orbits",
         "map_orbit_planet": "Maps: planet orbits",
         "map_reference": "Maps: reference rings and Lagrange points",
+        "map_road_done": "Roadmap: finished",
+        "map_road_later": "Roadmap: later",
+        "map_road_next": "Roadmap: next",
+        "map_road_now": "Roadmap: being built",
         "map_room_edge": "Maps: room edges and walls",
         "map_room_fill": "Maps: room fill (a room with no type color)",
         "map_space": "Maps: space",
@@ -26496,7 +27578,7 @@ window.HOS_I18N_EN = {
       "font_hint": "Type the name of any font installed on this device, or pick one from the list. Empty uses the website's own.",
       "font_not_here": "This device has no font called {{font}}, so the words are in the website's own font.",
       "font_own": "The website's own",
-      "font_size_hint": "How large the words are, from 10 to 55 pixels",
+      "font_size_hint": "How large everything on the website is: words, buttons and the space between them. The number is the height of the words, from 10 to 55 pixels.",
       "icon_file": "Its file is {{file}} in the desktop app's folder. Change it there with a drawing program or a text editor, and the app shows it at once.",
       "icon_size": "Size in the top menu",
       "icon_size_hint": "How large the top menu's icons are, in pixels",
@@ -26546,6 +27628,66 @@ window.HOS_I18N_EN = {
       "width_full": "Full",
       "width_hint": "The widest a page's words and boxes run, in pixels. 0 lets them fill the window"
     }
+  },
+  "home_door": {
+    "come_in": "The door is open. You can walk in for an hour.",
+    "free_mouse": "Hold {{key}} to free the mouse.",
+    "knock": "[{{key}}] Knock",
+    "knocks": "{{name}} is knocking.",
+    "let_in": "Let them in",
+    "let_in_hint": "They can walk in and look round for an hour. They can take, move and build nothing.",
+    "may_come_in": "{{name}} can come in for an hour.",
+    "more": {
+      "one": "And one more person.",
+      "other": "And {{n}} more people."
+    },
+    "nobody": "Nobody answers.",
+    "not_now": "Not now",
+    "not_now_hint": "They read \"Nobody answers\", as when you are out. You hear no knock of theirs for ten minutes.",
+    "sign_line": "Come in and look around",
+    "sign_title": "Open house",
+    "title": "At your door",
+    "you_knocked": "You knocked."
+  },
+  "home_look": {
+    "back": "Go back",
+    "back_hint": "Takes you back to where you stood.",
+    "broken": "it's damaged, or it isn't a home this game knows.",
+    "coming": "Fetching {{name}}. You walk through it as soon as it's here.",
+    "does_not_fit": "its house doesn't fit on a plot of this ship.",
+    "example": "Walk through the example home",
+    "example_hint": "Puts you at the door of a furnished homestead with every room, the garage and the garden open.",
+    "example_name": "The example home",
+    "file_name": "Home",
+    "intro": "Walk through a copy of your home the way a visitor would see it: the house, the machines and what grows. A copy never holds your name, where you live, what you keep or anything you typed. From inside it you can put it in #showcase, for others to walk through.",
+    "item_title": "A home to walk through",
+    "key_back": "This is a copy, so nothing you do here is kept. Press {{key}} to go back.",
+    "looking": "Looking around: {{name}}",
+    "members_note": "Anybody can read #showcase, even without signing up. Only members can open this home.",
+    "mine": "Walk through a copy of my home",
+    "mine_hint": "Makes a copy of your home as it is now and puts you at its door. Your own home is saved first and stays as it is.",
+    "mine_name": "A copy of your home",
+    "no_home": "there's no home to copy right now.",
+    "not_fetched": "it couldn't be fetched ({{why}}).",
+    "not_now": "go aboard the ship and close the build editor first.",
+    "not_opened": "The copy didn't open: {{why}}",
+    "not_posted": "The copy couldn't be made ready: {{why}}",
+    "nothing_kept": "This is a copy. Nothing you do in it is kept, and your own home waits as you left it.",
+    "play_first": "Press Play first. You walk through a copy inside the world.",
+    "post": "Put it in #showcase",
+    "post_hint": "Takes a picture from where you stand, then opens the form that puts this copy on the Files page with a card in #showcase. Nothing is sent until you send the form.",
+    "post_note": "Everybody in #showcase can open this copy, even somebody you've blocked. It opens the copy, never your own home. For the picture on the card, stand where the home looks its best first. The screens in the home go dark for it.",
+    "post_unverified": "On this server you aren't [[verified|verified_member]] yet, so others would see a plain link and no card to walk through. An admin of this server verifies people.",
+    "posted": "Homes you posted",
+    "posted_hint": "Opens the Files page on the homes you put there. Remove takes one back, and its card in #showcase then says it isn't there anymore.",
+    "protected": "The protected setup is on, so this device doesn't send a copy of a home to anybody: a copy lets other people walk through it.",
+    "shut": "Rooms visitors find closed:",
+    "shut_hint": "Ticked, visitors find this room closed: a copy of your home has its door and nothing behind it. A copy you put in #showcase before stays as it was.",
+    "title": "Show your home",
+    "too_large": "it's larger than a home may be.",
+    "walk": "Walk through",
+    "walk_hint": "Puts you at the door of a copy of this home, in the game, with nobody else there. One key takes you back to where you were.",
+    "walk_in_app": "You can walk through this home in the HumanityOS app on a computer."
   },
   "home_map": {
     "address": "{{number}} Street {{street}}",
@@ -26623,7 +27765,6 @@ window.HOS_I18N_EN = {
     "no_key_link_hint": "Opens Chat, which makes your key the first time. Then come back to this page.",
     "none_free": "Every home is taken right now.",
     "none_free_on": "No home on Street {{n}} is free.",
-    "not_open": "Homes are not open yet. Until they are, you can look round on the map, and nobody can choose one.",
     "numbers_may_change": "The homes' numbers may still change until homes are open.",
     "prev_free": "Previous free home",
     "prev_free_hint": "Goes back to the free home before this one on the street.",
@@ -26670,6 +27811,8 @@ window.HOS_I18N_EN = {
     "drawing_hint": "Your house as you have picked it. Drag it to see the other sides.",
     "fence": "Fence: {{name}}",
     "fence_hint": "Makes the fences on your plot of this.",
+    "flowers": "Flowers: {{name}}",
+    "flowers_hint": "Plants these in the boxes under your windows and the tubs beside your doors. They need no care.",
     "house": "House: {{name}}",
     "house_hint": "Shows this house here. Nothing changes until you move in.",
     "intro": "Your house stays as it is until you change it here. The homes around you are each given their own look by the ship.",
@@ -26694,6 +27837,27 @@ window.HOS_I18N_EN = {
     "reset_hint": "Takes away every pick on this card.",
     "roof": "Roof: {{name}}",
     "roof_hint": "Puts this roof on your house.",
+    "shared_a_piece": "something you built",
+    "shared_a_vehicle": "a vehicle",
+    "shared_build": "Build a room between the two houses",
+    "shared_build_hint": "Builds the room at once, with its furniture. It takes a corner of your garden, and you can take it down again.",
+    "shared_built": "The shared room stands. Your front door opens into it.",
+    "shared_first": "it has a room shared with the home behind. Take that down first.",
+    "shared_gone": "The shared room is gone, and your garden is whole again.",
+    "shared_have": "Your living room and kitchen are shared with the home behind yours. Its half of the room is the same as yours.",
+    "shared_in_the_way": "these stand where it goes, so move them first: {{things}}.",
+    "shared_intro": "For two people who want to live together. A living room and kitchen are built between your house and the one behind it, with a table for eight. Both front doors open into it, and you each keep your own house and garden.",
+    "shared_nobody_behind": "There is no home behind yours, so there is none to share a room with.",
+    "shared_none": "there is none.",
+    "shared_not_built": "The shared room can't be built here: {{why}}",
+    "shared_not_empty": "these still hold something, so empty them first: {{things}}.",
+    "shared_not_gone": "The shared room can't be taken down yet: {{why}}",
+    "shared_on_server": "On a server the home behind yours is somebody else's. Sharing a room there will come, once two people can agree on it in the game.",
+    "shared_other_house": "For now only {{name}} can share a room with the home behind it. Move into that house first.",
+    "shared_stands": "it stands already.",
+    "shared_take_down": "Take the shared room down",
+    "shared_take_down_hint": "Takes the room and its furniture away, and your garden is whole again. What you put in it yourself stays where it stands.",
+    "shared_title": "A room shared with the home behind",
     "stands_failed": "That home can't stand on your plot now: {{why}}",
     "stands_own": "Your own home stands on your plot now.",
     "stands_shared": "The home everyone starts with stands on your plot now.",
@@ -26731,6 +27895,18 @@ window.HOS_I18N_EN = {
       "pixels": "Big square dots, as an old game had.",
       "plain": "The world as the game draws it, with nothing changed.",
       "sketch": "Pencil lines and strokes on paper."
+    }
+  },
+  "town_life": {
+    "doing": {
+      "eat": "Getting something to eat",
+      "friends": "Meeting friends",
+      "garden": "Watering the plants",
+      "lamps": "Checking the lamps",
+      "rest": "Taking a break",
+      "shop": "Out shopping",
+      "sweep": "Sweeping the square",
+      "way": "On the way somewhere"
     }
   },
   "traffic_admin": {
@@ -26772,4 +27948,4 @@ window.HOS_I18N_EN = {
   }
 };
 // The languages there are, each by its own name, English first (data/i18n/*.json).
-window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español"},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];
+window.HOS_I18N_LANGUAGES = [{"code":"en","name":"English"},{"code":"es","name":"Español","texts":["chemistry/compounds.csv.json","chemistry/elements.csv.json","commands.json","components.csv.json","constellations.json","creatures.csv.json","curriculum/syllabus.json","external/catalog.json","federation/seed_servers.json","files/kinds.json","files/labels.json","files/licences.json","front_door/search_words.json","game_example.json","gui/safety_presets.json","help/topics.json","home_outline.json","how_to/health/mix_ors_packet.json","how_to/index.json","how_to/water/boil_water_safe.json","inventory/equipment_slots.json","items.csv.json","library/first_aid_until_help_arrives.md","library/what_is_protected.md","machines/catalog.ron.json","maps/ship_find.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","plants.csv.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","tasks/scopes.json","web/sites.json"]},{"code":"fr","name":"Français"},{"code":"ja","name":"日本語"},{"code":"zh","name":"简体中文","texts":["admin/dev_commands.json","admin/ops_registry.json","asteroids/rock.ron.json","attachments.csv.json","chemistry/alloys.csv.json","chemistry/compounds.csv.json","chemistry/elements.csv.json","chemistry/gases.csv.json","chemistry/toxins.csv.json","commands.json","components.csv.json","constellations.json","crafting/categories.json","creatures.csv.json","curriculum/syllabus.json","donate/faq.json","donate/methods.json","donate/routes.json","enchantments.csv.json","equipment.csv.json","external/catalog.json","federation/seed_servers.json","feedstock/forms.ron.json","files/kinds.json","files/labels.json","files/licences.json","fleet.json","front_door/search_words.json","game_example.json","glossary.json","gui/bounced_light_detail.json","gui/graphics_presets.json","gui/humanityos_tools.json","gui/safety_presets.json","help/topics.json","home_outline.json","homes/starts.ron.json","how_to/categories.json","how_to/food/cook_meat_to_a_safe_temperature.json","how_to/food/test_jar_seals.json","how_to/health/mix_ors_packet.json","how_to/household/change_furnace_filter.json","how_to/humanityos/back_up_recovery_phrase.json","how_to/humanityos/change_a_number_in_your_data_folder.json","how_to/humanityos/check_which_data_edits_were_kept.json","how_to/humanityos/join_a_server.json","how_to/humanityos/publish_your_servers_books.json","how_to/humanityos/report_a_bug.json","how_to/humanityos/restore_from_recovery_phrase.json","how_to/humanityos/restore_save_snapshot.json","how_to/humanityos/send_a_direct_message.json","how_to/humanityos/share_a_file.json","how_to/humanityos/start_an_organisation.json","how_to/index.json","how_to/planned.json","how_to/water/boil_water_safe.json","how_to/words.json","inventory/equipment_slots.json","items.csv.json","laws/laws.json","library/OVERVIEW.md","library/absolute_prohibitions.md","library/bleeding_and_wounds.md","library/content-policy.md","library/electricity_and_how_it_flows.md","library/first_aid_until_help_arrives.md","library/first_solar_power.md","library/floating_and_boats.md","library/getting-started.md","library/glue_and_joints.md","library/how_humanityos_helps.md","library/how_your_body_works.md","library/humanity_accord.md","library/humanitys_mission.md","library/identifying_wild_plants.md","library/index.json","library/mental_health_under_strain.md","library/privacy_policy.md","library/soap_lye_and_cleaning.md","library/treating_burns.md","library/unfinished_software.md","library/what_is_protected.md","library/what_to_expect_playing.md","library/when_food_or_water_makes_you_sick.md","library/where_your_electrical_work_stops.md","library/who_can_read_your_messages.md","machines/catalog.ron.json","maps/ship_find.json","maps/ship_plan.json","market/categories.json","materials.csv.json","mount_kinds.csv.json","net/call_connection.json","onboarding/quests.json","planets/tooltips.json","plants.csv.json","printing/printers.ron.json","printing/put_together.ron.json","recipes.csv.json","safety/file_risks.json","safety/outside_help.json","safety/report_reasons.json","safety/warnings.json","solar-system.json","star_systems/sol.json","status_effects.csv.json","studio/scenes.json","studio/sources.json","tasks/scopes.json","things/columns.csv.json","wallet/guide.json","web/sites.json"]}];

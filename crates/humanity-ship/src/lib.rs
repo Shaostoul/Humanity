@@ -25,9 +25,11 @@ pub mod at_home;
 /// (`zone:commons`), and what lies inside one (increment 5 of
 /// docs/design/ship-homes-and-logistics.md).
 pub mod build_frames;
+pub mod clear_vessels;
 pub mod conduits;
 /// What a pipe, hose or cable is made of, as drawn today: today's four conduit kinds over the one
 /// material catalog (`humanity_core::run_materials`, data/piping/pipe_materials.ron).
+pub mod pipe_flow;
 pub mod pipe_materials;
 /// The "to code" rules for runs and the profiles that group them (data/piping/run_rules.ron;
 /// spline routing rung 0, 2026-11-02). Data only until rung 8 evaluates them.
@@ -56,15 +58,21 @@ pub mod home_frame;
 pub mod home_fence;
 /// A hedge's leaves close by, laid along it in pieces.
 pub mod hedge_leaves;
+/// The boxes of flowers under a house's windows and the tubs beside its doors.
+pub mod window_flowers;
 /// Stones made from a recipe: blocks with round edges, breaks and dents (data/homes/stones.ron).
 pub mod stones;
 /// A dry-stone wall laid of them, stone by stone.
 pub mod stone_wall;
+/// The grass and the flowers that grow on a ground, in patches (data/ship/lawns.ron).
+pub mod lawns;
 pub mod home_structure;
 /// Every home of a kind its own: a kind's recipe (data/homes/variety/<kind>.ron) and the picks each
 /// plot is dealt (`plot_looks`; docs/design/home-grid.md section 13).
 pub mod home_variety;
 pub mod house_move;
+/// The room two homes back to back share (data/homes/joined.ron).
+pub mod joined;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;
@@ -199,6 +207,10 @@ pub mod wall_collision;
 /// rung 1, 2026-11-13, docs/design/crowd-navigation.md): the navigation mesh built from the walls,
 /// doors, floors and furniture, the path over it, and the avoidance between people.
 pub mod crowd_nav;
+/// A town's people through the day (2026-12-23, docs/design/crowd-simulation.md, "One town's day"): who
+/// is on a town square at a moment and where, worked out alike on every computer from a data file, the
+/// ship's walls and the clock, with nothing sent.
+pub mod town_life;
 pub mod room_types;
 /// Respawners as places: where a person wakes after a death (game-setting-and-intro.md 5.6).
 pub mod respawners;

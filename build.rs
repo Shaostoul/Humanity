@@ -52,10 +52,11 @@ use std::path::Path;
 ///                                         are verified against
 ///   docs/accord/humanity_accord.md        the Accord the Humanity page shows
 ///   data/server/default_channels.json     the channels every server makes (2026-11-02)
-///   data/characters/details.ron, data/characters/garments.ron, data/cosmetics/cosmetics.csv
+///   data/characters/details.ron, data/characters/recipes/person.ron, data/characters/layers.ron, data/characters/hair.ron,
+///   data/characters/garments.ron, data/characters/skins.ron, data/cosmetics/cosmetics.csv
 ///                        the look's ids (2026-11-10): the one clamping reader of a player's look
 ///                        (humanity_core::player_look::LookIds::shipped) keeps only the sliders,
-///                        garments and cosmetics its build shipped, at the relay and in the app alike
+///                        muscles, garments, skin ages and cosmetics its build shipped, at the relay and in the app alike
 ///   data/characters/interactions.ron
 ///                        the anchors' ids (2026-11-10): the one clamping reader of a movement
 ///                        message's act (humanity_core::stance::AnchorIds::shipped) keeps only the
@@ -119,10 +120,14 @@ const FINGERPRINT_INPUTS: &[&str] = &[
     "data/ai/catalog.ron",
     // The look's ids (the look, 2026-11-10): the one clamping reader of a player's look
     // (crates/humanity-core/src/player_look.rs, LookIds::shipped) is compiled from these on purpose,
-    // so the relay and every app keep exactly the sliders, garments and cosmetics their build
+    // so the relay and every app keep exactly the sliders, muscles, garments, hair styles, skin ages and cosmetics their build
     // shipped, never a disk edit; an id outside them reads as the default.
     "data/characters/details.ron",
+    "data/characters/recipes/person.ron",
+    "data/characters/layers.ron",
+    "data/characters/hair.ron",
     "data/characters/garments.ron",
+    "data/characters/skins.ron",
     "data/cosmetics/cosmetics.csv",
     // The anchors' ids (character animation rung 2b, 2026-11-10): the one clamping reader of a
     // movement message's act (crates/humanity-core/src/stance.rs, AnchorIds::shipped) is compiled
@@ -163,6 +168,12 @@ fn main() {
     println!("cargo:rustc-env=BUILD_VERSION={}-{}", hash.trim(), timestamp);
 
     write_source_stamp();
+
+    // The first thread's stack, 8 MB as Linux and macOS have it: Windows gives it 1 MB, and the app's own state, built on it, outgrew that
+    // (BUG-NEW-27). It is only set aside; what is never used costs no memory. src/engine/engine_boot.rs has the test.
+    if std::env::var("CARGO_CFG_TARGET_ENV").as_deref() == Ok("msvc") {
+        println!("cargo:rustc-link-arg-bins=/STACK:8388608");
+    }
 
     #[cfg(target_os = "windows")]
     {

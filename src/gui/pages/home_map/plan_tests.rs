@@ -111,7 +111,7 @@ fn the_app_and_the_website_offer_the_same() {
     for c in cases {
         let room: Option<Room> = serde_json::from_value(c["room"].clone()).unwrap();
         let yes = |name: &str| c[name].as_bool().unwrap();
-        let got = offer(room.as_ref(), yes("home"), whole(&c["free"]), yes("held"), yes("closed"));
+        let got = offer(room.as_ref(), yes("home"), whole(&c["free"]), yes("held"));
         let want = &c["offer"];
         let key = |v: &Value| v.as_str().map(|k| format!("home_map.{k}"));
         assert_eq!(Some(got.says.to_string()), key(&want["says"]), "{c}");

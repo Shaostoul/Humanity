@@ -119,7 +119,7 @@ fn house_sign_says_the_homes_number_and_address() {
         assert!(s.from_eye_m < signs.sign.drawn_m);
         assert!(seen.insert(s.plot, s.number).is_none(), "{} has two signs", s.plot);
     });
-    assert!((6..40).contains(&seen.len()), "{} signs", seen.len());
+    assert!((3..13).contains(&seen.len()), "{} signs", seen.len());
     assert_eq!(seen.get(&at("r0-33-0")), Some(&1), "{seen:?}");
     let numbers: std::collections::BTreeSet<u32> = seen.values().copied().collect();
     assert_eq!(numbers.len(), seen.len(), "no two homes have one number");

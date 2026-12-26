@@ -8,21 +8,22 @@
 // P2 switched the three heavyweight shell branches off per pipeline with
 // override constants; P3 finishes the job structurally. Each material
 // CLASS has its own entry point in 90-fragment-main.wgsl (fs_surface,
-// fs_terrain, fs_vegetation, fs_water, fs_shell, fs_cloud), and a pipeline
+// fs_terrain, fs_vegetation, fs_grass, fs_water, fs_shell, fs_cloud), and a pipeline
 // compiles ONLY the entry of the class it draws, so the backend never
 // budgets registers or private storage for a path that pipeline cannot
 // take. Which class a material type belongs to is `shader_class` in
 // src/renderer/pipeline.rs, pinned to the type tests in the entries by
 // its tests.
 //
-// What the six entries share lives here, as two functions:
+// What the entries share lives here, as two functions:
 //   frag_prologue  the per-fragment setup every entry runs FIRST and
 //                  unconditionally: the instance-data hand-off, the
 //                  screen-space derivatives (taken in uniform control flow,
 //                  before any discard or type branch, so textureSampleGrad
-//                  is legal inside the branches), the LOD-crossfade Bayer
-//                  discard, the normal and view direction, and the material
-//                  reads with their defaults.
+//                  is legal inside the branches), the normal and view
+//                  direction, and the material reads with their defaults
+//                  (frag_setup), then the LOD crossfade's discard (dissolve).
+//                  fs_grass takes frag_setup alone.
 //   frag_tail      the shared PBR lighting every surface class ends with:
 //                  the shadowed and gated sun, the fill, the point-light
 //                  loop (tiled or not), the sky-irradiance indirect term
@@ -89,10 +90,16 @@ struct FragSetup {
     emissive_strength: f32,
 }
 
-// The setup every class entry runs first, in uniform control flow. Returns
-// the defaults a fragment starts from; the entry's blocks then rewrite the
-// fields their material needs. May `discard` (the LOD crossfade dither).
+// The setup every class entry runs first, in uniform control flow, and what a copy or a patch that is coming or going
+// leaves out (`dissolve`, which may `discard`). The grass's entry takes `frag_setup` alone, and drops no pixel.
 fn frag_prologue(in: VertexOutput) -> FragSetup {
+    let s = frag_setup(in);
+    dissolve(in);
+    return s;
+}
+
+// Returns the defaults a fragment starts from; the entry's blocks then rewrite the fields their material needs.
+fn frag_setup(in: VertexOutput) -> FragSetup {
     // Route the per-instance data to the obj_* accessors (flat varying;
     // zero for classic draws, the batched patch's translation + fade for
     // terrain-batch draws).
@@ -100,7 +107,7 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     // Whose light falls here: the ship's own or the Sun's.
     stand_at(in.world_position);
     // Screen-space derivatives of the world position, taken FIRST - before
-    // the Bayer discard below or any non-uniform branch - so they are valid
+    // any discard or non-uniform branch - so they are valid
     // wherever they are later consumed (v0.977: the ground textures rotate
     // these into the pinned domain for textureSampleGrad anisotropy).
     // A world drawn smaller than it is shown (render_scale.rs) reads its textures as finely as the window's
@@ -137,42 +144,6 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     g_turns = dot(gsaa_dx, gsaa_dx) + dot(gsaa_dy, gsaa_dy);
     g_gsaa_kernel = select(0.0, min(2.0 * 0.25 * g_turns, 0.18), camera.taa.z > 1.5);
     g_turns = g_turns * shown * shown;
-    // LOD crossfade (v0.920): model[0].w carries the per-object fade (see
-    // RenderObject::fade). 0 = normal. Positive f = fading IN: keep pixels
-    // whose 4x4 Bayer threshold is below f. Negative -f = fading OUT: keep
-    // pixels at/above f. A rising patch at t and its falling partner at -t
-    // partition the screen per-pixel, so terrain LOD swaps dissolve instead
-    // of popping - with opaque depth intact and zero overdraw holes.
-    var lod_fade = obj_lod_fade();
-    if (lod_fade > 1.5) {
-        // A distance (RenderObject::fade): whole to four fifths of it, gone at all of it.
-        lod_fade = clamp((lod_fade - length(in.world_position - camera.view_pos.xyz)) / (0.2 * lod_fade), 1.0e-4, 1.0);
-        lod_fade = select(lod_fade, 0.0, lod_fade >= 1.0);
-    }
-    if (lod_fade != 0.0 && taa_hashed()) {
-        // Under temporal anti-aliasing (rung 1b, renderer/hashed_alpha.rs `fade_kept`) the threshold
-        // changes per pixel AND per frame, so the resolve turns the dissolve into a smooth blend
-        // instead of a still screen door; the two levels share it, so they still cover each pixel
-        // once. The Bayer table below stays for Off (and is what fs_shadow mirrors).
-        let h = taa_hash_threshold(in.clip_position.xy);
-        if (lod_fade > 0.0) {
-            if (h >= lod_fade) { discard; }
-        } else {
-            if (h < -lod_fade) { discard; }
-        }
-    } else if (lod_fade != 0.0) {
-        let px = vec2<u32>(u32(in.clip_position.x), u32(in.clip_position.y));
-        // 4x4 Bayer matrix via bit interleaving: thresholds (0.5..15.5)/16.
-        let bx = px.x % 4u;
-        let by = px.y % 4u;
-        let bayer_i = (bx % 2u) * 8u + (by % 2u) * 4u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;
-        let b = (f32(bayer_i) + 0.5) / 16.0;
-        if (lod_fade > 0.0) {
-            if (b >= lod_fade) { discard; }
-        } else {
-            if (b < -lod_fade) { discard; }
-        }
-    }
     // var (not let) since v0.907: the ground PBR pass perturbs the terrain
     // normal with the material's normal map before the lighting below.
     var normal = normalize(in.world_normal);
@@ -248,6 +219,46 @@ fn frag_prologue(in: VertexOutput) -> FragSetup {
     s.out_alpha = out_alpha;
     s.emissive_strength = emissive_strength;
     return s;
+}
+
+// Leaves out of a fragment's mesh what its fade says. Asks `g_inst_data`, which `frag_setup` sets.
+fn dissolve(in: VertexOutput) {
+    // LOD crossfade (v0.920): model[0].w carries the per-object fade (see
+    // RenderObject::fade). 0 = normal. Positive f = fading IN: keep pixels
+    // whose 4x4 Bayer threshold is below f. Negative -f = fading OUT: keep
+    // pixels at/above f. A rising patch at t and its falling partner at -t
+    // partition the screen per-pixel, so terrain LOD swaps dissolve instead
+    // of popping - with opaque depth intact and zero overdraw holes.
+    var lod_fade = obj_lod_fade();
+    if (lod_fade > 1.5) {
+        // A distance (RenderObject::fade): whole to four fifths of it, gone at all of it.
+        lod_fade = clamp((lod_fade - length(in.world_position - camera.view_pos.xyz)) / (0.2 * lod_fade), 1.0e-4, 1.0);
+        lod_fade = select(lod_fade, 0.0, lod_fade >= 1.0);
+    }
+    if (lod_fade != 0.0 && taa_hashed()) {
+        // Under temporal anti-aliasing (rung 1b, renderer/hashed_alpha.rs `fade_kept`) the threshold
+        // changes per pixel AND per frame, so the resolve turns the dissolve into a smooth blend
+        // instead of a still screen door; the two levels share it, so they still cover each pixel
+        // once. The Bayer table below stays for Off (and is what fs_shadow mirrors).
+        let h = taa_hash_threshold(in.clip_position.xy);
+        if (lod_fade > 0.0) {
+            if (h >= lod_fade) { discard; }
+        } else {
+            if (h < -lod_fade) { discard; }
+        }
+    } else if (lod_fade != 0.0) {
+        let px = vec2<u32>(u32(in.clip_position.x), u32(in.clip_position.y));
+        // 4x4 Bayer matrix via bit interleaving: thresholds (0.5..15.5)/16.
+        let bx = px.x % 4u;
+        let by = px.y % 4u;
+        let bayer_i = (bx % 2u) * 8u + (by % 2u) * 4u + ((bx / 2u) % 2u) * 2u + (by / 2u) % 2u;
+        let b = (f32(bayer_i) + 0.5) / 16.0;
+        if (lod_fade > 0.0) {
+            if (b >= lod_fade) { discard; }
+        } else {
+            if (b < -lod_fade) { discard; }
+        }
+    }
 }
 
 // ── THE SUN A BODY IN THE SKY IS LIT BY (2026-10-21) ──
@@ -517,6 +528,68 @@ fn ring_env(p: vec3<f32>, n: vec3<f32>, seen: vec4<f32>) -> vec3<f32> {
     return above.rgb * (w * seen.x) + camera.ring_shade[1].rgb * ((1.0 - w) * seen.yzw);
 }
 
+// ── THE ROOF IS A SKY BY DAY (2026-12-25, data/ship/sunline.ron `sky`) ──
+// The panes over a ring's deck are a little milky, so they shine, evenly in every direction, with the part of the
+// light from overhead that is theirs (`above` in ring_env holds it too). Seen from under them: from the axis' side
+// they are clear, and so the far side's, across the ring, are.
+fn ring_sky(p: vec3<f32>, to_eye: vec3<f32>) -> vec3<f32> {
+    let packed = u32(camera.ring_shade[1].w);
+    if (packed == 0u) {
+        return vec3<f32>(0.0);
+    }
+    let up = ring_up(p);
+    if (up.w < 0.5 || dot(to_eye, up.xyz) > 0.0) {
+        return vec3<f32>(0.0);
+    }
+    return camera.ring_shade[0].rgb * vec3<f32>(vec3<u32>(packed >> 16u, (packed >> 8u) & 255u, packed & 255u)) / 255.0;
+}
+
+// ── THE STRIP OF LIGHT HAS A LENGTH (2026-12-24) ──
+// The key light above is the strip taken as the one point of the axis straight overhead, so a wall that faces
+// ALONG the ship got none of the ship's own day: its light was the floor's, green over gardens. A strip that
+// shines evenly all round lights such a wall from its whole length before it. What a surface gets of it over what
+// that one point gives (irradiance over pi; `key` is the light on the floor): each metre of the strip sends
+// sin(angle to it) toward you and falls with the square of the way, so with x the way along in distances from
+// the axis, (rise + ahead x) / (1 + x^2)^2 added up over the stretch in front of the surface, over the pi / 2 the
+// floor gets. A wall on the floor gets up to 1 / pi, 32%, of the floor's light (18% halfway along the two rings, whose
+// strip ends); the disc's face a third of the way out 95%.
+// Never less than the one point gives, so a day stays as bright beside a ring's end as in its middle.
+// camera.ring_shade row 2 = the strip's ends along the axis, how much of its light goes out this way (0 aims it all
+// at the floors), its half width (data/ship/sunline.ron). plant_impostor.wgsl has the same.
+fn ring_along(p: vec3<f32>, n: vec3<f32>, key: vec3<f32>) -> vec3<f32> {
+    let strip = camera.ring_shade[2];
+    let deck = camera.ring_shade[0].w;
+    if (deck < 1.0 || strip.z <= 0.0) {
+        return vec3<f32>(0.0);
+    }
+    let along = normalize(camera.ring_light[1].xyz);
+    let to_axis = camera.ring_light[0].xyz - p;
+    let t = -dot(to_axis, along);
+    let up = to_axis + along * t;
+    let r = max(length(up), 1.0e-3);
+    if (t < strip.x || t > strip.y || r > deck + min(0.3 + 0.002 * length(p - camera.view_pos.xyz), 4.0)) {
+        return vec3<f32>(0.0);
+    }
+    let rise = dot(n, up) / r;
+    let ahead = dot(n, along);
+    // The stretch of it in front of the surface, in distances from the axis.
+    let off = max(r, strip.w);
+    var a = (strip.x - t) / off;
+    var b = (strip.y - t) / off;
+    if (ahead > 1.0e-4) {
+        a = max(a, -rise / ahead);
+    } else if (ahead < -1.0e-4) {
+        b = min(b, -rise / ahead);
+    }
+    if (b <= a) {
+        return vec3<f32>(0.0);
+    }
+    let wa = 1.0 / (1.0 + a * a);
+    let wb = 1.0 / (1.0 + b * b);
+    let all = 0.31831 * (rise * (b * wb + atan(b) - a * wa - atan(a)) + ahead * (wa - wb));
+    return key * (max(all - max(rise, 0.0), 0.0) * strip.z * min(deck / off, 100.0) / 3.14159265);
+}
+
 // What a coated surface shows of those two lights: a tenth to a thirtieth of them face on and far
 // more at a grazing angle, by the fitted curve for a rough coat (Karis, "Physically Based Shading on
 // Mobile", 2014). It is what gives a dark bronze column its shape in the shade: its paint sends back
@@ -569,6 +642,11 @@ var<private> g_pictured: f32 = 0.0;
 var<private> g_bar: f32 = 0.0;
 var<private> g_bar_way: vec3<f32> = vec3<f32>(0.0);
 var<private> g_bar_colour: vec3<f32> = vec3<f32>(0.0);
+// How much of those bars is deep arches, 0 to 1. An arch is a box: from any slant you see its side, which the light
+// from straight over it never touches, so lit as a round bar it was pale where it is all but black (BUG-NEW-18). The
+// way that side faces, and how much of what you see of an arch it is.
+var<private> g_arch: f32 = 0.0;
+var<private> g_arch_side: vec4<f32> = vec4<f32>(0.0);
 // How rough their coat is: the look they have as themselves (data/ship/looks.ron, dark_bronze_steel).
 const SHIP_BAR_ROUGH: f32 = 0.5;
 
@@ -825,6 +903,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // A body in the sky takes its own sun (body_sun above), never the
     // camera's, which is shut at night.
     let bsun = body_sun();
+    let bsun_open = g_key.rgb * sun_shown(g_key.w);
     // A face turned away from it gets none, whatever its shadow says, so it is not looked up there (but
     // for skin, which takes light in past the edge of its own shade: g_soft_low).
     let sun_lit = max(sun_ndl, g_soft_low);
@@ -842,7 +921,15 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
     lo = lo * sun_seen * sun_gate * g_relief_lit;
     if (g_bar > 0.0) {
-        lo = mix(lo, ship_bar_lit(g_bar_way, view_dir, normalize(key_dir), g_bar_colour, SHIP_BAR_ROUGH, f0) * bsun.rgb * (bsun.w * select(1.0, sun_seen, sun_ndl > 0.0) * sun_gate), g_bar);
+        var bars = ship_bar_lit(g_bar_way, view_dir, normalize(key_dir), g_bar_colour, SHIP_BAR_ROUGH, f0);
+        if (g_arch > 0.0) {
+            let top = normal * select(-1.0, 1.0, dot(normal, view_dir) >= 0.0);
+            let one = vec3<f32>(1.0);
+            let box = mix(evaluate_light(key_dir, one, 1.0, top, view_dir, g_bar_colour, 0.0, SHIP_BAR_ROUGH, f0),
+                evaluate_light(key_dir, one, 1.0, g_arch_side.xyz, view_dir, g_bar_colour, 0.0, SHIP_BAR_ROUGH, f0), g_arch_side.w);
+            bars = mix(bars, box, g_arch);
+        }
+        lo = mix(lo, bars * bsun.rgb * (bsun.w * select(1.0, sun_seen, sun_ndl > 0.0) * sun_gate), g_bar);
     }
     // What comes through an ear or a finger from behind.
     if (HAS_FINISHES && g_finish && HAS_SHADOW_ATLAS && shadow_table[0].z > 0.5) {
@@ -1126,6 +1213,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     var room_row = -1;
     // How much of the overhead (x) and of the sunlit ground (yzw) this spot sees, where that was measured.
     var deck = vec4<f32>(1.0);
+    // Whether the day out on a ring's deck lights it: sun, sky and shade, all held back alike (`RingShade::rows`).
+    var on_deck = false;
     if (HAS_ROOM_GI && g_bar > 0.0 && camera.ring_shade[0].w >= 1.0) {
         // THE FAR BARS OF A ROOF (g_bar above) hang in the open: the light in the shade, at the two
         // turns of the bar that stand for the half of it you see (Gauss and Legendre's, 0.577 of the
@@ -1136,13 +1225,24 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         for (var k = 0u; k < 2u; k = k + 1u) {
             let n = to * 0.8165 + way * select(-0.57735, 0.57735, k == 0u);
             indirect = select(indirect, vec3<f32>(0.0), k == 0u) + ring_env(in.world_position, n, seen) * 0.5;
+            indirect = indirect + ring_along(in.world_position, n, bsun_open) * (seen.x * 0.5);
             gloss = gloss + ring_gloss(in.world_position, n, view_dir, f0, SHIP_BAR_ROUGH, seen) * 0.5;
+        }
+        if (g_arch > 0.0) {
+            // A deep arch's two faces, as above.
+            let top = normal * select(-1.0, 1.0, dot(normal, view_dir) >= 0.0);
+            let faces = g_arch_side;
+            let box = mix(ring_env(in.world_position, top, seen), ring_env(in.world_position, faces.xyz, seen), faces.w);
+            let shine = mix(ring_gloss(in.world_position, top, view_dir, f0, SHIP_BAR_ROUGH, seen),
+                ring_gloss(in.world_position, faces.xyz, view_dir, f0, SHIP_BAR_ROUGH, seen), faces.w);
+            indirect = mix(indirect, box, g_arch);
+            gloss = mix(gloss, shine, g_arch);
         }
         indirect = max(indirect, floor_light);
         gloss = gloss * g_bar;
     // A model's clear glass (a shower's panel) mirrors its room too, so it has to know which one.
     } else if (HAS_ROOM_GI && !under_sky && !screen_emitter && (out_alpha >= 0.999 || film_t > 0.0 || (HAS_ROOM_SPECULAR && g_shiny))) {
-        let room_light = room_gi_irradiance(in.world_position, normal);
+        let room_light = room_gi_irradiance(in.world_position, normalize(in.world_normal), normal);
         room_row = i32(room_light.a) - 1;
         var room_rgb = room_light.rgb;
         var open_air = true;
@@ -1173,7 +1273,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 gloss = ring_gloss(in.world_position, normal, view_dir, f0, roughness, seen);
             }
             deck = seen;
-            room_rgb = room_rgb + ring_env(in.world_position, normal, seen);
+            on_deck = true;
+            room_rgb = room_rgb + ring_env(in.world_position, normal, seen) + ring_along(in.world_position, normal, bsun_open) * seen.x;
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
             lo = lo + street_lamps(in.world_position, normal, view_dir, albedo, metallic, roughness, f0);
@@ -1204,7 +1305,8 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         if (under_sky) {
             before = sky_ambient(dir, frag_up);
         }
-        if (HAS_ROOM_GI && in.inst_data.y > 0.5) {
+        // Not on a copy (x over 0): there y is its shade, about 1, and every far home's glass mirrored room 1 (BUG-NEW-13).
+        if (HAS_ROOM_GI && in.inst_data.x <= 0.0 && in.inst_data.y > 0.5) {
             before = pane_room_light(in.inst_data.y, in.world_position, dir);
         }
         let back = pane_mirror(normal, view_dir);
@@ -1213,7 +1315,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         // The bars over it, lit as paint is, but for the shadows on them.
         let bars = metallic;
         if (bars > 0.0) {
-            let falls = ring_env(in.world_position, normal, vec4<f32>(1.0)) + bsun.rgb * (bsun.w * max(sun_ndl, 0.0) * sun_gate / PI);
+            let falls = ring_env(in.world_position, normal, vec4<f32>(1.0)) + ring_along(in.world_position, normal, bsun_open) + bsun.rgb * (bsun.w * max(sun_ndl, 0.0) * sun_gate / PI);
             shown = mix(shown, s.albedo * falls, bars);
             stops = mix(stops, 1.0, bars);
         }
@@ -1280,7 +1382,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         let own = underwater_apply(aerial_apply(vec3<f32>(0.0), in.world_position), in.world_position, false);
         let shown = max(dot(color, vec3<f32>(0.2126, 0.7152, 0.0722)), 1.0e-9);
         let here = clamp(1.0 - dot(own, vec3<f32>(0.2126, 0.7152, 0.0722)) / shown, 0.0, 1.0) / at_it;
-        let parts = vec2<f32>(dot(ambient, vec3<f32>(0.2126, 0.7152, 0.0722)), most) * here;
+        // Flesh carries light in from the lit skin beside: a shade 3 mm wide keeps 31% of it, 6 mm 18%, 10 mm 11%
+        // (worked out from skin's own numbers in surface_finishes.ron). Without it closed lips stood over a black gap.
+        let kept = select(1.0, 0.8, g_spread.x > 0.0);
+        let parts = vec2<f32>(dot(ambient, vec3<f32>(0.2126, 0.7152, 0.0722)), most) * here * kept;
         let bytes = vec2<u32>(clamp(parts, vec2<f32>(0.0), vec2<f32>(1.0)) * 255.0 + 0.5);
         g_near = vec2<u32>(bytes.x | (bytes.y << 8u), min(most_is, 65535u));
     }
@@ -1290,7 +1395,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     // (not a mirror's glass, which shows light). The meter leaves such a surface out (frag_out).
     if (emissive_strength < 0.0 || (screen_emitter && !(material_type < 24.5 && material.params2.y > 0.5))) {
         g_mark = 3.0;
-    } else if (sun_held() && 2.0 * sunlit > dot(color, vec3<f32>(0.2126, 0.7152, 0.0722))) {
+    } else if (sun_held() && (on_deck || 2.0 * sunlit > dot(color, vec3<f32>(0.2126, 0.7152, 0.0722)))) {
         // Sunlight held back looks the same at every exposure too, but what it was before is known, and
         // the meter puts it back.
         g_mark = 5.0;

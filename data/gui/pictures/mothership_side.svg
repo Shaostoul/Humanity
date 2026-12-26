@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-176 -64 288 128" width="288" height="128">
+  <defs>
+    <linearGradient id="fire" x1="0" x2="1"><stop offset="0" stop-color="#78beff" stop-opacity="0"/><stop offset="1" stop-color="#96d2ff" stop-opacity=".9"/></linearGradient>
+    <linearGradient id="drum" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#dfe7ee"/><stop offset=".35" stop-color="#8fa3a0"/><stop offset="1" stop-color="#1d2730"/></linearGradient>
+  </defs>
+  <path d="M-170 0-62-16v32z" fill="url(#fire)"/>
+  <path d="M-52 -35L-67.1 -77.9" stroke="#a32c62" stroke-width="7"/>
+  <path d="M-52 -28L-70 -65.7" stroke="#e0568f" stroke-width="7"/>
+  <path d="M-52 -21L-72.5 -51.3" stroke="#a32c62" stroke-width="7"/>
+  <path d="M-52 -14L-74.4 -35.2" stroke="#e0568f" stroke-width="7"/>
+  <path d="M-52 -7L-75.6 -17.9" stroke="#a32c62" stroke-width="7"/>
+  <path d="M-52 0L-76 0" stroke="#e0568f" stroke-width="7"/>
+  <path d="M-52 7L-75.6 17.9" stroke="#a32c62" stroke-width="7"/>
+  <path d="M-52 14L-74.4 35.2" stroke="#e0568f" stroke-width="7"/>
+  <path d="M-52 21L-72.5 51.3" stroke="#a32c62" stroke-width="7"/>
+  <path d="M-52 28L-70 65.7" stroke="#e0568f" stroke-width="7"/>
+  <path d="M-52 35L-67.1 77.9" stroke="#a32c62" stroke-width="7"/>
+  <path d="M-58-44h10v88h-10z" fill="#8f98a5"/>
+  <path d="M-42-40h48v80h-48z" fill="url(#drum)"/>
+  <path d="M-38 -32h40v7h-40zM-38 -14h40v7h-40zM-38 4h40v7h-40zM-38 22h40v7h-40z" fill="#5adc78" fill-opacity=".85"/>
+  <path d="M-28.6 31.5h2.4v2.4h-2.4zM-9.1 -12.7h2.4v2.4h-2.4zM-8.8 -21.3h2.4v2.4h-2.4zM-36.7 26.2h2.4v2.4h-2.4zM-28.7 -25.9h2.4v2.4h-2.4zM-23.9 15.5h2.4v2.4h-2.4zM-22.3 -22.8h2.4v2.4h-2.4zM-14.4 -31.2h2.4v2.4h-2.4zM-9.4 22.3h2.4v2.4h-2.4zM-18.9 -26.1h2.4v2.4h-2.4zM-19.5 9.5h2.4v2.4h-2.4zM-27.1 -25.4h2.4v2.4h-2.4z" fill="#ffe9a8"/>
+  <path d="M12-40h48v80h-48z" fill="url(#drum)"/>
+  <path d="M16 -32h40v7h-40zM16 -14h40v7h-40zM16 4h40v7h-40zM16 22h40v7h-40z" fill="#5adc78" fill-opacity=".85"/>
+  <path d="M37.7 -32.1h2.4v2.4h-2.4zM32.4 24.5h2.4v2.4h-2.4zM20.7 24h2.4v2.4h-2.4zM19.7 -19.2h2.4v2.4h-2.4zM38 16h2.4v2.4h-2.4zM21.2 12.8h2.4v2.4h-2.4zM29.6 8.9h2.4v2.4h-2.4zM18 27.4h2.4v2.4h-2.4zM24.6 -21.8h2.4v2.4h-2.4zM39.8 16.5h2.4v2.4h-2.4zM40.5 22.4h2.4v2.4h-2.4zM19.9 27.7h2.4v2.4h-2.4z" fill="#ffe9a8"/>
+  <path d="M60-5h40v10h-40z" fill="#cfd6de"/>
+  <ellipse cx="96" rx="5" ry="17" fill="#fff"/>
+</svg>

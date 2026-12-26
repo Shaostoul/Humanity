@@ -41,8 +41,9 @@ pub struct Look {
     pub empty_sky: f32,
     /// The share of all the light in view that spreads over the rest of it inside the eye, 0 to 1.
     pub scatter: f32,
-    /// The most a white surface in full sun is shown at, before the tone curve.
-    pub sunlit: f32,
+    /// The most a white surface in full sun is shown at, before the tone curve: (what the eye is used to in nits, how bright), for a
+    /// dark place and for a lit room ([`Look::sunlit_at`]).
+    pub sunlit: [(f32, f32); 2],
     /// A strong aurora's brightness, nits.
     pub aurora: f32,
     /// Seconds to get nine tenths of the way toward a brighter view, and toward a darker one.
@@ -75,8 +76,12 @@ impl Look {
         if !(0.0..=1.0).contains(&l.scatter) || !(0.0..=1.0).contains(&l.by_light) {
             return Err("scatter and by_light are 0 to 1".into());
         }
-        if !(0.0..=1.0).contains(&l.empty_sky) || !(l.sunlit > 0.0) || !(l.aurora >= 0.0 && l.aurora.is_finite()) {
-            return Err("empty_sky is 0 to 1, sunlit is above 0, and aurora is not negative".into());
+        if !(0.0..=1.0).contains(&l.empty_sky) || !(l.aurora >= 0.0 && l.aurora.is_finite()) {
+            return Err("empty_sky is 0 to 1, and aurora is not negative".into());
+        }
+        let [dark, lit] = l.sunlit;
+        if !(dark.0 > 0.0 && l.exposure_for(lit.0) < l.exposure_for(dark.0) && dark.1 > 0.0 && lit.1 > 0.0 && dark.1.is_finite() && lit.1.is_finite()) {
+            return Err("sunlit is two rows of numbers above 0, the darker place first".into());
         }
         l.own.check()?;
         l.white.check()?;
@@ -106,6 +111,15 @@ impl Look {
         // Below the first row a darker view stays darker: the eye is wide open.
         let nits = nits.max(self.shown[0].0);
         self.shown_for(nits) * LUX_PER_UNIT / nits
+    }
+
+    /// The most a white surface in full sun is shown at to an eye open as far as `exposure`. By the exposure and not the latest
+    /// reading, so it moves as smoothly as the eye does.
+    pub fn sunlit_at(&self, exposure: f32) -> f32 {
+        let [dark, lit] = self.sunlit;
+        let (from, to) = (self.exposure_for(dark.0).log2(), self.exposure_for(lit.0).log2());
+        let t = ((exposure.max(f32::MIN_POSITIVE).log2() - from) / (to - from)).clamp(0.0, 1.0);
+        dark.1 * (lit.1 / dark.1).powf(t)
     }
 
     /// One frame of the walk from `now` toward `aim`, `dt` seconds long.
@@ -284,7 +298,7 @@ mod tests {
         assert!((snow / 20_000.0).log2().abs() < 0.4, "an even view of 20,000 nits reads {snow}");
     }
 
-    /// A DARK ROOF OVER A SUNLIT STREET DOES NOT OPEN THE EYE FOR IT (BUG-NEW-5): the light part of the view counts for the light it
+    /// A DARK ROOF OVER A SUNLIT STREET DOES NOT OPEN THE EYE FOR IT (BUG-784): the light part of the view counts for the light it
     /// sends, so half a view of roof lifts the slabs under it a fifth less than it did. A view as bright all over reads as
     /// before, and so does the same dark and bright in a room or at night.
     #[test]

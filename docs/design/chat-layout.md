@@ -64,12 +64,13 @@ rather than a 1:1 twin. Native paths are under `src/gui/`; web paths under `web/
 | `paint_avatar` (`widgets/row.rs:494`) | `view/messageRow.js` | 32px gutter avatar |
 | `paint_timestamp_pill` (`pages/chat.rs:2186`) | `view/timestampPill.js`, `view/pillPopup.js` | `HH:MM Þ` + inline reactions, and its popup |
 | the message menu | `view/messageMenu.js` | Copy, Quote / reply, Report, Block |
-| `draw_role_badges` (`pages/chat.rs:1811`) | `chat-ui.js` (`.role-badge.role-*`, styled in `sidebar.css`) | role/verified badges |
+| `widgets::role_badge` (`widgets/role_badge.rs`) | `roleBadgeOf` in `chat-ui.js` (`.role-badge.role-*`, styled in `sidebar.css`) | role badges, the owner's too: a letter, and what it means under the pointer |
 | `draw_right_panel` (`pages/chat/right_panel.rs:24`) | `index.html`'s `#right-sidebar` | right rail container |
 | `draw_friends_section` (`right_panel.rs:210`) | `chat-people.js` (the People list: this server, then friends, then everyone else) | Friends (collapsible) |
 | `draw_members_section` (`right_panel.rs`) | `chat-voice-rooms.js` (`renderUnifiedRightSidebar`, into `#peer-list`), from `chat-members.js` | Members (collapsible): the count is all of the server's, the rows a hundred at a time |
 | `draw_user_row` (`right_panel.rs`) | `chat-voice-rooms.js` (`userRow`); clicks in `chat-ui.js` (`openMemberMenu`) | one friend/member row |
 | `draw_panel_lock_button` (`pages/chat.rs:1685`) | `chat-ui.js` (`togglePanelLock`) | rail lock toggle |
+| `pinned_text::draw` (`pages/chat/pinned_text.rs`) | `pinned-text.js` | the text pinned at a room's top (chat-channels.md section 8) |
 | `draw_pins_modal` (`pages/chat/modals.rs:47`) | `chat-messages.js` / `chat-ui.js` | pinned messages |
 | `search_dialog::draw` (`pages/chat/search_dialog.rs`) | `chat-local-search.js` + the search bar in `chat-ui.js` | message search: on this device, or a room on its server (2026-12-08) |
 | `draw_user_modal` (`pages/chat/modals.rs:153`) | `chat-profile.js` (`showViewProfileCard`) | user profile/context |

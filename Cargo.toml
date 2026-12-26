@@ -147,9 +147,13 @@ blahaj = { version = "0.7" }
 # service's local pipe (src/base/pipe_server.rs, src/net/local_pipe.rs): a named pipe only this account
 # may open, and the check of the process at its other end. Parts of the crate already compiled here, so
 # no new dependency (a crate such as interprocess was not needed for one named pipe and one socket).
+# Win32_Devices_DeviceAndDriverInstallation, Win32_Devices_Properties and Win32_Devices_Display
+# (2026-12-24): what is plugged in and the screens, for the Apps page's This computer column
+# (src/this_computer/); Win32_Graphics_Gdi: the icons of Windows' own list of apps
+# (src/software/start_menu.rs).
 # Networking_Connectivity (2026-12-23): whether the connection is paid by the amount, before new packs come
 # by themselves (src/gui/new_packs.rs).
-windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Foundation", "Win32_Globalization", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power", "Win32_System_Pipes", "Win32_System_IO", "Win32_Security_Authorization", "Networking_Connectivity"] }
+windows = { version = "0.62", features = ["ApplicationModel", "ApplicationModel_Core", "Management_Deployment", "Win32_Devices_DeviceAndDriverInstallation", "Win32_Devices_Display", "Win32_Devices_Properties", "Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_Media_MediaFoundation", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_Com_StructuredStorage", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Time", "Win32_System_Variant", "Win32_UI_Shell", "UI_Notifications", "Data_Xml_Dom", "Win32_UI_Notifications", "Win32_Security", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_System_SystemInformation", "Win32_System_ProcessStatus", "Win32_System_Power", "Win32_System_Pipes", "Win32_System_IO", "Win32_Security_Authorization", "Networking_Connectivity"] }
 
 [package]
 name = "humanity-engine"

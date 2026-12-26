@@ -64,6 +64,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Live building: an AI builds the home around you by editing its files](live-building.md)
 - [Config and data folders: where the desktop app keeps things](config-and-data-folders.md)
 - [Input and key bindings: which key does what, and where that is written](input-and-key-bindings.md)
+- [The Roadmap as a path to fly along: what a person sees, how it moves, how to add an item, and the shared look of pages in space](roadmap-flight.md)
 - [Hardware: setting up mice, keyboards and other gear inside HumanityOS (planned, 2026-12-13)](hardware-customization.md)
 - [Physics and collision: what keeps a body on the floor and out of the walls, as built](physics-and-collision.md)
 - [The audio engine: how every sound the app makes reaches the speakers](audio-engine.md)
@@ -100,6 +101,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [Lightning and thunder](lightning.md)
 - [The sea's waves](sea-waves.md)
 - [Water rendering: how the sea, lakes and the view underwater are drawn](water-rendering.md)
+- [Clear pipes and tanks: you see the liquids move](clear-pipes-and-tanks.md)
 - [Ground materials: what the planet's surface is made of up close](ground-materials.md)
 - [Procedural trees: how a species row becomes a 3D tree, a card and a far stand](procedural-trees.md)
 - [Plant impostors: a garden's trees seen from far off, as pictures lit live](plant-impostors.md)
@@ -144,12 +146,15 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The mothership's spec sheet: every size of the ship and of its sister ships, in the game and planned (written by the study's `spec.js`)](mothership-spec-sheet.md)
 - [A ring's spec sheet: its size, how it feels, what stands on it, its air and light, in the game and planned (written by the same `spec.js` as the ship's)](ring-spec-sheet.md)
 - [The disc's spec sheet: its docks, engines, tanks and yard, planned, and a stronger disc as an idea (the same `spec.js`)](disc-spec-sheet.md)
-- [The ship under full sail, a spec sheet of an idea: 110 ribbons 15 km across that give the ship its electricity (the same `spec.js`)](full-sail-spec-sheet.md)
+- [The ship with its flower open, a spec sheet of an idea: 39 leaves of colored solar film 28 km across behind the disc, and petals of steel at the bow (the same `spec.js`)](open-flower-spec-sheet.md)
 - [A town's spec sheet: one eighth of a ring, its homes, center, trips and barracks, in the game and planned (written by its study's `spec.js`)](town-spec-sheet.md)
 - [Mothership superstructure layout (vision + plan, 2026-06-29)](mothership-superstructure.md)
 - [Ship superstructure: from one home box to a mothership](ship-superstructure.md)
 - [Ship geometry: shapes as recipes, levels, real structure and real damage](ship-geometry.md)
 - [The home grid: one person, one plot, one lift](home-grid.md)
+- [The home showcase: a copy of a home that others can walk through](home-showcase.md)
+- [Joined homes: people who want to live together, with three layouts of a home for ten (plan, 2026-12-25)](joined-homes.md)
+- [Who may come into your home: permits, knocking, an open house (a plan)](who-may-come-in.md)
 - [Structural building pieces (stairs, ladders, elevators, teleporters, trains, roads)](structure-pieces.md)
 - [Utility grid hierarchy -- home -> substation -> generator -> fleet (vision, 2026-06-29)](grid-hierarchy.md)
 - [Habitat generation: spines and drums](habitat-generation.md)
@@ -247,6 +252,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 
 ## Characters, crowds and AI
 
+- [Bodies from bones and muscles: photographed skin, a slider for each muscle, creatures later](bodies-from-bones.md)
 - [Character animation: one body, from the player to a ship of crew](character-animation.md) (how each
   rung was built and measured: [the build record](../history/2026-11-character-animation.md))
 - [Play and Characters: the WHO/WHERE restructure](play-characters.md)
@@ -287,6 +293,7 @@ the guides for people who want to change the game are [docs/user/creating/](../u
 - [The GUI frame and page model: how the desktop app's pages are held, chosen and drawn](gui-architecture.md)
 - [HumanityOS UI System](ui-system.md)
 - [Words (i18n): every word a person reads, by key, from one file for both apps](words-i18n.md)
+- [Languages: translating the app together, a language game, and a dictionary (a plan)](languages.md)
 - [Typography: one typeface, and why the dyslexia font is not it](typography.md)
   (the rules, the numbers to hold to, what is still open, and how every writing system is drawn; the
   evaluations, their studies and the measurements: [the record](../history/2026-09-typography.md))

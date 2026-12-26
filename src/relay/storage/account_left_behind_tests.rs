@@ -70,8 +70,6 @@ fn seed(db: &Storage, key: &str, name: &str, other: &str) {
         x("INSERT INTO reputation_events (public_key, event_type, points, created_at, source_key) VALUES (?1, 'help', 5, 1, ?2)", &[&key, &other]);
         x("INSERT INTO reputation_events (public_key, event_type, points, created_at, source_key) VALUES (?1, 'help', 5, 1, ?2)", &[&other, &key]);
         x("INSERT INTO bug_reports (title, description, reporter_key, reporter_name, browser_info, page_url, created_at, updated_at) VALUES ('t', 'd', ?1, ?2, 'UA', '/p', 1, 1)", &[&key, &name]);
-        x("INSERT INTO streams (streamer_key, started_at) VALUES (?1, 1)", &[&key]);
-        x("INSERT INTO stream_chat (stream_id, content, from_name, timestamp) VALUES (last_insert_rowid(), 'hi', ?1, 1)", &[&name]);
         x("INSERT INTO assets (id, owner_key, filename, file_type, category, url) VALUES (?1, ?2, 'f', 'model', 'c', '/u')", &[&format!("asset-{key}"), &key]);
         x("INSERT INTO projects (id, name, owner_key, created_at) VALUES (?1, 'P', ?2, 'now')", &[&format!("project-{key}"), &key]);
         x("INSERT INTO user_skills (user_key, skill_id) VALUES (?1, 'carpentry')", &[&key]);
@@ -139,8 +137,6 @@ fn an_erase_leaves_nothing_of_the_person_and_the_export_holds_what_it_missed() {
         ("SELECT COUNT(*) FROM reputation_events WHERE public_key = ?1 OR source_key = ?1", ANN),
         ("SELECT COUNT(*) FROM bug_reports WHERE reporter_key = ?1 OR reporter_name = 'Ann'", ANN),
         ("SELECT COUNT(*) FROM bug_votes WHERE voter_key = ?1", ANN),
-        ("SELECT COUNT(*) FROM streams WHERE streamer_key = ?1", ANN),
-        ("SELECT COUNT(*) FROM stream_chat WHERE from_name = 'Ann' AND ?1 = ?1", ANN),
         ("SELECT COUNT(*) FROM assets WHERE owner_key = ?1", ANN),
         ("SELECT COUNT(*) FROM projects WHERE owner_key = ?1", ANN),
         ("SELECT COUNT(*) FROM user_skills WHERE user_key = ?1", ANN),

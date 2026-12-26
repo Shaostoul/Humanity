@@ -194,6 +194,7 @@ mod tests {
         for id in rects.iter().map(|r| r.id.as_str()).chain(["nowhere"]) {
             let want = crate::machines::resolve_zone_rect(&rects, id);
             assert_eq!((ship.machine_zone(id).as_ref(), many.resolve(id)), (want, want), "{id}'s box");
+            assert_eq!(ship.machine_zone_by(&made, id).as_ref(), want, "{id}'s box, by the index");
         }
         let runs = ship.corridor_runs();
         let ids = |it: Vec<(usize, &ShipZone)>| it.into_iter().map(|(zi, _)| zi).collect::<Vec<_>>();

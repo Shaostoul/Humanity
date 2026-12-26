@@ -2,7 +2,7 @@
 //! each front walk near you, with the home's number and address on it. What they are is `humanity_ship::house_sign`; they ride
 //! the frame's list of copies, with the streets' lamp posts (engine/plot_copies.rs `place`).
 //!
-//! BUDGET (stated before it was built): some twenty signs within their 60 m, at most sixteen draws and 20,000 triangles,
+//! BUDGET (stated before it was built): at most a dozen signs within their 60 m, at most sixteen draws and 12,000 triangles,
 //! under 0.02 ms of processor time and under 0.05 ms of graphics time; 60 KB of meshes; nothing sent, saved or kept across runs.
 
 use std::sync::Arc;

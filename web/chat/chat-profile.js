@@ -374,8 +374,8 @@ function ownProfileSettled() {
 }
 
 // Changes waiting from before this connection go once the server's copy has been heard, once per
-// socket: not again on every copy that comes back (a bio the server tidies, its HTML taken out, never
-// matches exactly, and would otherwise go every 30 seconds).
+// socket: not again on every copy that comes back (a bio the server tidies, a space put in
+// after a "<", never matches exactly, and would otherwise go every 30 seconds).
 let waitingPushedOnce = false;
 
 /** A new socket (app.js openSocket): nothing goes until this one has heard the server's copy, and
@@ -1760,28 +1760,21 @@ async function doRemoveKeyProtection() {
 // Detects hardware/OS via browser APIs, lets users add overrides, and provides
 // a plain-text "Copy for AI" export so AI assistants know the user's machine.
 
-/** Detect system specs using browser APIs. */
+/** This device as the browser tells it (/shared/this-device.js, which the Apps page reads too),
+    with what only this window shows. */
 function detectSystemSpecs() {
-  let gpuRenderer = null, gpuVendor = null;
-  try {
-    const gl = document.createElement('canvas').getContext('webgl');
-    const ext = gl && gl.getExtension('WEBGL_debug_renderer_info');
-    if (ext) {
-      gpuRenderer = gl.getParameter(ext.UNMASKED_RENDERER_WEBGL);
-      gpuVendor = gl.getParameter(ext.UNMASKED_VENDOR_WEBGL);
-    }
-  } catch (_) { /* WebGL unavailable */ }
+  const d = HosThisDevice.read(window);
   return {
-    os: navigator.platform || 'Unknown',
+    os: [d.system, d.browser].filter(Boolean).join(', ') || 'Unknown',
     userAgent: navigator.userAgent,
-    cpuCores: navigator.hardwareConcurrency || null,
-    ramGB: navigator.deviceMemory || null,
-    gpuRenderer,
-    gpuVendor,
-    screenWidth: screen.width,
-    screenHeight: screen.height,
+    cpuThreads: d.threads,
+    ramGB: d.memoryGB,
+    gpuRenderer: d.graphics,
+    gpuVendor: d.graphicsVendor,
+    screenWidth: d.width,
+    screenHeight: d.height,
     devicePixelRatio: window.devicePixelRatio,
-    colorDepth: screen.colorDepth,
+    colorDepth: d.colourDepth,
     timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     language: navigator.language,
   };
@@ -1805,7 +1798,7 @@ function openSystemInfoModal() {
   const container = document.getElementById('system-info-detected');
   const rows = [
     [i18n.t('chat.system_info.os'), detected.os],
-    [i18n.t('chat.system_info.cpu_cores'), detected.cpuCores || i18n.t('chat.system_info.unknown')],
+    [i18n.t('chat.system_info.cpu_threads'), detected.cpuThreads || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.ram'), detected.ramGB || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.gpu'), detected.gpuRenderer || i18n.t('chat.system_info.unknown')],
     [i18n.t('chat.system_info.gpu_vendor'), detected.gpuVendor || i18n.t('chat.system_info.unknown')],
@@ -1851,7 +1844,7 @@ function copySystemContext() {
 
   const lines = [i18n.t('chat.system_info.copy_title')];
   if (p.os) lines.push(i18n.t('chat.system_info.copy_os', { os: p.os }));
-  if (p.cpuCores) lines.push(i18n.t('chat.system_info.copy_cpu', { count: p.cpuCores }));
+  if (p.cpuThreads) lines.push(i18n.t('chat.system_info.copy_cpu', { count: p.cpuThreads }));
   if (p.ramGB) lines.push(i18n.t('chat.system_info.copy_ram', { size: p.ramGB }));
   if (p.gpuRenderer) lines.push(i18n.t('chat.system_info.copy_gpu', { gpu: p.gpuRenderer }));
   if (p.gpuVram) lines.push(i18n.t('chat.system_info.copy_vram', { size: p.gpuVram }));

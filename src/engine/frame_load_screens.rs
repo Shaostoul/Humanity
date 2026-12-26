@@ -16,7 +16,7 @@ fn open_eyes(state: &mut EngineState) {
     gpu!(state).renderer.eyes.takes_white = colour;
     gpu!(state).renderer.eyes.loses_colour = night;
     state.camera.exposure = gpu!(state).renderer.eyes_begin_frame(dt, gradual, stops, drawn_as);
-    state.camera.sunlit = gpu!(state).renderer.eyes.look().sunlit;
+    state.camera.sunlit = gpu!(state).renderer.eyes.look().sunlit_at(state.camera.exposure);
 }
 
 /// Pumps the network, advances loading and decides whether the world is drawn this frame.
@@ -112,6 +112,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
         crate::engine::screens::update(state);
         // The effects row's signs, one picture painted when a word on it changes.
         crate::engine::effects_row::paint_signs(state);
+        // The boards at the gates of the open houses near you.
+        crate::engine::home_sign::frame(state);
         crate::engine::ipc::advance_screen_request(state);
         // This frame's draw lists as built so far, for the
         // camera screens (rung 3): a camera renders them

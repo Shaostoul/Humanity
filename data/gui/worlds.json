@@ -1,0 +1,26 @@
+{
+  "_comment": [
+    "THE WORLDS AND THE SKY of the pages drawn in space (the Roadmap: docs/design/roadmap-flight.md), on the desktop and the website.",
+    "worlds: one planet each. `picture` names its file, data/gui/pictures/<picture>.webp; the rest is the recipe scripts/gen-space-pictures.js draws it from: the colours of its sea, low land, high land and air, a `seed` that decides where the land is, `ring` for a ringed one, and `half` for one that also stands half finished, <picture>_half.webp, for what is being built. Change a number and run the script, or put a picture of your own in the folder under the same name: 384 pixels a side, the planet in the middle and `radius` pixels from its middle to its edge.",
+    "cage: a world not begun, a globe of lines in white, which the pages give the colour of when it comes. works: the colour of the building sites round a half one. sky: the gas behind them, `picture` likewise. star: the light at the end of the path, its colours from the middle outwards. ship: the vector picture that flies between what is being built and what comes next."
+  ],
+  "size": 384,
+  "radius": 92,
+  "worlds": [
+    { "picture": "world_ocean", "half": true, "sea": "#1c5fa8", "low": "#3f8a4a", "high": "#c9b98a", "air": "#6ec4ff", "seed": 2 },
+    { "picture": "world_amber", "sea": "#7a4a2a", "low": "#b5763f", "high": "#ead2a0", "air": "#ffc07a", "seed": 5.7, "ring": true },
+    { "picture": "world_rust", "half": true, "sea": "#8a2f2a", "low": "#c4643a", "high": "#f1c98d", "air": "#ff9a7a", "seed": 9.4 },
+    { "picture": "world_lagoon", "half": true, "sea": "#1b7f86", "low": "#4fae78", "high": "#e6efd2", "air": "#7af0e0", "seed": 13.1 },
+    { "picture": "world_frost", "sea": "#3d4f8f", "low": "#8892c4", "high": "#eef2ff", "air": "#a9b8ff", "seed": 16.8 },
+    { "picture": "world_violet", "half": true, "sea": "#4a3b7a", "low": "#8d6bb5", "high": "#e8d8f5", "air": "#c9a0ff", "seed": 20.5 },
+    { "picture": "world_meadow", "sea": "#24619c", "low": "#5e9a3c", "high": "#d8c27a", "air": "#8fd0ff", "seed": 24.2, "ring": true },
+    { "picture": "world_coral", "sea": "#a34a63", "low": "#d98a72", "high": "#ffe3c4", "air": "#ffb0c4", "seed": 31.6 },
+    { "picture": "world_moss", "half": true, "sea": "#1f5a4c", "low": "#6b8f3a", "high": "#cfd9a0", "air": "#a6f0b0", "seed": 35.3 },
+    { "picture": "world_storm", "sea": "#2b3d58", "low": "#5b7690", "high": "#dfe8ee", "air": "#a0d2ff", "seed": 42.9 }
+  ],
+  "cage": "world_cage",
+  "works": "#ffab45",
+  "sky": { "picture": "sky_gas" },
+  "star": ["#ffffff", "#fff2c4", "#ffbe50", "#ff8232"],
+  "ship": "mothership_side"
+}

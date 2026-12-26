@@ -7,8 +7,9 @@
 // Its six planters are 4 m squares with 0.4 m walls (the place's `walls`): move a planter there and its
 // tree and its soil here. Every plant is a row of data/plants.csv.
 //
-// WHY THESE. Oranges and apples in turn: fruit anyone may pick, small enough to stand in a planter
-// (a 3.2 m square of soil each), with a clear way 9 m wide between their two rows and 12.5 m between
+// WHY THESE. An orange, a cherry in blossom and an apple, or the other way round: fruit anyone may pick, and in the
+// middle of each row a tree that is in flower whenever you come (2026-12-25), tall enough to walk under, all fit to stand in a
+// planter (a 3.2 m square of soil each), with a clear way 9 m wide between their two rows and 12.5 m between
 // them round the ship, so the square still holds a crowd. The row nearer the hall stands 2 m from
 // the station's stair and lifts (2026-12-22).
 (
@@ -22,19 +23,47 @@
     plants: [
         // One tree in the middle of each planter.
         (plant: "orange", at: (13.0, 11.0), growth: Some(0.85)),
-        (plant: "apple", at: (13.0, 27.5), growth: Some(0.9)),
-        (plant: "orange", at: (13.0, 44.0), growth: Some(0.85)),
+        (plant: "cherry_blossom", at: (13.0, 27.5), growth: Some(0.95)),
+        (plant: "apple", at: (13.0, 44.0), growth: Some(0.9)),
         (plant: "apple", at: (26.0, 11.0), growth: Some(0.9)),
-        (plant: "orange", at: (26.0, 27.5), growth: Some(0.85)),
-        (plant: "apple", at: (26.0, 44.0), growth: Some(0.9)),
+        (plant: "cherry_blossom", at: (26.0, 27.5), growth: Some(0.95)),
+        (plant: "orange", at: (26.0, 44.0), growth: Some(0.85)),
     ],
-    // Soil in each planter, 7 cm under its rim (`height`, metres over the floor).
+    // The ground. Bands of a darker stone in the paving (2026-12-25), a slab wide and on the slabs' own metres, so the square has a
+    // measure from across it: a line on either side of the two rows of planters and between them, a line across between one planter
+    // and the next, and a base round each planter. Then a flower bed in each planter (data/ship/lawns.ron), 7 cm under its
+    // rim (`height`, metres over the floor).
     ground: [
-        (look: "soil_on_steel_deck", from: (11.4, 9.4), to: (14.6, 12.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (11.4, 25.9), to: (14.6, 29.1), height: 0.38),
-        (look: "soil_on_steel_deck", from: (11.4, 42.4), to: (14.6, 45.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (24.4, 9.4), to: (27.6, 12.6), height: 0.38),
-        (look: "soil_on_steel_deck", from: (24.4, 25.9), to: (27.6, 29.1), height: 0.38),
-        (look: "soil_on_steel_deck", from: (24.4, 42.4), to: (27.6, 45.6), height: 0.38),
+        (look: "paving_dark", from: (6.0, 0.0), to: (7.0, 55.0)),
+        (look: "paving_dark", from: (19.0, 0.0), to: (20.0, 55.0)),
+        (look: "paving_dark", from: (32.0, 0.0), to: (33.0, 55.0)),
+        (look: "paving_dark", from: (0.0, 2.0), to: (6.0, 3.0)),
+        (look: "paving_dark", from: (7.0, 2.0), to: (19.0, 3.0)),
+        (look: "paving_dark", from: (20.0, 2.0), to: (32.0, 3.0)),
+        (look: "paving_dark", from: (33.0, 2.0), to: (34.0, 3.0)),
+        (look: "paving_dark", from: (0.0, 19.0), to: (6.0, 20.0)),
+        (look: "paving_dark", from: (7.0, 19.0), to: (19.0, 20.0)),
+        (look: "paving_dark", from: (20.0, 19.0), to: (32.0, 20.0)),
+        (look: "paving_dark", from: (33.0, 19.0), to: (34.0, 20.0)),
+        (look: "paving_dark", from: (0.0, 35.0), to: (6.0, 36.0)),
+        (look: "paving_dark", from: (7.0, 35.0), to: (19.0, 36.0)),
+        (look: "paving_dark", from: (20.0, 35.0), to: (32.0, 36.0)),
+        (look: "paving_dark", from: (33.0, 35.0), to: (34.0, 36.0)),
+        (look: "paving_dark", from: (0.0, 52.0), to: (6.0, 53.0)),
+        (look: "paving_dark", from: (7.0, 52.0), to: (19.0, 53.0)),
+        (look: "paving_dark", from: (20.0, 52.0), to: (32.0, 53.0)),
+        (look: "paving_dark", from: (33.0, 52.0), to: (34.0, 53.0)),
+        (look: "paving_dark", from: (10.0, 8.0), to: (16.0, 14.0)),
+        (look: "paving_dark", from: (10.0, 24.0), to: (16.0, 31.0)),
+        (look: "paving_dark", from: (10.0, 41.0), to: (16.0, 47.0)),
+        (look: "paving_dark", from: (23.0, 8.0), to: (29.0, 14.0)),
+        (look: "paving_dark", from: (23.0, 24.0), to: (29.0, 31.0)),
+        (look: "paving_dark", from: (23.0, 41.0), to: (29.0, 47.0)),
+        (look: "flower_bed", from: (11.4, 9.4), to: (14.6, 12.6), height: 0.38),
+        (look: "flower_bed", from: (11.4, 25.9), to: (14.6, 29.1), height: 0.38),
+        (look: "flower_bed", from: (11.4, 42.4), to: (14.6, 45.6), height: 0.38),
+        (look: "flower_bed", from: (24.4, 9.4), to: (27.6, 12.6), height: 0.38),
+        (look: "flower_bed", from: (24.4, 25.9), to: (27.6, 29.1), height: 0.38),
+        (look: "flower_bed", from: (24.4, 42.4), to: (27.6, 45.6), height: 0.38),
     ],
 )

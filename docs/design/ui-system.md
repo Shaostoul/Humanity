@@ -96,9 +96,9 @@ The rules that do belong here, because they are rules rather than values:
   because no colour literal is written: each comes from the file. The finding:
   `docs/reference/findings/2026-11-29-brand-logos-for-profile-links.md`.
 
-### One scale: the Font Size is the app's zoom (2026-11-03, BUG-225)
+### One scale: the size of everything is the app's zoom (2026-11-03, BUG-225)
 
-Settings > Basics > Font Size (100% to 200%) is egui's zoom factor on the main window, set
+Settings > Basics > Size of everything (100% to 200%) is egui's zoom factor on the main window, set
 before every pass by `gui::font_size::before_frame`, so every size in the theme and in the code
 grows together. The rules that follow from it:
 
@@ -115,6 +115,10 @@ grows together. The rules that follow from it:
   point (`screen_surface.rs`), and its built-in keyboard zoom is off.
 - **Snapshots draw at 100%** unless one asks for a size (`render_page_png_at`); a page whose
   layout depends on the width should also be seen at 200% on 1280 by 720 (640 by 360 points).
+- **A translation is longer** (Spanish by about a quarter). `src/gui/translation_fit_tests.rs` (2026-12-25) draws the first start
+  and 38 pages in Spanish and in English at 200% on 2560 x 1440 and 1920 x 1080, and names each page where Spanish has more words
+  cut off, out of reach, broken or written over others. `scripts/tests/translation-fit-web.test.js` does it for the website's pages, at
+  200% and on a phone (on GitHub; `HOS_FIT=1` here). No page was worse in Spanish on that day but Settings > Media, mended.
 
 ### Every writing system on the web (decided 2026-12-07)
 
@@ -404,7 +408,7 @@ Each widget below must exist in both native (`src/gui/widgets/`) and web (CSS cl
 | Toggle row | `toggle` (its words flip it, as a `<label>` flips its box: 2026-12-18) | `.hos-toggle` (a `<label>`: words, then a `.hos-check`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | settings_row tokens + checkbox |
 | Progress bar | `progress_bar` | `<progress>` styled | `accent` |
 | Tab bar | `tab_bar` | `.hos-tabs` of `.hos-button.ghost` tabs, the current one `aria-selected="true"`, kept by `web/shared/widgets.js` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.tab-bar` still in `dev.html` | `accent`, `text_on_accent`, `border_radius`, `font_size_body`, `spacing_sm` |
-| Role badge | `role_badge` | `.role-badge.role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_admin|mod|verified|donor`, `badge_radius`, `small_size` |
+| Role badge | `role_badge::of`, then `draw` | `.role-badge.role-owner\|role-admin\|role-mod\|role-verified\|role-donor` (`web/chat/sidebar.css`, built by `web/chat/chat-ui.js`) | `badge_owner|admin|mod|verified|donor`, `badge_radius`, `small_size` |
 | Badge | `badge` | `.hos-badge` (the accent; `.success`, `.danger`, `.warning`, `.info`) (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`); page-local `.badge` still in four pages | passed color + `badge_padding`, `badge_radius`, `small_size`, the ink on it |
 | Badge small | `badge_sm` | `.hos-badge.sm` (`web/shared/theme.css`, 2026-12-19; shown on `/widgets`) | tighter padding |
 | Notice | `alert` (`src/gui/widgets/alert.rs`) | `.hos-alert` (the accent; `.success`, `.warning`, `.danger`) (`web/shared/theme.css`, 2026-12-21; shown on `/widgets`) | the kind's colour, `card_padding`, `border_radius`, `heading_size`, `small_size` |

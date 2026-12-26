@@ -100,6 +100,8 @@ pub fn read_refusal(db: &Storage, key: &str, channel: &str) -> Option<(&'static 
 /// The send loop (relay.rs) passes a message on only to sockets that [`may_see`] it.
 pub fn line_channel(msg: &RelayMessage) -> Option<&str> {
     match msg {
+        // Every room without a time of its own: it names no room, so there is none to be kept from.
+        RelayMessage::MessagesExpired { channel, .. } => Some(channel.as_str()).filter(|c| !c.is_empty()),
         RelayMessage::Chat { channel, .. }
         | RelayMessage::FederatedChat { channel, .. }
         | RelayMessage::Edit { channel, .. }
@@ -421,7 +423,7 @@ pub async fn post_reactions(State(state): State<Arc<RelayState>>, Json(req): Jso
 }
 
 /// GET /api/channels: the channels anyone may read, for the website's read-only view
-/// (`web/chat/read.html`): each one's id, name and description, in the sidebar's order.
+/// (`web/chat/read.html`): each one's id, name, description, pinned text and heading, in the sidebar's order.
 pub async fn get_channels(State(state): State<Arc<RelayState>>) -> Response {
     let channels: Vec<serde_json::Value> = state
         .db
@@ -429,7 +431,10 @@ pub async fn get_channels(State(state): State<Arc<RelayState>>) -> Response {
         .unwrap_or_default()
         .into_iter()
         .filter(|(_, _, _, read)| *read == ReadLevel::Anyone)
-        .map(|(id, name, description, _)| json!({ "id": id, "name": name, "description": description.unwrap_or_default() }))
+        .map(|(id, name, description, _)| {
+            let (pinned, heading) = (state.db.channel_pinned_text(&id), state.db.channel_heading(&id));
+            json!({ "id": id, "name": name, "description": description.unwrap_or_default(), "pinned_text": pinned, "heading": heading })
+        })
         .collect();
     Json(json!({ "channels": channels })).into_response()
 }

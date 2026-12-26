@@ -92,8 +92,10 @@ struct CameraUniforms {
     lamp_reach: array<vec4<f32>, 2>,
     // THE LIGHT IN THE SHADE ON A RING'S DECK (ship generator rung 3f, 2026-12-22;
     // renderer/ring_shade.rs): row 0 = the light from overhead, w = the deck's radius from the axis
-    // (0 outside every ring); row 1 = the light from the ground; row 2 xy = the ring's ends along
-    // the axis from ring_light's point. 80-fragment-shared.wgsl `ring_env`.
+    // (0 outside every ring); row 1 = the light from the ground, w = how much of row 0 the roof's panes
+    // send, 8 bits a colour (`ring_sky`); row 2 xy = the ring's ends along
+    // the axis from ring_light's point, z = how much of the strip's light goes out along the ship, w = its
+    // half width. 80-fragment-shared.wgsl `ring_env`, `ring_along`.
     ring_shade: array<vec4<f32>, 3>,
     // THE STREETS' LAMPS ON A RING (ship generator rung 3g, 2026-12-23): the light, w = its reach (0 by
     // day and off the ring); straight down at the camera, w = the lamps' height; then where the lines of
@@ -851,6 +853,12 @@ const SHADOW_SOFT_SHARE: f32 = 32.0;
 // The looks of each of the two where the disk turns with the pixel and the frame, whose mean anti-aliasing takes:
 // in a room at night 4 ms cheaper than 16, and the same picture (2026-12-23).
 const SHADOW_SOFT_TURNED: u32 = 8u;
+// THE STRIP OVER A RING'S DECK is 600 m wide, 2.3 km up (2026-12-25, data/ship/sunline.ron `strip_half_m`): a light wider
+// than this slope from its middle to its edge. Its shadows blur over a metre under a tree's crown, too far for looks spread
+// evenly to find a bench's leg, so they lie the denser the nearer the place. How high over the ground a thing may
+// be and still blur in full, metres.
+const SHADOW_STRIP_SLOPE: f32 = 0.05;
+const SHADOW_STRIP_HIGH_M: f32 = 8.0;
 fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2<f32>, n: vec3<f32>, at: vec3<f32>, spread: f32) -> f32 {
     let rect = shadow_table[base + 4u];
     let info = shadow_table[base + 5u];
@@ -875,7 +883,12 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
     }
     tilt = tilt * vec2<f32>(2.0, -2.0) / rect.z;
     let turned = dot(g_soft_turn, g_soft_turn) > 0.5;
-    let most = max(min(SHADOW_SOFT_MOST / dims, rect.z / SHADOW_SOFT_SHARE) * select(0.4, 1.0, turned), rect.w);
+    let strip = info.w < 0.0 && spread * dims * -info.w > SHADOW_STRIP_SLOPE * row6.w;
+    var widest = min(SHADOW_SOFT_MOST / dims, rect.z / SHADOW_SOFT_SHARE);
+    if (strip) {
+        widest = min(rect.z / SHADOW_SOFT_SHARE, spread * SHADOW_STRIP_HIGH_M / row6.w);
+    }
+    let most = max(widest * select(0.4, 1.0, turned), rect.w);
     look = clamp(look, rect.w, most);
     let first = select(vec2<f32>(1.0, 0.0), g_soft_turn, turned);
     // A Vogel disk, each place a golden angle on from the last.
@@ -884,7 +897,8 @@ fn shadow_soft(base: u32, uv: vec2<f32>, ndc: vec3<f32>, lo: vec2<f32>, hi: vec2
     var found = 0.0;
     var ahead = 0.0;
     for (var k = 0u; k < taps; k = k + 1u) {
-        let q = clamp(uv + arm * (look * sqrt((f32(k) + 0.5) / f32(taps))), lo, hi);
+        let out = (f32(k) + 0.5) / f32(taps);
+        let q = clamp(uv + arm * (look * select(sqrt(out), out * out, strip)), lo, hi);
         let nearer = min(ndc.z + dot(tilt, q - uv), 1.0) - textureLoad(shadow_atlas, vec2<i32>(q * dims), 0, 0);
         if (nearer > 0.0) {
             found = found + 1.0;
@@ -1752,6 +1766,55 @@ fn wind_displace(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, 
     return wind_pos;
 }
 
+// Blades of grass, or flowers, that stand in patches (engine/lawns.rs): of the grass's type, each patch a copy of its
+// mesh and not one tuft of the planet's.
+fn is_lawn() -> bool {
+    return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;
+}
+
+// Where the wind bends a patch's vertex to at clock `t`, in the patch's own measures. The patch stands one high and is
+// stretched to its height, so a vertex's own height says how far up its blade it is: the tip goes the farthest, the
+// foot stays. The gusts run over the lawn as they do over the planet's grass (`wind_displace`, whose numbers these are).
+fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+    var wind = camera.light7_cone_inner;
+    if (dot(wind.xyz, wind.xyz) < 0.25 || wind.w <= 0.0) { wind = vec4<f32>(0.86, 0.0, 0.32, 4.0); }
+    let up_m = vs_model()[1].xyz;
+    let tall = max(length(up_m), 1.0e-3);
+    let up = up_m / tall;
+    let blows = wind.xyz - up * dot(wind.xyz, up);
+    let way = blows / max(length(blows), 1.0e-3);
+    let at = (vs_model() * vec4<f32>(vpos.x, 0.0, vpos.z, 1.0)).xyz;
+    let k = 6.283185307 / 64.0;
+    let gust = 0.65 + 0.35 * sin(k * (at.x * 2.0 + at.z) - 2.236 * k * wind.w * t);
+    let ripple = sin(t * (1.9 + 0.06 * wind.w) + k * (at.x * 37.0 + at.z * 29.0));
+    let lean = min(6.0e-3 * wind.w * wind.w, 0.7);
+    let over = (lean + (0.05 + 0.5 * lean) * ripple) * gust * vpos.y * vpos.y;
+    let moved = (way * over - up * (0.5 * over * over)) * tall;
+    // The rotation of a copy goes by the inverse of its stretch, so turned round it takes the world back to the patch.
+    return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
+}
+
+// A patch's vertex while its patch is coming or going (`fade`, as `obj_lod_fade`; 0 is all of it). Each blade goes down into the
+// ground, or comes up out of it, at a time of its own, so that a patch and the one that takes its place are together as thick
+// as one of them, and no pixel is dropped for it (fs_grass). What is gone is all at one point, which is drawn nowhere. The dark
+// on the ground (no leaf) stays, and goes over from the one's to the other's in its colour (90-fragment-main.wgsl).
+fn lawn_stands(vpos: vec3<f32>, vuv_x: f32, fade: f32) -> vec3<f32> {
+    let packed = u32(round(max(vuv_x, 0.0)));
+    if (fade == 0.0 || (packed & 524288u) == 0u) { return vpos; }
+    let share = select(1.0 + fade, fade, fade > 0.0);
+    // A blade's own time, by its colour, which all of it has.
+    let own = f32((packed * 2654435769u) >> 20u) / 4096.0;
+    let high = clamp((share * 1.25 - own) * 4.0, 0.0, 1.0);
+    return select(vec3<f32>(0.0), vec3<f32>(vpos.x, vpos.y * high, vpos.z), high > 0.0);
+}
+
+// Where the wind has a vertex at clock `t`: a lawn's patch by its own rule, every other plant by `wind_displace`, which the
+// shadows' sway shader has word for word (shadow_atlas_sway.wgsl; a lawn's blades cast none).
+fn blown(vpos: vec3<f32>, vuv_x: f32, grass_phase: f32, is_grass: bool, wind_class: f32, t: f32) -> vec3<f32> {
+    if (is_lawn()) { return lawn_sway(lawn_stands(vpos, vuv_x, g_inst_data.w), t); }
+    return wind_displace(vpos, vuv_x, grass_phase, is_grass, wind_class, t);
+}
+
 // A lake's sheet: of the sea's type, flat, and no part of the ball of the sea (93-lakes.wgsl).
 fn is_lake() -> bool {
     return material.params.w > 0.5;
@@ -1785,7 +1848,7 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     // instance is: rotate Y onto the local radial up, spin by yaw, scale by
     // the height it stands at, translate to its base. Assembled here as a
     // matrix so the wind + normal code below is shared verbatim with trees.
-    let is_grass = material.params.z >= 22.5 && material.params.z < 23.5;
+    let is_grass = material.params.z >= 22.5 && material.params.z < 23.5 && !is_lawn();
     if (is_grass) {
         let ground_up = normalize(vertex.inst_up_scale.xyz);
         let scl = max(vertex.inst_up_scale.w, 1.0e-4);
@@ -1924,10 +1987,10 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         wind_class = clamp(material.params.w, 0.0, 2.0); // type 19: opt-in
     }
     if (wind_class >= 0.5) {
-        let wind_pos = wind_displace(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
+        let wind_pos = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.sun_color.w);
         // TAA: the same sway at last frame's clock, for the motion target (renderer/taa.rs).
         if (camera.taa.z > 0.5) {
-            prev_local = wind_displace(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
+            prev_local = blown(vertex.position, vertex.uv.x, vertex.inst_grass.y, is_grass, wind_class, camera.taa.w);
         } else {
             prev_local = wind_pos;
         }
@@ -2062,6 +2125,8 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
     }
     out.uv = vertex.uv;
     out.pack = vertex.uv;
+    // How far its patch has come or gone, and how far up its blade this is (90-fragment-main.wgsl, type 23).
+    if (is_lawn()) { out.uv = vec2<f32>(vertex.inst_pos_fade.w, vertex.position.y); }
     // inst_data is the terrain-batch variant's per-patch transport. Grass is
     // never drawn through that variant, so for a grass instance the slot
     // carries the per-tiller ALBEDO instead - which is the only per-instance

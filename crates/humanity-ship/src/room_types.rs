@@ -12,7 +12,7 @@
 
 use crate::fibonacci::RoomInfo;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 /// One room type from `data/rooms.ron`. Only the fields the gameplay layer needs are
@@ -30,8 +30,8 @@ pub struct RoomTypeDef {
     /// serde default so the existing entries without it still parse.
     #[serde(default)]
     pub actions: Vec<String>,
-    /// Visibility to other players: "private" | "shared" | "public". Reserved for the
-    /// home-visiting / multiplayer layer; private rooms (bathroom, bedroom) stay unseen.
+    /// "private" | "shared" | "public". Visitors to a home find its private rooms (bathroom, bedroom) closed until the owner
+    /// opens them (`RoomTypeRegistry::private_kinds`).
     #[serde(default = "default_access")]
     pub access: String,
     /// The type's colour (RGBA, 0 to 1), which the Maps page fills the room with on its level
@@ -44,7 +44,7 @@ pub struct RoomTypeDef {
 }
 
 fn default_access() -> String {
-    "private".to_string()
+    "shared".to_string()
 }
 
 /// A `default_color` that is written is a colour (`RoomTypeDef::default_color`).
@@ -120,7 +120,12 @@ impl RoomTypeRegistry {
         self.types.get(id).map(|t| purpose_words(id, t)).unwrap_or_default()
     }
 
-    /// Access class for a room id ("private" if unknown).
+    /// The kinds of room that visitors find closed to begin with.
+    pub fn private_kinds(&self) -> BTreeSet<String> {
+        self.types.iter().filter(|(_, t)| t.access == "private").map(|(kind, _)| kind.clone()).collect()
+    }
+
+    /// Access class for a room id ("shared" if unknown).
     pub fn access(&self, id: &str) -> String {
         self.types.get(id).map(|t| t.access.clone()).unwrap_or_else(default_access)
     }
@@ -511,7 +516,7 @@ mod tests {
         assert!(!reg.types.is_empty(), "rooms.ron should parse with entries");
         assert_eq!(reg.name("respawner"), "Respawn Chamber");
         assert!(reg.purpose("kitchen").to_lowercase().contains("food"), "kitchen purpose mentions food");
-        assert_eq!(reg.access("bedroom"), "private", "rooms default to private access");
+        assert_eq!(reg.private_kinds().into_iter().collect::<Vec<_>>(), ["bathroom", "bedroom", "dressing", "guest_bedroom", "wetroom"]);
         // Actions declared on a room resolve to labels via the catalog (or fall back to id).
         let labels = reg.action_labels("kitchen");
         // If kitchen declares actions, every label is non-empty.

@@ -490,6 +490,8 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // settings and the refusal a sender is given. Changing who can reach you must work whatever
     // the owner offers, for the same reason: it is a person's own protection.
     "reach_set", "reach_settings", "reach_refused",
+    // The person's own sealed block list, for all their devices (2026-12-24, handlers/block_lists.rs).
+    "block_list", "block_list_put",
     // Reporting someone, and the admins and moderators reviewing reports (2026-10-09,
     // handlers/reports.rs). Reporting is a person's own protection, like the two above, and harm
     // can come through any part of a server (a game, a voice room), so it must not go
@@ -525,7 +527,7 @@ pub const WS_ALWAYS_ON: &[&str] = &[
     // public and signed: handing one out discloses nothing a person has not published.
     "key_card_request", "key_cards",
     // Outbound notifications (server -> client echoes of state changes).
-    "message_deleted", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
+    "message_deleted", "messages_expired", "pin_added", "pin_removed", "pins_sync", "reactions_sync",
     "channel_list", "channel_update", "profile_data", "announcements",
 ];
 
@@ -1063,47 +1065,74 @@ mod tests {
         assert!(tokens_of(key.clone()).await.is_empty(), "no token of theirs is left");
     }
 
-    /// W9 (2026-10-11). THE "NO OWNER YET" NOTICE GOES TO THE SOCKET THAT SIGNED IN, ONLY: on a
-    /// server nobody has claimed, a second socket of the same person (a standalone page, or a
-    /// reconnect) is told, and the first socket is not told again.
+    /// A SERVER NOBODY OWNS YET TELLS THE APPS, AND WRITES NOTHING IN THE CHAT (BUG-771, 2026-12-25).
+    /// Signing in brings `owner_state`, which is what makes the apps offer Claim ownership, and no line of
+    /// words: everybody who signed in read how to claim the server, in the channel they had open, at each
+    /// connect. /api/server-info says the same, for the website's Server settings page.
     ///
-    /// Seen red 2026-10-11 with the notice sent as a Private to the key again (as merged): "the
-    /// first socket is not told again: [\"This server has no admin yet. ...\"]".
+    /// Seen red 2026-12-25 with the line still sent: "nothing about it in the chat: [This server has no
+    /// owner yet. If it is YOUR server, read the claim code ...]".
     #[tokio::test]
-    async fn the_unclaimed_notice_goes_to_the_signing_in_socket_only() {
-        let (state, port) = spawn_relay("unclaimed_once", Features::default()).await;
-        *state.claim_code.write().await = Some("claim-test".into());
-        let seed = [54u8; 32];
-        /// The notices a socket is sent within 0.8 s.
-        async fn notices(sock: &mut TestSocket) -> Vec<String> {
-            use futures::StreamExt;
-            let mut heard = Vec::new();
-            let mut signed_in = false;
-            let _ = tokio::time::timeout(std::time::Duration::from_millis(800), async {
-                while let Some(Ok(msg)) = sock.next().await {
-                    if let Ok(text) = msg.into_text() {
-                        signed_in |= text.contains("\"type\":\"peer_list\"");
-                        if text.contains("has no owner yet") {
-                            // A page takes a System line before the peer list for a refusal (BUG-611).
-                            assert!(signed_in, "the notice came before the peer list");
-                            heard.push(text.to_string());
-                        }
-                    }
+    async fn a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat() {
+        use futures::StreamExt;
+        let (state, port) = spawn_relay("unclaimed", Features::default()).await;
+        let mut open = Vec::new(); // each stays signed in, so the next is one more
+        for (live, has_owner) in [(1, false), (2, true)] {
+            *state.claim_code.write().await = (!has_owner).then(|| "claim-test".to_string());
+            let (mut sock, _) = bind_socket(&state, port, [54u8; 32], Some("Unclaimed"), live).await;
+            let (mut told, mut lines) = (None, Vec::new());
+            // The channel list comes after everything a sign-in is told about the server.
+            loop {
+                let next = tokio::time::timeout(std::time::Duration::from_secs(20), sock.next()).await;
+                let msg = next.expect("the channel list comes").expect("the socket stays open").unwrap();
+                let Ok(frame) = serde_json::from_str::<Value>(msg.to_text().unwrap_or("")) else { continue };
+                match frame["type"].as_str() {
+                    Some("owner_state") => told = frame["has_owner"].as_bool(),
+                    Some("system" | "private") => lines.push(frame["message"].to_string()),
+                    Some("channel_list") => break,
+                    _ => {}
                 }
-            })
-            .await;
-            heard
+            }
+            assert_eq!(told, Some(has_owner), "the app is told whether there is an owner");
+            assert!(!lines.iter().any(|l| l.contains("owner")), "nothing about it in the chat: {lines:?}");
+            let info = humanity_protocol::http_client::client().get(format!("http://127.0.0.1:{port}/api/server-info")).send().await.unwrap();
+            assert_eq!(info.json::<Value>().await.unwrap()["has_owner"], has_owner, "and so is a page that asks");
+            open.push(sock);
         }
-        let (mut first, _) = bind_socket(&state, port, seed, Some("Unclaimed"), 1).await;
-        assert_eq!(notices(&mut first).await.len(), 1, "the first socket is told");
-        let (mut second, _) = bind_socket(&state, port, seed, Some("Unclaimed"), 2).await;
-        assert_eq!(notices(&mut second).await.len(), 1, "the second socket is told");
-        let again = notices(&mut first).await;
-        assert!(again.is_empty(), "the first socket is not told again: {again:?}");
     }
 
     type TestSocket =
         tokio_tungstenite::WebSocketStream<tokio_tungstenite::MaybeTlsStream<tokio::net::TcpStream>>;
+
+    /// A QUICK RECONNECT STAYS ON THE LIST (BUG-765, 2026-12-25). A page is loaded again: its old socket
+    /// closes, and the new one signs in while the old one's teardown is under way. The new one stays on
+    /// the list of who is here.
+    ///
+    /// The test holds that moment open: `peers` until the old socket has left the live set, then every
+    /// connection the database is read through, where the teardown reads the person's role, while it
+    /// puts the new socket on the list as a sign-in does.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn a_person_who_is_back_before_the_old_sockets_teardown_ends_stays_on_the_list() {
+        use futures::StreamExt;
+        const NEWER: u64 = 9_000_000;
+        let (state, port) = spawn_relay("quick_reconnect", Features::default()).await;
+        let (mut old, key) = bind_socket(&state, port, [58u8; 32], Some("Reloads"), 1).await;
+        // Its sign-in is over once nothing more is said to it.
+        while tokio::time::timeout(std::time::Duration::from_millis(300), old.next()).await.is_ok_and(|m| m.is_some()) {}
+
+        let list = state.peers.write().await;
+        drop(old);
+        assert!(wait_until(|| async { !state.live_conns.read().await.sockets.contains_key(&key) }).await, "test setup: the old socket left");
+        let reads: Vec<_> = (0..state.db.read_pool.max_size()).map(|_| state.db.read_pool.get().expect("a connection to read through")).collect();
+        drop(list);
+        tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+        let back = crate::relay::relay::Peer { public_key_hex: key.clone(), display_name: Some("Reloads".into()), upload_token: None, conn_id: NEWER };
+        state.peers.write().await.insert(key.clone(), back);
+        drop(reads);
+        tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+        let on_the_list = state.peers.read().await.get(&key).map(|p| p.conn_id);
+        assert_eq!(on_the_list, Some(NEWER), "back, and taken off the list by the old socket's teardown");
+    }
 
     /// The id of the identity's one live socket (call it while only one is open).
     async fn only_conn(state: &std::sync::Arc<crate::relay::relay::RelayState>, key: &str) -> u64 {
@@ -2277,7 +2306,8 @@ mod tests {
             assert!(on(x, plot.origin.0, plot.size.0) && on(z, plot.origin.2, plot.size.2), "household {n} arrives on {}, at {:?}", plot.id, got.spawn);
             assert!(given.insert(plot.id.clone()), "{} is given out twice", plot.id);
         }
-        let free = world.plot_ids_of_kind(&world.starts.default_start().plot_kind);
+        // (All but the one nobody is ever given, the hens'.)
+        let free = crate::relay::handlers::homes_away::homes_for(&world, &state.db, &world.starts.default_start().plot_kind, "");
         assert_eq!(state.db.free_of(&world.ship_plots.ship_id, &free).expect("the count"), 0, "homes nobody was given");
     }
 
@@ -2497,7 +2527,7 @@ mod tests {
         let (state, port, server, clock, _path) = relay_with_two_kinds("two_kinds").await;
         let (cottages, homesteads) = {
             let w = state.game_world.read().await;
-            let ids = |k: &str| w.plot_ids_of_kind(k).iter().map(|s| s.to_string()).collect::<Vec<_>>();
+            let ids = |k: &str| crate::relay::handlers::homes_away::homes_for(&w, &state.db, k, "").iter().map(|s| s.to_string()).collect::<Vec<_>>();
             (ids(SECOND_KIND), ids("homestead"))
         };
         let (mut ann, ann_key) = bind_socket(&state, port, [190u8; 32], Some("HomeAnn"), 1).await;
@@ -2611,12 +2641,14 @@ mod tests {
     // ── Increment 3: the relay's world is the ship ────────────────────────────
 
     /// Walk from `from` to `to` the way the relay's speed check takes (increment 4): legs of at
-    /// most 15 m, half a second apart, ending at `to`.
+    /// most 15 m, half a second apart, ending at `to`. Between the two they go over the roofs: the
+    /// straight way between two places of the ship crosses homes that are shut to them.
     async fn walk_steps(sock: &mut TestSocket, from: [f32; 3], to: [f32; 3]) {
         let n = (dist(from, to) / 15.0).ceil().max(1.0) as usize;
         for k in 1..=n {
             let t = k as f32 / n as f32;
-            step_to(sock, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]).await;
+            let over = if k < n { 10.0 } else { 0.0 };
+            step_to(sock, [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t + over, from[2] + (to[2] - from[2]) * t]).await;
             if k < n {
                 tokio::time::sleep(std::time::Duration::from_millis(500)).await;
             }
@@ -3192,7 +3224,9 @@ mod tests {
         tokio::time::sleep(std::time::Duration::from_millis(2500)).await;
         let w = welcome_after_join(&mut a, "JoinAgain").await;
         assert_eq!(w["rejoin"], serde_json::json!(true), "the relay found them in the world");
-        let far = [door[0], door[1], door[2] + 60.0];
+        // 60 m off along Main Street, where everyone may walk: in a home no step would be taken, whatever its length (home_doors.rs).
+        let across = -5.75 - door[2];
+        let far = [door[0] + (60.0f32 * 60.0 - across * across).sqrt(), door[1], door[2] + across];
         step_applied(&mut a, far, 0).await;
         let c = next_game_of(&mut a, &["game_position_correction"]).await;
         let held = relay_position(&state, &key).await;
@@ -3700,7 +3734,7 @@ mod tests {
     use crate::relay::test_log::LogLines;
 
     /// The same rows for two accounts, so their erases can be compared: two messages, a sealed
-    /// DM waiting, a task, a "who can reach me" choice and a friend code.
+    /// DM waiting, a task, a "who can reach me" choice, a sealed block list and a friend code.
     fn seed_account(state: &crate::relay::relay::RelayState, key: &str, name: &str) {
         for (n, text) in ["first", "second"].iter().enumerate() {
             state
@@ -3716,6 +3750,7 @@ mod tests {
         state.db.mailbox_put(key, "sealed").unwrap();
         state.db.create_task("A task", "", "backlog", "medium", None, key, "").unwrap();
         state.db.set_reach_settings(key, &[("message", "friends")]).unwrap();
+        assert!(state.db.keep_block_list(key, "c2VhbGVk", 0).unwrap());
         let in_a_day = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as u64 + 86_400_000;
         state.db.create_friend_code(key, in_a_day, 1).unwrap();
     }
@@ -3850,7 +3885,7 @@ mod tests {
             .collect();
         let admin_counts = admin_counts.join(", ");
         assert_eq!(admin_counts, own_counts, "the admin's erase removed different rows from the person's own");
-        for part in ["messages: 2", "dm_mailbox: 1", "friend_codes: 1", "tasks: 1", "membership: 1", "registered_name: 1", "reach_settings: 1", "ship_plots: 1"] {
+        for part in ["messages: 2", "dm_mailbox: 1", "friend_codes: 1", "tasks: 1", "membership: 1", "registered_name: 1", "reach_settings: 1", "block_lists: 1", "ship_plots: 1"] {
             assert!(admin_counts.contains(part), "the receipt is missing {part}: {admin_counts}");
         }
         assert!(admin_heard.iter().all(|f| f["type"] != "account_erased"), "the admin was told to leave: {admin_heard:?}");
@@ -4420,6 +4455,56 @@ mod tests {
         sock.close(None).await.ok();
     }
 
+    /// A person's sealed block list over real sockets (handlers/block_lists.rs, BUG-437), with EVERY
+    /// feature switched off: each of their devices is told what is held as it signs in, before the
+    /// channel list (an app fetches its mail on that), and again after every put; a put over a
+    /// version its device had not read is not kept; and nobody else hears of any of it.
+    #[tokio::test]
+    async fn a_block_list_reaches_every_device_of_its_owner_and_nobody_else() {
+        let mut off = Features::default();
+        for f in Feature::ALL {
+            off.set(f, false);
+        }
+        let (state, port) = spawn_relay("block_lists", off).await;
+        let told = |v: &Value| matches!(v["type"].as_str(), Some("block_list" | "channel_list")).then(|| v.clone());
+        let held = |data: Value, version: u64| serde_json::json!({ "type": "block_list", "data": data, "version": version });
+        let put = |data: &str, after: u64| serde_json::json!({ "type": "block_list_put", "data": data, "after": after });
+
+        let (mut phone, key) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 1).await;
+        assert_eq!(next_frame_with(&mut phone, told).await, Some(held(Value::Null, 0)), "told as it signs in, before the channel list");
+        let (mut other, _) = bind_socket(&state, port, [79u8; 32], Some("Another"), 1).await;
+        next_frame_with(&mut other, |v| (v["type"] == "block_list").then(|| v.clone())).await.expect("their own");
+
+        send_json(&mut phone, put("Zmlyc3Q=", 0)).await;
+        let only = |v: &Value| (v["type"] == "block_list").then(|| v.clone());
+        assert_eq!(next_frame_with(&mut phone, only).await, Some(held("Zmlyc3Q=".into(), 1)), "kept with every feature off");
+
+        let (mut laptop, same) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 2).await;
+        assert_eq!(same, key);
+        assert_eq!(next_frame_with(&mut laptop, told).await, Some(held("Zmlyc3Q=".into(), 1)), "a second device is told as it signs in");
+        send_json(&mut laptop, put("c2Vjb25k", 1)).await;
+        for sock in [&mut phone, &mut laptop] {
+            assert_eq!(next_frame_with(sock, only).await, Some(held("c2Vjb25k".into(), 2)), "each device hears of a change at once");
+        }
+        send_json(&mut phone, put("bGF0ZQ==", 1)).await;
+        assert_eq!(next_frame_with(&mut phone, only).await, Some(held("c2Vjb25k".into(), 2)), "a put over a version it had not read is not kept");
+
+        // The other person asks something of their own; no block list came before its answer.
+        send_json(&mut other, serde_json::json!({ "type": "reach_set", "settings": { "message": "anyone" } })).await;
+        let next = next_frame_with(&mut other, |v| (v["type"] == "block_list" || v["settings"]["message"] == "anyone").then(|| v.clone())).await.expect("their answer");
+        assert_eq!(next["type"], "reach_settings", "nobody else hears of it: {next}");
+
+        // A server that cannot keep it says that (told the old copy, each device would put again), and
+        // so does one that cannot read it, as it signs a device in: never that it holds nothing.
+        let failed = Some(serde_json::json!({ "type": "block_list", "failed": true }));
+        state.db.with_conn_mut(|c| c.execute_batch("CREATE TRIGGER full BEFORE INSERT ON block_lists BEGIN SELECT RAISE(ABORT, 'full'); END")).unwrap();
+        send_json(&mut phone, put("bW9yZQ==", 2)).await;
+        assert_eq!(next_frame_with(&mut phone, only).await, failed, "could not be kept");
+        state.db.with_conn_mut(|c| c.execute("DROP TABLE block_lists", [])).unwrap();
+        let (mut tablet, _) = bind_socket(&state, port, [78u8; 32], Some("Blocker"), 3).await;
+        assert_eq!(next_frame_with(&mut tablet, told).await, failed, "could not be read");
+    }
+
     /// Asking for key cards over a real socket (handlers/key_cards.rs, docs/design/key-cards.md),
     /// with EVERY feature switched off: the asker is answered with the card exactly as its owner
     /// signed it and the key nobody published a card for named as missing, and the answer reaches
@@ -4615,11 +4700,11 @@ mod tests {
     /// The household permit the player with seed `[issuer; 32]` (key `issuer_key`) signs for
     /// `grantee` (a did:hum) on `plot` of the server the giver's app opened as `aud`, running out
     /// at `expiry`, minted at `minted`, as the game mints one (pq_crypto.rs `build_plot_permit`),
-    /// under a fresh serial (permit v3, 2026-11-21).
+    /// under a fresh serial; one to build (permit v4).
     fn mint_permit(issuer: u8, issuer_key: &str, aud: &str, plot: &str, grantee: &str, expiry: u64, minted: u64) -> humanity_core::build_permission::Permit {
         let serial = humanity_protocol::pq_crypto::new_friend_cert_serial().expect("randomness");
-        let sig = humanity_protocol::pq_crypto::build_plot_permit(&[issuer; 32], aud, plot, grantee, &serial, expiry, minted).expect("minted");
-        humanity_core::build_permission::Permit { issuer: issuer_key.into(), aud: aud.into(), plot: plot.into(), grantee: grantee.into(), serial, expiry, sig }
+        let sig = humanity_protocol::pq_crypto::build_plot_permit(&[issuer; 32], aud, plot, grantee, "build", &serial, expiry, minted).expect("minted");
+        humanity_core::build_permission::Permit { issuer: issuer_key.into(), aud: aud.into(), plot: plot.into(), grantee: grantee.into(), may: humanity_core::build_permission::PermitMay::Build, serial, expiry, sig }
     }
 
     /// The relay's clock, Unix seconds.
@@ -4927,6 +5012,50 @@ mod tests {
     /// A `game_permit_check` numbered `req_id` for permit `p`, as the game sends it.
     fn permit_check_msg(req_id: u32, p: &humanity_core::build_permission::Permit) -> Value {
         serde_json::json!({ "type": "game_permit_check", "req_id": req_id, "permit": p })
+    }
+
+    /// THE SERVER ITSELF KEEPS A HOME SHUT, on a real relay: Bo's game sends steps into Ann's garden, as one
+    /// that ignores every wall would. Without a permit he is put back on the street and told why, and Ann never
+    /// sees him in her garden; once the relay has checked her permit for him, only to come in, the same step
+    /// is taken and she does.
+    #[tokio::test]
+    async fn nobody_steps_into_a_home_they_were_not_let_into() {
+        let path = plots_db("home_doors");
+        let (state, port, server) = relay_on(&path).await;
+        let clock = limit_clock(&state);
+        let (mut ann, ann_key, ann_plot) = joiner(&state, port, 96, "DoorAnn").await;
+        let (mut bo, bo_key, _) = joiner(&state, port, 97, "DoorBo").await;
+        assert_eq!(ann_plot.as_deref(), Some("r0-33-0"));
+        let (gate, garden) = {
+            let w = state.game_world.read().await;
+            let p = w.ship_plots.plot("r0-33-0").cloned().expect("Ann's plot");
+            let mid = glam::Vec3::from(p.origin) + glam::Vec3::new(p.size.0 * 0.5, 1.7, p.size.2 * 0.5);
+            let gate = glam::Vec3::from(w.outside_of("r0-33-0", mid));
+            (gate.to_array(), (gate + (mid - gate).normalize() * 12.0).to_array())
+        };
+        stand_at(&state, &bo_key, gate).await;
+        step_applied(&mut bo, garden, 0).await;
+        let c = next_game_of(&mut bo, &["game_position_correction"]).await.expect("Bo is put back");
+        assert_eq!((c["reason"].as_str(), c["position"].clone()), (Some("not_let_in"), serde_json::json!(gate)), "{c}");
+        let seen: Vec<Value> = game_messages_for(&mut ann, 400).await.into_iter().flat_map(|g| moves_in(&g, garden)).filter(|m| dist_v(&m["position"], garden) < 1.0).collect();
+        assert!(seen.is_empty(), "Ann saw somebody in her garden: {seen:?}");
+
+        let here = crate::relay::audience::test_pass_audience(&state);
+        let now = unix_now();
+        let grantee = crate::relay::storage::plot_owner_id(&bo_key);
+        let mut permit = mint_permit(96, &ann_key, &here, "r0-33-0", &grantee, now + 86_400, now);
+        permit.may = humanity_core::build_permission::PermitMay::ComeIn;
+        permit.sig = humanity_protocol::pq_crypto::build_plot_permit(&[96; 32], &here, "r0-33-0", &grantee, "come_in", &permit.serial, permit.expiry, now).expect("minted");
+        later(&clock);
+        send_json(&mut bo, permit_check_msg(1, &permit)).await;
+        assert_eq!(permit_status_of(&mut bo, 1).await["ok"], true, "Ann's permit works");
+        step_applied(&mut bo, garden, 1).await;
+        next_move(&mut ann, garden).await.expect("Ann sees her guest come in");
+        assert!(dist(relay_position(&state, &bo_key).await, garden) < 1e-3, "the relay holds him in her garden");
+
+        ann.close(None).await.ok();
+        bo.close(None).await.ok();
+        server.abort();
     }
 
     /// The relay's answer to permit check `req_id`: the next `game_permit_status` carrying it.

@@ -22,14 +22,19 @@
  * follows the channel shown, and Choose a name to join in carries it through the welcome step to
  * the chat (sessionStorage `hos_chat_link`, read once by app.js).
  *
+ * THE NEWEST ON TOP (2026-12-25, the operator: "I feel like on this chat form it'd be best if new chat
+ * was top and old chat bottom."). Under the pinned text stands the newest post, older ones below it, and
+ * at the very end the button for more of them, or the words that this is the channel's start. Refresh
+ * puts what is new at the top, where the reader is. The chat itself, with its box to type in, keeps the
+ * newest at the bottom, beside the box.
+ *
  * OLDER MESSAGES (BUG-552, 2026-12-18; the operator: "In the announcements channel it appears to be
  * pruned. Can we keep the whole update list there? From the earliest we have to now?"). Nothing was
  * pruned: a read could only go forward, so this view never showed more than a channel's newest 100
  * posts. Each answer now says `older`, the `before` that reads the page before it (0 at the first
- * post a visitor may read). This view opens at its top, so the page before is read by a button
- * above the list, Show older messages, and goes in above the posts shown, the first of them kept
- * where it was on the screen; at the start the button gives way to words saying so. (The chat reads
- * back by scrolling to its top: chat-room-history.js.)
+ * post a visitor may read). A button under the list, Show older messages, reads that page and puts it
+ * below the posts shown; at the start the button gives way to words saying so. (The chat reads back by
+ * scrolling to its top: chat-room-history.js.)
  *
  * BY TIME (BUG-580, 2026-12-20). A room's pages go by the posts' time, and `older` is a time. A
  * linked server's earlier posts are copied here when the link comes up, long after they were said,
@@ -91,14 +96,13 @@
     return li;
   }
 
-  /** Put a post's row in the list after every row of its time or earlier (the bottom, for a new post). */
+  /** Put a post's row in the list before every row of its time or earlier (the top, for a new post). */
   function place(list, li) {
     const ts = Number(li.dataset.timestamp) || 0;
     let ref = null;
-    for (let i = list.children.length - 1; i >= 0; i--) {
+    for (let i = 0; i < list.children.length && !ref; i++) {
       const c = list.children[i];
-      if ((Number(c.dataset && c.dataset.timestamp) || 0) <= ts) break;
-      ref = c;
+      if ((Number(c.dataset && c.dataset.timestamp) || 0) <= ts) ref = c;
     }
     list.insertBefore(li, ref);
   }
@@ -123,10 +127,7 @@
     status(list.children.length ? '' : 'chat_read.empty');
   }
 
-  /**
-   * Read the page before the oldest post shown and put it above (OLDER MESSAGES, the top of this
-   * file), keeping the first post shown where it was on the screen.
-   */
+  /** Read the page before the oldest post shown and put it below (OLDER MESSAGES, the top of this file). */
   async function loadOlder() {
     const list = $('read-list');
     if (!st.channel || !list || st.loadingOlder || !(st.older > 0)) return;
@@ -144,15 +145,12 @@
     if (!data || !Array.isArray(data.messages)) { st.olderFailed = true; olderBox(); return; }
     // No `older` in an answer to `before` (a server that ignored it): read no further.
     st.older = typeof data.older === 'number' ? data.older : 0;
-    const first = list.firstElementChild;
-    const was = first && first.getBoundingClientRect ? first.getBoundingClientRect().top : 0;
-    for (const m of data.messages) list.insertBefore(row(m), first || null);
+    for (const m of data.messages.slice().reverse()) list.insertBefore(row(m), null); // a page comes oldest first
     olderBox();
-    if (first && first.getBoundingClientRect && typeof window.scrollBy === 'function') window.scrollBy(0, first.getBoundingClientRect().top - was);
   }
 
   /**
-   * Above the list: Show older messages while the server names a page before (busy while it is
+   * Under the list: Show older messages while the server names a page before (busy while it is
    * read, with the words when it failed), or the words that this is the channel's start. Hidden for
    * a server that does not say.
    */
@@ -172,9 +170,20 @@
     if (words) words.textContent = start ? t('chat.older_start', { channel: st.channel }) : (st.olderFailed ? t('chat.older_failed') : '');
   }
 
+  /** The text pinned at the top of the channel shown (pinned-text.js), or nothing. */
+  function pinned() {
+    const el = $('read-pinned');
+    if (!el || !window.HosPinnedText) return;
+    const ch = st.channels.find((c) => c.id === st.channel);
+    const text = (ch && ch.pinned_text) || '';
+    el.hidden = !text;
+    window.HosPinnedText.fill(el, st.channel, text);
+  }
+
   function choose(id) {
     st.channel = id;
     st.link = '';
+    pinned();
     const tabs = $('read-tabs');
     if (tabs) tabs.querySelectorAll('.read-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.channel === id)));
     showInAddress(id);
@@ -188,6 +197,7 @@
   async function explain(word) {
     st.channel = '';
     st.link = word;
+    pinned();
     const tabs = $('read-tabs');
     if (tabs) tabs.querySelectorAll('.read-tab').forEach((b) => b.setAttribute('aria-selected', 'false'));
     const list = $('read-list');
@@ -231,7 +241,13 @@
     const word = linked();
     if (!channels.length && !word) { status('chat_read.no_channels'); return; }
     const refresh = $('read-refresh');
-    for (const c of channels) {
+    for (const { room: c, heading } of window.HosRoomHeadings.grouped(channels)) {
+      if (heading) {
+        const over = document.createElement('span');
+        over.className = 'read-heading';
+        over.textContent = window.HosRoomHeadings.words(heading);
+        tabs.insertBefore(over, refresh);
+      }
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'read-tab';

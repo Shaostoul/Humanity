@@ -441,6 +441,9 @@ function moved(pass) {
 function requestEnvelope(from, name, pass, ts) {
   return dmEnvelope(from, reach.contactRequestText(name, pass), ts);
 }
+/** Passes on record, without their dates (block-web.test.js looks at those). */
+const undated = (passes) => passes.map(({ serial, may }) => ({ serial, may }));
+
 
 test("the buckets match and a request is the marker and a pass", async () => {
   const rust = fs.readFileSync(path.join(ROOT, "src", "net", "dm_pq.rs"), "utf8");
@@ -783,7 +786,7 @@ test("a contact request goes out as a signed DM, flagged, carrying my name and m
   assert.equal(pass.may, "give,invite,message,voice_message", "with the default may: no calls");
   assert.equal(unb64(pass.sig), fp.friendPassPreimage(AUD, ME, ANN, pass.serial, pass.may), "given by me to them for the address this page opened");
 
-  assert.deepEqual(store.certsSent[ANN], [{ serial: pass.serial, may: pass.may }], "they now hold my pass, so their reply gets in");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: pass.serial, may: pass.may }], "they now hold my pass, so their reply gets in");
   assert.ok(store.following.has(ANN), "and I follow them, so their Accept completes the friendship");
 });
 
@@ -974,7 +977,7 @@ test("receiving a request; a DM my settings refuse; Accept and Ignore", async ()
   })) });
   await handle({ type: "dm_new", id: 8, content: echo });
   await settle();
-  assert.deepEqual(store.certsSent[CY], [{ serial: "fedcba9876543210fedcba9876543210", may: "give,invite,message,voice_message" }]);
+  assert.deepEqual(undated(store.certsSent[CY]), [{ serial: "fedcba9876543210fedcba9876543210", may: "give,invite,message,voice_message" }]);
   assert.ok(store.following.has(CY));
   assert.deepEqual(store.contactRequestList(), [], "and it is not a request to me");
 
@@ -1142,7 +1145,7 @@ test("10c-ii: a tick re-issues the pass with the new may, then withdraws the old
   assert.notEqual(first.pass.serial, OLD, "a new serial");
   const revoked = sock.sent.findIndex((m) => m.type === "cert_revoke" && m.serial === OLD);
   assert.ok(revoked > first.at, "the old serial is withdrawn, after the new pass went");
-  assert.deepEqual(store.certsSent[ANN], [{ serial: first.pass.serial, may: first.pass.may }], "the new pass is the record");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: first.pass.serial, may: first.pass.may }], "the new pass is the record");
   assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, give: true });
 
   // Message unticked: message, invite and voice_message go, nothing else.
@@ -1428,7 +1431,7 @@ test("10l: a re-issued pass is recorded, and the old one withdrawn, only after d
   assert.ok(put, "a new pass goes to Ann");
   const pass = passOf(put);
   assert.equal(pass.may, WITH_CALL);
-  assert.deepEqual(store.certsSent[ANN], [{ serial: OLD, may: DEFAULT_MAY }], "not given until the server says so: the old pass is still the record");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: OLD, may: DEFAULT_MAY }], "not given until the server says so: the old pass is still the record");
   assert.ok(!sock.sent.some((m) => m.type === "cert_revoke"), "and the old one is not withdrawn yet");
   assert.equal(selfCopiesOf(sock).length, 0, "nor are my other devices told");
   assert.ok(typeof put.ref === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(put.ref), "the put carries a ref");
@@ -1437,7 +1440,7 @@ test("10l: a re-issued pass is recorded, and the old one withdrawn, only after d
 
   await handle({ type: "dm_put_ok", ref: put.ref });
   await settle();
-  assert.deepEqual(store.certsSent[ANN], [{ serial: pass.serial, may: WITH_CALL }], "given once the server took it");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: pass.serial, may: WITH_CALL }], "given once the server took it");
   const at = sock.sent.indexOf(put);
   const revoked = sock.sent.findIndex((m) => m.type === "cert_revoke" && m.serial === OLD);
   assert.ok(revoked > at, "the old pass is withdrawn then");
@@ -1457,7 +1460,7 @@ test("10l: refused or unanswered, nothing is recorded or withdrawn, the ticks st
   store.recordPassSent(ANN, OLD, DEFAULT_MAY);
   const putsToAnn = () => sock.sent.filter((m) => m.type === "dm_put" && m.to === ANN);
   const nothingChanged = (why) => {
-    assert.deepEqual(store.certsSent[ANN], [{ serial: OLD, may: DEFAULT_MAY }], `${why}: nothing is recorded`);
+    assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: OLD, may: DEFAULT_MAY }], `${why}: nothing is recorded`);
     assert.ok(!sock.sent.some((m) => m.type === "cert_revoke"), `${why}: nothing is withdrawn`);
     assert.equal(selfCopiesOf(sock).length, 0, `${why}: my other devices are told nothing`);
     assert.deepEqual(fn("friendTicks")(ANN), { message: true, call: true, give: true }, `${why}: the ticks stay as I chose`);
@@ -1497,7 +1500,7 @@ test("10l: refused or unanswered, nothing is recorded or withdrawn, the ticks st
   assert.ok(third && passOf(third).may === WITH_CALL, "sent again with the same may");
   await handle({ type: "dm_put_ok", ref: third.ref });
   await settle();
-  assert.deepEqual(store.certsSent[ANN], [{ serial: passOf(third).serial, may: WITH_CALL }], "given once the server took it");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: passOf(third).serial, may: WITH_CALL }], "given once the server took it");
   const revoked = sock.sent.filter((m) => m.type === "cert_revoke").map((m) => m.serial).sort();
   assert.deepEqual(revoked, [OLD, passOf(second).serial].sort(), "the old pass and the unanswered one are withdrawn; the refused one never stood");
   await handle(membersTold(ctx, memberUsers()));
@@ -1524,7 +1527,7 @@ test("10l: a contact request's pass, and the follow, count only once the server 
   assert.ok(!said().includes("Contact request sent."), "nor is it called sent");
   await handle({ type: "dm_put_ok", ref: toAnn.ref });
   await settle();
-  assert.deepEqual(store.certsSent[ANN], [{ serial: requestPass(ANN).serial, may: DEFAULT_MAY }], "the pass it carried is given");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: requestPass(ANN).serial, may: DEFAULT_MAY }], "the pass it carried is given");
   assert.ok(store.following.has(ANN), "I follow them");
   assert.equal(selfCopiesOf(sock).length, 1, "my other devices are told");
   assert.ok(said().includes("Contact request sent."), "and it is called sent");
@@ -1613,7 +1616,7 @@ test("10l: a tick taken away withdraws the passes allowing it at once; the frien
   assert.ok(again && passOf(again).may === DEFAULT_MAY, "the next sweep sends a pass without calls");
   await handle({ type: "dm_put_ok", ref: again.ref });
   await settle();
-  assert.deepEqual(store.certsSent[ANN], [{ serial: passOf(again).serial, may: DEFAULT_MAY }], "given once the server took it");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: passOf(again).serial, may: DEFAULT_MAY }], "given once the server took it");
 });
 
 // ── 10m: passes across my own devices (2026-10-10) ──────────────────────
@@ -1674,7 +1677,7 @@ test("10n N5: every pass's self-copy waits for dm_put_ok, an untick's too; the c
   const self = selfCopiesOf(sock);
   assert.equal(self.length, 1, "the self-copy goes once the server took the pass");
   assert.equal(JSON.parse(opened(self[0]).plain).cert, JSON.parse(opened(put).plain).cert, "a copy of that pass");
-  assert.deepEqual(store.certsSent[ANN], [{ serial: passOf(put).serial, may: DEFAULT_MAY }], "and it is recorded then");
+  assert.deepEqual(undated(store.certsSent[ANN]), [{ serial: passOf(put).serial, may: DEFAULT_MAY }], "and it is recorded then");
 
   // Refused: its self-copy never goes, nothing is recorded, and the next sweep sends my choice again.
   sock.sent.length = 0;
@@ -1742,7 +1745,7 @@ test("10m R3: a pass my other device withdrew is not replaced with the defaults"
   const cert = fp.friendPassJson(AUD, NEW, may, b64(fp.friendPassPreimage(AUD, ME, BEN, NEW, may)));
   await handle({ type: "dm_new", id: 71, content: selfEnvelope(BEN, CTL_FRIEND_CERT, cert, 1760000006000) });
   await settle();
-  assert.deepEqual(store.certsSent[BEN], [{ serial: NEW, may }], "its pass stands");
+  assert.deepEqual(undated(store.certsSent[BEN]), [{ serial: NEW, may }], "its pass stands");
   await handle(membersTold(ctx, memberUsers()));
   await settle();
   assert.deepEqual(putsToBen(), [], "and nothing more is owed");
@@ -1903,8 +1906,8 @@ test("10m R3: a pass of mine still on its way goes too when my other device with
 /** A permit note's text, the shape the desktop app sends (crates/humanity-systems/src/construction/shared.rs Permit). */
 function permitNoteText(marker, issuer, plot, serial) {
   return marker + JSON.stringify({
-    issuer, server: SERVER, plot, grantee: "did:hum:7Wq2nXhVbA1kPz9cR3tYfE", serial,
-    expiry: 1767225600, sig: b64(`hum/permit/v2\n${SERVER}\n${plot}`),
+    issuer, aud: "relay.example", plot, grantee: "did:hum:7Wq2nXhVbA1kPz9cR3tYfE", may: "build", serial,
+    expiry: 1767225600, sig: b64(`hum/permit/v4\nrelay.example\n${plot}`),
   });
 }
 

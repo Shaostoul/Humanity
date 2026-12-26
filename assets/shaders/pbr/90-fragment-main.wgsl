@@ -823,8 +823,8 @@ const TERRAIN_TERMINATOR_HI: f32 = 0.004;
 //                  the default look for any type nothing else claims
 //   fs_terrain     12 planet surface: terrain patches, the sprite tree cards
 //                  baked into them, the far canopy sheet, orbital water
-//   fs_vegetation  20 procedural plant, 21 cluster card, 22 baked bark,
-//                  23 grass strand
+//   fs_vegetation  20 procedural plant, 21 cluster card, 22 baked bark
+//   fs_grass       23 grass strand
 //   fs_water       16 the ocean shell (HAS_OCEAN_BRANCH)
 //   fs_shell       13 the Fresnel atmosphere fallback, 14 the scattering
 //                  atmosphere (HAS_ATMOSPHERE_BRANCH)
@@ -949,6 +949,29 @@ fn ship_arch_line(arch: vec3<f32>, slope: f32) -> vec2<f32> {
     return vec2<f32>(min(near, far) - 0.5 * arch.x, max(near, far) + 0.5 * arch.x);
 }
 
+// How much of what you see of a deep arch is its side; the rest is its top or its underside. LOCKSTEP with BoxBars::side.
+fn ship_arch_side(arch: vec3<f32>, slope: f32) -> f32 {
+    let deep = arch.y * abs(slope);
+    return deep / max(deep + arch.x, 1.0e-6);
+}
+
+// The way uv.y grows along a pane at `p`, from what a pixel's step does to it (`dv`; the cotangent frame, Schueler
+// 2013). That paper's screen y runs up and dpdy's runs down, which turns the frame about: without `turned` every
+// painted arch lay before its real one, never behind it (BUG-NEW-18). The strip that hangs from a patch's edge
+// stands square to the pane, so nothing of the pane's ways can be read there (it was 0 / 0, a black dot): it
+// takes the way round the ring. LOCKSTEP with humanity_ship::roof_lines `across`.
+fn ship_pane_across(p: vec3<f32>, n: vec3<f32>, wp_dx: vec3<f32>, wp_dy: vec3<f32>, dv: vec2<f32>) -> vec3<f32> {
+    let square = cross(wp_dx, wp_dy);
+    let turned = dot(n, square);
+    let grows = (cross(wp_dy, n) * dv.x + cross(n, wp_dx) * dv.y) * sign(turned);
+    if (abs(turned) > 0.5 * length(square) && dot(grows, grows) > 0.0) {
+        return normalize(grows);
+    }
+    let about = cross(p - camera.ship_lines[0].xyz, camera.ship_lines[1].xyz);
+    let spare = cross(n, select(vec3<f32>(0.0, 1.0, 0.0), vec3<f32>(1.0, 0.0, 0.0), abs(n.y) > 0.9));
+    return normalize(select(spare, about, dot(about, about) > 1.0e-6));
+}
+
 // How whole a painted bar is, 0 to 1, where the bar itself is drawn to `gone_m` from the eye: it grows
 // from its seat between half and three quarters of that way, behind the bar, which starts to fade at
 // four fifths (RenderObject::fade). 1 where no bar is drawn at all.
@@ -976,12 +999,14 @@ struct ShipFrameAt {
     // The way the bars run, and how much of the pixel deep arches cover.
     way: vec3<f32>,
     arch: f32,
+    // The way the side of an arch that you see faces, and how much of what you see of it that side is.
+    side: vec4<f32>,
 }
 
 // The bars of a pane at `p` (type 29, a see-through look with bars): sets g_ship_bar for `ship_look`, and gives
 // what a deep arch covers. `across` is the way uv.y grows along the glass.
 fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wide: f32, packed: f32, seat_m: f32) -> ShipFrameAt {
-    var out = ShipFrameAt(normalize(cross(n, across)), 0.0);
+    var out = ShipFrameAt(normalize(cross(n, across)), 0.0, vec4<f32>(0.0));
     let axis = camera.ship_lines[0];
     let along = camera.ship_lines[1].xyz;
     let dist = length(p - camera.view_pos.xyz);
@@ -1006,6 +1031,7 @@ fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wi
         // Which arch, from straight down round the ring the way uv.y grows.
         let turn = (atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w) / 6.2831853 * count;
         let hides = ship_arch_line(arch.xyz, slope);
+        out.side = vec4<f32>(across * select(-1.0, 1.0, dot(v, across) >= 0.0), ship_arch_side(arch.xyz, slope));
         let half_m = 0.5 * (hides.y - hides.x) * ship_bar_painted(arch.x * arch.w, dist);
         let mid = 0.5 * (hides.x + hides.y);
         if (half_m > 0.0) {
@@ -1021,6 +1047,14 @@ fn ship_sizes(p2: vec4<f32>) -> vec4<f32> {
     let u = u32(p2.y);
     let v = u32(p2.z);
     return vec4<f32>(f32(u / 1000u) * 0.01, f32(v / 1000u) * 0.01, f32(u % 1000u) * 0.001, f32(v % 1000u) * 0.001);
+}
+
+// How much lighter (to 0.5) or darker (to -0.5) a lawn is at `uv` for its tufts about `wide` metres across, which must go
+// into 3,000 m: nothing where they are smaller than a pixel, `step_m` metres, so that it is as light near as far.
+fn lawn_tufts(uv: vec2<f32>, step_m: f32, wide: f32) -> f32 {
+    let keep = 1.0 - smoothstep(0.35, 1.0, step_m / wide);
+    if (keep <= 0.0) { return 0.0; }
+    return (ship_noise(uv / wide, i32(round(3000.0 / wide))) - 0.5) * keep;
 }
 
 // The look at `uv`, from the base colour and roughness and the packed params2.
@@ -1063,7 +1097,9 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         // Weathering over a hundred metres and more: soft, never filtered away (always bigger than
         // a pixel), so the far hull is not one flat grey.
         let weather = (ship_noise(uv / 150.0, 20) - 0.5) * variation * 0.25;
-        albedo = base * (1.0 + h * 0.35 + weather);
+        // Slabs that wander much wander in colour too, as a quarry's stone does: some warmer, some cooler.
+        let warm = h2 * variation * 0.16;
+        albedo = base * (1.0 + h * 0.35 + weather) * vec3<f32>(1.0 + warm, 1.0, 1.0 - warm);
         rough = clamp(rough_in + h2 * 0.25, 0.02, 1.0);
         between = albedo;
         between_rough = rough;
@@ -1071,7 +1107,7 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         rough = mix(rough, min(rough_in + 0.15, 1.0), seam);
         cover = seam;
     } else if ((code > 2.5 && code < 3.5) || code > 4.5) {
-        // 3 Mottle, and the ground 5 Homes lays its pictures on (`ship_homes`): five octaves from the patch size down, each faded out below a pixel.
+        // 3 Mottle, the ground 5 Homes lays its pictures on (`ship_homes`), and 6 Lawn: five octaves from the patch size down, each faded out below a pixel.
         let scale = max(size_m.x, 0.01);
         let period = i32(round(3000.0 / scale));
         var n = 0.0;
@@ -1088,6 +1124,12 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
         let t = clamp(0.3 + n * 1.6 * (0.5 + variation), 0.0, 1.0);
         albedo = mix(base, second, t);
         rough = clamp(rough_in + n * 0.2, 0.02, 1.0);
+        if (code > 5.5) {
+            // 6 Lawn: over it the tufts and the dark between them, from 32 cm across down to 4.
+            let step_m = max(fw.x, fw.y);
+            let tufts = lawn_tufts(uv, step_m, 0.32) * 0.5 + lawn_tufts(uv, step_m, 0.16) * 0.45 + lawn_tufts(uv, step_m, 0.08) * 0.4 + lawn_tufts(uv, step_m, 0.04) * 0.35;
+            albedo = albedo * max(1.0 + 1.2 * tufts, 0.25);
+        }
     }
     // 4 Smooth: the colour and roughness as they are.
     return ShipLookAt(albedo, rough, cover, between, between_rough, second);
@@ -1106,13 +1148,13 @@ fn ship_look(uv: vec2<f32>, uv_dx: vec2<f32>, uv_dy: vec2<f32>, base: vec3<f32>,
 // 10, 3.7 at 15, 1.7 at 20, 0.4 at 30; the fit 29, 9.7, 3.8, 1.7, 0.5), held at its value at
 // c 0.8 above that (where the fit would turn up). The steel ship's roof, coated and laminated to
 // four surfaces, then passes 25% at 5 degrees up, 66 at 10, 86 at 15, 93 at 20 and 98 at 30
-// (open-view.js: 25, 67, 86, 93, 98). The count and the coating ride in params2.x's units and
+// (open-view.js: 25, 67, 86, 93, 98). The count, the coating and whether the panes are milky ride in params2.x's units and
 // tens (`humanity_ship::ship_looks::Look::shader_params2`); a count of 0 passes everything, so
 // the look's alpha alone is drawn, the same at every angle.
 fn ship_glass_pass(p2x: f32, cos_i: f32) -> f32 {
     let glass = floor(p2x - floor(p2x / 1000.0) * 1000.0);
     let surfaces = floor(glass / 10.0);
-    let coated = glass - surfaces * 10.0 > 0.5;
+    let coated = (u32(glass - surfaces * 10.0) & 1u) != 0u;
     let c = clamp(cos_i, 0.0, 1.0);
     var r = 0.035 + 0.965 * pow(1.0 - c, 5.0);
     if (coated) {
@@ -1120,6 +1162,10 @@ fn ship_glass_pass(p2x: f32, cos_i: f32) -> f32 {
         r = exp(-(14.98 * cc - 8.95 * cc * cc));
     }
     return pow(max(1.0 - r, 0.0), surfaces);
+}
+// Whether its panes send part of the day's light on in every direction (80-fragment-shared.wgsl `ring_sky`).
+fn ship_glass_milky(p2x: f32) -> bool {
+    return (u32(p2x) % 10u) >= 2u;
 }
 
 // ── THE FAR HOMES (ship generator rung 3b, 2026-12-22) ──
@@ -1516,11 +1562,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // its frames solid.
         // Glass has no metalness: there it says how thick the pane's bars are (`RoundBars::packed`).
         let barred = material.base_color.a < 0.999 && material.params.x > 1000.0;
-        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0);
+        var frame = ShipFrameAt(vec3<f32>(0.0), 0.0, vec4<f32>(0.0));
         if (barred) {
             metallic = 0.0;
-            // The way uv.y grows along the glass (the cotangent frame, Schueler 2013).
-            let across = normalize(cross(wp_dy, normal) * uv_dx.y + cross(normal, wp_dx) * uv_dy.y);
+            let across = ship_pane_across(in.world_position, normal, wp_dx, wp_dy, vec2<f32>(uv_dx.y, uv_dy.y));
             let seat_m = f32(u32(material.params2.z) % 1000u) * 0.001;
             frame = ship_frame_at(in.world_position, normal, view_dir, across, abs(uv_dx.y) + abs(uv_dy.y), material.params.x, seat_m);
         }
@@ -1554,11 +1599,17 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let through = ship_glass_pass(material.params2.x, abs(dot(normal, view_dir)));
         let cover = 1.0 - (1.0 - look.cover) * (1.0 - frame.arch);
         out_alpha = mix(1.0 - (1.0 - material.base_color.a) * through, 1.0, cover);
+        if (material.base_color.a < 0.999 && ship_glass_milky(material.params2.x)) {
+            // Between the bars, and whole: the blend takes only the pane's own part of what is said here.
+            proc_emissive = proc_emissive + ring_sky(in.world_position, view_dir) * ((1.0 - cover) / max(out_alpha, 1.0e-3));
+        }
         if (barred) {
             // How much of what this pixel adds is bars: they cover `cover` of it whole, and the glass
             // between them only as much as it stops. Their light is a round bar's (g_bar).
             g_bar = cover / max(out_alpha, 1.0e-3);
             g_bar_way = frame.way;
+            g_arch = frame.arch / max(cover, 1.0e-4);
+            g_arch_side = frame.side;
             g_bar_colour = look.line;
             albedo = look.between;
             roughness = look.between_rough;
@@ -1567,7 +1618,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         if (material.params2.y > 0.0 && material.params2.x >= 4000.0 && material.params2.x < 5000.0) {
             proc_emissive = proc_emissive + ship_strip(in.world_position, view_dir, material.params2.y, material.params2.z);
         }
-        if (material.params2.x >= 5000.0) {
+        if (material.params2.x >= 5000.0 && material.params2.x < 6000.0) {
             // Pattern 5, Homes: the ring's floor shows the homes too far away to be drawn.
             let home = ship_homes(in.uv, uv_dx, uv_dy, length(in.world_position - camera.view_pos.xyz));
             albedo = mix(albedo, home.albedo, home.shown);
@@ -1578,10 +1629,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             // Its lamps burn day and night, as the near homes' do; by day the sunline drowns them.
             proc_emissive = proc_emissive + home.light * home.shown;
             // Its roofs lean as they do, on the floor's own two ways: uv.x runs round it and uv.y
-            // along the axis (the cotangent frame, Schueler 2013).
+            // along the axis (the cotangent frame, Schueler 2013, turned as `ship_pane_across` says).
             let lean = home.lean * home.shown;
-            let hp1 = cross(wp_dy, normal);
-            let hp2 = cross(normal, wp_dx);
+            let turned = sign(dot(normal, cross(wp_dx, wp_dy)));
+            let hp1 = cross(wp_dy, normal) * turned;
+            let hp2 = cross(normal, wp_dx) * turned;
             let ht = hp1 * uv_dx.x + hp2 * uv_dy.x;
             let hb = hp1 * uv_dx.y + hp2 * uv_dy.y;
             let hinv = inverseSqrt(max(max(dot(ht, ht), dot(hb, hb)), 1.0e-24));
@@ -1592,11 +1644,12 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // One of many copies of a mesh (renderer/copies.rs), its colours its own shade of the
         // mesh's; every other draw of this class carries zeros here.
         albedo = albedo * in.inst_data.xyz;
-        if (material.base_color.a > 0.998) {
+        if (material_type < 1.5 && material.params2.z > 0.5) {
             // A far home's walls, and its glass where it is drawn solid, carry what its own lamps send
             // them or the rooms behind them, red and blue in nits, where a plain colour has no use for texture
             // coordinates (humanity_ship::plot_copies::lit): its rooms are lit at night, and by day the
-            // sunline drowns them, as the pictures' lamps.
+            // sunline drowns them, as the pictures' lamps. Its material says so (engine/plot_copies.rs LIT_CORNERS):
+            // a dry wall's stones are copies too, and their coordinates are metres.
             proc_emissive = proc_emissive + albedo * max(vec3<f32>(in.uv.x, dot(in.uv, LAMP_GREEN), in.uv.y), vec3<f32>(0.0)) * NIT_UNITS;
         }
     }
@@ -1617,7 +1670,7 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         let ch_t = ch_p1 * uv_dx.x + ch_p2 * uv_dy.x;
         let ch_b = ch_p1 * uv_dx.y + ch_p2 * uv_dy.y;
         let ch_inv = inverseSqrt(max(max(dot(ch_t, ch_t), dot(ch_b, ch_b)), 1.0e-24));
-        if (material.params2.y > 0.5) {
+        if (material.params2.y > 0.5 && material.params2.y < 1.5) {
             let ch_nm = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).xyz * 2.0 - 1.0;
             // The texture's v runs down the image (the converter's flip of the .obj's v), so the
             // map's +y (up the image) is minus the frame's v direction.
@@ -1662,6 +1715,15 @@ fn fs_surface(in: VertexOutput) -> FragOut {
             metallic = 0.0;
             // The plain PBR's highlight off (a rough surface); the strand's own lobes below.
             roughness = 0.95;
+            // Hair from the recipe winds within its strip, every way at once in a coil: the picture's right half says
+            // how far (radians). The lobes below are that much wider: with one way for a whole piece of a strip an
+            // afro was a heap of flat shards in the sun (seen 2026-12-25). And hair that coils (0.75; waves are at 0.55)
+            // stands off the head, so towards its root it lies in among the rest and sees less of the sky.
+            var ch_wind = 0.0;
+            if (material.params2.y > 1.5) {
+                ch_wind = textureSampleGrad(albedo_texture, albedo_sampler, ch_uv + vec2<f32>(0.5, 0.0), ch_dx, ch_dy).r;
+                ao = ao * (1.0 - 0.8 * clamp((ch_wind - 0.5) * 4.0, 0.0, 1.0) * (1.0 - smoothstep(0.0, 0.9, in.uv.y)));
+            }
             // KARIS 2016, "Physically Based Hair Shading in Unreal" (Marschner 2003 in closed
             // form): the reflection R off the cuticle, shifted toward the root by the scales' tilt;
             // the transmission TT through the strand (the glow of backlit hair); the second
@@ -1679,9 +1741,11 @@ fn fs_surface(in: VertexOutput) -> FragOut {
                 let ch_th = 0.5 * (asin(ch_sin_i) + asin(ch_sin_o));
                 let ch_shift = 0.06; // about 3.5 degrees: the cuticle scales' tilt
                 let ch_beta = 0.18; // the lobes' width (radians) at a typical strand roughness
+                let ch_narrow = vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta);
+                let ch_wide = sqrt(ch_narrow * ch_narrow + ch_wind * ch_wind);
                 let ch_m = (vec3<f32>(ch_th, ch_th, ch_th) - vec3<f32>(-ch_shift, 0.5 * ch_shift, 1.5 * ch_shift))
-                    / vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta);
-                let ch_M = exp(-0.5 * ch_m * ch_m) / (vec3<f32>(ch_beta, 0.5 * ch_beta, 2.0 * ch_beta) * 2.5066);
+                    / ch_wide;
+                let ch_M = exp(-0.5 * ch_m * ch_m) / (ch_wide * 2.5066);
                 // The azimuth between the light and the eye across the strand.
                 let ch_lp = ch_L - ch_T * ch_sin_i;
                 let ch_vp = view_dir - ch_T * ch_sin_o;
@@ -2981,7 +3045,43 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
                 + albedo * g_key.rgb
                     * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * leaf_shadow;
         }
-    } else if (material_type >= 22.5 && material_type < 23.5) {
+    }
+
+    // Hand the class's result to the shared tail.
+    s.normal = normal;
+    s.albedo = albedo;
+    s.metallic = metallic;
+    s.roughness = roughness;
+    s.sun_gate = sun_gate;
+    s.ao = ao;
+    s.frag_up = frag_up;
+    s.proc_emissive = proc_emissive;
+    s.screen_emitter = screen_emitter;
+    s.out_alpha = out_alpha;
+    s.emissive_strength = emissive_strength;
+    return frag_out(in, frag_tail(in, s), 0.0);
+}
+
+// How light the foot of a lawn's blade is beside its tip (engine/lawns.rs `LIGHTER` makes up for it).
+const LAWN_FOOT: f32 = 0.35;
+
+// GRASS (2026-12-25), in an entry of its own because NOT ONE PIXEL OF IT IS EVER DROPPED: no `dissolve`, and nothing cut out
+// by a picture. A graphics card that may still drop a pixel cannot say what is hidden until the pixel is worked out, and
+// blades stand one before another many times over; here it knows beforehand, and the hidden ones cost next to nothing.
+// (`pipeline.rs` tests that nothing this reaches discards.) A lawn's patches therefore come and go blade by blade in the
+// vertex stage (`lawn_stands`).
+@fragment
+fn fs_grass(in: VertexOutput) -> FragOut {
+    var s = frag_setup(in);
+    let normal = s.normal;
+    let view_dir = s.view_dir;
+    var albedo = s.albedo;
+    var metallic = s.metallic;
+    var roughness = s.roughness;
+    let material_type = s.material_type;
+    var proc_emissive = s.proc_emissive;
+    var emissive_strength = s.emissive_strength;
+    if (material_type >= 22.5 && material_type < 23.5) {
         // ── Type 23: GRASS STRAND (v0.1091) ──────────────────────────────
         // The shared tiller mesh carries NO colour of its own - it is drawn
         // once per tiller, so a baked tint would make it one mesh per tiller
@@ -2996,7 +3096,19 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // the per-instance channel. Multiply, and the ramp modulates whatever
         // colour that particular tiller is.
         let packed = u32(round(max(in.pack.x, 0.0)));
-        let shade = f32((packed >> 8u) & 255u) / 255.0;
+        var shade = vec3<f32>(f32((packed >> 8u) & 255u) / 255.0);
+        if (is_lawn()) {
+            // A patch's blades and petals have colours of their own, and are darker toward the foot, where less light
+            // comes down to them.
+            shade = vec3<f32>(shade.r, f32(packed & 255u) / 255.0, in.pack.y);
+            if ((packed & 524288u) != 0u) {
+                shade = shade * mix(LAWN_FOOT, 1.0, clamp(in.uv.y, 0.0, 1.0));
+            } else {
+                // The ground between them (no leaf): how dark it is here, at the next distance and at the one before, from
+                // one to the other while the patch comes or goes (`lawn_stands`), so that two that overlap are alike.
+                shade = vec3<f32>(select(mix(shade.r, shade.g, -in.uv.x), mix(shade.b, shade.r, in.uv.x), in.uv.x > 0.0));
+            }
+        }
         albedo = clamp(in.inst_data.rgb, vec3<f32>(0.0), vec3<f32>(1.0)) * shade;
         metallic = 0.0;
         roughness = 0.92;
@@ -3021,27 +3133,27 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
             let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
             let backlit = max(-dot(normal, sun_l), 0.0);
             let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let g_sun_ndl = dot(normal, sun_l);
-            let g_shadow = sun_shadow(in.world_position, g_sun_ndl);
-            proc_emissive = proc_emissive
-                + albedo * g_key.rgb
-                    * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * g_shadow;
+            let through = (trans * 0.15 + backlit * 0.06) * leaf_sun_day;
+            // Nothing comes through a blade with the sun behind the eye, so its shadow is not asked for.
+            if (through > 0.0) {
+                proc_emissive = albedo * g_key.rgb * through * sun_shadow(in.world_position, dot(normal, sun_l));
+            }
         }
     }
 
-    // Hand the class's result to the shared tail.
-    s.normal = normal;
     s.albedo = albedo;
     s.metallic = metallic;
     s.roughness = roughness;
-    s.sun_gate = sun_gate;
-    s.ao = ao;
-    s.frag_up = frag_up;
     s.proc_emissive = proc_emissive;
-    s.screen_emitter = screen_emitter;
-    s.out_alpha = out_alpha;
     s.emissive_strength = emissive_strength;
     return frag_out(in, frag_tail(in, s), 0.0);
+}
+
+// The same blades, drawn first for how near they are and nothing else (`Pipeline::grass_depth`): it writes no colour.
+@fragment
+fn fs_grass_depth(in: VertexOutput) -> FragOut {
+    var out: FragOut;
+    return out;
 }
 
 @fragment

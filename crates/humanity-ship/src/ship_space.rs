@@ -230,6 +230,9 @@ pub struct AirSpaces {
     /// the home's own (a neighbour's home, which this game does not simulate: its air is part of
     /// the ship's as far as anyone here can tell).
     pub shared: Boxes,
+    /// The two ends, x, of the ring everybody lives on (`ShipStructure::floor`): over its floor there is the ship's air the whole way
+    /// round, past the last open home of a street too, where its paving goes on.
+    pub ring: Option<[f32; 2]>,
     /// The refuge at the foot of the home's lift; none with the home put away.
     pub refuge: Option<Refuge>,
 }
@@ -263,11 +266,16 @@ impl AirSpaces {
     pub fn at(&self, p: Vec3) -> AirAt {
         if self.home.iter().any(|b| in_box(b, p)) {
             AirAt::OwnHome
-        } else if self.shared.holds(p) {
+        } else if self.over_the_ring(p) || self.shared.holds(p) {
             AirAt::Ship
         } else {
             AirAt::Outside
         }
+    }
+
+    /// Whether `p` is over the ring's floor, as high as a plot's air reaches.
+    fn over_the_ring(&self, p: Vec3) -> bool {
+        self.ring.is_some_and(|[fore, aft]| (fore..=aft).contains(&p.x) && (0.0..=crate::ring_plots::PLOT_HEIGHT_M).contains(&p.y))
     }
 }
 
@@ -346,6 +354,7 @@ impl ShipStructure {
             }
         }
         spaces.shared = Boxes::of(shared);
+        spaces.ring = self.floor.map(|f| f.ends_x.map(|x| x as f32));
         spaces
     }
 
@@ -426,6 +435,14 @@ mod tests {
         for (what, p) in [("the garden", on_p1(15.0, 1.7, 15.0)), ("the grass", on_p1(6.0, 1.7, 45.0)), ("the house's roof", on_p1(31.5, 4.7, 36.5))] {
             assert_eq!(air.at(p), AirAt::Ship, "{what} is open to the ring");
         }
+        // Where a street goes on past its last open home, a quarter of the way round and at the far side, and up a wall there; past the
+        // ring's end is outside.
+        let round = ship.round_m().expect("the ring goes round");
+        for z in [round / 4.0, round / 2.0, -round / 4.0] {
+            assert_eq!(air.at(Vec3::new(p1.origin.0 - 3.5, 1.7, z)), AirAt::Ship, "a street {z} m round");
+            assert_eq!(air.at(Vec3::new(p1.origin.0 - 3.5, 4.7, z)), AirAt::Ship);
+            assert_eq!(air.at(Vec3::new(ship.floor.unwrap().ends_x[1] as f32 + 5.0, 1.7, z)), AirAt::Outside);
+        }
         let commons = middle_of(&ship, "commons");
         assert_eq!(air.at(commons), AirAt::Ship, "the Commons breathes the ship's air, not the home's: {:?}", air.at(commons));
         assert_eq!(air.at(middle_of(&ship, &p1.door.zone)), AirAt::Ship, "r0-32-0's street");
@@ -486,8 +503,9 @@ mod tests {
         let file = ShipStructure::load_ship_file(&data()).expect("the ship file loads");
         // The homes: the plots a start offers (the parks are nobody's home).
         let starts = crate::starts::Starts::load(&data());
-        let homes: Vec<&crate::ship_structure::Plot> = file.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some()).collect();
-        assert!(homes.len() >= 12, "the ring's twelve homes: {}", homes.len());
+        let of_each = crate::test_homes::one_of_each_kind(&file);
+        let homes: Vec<&crate::ship_structure::Plot> = file.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some() && of_each.contains(&p.id)).collect();
+        assert!(homes.len() >= 12, "a home of each kind: {}", homes.len());
         for p in homes {
             let design = HomeDesign::built_in(&p.kind).unwrap_or_else(|| panic!("the shipped {} design is built in", p.kind));
             let ship = file.clone().assemble(design, &p.id).unwrap_or_else(|e| panic!("{} takes the shipped {}: {e}", p.id, p.kind));

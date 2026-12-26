@@ -143,6 +143,10 @@ impl HomeStructure {
             let m = |k: i32| k as f32 * CELL;
             let center = Vec3::new((m(x0) + m(x1)) * 0.5, top * 0.5, (m(z0) + m(z1)) * 0.5);
             let zone = self.zones.iter().find(|z| z.origin.1 < 0.5 && z.contains_xz(center.x, center.z));
+            // A home's half of the room it shares with the home behind (joined.rs) stands open to the other half, not to a garden.
+            if zone.is_some_and(|z| z.id == crate::joined::ROOM) {
+                continue;
+            }
             halls.push(OpenHall {
                 room: RoomInfo {
                     id: zone.map_or_else(|| "hall".to_string(), |z| z.id.clone()),
@@ -197,5 +201,23 @@ mod tests {
         for (id, home) in crate::ship_structure::HomeDesign::shipped() {
             assert!(home.body.open_halls().is_empty(), "{id}: {:?}", home.body.open_halls());
         }
+    }
+
+    /// A HOME'S HALF OF A SHARED ROOM IS NO HALL (2026-12-25): no wall stands on the line between the two homes, and taken for a
+    /// hall open to a garden that half got the light and the other half none. Seen red the same day with `ROOM` not left out: the
+    /// homestead's half, open for 12 m on the line.
+    #[test]
+    fn half_a_shared_room_is_no_open_hall() {
+        let file = crate::joined::Joined::load(&std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")).expect("data/homes/joined.ron");
+        let room = file.room_for(2).expect("a room for two");
+        let mut built = 0;
+        for (id, home) in crate::ship_structure::HomeDesign::shipped() {
+            let mut home = home.clone();
+            if crate::joined::build(&mut home, &mut Default::default(), room).is_ok() {
+                built += 1;
+                assert!(home.body.open_halls().is_empty(), "{id}: {:?}", home.body.open_halls());
+            }
+        }
+        assert!(built > 0, "a shipped home takes the room");
     }
 }

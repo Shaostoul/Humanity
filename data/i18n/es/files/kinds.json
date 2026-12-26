@@ -1,0 +1,22 @@
+{
+  "words": {
+    "kinds/picture/label": "Imágenes",
+    "kinds/picture/one": "Imagen",
+    "kinds/video/label": "Videos",
+    "kinds/video/one": "Video",
+    "kinds/model/label": "Modelos",
+    "kinds/model/one": "Modelo 3D",
+    "kinds/home/label": "Casas",
+    "kinds/file/one": "Archivo"
+  },
+  "made_from": {
+    "kinds/picture/label": "70fea3",
+    "kinds/picture/one": "186b76",
+    "kinds/video/label": "609f8e",
+    "kinds/video/one": "67c857",
+    "kinds/model/label": "cd0faa",
+    "kinds/model/one": "6da7f7",
+    "kinds/home/label": "c66593",
+    "kinds/file/one": "183648"
+  }
+}

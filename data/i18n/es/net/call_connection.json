@@ -1,0 +1,34 @@
+{
+  "words": {
+    "heading": "Llamadas y salas de voz",
+    "intro": "Cómo se conectan tus llamadas y salas de voz, y quién puede ver tu dirección de red. Tu dirección de red muestra más o menos dónde estás y quién es tu proveedor de internet. Lo que elijas vale solo para tu propia dirección: alguien que tenga puesto Privada se conecta contigo de todos modos, a través del servidor, y su dirección sigue oculta, elijas lo que elijas.",
+    "protected_line": "Con la configuración protegida activada, las llamadas y las salas de voz siempre pasan por el servidor, así que nadie que participe en ellas ve tu dirección.",
+    "direct_without_server": "Este servidor todavía no puede llevar llamadas, así que esta se conecta de dispositivo a dispositivo donde las redes lo permiten. Las personas que participan pueden ver tu dirección de red.",
+    "public_stun_label": "Qué servicio",
+    "modes/private/label": "Privada (la predeterminada)",
+    "modes/private/summary": "Tu sonido pasa por el retransmisor de llamadas de tu servidor. Nadie en la llamada ve tu dirección de red.",
+    "modes/private/detail": "Tu servidor ya ve tu dirección, como en todo lo que haces en él, y transmite tu llamada sin poder oírla: el sonido va cifrado entre las personas de la llamada (los dispositivos acuerdan las llaves para eso por la conexión de chat del servidor, así que esto depende de que el servidor las transmita sin cambiarlas). Esto usa parte del ancho de banda del servidor, y puede agregar un pequeño retraso cuando el servidor está lejos de ti.",
+    "modes/direct/label": "Directa",
+    "modes/direct/summary": "Conecta de dispositivo a dispositivo cuando las redes lo permiten: un poco más rápido y con menos carga para el servidor. Las personas de la llamada pueden ver tu dirección de red.",
+    "modes/direct/detail": "La búsqueda de direcciones de tu propio servidor encuentra una ruta directa, así que no se le pregunta a ninguna otra empresa. Cuando ninguna ruta directa funciona, la llamada pasa de todos modos por el servidor. En los dos casos, el sonido va cifrado entre las personas de la llamada.",
+    "modes/direct_public_stun/label": "Directa, con consulta a un servicio público",
+    "modes/direct_public_stun/summary": "Como Directa, y además le pregunta a un servicio público de búsqueda de direcciones, como el de Google, que encuentra una ruta directa en más redes. Ese servicio ve tu dirección de red cada vez que empiezas una llamada o entras a una sala de voz.",
+    "modes/direct_public_stun/detail": "Usa esto solo si estás de acuerdo con que el servicio que elijas vea tu dirección y cuándo llamas. Nunca oye tus llamadas. Las personas de la llamada pueden ver tu dirección de red, igual que con Directa."
+  },
+  "made_from": {
+    "heading": "812acc",
+    "intro": "7deb89",
+    "protected_line": "bc73e7",
+    "direct_without_server": "b23448",
+    "public_stun_label": "8c556c",
+    "modes/private/label": "4ad1c3",
+    "modes/private/summary": "23c6a1",
+    "modes/private/detail": "b27282",
+    "modes/direct/label": "fbbbc7",
+    "modes/direct/summary": "92bd2e",
+    "modes/direct/detail": "1b37e3",
+    "modes/direct_public_stun/label": "c028d2",
+    "modes/direct_public_stun/summary": "e92f6b",
+    "modes/direct_public_stun/detail": "908390"
+  }
+}

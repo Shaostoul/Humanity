@@ -160,8 +160,28 @@ function clearStage({ box, on, near = null, distance, radius, clearM = STAGE_CLE
 /** Which plot of the report is the game's own, or null. */
 const ownPlot = (report) => ((report && report.places) || []).find((p) => p.kind === "plot" && p.own) || null;
 
-/** Footprints given in a home's own metres, moved onto the plot whose corner is `at`. */
+/** Footprints given in a place's own metres, moved to where its corner `at` is. */
 const onPlot = (pieces, at) => (pieces || []).map((fp) => ({ ...fp, centre: [fp.centre[0] + at[0], fp.centre[1] + at[2]], y0: fp.y0 + at[1], y1: fp.y1 + at[1] }));
+
+/** Whether the home on `plot` stands turned half round, as every home of an odd row does (crates/humanity-ship/src/half_turn.rs):
+ *  its front door is then as far from the plot's far corner as the design has it from the near one. */
+const turnedHome = (plot) => !!(plot.door && plot.door_local) && [0, 1].every((k) => Math.abs(Number(plot.max[2 * k]) - Number(plot.door_local[k]) - Number(plot.door[2 * k])) < 0.05);
+
+/** A home's furniture on its plot, turned with the home. A footprint is the same seen from both sides of its middle, so only the
+ *  middle moves. */
+const homeOnPlot = (pieces, plot) => {
+  const [lo, hi] = [plot.min.map(Number), plot.max.map(Number)];
+  if (!turnedHome(plot)) return onPlot(pieces, lo);
+  return onPlot((pieces || []).map((fp) => ({ ...fp, centre: [-fp.centre[0], -fp.centre[1]] })), [hi[0], lo[1], hi[2]]);
+};
+
+/** A home's room on its plot, turned with the home: { min, max } in ship metres. */
+const roomOnPlot = (r, plot) => {
+  const [lo, hi] = [plot.min.map(Number), plot.max.map(Number)];
+  const far = r.origin.map((v, k) => v + r.size[k]);
+  if (!turnedHome(plot)) return { min: r.origin.map((v, k) => lo[k] + v), max: far.map((v, k) => lo[k] + v) };
+  return { min: [hi[0] - far[0], lo[1] + r.origin[1], hi[2] - far[2]], max: [hi[0] - r.origin[0], lo[1] + far[1], hi[2] - r.origin[2]] };
+};
 
 /**
  * What the tree says stands in the home a new player is given (data/homes/starts.ron's default start):
@@ -216,7 +236,7 @@ function homeStage(report, home, { distance, radius, from, pose = null }) {
   const walls = J.groundWalls(report);
   if (!walls) return { error: "the game reported no walls" };
   const at = plot.min.map(Number);
-  const on = { walls, pieces: onPlot(home.pieces, at) };
+  const on = { walls, pieces: homeOnPlot(home.pieces, plot) };
   const ok = (cam, plan) => !from || J.approachClear(from, plan);
   if (pose) {
     const s = clearStage({ box: { min: at, max: plot.max.map(Number) }, on, distance, radius, ok, pose });
@@ -225,8 +245,7 @@ function homeStage(report, home, { distance, radius, from, pose = null }) {
   const open = home.rooms.filter((r) => !home.planted.includes(r.id)).sort((a, b) => b.size[0] * b.size[2] - a.size[0] * a.size[2]);
   const why = [];
   for (const r of open) {
-    const box = { min: [0, 1, 2].map((k) => at[k] + r.origin[k]), max: [0, 1, 2].map((k) => at[k] + r.origin[k] + r.size[k]) };
-    const s = clearStage({ box, on, distance, radius, ok });
+    const s = clearStage({ box: roomOnPlot(r, plot), on, distance, radius, ok });
     if (!s.error) return { ...s, room: r.label || r.id };
     why.push(`${r.label || r.id}: ${s.error}`);
   }
@@ -259,7 +278,7 @@ const zoneName = (z) => String(z.id).replace(/^zone:/, "");
 function reportWithFurniture(report, { home, shared = null }) {
   if (!Array.isArray(report.storeys)) return report;
   const plot = ownPlot(report);
-  const pieces = [...(plot ? onPlot(home.pieces, plot.min.map(Number)) : []), ...sharedPieces(report, shared)];
+  const pieces = [...(plot ? homeOnPlot(home.pieces, plot) : []), ...sharedPieces(report, shared)];
   return { ...report, storeys: report.storeys.map((s) => ({ ...s, walls: [...s.walls, ...pieceWalls(pieces, Number(s.floor))] })) };
 }
 
@@ -616,6 +635,8 @@ module.exports = {
   clearStage,
   ownPlot,
   onPlot,
+  homeOnPlot,
+  roomOnPlot,
   readHome,
   homeStage,
   pieceWalls,

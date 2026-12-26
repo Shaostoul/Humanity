@@ -15,12 +15,12 @@
 use egui::{Color32, Rect, RichText, Sense, Stroke, Ui, Vec2};
 use humanity_core::i18n::{t, tf};
 
-use super::{games, own_tools, programs, Act, AppsState, Picked, Section, SortBy, View};
+use super::{games, own_game, own_tools, programs, Act, AppsState, Picked, Section, SortBy, View};
 use crate::games::{Game, Store};
 use crate::gui::theme::Theme;
-use crate::gui::widgets::shelf::{self, Heading, Layout};
+use crate::gui::widgets::shelf::{self, Layout};
 use crate::gui::widgets::tint_section;
-use crate::gui::widgets::{self, cover_tile, icons, thumbnails};
+use crate::gui::widgets::{self, cover_tile, thumbnails};
 use crate::gui::GuiState;
 use crate::software::CatalogEntry;
 
@@ -43,6 +43,10 @@ pub(crate) struct Orders {
     pub services: Vec<usize>,
     /// What was added (into `GamesPart::all`).
     pub added: Vec<usize>,
+    /// The other apps Windows lists (into `ProgramsPart::others`).
+    pub others: Vec<usize>,
+    /// The List's rows under each of its headings (apps/contents.rs).
+    pub contents: [Vec<Picked>; 4],
 }
 
 impl Orders {
@@ -86,14 +90,18 @@ pub(super) fn ensure_orders(state: &mut GuiState) {
         return;
     }
     let v = &key.view;
+    // The stores and the categories narrow the Grid's parts, where their pills are; the List has none.
+    let list = v.shown_as == Layout::List;
     let found = apps.programs.found.as_ref();
     let catalog = |section: Section| {
         let (kind, part) = section.catalog().unwrap_or(("", None));
         let installed_only = v.installed_only && section == Section::Programs;
-        programs::order_of(&state.tools.external_catalog, found, kind, part, v.category(section), installed_only, v.sort, &key.search)
+        programs::order_of(&state.tools.external_catalog, found, kind, part, v.category(section).filter(|_| !list), installed_only, v.sort, &key.search)
     };
-    let orders = Orders {
-        games: games::order_of(&apps.games.all, v.sort, &key.search, key.store.filter(|s| *s != Store::Added)),
+    let mut orders = Orders {
+        others: programs::others_order(apps.programs.others(), &apps.games.all, &key.search),
+        contents: Default::default(),
+        games: games::order_of(&apps.games.all, v.sort, &key.search, key.store.filter(|s| !list && *s != Store::Added)),
         tools: own_tools::order_of(&apps.own_tools, &key.search),
         programs: catalog(Section::Programs),
         help: catalog(Section::Help),
@@ -101,6 +109,9 @@ pub(super) fn ensure_orders(state: &mut GuiState) {
         added: games::order_of(&apps.games.all, SortBy::Name, &key.search, Some(Store::Added)),
         key: Some(key),
     };
+    if list {
+        orders.contents = super::contents::gather(state, &orders);
+    }
     state.tools.apps.orders = orders;
 }
 
@@ -121,7 +132,7 @@ fn colours(theme: &Theme, section: Section) -> (Color32, Color32) {
 }
 
 /// A chip: `on` filled in its colour (the accent for one with none).
-fn chip(ui: &mut Ui, theme: &Theme, label: &str, on: bool, colour: Option<(Color32, Color32)>, tip: &str) -> bool {
+pub(super) fn chip(ui: &mut Ui, theme: &Theme, label: &str, on: bool, colour: Option<(Color32, Color32)>, tip: &str) -> bool {
     let (fill, edge) = colour.unwrap_or((theme.accent(), theme.accent()));
     let (fill, text, stroke) = if on {
         (fill, if colour.is_some() { theme.text_strong() } else { theme.text_on_accent() }, edge)
@@ -143,7 +154,8 @@ pub(super) fn count(state: &GuiState, section: Section) -> usize {
         Section::Tools => state.tools.apps.own_tools.len(),
         catalog_part => {
             let (kind, part) = catalog_part.catalog().unwrap_or(("", None));
-            state.tools.external_catalog.iter().filter(|e| e.kind == kind && part.is_none_or(|p| e.section == p)).count()
+            let listed = if section == Section::Programs { state.tools.apps.programs.others().len() } else { 0 };
+            listed + state.tools.external_catalog.iter().filter(|e| e.kind == kind && part.is_none_or(|p| e.section == p)).count()
         }
     }
 }
@@ -156,21 +168,33 @@ pub(super) fn toolbar(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Vec<A
     let sorts = sorts_for(&view);
     let shown = if sorts.contains(&view.sort) { view.sort } else { SortBy::Name };
     let pills: Vec<(SortBy, &str, &str)> = sorts.iter().map(|s| (*s, s.words(), s.tip())).collect();
-    let picked = shelf::toolbar(ui, theme, &mut state.tools.apps.search, t("apps_shelf.search"), &pills, shown, view.layout, [t("apps_shelf.grid_hint"), t("apps_shelf.list_hint")]);
+    let picked = shelf::toolbar(ui, theme, &mut state.tools.apps.search, t("apps_shelf.search"), &pills, shown, view.shown_as, [t("apps_shelf.list_hint"), t("apps_shelf.grid_hint")]);
     if let Some(sort) = picked.sort {
         view.sort = sort;
     }
     if let Some(layout) = picked.layout {
-        view.layout = layout;
+        view.shown_as = layout;
     }
     ui.add_space(theme.spacing_xs);
+    chips(ui, theme, state, &mut view);
+    if view != state.prefs.settings.apps_view {
+        acts.push(Act::View(view));
+    }
+    acts
+}
+
+/// The chips: All, a part each (in its colour, with its name and how many), and only what is on
+/// this computer. A press changes `view`.
+pub(super) fn chips(ui: &mut Ui, theme: &Theme, state: &GuiState, view: &mut View) {
     ui.horizontal_wrapped(|ui| {
         let total: usize = Section::ALL.iter().map(|s| count(state, *s)).sum();
         if chip(ui, theme, &format!("{} {total}", t("things.all")), view.section.is_none(), None, t("apps_shelf.every_part")) {
             view.section = None;
         }
         for s in Section::ALL {
-            if chip(ui, theme, &format!("{} {}", s.words(), count(state, s)), view.section == Some(s), Some(colours(theme, s)), s.tip()) {
+            // The parts' colours are the Grid's: in the List the headings have colours of their own.
+            let colour = (view.shown_as == Layout::Grid).then(|| colours(theme, s));
+            if chip(ui, theme, &format!("{} {}", s.words(), count(state, s)), view.section == Some(s), colour, s.tip()) {
                 view.section = if view.section == Some(s) { None } else { Some(s) };
             }
         }
@@ -180,10 +204,6 @@ pub(super) fn toolbar(ui: &mut Ui, theme: &Theme, state: &mut GuiState) -> Vec<A
         }
     });
     ui.add_space(theme.spacing_xs);
-    if view != state.prefs.settings.apps_view {
-        acts.push(Act::View(view));
-    }
-    acts
 }
 
 /// The categories of a catalog part's entries, in the catalog's order: (id, name).
@@ -311,6 +331,12 @@ fn games_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
     // The lines about what may be done and why, with their Whys, are in the fold.
     ui.add_space(theme.spacing_xs);
     ui.label(RichText::new(games::not_affiliated()).size(theme.font_size_small).color(theme.text_muted()));
+    covers_switch(ui, theme, state, acts);
+}
+
+/// "Get covers for Epic games", when there is an Epic game to have one.
+pub(super) fn covers_switch(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>) {
+    let page = &state.tools.apps;
     if page.games.all.iter().any(super::covers::EpicCovers::has_covers) {
         let mut on = state.prefs.settings.apps_epic_covers;
         let resp = ui.checkbox(&mut on, RichText::new(super::covers::switch()).size(theme.font_size_small).color(theme.text_secondary())).on_hover_text(super::covers::switch_tip());
@@ -330,10 +356,7 @@ fn games_shelf(ui: &mut Ui, theme: &Theme, state: &GuiState, order: &[usize], ac
     // When some of these tiles have a picture (and so a name line under it), the others keep that
     // line's room empty, so the buttons of a row line up.
     let any_art = order.iter().any(|&i| has_art(page, &page.games.all[i]));
-    match state.prefs.settings.apps_view.layout {
-        Layout::Grid => shelf::grid(ui, theme, order, TILE_W, |ui, i, w| game_tile(ui, theme, page, &page.games.all[i], w, sort, any_art, acts)),
-        Layout::List => games_list(ui, theme, page, &state.prefs.settings.apps_view, order, acts),
-    }
+    shelf::grid(ui, theme, order, TILE_W, |ui, i, w| game_tile(ui, theme, page, &page.games.all[i], w, sort, any_art, acts));
 }
 
 /// What the games say when none is shown.
@@ -501,142 +524,6 @@ fn game_tile(ui: &mut Ui, theme: &Theme, page: &AppsState, game: &Game, width: f
     });
 }
 
-/// The games' List columns, each shown only when the room allows.
-#[derive(Clone, Copy, PartialEq)]
-enum GameColumn {
-    Store,
-    Played,
-    LastPlayed,
-    Size,
-    Achievements,
-}
-
-impl GameColumn {
-    fn heading(self) -> &'static str {
-        match self {
-            GameColumn::Store => t("apps_shelf.store"),
-            GameColumn::Played => t("apps_shelf.played"),
-            GameColumn::LastPlayed => t("characters.last_played"),
-            GameColumn::Size => t("apps_shelf.size"),
-            GameColumn::Achievements => t("apps_shelf.achievements"),
-        }
-    }
-
-    fn width(self) -> f32 {
-        match self {
-            GameColumn::Store => 130.0,
-            GameColumn::Played => 96.0,
-            GameColumn::LastPlayed => 110.0,
-            GameColumn::Size => 84.0,
-            GameColumn::Achievements => 120.0,
-        }
-    }
-
-    fn sort(self) -> Option<SortBy> {
-        match self {
-            GameColumn::Played => Some(SortBy::MostPlayed),
-            GameColumn::LastPlayed => Some(SortBy::RecentlyPlayed),
-            GameColumn::Size => Some(SortBy::Size),
-            GameColumn::Store | GameColumn::Achievements => None,
-        }
-    }
-
-    fn value(self, game: &Game) -> String {
-        let d = &game.details;
-        match self {
-            GameColumn::Store => game.store.name().to_string(),
-            GameColumn::Played => d.played_minutes.filter(|m| *m > 0).map(games::played_words).unwrap_or_default(),
-            GameColumn::LastPlayed => d.last_played.map(|t| games::day_words(t, true)).unwrap_or_default(),
-            GameColumn::Size => d.size.map(games::size_words).unwrap_or_default(),
-            GameColumn::Achievements => d
-                .achievements
-                .as_ref()
-                .map(|a| match a.unlocked() {
-                    Some(n) => tf("apps_shelf.n_of", &[("n", &n), ("total", &a.total())]),
-                    None => format!("{}", a.total()),
-                })
-                .unwrap_or_default(),
-        }
-    }
-}
-
-/// The Play cell's width, a name's least, and the room kept for the store's own button.
-const PLAY_W: f32 = 96.0;
-const NAME_MIN: f32 = 200.0;
-const STORE_BUTTON_W: f32 = 210.0;
-
-/// The games' columns that fit in `width`, most wanted first, in the order drawn.
-fn game_columns_for(width: f32) -> Vec<GameColumn> {
-    use GameColumn as C;
-    let wanted: Vec<(C, f32)> = [C::Store, C::Played, C::Size, C::Achievements, C::LastPlayed].iter().map(|c| (*c, c.width())).collect();
-    shelf::columns_that_fit(width - PLAY_W - NAME_MIN - STORE_BUTTON_W, &wanted, &[C::Store, C::Played, C::LastPlayed, C::Size, C::Achievements])
-}
-
-/// A list row's height.
-fn row_height(theme: &Theme) -> f32 {
-    theme.font_size_body + 2.0 * theme.button_pad_y + theme.spacing_xs + theme.spacing_sm
-}
-
-/// A click on a list heading that sorts: the view with that sort.
-fn sort_act(view: &View, sort: SortBy) -> Act {
-    Act::View(View { sort, ..view.clone() })
-}
-
-/// The games' List: a heading row (a click on a heading with a number sorts by it), then a row a
-/// game: Play, its name, its numbers, the store's own button.
-fn games_list(ui: &mut Ui, theme: &Theme, page: &AppsState, view: &View, order: &[usize], acts: &mut Vec<Act>) {
-    let sort = view.sort;
-    let width = ui.available_width();
-    let columns = game_columns_for(width);
-    let gap = ui.spacing().item_spacing.x;
-    let fixed: f32 = PLAY_W + columns.iter().map(|c| c.width()).sum::<f32>() + STORE_BUTTON_W + gap * (columns.len() as f32 + 3.0);
-    let name_w = (width - fixed).max(NAME_MIN * 0.6);
-    let row_h = row_height(theme);
-    let mut cells = vec![Heading { text: "", width: PLAY_W, sorts: false, on: false }, Heading { text: t("things.col_name"), width: name_w, sorts: true, on: sort == SortBy::Name }];
-    cells.extend(columns.iter().map(|c| Heading { text: c.heading(), width: c.width(), sorts: c.sort().is_some(), on: c.sort() == Some(sort) }));
-    if let Some(clicked) = shelf::list_headings(ui, theme, &cells) {
-        let chosen = if clicked == 1 { Some(SortBy::Name) } else { clicked.checked_sub(2).and_then(|c| columns.get(c)).and_then(|c| c.sort()) };
-        if let Some(s) = chosen {
-            acts.push(sort_act(view, s));
-        }
-    }
-    for (n, &i) in order.iter().enumerate() {
-        let game = &page.games.all[i];
-        let selected = page.selected.as_ref() == Some(&Picked::Game(game.store, game.id.clone()));
-        shelf::list_row(ui, theme, n, width, row_h, selected, |ui| {
-            cover_tile::fixed_cell(ui, PLAY_W, row_h, |ui| {
-                if game.play.is_some() {
-                    if widgets::Button::primary(games::play_words(game.store)).tooltip(games::play_tip(game.store)).show(ui, theme) {
-                        acts.push(Act::Play(game.clone()));
-                    }
-                } else if let Some(tag) = games::why_not_tag(game) {
-                    in_buttons_place(ui, theme, tag, games::why_not_words(game), theme.warning());
-                }
-            });
-            cover_tile::fixed_cell(ui, name_w, row_h, |ui| {
-                let name = ui.add(egui::Label::new(RichText::new(&game.name).size(theme.font_size_body).strong().color(theme.text_primary())).truncate().sense(Sense::click()));
-                if name.clicked() {
-                    acts.push(Act::Select(Picked::Game(game.store, game.id.clone())));
-                }
-                if name.hovered() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                }
-            });
-            for c in &columns {
-                cover_tile::fixed_cell(ui, c.width(), row_h, |ui| {
-                    let colour = if *c == GameColumn::Store { theme.text_muted() } else { theme.text_secondary() };
-                    ui.add(egui::Label::new(RichText::new(c.value(game)).size(theme.font_size_small).color(colour)).truncate());
-                });
-            }
-            if let Some(b) = game.store_button() {
-                if widgets::Button::secondary(b.label).size(widgets::ButtonSize::Small).tooltip(b.tip).show(ui, theme) {
-                    acts.push(Act::Open(b.open));
-                }
-            }
-        });
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // HumanityOS tools (green)
 // ---------------------------------------------------------------------------------------------
@@ -649,15 +536,13 @@ fn tools_part(ui: &mut Ui, theme: &Theme, state: &GuiState, acts: &mut Vec<Act>)
         ui.label(RichText::new(tf("apps_shelf.no_tool_holds", &[("search", &page.search.trim())])).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
-    match state.prefs.settings.apps_view.layout {
-        Layout::Grid => shelf::grid(ui, theme, order, TILE_W, |ui, i, w| tool_tile(ui, theme, page, i, w, acts)),
-        Layout::List => tools_list(ui, theme, page, order, acts),
-    }
+    shelf::grid(ui, theme, order, TILE_W, |ui, i, w| tool_tile(ui, theme, page, i, w, acts));
 }
 
 /// The Open button of one of HumanityOS's own tools.
 fn open_button(ui: &mut Ui, theme: &Theme, tool: &own_tools::OwnTool, size: widgets::ButtonSize, acts: &mut Vec<Act>) {
     match tool.gui_page() {
+        Some(_) if tool.is_the_game() => own_game::play_button(ui, theme, size, acts),
         Some(page) => {
             if widgets::Button::primary(t("settings.data.open")).size(size).tooltip(t("apps_shelf.tool_open_hint")).show(ui, theme) {
                 acts.push(Act::OpenPage(page));
@@ -686,9 +571,14 @@ fn tool_tile(ui: &mut Ui, theme: &Theme, page: &AppsState, i: usize, width: f32,
 }
 
 /// One of HumanityOS's own tools' plain cover: its name, and its page's own icon where the large
-/// first letter would be (the letter, when its page has no icon).
+/// first letter would be (the letter, when its page has no icon). One with a picture (the game) wears
+/// that under its name's band.
 pub(super) fn paint_tool_cover(painter: &egui::Painter, theme: &Theme, rect: Rect, tool: &own_tools::OwnTool, title_size: f32, radius: f32) {
-    match tool.gui_page().and_then(icons::nav_icon) {
+    if let Some(picture) = tool.picture_path().and_then(|p| crate::gui::widgets::thumbnails::get(painter.ctx(), &p, rect.width())) {
+        cover_tile::paint_named_picture(painter, theme, rect, picture, &tool.name, title_size, radius);
+        return;
+    }
+    match tool.mark() {
         Some(icon) => {
             cover_tile::paint_cover_without_letter(painter, theme, rect, &tool.name, &tool.page, title_size, radius);
             let side = (rect.height() * 0.34).round();
@@ -697,31 +587,6 @@ pub(super) fn paint_tool_cover(painter: &egui::Painter, theme: &Theme, rect: Rec
             icon.paint(&painter.with_clip_rect(rect), at, theme.text_strong().gamma_multiply(0.85));
         }
         None => cover_tile::paint_cover(painter, theme, rect, None, None, &tool.name, &tool.page, title_size, radius),
-    }
-}
-
-/// HumanityOS's own tools as a List: Open, its name, its line.
-fn tools_list(ui: &mut Ui, theme: &Theme, page: &AppsState, order: &[usize], acts: &mut Vec<Act>) {
-    let width = ui.available_width();
-    let row_h = row_height(theme);
-    let gap = ui.spacing().item_spacing.x;
-    let name_w = 200.0;
-    let line_w = (width - ACTION_W - name_w - gap * 3.0).max(120.0);
-    let _ = shelf::list_headings(ui, theme, &[Heading { text: "", width: ACTION_W, sorts: false, on: false }, Heading { text: t("things.col_name"), width: name_w, sorts: false, on: false }, Heading { text: t("apps_shelf.what_it_is"), width: line_w, sorts: false, on: false }]);
-    for (n, &i) in order.iter().enumerate() {
-        let tool = &page.own_tools[i];
-        shelf::list_row(ui, theme, n, width, row_h, page.selected == Some(Picked::Tool(i)), |ui| {
-            cover_tile::fixed_cell(ui, ACTION_W, row_h, |ui| open_button(ui, theme, tool, widgets::ButtonSize::Medium, acts));
-            cover_tile::fixed_cell(ui, name_w, row_h, |ui| {
-                let name = ui.add(egui::Label::new(RichText::new(&tool.name).size(theme.font_size_body).strong().color(theme.text_primary())).truncate().sense(Sense::click()));
-                if name.clicked() {
-                    acts.push(Act::Select(Picked::Tool(i)));
-                }
-            });
-            cover_tile::fixed_cell(ui, line_w, row_h, |ui| {
-                ui.add(egui::Label::new(RichText::new(&tool.line).size(theme.font_size_small).color(theme.text_secondary())).truncate());
-            });
-        });
     }
 }
 
@@ -745,7 +610,10 @@ fn catalog_part(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, 
     if section == Section::Programs && page.programs.found.is_none() {
         ui.label(RichText::new(t("apps_shelf.programs_reading")).size(theme.font_size_small).color(theme.text_muted()));
     }
-    entries(ui, theme, state, section, page.orders.of(section), acts);
+    entries(ui, theme, state, page.orders.of(section), acts);
+    if section == Section::Programs && view.category(section).is_none() {
+        others_shelf(ui, theme, page, acts);
+    }
     ui.add_space(theme.spacing_xs);
     // Outside "How this page works" (how_it_works, below) stays only what a person must see
     // before acting: the other programs' safety line and that HumanityOS is not their maker, and
@@ -805,28 +673,59 @@ pub(super) fn how_it_works(ui: &mut Ui, theme: &Theme, state: &GuiState) -> Vec<
 
 /// Catalog entries (other programs, or help services), in `order`, as tiles or rows; sorted by
 /// category, the Grid shows each category under its name.
-fn entries(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, order: &[usize], acts: &mut Vec<Act>) {
+fn entries(ui: &mut Ui, theme: &Theme, state: &GuiState, order: &[usize], acts: &mut Vec<Act>) {
     let page = &state.tools.apps;
     if order.is_empty() {
         let words = if page.search.trim().is_empty() { t("apps_shelf.none_match_filters").to_string() } else { tf("apps_shelf.none_match", &[("search", &page.search.trim())]) };
         ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
         return;
     }
-    let view = &state.prefs.settings.apps_view;
-    match view.layout {
-        Layout::Grid if view.sort == SortBy::Category => {
-            let mut start = 0;
-            while start < order.len() {
-                let id = &state.tools.external_catalog[order[start]].category_id;
-                let end = order[start..].iter().position(|&i| &state.tools.external_catalog[i].category_id != id).map_or(order.len(), |n| start + n);
-                group_heading(ui, theme, &state.tools.external_catalog[order[start]], end - start);
-                shelf::grid(ui, theme, &order[start..end], TILE_W, |ui, i, w| entry_tile(ui, theme, state, i, w, acts));
-                start = end;
-            }
-        }
-        Layout::Grid => shelf::grid(ui, theme, order, TILE_W, |ui, i, w| entry_tile(ui, theme, state, i, w, acts)),
-        Layout::List => entries_list(ui, theme, state, section, order, acts),
+    if state.prefs.settings.apps_view.sort != SortBy::Category {
+        shelf::grid(ui, theme, order, TILE_W, |ui, i, w| entry_tile(ui, theme, state, i, w, acts));
+        return;
     }
+    let mut start = 0;
+    while start < order.len() {
+        let id = &state.tools.external_catalog[order[start]].category_id;
+        let end = order[start..].iter().position(|&i| &state.tools.external_catalog[i].category_id != id).map_or(order.len(), |n| start + n);
+        group_heading(ui, theme, &state.tools.external_catalog[order[start]], end - start);
+        shelf::grid(ui, theme, &order[start..end], TILE_W, |ui, i, w| entry_tile(ui, theme, state, i, w, acts));
+        start = end;
+    }
+}
+
+/// The other apps Windows lists, under a line of their own after the catalog's programs: a tile
+/// each, its icon, and Launch.
+fn others_shelf(ui: &mut Ui, theme: &Theme, page: &AppsState, acts: &mut Vec<Act>) {
+    if page.orders.others.is_empty() {
+        return;
+    }
+    ui.label(RichText::new(t("apps_shelf.also_here")).size(theme.font_size_body).strong().color(theme.text_primary()));
+    ui.add_space(theme.spacing_xs);
+    shelf::grid(ui, theme, &page.orders.others, TILE_W, |ui, i, w| {
+        let Some(app) = page.programs.others().get(i) else { return };
+        let picked = Picked::App(app.id.clone());
+        shelf::tile_frame(ui, theme, w, page.selected.as_ref() == Some(&picked), |ui, w| {
+            let (_, resp) = cover(ui, theme, w, &app.name, &app.name, None, false, page.programs.other_icon(&app.id));
+            button_row(
+                ui,
+                theme,
+                w,
+                |ui| {
+                    if widgets::Button::primary(t("apps_shelf.launch")).size(widgets::ButtonSize::Small).tooltip(t("apps_shelf.start_listed_hint")).show(ui, theme) {
+                        acts.push(Act::StartApp(app.id.clone()));
+                    }
+                },
+                None,
+            );
+            if resp.clicked() {
+                acts.push(Act::Select(picked.clone()));
+            }
+            if resp.hovered() {
+                ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
+            }
+        });
+    });
 }
 
 /// A category's name over its tiles (the Grid sorted by category), with how many.
@@ -947,167 +846,9 @@ fn main_button(ui: &mut Ui, theme: &Theme, e: &CatalogEntry, i: usize, page: &pr
     }
 }
 
-/// The entries' List columns, each shown only when the room allows.
-#[derive(Clone, Copy, PartialEq)]
-enum EntryColumn {
-    Category,
-    Installed,
-    License,
-    Platforms,
-    Size,
-    Website,
-}
-
-impl EntryColumn {
-    fn heading(self) -> &'static str {
-        match self {
-            EntryColumn::Category => t("bugs.category"),
-            EntryColumn::Installed => t("apps_shelf.installed"),
-            EntryColumn::License => t("files.edit.licence"),
-            EntryColumn::Platforms => t("apps_shelf.runs_on"),
-            EntryColumn::Size => t("apps_shelf.size"),
-            EntryColumn::Website => t("profile.website_label"),
-        }
-    }
-
-    fn width(self) -> f32 {
-        match self {
-            EntryColumn::Category => 200.0,
-            EntryColumn::Installed => 120.0,
-            EntryColumn::License => 110.0,
-            EntryColumn::Platforms => 170.0,
-            EntryColumn::Size => 80.0,
-            EntryColumn::Website => 200.0,
-        }
-    }
-
-    fn sort(self) -> Option<SortBy> {
-        match self {
-            EntryColumn::Category => Some(SortBy::Category),
-            EntryColumn::Installed => Some(SortBy::InstalledFirst),
-            EntryColumn::License | EntryColumn::Platforms | EntryColumn::Size | EntryColumn::Website => None,
-        }
-    }
-
-    fn value(self, state: &GuiState, i: usize) -> String {
-        let e = &state.tools.external_catalog[i];
-        match self {
-            EntryColumn::Category => e.category.clone(),
-            EntryColumn::Installed => state
-                .tools.apps
-                .programs
-                .installed(i)
-                .map(|f| match (&f.version, f.via) {
-                    (Some(v), _) => v.clone(),
-                    (None, crate::software::Via::Steam) => t("apps_shelf.through_steam").to_string(),
-                    (None, _) => t("apps_shelf.installed_yes").to_string(),
-                })
-                .unwrap_or_default(),
-            EntryColumn::License => e.license.clone(),
-            EntryColumn::Platforms => programs::platforms_words(e),
-            EntryColumn::Size => {
-                if e.web_only() {
-                    String::new()
-                } else {
-                    e.size.clone()
-                }
-            }
-            EntryColumn::Website => e.host(),
-        }
-    }
-}
-
-/// The action cell's width.
-const ACTION_W: f32 = 132.0;
-
-/// The entries' columns that fit in `width`, most wanted first, in the order drawn: a program's or
-/// (`services`) a help service's.
-fn entry_columns_for(width: f32, services: bool) -> Vec<EntryColumn> {
-    use EntryColumn as C;
-    let (wanted, drawn): (Vec<C>, Vec<C>) = if services { (vec![C::Category, C::Website], vec![C::Category, C::Website]) } else { (vec![C::Category, C::Installed, C::License, C::Platforms, C::Size], vec![C::Category, C::Installed, C::License, C::Platforms, C::Size]) };
-    let wanted: Vec<(C, f32)> = wanted.iter().map(|c| (*c, c.width())).collect();
-    shelf::columns_that_fit(width - ACTION_W - NAME_MIN, &wanted, &drawn)
-}
-
-/// Catalog entries as a List: a heading row (a click on Name, Category or Installed sorts by it),
-/// then a row each.
-fn entries_list(ui: &mut Ui, theme: &Theme, state: &GuiState, section: Section, order: &[usize], acts: &mut Vec<Act>) {
-    let page = &state.tools.apps;
-    let view = &state.prefs.settings.apps_view;
-    let services = section != Section::Programs;
-    let width = ui.available_width();
-    let columns = entry_columns_for(width, services);
-    let gap = ui.spacing().item_spacing.x;
-    let fixed: f32 = ACTION_W + columns.iter().map(|c| c.width()).sum::<f32>() + gap * (columns.len() as f32 + 2.0);
-    let name_w = (width - fixed).max(NAME_MIN * 0.6);
-    let row_h = row_height(theme);
-    let mut cells = vec![Heading { text: "", width: ACTION_W, sorts: false, on: false }, Heading { text: t("things.col_name"), width: name_w, sorts: true, on: view.sort == SortBy::Name }];
-    cells.extend(columns.iter().map(|c| Heading { text: c.heading(), width: c.width(), sorts: c.sort().is_some(), on: c.sort() == Some(view.sort) }));
-    if let Some(clicked) = shelf::list_headings(ui, theme, &cells) {
-        let sort = if clicked == 1 { Some(SortBy::Name) } else { clicked.checked_sub(2).and_then(|c| columns.get(c)).and_then(|c| c.sort()) };
-        if let Some(sort) = sort {
-            acts.push(sort_act(view, sort));
-        }
-    }
-    for (n, &i) in order.iter().enumerate() {
-        let e = &state.tools.external_catalog[i];
-        shelf::list_row(ui, theme, n, width, row_h, page.selected == Some(Picked::Entry(i)), |ui| {
-            cover_tile::fixed_cell(ui, ACTION_W, row_h, |ui| main_button(ui, theme, e, i, &page.programs, widgets::ButtonSize::Medium, acts));
-            cover_tile::fixed_cell(ui, name_w, row_h, |ui| {
-                if let Some((tex, size)) = page.programs.icon_of(i) {
-                    let side = theme.font_size_body + theme.spacing_xs;
-                    let (rect, _) = ui.allocate_exact_size(Vec2::splat(side), Sense::hover());
-                    let k = side / size.x.max(size.y).max(1.0);
-                    ui.painter().image(tex, Rect::from_center_size(rect.center(), size * k), Rect::from_min_max(egui::pos2(0.0, 0.0), egui::pos2(1.0, 1.0)), Color32::WHITE);
-                }
-                let name = ui.add(egui::Label::new(RichText::new(&e.name).size(theme.font_size_body).strong().color(theme.text_primary())).truncate().sense(Sense::click()));
-                if name.clicked() {
-                    acts.push(Act::Select(Picked::Entry(i)));
-                }
-                if name.hovered() {
-                    ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
-                }
-            });
-            for c in &columns {
-                cover_tile::fixed_cell(ui, c.width(), row_h, |ui| {
-                    let colour = match c {
-                        EntryColumn::Installed => theme.success(),
-                        EntryColumn::Category => theme.text_muted(),
-                        _ => theme.text_secondary(),
-                    };
-                    ui.add(egui::Label::new(RichText::new(c.value(state, i)).size(theme.font_size_small).color(colour)).truncate());
-                });
-            }
-        });
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// THE LISTS' COLUMNS GIVE WAY WHEN THE ROOM DOES: the games' five on a wide page, in their
-    /// order, and on a narrow one the least wanted go first (Last played, then Achievements), Store
-    /// last of all; the programs' five, on a narrow one Size then Runs on first; a help service's
-    /// two.
-    ///
-    /// The games' narrow room (336) would hold Store, Played and Last played if they were taken in
-    /// the order drawn, so it tells the two apart. Seen red 2026-10-19 (the Games page's test, kept
-    /// here) with the columns taken in the order drawn: "the least wanted go first" failed, Last
-    /// played kept and Size dropped. The programs' half seen red 2026-10-19 with the wanted order
-    /// reversed (Size most wanted).
-    #[test]
-    fn the_lists_columns_give_way() {
-        use EntryColumn as E;
-        use GameColumn as G;
-        assert!(game_columns_for(1400.0) == vec![G::Store, G::Played, G::LastPlayed, G::Size, G::Achievements], "all five, in their order");
-        let narrow = game_columns_for(PLAY_W + NAME_MIN + STORE_BUTTON_W + 130.0 + 96.0 + 110.0);
-        assert!(narrow == vec![G::Store, G::Played, G::Size], "the least wanted go first");
-        assert!(game_columns_for(300.0).is_empty());
-        assert!(entry_columns_for(1400.0, false) == vec![E::Category, E::Installed, E::License, E::Platforms, E::Size]);
-        assert!(entry_columns_for(ACTION_W + NAME_MIN + 200.0 + 120.0 + 110.0 + 20.0, false) == vec![E::Category, E::Installed, E::License], "a program's least wanted go first");
-        assert!(entry_columns_for(1400.0, true) == vec![E::Category, E::Website], "a help service's");
-    }
 
     /// THE SORTS OFFERED ARE THE ONES THAT ORDER A PART SHOWN: all six with every part; the games'
     /// four with the games alone; the programs' three with the programs alone; Name alone for

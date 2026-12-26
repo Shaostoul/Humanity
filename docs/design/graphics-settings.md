@@ -120,6 +120,7 @@ it costs; "Now" is how its cost is known since this audit.
 | Star catalogue downloads | yes | **wrong**: Ultra "~350 MB" for a 241 MB file | Download, sizes from the release record (37,412,217 and 252,662,356 bytes); memory computed (12 bytes a star: about 29 and 286 MB) |
 | Real waves (2026-12-23, in place of "Ocean wave spectrum") | yes | none | Gpu and Memory, measured; shares (water pass) |
 | Effects (2026-12-22, in place of "Rain and snow on the graphics card") | yes, each level | none | Gpu, Memory, measured |
+| Townspeople (2026-12-24, [crowd-simulation.md](crowd-simulation.md), "One town's day") | yes, each level: how many people at which hour, and that Busy is three times life | none | Cpu (where everybody is and how they stand) and Shares (scene pass), measured; levels as data (`data/crowd/town_day.ron`) |
 | Look (2026-12-22) | yes, each look | none | Gpu, measured; nothing with none chosen |
 | Outline what you can use (2026-12-22) | yes | none | Gpu, measured |
 | Far tree sheet | yes | none | Shares, measured |

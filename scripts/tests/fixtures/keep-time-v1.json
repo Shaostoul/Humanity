@@ -1,0 +1,104 @@
+{
+  "_comment": "How long a room keeps its messages (docs/design/chat-channels.md section 9): the answers crates/humanity-protocol/src/keep_time.rs, src/gui/widgets/keep_time.rs and web/shared/keep-time.js all give. Minutes; 0 is forever; null is no time of the room's own.",
+  "kept": [
+    {
+      "room": 5,
+      "server": 525600,
+      "is": 5
+    },
+    {
+      "room": 0,
+      "server": 60,
+      "is": 0
+    },
+    {
+      "room": null,
+      "server": 60,
+      "is": 60
+    },
+    {
+      "room": null,
+      "server": 0,
+      "is": 0
+    },
+    {
+      "room": -1,
+      "server": 60,
+      "is": 60
+    },
+    {
+      "room": 9000000,
+      "server": 60,
+      "is": 5256000
+    }
+  ],
+  "said": [
+    {
+      "minutes": 0,
+      "words": "forever"
+    },
+    {
+      "minutes": 1,
+      "words": "one minute"
+    },
+    {
+      "minutes": 30,
+      "words": "30 minutes"
+    },
+    {
+      "minutes": 60,
+      "words": "one hour"
+    },
+    {
+      "minutes": 90,
+      "words": "90 minutes"
+    },
+    {
+      "minutes": 120,
+      "words": "2 hours"
+    },
+    {
+      "minutes": 1440,
+      "words": "one day"
+    },
+    {
+      "minutes": 1500,
+      "words": "25 hours"
+    },
+    {
+      "minutes": 43200,
+      "words": "30 days"
+    },
+    {
+      "minutes": 525600,
+      "words": "one year"
+    }
+  ],
+  "shortens": [
+    {
+      "now": 525600,
+      "then": 60,
+      "is": true
+    },
+    {
+      "now": 0,
+      "then": 5256000,
+      "is": true
+    },
+    {
+      "now": 60,
+      "then": 0,
+      "is": false
+    },
+    {
+      "now": 60,
+      "then": 60,
+      "is": false
+    },
+    {
+      "now": 60,
+      "then": 120,
+      "is": false
+    }
+  ]
+}

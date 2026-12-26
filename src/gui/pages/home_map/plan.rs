@@ -99,12 +99,13 @@ pub struct New7Days {
 /// What the ship says beside the ring itself: this person's own place aboard, and how fast it fills.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Told {
+    /// Whether homes can be chosen: not before Flood Day (the operator, 2026-12-24). None where the answer does not
+    /// say (starts.rs `HomeAnswer::open`), which changes nothing.
+    pub open: Option<bool>,
     /// The row and column of the person's own home.
     pub mine: Option<(usize, usize)>,
     /// The same of a home held for them, which they do not live in.
     pub held: Option<(usize, usize)>,
-    /// Homes are not open yet: nobody can take one but whoever it is held for.
-    pub closed: bool,
     /// The barracks and the transport list; None on a server with neither.
     pub room: Option<Room>,
     /// Seconds until they may move again.
@@ -134,19 +135,18 @@ pub struct Offer {
 /// A place for everybody: a home, then a bunk in the barracks, then the emergency transport list for
 /// the next mothership (the operator's order and his name for it, 2026-12-23), so there is always a
 /// next step. `room` is None on a server with neither; `home`: they have a home here; `free`: how
-/// many homes are free; `held`: another is held for them; `closed`: homes are not open yet.
-pub fn offer(room: Option<&Room>, home: bool, free: usize, held: bool, closed: bool) -> Offer {
+/// many homes are free; `held`: another is held for them. Until homes are open the page asks this only for
+/// somebody with a home or one held for them.
+pub fn offer(room: Option<&Room>, home: bool, free: usize, held: bool) -> Offer {
     if home {
         return Offer { says: "home_map.you_live", better: held.then_some("home_map.held_for_you"), note: None, can: Vec::new() };
     }
     if held {
         return Offer { says: "home_map.held_for_you", better: None, note: None, can: Vec::new() };
     }
-    let home_free = free > 0 && !closed;
-    // While homes are not open that is why there is none, however many are taken.
-    let none = |says| if closed { "home_map.not_open" } else { says };
+    let home_free = free > 0;
     let Some(room) = room else {
-        return Offer { says: if home_free { "home_map.no_home" } else { none("home_map.none_free") }, better: None, note: None, can: Vec::new() };
+        return Offer { says: if home_free { "home_map.no_home" } else { "home_map.none_free" }, better: None, note: None, can: Vec::new() };
     };
     let bunk_free = room.bunks_free > 0;
     let better_home = home_free.then_some("home_map.home_free_now");
@@ -165,9 +165,9 @@ pub fn offer(room: Option<&Room>, home: bool, free: usize, held: bool, closed: b
     }
     let (says, note, can) = match (home_free, bunk_free) {
         (true, _) => ("home_map.no_home", None, Vec::new()),
-        (false, true) => (none("home_map.bunk_offer"), bunk_note, vec![Step::TakeBunk]),
-        (false, false) if room.bunks > 0 => (none("home_map.list_offer"), Some("home_map.list_note"), vec![Step::JoinList]),
-        (false, false) => (none("home_map.list_offer_no_bunks"), Some("home_map.list_note"), vec![Step::JoinList]),
+        (false, true) => ("home_map.bunk_offer", bunk_note, vec![Step::TakeBunk]),
+        (false, false) if room.bunks > 0 => ("home_map.list_offer", Some("home_map.list_note"), vec![Step::JoinList]),
+        (false, false) => ("home_map.list_offer_no_bunks", Some("home_map.list_note"), vec![Step::JoinList]),
     };
     Offer { says, better: None, note, can }
 }

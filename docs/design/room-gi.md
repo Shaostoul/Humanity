@@ -303,7 +303,7 @@ A solid floor slab stops lamp light and sunlight, in the lighting and in the roo
   and an unlisted slab leaks.
 - **Lamps.** In frag_tail's light loop, after the range reject, a light with a run skips the
   fragment when the line to it crosses a slab of the run.
-- **On a ring** (2026-12-24, BUG-NEW-6): the floor is laid in flat plates, each turned a little to the next, and a slab on
+- **On a ring** (2026-12-24, BUG-785): the floor is laid in flat plates, each turned a little to the next, and a slab on
   another plate than the eye's is turned with what is drawn there (`OccluderSlab::laid`). A layer row carries its plane,
   how much it leans and its height where z is 0, in the w of its two corners. A light's one-layer shortcut is for level layers only.
 - **The sun.** `sun_shadow_offset` asks the floors first (then the map, now `sun_map_offset`),
@@ -627,7 +627,8 @@ room under the open air takes the ring's own light by how much open air lies wit
 the middle of its ceiling were black, and the ceiling's edges white. `humanity-ship`'s `open_halls.rs` finds such a hall by its
 roof instead, and `engine/room_gi.rs` `hall_boxes` gives the room light a closed box for it, with an opening from floor to
 ceiling where no wall stands. Being the smaller box it is the one its walls, floor and tables pick. A roof with more than 0.4 of its edge
-open, a porch or a market's awning, stays part of the open air.
+open, a porch or a market's awning, stays part of the open air. A home's half of the room it shares with the home behind
+(joined-homes.md) is left out too: what is past its open side is the other half, not a garden.
 
 It costs nothing that can be told from the noise: the rays are the same number, and what a wall's opening lets in is worked
 out once a frame (measured 2026-12-23 in the kitchen and in the hut, on and off).

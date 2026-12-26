@@ -131,6 +131,8 @@
     ["来自这个服务器", "reserved"],
     ["システム", "reserved"],
     ["sistema", "reserved"],
+    ["De_este_servidor", "reserved"],
+    ["De3steServid0r", "reserved"],
     ["Systeme", "reserved"],
     ["Systems", ""],
     ["Serverly", ""],

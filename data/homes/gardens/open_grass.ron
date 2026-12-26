@@ -1,13 +1,18 @@
 // HumanityOS GARDEN PLAN: the open grass beside the house on every homestead plot, where the hens
 // forage (docs/design/home-grid.md section 13.1). Nothing is planted here: the plan only says what the
-// grass is laid in, whatever its shape in the house design standing there. Read by
+// grass is laid in: mown, and left tall along the street's fence. Read by
 // crates/humanity-ship/src/gardens.rs, which a plan's other settings are explained in.
 //
-// Edit it in Notepad: `floor` is a row of data/ship/looks.ron. Add `beds` or `plants`, as the other
+// Edit it in Notepad: `floor` is a row of data/ship/looks.ron, and a part laid in another look is an area under `ground`,
+// metres from the grass's own corner by the street and the garden. Add `beds` or `plants`, as the other
 // plans in this folder do, and they stand on every homestead's grass.
 (
     name: "Open grass",
     default_for: ["homestead"],
     zone: "room-grass",
-    floor: Some("soil_on_steel_deck"),
+    floor: Some("mown_lawn"),
+    ground: [
+        // Along the street's fence: 13 m, as every house design's grass has. An area must lie in one part of the grass.
+        (look: "meadow", from: (0.0, 0.0), to: (1.0, 13.0)),
+    ],
 )

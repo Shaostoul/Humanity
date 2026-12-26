@@ -82,6 +82,13 @@ pub struct DetailBlock {
     pub sliders: Vec<DetailSliderView>,
 }
 
+/// The group of the body recipe's muscles: their words are `characters.muscle_<id>`, each with a hint.
+pub const MUSCLES: &str = "muscles";
+/// The group of the space suit's own slider (`data/characters/layers.ron`).
+pub const SUIT: &str = "suit";
+/// The group of the hair recipe's sliders (`hair_recipe::SLIDERS`), for the styles grown from it.
+pub const HAIR: &str = "hair";
+
 /// One detail slider as the page draws it: its id (its words `characters.detail_<id>` and its value
 /// in the look), its ends' word ids (`characters.detail_end_<end>`), and whether it has one end
 /// only (0 to 1) rather than two (-1 to 1, the body as made at 0).
@@ -91,6 +98,20 @@ pub struct DetailSliderView {
     pub low: String,
     pub high: String,
     pub single: bool,
+    /// A muscle of the body's recipe with a left and a right: its values are `<id>_left` and
+    /// `<id>_right` (`body_recipe::SIDES`), not `id`.
+    pub paired: bool,
+}
+
+impl DetailSliderView {
+    /// The ids of its values in the look.
+    pub fn value_ids(&self) -> Vec<String> {
+        if self.paired {
+            crate::body_recipe::SIDES.iter().map(|s| format!("{}{s}", self.id)).collect()
+        } else {
+            vec![self.id.clone()]
+        }
+    }
 }
 
 /// A blend's shares from its parts' values: the ones given, an even share for the ones not, made to
@@ -110,7 +131,7 @@ pub fn blend_shares(raw: &[Option<f32>]) -> Vec<f32> {
 /// person moved off the body as made; a stranger's look never carries a wall of them).
 pub const DETAIL_MAX: usize = 128;
 /// The most outfit slots a look names.
-pub const OUTFIT_MAX: usize = 8;
+pub const OUTFIT_MAX: usize = 16;
 /// A detail value's step on the wire: a hundredth, finer than a slider is set and short to send.
 pub const DETAIL_STEP: f32 = 0.01;
 
@@ -122,12 +143,14 @@ pub struct LookWear {
     pub hair: String,
     pub brows: String,
     pub lashes: String,
+    /// The age of their photographed skin, one of `data/characters/skins.ron`'s (2026-12-24).
+    pub skin: String,
     pub outfit: BTreeMap<String, String>,
 }
 
 impl LookWear {
     fn is_empty(&self) -> bool {
-        self.hair.is_empty() && self.brows.is_empty() && self.lashes.is_empty() && self.outfit.is_empty()
+        self.hair.is_empty() && self.brows.is_empty() && self.lashes.is_empty() && self.skin.is_empty() && self.outfit.is_empty()
     }
 }
 
@@ -136,17 +159,19 @@ impl LookWear {
 /// reader, at the relay and in the app alike (an unknown id is never passed on or trusted).
 #[derive(Debug, Clone, Default)]
 pub struct LookIds {
-    /// Detail slider id to "has one end only".
+    /// Detail slider, muscle or suit fit value id to "has one end only".
     pub detail: std::collections::HashMap<String, bool>,
     pub garments: std::collections::HashSet<String>,
+    /// The ages a skin comes in.
+    pub skins: std::collections::HashSet<String>,
     /// Cosmetic id to its slot.
     pub cosmetics: std::collections::HashMap<String, String>,
 }
 
 impl LookIds {
-    /// From the texts of `data/characters/details.ron`, `data/characters/garments.ron` and
-    /// `data/cosmetics/cosmetics.csv` (a file that does not read gives no ids of its kind).
-    pub fn from_texts(details_ron: &str, garments_ron: &str, cosmetics_csv: &str) -> Self {
+    /// From the texts of `data/characters/details.ron`, `data/characters/recipes/person.ron`,
+    /// `data/characters/layers.ron`, `data/characters/hair.ron`, `data/characters/garments.ron`, `data/characters/skins.ron` and `data/cosmetics/cosmetics.csv` (a file that does not read gives no ids of its kind).
+    pub fn from_texts(details_ron: &str, recipe_ron: &str, layers_ron: &str, hair_ron: &str, garments_ron: &str, skins_ron: &str, cosmetics_csv: &str) -> Self {
         #[derive(serde::Deserialize)]
         struct Slider {
             id: String,
@@ -164,8 +189,26 @@ impl LookIds {
         struct Garments {
             garments: Vec<Garment>,
         }
-        let detail = ron::from_str::<Details>(details_ron).map(|d| d.sliders.into_iter().map(|s| (s.id, s.low.is_empty())).collect()).unwrap_or_default();
-        let garments = ron::from_str::<Garments>(garments_ron).map(|g| g.garments.into_iter().map(|x| x.id).collect()).unwrap_or_default();
+        #[derive(serde::Deserialize)]
+        struct Skins {
+            ages: Vec<String>,
+        }
+        // A slider may have a row for each body, and one body's may have two ends where the other's has one
+        // (breast_size): it is one-ended only if every row is. The body itself ignores the end it does not have.
+        let mut detail = std::collections::HashMap::<String, bool>::new();
+        for s in ron::from_str::<Details>(details_ron).map(|d| d.sliders).unwrap_or_default() {
+            *detail.entry(s.id).or_insert(true) &= s.low.is_empty();
+        }
+        // A muscle grows and shrinks: two ends.
+        detail.extend(crate::body_recipe::BodyRecipe::parse(recipe_ron).map(|r| r.value_ids()).unwrap_or_default().into_iter().map(|id| (id, false)));
+        // The suit runs from tight to loose: two ends.
+        detail.extend(crate::worn_layers::WornLayers::parse(layers_ron).ok().map(|w| (w.fit.id, false)));
+        let mut garments: std::collections::HashSet<String> = ron::from_str::<Garments>(garments_ron).map(|g| g.garments.into_iter().map(|x| x.id).collect()).unwrap_or_default();
+        // The styles grown from the hair recipe are worn like garments, and its sliders all have two ends.
+        if let Ok(hair) = crate::hair_recipe::HairRecipe::parse(hair_ron) {
+            garments.extend(hair.styles.into_iter().map(|s| s.id));
+            detail.extend(crate::hair_recipe::SLIDERS.map(|(id, _, _)| (id.to_string(), false)));
+        }
         let cosmetics = cosmetics_csv
             .lines()
             .skip(1)
@@ -174,7 +217,8 @@ impl LookIds {
                 (f.len() >= 3).then(|| (f[0].trim().to_string(), f[2].trim().to_string()))
             })
             .collect();
-        LookIds { detail, garments, cosmetics }
+        let skins = ron::from_str::<Skins>(skins_ron).map(|s| s.ages.into_iter().collect()).unwrap_or_default();
+        LookIds { detail, garments, skins, cosmetics }
     }
 
     /// The shipped ids, compiled in (the relay reads no character files; a modded data folder still
@@ -184,7 +228,11 @@ impl LookIds {
         IDS.get_or_init(|| {
             LookIds::from_texts(
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/details.ron")),
+                include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/recipes/person.ron")),
+                include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/layers.ron")),
+                include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/hair.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/garments.ron")),
+                include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/characters/skins.ron")),
                 include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/cosmetics/cosmetics.csv")),
             )
         })
@@ -215,16 +263,17 @@ pub fn clean_detail<'a>(values: impl IntoIterator<Item = (&'a str, f32)>, ids: &
 }
 
 /// What a look says is worn, cleaned: a garment id the shipped garments do not have (or "none") is
-/// dropped to "" (the viewer's default), an outfit slot and its cosmetic kept only when the
+/// dropped to "" (the viewer's default), as is a skin's age nothing lists, an outfit slot and its cosmetic kept only when the
 /// cosmetic is known and is that slot's, at most `OUTFIT_MAX` slots.
-pub fn clean_wear(hair: &str, brows: &str, lashes: &str, outfit: impl IntoIterator<Item = (String, String)>, ids: &LookIds) -> LookWear {
+pub fn clean_wear(hair: &str, brows: &str, lashes: &str, skin: &str, outfit: impl IntoIterator<Item = (String, String)>, ids: &LookIds) -> LookWear {
     let garment = |id: &str| if id == "none" || ids.garments.contains(id) { id.to_string() } else { String::new() };
     let outfit = outfit
         .into_iter()
         .filter(|(slot, id)| ids.cosmetics.get(id).is_some_and(|s| s == slot))
         .take(OUTFIT_MAX)
         .collect();
-    LookWear { hair: garment(hair), brows: garment(brows), lashes: garment(lashes), outfit }
+    let skin = if skin == "none" || ids.skins.contains(skin) { skin.to_string() } else { String::new() };
+    LookWear { hair: garment(hair), brows: garment(brows), lashes: garment(lashes), skin, outfit }
 }
 
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -325,7 +374,7 @@ impl PlayerLook {
                 .and_then(|o| o.as_object())
                 .map(|o| o.iter().take(OUTFIT_MAX * 4).filter_map(|(slot, id)| Some((slot.clone(), id.as_str()?.to_string()))).collect::<Vec<_>>())
                 .unwrap_or_default();
-            clean_wear(s("hair"), s("brows"), s("lashes"), outfit, ids)
+            clean_wear(s("hair"), s("brows"), s("lashes"), s("skin"), outfit, ids)
         });
         Some(Self { skin, hair, height: h.clamp(HEIGHT_MIN, HEIGHT_MAX), body, shape, eyes, detail, wear })
     }
@@ -348,7 +397,7 @@ impl PlayerLook {
         }
         if !self.wear.is_empty() {
             let mut w = serde_json::Map::new();
-            for (k, x) in [("hair", &self.wear.hair), ("brows", &self.wear.brows), ("lashes", &self.wear.lashes)] {
+            for (k, x) in [("hair", &self.wear.hair), ("brows", &self.wear.brows), ("lashes", &self.wear.lashes), ("skin", &self.wear.skin)] {
                 if !x.is_empty() {
                     w.insert(k.to_string(), json!(x));
                 }
@@ -378,7 +427,7 @@ impl PlayerLook {
             shape: clean_shape(a.shape.iter().map(|(k, v)| (k.as_str(), *v))),
             eyes: Some(a.eye_color.map(|c| c.clamp(0.0, 1.0))),
             detail: clean_detail(a.detail.iter().map(|(k, v)| (k.as_str(), *v)), ids),
-            wear: clean_wear(&a.hair_style, &a.brows, &a.lashes, outfit.iter().map(|(k, v)| (k.clone(), v.clone())), ids),
+            wear: clean_wear(&a.hair_style, &a.brows, &a.lashes, &a.skin_age, outfit.iter().map(|(k, v)| (k.clone(), v.clone())), ids),
         }
     }
 }
@@ -493,6 +542,9 @@ mod tests {
     fn a_looks_details_and_wear_are_read_through_the_one_clamping_reader() {
         let ids = LookIds::shipped();
         assert!(ids.detail.len() > 200 && ids.detail.get("nose_hump") == Some(&false) && ids.detail.get("head_oval") == Some(&true), "the shipped sliders read");
+        // Its row for the male body has one end, the one for the female body two: seen red 2026-12-24 with the last
+        // row winning ("Some(true)"), which would have cut a smaller chest to the middle for everybody else.
+        assert_eq!(ids.detail.get("breast_size"), Some(&false), "a slider with two ends on one body keeps both");
         assert!(ids.garments.contains("bob01") && ids.cosmetics.get("mh_shoes01").map(String::as_str) == Some("feet"));
         let mut detail = BTreeMap::new();
         detail.insert("nose_hump".to_string(), 0.37);
@@ -503,7 +555,7 @@ mod tests {
             body: "female".into(),
             eyes: Some([0.2, 0.3, 0.4]),
             detail,
-            wear: LookWear { hair: "bob01".into(), brows: "none".into(), lashes: String::new(), outfit: [("feet".to_string(), "mh_shoes01".to_string())].into_iter().collect() },
+            wear: LookWear { hair: "bob01".into(), brows: "none".into(), lashes: String::new(), skin: "old".into(), outfit: [("feet".to_string(), "mh_shoes01".to_string())].into_iter().collect() },
             ..Default::default()
         };
         assert_eq!(PlayerLook::from_json(&good.to_json()), Some(good.clone()), "a good look round-trips");
@@ -516,7 +568,7 @@ mod tests {
         many.insert("ear_scale".into(), json!(0.0));
         many.insert("../evil".into(), json!(0.5));
         wild["detail"] = Value::Object(many);
-        wild["wear"] = json!({"hair": "../../hair", "brows": "eyebrow001", "outfit": {"feet": "mh_female_casualsuit01", "chest": "no_such_thing", "head": "mh_fedora01"}});
+        wild["wear"] = json!({"hair": "../../hair", "brows": "eyebrow001", "skin": "skin_old_male_dark", "outfit": {"feet": "mh_female_casualsuit01", "chest": "no_such_thing", "head": "mh_fedora01"}});
         let l = PlayerLook::from_json(&wild).unwrap();
         assert_eq!(l.detail.get("nose_hump").copied(), Some(1.0), "clamped to the slider's high end");
         assert_eq!(l.detail.get("head_oval").copied(), None, "a one-ended slider below 0 is at 0, which is left out");
@@ -529,6 +581,7 @@ mod tests {
         assert_eq!(PlayerLook::from_json(&all).unwrap().detail.len(), DETAIL_MAX, "too many are cut to the most a look carries");
         assert_eq!(l.wear.hair, "", "an unknown hair reads as the default");
         assert_eq!(l.wear.brows, "eyebrow001");
+        assert_eq!(l.wear.skin, "", "a skin is named by its age, never by a file's id");
         assert_eq!(l.wear.outfit.len(), 1, "only the known cosmetic in its own slot is kept: {:?}", l.wear.outfit);
         assert_eq!(l.wear.outfit.get("head").map(String::as_str), Some("mh_fedora01"));
         // An old look: nothing new on the wire, nothing new read.

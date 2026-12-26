@@ -186,13 +186,21 @@ pub fn look_file(path: &Path, name: &str) -> std::io::Result<Look> {
 
 /// Where cleaned copies of big files wait to be uploaded: beside the DM history, in the app's own
 /// data folder. A copy stays only while its upload is unfinished (the Media page sweeps the rest).
-/// (A test build uses the temp folder.)
 pub fn cleaned_dir() -> PathBuf {
-    if cfg!(test) {
-        return std::env::temp_dir().join(format!("hum_test_cleaned_uploads_{}", std::process::id()));
-    }
-    let dms = crate::net::dm_store::DmStore::store_dir();
-    dms.parent().map(|p| p.join("cleaned-uploads")).unwrap_or_else(|| PathBuf::from("cleaned-uploads"))
+    own_dir("cleaned-uploads")
+}
+
+/// Where a copy of the home and its picture wait to be uploaded (engine/home_look.rs), a folder a copy: beside the cleaned
+/// copies, in the person's own folder and never in the game's data folder, which is the source code's on a developer's
+/// computer and read-only in some installs. [`sweep_homes`] clears it.
+pub fn posted_homes_dir() -> PathBuf {
+    own_dir("posted-homes")
+}
+
+/// The folder `name` beside the DM history. (A test build's is a stand-in of its own: `storage::test_stand_in_root`.)
+fn own_dir(name: &str) -> PathBuf {
+    let messages = humanity_core::storage::messages_dir();
+    messages.parent().map(|p| p.join(name)).unwrap_or_else(|| PathBuf::from(name))
 }
 
 /// A new file name in `dir` nobody else uses.
@@ -276,6 +284,27 @@ pub fn sweep_cleaned(dir: &Path, in_use: &[PathBuf], idle: std::time::Duration) 
         if old && std::fs::remove_file(&p).is_ok() {
             removed += 1;
         }
+    }
+    removed
+}
+
+/// Remove the copies of a home in `dir` that wait for nothing any more: a folder holding none of `in_use` and not touched for
+/// `idle`. Only files with one of `endings` go, the two a copy has; a folder with anything else in it stays.
+pub fn sweep_homes(dir: &Path, endings: &[&str], in_use: &[PathBuf], idle: std::time::Duration) -> usize {
+    let Ok(entries) = std::fs::read_dir(dir) else { return 0 };
+    let now = std::time::SystemTime::now();
+    let mut removed = 0;
+    for folder in entries.flatten().map(|e| e.path()).filter(|p| p.is_dir()) {
+        let old = std::fs::metadata(&folder).and_then(|m| m.modified()).ok().and_then(|t| now.duration_since(t).ok()).is_some_and(|age| age >= idle);
+        if !old || in_use.iter().any(|u| u.starts_with(&folder)) {
+            continue;
+        }
+        for f in std::fs::read_dir(&folder).into_iter().flatten().flatten().map(|e| e.path()) {
+            if f.extension().and_then(|x| x.to_str()).is_some_and(|x| endings.contains(&x)) {
+                let _ = std::fs::remove_file(&f);
+            }
+        }
+        removed += usize::from(std::fs::remove_dir(&folder).is_ok());
     }
     removed
 }

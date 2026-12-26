@@ -703,7 +703,8 @@ mod tests {
     fn a_figure_above_a_plots_top_is_not_on_it() {
         let world = GameWorld::new();
         let mut plots = world.ship_plots.plots.clone();
-        plots.push(humanity_ship::ship_structure::PlotArrival { turned: false, id: "low".into(), kind: "homestead".into(), origin: (200.0, 0.0, 900.0), size: (6.0, 3.0, 4.0) });
+        // Past the ship's aft end, where no home of any column is.
+        plots.push(humanity_ship::ship_structure::PlotArrival { turned: false, id: "low".into(), kind: "homestead".into(), origin: (20_000.0, 0.0, 900.0), size: (6.0, 3.0, 4.0) });
         let on = |p: [f32; 3]| plot_at(&plots, p).map(|pl| pl.id.clone());
         let p1 = plots.iter().find(|p| p.id == "r0-32-0").expect("r0-32-0").clone();
         assert_eq!(p1.size.1, 6.0, "r0-32-0 is a 6 m homestead plot");
@@ -714,8 +715,8 @@ mod tests {
         for (what, p) in [("at its door", door.to_array()), ("on its upper floor", over(4.7)), ("jumping there", over(5.9))] {
             assert_eq!(on(p).as_deref(), Some("r0-32-0"), "{what}");
         }
-        assert_eq!(on([202.0, 3.5, 902.0]), None, "over a 3 m plot's top");
-        assert_eq!(on([202.0, 1.7, 902.0]).as_deref(), Some("low"), "on a 3 m plot");
+        assert_eq!(on([20_002.0, 3.5, 902.0]), None, "over a 3 m plot's top");
+        assert_eq!(on([20_002.0, 1.7, 902.0]).as_deref(), Some("low"), "on a 3 m plot");
     }
 
     /// NO CHORE TARGET LIES INSIDE A PLOT BOX (the design's proof for increment 3), read from
@@ -1323,9 +1324,7 @@ mod tests {
     fn a_further_town_centre_has_its_own_stores_and_no_quest_place() {
         let dir = std::env::temp_dir().join(format!("humanity_centre_stores_{}", std::process::id()));
         humanity_ship::ring_plots::copy_world_ship_files(&data(), &dir).expect("copy the ship's files");
-        let file = dir.join(humanity_ship::home_cells::HOMES_FILE);
-        let text = std::fs::read_to_string(&file).expect("homes.ron");
-        std::fs::write(&file, text.replace("columns: 2,", "columns: 66,")).expect("write homes.ron");
+        humanity_ship::ring_plots::open_columns_in(&dir, 66).expect("write homes.ron");
         let ship = ShipStructure::ship_for_relay(&dir);
         std::fs::remove_dir_all(&dir).ok();
 

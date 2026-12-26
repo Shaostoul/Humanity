@@ -60,6 +60,9 @@ pub struct HomesArea {
     /// The house the person asked on the Home page to move into, by its design's id, until the engine
     /// takes it (engine/moving_house.rs).
     pub move_into: Option<String>,
+    /// The person asked on the Home page for the room shared with the home behind to be built (true) or taken down, until
+    /// the engine takes it (engine/shared_room.rs).
+    pub shared_room: Option<bool>,
     /// The plot the person asked to move their home to, by its id, until the engine takes it
     /// (engine/home_address.rs).
     pub move_house: Option<String>,
@@ -154,8 +157,16 @@ pub struct HomesArea {
     /// Household permits this session (ship homes 5b, net/household.rs): my plot, the server's
     /// word on each permit I hold, the plots open to me, permits on their way. Never saved.
     pub household: crate::net::household::Household,
+    /// Who is at my door, and the gate I stand at (gui/home_door.rs). Never saved.
+    pub door: crate::gui::home_door::HomeDoor,
     /// Where the dead player may wake and which they chose (gui/wake_view.rs, engine/wake.rs).
     pub wake: crate::gui::wake_view::WakeView,
+    /// The rooms you closed or opened to visitors, by id (`WorldSave.closed_to_visitors`; `home_look::closed` for all of them).
+    pub closed_to_visitors: std::collections::BTreeMap<String, bool>,
+    /// The kinds of room closed to visitors until you open one (data/rooms.ron, `access`).
+    pub private_kinds: std::collections::BTreeSet<String>,
+    /// The copy of a home looked round, and the way back (gui/home_look.rs, engine/home_look.rs). Never saved.
+    pub look: crate::gui::home_look::HomeLook,
 }
 
 impl Default for HomesArea {
@@ -179,6 +190,7 @@ impl Default for HomesArea {
             homestead_design: None,
             homestead_loops: Vec::new(),
             move_into: None,
+            shared_room: None,
             move_house: None,
             move_house_asked: None,
             home_map_of: None,
@@ -210,7 +222,11 @@ impl Default for HomesArea {
             walk_pace_speeds: vec![("realistic".into(), 1.4, 4.0), ("brisk".into(), 2.0, 6.0), ("simplified".into(), 5.0, 9.5)],
             fleet: Default::default(),
             household: Default::default(),
+            door: Default::default(),
             wake: Default::default(),
+            closed_to_visitors: Default::default(),
+            private_kinds: Default::default(),
+            look: Default::default(),
         }
     }
 }

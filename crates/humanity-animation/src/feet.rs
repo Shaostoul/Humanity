@@ -1067,10 +1067,13 @@ pub fn two_bone(a: Vec3, b: Vec3, c: Vec3, t: Vec3, ra: Quat, rb: Quat, pole: Ve
     if lab < eps || lcb < eps {
         return (ra, rb);
     }
+    // A knee less than a tenth of a millimetre off the line is where the rounding put it: it says nothing about
+    // which way the chain bends, and taken for a direction it is not even square to the line.
+    let line = (c - a).normalize_or_zero();
+    let perp = |v: Vec3| v - line * v.dot(line);
+    let straight = perp(b - a).length() < eps;
     let (b, ra, rb) = {
-        let line = (c - a).normalize_or_zero();
-        let perp = |v: Vec3| v - line * v.dot(line);
-        let knee = perp(b - a).normalize_or_zero();
+        let knee = if straight { Vec3::ZERO } else { perp(b - a).normalize_or_zero() };
         let want = perp(pole).normalize_or_zero();
         let bend = std::f32::consts::PI - (-(b - a).normalize()).dot((c - b).normalize()).clamp(-1.0, 1.0).acos();
         let keep = (bend / 30f32.to_radians()).clamp(0.0, 1.0);
@@ -1094,7 +1097,7 @@ pub fn two_bone(a: Vec3, b: Vec3, c: Vec3, t: Vec3, ra: Quat, rb: Quat, pole: Ve
     let ac_ab_1 = cos((lcb * lcb - lab * lab - lat * lat) / (-2.0 * lab * lat));
     let ba_bc_1 = cos((lat * lat - lab * lab - lcb * lcb) / (-2.0 * lab * lcb));
     let mut axis0 = (c - a).cross(b - a);
-    if axis0.length_squared() < 1e-10 {
+    if straight || axis0.length_squared() < 1e-10 {
         axis0 = (c - a).cross(pole);
     }
     let axis0 = axis0.normalize_or_zero();
@@ -1114,7 +1117,7 @@ pub fn two_bone(a: Vec3, b: Vec3, c: Vec3, t: Vec3, ra: Quat, rb: Quat, pole: Ve
 
 /// Bend one leg so its ankle reaches `ankle_t` and its foot ends turned `foot_rot` (model space),
 /// writing the local rotations into `pose` and refreshing `model`.
-fn solve_leg(skel: &Skeleton, pose: &mut Pose, model: &mut Vec<Mat4>, leg: Leg, ankle_t: Vec3, foot_rot: Quat) {
+pub(crate) fn solve_leg(skel: &Skeleton, pose: &mut Pose, model: &mut Vec<Mat4>, leg: Leg, ankle_t: Vec3, foot_rot: Quat) {
     let pos = |m: &[Mat4], k: usize| m[k].w_axis.truncate();
     let rot = |m: &[Mat4], k: usize| m[k].to_scale_rotation_translation().1.normalize();
     let (a, b, c) = (pos(model, leg.upper), pos(model, leg.lower), pos(model, leg.foot));
@@ -1214,6 +1217,28 @@ mod tests {
         let straight_b = Vec3::new(0.1, 0.9 - lab, 0.0);
         let (ra, _) = two_bone(a, straight_b, straight_c, Vec3::new(0.1, 0.3, 0.0), Quat::IDENTITY, Quat::IDENTITY, Vec3::Z);
         assert!((a + ra * (straight_b - a)).z > 0.01, "a straight leg bends its knee forward");
+    }
+
+    /// A PERFECTLY STRAIGHT LIMB REACHES TOO, whichever way it points: its middle joint is off the line by nothing but
+    /// rounding, which is no direction to bend in (BUG-769).
+    /// Seen red 2026-12-24 with the rounding taken for one: "a limb along [-0.853, 0.498, -0.157] ends 0.660 m off".
+    #[test]
+    fn a_perfectly_straight_limb_reaches_its_target() {
+        let a = Vec3::new(-0.148_338_05, 1.468_661_7, 0.0);
+        let mut worst = (0.0_f32, Vec3::ZERO);
+        for n in 0..500 {
+            let (turn, lift) = (n as f32 * 2.399_963, -0.95 + n as f32 * 0.0038);
+            let flat = (1.0 - lift * lift).sqrt();
+            let line = Vec3::new(flat * turn.cos(), lift, flat * turn.sin());
+            let (b, c) = (a + line * 0.308, a + line * 0.583);
+            let t = a + Vec3::new(-0.05, -0.32, 0.35);
+            let (ra, rb) = two_bone(a, b, c, t, Quat::IDENTITY, Quat::IDENTITY, Vec3::new(-0.5, -0.8, -0.2).normalize());
+            let off = (a + ra * (b - a) + rb * (c - b)).distance(t);
+            if off > worst.0 {
+                worst = (off, line);
+            }
+        }
+        assert!(worst.0 < 2.0e-3, "a limb along {} ends {:.3} m off", worst.1, worst.0);
     }
 
     /// A NEARLY STRAIGHT LEG BENDS ITS KNEE OVER THE TOES: a leg whose knee is bent a few degrees

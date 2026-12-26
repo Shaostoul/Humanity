@@ -45,9 +45,12 @@ parts of the one Dev page, opened by setting `GuiState.shell.active_dev_section`
 `gui/navigation.rs` refuses a part not listed there). The Dev button itself opens `FIRST_SECTION`,
 the developer's tools.
 
-The row is shown while `theme.nav_dev_visible` is on (Settings > Basics, "Developer mode";
+They are listed while `theme.nav_dev_visible` is on (Settings > Basics, "Developer mode";
 default on during development; `src/gui/theme.rs` says it "will flip to OFF at v1.0 unless the user
-opts in").
+opts in"), in every menu: the rows, the corners, the Menu page and the title screen. Off, the entries the
+file marks `developer` are left out of them all and open by their address as before; Bugs stays, because
+people report problems there ([navigation-redesign.md](navigation-redesign.md) 13.31). Checked against the
+code 2026-12-25 (`src/gui/navigation/developer.rs`).
 
 | Part | Code | What it shows and does |
 |---|---|---|
@@ -82,11 +85,11 @@ other key: [settings-page.md](settings-page.md)); F1 (`keymap_overlay`) lists th
 |---|---|---|---|
 | F2, F3, F4 | `perf_overlay`, `network_overlay`, `system_overlay` | Painted readouts in the top-right corner: performance (FPS, frame time, a sparkline, entity count), network (connection, server, members online, messages), system (process memory, uptime, build) | `diagnostics.rs` |
 | F6 | `save_bookmark` | A save bookmark | the engine |
+| F7 | `debug_console` | The latest log lines over everything (F12 until 2026-12-24, when that became the screenshot key) | `humanity_core::debug::draw_debug_console` |
 | F8 | `play_mark` | A mark in the play journal | `humanity_core::play_journal` |
 | F9 | `fly_mode` | Fly mode, a cheat (no gravity, through walls; the Cheats page's switch, [cheats.md](cheats.md)) | the engine (`MoveMode::from_dev_flight`) |
 | F10 | `cloud_dev_panel` | The cloud dev panel: the cloud bisect toggles as checkboxes, driving the same renderer flags the showcase pins set, so the two can never disagree; a red TEST tag marks rows `data/gui/dev_tests.json` asks the operator to try | `cloud_dev.rs` |
 | F11 | `weather_panel` | The live weather panel: presets from glassy calm to hurricane, conditions, wind and intensity (wind also drives the sea state) | `weather_panel.rs` |
-| F12 | `debug_console` | The latest log lines over everything | `humanity_core::debug::draw_debug_console` |
 
 The overlays are painted with `widgets::painted_card` on the tooltip layer and take no click
 (`tests/layer_lint.rs` refuses an Area there), so they never steal a click from the page beneath.

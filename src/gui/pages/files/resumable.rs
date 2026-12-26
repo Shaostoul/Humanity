@@ -111,6 +111,8 @@ pub struct MoreFile {
     /// The file's own name, as shown.
     pub name: String,
     pub size: u64,
+    /// What it is added to the item as: a further file, or its cover picture.
+    pub role: super::api_items::FileRole,
 }
 
 impl MoreFile {
@@ -118,7 +120,7 @@ impl MoreFile {
     pub fn of(path: &Path) -> Result<MoreFile, String> {
         let name = path.file_name().and_then(|n| n.to_str()).unwrap_or(t("files.resumable.file_fallback")).to_string();
         match std::fs::metadata(path) {
-            Ok(m) => Ok(MoreFile { path: path.to_path_buf(), name, size: m.len() }),
+            Ok(m) => Ok(MoreFile { path: path.to_path_buf(), name, size: m.len(), role: Default::default() }),
             Err(e) => Err(tf("files.resumable.named_unreadable", &[("name", &name), ("why", &e)])),
         }
     }

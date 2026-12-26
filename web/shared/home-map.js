@@ -205,16 +205,14 @@
    * then the emergency transport list for the next mothership (the operator's order and his name for it,
    * 2026-12-23), so there is always a next step. `room` is what the server says: {bunks, bunks_free, waiting,
    * bunk (this person has one), number (theirs on the list, or 0)}, or null on a server with neither; `home`:
-   * they have a home here; `free`: how many homes are free; `held`: another is held for them; `closed`: homes are not open yet. The answer is words by key: `says`, `better` (something has come free) and `note`,
+   * they have a home here; `free`: how many homes are free; `held`: another is held for them. Until homes are open
+   * the page asks this only for somebody with a home or one held for them. The answer is words by key: `says`, `better` (something has come free) and `note`,
    * each a key or null, and `can`, the buttons.
    */
-  function offer(room, home, free, held, closed) {
+  function offer(room, home, free, held) {
     if (home) return { says: 'you_live', better: held ? 'held_for_you' : null, note: null, can: [] };
     if (held) return { says: 'held_for_you', better: null, note: null, can: [] };
-    if (closed) free = 0;
-    // While homes are not open that is why there is none, however many are taken.
-    const none = (says) => (closed ? 'not_open' : says);
-    if (!room) return { says: free > 0 ? 'no_home' : none('none_free'), better: null, note: null, can: [] };
+    if (!room) return { says: free > 0 ? 'no_home' : 'none_free', better: null, note: null, can: [] };
     const bunk = room.bunks_free > 0;
     if (room.bunk) return { says: 'bunk_mine', better: free > 0 ? 'home_free_now' : null, note: free > 0 ? null : 'bunk_note', can: [] };
     const can = free > 0 ? [] : bunk ? ['take_bunk'] : ['join_list'];
@@ -222,7 +220,7 @@
     if (room.number > 0) {
       return { says: 'list_mine', better: free > 0 ? 'home_free_now' : bunk ? 'bunk_free_now' : null, note: note || 'list_note', can: can.filter((c) => c !== 'join_list').concat('leave_list') };
     }
-    return { says: free > 0 ? 'no_home' : none(bunk ? 'bunk_offer' : room.bunks > 0 ? 'list_offer' : 'list_offer_no_bunks'), better: null, note, can };
+    return { says: free > 0 ? 'no_home' : bunk ? 'bunk_offer' : room.bunks > 0 ? 'list_offer' : 'list_offer_no_bunks', better: null, note, can };
   }
 
   // ── The view ────────────────────────────────────────────────────────────────

@@ -26,7 +26,7 @@
        (docs/design/files-showcase.md, "Increment 2, exact"). Everything
        inside #files-root is built by /pages/files-app.js with createElement and
        textContent; its styles are /shared/files.css, theme tokens only. -->
-  <link rel="stylesheet" href="/shared/files.css?v=2026122301">
+  <link rel="stylesheet" href="/shared/files.css?v=2026122501">
   <!-- "How this page works" (2026-10-20, /shared/how-it-works.js): the toggle by the heading and its fold. -->
   <link rel="stylesheet" href="/shared/how-it-works.css?v=2">
   <!-- The server's data folder place (2026-10-19): the data browser's own styles, scoped to its parts. -->
@@ -86,7 +86,7 @@
 <!-- The person's Dilithium identity, kept by Chat in this browser: `pq.js` installs
      pqDeriveIdentity, pqSignMessage and pqBlake3; `pq-relay-auth.js` installs
      getPqIdentity and getPqSignedAuth (every signed Media request goes through it). -->
-<script src="/chat/pq.js?v=2026121301"></script>
+<script src="/chat/pq.js?v=2026122506"></script>
 <!-- The recovery-phrase guard for "Also post in chat" (2026-10-17), the chat's own: the word list
      the phrase is spelled with and the matcher (/shared/warnings.js); pq-relay-auth.js
      pqRecoveryPhraseIn derives the phrase for each check and drops it. -->
@@ -138,7 +138,7 @@
      its waveform drawn from the decoded file, the spectrum while it plays). Before files-item.js. -->
 <script src="/pages/files-panes.js?v=2"></script>
 <script src="/pages/files-sound.js?v=2026122220"></script>
-<script src="/pages/files-item.js?v=2026122230"></script>
+<script src="/pages/files-item.js?v=2026122501"></script>
 <!-- Files dragged from the computer onto the page (2026-10-17): the desktop's words while they are
      over it ("Drop to upload to Files", "Drop to add to <the item>" with its Edit open) and its drop.
      Before files-app.js, which puts it on the page. upload-window.js: this page as the upload window
@@ -153,7 +153,7 @@
 <script src="/pages/files-space.js?v=2"></script>
 <!-- What an item, its kind and its file are called (files-names.js); files-app.js reads them at once,
      so it loads first. -->
-<script src="/pages/files-names.js?v=2026122220"></script>
+<script src="/pages/files-names.js?v=2026122502"></script>
 <!-- The places (2026-10-19): Shared on <server> is this page's own list; Shared files is the Shared
      Files page that was (its Upload a file, shared-files-upload.js, before files-shared.js); the
      server's data folder (admins only) is the data browser that was at /files (markdown.js draws its .md files). All

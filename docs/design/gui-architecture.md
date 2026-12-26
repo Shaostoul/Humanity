@@ -86,7 +86,7 @@ Each frame the engine calls `engine::frame_ui_run::run` (`src/engine/frame_ui_ru
 
 1. The debug log is drained into `GuiState.shell.debug_log` (capped at 500 lines); the Garden data is
    built only on a frame that draws Inventory; the home view only for Your home or Play.
-2. Before the pass: the Font Size setting is applied as egui's zoom (`gui::font_size::before_frame`,
+2. Before the pass: the "Size of everything" setting is applied as egui's zoom (`gui::font_size::before_frame`,
    which also handles Ctrl and + / - / 0), the visible area is set (on a phone, the window less
    the system bars and keyboard: `gui::visible_area`), and a phone keyboard's text is fed in
    (`gui::text_input`).
@@ -107,7 +107,7 @@ Each frame the engine calls `engine::frame_ui_run::run` (`src/engine/frame_ui_ru
      window, links arriving from outside the app (`crate::links::pump`), the scanner, the
      crosshair, the help toggle and keys panel, the F2/F3/F4 diagnostics, the F11 weather and F10
      cloud panels, the map credit, toasts (`widgets::draw_toasts`), the first-minutes tour, the
-     sign-in puzzle card and the F12 debug console;
+     sign-in puzzle card and the debug console;
    - last, `gui::layers::arrange(ctx)` puts every floating layer in the one order (2.6), and
      `GuiState.shell.decision_open` records whether a popup asking for a decision is up.
 4. After the pass, a quit asked for during it (`quit_requested`) saves and exits, outside the
@@ -221,7 +221,7 @@ page itself (what it draws, what a click does) is Rust.
   connection (park, unpark, Disconnect) is `gui/connections.rs`.
 - **Dev IPC:** reports and sets the page by its `dispatch::page_id`.
 - **Settings keys:** the boot page (`page_to_config_str`), the hint mode (`settings.hint_display`),
-  the menu's preview (`settings.nav_preview`), the Font Size, the language.
+  the menu's preview (`settings.nav_preview`), the size of everything, the language.
 
 ## 5. Rules that must stay true
 

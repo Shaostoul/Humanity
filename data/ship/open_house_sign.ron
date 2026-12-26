@@ -1,0 +1,32 @@
+// THE SIGN AT THE GATE OF AN OPEN HOUSE (docs/design/who-may-come-in.md, section 7): a folding board like a
+// cafe's on the pavement, which stands by the gate of every home that everybody may come into. It says so to
+// whoever walks by, from both sides, and never whose home it is. The words are the keys home_door.sign_title and
+// home_door.sign_line in data/i18n/en.json.
+//
+// Save this file while the game runs and every board changes; a file that does not read is refused, and they
+// stay as they were. All in metres and degrees; a colour is red, green and blue, 0 to 255, as in any paint program.
+//
+// Used by: src/engine/home_sign.rs
+(
+    // The boards within this distance of you are drawn, the nearest ones first, and never more than "at_most":
+    // a street where every home is open costs no more than this.
+    show_within_m: 90.0,
+    at_most: 12,
+
+    // Where a board stands: its middle, from the gate's side along the home's edge, and from that edge toward the
+    // street. The strip between a home and its street is 1 m wide.
+    beside_gate_m: 0.55,
+    out_m: 0.55,
+
+    // Its two halves, each this wide and this long, leaning apart until they stand.
+    wide_m: 0.55,
+    tall_m: 0.95,
+    lean_deg: 14.0,
+
+    // The frame's wood, the board painted in it, the words, the door over them, and the light in the doorway.
+    wood: (150, 104, 62),
+    board: (38, 52, 46),
+    words: (246, 240, 222),
+    door: (206, 92, 52),
+    doorway: (255, 214, 128),
+)

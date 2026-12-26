@@ -243,8 +243,6 @@ pub struct RelayState {
     /// Never set in the product (`perception_now`).
     #[cfg(test)]
     pub(crate) perception_clock: std::sync::OnceLock<Arc<humanity_core::test_clock::ManualClock>>,
-    /// Active stream (only one at a time for MVP).
-    pub active_stream: RwLock<Option<ActiveStream>>,
     /// Active federation connections (server_id → FederatedConnection).
     pub federation_connections: RwLock<HashMap<String, FederatedConnection>>,
     /// When this server last asked each key to sign its profile's copy for other servers (BUG-191,
@@ -326,6 +324,8 @@ pub struct RelayState {
     /// The attacks on the shared world's ship, once their task runs (handlers/attacks.rs). Never take the
     /// world's lock while holding this one.
     pub attacks: tokio::sync::Mutex<Option<super::handlers::attacks::ShipAttacks>>,
+    /// What people who are down had in their hands, and who has it now (handlers/lending.rs).
+    pub lending: std::sync::Mutex<super::handlers::lending::Lending>,
     /// Where its attackers are after the last step, as each connection that is near them is sent it, by its number. Each
     /// takes the newest when it can: one that is behind misses the ones between, and holds nobody up.
     pub attack_pictures: tokio::sync::watch::Sender<Arc<HashMap<u64, Vec<u8>>>>,
@@ -496,7 +496,6 @@ impl RelayState {
             last_perception_times: std::sync::Mutex::new(HashMap::new()),
             #[cfg(test)]
             perception_clock: std::sync::OnceLock::new(),
-            active_stream: RwLock::new(None),
             federation_connections: RwLock::new(HashMap::new()),
             profile_sign_asks: std::sync::Mutex::new(HashMap::new()),
             federation_rate: std::sync::Mutex::new(HashMap::new()),
@@ -523,6 +522,7 @@ impl RelayState {
             game_world: RwLock::new(game_world),
             attacks: Default::default(),
             attack_pictures: Default::default(),
+            lending: Default::default(),
             live: crate::relay::live::LiveRegistry::new(),
             max_connections,
             reconnect_grace: std::time::Duration::from_secs(reconnect_grace_secs),
@@ -595,10 +595,9 @@ pub struct ChannelInfo {
     /// `read_only` flag meant before 2026-11-02).
     pub read_level: String,
     pub post_level: String,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub category_id: Option<i64>,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub category_name: Option<String>,
+    /// The heading it stands under in the list of rooms (chat-channels.md section 10); empty: none.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub heading: String,
     #[serde(default)]
     pub federated: bool,
     /// Whether voice chat is enabled for this channel. Default `true` for
@@ -618,14 +617,14 @@ pub struct ChannelInfo {
     /// line against it as they type.
     #[serde(default)]
     pub max_chars: u32,
-}
-
-/// Category info sent to clients.
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct CategoryInfo {
-    pub id: i64,
-    pub name: String,
-    pub position: i32,
+    /// The text pinned at the channel's top (2026-12-24, docs/design/chat-channels.md section 8);
+    /// empty: none. Everyone who is sent the channel list is sent it, as they are its description.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub pinned_text: String,
+    /// How long the channel keeps its messages, in minutes (2026-12-24, chat-channels.md section 9);
+    /// 0: forever; none: as the server (`message_keep_minutes` in its settings).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep_minutes: Option<i64>,
 }
 
 /// Link preview data sent with messages.
@@ -864,8 +863,6 @@ pub enum RelayMessage {
     #[serde(rename = "channel_list")]
     ChannelList {
         channels: Vec<ChannelInfo>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        categories: Option<Vec<CategoryInfo>>,
     },
 
     /// Admin updates a channel's metadata (name / description), who can read and post in it
@@ -891,6 +888,15 @@ pub enum RelayMessage {
         /// The channel's own longest line (GitHub #85); 0: each poster's role limit.
         #[serde(default)]
         max_chars: Option<u32>,
+        /// The text pinned at the channel's top (chat-channels.md section 8); empty: none.
+        #[serde(default)]
+        pinned_text: Option<String>,
+        /// How long it keeps its messages, in minutes; 0: forever; below 0: as the server again.
+        #[serde(default)]
+        keep_minutes: Option<i64>,
+        /// The heading it stands under (chat-channels.md section 10); empty: none.
+        #[serde(default)]
+        heading: Option<String>,
     },
 
     /// Client requests the current server-wide settings (v0.200.0).
@@ -1118,10 +1124,9 @@ pub enum RelayMessage {
         dm_mailbox_ttl_days: Option<i64>,
         /// The organisation door (rung 0): door notes' days in a mailbox, MiB one sender may put a day.
         #[serde(default)] org_mail_ttl_days: Option<i64>, #[serde(default)] door_day_mib: Option<i64>,
-        /// Days to keep public messages (0 = forever). Privacy
-        /// maximization, 2026-08-24.
+        /// Minutes the rooms without a time of their own keep their messages (0 = forever).
         #[serde(default)]
-        message_retention_days: Option<i64>,
+        message_keep_minutes: Option<i64>,
         /// Days an erase is remembered, and the most remembered at once (BUG-135, 2026-10-04).
         #[serde(default)]
         erased_accounts_ttl_days: Option<i64>,
@@ -1550,6 +1555,12 @@ pub enum RelayMessage {
     #[serde(rename = "reach_settings")]
     ReachSettings { #[serde(skip)] to: String, settings: crate::relay::handlers::reach::ReachSettings },
 
+    /// The sealed block list held for `to` changed: each of their sockets is told what is held now,
+    /// read as it is sent (handlers/block_lists.rs `frame`), or that the change could not be kept
+    /// (`failed`), so this is never sent itself.
+    #[serde(rename = "block_list")]
+    BlockList { #[serde(skip)] to: String, #[serde(skip)] failed: bool },
+
     /// Server -> a sender refused by "who can reach me": `to` is the person they tried to reach,
     /// `kind` "message"; the same for everyone refused. `sender` routes it, unsent.
     /// `request` is true (and only then sent) when what was refused was a contact request, which
@@ -1632,6 +1643,15 @@ pub enum RelayMessage {
     PinsSync {
         channel: String,
         pins: Vec<PinData>,
+    },
+
+    /// Messages past their room's time were deleted (handlers/keep_time.rs): the apps take the lines
+    /// sent before `before` (milliseconds) off the screen, pinned ones aside. `channel` is the room;
+    /// empty: every room without a time of its own.
+    #[serde(rename = "messages_expired")]
+    MessagesExpired {
+        channel: String,
+        before: u64,
     },
 
     /// Server broadcasts when a message is pinned.
@@ -2390,134 +2410,6 @@ pub enum RelayMessage {
         /// Base64-encoded 3309-byte Dilithium3 signature.
         signature_b64: String,
     },
-
-    // ── Streaming messages ──
-
-    /// Admin starts a stream session.
-    #[serde(rename = "stream_start")]
-    StreamStart {
-        title: String,
-        #[serde(default)]
-        category: String,
-    },
-
-    /// Stop the active stream.
-    #[serde(rename = "stream_stop")]
-    StreamStop {},
-
-    /// WebRTC signaling: streamer sends offer to relay/viewer.
-    #[serde(rename = "stream_offer")]
-    StreamOffer {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// WebRTC signaling: viewer sends answer back.
-    #[serde(rename = "stream_answer")]
-    StreamAnswer {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// WebRTC signaling: ICE candidate exchange.
-    #[serde(rename = "stream_ice")]
-    StreamIce {
-        from: String,
-        to: String,
-        data: serde_json::Value,
-    },
-
-    /// Viewer joins a stream.
-    #[serde(rename = "stream_viewer_join")]
-    StreamViewerJoin {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        stream_id: Option<String>,
-    },
-
-    /// Viewer leaves a stream.
-    #[serde(rename = "stream_viewer_leave")]
-    StreamViewerLeave {
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        stream_id: Option<String>,
-    },
-
-    /// Stream chat message (unified: Humanity + external platforms).
-    #[serde(rename = "stream_chat")]
-    StreamChat {
-        content: String,
-        #[serde(default = "default_stream_source")]
-        source: String,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        source_user: Option<String>,
-        /// Populated server-side.
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        from: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        from_name: Option<String>,
-        #[serde(default)]
-        timestamp: u64,
-    },
-
-    /// Server broadcasts current stream info to all clients.
-    #[serde(rename = "stream_info")]
-    StreamInfo {
-        active: bool,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        streamer_name: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        streamer_key: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        title: Option<String>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        category: Option<String>,
-        #[serde(default)]
-        viewer_count: u32,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        started_at: Option<u64>,
-        #[serde(skip_serializing_if = "Option::is_none", default)]
-        external_urls: Option<Vec<StreamExternalUrl>>,
-    },
-
-    /// Client requests current stream info.
-    #[serde(rename = "stream_info_request")]
-    StreamInfoRequest {},
-
-    /// Set external stream URLs (admin can add Twitch/YouTube/Rumble links).
-    #[serde(rename = "stream_set_external")]
-    StreamSetExternal {
-        urls: Vec<StreamExternalUrl>,
-    },
-
-}
-
-fn default_stream_source() -> String { "humanity".to_string() }
-
-/// External stream URL (e.g. Twitch/YouTube/Rumble embed links).
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StreamExternalUrl {
-    pub platform: String,
-    pub url: String,
-}
-
-/// Active stream state tracked in memory.
-pub struct ActiveStream {
-    pub streamer_key: String,
-    pub streamer_name: String,
-    pub title: String,
-    pub category: String,
-    pub started_at: u64,
-    pub viewer_keys: HashSet<String>,
-    /// High-water mark of `viewer_keys.len()` across the stream's lifetime so
-    /// far (v0.645). `viewer_keys.len()` alone is only ever the CURRENT count
-    /// -- it's highest right at a join and only ever decreases from there, so
-    /// reading it at "leave" or "stop" time (as the persisted `viewer_peak`
-    /// column wants) systematically undercounts the real peak. Updated on
-    /// every join in `handle_stream_viewer_join`.
-    pub peak_viewers: usize,
-    pub external_urls: Vec<StreamExternalUrl>,
-    pub db_id: Option<i64>,
 }
 
 /// Federation server connection status (sent to clients).
@@ -3346,9 +3238,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
 
                 info!("Peer connected");
 
-                // Whether the server has an owner goes to every socket ("Claim ownership" shows while not).
-                let unclaimed = state.claim_code.read().await.is_some();
-                let owner_state = RelayMessage::OwnerState { has_owner: !unclaimed };
+                // Whether the server has an owner goes to every socket: while not, the apps offer Claim
+                // ownership in Server settings, and nothing is written in the chat (BUG-771).
+                let owner_state = RelayMessage::OwnerState { has_owner: crate::relay::handlers::owner::has_owner(&state).await };
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&owner_state).unwrap().into())).await;
                 crate::relay::handlers::owner::accept::on_connect(&state, &public_key); // an owner change waiting on this key's check
 
@@ -3359,22 +3251,12 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 let (total, online) = crate::relay::handlers::member_list::counts(&state).await;
                 let list = RelayMessage::PeerList { peers, server_version: Some(env!("BUILD_VERSION").to_string()), total, online };
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&list).unwrap().into())).await;
+                // Whom they blocked, sealed (handlers/block_lists.rs), before the channel list: an app
+                // fetches its mail on that, so it knows whom to turn away before it reads any.
+                let _ = ws_tx.send(Message::Text(crate::relay::handlers::block_lists::frame(&state, &public_key).into())).await;
 
                 // The name they go by here, which their app shows and keeps (handlers/names.rs).
                 let _ = ws_tx.send(Message::Text(serde_json::to_string(&crate::relay::handlers::names::my_name(&public_key, final_name.as_deref())).unwrap().into())).await;
-
-                // Unclaimed-server notice (v0.936): while no admin exists, tell
-                // each connecting (non-bot) user how the owner claims it. Tells
-                // a stranger nothing useful - the code itself only exists on
-                // the host's console/disk. Said on THIS socket only (W9, 2026-10-11): a Private
-                // reaches every socket of the key, so the Chat tab repeated it each time a
-                // standalone page signed in or a socket reconnected.
-                // After the peer list: a System line before it is a refused sign-in to a page
-                // (web/shared/relay-session.js), so Files, Market and Settings read it as one (BUG-611).
-                if !public_key.starts_with("bot_") && unclaimed {
-                    let notice = RelayMessage::System { message: crate::relay::handlers::owner::UNCLAIMED_NOTICE.to_string() };
-                    let _ = ws_tx.send(Message::Text(serde_json::to_string(&notice).unwrap().into())).await;
-                }
 
                 // The user's own full profile on connect, so the client can pre-fill its editor: only
                 // for a name registered to this key (handlers/profile.rs `own_copy_on_connect`).
@@ -3382,12 +3264,9 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     let _ = ws_tx.send(Message::Text(serde_json::to_string(&frame).unwrap().into())).await;
                 }
 
-                // Send channel list with category info.
+                // Send the channel list.
                 {
-                    let channel_infos = build_channel_list(&state.db);
-                    let categories: Vec<CategoryInfo> = state.db.list_categories().unwrap_or_default().into_iter()
-                        .map(|(id, name, pos)| CategoryInfo { id, name, position: pos }).collect();
-                    let ch_msg = serde_json::to_string(&RelayMessage::ChannelList { channels: channel_infos, categories: Some(categories) }).unwrap();
+                    let ch_msg = serde_json::to_string(&RelayMessage::ChannelList { channels: build_channel_list(&state.db) }).unwrap();
                     let _ = ws_tx.send(Message::Text(ch_msg.into())).await;
                 }
 
@@ -3577,6 +3456,14 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                     continue;
                 }
             }
+            // Their block list changed: this socket reads what is held now, or skips another person's.
+            if let RelayMessage::BlockList { to: ref who, failed } = msg {
+                if who != &my_key_for_broadcast { continue; }
+                use crate::relay::handlers::block_lists;
+                let blocks = if failed { block_lists::failed_frame() } else { block_lists::frame(&state_for_broadcast, who) };
+                if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
+                continue;
+            }
             // "Who can reach me": the settings to the person's own sockets, a refusal to its sender.
             if let RelayMessage::ReachSettings { to: ref who, .. } | RelayMessage::ReachRefused { sender: ref who, .. } = msg {
                 if who != &my_key_for_broadcast { continue; }
@@ -3723,19 +3610,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                 }
             }
 
-            // Stream signaling: only deliver to the target peer.
-            if let RelayMessage::StreamOffer { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-            if let RelayMessage::StreamAnswer { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-            if let RelayMessage::StreamIce { ref to, .. } = msg {
-                if to != &my_key_for_broadcast { continue; }
-            }
-
-
-
             // FriendCodeResponse: only deliver to the target client.
             if let RelayMessage::FriendCodeResponse { ref target, .. } = msg {
                 match target {
@@ -3839,12 +3713,15 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
             if ws_tx.send(Message::Text(json.into())).await.is_err() {
                 break;
             }
-            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs), sent
-            // afresh at once, or a change about a member: the app asks about those again itself.
+            // What this socket skipped may have been a voice list (who is in voice now, voice_access.rs) or a
+            // change of their block list, sent afresh at once, or a change about a member: the app asks
+            // about those again itself.
             if matches!(msg, RelayMessage::Resync) {
                 state_for_broadcast.queue_watch.skipped(Instant::now());
                 let voices = crate::relay::handlers::voice_access::list_for(&state_for_broadcast, &my_key_for_broadcast).await;
                 if ws_tx.send(Message::Text(serde_json::to_string(&voices).unwrap().into())).await.is_err() { break; }
+                let blocks = crate::relay::handlers::block_lists::frame(&state_for_broadcast, &my_key_for_broadcast);
+                if ws_tx.send(Message::Text(blocks.into())).await.is_err() { break; }
             }
         }
     });
@@ -3956,6 +3833,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 continue;
                             }
                             Some("key_card_request") => { crate::relay::handlers::key_cards::handle_request(&state_clone, &my_key_for_recv, &raw); continue; }
+                            Some("block_list_put") => { crate::relay::handlers::block_lists::handle_put(&state_clone, &my_key_for_recv, &raw); continue; }
                             Some("reach_set") => { crate::relay::handlers::reach::handle_reach_set(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some("call_credentials") => { crate::relay::call_credentials::handle(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             Some(kind @ ("report_v2" | "reports_list" | "report_decide")) => { crate::relay::handlers::reports::handle(&state_clone, &my_key_for_recv, kind, &raw, &text).await; continue; }
@@ -4043,8 +3921,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                 super::handlers::attacks::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
                                 continue;
                             }
+                            // Putting a thing down, picking one up, holding one out, and one's own list of them (2026-12-23).
+                            Some(kind @ ("game_put_down" | "game_pick_up" | "game_offer_off" | "game_lend_back" | "game_moves_request" | "game_moves_had")) => {
+                                super::handlers::lying::handle(&state_clone, &my_key_for_recv, kind, &raw).await;
+                                continue;
+                            }
                             // Where you live on the ship, choosing a home while you hold none, and moving it (home_plots.rs).
-                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            Some(kind @ ("game_home_request" | "game_choose_home" | "game_move_home" | "game_take_bunk" | "game_transport_list" | "game_home_guests")) => { super::handlers::home_plots::handle_home(&state_clone, &my_key_for_recv, kind, &raw).await; continue; }
+                            // Which of my friends' homes may I come into? (home_guests.rs)
+                            Some("game_friends_homes") => { super::handlers::home_guests::friends_homes(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // A knock at somebody's door, and what they say to it (home_knocks.rs).
+                            Some("game_knock") => { super::handlers::home_knocks::knock(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("game_let_in") => { super::handlers::home_knocks::let_in(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            // Who is in my home, and showing one of them out (home_show_out.rs).
+                            Some("game_in_my_home") => { super::handlers::home_show_out::in_my_home(&state_clone, &my_key_for_recv).await; continue; }
+                            // What I built at a home I shared goes home with me (home_shared.rs).
+                            Some("game_things_home") => { super::handlers::home_shared::things_home(&state_clone, &my_key_for_recv, &raw).await; continue; }
+                            Some("game_show_out") => { super::handlers::home_show_out::show_out(&state_clone, &my_key_for_recv, &raw).await; continue; }
                             _ => {} // Fall through to normal RelayMessage handling
                         }
                     }
@@ -4115,6 +4008,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                     let post = if read_only { humanity_protocol::chat_access::PostLevel::Mods } else { humanity_protocol::chat_access::PostLevel::Members };
                                                     match state_clone.db.create_channel(&ch_name, &ch_name, desc_opt, &my_key_for_recv, post) {
                                                         Ok(true) => {
+                                                            crate::relay::default_channels::settle_if_default(&state_clone.db, &ch_name);
                                                             // Broadcast updated channel list to everyone.
                                                             broadcast_channel_list(&state_clone);
                                                             let ro_label = if read_only { " (read-only)" } else { "" };
@@ -4874,92 +4768,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                                 });
                                             }
                                         }
-                                        "/category-create" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can create categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let cat_name = trimmed.split_whitespace().nth(1).unwrap_or("").to_string();
-                                                if cat_name.is_empty() {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-create <name>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    match state_clone.db.create_category(&cat_name, 100) {
-                                                        Ok(_id) => {
-                                                            broadcast_channel_list(&state_clone);
-                                                            let sys = RelayMessage::System { message: format!("📁 Category '{}' created.", cat_name) };
-                                                            let _ = state_clone.broadcast_tx.send(sys);
-                                                        }
-                                                        Err(e) => {
-                                                            tracing::error!("Category create error: {e}");
-                                                            let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Error: {e}") };
-                                                            let _ = state_clone.broadcast_tx.send(private);
-                                                        }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                        "/category-delete" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can delete categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let cat_name = trimmed.split_whitespace().nth(1).unwrap_or("").to_string();
-                                                if cat_name.is_empty() {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-delete <name>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.delete_category(&cat_name).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let sys = RelayMessage::System { message: format!("📁 Category '{}' deleted.", cat_name) };
-                                                    let _ = state_clone.broadcast_tx.send(sys);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Category '{}' not found.", cat_name) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
-                                        "/category-rename" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can rename categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                                                if parts.len() < 3 {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /category-rename <old> <new>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.rename_category(parts[1], parts[2]).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Renamed category '{}' to '{}'.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Category '{}' not found.", parts[1]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
-                                        "/channel-category" => {
-                                            let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
-                                            if !is_admin_role(&role) {
-                                                let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Only admins can set channel categories.".to_string() };
-                                                let _ = state_clone.broadcast_tx.send(private);
-                                            } else {
-                                                let parts: Vec<&str> = trimmed.split_whitespace().collect();
-                                                if parts.len() < 3 {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: "Usage: /channel-category <channel> <category>".to_string() };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else if state_clone.db.set_channel_category(parts[1], parts[2]).unwrap_or(false) {
-                                                    broadcast_channel_list(&state_clone);
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Moved #{} to category '{}'.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                } else {
-                                                    let private = RelayMessage::Private { to: my_key_for_recv.clone(), message: format!("Channel '{}' or category '{}' not found.", parts[1], parts[2]) };
-                                                    let _ = state_clone.broadcast_tx.send(private);
-                                                }
-                                            }
-                                        }
                                         _ => {
                                             let private = RelayMessage::Private {
                                                 to: my_key_for_recv.clone(),
@@ -5282,7 +5090,7 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // spreadsheet (v0.192.0). Voice toggle persists
                             // across server restarts because all four flags
                             // live in the SQLite `channels` table.
-                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars } => {
+                            RelayMessage::ChannelUpdate { channel_id, name, description, read_level, post_level, voice_enabled, federated, max_chars, pinned_text, keep_minutes, heading } => {
                                 let role = state_clone.db.get_role(&my_key_for_recv).unwrap_or_default();
                                 if !is_admin_role(&role) {
                                     let private = RelayMessage::Private {
@@ -5321,10 +5129,23 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                                     if let Some(n) = max_chars {
                                         let _ = state_clone.db.set_channel_max_chars(&channel_id, n);
                                     }
+                                    if let Some(text) = pinned_text.as_ref() {
+                                        let _ = state_clone.db.set_channel_pinned_text(&channel_id, text);
+                                    }
+                                    if let Some(heading) = heading.as_ref() {
+                                        let _ = state_clone.db.set_channel_heading(&channel_id, heading);
+                                    }
+                                    if let Some(minutes) = keep_minutes {
+                                        let _ = state_clone.db.set_channel_keep_minutes(&channel_id, minutes);
+                                    }
                                     // Rebroadcast — every connected client
                                     // gets a fresh channel_list and updates
                                     // its local chat_channels accordingly.
                                     broadcast_channel_list(&state_clone);
+                                    if keep_minutes.is_some() {
+                                        // A shorter time holds at once.
+                                        crate::relay::handlers::keep_time::sweep_rooms(&state_clone).await;
+                                    }
                                 }
                             }
                             // Server settings — request current state (v0.200.0).
@@ -5934,38 +5755,6 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
                             // fake federated chat could be injected. Removed
                             // 2026-08-13 (federation repair); the variants
                             // fall through to the unhandled-type log below.
-                            // ── Streaming ──
-                            RelayMessage::StreamStart { title, category } => {
-                                handle_stream_start(&state_clone, &my_key_for_recv, title, category).await;
-                            }
-                            RelayMessage::StreamStop {} => {
-                                handle_stream_stop(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamOffer { to, data, .. } => {
-                                handle_stream_offer(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamAnswer { to, data, .. } => {
-                                handle_stream_answer(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamIce { to, data, .. } => {
-                                handle_stream_ice(&state_clone, &my_key_for_recv, to, data).await;
-                            }
-                            RelayMessage::StreamViewerJoin { .. } => {
-                                handle_stream_viewer_join(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamViewerLeave { .. } => {
-                                handle_stream_viewer_leave(&state_clone, &my_key_for_recv).await;
-                            }
-                            RelayMessage::StreamChat { content, source, source_user, .. } => {
-                                handle_stream_chat(&state_clone, &my_key_for_recv, content, source, source_user).await;
-                            }
-                            RelayMessage::StreamInfoRequest {} => {
-                                handle_stream_info_request(&state_clone).await;
-                            }
-                            RelayMessage::StreamSetExternal { urls } => {
-                                handle_stream_set_external(&state_clone, &my_key_for_recv, urls).await;
-                            }
-
                             _ => {
                                 // Ignore other message types from clients.
                             }
@@ -6016,43 +5805,32 @@ pub async fn handle_connection(socket: WebSocket, state: Arc<RelayState>, client
     // Running the cleanup then would remove that live session's peer entry,
     // despawn its player, and drop it from voice. So: if the registration no
     // longer carries our id, this connection has been superseded and there is
-    // nothing of ours left to tidy.
-    let superseded = state
-        .peers
-        .read()
-        .await
-        .get(&my_key)
-        .is_some_and(|p| p.conn_id != my_conn_id);
-    if superseded {
-        tracing::debug!(
-            "socket {my_conn_id} was superseded by a newer connection; \
-             skipping teardown"
-        );
+    // nothing of ours left to tidy. Looked at and taken off in one step (BUG-765).
+    let Ok(left) = crate::relay::handlers::live_conns::take_off_the_list(&state, &my_key, my_conn_id).await else {
+        tracing::debug!("socket {my_conn_id} was superseded by a newer connection; skipping teardown");
         return;
-    }
+    };
 
-    // Clean up: remove peer, clear kicked status, remove upload token, and announce departure.
+    // Clean up: clear kicked status, remove upload token, and announce departure.
     let disconnected_role = state.db.get_role(&my_key).unwrap_or_default();
     let mut departed_name: Option<String> = None;
-    {
-        let mut peers = state.peers.write().await;
-        if let Some(peer) = peers.remove(&my_key) {
-            if let Some(ref token) = peer.upload_token {
-                state.upload_tokens.write().await.remove(token);
-            }
-            departed_name = peer.display_name;
+    if let Some(peer) = left {
+        if let Some(ref token) = peer.upload_token {
+            state.upload_tokens.write().await.remove(token);
         }
+        departed_name = peer.display_name;
     }
     state.kicked_keys.write().await.remove(&my_key);
 
     // Give the player their grace period in the world rather than despawning
     // them outright; `sweep_link_dead` collects them if they never come back.
     // Skipped when this socket's own game seat already did (a second run
-    // would restart the grace clock), and likewise for voice.
-    if !seats_left.game { handle_game_disconnect(&state, &my_key).await; }
+    // would restart the grace clock), and likewise for voice; and for a seat
+    // the person's next socket has taken by now, which is not this one's to give up.
+    if !seats_left.game { crate::relay::handlers::live_conns::depart_game_seat(&state, &my_key).await; }
 
     // Remove from voice rooms and clear status text on disconnect.
-    if !seats_left.voice { leave_voice_room(&state, &my_key).await; }
+    if !seats_left.voice { crate::relay::handlers::live_conns::leave_voice_unless_rejoined(&state, &my_key).await; }
     // Clear status text on disconnect (keep status preference), under the name
     // this session used: status is saved under the live registration's name,
     // so no database guess is needed (review, 2026-10-02).

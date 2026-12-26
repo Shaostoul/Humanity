@@ -1830,8 +1830,11 @@ impl ShipStructure {
             };
             cuts.push(end_mouth_cut(o, w, d, zone.body.height, g, end, other));
         }
-        cuts.extend(self.open_span_joins_by(at, zi).into_iter().map(|(_, c)| c));
-        cuts.extend(self.way_onward_cuts(zi));
+        let joins: Vec<ShellCut> = self.open_span_joins_by(at, zi).into_iter().map(|(_, c)| c).collect();
+        cuts.extend(self.way_onward_cuts(zi, &joins));
+        cuts.extend(joins);
+        // Through the room the home shares with the one behind it, which is no zone (joined.rs).
+        cuts.extend((zone.id == HOME_ZONE_ID).then(|| crate::joined::line_cut(&zone.body)).flatten());
         cuts.extend(self.platform_edge_cuts(zi));
         cuts
     }
@@ -1849,16 +1852,21 @@ impl ShipStructure {
     /// whose line is marked by more than a step (a fence, a front wall: `OpenSpan::height`) joins
     /// nothing: the walk keeps its line and goes round (BUG-687).
     pub fn open_span_cuts(&self, zi: usize) -> Vec<ShellCut> {
-        self.open_span_joins(zi).into_iter().map(|(_, c)| c).chain(self.way_onward_cuts(zi)).collect()
+        let mut joins: Vec<ShellCut> = self.open_span_joins(zi).into_iter().map(|(_, c)| c).collect();
+        joins.extend(self.way_onward_cuts(zi, &joins));
+        joins
     }
 
     /// A street of the ring ends where its last open home does, and the ring's own paving goes on past it, all the
     /// way round (`floor`): both ends of every street and of Main Street are open to the walk. Until 2026-12-23 a
-    /// wall nobody could see stood there.
-    fn way_onward_cuts(&self, zi: usize) -> Vec<ShellCut> {
+    /// wall nobody could see stood there. And so is the long side of a cross path that no open street comes to (`joins`:
+    /// where other zones open this one): the streets come to the last one from the homes' side alone, and go on past it
+    /// on the paving (BUG-NEW-11).
+    fn way_onward_cuts(&self, zi: usize, joins: &[ShellCut]) -> Vec<ShellCut> {
         let Some(b) = self.floor.and(self.zones.get(zi)).filter(|z| z.purpose == crate::ring_plots::STREET_PURPOSE).map(|z| &z.body) else { return Vec::new() };
         let (ends, width) = if b.depth > b.width { ([0, 2], b.width) } else { ([1, 3], b.depth) };
-        ends.map(|edge| ShellCut { edge, at: 0.0, width, base: 0.0, height: b.height }).to_vec()
+        let sides = [0, 2].into_iter().filter(|e| b.width >= b.depth && joins.iter().all(|j| j.edge != *e));
+        ends.into_iter().map(|e| (e, width)).chain(sides.map(|e| (e, b.width))).map(|(edge, width)| ShellCut { edge, at: 0.0, width, base: 0.0, height: b.height }).collect()
     }
 
     /// How far it is right round the ring's floor, metres; None on a ship with no such floor.
@@ -2119,7 +2127,12 @@ impl ShipStructure {
     /// shows a machine by its `to_ship` and writes one back by its `offset_of`. None on a ship with no
     /// zone.
     pub fn machine_zone(&self, zone_id: &str) -> Option<crate::machines::ZoneRect> {
-        let named = |id: &str| self.zones.iter().find(|z| z.id == id).map(|z| self.zone_rect(z));
+        self.machine_zone_by(&self.into(), zone_id)
+    }
+
+    /// `machine_zone` asked through `by`, which has the zones by their ids: what a frame asks (engine/home_meshes.rs).
+    pub fn machine_zone_by(&self, by: &crate::zone_finder::Zones, zone_id: &str) -> Option<crate::machines::ZoneRect> {
+        let named = |id: &str| by.index_of(id).map(|zi| self.zone_rect(&self.zones[zi]));
         named(zone_id)
             .or_else(|| self.pod_rect().filter(|p| p.id == zone_id))
             .or_else(|| named("home"))
@@ -2228,11 +2241,15 @@ impl ShipStructure {
             Some(a) if z.id == HOME_ZONE_ID => (a.trunk, a.turned),
             _ => ((0.0, 0.0), false),
         };
+        // A shared room lies as far on the plot behind as on the home's own, and its furniture stands in the home's
+        // rows (joined.rs): so far over the line, which is at the low x side of a home turned half round.
+        let over = if z.id == HOME_ZONE_ID { crate::joined::over_the_line(&z.body) } else { 0.0 };
+        let low = if half_turn { over } else { 0.0 };
         crate::machines::ZoneRect {
             id: z.id.clone(),
-            origin: z.origin,
-            size: (z.body.width, z.body.depth, z.body.height),
-            frame: (frame.0, 0.0, frame.1),
+            origin: (z.origin.0 - low, z.origin.1, z.origin.2),
+            size: (z.body.width + over, z.body.depth, z.body.height),
+            frame: (frame.0 + low, 0.0, frame.1),
             half_turn,
         }
     }
@@ -2460,7 +2477,7 @@ impl ShipStructure {
 
     /// How far `at`, a spot on the floor (x, z), is from a plot's own ground, squared, round the ring whichever way is
     /// the shorter: nothing on it.
-    fn off_plot(&self, p: &Plot, at: (f32, f32)) -> f32 {
+    pub fn off_plot(&self, p: &Plot, at: (f32, f32)) -> f32 {
         let past = |lo: f32, size: f32, v: f32| (lo - v).max(v - lo - size).max(0.0);
         let round = self.floor.map_or(0.0, |f| f.round_m() as f32);
         let x = past(p.origin.0, p.size.0, at.0);
@@ -2913,6 +2930,11 @@ impl ShipStructure {
         let neighbours = crate::neighbours::neighbour_view_at(self, level);
         // What the zones with a finish of their own are finished from (`HomeStructure::finishes`), read once.
         let finishing = self.zones.iter().any(|z| !z.body.finishes.is_empty()).then(|| crate::home_variety::Finishing::load(&humanity_core::storage::data_dir(), &self.id, std::iter::empty())).flatten();
+        // Where the homes round your own stand on its plot's edges: no hedge of yours goes there.
+        let walled = finishing.as_ref().and_then(|_| self.home_plot()).map_or_else(Vec::new, |_| {
+            let z = &self.zones[home_idx];
+            crate::home_fence::Lines::of(self).taken(z.origin, &z.body)
+        });
         let (runs, index) = (self.corridor_runs(), ZoneIndex::of(self));
         let at = index.on(self);
         for (zi, z) in self.zones.iter().enumerate() {
@@ -2928,7 +2950,7 @@ impl ShipStructure {
             let mut cuts = self.shell_cuts_by(&at, zi, &runs);
             cuts.extend(neighbours.zone_cuts(zi));
             // Its floor open where a lift or a stair of the zone below comes up through it.
-            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(at, zi), finishing.as_ref());
+            let m = z.body.generate_meshes_open(&cuts, &crate::lifts::floor_openings(at, zi), finishing.as_ref().map(|f| (f, if zi == home_idx { &walled[..] } else { &[] })));
             for (v, i, c, mt) in m.floors {
                 out.floors.push((shift_verts(v, o), i, c, mt));
             }
@@ -4019,10 +4041,10 @@ mod tests {
         let (ship, design) = shipped_files();
         assert!(ship.zone_index(HOME_ZONE_ID).is_none(), "the ship file holds no home");
         // Every home's cell on both sides of Main Street (2026-12-23, home_cells.rs), and what the grid shares among
-        // them: four parks and two commons.
+        // them: four parks and two commons (more of all with more columns open).
         let homes: Vec<&str> = ship.plots.iter().filter(|p| crate::ring_plots::shared_cell_plot(&p.id).is_none()).map(|p| p.id.as_str()).collect();
         assert!(homes.len() >= 106, "{} homes", homes.len());
-        assert_eq!(ship.plots.len() - homes.len(), 6, "four parks and two commons");
+        assert_eq!(ship.plots.iter().filter_map(|p| crate::ring_plots::shared_cell_plot(&p.id)).filter(|(_, cell)| cell.out < 2).count(), 6, "four parks and two commons");
         assert_eq!(ship.default_plot_id().as_deref(), Some("r0-32-0"));
         let refuse = |s: ShipStructure, d: HomeDesign, plot: &str, frag: &str| {
             let e = s.assemble(d, plot).expect_err(frag);
@@ -4238,8 +4260,10 @@ mod plot_handout_tests {
         assert!(door.is_some(), "the shipped home design names its door");
         // The homes: the plots a start offers (nobody is handed a park).
         let starts = crate::starts::Starts::load(&data_dir());
-        for p in plots.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some()) {
-            let ship = ShipStructure::load_and_assemble_shipped(&data_dir(), Some(&p.id)).expect("assembles");
+        let file = ShipStructure::load_ship_file(&data_dir()).expect("the generated ship");
+        let of_each = crate::test_homes::one_of_each_kind(&file);
+        for p in plots.plots.iter().filter(|p| starts.for_plot_kind(&p.kind).is_some() && of_each.contains(&p.id)) {
+            let ship = file.clone().assemble(HomeDesign::built_in(&p.kind).expect("the shipped design"), &p.id).expect("assembles");
             let cam = ship.home_spawn_world().expect("the design has a spawn");
             let door = HomeDesign::built_in(&p.kind).and_then(|d| d.body.spawn);
             assert!(door.is_some(), "the shipped {} design names its door", p.kind);
@@ -4278,7 +4302,8 @@ mod plot_handout_tests {
         ship.zones[home].body.spawn = Some((12.5, 30.0)); // the player moved their door
         let door = ship.home_arrival_local().expect("an assembled home has a door");
         assert_eq!(door, (12.5, 30.0));
-        for p in plots.plots.iter().filter(|p| p.kind == "homestead") {
+        let of_each = crate::test_homes::one_of_each_kind(&ship);
+        for p in plots.plots.iter().filter(|p| of_each.contains(&p.id)) {
             let there = ship.ship_file().assemble(ship.home_design().unwrap(), &p.id).expect("fits");
             let cam = there.home_spawn_world().unwrap();
             assert!((p.arrival(Some(door)) - cam).length() < 1e-4, "{}: relay {:?}, game {cam:?}", p.id, p.arrival(Some(door)));
@@ -4344,8 +4369,7 @@ mod plot_handout_tests {
     /// minutes (386 m) from the South Commons.
     #[test]
     fn every_home_reaches_a_mess_hall_in_time() {
-        let mut file = ShipStructure::load_ship_file(&data_dir()).expect("the ship file loads");
-        file.plots.retain(|p| crate::home_cells::PlotKey::of(&p.id).is_none_or(|k| k.out < 2));
+        let file = crate::test_homes::ship_with_columns(2);
         let walks = minutes_to_a_mess_hall(&file);
         assert_eq!(walks.len(), file.plots.len(), "every plot's door is on the corridor graph: {walks:?}");
         let cooks = |id: &str| file.plots.iter().any(|p| p.id == id && p.kind == crate::ring_plots::PLOT_KIND);
@@ -4592,9 +4616,10 @@ mod storey_fields_tests {
             // middle, so that the homes facing it across the street park clear of them (the odd rows' homes,
             // 2026-12-23; they were 37e68f8b0b75726f and 989f885efea7fbad). Then each lamp said its own
             // strength in `lumens`, no longer `intensity` (lighting.md 2.2, 2026-12-22; they were 53b1764f6d1d428f
-            // and 69b36635f1747589).
-            "7eab6266b044637d",
-            "dae1ec2a6e661815",
+            // and 69b36635f1747589). Then its four garden lamps stood on posts (BUG-791, 2026-12-25; they were
+            // 7eab6266b044637d and dae1ec2a6e661815).
+            "760b331c039eabaf",
+            "d53be522f0c00a8d",
         ];
         let moved: Vec<String> = now
             .iter()

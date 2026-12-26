@@ -1,4 +1,4 @@
-// The rig's ring clock gate (BUG-NEW-3, 2026-12-24): the ship's ring is lit by the ship's own hour,
+// The rig's ring clock gate (BUG-782, 2026-12-24): the ship's ring is lit by the ship's own hour,
 // from inside and from outside.
 //
 // From v0.1599 a camera outside the ship saw the ring lit by the clock of longitude 0, eight hours off

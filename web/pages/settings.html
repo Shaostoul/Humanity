@@ -512,12 +512,16 @@
   <div class="eli5-simple" data-i18n="settings.web.page.eli5_simple">Change how the app sounds and works, plus your security vault. How it looks is on the Theme page.</div>
   <div class="eli5-expert" data-i18n="settings.web.page.eli5_expert">Everything you can set in one place: text size, language, notifications, privacy, chat behavior, keybinds, accessibility, audio/video, storage management. Includes Server Info panel (live stats from /api/stats). Vault section provides AES-256-GCM encrypted credential storage with PBKDF2 key derivation (600k iterations), cloud sync via /api/vault/sync, and auto-lock timer.</div>
 </div>
-<p class="page-hint" data-i18n="settings.web.page.intro">Your settings. Change how things work: text size, sounds, notifications, privacy and more. How everything looks has a page of its own, Theme.</p>
+<p class="page-hint" data-i18n="settings.web.page.intro">Your settings. Change how things work: the size of everything, sounds, notifications, privacy and more. How everything looks has a page of its own, Theme.</p>
 <div id="settings-app" class="s-page">
 
   <!-- Sidebar nav -->
   <nav id="settings-sidebar" class="s-list">
     <h2 data-i18n="nav.settings">Settings</h2>
+    <!-- "Find a setting" (2026-12-24, settings-find.js): what it finds takes the sections' place while something is typed. -->
+    <input type="search" class="hos-text" id="settings-find" autocomplete="off" placeholder="Find a setting" aria-label="Find a setting" data-i18n-placeholder="settings.find.box" data-i18n-aria-label="settings.find.box" data-i18n-tip="settings.find.box_hint" data-tip-desc="Type a word for what you want to change, like size, sound or mouse, then press the setting to go to it.">
+    <div id="settings-found" aria-live="polite" hidden></div>
+    <div id="settings-sections">
     <div class="s-nav active" data-sec="basics" data-on-click="showSection('basics')" data-i18n="settings.basics">Basics</div>
     <div class="s-nav" data-sec="notifications" data-on-click="showSection('notifications')" data-i18n="settings.notifications">Notifications</div>
     <div class="s-nav" data-sec="privacy" data-on-click="showSection('privacy')" data-i18n="settings.privacy">Privacy</div>
@@ -535,17 +539,18 @@
     <div class="s-nav" data-sec="wallet" data-on-click="showSection('wallet')" data-i18n="nav.wallet">Wallet</div>
     <div class="s-nav" data-sec="vault" data-on-click="showSection('vault')" data-i18n="settings.web.vault.title">Vault</div>
     <div class="s-nav" data-sec="server-info" data-on-click="showSection('server-info')" data-i18n="settings.web.server.title">Server Info</div>
+    </div>
   </nav>
 
   <!-- Settings panels -->
   <div id="settings-main" class="s-main">
 
     <!-- The everyday choices (2026-12-23), as the app's Settings > Basics. How it all looks is the Theme page's
-         (pages/theme.html, docs/design/theme-page.md): this section leads to it and keeps the text size, and
+         (pages/theme.html, docs/design/theme-page.md): this section leads to it and keeps the size of everything, and
          Accessibility keeps Reduce Motion, for the people who look for them here first. -->
     <section class="settings-section active" id="sec-basics">
       <h1 data-i18n="settings.basics">Basics</h1>
-      <p class="section-desc" data-i18n="settings.web.basics.desc">Text size, language, and how much help each page shows.</p>
+      <p class="section-desc" data-i18n="settings.web.basics.desc">The size of everything, the language, and how much help each page shows.</p>
       <p class="settings-to-theme"><a class="hos-button secondary" href="/theme" data-i18n="settings.open_theme" data-i18n-tip="nav.theme_hint" data-tip-desc="How the whole app looks: its colors, icons, sizes, the four corners and what moves.">Open the Theme page</a>
         <span data-i18n="settings.open_theme_note">Colors, icons, text, lines, sizes, the corners and what moves are on a page of their own.</span></p>
 
@@ -553,8 +558,8 @@
         <div class="settings-group hos-card">
         <div class="setting-row">
           <div class="setting-label">
-            <strong id="lbl-font-size" data-i18n="settings.font_size">Font Size</strong>
-            <span data-i18n="theme_page.web.font_size_hint">How large the words are, from 10 to 55 pixels</span>
+            <strong id="lbl-font-size" data-i18n="settings.font_size">Size of everything</strong>
+            <span data-i18n="theme_page.web.font_size_hint">How large everything on the website is: words, buttons and the space between them. The number is the height of the words, from 10 to 55 pixels.</span>
           </div>
           <div style="display:flex;align-items:center;gap:10px">
             <input type="range" class="hos-slider" id="pref-fontSizePx" aria-labelledby="lbl-font-size" min="10" max="55" step="1" value="16"
@@ -1938,11 +1943,11 @@
 <script src="/shared/strict-json.js?v=2026121301"></script>
 <!-- key-store.js: the account's key in this browser, and the passphrase it can be locked with. -->
 <script src="/shared/key-store.js?v=9"></script>
-<script src="/chat/crypto.js?v=2026122317"></script>
+<script src="/chat/crypto.js?v=2026122506"></script>
 <!-- Dilithium identity bridge for relay REST auth (Inc5c-tail, v0.277.2). -->
 <!-- `pq.js` installs window.pqDeriveIdentity + window.pqSignMessage; -->
 <!-- `pq-relay-auth.js` installs window.getPqSignedAuth used by vault sync. -->
-<script src="/chat/pq.js?v=2026121301"></script>
+<script src="/chat/pq.js?v=2026122506"></script>
 <script src="/shared/pq-relay-auth.js?v=2026122410"></script>
 <!-- Your notes and log, sealed, which Export / Import carries as they are (2026-12-18). -->
 <script src="/shared/notes-store.js?v=2026121801"></script>
@@ -1976,6 +1981,7 @@
 <!-- Audio & Video > Sound levels (2026-11-06): each notification sound's level, kept in this browser. -->
 <script src="/shared/sound-levels.js?v=2"></script>
 <script src="/shared/widgets.js?v=1"></script>
-<script src="/pages/settings-app.js?v=2026122324"></script>
+<script src="/pages/settings-app.js?v=2026122325"></script>
+<script src="/pages/settings-find.js?v=2"></script>
 </body>
 </html>

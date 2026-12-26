@@ -20,8 +20,8 @@
     ],
     rows: [
         // Raspberries behind the allotments, along the low wall.
-        (plant: "raspberry", from: (-6.5, 43.7), to: (22.0, 43.7), every: 1.5),
-        (plant: "raspberry", from: (-6.5, 45.5), to: (22.0, 45.5), every: 1.5),
+        (plant: "raspberry", from: (-6.5, 43.7), to: (22.0, 43.7), every: 1.5, growth: Some(0.9)),
+        (plant: "raspberry", from: (-6.5, 45.5), to: (22.0, 45.5), every: 1.5, growth: Some(0.9)),
     ],
     plants: [
         // The court.
@@ -80,11 +80,12 @@
         (plant: "fig", at: (52.6, 43.0), growth: Some(0.9)),
         (plant: "fig", at: (57.6, 43.0), growth: Some(0.9)),
     ],
-    // Grass and soil in patches (data/ship/looks.ron).
+    // Mown grass round the beds, a meadow under the fruit trees (data/ship/looks.ron; what grows on each is
+    // data/ship/lawns.ron).
     ground: [
-        (look: "soil_on_steel_deck", from: (3.0, 3.0), to: (23.0, 22.6)),
-        (look: "soil_on_steel_deck", from: (-7.4, 30.0), to: (23.0, 46.4)),
-        (look: "soil_on_steel_deck", from: (28.6, -7.4), to: (59.4, 16.4)),
-        (look: "soil_on_steel_deck", from: (28.6, 22.0), to: (59.4, 46.4)),
+        (look: "mown_lawn", from: (3.0, 3.0), to: (23.0, 22.6)),
+        (look: "mown_lawn", from: (-7.4, 30.0), to: (23.0, 46.4)),
+        (look: "meadow", from: (28.6, -7.4), to: (59.4, 16.4)),
+        (look: "meadow", from: (28.6, 22.0), to: (59.4, 46.4)),
     ],
 )

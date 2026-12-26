@@ -164,6 +164,11 @@ pub struct MachineDef {
     /// specifically than the machine it leaves says it is (`MachineHome::line_content`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub outlet_media: BTreeMap<String, String>,
+    /// Water it takes in and gives back while it runs, liters a minute (2026-12-24): a purifier that cleans the tank
+    /// beside it, round and round. None of it is used and none made, so the plumbing leaves it out; it is what is
+    /// seen going through its pipes (`crate::pipe_flow`).
+    #[serde(default, skip_serializing_if = "is_zero_f32")]
+    pub circulates_lpm: f32,
     /// Economy automation (v0.663): a recipe id from `data/recipes.csv` this machine runs
     /// CONTINUOUSLY against the home inventory whenever the inputs are in stock (the smelter
     /// auto-runs `smelt_iron`, the workbench `craft_hammer`). Spawns an `AutoRefine` ECS
@@ -668,7 +673,7 @@ impl MachineDef {
     }
 
     /// Whether beads, pellets or powder pour in (`PortDir::In`) or out (`Out`) of it by pipe.
-    fn beads(&self, dir: PortDir) -> bool {
+    pub fn beads(&self, dir: PortDir) -> bool {
         self.ports.iter().any(|p| p.utility == Utility::Beads && p.dir == dir)
     }
 
@@ -3850,6 +3855,7 @@ mod tests {
             ports: Vec::new(),
             storage: Vec::new(),
             outlet_media: BTreeMap::new(),
+            circulates_lpm: 0.0,
             auto_recipe: None,
             irrigates: false,
             household_use: false,

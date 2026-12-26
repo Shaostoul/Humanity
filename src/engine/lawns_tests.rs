@@ -1,0 +1,323 @@
+//! The grass round the eye (lawns.rs), on the shipped lawns. No GPU: what is chosen, not how it looks.
+
+use super::*;
+use std::collections::BTreeSet;
+
+fn data() -> std::path::PathBuf {
+    Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
+}
+
+/// One ground of the shipped look `look`, from `lo` to `hi`, grown.
+fn grown(look: &str, lo: Vec3, hi: Vec3) -> Grown {
+    let quad = [lo, Vec3::new(hi.x, lo.y, lo.z), hi, Vec3::new(lo.x, lo.y, hi.z)].map(|p| Vertex { position: p.to_array(), normal: [0.0, 1.0, 0.0], uv: [p.x, p.z] });
+    let ground = [(look.to_string(), (quad.to_vec(), vec![0, 2, 1, 0, 3, 2]))].into();
+    let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+    Grown { lay: growing(&ground, Some(&looks), &data()), grass: Some(SHIPPED), ..Grown::default() }
+}
+
+/// The grass settings as shipped, at Ultra, and with the most ground cover besides (data/gui/graphics_presets.json).
+const SHIPPED: Grass = Grass { far_m: 22.0, cover: 1.0, detail: 0.6, tufts: 200_000.0 };
+const ULTRA: Grass = Grass { far_m: 80.0, cover: 1.0, detail: 1.0, tufts: 500_000.0 };
+const THREEFOLD: Grass = Grass { cover: 3.0, ..ULTRA };
+
+const AS_IT_IS: Stands = &|_| (Quat::IDENTITY, Vec3::ZERO);
+
+/// IN THE MIDDLE OF A LAWN ITS COST IS WHAT WAS STATED. Standing on 180 by 180 m of each lawn, or on a flower bed of 8 by
+/// 8 (three of the town square's planters each way), and looking along it, a view a hundred degrees wide: at each of
+/// the three settings no more triangles and places than the module's own words say, and every one of a mesh that is
+/// made; none past its reach, none from under the floor, and none with the pin off or a grass setting at 0.
+#[test]
+fn a_lawn_keeps_to_its_budget() {
+    let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
+    for look in lawns.lawns.iter().map(|l| l.look.clone()) {
+        let side = if ["flower_bed", "street_strip"].contains(&look.as_str()) { 4.0 } else { 90.0 };
+        let mut g = grown(&look, Vec3::new(40.0 - side, 0.0, 40.0 - side), Vec3::new(40.0 + side, 0.0, 40.0 + side));
+        let eye = Vec3::new(40.2, 1.7, 40.3);
+        let to = Vec3::new(1.0, -0.35, 0.2).normalize();
+        for (grass, most) in [(SHIPPED, 330_000), (ULTRA, 640_000), (THREEFOLD, 1_750_000)] {
+            g.grass = Some(grass);
+            let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
+            let lay = g.lay.as_ref().expect("the lawn");
+            let triangles: usize = seen.iter().map(|(p, group)| lay.mesh(*p, &grass.making()).1.len() / 3 * group.len()).sum();
+            let places: usize = seen.values().map(Vec::len).sum();
+            eprintln!("{look} to {} m, cover {}: {triangles} triangles in view, {places} places in {} draws", grass.far_m, grass.cover, seen.len());
+            assert!((20_000..most).contains(&triangles), "{look}: {triangles} triangles in view at {grass:?}");
+            assert!(places < 8_000 && seen.len() <= 60, "{look}: {places} places in {} draws at {grass:?}", seen.len());
+            let made: BTreeSet<Part> = lay.parts().into_iter().collect();
+            assert!(seen.keys().all(|p| made.contains(p)), "{look} is drawn with a mesh nobody makes");
+        }
+        g.grass = Some(SHIPPED);
+        let nothing = |g: &Grown, eye: Vec3| g.groups(eye, AS_IT_IS, &|_, _| true).is_empty();
+        assert!(nothing(&g, Vec3::new(40.0, 1.7, 40.0 + side + 38.0)), "{look} is drawn from 38 m off");
+        assert!(nothing(&g, Vec3::new(40.0, -3.0, 40.0)), "{look} is drawn for an eye under its floor");
+        for none in [Grass { cover: 0.0, ..SHIPPED }, Grass { detail: 0.0, ..SHIPPED }] {
+            g.grass = Some(none);
+            assert!(nothing(&g, eye), "{look} is drawn at {none:?}");
+        }
+        g.grass = Some(SHIPPED);
+        g.off = true;
+        assert!(nothing(&g, eye), "{look} is drawn with the pin off");
+    }
+}
+
+/// THE STREETS ARE PLANTED, AND A STREET COSTS NO MORE THAN A LAWN. On the sidewalk of a street with a town centre, looking along it, with
+/// its two strips and those of the next street over as long as they can be seen: flowers of three kinds or more within twenty steps, leaves
+/// all along to where they end, and at the most the settings allow a third of a lawn's triangles, in no more places than one.
+#[test]
+fn the_streets_strips_are_planted() {
+    let streets = humanity_ship::streets::Streets::load(&data()).expect("data/ship/streets.ron");
+    let looks = streets.looks();
+    let mut quads: Vec<Vertex> = Vec::new();
+    for (way, wide, from) in [(humanity_ship::streets::Way::TownAvenue, 11.5, 0.0), (humanity_ship::streets::Way::Avenue, 7.5, 40.0)] {
+        for b in streets.laid(way, wide).iter().filter(|b| b.look.is_some_and(|l| looks[l] == "street_strip")) {
+            let (z0, z1) = (from + b.from as f32, from + b.to as f32);
+            for part in -6..6 {
+                // Open at the crossings, as the real ones are.
+                let (x0, x1) = (part as f32 * 37.0 + 8.0, (part + 1) as f32 * 37.0);
+                quads.extend([[x0, z0], [x1, z0], [x1, z1], [x0, z1]].map(|[x, z]| Vertex { position: [x, 0.0, z], normal: [0.0, 1.0, 0.0], uv: [x, z] }));
+            }
+        }
+    }
+    let shipped = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+    let mut g = Grown { lay: growing(&[("street_strip".to_string(), (quads, vec![]))].into(), Some(&shipped), &data()), ..Grown::default() };
+    let eye = Vec3::new(3.0, 1.7, 1.2);
+    let to = Vec3::new(1.0, -0.1, 0.15).normalize();
+    for (grass, most) in [(SHIPPED, 110_000), (ULTRA, 210_000), (THREEFOLD, 580_000)] {
+        g.grass = Some(grass);
+        let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
+        let lay = g.lay.as_ref().expect("the strips");
+        let triangles: usize = seen.iter().map(|(p, group)| lay.mesh(*p, &grass.making()).1.len() / 3 * group.len()).sum();
+        let places: usize = seen.values().map(Vec::len).sum();
+        eprintln!("a street to {} m, cover {}: {triangles} triangles in view, {places} places in {} draws", grass.far_m, grass.cover, seen.len());
+        assert!((8_000..most).contains(&triangles) && places < 8_000, "{triangles} triangles in {places} places at {grass:?}");
+        let near: BTreeSet<usize> = seen.iter().filter_map(|(p, group)| match p {
+            Part::Flower { flower, .. } if group.iter().any(|c| (Vec3::new(c.pos_fade[0], c.pos_fade[1], c.pos_fade[2]) - eye).length() < 15.0) => Some(*flower),
+            _ => None,
+        }).collect();
+        assert!(near.len() >= 3, "{} kinds of flowers within twenty steps", near.len());
+        let farthest = seen.iter().filter(|(p, _)| matches!(p, Part::Patch { .. })).flat_map(|(_, group)| group.iter().map(|c| c.pos_fade[0])).fold(0.0, f32::max);
+        assert!(farthest > grass.far_m.min(60.0) * 0.85, "the last leaves stand {farthest} m along at {grass:?}");
+    }
+}
+
+/// THE LAWNS FOLLOW THE PLANET'S FOUR GRASS SETTINGS. Blades stand as far as Grass: draw distance and no farther; past
+/// what Grass: tuft cap allows, the farthest are left out and the nearest stay.
+#[test]
+fn the_lawns_follow_the_planets_grass_settings() {
+    let mut g = grown("mown_lawn", Vec3::ZERO, Vec3::new(300.0, 0.0, 300.0));
+    let eye = Vec3::new(150.0, 1.7, 150.0);
+    let mut farthest = |grass: Grass| {
+        g.grass = Some(grass);
+        let groups = g.groups(eye, AS_IT_IS, &|_, _| true);
+        let lay = g.lay.as_ref().expect("the lawn");
+        let (mut far, mut near, mut blades) = (0.0_f32, f32::MAX, 0);
+        for (part, group) in &groups {
+            let Part::Patch { lawn, row, full, .. } = *part else { continue };
+            blades += lay.lawns.lawns[lawn].count(row, full, &grass.making()) * group.len();
+            for c in group {
+                let d = (Vec3::new(c.pos_fade[0], c.pos_fade[1], c.pos_fade[2]) - eye).length();
+                (far, near) = (far.max(d), near.min(d));
+            }
+        }
+        (far, near, blades)
+    };
+    for far_m in [13.0, 22.0, 60.0, 80.0, 140.0] {
+        let (far, _, _) = farthest(Grass { far_m, ..ULTRA });
+        assert!(far <= far_m && far > far_m - 3.0, "the farthest blades stand {far} m off, with a draw distance of {far_m} m");
+    }
+    let capped = Grass { tufts: 20_000.0, ..ULTRA };
+    let ((all, _, more), (far, near, blades)) = (farthest(ULTRA), farthest(capped));
+    assert!(more > capped.most_blades() && blades <= capped.most_blades(), "{more} blades, and {blades} with a cap of {}", capped.most_blades());
+    assert!(far < all - 5.0 && near < 2.0, "the cap leaves blades from {near} to {far} m, of {all}");
+}
+
+/// A MEADOW ABOARD IS THE PLANET'S. As high; as much leaf to a square metre (`GRASS_TARGET_LAI`), the same at every blade
+/// detail and three times that at three times the ground cover; as dry; and in the planet's clumps, with thin
+/// places and thick ones and about its own thickness on the whole, where a mown lawn is even.
+#[test]
+fn a_meadow_aboard_is_the_planets() {
+    use humanity_terrain::grass::{grass_senescence, GRASS_HEIGHT_MAX_M, GRASS_HEIGHT_MIN_M, GRASS_TARGET_LAI};
+    let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
+    let meadow = &lawns.lawns[lawns.on("meadow").expect("the meadow")];
+    let high = (meadow.tall_cm.0 * 0.01, meadow.tall_cm.1 * 0.01);
+    assert!((high.0 - GRASS_HEIGHT_MIN_M).abs() < 1e-3 && (high.1 - GRASS_HEIGHT_MAX_M).abs() < 1e-3, "a meadow of {high:?} m");
+    // The blades of its nearest row, all but the two triangles of the dark between them, as they stand on the whole.
+    let leaf = |lawn: &Lawn, grass: Grass| {
+        let tall = Vec3::new(1.0, lawn.tall_m() / HIGHEST, 1.0);
+        let (vs, is) = lawn.patch(0, EVEN, 0, &grass.making());
+        let at = |i: u32| Vec3::from(vs[i as usize].position) * tall;
+        let all: f32 = is[6..].chunks_exact(3).map(|t| (at(t[1]) - at(t[0])).cross(at(t[2]) - at(t[0])).length() * 0.5).sum();
+        all / (PATCH_M * PATCH_M)
+    };
+    let shipped = leaf(meadow, SHIPPED);
+    eprintln!("a meadow has {shipped:.2} square metres of leaf to a square metre, a mown lawn {:.2}", leaf(&lawns.lawns[lawns.on("mown_lawn").expect("the lawn")], SHIPPED));
+    assert!((shipped / GRASS_TARGET_LAI - 1.0).abs() < 0.15, "{shipped} square metres of leaf to a square metre, the planet's has {GRASS_TARGET_LAI}");
+    for detail in [0.1, 0.4, 1.0] {
+        let other = leaf(meadow, Grass { detail, ..SHIPPED });
+        assert!((other / shipped - 1.0).abs() < 0.1, "{other} square metres of leaf at a detail of {detail}, {shipped} as shipped");
+    }
+    let threefold = leaf(meadow, Grass { cover: 3.0, ..SHIPPED });
+    assert!((threefold / shipped - 3.0).abs() < 0.3, "{threefold} square metres of leaf at three times the ground cover of {shipped}");
+    // How dead a blade is on the whole, where the ground is neither dry nor wet.
+    let dry = meadow.dry.expect("a meadow dries");
+    let mean = |of: &dyn Fn(u64) -> f32| (0..1000).map(of).sum::<f32>() / 1000.0;
+    let ours = mean(&|n| (dry.share.0 + (dry.share.1 - dry.share.0) * n as f32 / 1000.0).max(0.0));
+    let spots: Vec<(f64, f64)> = (0..400).map(|i| (field((i % 20) as f32 * 31.0), field((i / 20) as f32 * 31.0))).collect();
+    let theirs = spots.iter().map(|&(lat, lon)| mean(&|n| grass_senescence(lat, lon, n))).sum::<f32>() / spots.len() as f32;
+    assert!((ours - theirs).abs() < 0.02, "{ours} of a blade is dead aboard, {theirs} on the planet");
+    // How full its patches are.
+    let fulls = |look: &str| {
+        let g = grown(look, Vec3::ZERO, Vec3::new(120.0, 0.0, 120.0));
+        let mut of = [0; FULL.len()];
+        for eye in (0..36).map(|i| Vec3::new((i % 6) as f32 * 20.0 + 10.0, 1.7, (i / 6) as f32 * 20.0 + 10.0)) {
+            for (part, group) in g.groups(eye, AS_IT_IS, &|_, _| true) {
+                if let Part::Patch { row: 0, full, .. } = part {
+                    of[full] += group.len();
+                }
+            }
+        }
+        of
+    };
+    let of = fulls("meadow");
+    let (all, blades) = (of.iter().sum::<usize>() as f32, of.iter().zip(FULL).map(|(n, f)| *n as f32 * f).sum::<f32>());
+    assert!((blades / all - 1.0).abs() < 0.12, "the patches of a meadow are {} times as full as its row says: {of:?}", blades / all);
+    assert!(of[0] as f32 > all * 0.03 && of[FULL.len() - 1] as f32 > all * 0.03, "a meadow without thin places or without clumps: {of:?}");
+    let even = fulls("mown_lawn");
+    assert!(even.iter().enumerate().all(|(n, c)| (n == EVEN) == (*c > 0)), "a mown lawn in clumps: {even:?}");
+}
+
+/// A LAWN'S PATCHES COVER IT AND END WHERE IT DOES, on a ground of no whole number of patches, 5.3 by 3.1 m: seen
+/// from close by, each spot of it lies under exactly one patch, and none reaches past its edge.
+#[test]
+fn a_lawns_patches_cover_it_and_end_where_it_does() {
+    let (lo, hi) = (Vec3::new(120.2, 0.4, -3.7), Vec3::new(125.5, 0.4, -0.6));
+    let g = grown("mown_lawn", lo, hi);
+    let groups = g.groups(Vec3::new(122.9, 1.2, -2.0), AS_IT_IS, &|_, _| true);
+    // Each patch's middle and how wide it lies each way: a quarter turn swaps the two.
+    let patches: Vec<(f32, f32, f32, f32)> = groups
+        .iter()
+        .filter(|(p, _)| matches!(p, Part::Patch { row: 0, .. }))
+        .flat_map(|(_, group)| group)
+        .map(|c| {
+            let n = c.tint[3] as u32;
+            let by = Vec3::new((n & 255) as f32, 0.0, (n >> 16) as f32) * 0.01 * PATCH_M;
+            let lies = (Quat::from_array(c.turn) * by).abs();
+            (c.pos_fade[0], c.pos_fade[2], lies.x, lies.z)
+        })
+        .collect();
+    assert_eq!(patches.len(), 11 * 6, "the patches of 5.3 by 3.1 m");
+    // A stretch is kept to the hundredth, so a patch may end a few millimetres from where it should.
+    let near = 0.006;
+    for &(x, z, w, d) in &patches {
+        assert!(x - w * 0.5 > lo.x - near && x + w * 0.5 < hi.x + near && z - d * 0.5 > lo.z - near && z + d * 0.5 < hi.z + near, "a patch over the edge at {x} {z}");
+    }
+    for i in 0..100 {
+        let at = lo + (hi - lo) * Vec3::new((i as f32 * 0.7549).fract(), 0.0, (i as f32 * 0.5698).fract());
+        let over = patches.iter().filter(|p| (at.x - p.0).abs() < p.2 * 0.5 - near && (at.z - p.1).abs() < p.3 * 0.5 - near).count();
+        let touch = patches.iter().filter(|p| (at.x - p.0).abs() < p.2 * 0.5 + near && (at.z - p.1).abs() < p.3 * 0.5 + near).count();
+        assert!(over <= 1 && touch >= 1, "{at} lies under {over} patches and near {touch}");
+    }
+}
+
+/// THE SAME FLOWERS STAND WHERE THEY STOOD, in drifts. Looked at from two places, a flower of the ground between them
+/// is where it was; a kind flowers in some parts of a lawn and not in others; and along the edge there are more.
+#[test]
+fn flowers_stand_where_they_stood_and_in_drifts() {
+    let g = grown("mown_lawn", Vec3::ZERO, Vec3::new(60.0, 0.0, 60.0));
+    let lay = g.lay.as_ref().expect("the lawn");
+    let daisy = lay.lawns.flower("daisy").expect("the daisy");
+    // Where the daisies are, centimetres.
+    let from = |eye: Vec3| -> Vec<[i32; 2]> {
+        let groups = g.groups(eye, AS_IT_IS, &|_, _| true);
+        let all = groups.iter().filter(|(p, _)| matches!(p, Part::Flower { flower, .. } if *flower == daisy)).flat_map(|(_, c)| c);
+        let mut at: Vec<[i32; 2]> = all.map(|c| [c.pos_fade[0], c.pos_fade[2]].map(|v| (v * 100.0).round() as i32)).collect();
+        at.sort_unstable();
+        at.dedup();
+        at
+    };
+    let within = |v: &[[i32; 2]], x: (i32, i32), z: (i32, i32)| v.iter().filter(|p| p[0] >= x.0 && p[0] < x.1 && p[1] >= z.0 && p[1] < z.1).copied().collect::<Vec<_>>();
+    let (one, other) = (from(Vec3::new(28.0, 1.7, 30.0)), from(Vec3::new(34.0, 1.7, 30.0)));
+    let middle = |v: &[[i32; 2]]| within(v, (2100, 4100), (2000, 4000));
+    assert!(middle(&one).len() > 100, "{} daisies in 20 by 20 m", middle(&one).len());
+    assert_eq!(middle(&one), middle(&other), "a flower moved with the eye");
+    // Of 100 squares of 2 m, some full and some bare.
+    let squares: Vec<usize> = (0..100).map(|n| (2100 + n % 10 * 200, 2000 + n / 10 * 200)).map(|(x, z)| within(&one, (x, x + 200), (z, z + 200)).len()).collect();
+    let (bare, full) = (squares.iter().filter(|n| **n == 0).count(), squares.iter().filter(|n| **n > 8).count());
+    assert!(bare > 15 && full > 10, "{bare} of 100 squares have no daisy and {full} many: {squares:?}");
+    // The strip of the first metre against the next ones.
+    let edge = from(Vec3::new(30.0, 1.7, 8.0));
+    let (strip, next) = (within(&edge, (1500, 4500), (0, 100)).len(), within(&edge, (1500, 4500), (100, 1100)).len() / 10);
+    assert!(strip > next * 2, "{strip} daisies in the first metre from the edge, {next} in each of the next");
+}
+
+/// A BLADE HAS ITS GROUND'S COLOUR: `Ground::at` is the shader's own sum, so over a lawn it comes to the same mean,
+/// about a third of the second colour, and never leaves the two.
+#[test]
+fn a_patch_takes_its_grounds_colour() {
+    let looks = ShipLooks::load(&data()).expect("data/ship/looks.ron");
+    let g = Ground::of(looks.of("mown_lawn"));
+    let share = |c: Vec3| (c - g.first).dot(g.second - g.first) / (g.second - g.first).length_squared();
+    let all: Vec<f32> = (0..4000).map(|i| share(g.at((i % 80) as f32 * 1.7 - 40.0, (i / 80) as f32 * 2.3 - 50.0))).collect();
+    let mean = all.iter().sum::<f32>() / all.len() as f32;
+    let (least, most) = all.iter().fold((1.0_f32, 0.0_f32), |(l, m), v| (l.min(*v), m.max(*v)));
+    assert!((mean - 0.3).abs() < 0.08 && least >= -1e-4 && most <= 1.0001, "a share of {mean} of the second colour, from {least} to {most}");
+    assert!(most - least > 0.3, "the lawn is one flat green: {least} to {most}");
+    let wgsl = crate::renderer::shader_loader::assembled_pbr_source();
+    for line in ["let t = clamp(0.3 + n * 1.6 * (0.5 + variation), 0.0, 1.0);", "n = n + (ship_noise(uv / scale * freq, period * i32(freq)) - 0.5) * amp * keep;"] {
+        assert!(wgsl.contains(line), "the shader sums a ground's colour another way than Ground::at: no {line}");
+    }
+}
+
+/// A PATCH AND THE ONE THAT TAKES ITS PLACE ARE TOGETHER AS THICK AS ONE, run in the shader's own function: with `t` of the closing
+/// band behind the eye, what is left of a patch's blades and what has come of the next one's add up to about a whole patch, blade
+/// heights and all; whole at either end, nothing at the other; a blade goes down as one; and the dark on the ground stays.
+#[test]
+fn blades_come_and_go_one_by_one() {
+    use crate::renderer::shader_loader::{assembled_pbr_source, wgsl_eval::{Evaluator, Value}};
+    let module = Evaluator::parse(assembled_pbr_source()).expect("the megashader parses");
+    let shader = Evaluator::new(&module);
+    let stands = |v: &Vertex, fade: f32| -> Vec<f32> {
+        let at = shader.call("lawn_stands", vec![Value::vec(&v.position), Value::F32(v.uv[0]), Value::F32(fade)]).and_then(|p| p.floats());
+        at.expect("lawn_stands runs")
+    };
+    let lawns = Lawns::load(&data()).expect("data/ship/lawns.ron");
+    for lawn in &lawns.lawns {
+        // The nearest row's patch goes, the next row's comes: the blades' tips, the last of a bent blade's five corners and of
+        // a straight one's three, past the four corners of the dark ground.
+        let patch = |row: usize| lawn.patch(row, EVEN, 0, &Making { blades: 1.0, wide: 1.0, bent: true }).0;
+        let (goes, comes) = (patch(0), patch(1));
+        let tips = |vs: &[Vertex], each: usize| -> Vec<Vertex> { vs[4..].chunks_exact(each).map(|b| b[each - 1]).collect() };
+        let (going, coming) = (tips(&goes, 5), tips(&comes, 3));
+        let left = |tips: &[Vertex], fade: f32| tips.iter().map(|v| stands(v, fade)[1]).sum::<f32>() / tips.iter().map(|v| v.position[1]).sum::<f32>();
+        for t in [0.1, 0.25, 0.5, 0.75, 0.9] {
+            let both = left(&going, -t) + left(&coming, t);
+            assert!((both - 1.0).abs() < 0.2, "{}: at {t} the two patches are {both} of one", lawn.look);
+            assert!((left(&going, -t) - (1.0 - t)).abs() < 0.15, "{}: at {t}, {} of the going patch stands", lawn.look, left(&going, -t));
+        }
+        assert_eq!((left(&going, 0.0), left(&going, -1.0)), (1.0, 0.0), "{}: whole, and gone", lawn.look);
+        for blade in goes[4..].chunks_exact(5).take(40) {
+            let shares: Vec<f32> = blade[2..].iter().map(|v| stands(v, -0.5)[1] / v.position[1]).collect();
+            assert!(shares.iter().all(|s| (s - shares[0]).abs() < 1e-4), "{}: a blade goes down in pieces: {shares:?}", lawn.look);
+            assert!(shares[0] > 0.0 || blade.iter().all(|v| stands(v, -0.5) == [0.0; 3]), "{}: a blade that is gone is drawn", lawn.look);
+        }
+        for dark in &goes[..4] {
+            assert_eq!(stands(dark, -0.7), dark.position, "{}: the dark on the ground moved", lawn.look);
+        }
+    }
+}
+
+/// THE SHADER KNOWS A PATCH: the material this module makes is the one `is_lawn` asks for, drawn by the grass's own
+/// program, and it stands up, bends and darkens a blade by how far up it is.
+#[test]
+fn the_shader_knows_a_patch() {
+    assert_eq!(crate::renderer::pipeline::shader_class(BLADES.0), crate::renderer::pipeline::ShaderClass::Grass);
+    assert!(BLADES.1 > 0.5);
+    let wgsl = crate::renderer::shader_loader::assembled_pbr_source();
+    for line in [
+        "return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;",
+        "if (is_lawn()) { return lawn_sway(lawn_stands(vpos, vuv_x, g_inst_data.w), t); }",
+        "if (is_lawn()) { out.uv = vec2<f32>(vertex.inst_pos_fade.w, vertex.position.y); }",
+    ] {
+        assert!(wgsl.contains(line), "the shader has no {line}");
+    }
+}

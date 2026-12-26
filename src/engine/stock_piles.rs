@@ -268,8 +268,7 @@ pub(crate) fn receive_machine_outputs(data: &humanity_core::hot_reload::data_sto
     if made.is_empty() && hand_made.is_empty() {
         return;
     }
-    let rooms = storage_rooms_of(gui);
-    let container = store_path(&gui.homes.places, &rooms).unwrap_or_else(|| "Home".to_string());
+    let container = home_store(gui);
     let reg = data.get::<humanity_systems::inventory::ItemRegistry>("item_registry");
     // A machine turns out standard goods (2026-09-26, crafting::quality).
     let standard = data
@@ -325,6 +324,8 @@ pub(crate) fn age_home_storage(
     // And in a pack left where the player fell (2026-10-04, systems::death_pack), at the same
     // rate: aboard that is the ship's air; on a planet, the planet chest's known gap above.
     humanity_systems::death_pack::age_food(world, secs, |k| food.contains_key(k));
+    // And in what somebody put down (2026-12-23, systems::giving).
+    humanity_systems::giving::age_food(world, secs, |k| food.contains_key(k));
 }
 
 /// Home storage for this tick (v0.737 for the automated machines; the build
@@ -529,8 +530,14 @@ fn home_storage_slots(state: &crate::engine::state::EngineState, count: u32) -> 
     out
 }
 
-/// Push the crates and tank level bars into this frame's render list.
-pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState, out: &mut Vec<RenderObject>) {
+/// Where goods that come home are filed: a storage room, else loose in the home.
+pub(crate) fn home_store(gui: &crate::gui::GuiState) -> String {
+    store_path(&gui.homes.places, &storage_rooms_of(gui)).unwrap_or_else(|| "Home".to_string())
+}
+
+/// The meshes and materials the stores are drawn with, made the first time: [box, barrel] and [crate, gauge back, water,
+/// burlap, cask, vessel gauge]. What somebody puts down is drawn with them too (engine/giving.rs).
+pub(crate) fn kit(state: &mut crate::engine::state::EngineState) -> ([usize; 2], [usize; 6]) {
     use crate::renderer::mesh::Mesh;
     if state.stock_pile_mesh.is_none() {
         let gpu = gpu!(state);
@@ -552,8 +559,12 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
         let goods = gpu!(state).renderer.add_material_full([0.90, 0.62, 0.20, 1.0], 0.1, 0.4, 0.0, 0.02);
         state.stock_pile_mats = Some([wood, back, water, burlap, cask, goods]);
     }
-    let [mesh, barrel_mesh] = state.stock_pile_mesh.unwrap();
-    let [wood, back, water, burlap, cask, goods] = state.stock_pile_mats.unwrap();
+    (state.stock_pile_mesh.unwrap(), state.stock_pile_mats.unwrap())
+}
+
+/// Push the crates and tank level bars into this frame's render list.
+pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState, out: &mut Vec<RenderObject>) {
+    let ([mesh, barrel_mesh], [wood, back, water, burlap, cask, goods]) = kit(state);
 
     // Crates: what is filed in a storage room (the Barn) or loose in the
     // home, recomputed only when that volume changes. Things in named bags,
@@ -615,50 +626,39 @@ pub(crate) fn push_render_objects(state: &mut crate::engine::state::EngineState,
     // with it, with the level as a lit band that grows from its left end:
     // blue for water, amber for what a vessel holds. As long as the machine
     // is wide (at least 1 m).
-    let heights: std::collections::HashMap<String, (f32, f32, bool)> = state
-        .gui_state
-        .homes.home_machines
-        .as_ref()
-        .map(|h| {
-            h.all_instances()
-                .into_iter()
-                .filter_map(|i| {
-                    // size is (w, h, d) for a box, (radius, h, _) for a
-                    // cylinder, (radius, _, _) for a sphere.
-                    h.catalog.get(&i.machine).map(|d| {
-                        let hw = match d.shape.as_str() {
-                            "cylinder" => (d.size.1, d.size.0 * 2.0),
-                            "sphere" => (d.size.0 * 2.0, d.size.0 * 2.0),
-                            _ => (d.size.1, d.size.0),
-                        };
-                        (i.id, (hw.0, hw.1, d.level_gauge))
-                    })
-                })
-                .collect()
+    // Only what holds something is asked for its size, by its kind: a ship has thousands of machines.
+    use humanity_core::ecs::components::MachineType;
+    let catalog = state.gui_state.homes.home_machines.as_ref().map(|h| &h.catalog);
+    // How high, how wide, and whether it has a gauge.
+    let size_of = |kind: Option<&MachineType>| {
+        // size is (w, h, d) for a box, (radius, h, _) for a cylinder, (radius, _, _) for a sphere.
+        kind.and_then(|k| catalog?.get(&k.0)).map_or((2.0, 1.0, false), |d| match d.shape.as_str() {
+            "cylinder" => (d.size.1, d.size.0 * 2.0, d.level_gauge),
+            "sphere" => (d.size.0 * 2.0, d.size.0 * 2.0, d.level_gauge),
+            _ => (d.size.1, d.size.0, d.level_gauge),
         })
-        .unwrap_or_default();
-    let gauges: Vec<(String, humanity_core::ecs::components::Transform, f32, bool)> = {
+    };
+    let gauges: Vec<((f32, f32, bool), humanity_core::ecs::components::Transform, f32, bool)> = {
         use humanity_core::ecs::components::{MachineInstanceId, Transform, WaterTank};
         use humanity_systems::inventory::containers::Container;
         let w = &state.game_world.world;
         let level = |have: f32, cap: f32| if cap > 0.0 { (have / cap).clamp(0.0, 1.0) } else { 0.0 };
-        let mut v: Vec<(String, Transform, f32, bool)> = w
-            .query::<(&WaterTank, &Transform, &MachineInstanceId)>()
+        let mut v: Vec<((f32, f32, bool), Transform, f32, bool)> = w
+            .query::<(&WaterTank, &Transform, &MachineInstanceId, Option<&MachineType>)>()
             .iter()
-            .map(|(t, tf, id)| (id.0.clone(), tf.clone(), level(t.liters, t.capacity_l), true))
+            .map(|(t, tf, _, kind)| (size_of(kind), tf.clone(), level(t.liters, t.capacity_l), true))
             .collect();
         // Bulk vessels only: machines marked level_gauge (the silo, the fuel
         // drums). Shelves, drawers and cabinets hold goods and get no gauge.
         v.extend(
-            w.query::<(&Container, &Transform, &MachineInstanceId)>()
+            w.query::<(&Container, &Transform, &MachineInstanceId, Option<&MachineType>)>()
                 .iter()
-                .filter(|(_, _, id)| heights.get(&id.0).map_or(false, |x| x.2))
-                .map(|(c, tf, id)| (id.0.clone(), tf.clone(), level(c.used_liters, c.capacity_liters), false)),
+                .map(|(c, tf, _, kind)| (size_of(kind), tf.clone(), level(c.used_liters, c.capacity_liters), false))
+                .filter(|((_, _, gauge), ..)| *gauge),
         );
         v
     };
-    for (id, tf, frac, is_water) in gauges {
-        let (h, w, _) = heights.get(&id).copied().unwrap_or((2.0, 1.0, false));
+    for ((h, w, _), tf, frac, is_water) in gauges {
         let len = w.max(1.0);
         let top = tf.position + Vec3::new(0.0, h + 0.3, 0.0);
         // Two crossed plates, so the level reads from any side (one plate is

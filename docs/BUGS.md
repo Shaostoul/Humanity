@@ -7366,7 +7366,7 @@ he noticed the "2+ hour task".
 
 ## BUG-245: the invite links always name united-humanity.us, whichever server they are for (FIXED 2026-11-04, found 2026-11-03)
 
-**Recorded** in `docs/design/chat-channels.md` section 9 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
+**Recorded** in `docs/design/chat-channels.md` section 12 by the channel-links work (2026-11-03): the desktop server cog's "Copy Invite Link" (`src/gui/pages/chat/left_panel.rs`, `format!("https://united-humanity.us/chat")`) and Server Settings' invite link (`src/gui/pages/server_settings.rs`) built `https://united-humanity.us/chat` for every server, so an invite to public.guide, or to a server on a home network, sent people to united-humanity.us. The same defect Copy link had for rooms.
 - **FIXED (2026-11-04): both show and copy the server's own chat address, `https://<the server>/chat`, the way Copy link builds a room's.** `src/gui/pages/chat/channel_link.rs` `invite_address` (the server's origin from `server_origin`, as the app dials it, and whether its host is public by `is_public_host`, the rules shared with the website's `web/shared/chat-links.js`) and `copy_invite_link`, which copies it and says so through the same words as Copy link (`chat.copy_link_done`, or `chat.copy_link_done_private` for a server with no public address: copied all the same, the notice saying it opens only on this computer or its home network). Server Settings draws the address, a line under it for a server with no public address (`chat.invite_private`), and the same button. Words by key (`chat.copy_invite_link` and its hint, `chat.invite_link_label`); the hint keeps the old tooltip's note that an invite-only server also needs a one-time code from an admin.
   - *Gone with it:* Server Settings' group branch, `https://united-humanity.us/chat/group/<id>`. No page of either app opens that address, and its condition (`resolve_group`, the profile card's key matched against the group ids) is never true for a person's key; a group's invite is its ticket, on the group's cog in the chat.
   - *The website* lists only its own server's chat and has no invite link, so there is nothing to mirror.
@@ -8085,7 +8085,7 @@ he noticed the "2+ hour task".
 - **Held by**: `the_owner_counts_as_an_admin_for_listings_reviews_and_projects` and `the_owner_lists_for_sale_and_runs_voice_channels_as_an_admin_does` (src/relay/handlers/msg_handlers_mod_action_tests.rs; seen red against the old checks: "the owner edits another seller's listing", the title stayed "Lamp"; "the owner lists something for sale", then with the listing gate fixed "the owner makes a voice channel"). The listing gate and the voice channels were found while merging (2026-11-20), after the first fix had claimed the whole file.
 - **Swept (2026-11-20, with the owner set in the app)**: every other role check now asks the helpers. The relay: relay.rs (each admin and moderator slash command, /help, /edit and the edit arm's limit, channel_update, pin_request, delete and delete_by_id of another person's line, the staff auto-unlock and auto-lockdown checks), api.rs (admin stats, the federation admin route, now given the caller's real role, bug details and status, another person's shared file or asset), api_market.rs (another seller's listing images, another person's review), api_v2_agents.rs, chat_gate.rs, chat_rate.rs, reach.rs and stream.rs; storage/roles.rs role_def reads the owner as the Admin row (the owner read as Unverified: no uploads, no stream, 280 characters); channels.rs and pins.rs rank the owner first in the user list (the owner showed with no role). The checks that already counted the owner by hand ask the helpers too. The website: web/shared/roles.js (HosRoles), asked by every chat, Market and Files gate (the owner could not open Reports, where Held copies is, nor see the moderator and admin palette sections). The desktop app: src/net/roles.rs, asked by the chat and Files gates. tests/role_gate_lint.rs fails on any new role name compared on its own in the Rust sources; scripts/tests/roles-web.test.js does the same for the pages.
 - **Held by** (sweep): src/relay/owner_sweep_tests.rs (storage, ten REST routes, the send limiter and DM gate, and a real relay where the owner runs every changed slash command and message arm, a member refused as the control), stream.rs's owner test, roles-web.test.js and report-web.test.js's owner case, net/roles.rs, line_limit.rs and shared_files.rs owner tests, and the lint; each seen red against the old checks.
-- **Still open**: display only. The owner has no badge of its own in either app's member list or the relay's /users (the badges know admin and mod), and the relay's auto-lockdown on disconnect has no behaviour test (it waits 30 s behind a process-wide switch).
+- **Still open**: display only. The owner has no badge of its own in the relay's /users (the badges know admin and mod; both apps' member lists have one since BUG-766), and the relay's auto-lockdown on disconnect has no behaviour test (it waits 30 s behind a process-wide switch).
 
 ## BUG-333: the headless routine soak gave different results for the same inputs (FIXED 2026-11-20, found 2026-11-20)
 
@@ -8870,13 +8870,45 @@ he noticed the "2+ hour task".
   - *The Profile page signed in as "user"* when Chat had saved no name, and "user" is no placeholder, so the relay registered it to the key: it sends no name now and is signed in under the one already registered.
   - Wording: the profile request's comment and the technical page ("per person": the limit is per key) say what is true. The cross-device gap the critic raised is BUG-437.
 
-## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (OPEN, the words shipped 2026-11-29)
+## BUG-437: Unfollow and Block on one device left the passes the person's other devices gave standing, and nothing said so (blocks between devices with one recovery phrase FIXED 2026-12-24; a device added with a link code still OPEN)
 
 - **Found**: the sixth review of BUG-436 (2026-11-29), older than it but widened by the profile check trying every key of a name.
 - **What happens**: each device linked to a name by a link code has a key of its own and gives friendship passes of its own (passes are shared only among devices holding the same key, through that key's own mailbox; storage/friend_passes.rs says why a withdrawal is its key's). Ann blocks or unfollows Bob on her phone: the phone's passes are taken back, but the pass her laptop gave still unlocks her friends-only links, location and personal details on her profile (handlers/profile.rs tries every key of her name), and Bob's messages and calls to the laptop stay in the friends lane until she unfollows or blocks him on the laptop too.
 - **Said now** (2026-11-29): both apps say so where Unfollow and Block are, when the server's device list shows the account has other devices, naming them: under Block on the desktop's profile card (`own_profile.rs other_devices_words`, `blocking.rs`), and as a notice after an Unfollow or a Block on the website (`web/shared/other-devices.js`, `chat-privacy.js sayOtherDevicesKeepPasses`); words by key with a hint (`person.other_devices_note`, `person.other_devices_hint`). Held by `own_profile::tests::the_other_devices_are_named_under_unfollow_and_block` and `scripts/tests/name-held-web.test.js` ("the other devices are named").
-- **The fix, not built**: the person's devices telling each other about blocks, unfollows and withdrawals, verified as the same person, which is what the device cards of `docs/design/dm-forward-secrecy.md` rung 1 make possible (each device's card signed by the person's identity). No cross-key sync is built before them (the coordinator, 2026-11-29).
-- **Waits (2026-12-17, the bug lane)**: on the device cards of `docs/design/dm-forward-secrecy.md` rung 1, which let a person's devices tell each other about blocks and withdrawals as the same person; the coordinator ruled out any cross-key sync before them (2026-11-29). What happens is said in both apps meanwhile.
+- **Looked at again (2026-12-24)**: a person has two kinds of second device. One restored from the
+  recovery phrase has the same key, and a block reached it only as a note in the person's own mailbox,
+  gone after 30 days: a device that was off for longer never heard of it, and a new one started with
+  nobody blocked. One added with a link code has a key of its own, and hears nothing at all. The two
+  bullets that stood here said the device cards of `docs/design/dm-forward-secrecy.md` rung 1 would cure
+  this. They do not: a device card is signed by the identity it belongs to, so it joins the devices of
+  ONE identity, the first kind.
+- **Fixed for the first kind (2026-12-24)**: one sealed block list, held by every server the person uses
+  and joined on every device (`docs/design/blocking-and-safe-mode.md` 10d): `src/net/block_list.rs`,
+  `src/engine/block.rs`, `src/relay/handlers/block_lists.rs`, `web/shared/block.js`. A device back after
+  months, or set up from the phrase, knows whom the person blocked before it takes in any mail, and takes
+  back what it gave them itself.
+- **Blocks made before 2026-12-24 are not on the new list** and have to be made once more. The list itself says so in
+  both apps since 2026-12-25 (`safety.blocked_afresh`), where a person would miss somebody.
+- **Open for the second kind**: what a device added with a link code gave stays until the person blocks
+  there too, and both apps go on saying so. Whether link codes stay is the operator's to decide.
+- **Five reviews of the fix before it landed** found, among others, and each has a test now: a list the
+  server could not read was taken for an empty one; a friendship begun again after an Unblock was taken
+  back on the person's second server; a building permit outlived Block and Unblock; a pass read later in
+  the mailbox was dropped without being withdrawn; a server that could read the list but not write it was
+  asked again for ever; a device that heard late of a block since lifted took back the friendship begun
+  again after it, because a follow had no date (it has one now, `befriended_at`), and later because a
+  pass had none (it has one now, `SentPass.at`); a direct message that waited for a connection went to
+  somebody blocked meanwhile; a request or a pass still being sealed when Block was pressed went out on the
+  website; a pass marked "changed on my other device" by the block's own withdrawal was never given again;
+  a file's note waiting for somebody blocked held up, on the website, the notes to everybody after them;
+  and the website let somebody blocked be followed.
+- **Held by**: `src/net/block_list_tests.rs`, `src/engine/block.rs`, `src/engine/household_tests.rs`,
+  `what_is_given_after_an_unblock_counts_on_every_device` (src/engine/crossing_tests/put_answer_parity.rs),
+  `a_block_list_reaches_every_device_of_its_owner_and_nobody_else` (src/relay/features.rs),
+  `scripts/tests/block-web.test.js`, and `nothing_that_waited_goes_to_somebody_i_blocked`
+  (src/gui/pages/chat/outbox_tests.rs) with its twin in `scripts/tests/chat-outbox-web.test.js`. The rules were broken on purpose one by one, and each break turned a
+  test red.
+
 ## BUG-438: the website's person card Follow button did nothing (FIXED 2026-11-30, found 2026-11-30)
 
 - **Symptom**: on the website, a person's card (web/chat/chat-profile.js `showViewProfileCard`) offered Follow or Unfollow; pressing it closed the card and nothing happened: no follow notice went, and the person never heard.
@@ -11266,7 +11298,7 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   the server could still stream video through it. Both were asked only by the older screen-sharing messages, which no app
   sends any more.
 - **Fix**: Go Live asks both, when a stream starts and every 2 seconds while it runs, so turning one off also ends a stream
-  already going (`src/relay/handlers/stream.rs` `stream_refusal`, asked by `src/relay/live.rs` `kept_off`). Whoever is
+  already going (`src/relay/live.rs` `stream_refusal`, asked by its `kept_off`). Whoever is
   refused is told which of the two it was: "Live streaming is turned off on this server" or "Your role on this server,
   Verified, may not stream live video". Both start on, for a new role too, so nothing changes until an admin turns one off.
 - **The two live servers**: off was the old default and did nothing, so an "off" a server holds from before is no choice of
@@ -11833,108 +11865,6 @@ does something: optical fibre with the fibre machine (ore-to-parts.md rung 4), e
   backpack holds some.
 - **Held by**: `gui::pages::workshop::tests::a_machines_materials_are_counted_in_home_storage_alone`.
 
-## BUG-NEW-7: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
-
-- **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
-- **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
-  along still counted toward its number, so it could finish with places never seen.
-- **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
-- **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
-
-## BUG-NEW: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
-
-**Symptom:** at noon the walls and the middle of the ceiling of the mess hall were near black, the ceiling's edges white, and tables
-and people lit as they should be. By the homes' rooms, with the same numbers, all was right.
-
-**Cause:** the hall has no wall over 6.8 m of its south side. `HomeStructure::detect_rooms` walks from a spot until it meets walls, so
-it took hall and court for one room, over half of it without a roof. Such a room is under the open air to the room light: no probe
-light of its own is asked, and the ring's light is counted by the open air within 4 m of a spot, which deep in a hall is none.
-
-**Fix:** `crates/humanity-ship/src/open_halls.rs` finds a hall by its roof, and `engine::room_gi::hall_boxes` gives the room light a
-closed box for it with an opening where no wall stands (docs/design/room-gi.md, "Windows and doorways"). Tests:
-`a_hall_open_on_one_side_is_found_by_its_roof`, `the_commons_mess_hall_is_one`,
-`a_hall_open_to_its_court_is_a_room_with_a_side_missing`.
-
-## BUG-NEW-2: the town square at noon was a white sheet under a black roof (FIXED 2026-12-24, found 2026-12-24)
-
-**Symptom:** at noon the square's ground was one even, glaring white with no joint or mark on it, and the roof over it, its columns and
-ribs, a black shape.
-
-**Cause:** two things. The square's garden plan said it "stays paved" and laid nothing, so what was seen was the bare steel of the deck, which sends
-back 0.55 of the light where the streets' concrete sends back 0.37. And one exposure and one curve for the whole picture showed the roof's
-steel, a twelfth as bright as what the eye is used to, at a hundredth of white.
-
-**Fix:** the plan lays the square in the streets' slabs (`floor` in `data/homes/gardens/town_square.ron`; what a plan lays now stands open where
-the place's floor does, over the station's stair), and by day the eye opens for what is much darker than the rest (`own.dark` in
-`data/lighting/exposure.ron`, docs/design/lighting.md section 2.8b). Tests: `a_dark_roof_over_a_sunlit_square_is_no_black_shape`,
-`by_day_the_dark_is_opened_for_and_at_night_it_is_not`, and the square's part of the ground's test in `plot_gardens.rs`.
-
-## BUG-NEW-3: seen from outside, the ring's day ran on another clock than inside (FIXED 2026-12-24, found 2026-12-24)
-
-**Symptom:** with the camera outside the ship the ring stood in full daylight at the ship's midnight and brown as in the evening at its
-noon; inside, the hours were right. From v0.1599.0, the first in which a ring seen from outside has its own light (BUG-726).
-
-**Cause:** the ring's light was read at the hour of the clock on the screen. That clock is the home's only while the player is aboard;
-outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale. Two views photographed just this and passed: nothing
-but an eye judged them, and the eye that did passed them too.
-
-**Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
-(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
-Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
-and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
-Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
-
-## BUG-NEW-4: the streets had no paving, and at noon were plain white (FIXED 2026-12-24, found 2026-12-24)
-
-**Symptom:** at noon every street near by, the front walks and the paths of the Commons were one even white with no joint, stain or grain
-on it (231, 231, 235 out of 255, the same to within one step from two meters to forty), beside a stone wall and a lawn that looked right in
-the same light. Far along the ring the same streets had their slabs.
-
-**Cause:** nothing was laid on them. A zone's floor is drawn in its shell's material, and a street has no file that says another, so it was
-the deck's bare steel, which sends back 0.55 of the light where the streets' slabs send back 0.37. Only the picture of the far floor, and what
-goes on past the last drawn home, was ever paved. The town square had the same fault (BUG-NEW-2) and was mended on its own.
-
-**Fix:** what people walk on out of doors is laid in one look: every street, the front walks, and what no room of an open shared place
-covers (`crates/humanity-ship/src/paved_ways.rs`, laid by `plot_gardens::ground_meshes` with the gardens' ground). The look is the `floor` of the
-zone type "street" in `data/blueprints/zone_types.ron`, and the far streets read the same line. Tests:
-`nobody_walks_on_the_bare_deck_out_of_doors`, and the ways' part of `every_planted_plot_stands_on_its_ground`.
-
-## BUG-NEW-5: a dark roof over a sunlit street opened the eye for the roof (FIXED 2026-12-24, found 2026-12-24)
-
-**Symptom:** by day on Main Street and the town square everything pale on the ground came out near white, where the same light on a forest
-floor or a garden looked right.
-
-**Cause:** the eye goes by the middle of the picture in stops. Half a view of dark roof pulls that middle down although it sends an eye next to
-nothing. Worked back from two finished pictures, the eye read 1,195 and 1,272 nits where the light in view, shared out over it, was 1,563 and
-1,840, so the ground was shown 1.4 and 1.6 times as bright as that light asks for.
-
-**Fix:** by day out of doors all the light in view decides where that is more than the middle (`by_light` in `data/lighting/exposure.ron`,
-`exposure_curve::meter`). At night and in rooms nothing changes. Test: `a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it`.
-
-## BUG-NEW-6: from the street, part of a wide roof was black at noon, up to a straight line (FIXED 2026-12-24, found 2026-12-24)
-
-**Symptom:** from over Main Street at noon the town hall's two planted roofs were black for the first 7.5 and 11 m, and right beyond. Nothing
-stood over them. Found by Homesteads.
-
-**Cause:** a ring's floor is laid in flat plates, each turned a little to the next, and what stands on another plate than the eye's is drawn
-turned with it. The solid floors and roofs the light is tested against (`OccluderSlab`) were only moved, not turned. From the cross street the town
-hall's roof leans 0.8 degrees, two thirds of a metre over its length, so one side of it lay under the level plane that stood for it and was taken
-for the room below. Rooms were wrong the same way at night: at the other end their lamps lay over that plane, so they did not light their own floor.
-
-**Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
-`85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
-
-## BUG-NEW-8: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
-
-- **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
-  street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
-  stood where it should and faced the other way.
-- **Cause**: `Storage::unpack_pieces` wrote a piece's place back and not its turn. Found while moving house was joined with it.
-- **Fix**: one statement writes both (`src/relay/storage/world_pieces.rs` `stand_at`), and moving house uses the same.
-- **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
-  unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
-  there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").
-
 ## BUG-748: two people who followed each other were not friends until one pressed Accept (FIXED 2026-12-24, found 2026-12-24)
 
 - **Found**: by a check of the block list with a real server and real browsers, where a message between two people who followed each
@@ -11953,3 +11883,695 @@ for the room below. Rooms were wrong the same way at night: at the other end the
   nothing to accept"; each rule taken out and its test seen red),
   `engine::reach::tests::following_each_other_makes_friends_whichever_came_first`, and one request each way between the two apps,
   sealed and signed by each, in `contact-request-pair-v1.json`.
+
+## BUG-749: on the website a message could go to somebody else, or into a public room, if another conversation was opened just after Send (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, while looking for why a message was drawn twice.
+- **What a person met**: nothing told them. They wrote to one person, pressed Send and opened another conversation while the page was
+  still waiting for the first person's key, which can take 8 seconds the first time: the message was sealed to the second person and sent
+  to them. In the shorter wait before it, while the text is checked for the recovery phrase, opening a room posted it there for everybody.
+- **Cause**: `sendComposedContent` (web/chat/chat-ui.js) asked which conversation was on screen again after each wait. So did a group's,
+  an organisation's, a room's and a thread's own send, and a picture uploaded for a room.
+- **Fix**: where it goes is settled as Send is pressed and handed on through every wait. It is drawn only if that conversation is still
+  open, and the box is emptied only of what was sent. A picture for a room is not sent if the room was left, and says so, as a private
+  file already did.
+- **The desktop app** reads the conversation once, as Send is pressed, and never had this.
+- **Held by**: `scripts/tests/send-target-web.test.js`, which holds each wait open while another conversation is opened; each test seen
+  red on the website as it was.
+
+## BUG-750: on the website a message written just as the connection came back never went, and read as sent (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the block list's automatic check, with real pages on a throwaway server, in one run of three: the page sent
+  nothing and showed the tick. Nobody has reported it. Brought about on purpose there, with a message written 0 to 230 ms after each
+  reconnect: 5 of 80 lost on the website as it was, 5 of 80 with BUG-749 fixed, every one with the tick; none of 80 with this fix.
+- **What a person met**: the tick, on a message the other person never got.
+- **Cause**: every connection loads the page's store again, and `init` (web/chat/chat-dm-store.js) emptied the state before it had
+  read the stored one. What was put in between was wiped with it: a message left the list of those waiting to go, and one on no list
+  reads as sent. A follow, a block or a read mark made in that moment could go the same way.
+- **Fix**: the stored state is read to the side and put in at once. If something was changed here meanwhile, what the page holds stays,
+  since that is the newest.
+- **Held by**: "the store: a message written while it loads is still sent" (scripts/tests/choice-web.test.js).
+
+## BUG-751: a wall screen went blank for a frame when its page asked to be laid out again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person met**: a page on a screen in the world (the chat in the screens den) flashed empty for one frame whenever a page
+  read back in, a window grew to fit, or a short conversation settled at the bottom.
+- **Cause**: egui draws a frame a second time when the page asks (`request_discard`), and `src/gui/screen_surface.rs`
+  `ScreenCore::run_with` handed its content over once: the second drawing, the one shown, was empty.
+- **Fix**: every pass draws the content. A press still counts once, since the events belong to the first pass.
+- **Held by**: `gui::screen_surface::tests::a_page_that_asks_to_be_laid_out_again_is_drawn_again`, and the test that found it,
+  `gui::pages::chat::inline_video::tests::a_wall_screens_chat_plays_in_its_rows_opens_full_window_on_the_wall_and_deletes_its_copy`.
+
+## BUG-752: on the website a direct message could be drawn twice (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by a check of the block list with a real server and real browsers.
+- **What a person met**: a message sent just as the connection came back stood twice in their own conversation until it was opened
+  again. It had gone once. One arriving just as they opened the conversation could do the same.
+- **Cause**: a message is kept first and drawn a moment later. When the conversation was drawn again from the store in between, as the
+  mailbox was read or the conversation opened, it was there already and came a second time.
+- **Fix**: `web/chat/chat-dms.js` `addDmMessage` leaves a message that is on the screen already (`dmDrawn`: who, when and what).
+- **Held by**: "a message is drawn once, though its conversation is drawn again while it is kept" in
+  `scripts/tests/send-target-web.test.js`, seen red with two rows, as the real check had it.
+
+## BUG-754: on the website, opening the chat box and closing it at once could mark notices seen that nobody saw (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: a message that came just as they opened and closed the chat box put no number on the bell.
+- **Cause**: the page around the box tells the chat inside that the box is open, or that the bell was pressed, by a message that comes a
+  moment later. The chat marked everything seen on that word, though the box could be closed again by then (BUG-723's fix asked only as
+  a notice arrives).
+- **Fix**: `web/chat/chat-notify.js` `markSeen` does nothing while the Notices are not on the screen; opening the box tells it again.
+- **Held by**: `scripts/tests/notify-list-web.test.js`, test 11, seen red for each of the two words. The bell's browser test
+  (`scripts/tests/top-bar-web.test.js`), which failed now and then on GitHub, failed for this: on a busy machine 14 times of 75 before the
+  fix and 0 of 75 after it.
+
+## BUG-753: a follow or a friendship pass that came over a server you were not looking at was filed as a message and lost (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: reading how a block reaches the servers the desktop app is parked on (BUG-437).
+- **What a person met**: with two servers saved in the desktop app and the other one open, somebody following them, giving
+  them a pass or unfollowing them there changed nothing. The conversation in the sidebar showed `[[hum:follow]]` as if
+  the person had written it, and the read position had moved on, so opening that server never made it good. Their own
+  follows and unfollows made on another device went the same way: a pass that device had withdrawn still counted as given.
+- **Cause**: the parked path (`src/engine/bg_connections.rs` `bg_screen`) asked for every other kind of note, and not for
+  these three.
+- **Fix**: both paths take them in with one function (`src/engine/dm.rs` `apply_control`). What is left to send, a pass
+  owed or a withdrawal, waits in that server's store until the app is on it (`ingest_control_parked`).
+- **The website** has one server open at a time and is not touched by it.
+- **Held by**: `a_parked_server_takes_in_follows_and_passes` (src/engine/crossing_tests/put_answer_parity.rs).
+
+## BUG-755: a profile's bio was cut at a "<" (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by reading, by the Desktop pages lane.
+- **What a person met**: "I <3 cats" was saved as "I ", and nothing said so.
+- **Cause**: the server took tags out of a bio by dropping everything from a "<" to the next ">", also where no tag was and where no
+  ">" came (`src/relay/handlers/profile.rs`).
+- **Fix**: every word is kept. A "<" that could start a tag, one with a letter, "/", "!" or "?" right after it, gets a space after it, so
+  no page can take it for one (`no_tags`).
+- **Held by**: `a_bio_keeps_every_word_and_holds_no_tag` (src/relay/handlers/profile_tests.rs).
+
+## BUG-756: the server kept a record of who streamed and when, from a screen sharing no app uses any more (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading what still asks for the Stream switches after BUG-702. The operator, asked whether the
+  old messages and the stream history should be permanently deleted from the server: "Yes, delete them".
+- **What it was**: the first screen sharing (one stream at a time for a whole server) left eleven messages in the server's code,
+  and two tables: `streams` (whose key, the title, when it started and ended) and `stream_chat` (what was said beside it,
+  under a name). Neither app had sent the messages for a long time, but the server still answered anyone who did, and
+  whoever had streamed that way stayed on record.
+- **And in the log**: today's live streams keep nothing in the database, but the server wrote "live: '<name>' went live" and
+  "ended after" in its log, which nothing deletes. The check that keeps names out of that log knew the
+  word `streamer_name`, not that a stream's id is its streamer's name.
+- **Fix**: the messages, their code and the two tables are gone. A server that still has the tables drops them when it
+  starts, and the rows leave its file too (docs/ai/storage.md, "Removed tables"). A stream's start and end are logged
+  without a name. Go Live, Watch and `/api/live` never read any of it; the one function they shared with it, whether a role
+  may stream (`stream_refusal`), lives in `src/relay/live.rs` now. A muted person still cannot go live (`kept_off`).
+- **Tests**: `a_server_sheds_the_old_screen_sharings_tables` (the database of an older server with a stream and its chat in
+  it), `organisations_leave_no_trace_on_the_relay` (a fresh one never makes them), `the_scanner_finds_what_it_looks_for` and
+  `the_relay_log_names_nobody_at_routine_events` for the log.
+
+## BUG-757: somebody followed while you were offline was never told (FIXED 2026-12-25, found 2026-12-24)
+
+- **Found**: by the bug lane, reading how a block and a follow wait for a connection (BUG-437).
+- **What a person met**: following somebody with no connection showed them as followed, in both apps, and that was all.
+  The notice was dropped: the other person never saw "follows you", so they could not follow back, the two never became
+  friends, and a phone or a second computer with the same recovery phrase did not follow them either. It came right only
+  by unfollowing and following again while connected.
+- **Cause**: an Unfollow that cannot go out waits for the next connection (section 10n of
+  docs/design/blocking-and-safe-mode.md); a follow was sent or lost.
+- **Fix**: a follow waits the same way, on the website and in the desktop app, and is signed with when it was made. One of
+  the two waits for each person, the last word. It is dropped when they were unfollowed or blocked before it went.
+- **Beside it**: an older follow or Unfollow of yours, made on another device and read in the mailbox at the next
+  connection, undid the newer one still waiting here. The later word stands now.
+- **Tests**: "a follow made offline waits, both copies, and goes on the next connection; an Unfollow after it replaces it"
+  and "a follow or an Unfollow still waiting is not undone by an older one of mine read in the mailbox"
+  (scripts/tests/choice-web.test.js), each seen red with its half taken out; `sequence_a_follow_made_offline`
+  (src/engine/choice_tests.rs).
+
+## BUG-758: walls packed for somebody whose home had gone faced the other way after the server started again (FIXED 2026-12-24, found 2026-12-24)
+
+- **What a person would have met**: their home went to somebody else while they were away, and they got one on the other side of its
+  street, where homes stand turned half round. What they had built stood right, until the server was next started: then every piece
+  stood where it should and faced the other way.
+- **Cause**: `Storage::unpack_pieces` wrote a piece's place back and not its turn. Found while moving house was joined with it.
+- **Fix**: one statement writes both (`src/relay/storage/world_pieces.rs` `stand_at`), and moving house uses the same.
+- **Held by**: `relay::handlers::homes_away::tests::whoever_comes_back_finds_their_things`. Seen red 2026-12-24 with the turn left
+  unwritten: "their turn too", and so were moving house's own, `a_home_moves_with_its_pieces_once_in_the_wait` ("as they stand
+  there, their turn too") and `moving_house_takes_the_home_and_what_stands_on_it` ("after a restart too").
+
+## BUG-759: with the text at 200%, Classifieds, Music and the title screen ran off the page or over themselves (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in pictures of forty pages at 2560 by 1440 with Font Size 200% and the four corners, taken to introduce the app.
+- **What a person met**: in the Market's Classifieds the right-hand cards ran under the right side, the price cut and View out of reach.
+  On the Music page the piano roll's room took half the page while nothing played, and on Now playing the sliders and texts were drawn
+  over each other. On the title screen Play and Society were cut off at the bottom.
+- **Cause**: each was laid out for a set size. Classifieds put three cards in a row whatever the width; the Music page docked the piano
+  roll and the parts row whatever the height; the title kept its spacing whatever the height.
+- **Fix**: Classifieds stand in as many columns as fit, a card 320 points wide at least (`src/gui/pages/market.rs`, `cards::Grid`). The roll
+  and the parts row are docked only where the page keeps a readable height above them, the roll only while a piece plays
+  (`src/gui/pages/music/mod.rs` `docks`). The title draws the same words closer together where they do not fit
+  (`src/gui/pages/title.rs` `corners_height`).
+- **Held by**: `src/gui/pages/large_text_tests.rs`, which draws the pages at that size with the corners and reads back what was painted.
+
+## BUG-760: at large text, buttons in one row stood at two heights, and a title and a tile's name were cut (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the same pictures at 2560 by 1440 with Font Size 200%.
+- **What a person met**: the Calendar's "<" stood higher than its ">"; Governance's "Open" and "All" stood lower than the filters before
+  them; the last letter of a note's title was cut in its box; the last tile of Your home read "How your home closes its lo...".
+- **Cause**: egui places an item in the middle of the row as tall as the row is by then, so what comes before the tall thing stands higher,
+  and a row inside a row starts one line tall and grows downward. The title's box was 300 points wide whatever the page's width. A tile's
+  name had one line.
+- **Fix**: the Calendar's row is as tall as the month's name from the start; a bar of tabs inside a page's own row draws its tabs as that
+  row's items (`widgets::tab_bar`); the note's title takes the page's width; a tile's long name takes two lines a size down
+  (`src/gui/widgets/stat_tile.rs`).
+- **Held by**: `what_is_in_one_row_stands_level` and `a_notes_title_and_a_tiles_name_are_whole` in `src/gui/pages/large_text_tests.rs`.
+
+## BUG-761: the Maps page's night sky had long lines across the whole sky, and most constellations were missing (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: in Maps, Night Sky, a few straight lines crossed the map from edge to edge. 48 constellations had no lines at
+  all and 37 only some of theirs: 97 of 602 lines were drawn. The level lines of the grid were missing too.
+- **Cause**: the map is the whole sky unrolled, so its left and right edges are the same place. A line between a star near one edge and
+  one near the other (in Pegasus and Grus) was drawn from end to end across the map. The missing ones: the lines name 451 stars that
+  the short list the map read (`data/stars-catalog.json`) does not have. The grid: 24 hours was folded back to 0, so each level line
+  ran from the left edge to the left edge.
+- **Fix**: `src/gui/pages/maps/night_figures.rs` looks the stars up in the catalog the 3D sky draws, with its own lookup, and draws each
+  line in short steps along the sky; a step over the edge goes on from the other one. The map now also shows every star to magnitude 5.5.
+- **Held by**: `gui::pages::maps::night_figures::tests`.
+
+## BUG-762: on the Solar System map "Open where I left it" ran over the buttons under it at large text (FIXED 2026-12-25, found 2026-12-25)
+
+- **Cause**: the map's top row left 300 points free on its right for a readout that is no longer there, so at Font Size 200% its words
+  went to two lines, over Orbits and Names.
+- **Fix**: the row has the map's whole width, and says how much taller than usual it came out; what lies under it moves down by that
+  (`src/gui/pages/maps/follow_row.rs`). The Find box, which stood on the edge of the Orbits button there, is as wide as the buttons
+  leave room for, or stands under them (`search::place`).
+- **Held by**: `the_maps_rows_stand_clear_of_each_other` in `src/gui/pages/large_text_tests.rs` and
+  `the_find_box_stands_clear_of_the_layers_buttons` in `src/gui/pages/maps/search_tests.rs`.
+
+## BUG-763: the app's guides lost every ">" sign (FIXED 2026-12-25, found 2026-12-24)
+
+- **What a person met**: a guide that says where a button is, such as "Settings > Export / Import > Export JSON", read "Settings  Export /
+  Import  Export JSON" in the app: in the page guides, the Menu page and the help panel. The website showed it right.
+- **Cause**: `strip_html` (`src/gui/widgets/help_modal.rs`) took every ">" for the end of a tag, inside one or not. A "<" would have taken
+  the rest of the paragraph with it.
+- **Fix**: it takes out `<strong>` and nothing else, the one tag the topics have (`scripts/tests/help-topics.test.js` holds them to it).
+- **Held by**: `gui::widgets::help_modal::tests::a_topic_keeps_its_arrows_and_loses_its_bold`.
+
+## BUG-764: Developer mode off did not shorten the menu (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: Settings > Basics > Developer mode says "turn it off for a shorter menu", and the four corners, the title
+  screen, the Menu page and the one row listed the Dev pages all the same.
+- **Cause**: the switch was asked where the old Dev row was drawn. The menus drawn since read their pages from `navigation::menu()`, which
+  did not know it.
+- **Fix**: the menu file marks the developer's pages and `navigation::menu()` leaves them out while the switch is off
+  (`src/gui/navigation/developer.rs`). Bugs and Cheats stay, and every page still opens by its address.
+- **Held by**: `gui::navigation::developer::tests`.
+
+## BUG-765: a quick reconnect could leave a person signed in and on nobody's list (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: GitHub's check of main failed once in the test of two linked servers, "B never had Ann's public location"
+  (tests/federation_two_relays.rs), on a commit that had passed the same test an hour before. In the server's log the
+  person's first connection ends 45 ms after their second one signed in, and what they signed on the second was never kept.
+- **What a person met**: seldom, after loading a page again or a short loss of the connection, they were connected and
+  could read, but others saw them as gone, their messages carried the name "Anonymous", and a status or a profile they
+  saved was not kept: without a word, or with "You must have a registered name to set a profile", which was not the
+  reason. It lasted until they reconnected.
+- **Cause**: when a person's last connection closes, the server takes them off the list of who is here
+  (`RelayState::peers`). It looked whether a newer connection had taken over, then read the person's role from the
+  database, and then took the entry off, whosever it was by then. A sign-in that landed in between was undone.
+- **Fix**: `live_conns::take_off_the_list` looks and takes off under one lock. The same clean-up ended the person's game and
+  voice places without asking whether their next connection held them already; it asks now.
+- **Since**: 2026-10-02, when the server learned that one person can have several connections (BUG-112).
+- **Tests**: `a_person_who_is_back_before_the_old_sockets_teardown_ends_stays_on_the_list` (src/relay/features.rs) holds
+  that moment open; seen red with the old order put back ("back, and taken off the list by the old socket's
+  teardown"). `the_next_sockets_place_in_voice_is_kept` (src/relay/handlers/live_conns.rs), seen red without its question.
+- **That this was the cause**: the moment is under a tenth of a millisecond long, and the two-server test did not fail in
+  600 runs of the old code. With the server made to wait 90 ms in that moment, the old code failed five times of five with
+  the words above at the same line, and its log shows the first connection taking the second one's entry off. The fixed code passes
+  with the same waits (35 runs), and with waits before and after it (70 runs).
+
+## BUG-766: the server's owner had a grey "?" beside their name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Desktop pages session, in its picture of the app's Chat page.
+- **What a person met**: in the app's member list the owner's badge was a grey "?", and so was that of anyone whose role
+  the server had made itself, or who was muted. On the website the owner had no badge, and the menu on their name said
+  USER. In the app no letter said what it stood for. The same admin was orange in the member list and red on their card.
+- **Cause**: four lists of letters, one in each place that draws a badge, each knowing admin, moderator, verified and donor
+  and none the owner; two of them took the server's own colours and names (docs/design/roles-system.md, "Badges"), two
+  did not.
+- **Fix**: one badge in the app (src/gui/widgets/role_badge.rs) and one on the website (`roleBadgeOf`, web/chat/chat-ui.js),
+  the same rule in both: the first letter of the role's name in the server's colour for it, and what the role is under the
+  pointer. The owner has an O in a colour of its own (`badge_owner`, on the Theme page too). Whoever has no role has no
+  badge. The website's Chat asks for the server's roles when it signs in, as the app does.
+- **Tests**: `every_role_says_what_it_is`, `the_owner_and_a_role_of_the_servers_own_have_a_badge` (the member list and the
+  card, drawn), and "the owner and a role the server made itself have a badge that says what it is"
+  (scripts/tests/member-list-web.test.js).
+
+## BUG-767: the tick on your own message lay over the last letter of your name (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the bug lane, in the same picture: "Robin" with a tick through the n.
+- **What a person met**: in the app's chat, the tick that says the server has your message was drawn on top of the end of
+  your name.
+- **Cause**: it was drawn to the left of the message's time, where the line keeps two spaces after the name; it needs more.
+- **Fix**: the line keeps the room it needs (`mark_room`, src/gui/pages/chat/outbox.rs), also while the message is still on
+  its way, so the words do not move when the server answers.
+- **Test**: `the_sent_mark_has_room_of_its_own` (src/gui/pages/chat/outbox_tests.rs).
+
+## BUG-768: `just verify-changed` failed after any change to the app (FIXED 2026-12-25, found 2026-12-25)
+
+- **What happened**: the check before a push ended with "humanity-big-part is not a member of the workspace" and ran no lib tests, so it
+  was red whatever the change was.
+- **Cause**: `crates/humanity-big-part` (the whole program as one file for Windows, 2026-12-24) depends on the engine and has no tests.
+  `scripts/verify-changed.js` counted every crate of the workspace, and `scripts/lib-tests.js` only those with tests.
+- **Fix**: both read the one list (`membersOf`, `scripts/lib/lib-test-programs.js`).
+- **Held by**: `scripts/tests/verify-changed.test.js`, whose workspace has the crate now.
+
+## BUG-769: an arm or a leg held perfectly straight could be sent half a metre from where it should reach (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: by the poses' own test, on a made-up skeleton whose arms are quite straight. The bodies the game has bend
+  theirs by a few degrees even at rest, so nobody has met it; a body made from its bones could.
+- **Cause**: `two_bone` (`crates/humanity-animation/src/feet.rs`) turns a nearly straight limb about its own line until the
+  elbow is on the side it bends to. On a straight one the elbow is off the line by rounding alone, and that speck was taken
+  for a direction. It is not square to the line, so the turn carried the hand away.
+- **Fix**: an elbow or a knee less than a tenth of a millimetre off the line says nothing; the limb then bends the way it is
+  told to.
+- **Held by**: `a_perfectly_straight_limb_reaches_its_target` and `a_hand_reaches_the_place_its_row_says` in
+  humanity-animation.
+
+## BUG-770: the OpenStreetMap credit stayed on the screen aboard the ship (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: after a visit to a place on Earth, "Map data (c) OpenStreetMap contributors (ODbL)" stayed at the bottom right
+  back aboard the ship, with no map in view, until you were near Earth's ground again.
+- **Cause**: the list of map packs drawn is written where Earth's ground is drawn (`src/engine/frame_sky_body.rs`), which only happens near
+  Earth. Going from the ground straight to the ship left the last list standing.
+- **Fix**: every frame starts with no pack drawn (`src/engine/frame_sky.rs`), and the ground names its packs when it is drawn. The credit
+  still shows wherever the map does.
+- **Held by**: `engine::frame_sky::tests::the_map_credit_goes_when_the_ground_is_out_of_view`.
+
+## BUG-771: everybody on a server without an owner read how to claim it, in the channel they had open (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Your home lane, on its own test server.
+- **What a person met**: at each connect a long line in the chat, "This server has no owner yet. If it is YOUR server, read
+  the claim code from the server's log ...". It looked like a message in that channel, about something they could not do. On the
+  website a second, shorter line with a Claim ownership button stood under it.
+- **Cause**: the server sent the line to every connection while nobody owned it (since v0.936), from before the apps had a place
+  for the claim. They have had one since 2026-11-20, and the website wrote its own line into everybody's chat for want of one.
+- **Fix**: neither line. The apps are told whether there is an owner (`owner_state`), and Claim ownership is offered in Server
+  settings: in the app as before, on the website on the card somebody who is no admin meets there, whose button opens the window in
+  the chat (`/chat#owner=claim`). `/api/server-info` says `has_owner` for it, which anybody who signed in was told already. The
+  server's log, the code's file and the guide say where to go.
+- **Held by**: `a_server_nobody_owns_yet_tells_the_apps_and_writes_nothing_in_the_chat` (src/relay/features.rs),
+  `scripts/tests/owner-chat-web.test.js` and `scripts/tests/server-settings-look-web.test.js`, each seen red first.
+
+## BUG-772: the website's Roadmap had empty boxes where its planets belong (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: on united-humanity.us/roadmap every world, the band of gas behind them and the ship were empty boxes. The two
+  drawings of a flood day on Your home's map were missing the same way, and a score's Download on the Music page answered "not found".
+- **Found**: by looking at the live page after its deploy. Every test and every picture before it read the repo's own files.
+- **Cause**: `scripts/sync-web-root.sh` names the files of `data/` the website gets, and neither `data/gui/pictures` nor the scores were
+  among them.
+- **Fix**: they are.
+- **Held by**: `scripts/tests/web-root-retired.test.js`, which reads every address under `/data/` out of the website's code and asks
+  whether the site gets the file.
+
+## BUG-773: a server's name in the chat's list was cut to one letter (FIXED 2026-12-25, found 2026-12-25)
+
+- **What a person met**: the server you are on stood in the left list as "U..." with "(current)" beside it, at the usual text size too.
+- **Found**: on a picture of the Chat page made for sharing.
+- **Cause**: the row kept room for its longest tag, "(all shared)", before it gave the name any, and the list starts 220 points wide.
+- **Fix**: the name comes first; the tag stands beside it only where the whole name leaves it room. The server you are on is still told
+  by its name's colour, and shared rooms by the row's sign.
+- **Held by**: `a_servers_name_comes_before_its_tag` (src/gui/pages/chat/server_row_tests.rs).
+
+## BUG-774: "Drop" on the backpack's page did nothing (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane, reading what the button does before building the key that puts a thing down.
+- **What a person met**: they chose a stack, pressed Drop, and it stayed in the backpack.
+- **Cause**: the button emptied the page's own copy of the slot, which is filled again from the real backpack every frame
+  (`src/engine/frame_mirrors.rs`). There was no such thing as a dropped thing for it to make.
+- **Fix**: the stack is put down in the world in front of the person, where anybody can pick it up (`src/engine/giving.rs`).
+- **Held by**: `only_what_is_free_leaves_the_backpack` (`src/engine/giving_tests.rs`). The press on the page itself is not in a test.
+
+## BUG-775: a worn tool was new again once it had been in the hand (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the alien invasions lane, asking what a tool that is put down would be like for whoever picks it up.
+- **What a person met**: take a hammer with a few blows left into the hand and put it back: it was as good as new, and a well-made
+  one had lost its grade.
+- **Cause**: what is worn and held was kept by its name alone, so its wear and its grade were gone the moment it left the backpack.
+- **Fix**: `Outfit` keeps both for each slot (`crates/humanity-core/src/ecs/components.rs`), and they go back with it
+  (`put_away` in `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `a_thing_is_as_it_was_when_it_is_picked_up` and `what_has_no_room_stays_where_it_is`
+  (`crates/humanity-systems/src/giving_tests.rs`).
+- **Not covered**: a tool that is in the hand does not wear by being used, as before; only the one in the backpack does.
+
+## BUG-776: what one held or wore at home was there on every server too (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by a review of putting things down, asking how a changed or an unchanged game could make one thing into two.
+- **What a person met**: a tool in the hand at home was also in the hand in a server's world, a copy of it, and whatever they had
+  held there was gone. Looking at a character on the Characters page while on a server did the same.
+- **Cause**: the look that crosses into every world (`Look`, `src/engine/save_slot.rs`) carried the whole outfit, and an outfit
+  holds looks from the Wardrobe and real things alike.
+- **Fix**: only looks cross, and every real thing stays in the world it is in (`change_looks`,
+  `crates/humanity-core/src/cosmetics.rs`). The Wardrobe says when a thing is worn where a look would go.
+- **Held by**: `a_look_goes_along_and_a_thing_stays`, `a_fresh_server_save_carries_only_the_look`, `the_look_crosses_at_every_entry`.
+- **Not covered**: that Enter on the Characters page keeps what is worn is not in a test.
+
+## BUG-777: taking a fresh tool in the hand could give back the worn one (FIXED 2026-12-23, found 2026-12-23)
+
+- **Found**: by the same review.
+- **What a person met**: with a worn hammer in the hand and a fresh one in the backpack, Equip could put the worn one straight back.
+- **Cause**: the worn one went into the backpack first, and the one to hold was then looked for from the end of it.
+- **Fix**: the new one leaves the backpack before the old one goes in, and nothing moves unless all of it can (`put_on`,
+  `crates/humanity-systems/src/giving.rs`).
+- **Held by**: `one_tool_is_swapped_for_another` (`crates/humanity-systems/src/giving_tests.rs`).
+
+## BUG-778: the name of whoever stands there was written across a card opened a second time (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the look with two players at giving by hand.
+- **What a person met**: the card with what you can give somebody opened well the first time. After a visit to a page, their name stood in
+  the middle of its list. The card for talking to the crew is drawn the same way.
+- **Cause**: of two layers of one kind, `plan` (`src/gui/layers.rs`) raised both when one of them opened again, in their old order, so
+  the HUD, which draws the names, stayed in front. For the same reason a pressed window did not come in front of another of its kind.
+- **Fix**: of one kind, the one that opens or is pressed goes in front.
+- **Held by**: `it_lies_over_the_names_in_the_world` (`src/gui/pages/person_card_tests.rs`), `the_plan_settles_any_order_in_one_frame_or_two`.
+
+## BUG-779: the list of what you can give somebody seemed to end after nine things (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the same look, with 24 things in the backpack.
+- **What a person met**: nine rows, the last one whole, and no sign that more follow. What was picked up last stands at the end, out of sight.
+- **Cause**: the list was 300 points high in every window, and its scroll bar was a thin line on the edges of the Give buttons.
+- **Fix**: the list takes up to half of the window's height, and the bar has a place of its own beside the buttons (`src/gui/pages/person_card.rs`).
+- **Held by**: `a_long_list_shows_that_it_goes_on` (`src/gui/pages/person_card_tests.rs`).
+
+## BUG-780: the Commons' mess hall was black inside by day (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the walls and the middle of the ceiling of the mess hall were near black, the ceiling's edges white, and tables
+and people lit as they should be. By the homes' rooms, with the same numbers, all was right.
+
+**Cause:** the hall has no wall over 6.8 m of its south side. `HomeStructure::detect_rooms` walks from a spot until it meets walls, so
+it took hall and court for one room, over half of it without a roof. Such a room is under the open air to the room light: no probe
+light of its own is asked, and the ring's light is counted by the open air within 4 m of a spot, which deep in a hall is none.
+
+**Fix:** `crates/humanity-ship/src/open_halls.rs` finds a hall by its roof, and `engine::room_gi::hall_boxes` gives the room light a
+closed box for it with an opening where no wall stands (docs/design/room-gi.md, "Windows and doorways"). Tests:
+`a_hall_open_on_one_side_is_found_by_its_roof`, `the_commons_mess_hall_is_one`,
+`a_hall_open_to_its_court_is_a_room_with_a_side_missing`.
+
+## BUG-781: the town square at noon was a white sheet under a black roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon the square's ground was one even, glaring white with no joint or mark on it, and the roof over it, its columns and
+ribs, a black shape.
+
+**Cause:** two things. The square's garden plan said it "stays paved" and laid nothing, so what was seen was the bare steel of the deck, which sends
+back 0.55 of the light where the streets' concrete sends back 0.37. And one exposure and one curve for the whole picture showed the roof's
+steel, a twelfth as bright as what the eye is used to, at a hundredth of white.
+
+**Fix:** the plan lays the square in the streets' slabs (`floor` in `data/homes/gardens/town_square.ron`; what a plan lays now stands open where
+the place's floor does, over the station's stair), and by day the eye opens for what is much darker than the rest (`own.dark` in
+`data/lighting/exposure.ron`, docs/design/lighting.md section 2.8b). Tests: `a_dark_roof_over_a_sunlit_square_is_no_black_shape`,
+`by_day_the_dark_is_opened_for_and_at_night_it_is_not`, and the square's part of the ground's test in `plot_gardens.rs`.
+
+## BUG-782: seen from outside, the ring's day ran on another clock than inside (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** with the camera outside the ship the ring stood in full daylight at the ship's midnight and brown as in the evening at its
+noon; inside, the hours were right. From v0.1599.0, the first in which a ring seen from outside has its own light (BUG-726).
+
+**Cause:** the ring's light was read at the hour of the clock on the screen. That clock is the home's only while the player is aboard;
+outside the hull it fell back to longitude 0's, 8.2 hours ahead over Silverdale. Two views photographed just this and passed: nothing
+but an eye judged them, and the eye that did passed them too.
+
+**Fix:** the ship has one clock, `time::ship_hour`, and its daylight and street lamps read that wherever the camera is
+(`zone_view::ring_light`); the clock on the screen is the home's outside the hull as well (`frame_lists_world::clock_longitude`).
+Every screenshot now says what hour and light the ring had (`ring_light` in its done file), and four views, inside and outside, by day
+and by night, fail when it is not the ship's own (`ring_clock` in tests/visual/vantages.json, scripts/lib/ring-clock-check.js).
+Tests: `the_ship_keeps_its_own_hour`, `off_the_ground_the_clock_is_the_ships`, scripts/tests/ring-clock-check.test.js.
+
+## BUG-783: the streets had no paving, and at noon were plain white (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** at noon every street near by, the front walks and the paths of the Commons were one even white with no joint, stain or grain
+on it (231, 231, 235 out of 255, the same to within one step from two meters to forty), beside a stone wall and a lawn that looked right in
+the same light. Far along the ring the same streets had their slabs.
+
+**Cause:** nothing was laid on them. A zone's floor is drawn in its shell's material, and a street has no file that says another, so it was
+the deck's bare steel, which sends back 0.55 of the light where the streets' slabs send back 0.37. Only the picture of the far floor, and what
+goes on past the last drawn home, was ever paved. The town square had the same fault (BUG-781) and was mended on its own.
+
+**Fix:** what people walk on out of doors is laid in one look: every street, the front walks, and what no room of an open shared place
+covers (`crates/humanity-ship/src/paved_ways.rs`, laid by `plot_gardens::ground_meshes` with the gardens' ground). The look is the `floor` of the
+zone type "street" in `data/blueprints/zone_types.ron`, and the far streets read the same line. Tests:
+`nobody_walks_on_the_bare_deck_out_of_doors`, and the ways' part of `every_planted_plot_stands_on_its_ground`.
+
+## BUG-784: a dark roof over a sunlit street opened the eye for the roof (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** by day on Main Street and the town square everything pale on the ground came out near white, where the same light on a forest
+floor or a garden looked right.
+
+**Cause:** the eye goes by the middle of the picture in stops. Half a view of dark roof pulls that middle down although it sends an eye next to
+nothing. Worked back from two finished pictures, the eye read 1,195 and 1,272 nits where the light in view, shared out over it, was 1,563 and
+1,840, so the ground was shown 1.4 and 1.6 times as bright as that light asks for.
+
+**Fix:** by day out of doors all the light in view decides where that is more than the middle (`by_light` in `data/lighting/exposure.ron`,
+`exposure_curve::meter`). At night and in rooms nothing changes. Test: `a_dark_roof_over_a_sunlit_street_does_not_open_the_eye_for_it`.
+
+## BUG-785: from the street, part of a wide roof was black at noon, up to a straight line (FIXED 2026-12-24, found 2026-12-24)
+
+**Symptom:** from over Main Street at noon the town hall's two planted roofs were black for the first 7.5 and 11 m, and right beyond. Nothing
+stood over them. Found by Homesteads.
+
+**Cause:** a ring's floor is laid in flat plates, each turned a little to the next, and what stands on another plate than the eye's is drawn
+turned with it. The solid floors and roofs the light is tested against (`OccluderSlab`) were only moved, not turned. From the cross street the town
+hall's roof leans 0.8 degrees, two thirds of a metre over its length, so one side of it lay under the level plane that stood for it and was taken
+for the room below. Rooms were wrong the same way at night: at the other end their lamps lay over that plane, so they did not light their own floor.
+
+**Fix:** a slab is laid as what is drawn is (`OccluderSlab::laid`): each layer of them carries its plane's lean and height, which both tests in
+`85-room-gi.wgsl` and their twins read. Test: `a_roof_on_another_plate_is_not_in_its_own_shade`.
+
+## BUG-786: from a room by day everything outside the window was one white sheet (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** at noon on the ship a room's window showed the street and the garden outside nearly white all over, with thin pale lines where
+the planks and beds are.
+
+**Cause:** from a dim room the light straight down on what is outside was held back (`sun_shown`), so that a white wall there is shown at 4 and
+no brighter. The light in the shade, which comes of the same light by way of the ground and the far side, was not. For an eye used to a room it was
+drawn several times as bright as the sunlit ground beside it, all of it past white.
+
+**Fix:** both are held back by the same share (`RingShade::rows`), so the picture outside keeps its own light and dark; and for an eye used to
+a lit room the limit is 2 instead of 4 (`sunlit` in `data/lighting/exposure.ron`). Test:
+`from_a_room_the_shade_outside_is_held_back_as_the_sunlight_is`.
+
+## BUG-787: at night yellow walls were green and coral ones purple (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** on the ship's town square at midnight the yellow town hall was green, the coral mall purple and the red parasols
+magenta, beside paving and white frames that looked right; in the evening lawns were teal and a lamp had a blue ring. Rooms
+seen from a dark street had pink wood. By day every paint was right.
+
+**Cause:** the step that gets an eye used to a lamp's light (docs/design/lighting.md, 2.9), in three places. The light it goes by was
+taken where the eye is, and between two street lamps next to nothing of either falls there, so the eye was used to the ring's
+quarter of a lux of amber. Along the streets it stayed so after the first mend: their 55,000 lamps stand in no list, the shader works
+them out from the spot itself, and the list was all that was asked, so the square was right and round its corner the same wall was olive. It turned the three cones' answers instead of red, green and blue, which gives a strong paint blue it does
+not have. And what has a lamp of its own was known by its blue, of which a strong paint holds next to none, so the paints were
+whitened for the amber while the paving beside them was left alone.
+
+**Fix:** in the open the lamps are counted over the ground before the eye too (`light_before` in `renderer/exposure.rs`), the
+streets' among them (`renderer/street_light.rs`, the shader's own sum again), the gains go
+on red, green and blue (`renderer/eye_white.rs`), and what is far brighter than anything the eye's light could light keeps its colour
+(`as_used_to` in `present.wgsl`). Tests: `a_street_at_night_is_seen_by_its_lamps`,
+`a_spot_on_a_street_has_the_light_of_the_lamps_beside_it`, `a_paint_is_its_own_colour_beside_the_page`,
+`a_painted_room_across_a_dark_street_keeps_its_paints`.
+
+## BUG-788: a neighbour's hedge stood in your living room and your warm glass (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, along the plot's edge at x 34: seen from (31.5, 1.7, 34.8) and (33, 1.7, 54).
+- **What a person met**: a hedge, or a dry-stone wall, along the inside of their own back wall.
+- **Cause**: a house and its warm glass stand with their backs on the plot's edge, and the home behind has its garden's
+  fence along the whole of that line. Boards 6 cm thick are hidden in the wall. A hedge or a stone wall is half a metre
+  thick, so a quarter of a metre of it was in the room, with its leaves. Yours stood in theirs the same way.
+- **Fix**: a thick fence ends where a wall of the home on the other side stands on the line (`Lines`,
+  crates/humanity-ship/src/home_fence.rs), your own home's and its neighbours'. Between two gardens it still stands. The copies
+  far off keep theirs whole: nobody is inside those.
+- **Test**: `no_thick_fence_stands_in_a_house` (crates/humanity-ship/src/home_fence_tests.rs).
+
+## BUG-789: a street lamp stood in a stone wall (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the tour of the ship, on the home street, seen from (-4.9, 1.4, 14).
+- **Cause**: one row of lamps stood 12 cm from the edge of the homes' plots, and one along Main Street 13 cm. A hedge or a
+  stone wall stands half over its plot's edge, 25 cm. The lamps were placed when every fence was boards.
+- **Fix**: both rows stand 50 cm off the edge, as the rows across from them do (data/ship/street_lamps.ron).
+- **Test**: `street_lamps_stand_in_no_thick_fence` (crates/humanity-ship/src/street_lamps_tests.rs).
+
+## BUG-790: the town hall's window and door frames sank into its wall on Main Street (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the game, on Main Street in front of the town hall, seen from 5 m.
+- **What a person met**: the white frames showed up to 95 cm above the ground, and above that the painted wall hid them.
+- **Cause**: the ring's floor is flat plates, each leaning a little to the next, and a mesh is shared out over them by each triangle's
+  middle (`by_plate`, src/engine/frame_floor.rs). The hall's wall stands on its plot's line and a frame 2 cm proud of it, so the
+  frame's front lay over the street's plate, was turned with it, and leaned into the wall.
+- **Fix**: a triangle goes by a place 5 cm behind its face, where the thing it belongs to is.
+- **Test**: `frame_floor_a_face_goes_with_what_is_behind_it`.
+
+## BUG-791: the lamps in the gardens and the parks floated in the air (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the Colony session on a visit in the game: round bulbs 2.4 m up over a home's garden, with nothing under them.
+- **Cause**: a lamp in a home's design is a light with a bulb drawn at it. The town squares' lamps have a post, which is a
+  wall 10 cm long; those of the homes' gardens, the parks and the commons hall's yard never got one, 27 lamps in seven
+  designs. The tower house's balcony lamp hung 65 cm in front of the wall.
+- **Fix**: a post under each of them, on every plot of that design, and the balcony's lamp is on its wall (data/homes/).
+- **Left**: a lamp that a player places outdoors still hangs in the air.
+- **Test**: `every_round_lamp_is_held_by_something` (crates/humanity-ship/src/lamps_tests.rs).
+
+## BUG-792: Settings listed Credits, and pressing it went nowhere (FIXED 2026-12-24, found 2026-12-11)
+
+- **What a person met**: Credits in the list of sections did nothing when pressed, and scrolling to the end of Settings never
+  reached it: HumanityOS's licences, the notices of the packages it is built from and the credits it owes could not be read in the app.
+- **Cause**: `src/gui/pages/settings.rs` had two lists, `SECTIONS` for the sidebar and one in the scroll, and Credits was added
+  to the first alone (2026-08-26). Written down on 2026-12-11 by the settings page's design doc.
+- **Fix**: the scroll draws `SECTIONS`.
+- **Held by**: `gui::pages::settings::find::tests::every_section_listed_is_on_the_page`.
+
+## BUG-793: visitors saw the ship's rooms without the heading they stand under (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: on the live website, minutes after the rooms went up: `/chat/read` listed #ship, #ring-1, #ring-2 and #town-1 in one row
+  with the others, with no "The ship" before them. The chat itself had it.
+- **Cause**: `GET /api/channels` (`src/relay/chat_access.rs`), the visitors' own list, was given each room's text and not its heading,
+  and the page's test answers with a list of its own.
+- **Fix**: the list says the heading.
+- **Held by**: `relay::chat_access::tests::a_visitor_reads_an_anyone_channel_since_it_opened_without_keys`, which asks a running relay.
+
+## BUG-794: at 200% the Apps page's pictures were read at half their size and stretched (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: looking at the page drawn at 2560 x 1440 with everything twice the size.
+- **Cause**: `src/gui/widgets/thumbnails.rs` reads a picture for a number of pixels, and the page gave it points, which are two
+  pixels each at 200%. Only the file picker counted the pixels itself.
+- **Fix**: the loader is told points and works out the pixels, for every page alike.
+- **Held by**: `gui::widgets::thumbnails::tests::a_picture_is_read_for_the_screens_own_pixels`.
+
+## BUG-NEW-17: walking along a street counted as visiting a place of the first quest (FIXED 2026-12-24, found 2026-12-24)
+
+- **Found**: while the town centres past Main Street's were kept out of "Find your bearings".
+- **What a person met**: the quest lists the ship's places and, since 2026-12-23, no street, but every stretch of street walked
+  along still counted toward its number, so it could finish with places never seen.
+- **Fix**: only a place the quest lists counts (`quest_step_at` in `src/relay/handlers/ship_world.rs`).
+- **Held by**: `the_explore_quest_lists_no_passage`, which steps into a street too.
+
+## BUG-NEW-10: past the last open home of a street there was no air (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** a street is walked on past its last open home since 2026-12-23, along the ring's own paving, and a person who did was
+outside the hull as far as the game knew: no air to breathe, and the cold of space, under the ring's roof.
+
+**Cause:** whose air a person breathes is asked of the ship's rooms, streets and plots (`AirSpaces`), and the paving past the last open
+home is none of them. Found by the garden's test once it stood at the last of the open columns, with 48 of them open: "no air at (-3.50, 55.40)".
+
+**Fix:** over the ring's floor there is the ship's air the whole way round, as high as over a plot (`AirSpaces::ring`). Tests:
+`each_home_breathes_its_own_air` and `the_garden_is_walked_onto_from_its_streets`.
+
+## BUG-NEW-9: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
+
+**Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with
+no light and shade on them. By day it was right. A pasture's fences glowed as well, fainter.
+
+**Cause:** the far homes are copies of a few meshes, and each corner of their walls carries what the home's lamps send it, in nits, in its
+texture coordinates. The shader read every solid copy's coordinates that way. The wall's stones and the fences are copies too, and theirs are
+metres, each stone's from a corner of its own up to 90 m in: as many nits of light that is not there, where a lit window sends about as much. By
+day the ring's light drowned it.
+
+**Fix:** a far home's materials say that their corners carry light (`LIT_CORNERS` in `src/engine/plot_copies.rs`) and the shader asks for that mark.
+Test: `only_a_far_homes_corners_are_read_as_light`.
+
+## BUG-NEW-15: a black triangle in one corner of every greenhouse's gable (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** the glass over a greenhouse's end wall has one small pane, down by the eaves, that is drawn flat black. Seen from the street in front of
+home number 1 and in every picture with a greenhouse's end in it.
+
+**Cause:** the pane in a gable's tip is a triangle, made as a four-cornered pane with two corners in one place. Its direction was worked out from its
+first three corners, and in one of the two tips those hold the doubled corner: no direction, so no light.
+
+**Fix:** the direction comes from the pane's two diagonals, as the house's own gables have it (`across`, crates/humanity-ship/src/greenhouse.rs).
+Test: `every_pane_of_a_greenhouse_looks_somewhere`. Not seen in the game yet.
+
+## BUG-NEW-16: a ragged dark edge inside every window and door (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** with Surface relief on Full, the wall's thickness round a window is bright outside and dark inside, and where the two meet the
+line is torn, like ripped paper. With the relief off the same line is straight.
+
+**Cause:** a spot's room is looked up half a metre out along its normal, and since the fine detail came that normal is the one the bumps lean. Half a
+metre out, a lean of a few degrees moves the asked place some centimetres, so the spots near the middle of the wall fell by chance into
+the room or out of doors.
+
+**Fix:** the room is asked along the surface's own flat side, and only the light is read along the leaning one (`room_gi_irradiance`,
+85-room-gi.wgsl). Checked in the running game with the shader exchanged live: the same window, torn before and straight after. Test:
+`the_room_gi_sample_is_guarded_by_its_switch_in_the_tail`.
+
+## BUG-NEW-14: if the thread that builds the 3D world failed, Play waited for good (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** none seen. Found by reading, after a rig's start had not opened the world in three minutes. That start had not failed: its journal shows
+pages drawn all along, at 20 to 180 ms a frame where other starts have 13, so the PC was too busy to finish the shaders in time.
+
+**Cause:** the world is built on a thread of its own while the pages are shown. When that thread died, the log said "the world is built when it is
+next needed", but Play had long asked and nothing began it again: the page stayed with its progress card.
+
+**Fix:** a frame that finds the world neither built nor being built, with Play waiting, builds it itself (`build_here`,
+src/engine/world_prep.rs). The rig waits ten minutes instead of three while the game runs, and keeps the logs of a start that failed
+(scripts/probe-sweep.js). Test: `a_world_nobody_builds_is_built_for_whoever_waits`.
+
+## BUG-NEW-13: at midnight every far home's glass was evenly white (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** at night the homes across the ring showed whole greenhouses in one pale cream, brighter than the lit streets, while the near
+ones are dark frames with a lit window or two. Seen from a home's garden, from Main Street and from over the roof.
+
+**Cause:** a pane inside a room mirrors that room, and since 2026-12-23 carries the room's number to the fragment in
+`inst_data.y`. A far home is drawn as a copy of its model, and a copy carries its shade there, about 1: so the glass of thousands of homes mirrored
+room 1, the lit one nearest the player. A pane's x stays 0 so that the fragment knows it is no copy, and the fragment never looked.
+
+**Fix:** it looks (80-fragment-shared.wgsl). What is left at night is each far home's own light: its lit windows, and its lamps seen
+through clear glass. Test: `copies_shade_is_no_rooms_number`. Seen right in the game on 25 December, from a home's
+garden, from Main Street and from over the roof.
+
+## BUG-NEW-18: from above, the roof's dark arches stopped at a line and went pale (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** a picture from over the ring's roof shows black arches to about 600 m, a pale band beside each of them, and past that only
+the pale bands, so the roof has a visible line round the ring. Thin rows of black dots cross the glass further off.
+
+**Cause:** three, all where the glass paints the arches too far off to be drawn (`ship_frame_at`, 90-fragment-main.wgsl). The way across
+them was worked out for a screen whose y runs up, and dpdy's runs down, so it was backward on every pane turned to the eye: each
+painted arch lay in front of its real one. A painted arch was lit as a round bar, bright on top, where an arch is a box 3 m deep whose side is
+nearly all you see of it from far along, and the ring's light comes from straight over it. And on the strip that hangs from a patch's
+edge that way was 0 / 0.
+
+**Fix:** `ship_pane_across` (turned the right way, and a way of its own for those strips), and an arch is lit by the two faces you see
+of it, as much of each as you see. The far homes' roofs leaned backward for the same reason. Tests:
+`roof_lines_the_way_across_is_the_way_it_grows`, `roof_lines_far_arches_show_you_their_sides`. Seen right in the game on 25 December: the arches run on dark all the way round.
+
+## BUG-NEW-11: past the last open homes a wall nobody could see stood across every street (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** walking a street round the ring past its last open home, a person was stopped at the far side of the next cross path, by
+nothing they could see. Only where the open homes end at a cross path, as they do with 48 columns of them open and not with the first two.
+
+**Cause:** a way's edges stop the walk except where another way opens them, and at both ends (BUG-NEW-10's paving). The streets come to the
+last cross path from the homes' side alone, so its other long side stayed shut, 2.6 km of it.
+
+**Fix:** the long side of a cross path that no open street comes to is open to the walk as well (`way_onward_cuts`). Tests:
+`a_street_goes_on_past_the_last_cross_path` and `a_walk_right_round_the_ring_comes_home`, which found it.
+
+## BUG-NEW-19: homes near you lost the walls between their windows, and their roofs (FIXED 2026-12-25, found 2026-12-25)
+
+**Symptom:** in the joined build of 7d35b34154 every home drawn as itself, yours and your neighbours', stood without the wall pieces
+between its doors and windows, without its roof's covering and with triangles out of its walls. Homes farther off, drawn as copies, were
+whole. No test and no log line said a word; it was seen in a picture. It never was on main.
+
+**Cause:** two changes that were each right. Soft edges keep a face's distances where a corner's direction was
+(`renderer/soft_edges.rs` `mark`). BUG-790's mend, made the same morning, asks each corner's direction to find the thing behind a face, so
+that a window frame goes with its house and not with the street (`by_plate`, frame_floor.rs), and it asks after `mark`. It read a distance
+as a direction, so a face went with a plate of the ring's floor that could be anywhere.
+
+**Fix:** `soft_edges::direction` gives the way a corner looks whether it has been told of its edges or not, and `by_plate` asks that. Test:
+`frame_floor_a_house_told_of_its_edges_stays_where_it_is`.
+
+## BUG-NEW-27: the game ended at start without a word, its first thread out of stack (FIXED 2026-12-25, found 2026-12-25)
+
+A release build of the new ship joined with this branch ended about a second after it began, before its window showed anything: exit code
+0xC00000FD, a stack overflow, which writes nothing to the crash log. `EngineState::boot` builds the app's whole state on the first thread
+and returns it by value, and each new field makes several copies of it on the stack longer: its own frame was 585 KB in the build of
+2026-12-24 16:49, 694 KB in the ship's of 2026-12-25 15:18, which still started, and 704 KB in this one, with what calls it on top. Windows
+gives a program's first thread 1 MB unless its header asks for more; Linux and macOS give 8. No test saw it, since tests run on threads of
+their own, and GitHub starts the program on Linux only.
+
+Fixed: build.rs asks for 8 MB, as the other two have, and `the_first_thread_has_room_for_the_app` keeps it at sixteen times the state's
+size. The same program, with only that number changed in its header, started and reached the world.

@@ -54,6 +54,8 @@ pub(crate) fn tick(state: &mut EngineState) {
         // The dev crowd's walkers open doors as they come to them, as another player does (crowd
         // navigation rung 1, engine/crowd_walk.rs): the mesh walks them through automatic doors.
         .chain(crate::engine::crowd_walk::door_actors(state))
+        // And for the town's people (engine/town_life.rs).
+        .chain(state.town_life.at_the_doors())
         .collect();
     let others: Vec<Vec3> = others_moving.iter().map(|o| o.0).collect();
     let animals = animals_a_door_opens_for(&state.game_world.world);
@@ -66,14 +68,15 @@ pub(crate) fn tick(state: &mut EngineState) {
     let state_cam = state.camera.position;
     let locks_live = state.door_locks.clone();
     // The elevators' landing doors (ship homes increment 7 review): one at a landing opens only
-    // while the car is there (`door_target`). Only the doors marked when they were placed ask.
-    let ship = state.gui_state.build.ship_structure.as_ref();
+    // while the car is there (`door_target`). Only the doors marked when they were placed ask, and by the index of
+    // the ship's zones: gone over for each such door, the list of every open street took nine tenths of this step.
+    let ship = state.gui_state.build.ship_zones();
     let cars = &state.elevator_state;
     let landing_doors = &state.home_draw.landing_doors;
     // The doors an attack holds: shut by the alarm, being broken, or stuck open (engine/attacks.rs).
     let held = crate::engine::attacks::door_holds(state);
     // The trams' platforms: their doors stand as far open as the car's behind them (engine/trams.rs).
-    let (tracks, tram_s) = (ship.map(|s| s.tram_tracks()).unwrap_or_default(), state.trams.now_s());
+    let (tracks, tram_s) = (ship.map(|s| s.ship.tram_tracks()).unwrap_or_default(), state.trams.now_s());
     let now_s = state.door_anim_time;
     // A HAND opens a hinged door (rung 2b's follow-up, the operator 2026-11-10: "Sure."): the local
     // player sprinting (Shift with a walk key) opens it at its open_dist as before; the handle's place

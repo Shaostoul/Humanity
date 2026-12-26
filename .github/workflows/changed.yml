@@ -1,0 +1,70 @@
+name: Changed
+
+# `just verify-changed` on GitHub's machines, for when the PC is taken or its build line is long
+# (2026-12-25): the checks a branch's change touches, against main, in three parts side by side
+# (scripts/verify-changed.js --part). As one job it took 45 to 65 minutes, the lib tests half of it.
+#
+#   gh workflow run changed.yml --ref <branch>
+#   gh run watch <id> -i 120
+#
+# Push the branch joined to main first: it is measured from the merge base, as on the PC. All three
+# parts green is one green `just verify-changed`. Docs: docs/ai/builds.md.
+#
+# Started by hand only, by someone who may write to the repo; it reads the code and writes nothing back.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: changed-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changed:
+    name: what the change touches, ${{ matrix.part }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      # Every part says what it found, whatever the others found.
+      fail-fast: false
+      matrix:
+        part: [scripts, data, tests]
+    steps:
+      # The whole history without its files: the merge base may lie far back.
+      - uses: actions/checkout@v4
+        # About a minute as a rule. On 2026-12-25 one hung for an hour and kept every newer push waiting.
+        timeout-minutes: 5
+        with:
+          fetch-depth: 0
+          filter: blob:none
+
+      - name: Install Rust (the version rust-toolchain.toml pins)
+        run: |
+          rustup toolchain install
+          rustc -V
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      # The desktop build's own two; ffmpeg and the node packages for the scripts' tests, as in
+      # verify.yml's tooling-linux; just, because the plan's steps are its recipes.
+      - name: What the checks need
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libudev-dev ffmpeg just
+          npm ci --no-audit --no-fund
+          mkdir -p target
+
+      # The third-party builds verify.yml's lib tests keep; read only.
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: native-linux-tests
+          save-if: false
+
+      - name: Its part of verify-changed
+        env:
+          PART: ${{ matrix.part }}
+        run: node scripts/verify-changed.js --part "$PART"

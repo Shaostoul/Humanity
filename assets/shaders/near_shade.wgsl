@@ -219,8 +219,14 @@ fn fs_near(@builtin(position) at: vec4<f32>) -> @location(0) vec4<f32> {
     if ((share.x >> 8u) > 5u && share.y > 0u && ns.reach.w > 0.5) {
         let world = camera.view_pos.xyz + (ns.right.xyz * p.x + ns.up.xyz * p.y - ns.ahead.xyz * p.z);
         let light = ns_light(share.y, world);
-        if (dot(light.xyz, n) > 0.0) {
-            lit = ns_contact(p, n, light.xyz, light.w, grain);
+        // `n` is the flat triangle's, and a smooth face is lit on triangles turned a little away from the light
+        // too. The way to the light rises from the triangle by 0.15 at least: so one that lies along the light, or
+        // just past it, asks what stands over it as its neighbours do, and neither shades itself nor stands out
+        // bright among them. One turned well away is lit through, as a leaf is, and asks nothing.
+        let turned = dot(light.xyz, n);
+        if (turned > -0.45) {
+            let way = normalize(light.xyz + n * max(0.15 - turned, 0.0));
+            lit = mix(1.0, ns_contact(p, n, way, light.w, grain), smoothstep(-0.45, -0.25, turned));
         }
     }
     return vec4<f32>(free, lit, gi_oct_encode(n) * 0.5 + 0.5);

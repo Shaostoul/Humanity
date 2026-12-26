@@ -24,8 +24,9 @@
 //  3. A page that comes after another room was opened draws nothing; a server that does not say
 //     what is older is never read back, nor read again past a page that does not say; a list too
 //     short to scroll reads the page before at once.
-//  4. The visitor's view: Show older messages reads the page before and puts it above, the first
-//     post kept where it was on the screen, and at the start the button gives way to words saying so.
+//  4. The visitor's view, newest first since 2026-12-25: Show older messages reads the page before and
+//     puts it below, nothing shown moves, and at the start the button gives way to words saying so
+//     (in a real browser: chat-read-order-web.test.js).
 //
 // Red first: see the list at the end of this file.
 
@@ -423,11 +424,12 @@ function loadReadView(answers) {
   run("shared/chat-access.js");
   run("shared/chat-links.js");
   run("shared/message-links.js"); // as web/chat/read.html loads it before read.js
+  run("shared/room-headings.js");
   run("chat/read.js");
   return { ctx, list, el, asked, scrolled: () => scrolled };
 }
 
-test("BUG-552: the visitor's view reads older posts with Show older messages, keeping the first post in place, until the start", async () => {
+test("BUG-552: the visitor's view reads older posts with Show older messages, below the ones shown, until the start", async () => {
   const view = loadReadView((u) => {
     if (u.startsWith("/api/channels")) return { channels: [{ id: "announcements", name: "announcements" }] };
     if (u.includes("before=51")) return { messages: posts(1, 50), cursor: 50, older: 0 };
@@ -439,7 +441,8 @@ test("BUG-552: the visitor's view reads older posts with Show older messages, ke
   const btn = view.el("read-older-btn");
   const t = (k, v) => vm.runInContext("(k, v) => window.i18n.t(k, v)", view.ctx)(k, v);
   assert.equal(view.list.children.length, 50, "the newest fifty posts");
-  assert.ok(!box.hidden && !btn.hidden && btn.textContent === t("chat.older_show"), "Show older messages, above the list");
+  assert.ok(!box.hidden && !btn.hidden && btn.textContent === t("chat.older_show"), "Show older messages, under the list");
+  assert.deepEqual([0, 49].map((i) => view.list.children[i].children[2].textContent), ["Release notes 100", "Release notes 51"], "the newest on top");
   view.list.scrollTop = 0;
   const first = view.list.children[0];
   const was = screenY(view.list, first);
@@ -447,8 +450,9 @@ test("BUG-552: the visitor's view reads older posts with Show older messages, ke
   await settle();
   assert.ok(view.asked.some((u) => u.includes("before=51") && u.includes("limit=100")), "the page before row 51: " + view.asked.join(", "));
   assert.equal(view.list.children.length, 100, "every post, once");
-  assert.equal(view.list.children[0].children[2].textContent, "Release notes 1", "the first post at the top");
-  assert.equal(screenY(view.list, first), was, "the post that was first stays where it was on the screen");
+  assert.deepEqual([0, 49, 50, 99].map((i) => view.list.children[i].children[2].textContent), ["Release notes 100", "Release notes 51", "Release notes 50", "Release notes 1"], "the older ones below, the first post at the very end");
+  assert.equal(screenY(view.list, first), was, "what was shown stays where it was on the screen");
+  assert.equal(view.scrolled(), 0, "and the page is not scrolled");
   assert.ok(btn.hidden, "at the start, no button");
   assert.equal(view.el("read-older-words").textContent, t("chat.older_start", { channel: "announcements" }), "but words saying so");
 });
@@ -472,9 +476,9 @@ test("BUG-580: what Refresh brings goes in by its time, so a linked server's ear
   assert.ok(view.asked.some((u) => u.includes("after=100")), "Refresh reads what came after: " + view.asked.join(", "));
   const words = view.list.children.map((li) => li.children[2].textContent);
   assert.equal(words.length, 52, "both posts, once");
-  assert.equal(words[10], "Copied from the linked server", "the copy takes its place by its time: " + words.slice(8, 13).join(" | "));
-  assert.equal(words[9], "Release notes 60");
-  assert.equal(words[51], "Release notes 101", "a new post at the bottom");
+  assert.equal(words[41], "Copied from the linked server", "the copy takes its place by its time: " + words.slice(39, 44).join(" | "));
+  assert.equal(words[42], "Release notes 60");
+  assert.equal(words[0], "Release notes 101", "a new post on top");
 });
 
 // 5. OPENING A ROOM (BUG-590, 2026-12-20; the operator: "the website seems to be having problems
@@ -601,5 +605,3 @@ test("BUG-590: a refused read of a room is said at its top, and read again by it
 //    nothing of older pages is read no further" (it was read again).
 //  - loadHistory not calling roomFillScreen failed 3 at "a list too short to scroll reads the page
 //    before at once".
-//  - read.js not scrolling by what went in above failed 4 at "the post that was first stays where it
-//    was on the screen".
