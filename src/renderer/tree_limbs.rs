@@ -29,11 +29,12 @@ type Corner = (Vec3, Vec3);
 
 /// Of how many sides a stem is, by its part: more the nearer it is.
 fn sides(detail: Detail, part: Part) -> usize {
-    match detail {
+    let of = match detail {
         Detail::Close => [16, 8, 6, 4],
         Detail::Full => [12, 7, 5, 3],
         Detail::Plain => [8, 5, 3, 3],
-    }[part as usize]
+    };
+    of[part as usize]
 }
 
 /// The thinnest wood that is drawn, half as wide as it is, in metres: narrower than a pixel it is left out.
