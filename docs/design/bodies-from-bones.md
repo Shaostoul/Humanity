@@ -238,7 +238,8 @@ numbers, so any style can be longer, curlier, fuller or parted elsewhere, and a 
   give the hair its depth, and small stray ones keep the hairline from starting all at once. The head is
   painted in the hair's colour up to the recipe's own hairline and is skin outside it, whatever the body's own painted
   scalp covers (it ends in blocks, two centimetres over the ears). Short hair is trimmed at the line, round the ears and at
-  the nape (`past_mm`). Between the hairs it is the
+  the nape (`past_mm`); the dark short strips under it end 5 mm inside the line, or they are seen by themselves past it
+  (2026-12-26). Between the hairs it is the
   skin's colour in the hair's shade, and beside a parting the hair lies close at first, so a parting is a fine line.
 - **The scalp darkens gradually** (2026-12-25): from the hairline inward the skin takes the hair's shade over 13 mm, with a
   little grain, because hair is thin at its edge. Painted in one shade it ended in a hard line at sideburn and nape
@@ -285,6 +286,8 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 - **What makes it look like hair:** the hairs of a strip draw together into four locks, a lock is round (2.5 mm deep), each hair
   strays a little and one in fifteen a good deal, each has its own tone, those deep in a lock see less of the sky, and each
   ends in a point, a little sooner or later than the next.
+- **A narrow strip has few hairs** (2026-12-26, not yet seen in the game): they are counted for the head's middle strip, and a
+  narrower one has fewer, as many for its width. With as many in each, the 2 mm wide stubs at the nape were solid dabs.
 - **Tight coils are drawn as springs**, two hairs to each, wound as the strip's picture shows them: every one with its own width,
   tightness and hand, dark where it turns inward. They come over the last 4 cm of a strip alone, and the strips stay whole
   behind them. Drawn without the strips, an afro had holes in it, and all of its length hair by hair would be five times the
@@ -307,7 +310,7 @@ in runs), `src/engine/single_hairs.rs` (who, and how much), `src/renderer/strand
 
 Next: brows from the same hairs, a picture of twice the size for the strips further off.
 
-**Long hair falls in locks** (written 2026-12-26, not yet seen in the game). Hung strip by strip, long straight hair made two
+**Long hair falls in locks** (built 2026-12-26). Hung strip by strip, long straight hair made two
 smooth curtains beside the face, cut at one height. Now what grows within 3 cm belongs to one lock: its hairs come together the
 further down they are, locks differ in length by up to 30 percent, and at a shoulder a lock from the front may slide behind it
 and one from the back before it. Each style says how much (`locks` in `hair.ron`; the bob and the fringe, cut straight, have none).
@@ -431,7 +434,7 @@ Nearly every outfit's picture shows the same blue shirt over the same jeans, so 
   the hairstyles no hat goes over.
 - **What it costs:** no texture and no picture of its own, one more part to draw for each outfit with legs.
 
-**Shirts down to the waistband** (written 2026-12-26, not yet seen in the game). MakeHuman's sports top ends at the ribs, and two
+**Shirts down to the waistband** (built 2026-12-26). MakeHuman's sports top ends at the ribs, and two
 of its shirts only just meet their trousers: a raised arm bared the undersuit. `crates/humanity-animation/src/cuts.rs` lengthens
 such a top while it reads it: rows of new points hang from its hem to 6 cm below the waistband, each outside the body and the
 trousers there. They are bound to the body as the rest is, so they follow every slider, and take over the waistband's bones
@@ -439,7 +442,11 @@ on the way down, so that raised arms do not pull them up. The cloth goes on by m
 to the new end. The numbers are in `data/characters/cuts.ron`, which also names the outfits that exist a second time as they were
 made: the cropped sports top is one somebody picks.
 
-**Your ghost** (written 2026-12-26, not yet seen in the game): your own body, dressed as you are, while you are outside it, for
+**Looking down at oneself** (built 2026-12-26). One's own eyes stay where they are with the head held straight and go along with
+the chest, not with the nod of the drawn head (`interact::first_person_eye`). With the nod they sank to 10 cm above the chest,
+where the camera begins to draw, and one's own shirt was in rags.
+
+**Your ghost** (built 2026-12-26): your own body, dressed as you are, while you are outside it, for
 astral projection and the film of the arrival. It is nearly clear where you look straight at it and brightens to a soft rim, with
 veils drifting inside, a little light past the skin and sparks that come off it. Its look and its hands are
 `data/characters/ghost.ron`; `crates/humanity-animation/src/ghost.rs` places the hands, `src/engine/ghost.rs` keeps the sparks,
@@ -461,6 +468,8 @@ veils drifting inside, a little light past the skin and sparks that come off it.
   same hands. Whoever flies a ghost sets `state.ghost.told` (`Told`) each frame; whatever belongs to it reads `state.ghost.seen`.
 - To look at it without a flight: the showcase's `{"ghost":"enter=0,touch=4@5.2"}`, with `ghost_away` (metres ahead of the camera)
   and `ghost_glass` (a pane before its hands); `{"ghost":"off"}` takes it away.
+
+The ghost costs 0.03 ms a picture at 2560x1440, its star smoke 1.6 ms (measured 2026-12-26).
 
 Limits: patterns are only the stripes the pictures have; there is no dress among the garments, only a skirt and a blouse; and a
 player cannot choose a dye yet.
