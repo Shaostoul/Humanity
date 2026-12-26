@@ -114,7 +114,7 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
             for shape in &shapes {
                 let mesh = near(&lib, bi, shape, &[g]);
                 // An outfit's top and legs are two parts, each with the points its triangles use, in their order.
-                let mut places: std::collections::HashMap<[u32; 2], Vec<&crate::renderer::skinning::SkinnedVertex>> = Default::default();
+                let mut places: std::collections::HashMap<[u32; 2], Vec<&humanity_core::vertex::SkinnedVertex>> = Default::default();
                 for (_, q) in mesh.parts.iter().zip(&mesh.model.primitives).filter(|(p, _)| matches!(p, Part::Garment(x) | Part::Legs(x) if *x == g)) {
                     q.vertices.iter().for_each(|v| places.entry(v.uv.map(f32::to_bits)).or_default().push(v));
                 }
@@ -123,7 +123,7 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
                     .vertices
                     .iter()
                     .map(|v| {
-                        let far = |w: &&&crate::renderer::skinning::SkinnedVertex| Vec3::from(w.position).distance(Vec3::from(v.position)) + if w.joints == v.joints { 0.0 } else { 1.0 };
+                        let far = |w: &&&humanity_core::vertex::SkinnedVertex| Vec3::from(w.position).distance(Vec3::from(v.position)) + if w.joints == v.joints { 0.0 } else { 1.0 };
                         **places[&v.uv.map(f32::to_bits)].iter().min_by(|a, b| far(a).total_cmp(&far(b))).expect("one at least")
                     })
                     .collect();

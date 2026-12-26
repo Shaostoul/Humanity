@@ -284,7 +284,7 @@ fn a_finish_keeps_its_number() {
 fn an_eye_brings_its_iris_and_its_lids() {
     let mut t = FinishTable::default();
     let (eye, cloth) = (t.number("eye"), t.number("cotton"));
-    let own = Own { colour: [0.1, 0.2, 0.3], iris: 700, lids: [[0.7, -0.1, -0.8, 0.0], [0.1, 0.2, 0.0, -0.3]], gaze: [0.2, -0.1, 0.05] };
+    let own = Own { colour: [0.1, 0.2, 0.3], iris: 700, lids: [[0.7, -0.1, -0.8, 0.0], [0.1, 0.2, 0.0, -0.3]], gaze: [0.2, -0.1, 0.05], dye: None };
     t.given.insert(1, (eye, own));
     t.given.insert(2, (cloth, own));
     let (e, c) = (t.packed(1), t.packed(2));

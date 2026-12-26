@@ -3354,7 +3354,7 @@ pub(crate) fn draw_people(
                                     if renderer.surface_finishes.is_eye(finish.0) {
                                         let iris = super::eyes::iris_of(p.iris.unwrap_or_else(|| figure_seed(p.key)));
                                         let lids = face.and_then(|f| f.lids(&face_now)).map(|l| l.rows()).unwrap_or_default();
-                                        let own = crate::renderer::surface_finishes::Own { colour: finish.1, iris, lids, gaze: face_now.gaze_together() };
+                                        let own = crate::renderer::surface_finishes::Own { colour: finish.1, iris, lids, gaze: face_now.gaze_together(), dye: None };
                                         rt.eyes.material(renderer, p.key, rt.clock, r, (c, region.roughness), finish.0, own)
                                     } else {
                                         tinted_material(&mut rt.materials, renderer, c, region.roughness, finish)
