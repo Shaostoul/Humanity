@@ -14,8 +14,8 @@ can just max it out software wise." And his line for the picture: 20 frames a se
 
 ## The short version
 
-1. **One thread prepares the whole picture.** In the views from the home at 20:00 it works 44 to 52 ms a picture, while the
-   processor's other cores do next to nothing.
+1. **One thread prepares the whole picture.** At 20:00 it works about 37 to 50 ms a picture, while the processor's other cores do
+   next to nothing.
 2. **The graphics card is close behind it.** The same views cost the card 34 to 51 ms. So sharing the processor's work can take a
    view down to the card's time and no further: about 21 to 23 pictures a second in the garden, on the balcony and in the
    Commons, 29 on Main Street, and nothing on the town square, which the card holds back already.
@@ -31,11 +31,18 @@ programs do not stretch; the scene pass is by the clock.
 
 | View | Picture | Main thread, own | of it all world passes | The scene pass (clock) | Graphics card, all passes | its scene pass | What holds it back |
 |---|---|---|---|---|---|---|---|
-| Garden, 20:00 | 72.3 | 52.0 | 31.1 | 18.6 | 47.7 | 30.4 | processor, the card close behind |
-| Balcony over the greenhouse, 20:00 | 60.8 | 50.5 | 27.4 | 15.3 | 43.6 | 23.2 | processor, the card close behind |
-| Commons, 20:00 | 63.4 | 44.0 | 24.4 | 10.2 | 44.4 | 29.4 | both |
-| Main Street, 20:00 | 53.6 | 47.8 | 22.6 | 10.7 | 34.5 | 18.7 | processor |
+| Garden, 20:00 | about 47 between freezes (read as 72.3) | 52.0 | 31.1 | 18.6 | 47.7 | 30.4 | processor, the card close behind |
+| Balcony over the greenhouse, 20:00 | about 45 between freezes (read as 60.8) | 50.5 | 27.4 | 15.3 | 43.6 | 23.2 | processor, the card close behind |
+| Commons, 20:00 | about 44 (read as 63.4) | 36.8 | 24.4 | 10.2 | 44.4 | 29.4 | both |
+| Main Street, 20:00 | 38 to 45 (read as 53.6) | 39.5 | 22.6 | 10.7 | 34.5 | 18.7 | processor |
 | Town square, 20:00 | 50.6 | 42.1 | 25.0 | 12.3 | 51.2 | 32.8 | graphics card |
+
+**Corrected the same afternoon:** the times first written here for a picture were too long. They were the game's running average, which follows the
+last six or seven pictures, read in the moment the rig saved its screenshot; on Main Street and in the Commons the saving was in it (and
+in the main thread's own work: 8.3 and 7.2 ms, taken off above), in the garden and on the balcony some single pictures had frozen for 120 to
+240 ms, by what is not known. The new times are the running average from before each slow picture. The card's times are its own clock's.
+Since then the cost file also says what a picture usually costs, over the last 120 without the slowest and the fastest tenth
+(`usual`, `crates/humanity-core/src/frame_costs/usual.rs`): read that one.
 
 The next largest parts of the processor's work on the balcony, by the clock: far trees 4.9, far homes and lamp posts 3.8,
 people's movements 3.8, screens 3.4, lamp shadows 3.1.

@@ -23,6 +23,7 @@ const path = require("path");
 const { spawnSync } = require("child_process");
 const PNG = require("./lib/png.js");
 const PLAT = require("./lib/platform.js");
+const { usualCosts } = require("./lib/usual-costs.js");
 
 const REPO = path.resolve(__dirname, "..");
 const args = process.argv.slice(2);
@@ -78,7 +79,7 @@ function judge(dir, id) {
   const played = picture("played");
   for (const arm of ARMS) {
     const costs = path.join(dir, `${arm.name}__${id}-costs.json`);
-    if (fs.existsSync(costs)) out.costs[arm.name] = read(costs);
+    if (fs.existsSync(costs)) out.costs[arm.name] = usualCosts(read(costs));
     const p = arm.name === "played" ? null : picture(arm.name);
     if (played && p) out.window[arm.name] = PNG.diffPixels(played, p).differing / (played.width * played.height);
   }
