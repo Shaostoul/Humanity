@@ -97,14 +97,17 @@ fn a_spot_sends_the_light_its_shape_does() {
     for (clock, lit) in [(0, 1.0), (0, 0.0), (128, 0.0)] {
         for ship in kinds(clock) {
             // A ship with its sail out has its stern to the star.
-            let suns: &[[f32; 3]] = if ship.parts & SAIL != 0 { &[[-1.0, 0.1, 0.0]] } else { &[[1.0, 0.2, 0.0], [0.1, 1.0, 0.2], [-1.0, 0.3, 0.2], [0.6, 0.6, 0.3]] };
+            let sail = ship.parts & SAIL != 0;
+            // (Edge-on a sail is a line, which few lines of sight meet as often as they should.)
+            let lines = if sail { 280 } else { 160 };
+            let suns: &[[f32; 3]] = if sail { &[[-1.0, 0.1, 0.0]] } else { &[[1.0, 0.2, 0.0], [0.1, 1.0, 0.2], [-1.0, 0.3, 0.2], [0.6, 0.6, 0.3]] };
             for sun in suns {
                 let o = shape_of(&f, &t, &ship, Vec3::from(*sun).normalize(), lit);
                 // What it sends at its best: how much a thing in the dark is off matters to nobody.
                 let best = light_of(&f, &o, o.sun.truncate()).x.max(light_of(&f, &o, Vec3::new(0.7, 0.714, 0.0)).x);
                 for eye in [[1.0, 0.05, 0.02], [1.0, 0.5, 0.1], [0.5, 1.0, 0.2], [0.05, 1.0, -0.3], [0.4, -1.0, 0.0], [-0.3, 1.0, 0.3], [-1.0, 0.4, 0.1], [-1.0, 0.02, 0.0]] {
                     let eye = Vec3::from(eye).normalize();
-                    let (spot, shape) = (light_of(&f, &o, eye).x, added_up(&f, &o, eye, 160, 0.0).x);
+                    let (spot, shape) = (light_of(&f, &o, eye).x, added_up(&f, &o, eye, lines, 0.0).x);
                     // A disc out alone in the shadow sends nothing either way.
                     let wrong = (shape - spot).abs() / spot.max(0.03 * best).max(1e-9);
                     assert!(wrong < 0.2, "{ship:?} from {eye}, the star at {sun:?} ({lit}): the spot sends {spot}, the shape {shape}");
@@ -124,18 +127,21 @@ fn a_shape_has_the_rings_disc_spine_mast_and_sail_of_its_record() {
     let [short, two, ours, nest, _, flower, alone] = kinds(0).map(|s| shape_of(&f, &t, &s, Vec3::new(0.0, 1.0, 0.0), 1.0));
     let from = |o: &Shape, p: [f32; 3], d: [f32; 3]| trace(&f, o, p.into(), Vec3::from(d).normalize(), 0.0);
     let down = [-1.0, 0.0, 0.0];
-    // From the bow a ring is open: the ground inside shows, and past it there is nothing, or a disc.
-    assert_eq!(from(&short, [0.0, 100.0, 0.0], down), Vec4::ZERO, "straight down the middle of rings with no disc is sky");
+    // From the bow a ring is open: the ground inside shows, and past it the sky, or a disc. Its spokes are a veil before that,
+    // thin near the floor and close round the hub; the wall at the stern end stands 30 m up from the floor.
+    let veil = |y: f32| from(&short, [0.0, y, 0.0], down).w;
+    assert!(veil(540.0) < 0.12 && veil(300.0) < 0.2 && veil(60.0) > 0.6 && veil(20.0) == 1.0, "{} {} {} {}", veil(540.0), veil(300.0), veil(60.0), veil(20.0));
+    assert!(veil(560.0) == 1.0 && veil(640.0) == 0.0);
     assert_eq!(from(&short, [600.0, 0.0, 0.0], [-1.0, 1.5, 0.0]).truncate(), short.ground);
-    assert_eq!(from(&ours, [0.0, 1000.0, 0.0], down).truncate(), ours.inner, "the disc closes ours");
+    assert!(from(&ours, [0.0, 1000.0, 0.0], down).abs_diff_eq(ours.inner.extend(1.0), 1e-6), "the disc closes ours");
     assert_eq!(from(&ours, [0.0, 2400.0, 0.0], down), Vec4::ZERO);
     // Rings within rings, out from the middle: a hole, a wall, room to the next. Of the four pairs each has the same room.
     let walls = |o: &Shape| {
         let steel = |y: usize| from(o, [0.0, y as f32, 0.0], down) == Vec4::W;
         (1..2400).filter(|y| steel(*y) && !steel(y - 1)).collect::<Vec<_>>()
     };
-    assert_eq!(walls(&two), [1096, 1676]);
-    assert_eq!(walls(&nest), [515, 1096, 1676, 2257]);
+    assert_eq!(walls(&two), [1162, 1742]);
+    assert_eq!(walls(&nest), [581, 1162, 1742, 2323]);
     // Seen a little from the side, the hull of the ring inside hangs over the homes of the one outside.
     assert_eq!(from(&two, [two.half, 1500.0, 0.0], [-1.0, -0.3, 0.0]).truncate(), two.inner + two.lamps);
     // From the star's side: a ring is lit, the gap between two is darker, and the disc stands behind the last.
