@@ -269,6 +269,7 @@ impl Renderer {
 
     /// The shaders were read again (`reload_pbr_shader`): the single hairs' pipelines are of the old ones, and are built anew
     /// from `source` the next time somebody near has hair.
+    #[cfg(feature = "native")]
     pub(in crate::renderer) fn strands_reread(&mut self, source: String) {
         if let Some(st) = self.skinning.as_mut().and_then(|sk| sk.strands.as_mut()) {
             (st.psos, st.asked, st.source) = (Deferred::empty(), None, Some(source));
