@@ -5521,6 +5521,13 @@ Near the sea you see the bottom through the water, bent as water bends it, with 
 - Data: `data/water/clear_water.ron` (reloads live)
 - Design: docs/design/water-rendering.md 2.5 and 2.7
 
+### Leaves and Grass in the Light (2026-12-25)
+Light comes through a leaf from behind it: from the ship's strip of light or the Sun, from the sky, and from every lamp. The leaves deep in a bush are darker than the ones outside, worked out once when the plant grows, and a lawn is darker under a tree or beside a wall. Leaves shine, and each blade of a lawn shines by the way it stands, so a gust runs over the grass as light. Settings > Graphics > Leaves and grass in the light: Full or Simplified. Not yet: hedges, and the planets' own grass.
+- Native: `src/renderer/leaves.rs`, `src/renderer/leaf_depth.rs`
+- Shaders: `assets/shaders/pbr/81-leaves.wgsl`
+- Data: `data/lighting/leaves.ron` (reloads live)
+- Design: docs/design/lighting.md 2.4e
+
 ### Surface Relief: Stones, Bark, Bricks and Boards That Stand Out (2026-12-23)
 Within 15 metres the ground's stones and clods, a tree's bark, the bricks and boards of the homes and the slabs of the paving have real depth: they hide what is behind them as you walk past, their sides catch the light, and each shades the hollow beside it. No two bricks lie quite level, plaster and soil have a grain, and rain gathers in what is low, so stones stand out of a puddle. The hard edges of stones, boards and machines are rounded by a few millimetres and catch the light, and stone, brick, render, concrete, soil and rust have bumps on bumps down to what the screen can show (2026-12-24). Years leave their marks by rule, none placed by hand: moss and lichen on old stone, soil splashed on the lowest 20 cm, streaks where rain runs down, paint worn off the edges, dust indoors. How deep, how round and how rough each is, is a number in a text file. Settings > Graphics > Surface relief: Full, Simplified or Off.
 - Native: `src/renderer/surface_relief.rs`, `src/renderer/soft_edges.rs`

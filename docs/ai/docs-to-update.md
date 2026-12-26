@@ -68,6 +68,13 @@ is out of view too", with a line that says how many solid things were sent. Out 
 - any guide that says what the game needs of a processor, or that a faster single core is all that helps;
 - `docs/STATUS.md`: the row on multithreading, if it has one.
 
+### 2026-12-25, leaves and grass in the light (lighting.md 2.4e)
+
+Light comes through leaves from behind, leaves deep in a plant are darker, and leaves and lawns shine; a new choice in Settings >
+Graphics, "Leaves and grass in the light": Full or Simplified. For modders: `data/lighting/leaves.ron`. Updated in the commit: FEATURES.md,
+lighting.md, ship-generator.md, plant-impostors.md. Still to update: `docs/user/` where it lists the graphics settings, and
+`docs/user/creating/` where it lists the files under `data/lighting/`.
+
 ### 2026-12-25, daylight on the ship, and paints that keep their colour at night (lighting.md 2.8b and 2.9, ship-generator.md section 9)
 
 What a person sees: the ship's streets, front walks and town squares are paved in warm slabs with joints, and by day they are no longer

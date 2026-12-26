@@ -137,6 +137,10 @@ struct CameraUniforms {
     // are the camera's own side's); row 1 = what of the ship its own light is on: the deck's radius (0: no ring near),
     // from where to where along the axis from ring_light's point, the hull's radius. 80-fragment-shared.wgsl `ring_up`.
     ring_key: array<vec4<f32>, 2>,
+    // LEAVES AND GRASS (2026-12-25, renderer/leaves.rs; 81-leaves.wgsl): what a green leaf passes on of the light behind it,
+    // by colour, w = which of the three parts of their light are on; the roughness of a leaf's skin and of a blade's, what a
+    // petal passes on.
+    leaves: array<vec4<f32>, 2>,
 };
 
 struct ObjectUniforms {
@@ -1158,7 +1162,8 @@ struct VertexOutput {
     // to the motion target (`taa_motion`, `frag_out`).
     @location(6) motion_cur: vec3<f32>,
     @location(7) motion_prev: vec3<f32>,
-    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told.
+    // How far this place is from its flat face's hard edges, metres (renderer/soft_edges.rs); 0: not told. A plant's leaf has how
+    // open it stands here (renderer/leaf_depth.rs), and a lawn's blade the way its own face looks, w = 1.
     @location(8) edges: vec4<f32>,
     // Where it is on its own mesh, metres: what its bumps go by, so that they stay on it when it moves.
     @location(9) own: vec3<f32>,
@@ -1772,10 +1777,12 @@ fn is_lawn() -> bool {
     return material.params.z >= 22.5 && material.params.z < 23.5 && material.params.w > 0.5;
 }
 
-// Where the wind bends a patch's vertex to at clock `t`, in the patch's own measures. The patch stands one high and is
-// stretched to its height, so a vertex's own height says how far up its blade it is: the tip goes the farthest, the
-// foot stays. The gusts run over the lawn as they do over the planet's grass (`wind_displace`, whose numbers these are).
-fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+// How far the wind bends a patch's vertex over at clock `t`: the way it blows, straight up, how far over for each unit of the
+// patch's height, and that height in metres. The patch stands one high and is stretched to its height, so a vertex's own height
+// says how far up its blade it is: the tip goes the farthest, the foot stays. The gusts run over the lawn as they do over the
+// planet's grass (`wind_displace`, whose numbers these are).
+struct LawnWind { way: vec3<f32>, up: vec3<f32>, over: f32, tall: f32 };
+fn lawn_wind(vpos: vec3<f32>, t: f32) -> LawnWind {
     var wind = camera.light7_cone_inner;
     if (dot(wind.xyz, wind.xyz) < 0.25 || wind.w <= 0.0) { wind = vec4<f32>(0.86, 0.0, 0.32, 4.0); }
     let up_m = vs_model()[1].xyz;
@@ -1789,9 +1796,29 @@ fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
     let ripple = sin(t * (1.9 + 0.06 * wind.w) + k * (at.x * 37.0 + at.z * 29.0));
     let lean = min(6.0e-3 * wind.w * wind.w, 0.7);
     let over = (lean + (0.05 + 0.5 * lean) * ripple) * gust * vpos.y * vpos.y;
-    let moved = (way * over - up * (0.5 * over * over)) * tall;
+    return LawnWind(way, up, over, tall);
+}
+
+// Where that puts it, in the patch's own measures.
+fn lawn_sway(vpos: vec3<f32>, t: f32) -> vec3<f32> {
+    let w = lawn_wind(vpos, t);
+    let moved = (w.way * w.over - w.up * (0.5 * w.over * w.over)) * w.tall;
     // The rotation of a copy goes by the inverse of its stretch, so turned round it takes the world back to the patch.
     return vpos + (transpose(vs_rot()) * vec4<f32>(moved, 0.0)).xyz;
+}
+
+// A BLADE OF A LAWN is told which way its own face looks (renderer/leaf_depth.rs `tell_blades`; a petal is not): `face` in the still
+// air. It is `lit` by mostly the sky's direction, as the ground under it is, so that a lawn is as light where its blades end as
+// where they stand; its shine and the light that comes through it go by its `own`, which the wind turns as it bends the blade.
+struct BladeWays { lit: vec3<f32>, own: vec3<f32> };
+fn blade_ways(vpos: vec3<f32>, face: vec3<f32>, t: f32) -> BladeWays {
+    let w = lawn_wind(vpos, t);
+    let level = face - w.up * dot(face, w.up);
+    // How far over it goes for each step up, and how far that takes it down (`lawn_sway`): `over` grows with the square of the height.
+    let bends = 2.0 * w.over / max(vpos.y, 0.05);
+    let drops = w.over * bends;
+    let own = face * (1.0 - drops) - w.up * (bends * dot(face, w.way) - drops * dot(face, w.up));
+    return BladeWays(normalize(w.up + level * (0.45 / max(length(level), 1.0e-3))), own / max(length(own), 1.0e-4));
 }
 
 // A patch's vertex while its patch is coming or going (`fade`, as `obj_lod_fade`; 0 is all of it). Each blade goes down into the
@@ -2114,6 +2141,11 @@ fn vs_main(vertex: VertexInput) -> VertexOutput {
         let corner = corner_of(vertex.normal);
         out.world_normal = normalize((vs_rot() * vec4<f32>(corner.way, 0.0)).xyz);
         out.edges = corner.edges;
+        if (is_lawn() && corner.edges.x > 0.0) {
+            let ways = blade_ways(vertex.position, out.world_normal, camera.sun_color.w);
+            out.world_normal = ways.lit;
+            out.edges = vec4<f32>(ways.own, 1.0);
+        }
         let m = vs_model();
         out.own = vertex.position * vec3<f32>(length(m[0].xyz), length(m[1].xyz), length(m[2].xyz));
         if (is_copy) {

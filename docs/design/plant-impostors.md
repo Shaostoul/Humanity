@@ -66,8 +66,8 @@ view), and a third, sparser mesh level (shimmer, and 1,500 vertices a plant at 1
   impostor's own shader with a test that keeps each copy equal to the megashader's (the repo's
   pattern for shared shader code, as `billboard_bake.rs`'s copy of the packed-colour decode): the
   key light from the ring's axis (`key_light_dir`), and the ambient floor. Both
-  write light. Leaf transmission and the room lights are left out: at 72 m and beyond neither
-  shows. **No shadow yet** (rung 1b): the meshes' sun shadow lives in the megashader's group 3, and
+  write light. The light from all round comes through its green as through a near leaf, and its picture is darker
+  deep in the plant (2026-12-25, lighting.md 2.4e); the key light through its leaves and the room lights are left out. **No shadow yet** (rung 1b): the meshes' sun shadow lives in the megashader's group 3, and
   the far sun map is not bound to this pipeline, so a far tree casts none and takes none. Under
   the ring's light, which falls from the axis, a tree's shadow is a patch under its crown, a few
   pixels at 72 m; rung 1b binds the far sun map in group 1 if the vantages show the patch missed.

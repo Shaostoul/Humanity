@@ -942,7 +942,7 @@ mod tests {
 
     fn pbr() -> String {
         let dir = std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("assets/shaders/pbr");
-        ["00-bindings-vertex.wgsl", "10-lighting-patterns.wgsl", "50-brdf.wgsl", "80-fragment-shared.wgsl", "90-fragment-main.wgsl"]
+        ["00-bindings-vertex.wgsl", "10-lighting-patterns.wgsl", "50-brdf.wgsl", "80-fragment-shared.wgsl", "81-leaves.wgsl", "90-fragment-main.wgsl"]
             .iter()
             .map(|f| std::fs::read_to_string(dir.join(f)).expect("a megashader part").replace("\r\n", "\n"))
             .collect::<Vec<_>>()
@@ -969,8 +969,8 @@ mod tests {
         let pbr = pbr();
         let mine = DRAW_WGSL.replace("\r\n", "\n");
         let structs = [("struct CameraUniforms {", "\n};\n")];
-        let lines = ["const PI: f32 = ", "const AMBIENT_FLOOR: vec3<f32> = ", "const RING_PLANT_SEEN: f32 = ", "var<private> g_gsaa_kernel: f32 = "];
-        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "ring_up", "key_light_dir", "key_light", "ring_env", "ring_along", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
+        let lines = ["const PI: f32 = ", "const AMBIENT_FLOOR: vec3<f32> = ", "const RING_PLANT_SEEN: f32 = ", "const LEAF_THROUGH: u32 = ", "var<private> g_gsaa_kernel: f32 = "];
+        let fns = ["taa_jitter", "taa_hashed", "taa_hash_threshold", "taa_motion", "sun_shown", "ring_up", "key_light_dir", "key_light", "ring_env", "ring_along", "leaves_have", "leaf_passes", "gsaa_roughness", "evaluate_light", "distribution_ggx", "geometry_schlick_ggx", "geometry_smith", "fresnel_schlick"];
         for (s, e) in structs {
             assert_eq!(block(&mine, s, e), block(&pbr, s, e), "the impostor's {s} is the megashader's");
         }
@@ -999,9 +999,10 @@ mod tests {
             assert!(bake.contains(line), "the bake decodes the packed colour: {line:?}");
             assert!(pbr.contains(&line.replace("in.uv", "in.pack")), "the megashader decodes it the same way: {line:?}");
         }
-        // A twig's picture is as dark in the crown as the twig itself.
-        let s = "fn crown_depth_shade(";
-        assert_eq!(block(&bake, s, "\n}\n"), block(&pbr, s, "\n}\n"), "the bake's crown_depth_shade is the megashader's");
+        // A twig's picture is as dark in the crown as the twig itself, and the bake reads what a corner is told as the near mesh does.
+        for s in ["fn crown_depth_shade(", "struct Corner {", "fn corner_of("] {
+            assert_eq!(block(&bake, s, "\n}"), block(&pbr, s, "\n}"), "the bake's {s} is the megashader's");
+        }
     }
 
     /// The shaders parse and validate (naga, as wgpu will), so a typo is a test failure and not a
@@ -1147,7 +1148,8 @@ mod tests {
         ([0.12, 0.5, -0.2], [1.0, 0.9, 0.2], [0, 0, 255]),
     ];
 
-    /// The boxes' faces, their colour packed as a recipe plant's is.
+    /// The boxes' faces, their colour packed as a recipe plant's is, and each corner told how open it stands as a plant's is
+    /// (leaf_depth.rs): 0.6 every way, which leaves the picture's colours as they are.
     #[cfg(feature = "native")]
     fn box_plant() -> (Vec<Vertex>, Vec<u32>) {
         let (mut vs, mut is) = (Vec::new(), Vec::new());
@@ -1155,9 +1157,11 @@ mod tests {
             let uv = [f32::from(rgb[0]) * 256.0 + f32::from(rgb[1]), f32::from(rgb[2]) / 255.0];
             for axis in 0..3 {
                 for (face, sign) in [(lo, -1.0), (hi, 1.0)] {
-                    let mut normal = [0.0; 3];
+                    let mut normal = [0.0f32; 3];
                     normal[axis] = sign;
                     let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
+                    let open = crate::renderer::soft_edges::pack_two(0.6, 0.6);
+                    let normal = [crate::renderer::soft_edges::pack_normal(normal.into()), open, open];
                     let base = vs.len() as u32;
                     for (a, b) in [(lo, lo), (hi, lo), (hi, hi), (lo, hi)] {
                         let mut position = face;

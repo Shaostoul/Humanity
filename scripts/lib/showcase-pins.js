@@ -106,6 +106,9 @@ const STICKY_PIN_RESETS = Object.freeze({
   sea_gaps: "0",
   // The sea near the eye (2026-12-23, renderer/clear_water.rs): "off" is the sea as it is drawn from afar.
   clear_water: "auto",
+  // Leaves and grass in the light (2026-12-25, renderer/leaves.rs): "none" is the red twin, and "through", "shade" and
+  // "sheen" each part alone ("shade+sheen" two of them).
+  leaf_light: "auto",
   // Raised stones, bark, bricks and boards (2026-12-23, renderer/surface_relief.rs): "off" is the red twin.
   surface_relief: "auto",
   // Its two parts up close (2026-12-24, renderer/soft_edges.rs): "0" is the red twin of each.

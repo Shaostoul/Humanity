@@ -184,6 +184,38 @@ to the game's own picture has not been measured yet.
 
 Not yet: the street lamps cast no shadows, so a person under one has no shadow of their own on the paving.
 
+### 2.4e Leaves and grass (2026-12-25)
+
+A leaf is a thin sheet: what falls on its near side it sends back, and what falls on its far side comes through it. Three things a
+plant's light was without, each with a switch of its own (`data/lighting/leaves.ron`, `renderer/leaves.rs`; Settings > Graphics >
+Leaves and grass in the light, whose Simplified has none of them; showcase `leaf_light`: `none`, `through`, `shade`, `sheen`, `shade+sheen`):
+
+- **Light through a leaf** (`pbr/81-leaves.wgsl`, `g_through`). Until now only a little of the Sun's or the strip's came through, by
+  a lobe looked up along one direction, so with the strip overhead a leaf seen from its shaded side had next to nothing. Now the key
+  light, every lamp and the light from all round come through from the far side, spread evenly, as strong as a measured leaf lets
+  them: a fresh poplar leaf sends back 0.065, 0.104 and 0.056 of red, green and blue and passes on 0.073, 0.145 and 0.021 (S. Jacquemoud
+  and S. L. Ustin, "Modeling leaf optical properties", Figure 1). So a leaf with the light behind it is about as bright as one with the
+  light on it, and yellower. That is one kind of leaf: no numbers were found for grass, which is given the same, and for petals 0.8 of
+  their own colour is a choice. The shade of a leaf is looked up once, from the side the light is on, where it was twice.
+- **Shade inside a plant** (`renderer/leaf_depth.rs`). Every plant was lit as if it saw six tenths of what is round it. Now, when a
+  plant's mesh is built, on its worker, the leaves are counted in cells of 6 cm (`inside.cell_m`; coarser in a garden of more than 400,000
+  of them) and the light walked through them along nine directions, from above and then from the ground up, by Beer and Lambert's
+  law. Each corner is told how open it stands in front and behind, in the direction's own three numbers, so a frame pays nothing for
+  it. All plants of a bed are counted together. A lawn's blades are not told: a lawn looks up twice a dot (`ring_visibility`, a quarter
+  of what the ground takes), so it is dark under a tree and beside a wall, and only where the strip does not reach it.
+- **Sheen.** A leaf's skin has the roughness 0.55, a blade's 0.5 (measured leaves go from 0.28, a laurel, to 0.71, a hazel: Bousquet and
+  others 2005). Each blade of a lawn is told the way its own face looks, turned to its two sides so that it shines as a hollow one
+  does; it is still lit by mostly the sky's direction, as the ground under it is, so a lawn stays as light where its blades end. The
+  wind turns the shine as it bends the blade (`blade_ways`), so a gust runs over a lawn as light.
+
+The far plants' pictures (`plant_impostor.wgsl`) have the shade in their colours and the light from all round through their green.
+
+Left out, on purpose: the light from all round through a lawn's blades, because a lawn's colour is what the whole of it sends back,
+and it would end in a ring where its blades do; the planet's grass, whose blades would glow over a dark ground at dawn (BUG-060)
+until something says how much light comes down between them when the Sun is low; a tree's cards, which stand for a cluster of leaves,
+pass on three tenths of a single leaf's. Hedges are drawn with a look of the ship and have none of this yet.
+What each costs has not been measured yet.
+
 ### 2.5 Bounced light indoors (room GI)
 
 Ship and home interiors get per-room irradiance probes in the rooms nearest you; rooms farther away

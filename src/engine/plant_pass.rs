@@ -106,6 +106,12 @@ impl BuiltGroup {
             + self.trees.iter().flat_map(|t| t.meshes()).map(|m| m.vertices.len()).sum::<usize>()
     }
 
+    /// Tells every leaf how open it stands among its neighbours (renderer/leaf_depth.rs): the plants of this machine, garden or
+    /// tree together. Done here on the worker, not in [`build_group`]: the pictures of far plots read plain directions.
+    pub fn tell_open(&mut self, inside: &crate::renderer::leaves::Inside) {
+        crate::renderer::leaf_depth::tell(&mut self.procedural.vertices, &self.procedural.indices, inside);
+    }
+
     /// Its meshes for [`geometry_checksum`]: procedural, rigid, then models.
     /// An empty rigid mesh is left out, so a machine with no mushrooms has
     /// the checksum it had before the rigid mesh existed.
@@ -175,6 +181,7 @@ pub(crate) fn spawn(job: Job, tx: mpsc::Sender<WorkerMsg>) {
 
 fn run_job(job: Job, tx: &mpsc::Sender<WorkerMsg>) {
     let t0 = std::time::Instant::now();
+    let inside = crate::renderer::leaves::Leaves::read().inside;
     let assets = crate::assets::AssetManager::new(job.data_dir.clone());
     let mut known = job.models;
     let mut missing = job.missing;
@@ -206,6 +213,7 @@ fn run_job(job: Job, tx: &mpsc::Sender<WorkerMsg>) {
             break;
         }
         let mut built = build_group(g, &job.visuals, &mut lookup);
+        built.tell_open(&inside);
         if job.checksum {
             built.checksum = Some(geometry_checksum(&built.meshes()));
         }

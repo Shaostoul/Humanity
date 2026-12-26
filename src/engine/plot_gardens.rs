@@ -1550,6 +1550,9 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
     // The impostors' whole CPU cost is one line: this, their instances and their draw (frame_world_passes).
     let _cost = humanity_core::frame_costs::stage("cpu.impostors");
     let Some((visuals, vis_hash)) = state.garden_draw.plants.picture_inputs() else { return };
+    // Whether the leaves deep in a plant are darker (renderer/leaves.rs): a picture has it in its colours.
+    let inside = gpu!(state).renderer.leaf_light.inside();
+    let vis_hash = vis_hash ^ u64::from(inside.is_some());
     let built_from = Some((gardens, vis_hash));
     let same = PICTURES.with(|p| p.borrow().built_from == built_from);
     if !(same && humanity_core::reuse::enabled()) {
@@ -1604,6 +1607,9 @@ fn prepare_pictures(state: &mut EngineState, gardens: BTreeSet<Garden>) {
     };
     let pass = &state.garden_draw.plants;
     let mut built = crate::engine::plant_pass::build_group(&job, &visuals, &mut |name: &str| pass.model(name).map(|(cpu, _)| cpu));
+    if let Some(inside) = inside {
+        built.tell_open(&inside);
+    }
     // Pictured at the origin, unturned, as each is then drawn where and turned as its far mesh is
     // (`far_placement`): a stage model as it is (not the turned, heightened copy the job made), a
     // recipe-built plant moved back from the spot its one-metre plot gave it (`plot_plants`, which

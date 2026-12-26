@@ -636,6 +636,26 @@ fn draw_camera_blur(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint
     graphics_hint(ui, theme, hint, "photo_mode");
 }
 
+/// Leaves and grass (2026-12-25, renderer/leaves.rs, docs/design/lighting.md section 2.4e): whether light comes through
+/// them, whether they shade each other inside a plant, and whether they shine.
+fn draw_leaf_light(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    use crate::gui::widgets::Hint;
+    ui.label(RichText::new(t("graphics.leaf_light")).color(theme.text_secondary()).strong());
+    crate::gui::widgets::fitted_grid("leaf_light_levels", 2, ui).show(ui, |ui| {
+        for level in crate::renderer::leaves::levels() {
+            let sel = state.prefs.settings.leaf_light == level.id;
+            let name = t_dyn(&format!("graphics.leaf_light_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.leaf_light_level_hint").clicked() && !sel {
+                state.prefs.settings.leaf_light = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.leaf_light_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    graphics_hint(ui, theme, hint, "leaf_light");
+}
+
 /// Water surface (2026-12-23, renderer/clear_water.rs, docs/design/water-rendering.md section 2.7): whether the sea
 /// near the eye bends and mirrors what is there.
 fn draw_clear_water(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1186,6 +1206,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         draw_surface_marks(ui, theme, state, hint);
         draw_near_shade(ui, theme, state, hint);
         draw_surface_relief(ui, theme, state, hint);
+        draw_leaf_light(ui, theme, state, hint);
         draw_clear_water(ui, theme, state, hint);
         // Real waves (2026-12-23, engine/sea.rs): live; what is drawn and what holds a swimmer change together.
         if widgets::toggle(ui, theme, t("graphics.real_waves"), &mut state.prefs.settings.real_waves) {

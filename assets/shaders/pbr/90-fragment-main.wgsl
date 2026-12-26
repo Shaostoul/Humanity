@@ -1469,16 +1469,10 @@ fn fs_surface(in: VertexOutput) -> FragOut {
         // below - see the BUG-060 note there for why the coefficients are
         // what they are and why NO sun-derived term may skip the shadow map.
         if (abs(material.params.w) > 0.5) {
-            let t19_sun = normalize(body_sun_dir());
-            let t19_lt = normalize(t19_sun + normal * 0.4);
-            let t19_trans = pow(max(dot(view_dir, -t19_lt), 0.0), 1.6);
-            let t19_backlit = max(-dot(normal, t19_sun), 0.0);
-            let t19_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let t19_shadow = sun_shadow(in.world_position, dot(normal, t19_sun));
-            proc_emissive = proc_emissive
-                + albedo * g_key.rgb
-                    * (t19_trans * 0.15 + t19_backlit * 0.06)
-                    * t19_day * t19_shadow;
+            leaf_is(normal, albedo, vec4<f32>(0.0));
+            if (!leaves_have(LEAF_THROUGH)) {
+                proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
+            }
         }
     }
     if (material_type >= 29.5 && material_type < 30.5) {
@@ -2689,13 +2683,15 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // and shaded crowns glowed. Two of three is how a fix looks when it
         // is applied by search-and-edit instead of by enumerating the term's
         // every occurrence.
-        let cc_sun = normalize(body_sun_dir());
-        let cc_backlit = max(-dot(normal, cc_sun), 0.0);
-        let cc_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-        let cc_shadow = sun_shadow(in.world_position, dot(normal, cc_sun));
-        proc_emissive = proc_emissive
-            + albedo * g_key.rgb
-                * (cc_backlit * 0.30) * cc_day * cc_shadow * (0.3 + 0.7 * cc_ao);
+        // (With 81-leaves.wgsl's LEAF_THROUGH the same rule holds: the key light through a card asks its shade.)
+        // A card stands for a cluster of leaves and looks outward from it, so what comes through one leaf falls on the next: three
+        // tenths of a single leaf's, and less in the core, as it always was.
+        leaf_is(normal, albedo, vec4<f32>(0.0));
+        let cc_through = 0.30 * (0.3 + 0.7 * cc_ao);
+        g_through = g_through * cc_through;
+        if (!leaves_have(LEAF_THROUGH)) {
+            proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.0, cc_through);
+        }
     }
     if (material_type >= 21.5 && material_type < 22.5) {
         // ── Type 22: BAKED BARK (v0.1089) ───────────────────────────────
@@ -3023,27 +3019,30 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // and the fade was a large part of why the Fuji canopy measured at 6%
         // of sky luminance where a real backlit crown holds 10-50%. Venation,
         // mottle, pucker, wax and `micro` stay gated - those ARE detail.
+        // (2026-12-25: that glow is what Leaves and grass on Simplified keeps, 81-leaves.wgsl `leaf_glow`. Now what falls on a leaf's
+        // far side comes through it, from every light there is.)
+        // BUG-060 (v0.1095): the glow's lobe was SIGN-INVERTED - it computed
+        // dot(V, L - N*d), which peaks FRONT-lit, the opposite of the
+        // standard Barre-Brisebois transmission dot(V, -(L + N*d)) that
+        // peaks when the sun is BEHIND the leaf. And the coefficient
+        // (1.05) exceeded the leaf's own maximum diffuse response by
+        // 1.32x - a leaf cannot out-emit its own lit face. Measured: the
+        // term supplied 73% of grass luminance and made swards glow over
+        // dark dawn terrain. Now: correct lobe, physical coefficient
+        // (~0.19x peak diffuse), and MULTIPLIED BY THE SHADOW MAP - a
+        // blade in shadow receives no sun to transmit.
         if (is_leaf) {
-            let sun_l = normalize(body_sun_dir());
-            // BUG-060 (v0.1095): this lobe was SIGN-INVERTED - it computed
-            // dot(V, L - N*d), which peaks FRONT-lit, the opposite of the
-            // standard Barre-Brisebois transmission dot(V, -(L + N*d)) that
-            // peaks when the sun is BEHIND the leaf. And the coefficient
-            // (1.05) exceeded the leaf's own maximum diffuse response by
-            // 1.32x - a leaf cannot out-emit its own lit face. Measured: the
-            // term supplied 73% of grass luminance and made swards glow over
-            // dark dawn terrain. Now: correct lobe, physical coefficient
-            // (~0.19x peak diffuse), and MULTIPLIED BY THE SHADOW MAP - a
-            // blade in shadow receives no sun to transmit.
-            let lt = normalize(sun_l + normal * 0.4);
-            let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
-            let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let leaf_sun_ndl = dot(normal, sun_l);
-            let leaf_shadow = sun_shadow(in.world_position, leaf_sun_ndl);
-            proc_emissive = proc_emissive
-                + albedo * g_key.rgb
-                    * (trans * 0.15 + backlit * 0.06) * leaf_sun_day * leaf_shadow;
+            leaf_is(normal, albedo, in.edges);
+            if (leaves_have(LEAF_SHEEN)) {
+                roughness = min(roughness, camera.leaves[1].x);
+            }
+            if (!leaves_have(LEAF_THROUGH)) {
+                proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
+            }
+        } else if (in.edges.x > 0.0 && leaves_have(LEAF_SHADE)) {
+            // A stem or a fruit in it sees as little of the light round the plant.
+            g_open = in.edges.xyyy;
+            g_deep = in.edges.xy;
         }
     }
 
@@ -3124,15 +3123,13 @@ fn fs_grass(in: VertexOutput) -> FragOut {
             // physical coefficient (1.05 supplied 73% of all grass luminance
             // and made dawn swards glow over dark ground - measured), and the
             // shadow map multiplied in so shaded blades do not transmit.
-            let sun_l = normalize(body_sun_dir());
-            let lt = normalize(sun_l + normal * 0.4);
-            let trans = pow(max(dot(view_dir, -lt), 0.0), 1.6);
-            let backlit = max(-dot(normal, sun_l), 0.0);
-            let leaf_sun_day = clamp(body_sun().w * 0.4, 0.0, 1.0);
-            let through = (trans * 0.15 + backlit * 0.06) * leaf_sun_day;
-            // Nothing comes through a blade with the sun behind the eye, so its shadow is not asked for.
-            if (through > 0.0) {
-                proc_emissive = albedo * g_key.rgb * through * sun_shadow(in.world_position, dot(normal, sun_l));
+            // (The planet's grass keeps that glow: nothing yet says how much light comes down between its blades when the Sun is low,
+            // and a sward that let all of it through would glow over a dark ground again.)
+            if (is_lawn()) {
+                blade_is(normal, in.edges, albedo);
+            }
+            if (!is_lawn() || !leaves_have(LEAF_THROUGH)) {
+                proc_emissive = leaf_glow(in.world_position, normal, view_dir, albedo, 0.15, 0.06);
             }
         }
     }

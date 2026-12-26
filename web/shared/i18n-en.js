@@ -24683,6 +24683,17 @@ window.HOS_I18N_EN = {
     "water_detail_depth_hint": "How finely the water surface is meshed near you: 17 is about 5 m between wave points, 20 about 0.6 m (every ripple is real shape). Only the closest water refines, so open ocean costs the same at any setting.",
     "sun_shadows": "Sun shadows",
     "sun_shadows_hint": "Terrain, plants and buildings cast real shadows from the sun, and so do people, furniture and homes, out to 240 m, while Room light shadows is on. Off: flatter light, and nothing casts a sun shadow.",
+    "leaf_light": "Leaves and grass in the light",
+    "leaf_light_choice": {
+      "full": "Full",
+      "simplified": "Simplified"
+    },
+    "leaf_light_hint": "Light comes through a leaf from behind it, from the sky and from lamps too. The leaves deep in a bush are darker than the ones outside, and a lawn is darker under a tree or beside a wall. Leaves and blades of grass shine, so that a gust runs over a lawn as light.",
+    "leaf_light_level": {
+      "full": "All three: light through the leaves, shade inside a plant, and their shine.",
+      "simplified": "Every leaf and blade is lit as if it saw a little more than half of what is round it, with no shine. Faster, and flatter."
+    },
+    "leaf_light_level_hint": "Choose how plants take the light. The line below says what it takes on this computer now.",
     "lightning": "Lightning in storms",
     "lightning_hint": "In a thunderstorm the clouds light up from inside, a bolt strikes now and then, and the thunder follows three seconds later for every kilometre. Never more than three flashes a second; with Reduce motion on, the clouds only glow and fade slowly. Off: storms have rain and wind, and no lightning or thunder.",
     "lights_tiled": "Many lights at once",

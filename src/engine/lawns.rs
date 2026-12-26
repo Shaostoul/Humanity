@@ -296,7 +296,10 @@ impl Grown {
             // With reuse off all of it is made in the frame that draws it.
             let wanted = lay.parts().into_iter().filter(|p| self.meshes.get(p).map_or(true, |m| m.1 != how)).take(if reuse { A_FRAME } else { usize::MAX });
             for part in wanted.collect::<Vec<_>>() {
-                let (vs, is) = lay.mesh(part, &how);
+                let (mut vs, is) = lay.mesh(part, &how);
+                if matches!(part, Part::Patch { .. }) {
+                    crate::renderer::leaf_depth::tell_blades(&mut vs);
+                }
                 let mesh = Mesh::from_vertices(&renderer.device, &vs, &is);
                 let slot = match self.meshes.remove(&part).map(|m| m.0).or_else(|| self.spare.pop()) {
                     Some(slot) => {

@@ -1,0 +1,33 @@
+// HumanityOS LEAVES AND GRASS IN THE LIGHT (Settings > Graphics > Leaves and grass; docs/design/lighting.md section 2.4e).
+// Read by src/renderer/leaves.rs; a running game reads it again when it is saved.
+(
+    // The levels Settings offers.
+    //   through  light comes through a leaf from behind it: from the strip or the Sun, from the sky, and from every lamp.
+    //            false: only a little of the Sun's, as before
+    //   shade    a leaf deep in a plant is darker than one on its outside, and grass beside a wall or under a tree darker
+    //            than in the open. false: every leaf and blade is lit as if it saw six tenths of what is round it
+    //   sheen    leaves and blades of grass shine as real ones do, and a gust runs over a lawn as light
+    levels: [
+        (id: "simplified", through: false, shade: false, sheen: false),
+        (id: "full", through: true, shade: true, sheen: true),
+    ],
+    // How much of the light on its far side a green leaf passes on, for each unit of what its near side sends back: red, green
+    // and blue. A fresh poplar leaf's, read off Figure 1 of S. Jacquemoud and S. L. Ustin, "Modeling leaf optical properties":
+    // at 610, 550 and 450 nm it sends back 0.065, 0.104 and 0.056 and passes on 0.073, 0.145 and 0.021. So a leaf with the
+    // light behind it is as bright as one with the light on it, and yellower.
+    green_passes: (1.12, 1.39, 0.38),
+    // The same for a petal, or a leaf that is not green, all colours alike. No measurement was found: a choice.
+    petal_passes: 0.8,
+    // How rough their skin is, 0 a mirror to 1 chalk (the square of it is the roughness of the books). Measured leaves go from
+    // 0.28, a laurel, to 0.71, a hazel: Bousquet and others 2005, as R. Habel and others give it, "Physically Based Real-Time
+    // Translucency for Leaves", 2007, section 3.2.
+    leaf_rough: 0.55,
+    blade_rough: 0.5,
+    // THE SHADE INSIDE A PLANT, worked out once when a plant is built (src/renderer/leaf_depth.rs), so a change shows on what is
+    // built after it.
+    //   shades   how much of the light a square metre of leaf in each cubic metre stops on every metre: 0.5 for leaves that lie
+    //            every way
+    //   cell_m   how finely the leaves are counted, metres
+    //   least    the least light that is left, however deep: what the leaves send on to each other
+    inside: (shades: 0.5, cell_m: 0.06, least: 0.05),
+)

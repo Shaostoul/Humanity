@@ -2434,6 +2434,11 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         gpu!(state).renderer.clear_water.pin = (t != "auto").then(|| t.clone());
         log::info!("Showcase: clear_water -> {t}");
     }
+    // {"leaf_light":"none"}, "through", "shade+sheen", a level's id; "auto" is Settings (renderer/leaves.rs `Pin`).
+    if let Some(t) = grab("leaf_light") {
+        gpu!(state).renderer.leaf_light.pin = crate::renderer::leaves::Pin::parse(&t);
+        log::info!("Showcase: leaf_light -> {t}");
+    }
     // {"surface_relief":"off"}: a level's id pins it, "auto" is Settings (renderer/surface_relief.rs).
     if let Some(t) = grab("surface_relief") {
         gpu!(state).renderer.surface_relief.pin = (t != "auto").then(|| t.clone());

@@ -238,6 +238,8 @@
         // Surface relief (2026-12-23, renderer/surface_relief.rs): worked out inside the ground's and the scene's own
         // shading.
         (id: "surface_relief", cost: [Shares(["gpu.celestial", "gpu.scene"])]),
+        // Leaves and grass in the light (2026-12-25, renderer/leaves.rs): worked out inside the scene's own shading.
+        (id: "leaf_light", cost: [Shares(["gpu.scene"])]),
         // Light in the air (2026-12-23, renderer/lit_air.rs): the distances, the cells, the sums and
         // laying them over the picture, all measured; nothing while there is nothing in the air.
         (id: "lit_air", cost: [Gpu(["gpu.view_distance", "gpu.lit_air", "gpu.lit_air_sums", "gpu.lit_air_over"]), Memory(["vram.lit_air"])]),
