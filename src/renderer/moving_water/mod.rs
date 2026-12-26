@@ -473,7 +473,7 @@ impl Renderer {
             let onto = draw::Onto {
                 eye,
                 scene: view,
-                beside: [&self.beside.motion_view, &self.beside.near_view],
+                beside: [&self.beside.motion_view, &self.beside.near_view, &self.beside.surf_view],
                 depth: &self.depth_view,
                 far,
                 camera: &self.camera_bind_group,
@@ -518,7 +518,7 @@ impl Renderer {
             let onto = draw::Onto {
                 eye,
                 scene: view,
-                beside: [&self.beside.motion_view, &self.beside.near_view],
+                beside: [&self.beside.motion_view, &self.beside.near_view, &self.beside.surf_view],
                 depth: &self.depth_view,
                 far,
                 camera: &self.camera_bind_group,
@@ -556,6 +556,8 @@ impl MovingWater {
     }
 }
 
+#[cfg(test)]
+mod apart_tests;
 #[cfg(test)]
 #[path = "tests.rs"]
 mod tests;

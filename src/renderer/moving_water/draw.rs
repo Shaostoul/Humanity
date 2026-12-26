@@ -25,6 +25,8 @@ use crate::renderer::taa;
 
 pub(super) const WATER: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/00-water.wgsl"));
 pub(super) const FLY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/20-fly.wgsl"));
+/// How falling water comes apart, which FLY uses.
+pub(super) const APART: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/21-apart.wgsl"));
 pub(super) const SKIN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/30-skin.wgsl"));
 const LOOK: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/40-look.wgsl"));
 const PLACE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/moving_water/41-place.wgsl"));
@@ -33,7 +35,7 @@ const PLACE: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/sh
 pub(super) const PIECES: usize = 256;
 pub(super) const LAMPS: usize = 8;
 /// Room for the bits in the air: of the skin, and lone drops.
-const SKINS: u32 = 200_000;
+const SKINS: u32 = 320_000;
 const DROPS: u32 = 200_000;
 const BIT_BYTES: u64 = 32;
 /// How far off, how thick and how white: the pictures the skin is worked out in.
@@ -297,7 +299,7 @@ impl Kit {
         let fly = device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
             label: Some("water_thrown"),
             layout: Some(&layout("water_thrown", &[Some(&fly_layout)])),
-            module: &module("water_thrown", format!("{WATER}\n{FLY}")),
+            module: &module("water_thrown", format!("{WATER}\n{APART}\n{FLY}")),
             entry_point: Some("cs_fly"),
             compilation_options: Default::default(),
             cache: None,
@@ -454,8 +456,8 @@ pub(super) struct Shot<'a> {
 pub(super) struct Onto<'a> {
     pub eye: Eye,
     pub scene: &'a wgpu::TextureView,
-    /// The motion and the near shade's targets.
-    pub beside: [&'a wgpu::TextureView; 2],
+    /// The motion, the near shade's and the surfaces' targets (`taa::scene_targets`).
+    pub beside: [&'a wgpu::TextureView; 3],
     pub depth: &'a wgpu::TextureView,
     /// Metres ahead of the eye, of all that is drawn.
     pub far: &'a wgpu::TextureView,
@@ -469,6 +471,7 @@ pub(super) struct Onto<'a> {
 /// The pieces' rows, and how many groups of 64 bits they make.
 fn rows(s: &Shot<'_>) -> (Vec<PieceRow>, u32) {
     let mut groups = 0;
+    let falls = s.look.now();
     let rows = s
         .playing
         .iter()
@@ -481,8 +484,8 @@ fn rows(s: &Shot<'_>) -> (Vec<PieceRow>, u32) {
                 leaves: p.leaves.extend(p.leaves.length()).to_array(),
                 turn: p.turn.to_array(),
                 size: [p.big, p.quick, s.share.powf(-0.4), p.piece.lasts_s],
-                look: [p.white, s.look.air, 0.0, 0.0],
-                bits: [p.piece.first, shown, groups, u32::from(p.leaves != Vec3::ZERO)],
+                look: [p.white, s.look.air, falls.skins, falls.skin_m],
+                bits: [p.piece.first, shown, groups, p.own()],
             };
             groups += shown.div_ceil(64);
             row
@@ -510,7 +513,7 @@ fn water_row(s: &Shot<'_>, eye: &Eye, pieces: usize) -> WaterRow {
         right: eye.right.extend(eye.moved[0]).to_array(),
         up: eye.up.extend(eye.moved[1]).to_array(),
         depth: [eye.far[0], eye.far[1], eye.dots(), s.dt],
-        look: [l.shutter_s, l.skin_near, s.rim_m, l.net],
+        look: [l.now().shutter_s, l.skin_near, s.rim_m, l.net],
         more: [1.0, l.rough, ball, l.lump],
         count: [pieces as u32, s.lamps.len().min(LAMPS) as u32, SKINS, DROPS],
         lamps,
@@ -635,7 +638,7 @@ pub(super) fn draw(device: &wgpu::Device, queue: &impl TakesWork, encoder: &mut 
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
             label: Some(label),
             timestamp_writes: (on.timer)("gpu.water_look"),
-            color_attachments: &[onto(on.scene, LoadOp::Load), onto(on.beside[0], LoadOp::Load), onto(on.beside[1], LoadOp::Load)],
+            color_attachments: &[onto(on.scene, LoadOp::Load), onto(on.beside[0], LoadOp::Load), onto(on.beside[1], LoadOp::Load), onto(on.beside[2], LoadOp::Load)],
             depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                 view: on.depth,
                 depth_ops: Some(wgpu::Operations { load: LoadOp::Load, store: StoreOp::Store }),

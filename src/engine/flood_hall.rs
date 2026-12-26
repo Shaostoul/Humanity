@@ -8,7 +8,7 @@
 
 use std::sync::Arc;
 
-use glam::{Mat4, Quat, Vec3};
+use glam::{Quat, Vec3};
 use humanity_core::i18n;
 use humanity_core::vertex::Vertex;
 use humanity_ship::wall_collision::{SegmentKind, WallSegment};
@@ -73,7 +73,7 @@ pub(crate) fn reload(state: &mut EngineState) {
 /// How the ring turns there: the line it turns about, in the home's own directions, and how far that is over the floor.
 fn ring(state: &EngineState, at: Vec3, def: &Def) -> (Vec3, f32) {
     let home = state.home_frame();
-    let turn = crate::engine::zone_view::turning(state, home.to_render(at), G).map(|t| home.rot.inverse() * t);
+    let turn = crate::engine::zone_view::turning(state, home.to_render(at), G).map(|t| home.turn_at(at.z).inverse() * t);
     match turn.filter(|t| t.length() > 1.0e-6) {
         Some(t) => (t.normalize(), G / t.length_squared()),
         None => (Vec3::NEG_X, def.floor_radius_m),
@@ -139,7 +139,7 @@ pub(crate) fn halls(state: &EngineState) -> Vec<Hall> {
     let panel = &state.gui_state.world_dev.effects_row.hall;
     let (axis, radius_m) = ring(state, at, def);
     let now = Now { axis, radius_m, turns: hall.turns, grows: hall.grows, pipe: panel.pipe, drain: panel.drain, again: panel.again, lies: state.gui_state.prefs.settings.reduce_motion };
-    vec![Hall { id: 1, def: def.clone(), now, into: state.home_frame().matrix() * Mat4::from_translation(at) }]
+    vec![Hall { id: 1, def: def.clone(), now, into: state.home_frame().standing(at) }]
 }
 
 /// Where a line of sight goes into a box, how far along it.
@@ -153,7 +153,7 @@ fn meets(from: Vec3, way: Vec3, lo: Vec3, hi: Vec3) -> Option<f32> {
 fn looked_at(state: &EngineState) -> Option<(f32, bool)> {
     let (at, size) = (state.effects_row.hall.at?, state.effects_row.hall.def.as_ref()?.size());
     let home = state.home_frame();
-    let (eye, look) = (home.to_home(state.camera.position), home.rot.inverse() * state.camera.forward());
+    let (eye, look) = (home.to_home(state.camera.position), home.turn_at(at.z).inverse() * state.camera.forward());
     let away = eye.distance(eye.clamp(at, at + size));
     Some((away, away < REACH_M && meets(eye, look, at, at + size).is_some_and(|m| m < 2.0 * REACH_M)))
 }

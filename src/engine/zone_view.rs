@@ -332,7 +332,7 @@ pub(crate) struct RingSpace {
     /// The deck's radius from the axis, and the lowest of the roof over it.
     pub floor_radius_m: f64,
     pub roof_m: f64,
-    /// Which way it turns (`RingPlan::spin`): 1.0 with the lowest of its floor going to +z, the way `round` grows;
+    /// Which way it turns (the sign of `RingPlan::spin_rad_s`): 1.0 with the lowest of its floor going to +z, the way `round` grows;
     /// -1.0 the other way.
     pub spin: f64,
     /// How much of the far side's light reaches the deck, along the ring (the light in the shade).
@@ -509,9 +509,10 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
 /// in one falls along a curve (renderer/moving_water/flight.rs).
 pub(crate) fn turning(state: &EngineState, at: Vec3, pull: f32) -> Option<Vec3> {
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
-    let home = state.home_frame();
-    let ring = world.rings.iter().find(|r| r.holds(home.to_home(at).as_dvec3()))?;
-    Some(home.rot * ring.turn(f64::from(pull)).as_vec3())
+    let stands = Stands::of(&state.home_frame(), world).render;
+    let there = stands.back().point(at.as_dvec3());
+    let ring = world.rings.iter().find(|r| r.holds(there))?;
+    Some((stands.turn * ring.turn(f64::from(pull))).as_vec3())
 }
 
 /// The sunline's light at the ship's own hour (`time::ship_hour`, never the clock of whoever looks: BUG-782)
@@ -722,7 +723,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
                 hull_radius_m: r.hull_radius_m,
                 floor_radius_m: r.radius_m,
                 roof_m: vaults.map_or(DRUM_CLEAR_M, |v| v.spring_m),
-                spin: f64::from(r.spin),
+                spin: r.spin_rad_s.signum(),
                 far_side: FarShare::new(&floor, glass.as_ref()),
                 grid: r.grid.clone(),
                 floor: Floor::new(r, r.x0),
@@ -1203,6 +1204,7 @@ mod tests {
             hull_radius_m: 2291.0,
             floor_radius_m: 2286.0,
             roof_m: 30.0,
+            spin: 1.0,
             far_side: FarShare::new(&floor, None),
             grid: RingGrid::new(&data.rules, 2286.0, 2670.0),
             floor: None,
@@ -1274,9 +1276,8 @@ mod tests {
     /// and its neighbour's the other way.
     #[test]
     fn zone_view_a_ring_turns_the_way_its_plan_says() {
-        let floor = Ring { radius_m: 2286.0, length_m: 2670.0, roof_m: 30.0 };
         for spin in [1.0, -1.0] {
-            let ring = RingSpace { x0: 0.0, x1: 2670.0, axis_y: 2286.0, axis_z: 0.0, hull_radius_m: 2291.0, floor_radius_m: 2286.0, roof_m: 30.0, spin, far_side: FarShare::new(&floor, None) };
+            let ring = RingSpace { spin, ..ring_at(0.0) };
             let turn = ring.turn(9.80665);
             let goes = turn.cross(DVec3::new(0.0, -2286.0, 0.0));
             assert!((goes.z * spin - 149.7).abs() < 0.1 && goes.x == 0.0 && goes.y == 0.0, "the floor goes to {goes:?}");

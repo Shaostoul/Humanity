@@ -110,6 +110,7 @@ mod tests {
 
     /// A CAMPFIRE IS STONES ROUND LOGS: all of it lies in the room its blueprint gives it, stands on the ground, and shows its skin's outside; the
     /// stones leave the middle free for the fire, and the logs are higher than the stones.
+    /// Seen red 2026-12-26 with the ring of stones 33 cm from the middle and not 39.5: "a stone comes to 0.23550425 m from the middle".
     #[test]
     fn a_campfire_is_stones_round_logs() {
         for (name, (corners, faces)) in [("stones", stones()), ("logs", logs())] {

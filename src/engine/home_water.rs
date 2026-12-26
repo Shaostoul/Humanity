@@ -37,7 +37,7 @@ const FLIES_S: f32 = 12.0;
 fn deck(state: &EngineState, p: Vec3) -> Option<f32> {
     let footing = crate::engine::footing::Footing {
         rooms: &state.gui_state.world.room_bounds,
-        ship: state.gui_state.build.ship_structure.as_ref(),
+        ship: state.gui_state.build.ship_zones(),
         cars: &state.elevator_state,
         built: &[],
     };
@@ -120,10 +120,7 @@ impl HomeWaters {
 /// All that stands still in the home and could hold water, in home metres: its floors, walls, stairs and machines, glass
 /// too. Not its ceilings, which hide what is under them, and not what moves.
 pub(crate) fn things(state: &EngineState) -> Vec<RenderObject> {
-    let whole = |(mesh, material): (usize, usize)| RenderObject { fade: 0.0, position: Vec3::ZERO, rotation: glam::Quat::IDENTITY, scale: Vec3::ONE, mesh, material };
-    let mut out: Vec<RenderObject> = state.homestead_floors.iter().copied().map(whole).collect();
-    out.extend(state.homestead_walls.into_iter().chain(state.homestead_trim.iter().copied()).map(whole));
-    out.extend(state.homestead_material_walls.iter().map(|&(mesh, material, _)| whole((mesh, material))));
+    let mut out: Vec<RenderObject> = state.shells.iter().flatten().filter(|p| !p.of_a_roof()).map(|p| p.at_origin()).collect();
     let mut clear = Vec::new();
     crate::engine::home_meshes::push_home_machines(state, &mut out, &mut clear);
     out.append(&mut clear);
@@ -364,7 +361,7 @@ fn build(state: &EngineState, w: &mut HomeWaters, water: Vec<(usize, Vec3, HomeW
     };
     let home = state.home_frame();
     let pull = state.controller.interior_gravity();
-    let turn = crate::engine::zone_view::turning(state, home.to_render(first), pull).map_or(Vec3::ZERO, |t| home.rot.inverse() * t);
+    let turn = crate::engine::zone_view::turning(state, home.to_render(first), pull).map_or(Vec3::ZERO, |t| home.turn_at(first.z).inverse() * t);
     let of = Of {
         drawn: state.gui_state.build.construction_active,
         seen: w.seen,
@@ -451,13 +448,13 @@ fn told_of(nth: usize, p: &PlacedPool, origin: Vec3, (ground, at): (&Arc<Basin>,
 /// The home's fountains for this frame (engine/effects.rs `hand_over_water`). `still`: the jets are shut, for Reduce motion.
 pub(crate) fn fountains(state: &EngineState, still: bool) -> Vec<Fountain> {
     let Some(of) = &state.home_waters.of else { return Vec::new() };
-    let home = state.home_frame().matrix();
+    let home = state.home_frame();
     let one = |(id, at, setup): &(u64, Vec3, Arc<Setup>)| Fountain {
         id: *id,
         source: Source::Built(setup.clone()),
         size: 1.0,
         runs: !still,
-        into: home * glam::Mat4::from_translation(*at),
+        into: home.standing(*at),
         fall: of.fall,
     };
     // Not on a storey that is taken off, in the build editor or on the Maps page.

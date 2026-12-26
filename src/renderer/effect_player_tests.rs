@@ -916,7 +916,7 @@ fn a_wave_pushes_every_smoke_in_its_place() {
         let there = if space == Space::Render { Place::render(off, turn * Vec3::Y) } else { Place { space, ..Place::home(Vec3::ZERO) } };
         player.play("w", there).unwrap();
         for _ in 0..40 {
-            player.keep_lamps(still, &home, Vec3::ZERO, 8);
+            player.keep_lamps(still, &home, &[Vec3::ZERO], 8);
             player.step(FRAME, still, &mut ps, &mut yes);
         }
         (puffs(&player).0, player.waves().len())

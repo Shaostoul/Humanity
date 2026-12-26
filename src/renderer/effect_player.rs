@@ -1419,7 +1419,7 @@ impl EffectPlayer {
     /// whose cost is being read.
     pub fn pieces(&self, still: bool, frames: &Frames, eye: Vec3, measured: Option<PlayId>) -> Pieces {
         let (mut out, waves) = (Pieces::default(), self.waves());
-        out.suns(self.suns.instances(frames.home, still), eye);
+        out.suns(self.suns.instances(&*frames.home, still), eye);
         for p in &self.playing {
             let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             let mine = measured == Some(p.id);
@@ -1504,7 +1504,7 @@ impl EffectPlayer {
     pub fn waters(&self, still: bool, frames: &Frames) -> Vec<Water> {
         let mut out = Vec::new();
         for p in &self.playing {
-            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space)) else { continue };
+            let (Some(effect), Some((turn, step))) = (self.live.get(&p.effect), frames.of(p.place.space, p.place.at)) else { continue };
             for (i, (l, run)) in effect.layers(still).iter().zip(&p.layers).enumerate() {
                 let Layer::Water { fountain, from, runs, .. } = l else { continue };
                 let at = p.place.at + p.place.turn() * (Vec3::from(*from) * p.scale.size);
