@@ -42,6 +42,12 @@ that the closed lips of every face stood over a black gap (2026-12-25). Pale thi
 The ambient occlusion that was here before (v0.901) shaded only a planet's ground, never the ship, and dimmed the
 sunlight along with the sky's.
 
+**Up close the steps crowd together** (2026-12-25). What shades a face is small and beside it: hair on a forehead, a lid on
+an eye, a collar on a neck. With evenly growing steps all but one passed over it, and a face 60 cm away kept 0.91 of the
+light 2 mm beside a lock of hair 6 mm thick, where it should have 0.67 (now 0.79), and 0.88 of the lamp's, which should
+have none (now 0.14). From 8 m on in, the nearer a place is, the closer its steps lie to it, and within 2 m there
+are up to four more of them.
+
 ## Settings and modes
 
 Settings > Graphics > Near shade: Full (two lines, six steps each way, sixteen steps to the lamp), Simplified (one
@@ -51,7 +57,7 @@ surface writes). The dev request `{"near_shade":"off"}` is the red twin.
 ## Checks
 
 `near_shade_tests.rs` draws a floor beside a wall and compares what is left of the light with the same worked out
-way by way, looks across an open floor at every slant for shade that should not be there, and finds the shadow at
+way by way, does the same beside a band 6 mm thick seen from 60 cm, looks across an open floor at every slant for shade that should not be there, and finds the shadow at
 the foot of a 6 cm block.
 
 ## What it costs
@@ -59,7 +65,8 @@ the foot of a 6 cm block.
 Full, on the RTX 4070 at 2560 x 1440 (`gpu.near_shade` works it out, `gpu.near_shade_over` lays it on): 2.1 ms in the
 kitchen at noon, 1.7 ms in a room at night and on the street at midnight, 1.4 ms on the front promenade, 1.2 ms in a
 forest, 0.8 ms over a town. It is worked out at the size the world is drawn at: with Render scale on Performance the
-kitchen's falls to 0.5 ms.
+kitchen's falls to 0.5 ms. (Not measured again since the steps crowd together up close: a picture filled by things
+1 m away takes two more steps of six, half a metre away four more.)
 
 ## Limits
 

@@ -150,12 +150,16 @@ pub(crate) fn route_game_message(state: &mut EngineState, payload: &str) {
                 let name = v.get("name").and_then(|x| x.as_str()).unwrap_or("Player").to_string();
                 let look = v.get("appearance").and_then(humanity_core::player_look::PlayerLook::from_json);
                 let key = v.get("key").and_then(|k| k.as_str()).map(str::to_string);
+                // Someone we blocked is not drawn, and neither is their light (engine/block.rs).
+                let hidden = key.as_deref().is_some_and(|k| crate::engine::block::is_blocked(&state.gui_state, k));
+                let woke = !hidden && v.get("woke").and_then(|w| w.as_bool()).unwrap_or(false);
                 state.net_sync.queue_messages(vec![NetMessage::PlayerJoined {
                     player_id: id as u32,
                     name,
                     position: pos,
                     look,
                     key,
+                    woke,
                 }]);
             }
         }
@@ -337,6 +341,7 @@ pub(crate) fn snapshot_entry_messages(e: &serde_json::Value, own_id: Option<u32>
             position: pos,
             look,
             key,
+            woke: false,
         });
         return msgs;
     }

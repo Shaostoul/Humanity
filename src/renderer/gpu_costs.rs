@@ -51,7 +51,12 @@ pub enum SceneView {
     /// view, its passes under `gpu.mirror_*` so the Performance page and Settings > Graphics > Mirror
     /// reflections show what it costs on its own.
     Mirror,
+    /// One face of a room's picture for the glossy things in it (renderer/room_capture.rs, 2026-12-22):
+    /// the opaque scene alone, so it has the one pair of keys.
+    Room,
 }
+
+const ROOM_IDS: (&str, &str) = ("gpu.room_pictures", "cpu.room_pictures_pass");
 
 impl SceneView {
     /// (GPU pass id, CPU stage id) for the opaque scene pass.
@@ -61,6 +66,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_scene", "cpu.screen_scene"),
             SceneView::MapTile => ("gpu.map_tile_scene", "cpu.map_tile_scene"),
             SceneView::Mirror => ("gpu.mirror_scene", "cpu.mirror_scene"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -71,6 +77,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_transparent", "cpu.screen_transparent"),
             SceneView::MapTile => ("gpu.map_tile_transparent", "cpu.map_tile_transparent"),
             SceneView::Mirror => ("gpu.mirror_transparent", "cpu.mirror_transparent"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -83,6 +90,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_sky", "cpu.screen_sky"),
             SceneView::MapTile => ("gpu.map_tile_clear", "cpu.map_tile_clear"),
             SceneView::Mirror => ("gpu.mirror_clear", "cpu.mirror_clear"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -95,6 +103,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_overlay", "cpu.screen_overlay"),
             SceneView::MapTile => ("gpu.map_tile_overlay", "cpu.map_tile_overlay"),
             SceneView::Mirror => ("gpu.mirror_overlay", "cpu.mirror_overlay"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -105,6 +114,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_lines", "cpu.screen_lines"),
             SceneView::MapTile => ("gpu.map_tile_lines", "cpu.map_tile_lines"),
             SceneView::Mirror => ("gpu.mirror_lines", "cpu.mirror_lines"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 
@@ -118,6 +128,7 @@ impl SceneView {
             SceneView::Screen => ("gpu.screen_present", "cpu.screen_present"),
             SceneView::MapTile => ("gpu.map_tile_present", "cpu.map_tile_present"),
             SceneView::Mirror => ("gpu.mirror_present", "cpu.mirror_present"),
+            SceneView::Room => ROOM_IDS,
         }
     }
 }
@@ -594,8 +605,9 @@ impl Renderer {
         // Engine-global textures and render targets.
         let targets = self.scene_target_bytes()
             + texture_bytes(&self.depth_texture)
-            // The motion and near shade targets beside the depth (renderer/taa.rs).
+            // The targets beside the depth (renderer/taa.rs), and the sky cube.
             + self.beside.bytes()
+            + self.reflect.vram_bytes()
             + texture_bytes(&self.tree_atlas_texture)
             + texture_bytes(&self.weather_map_tex)
             + self.sky_view.vram_bytes()

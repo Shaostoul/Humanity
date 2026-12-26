@@ -153,6 +153,10 @@ pub(crate) fn run(state: &mut EngineState) {
                     dt,
                     &state.data_store,
                 );
+                // Whoever woke near us after a death bursts into light, on their own figure.
+                for figure in state.net_sync.take_woke() {
+                    crate::engine::effects::on_them(state, "wake", figure);
+                }
                 // Mirror the shared-world roster into GuiState so the
                 // paint-only HUD can show co-presence (v0.774): who else
                 // is here right now, from the RemotePlayer entities

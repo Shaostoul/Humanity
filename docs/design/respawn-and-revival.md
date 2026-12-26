@@ -87,7 +87,7 @@ From game-setting-and-intro.md section 2.1, adopted there and unchanged here. A 
 brain and on the lifeline at once, every moment; it is never a backup.
 
 1. **Never a gap.** The first-person feed never ends. At death it dims, and on waking it comes back
-   as a burst of white light (the operator's waking animation, setting 2.1, 2026-12-19).
+   as a burst of white light (the operator's waking animation, setting 2.1, 2026-12-19; built 2026-12-25).
 2. **Never two.** A body is grown only for a mind whose body has died, and only one body carries a
    mind at a time.
 3. **Never a copy.** Nothing ever starts a mind from a stored state. A mind with no support left has

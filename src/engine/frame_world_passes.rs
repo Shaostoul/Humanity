@@ -189,7 +189,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     }
                     // The lights of the effects being played (a campfire's, a welder's), already in
                     // render space: some stand on the home and some on a planet's ground.
-                    let still = state.gui_state.prefs.settings.reduce_motion;
+                    let still = state.gui_state.prefs.settings.soft_light();
                     lights.extend(state.effects.player.lights(still, &crate::engine::effects::frames(state)));
                     // The light in your hand (engine/held_light.rs), before the cut: past it, it was the one too many
                     // and cost 23 ms a frame (2026-12-23).
@@ -375,6 +375,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 let far_gardens = state.gui_state.prefs.settings.far_gardens;
                 let imp = &mut gpu!(state).renderer.plant_impostors;
                 imp.off = !imp.pin.unwrap_or(far_gardens);
+                // Surface reflections (2026-12-22, renderer/reflect.rs): the setting; the pin is its own.
+                gpu!(state).renderer.reflect.level.clone_from(&state.gui_state.prefs.settings.surface_reflections);
                 gpu!(state).renderer.shadow_strength =
                     state.gui_state.prefs.settings.shadow_strength.clamp(0.0, 1.0);
                 gpu!(state).renderer.godray_intensity =
@@ -673,6 +675,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // one stands on another, over everything that is not see-through.
                 gpu!(state).renderer.view_distance_scene(&state.camera);
                 gpu!(state).renderer.render_near_shade_onto(&state.camera, &view);
+                // Pass 2.15: WHAT GLOSSY SURFACES MIRROR (renderer/reflect.rs): added in one full-screen
+                // pass from the surface target every opaque pass so far left. After the near shade, which
+                // dims only the light the surfaces had until here; before the sea, which mirrors what it stands beside.
+                gpu!(state).renderer.render_reflections_onto(&state.camera, sun_dir_f, &view);
                 // Pass 2.2: THE SEA near the eye (renderer/clear_water.rs), over everything it bends and mirrors.
                 gpu!(state).renderer.render_clear_water_onto(&view);
                 // Pass 2.3: THE LIQUIDS in clear tanks and pipes (renderer/clear_vessels.rs), under their glass.
@@ -698,7 +704,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let (measured, play) = crate::engine::effects_row::measured(state);
                     let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
                     let frames = crate::engine::effects::frames(state);
-                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.reduce_motion, &frames, state.camera.effective_position(), play);
+                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.soft_light(), &frames, state.camera.effective_position(), play);
                     if !level.bends {
                         pieces.bends.clear();
                     }

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "_comment": "Settings > Graphics > Light and sky > Surface reflections (2026-12-22, docs/design/renderer-roadmap.md section 4, renderer/reflect.rs and room_capture.rs): what glossy things mirror. `on` false = nothing but lamps and the Sun shows in them. `rooms` is how many rooms near you have a picture of their own, furniture and all, taken from the middle of the room again and again; the others, and every room at 0, are mirrored as empty boxes. `side` is each picture's sharpness: the side of one of its six faces in pixels, a power of two from 32 to 512. Values are held on load to what the renderer can draw (at most 32 rooms). 'high' is the default; src/config.rs falls back to it for an id not listed here. Changing this file takes effect at the next start.",
+  "levels": [
+    {
+      "id": "off",
+      "on": false
+    },
+    {
+      "id": "low"
+    },
+    {
+      "id": "medium",
+      "rooms": 8,
+      "side": 128
+    },
+    {
+      "id": "high",
+      "rooms": 16,
+      "side": 256
+    }
+  ]
+}

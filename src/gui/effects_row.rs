@@ -310,8 +310,8 @@ fn cost_words(gpu_ms: Option<f32>) -> String {
 
 /// The open stand's panel, over the world.
 pub fn draw_panel(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
-    // With Reduce motion on, an effect's other version is what plays, so it is what is changed here.
-    let still = state.prefs.settings.reduce_motion;
+    // With Reduce motion or Soften flashes on, an effect's other version is what plays, so it is what is changed here.
+    let still = state.prefs.settings.soft_light();
     let row = &mut state.world_dev.effects_row;
     let Some(o) = &mut row.open else { return };
     let (mut close, mut ask) = (false, None);

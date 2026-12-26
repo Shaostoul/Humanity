@@ -139,6 +139,10 @@ pub fn levels_of(key: &str) -> Vec<Level> {
             .iter()
             .map(|l| level(&l.id, named(&l.id), f64::from(l.lines * l.steps) + f64::from(l.contact_steps), 0))
             .collect(),
+        "surface_reflections" => crate::renderer::reflect::levels()
+            .iter()
+            .map(|l| level(&l.id, named(&l.id), f64::from(u8::from(l.on)) + f64::from(l.rooms) * f64::from(l.side), if l.rooms > 0 { crate::renderer::room_capture::bytes(l.side, l.rooms) } else { 0 }))
+            .collect(),
         "surface_relief" => crate::renderer::surface_relief::levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.most) + f64::from(l.shade), 0)).collect(),
         "surface_marks" => crate::renderer::surface_marks::levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.reach_m) * l.most as f64, 0)).collect(),
         "leaf_light" => crate::renderer::leaves::levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.parts()), 0)).collect(),
@@ -156,6 +160,7 @@ pub fn levels_of(key: &str) -> Vec<Level> {
                 .map(|(id, (w, h))| level(id, t_dyn(&format!("graphics.star_tier_name.{id}")), f64::from(w), u64::from(w) * u64::from(h) * 4))
                 .to_vec()
         }
+        "single_hairs" => humanity_core::hair_recipe::single_levels().iter().map(|l| level(&l.id, named(&l.id), f64::from(l.most), 0)).collect(),
         "townspeople" => {
             let day = humanity_ship::town_life::told().day;
             // A level somebody wrote into the file themselves has no words but its own name.

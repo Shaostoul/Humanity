@@ -324,6 +324,12 @@ pub struct PassWork {
 }
 
 impl RoomGi {
+    /// This game's own rooms, the ship's zones and the home, in the home frame: the first rows of the
+    /// probes' list, so a room's place here is its row's `lights.w` in the table.
+    pub fn own_rooms(&self) -> &[RoomBox] {
+        &self.rooms[..self.own_count.min(self.rooms.len())]
+    }
+
     pub fn new(device: &wgpu::Device) -> Self {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("Room Probe Update"),

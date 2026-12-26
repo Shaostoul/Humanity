@@ -105,8 +105,8 @@ override HAS_ROOM_SPECULAR: bool = true;
 // they are worked out, and most of the scene drops none. Neither a branch nor a feature: every other pipeline keeps it on.
 override HAS_HOLES: bool = true;
 
-// HAS_FINISHES (2026-12-23, 88-surface-finishes.wgsl): skin, cloth, clear coats and eyes. Guards in frag_tail, each
-// also behind the material's own word that it has one. Live in the surface PSOs only, the one class that
-// draws people and what they wear.
+// HAS_FINISHES (2026-12-23, 88-surface-finishes.wgsl): skin, cloth, clear coats, eyes and hair. Guards in frag_tail, each
+// also behind the material's own word that it has one. Live in the people PSOs only (fs_people):
+// in every wall's shader it cost 2.4 ms with nobody in sight.
 override HAS_FINISHES: bool = true;
 

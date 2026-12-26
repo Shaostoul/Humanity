@@ -536,7 +536,7 @@ fn a_crew_is_varied_and_each_keeps_their_shape() {
 
 /// The palette's morph block is laid out the same on both sides of the crate line (the renderer
 /// compiles in the relay build without the animation crate, so it writes the number itself), and a
-/// body's morph targets reach the GPU buffer at (target * vertices + vertex) * 2.
+/// body's morph targets reach the GPU buffer at (vertex * targets + target) * 3, six half floats each.
 /// Seen red 2026-11-09 with the renderer's MORPH_SLOTS set to 3: the engine no longer compiles,
 /// because `skin_push_palette` takes the block as an array of the renderer's size ("expected an array
 /// with a size of 9, found one with a size of 6"), so the two cannot drift silently; the assertion
@@ -546,29 +546,42 @@ fn a_crew_is_varied_and_each_keeps_their_shape() {
 #[test]
 fn the_morph_block_and_the_morph_buffer_are_laid_out_as_the_shaders_read_them() {
     assert_eq!(crate::renderer::skinning::MORPH_SLOTS as usize, humanity_animation::MORPH_SLOTS, "the renderer and the animation crate disagree on the morph block");
-    let rows = pose::morph_rows(&[(3, 0.5), (7, 0.25), (9, 0.0)], 1234);
-    assert_eq!(rows[0], [2.0, 1234.0, 0.0, 0.0], "two targets on (the zero weight left out), 1234 vertices");
+    // The single hairs' runs too (renderer/strands.rs, strands_vs.wgsl).
+    assert_eq!(crate::renderer::skinning::strands::MOST_RUNS as usize, humanity_animation::strands::MOST_RUNS);
+    let hairs = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/strands_vs.wgsl"));
+    assert!(hairs.contains(&format!("const STRAND_PIECES: u32 = {}u;", humanity_animation::strands::RUN_PIECES)));
+    assert!(hairs.contains(&format!("const STRAND_PART: f32 = {}.0;", humanity_animation::strands::PART)));
+    let rows = pose::morph_rows(&[(3, 0.5), (7, 0.25), (9, 0.0)], 15);
+    assert_eq!(rows[0], [2.0, 15.0, 0.0, 0.0], "two targets on (the zero weight left out), of 15");
     assert_eq!(rows[1], [3.0, 0.5, 7.0, 0.25]);
     let lib = read_library(&repo_data()).unwrap();
     let b = body(&lib, "male");
     let deltas = crate::renderer::skinning::morph_deltas(&b.model);
     let n = b.model.vertex_count();
-    assert_eq!(deltas.len(), 15 * n * 2);
+    assert_eq!((deltas.len(), crate::renderer::skinning::morph_targets(&b.model)), (15 * n, 15));
     // The second primitive's third vertex under every target (the height targets move it, so the
     // targets cannot all agree there by being zero).
     let (first, second) = (&b.model.primitives[0], &b.model.primitives[1]);
     let i = first.vertices.len() + 2;
     assert!(second.morphs.iter().any(|m| m.positions[2] != [0.0; 3]), "a target moves the vertex checked");
     for k in 0..15 {
-        let p = second.morphs[k].positions[2];
-        assert_eq!(deltas[(k * n + i) * 2], [p[0], p[1], p[2], 0.0], "target {k}'s position delta");
-        let q = second.morphs[k].normals[2];
-        assert_eq!(deltas[(k * n + i) * 2 + 1], [q[0], q[1], q[2], 0.0], "target {k}'s normal delta");
+        // As the shaders unpack them: two halves a word, the low one first.
+        let read: Vec<f32> = deltas[i * 15 + k].iter().flat_map(|w| [w & 0xffff, w >> 16]).map(|h| half_to_f32(h as u16)).collect();
+        let want = [second.morphs[k].positions[2], second.morphs[k].normals[2]].concat();
+        for (axis, (got, want)) in read.iter().zip(&want).enumerate() {
+            assert!((got - want).abs() <= want.abs() / 1024.0 + 1.0e-6, "target {k}, number {axis}: {got} for {want}");
+        }
     }
 }
 
+/// A half float's value (every one here is far from the ends of its range).
+pub(super) fn half_to_f32(h: u16) -> f32 {
+    let (sign, exp, man) = (if h >> 15 == 1 { -1.0 } else { 1.0 }, ((h >> 10) & 31) as i32, (h & 1023) as f32 / 1024.0);
+    sign * if exp == 0 { man * 2.0_f32.powi(-14) } else { (1.0 + man) * 2.0_f32.powi(exp - 15) }
+}
+
 pub(super) fn person(wearer: &'static str) -> Person {
-    Person { key: FigureKey::Crowd(0), feet: Vec3::ZERO, facing: 0.0, height: 1.0, shape: ShapeValues::Look(Default::default()), wearer, body: None, skin: None, hair: None, eyes: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None }
+    Person { key: FigureKey::Crowd(0), feet: Vec3::ZERO, facing: 0.0, height: 1.0, shape: ShapeValues::Look(Default::default()), wearer, body: None, skin: None, hair: None, eyes: None, iris: None, outfit: None, up: Vec3::Y, crouch: false, airborne: false, detail: Default::default(), dress: Default::default(), act: None, look: None, first_person: false, mirror_only: false, held: [None, None], second_hand: None }
 }
 
 /// Region tints: an equipped item's colour, else the wearer kind's default (players' teal top,

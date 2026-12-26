@@ -14,7 +14,7 @@ What starts each effect is in `../effects_when.ron`.
 |---|---|
 | `lasts_s` | How long it lasts, in seconds. 0 goes on until what started it stops |
 | `layers` | Everything it does, a list of the kinds below |
-| `still` | What it is with Reduce motion on: `AsItIs`, or `Instead([...])` with layers of its own. A file without it is not used |
+| `still` | What it is with Reduce motion or Soften flashes on: `AsItIs`, or `Instead([...])` with layers of its own. A file without it is not used |
 
 Every layer may say `at_s`, how many seconds after the start it begins; `for_s`, for how many seconds it
 goes on (0 is to the end); and `from`, where: (sideways, up, the way the effect points), in metres.
@@ -22,7 +22,7 @@ Colours are (red, green, blue), 0 to 1. A list such as `strength: [0.0, 1.0, 0.5
 changes through its time, in as many steps as you like, evenly spaced.
 
 However a file is written, the screen never flashes more than three times in a second. The game lets two flashes
-through in a second (one with Reduce motion on), since one light that fades beside another that still comes up makes a
+through in a second (one with Reduce motion or Soften flashes on), since one light that fades beside another that still comes up makes a
 third; a light or a burst that would be one more is left out, and its sound still comes. So an effect is drawn whole
 when it flashes twice in a second at most: each thing in it that grows is a flash for as long as it grows and a second
 more, and all its lights that come up together are one. What moves in an effect never makes a place flicker either:
@@ -77,7 +77,9 @@ from its place) or `Pull` (a heavy thing: what is behind it is seen spread outwa
 Light level of Settings, Graphics, Effects.
 
 **Look**: one of `../looks.ron` on the whole picture, for whoever stands in the effect. `look` is its name,
-`within_m` how far from the middle they may stand, and `strength` how much of it through its time.
+`within_m` how far from the middle they may stand, `strength` how much of it through its time, and `rise_s` how
+many seconds one that goes on takes to come up. `own: true` keeps it to whoever the effect happens to: somebody beside
+them does not have it.
 
 Used by: `src/renderer/effect_player.rs`, `src/renderer/effect_shapes.rs`, `src/renderer/effect_bend.rs`,
 `src/renderer/effect_looks.rs`.

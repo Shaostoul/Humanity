@@ -328,6 +328,29 @@ fn draw_townspeople(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint
     graphics_hint(ui, theme, hint, "townspeople");
 }
 
+/// Single hairs (2026-12-25, engine/single_hairs.rs, docs/design/bodies-from-bones.md): how many whoever stands close
+/// gets, a level a line, from data/characters/hair.ron, and what they come to now.
+fn draw_single_hairs(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
+    group_label(ui, theme, "graphics.single_hairs");
+    crate::gui::widgets::fitted_grid("single_hairs_levels", 2, ui).show(ui, |ui| {
+        for level in humanity_core::hair_recipe::single_levels() {
+            let sel = state.prefs.settings.single_hairs == level.id;
+            let name = t_dyn(&format!("graphics.single_hairs_choice.{}", level.id));
+            if ui.selectable_label(sel, RichText::new(name).size(theme.font_size_small)).hint("graphics.single_hairs_level_hint").clicked() && !sel {
+                state.prefs.settings.single_hairs = level.id.clone();
+                state.prefs.settings_dirty = true;
+            }
+            muted(ui, theme, t_dyn(&format!("graphics.single_hairs_level.{}", level.id)));
+            ui.end_row();
+        }
+    });
+    let (heads, triangles) = state.world.single_hairs;
+    if heads > 0 {
+        muted(ui, theme, tf("graphics.single_hairs_now", &[("heads", &heads.to_string()), ("triangles", &(triangles / 1000).to_string())]));
+    }
+    graphics_hint(ui, theme, hint, "single_hairs");
+}
+
 /// Look (2026-12-22, renderer/effect_looks.rs): the whole picture as a cartoon, a sketch, by night or by
 /// warmth, a line each from data/looks.ron; and the line round what the use key would work on.
 fn draw_look(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate::gui::HintDisplay) {
@@ -1197,6 +1220,8 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         }
         graphics_hint(ui, theme, hint, "lights_tiled");
         draw_bounced_light_detail(ui, theme, state, hint);
+        // Surface reflections (2026-12-22, docs/design/renderer-roadmap.md section 4): its own file.
+        reflections::draw_surface_reflections(ui, theme, state, hint);
         // Mirror reflections (2026-11-21, docs/design/mirrors.md): its own file.
         mirrors::draw_mirror_reflections(ui, theme, state, hint);
         if widgets::toggle(ui, theme, t("graphics.surface_finishes"), &mut state.prefs.settings.surface_finishes) {
@@ -1240,6 +1265,7 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
         graphics_hint(ui, theme, hint, "sun_aperture_mm");
         draw_effects(ui, theme, state, hint);
         draw_townspeople(ui, theme, state, hint);
+        draw_single_hairs(ui, theme, state, hint);
         draw_look(ui, theme, state, hint);
         // Analytic scattering atmosphere (v0.807): per-pixel single
         // scattering on the planet air shells. Off = the pre-v0.807 fresnel

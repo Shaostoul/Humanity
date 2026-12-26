@@ -1,13 +1,18 @@
 // FINISHES: how a surface takes light past its colour and its gloss (2026-12-23, src/renderer/surface_finishes.rs,
 // docs/design/surface-finishes.md). Save this file while the game runs and everything wearing one changes.
 //
-// Skin(scatters, absorbs, reflects, oil, oil_roughness)
+// Skin(scatters, absorbs, reflects, oil, oil_roughness, relief)
 //     scatters, absorbs  how much of the light it throws aside and how much it soaks up in each
 //                        millimetre, red, green and blue. How far light spreads follows from them and from
 //                        the person's own colour.
 //     reflects           what share of light its surface throws back head on, before any goes in. That much is
 //                        taken out of the person's colour, which was measured with the shine on it
 //     oil                the share of its shine that comes off the oily film, and how rough that film is
+//     relief             what a picture is too coarse to hold, seen from under a metre: pores, the net of fine lines
+//                        between them and the lips' creases, each with how far apart, how wide and how deep they are
+//                        (millimetres; 0 deep = none). Then where on the face how many pores are, 0 to 1. All bodies
+//                        share one skin picture, and a place is told on it: `down` the face (0 to 1), `aside` from its
+//                        `middle` line, and how far it reaches both ways
 // Cloth(shine, own, rough)
 //     shine, own         how much light its fibres catch along the edge: a fixed part, and a part that grows
 //                        with how pale the cloth is. rough: near 0 the fibres lie flat, near 1 they stand
@@ -16,13 +21,28 @@
 //     a clear layer: how much of the surface has it, how rough it is, and what share of light it throws back
 //     head on (0.04 for varnish and paint)
 // Eye(...)
-//     lengths in millimetres
+//     lengths in millimetres, on a ball as large as "ball": a larger or smaller one has all of it in proportion
 (
     finishes: {
         // Measured on an arm, "Skin1" in Jensen and others 2001, "A Practical Model for Subsurface Light
         // Transport", figure 5 (https://graphics.stanford.edu/papers/bssrdf/bssrdf.pdf). The oil's numbers
         // are estimates. 0.028 is what a surface that bends light by 1.4 throws back.
-        "skin": Skin( scatters: (0.74, 0.88, 1.01), absorbs: (0.032, 0.17, 0.48), reflects: 0.028, oil: 0.35, oil_roughness: 0.32 ),
+        // Pores one sees are 0.25 to 0.5 mm across (Flament and others 2015, https://pmc.ncbi.nlm.nih.gov/articles/PMC4337418)
+        // and fine lines 0.005 to 0.04 mm deep (https://pmc.ncbi.nlm.nih.gov/articles/PMC9838641); how deep a pore or a
+        // crease looks, how far apart they lie and how many are where were chosen by eye on a light and a dark face.
+        "skin": Skin( scatters: (0.74, 0.88, 1.01), absorbs: (0.032, 0.17, 0.48), reflects: 0.028, oil: 0.35, oil_roughness: 0.32,
+            relief: (
+                pores: (apart: 0.95, wide: 0.4, deep: 0.06),
+                lines: (apart: 0.52, wide: 0.22, deep: 0.014),
+                creases: (apart: 1.7, wide: 0.62, deep: 0.055),
+                middle: 0.5165,
+                nose: (down: 0.866, aside: 0.0, reach: (0.036, 0.016), pores: 1.0),
+                cheeks: (down: 0.878, aside: 0.036, reach: (0.040, 0.024), pores: 0.65),
+                forehead: (down: 0.804, aside: 0.0, reach: (0.022, 0.050), pores: 0.5),
+                lips: (down: 0.911, aside: 0.0, reach: (0.018, 0.034)),
+                elsewhere: 0.12,
+            ),
+        ),
         // 0.04 is what Filament gives plain cloth, and the paler the more
         // (https://google.github.io/filament/Filament.md.html, 4.12). How rough each lies is an estimate.
         "cotton": Cloth( shine: 0.04, own: 0.25, rough: 0.6 ),
@@ -33,11 +53,14 @@
         // Polished shoes: wax over most of the leather.
         "leather": Coat( clear: 0.5, roughness: 0.35, reflects: 0.04 ),
         "paint": Coat( clear: 1.0, roughness: 0.08, reflects: 0.04 ),
-        // The ball is 24 mm across, the clear cornea over the iris curves with a 7.83 mm radius (Navarro
-        // 2010, https://pmc.ncbi.nlm.nih.gov/articles/PMC3972707) and holds water that bends light by
-        // 1.336. The iris is 11.8 mm across, a pupil 2 mm in the Sun to 7 mm in the dark; the white's
-        // colour and how far light spreads in it (mm) are estimates.
-        "eye": Eye( ball: 12.0, iris: 5.9, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.80, 0.76, 0.72), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
+        // The bodies' eyeballs are 15.4 mm from the middle to the front (people's are 12), and their lids leave
+        // 21 to 23 mm open from corner to corner (people's 28 to 30). So the iris is 10.4 mm across, at the small
+        // end of what people have (10.2 to 13): until 2026-12-25 it was drawn for a ball of 12 and came out 15 mm wide.
+        // The clear cornea over it curves with a 7.83 mm radius (Navarro 2010,
+        // https://pmc.ncbi.nlm.nih.gov/articles/PMC3972707) and holds water that bends light by 1.336. A pupil is
+        // 2 mm in the Sun to 7 mm in the dark; the white's colour (no eye is as white as paper) and how far light
+        // spreads in it (mm) are estimates.
+        "eye": Eye( ball: 15.4, iris: 5.2, cornea: 7.83, bends: 1.336, pupil: (2.0, 7.0), white: (0.66, 0.61, 0.57), spreads: (0.9, 0.45, 0.35), tears: 0.06 ),
     },
     // What people's clothes are made of, by the kind of thing, and by its id where one is different.
     garments: { "Clothes": "cotton", "Hat": "felt", "Shoes": "leather", "Suit": "knit" },

@@ -806,6 +806,11 @@ pub struct AppConfig {
     /// false = a garden there is its soil and beds only.
     #[serde(default = "default_true")]
     pub far_gardens: bool,
+    /// Surface reflections (2026-12-22, Settings > Graphics > Light and sky, renderer/reflect.rs): a
+    /// level id from data/gui/reflection_levels.json. An id the file does not list falls back to High
+    /// (`renderer::reflect::DEFAULT_LEVEL`).
+    #[serde(default = "default_surface_reflections")]
+    pub surface_reflections: String,
     /// How far the ship's detail is drawn (2026-12-23, Settings > Graphics > View distances,
     /// engine/zone_view.rs): times the distances of data/ship/drums.ron, 1 as they are, 0 none.
     #[serde(default = "default_ship_detail")]
@@ -1105,6 +1110,9 @@ pub struct AppConfig {
     /// How many people a town square holds: a level's id (data/crowd/town_day.ron, engine/town_life.rs).
     #[serde(default = "default_townspeople")]
     pub townspeople: String,
+    /// Single hairs up close: a level's id (data/characters/hair.ron `single`, engine/single_hairs.rs).
+    #[serde(default = "default_single_hairs")]
+    pub single_hairs: String,
     /// The whole picture's look: a row of data/looks.ron, or empty for the picture as it is.
     #[serde(default)]
     pub look: String,
@@ -1166,6 +1174,10 @@ pub struct AppConfig {
     /// Held in GuiState as `settings.reduce_motion`.
     #[serde(default)]
     pub reduce_motion: bool,
+    /// Soften flashes (2026-12-25): the bright flashes of effects and lightning swell gently instead, for
+    /// anyone they trouble. Off by default. Held in GuiState as `settings.soft_flashes`.
+    #[serde(default)]
+    pub soft_flashes: bool,
     /// Press once instead of holding (2026-12-23): one press starts any control you would hold down, and
     /// another stops it. Off by default. Held in GuiState as `settings.press_once`.
     #[serde(default)]
@@ -1483,6 +1495,7 @@ fn kept_level(what: &str, saved: &str, listed: bool, default: fn() -> String) ->
 
 fn default_bounced_light_detail() -> String { crate::renderer::bounced_light_detail::DEFAULT_DETAIL.to_string() }
 fn default_local_shadows() -> String { crate::renderer::local_shadows::DEFAULT_LEVEL.to_string() }
+fn default_surface_reflections() -> String { crate::renderer::reflect::DEFAULT_LEVEL.to_string() }
 fn default_lit_air() -> String { crate::renderer::lit_air::DEFAULT_LEVEL.to_string() }
 fn default_surface_marks() -> String { crate::renderer::surface_marks::DEFAULT_LEVEL.to_string() }
 fn default_mirror_reflections() -> String { crate::renderer::mirror::DEFAULT_LEVEL.to_string() }
@@ -1563,6 +1576,7 @@ fn default_grass_density() -> f32 { 1.0 }
 /// 0.6 = the shipped tiller mesh, 9 blades x 3 segments.
 fn default_grass_detail() -> f32 { 0.6 }
 fn default_effects() -> String { crate::renderer::effect_levels::DEFAULT_LEVEL.to_string() }
+fn default_single_hairs() -> String { humanity_core::hair_recipe::DEFAULT_SINGLE.to_string() }
 fn default_townspeople() -> String { humanity_ship::town_life::DEFAULT_LEVEL.to_string() }
 fn default_veg_tree_card_m() -> f32 { 1500.0 }
 fn default_aerial_strength() -> f32 { 1.0 }
@@ -1988,6 +2002,7 @@ impl AppConfig {
             anti_aliasing: state.prefs.settings.anti_aliasing.clone(),
             film_blur: state.prefs.settings.film_blur,
             far_gardens: state.prefs.settings.far_gardens,
+            surface_reflections: state.prefs.settings.surface_reflections.clone(),
             ship_detail: state.prefs.settings.ship_detail,
             surface_marks: state.prefs.settings.surface_marks.clone(),
             lit_air: state.prefs.settings.lit_air.clone(),
@@ -2063,6 +2078,7 @@ impl AppConfig {
             fog_density: state.prefs.settings.fog_density,
             effects: state.prefs.settings.effects.clone(),
             townspeople: state.prefs.settings.townspeople.clone(),
+            single_hairs: state.prefs.settings.single_hairs.clone(),
             look: state.prefs.settings.look.clone(),
             outlines: state.prefs.settings.outlines,
             label_reach: state.prefs.settings.label_reach,
@@ -2077,6 +2093,7 @@ impl AppConfig {
             vitals_drain: state.prefs.settings.vitals_drain,
             fp_body: state.prefs.settings.fp_body,
             reduce_motion: state.prefs.settings.reduce_motion,
+            soft_flashes: state.prefs.settings.soft_flashes,
             press_once: state.prefs.settings.press_once,
             hear_knocks: state.prefs.settings.hear_knocks,
             camera_shake: state.prefs.settings.camera_shake,
@@ -2397,6 +2414,7 @@ impl AppConfig {
         state.prefs.settings.surface_marks = kept_level("surface_marks", &self.surface_marks, listed, default_surface_marks);
         let listed = crate::renderer::lit_air::levels().iter().any(|l| l.id == self.lit_air);
         state.prefs.settings.lit_air = kept_level("lit_air", &self.lit_air, listed, default_lit_air);
+        state.prefs.settings.surface_reflections = kept_level("surface_reflections", &self.surface_reflections, crate::renderer::reflect::is_level(&self.surface_reflections), default_surface_reflections);
         state.prefs.settings.anti_aliasing = if crate::renderer::taa::is_mode(&self.anti_aliasing) {
             self.anti_aliasing.clone()
         } else {
@@ -2487,6 +2505,7 @@ impl AppConfig {
         state.prefs.settings.fog_density = self.fog_density;
         state.prefs.settings.effects = self.effects.clone();
         state.prefs.settings.townspeople = self.townspeople.clone();
+        state.prefs.settings.single_hairs = self.single_hairs.clone();
         state.prefs.settings.look = self.look.clone();
         state.prefs.settings.outlines = self.outlines;
         state.prefs.settings.label_reach = self.label_reach;
@@ -2529,6 +2548,7 @@ impl AppConfig {
         state.prefs.settings.vitals_drain = self.vitals_drain.clamp(0.0, 5.0);
         state.prefs.settings.fp_body = self.fp_body;
         state.prefs.settings.reduce_motion = self.reduce_motion;
+        state.prefs.settings.soft_flashes = self.soft_flashes;
         state.prefs.settings.press_once = self.press_once;
         state.prefs.settings.hear_knocks = self.hear_knocks;
         state.prefs.settings.camera_shake = self.camera_shake.clamp(0.0, 1.0);
@@ -3510,6 +3530,8 @@ mod play_mode_tests {
         assert!(state.prefs.settings.fp_body && !state.prefs.settings.reduce_motion, "the body starts shown, Reduce motion off");
         state.prefs.settings.fp_body = false;
         state.prefs.settings.reduce_motion = true;
+        assert!(!state.prefs.settings.soft_flashes, "Soften flashes starts off");
+        state.prefs.settings.soft_flashes = true;
         state.prefs.settings.camera_shake = 0.25;
         assert!(state.prefs.settings.hear_knocks, "and knocks are heard");
         state.prefs.settings.hear_knocks = false;
@@ -3518,16 +3540,18 @@ mod play_mode_tests {
         let mut fresh = crate::gui::GuiState::default();
         back.apply_to_gui_state(&mut fresh);
         assert!(!fresh.prefs.settings.fp_body && fresh.prefs.settings.reduce_motion, "both stay chosen after a restart");
+        assert!(fresh.prefs.settings.soft_flashes, "so does Soften flashes");
         assert_eq!(fresh.prefs.settings.camera_shake, 0.25, "so does Camera shake");
         assert!(!fresh.prefs.settings.hear_knocks, "and knocks stay switched off");
         let mut old: serde_json::Value = serde_json::from_str(&json).unwrap();
         old.as_object_mut().unwrap().remove("fp_body");
         old.as_object_mut().unwrap().remove("reduce_motion");
+        old.as_object_mut().unwrap().remove("soft_flashes");
         old.as_object_mut().unwrap().remove("camera_shake");
         old.as_object_mut().unwrap().remove("hear_knocks");
         let read: AppConfig = serde_json::from_value(old).expect("a settings file from before the switches reads");
         assert!(read.fp_body, "a settings file from before the switch shows the body");
-        assert!(!read.reduce_motion);
+        assert!(!read.reduce_motion && !read.soft_flashes);
         assert_eq!(read.camera_shake, 1.0, "and shakes the picture as a new one does");
         assert!(read.hear_knocks, "and hears knocks");
     }

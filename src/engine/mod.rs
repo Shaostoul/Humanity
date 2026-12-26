@@ -153,6 +153,8 @@ pub mod music;
 /// Characters on screen: every humanoid as one skinned, animated body (character animation rung
 /// 1, 2026-11-08, crates/humanity-animation and renderer/skinning.rs).
 pub mod animation;
+pub(crate) mod eyes;
+pub(crate) mod single_hairs;
 /// The dev crowd walking somewhere on the navigation mesh, through doors, round furniture and each
 /// other (crowd navigation rung 1, 2026-11-13, docs/design/crowd-navigation.md).
 pub mod crowd_walk;
@@ -193,6 +195,7 @@ pub mod talk;
 /// The garments' textures read off the frame and packed for the character materials (the look,
 /// 2026-11-09).
 pub mod look_textures;
+pub mod shared_clothes;
 /// The game's one-shot sounds on the volume slider each belongs to, and the volumes' push (BUG-265).
 pub mod sfx;
 pub mod home_spawn;

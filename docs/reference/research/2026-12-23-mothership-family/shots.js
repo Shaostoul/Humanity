@@ -14,7 +14,6 @@ const shots = {
   'ours-6-observatory': { ship: 'ours', draw: 'ours', what: 'the glass observatory on the tip of the mast', cam: { p: [-905, 42, -84], to: [-770, -6, 14], fov: 52 }, near: 500 },
   'ours-7-spine': { ship: 'ours', draw: 'ours', what: 'the spine, with homes all round it', cam: { p: [420, 330, -330], to: [2300, 90, 20], fov: 64 }, fill: 0.46 },
   'ours-8-towers': { ship: 'ours', draw: 'ours', what: 'the still towers between the two rings', cam: { p: [1850, 1050, -1000], to: [2800, 140, 260], fov: 68 }, fill: 0.46 },
-  'ours-9-wheels': { ship: 'ours', draw: 'link', like: 'link', what: 'the great wheels between the two rings' },
   'ours-10-hoop': { ship: 'ours', draw: 'link', like: 'hoop', what: 'over the hoop, with a ring on each side' },
   'ours-11-hoop-cut-open': { ship: 'ours', draw: 'grip', like: 'grip', what: 'the hoop cut open, with its magnets and clamps' },
   'ours-12-outside': { ship: 'ours', draw: 'ours', what: 'the hull from below, with its cooling panels', cam: { p: [1500, -3050, -900], to: [3400, -2150, 60], fov: 62 }, sun: [-0.35, -0.62, -0.75] },

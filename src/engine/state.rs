@@ -452,11 +452,11 @@ pub(crate) struct EngineState {
     pub(crate) surroundings: crate::engine::surroundings::Surroundings,
     /// The ship whose places the quests were told (`BuildArea::ship_rev`, None with no ship; engine/quest_hooks.rs `frame`).
     pub(crate) quest_places: Option<Option<u64>>,
-    /// Placeholder world objects (mesh_idx, material_idx, world position) drawn
-    /// alongside the homestead. Used for simple-shape stand-ins like the
-    /// aeroponic tower cylinders + plant-marker spheres (v0.383).
-    pub(crate) placeholder_objects: Vec<(usize, usize, Vec3)>,
-    /// Home machine meshes, kept SEPARATE from `placeholder_objects` so the construction editor
+    /// What the character stands on in the showroom, and the box figure that stands in when the
+    /// character data did not load (mesh_idx, material_idx, world position). Drawn there alone;
+    /// built afresh when the look changes (`world_load::place_avatar`).
+    pub(crate) avatar_objects: Vec<(usize, usize, Vec3)>,
+    /// Home machine meshes, kept SEPARATE from `avatar_objects` so the construction editor
     /// can rebuild JUST the machines on an edit (a move/add/remove) without touching towers,
     /// pipes, or the avatar. Built by load_world on entry + rebuild_machine_objects on edit;
     /// positions come from the tested `MachineHome::placements`. Drawn when not in the showroom.
@@ -750,10 +750,6 @@ pub(crate) struct EngineState {
     pub(crate) swings_a_thing: bool,
     /// Accumulated time (s) driving the nanowall's shifting "water" shimmer. (v0.554)
     pub(crate) door_anim_time: f32,
-    /// Index in `placeholder_objects` where the player avatar's parts begin (the avatar
-    /// is added last in load_world). Lets the showroom render only the avatar + rebuild
-    /// it on appearance change by truncating to this index. (v0.441)
-    pub(crate) avatar_obj_start: usize,
     /// Podium floor position the avatar stands on (respawner center). (v0.441)
     pub(crate) avatar_base: Vec3,
     /// First-person spawn position to drop the player at when leaving the showroom.

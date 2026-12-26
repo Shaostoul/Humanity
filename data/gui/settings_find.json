@@ -3,6 +3,7 @@
   "settings": {
     "settings.font_size": "settings.find.words.size",
     "settings.reduce_motion": "settings.find.words.motion",
+    "settings.soft_flashes": "settings.find.words.flashes",
     "settings.language": "settings.find.words.language",
     "settings.hints": "settings.find.words.hints",
     "settings.show_dev": "settings.find.words.developer",

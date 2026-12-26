@@ -29,6 +29,7 @@ use std::sync::{Mutex, OnceLock};
 
 use humanity_core::cores;
 
+use super::skinning::strands;
 use super::*;
 
 /// The fewest things worth a pass of their own: beginning one costs the processor about as much as ten.
@@ -109,6 +110,8 @@ pub(super) struct Thing<'a> {
     shape: &'a Mesh,
     /// Drawn for its depth before anything is lit.
     first: bool,
+    /// Strips or cards of hair: their depth goes before all of the colour pass (pipeline.rs HAIR_DEPTH), so that hair is lit once a pixel.
+    hair: bool,
 }
 
 /// What every draw of a scene pass shares.
@@ -164,12 +167,16 @@ impl Shared<'_> {
 enum Part {
     /// These of the solid things, for their depth alone, before all others.
     First(Range<usize>),
+    /// The hair of all the things, for its depth alone, before anything has colour.
+    Hair,
     /// These of the things, in their order.
     Things(Range<usize>),
     /// The homes on the far plots, one mesh at many places (renderer/copies.rs).
     Copies,
     /// The bodies in the middle distance (renderer/skinning.rs).
     Bodies,
+    /// Whoever stands close, hair by hair (renderer/strands.rs).
+    Strands,
 }
 
 /// The solid things' depth, cut up for `hands` threads.
@@ -179,11 +186,15 @@ fn first_parts(solid: usize, hands: usize) -> Vec<Part> {
 }
 
 /// The pass in its order, cut up for `hands` threads: `things` of them, the copies after the first so many (None: there are none)
-/// and the bodies last. Never empty: a pass with nothing to draw still clears its targets.
-fn parts(things: usize, copies_after: Option<usize>, bodies: bool, hands: usize) -> Vec<Part> {
+/// and at the end the bodies and the single hairs, where there are any; `hair`: whether hair's depth goes first. Never empty: a pass with
+/// nothing to draw still clears its targets.
+fn parts(things: usize, copies_after: Option<usize>, [hair, bodies, strands]: [bool; 3], hands: usize) -> Vec<Part> {
     let pieces = (things / LEAST).clamp(1, hands.max(1));
     let mut copies = copies_after;
-    let mut out = Vec::with_capacity(pieces + 3);
+    let mut out = Vec::with_capacity(pieces + 5);
+    if hair {
+        out.push(Part::Hair);
+    }
     for k in 0..pieces {
         let (mut from, to) = (things * k / pieces, things * (k + 1) / pieces);
         if let Some(at) = copies.filter(|at| *at < to || to == things) {
@@ -200,6 +211,9 @@ fn parts(things: usize, copies_after: Option<usize>, bodies: bool, hands: usize)
     }
     if bodies {
         out.push(Part::Bodies);
+    }
+    if strands {
+        out.push(Part::Strands);
     }
     if out.is_empty() {
         out.push(Part::Things(0..0));
@@ -239,6 +253,11 @@ impl<const N: usize> Targets<'_, N> {
     }
 }
 
+/// The strips and cards of hair among `things`.
+fn hair_of<'a>(things: &[Thing<'a>]) -> Vec<Thing<'a>> {
+    things.iter().copied().filter(|t| t.hair).collect()
+}
+
 fn new_encoder(device: &wgpu::Device) -> wgpu::CommandEncoder {
     device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Scene Overlay Encoder") })
 }
@@ -257,9 +276,10 @@ impl Renderer {
     /// (`site`), a release build draws it last through the surface pipeline (`opaque_for` falls back), which has no branch for
     /// its type, so it looks plainly wrong and is never silently missing.
     pub(super) fn things_in_order(&self, objects: &[RenderObject], draws: impl Fn(usize) -> bool, site: &str) -> Vec<Thing<'_>> {
+        // (A thing wholly dissolved, `RenderObject::fade` at -1, has not a pixel to show; it casts its shadow still.)
         let mut by_class: [Vec<Thing<'_>>; ShaderClass::ALL.len()] = std::array::from_fn(|_| Vec::new());
         let (first, cut_outs_too) = (FIRST.load(Ordering::Relaxed), CUT_OUTS_TOO.load(Ordering::Relaxed));
-        for (slot, o) in objects.iter().enumerate().take(MAX_OBJECTS).filter(|(i, _)| draws(*i)) {
+        for (slot, o) in objects.iter().enumerate().take(MAX_OBJECTS).filter(|(i, o)| draws(*i) && o.fade > -1.0) {
             let (Some(shape), Some(material)) = (self.meshes.get(o.mesh), self.materials.get(o.material)) else { continue };
             let class = pipeline::shader_class(material.material_type);
             debug_assert!(
@@ -284,7 +304,8 @@ impl Renderer {
                 groups: [&material.bind_group, material.albedo_group().unwrap_or(&self.default_texture_bind_group)],
                 mesh: o.mesh,
                 shape,
-                first: goes_first(first, solid || (whole && !matches!(class, ShaderClass::Surface | ShaderClass::Vegetation)), shape.bounds[3] * o.scale.abs().max_element()),
+                first: goes_first(first, solid || (whole && matches!(class, ShaderClass::Terrain | ShaderClass::Grass)), shape.bounds[3] * o.scale.abs().max_element()),
+                hair: class == ShaderClass::People && material.is_hair(),
             });
         }
         let stray = ShaderClass::ALL.iter().copied().filter(|c| !c.draws_opaque());
@@ -317,7 +338,8 @@ impl Renderer {
             _ if (18.5..19.5).contains(&of) => 4,
             ShaderClass::Grass => 5,
             ShaderClass::Terrain => 6,
-            _ if t.shape.prev_vertex_buffer.is_some() || (24.5..26.5).contains(&of) => 3,
+            ShaderClass::People => 3,
+            _ if t.shape.prev_vertex_buffer.is_some() => 3,
             _ if (28.5..29.5).contains(&of) => 0,
             _ if (29.5..30.5).contains(&of) => 1,
             _ => 2,
@@ -325,7 +347,7 @@ impl Renderer {
     }
 
     /// MEASURING ONLY: the scene as one pass for each kind, each with a time of its own (after the solid things' depth, where that goes first).
-    fn hand_over_by_kind<const N: usize>(&self, targets: &Targets<'_, N>, shared: &Shared<'_>, solid: &[Thing<'_>], things: &[Thing<'_>], copies: Option<(usize, usize)>) {
+    fn hand_over_by_kind<const N: usize>(&self, targets: &Targets<'_, N>, shared: &Shared<'_>, solid: &[Thing<'_>], things: &[Thing<'_>], copies: Option<(usize, usize)>, strands: &[strands::Shown]) {
         let mut encoder = new_encoder(&self.device);
         self.encode_skinning(&mut encoder);
         if !solid.is_empty() {
@@ -337,29 +359,37 @@ impl Renderer {
             let these: Vec<Thing<'_>> = things.iter().copied().filter(|t| self.kind_of(t) == k).collect();
             let mut pass = targets.begin(&mut encoder, Some(k == 0), k == 0 && solid.is_empty(), self.pass_timer(name));
             shared.begin(&mut pass);
-            shared.draw(&mut pass, &these);
+            self.draw_in_order(&mut pass, &these);
         }
         if let Some((_, slot)) = copies {
             let mut pass = targets.begin(&mut encoder, Some(false), false, self.pass_timer("gpu.kind_copies"));
             shared.begin(&mut pass);
             self.draw_copies(&mut pass, slot, false);
         }
-        if self.has_skinned_middle() {
+        if self.has_skinned_middle() || !strands.is_empty() {
             let mut pass = targets.begin(&mut encoder, Some(false), false, self.pass_timer("gpu.kind_bodies"));
             shared.begin(&mut pass);
             self.draw_skinned_middle(&mut pass);
+            self.draw_strands(&mut pass, strands);
         }
         self.queue.hand_in(encoder);
     }
 
+    /// Draw `things` into a pass that has its group 0: the depth of what hair is among them, then all of them.
+    pub(super) fn draw_in_order(&self, pass: &mut wgpu::RenderPass<'_>, things: &[Thing<'_>]) {
+        let shared = self.shared_by_draws();
+        shared.draw_with(pass, &hair_of(things), Some(&self.pipeline.hair_depth_pipeline));
+        shared.draw(pass, things);
+    }
+
     /// What every draw of a scene pass shares.
-    pub(super) fn shared_by_draws(&self) -> Shared<'_> {
+    fn shared_by_draws(&self) -> Shared<'_> {
         Shared { camera: &self.camera_bind_group, objects: &self.object_bind_group, still: &self.dummy_instance_buf }
     }
 
     /// Draw the scene's solid things onto `view`: `things`, with the copies (object slot `copies.1`) after the first `copies.0`
-    /// of them, and the bodies in the middle distance after all.
-    pub(super) fn hand_over_scene(&self, view: &wgpu::TextureView, things: &[Thing<'_>], copies: Option<(usize, usize)>, gpu_id: &'static str) {
+    /// of them, and after all the bodies in the middle distance and the single hairs of whoever stands close (`strands`).
+    pub(super) fn hand_over_scene(&self, view: &wgpu::TextureView, things: &[Thing<'_>], copies: Option<(usize, usize)>, strands: &[strands::Shown], gpu_id: &'static str) {
         let colour = || {
             Some(wgpu::RenderPassColorAttachment {
                 view,
@@ -369,26 +399,28 @@ impl Renderer {
                 ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
             })
         };
-        let [motion, near] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
-        let [motion_then, near_then] = self.motion_attachments(taa::MotionLoad::Load);
-        let targets = Targets { first: [colour(), motion, near], then: [colour(), motion_then, near_then], depth: &self.depth_view };
+        let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::ClearIfFirst);
+        let [motion_then, near_then, surf_then] = self.motion_attachments(taa::MotionLoad::Load);
+        let targets = Targets { first: [colour(), motion, near, surf], then: [colour(), motion_then, near_then, surf_then], depth: &self.depth_view };
         let shared = self.shared_by_draws();
         let solid: Vec<Thing<'_>> = things.iter().copied().filter(|t| t.first).collect();
         if BY_KIND.load(Ordering::Relaxed) && gpu_id == "gpu.scene" {
-            return self.hand_over_by_kind(&targets, &shared, &solid, things, copies);
+            return self.hand_over_by_kind(&targets, &shared, &solid, things, copies, strands);
         }
-        let copies_slot = copies.map_or(0, |c| c.1);
-        // The copies and the bodies read the renderer's own books, which are one thread's.
+        let (copies_slot, hair) = (copies.map_or(0, |c| c.1), hair_of(things));
+        // The copies, the bodies and the single hairs read the renderer's own books, which are one thread's.
         let ours = |pass: &mut wgpu::RenderPass<'_>, part: &Part| match part {
             Part::First(which) => shared.draw_with(pass, &solid[which.clone()], Some(&self.pipeline.solid_depth_pipeline)),
             Part::Things(which) => shared.draw(pass, &things[which.clone()]),
             Part::Copies => self.draw_copies(pass, copies_slot, false),
             Part::Bodies => self.draw_skinned_middle(pass),
+            Part::Hair => shared.draw_with(pass, &hair, Some(&self.pipeline.hair_depth_pipeline)),
+            Part::Strands => self.draw_strands(pass, strands),
         };
         let hands = if cores::off(1) { 1 } else { cores::hands() };
         let mut row = first_parts(solid.len(), hands);
         let depths = row.len();
-        row.append(&mut parts(things.len(), copies.map(|c| c.0), self.has_skinned_middle(), hands));
+        row.append(&mut parts(things.len(), copies.map(|c| c.0), [!hair.is_empty(), self.has_skinned_middle(), !strands.is_empty()], hands));
         let parts = row;
         // This frame's near bodies, posed ahead of the pass that draws them (renderer/skinning.rs): once a frame, in the
         // first encoder, so no submit of its own.
@@ -417,7 +449,7 @@ impl Renderer {
     }
 
     /// The parts, each in an encoder of its own (the first in `first`), written down and finished by whoever is free, and handed in as one.
-    /// `ours` writes down what only this thread may read: the copies and the bodies.
+    /// `ours` writes down what only this thread may read (the copies, the bodies, the single hairs), and hair's depth, which is little.
     #[cfg(not(target_arch = "wasm32"))]
     #[allow(clippy::too_many_arguments)]
     fn hand_over_in_pieces<const N: usize>(
@@ -470,7 +502,7 @@ impl Renderer {
                     let to = which.end - usize::from(lose_one && !which.is_empty());
                     begin(&mut encoder, i, &|pass| shared.draw(pass, &things[which.start..to]));
                 }
-                Part::Copies | Part::Bodies => {}
+                Part::Hair | Part::Copies | Part::Bodies | Part::Strands => {}
             }
             let _ = finished[i].set(encoder.finish());
         });
@@ -482,13 +514,18 @@ impl Renderer {
 mod tests {
     use super::*;
 
-    /// A pass in one piece, as it was before there were others: the things up to the copies, the copies, the rest, the bodies.
-    fn whole(things: usize, copies_after: Option<usize>, bodies: bool) -> Vec<Part> {
+    /// A pass in one piece, as it was before there were others: the things up to the copies, the copies, the rest, the bodies,
+    /// the single hairs; and before them all the depth of what hair there is.
+    fn whole(things: usize, copies_after: Option<usize>, [hair, bodies, strands]: [bool; 3]) -> Vec<Part> {
         let mut row: Vec<Part> = (0..things).map(|i| Part::Things(i..i + 1)).collect();
         if let Some(at) = copies_after {
             row.insert(at, Part::Copies);
         }
+        if hair {
+            row.insert(0, Part::Hair);
+        }
         row.extend(bodies.then_some(Part::Bodies));
+        row.extend(strands.then_some(Part::Strands));
         row
     }
 
@@ -499,9 +536,9 @@ mod tests {
         for things in (0..12_usize).chain([99, 100, 199, 200, 201, 499, 500, 777, 3180]) {
             let places = [0, 1, things / 3, things / 2, things.saturating_sub(1), things];
             for copies in std::iter::once(None).chain(places.into_iter().filter(|p| *p <= things).map(Some)) {
-                for bodies in [false, true] {
+                for with in (0..8).map(|n| [n & 1 > 0, n & 2 > 0, n & 4 > 0]) {
                     for hands in [0, 1, 2, 3, 5, 9] {
-                        let cut = parts(things, copies, bodies, hands);
+                        let cut = parts(things, copies, with, hands);
                         let each: Vec<Part> = cut
                             .iter()
                             .flat_map(|p| match p {
@@ -509,10 +546,10 @@ mod tests {
                                 other => vec![other.clone()],
                             })
                             .collect();
-                        assert_eq!(each, whole(things, copies, bodies), "{things} things, copies after {copies:?}, {hands} hands: {cut:?}");
+                        assert_eq!(each, whole(things, copies, with), "{things} things, copies after {copies:?}, {with:?}, {hands} hands: {cut:?}");
                         assert!(!cut.is_empty(), "a pass with nothing to draw still clears its targets");
                         let empty = cut.iter().filter(|p| matches!(p, Part::Things(r) if r.is_empty())).count();
-                        assert_eq!(empty, usize::from(things == 0 && copies.is_none() && !bodies), "{cut:?}");
+                        assert_eq!(empty, usize::from(things == 0 && copies.is_none() && with == [false; 3]), "{cut:?}");
                     }
                 }
             }
@@ -547,7 +584,7 @@ mod tests {
     #[test]
     fn there_is_a_piece_for_every_hand_where_it_is_worth_it() {
         let sizes = |things, hands| -> Vec<usize> {
-            parts(things, None, false, hands).iter().map(|p| if let Part::Things(r) = p { r.len() } else { 0 }).collect()
+            parts(things, None, [false; 3], hands).iter().map(|p| if let Part::Things(r) = p { r.len() } else { 0 }).collect()
         };
         assert_eq!(sizes(3180, 5), [636; 5]);
         assert_eq!(sizes(3180, 1), [3180], "one core only: one pass, as before");

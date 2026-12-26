@@ -70,9 +70,10 @@ pub const MIN_SIDE_PX: u32 = 24;
 pub const SIZE_STEP_PX: u32 = 32;
 /// The eye must be at least this far in front of the glass for it to reflect anything.
 pub const MIN_EYE_DIST_M: f32 = 0.01;
-/// The bytes a reflection pixel holds: the colour (four 16-bit floats), the depth (32-bit) and the
-/// two targets every scene pass writes beside its colour (four 16-bit floats and two 16-bit numbers, taa.rs `SceneBuffers`).
-pub const BYTES_PER_PX: u64 = 8 + 4 + 8 + 4;
+/// The bytes a reflection pixel holds: the colour (four 16-bit floats), the depth (32-bit) and the three
+/// targets every scene pass writes beside its colour (taa.rs `SceneBuffers`): the motion (four 16-bit floats),
+/// the near shade's (two 16-bit numbers) and the surface (two 32-bit words).
+pub const BYTES_PER_PX: u64 = 8 + 4 + 8 + 4 + 8;
 
 /// One level of Settings > Graphics > Mirror reflections (data/gui/mirror_levels.json).
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -181,7 +182,7 @@ pub fn picture_size(level: &MirrorLevel, projected: (f32, f32)) -> Option<(u32, 
     Some((step(w), step(h)))
 }
 
-/// The video memory a reflection of `size` holds (colour, depth, motion and near shade).
+/// The video memory a reflection of `size` holds (colour, depth, and what goes beside the colour).
 pub fn reflection_bytes(size: (u32, u32)) -> u64 {
     size.0 as u64 * size.1 as u64 * BYTES_PER_PX
 }
@@ -271,8 +272,7 @@ struct Target {
     format: wgpu::TextureFormat,
     _colour: wgpu::Texture,
     colour_view: wgpu::TextureView,
-    depth: (wgpu::Texture, wgpu::TextureView),
-    beside: super::taa::SceneBuffers,
+    buffers: super::side_view::SideBuffers,
 }
 
 /// The mirror view's state on the renderer.
@@ -282,10 +282,8 @@ pub struct MirrorView {
     /// reuse: not a reuse: the picture is drawn anew on every frame a mirror is in view; only the
     /// textures' memory is kept while the size holds, as a camera screen keeps its depth buffer.
     target: Option<Target>,
-    /// The window's depth buffer and motion target while a reflection is drawn into the mirror's.
-    parked: Option<((wgpu::Texture, wgpu::TextureView), super::taa::SceneBuffers)>,
-    /// A reflection is being drawn: its passes write no motion anything reads
-    /// (`offscreen_view_active`), and the middle tier's pass adds the player's unfolded twin.
+    /// A reflection is being drawn (a side view, renderer/side_view.rs): the middle tier's pass adds the
+    /// player's unfolded twin.
     pub(super) active: bool,
     /// The reflection's view-projection this frame, from render space; None while no mirror reflects.
     /// The lamps' shadows are kept for what it sees too (local_shadows.rs). Set by the engine each frame.
@@ -304,16 +302,11 @@ pub struct MirrorView {
 }
 
 impl Renderer {
-    /// Start drawing a reflection of `size`: the mirror's textures made (or remade at a new size),
-    /// its depth buffer and motion target swapped in for the window's, its colour cleared, and the
-    /// light tiles set to the whole-list loop. Returns true when the colour texture is new (the
+    /// Start drawing a reflection of `size`: the mirror's textures made (or remade at a new size), and
+    /// a side view begun into them (renderer/side_view.rs). Returns true when the colour texture is new (the
     /// glass's material must bind it again). Pair with [`mirror_end`](Self::mirror_end).
     pub fn mirror_begin(&mut self, size: (u32, u32)) -> bool {
         let (w, h) = (size.0.max(1), size.1.max(1));
-        if self.mirror.active {
-            log::warn!("[Mirrors] mirror_begin while a reflection is already being drawn; ignored");
-            return false;
-        }
         // A new size, or a new scene format (the pipelines draw in it).
         let format = self.scene_format();
         let fresh = !self.mirror.target.as_ref().is_some_and(|t| t.size == (w, h) && t.format == format);
@@ -334,38 +327,12 @@ impl Renderer {
                 format,
                 _colour: colour,
                 colour_view,
-                depth: Self::create_depth_texture(&self.device, w, h),
-                beside: super::taa::SceneBuffers::new(&self.device, w, h),
+                buffers: super::side_view::SideBuffers::new(&self.device, w, h),
             });
             humanity_core::frame_costs::set_vram("vram.mirror", reflection_bytes((w, h)));
         }
-        let t = self.mirror.target.as_mut().expect("made above");
-        // The mirror's depth and motion in, the window's parked (every scene pass binds
-        // `depth_view` and what goes beside the colour).
-        let depth = (std::mem::replace(&mut self.depth_texture, t.depth.0.clone()), std::mem::replace(&mut self.depth_view, t.depth.1.clone()));
-        let beside = std::mem::replace(&mut self.beside, t.beside.clone());
-        self.mirror.parked = Some((depth, beside));
-        self.mirror.active = true;
-        // The reflection's own motion target starts uncleared; the window's state comes back at the end.
-        self.taa.saved_cleared.set(self.taa.motion_cleared.replace(false));
-        // Every pixel loops the whole light list (the tiles are the main view's): params2.zw = 0.
-        self.queue.write_buffer(&self.shadow_uniform_buffer, 88, bytemuck::cast_slice(&[0.0_f32, 0.0]));
-        // Cleared to black: the scene pass loads its colour (it is drawn over the sky elsewhere).
-        let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("Mirror Clear Encoder") });
-        {
-            let view = &self.mirror.target.as_ref().expect("made above").colour_view;
-            let _pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("Mirror Clear"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    view, depth_slice: None,
-                    resolve_target: None,
-                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
-                })],
-                depth_stencil_attachment: None,
-                ..Default::default()
-            });
-        }
-        self.queue.hand_in(encoder);
+        let (buffers, colour) = self.mirror.target.as_ref().map(|t| (t.buffers.clone(), t.colour_view.clone())).expect("made above");
+        self.mirror.active = self.side_view_begin(&buffers, &colour, wgpu::Color::BLACK);
         fresh
     }
 
@@ -374,20 +341,14 @@ impl Renderer {
         self.mirror.target.as_ref().map(|t| t.colour_view.clone())
     }
 
-    /// Finish drawing a reflection: the window's depth buffer and motion target back, the main
-    /// view's light tiles back. Without a matching begin this does nothing.
+    /// Finish drawing a reflection: the window's buffers and light tiles back. Without a matching begin
+    /// this does nothing.
     pub fn mirror_end(&mut self) {
         if !self.mirror.active {
             return;
         }
-        if let Some(((dt, dv), beside)) = self.mirror.parked.take() {
-            self.depth_texture = dt;
-            self.depth_view = dv;
-            self.beside = beside;
-        }
         self.mirror.active = false;
-        self.taa.motion_cleared.set(self.taa.saved_cleared.get());
-        self.queue.write_buffer(&self.shadow_uniform_buffer, 88, bytemuck::cast_slice(&[self.tile_px.0, self.tile_px.1]));
+        self.side_view_end();
     }
 
     /// Give the reflection's textures back (the level went Off, or no mirror is placed).

@@ -12644,7 +12644,7 @@ Ten kinds measured in the wild (Juola, Hovi and Rautiainen 2022) send back 0.111
 apart for wood without a picture (`81-leaves.wgsl` `bark_at`). Tests: `a_trunk_is_as_light_as_trunks_are`,
 `bark_is_as_light_close_by_as_from_afar`. Not seen in the game yet.
 
-## BUG-NEW-32: after a long walk the shadows alone took a quarter of a second a picture (FIXED 2026-12-25, found 2026-12-25)
+## BUG-NEW-40: after a long walk the shadows alone took a quarter of a second a picture (FIXED 2026-12-25, found 2026-12-25)
 
 **Seen** by Homesteads: after some forty minutes in one game, at the moment a plant's file was saved, the four passes that draw shadows
 went from 12 to 280 ms and stayed there.
@@ -12661,3 +12661,49 @@ and if it must still grow, it does so by 256 MB at the most. What comes back is 
 
 **Tests:** `a_full_arena_lets_go_of_what_casts_nothing`, `an_emptied_meshs_copy_goes`, `a_large_arena_grows_in_small_steps`
 (`src/renderer/shadow_gpu_tests.rs`). Not seen in the game yet.
+
+## BUG-NEW-32: short hair left a bald arch over and behind the ear (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by the operator, of a man in short coils on the town square: "Do you see what's wrong with the man's hair? His
+  ears? Looks like things aren't lined up right."
+- **Cause**: the hairline in `data/characters/hair.ron` passed 48 mm over the ear's top: the widest place of the skull had been
+  taken for the ear. The hair's tests grow it on a round head without ears, so none could see it. The body's painted scalp
+  ends two centimetres over the ears as well, so with the line alone mended, bare skin would have shown between the hairs.
+- **Fix**: the line passes 8 mm over the ear and comes down before and behind it; the head is painted in the hair's colour up to
+  that line, skin or painted scalp alike (`build_person`); short hair is trimmed at the line (`past_mm`), and a strip is never
+  wider than it is long.
+- **Test**: `the_hairline_goes_round_the_ear`, on the head people have, `the_head_is_painted_up_to_grown_hairs_line`
+  (src/engine/animation_look_tests.rs) and `short_hair_is_trimmed_at_the_hairline` (crates/humanity-animation/src/hair.rs).
+
+## BUG-NEW-33: with more than 40 near people allowed, the game ended (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by measuring a crowd with `near_cap: 48` in `data/characters/characters.ron` (the game ships with 16).
+- **Cause**: all near bodies lie in one buffer, bound whole. 48 of them are 159 MB; the graphics card binds 128 MB at a time
+  ("Buffer binding 1 range 158929344 exceeds `max_*_buffer_binding_size` limit 134217728"), and that ends the game.
+- **Fix**: `near_cap_that_fits` (src/engine/animation.rs) holds the number to what the card binds; the log says so.
+- **Test**: `as_many_near_people_as_the_card_binds` (src/engine/animation_look_tests.rs).
+
+## BUG-NEW-34: fair hair was dark and striped at noon (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: by turning the shade up close off beside a man with fair hair: his hair was fair without it and dark brown with it.
+- **Cause**: that pass (`assets/shaders/near_shade.wgsl`) sees the single hairs beside a hair as solid walls and took up to all of
+  the light from everywhere away between them. Light passes between hairs and through them, and a hair deep in its lock was
+  darkened already.
+- **Fix**: hair hands the pass less of its light to dim, the less the fairer it is (80-fragment-shared.wgsl).
+
+## BUG-NEW-35: the ship's roof mirrored red, and single hairs were gone, once the lamps' shadows were joined (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the first pictures of people joined with the ship.
+- **Cause**: two readers of tables that the join had moved. The reflections looked the ground up in the shadow table's old row for
+  the ring; and a hair's vertex shader did not hand on two values that the shared surface shader had begun to read.
+- **Fix**: one function says which row is the ring's (`ring_wide_view`, 80-fragment-shared.wgsl), used by the reflections too;
+  `strands_vs.wgsl` hands on both values.
+- **Test**: `the_ground_it_mirrors_is_found_in_one_place` (src/renderer/reflect_tests.rs) and
+  `a_hair_hands_on_all_a_surface_reads` (src/renderer/strands_tests.rs).
+
+## BUG-NEW-36: skin glittered from a few steps away (FIXED 2026-12-25, found 2026-12-25)
+
+- **Found**: in the same pictures: bright dots on foreheads and noses that changed with every picture.
+- **Cause**: a pore narrower than a pixel was drawn at its full depth in whichever pixel it fell into.
+- **Fix**: one smaller than two pixels is drawn wider and shallower by as much (88-skin-relief.wgsl).
+- **Test**: `a_pore_smaller_than_a_pixel_is_wider_and_shallower`.

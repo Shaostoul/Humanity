@@ -47,6 +47,9 @@ pub struct Look {
     pub scan: f32,
     pub heat: f32,
     pub streaks: f32,
+    /// A colour laid over the whole picture, and how much of it: 1 hides the picture.
+    pub veil: f32,
+    pub veil_color: (f32, f32, f32),
 }
 
 impl Default for Look {
@@ -71,19 +74,21 @@ impl Default for Look {
             scan: 0.0,
             heat: 0.0,
             streaks: 0.0,
+            veil: 0.0,
+            veil_color: (1.0, 1.0, 1.0),
         }
     }
 }
 
 /// A look as the shader is told it (effect_look.wgsl's `Look`, the same order).
-pub type Numbers = [f32; 24];
+pub type Numbers = [f32; 28];
 
 impl Look {
     pub fn numbers(&self) -> Numbers {
-        let (l, p, t) = (self.line_color, self.paper, self.tint);
+        let (l, p, t, v) = (self.line_color, self.paper, self.tint, self.veil_color);
         [
             self.lines, self.line_px, self.steps, self.pixel_px, self.paint_px, self.hatch, self.saturation, self.contrast, l.0, l.1, l.2, self.bright, p.0, p.1, p.2, self.lift, t.0, t.1, t.2,
-            self.grain, self.vignette, self.scan, self.heat, self.streaks,
+            self.grain, self.vignette, self.scan, self.heat, self.streaks, v.0, v.1, v.2, self.veil,
         ]
     }
 }
@@ -134,7 +139,7 @@ impl Looks {
     /// How much brighter it can make the picture, for the flash guard; a name there is none of changes nothing.
     pub fn loud(&self, name: &str) -> f32 {
         let l = self.moments.get(name).or_else(|| self.looks.get(name));
-        l.map_or(1.0, |l| l.bright * l.tint.0.max(l.tint.1).max(l.tint.2) * l.contrast + l.lift)
+        l.map_or(1.0, |l| l.bright * l.tint.0.max(l.tint.1).max(l.tint.2) * l.contrast + l.lift + l.veil * l.veil_color.0.max(l.veil_color.1).max(l.veil_color.2))
     }
 
     /// The numbers of a frame: the chosen look, and `much` of the way to a moment's. None when that is

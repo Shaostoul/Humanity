@@ -766,7 +766,7 @@ impl Renderer {
     fn film_blur_ready(&self, camera: &Camera) -> bool {
         let size = self.world_size();
         let depth = (self.depth_texture.width(), self.depth_texture.height());
-        let off_screen = matches!(self.view_depth, super::view_depth::ViewDepth::Active(..)) || self.mirror_view_active();
+        let off_screen = matches!(self.view_depth, super::view_depth::ViewDepth::Active(..)) || self.side_view_active();
         self.film_blur.wanted()
             && self.film_blur.pyramid.as_ref().is_some_and(|p| p.size == size && blur_fits(p.size, depth, off_screen))
             && matches!(camera.projection, camera::Projection::Perspective)
@@ -882,13 +882,13 @@ impl Renderer {
         self.queue.write_buffer(&fb.far_camera, 0, bytemuck::bytes_of(&u));
         lap(0);
         {
-            let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+            let [motion, near, surf] = self.motion_attachments(taa::MotionLoad::Load);
             let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
                 label: Some("Film Far Side Pass"),
                 timestamp_writes: self.pass_timer("gpu.film_far"),
                 color_attachments: &[
                     Some(wgpu::RenderPassColorAttachment { view, depth_slice: None, resolve_target: None, ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store } }),
-                    motion, near,
+                    motion, near, surf,
                 ],
                 depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
                     view: &self.depth_view,

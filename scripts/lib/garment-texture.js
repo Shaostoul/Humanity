@@ -242,12 +242,13 @@ function chain(base, size, kind) {
 
 /**
  * Pack and encode one garment. `diffuse`, `normal`, `ao`: the PNG files' bytes (normal and ao may
- * be null); `cards`: drawn as alpha cards; `px`: the most texels a half may be (TEXTURE_PX for the
+ * be null); `folds`: the folds worked out for a garment that had none (scripts/gen-cloth-folds.js), or null: their lean
+ * is added to the normal map's own (its seams stay), and the light they keep out is taken off the colour; `cards`: drawn as alpha cards; `px`: the most texels a half may be (TEXTURE_PX for the
  * shipped files; a garment texture pack's size, such as 2048, for the optional download, 2026-11-10).
  * A half is never made larger than the colour map it comes from (`toSize` refuses that: no upscale is
  * labelled as more). Returns { size, dds, meanLuma, hasNormal, psnr }.
  */
-function packAndEncode({ id, diffuse, normal, ao, cards, px = TEXTURE_PX }) {
+function packAndEncode({ id, diffuse, normal, ao, folds, cards, px = TEXTURE_PX }) {
   const d = decodePng(Buffer.from(diffuse));
   const size = Math.min(d.w, px);
   let colour = toSize(d, size, cards ? 'cards' : 'colour', `${id} diffuse`);
@@ -259,13 +260,16 @@ function packAndEncode({ id, diffuse, normal, ao, cards, px = TEXTURE_PX }) {
       for (let k = 0; k < 3; k++) colour[i + k] = toSrgb(TO_LINEAR[colour[i + k]] * o);
     }
   }
+  const hung = folds ? toSize(decodePng(Buffer.from(folds)), size, 'raw', `${id} folds`) : null;
+  if (hung) for (let i = 0; i < colour.length; i += 4) for (let k = 0; k < 3; k++) colour[i + k] = toSrgb(TO_LINEAR[colour[i + k]] * (hung[i + 3] / 255));
   if (!cards) for (let i = 3; i < colour.length; i += 4) colour[i] = 255;
   let normals;
-  if (normal) {
-    const raw = toSize(decodePng(Buffer.from(normal)), size, 'raw', `${id} normal`);
-    normals = new Uint8Array(raw.length);
-    for (let i = 0; i < raw.length; i += 4) {
-      for (let k = 0; k < 3; k++) normals[i + k] = toSrgb(raw[i + k] / 255);
+  if (normal || hung) {
+    const raw = normal ? toSize(decodePng(Buffer.from(normal)), size, 'raw', `${id} normal`) : null;
+    const leans = raw && hung ? bothLeans(raw, hung) : raw || hung;
+    normals = new Uint8Array(leans.length);
+    for (let i = 0; i < leans.length; i += 4) {
+      for (let k = 0; k < 3; k++) normals[i + k] = toSrgb(leans[i + k] / 255);
       normals[i + 3] = 255;
     }
   } else {
@@ -280,7 +284,21 @@ function packAndEncode({ id, diffuse, normal, ao, cards, px = TEXTURE_PX }) {
     if (colour[i + 3] >= 128) { lum += 0.2126 * TO_LINEAR[colour[i]] + 0.7152 * TO_LINEAR[colour[i + 1]] + 0.0722 * TO_LINEAR[colour[i + 2]]; n++; }
   }
   const meanLuma = n ? Math.round((lum / n) * 1000) / 1000 : 0.5;
-  return { ...encodeHalves(colour, normals, size, cards), meanLuma, hasNormal: !!normal };
+  return { ...encodeHalves(colour, normals, size, cards), meanLuma, hasNormal: !!(normal || hung) };
+}
+
+/** Two normal maps in one: how far each leans, added. Where the second is flat the first stays as it is, bit for bit. */
+function bothLeans(a, b) {
+  const out = Uint8Array.from(a);
+  const at = (m, i) => [m[i] / 127.5 - 1, m[i + 1] / 127.5 - 1, Math.max(m[i + 2] / 127.5 - 1, 0.1)];
+  for (let i = 0; i < a.length; i += 4) {
+    if (Math.abs(b[i] - 127.5) < 1 && Math.abs(b[i + 1] - 127.5) < 1) continue;
+    const [p, q] = [at(a, i), at(b, i)];
+    const [x, y] = [p[0] / p[2] + q[0] / q[2], p[1] / p[2] + q[1] / q[2]];
+    const l = Math.sqrt(x * x + y * y + 1);
+    [x / l, y / l, 1 / l].forEach((v, k) => { out[i + k] = Math.round((v + 1) * 127.5); });
+  }
+  return out;
 }
 
 /**

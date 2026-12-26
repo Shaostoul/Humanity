@@ -295,6 +295,7 @@ const KNOWN_VISUAL = new Set([
   "godray_intensity",
   "aerial_strength",
   "near_shade",
+  "single_hairs",
   "surface_relief",
   "leaf_light",
   "clear_water",

@@ -93,6 +93,8 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     ("87-marks.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/87-marks.wgsl"))),
     // Skin, cloth, clear coats and eyes (2026-12-23, renderer/surface_finishes.rs).
     ("88-surface-finishes.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-surface-finishes.wgsl"))),
+    // Skin's pores, fine lines and lip creases, from close (2026-12-25).
+    ("88-skin-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/88-skin-relief.wgsl"))),
     // Stones, bark, bricks and boards that stand out of their surface (2026-12-23, renderer/surface_relief.rs).
     ("89-surface-relief.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/89-surface-relief.wgsl"))),
     ("90-fragment-main.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"))),
@@ -106,10 +108,13 @@ pub const PBR_PARTS: &[(&str, &str)] = &[
     // lives above the cloud deck, drawn after the composite. A pass entry
     // (`fs_emission_pass`), not a material class; see renderer::emission_pass.
     ("95-emission-pass.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/95-emission-pass.wgsl"))),
+    // The fullscreen ADDITIVE reflections pass (2026-12-22): what glossy surfaces mirror, for every
+    // material. A pass entry too (`fs_reflect`); see renderer::reflect.
+    ("96-reflect.wgsl", include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/96-reflect.wgsl"))),
 ];
 
 /// Every entry point the megashader must declare: the vertex entry, the
-/// class colour entries, the grass's depth and the union shadow twin. `validate_wgsl`
+/// class colour entries, the grass's and the hair's depth and the union shadow twin. `validate_wgsl`
 /// refuses a module lacking any of them, so a class PSO can never be
 /// created against a module that dropped its entry (wgpu would refuse the
 /// pipeline at boot with "Unable to find entry point"; this names it
@@ -119,6 +124,7 @@ pub fn required_entry_points() -> Vec<&'static str> {
     let mut out = vec!["vs_main"];
     out.extend(super::pipeline::ShaderClass::ALL.iter().map(|c| c.fragment_entry()));
     out.push(super::pipeline::GRASS_DEPTH_ENTRY);
+    out.push(super::pipeline::HAIR_DEPTH_ENTRY);
     out.push(super::pipeline::SHADOW_FRAGMENT_ENTRY);
     out
 }

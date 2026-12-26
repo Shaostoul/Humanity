@@ -265,7 +265,7 @@ mod tests {
         let shared = flat(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/80-fragment-shared.wgsl")));
         assert!(shared.contains("if(h>=lod_fade){discard;}") && shared.contains("if(h<-lod_fade){discard;}"), "the crossfade's two levels share one threshold");
         let main = flat(include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl")));
-        assert!(main.contains("if(ch_col.a<ch_cut&&(ch_col.a<0.03||ch_col.a<=taa_hash_threshold(in.clip_position.xy))){"), "the hair's one pass");
+        assert!(main.contains("returnalpha<cut&&(alpha<0.03||alpha<=taa_hash_threshold(px));"), "the hair's one pass");
         assert!(main.contains("if(spr.a*card_far<=taa_hash_threshold(in.clip_position.xy)){"), "the far cards' hashed cut, the sprite's alpha times the far band's coverage");
         assert!(main.contains("card_dist)/max(shadow_u.params2.x*0.1,1.0e-3)"), "the far cards' dissolve band, CARD_FAR_BAND");
         assert_eq!(CARD_FAR_BAND, 0.1);
