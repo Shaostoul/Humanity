@@ -57,7 +57,9 @@ fn a_lawn_keeps_to_its_budget() {
         }
         g.grass = Some(SHIPPED);
         let nothing = |g: &Grown, eye: Vec3| g.groups(eye, AS_IT_IS, &|_, _| true).is_empty();
-        assert!(nothing(&g, Vec3::new(40.0, 1.7, 40.0 + side + 38.0)), "{look} is drawn from 38 m off");
+        // A border's plants are seen from farther than a lawn's blades and flowers.
+        let past = if planted { lawns.plants_to_m.2 + 3.0 } else { 38.0 };
+        assert!(nothing(&g, Vec3::new(40.0, 1.7, 40.0 + side + past)), "{look} is drawn from {past} m off");
         assert!(nothing(&g, Vec3::new(40.0, -3.0, 40.0)), "{look} is drawn for an eye under its floor");
         for none in [Grass { cover: 0.0, ..SHIPPED }, Grass { detail: 0.0, ..SHIPPED }] {
             g.grass = Some(none);
