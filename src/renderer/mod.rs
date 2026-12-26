@@ -199,6 +199,7 @@ pub mod hand_in;
 pub mod rows;
 /// The scene's solid things, handed to the graphics card from as many cores as there are (2026-12-25).
 pub(crate) mod scene_share;
+pub(crate) mod triangles;
 /// Where the stars are (the catalogue's sky turned into the world by the date) and how much of them twilight leaves (2026-10-04, BUG-139).
 pub mod sky_frame;
 pub mod stars;

@@ -349,6 +349,22 @@ impl Renderer {
         }
     }
 
+    /// The scene's triangles by kind, in the log (triangles.rs).
+    fn say_triangles(&self, things: &[Thing<'_>], first: usize) {
+        let mut sum = super::triangles::Tally::default();
+        for t in things {
+            let [_, _, _, radius] = t.shape.bounds;
+            let of = self.materials.get(t.material).map_or(0.0, |m| m.material_type);
+            sum.add(KINDS[self.kind_of(t)].trim_start_matches("gpu.kind_"), format!("mesh {} (type {of}, {radius:.1} m)", t.mesh), t.shape.index_count as u64 / 3);
+        }
+        for d in self.copies.drawn() {
+            if let Some(m) = self.meshes.get(d.mesh) {
+                sum.add("copies", format!("copies of mesh {} ({:.1} m)", d.mesh, m.bounds[3]), m.index_count as u64 / 3 * d.at.len() as u64);
+            }
+        }
+        log::info!("[Triangles] the main scene ({first} things for their depth before it): {}", sum.said());
+    }
+
     /// MEASURING ONLY: the scene as one pass for each kind, each with a time of its own (after the solid things' depth, where that goes first).
     fn hand_over_by_kind<const N: usize>(&self, targets: &Targets<'_, N>, shared: &Shared<'_>, solid: &[Thing<'_>], things: &[Thing<'_>], copies: Option<(usize, usize)>, strands: &[strands::Shown]) {
         let mut encoder = new_encoder(&self.device);
@@ -407,6 +423,9 @@ impl Renderer {
         let targets = Targets { first: [colour(), motion, near, surf], then: [colour(), motion_then, near_then, surf_then], depth: &self.depth_view };
         let shared = self.shared_by_draws();
         let solid: Vec<Thing<'_>> = things.iter().copied().filter(|t| t.first).collect();
+        if gpu_id == "gpu.scene" && super::triangles::asked(super::triangles::SCENE) {
+            self.say_triangles(things, solid.len());
+        }
         if BY_KIND.load(Ordering::Relaxed) && gpu_id == "gpu.scene" {
             return self.hand_over_by_kind(&targets, &shared, &solid, things, copies, strands);
         }

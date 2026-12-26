@@ -77,6 +77,11 @@ impl Copies {
         (self.placed, self.draws.len())
     }
 
+    /// The solid copies of this frame (triangles.rs).
+    pub(super) fn drawn(&self) -> impl Iterator<Item = &CopyDraw> {
+        self.draws.iter().filter(|d| !d.see_through)
+    }
+
     /// Whether there is a copy to draw, see-through or not.
     pub(super) fn any(&self, see_through: bool) -> bool {
         self.draws.iter().any(|d| d.see_through == see_through && !d.at.is_empty())

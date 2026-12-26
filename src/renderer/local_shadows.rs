@@ -2076,6 +2076,27 @@ impl Renderer {
             })
             .collect();
         self.local_shadows.fast.upload(&self.device, &self.queue, &fast_views, &instances);
+        if super::triangles::asked(super::triangles::SHADOWS) {
+            let mut sum = super::triangles::Tally::default();
+            for &k in &drawn {
+                let v = &views[k];
+                let kind = match k {
+                    _ if k >= kept_from => "kept maps",
+                    _ if k >= sun_views => "lamps",
+                    _ if k < past_near.start => "near Sun",
+                    _ => "wide Sun",
+                };
+                for c in &casters {
+                    let kept = if v.ortho { sun_keeps(&view_planes[k], view_least[k], c.centre, c.radius) } else { !c.sun_only && face_keeps(&view_planes[k], &cam_planes, v.origin, v.range, v.texel_m, margin, cull_off || k >= kept_from, c.centre, c.radius) };
+                    let of = self.materials.get(c.obj.material).map_or(0.0, |m| m.material_type);
+                    let n = c.pool.map_or_else(|| self.meshes.get(c.obj.mesh).map_or(0, |m| m.index_count), |b| b.index_count) as u64 / 3;
+                    if kept && n > 0 {
+                        sum.add(&format!("{kind} type {of}"), format!("mesh {} (type {of}, {:.1} m)", c.obj.mesh, c.radius), n);
+                    }
+                }
+            }
+            log::info!("[Triangles] {} shadow maps: {}", drawn.len(), sum.said());
+        }
         // The GPU-driven casters: every plain caster in the arena once, every drawn view that has
         // one, and the instance buffer sized for every candidate pair (a face's casters within its
         // light's reach, every caster for the sun tile), so the cull can never run past it.

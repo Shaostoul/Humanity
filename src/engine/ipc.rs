@@ -2000,6 +2000,10 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
     if let Some(t) = grab("cores_off") {
         humanity_core::cores::OFF.store(t.trim().parse().unwrap_or(0), std::sync::atomic::Ordering::Relaxed);
     }
+    // {"triangles":"1"}: the next picture says in the log whose the triangles are, once (renderer/triangles.rs).
+    if grab("triangles").is_some_and(|t| t.trim() == "1") {
+        crate::renderer::triangles::ask();
+    }
     // MEASURING ONLY: {"by_kind":"0"|"1"} (renderer/scene_share.rs).
     if let Some(t) = grab("by_kind") {
         crate::renderer::scene_share::set_by_kind(t.trim() == "1");

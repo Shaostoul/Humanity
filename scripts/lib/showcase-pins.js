@@ -217,6 +217,8 @@ const STICKY_PIN_RESETS = Object.freeze({
   depth_first: "auto",
   nearest: "0",
   by_kind: "0",
+  // "1" makes the next picture say in the log whose the triangles are, once (renderer/triangles.rs).
+  triangles: "0",
   cores_off: "0",
   // Only what is in view is drawn (2026-12-25, renderer/in_view.rs): "1" sends everything (the twin).
   draw_unseen: "0",
