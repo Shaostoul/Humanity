@@ -81,7 +81,8 @@ So HumanityOS is built for that first:
   and offers the website instead of a black screen.
 - **Every word the apps show is kept apart from the code**,
   so translating them into any language is a file of words, not a rewrite.
-  English comes first.
+  English comes first. AI has translated all of the app into Simplified Chinese,
+  and into Spanish what somebody new meets first.
 
 ---
 

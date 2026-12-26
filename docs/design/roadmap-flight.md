@@ -53,12 +53,12 @@ Reduce motion (Settings) the path is at its new place at once. The path asks for
 
 ## 4. The shape it takes
 
-`Path::new` works in the size of the words, so a larger Font Size is a page with fewer, equally clear worlds:
+`Path::new` works in the size of the words, so with Size of everything (Settings > Basics) turned up, the page has fewer, equally clear worlds:
 
 - a world needs 13.5 letters' heights across and 9 down: one to five a row, one to three rows;
 - narrower than two worlds, the path swings from side to side down the page, one world a row, and the name
   stands beside its world: a phone;
-- under 15 by 13 there is no room (a phone at Font Size 200%), and the page is the list.
+- under 15 by 13 there is no room (a phone with Size of everything at 200%), and the page is the list.
 
 The website works the same shape out from the same sums. `scripts/tests/fixtures/roadmap-path.json` holds the
 answers both must give for nine rooms (`node scripts/tests/roadmap-path-web.test.js --write` writes it), so the

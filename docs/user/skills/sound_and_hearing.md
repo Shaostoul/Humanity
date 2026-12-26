@@ -578,20 +578,21 @@ it does not model hearing at all.
   within 25 metres, and a door you built sounds when you open or shut
   it. None of these is placed in space: a door 20 metres away sounds as
   loud as one beside you.
-- **No travel time, no echoes, no walls.** Every sound plays at the
-  moment its cause happens, so there is no gap between a flash and its
-  sound. A screen's sound reaches you through walls as if they were not
-  there, and no room echoes. Thunderstorms in the game's weather make no
-  thunder at all, so you cannot practise the flash-to-thunder count
-  there.
+- **Thunder takes its time, and nothing else does.** In a storm the
+  thunder comes three seconds after the flash for every kilometre, a
+  crack from near by and a long roll from far off, so you can practise
+  the flash-to-thunder count there. Every other sound plays at the
+  moment its cause happens.
+- **No echoes, no walls.** A screen's sound reaches you through walls as
+  if they were not there, and no room echoes.
 - **No hearing damage.** Nothing in the game harms your hearing, and
   there are no earplugs or earmuffs to wear. Some machine records carry a
   noise figure (the diesel generator in `data/electrical.ron` is listed
   at 95 dB), but nothing in the game reads it yet.
 
 What the game leaves out, so you do not learn it from the game: the
-speed of sound, echoes, the way walls block and gaps leak, the loudness
-that damages hearing, and the time it takes. In the game you can stand
+speed of sound (but for thunder), echoes, the way walls block and gaps
+leak, the loudness that damages hearing, and the time it takes. In the game you can stand
 beside a roaring generator all day with no cost. Do not carry that habit
 outside.
 
@@ -753,6 +754,8 @@ where each piece lives now.*
   and the one-shot sound queue: the audio block of `src/lib.rs`; door
   sounds within 25 metres: `src/engine/home_meshes.rs`; the sound
   catalogue, `data/sounds.toml`.
+- Thunder and its 343 metres a second (checked 2026-12-26):
+  `crates/humanity-core/src/audio/thunder.rs`, `src/engine/lightning.rs`.
 - Machine noise figures that nothing reads yet: `noise_level_db` in
   `data/electrical.ron`.
 - [Light, Lenses and Mirrors](light_lenses_and_mirrors.md), [Keeping

@@ -59,7 +59,7 @@ rather than a published rule, the text says so.
 guide says 911, call your own number for the ambulance, the fire service
 or the police. [First Aid Until Help
 Arrives](first_aid_until_help_arrives.md) lists them for Hong Kong, Macao,
-mainland China, Singapore and Taiwan.
+mainland China, Singapore, Taiwan and most Spanish-speaking countries.
 
 ## First: the rules for every heater
 
@@ -838,10 +838,10 @@ carbon monoxide this guide is about.
   help there: machines are placed only in rooms aboard the ship.
   While fly mode is on, the weather does not reach your body at all. Only
   the tools of the Dev play mode take you onto a planet (Settings >
-  Gameplay > Play mode; the game starts in Normal). The Dev page's Land
+  Gameplay > Play mode; the game starts in Normal). The Cheats page's Land
   and Travel buttons leave fly mode on, and the line
   under the compass says so ("FLY x1 - gravity on [F9 to hover]"); press
-  F9 twice, or untick Fly mode on the Dev page, and the weather reaches
+  F9 twice, or switch Fly mode off on the Cheats page, and the weather reaches
   you. Under the default Body heat setting, Forgiving, cold does much less
   harm than under Realistic, and Hypothermia halves your movement
   (`data/status_effects.csv`).

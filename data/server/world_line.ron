@@ -7,9 +7,10 @@
 // Chat, the website and playing in your own world are never in this line: it is only for the world everybody shares.
 (
     // How many people may be in the shared world at once. 0: no limit.
-    // Measured on a server with 4 processor cores (2026-12-23), everybody in one crowd: 200 people cost about 120
-    // megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, with movement arriving
-    // seconds late. The chat costs next to nothing beside it.
+    // Measured on a computer with 4 processor cores (2026-12-24, docs/design/flood-defense.md, section 16), everybody in
+    // one crowd: 200 people cost 17 megabits a second and a third of a core, 400 cost 52 megabits and a whole core.
+    // Nobody was in a call, and there was no real network in it, so keep some to spare. The chat costs next to nothing
+    // beside it.
     people: 200,
 
     // The most of those places that people at ONE internet address may hold, percent (never fewer than 5 people).

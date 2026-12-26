@@ -139,7 +139,7 @@ the bounce off the walls of the room it is in, and eyes that adapt to it. It is 
 side and ahead of the body, whose own shadow would fill the beam, and crosses the middle of the view
 8 m ahead; from over the shoulder it stays in the player's hand, not the camera's. The dev request
 `{"held_light":"1"}` turns it on. Batteries do not run down yet, and other players do not see yours.
-HELD_LIGHT_MEASURED
+What it costs is not measured yet.
 
 ### 2.4c The light of screens (2026-12-23)
 

@@ -228,7 +228,7 @@ The Water surface setting is the sea's: Off, and from afar, a lake is drawn with
 and the Sun's glitter. `clear_water_tests.rs` holds what a clear, a murky and a deep lake show of a bottom of known
 brightness against sums by hand.
 
-LAKES_MEASURED
+**Cost:** not measured yet. [renderer-roadmap.md](renderer-roadmap.md) (O12) gives 0.1 ms and does not say how it was found.
 
 ## 3. Data and modding
 

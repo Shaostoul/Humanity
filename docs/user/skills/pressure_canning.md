@@ -449,7 +449,7 @@ Pressure canning is a procedure in the game since preserving rung 1
 (2026-11-21, `docs/design/preserving.md`), against the tested tables of the
 USDA guide.
 
-- **Can Carrots, Can Potatoes and Can Chili** (Avatar > Crafting, at the
+- **Can Carrots, Can Potatoes and Can Chili** (on the Workshop page, at the
   home's Stove, a pressure canner, canning jars and a utility knife) follow
   the guide's tables as NCHFP prints them: pints take 25 minutes for carrots,
   35 for potatoes and 75 for chili, at 10 lb in a weighted-gauge canner up to

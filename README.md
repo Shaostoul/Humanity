@@ -19,9 +19,11 @@ A free app where people chat, plan, trade, and build together. No sign-up, no ow
 | 🛒 | **Buy, sell, and trade** | Built-in marketplace with signed listings, reviews, and seller ratings. The platform introduces buyers and sellers and never touches the money, so no operator can freeze your sale. A separate multi-layer trust score (identity, vouching, activity, no surveillance) is computed for every identity, with every input published so nobody has to trust a black box. You look it up on the Identity page today; escrowed payment for real goods and trust badges inside listings are next. |
 | 🆔 | **Prove who you are** | Schools, employers, and communities can issue Verifiable Credentials over the open API. Signed, revocable, auditable by anyone. (Choosing exactly what to disclose - selective disclosure - is in development.) |
 | 🗳️ | **Help decide things** | Local server proposals or civilization-wide votes. Vote weight comes from your reputation, capped so no single person can dominate. |
-| 🌱 | **Play and learn survival** | A full 3D homestead: farm real crops, cook, craft, fight, trade, and build a multi-deck ship under a night sky of real stars. |
+| 🌱 | **Play and learn survival** | A full 3D homestead: farm real crops, cook, craft, fight, and build a multi-deck ship under a night sky of real stars. |
 
 Add the desktop app and the 3D world runs fully offline with local saves. The collaboration tools (chat, market, tasks, voting) are server-backed by design and pick back up when you reconnect.
+
+It is written in English. AI has translated all of the app into Simplified Chinese, and into Spanish what somebody new meets first; [a correction from someone who speaks the language is welcome](docs/user/creating/translations.md).
 
 ---
 
@@ -69,7 +71,7 @@ Copy it, fork it, sell it, teach from it. The code is under the [GNU AGPL 3.0 or
 - Inventory tracker
 - Maps (real + simulation)
 - Marketplace listings
-- Trade history & reviews
+- Reviews & seller ratings
 - Civilization dashboard
 
 </td>
@@ -90,7 +92,7 @@ Copy it, fork it, sell it, teach from it. The code is under the [GNU AGPL 3.0 or
 </table>
 
 ### The 3D world (desktop app)
-Farming, cooking, crafting, combat, quests, skills and XP, a player market with escrowed trades, livestock, weather, procedural planets, and a buildable multi-deck ship - all playable solo today with local saves. Shared-world co-presence over the relay is wired in, but has not had its first two-player live test yet.
+Farming, cooking, crafting, combat, quests, skills and XP, the ship's stores (take what you need, give back what you do not; there is no money in the game), livestock, weather, procedural planets, and a buildable multi-deck ship - all playable solo today with local saves. Shared-world co-presence over the relay is wired in, but has not had its first two-player live test yet.
 
 ### What's still cooking
 - The phone app: an early Android app ships with every release (pages and chat, no 3D world yet); an iPhone app is not built, and the website works on phones today

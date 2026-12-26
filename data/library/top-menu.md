@@ -1,6 +1,6 @@
 # Changing the top menu
 
-**Checked against the code 2026-12-23:** `src/gui/navigation.rs` (the reader and its rules),
+**Checked against the code 2026-12-23** (the tabs of pages that share a button, `developer` and the step by step, 2026-12-26): `src/gui/navigation.rs` (the reader and its rules),
 `src/gui/pages/menu/corners.rs` (the four corners), `src/engine/hot_reload_gates.rs` (the live
 reload), `scripts/gen-navigation.js` (the website's copy), and `data/gui/navigation.json` as shipped.
 
@@ -17,7 +17,7 @@ a file safely.
 
 The app sorts its pages into ten sections, called categories in the file: Life, Stuff, Chat,
 Humanity, Apps, Library, Play, Dev, Cheats and Settings. Each category is a page of its own, and
-most hold other pages (their items): Apps holds Notes, Calendar, Calculator, Music and Browser, for
+most hold other pages (their items): Apps holds Notes, Calendar, Calculator, Music and Websites, for
 example. Cheats holds none: its page is the whole category.
 
 On a computer the top bar shows them as **two rows**: the categories along the top, and under them
@@ -75,7 +75,9 @@ One entry looks like this:
   page, used only for the Dev page's parts and the world's character picker.
 - `web`: the website's address for it, or `null`.
 - Also allowed: `desktop_only` or `web_only` (`true`), `new` (`true` for a page that is planned
-  and not built yet: it is not drawn), and `_note`, a note for people that the app skips.
+  and not built yet: it is not drawn), `developer` (`true` for a page that the desktop app lists only
+  while Settings > Basics > **Developer mode** is on, which it is from the start), and `_note`, a note for
+  people that the app skips.
 
 A category also has a `colour` and `items`.
 
@@ -119,7 +121,8 @@ Each of the four parts looks like this (shortened):
 - `parts`: the pages that share an item's button. Write the item as
   `{ "id", "label", "hint", "parts" }`: `id` is the page the button opens, `label` and `hint` are the
   button's words (keys in `en.json`), and `parts` lists the other pages by their `id`. Each of them
-  gets a row across its top with a button for every one. To give a page its own button again, take its
+  shows a tab for every one in the top bar, after Back and Forward (in a narrow window and on a phone, a row
+  under the bar). To give a page its own button again, take its
   `id` out of `parts` and put it in an `items` list. An `icon` beside them gives the button another
   picture.
 - `label_style`, at the top of `realms`: `level` (the picture in the corner and the word beside
@@ -132,7 +135,7 @@ Each of the four parts looks like this (shortened):
   close to their corners. With `label_style` set to `diagonal` there are no columns of icons, so a
   corner opens the list of its pages instead. Save, and the corners change at once.
 
-## Step by step: put Browser first under Apps
+## Step by step: put Websites first under Apps
 
 1. Open your data folder (**Settings**, then **Data**, then **Open** beside "Game data (modding)")
    and open `gui/navigation.json` in Notepad.
@@ -144,11 +147,11 @@ Each of the four parts looks like this (shortened):
      { "id": "calendar", ... },
      { "id": "calculator", ... },
      { "id": "music", ... },
-     { "id": "browser", "label": "nav.browser", "hint": "nav.browser_hint", "icon": "website", "page": "browser", "web": "/websites" }
+     { "id": "websites", "label": "nav.websites", "hint": "nav.websites_hint", "icon": "website", "page": "websites", "web": "/websites" }
    ]
    ```
 
-3. Cut the whole `browser` line and paste it as the first line of the list. Check the commas:
+3. Cut the whole `websites` line and paste it as the first line of the list. Check the commas:
    every entry but the last ends with a comma, and the last has none. Moving the last entry is
    where a comma is most often lost.
 4. Save the file.
@@ -156,7 +159,7 @@ Each of the four parts looks like this (shortened):
 ## Seeing it in the app
 
 The app reads the file again the moment you save it, with no restart. Open the Apps page (or rest
-the pointer on Apps in the top row): Browser is now first in the second row, and first in the
+the pointer on Apps in the top row): Websites is now first in the second row, and first in the
 Apps chapter of the Menu page.
 
 The same way, while the app runs, you can:

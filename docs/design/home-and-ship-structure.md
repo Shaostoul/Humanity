@@ -143,7 +143,7 @@ convention; aboard, real north is worked out by `station::compass_north_yaw`).
 | `openings` (on a wall) | `Opening { kind: Door or Window, at, width, sill, height, style, open_dist, locked, auto_open, control_panel, locks }`; `at` is metres from corner `a`, `sill` from the wall's base | style "swing", `open_dist` 2.6, `auto_open` true |
 | `floors` | `FloorSlab { a, b, top, thickness, material, label }`: a level box under the walking surface `top`; Solid or Glass | thickness 0.25, Solid |
 | `open_shell` | `OpenSpan`s: stretches of the perimeter with no shell (a garden edge open to a green), marked by a kerb or low wall of `height` | none |
-| `lights` | `PlacedLight { type_id, pos, dir, on, color, intensity, range, path, subdivision }`, types from `data/lighting/light_types.ron`; none means one automatic light per room | none |
+| `lights` | `PlacedLight { type_id, pos, dir, on, color, lumens, range, path, subdivision }`, types from `data/lighting/light_types.ron` (built into the program); none means one automatic light per room | none |
 | `spawn` | (x, z) where a person arrives | none: the largest room |
 | `structures` | `PlacedStructure { id, type_id, pos, rot_deg, pair }`, types from `structure_types.ron`; ids are stable strings, never list positions | none |
 | `zones` | `Zone { id, type_id, origin, size, label, room_type, finish }`: labelled volumes; `room_type` is a `data/rooms.ron` key | none |

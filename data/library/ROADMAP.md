@@ -28,6 +28,12 @@ Every item carries a status tag:
 | `[planned]` | Designed and committed, not started yet. |
 | `[future]` | On the long horizon. Real, but not scheduled. |
 
+On the Roadmap page, in the app and on the website, each item is a world on a path through space: press one
+to read it, or press **As a list** for the same as plain text.
+
+**Editing this file:** every item has an id and an icon after its status, and a short name and one plain line
+in `data/i18n/en.json`. How to add one: [roadmap-flight.md](https://github.com/Shaostoul/Humanity/blob/main/docs/design/roadmap-flight.md), section 6.
+
 Versions in parentheses (like `v0.342`) mark when something shipped. The full
 release history lives in `git log` and `docs/history/`.
 
@@ -72,14 +78,16 @@ the order (PRIORITIES TIER 0, "NOW"). Synced from PRIORITIES on 2026-12-18.
    (v0.1331); continent-sized cloud sheets now break into fronts and storm arcs (v0.1333
    to v0.1337); the aurora has its own light pass drawn after the clouds, so the cloud
    deck no longer erases it (v0.1382); and daylit clouds are lit through each step of the
-   march, so they read white instead of greyer than the desert below (v0.1384).
+   march, so they read white instead of greyer than the desert below (v0.1384). The
+   picture is now drawn into a high-dynamic-range scene target, which ended the banding
+   in dark gradients, and the ship's rooms have bounce light and sunlight that the home
+   itself shades.
    NEXT, in order: the rest of weather-as-a-place (disasters you can see, then
    temperature, pressure and wind as fields); cloud structure (a baked weather field and
-   a realistic mix of cloud types); cloud grain at the dusk line; a high-dynamic-range
-   scene target to end the banding in dark gradients; light in the ship's rooms (bounce
-   light, and the home casting sun shadows); then the far-rung gates, the deeper cloud
-   work that is merged but not yet switched on. After those, from the frame-cost arc: a
-   pipeline cache, a near-tree level-of-detail ladder, and light clustering.
+   a realistic mix of cloud types); cloud grain at the dusk line; then the far-rung
+   gates, the deeper cloud work that is merged but not yet switched on. After those, from
+   the frame-cost arc: a pipeline cache, a near-tree level-of-detail ladder, and light
+   clustering.
 3. `[building]` <!-- now_screens monitor --> **In-world screens: the app's pages as touchscreens in the 3D world.**
    SHIPPED (v0.1313 to v0.1325): a wall screen draws the real inventory or tasks page
    (the same page, the same data, not a picture of it) and takes look-and-click, scroll

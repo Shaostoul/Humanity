@@ -159,7 +159,7 @@ Each of these is a separate file that names your item by its id.
 
 **Save, and the running game uses it.** `items.csv`, `recipes.csv`, `equipment.csv` and
 `ship/stores.ron` are among the game's lists, which it reads again about a third of a second after
-you save one, with no restart. A message at the corner of the screen says "Data files read again:
+you save one, with no restart. A message on the screen says "Data files read again:
 items.csv." Your item's name, weight and card change at once, in your pack too, and a recipe that
 makes it appears in the Workshop page.
 
@@ -183,12 +183,12 @@ Either way, the sign of a mistake is that your new item, *and every other change
 file*, is missing.
 
 1. **Look at Settings > Data, "Live data files".** It says whether the game read your save again,
-   or names the file it did not read and why. The message at the corner of the screen said it too:
+   or names the file it did not read and why. The message on the screen said it too:
    "The game could not use items.csv, line 212, so it keeps what it had." and the reason. Press
    **Reload data files now** to make it check again. Fix the line and save; the game reads it then.
 2. **Look in Settings > Data's Data folder box.** For a file the game could not read when it
    started, it says under "Not used this run, because this version cannot read them" the file and
-   the line it could not read, and why. A message at the corner of the screen names it as the game
+   the line it could not read, and why. A message on the screen names it as the game
    starts, and the same line is in the game's log,
    `game.log`, starting with `[built-in data copy] data/items.csv`. The log is in
    `%APPDATA%\HumanityOS\logs`, or in the `logs` folder beside the game if you keep the game in one

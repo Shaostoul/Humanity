@@ -108,13 +108,13 @@ Both, because each answers a different question:
   wind. Save writes the effect's file, so what looks right on the street is what the game uses. Put back
   returns it. "Try it on me" plays it in its full size round the player. Particles that an effect file sends
   out are seen on that file's stand and opened from its panel, which says what else they are used in.
-- **Where the stands go is data**, and they show while Developer mode is on, so a player's street is a
+- **Where the stands go is data**, and they show in the Dev play mode only, so a player's street is a
   street. The home's and the street's own files stay as they are.
 - The bursts and the blows on the shields take turns: the stand you come to goes off at once, then the effect you look at, on each of its three stands,
   then those by you (`burst_within_m`). Each waits until nothing flashes any more, so that it is seen whole
   (section 4).
 - **More effects than fit** (2026-12-23): no two stand closer than 0.9 m (`least_m`), and at that the street holds
-  37. With more, the row comes in parts, as few and as even as can be, and the first stand by the gate, "More
+  30 (2026-12-26; there are 35, so two parts). With more, the row comes in parts, as few and as even as can be, and the first stand by the gate, "More
   effects", shows the next one when you use it. So does a button on the Dev page.
 - One button stops them all, and each stand shows what it costs a frame.
 - **Measured in the game 2026-12-23** (RTX 4070, 2560x1387, the graphics card's time a frame, one running game,

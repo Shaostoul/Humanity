@@ -1,6 +1,6 @@
 # Changing colours: the app's theme
 
-**Checked against the code 2026-12-23.** Read [modding-basics.md](modding-basics.md) first if you have
+**Checked against the code 2026-12-23** (the corners' three shades and how solid boxes are, 2026-12-26). Read [modding-basics.md](modding-basics.md) first if you have
 not edited a game file before.
 
 The *theme* is every colour and size the HumanityOS desktop app draws with: the backgrounds, the
@@ -29,6 +29,14 @@ kept nothing.)
 The other parts are **Buttons and sizes**, **Menu and corners** (the four corners' colours and sizes),
 **Icons** (every icon, with a search), **In the game** (the crosshair, the bars and the cards), **Lines and borders**,
 **Maps and charts**, **Movement** (what moves, and how fast), **Panels and backgrounds**, **Text** and **Themes** (a whole look at once). One **Save theme** keeps them all.
+
+### The four corners' colours
+
+**Theme > Menu and corners**, under **The four corners**, has three shades for each corner, from bright to dark: the
+corner itself, the piece beside it (the clock, the door into the world, the chat button), and its name. The column of
+icons takes the name's shade, a step darker. Pick any colour you like: the app keeps the three in order, and turns an
+icon black or white where it could not be read. In `theme.ron` they are `realm_life_bright`, `realm_life` and
+`realm_life_deep`, and the same three for `play`, `society` and `system`.
 
 ### A whole look at once, and sharing yours
 
@@ -97,7 +105,8 @@ easy to read.
 2. For a picture of your own, press **Add a picture** and choose the file. The app keeps a copy in its own folder, the website in
    your browser; it is never sent to anyone. If you share your theme, the other person gets everything but that picture.
 3. Under **How it looks**, move **Strength** until you can read easily. A pattern also has a size and a color. **Tint** lays a color
-   over all of it, and **How solid boxes are** lets it show through the boxes too.
+   over all of it, and **How solid boxes are** sets how much shows through the boxes behind the words. They start half
+   see-through (50%); at 100% nothing shows through. The words in them are always solid.
 4. If a warning says words are hard to read, lower the strength.
 5. In the app, press **Save theme**.
 
@@ -176,7 +185,7 @@ The names in the file match the names under Theme > Colors (the last row: Theme 
 | `success`, `warning`, `danger`, `info` | the message colours | good news, cautions, errors, notes |
 | `hover_fill`, `hover_outline`, `hover_glow_color`, `pressed_fill` | Pointed at: shade, outline color, glow color; Pressed: shade | what a button gets when you point at it or hold it down. The glow shows once `hover_glow`, its width, is more than 0 |
 
-The file holds about 190 lines: the map's colours, the chat's, the Studio and Music pages' and more,
+The file holds about 300 lines: the map's colours, the chat's, the Studio and Music pages' and more,
 and after them the sizes, spacing and fonts. Every one of them can also be changed on the Theme page.
 
 ### Rules for this file
