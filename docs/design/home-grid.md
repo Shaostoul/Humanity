@@ -1893,6 +1893,16 @@ the orchestrator's note on the Commons at noon: "thin small trees". Now:
   It was of an older version, with the old crowns; but in the newer ones each leaf was still a triangle, a splinter at eye height. Now it has
   a foot, a widest part and a tip, its halves folded up from the midrib, and its light goes round the crown as well as over the leaf, so
   that a crown is round and not a heap of bright and dark flakes (`shaped`, `OUTLINE`, `ROUND` in `src/renderer/tree_garden.rs`).
+- **A fruit tree's wood grows by a few numbers (2026-12-25; not seen in the game yet).** The operator: "we need to think about the roots,
+  stems, trunks, how the branches come off in predictable pattern, things like suckers, and trimming." An apple was a thin straight stem with
+  three bare arms and its fruit in the air beside them. Now `wood` in a crown's line says how its kind grows
+  (`crates/humanity-terrain/src/tree_wood.rs` reckons the lines, `src/renderer/tree_limbs.rs` draws the bark). Branches come from where
+  leaves sat, one after the other round the stem (apple, orange, lemon, fig) or two facing each other (olive); a stem is as thick, across, as
+  all together that it carries, so only the trunk's foot is given; apple, olive and fig are pruned to an open middle, orange and lemon keep
+  their leader, with the longer limbs below; the foot runs out into its roots, a branch has a collar where it leaves the bark, and the bare
+  trunk shows its healed cuts. Leaves sit on this year's shoots and fruit hangs from the shoots' feet on a stalk. An apple flowers as its leaves unfold.
+  **For the pruning game** (later): `suckers` and `sprouts` are what a gardener cuts away each winter. No tree aboard has any; with 5 and 8
+  the same apple is a neglected one. The bushes and the planet's own trees grow as before.
 - **What it costs, stated before it was built** and not measured yet: 0.7 million triangles at most in an orchard
   set five metres apart, 1.6 ms a frame and their shadows; 3 MB a kind of tree. One of the planet's has 8,600
   triangles at most within 14 m and 3,000 beyond; its leaves are cut out of pictures a pixel at a time, which only a

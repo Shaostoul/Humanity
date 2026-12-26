@@ -115,6 +115,13 @@ drawn, how much of the tree flowers, and how many fruits hang in it. The game
 then grows the tree branch by branch, wherever it stands in the ground, as
 tall and as wide as `height_m` and `spread_m` say.
 
+Inside the crown, a `wood` line says how the trunk and the branches grow: whether
+the leaves sit in turn or facing each other, how high the lowest branch is, how
+many main branches there are and how far they lean, and whether the middle is
+kept open, as an apple's is pruned. How thick each branch is follows from what
+it carries. Try `suckers: 5, sprouts: 8` to see a tree nobody has pruned. The
+comments at the top of the file explain every number.
+
 A plant can also be one of the trees that grow on the planet: write
 `planet_tree: Some("birch")` instead of a crown, with an id from
 `data/vegetation/trees.ron`, as the cherry blossom has. It is then that very

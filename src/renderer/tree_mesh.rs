@@ -2890,6 +2890,9 @@ mod tree_species;
 /// with leaves, flowers and fruit. A CHILD module for the same reason.
 #[path = "tree_garden.rs"]
 mod tree_garden;
+/// The wood of a garden's tree as bark you can stand in front of. A child for the same reason.
+#[path = "tree_limbs.rs"]
+mod tree_limbs;
 pub use tree_garden::{grown_tree, planet_species, planet_tree_to_picture, stage as garden_tree_stage, stands_as_a_tree, Detail, GrownTree, PlanetTree};
 
 /// The foliage-card arrangement (v0.1110). A CHILD module for the same

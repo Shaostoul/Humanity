@@ -38,6 +38,7 @@ use humanity_core::vertex::{LeafSpot, Vertex};
 use crate::crop_mesh::CropLook;
 use crate::leaf_shape::{LeafShape, Outline, Shaped};
 use crate::planet_surface::pack_color_to_uv;
+use crate::tree_wood::Wood;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -108,9 +109,27 @@ pub struct Crown {
     /// How many fruits hang in it once it bears (`fruit_at`).
     #[serde(default)]
     pub fruit: u32,
+    /// How wide one of its flowers is, metres.
+    #[serde(default = "a_blossom_m")]
+    pub flower_m: f32,
+    /// How large its leaves are while it flowers, of their full size: an apple flowers as they unfold, an evergreen among full-grown ones.
+    #[serde(default = "full_grown")]
+    pub leaf_in_flower: f32,
     /// A bush: how much of its height is bare under its lowest branch, 0 to 1 (`TreeDef::bole`). Left out for a tree.
     #[serde(default)]
     pub bush: Option<f32>,
+    /// How its trunk, its limbs and its shoots grow (`tree_wood`). Left out, they are a planet's tree's.
+    #[serde(default)]
+    pub wood: Option<Wood>,
+}
+
+/// An apple's or a cherry's.
+fn a_blossom_m() -> f32 {
+    0.035
+}
+
+fn full_grown() -> f32 {
+    1.0
 }
 
 /// Generic visual for crops without a hand-authored recipe (v0.903): a

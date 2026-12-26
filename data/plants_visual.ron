@@ -15,10 +15,26 @@
 // still drawn by its form. Its own numbers, all for the full-grown tree:
 //   leaf     how long one leaf is, in metres, and how wide as a share of that
 //   leaves   how many are drawn. Far fewer than a real tree has, so each is drawn as large as the largest of
-//            its kind, and some larger: a likeness, not a count. A leaf is 8 triangles; under 3,300 leaves
-//            a tree is within its budget.
+//            its kind, and some larger: a likeness, not a count. A leaf is 8 triangles and the wood
+//            about 5,000; under 2,800 leaves a tree is within its budget.
 //   blossom  the share of its twigs in flower from flower_at until fruit_at, 0 to 1
 //   fruit    how many fruits hang in it from fruit_at on
+//   flower_m how wide one flower is, in metres
+//   leaf_in_flower   how large the leaves are while it flowers, 0 to 1 of their full size: an apple flowers as they unfold
+//   wood     how its trunk and its branches grow (crates/humanity-terrain/src/tree_wood.rs). stem_radius is half the trunk's
+//            width over its roots; every branch is as thick as what it carries, so nothing else is said about that. A crown
+//            without it has the branches of one of the planet's trees.
+//     buds     InTurn: its leaves, and so its branches, come one after the other round the stem (apple, orange, fig);
+//              Facing: always two across from each other (olive, maple)
+//     bare     how much of its height is bare trunk under the lowest branch, 0 to 1
+//     limbs    how many main branches leave the trunk
+//     open     true: the trunk ends there and the middle of the crown is kept empty, as most fruit trees are pruned, so that
+//              light falls on the fruit inside; false: the trunk goes on to the top
+//     limb_deg how far a main branch leans away from the trunk, in degrees
+//     roots    how many roots its foot runs out into
+//     cuts     how many healed cuts the bare trunk shows, where low branches were taken off
+//     suckers, sprouts   shoots from the root, and straight ones up from the main branches. A gardener cuts both away each
+//              winter, so no tree aboard has any; try 5 and 8 to see a neglected one.
 //
 // planet_tree: one of the planet's own trees instead of a crown (2026-12-25), by its id in data/vegetation/trees.ron:
 // sakura, momiji, birch, oak, acacia, fir, pine, palm. It stands in the ground as it does in a wood there, with its own bark,
@@ -66,48 +82,60 @@
         ),
         // Apple: small trunked tree, white blossom, red spheres.
         "apple": (
-            form: "tree", height_m: 2.2, spread_m: 1.6, stem_radius: 0.06,
+            form: "tree", height_m: 2.2, spread_m: 1.6, stem_radius: 0.042,
             stem_color: (0.4, 0.28, 0.18),
             leaf_count: 12, leaf_color: (0.2, 0.42, 0.16), leaf_droop_deg: 10.0,
             petal_count: 5, flower_color: (0.97, 0.94, 0.94), flower_center_color: (0.95, 0.8, 0.3),
             flower_at: 0.45, fruit_at: 0.7,
             fruit_kind: "sphere", fruit_size: 0.08, fruit_count: 4,
             fruit_color_unripe: (0.5, 0.65, 0.3), fruit_color_ripe: (0.8, 0.15, 0.12),
-            crown: Some((leaf: (0.11, 0.65), shape: "apple_leaf", leaves: 2800, blossom: 0.7, fruit: 26)),
+            crown: Some((
+                leaf: (0.11, 0.65), shape: "apple_leaf", leaves: 2800, blossom: 0.7, fruit: 26, flower_m: 0.045, leaf_in_flower: 0.5,
+                wood: Some((buds: InTurn, bare: 0.24, limbs: 5, open: true, limb_deg: 50, roots: 4, cuts: 3)),
+            )),
         ),
         // Orange: rounder evergreen crown, orange spheres.
         "orange": (
-            form: "tree", height_m: 2.0, spread_m: 1.5, stem_radius: 0.055,
+            form: "tree", height_m: 2.0, spread_m: 1.5, stem_radius: 0.045,
             stem_color: (0.38, 0.27, 0.17),
             leaf_count: 14, leaf_color: (0.12, 0.35, 0.14), leaf_droop_deg: 8.0,
             petal_count: 5, flower_color: (0.98, 0.97, 0.92), flower_center_color: (0.95, 0.85, 0.4),
             flower_at: 0.45, fruit_at: 0.7,
             fruit_kind: "sphere", fruit_size: 0.075, fruit_count: 5,
             fruit_color_unripe: (0.35, 0.55, 0.25), fruit_color_ripe: (0.95, 0.55, 0.1),
-            crown: Some((leaf: (0.1, 0.6), shape: "citrus_leaf", leaves: 2800, blossom: 0.4, fruit: 24)),
+            crown: Some((
+                leaf: (0.1, 0.6), shape: "citrus_leaf", leaves: 2650, blossom: 0.4, fruit: 24,
+                wood: Some((buds: InTurn, bare: 0.17, limbs: 13, open: false, limb_deg: 62, roots: 4, cuts: 3)),
+            )),
         ),
         // Lemon: like orange but lighter foliage and yellow fruit.
         "lemon": (
-            form: "tree", height_m: 1.9, spread_m: 1.4, stem_radius: 0.05,
+            form: "tree", height_m: 1.9, spread_m: 1.4, stem_radius: 0.042,
             stem_color: (0.4, 0.29, 0.18),
             leaf_count: 13, leaf_color: (0.16, 0.4, 0.16), leaf_droop_deg: 8.0,
             petal_count: 5, flower_color: (0.98, 0.97, 0.9), flower_center_color: (0.95, 0.85, 0.4),
             flower_at: 0.45, fruit_at: 0.7,
             fruit_kind: "sphere", fruit_size: 0.06, fruit_count: 5,
             fruit_color_unripe: (0.4, 0.58, 0.25), fruit_color_ripe: (0.95, 0.85, 0.15),
-            crown: Some((leaf: (0.09, 0.55), shape: "citrus_leaf", leaves: 2600, blossom: 0.4, fruit: 24)),
+            crown: Some((
+                leaf: (0.09, 0.55), shape: "citrus_leaf", leaves: 2600, blossom: 0.4, fruit: 24, flower_m: 0.04,
+                wood: Some((buds: InTurn, bare: 0.18, limbs: 11, open: false, limb_deg: 58, roots: 4, cuts: 2)),
+            )),
         ),
         // Olive: an evergreen kept low enough to pick by hand, its crown airy and grey-green, the leaves narrow and drawn
         // a little longer than an olive's longest. The sizes and the colours are judgement.
         "olive": (
-            form: "tree", height_m: 2.6, spread_m: 2.1, stem_radius: 0.07,
+            form: "tree", height_m: 2.6, spread_m: 2.1, stem_radius: 0.06,
             stem_color: (0.34, 0.31, 0.27),
             leaf_count: 24, leaf_color: (0.27, 0.36, 0.22), leaf_droop_deg: 5.0,
             petal_count: 4, flower_color: (0.93, 0.92, 0.82), flower_center_color: (0.9, 0.85, 0.5),
             flower_at: 0.45, fruit_at: 0.7,
             fruit_kind: "sphere", fruit_size: 0.022, fruit_count: 12,
             fruit_color_unripe: (0.38, 0.45, 0.18), fruit_color_ripe: (0.12, 0.07, 0.12),
-            crown: Some((leaf: (0.115, 0.5), shape: "olive_leaf", leaves: 2500, blossom: 0.4, fruit: 40)),
+            crown: Some((
+                leaf: (0.115, 0.5), shape: "olive_leaf", leaves: 2500, blossom: 0.4, fruit: 40, flower_m: 0.012,
+                wood: Some((buds: Facing, bare: 0.26, limbs: 4, open: true, limb_deg: 50, roots: 5, cuts: 3)),
+            )),
         ),
         // Cherry blossom: the flowering cherry of the planet's own woods (`planet_tree`), a young one of a street's size: tall enough to walk under, in
         // flower whenever it is grown. It is planted for its blossom and bears nothing to pick. Its leaves, its flowers
@@ -224,7 +252,10 @@
             flower_at: 0.65, fruit_at: 0.8,
             fruit_kind: "sphere", fruit_size: 0.05, fruit_count: 5,
             fruit_color_unripe: (0.42, 0.55, 0.28), fruit_color_ripe: (0.28, 0.12, 0.16),
-            crown: Some((leaf: (0.17, 0.8), shape: "fig_leaf", leaves: 1100, blossom: 0, fruit: 16)),
+            crown: Some((
+                leaf: (0.17, 0.8), shape: "fig_leaf", leaves: 1100, blossom: 0, fruit: 16,
+                wood: Some((buds: InTurn, bare: 0.16, limbs: 5, open: true, limb_deg: 52, roots: 4, cuts: 2)),
+            )),
         ),
         // Wheat: tall thin golden-plumed grass (amaranth's build, gold).
         "wheat": (
