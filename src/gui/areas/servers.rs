@@ -85,16 +85,13 @@ pub struct ServersArea {
     pub backup_list: Vec<crate::relay::storage::backups::BackupEntry>,
     /// True once a `backup_list_request` was sent this session.
     pub backup_list_requested: bool,
-    /// Players banned from the 3D game world only. Populated by the
+    /// Players banned from the 3D game world only, never from the chat (free speech is a right, playing on a shared
+    /// world a privilege: docs/design/characters-and-servers.md). Populated by the
     /// `game_banned_list` reply (admins only). Empty until requested.
     pub game_bans: Vec<crate::relay::storage::GameBan>,
     /// True once a `game_banned_list_request` was sent this session so the
     /// page doesn't re-request every repaint. Reset on disconnect.
     pub game_bans_requested: bool,
-    /// The target public key typed into the Game Admin ban form.
-    pub game_admin_target_key: String,
-    /// The reason typed into the Game Admin ban form.
-    pub game_admin_ban_reason: String,
     /// The plot id or public key typed into "Homes on the ship" (ship homes 1b, `game_release_plot`).
     pub game_admin_plot_key: String,
     /// The speed an admin has picked in "Shared world clock" and not yet
@@ -187,8 +184,6 @@ impl Default for ServersArea {
             backup_list_requested: false,
             game_bans: Vec::new(),
             game_bans_requested: false,
-            game_admin_target_key: String::new(),
-            game_admin_ban_reason: String::new(),
             game_admin_plot_key: String::new(),
             game_admin_clock_draft: None,
             server_info_cache: std::collections::HashMap::new(),

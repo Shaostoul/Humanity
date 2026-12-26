@@ -33,7 +33,7 @@ impl SaidRow<'_> {
         let ground = if self.second { theme.list_row_alt_bg() } else { theme.list_row_bg() };
         let beside = ui.available_width() >= theme.font_size_body * BESIDE;
         let press = |ui: &mut Ui| self.button.is_some_and(|(words, hint)| Button::secondary(words).hint(hint).show(ui, theme));
-        let mut pressed = false;
+        let pressed = std::cell::Cell::new(false);
         let row = egui::Frame::NONE.fill(ground).inner_margin(theme.spacing_md).show(ui, |ui| {
             ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
@@ -49,6 +49,9 @@ impl SaidRow<'_> {
                         finder::note(ui, self.name, name.rect);
                         ui.add(egui::Label::new(RichText::new(self.now).size(theme.font_size_body).color(self.now_ink)).wrap());
                         under(ui);
+                        if !beside {
+                            pressed.set(press(ui));
+                        }
                     });
                 };
                 if !beside || self.button.is_none() {
@@ -56,19 +59,16 @@ impl SaidRow<'_> {
                     return;
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    pressed = press(ui);
+                    pressed.set(press(ui));
                     ui.add_space(theme.spacing_md);
                     ui.with_layout(egui::Layout::top_down(egui::Align::Min), says);
                 });
             });
-            if !beside {
-                pressed = press(ui);
-            }
         });
         if self.edge {
             let at = row.response.rect;
             ui.painter().rect_filled(at.with_max_x(at.left() + theme.spacing_xs), 0.0, self.ink);
         }
-        pressed
+        pressed.get()
     }
 }

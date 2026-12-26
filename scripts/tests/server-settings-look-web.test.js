@@ -43,7 +43,7 @@ test("the frame and the controls are the shared ones, with the app's parts and w
   // Each panel is a part the app has for admins (data/gui/server_settings.json). The app shows them a topic
   // at a time since 2026-12-25; here they stand one under another until this page has its list too.
   const parts = JSON.parse(read(ROOT, 'data', 'gui', 'server_settings.json')).headings.flatMap((h) => h.topics.flatMap((t) => t.parts));
-  const panels = { health: 'server_settings.page.health_title', warnings: 'server_settings.alerts.title', flood: 'flood.title', line: 'line_admin.title', traffic: 'traffic_admin.title', homes: 'homes_admin.title', backups: 'server_settings.page.backups_title',
+  const panels = { health: 'server_settings.page.health_title', warnings: 'server_settings.alerts.title', flood_more: 'flood.title', line: 'line_admin.title', traffic: 'traffic_admin.title', homes: 'homes_admin.title', backups: 'server_settings.page.backups_title',
     channels: 'admin.channels_title', files_page: 'server_settings.page.files_title', linked: 'server_settings.federation.title', actions: 'server_settings.all_actions.title' };
   let onPage = 0;
   for (const [id, key] of Object.entries(panels)) {
@@ -140,14 +140,14 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
     joins: [...document.querySelectorAll('#recent-joins li')].map((e) => [...e.children].map((c) => c.textContent)), alerts: document.getElementById('alerts-list').textContent, traffic: [...document.querySelectorAll('#traffic-view p')].map((e) => e.textContent), homes: [...document.querySelectorAll('#homes-view input')].map((e) => (e.type === 'checkbox' ? e.checked : e.placeholder)), line: document.getElementById('line-view').textContent, peers: document.getElementById('federation-list').textContent,
     local: [...document.querySelectorAll('#fed-channels input')].map((e) => e.disabled), kind: document.querySelector('[name="bk-kind"]:checked').value, shown: [...document.querySelectorAll('[id^="bk-fields-"]')].filter((e) => !e.hidden).map((e) => e.id) }));
   assert.strictEqual(got.gate, 0, 'the sign-in card is gone');
-  assert.strictEqual(got.facts['Deployed build'], 'b14c3e8');
-  assert.strictEqual(got.facts['Relay uptime'], '2 h');
-  assert.strictEqual(got.facts['Messages stored'], '12,345');
+  assert.strictEqual(got.facts[EN.server_settings.page.health_build], 'b14c3e8');
+  assert.strictEqual(got.facts[EN.server_settings.page.health_uptime], '2 h');
+  assert.strictEqual(got.facts[EN.server_settings.page.health_messages], '12,345');
   assert.strictEqual(got.facts.Disk, '84% used, 6.5 GB free of 37.3 GB');
   assert.strictEqual(got.disk, 'warn', 'a disk past 80% is said in the warning colour');
-  assert.strictEqual(got.facts['Newest backup'], '11 min ago (50.0 MB, 48 kept)');
-  assert.strictEqual(got.facts['Slowest connection'], '3 of 256 messages behind; 2 missed some in the last hour');
-  assert.strictEqual(got.facts['Shared world at the last start'], '2 could not be read and were left out');
+  assert.strictEqual(got.facts[EN.server_admin_page.row_backup], '11 min ago (50.0 MB, 48 kept)');
+  assert.strictEqual(got.facts[EN.server_admin_page.row_queue], '3 of 256 messages behind; 2 missed some in the last hour');
+  assert.strictEqual(got.facts[EN.server_admin_page.row_world_unread], '2 could not be read and were left out');
   assert.strictEqual(got.bars, 24);
   assert.strictEqual(got.chart, 'Messages in each of the last 24 hours: 53 in all, 40 in the busiest hour.');
   assert.deepStrictEqual(got.joins.map((j) => j.slice(0, 2)), [['Mira', 'Member'], ['no name', 'verified']]);
@@ -156,10 +156,10 @@ test("an admin sees the server's numbers and every panel; anyone else sees why n
   assert.deepStrictEqual(got.traffic.slice(0, 5), ['1512.3 of 3000 GB used (50.4%). The count begins again on 1 January 2027.', 'At this rate it lasts until 28 December 2026.',
     'The shared world takes 104 people at once for now, so that the traffic lasts the month.', 'One person in the shared world costs 7.9 KB a second.', EN.traffic_admin.counts_machine]);
   assert.match(got.line, /For now the shared world takes 104 at once/);
-  assert.match(got.alerts, /My phoneTelegramends ab12; chat ends 42/);
-  assert.match(got.peers, /Alphahttps:\/\/a\.examplelinked for 2 haccord/);
-  assert.match(got.peers, /Link: slowed automatically for sending fast; held back 1 time; read their log to message 154\./);
-  assert.match(got.peers, /Betaadded by key, dials inpaused by an admin/);
+  assert.match(got.alerts, /My phoneTelegramends ab12, chat ends 42/);
+  assert.match(got.peers, /Alphahttps:\/\/a\.examplelinked for 2 hfollows the Accord/);
+  assert.match(got.peers, /Link: slowed down by itself, because it sends a lot; held back 1 time; read up to message 154\./);
+  assert.match(got.peers, /Betaat home, it calls this serverpaused by an admin/);
   assert.deepStrictEqual(got.local, [false, true], 'the room that never leaves this server cannot be ticked');
   assert.deepStrictEqual([got.kind, got.shown], ['server', ['bk-fields-server']], 'the form shows what is saved');
   const no = await open(1280, true);
@@ -181,10 +181,10 @@ test('a server nobody owns yet offers the claim here, to whoever comes looking',
 test('forgetting, pausing and stopping ask on the button itself and send nothing until the answer', { skip }, async () => {
   const p = await open(1280);
   for (const [list, name, first, really, action, inputs] of [
-    ['#alerts-list', 'My phone', 'Remove', 'Really remove?', 'alerts.remove', { index: 0 }],
+    ['#alerts-list', 'My phone', 'Remove it', 'Really remove?', 'alerts.remove', { index: 0 }],
     ['#federation-list', 'Alpha', 'Pause', 'Really pause?', 'federation.pause', { server_id: 'a' }],
     ['#federation-list', 'Beta', 'Remove', 'Really remove?', 'federation.remove', { server_id: 'b' }],
-    ['#bk-senders', 'Village', 'Stop keeping', 'Stop and delete their copies', 'backups host_remove', { fingerprint: 'f1', delete_copies: true }],
+    ['#bk-senders', 'Village', 'Stop keeping them', 'Stop, and delete its copies', 'backups host_remove', { fingerprint: 'f1', delete_copies: true }],
   ]) {
     assert.strictEqual(await press(p, list, name, first), 0, first + ' asks first');
     assert.strictEqual(await press(p, list, name, 'Cancel'), 0, 'Cancel sends nothing');

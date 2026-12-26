@@ -2,11 +2,11 @@
 # another src/gui file), how many controls still have no plain-language hint. Checked by
 # tests/i18n_lint.rs (native_hint_coverage_only_grows); the numbers only go DOWN and a page
 # not listed has a budget of zero. HINT_REPORT=1 prints controls and coverage per page.
-# Controls without a hint: 340 of 2792
+# Controls without a hint: 335 of 2753
 12 page apps
 28 page cloud_dev
 3 page fleet_ledger
-3 page game_admin
+1 page game_admin
 8 page host_node
 8 page household
 22 page how_to

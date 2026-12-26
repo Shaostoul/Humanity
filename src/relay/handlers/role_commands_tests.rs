@@ -202,6 +202,7 @@ fn the_role_and_name_commands_are_logged_without_the_person() {
 /// WHOEVER HAS POWERS IS IN ONE LIST, NAMED OR NOT (`Storage::with_powers`, 2026-12-25): the owner first, then admins,
 /// then moderators, a person's devices as one; a key with a role whose name was freed is in it with no name, and its
 /// role is taken away by the letters the list knows it by. Anybody else is neither in it nor given a role that way.
+/// Seen red 2026-12-25 with a moderator who has a name found by those letters too.
 #[test]
 fn a_key_with_powers_and_no_name_is_listed_and_loses_its_role() {
     let (st, _own, adm, mia) = server("nameless");

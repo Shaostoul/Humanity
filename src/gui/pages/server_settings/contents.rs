@@ -29,7 +29,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use egui::{Rect, RichText, ScrollArea, Ui, Vec2};
+use egui::{Color32, Rect, RichText, ScrollArea, Ui, Vec2};
 use humanity_core::i18n::{t, t_dyn};
 
 use super::{numbers, settings_draft};
@@ -107,13 +107,22 @@ pub fn place(topic: &str) -> Place {
 }
 
 /// The colour of heading `at`, by its place among those with a name, as on the Apps page. The first page, which has
-/// none, is blue: it says by its own colours how the server does.
-fn tint_of(seen: &[(&Heading, Vec<&Topic>)], at: usize) -> Tint {
+/// none, is blue: it says by its own colours how the server does. What is folded away until somebody wants it has
+/// none: it asks for nothing.
+fn tint_of(seen: &[(&Heading, Vec<&Topic>)], at: usize) -> Option<Tint> {
     if seen[at].0.id.is_empty() {
-        return Tint::Blue;
+        return Some(Tint::Blue);
+    }
+    if seen[at].0.closed {
+        return None;
     }
     let named = seen[..at].iter().filter(|(h, _)| !h.id.is_empty()).count();
-    [Tint::Red, Tint::Green, Tint::Blue, Tint::Cyan, Tint::Magenta, Tint::Yellow][named % 6]
+    Some([Tint::Red, Tint::Green, Tint::Blue, Tint::Cyan, Tint::Magenta, Tint::Yellow][named % 6])
+}
+
+/// The ink of what stands under heading `at`: its topics' pictures, and its name in the menu.
+fn ink_of(theme: &Theme, seen: &[(&Heading, Vec<&Topic>)], at: usize) -> Color32 {
+    tint_of(seen, at).map_or(theme.text_secondary(), |tint| tint_section::edge(theme, tint))
 }
 
 /// The topics, read again whenever the page was closed.
@@ -271,7 +280,7 @@ fn find(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading, Vec
         for f in &found {
             let Some((heading, topic)) = seen.iter().enumerate().find_map(|(h, (_, topics))| topics.iter().find(|t| t.id == f.topic).map(|t| (h, *t))) else { continue };
             let (name, under) = f.setting.as_ref().map_or((topic.name(), ""), |(_, name)| (*name, topic.name()));
-            if finder::result(ui, theme, name, under, tint_section::edge(theme, tint_of(seen, heading)), "settings.find.result_hint").clicked() {
+            if finder::result(ui, theme, name, under, ink_of(theme, seen, heading), "settings.find.result_hint").clicked() {
                 go = Some(f.clone());
             }
         }
@@ -304,7 +313,7 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
     let groups: Vec<Group> = seen
         .iter()
         .enumerate()
-        .map(|(i, (h, topics))| Group { title: h.name(), rows: topics.len(), open: !page.folded(h), folds: true, empty: "", tint: Some(tint_of(seen, i)) })
+        .map(|(i, (h, topics))| Group { title: h.name(), rows: topics.len(), open: !page.folded(h), folds: true, empty: "", tint: tint_of(seen, i) })
         .collect();
     let did = contents_list::show(
         ui,
@@ -317,7 +326,7 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
         contents_list::Rows::default(),
         |g, r| seen[g].1[r].name().to_string(),
         |g, r| hover_words(state, seen[g].1[r], role),
-        |ui, rect, g, r| row(ui, theme, state, rect, seen[g].1[r], role, tint_of(seen, g)),
+        |ui, rect, g, r| row(ui, theme, state, rect, seen[g].1[r], role, ink_of(theme, seen, g)),
     );
     for d in did {
         match d {
@@ -353,11 +362,11 @@ fn unsaved(state: &GuiState, topic: &Topic, role: &str) -> bool {
 
 /// One row: its icon, its name; at its end how many channels there are, and a dot while something in it is
 /// not saved (its hover words say so).
-fn row(ui: &mut Ui, theme: &Theme, state: &GuiState, rect: Rect, topic: &Topic, role: &str, tint: Tint) {
+fn row(ui: &mut Ui, theme: &Theme, state: &GuiState, rect: Rect, topic: &Topic, role: &str, ink: Color32) {
     let side = (theme.font_size_body + theme.spacing_xs).round();
     let icon = Rect::from_center_size(egui::pos2(rect.left() + side / 2.0, rect.center().y), Vec2::splat(side));
     if let Some(icon_of) = icons::named(&topic.icon) {
-        icon_of.paint(ui.painter(), icon, tint_section::edge(theme, tint));
+        icon_of.paint(ui.painter(), icon, ink);
     }
     let mut end = rect.right();
     if unsaved(state, topic, role) {
@@ -387,7 +396,7 @@ fn menu(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading, Vec
         .show_ui(ui, |ui| {
             for (i, (heading, topics)) in seen.iter().enumerate() {
                 if !heading.id.is_empty() {
-                    ui.label(RichText::new(heading.name()).size(theme.font_size_small).color(tint_section::edge(theme, tint_of(seen, i))));
+                    ui.label(RichText::new(heading.name()).size(theme.font_size_small).color(ink_of(theme, seen, i)));
                 }
                 for topic in topics {
                     if ui.selectable_label(topic.id == now.id, topic.name()).hint("server_settings.topics.option_hint").clicked() {
@@ -416,7 +425,7 @@ fn topic_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Headin
     }
     let page = &mut state.servers.server_settings_page;
     page.gone_to.take_if(|g| g.topic != topic.id);
-    let colour = tint_section::edge(theme, tint_of(seen, heading));
+    let colour = ink_of(theme, seen, heading);
     if let Some(part) = topic.parts_for(role).find(|p| p.panes) {
         topic_head(ui, theme, state, topic, colour);
         part_drawn(ui, theme, state, &part.id, colour);

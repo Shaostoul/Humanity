@@ -61,7 +61,7 @@
     ] },
     { "id": "people", "topics": [
       { "id": "members", "icon": "users", "parts": [
-        { "id": "members", "who": "moderator", "panes": true, "settings": ["server_settings.members.find", "server_settings.members.write", "server_settings.members.out"], "for_admins": ["server_settings.members.role", "server_settings.members.ban", "server_settings.members.free_name", "chat.admin_erase.action"] }
+        { "id": "members", "who": "moderator", "panes": true, "settings": ["server_settings.members.find", "server_settings.members.write", "server_settings.members.out"], "for_admins": ["server_settings.members.play", "server_settings.members.role", "server_settings.members.ban", "server_settings.members.free_name", "chat.admin_erase.action"] }
       ] },
       { "id": "roles", "icon": "star", "parts": [
         { "id": "roles", "who": "admin", "panes": true, "settings": ["server_settings.roles.whole", "server_settings.roles.new", "server_settings.roles.longest", "server_settings.roles.biggest", "server_settings.roles.kept", "server_settings.roles.name", "server_settings.roles.color", "server_settings.roles.may.send.name", "server_settings.roles.may.pictures.name", "server_settings.roles.may.files.name", "server_settings.roles.may.calls.name", "server_settings.roles.may.live.name", "server_settings.roles.may.ship.name", "server_settings.role_limits.col_media", "server_settings.role_limits.col_private_file", "server_settings.role_limits.col_private_held", "server_settings.role_limits.col_day", "server_settings.role_limits.col_hour", "server_settings.role_limits.col_forwarded"] }
@@ -69,7 +69,7 @@
       { "id": "muted", "icon": "block", "parts": [
         { "id": "muted", "who": "moderator", "settings": ["server_settings.kept_out.muted"] },
         { "id": "banned", "who": "admin", "settings": ["server_settings.kept_out.banned"] },
-        { "id": "game_bans", "who": "admin", "settings": ["game_admin.ban_title", "game_admin.banned_title"] }
+        { "id": "game_bans", "who": "admin", "settings": ["server_settings.kept_out.game"] }
       ] }
     ] },
     { "id": "ship", "topics": [

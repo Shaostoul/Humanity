@@ -14,6 +14,7 @@ fn at_inviting(role: &str) -> Shown {
 }
 
 /// WHO MAY JOIN IS SAID WHERE PEOPLE ARE INVITED, once the server has answered, and one press leads to where it is set.
+/// Seen red 2026-12-25 with its button leading to Health.
 #[test]
 fn inviting_says_who_may_join_and_leads_there() {
     let mut p = at_inviting("admin");
@@ -29,6 +30,7 @@ fn inviting_says_who_may_join_and_leads_there() {
 
 /// HOW IT STANDS, IN WORDS: closed by somebody, closed by the server itself and why, and that a start of the server
 /// opens it again.
+/// Seen red 2026-12-25 with an open door said to have closed by itself.
 #[test]
 fn how_it_stands_is_said_whole() {
     let (open, closed) = (t("server_settings.security.joining.open"), t("server_settings.security.joining.closed"));

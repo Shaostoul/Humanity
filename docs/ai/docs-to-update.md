@@ -46,6 +46,8 @@ outside and from inside, each with its state in plain words. "Flood defense" is 
 everywhere people read it, on the website too.
 - Done in the same change: server-settings-page.md, flood-defense.md, FEATURES.md, PAGES.md, SELF-HOSTING.md, the incident
   playbook, SECURITY-CADENCE.md, breach-plan.md, ops_registry.json, actions.json.
+- Keeping somebody out of the game is a switch on their page under Members now ("Playing"), and the list is under Muted
+  and banned: a guide that asks for a player's public key is out of date.
 - Out of date: any guide or post that says "flood defense" to people, or sends them to a place called Safety, Joining,
   Warnings, Files and sizes, Invites and codes or Banned from the game.
 

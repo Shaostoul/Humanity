@@ -564,7 +564,7 @@ async fn a_members_only_file_is_only_for_members() {
     assert_eq!(visibility_core(db, folders, id, &ann.key, "members").unwrap().0["item"]["visibility"], "members");
     assert!(!uploads.join("1_case.glb").exists() && members.join("1_case.glb").exists(), "members only again, it leaves it");
 
-    assert!(s.media_members_note.contains("everyone signed in") && s.media_members_note.contains("lockdown"), "{}", s.media_members_note);
+    assert!(s.media_members_note.contains("everyone signed in") && s.media_members_note.contains("close it to new people"), "{}", s.media_members_note);
     let sent = serde_json::to_value(&s).unwrap();
     assert_eq!(sent["media_members_note"], crate::relay::storage::MEDIA_MEMBERS_NOTE, "the settings answer carries the line");
 }

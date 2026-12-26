@@ -32,6 +32,8 @@ use rusqlite::{OptionalExtension, params};
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct GameBan {
     pub public_key: String,
+    /// The name the key goes by now, for the list ([`Storage::list_game_bans`] fills it in); empty when it has none.
+    pub name: String,
     /// Specific character this ban targets, or None for an account-wide game
     /// ban (the v1 default). The schema's composite PK keeps account-wide and
     /// per-character rows distinct (SQLite treats NULL as distinct in a PK).
@@ -42,6 +44,18 @@ pub struct GameBan {
     pub banned_by: String,
     /// Unix ms when the ban was applied.
     pub banned_at: i64,
+}
+
+/// One row of `game_banned_keys`, as both reads below select it.
+fn ban_of(r: &rusqlite::Row) -> rusqlite::Result<GameBan> {
+    Ok(GameBan {
+        public_key: r.get(0)?,
+        name: String::new(),
+        character_id: r.get(1)?,
+        reason: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+        banned_by: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
+        banned_at: r.get(4)?,
+    })
 }
 
 impl Storage {
@@ -125,50 +139,33 @@ impl Storage {
     /// Read-pool with a writer fallback (same durability pattern as
     /// `load_player_progress`).
     pub fn is_game_banned(&self, public_key: &str) -> Result<Option<GameBan>, rusqlite::Error> {
-        fn map_row(r: &rusqlite::Row) -> rusqlite::Result<GameBan> {
-            Ok(GameBan {
-                public_key: r.get::<_, String>(0)?,
-                character_id: r.get::<_, Option<String>>(1)?,
-                reason: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
-                banned_by: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
-                banned_at: r.get::<_, i64>(4)?,
-            })
-        }
         const SQL: &str =
             "SELECT public_key, character_id, reason, banned_by, banned_at
              FROM game_banned_keys WHERE public_key = ?1
              ORDER BY banned_at DESC LIMIT 1";
         let read =
-            self.with_read_conn(|conn| conn.query_row(SQL, params![public_key], map_row).optional());
+            self.with_read_conn(|conn| conn.query_row(SQL, params![public_key], ban_of).optional());
         match read {
             Ok(v) => Ok(v),
             Err(_) => self
-                .with_conn(|conn| conn.query_row(SQL, params![public_key], map_row).optional()),
+                .with_conn(|conn| conn.query_row(SQL, params![public_key], ban_of).optional()),
         }
     }
 
-    /// Every current game ban, newest first. Drives the Game Admin page list.
+    /// Every current game ban, newest first, with the name each key goes by now: Server Settings, Muted and banned.
     pub fn list_game_bans(&self) -> Result<Vec<GameBan>, rusqlite::Error> {
-        self.with_read_conn(|conn| {
+        let mut all = self.with_read_conn(|conn| {
             let mut stmt = conn.prepare(
                 "SELECT public_key, character_id, reason, banned_by, banned_at
                  FROM game_banned_keys ORDER BY banned_at DESC",
             )?;
-            let rows = stmt.query_map([], |row| {
-                Ok(GameBan {
-                    public_key: row.get(0)?,
-                    character_id: row.get::<_, Option<String>>(1)?,
-                    reason: row.get::<_, Option<String>>(2)?.unwrap_or_default(),
-                    banned_by: row.get::<_, Option<String>>(3)?.unwrap_or_default(),
-                    banned_at: row.get(4)?,
-                })
-            })?;
-            let mut out = Vec::new();
-            for r in rows {
-                out.push(r?);
-            }
-            Ok(out)
-        })
+            let rows = stmt.query_map([], ban_of)?;
+            rows.collect::<Result<Vec<_>, _>>()
+        })?;
+        for ban in &mut all {
+            ban.name = self.current_name_for_key(&ban.public_key)?.unwrap_or_default();
+        }
+        Ok(all)
     }
 }
 
@@ -195,7 +192,10 @@ mod tests {
         assert_eq!(ban.reason, "speed hacking");
         assert_eq!(ban.banned_by, "admin_key");
         assert!(ban.character_id.is_none());
-        assert_eq!(db.list_game_bans().unwrap().len(), 1);
+        assert_eq!(db.list_game_bans().unwrap()[0].name, "", "nobody goes by a name with it");
+        db.register_name("Rook", "cheater_key").unwrap();
+        let list = db.list_game_bans().unwrap();
+        assert_eq!((list.len(), list[0].name.as_str()), (1, "Rook"), "the list says who it is");
 
         db.game_unban("cheater_key", None).unwrap();
         assert!(db.is_game_banned("cheater_key").unwrap().is_none());

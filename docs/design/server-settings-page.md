@@ -127,7 +127,7 @@ alone gets Legal hold, Destroy now, Export and Restore.
 | Members, Roles, Inviting people, Muted and banned, Clean up | 2.3.3 | `server_settings/{members,roles,role_limits,joining,kept_out,cleanup}.rs` |
 | Helper programs (Health, for experts) | The programs beside the server, each with a switch, Start and Stop | `draw_services_admin` |
 | Linked servers | The other servers: ask one, trust, pause, start again, stop sharing; which channels travel; for experts linking one by its key | `server_settings/federation.rs` |
-| Game world | Game bans (which never touch chat: the operator, 2026-06-16, "Bans for characters shouldn't ban users from chat"), plot release, the shared world clock, the fleet ledger, gameplay rules | `pages/game_admin.rs` and the files it calls |
+| Game world | Plot release, the shared world clock, the fleet ledger, gameplay rules | `pages/game_admin.rs` and the files it calls |
 | The server's books | What running the server costs, what comes in and every payment, as its owner writes them, sees them as others will, and publishes them ([money-page.md](money-page.md)). The owner only: an admin reads one line saying so | `server_settings/books.rs`; web `server-settings-books.js` |
 | Every action, and the log | Drawn wholly from the server's own registry: every action an admin or moderator can take, grouped, with the role it needs, its danger and a form for its inputs | `server_settings/all_actions.rs` |
 | Admin map | Every server-owner action grouped by where it is done (the groups Server config file and VPS shell are done on the server machine itself; the others never need a terminal) | `draw_admin_map`, from `data/admin/ops_registry.json` |
@@ -176,7 +176,7 @@ Nothing is measured by the app: an admin's numbers are the server's own answers 
 did not say is left out, never drawn as a zero. The tiles are `widgets/press_tiles.rs`: all as tall as the tallest, so
 long words and words at twice their size keep even rows.
 
-### 2.3.3 People: Members, Roles, Joining, Muted and banned, Clean up
+### 2.3.3 People: Members, Roles, Inviting people, Muted and banned, Clean up
 
 Checked against the code 2026-12-25, the day they were written. Until then these were one table of small buttons, one
 box for a name, and buttons that typed a command into the chat, where the answer then stood.
@@ -184,17 +184,25 @@ box for a name, and buttons that typed a command into the chat, where the answer
 - **Members** (`members.rs`). LEFT, everybody with "Find somebody", two blues in turn. RIGHT, whoever was pressed, with
   the words of what can be done and nothing that would be refused: nothing to yourself or to the owner, nothing to an
   admin by a moderator. **Writing and calls** is a switch (off means muted), **Put them out now** ends their
-  connection, **Their role** is a row of buttons (an admin's asks first), and for admins **Ban them**, **Free their name**
+  connection, **Their role** is a row of buttons (an admin's asks first), and for admins there are **Playing**, a switch too (off keeps
+  them out of the game, not out of the chat), **Ban them**, **Free their name**
   and **Erase their data** (`admin_erase.rs`: nothing is sent until the exact name is typed; the receipt stands over the
   list). Until somebody is pressed, the right side only says what can be done there, so nothing happens to whoever is first.
+  Admins can list **Everybody** or only those **With powers** (2.3.4); of a key nobody goes by the name of any more only the
+  role can be changed, and its short code is shown.
 - **Roles** (`roles.rs`). LEFT, "The whole server" and the roles. RIGHT, one of them: six things it may do, each a switch
   that says in words what people with the role can do, the longest message, the biggest file, how many files are kept
   for each person; for experts the six upload limits (`role_limits.rs`). A switch that is on and does nothing says why ("On,
   but this is switched off for the whole server."). A new role starts as a copy of one that is there. Save sends the
   whole role, so that no limit falls back.
-- **Joining** (`joining.rs`): one switch, New people can join, which says when the server closed it by itself, and that a
-  restart opens it again where the server is set so; and a code for one person, shown on the page with a Copy button.
-- **Muted and banned** (`kept_out.rs`): the names, since when, and one press to give it back.
+- **Inviting people** (`draw_invite_link`, `joining.rs`, `draw_friend_code`), under You, for everybody: the link; for admins
+  whether anybody can join, with the button to Security, where that is set; for moderators a code for one person, shown on
+  the page with a Copy button; and friend codes.
+- **Muted and banned** (`kept_out.rs`): the names, since when, and one press to give it back; under them, for admins, who is
+  not in the game, with why. Somebody with two devices is one row, and the press gives both back. Keeping somebody out of
+  the game is a switch on their own page under Members ("Playing"), beside the one for writing, and neither touches the
+  other (the operator, 2026-06-16: "Bans for characters shouldn't ban users from chat"). It runs `members.game_ban` by
+  their name; until 2026-12-25 it was a form of its own that wanted somebody's public key.
 - **Clean up** (`cleanup.rs`): empty one channel (which one is picked here, not whatever is open in the chat), empty every
   channel, free names nobody uses. Each says afterwards how many it was.
 
@@ -277,7 +285,7 @@ back; a line starting "Error" or "Failed" is shown as an error.
 `/server-settings` (`web/pages/server-settings.html`) asks for an admin's Dilithium3-signed authentication
 (`server-settings-app.js`; anyone else sees why not, and Chat to sign in), then shows, one under another
 (its list of topics follows the desktop app's, section 7.1): System health with the last day's activity (messages each hour, busiest
-channels, newest members), Alert channels, Flood defense, Backups and continuous backup
+channels, newest members), Alert channels, Protection against attacks, Backups and continuous backup
 (`backups-admin.js`), Channels (who can read, who can post, the longest line), the Files page's pointer,
 Reports (a pointer: they are reviewed in Chat), Federation, Every admin action and the Admin log
 (`server-settings-console.js`, over the server's registry). Remove, Pause and Stop keeping ask on the
@@ -324,7 +332,7 @@ relay crate card [humanity-relay.md](../crates/humanity-relay.md).
 - **A registry action needs no page code**: `all_actions.rs` names no action.
 
 Tests: `src/gui/pages/server_settings/contents_tests.rs` (the page), `overview_tests.rs` (the first page, the five jobs), `channels_tests.rs` (Channels), `members_tests.rs`,
-`roles_tests.rs`, `joining_tests.rs`, `kept_out_tests.rs`, `cleanup_tests.rs` (2.3.3), `numbers_tests.rs` (every number: only what was
+`roles_tests.rs`, `joining_tests.rs`, `kept_out_tests.rs`, `cleanup_tests.rs` (2.3.3), `security_tests.rs` (2.3.4), `numbers_tests.rs` (every number: only what was
 typed is sent, its bounds are the registry's), `topics_tests.rs` (nothing lost, who sees
 what), `settings_draft_tests.rs` (each Save its own), `held_tests.rs`, `owner_tests.rs`; the erase rules in
 `src/net/admin_erase.rs`; the relay's own tests for each action. Snapshots:
@@ -444,7 +452,7 @@ for Flood Day", that walks through the three, once the new ship is in. "Hold a h
 - `src/gui/pages/server_settings/reports.rs`, `held.rs`, `owner.rs`, `operator.rs`: moderation,
   held copies, ownership, who runs it.
 - `src/gui/pages/server_settings/admin_erase.rs`, `role_limits.rs`: member erase, upload limits.
-- `src/gui/pages/game_admin.rs`: the game parts.
+- `src/gui/pages/game_admin.rs`: one home on the ship given back.
 - `src/gui/pages/server_settings/books.rs`: the server's books; `web/pages/server-settings-books.js` on the website.
 - `src/gui/ops_registry.rs`, `data/admin/ops_registry.json`: the Admin map.
 - `src/relay/admin/`, `data/admin/actions.json`: the registry on the server.

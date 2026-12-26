@@ -79,10 +79,11 @@ pub(super) fn answered(state: &mut GuiState) {
             Some((true, _)) => {
                 let data = console.answers.get(doing.action).cloned().unwrap_or_default();
                 state.servers.server_settings_status = StatusLine::done((doing.done)(&data));
-                // The lists of who is muted and who is banned are asked for again.
+                // The lists of who is muted, banned or kept out of the game are asked for again.
                 match doing.action {
                     "members.mute" | "members.unmute" => state.chat.chat_muted_requested = false,
                     "members.ban" | "members.unban" => state.chat.chat_banned_requested = false,
+                    "members.game_ban" | "members.game_unban" => state.servers.game_bans_requested = false,
                     // So is who has powers here ([`known`]).
                     "members.role" => drop(state.servers.admin_console.results.remove("members.powers")),
                     _ => {}

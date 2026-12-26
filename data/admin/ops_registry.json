@@ -43,7 +43,7 @@
       "what": "Stops someone playing in the shared game world while leaving their chat and messages untouched; includes a list with dates and reasons and per-row Unban.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Banned from the game: enter public key + optional reason, Game-ban player; list auto-loads (src/gui/pages/game_admin.rs:28-233, embedded at server_settings.rs:1184; game_ban/game_unban WS messages)."
+      "how": "Server Settings > Members: press the person, then the switch Playing (src/gui/pages/server_settings/members.rs, members.game_ban and members.game_unban by name); who is out, and why, is under Muted and banned, with a press that lets them play again (src/gui/pages/server_settings/kept_out.rs, the game_unban WS message)."
     },
     {
       "name": "Release a player's plot on the ship",

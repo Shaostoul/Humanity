@@ -246,6 +246,10 @@ fn muted(state: &GuiState, who: &Row) -> bool {
     state.chat.chat_muted_users.iter().any(|m| member_rows::id_of(&m.public_key) == who.id)
 }
 
+fn out_of_the_game(state: &GuiState, who: &Row) -> bool {
+    state.servers.game_bans.iter().any(|b| member_rows::id_of(&b.public_key) == who.id)
+}
+
 // ── The one picked ──────────────────────────────────────────────────────────
 
 fn details(ui: &mut Ui, theme: &Theme, state: &mut GuiState, picked: Option<&Row>) {
@@ -268,6 +272,7 @@ fn nobody_yet(ui: &mut Ui, theme: &Theme, admin: bool) {
     ui.add_space(theme.spacing_md);
     let all = [
         (false, t("server_settings.members.write"), "server_settings.members.write_about"),
+        (true, t("server_settings.members.play"), "server_settings.members.play_about"),
         (false, t("server_settings.members.out"), "server_settings.members.out_about"),
         (true, t("server_settings.members.role"), "server_settings.members.role_about"),
         (true, t("server_settings.members.ban"), "server_settings.members.ban_about"),
@@ -315,6 +320,7 @@ fn person(ui: &mut Ui, theme: &Theme, state: &mut GuiState, who: &Row, admin: bo
     } else {
         writes(ui, theme, state, who);
         if admin {
+            plays(ui, theme, state, who);
             what_they_are(ui, theme, state, who);
         }
         taken_out(ui, theme, state, who);
@@ -336,6 +342,20 @@ fn writes(ui: &mut Ui, theme: &Theme, state: &mut GuiState, who: &Row) {
     let (on, off) = (t("server_settings.members.write_on"), t("server_settings.members.write_off"));
     if widgets::with_hint(ui, "server_settings.members.write_hint", |ui| widgets::said_switch(ui, theme, name, &mut can, on, off)) {
         let (action, done) = if can { ("members.unmute", "server_settings.members.unmuted") } else { ("members.mute", "server_settings.members.now_muted") };
+        act(state, action, json!({ "name": who.name }), done, &who.name);
+    }
+    ui.add_space(theme.spacing_lg);
+}
+
+/// Whether they can come aboard and play, the same. Never the chat: writing and playing are two switches (the operator,
+/// 2026-06-16: "Bans for characters shouldn't ban users from chat").
+fn plays(ui: &mut Ui, theme: &Theme, state: &mut GuiState, who: &Row) {
+    super::ask_who_is_out_of_the_game(state);
+    let mut can = !out_of_the_game(state, who);
+    let name = t("server_settings.members.play");
+    let (on, off) = (t("server_settings.members.play_on"), t("server_settings.members.play_off"));
+    if widgets::with_hint(ui, "server_settings.members.play_hint", |ui| widgets::said_switch(ui, theme, name, &mut can, on, off)) {
+        let (action, done) = if can { ("members.game_unban", "server_settings.members.plays_again") } else { ("members.game_ban", "server_settings.members.now_not_playing") };
         act(state, action, json!({ "name": who.name }), done, &who.name);
     }
     ui.add_space(theme.spacing_lg);

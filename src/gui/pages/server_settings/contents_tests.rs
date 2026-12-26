@@ -72,7 +72,11 @@ impl Shown {
 
     pub fn press(&mut self, words: &str) {
         let out = self.settled();
-        let pos = at(&out, words).unwrap_or_else(|| panic!("{words:?} is drawn: {:?}", said(&out))).center();
+        self.press_at(at(&out, words).unwrap_or_else(|| panic!("{words:?} is drawn: {:?}", said(&out))));
+    }
+
+    pub fn press_at(&mut self, at: Rect) {
+        let pos = at.center();
         let modifiers = egui::Modifiers::default();
         self.frame(vec![egui::Event::PointerMoved(pos)]);
         for pressed in [true, false] {
@@ -161,6 +165,7 @@ fn topic_name(id: &str) -> &'static str {
 
 /// EVERY TOPIC DRAWS, whoever looks at it: what it is for, under that something of each of its parts, and no
 /// two controls with one id (egui writes "First use of widget ID" over those in a test).
+/// Seen red 2026-12-25 with one topic that does not say what it is for.
 #[test]
 fn every_topic_draws_its_parts() {
     let mut wrong = Vec::new();
@@ -246,6 +251,7 @@ fn every_setting_the_file_names_can_be_found() {
 
 /// WHAT ONLY AN EXPERT NEEDS IS FOLDED AWAY under the last heading, for whoever comes the first time: a press on the
 /// heading shows it, and the search finds it all the same and opens the heading.
+/// Seen red 2026-12-25 with their heading open at first.
 #[test]
 fn the_experts_topics_are_folded_away_until_they_are_wanted() {
     let heading = t("server_settings.topics.headings.experts");
@@ -375,6 +381,7 @@ fn the_arrow_keys_move_through_the_topics() {
 }
 
 /// A NARROW WINDOW has the topics in a menu on top, and one topic in the whole width, nothing past its edge.
+/// Seen red 2026-12-25 with the list beside the topic at every width.
 #[test]
 fn a_phone_has_the_topics_in_a_menu() {
     let mut p = as_a("admin", PHONE);
@@ -399,9 +406,10 @@ fn what_only_an_expert_needs_is_folded() {
     let out = p.settled();
     assert!(!exact(&out, t("orgs.door.server_budget")), "not shown yet: {:?}", said(&out));
     let last = at(&out, t("server_settings.page.files_open")).expect("what everybody needs");
-    let fold = at(&out, experts).expect("the fold").top();
-    assert!(fold > last.bottom() && at(&out, why).is_some_and(|r| r.top() > last.bottom()), "under it, with when it is needed: {:?}", said(&out));
-    p.press(experts);
+    // (The list has a heading of the same name.)
+    let fold = texts_at(&out, experts).into_iter().find(|r| r.left() > last.left() - 40.0).expect("the fold");
+    assert!(fold.top() > last.bottom() && at(&out, why).is_some_and(|r| r.top() > last.bottom()), "under it, with when it is needed: {:?}", said(&out));
+    p.press_at(fold);
     assert!(exact(&p.settled(), t("orgs.door.server_budget")), "{:?}", said(&p.settled()));
 }
 

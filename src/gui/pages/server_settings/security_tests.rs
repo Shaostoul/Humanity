@@ -53,6 +53,7 @@ fn on_top(p: &mut Shown) -> String {
 /// EVERY LINE OF THE DATA FILE SAYS HOW IT STANDS: it has its picture, its name and, with a button, the button's word;
 /// once the server has answered it says something, and before that it claims nothing. Both halves are there, with what
 /// they are about.
+/// Seen red 2026-12-25 with "nobody is muted" said before the server was asked.
 #[test]
 fn every_line_says_how_it_stands() {
     let mut p = well("owner", DESKTOP);
@@ -78,6 +79,7 @@ fn every_line_says_how_it_stands() {
 
 /// ONE SENTENCE ON TOP SAYS WHETHER ANYTHING WANTS A LOOK. It never says all is well before the server has answered,
 /// nor while the protection is off, nor when something could not be read.
+/// Seen red 2026-12-25 with the protection off counted among what wants a look.
 #[test]
 fn one_sentence_says_how_safe_it_is() {
     let one = tn("server_settings.security.look", 1, &[("n", &1)]);
@@ -106,6 +108,7 @@ fn one_sentence_says_how_safe_it_is() {
 
 /// WHO MAY JOIN AND THE PROTECTION ARE SET RIGHT HERE, each by a few choices. A press asks the server, and the line
 /// changes when it has answered; what came of it is said under the topic.
+/// Seen red 2026-12-25 with the two choices the other way round.
 #[test]
 fn a_choice_is_asked_of_the_server_and_said() {
     let mut p = well("admin", DESKTOP);
@@ -127,6 +130,7 @@ fn a_choice_is_asked_of_the_server_and_said() {
 
 /// EVERY BUTTON LEADS TO A PLACE ITS PERSON SEES, where the thing is set: its topic, and in it a part that names the
 /// setting. "See and change" shows those with powers only.
+/// Seen red 2026-12-25 with everybody listed where only those with powers should be.
 #[test]
 fn every_button_leads_to_where_it_is_set() {
     let file = topics::read();
@@ -146,6 +150,7 @@ fn every_button_leads_to_where_it_is_set() {
 }
 
 /// AN ADMIN HAS NO LINE ABOUT THE OWNER'S KEY, and a moderator no such topic at all.
+/// Seen red 2026-12-25 with an admin shown the owner's line.
 #[test]
 fn everybody_has_their_own_lines() {
     let owners = t("server_settings.security.successor.name");
@@ -158,6 +163,7 @@ fn everybody_has_their_own_lines() {
 
 /// THE TWO HALVES stand beside each other where there is room, and on a phone under each other, each button under its
 /// line's words and nothing past the window's edge.
+/// Seen red 2026-12-25 with the halves under each other at every width.
 #[test]
 fn the_halves_share_a_wide_window_and_stack_on_a_phone() {
     let (outside, inside) = (t("server_settings.security.halves.outside.name"), t("server_settings.security.halves.inside.name"));
@@ -168,8 +174,8 @@ fn the_halves_share_a_wide_window_and_stack_on_a_phone() {
     let mut p = well("owner", PHONE);
     let out = p.settled();
     assert!(place(&out, inside).top() > place(&out, t("server_settings.security.linked.name")).bottom(), "under the whole first half");
-    let go = t("server_settings.security.powers.go");
-    assert!(place(&out, go).top() > place(&out, "1 owner, 1 admin, 2 moderators").bottom(), "the button is under the words");
+    let (go, words) = (place(&out, t("server_settings.security.powers.go")), place(&out, "1 owner, 1 admin, 2 moderators"));
+    assert!(go.top() > words.bottom() && go.left() >= words.left(), "the button is under the words, and begins where they do: {go:?} {words:?}");
     for line in topics::read().security.iter().flat_map(|h| &h.lines) {
         for words in [line.name().to_string(), now(&p.state, &line.id).expect("answered").1] {
             for r in texts_at(&out, &words) {

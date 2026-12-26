@@ -286,9 +286,11 @@ a separate table from `banned_keys`. Auth reuses the proven `get_role(my_key) ==
 new auth surface; `my_key` is already proven by the two-phase Dilithium identify challenge); replies go
 out privately via `send_game_private` so the ban list never leaks to non-admins.
 
-The admin surface is **`GuiPage::GameAdmin`** + `src/gui/pages/game_admin.rs`, reachable from an
-admin-only nav entry. It carries a prominent disclaimer ("Game bans do NOT affect chat") and a ban
-form + list with per-row Unban. v1 bans are account-wide (`character_id` NULL); the composite PK leaves
+An admin does it in Server Settings (checked against the code 2026-12-25): under Members a person has a switch
+"Writing and calls" and another, "Playing", which says in words that they still read, write and call
+(`server_settings/members.rs`, running the registry's `members.game_ban` and `members.game_unban` by name, on
+every device of theirs); under Muted and banned, "Not in the game" lists them with why and one press to give it back
+(`server_settings/kept_out.rs`). The website's Game Admin window still asks for a key. v1 bans are account-wide (`character_id` NULL); the composite PK leaves
 room for per-character bans later.
 
 ## The dual-net server: one server, open AND closed worlds (operator vision, 2026-07-10)

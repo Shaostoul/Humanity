@@ -426,7 +426,7 @@ pub enum GuiPage {
     /// menu on the server or group row in the chat sidebar.
     ServerSettings,
     // v0.479: GuiPage::GameAdmin removed: who is banned from the shared world is a topic of Server settings
-    // (pages/game_admin.rs `draw_bans`). The two ban systems stay apart (disjoint tables, a topic each).
+    // (pages/server_settings/kept_out.rs `draw_game`). The two ban systems stay apart (disjoint tables, a switch each).
     /// People (2026-12-19, docs/design/navigation.md section 8, "Who"): the counts on this server,
     /// who looks after it, its member directory, Look someone up (the old Identity page's DID
     /// look-up, moved in) and who builds HumanityOS. Mirrors the web `/people` page.
@@ -658,12 +658,6 @@ pub struct GuiState {
 
 
 
-
-    // ── Game admin: game-world bans, STRUCTURALLY SEPARATE from chat bans
-    //    (v0.474). Free speech is a right (chat is never affected); playing on
-    //    the shared MMO world is a privilege. These read the relay's
-    //    `game_banned_keys` table, never `banned_keys`. See pages/game_admin.rs
-    //    + docs/design/characters-and-servers.md.
 
     // ── The Play picker (docs/design/play-characters.md). The screen composes
     //    ONE pairing: a WHO (character) entering a WHERE (a local home world or

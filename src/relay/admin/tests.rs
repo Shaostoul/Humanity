@@ -642,3 +642,39 @@ fn a_rooms_expired_lines_are_told_to_its_readers() {
     assert_eq!(crate::relay::chat_access::line_channel(&gone("")), None);
     assert_eq!(serde_json::to_value(gone("vip")).unwrap(), serde_json::json!({ "type": "messages_expired", "channel": "vip", "before": 7 }), "as the apps read it");
 }
+
+/// KEPT OUT OF THE GAME BY NAME, on every device of theirs, and never out of the chat (2026-12-25). Only an admin
+/// does it, and nobody does it to themselves or to another admin; nothing is done where one of the devices is one.
+#[tokio::test]
+async fn somebody_is_kept_out_of_the_game_by_name() {
+    let st = state("game_ban");
+    let (mo, ada, ann, bea) = (person(0x71), person(0x72), person(0x73), person(0x74));
+    st.db.set_role(&mo.key, "mod").unwrap();
+    st.db.set_role(&ada.key, "admin").unwrap();
+    for (name, who) in [("Ada", &ada), ("Ann", &ann), ("Bea", &bea)] {
+        st.db.register_name(name, &who.key).unwrap();
+    }
+    for (name, who, laptop) in [("Ann", &ann, "ann_laptop"), ("Bea", &bea, "bea_laptop")] {
+        let code = st.db.create_link_code(name, &who.key).unwrap().expect("test setup: a code for a name its maker holds");
+        st.db.redeem_link_code(&code, laptop).unwrap();
+    }
+    let out = |key: &str| st.db.is_game_banned(key).unwrap().map(|b| b.reason);
+
+    let ann_out = r#"{"name":"Ann","reason":"Took things"}"#;
+    assert_eq!(run(&st, signed_run(&mo, "members.game_ban", ann_out, tick())).await.0, 403, "a moderator looks after the chat");
+    let (code, v) = run(&st, signed_run(&ada, "members.game_ban", ann_out, tick())).await;
+    assert_eq!(code, 200, "{v}");
+    assert_eq!((out(&ann.key), out("ann_laptop")), (Some("Took things".into()), Some("Took things".into())));
+    assert!(!st.db.is_banned(&ann.key).unwrap() && !st.db.is_banned("ann_laptop").unwrap(), "she still reads, writes and calls");
+
+    st.db.set_role("bea_laptop", "admin").unwrap();
+    for (name, why) in [("Bea", "protected"), ("Ada", "yourself")] {
+        let (code, v) = run(&st, signed_run(&ada, "members.game_ban", &format!(r#"{{"name":"{name}"}}"#), tick())).await;
+        assert!(code == 403 && v["error"].as_str().is_some_and(|w| w.contains(why)), "{name}: {code} {v}");
+    }
+    assert_eq!((out(&bea.key), out(&ada.key)), (None, None));
+    assert_eq!(run(&st, signed_run(&ada, "members.game_ban", r#"{"name":"Cy"}"#, tick())).await.0, 404);
+
+    assert_eq!(run(&st, signed_run(&ada, "members.game_unban", r#"{"name":"Ann"}"#, tick())).await.0, 200);
+    assert_eq!((out(&ann.key), out("ann_laptop")), (None, None));
+}

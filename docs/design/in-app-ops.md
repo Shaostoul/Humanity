@@ -311,7 +311,8 @@ below.
 - The coverage lint does not yet read the admin messages on the signed-in
   socket (`server_settings_update`, `channel_update`, `role_upsert`,
   `set_user_role`, `banned_list_request` and `unban`, `muted_list_request`,
-  `game_ban` and `game_unban`, `game_release_plot`, `service_control`,
+  `game_ban` and `game_unban` (the registry has `members.game_ban` and `members.game_unban` since 2026-12-25,
+  through the same function), `game_release_plot`, `service_control`,
   `backup_now`, `admin_erase`, report decisions, the fleet ledger and the
   world clock, the Files page's admin messages). Each wants an entry (moved to
   `"run": "here"` or listed with a `ws` way to run), then the lint reads the

@@ -119,6 +119,7 @@ const PARTS: &[(&str, Draw, &settings_draft::Fields)] = &[
     ("invite_code", joining::draw_code, &[]),
     ("muted", kept_out::draw_muted, &[]),
     ("banned", kept_out::draw_banned, &[]),
+    ("game_bans", kept_out::draw_game, &[]),
     ("homes", homes::draw, &[]),
     ("home_release", game_admin::draw_plot_release, &[]),
     ("line", world_line::draw, &[]),
@@ -126,7 +127,6 @@ const PARTS: &[(&str, Draw, &settings_draft::Fields)] = &[
     ("game_rules", gameplay_rules_admin::draw, &[]),
     ("game_clock", world_clock_admin::draw, &[]),
     ("game_supply", fleet_ledger::draw_admin, &[]),
-    ("game_bans", game_admin::draw_bans, &[]),
     ("name", draw_name, settings_draft::NAME),
     ("files", draw_files_space, settings_draft::FILES_SPACE),
     ("files_page", draw_files_pointer, &[]),
@@ -362,6 +362,13 @@ fn ask_who_is_muted(state: &mut GuiState) {
 fn ask_who_is_banned(state: &mut GuiState) {
     if !state.chat.chat_banned_requested {
         state.chat.chat_banned_requested = ask_for(state, "banned_list_request");
+    }
+}
+
+/// Who is kept out of the game, the same.
+fn ask_who_is_out_of_the_game(state: &mut GuiState) {
+    if !state.servers.game_bans_requested {
+        state.servers.game_bans_requested = ask_for(state, "game_banned_list_request");
     }
 }
 

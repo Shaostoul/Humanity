@@ -665,6 +665,29 @@
       "chat": "/unban {name}"
     },
     {
+      "id": "members.game_ban",
+      "label": "Keep a member out of the game",
+      "description": "Put someone out of the game now and don't let them come aboard again. They still read, write and call here. Undo with Let a member play again.",
+      "category": "members",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "reason", "label": "Why (they are told this)", "kind": "text", "required": false, "max_len": 200 }
+      ],
+      "run": "here"
+    },
+    {
+      "id": "members.game_unban",
+      "label": "Let a member play again",
+      "description": "Let someone who was kept out of the game come aboard again.",
+      "category": "members",
+      "role": "admin",
+      "danger": "safe",
+      "inputs": [ { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here"
+    },
+    {
       "id": "members.mod",
       "label": "Make a member a moderator",
       "description": "Moderators can kick, mute, pin, delete channels and review reports.",

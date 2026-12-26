@@ -4,9 +4,9 @@
 use super::*;
 use crate::gui::areas::servers::StatusLine;
 use crate::gui::pages::apps::tests::{at, exact};
-use crate::gui::pages::server_settings::contents::tests::{connected_as, said, Shown};
+use crate::gui::pages::server_settings::contents::tests::{connected_as, frames, said, Shown};
 use crate::gui::{ChatUser, GuiState};
-use crate::relay::storage::{MutedUser, RoleDef};
+use crate::relay::storage::{GameBan, MutedUser, RoleDef};
 
 const TALL: Vec2 = Vec2::new(1600.0, 2200.0);
 const PHONE: Vec2 = Vec2::new(412.0, 2200.0);
@@ -65,6 +65,31 @@ fn a_member_is_muted_by_a_switch_and_the_page_says_so() {
     assert_eq!(p.asked("members.unmute"), [(json!({ "name": "Ann" }), None)]);
     p.answer("members.unmute", Err("Ann is not here."));
     assert_eq!(p.status(), &StatusLine::problem("Ann is not here."), "a refusal in the server's own words");
+}
+
+/// PLAYING IS A SWITCH OF ITS OWN, for admins only, and says by itself that somebody can't: what they write is
+/// another matter, and stays as it is.
+#[test]
+fn an_admin_keeps_somebody_out_of_the_game_and_not_out_of_the_chat() {
+    let (mut p, sent) = at_members("admin", TALL);
+    p.press("Ann");
+    assert_eq!(frames(&sent, "game_banned_list_request").len(), 1, "the server is asked who can't play, once");
+    p.press(t("server_settings.members.play"));
+    assert_eq!(p.asked("members.game_ban"), [(json!({ "name": "Ann" }), None)]);
+    assert!(p.asked("members.mute").is_empty());
+    p.answer("members.game_ban", Ok(serde_json::Value::Null));
+    assert_eq!(p.status(), &StatusLine::done(named("server_settings.members.now_not_playing", "Ann")));
+    assert_eq!(frames(&sent, "game_banned_list_request").len(), 1, "and asked again after it");
+
+    p.state.servers.game_bans = vec![GameBan { public_key: "a1".repeat(32), name: "Ann".into(), character_id: None, reason: String::new(), banned_by: String::new(), banned_at: 0 }];
+    let out = p.settled();
+    assert!(exact(&out, t("server_settings.members.play_off")) && exact(&out, t("server_settings.members.write_on")), "{:?}", said(&out));
+    p.press(t("server_settings.members.play"));
+    assert_eq!(p.asked("members.game_unban"), [(json!({ "name": "Ann" }), None)]);
+
+    let (mut p, _sent) = at_members("mod", TALL);
+    p.press("Ann");
+    assert!(!exact(&p.settled(), t("server_settings.members.play")), "a moderator looks after the chat");
 }
 
 /// A BAN AND A FREED NAME ASK FIRST, each saying what is lost; "Leave it as it is" sends nothing.
@@ -130,7 +155,7 @@ fn those_with_powers_can_be_seen_alone_and_a_nameless_key_loses_its_role() {
     let out = p.settled();
     assert!(exact(&out, t("server_settings.members.nameless")) && exact(&out, t("server_settings.members.role")), "{:?}", said(&out));
     assert!(!exact(&out, t("server_settings.members.ban")) && !exact(&out, t("server_settings.members.write")), "what is done by a name is not offered");
-    p.press("Unverified");
+    p.press(t("server_settings.page.role_member"));
     assert_eq!(p.asked("members.role"), [(json!({ "name": "Qm7x", "role": "unverified" }), None)]);
     p.answer("members.role", Ok(serde_json::Value::Null));
     assert_eq!(p.asked("members.powers").len(), 1, "who has powers is asked for again");

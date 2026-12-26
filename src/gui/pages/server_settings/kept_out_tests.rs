@@ -3,7 +3,7 @@
 use super::*;
 use crate::gui::pages::apps::tests::exact;
 use crate::gui::pages::server_settings::contents::tests::{connected_as, frames, said};
-use crate::relay::storage::{BannedUser, MutedUser};
+use crate::relay::storage::{BannedUser, GameBan, MutedUser};
 
 /// EACH IS IN THE LIST WITH THEIR NAME AND SINCE WHEN, and one press gives it back, to that very key.
 /// Seen red 2026-12-25 with the day written in numbers, and with a ban lifted by the message that unmutes.
@@ -35,6 +35,28 @@ fn a_press_gives_it_back() {
     p.state.chat.ws_client = None;
     p.press(t("server_settings.kept_out.unban"));
     assert_eq!(p.status(), &StatusLine::problem(t("server_settings.channels.offline")));
+}
+
+/// ONE ROW FOR A PERSON with a phone and a computer, and the press gives both back. Whoever may not play is in the list
+/// too, with why.
+#[test]
+fn somebody_with_two_devices_is_one_row() {
+    let (mut p, sent) = connected_as("admin", Vec2::new(1600.0, 1600.0));
+    p.state.servers.server_settings_page.topic = "muted".into();
+    let out = p.settled();
+    assert!(exact(&out, t("server_settings.kept_out.game_nobody")), "{:?}", said(&out));
+    assert_eq!(frames(&sent, "game_banned_list_request").len(), 1);
+
+    let ban = |key: &str, name: &str| GameBan { public_key: key.into(), name: name.into(), character_id: None, reason: "Took things".into(), banned_by: String::new(), banned_at: 0 };
+    p.state.servers.game_bans = vec![ban("a1", "Ann"), ban("a2", "ann"), ban("c3", ""), ban("c4", "")];
+    let out = p.settled();
+    let times = |words: &str| said(&out).iter().filter(|w| w.as_str() == words).count();
+    assert_eq!((times("Ann"), times("ann")), (1, 0), "{:?}", said(&out));
+    assert_eq!(times(t("server_settings.kept_out.no_name")), 2, "nobody knows whether these two are one");
+    assert_eq!(times("Took things"), 3);
+    p.press(t("server_settings.kept_out.game_back"));
+    let told: Vec<_> = frames(&sent, "game_unban").iter().map(|f| f["target"].as_str().unwrap_or_default().to_string()).collect();
+    assert_eq!(told, ["a1", "a2"]);
 }
 
 /// A MODERATOR sees who is muted, and nothing of who is banned.

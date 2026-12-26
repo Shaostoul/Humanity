@@ -700,6 +700,7 @@ mod tests {
     /// EVERY SETTING COMES BACK AS IT WAS SAVED, on a database that still has the column nothing reads any more
     /// (`allowed_file_extensions`, until 2026-12-25) as on a new one: each field is given a value of its own, so
     /// two that changed places in the long list of the statement are seen.
+    /// Seen red 2026-12-25 with two of the numbers in each other's place.
     #[test]
     fn every_setting_comes_back_as_it_was_saved() {
         use serde_json::{json, Value};

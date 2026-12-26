@@ -2639,6 +2639,11 @@
       "banned": "Con baneo",
       "banned_about": "No pueden entrar.",
       "banned_nobody": "No hay nadie con baneo.",
+      "game": "Fuera del juego",
+      "game_about": "No pueden subir a bordo. Siguen leyendo, escribiendo y llamando aquí como todo el mundo.",
+      "game_back": "Dejar que vuelva a jugar",
+      "game_back_hint": "Puede volver a subir a bordo y jugar.",
+      "game_nobody": "Todo el mundo puede jugar.",
       "muted": "Con silencio",
       "muted_about": "Pueden leer, pero no escribir ni llamar.",
       "muted_nobody": "No hay nadie con silencio.",
@@ -2690,12 +2695,19 @@
       "none_found": "Nadie aquí tiene un nombre así.",
       "none_yet": "Todavía no hay nadie. La lista llega cuando esta app se conecta al servidor.",
       "now_muted": "{{name}} tiene silencio y ahora no puede escribir aquí.",
+      "now_not_playing": "{{name}} ya no puede jugar aquí.",
       "out": "Fuera del chat por ahora",
       "out_about": "Corta su conexión ahora. Puede volver enseguida, así que es un aviso, no un baneo.",
       "out_hint": "Desconecta a esa persona ahora. No pierde nada.",
       "out_now": "Sacar ahora",
       "pick": "Pulsa a alguien en la lista",
       "pick_more": "Entonces puedes hacer esto aquí:",
+      "play": "Jugar",
+      "play_about": "Apagado, alguien no puede subir a bordo de la nave, pero sigue leyendo, escribiendo y llamando. Esto se llama baneo del juego.",
+      "play_hint": "No: sale del juego ahora y no puede volver a subir a bordo. Sigue leyendo, escribiendo y llamando aquí. Esto se llama baneo del juego.",
+      "play_off": "No: no puede subir a bordo. Sigue leyendo, escribiendo y llamando.",
+      "play_on": "Sí: puede subir a bordo y jugar.",
+      "plays_again": "{{name}} puede volver a jugar aquí.",
       "powers": "Con poderes",
       "powers_about": "Aquí pueden hacer más que escribir. Nadie puede esconderse de esta lista.",
       "powers_hint": "Muestra solo a titular, admins y moderación.",
@@ -2872,6 +2884,7 @@
       "heading_hint": "Las palabras bajo las que está este canal en la lista. Los canales con el mismo título están juntos, debajo de los que no tienen. Vacío: sin título.",
       "health_build": "Versión",
       "health_connected": "Gente aquí ahora",
+      "health_garbled": "Esta aplicación no entiende la respuesta del servidor. Para quien lo lleva: {{path}}, {{error}}",
       "health_intro": "Cómo va {{server}} ahora mismo. Aquí no se puede cambiar nada.",
       "health_messages": "Mensajes guardados",
       "health_ok": "funciona bien",
@@ -2879,6 +2892,8 @@
       "health_status": "El servidor",
       "health_thread_died": "La pregunta al servidor se perdió. Pulsa Actualizar para preguntar otra vez.",
       "health_title": "Cómo va",
+      "health_unreachable": "El servidor no respondió. Para quien lo lleva: {{path}}, {{error}}",
+      "health_unreadable": "La respuesta del servidor se cortó. Para quien lo lleva: {{path}}, {{error}}",
       "health_uptime": "En marcha desde hace",
       "map_intro": "Todo lo que se puede hacer con un servidor, y dónde se hace. Los dos últimos grupos se hacen en la propia computadora del servidor; lo demás, en la app o en el sitio web.",
       "map_planned": "Llegará a la app ({{n}})",
@@ -3176,18 +3191,15 @@
         "called": "borrar, eliminar mensajes, vaciar, limpiar, mantenimiento, nombres sin uso",
         "name": "Limpieza"
       },
-      "codes": {},
       "experts": "Para expertos",
       "experts_fold_hint": "Vuelve a plegar estos ajustes.",
       "experts_open_hint": "Muestra estos ajustes. Funcionan bien como están.",
-      "files": {},
       "find": {
         "all": "Todos los temas",
         "all_hint": "Vacía la búsqueda y vuelve a mostrar la lista de temas.",
         "box_hint": "Escribir una palabra sobre lo que quieres cambiar, como canal, silenciar o copia, y pulsar el ajuste para ir a él.",
         "none": "Aquí no hay nada con ese nombre. Prueba con otra palabra, como personas, mensaje o casa."
       },
-      "game_bans": {},
       "headings": {
         "experts": "Para expertos",
         "people": "Personas",
@@ -3218,7 +3230,6 @@
         "called": "invitación, enlace, código de invitación, código de amistad, canjear, gente nueva, entrar, registro",
         "name": "Invitar a gente"
       },
-      "joining": {},
       "keep": {
         "about": "Cuánto duran los mensajes y cuánto espacio pueden ocupar los archivos de la gente.",
         "called": "conservación, borrar mensajes viejos, caducar, historial, mensajes directos, buzón, días, subidas, disco, almacenamiento, espacio, imágenes, archivos, cuentas borradas",
@@ -3279,7 +3290,6 @@
         "experts": "Cuando el tiempo a bordo deba ir más rápido o más lento, o las provisiones de la nave deban funcionar de otra manera.",
         "name": "Reglas del juego"
       },
-      "safety": {},
       "security": {
         "about": "Qué deja fuera a gente desconocida, robots y ataques, y qué puede hacer quien tiene poderes aquí.",
         "called": "protección, ataque, spam, bots, DDoS, avalancha, hackeo, llave robada, bloqueo, registro, inicios de sesión, cerrado, privado, solo con invitación, límites",
@@ -3292,7 +3302,6 @@
         "name": "Tráfico"
       },
       "unsaved": "Aquí hay algo sin guardar.",
-      "warnings": {},
       "you": {
         "about": "Tu rol aquí, tu llave, tus otros dispositivos y cómo salir.",
         "called": "llave, identidad, perfil, avisos, red, desconectar, salir, cerrar sesión, dispositivo, teléfono nuevo, teléfono perdido, revocar",
@@ -13978,6 +13987,11 @@
         "banned": "c87545",
         "banned_about": "4225f9",
         "banned_nobody": "fcdaef",
+        "game": "5c3ea0",
+        "game_about": "d773ca",
+        "game_back": "6bed0f",
+        "game_back_hint": "9daa9b",
+        "game_nobody": "f7d0cd",
         "muted": "1a66e5",
         "muted_about": "7e2770",
         "muted_nobody": "ac69d6",
@@ -14029,12 +14043,19 @@
         "none_found": "ed6529",
         "none_yet": "3251d0",
         "now_muted": "b1bb37",
+        "now_not_playing": "8b095e",
         "out": "c9e236",
         "out_about": "85e425",
         "out_hint": "ecc30a",
         "out_now": "cdc18c",
         "pick": "3ea2c1",
         "pick_more": "063a47",
+        "play": "450a0a",
+        "play_about": "720b38",
+        "play_hint": "a07e14",
+        "play_off": "2fb6df",
+        "play_on": "efeb79",
+        "plays_again": "4e039a",
         "powers": "e0d025",
         "powers_about": "f2c386",
         "powers_hint": "c4faf0",
@@ -14211,6 +14232,7 @@
         "heading_hint": "7f3ba7",
         "health_build": "cdd56a",
         "health_connected": "76dd8c",
+        "health_garbled": "9861b1",
         "health_intro": "d82d4b",
         "health_messages": "f37bb6",
         "health_ok": "375640",
@@ -14218,6 +14240,8 @@
         "health_status": "63eef6",
         "health_thread_died": "a6b030",
         "health_title": "76371d",
+        "health_unreachable": "4b603c",
+        "health_unreadable": "eeadd8",
         "health_uptime": "3b892e",
         "map_intro": "95c6c2",
         "map_planned": "bf161b",
@@ -14515,18 +14539,15 @@
           "called": "ca4305",
           "name": "754856"
         },
-        "codes": {},
         "experts": "4c6224",
         "experts_fold_hint": "845ac9",
         "experts_open_hint": "562c2f",
-        "files": {},
         "find": {
           "all": "f9e11e",
           "all_hint": "b59e57",
           "box_hint": "253f17",
           "none": "eee862"
         },
-        "game_bans": {},
         "headings": {
           "experts": "4c6224",
           "people": "90068d",
@@ -14557,7 +14578,6 @@
           "called": "311668",
           "name": "83e066"
         },
-        "joining": {},
         "keep": {
           "about": "69f4ad",
           "called": "03516c",
@@ -14618,7 +14638,6 @@
           "experts": "ca9061",
           "name": "1aad17"
         },
-        "safety": {},
         "security": {
           "about": "526363",
           "called": "cd3cbd",
@@ -14631,7 +14650,6 @@
           "name": "58922d"
         },
         "unsaved": "41acea",
-        "warnings": {},
         "you": {
           "about": "d48091",
           "called": "3d41e4",

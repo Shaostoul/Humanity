@@ -238,16 +238,19 @@ impl File {
     }
 }
 
-/// The file as it stands in the data folder now, or, with a line in the log, the one built in.
+/// The file as it stands in the data folder now, or the one built in, noted as every data loader notes it: a file with a
+/// typo in it is said on the screen too.
 pub fn read() -> File {
+    use humanity_core::embedded_data::{note_builtin_copy, note_unreadable};
     let path = humanity_core::storage::data_dir().join(FILE);
-    let read = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|s| serde_json::from_str(&s).map_err(|e| e.to_string()));
-    read.unwrap_or_else(|e| {
-        log::warn!("[server settings] the topics were not read from {}: {e}", path.display());
-        built_in()
-    })
+    let read = match std::fs::read_to_string(&path) {
+        Ok(text) => serde_json::from_str(&text).map_err(|e| note_unreadable("gui/server_settings.json", format_args!("{} does not parse ({e})", path.display()))),
+        Err(e) => Err(note_builtin_copy("gui/server_settings.json", format_args!("{} could not be read ({e})", path.display()))),
+    };
+    read.unwrap_or_else(|()| serde_json::from_str(BUILT_IN).expect("data/gui/server_settings.json, held by a test"))
 }
 
+#[cfg(test)]
 fn built_in() -> File {
     serde_json::from_str(BUILT_IN).expect("data/gui/server_settings.json, held by a test")
 }

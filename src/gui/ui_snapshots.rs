@@ -2614,7 +2614,7 @@ fn snapshot_server_settings_topics_looks() {
 /// ONE TOPIC OF SERVER SETTINGS ON A SERVER THAT HAS ANSWERED (2026-12-25): people with every role, roles, somebody
 /// muted and somebody banned, backups, linked servers, warnings and the numbers. `then`: what is pressed or typed.
 fn server_settings_answered(name: &str, width: u32, height: u32, percent: f32, worn: &str, role: &str, topic: &str, then: impl Fn(&mut GuiState)) {
-    use crate::relay::storage::{backups::BackupEntry, BannedUser, MutedUser, RoleDef, ServerSettings};
+    use crate::relay::storage::{backups::BackupEntry, BannedUser, GameBan, MutedUser, RoleDef, ServerSettings};
     use serde_json::json;
     render_page_png_at(name, width, height, percent, |ctx, theme, state| {
         if state.servers.server_settings.is_none() {
@@ -2631,6 +2631,7 @@ fn server_settings_answered(name: &str, width: u32, height: u32, percent: f32, w
             let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap();
             state.chat.chat_muted_users = vec![MutedUser { public_key: user("Teo", "", "").public_key, name: "Teo".into(), muted_at: now.as_millis() as i64 - 7_200_000 }];
             state.chat.chat_banned_users = vec![BannedUser { public_key: "b2".repeat(32), name: "Loud Larry".into(), banned_at: now.as_millis() as i64 - 9 * 86_400_000 }];
+            state.servers.game_bans = vec![GameBan { public_key: "c3".repeat(32), name: "Rook".into(), character_id: None, reason: "Took other people's things".into(), banned_by: String::new(), banned_at: now.as_millis() as i64 - 3 * 86_400_000 }];
             state.chat.chat_active_channel = "garden".into();
             let room = |id: &str| ChatChannel { id: id.into(), name: id.into(), ..Default::default() };
             state.chat.chat_channels = vec![room("announcements"), room("global"), room("garden")];

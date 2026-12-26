@@ -96,6 +96,36 @@ pub async fn role(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Res
     }
 }
 
+/// `members.game_ban` (`out`) and `members.game_unban`: the person called `name` is put out of the game now and
+/// can't come aboard, on any device of theirs, or can again. Never the chat: that is a ban of its own
+/// (storage/game_bans.rs says why).
+pub async fn game(state: Arc<RelayState>, caller: Caller, inputs: Inputs, out: bool) -> Result<Ran, Refusal> {
+    use crate::relay::handlers::msg_handlers::{game_ban_refusal, keep_out_of_game};
+    let name = inputs.text("name").ok_or_else(|| Refusal::bad("Whose? Give their name."))?;
+    let keys = state.db.keys_for_name(&name).unwrap_or_default();
+    if keys.is_empty() {
+        return Err(refused(format!("User '{name}' not found.")));
+    }
+    if !out {
+        for key in &keys {
+            if let Err(e) = state.db.game_unban(key, None) {
+                tracing::error!("members.game_unban: {e}");
+                return Err(Refusal::failed("The game ban could not be lifted; the server's log says why."));
+            }
+        }
+        return Ok(Ran::said(format!("{name} can play here again.")).logged_as("Let a member play again."));
+    }
+    // All of them before any: one device of somebody who can't be banned is enough.
+    if let Some(why) = keys.iter().find_map(|k| game_ban_refusal(&state, &caller.key, k)) {
+        return Err(refused(why.to_string()));
+    }
+    let reason = inputs.text("reason").unwrap_or_default();
+    for key in &keys {
+        keep_out_of_game(&state, &caller.key, key, &reason).await.map_err(|why| refused(why.to_string()))?;
+    }
+    Ok(Ran::said(format!("{name} can't play here now.")).logged_as("Kept a member out of the game."))
+}
+
 /// `members.name_release`: free a name, so somebody else can take it.
 pub async fn release(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
     let name = inputs.text("name").ok_or_else(|| Refusal::bad("Which name?"))?;

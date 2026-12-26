@@ -103,7 +103,7 @@
   };
   /** These have their variables, and no page asks for them yet: a row for one would change nothing a person
    *  sees (scripts/tests/theme-share-web.test.js keeps the list true). */
-  const unseen = ['map_orbit_moon', 'group_row_hover', 'row_height', 'header_height', 'button_height', 'input_height', 'map_orbit_width', 'sidebar_width', 'modal_width', 'realm_corner_size'];
+  const unseen = ['map_orbit_moon', 'group_row_hover', 'list_row_bg', 'list_row_alt_bg', 'row_height', 'header_height', 'button_height', 'input_height', 'map_orbit_width', 'sidebar_width', 'modal_width', 'realm_corner_size'];
   /** How many times the value a variable is. */
   const TIMES = { 'space-2xl': 1.5, 'space-3xl': 2 };
 

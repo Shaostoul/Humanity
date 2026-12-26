@@ -256,7 +256,7 @@ differently:
 | `where_you_live.rs` | "Choose where you live" (ship homes increment 6), one widget drawn in Settings > Gameplay, on the Home page, on the picker's new-home row and on a server's card. Not a page of its own. Web mirror of the server card: the chat's "Where you live" window. |
 | `diagnostics.rs` | F-key dev-HUD overlays (F2 performance, F3 network, F4 system), stacked in the corner, shown alongside any page. |
 | `keymap.rs` | Key-rebind data/UI consumed by the Settings "Controls" section (`settings.rs`), not a standalone page. |
-| `game_admin.rs` | Game-world bans and letting one home go, parts of `ServerSettings`' topics Muted and banned and Homes (v0.479; the old standalone `GameAdmin` variant was removed). |
+| `game_admin.rs` | Letting one home go, a part of `ServerSettings`' topic Homes (v0.479; the old standalone `GameAdmin` variant was removed, and who may not play moved to Members and Muted and banned on 2026-12-25). |
 | `hud.rs` | In-game HUD (health, hotbar, crosshair, compass, FPS, weather), drawn during gameplay, not a menu page. |
 | `ship_stores.rs` | The ship's stores (docs/design/ship-stores.md): Take and Give back, with no prices. Opened from a stores hatch's walk-up card or a character who hands things out; the shelves are `data/ship/stores.ron`, settled in `src/engine/frame_settles.rs`. |
 | `escape_menu.rs` | Shared nav bar (colour-coded by category) rendered across all tool pages. (Its dead `top_categories()`/`sub_pages_for()` category-browse helpers were removed v0.699.0 with the Overview pages.) |
