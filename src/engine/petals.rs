@@ -113,6 +113,7 @@ mod tests {
             }
             assert!(again >= 2, "{again} came down in half a minute");
         }
-        assert!(patch(0) != patch(1) && patch(0).1.len() / 3 * 100 < 10_000);
+        let first = |n: u32| patch(n).0[0].position;
+        assert!(first(0) != first(1) && patch(0).1.len() / 3 * 100 < 10_000);
     }
 }
