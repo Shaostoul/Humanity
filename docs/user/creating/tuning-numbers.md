@@ -132,7 +132,7 @@ Each of these explains its own numbers in notes at its top. Open it and read tho
 | `ship/shared_world.ron` | a server's rules for moving aboard: the fastest walk it allows, who counts as in view, how long between two moves of one home, how many days a home nobody has come to is kept | when the server starts (for people who run a server) |
 
 "A moment after you save" means these files are among the game's lists, which the running game
-reads again about a third of a second after you save one, with a message at the corner of the screen
+reads again about a third of a second after you save one, with a message on the screen
 ("Data files read again:" and the file names). A save it cannot read is refused, and the game keeps
 what it had (modding-basics.md, section 3).
 
@@ -160,7 +160,7 @@ nothing yet.
 5. Did you edit the right data folder? Compare with **Settings > Data > Game data (modding)**.
 
 **All my speeds went back to the old ones.** If `game.csv` as a whole cannot be read (a broken line,
-say), the game uses its own built-in copy of the file. A message at the corner of the screen says so,
+say), the game uses its own built-in copy of the file. A message on the screen says so,
 with the line, and **Settings > Data** lists the file until it reads again. Look for a missing or
 extra comma.
 

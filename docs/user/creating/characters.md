@@ -155,7 +155,7 @@ Save, and the game reads every file in `characters/` again at once. So a change 
 watch, which makes this a good file to experiment with.
 
 **If you break it,** for example a missing bracket or comma, there is no built-in copy to fall back
-on: every person turns into a box figure until the file reads again. A message at the corner of the
+on: every person turns into a box figure until the file reads again. A message on the
 screen names the file, the line and what is wrong with it, and Settings > Data lists it for as long
 as it does not read. Fix the file and save, and the people come back. The game's log, `game.log`,
 says the same in a line starting `Characters: the character data did not load`; it is in

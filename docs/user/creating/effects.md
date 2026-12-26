@@ -31,7 +31,7 @@ The game reads all of these again the moment you save them.
 
 ## See them all
 
-1. Turn Developer mode on: **Settings > Gameplay**, the play mode **Dev**.
+1. In **Settings > Gameplay**, set the play mode to **Dev**.
 2. Walk out of your home's gate onto the first street. Every effect stands there with its name on a
    sign, three times: calm, as it is, and strong.
 3. Stand at one and press the use key (E, unless you changed it). A panel opens that changes the
@@ -106,7 +106,7 @@ Put it in `effects/pictures/`, then name it in `particles.ron`, without `.png`: 
 `game.log` ([Modding basics](modding-basics.md), section 4) and look for the file's name: the line says
 what is wrong, for example `there is no "smok" in data/particles.ron`.
 
-**My effect is not on the street.** Its file was not read (see above), or Developer mode is off, or
+**My effect is not on the street.** Its file was not read (see above), or the play mode is not **Dev**, or
 **Show the effects row** is off on the Dev page.
 
 **It is on the street and never in the game.** Nothing starts it: see "Have something start it".

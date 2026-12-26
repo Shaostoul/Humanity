@@ -68,7 +68,7 @@ directly.
 
 5. Save the file.
 
-What you should see: a message at the corner of the screen, "keybinds.toml was read again: its keys
+What you should see: a message on the screen, "keybinds.toml was read again: its keys
 work now." Press the new key in the game. (If what you saved gives every action the keys it already
 had, nothing changed, and no message appears.)
 

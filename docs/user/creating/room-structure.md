@@ -201,7 +201,7 @@ game.**
 
 ## If something goes wrong
 
-1. **Read the message at the corner of the screen,** or look at
+1. **Read the message on the screen,** or look at
    **Settings > Data**: a file the game cannot read is listed there under
    "Not used this run", with the line and what is wrong on it. The game's
    log says the same: open `game.log` in `%APPDATA%\HumanityOS\logs` (or in

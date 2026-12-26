@@ -159,8 +159,8 @@ For the curious, here is what happens inside the game code:
   probably has a typo (a missing comma or parenthesis). The game then uses
   none of it: a save it cannot read while it runs changes nothing, and a
   file it cannot read when it starts is set aside for the copy built into
-  the program, so the home keeps its other machines. A message at the
-  corner of the screen names the file, the line and what is wrong, and
+  the program, so the home keeps its other machines. A message on the
+  screen names the file, the line and what is wrong, and
   **Settings > Data** lists it. Compare your block character by character
   against the example above.
 - If you work from a copy of the source code (with Rust and Node

@@ -197,8 +197,9 @@ Two more files are read here only in part, and the rest of each only when the ga
 - `food/item_profiles.ron`: what the containers make of each food is read again when you save.
   Which items you can eat or drink, and how much one is, are read only at start.
 
-**What you see when the game reads your save.** A message at the corner of the screen (a "toast")
-says "Data files read again: items.csv." Things already in the world look their row up each time,
+**What you see when the game reads your save.** A short message on the screen (a "toast")
+says "Data files read again: items.csv." It stands at the bottom, in the middle; on a page with
+the four corners it comes out beside the bell at the top. It goes away by itself. Things already in the world look their row up each time,
 so a changed name or craft time shows at once. A number the game copied into a thing when it made
 it stays on that thing: a creature keeps the health it was given when it appeared, and a craft
 already under way keeps the time it started with. New ones use your edit; the guides say where
@@ -207,7 +208,7 @@ this matters.
 **What happens when the game cannot read your save.** If a file you saved has a row the game cannot
 read, a field it does not know or a missing bracket, or if you deleted it, the game uses none of
 it. It keeps every list exactly as it was before your save (it does not switch to its own built-in
-copy), and one message at the corner of the screen says so with the line and the reason, for example
+copy), and one message on the screen says so with the line and the reason, for example
 "The game could not use items.csv, line 212, so it keeps what it had." followed by what is wrong.
 Fix the file and save it again. Until you do, the game
 reads nothing else you save from this group either, because it reads these files all together.
@@ -283,18 +284,18 @@ the files again** on that page; and each download catalogue when its section of 
    file, restart first.
 2. **For one of the game's lists, look at Settings > Data, "Live data files"**, just below the
    **Data folder** box. It says when the game last read your files again and which ones, or which
-   file it did not read and why (the toast at the corner of the screen said the same when you
+   file it did not read and why (the toast on the screen said the same when you
    saved). If it says nothing about your save, press **Reload data files now**.
 3. **Look at the Data folder box in Settings > Data.** If the game could not read one of its files
    this run, it lists it under "Not used this run, because this version cannot read them (the game
    used its own copy instead):", one line per file, with the reason (often a line number and what is
-   wrong on it). A message at the corner of the screen says so too when the game finds it: which
+   wrong on it). A message on the screen says so too when the game finds it: which
    file, which line, and that the game is using its own copy. Files the game has no copy of its own
    for (a file you added, or a character's) are listed apart, because what they hold is missing from
    the game until they read. Fix the file and save it. It comes off this list as soon as the game
    reads your fixed copy, which for a file that is not read live is the next start.
 4. **For keys, look at Settings > Controls.** A key file the game refused is named at the top of
-   the keys, with each wrong line and what to fix; a message at the corner of the screen (a
+   the keys, with each wrong line and what to fix; a message on the screen (a
    "toast") says so too the moment you save.
 5. **Read the log.** Each run writes a log file, `game.log`: on Windows in
    `%APPDATA%\HumanityOS\logs`, or in a `logs` folder next to the program in Portable mode. Open it

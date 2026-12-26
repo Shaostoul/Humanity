@@ -50,7 +50,7 @@ Do not follow them.
 
 All three files the game reads are loaded when the game starts, and **read again about a third of
 a second after you save one** while the game runs: they are among the game's lists
-([Modding basics](modding-basics.md), section 3). A message at the corner of the screen says "Data
+([Modding basics](modding-basics.md), section 3). A message on the screen says "Data
 files read again:" and names the file. No restart is needed:
 
 - **Climate and weather areas** change at once: the game looks them up all the time.
