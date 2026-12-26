@@ -187,6 +187,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::frame_ground_cover::FILE)) {
         state.ground_now.reread();
     }
+    // How deep snow lies and what feet do to it: data/weather/snow.ron.
+    if changes.iter().any(|c| c.replace('\\', "/").ends_with(crate::engine::snow::FILE)) {
+        state.snow.reread();
+    }
 
     // The top menu (docs/design/navigation.md, rung 1): saving data/gui/navigation.json reads it
     // again, so the row changes without a restart; a copy this version cannot read is refused,

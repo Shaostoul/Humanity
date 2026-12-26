@@ -80,6 +80,7 @@ pub const MATERIAL_TYPE_CHARACTER: f32 = 25.0;
 /// mean luminance (the hair colour is laid over the strands' light and dark by it).
 /// Under Temporal anti-aliasing the core pass draws the fringe by hashed alpha (renderer/hashed_alpha.rs).
 pub const MATERIAL_TYPE_HAIR: f32 = 26.0;
+pub const MATERIAL_TYPE_SNOW: f32 = 31.0; // the surface of deep snow (engine/snow.rs)
 
 /// The alpha the opaque hair pass keeps at or over (Scheuermann's core; the fringe pass blends the
 /// rest). High, so the solid core is only the cards' dense middle and the edges stay soft.

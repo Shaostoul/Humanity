@@ -8,6 +8,9 @@
 
 // Fresh snow sends back nearly all of the light, a little less of the red (linear).
 const SNOW_ALBEDO: vec3<f32> = vec3<f32>(0.82, 0.86, 0.90);
+// How big a glittering flake is drawn, metres, and how many in a hundred spots have none.
+const FLAKE_M: f32 = 0.006;
+const FLAKE_RARE: f32 = 0.9;
 // The rings of the drops in a puddle: how far apart they fall, how often, and how steep the water gets.
 const DROP_CELL_M: f32 = 0.16;
 const DROP_EVERY_S: f32 = 0.55;
@@ -46,6 +49,16 @@ fn drop_rings(at: vec2<f32>, clock: f32) -> vec2<f32> {
         lean = lean + away / max(r, 1.0e-3) * sin(ring) * exp(-ring * ring * 0.08) * (1.0 - turn);
     }
     return lean * DROP_STEEP;
+}
+
+// The surface of snow that lies deep: humanity-engine's engine/snow.rs, MATERIAL_TYPE_SNOW.
+fn is_lying_snow(material_type: f32) -> bool {
+    return material_type >= 30.5 && material_type < 31.5;
+}
+
+// Something closed stands over `p`.
+fn under_a_roof(p: vec3<f32>, up: vec3<f32>) -> bool {
+    return HAS_SHADOW_ATLAS && shadow_table[1].x > 0.5 && open_over(p + up * 0.3) < 0.5;
 }
 
 // The surface as the weather leaves it. `p` is the place, `up` straight up, `flat_n` the mesh's own normal
@@ -122,6 +135,17 @@ fn ground_cover(p: vec3<f32>, flat_n: vec3<f32>, up: vec3<f32>, frag_xy: vec2<f3
         out.metallic = out.metallic * (1.0 - white);
         out.f0 = mix(out.f0, vec3<f32>(0.02), white);
         out.shows = out.shows * (1.0 - white);
+        // Here and there a flake lies like a little mirror and sends the Sun straight to the eye, another one with every step.
+        if (white > 0.5 && footprint < FLAKE_M) {
+            let flake = floor(pt / FLAKE_M);
+            let k = flake.xy + flake.z * vec2<f32>(17.17, 5.31);
+            if (hash21(k + 0.7) > FLAKE_RARE + (1.0 - FLAKE_RARE) * smoothstep(0.3, 1.0, footprint / FLAKE_M)) {
+                let lies_so = vec3<f32>(hash21(k + 31.1), hash21(k + 57.3), hash21(k + 83.9)) - 0.5;
+                out.normal = normalize(out.normal + lies_so * 1.3);
+                out.roughness = 0.16;
+                out.f0 = vec3<f32>(0.04);
+            }
+        }
     }
     return out;
 }

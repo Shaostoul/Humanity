@@ -480,6 +480,8 @@ pub mod frame_sky;
 pub mod frame_sky_body;
 pub mod frame_sky_orbits;
 pub(crate) mod frame_ground_cover;
+pub(crate) mod snow;
+pub(crate) mod snow_field;
 pub mod frame_sky_light;
 /// The larger star catalogues and the sharper Milky Way glow: fetched, checked, taken away (2026-12-23).
 pub(crate) mod sky_downloads;

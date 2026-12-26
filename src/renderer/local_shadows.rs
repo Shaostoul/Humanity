@@ -1537,7 +1537,9 @@ impl Renderer {
                     continue;
                 }
                 let in_sun = sun_planes.as_ref().is_some_and(|p| sphere_in(p, centre, radius));
-                let in_wide = wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius));
+                // Deep snow shades its own holes, but is no roof over the grass that stands in it.
+                let snow = sun_only && self.materials.get(o.material).is_some_and(|m| m.material_type == super::materials::MATERIAL_TYPE_SNOW);
+                let in_wide = !snow && (wide_planes.iter().chain(&open_planes).any(|p| sun_keeps(p, WIDE_LEAST_M, centre, radius)) || steps.iter().any(|s| sun_keeps(&s.planes, s.least_m(), centre, radius)));
                 let in_light = !sun_only && picked.iter().zip(&reaches).any(|(&li, &reach)| !radius.is_finite() || centre.distance(lights[li].pos) < reach + radius);
                 // A kept map holds what stands still: no body skinned this frame.
                 let in_kept = !sun_only && mesh.prev_vertex_buffer.is_none() && fresh.iter().any(|f| !radius.is_finite() || centre.distance(f.pos) < f.reach + radius);
