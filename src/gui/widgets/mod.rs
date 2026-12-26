@@ -126,6 +126,7 @@ pub mod waveform;
 // Panes side by side or stacked, each a card, with handles to drag between them (2026-10-19): the
 // Media page's list, viewer and details.
 pub mod panes;
+pub mod press_tiles;
 // One column at a time where a page's columns do not fit side by side (2026-12-07, a phone upright):
 // Crafting, Studio and the Solar System map.
 pub mod one_pane;

@@ -15,17 +15,20 @@ const file = read('data/gui/server_settings.json');
 const topics = file.headings.flatMap((h) => h.topics);
 const languages = { en: read('data/i18n/en.json'), es: read('data/i18n/es.json'), zh: read('data/i18n/zh.json') };
 
-test('every topic has an icon of its own file', () => {
-  const missing = topics.filter((t) => !fs.existsSync(path.join(ROOT, 'data', 'gui', 'icons', `${t.icon}.svg`)));
+test('every topic and every job has an icon of its own file', () => {
+  const missing = topics.concat(file.jobs).filter((t) => !fs.existsSync(path.join(ROOT, 'data', 'gui', 'icons', `${t.icon}.svg`)));
   assert.deepStrictEqual(missing.map((t) => `${t.id}: ${t.icon}`), []);
 });
 
 test('every heading and topic has its words, in every language', () => {
   const missing = [];
   for (const [code, words] of Object.entries(languages)) {
-    const wanted = file.headings.map((h) => `headings.${h.id}`).concat(topics.flatMap((t) => ['name', 'about', 'called'].map((w) => `${t.id}.${w}`)));
+    const wanted = file.headings.filter((h) => h.id).map((h) => `headings.${h.id}`).concat(topics.flatMap((t) => ['name', 'about', 'called'].map((w) => `${t.id}.${w}`)));
     for (const key of wanted) {
       if (typeof word(words, `server_settings.topics.${key}`) !== 'string') missing.push(`${code} ${key}`);
+    }
+    for (const key of file.jobs.flatMap((j) => [`${j.id}.name`, `${j.id}.more`])) {
+      if (typeof word(words, `server_settings.overview.jobs.${key}`) !== 'string') missing.push(`${code} jobs ${key}`);
     }
   }
   assert.deepStrictEqual(missing, []);
@@ -39,7 +42,9 @@ test('no two topics of one language have one name, and none is about a machine',
   // The operator: "Just gotta make it tech illiterate friendly is the main thing." The technical word is
   // among the other words the search knows, not in the name or the sentence.
   const technical = /\b(federation|federat\w+|relay|peer\w*|retention|daemon|registry|lockdown|latency|bandwidth|webhook)\b/i;
-  const found = topics.flatMap((t) => ['name', 'about'].map((w) => word(languages.en, `server_settings.topics.${t.id}.${w}`))).filter((s) => technical.test(s));
+  const sentences = (o) => (typeof o === 'string' ? [o] : Object.values(o).flatMap(sentences));
+  const found = topics.flatMap((t) => ['name', 'about'].map((w) => word(languages.en, `server_settings.topics.${t.id}.${w}`)))
+    .concat(sentences(languages.en.server_settings.overview)).filter((s) => technical.test(s));
   assert.deepStrictEqual(found, []);
 });
 

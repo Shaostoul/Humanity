@@ -19,10 +19,29 @@ const BUILT_IN: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/data/g
 #[derive(Debug, Clone, Deserialize)]
 pub struct File {
     pub headings: Vec<Heading>,
+    /// The commonest jobs, as the first page offers them.
+    #[serde(default)]
+    pub jobs: Vec<Job>,
+}
+
+/// A job, by the words a person would say it in, and the place it is done.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Job {
+    pub id: String,
+    /// A file in data/gui/icons.
+    pub icon: String,
+    pub who: Who,
+    pub topic: String,
+    /// The part of the topic, and the key of the words the setting there shows. Empty: the topic itself.
+    #[serde(default)]
+    pub part: String,
+    #[serde(default)]
+    pub setting: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct Heading {
+    /// Empty: its topics stand by themselves, above the headings.
     pub id: String,
     pub topics: Vec<Topic>,
 }
@@ -76,7 +95,26 @@ impl Who {
 
 impl Heading {
     pub fn name(&self) -> &'static str {
+        if self.id.is_empty() {
+            return "";
+        }
         t_dyn(&format!("server_settings.topics.headings.{}", self.id))
+    }
+}
+
+impl Job {
+    pub fn name(&self) -> &'static str {
+        t_dyn(&format!("server_settings.overview.jobs.{}.name", self.id))
+    }
+
+    /// A few words about what is there.
+    pub fn more(&self) -> &'static str {
+        t_dyn(&format!("server_settings.overview.jobs.{}.more", self.id))
+    }
+
+    /// The setting it is about: its part, and the words it shows.
+    pub fn at(&self) -> Option<(String, &'static str)> {
+        (!self.setting.is_empty()).then(|| (self.part.clone(), t_dyn(&self.setting)))
     }
 }
 

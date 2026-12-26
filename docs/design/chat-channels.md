@@ -102,8 +102,8 @@ reports up to 10,000 characters, so a channel may now have a longest line of its
 - **#feedback's is 10,000** (`max_chars` in `data/server/default_channels.json`, section 4). The
   most any channel may take is `humanity_protocol::chat_access::CHANNEL_LINE_CEILING`, 10,000, the
   admin's own limit, so a room never takes more than the server lets anyone send.
-- **An admin sets it** in Server Settings > Channels, the "Longest line" column in both apps (0 shows
-  "By role"), or with the `channels.length` action (`data/admin/actions.json`); it is kept in the
+- **An admin sets it** in Server Settings > Channels ("Longest message" in the desktop app, the
+  "Longest line" column on the website; 0 is as each person's role allows), or with the `channels.length` action (`data/admin/actions.json`); it is kept in the
   `channels` table's `max_chars` column.
 - **The apps count against it.** The channel list names each room's (`max_chars` on each channel),
   so the composer's counter and red overflow use the room's own limit there and the person's role
@@ -365,7 +365,7 @@ settings? Some people might want shorter. Even minutes short."
   goes by the server's. #announcements comes with 0, because the front page and the Devlog read every
   release from there; that is an ordinary setting now, not a rule in the code, and an admin may change
   it. The rules both apps and the relay go by: `crates/humanity-protocol/src/keep_time.rs`.
-- **Where it is set.** Server Settings > Channels, under each room's pinned text: a number with
+- **Where it is set.** Server Settings > Channels, in the room: a number with
   minutes, hours or days, forever, or as the server (which says how long that is). The server's own
   time is under Server Settings in the desktop app and under the Channels table on the website. Before
   Save both say what a shorter time deletes at once. An AI sets either with `channels.keep`.
@@ -406,7 +406,7 @@ list. We want to fill out the homeships. We should also add an AMA channel."
   does.
 - **A heading is a room's own setting**, some words of at most 40 letters (`channels.heading`), not a
   thing of its own: rooms with the same words stand together below the rooms without any, each heading
-  where its first room is in the list. It is set under each room in Server Settings > Channels, on the
+  where its first room is in the list. It is set in the room in Server Settings > Channels, on the
   website's Server settings page, and by an AI with `channels.heading`. One of ours is shown in the
   reader's language. Before, a table of categories could be filled by four chat commands and was shown
   nowhere; it is gone, and a category somebody made became its rooms' heading.

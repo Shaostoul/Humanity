@@ -15,6 +15,9 @@
 //! part shows by the keys the data file names. A press opens the topic, brings the setting into sight and marks
 //! it for a few seconds (widgets/finder.rs), as Settings' own does.
 //!
+//! THE FIRST PAGE for whoever looks after the server is how it does and what is most often done there
+//! (overview.rs); everybody else's is about themselves.
+//!
 //! A PART WITH PANES OF ITS OWN (the channels, channels.rs) has all the room under the topic's name, and scrolls
 //! inside them.
 
@@ -25,7 +28,7 @@ use egui::{Rect, RichText, ScrollArea, Ui, Vec2};
 use humanity_core::i18n::{t, t_dyn};
 
 use super::settings_draft;
-use super::topics::{self, File, Heading, Topic};
+use super::topics::{self, File, Heading, Job, Topic};
 use crate::gui::history::{At, Place};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::contents_list::{self, Did, Group};
@@ -81,9 +84,14 @@ pub fn place(topic: &str) -> Place {
     Place { page: GuiPage::ServerSettings, at: At::Section(topic.to_string()) }
 }
 
-/// A heading's colour, by its place in the list, as on the Apps page.
-fn tint_of(at: usize) -> Tint {
-    [Tint::Red, Tint::Green, Tint::Blue, Tint::Cyan, Tint::Magenta, Tint::Yellow][at % 6]
+/// The colour of heading `at`, by its place among those with a name, as on the Apps page. The first page, which has
+/// none, is blue: it says by its own colours how the server does.
+fn tint_of(seen: &[(&Heading, Vec<&Topic>)], at: usize) -> Tint {
+    if seen[at].0.id.is_empty() {
+        return Tint::Blue;
+    }
+    let named = seen[..at].iter().filter(|(h, _)| !h.id.is_empty()).count();
+    [Tint::Red, Tint::Green, Tint::Blue, Tint::Cyan, Tint::Magenta, Tint::Yellow][named % 6]
 }
 
 /// The topics, read again whenever the page was closed.
@@ -141,9 +149,15 @@ pub(super) fn open(state: &mut GuiState, topic: &str) {
     state.go_to(place(topic), How::Beside);
 }
 
-fn open_found(state: &mut GuiState, found: Found) {
-    open(state, &found.topic);
-    state.servers.server_settings_page.gone_to = found.setting.map(|(part, name)| GoneTo { topic: found.topic, part, name: name.to_string(), until: None });
+/// Show another topic, and in it the setting `at`: its part, and the words it shows.
+pub(super) fn open_at(state: &mut GuiState, topic: &str, at: Option<(String, &'static str)>) {
+    open(state, topic);
+    state.servers.server_settings_page.gone_to = at.map(|(part, name)| GoneTo { topic: topic.to_string(), part, name: name.to_string(), until: None });
+}
+
+/// The commonest jobs for somebody of this `role` (overview.rs).
+pub(super) fn jobs(ctx: &egui::Context, state: &mut GuiState, role: &str) -> Vec<Job> {
+    topics_now(ctx, &mut state.servers.server_settings_page).jobs.iter().filter(|j| j.who.sees(role)).cloned().collect()
 }
 
 /// The setting of the part called `part` that somebody went to and that is still marked, by the words it shows.
@@ -224,14 +238,14 @@ fn find(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading, Vec
         for f in &found {
             let Some((heading, topic)) = seen.iter().enumerate().find_map(|(h, (_, topics))| topics.iter().find(|t| t.id == f.topic).map(|t| (h, *t))) else { continue };
             let (name, under) = f.setting.as_ref().map_or((topic.name(), ""), |(_, name)| (*name, topic.name()));
-            if finder::result(ui, theme, name, under, tint_section::edge(theme, tint_of(heading)), "settings.find.result_hint").clicked() {
+            if finder::result(ui, theme, name, under, tint_section::edge(theme, tint_of(seen, heading)), "settings.find.result_hint").clicked() {
                 go = Some(f.clone());
             }
         }
     });
     widgets::hint::name_scroll_area(ui, list.id, t("settings.find.box"), "settings.find.result_hint");
     if let Some(f) = go {
-        open_found(state, f);
+        open_at(state, &f.topic, f.setting);
     }
     true
 }
@@ -246,7 +260,7 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
     let groups: Vec<Group> = seen
         .iter()
         .enumerate()
-        .map(|(i, (h, topics))| Group { title: h.name(), rows: topics.len(), open: !page.folded.contains(&h.id), folds: true, empty: "", tint: Some(tint_of(i)) })
+        .map(|(i, (h, topics))| Group { title: h.name(), rows: topics.len(), open: !page.folded.contains(&h.id), folds: true, empty: "", tint: Some(tint_of(seen, i)) })
         .collect();
     let chosen = shown(page, seen).and_then(|(h, topic)| seen[h].1.iter().position(|t| t.id == topic.id).map(|r| (h, r)));
     let did = contents_list::show(
@@ -260,7 +274,7 @@ fn list_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading
         contents_list::Rows::default(),
         |g, r| seen[g].1[r].name().to_string(),
         |g, r| hover_words(state, seen[g].1[r], role),
-        |ui, rect, g, r| row(ui, theme, state, rect, seen[g].1[r], role, tint_of(g)),
+        |ui, rect, g, r| row(ui, theme, state, rect, seen[g].1[r], role, tint_of(seen, g)),
     );
     for d in did {
         match d {
@@ -329,7 +343,9 @@ fn menu(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Heading, Vec
         .height(ui.ctx().content_rect().height() * 0.7)
         .show_ui(ui, |ui| {
             for (i, (heading, topics)) in seen.iter().enumerate() {
-                ui.label(RichText::new(heading.name()).size(theme.font_size_small).color(tint_section::edge(theme, tint_of(i))));
+                if !heading.id.is_empty() {
+                    ui.label(RichText::new(heading.name()).size(theme.font_size_small).color(tint_section::edge(theme, tint_of(seen, i))));
+                }
                 for topic in topics {
                     if ui.selectable_label(topic.id == now.id, topic.name()).hint("server_settings.topics.option_hint").clicked() {
                         chosen = Some(topic.id.clone());
@@ -357,7 +373,7 @@ fn topic_pane(ui: &mut Ui, theme: &Theme, state: &mut GuiState, seen: &[(&Headin
     }
     let page = &mut state.servers.server_settings_page;
     page.gone_to.take_if(|g| g.topic != topic.id);
-    let colour = tint_section::edge(theme, tint_of(heading));
+    let colour = tint_section::edge(theme, tint_of(seen, heading));
     if let Some(part) = topic.parts_for(role).find(|p| p.panes) {
         topic_head(ui, theme, state, topic, colour);
         part_drawn(ui, theme, state, &part.id, colour);
@@ -430,7 +446,7 @@ fn part_drawn(ui: &mut Ui, theme: &Theme, state: &mut GuiState, id: &str, colour
     state.servers.server_settings_page.gone_to.take_if(|g| g.until.is_some_and(|until| now >= until));
     let gone = state.servers.server_settings_page.gone_to.clone().filter(|g| g.part == id);
     // Its own ids, so two parts with a box of the same name are two boxes.
-    let draw = |ui: &mut Ui| ui.push_id(id, |ui| super::draw_part(ui, theme, state, id)).response.rect;
+    let mut draw = |ui: &mut Ui| ui.push_id(id, |ui| super::draw_part(ui, theme, state, id)).response.rect;
     let Some(gone) = gone else {
         draw(ui);
         return;

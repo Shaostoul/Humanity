@@ -53,6 +53,8 @@ pub struct ServersArea {
     pub server_check_error: String,
     /// The Server Settings page: its topic, its search, its two panes (pages/server_settings/contents.rs).
     pub server_settings_page: crate::gui::pages::server_settings::contents::Page,
+    /// Its first page: what the server said of how it does (pages/server_settings/overview.rs).
+    pub server_settings_overview: crate::gui::pages::server_settings::overview::Page,
     /// Its Channels: the one shown, and what is being done to them (pages/server_settings/channels.rs).
     pub server_settings_channels: crate::gui::pages::server_settings::channels::Page,
     /// What is typed in a channel's boxes and not saved, by the channel's id.
@@ -164,6 +166,7 @@ impl Default for ServersArea {
             server_check_rx: None,
             server_check_error: String::new(),
             server_settings_page: Default::default(),
+            server_settings_overview: Default::default(),
             server_settings_channels: Default::default(),
             server_settings_channel_drafts: std::collections::HashMap::new(),
             server_settings_new_channel: ChannelDraft::default(),

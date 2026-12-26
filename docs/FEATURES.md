@@ -1353,8 +1353,14 @@ something in it is not saved.
 - Native: `src/gui/pages/server_settings/contents.rs` (the page), `topics.rs` (what is where and for whom),
   `settings_draft.rs` (each topic's Save), `src/gui/widgets/finder.rs` (the search, shared with Settings),
   `src/gui/widgets/contents_list.rs` (the list, shared with the Apps page)
+- **Overview** (`server_settings/overview.rs`, 2.3.2), what moderators and admins see first: one sentence for how the
+  server does, a tile for each number (people here, reports, disk, this month's traffic, the last backup), "Needs you" with
+  one button to each place, and the commonest jobs as tiles (`src/gui/widgets/press_tiles.rs`)
+- **Channels** (`server_settings/channels.rs`, 2.3.1): the channels as a list on two alternating blues, one open at a time,
+  every box with a word, every switch saying what it does, Put back after a Save too, Delete apart and asking first; a
+  drag or Move up and Move down moves one (action `channels.order`, `src/relay/admin/channels.rs`)
 - Data: `data/gui/server_settings.json`; words `server_settings.topics.*`
-- Tests: `contents_tests.rs`, `topics_tests.rs`, `settings_draft_tests.rs`; `scripts/tests/server-settings-topics.test.js`
+- Tests: `contents_tests.rs`, `overview_tests.rs` (the five jobs), `channels_tests.rs`, `topics_tests.rs`, `settings_draft_tests.rs`; `scripts/tests/server-settings-topics.test.js`
 
 ### System Health Panel (native, v0.720)
 Server Settings → Health: read-only live snapshot of the

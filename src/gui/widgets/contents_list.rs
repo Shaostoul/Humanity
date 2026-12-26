@@ -28,6 +28,7 @@ use crate::gui::theme::Theme;
 /// One heading and how many rows are under it.
 #[derive(Debug, Clone, Copy)]
 pub struct Group<'a> {
+    /// Empty: its rows stand by themselves, without a heading, and it can't be folded.
     pub title: &'a str,
     /// Its rows, shown while it is open.
     pub rows: usize,
@@ -83,12 +84,17 @@ pub fn heading_height(ui: &Ui, theme: &Theme) -> f32 {
     (theme.font_size_body + theme.spacing_lg).round().max(super::touch::min(ui).y)
 }
 
+/// Each heading's height, given one's: none for a group without a title.
+fn heads(groups: &[Group], head: f32) -> Vec<f32> {
+    groups.iter().map(|g| if g.title.is_empty() { 0.0 } else { head }).collect()
+}
+
 /// Where each heading and the list's end are, from the list's top, given how many rows each open
 /// group has (one line's room for a group with none).
-fn tops(groups: &[Group], head: f32, row: f32) -> Vec<f32> {
+fn tops(groups: &[Group], heads: &[f32], row: f32) -> Vec<f32> {
     let mut y = 0.0;
     let mut out = vec![y];
-    for g in groups {
+    for (g, head) in groups.iter().zip(heads) {
         y += head + if g.open { g.rows.max(1) as f32 * row } else { 0.0 };
         out.push(y);
     }
@@ -96,17 +102,17 @@ fn tops(groups: &[Group], head: f32, row: f32) -> Vec<f32> {
 }
 
 /// The place among the rows nearest `y`, from the list's top: its group, and the row it stands before.
-fn place_at(groups: &[Group], tops: &[f32], head: f32, row: f32, y: f32) -> (usize, usize) {
+fn place_at(groups: &[Group], tops: &[f32], heads: &[f32], row: f32, y: f32) -> (usize, usize) {
     let g = tops[..groups.len()].iter().rposition(|top| *top <= y).unwrap_or(0);
-    let before = if groups[g].open { ((y - tops[g] - head) / row).round().max(0.0) as usize } else { groups[g].rows };
+    let before = if groups[g].open { ((y - tops[g] - heads[g]) / row).round().max(0.0) as usize } else { groups[g].rows };
     (g, before.min(groups[g].rows))
 }
 
-/// Where heading `i` of `n` is drawn, for a list scrolled to `from` and `tall` high: its own place
-/// `top`, or the edge it waits at.
-fn heading_at(top: f32, i: usize, n: usize, from: f32, tall: f32, head: f32) -> f32 {
-    let highest = from + i as f32 * head;
-    let lowest = from + tall - (n - i) as f32 * head;
+/// Where heading `i` is drawn, for a list scrolled to `from` and `tall` high: its own place `top`, or the
+/// edge it waits at, clear of the headings before it and after it.
+fn heading_at(top: f32, i: usize, heads: &[f32], from: f32, tall: f32) -> f32 {
+    let highest = from + heads[..i].iter().sum::<f32>();
+    let lowest = from + tall - heads[i..].iter().sum::<f32>();
     top.min(lowest).max(highest)
 }
 
@@ -130,8 +136,8 @@ pub fn show(
 ) -> Vec<Did> {
     let mut did = Vec::new();
     let (head, row) = (heading_height(ui, theme), rows.tall.unwrap_or_else(|| row_height(ui, theme)));
-    let tops = tops(groups, head, row);
-    let n = groups.len();
+    let heads = heads(groups, head);
+    let tops = tops(groups, &heads, row);
     let radius = egui::CornerRadius::same(theme.border_radius as u8);
     let id = Id::unique(salt);
     // The row being dragged, and where to it would go if it were let go now.
@@ -147,7 +153,7 @@ pub fn show(
         ui.set_height(tops.last().copied().unwrap_or_default().max(view.height()));
         let at = |y: f32, h: f32| Rect::from_min_size(egui::pos2(origin.x, origin.y + y), Vec2::new((width - clear).max(0.0), h));
         for (g, group) in groups.iter().enumerate().filter(|(_, g)| g.open) {
-            let first = tops[g] + head;
+            let first = tops[g] + heads[g];
             if group.rows == 0 {
                 let r = at(first, row);
                 let words = fitted(ui, group.empty, theme.font_size_small, r.width() - theme.spacing_lg, theme.text_muted());
@@ -173,7 +179,7 @@ pub fn show(
                 }
                 if held == Some((g, r)) && !resp.dragged() {
                     ui.data_mut(|d| d.remove_temp::<(usize, usize)>(held_id));
-                    let place = ui.ctx().pointer_latest_pos().map(|p| place_at(groups, &tops, head, row, p.y - origin.y));
+                    let place = ui.ctx().pointer_latest_pos().map(|p| place_at(groups, &tops, &heads, row, p.y - origin.y));
                     // Its own place, before it or after it, is no move.
                     did.extend(place.filter(|p| *p != (g, r) && *p != (g, r + 1)).map(|to| Did::Move { from: (g, r), to }));
                 }
@@ -209,20 +215,21 @@ pub fn show(
             }
         }
         // The top of a group's rows, clear of the headings that wait above it.
-        let start = |g: usize| at(tops[g] - g as f32 * head, view.height());
+        let start = |g: usize| at(tops[g] - heads[..g].iter().sum::<f32>(), view.height());
         let unfolded = id.with("unfolded");
         if let Some(g) = ui.data_mut(|d| d.remove_temp::<usize>(unfolded)).filter(|g| groups.get(*g).is_some_and(|x| x.open)) {
             ui.scroll_to_rect(start(g), Some(egui::Align::Min));
         }
         if let (true, Some((g, r))) = (bring, chosen) {
             // Clear of the headings that wait at the two edges.
-            let rect = at(tops[g] + head + r as f32 * row, row);
-            let room = Rect::from_min_max(egui::pos2(rect.left(), rect.top() - (g + 1) as f32 * head), egui::pos2(rect.right(), rect.bottom() + (n - 1 - g) as f32 * head));
+            let rect = at(tops[g] + heads[g] + r as f32 * row, row);
+            let (over, under) = (heads[..=g].iter().sum::<f32>(), heads[g + 1..].iter().sum::<f32>());
+            let room = Rect::from_min_max(egui::pos2(rect.left(), rect.top() - over), egui::pos2(rect.right(), rect.bottom() + under));
             ui.scroll_to_rect(room, None);
         }
         // The headings last: they lie over the rows, and take the press where the two meet.
-        for (g, group) in groups.iter().enumerate() {
-            let y = heading_at(tops[g], g, n, view.min.y, view.height(), head);
+        for (g, group) in groups.iter().enumerate().filter(|(_, g)| !g.title.is_empty()) {
+            let y = heading_at(tops[g], g, &heads, view.min.y, view.height());
             let away = (y - tops[g]).abs() > head / 2.0;
             let rect = at(y, head);
             let resp = ui.interact(rect, id.with(("heading", g)), Sense::click());
@@ -280,8 +287,8 @@ pub fn show(
         // Over everything, the line where the dragged row would go; and near an edge the list goes on.
         if let (Some(_), Some(p)) = (held, ui.ctx().pointer_latest_pos()) {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
-            let (g, before) = place_at(groups, &tops, head, row, p.y - origin.y);
-            let y = tops[g] + head + if groups[g].open { before as f32 * row } else { 0.0 };
+            let (g, before) = place_at(groups, &tops, &heads, row, p.y - origin.y);
+            let y = tops[g] + heads[g] + if groups[g].open { before as f32 * row } else { 0.0 };
             let line = Rect::from_center_size(at(y, 0.0).center(), Vec2::new((width - clear).max(0.0), theme.spacing_xs));
             ui.painter().rect_filled(line, radius, theme.accent());
             let (over, under) = (room.top() + head - p.y, p.y - room.bottom() + head);
@@ -312,7 +319,7 @@ mod tests {
     use super::*;
 
     fn group(rows: usize, open: bool) -> Group<'static> {
-        Group { title: "", rows, open, folds: true, empty: "", tint: None }
+        Group { title: "a", rows, open, folds: true, empty: "", tint: None }
     }
 
     /// EVERY HEADING IS IN SIGHT AT EVERY SCROLL, in order and never over another: three groups of
@@ -322,11 +329,12 @@ mod tests {
     fn every_heading_is_in_sight_at_every_scroll() {
         let (head, row, tall) = (30.0, 24.0, 600.0);
         let groups = [group(16, true), group(200, true), group(40, true), group(0, false)];
-        let tops = tops(&groups, head, row);
+        let heads = heads(&groups, head);
+        let tops = tops(&groups, &heads, row);
         let end = *tops.last().unwrap();
         for step in 0..=60 {
             let from = (end - tall) * step as f32 / 60.0;
-            let ys: Vec<f32> = (0..groups.len()).map(|i| heading_at(tops[i], i, groups.len(), from, tall, head)).collect();
+            let ys: Vec<f32> = (0..groups.len()).map(|i| heading_at(tops[i], i, &heads, from, tall)).collect();
             assert!(ys.iter().all(|y| *y >= from - 0.01 && *y + head <= from + tall + 0.01), "scrolled to {from}: {ys:?}");
             assert!(ys.windows(2).all(|w| w[1] - w[0] >= head - 0.01), "none over another at {from}: {ys:?}");
         }
@@ -339,8 +347,9 @@ mod tests {
     fn a_dragged_row_goes_to_the_place_nearest() {
         let (head, row) = (30.0, 20.0);
         let groups = [group(3, true), group(0, true), group(4, false)];
-        let tops = tops(&groups, head, row);
-        let at = |y: f32| place_at(&groups, &tops, head, row, y);
+        let heads = heads(&groups, head);
+        let tops = tops(&groups, &heads, row);
+        let at = |y: f32| place_at(&groups, &tops, &heads, row, y);
         assert_eq!((at(-50.0), at(10.0), at(35.0)), ((0, 0), (0, 0), (0, 0)), "over the first row, however far");
         assert_eq!((at(45.0), at(69.0), at(88.0)), ((0, 1), (0, 2), (0, 3)), "nearest a row's top or its bottom");
         assert_eq!((at(95.0), at(130.0)), ((1, 0), (1, 0)), "under a heading with nothing in it");
@@ -357,7 +366,7 @@ mod tests {
         };
         let ratio = |a: egui::Color32, b: egui::Color32| { let (a, b) = (light(a), light(b)); (a.max(b) + 0.05) / (a.min(b) + 0.05) };
         let mut wrong = Vec::new();
-        for made in crate::gui::theme::share::all() {
+        for made in crate::gui::theme::share::all().iter() {
             let mut look = crate::gui::theme::load_theme();
             look.wear(&made.worn.values);
             let grounds = [("one", band(&look, 0, false, false)), ("the next", band(&look, 1, false, false)), ("the chosen", band(&look, 1, true, false))];
@@ -381,6 +390,19 @@ mod tests {
     // Seen red 2026-12-24 with no line for an empty group: 60 where 80 was wanted.
     #[test]
     fn the_rooms_groups_take() {
-        assert_eq!(tops(&[group(5, false), group(0, true), group(2, true)], 30.0, 20.0), vec![0.0, 30.0, 80.0, 150.0]);
+        let groups = [group(5, false), group(0, true), group(2, true)];
+        assert_eq!(tops(&groups, &heads(&groups, 30.0), 20.0), vec![0.0, 30.0, 80.0, 150.0]);
+    }
+
+    /// ROWS WITHOUT A HEADING, as Server settings' first page above its headings: they take their own room and no
+    /// more, and the heading after them waits at the very top once they are scrolled away.
+    #[test]
+    fn rows_can_stand_without_a_heading() {
+        let groups = [Group { title: "", ..group(1, true) }, group(20, true)];
+        let heads = heads(&groups, 30.0);
+        let tops = tops(&groups, &heads, 20.0);
+        assert_eq!((heads.as_slice(), tops.as_slice()), ([0.0, 30.0].as_slice(), [0.0, 20.0, 450.0].as_slice()));
+        assert_eq!(heading_at(tops[1], 1, &heads, 0.0, 200.0), 20.0, "under the row at first");
+        assert_eq!(heading_at(tops[1], 1, &heads, 100.0, 200.0), 100.0, "and then at the list's edge");
     }
 }

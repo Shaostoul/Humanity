@@ -1,6 +1,19 @@
 {
-  "_comment": "Server settings, one topic at a time: the list on its left (src/gui/pages/server_settings/topics.rs; the plan: docs/design/server-settings-page.md, 7.1). A heading holds topics, a topic holds parts. Names are words in data/i18n/en.json: server_settings.topics.headings.<id>, and for a topic server_settings.topics.<id>.name, .about (one sentence, also its hover words) and .called (the other words people look for it by, with commas). icon: a file in data/gui/icons. who: everybody, moderator, admin or owner; nobody sees a topic none of whose parts are theirs. settings: the words each part shows, by their keys, so \"Find a setting\" knows them before the topic is opened. wide: it holds a table and may take more room. panes: the part has a list and details of its own and takes its topic's whole room, so whoever sees it sees no other part there. To move a part, move its line to another topic; each part stands in exactly one.",
+  "_comment": "Server settings, one topic at a time: the list on its left (src/gui/pages/server_settings/topics.rs; the plan: docs/design/server-settings-page.md, 7.1). A heading holds topics, a topic holds parts. Names are words in data/i18n/en.json: server_settings.topics.headings.<id>, and for a topic server_settings.topics.<id>.name, .about (one sentence, also its hover words) and .called (the other words people look for it by, with commas). icon: a file in data/gui/icons. who: everybody, moderator, admin or owner; nobody sees a topic none of whose parts are theirs. settings: the words each part shows, by their keys, so \"Find a setting\" knows them before the topic is opened. wide: it holds a table and may take more room. panes: the part has a list and details of its own and takes its topic's whole room, so whoever sees it sees no other part there. To move a part, move its line to another topic; each part stands in exactly one. A heading whose id is empty has no words: its topics stand above the headings. jobs: the tiles under \"What would you like to do?\" on the first page, in this order; their words are server_settings.overview.jobs.<id>.name and .more, and a press opens the topic, at the setting (a key that part of it names above) if there is one.",
+  "jobs": [
+    { "id": "channel", "icon": "hash", "who": "admin", "topic": "channels" },
+    { "id": "somebody", "icon": "search", "who": "moderator", "topic": "members", "part": "members", "setting": "server_settings.page.find_label" },
+    { "id": "invite", "icon": "plus", "who": "moderator", "topic": "codes", "part": "codes", "setting": "chat.invite_link_label" },
+    { "id": "backup", "icon": "history", "who": "admin", "topic": "backups", "part": "backups", "setting": "server_settings.page.backup_now" },
+    { "id": "welcome", "icon": "tag", "who": "admin", "topic": "name", "part": "name", "setting": "server_settings.page.server_description_title" },
+    { "id": "reports", "icon": "flag", "who": "moderator", "topic": "reports" }
+  ],
   "headings": [
+    { "id": "", "topics": [
+      { "id": "overview", "icon": "chart", "wide": true, "parts": [
+        { "id": "overview", "who": "moderator" }
+      ] }
+    ] },
     { "id": "you", "topics": [
       { "id": "you", "icon": "user", "parts": [
         { "id": "here", "who": "everybody", "settings": ["server_settings.page.connected_server", "server_settings.page.your_identity", "server_settings.page.network_status", "server_settings.page.your_role", "server_settings.page.open_profile", "server_settings.page.notification_prefs", "chat.disconnect_server"] }

@@ -116,8 +116,8 @@ pub(crate) fn ask(base: String) -> Receiver<Result<Served, String>> {
     rx
 }
 
-/// Take in what has arrived: the route's answer, and the save's.
-fn poll(state: &mut GuiState, ctx: &egui::Context) {
+/// Ask, the first time on each server, and take in what has arrived: the route's answer, and the save's.
+pub(super) fn poll(state: &mut GuiState, ctx: &egui::Context) {
     if let Some(base) = admin_api::server_base(state) {
         if state.servers.admin_console.operator.server != base {
             fetch(&mut state.servers.admin_console.operator, base);

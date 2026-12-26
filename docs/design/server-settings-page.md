@@ -63,7 +63,8 @@ settings it holds, by the keys of their words. Its name, its sentence and the ot
 | an admin | admins and the owner | `net::roles::is_admin_role` |
 | the owner | the owner | `net::roles::is_owner_role` |
 
-A topic none of whose parts are yours is not in your list, nor is a heading without a topic.
+A topic none of whose parts are yours is not in your list, nor is a heading without a topic. The page opens at the
+first in the list: the Overview (2.3.2) for whoever looks after the server, You on this server for everybody else.
 
 **"Find a setting"** finds a topic by its name and its other words, and a setting by the words it shows. A press
 opens the topic, brings the setting into sight and marks it for a few seconds (`widgets/finder.rs`, shared with
@@ -112,7 +113,7 @@ alone gets Legal hold, Destroy now, Export and Restore.
 | Flood defense | The attack state, the attack switch, shared limits, each tier's allowance | `server_settings/flood.rs` |
 | Backups | The backup list and Back up now; continuous backup's status, Restore drill, destination editor, whose backups this server keeps | `draw_backups_admin`, `server_settings/continuous_backup.rs` |
 | Registration | Toggle lockdown, Generate invite code | `draw_joining`, slash commands |
-| Channels | The full channel spreadsheet: create, edit, delete and order in place. Since 2026-12-19 one Save at the end of the column titles saves every changed row (greyed while nothing has changed) and a line per row says what it saved or why not; the columns have fixed widths, each picker as wide as its longest choice, so every row lines up under its title. The website's Channels panel sets who can read and who can post only, in the same one-grid, one-Save table | `draw_channels_admin` |
+| Channels | The channels as people see them, one open at a time (2.3.1). The website's Channels panel is still one table | `server_settings/channels.rs` |
 | Name and welcome, Files and sizes, How long messages stay, Erased accounts | Server-wide settings: name, description, upload caps and extensions, mailbox and retention days (one part, "Server policy", until 2026-12-25) | `draw_name`, `draw_files_limits`, `draw_keep_rooms`, `draw_keep_mail`, `draw_keep_org_mail`, `draw_erased` |
 | Files page | One line pointing to the Files page's Admin place | (files/admin.rs) |
 | Roles | Custom roles with their colours and limits (with a "Server master" row for the sharing, voice and streaming switches), and each role's upload limits | `draw_roles_admin`, `server_settings/role_limits.rs` |
@@ -130,6 +131,53 @@ search, and for admins **Erase their data** (`server_settings/admin_erase.rs`): 
 until the confirm's Erase is pressed with the member's exact name typed; the receipt is shown
 above the list.
 
+### 2.3.1 Channels: a list, one open
+
+Checked against the code 2026-12-25, the day it was built. LEFT, the channels in the order and under the headings
+everybody has in the chat, on two blues in turn (`list_row_bg` and `list_row_alt_bg` of the theme, so they are on the
+Theme page), each with its name, what it is about, and three small marks: who can read it, whether linked servers have
+it, whether people can call there. The hover says the marks in words. RIGHT, the one chosen, and only that one: every box
+has a word over it, every switch says what it does now ("Off: it stays on this server only."; `widgets/said_switch.rs`).
+
+- **Save** stands beside the channel's name, only while something is changed, and the line under the page says what was
+  saved. **"Put back as it was"** drops what is typed, and after a Save brings back what was there before it. What a
+  shorter keeping time deletes, and that a channel opens to everybody on the internet, is said before Save.
+- **A channel moves** by dragging it in the list, under another heading too, or with Move up and Move down in the
+  channel (the way for a keyboard, a phone and a screen reader). The server is sent the whole order
+  (`channels.order`), so what the admin saw is what everybody gets.
+- **Delete** is at the end, apart, asks first and says what is lost. The main channel cannot be deleted and says so.
+- **A new channel** is asked for its name and what it is about; the page shows the name as the server will take it
+  before it is made, and opens the channel when it comes.
+- **In a narrow window**, or with words at twice their size, there is the list, or the channel with "All channels" over it.
+
+A moderator sees none of this: for them the topic holds the way to pin a message.
+
+### 2.3.2 Overview: the first page
+
+Checked against the code 2026-12-25, the day it was written (`server_settings/overview.rs`). It stands above the headings
+and is what moderators, admins and the owner see first. Three things, top to bottom:
+
+- **How the server does**: one sentence ("Everything is running well."), "Ask again", and a tile for each number a person
+  would ask for: people here now, reports waiting, how full the disk is, what was sent this month, the time since the
+  last backup and whether it is kept in two places. A press on a tile opens its topic. A moderator has the first two.
+- **Needs you**: what is wrong, then what wants a look, then what would be good to have, each as a sentence, why it
+  matters, and one button to the place: the server has trouble running, part of the shared world could not be read, the
+  backups' second copy stopped, no backup, an old one (two days), the disk at 80 and at 95 percent, reports waiting,
+  traffic that does not last the month, nobody told who runs the server (the owner), warnings that go nowhere,
+  backups on this server only, a channel without a text at its top (one at a time, and only on a server where another
+  channel has one).
+- **What would you like to do?**: the commonest jobs, each opening its topic at the setting it is about. They are data
+  (`jobs` in `data/gui/server_settings.json`).
+
+Nothing is measured by the app: an admin's numbers are the server's own answers (`POST /api/admin/stats`,
+`traffic.status`, `alerts.list`), asked for when the page opens and once a minute while it is shown. What the server
+did not say is left out, never drawn as a zero. The tiles are `widgets/press_tiles.rs`: all as tall as the tallest, so
+long words and words at twice their size keep even rows.
+
+The operator's measure, "Just gotta make it tech illiterate friendly is the main thing", is held by a test
+(`the_five_jobs_take_three_presses_at_most`): change a channel's text, mute somebody, make a backup, see whether all is
+well. The fifth, hold a home for somebody, joins it with the new ship.
+
 ### 2.4 What it sends to the relay
 
 Four routes, depending on how old the control is:
@@ -140,15 +188,15 @@ Four routes, depending on how old the control is:
    `role_delete`, `service_control`, `channel_update`, `backup_list_request` and `backup_run`,
    `banned_list_request` and `unban`, `muted_list_request` and `unmute`, `admin_erase`.
 2. **Slash commands**, sent as a chat line by `send_slash` : `/lockdown`, `/invite`,
-   `/link`, `/pin`, `/reports-clear`, `/channel-delete` (the relay never handled a
-   `channel_delete` message, though the module header still names one), friend-code redeem and
+   `/link`, `/pin`, `/reports-clear`, `/channel-create`, `/channel-delete` (the relay never handled a
+   `channel_delete` message), friend-code redeem and
    revoke, and the maintenance commands.
    The relay's slash-command handler runs before its chat signature check
    (`src/relay/relay.rs`, around line 4150), so these work unsigned.
 3. **The action registry over HTTP** (`server_settings/admin_api.rs`): `GET /api/admin/actions`
    for the list and `POST /api/admin/actions/run` to run one, signed with this identity's
    Dilithium3 key over `relay::admin::run_purpose` (the "Admin actions" row of
-   [cryptography.md](../reference/cryptography.md)). Alert channels (`alerts.*`), Federation
+   [cryptography.md](../reference/cryptography.md)). Alert channels (`alerts.*`), a channel's place (`channels.order`), Federation
    (`federation.*`), Flood defense (`flood.*`) and Every admin action use it. Requests run on a
    worker thread and answers come back each frame (`admin_api::drain`).
 4. **Other signed HTTP**: `POST /api/admin/backups` (continuous backup, shared with the website's
@@ -178,7 +226,7 @@ rung 4; the Admin map had not been on it since Ops took it).
 
 | File | Format | What it holds | Who reads it |
 |---|---|---|---|
-| `data/gui/server_settings.json` | JSON | The topics: heading, icon, parts, who each is for, the settings the search knows | `server_settings/topics.rs`, each time the page opens |
+| `data/gui/server_settings.json` | JSON | The topics: heading, icon, parts, who each is for, the settings the search knows; and the first page's jobs | `server_settings/topics.rs`, each time the page opens |
 | `data/admin/actions.json` | JSON | The server's action registry: each action's id, group, role needed, danger, inputs | The relay (`src/relay/admin/`), served to both apps by `GET /api/admin/actions`; a new entry appears on the page with no code change |
 | `data/admin/ops_registry.json` | JSON | The Admin map: every server-owner action, what it does, how, and on which surface | `src/gui/ops_registry.rs`, the website's Ops page (`ops-app.js`) |
 
@@ -209,12 +257,12 @@ relay crate card [humanity-relay.md](../crates/humanity-relay.md).
 - **Nothing in a held copy is drawn**, for anyone, the owner included.
 - **A registry action needs no page code**: `all_actions.rs` names no action.
 
-Tests: `src/gui/pages/server_settings/contents_tests.rs` (the page), `topics_tests.rs` (nothing lost, who sees
+Tests: `src/gui/pages/server_settings/contents_tests.rs` (the page), `overview_tests.rs` (the first page, the five jobs), `channels_tests.rs` (Channels), `topics_tests.rs` (nothing lost, who sees
 what), `settings_draft_tests.rs` (each Save its own), `held_tests.rs`, `owner_tests.rs`; the erase rules in
 `src/net/admin_erase.rs`; the relay's own tests for each action. Snapshots:
 `tests/snapshots/admin_alerts.png`, `admin_every_action.png`, `admin_federation.png`,
 `admin_erase_confirm.png`, `server_settings_rules.png`, `server_settings_topics*.png` (an admin, a moderator, a member, a light theme, words at
-twice their size, a narrow window).
+twice their size, a narrow window), `server_settings_overview*.png` (a good day, a bad one, a moderator's, light, twice the size, narrow), `server_settings_channels*.png` (one open, with changes, light, twice the size, narrow).
 
 ## 6. Limits and known gaps
 
@@ -237,7 +285,7 @@ fail2ban, secrets, nginx log retention), an in-app "restore on next restart" for
 door's status, the homepage flavour picker, and moving the remaining slash-command controls onto
 the action registry (its "Build order").
 
-### 7.1 A list of topics, one shown at a time (the operator, 2026-12-25; its first step built that day)
+### 7.1 A list of topics, one shown at a time (the operator, 2026-12-25; its first three steps built that day)
 
 The operator, of a picture of the Channels part: "Can we figure out some way to clean this up too? Maybe
 alternating bluish colors so the individual ones stand out better? We really should figure out some way to make
@@ -251,7 +299,7 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 2. **The topics are data**, `data/gui/server_settings.json` (its heading, its words, its icon, who sees it, the settings
    in it): both apps read it, the search finds a setting in a topic that is not open, and a test draws every topic for
    every role and fails when a part has no topic, stands in two, or is listed and not drawn. So nothing gets lost.
-3. **Nobody sees a topic they may not use**: everybody has three, a moderator four more, an admin the rest, the
+3. **Nobody sees a topic they may not use**: everybody has three, a moderator five more, an admin the rest, the
    owner the books. A heading with nothing under it for you is not drawn. The relay still decides.
 4. **What waits for you stands over any topic** while it waits: claiming a server with no owner, a change of owner to check.
 5. **Save and Put back are the topic's own**: the server's settings are one record, and until now one Save sent all
@@ -268,6 +316,7 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 
 | Heading | Topic | Who sees it | What is in it, by today's names |
 |---|---|---|---|
+| (above them) | Overview | moderators | New: how the server does, "Needs you", the commonest jobs (2.3.2) |
 | You | You on this server | everybody | Connected server, identity, role, Profile, Notifications, Disconnect |
 | You | Invites and codes | everybody | The invite link; Device and friend codes |
 | You | Who runs this server | everybody | Who runs this server and its form; Ownership (the owner's handover and successor) |
@@ -298,8 +347,8 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 **What the drawing did not have a place for** and has one now: a person's own part (You on this server, Invites and
 codes), Who runs this server, Hidden and kept, How long messages stay, Rules of the game, Banned from the game,
 Warnings and Clean up. **What the drawing had and the page has no part for**: Flood Day (the day people are invited).
-Everything it needs stands under Homes, Waiting line and Safety, so it is a job on the first page, "Get ready
-for Flood Day", that walks through the three. "Hold a home for somebody" comes to the server with the new ship
+Everything it needs stands under Homes, Waiting line and Safety, so it becomes a job on the first page, "Get ready
+for Flood Day", that walks through the three, once the new ship is in. "Hold a home for somebody" comes to the server with the new ship
 (`homes.hold`).
 
 ## 8. Where to look
@@ -307,7 +356,9 @@ for Flood Day", that walks through the three. "Hold a home for somebody" comes t
 - `src/gui/pages/server_settings/contents.rs`: the page, its list, its search, one topic.
 - `src/gui/pages/server_settings/topics.rs`, `data/gui/server_settings.json`: what is where, and for whom.
 - `src/gui/pages/server_settings/settings_draft.rs`: the settings being edited, and each topic's Save.
-- `src/gui/pages/server_settings.rs`: most parts: channels, roles, members, limits, health, backups.
+- `src/gui/pages/server_settings/overview.rs`, `src/gui/widgets/press_tiles.rs`: the first page and its tiles.
+- `src/gui/pages/server_settings/channels.rs`: Channels.
+- `src/gui/pages/server_settings.rs`: most parts: roles, members, limits, health, backups.
 - `src/gui/pages/server_settings/admin_api.rs`, `all_actions.rs`, `alerts.rs`, `federation.rs`,
   `flood.rs`: the registry panels.
 - `src/gui/pages/server_settings/continuous_backup.rs`: continuous backup.

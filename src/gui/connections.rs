@@ -879,6 +879,7 @@ impl GuiState {
         self.servers.backup_list_requested = false;
         // The Reports list (step D) is asked for again on the next socket.
         self.chat.reports.requested = false;
+        self.chat.reports.answered = false;
         // And the server's settings, if the answer to the last request never arrived.
         self.servers.server_settings_requested = false;
         if !self.chat.ws_manually_disconnected {

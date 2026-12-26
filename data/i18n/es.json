@@ -2367,6 +2367,137 @@
       "voice_on": "Sí: aquí se puede empezar una llamada.",
       "voice_on_not_now": "Sí, pero las llamadas de voz están apagadas para todo el servidor, en Roles."
     },
+    "overview": {
+      "again": "Preguntar otra vez",
+      "again_hint": "Pide ahora estos números al servidor. Mientras esta página está abierta, lo hace por sí sola cada minuto.",
+      "asking": "Preguntando al servidor cómo va...",
+      "backup": "desde la última copia",
+      "backup_hint": "Una copia de seguridad guarda todo, para volver a ella si algo se rompe. Abre Copias de seguridad.",
+      "backup_none": "copias de seguridad hasta ahora",
+      "backup_one": "guardadas solo en este servidor",
+      "backup_two": "guardadas en dos lugares",
+      "disk": "del espacio del servidor está en uso",
+      "disk_free": "quedan {{free}} libres",
+      "disk_hint": "Lo lleno que está el disco del servidor, con todo lo que contiene. Abre Archivos y tamaños, donde dices cuánto espacio pueden ocupar los archivos de la gente.",
+      "failed": "El servidor no dijo cómo va: {{why}}",
+      "go_hint": "Abre el lugar donde se hace.",
+      "jobs": {
+        "backup": {
+          "more": "Una copia de todo",
+          "name": "Hacer una copia de seguridad"
+        },
+        "channel": {
+          "more": "Su nombre, su texto, quién puede leerlo",
+          "name": "Cambiar un canal"
+        },
+        "invite": {
+          "more": "Con un enlace que le envías",
+          "name": "Invitar a alguien"
+        },
+        "reports": {
+          "more": "Lo que la gente reportó y qué hacer",
+          "name": "Leer los reportes"
+        },
+        "somebody": {
+          "more": "Dar un rol, silenciar o banear",
+          "name": "Buscar a alguien"
+        },
+        "welcome": {
+          "more": "Lo primero que lee quien llega",
+          "name": "Cambiar la bienvenida"
+        }
+      },
+      "jobs_title": "¿Qué quieres hacer?",
+      "look": {
+        "one": "Funciona, y hay una cosa que mirar.",
+        "other": "Funciona, y hay {{n}} cosas que mirar."
+      },
+      "members": {
+        "one": "una persona en total",
+        "other": "{{n}} personas en total"
+      },
+      "needs": {
+        "backup_here": {
+          "go": "Guardar otra copia",
+          "what": "Las copias de seguridad se guardan solo en este servidor.",
+          "why": "Si su computadora se rompe, se pierden con ella. Otro servidor puede guardar una segunda copia."
+        },
+        "backup_none": {
+          "go": "Hacer una copia",
+          "what": "Todavía no hay ninguna copia de seguridad.",
+          "why": "Si la computadora del servidor se rompe, se pierde todo lo que contiene."
+        },
+        "backup_old": {
+          "go": "Hacer una ahora",
+          "what": "La última copia de seguridad es de hace {{age}}.",
+          "why": "El servidor hace una cada día, así que algo se lo impide."
+        },
+        "backup_stopped": {
+          "go": "Ver por qué",
+          "what": "La segunda copia de seguridad se detuvo.",
+          "why": "Hasta que siga, los mensajes nuevos se guardan solo en este servidor."
+        },
+        "disk": {
+          "go": "Mirar Archivos y tamaños",
+          "what": "El servidor se está llenando: usa el {{percent}} % de su espacio.",
+          "why": "Cuando esté lleno, nadie podrá enviar mensajes ni archivos."
+        },
+        "down": {
+          "go": "Mirar Estado",
+          "what": "Al servidor le cuesta funcionar.",
+          "why": "Dejó de responder un rato. Quizá ya esté volviendo a arrancar por sí solo."
+        },
+        "operator": {
+          "go": "Rellenarlo",
+          "what": "La gente no puede ver quién lleva este servidor.",
+          "why": "En muchos países la ley te pide decirlo, con una dirección a la que escribir."
+        },
+        "pin": {
+          "go": "Escribirlo",
+          "what": "#{{name}} no tiene texto en la parte de arriba.",
+          "why": "Otros canales dicen ahí para qué son."
+        },
+        "reports": {
+          "go": "Leer los reportes",
+          "what": "Hay reportes en espera: {{n}}.",
+          "why": "Alguien pidió ayuda y todavía no tiene respuesta."
+        },
+        "traffic": {
+          "go": "Mirar Tráfico",
+          "what": "El tráfico de este mes solo alcanza hasta el {{date}}.",
+          "why": "Después, el mundo compartido no deja entrar a nadie más hasta que acabe el mes."
+        },
+        "warnings": {
+          "go": "Elegir dónde",
+          "what": "Nadie recibe un aviso cuando algo va mal.",
+          "why": "El servidor puede escribirte al teléfono o al chat."
+        },
+        "world_unread": {
+          "go": "Mirar las copias",
+          "what": "Una parte del mundo compartido no se pudo leer al arrancar el servidor.",
+          "why": "Quizá una copia anterior aún la tenga. Mira las copias antes de cambiar nada."
+        }
+      },
+      "needs_title": "Te necesita",
+      "nothing": "Nada por ahora.",
+      "people": {
+        "one": "persona aquí ahora",
+        "other": "personas aquí ahora"
+      },
+      "people_hint": "Abre Integrantes, donde está toda la gente de este servidor.",
+      "reports": {
+        "one": "reporte en espera",
+        "other": "reportes en espera"
+      },
+      "reports_hint": "Abre Reportes, donde lees lo que la gente reportó y decides.",
+      "reports_none": "nada que decidir",
+      "reports_some": "alguien pidió ayuda",
+      "traffic": "enviados este mes",
+      "traffic_hint": "Cuánto envió el servidor, de lo que su proveedor permite en un mes. Abre Tráfico.",
+      "traffic_of": "de {{all}} este mes",
+      "well": "Todo funciona bien.",
+      "wrong": "Algo va mal. Es lo primero de la lista de abajo."
+    },
     "topics": {
       "actions": {
         "about": "Todo lo que se puede hacer en un servidor, en una sola lista, y lo que se ha hecho.",
@@ -2478,6 +2609,11 @@
         "name": "Quién lleva este servidor"
       },
       "option_hint": "Muestra este tema.",
+      "overview": {
+        "about": "Cómo va el servidor, qué necesita de ti y lo que se hace más a menudo.",
+        "called": "inicio, primera página, panel, situación, vista general, cómo va, tareas",
+        "name": "Resumen"
+      },
       "pick_hint": "Abre la lista de temas. Al pulsar uno se ven sus ajustes.",
       "reports": {
         "about": "Lo que la gente ha reportado y lo que se decidió.",
@@ -3822,6 +3958,22 @@
     "web_chat": "Usar el chat del sitio web",
     "web_chat_hint": "Abre el chat de este servidor en tu navegador, sin instalar nada.",
     "web_chat_small": "Nada que instalar. Funciona en cualquier teléfono, también en un iPhone."
+  },
+  "keep_time": {
+    "days": {
+      "one": "un día",
+      "other": "{{n}} días"
+    },
+    "forever": "para siempre",
+    "hours": {
+      "one": "una hora",
+      "other": "{{n}} horas"
+    },
+    "minutes": {
+      "one": "un minuto",
+      "other": "{{n}} minutos"
+    },
+    "year": "un año"
   },
   "kept_files": {
     "cap": "Guardar como máximo",
@@ -10401,6 +10553,10 @@
       "way": "De camino a otro lugar"
     }
   },
+  "traffic_admin": {
+    "lasts_month": "A este ritmo alcanza para todo el mes.",
+    "lasts_until": "A este ritmo alcanza hasta el {{date}}."
+  },
   "made_from": {
     "menu": {
       "back_hint": "e96af7",
@@ -12762,6 +12918,137 @@
         "voice_on": "3c91cc",
         "voice_on_not_now": "b0214b"
       },
+      "overview": {
+        "again": "a6f1dd",
+        "again_hint": "43ca15",
+        "asking": "90de16",
+        "backup": "ce5abe",
+        "backup_hint": "866831",
+        "backup_none": "940534",
+        "backup_one": "16fc91",
+        "backup_two": "fb172a",
+        "disk": "dc53a0",
+        "disk_free": "0fe64b",
+        "disk_hint": "35f555",
+        "failed": "b504e0",
+        "go_hint": "35a1be",
+        "jobs": {
+          "backup": {
+            "more": "738587",
+            "name": "b5306e"
+          },
+          "channel": {
+            "more": "a5a41c",
+            "name": "250e49"
+          },
+          "invite": {
+            "more": "9ad91c",
+            "name": "02550c"
+          },
+          "reports": {
+            "more": "ad794a",
+            "name": "2acb36"
+          },
+          "somebody": {
+            "more": "c065a0",
+            "name": "27a285"
+          },
+          "welcome": {
+            "more": "e693cb",
+            "name": "6f0d47"
+          }
+        },
+        "jobs_title": "c75343",
+        "look": {
+          "one": "aa385e",
+          "other": "b026c9"
+        },
+        "members": {
+          "one": "f6c248",
+          "other": "88322f"
+        },
+        "needs": {
+          "backup_here": {
+            "go": "21b712",
+            "what": "4244f3",
+            "why": "9d69ac"
+          },
+          "backup_none": {
+            "go": "1028d4",
+            "what": "67ad59",
+            "why": "3124f3"
+          },
+          "backup_old": {
+            "go": "a2ec84",
+            "what": "d1b0e9",
+            "why": "e46c8d"
+          },
+          "backup_stopped": {
+            "go": "1b5e83",
+            "what": "6d4148",
+            "why": "70351a"
+          },
+          "disk": {
+            "go": "f5adee",
+            "what": "792c48",
+            "why": "4d95ca"
+          },
+          "down": {
+            "go": "863e70",
+            "what": "86fe21",
+            "why": "b1bbbc"
+          },
+          "operator": {
+            "go": "c0b0dd",
+            "what": "9d1af8",
+            "why": "82e317"
+          },
+          "pin": {
+            "go": "bc3262",
+            "what": "8f0f42",
+            "why": "5b2a14"
+          },
+          "reports": {
+            "go": "2acb36",
+            "what": "614696",
+            "why": "d2e61c"
+          },
+          "traffic": {
+            "go": "729c08",
+            "what": "cf5fbe",
+            "why": "9c4785"
+          },
+          "warnings": {
+            "go": "dab105",
+            "what": "17f2f9",
+            "why": "9228a0"
+          },
+          "world_unread": {
+            "go": "aafd15",
+            "what": "eca9aa",
+            "why": "962e14"
+          }
+        },
+        "needs_title": "883e0a",
+        "nothing": "5fc6f6",
+        "people": {
+          "one": "40701d",
+          "other": "5016da"
+        },
+        "people_hint": "69f419",
+        "reports": {
+          "one": "7a18bf",
+          "other": "f59506"
+        },
+        "reports_hint": "64ce20",
+        "reports_none": "ef27c6",
+        "reports_some": "1f58c1",
+        "traffic": "910161",
+        "traffic_hint": "a6263c",
+        "traffic_of": "063c06",
+        "well": "83631e",
+        "wrong": "e61ed5"
+      },
       "topics": {
         "actions": {
           "about": "e46e32",
@@ -12873,6 +13160,11 @@
           "name": "7bf930"
         },
         "option_hint": "82994e",
+        "overview": {
+          "about": "a0692e",
+          "called": "c0e52d",
+          "name": "494fd0"
+        },
         "pick_hint": "e8408c",
         "reports": {
           "about": "974bd5",
@@ -14217,6 +14509,22 @@
       "web_chat": "3cc8e1",
       "web_chat_hint": "fa3944",
       "web_chat_small": "3a6904"
+    },
+    "keep_time": {
+      "days": {
+        "one": "628473",
+        "other": "8b5feb"
+      },
+      "forever": "8f8002",
+      "hours": {
+        "one": "2ab333",
+        "other": "160dac"
+      },
+      "minutes": {
+        "one": "af90fc",
+        "other": "81652d"
+      },
+      "year": "520aa5"
     },
     "kept_files": {
       "cap": "1ec07f",
@@ -20795,6 +21103,10 @@
         "sweep": "055c5e",
         "way": "92f01c"
       }
+    },
+    "traffic_admin": {
+      "lasts_month": "8145c3",
+      "lasts_until": "3f4ee6"
     }
   }
 }

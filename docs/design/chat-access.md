@@ -199,11 +199,11 @@ poster, the read-only view), the whole address stands beside the words.
 - **The wizard** (`web/chat/chat-onboarding.js`, the BUG-223 line) follows the model: direct
   messages are sealed; each channel says above the box you type in who can read it, and some
   channels can be read by anyone, even without signing up.
-- **Server Settings > Channels** (desktop) replaces the Read-only tick with two pickers, Who can
-  read and Who can post; the channel's own editor has the same two. The website's Server settings page has a
-  Channels panel with the same pickers, on the registry action `channels.access` (so an AI can list
-  and run it too). Both tables save with one Save at the end of their column titles (2026-12-19):
-  every changed row at once, with a line per row saying what it saved or what failed and why.
+- **Server Settings > Channels** (desktop) has both for the channel that is open, each level a button with
+  its name (2026-12-25, server-settings-page.md 2.3.1). The website's Server settings page has a
+  Channels panel with two pickers a row, on the registry action `channels.access` (so an AI can list
+  and run it too), and one Save at the end of its column titles (2026-12-19): every changed row at
+  once, with a line per row saying what it saved or what failed and why.
   Both also have a Longest line column (GitHub #85, 2026-12-21): a channel's own longest line,
   which replaces each poster's role limit there (`docs/design/chat-channels.md` section 3), saved by
   the registry action `channels.length`.

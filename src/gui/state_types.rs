@@ -1164,6 +1164,9 @@ pub struct RelayAdminStats {
     /// What the server could not read of its stored world when it started (relay: handlers/stored_world.rs): which
     /// case, and how many things were left out.
     pub world_unread: Option<(String, u64)>,
+    /// How keeping a second copy of the backups goes, by the server's word for it (relay: backup_stream
+    /// `Status.state`: "off", "up_to_date", "behind"...). Empty: it did not say.
+    pub copies_away: String,
 }
 
 /// Studio source type variants.

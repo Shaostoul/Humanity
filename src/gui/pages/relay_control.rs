@@ -96,17 +96,22 @@ fn fmt_bytes(n: u64) -> String {
     else { format!("{n} B") }
 }
 
-/// Kick off a background fetch of the SIGNED /api/admin/stats for `base`.
+/// Fetch the statistics of the server chosen on this page.
+fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
+    state.servers.relay_admin_stats_rx = Some(fetch_admin_stats(state, base));
+    state.servers.relay_admin_stats_status = t("relay_control.loading").to_string();
+}
+
+/// Kick off a background fetch of the SIGNED /api/admin/stats for `base`; the answer, or the words that say
+/// why there is none, arrives on the receiver (this page, and Server settings' first one).
 /// The Dilithium3 signature is computed on the worker thread (CPU-bound), so
 /// the UI never blocks. Requires the operator's seed + public key (admin role
 /// on the target relay); otherwise the relay returns 401/403 and we surface it.
-fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
+pub(crate) fn fetch_admin_stats(state: &GuiState, base: &str) -> std::sync::mpsc::Receiver<Result<RelayAdminStats, String>> {
     let base = norm_url(base);
     let key = state.profile.profile_public_key.clone();
     let keys = state.identity.identity_keys.clone();
     let (tx, rx) = std::sync::mpsc::channel();
-    state.servers.relay_admin_stats_rx = Some(rx);
-    state.servers.relay_admin_stats_status = t("relay_control.loading").to_string();
 
     std::thread::spawn(move || {
         let fetch = || -> Result<RelayAdminStats, String> {
@@ -161,10 +166,12 @@ fn spawn_admin_stats_fetch(state: &mut GuiState, base: &str) {
                 backup_count: sys["backup"]["count"].as_u64(),
                 queue: (|| Some([v["queue"]["behind"].as_u64()?, v["queue"]["size"].as_u64()?, v["queue"]["skips"].as_u64()?]))(),
                 world_unread: v["world_unread"]["what"].as_str().map(|what| (what.to_string(), v["world_unread"]["count"].as_u64().unwrap_or(0))),
+                copies_away: v["continuous_backup"]["state"].as_str().unwrap_or_default().to_string(),
             })
         };
         let _ = tx.send(fetch());
     });
+    rx
 }
 
 /// Drain a finished admin-stats fetch into state (per-frame, non-blocking).

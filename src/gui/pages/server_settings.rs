@@ -32,6 +32,8 @@ pub mod contents;
 pub(crate) mod settings_draft;
 /// The channels: a list, and the one chosen beside it.
 pub mod channels;
+/// The first page: how the server does, what needs somebody, and the commonest jobs.
+pub mod overview;
 
 /// Reports the admins can check (step D, 2026-10-09): the Moderator section's Reports lists.
 pub(crate) mod reports;
@@ -80,6 +82,7 @@ type Draw = fn(&mut egui::Ui, &Theme, &mut GuiState);
 /// Every part, by its id in data/gui/server_settings.json (which says where it stands and who sees it), and
 /// the server's settings it edits, saved by its topic's one Save.
 const PARTS: &[(&str, Draw, &settings_draft::Fields)] = &[
+    ("overview", overview::draw, &[]),
     ("here", draw_here, &[]),
     ("codes", draw_codes, &[]),
     ("operator", |ui, theme, state| operator::draw(ui, theme, state, &current_user_role(state)), &[]),

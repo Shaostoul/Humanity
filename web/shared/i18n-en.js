@@ -3118,6 +3118,137 @@ window.HOS_I18N_EN = {
       "trust_selected": "trust {{tier}}",
       "url_hint": "The web address of the server to add, starting with https:// or http://."
     },
+    "overview": {
+      "again": "Ask again",
+      "again_hint": "Asks the server for these numbers now. While this page is open, it does so by itself every minute.",
+      "asking": "Asking the server how it is doing...",
+      "backup": "since the last backup",
+      "backup_hint": "A backup is a copy of everything, to go back to if something breaks. Opens Backups.",
+      "backup_none": "backups so far",
+      "backup_one": "kept on this server only",
+      "backup_two": "kept in two places",
+      "disk": "of the server's space is used",
+      "disk_free": "{{free}} still free",
+      "disk_hint": "How full the server's disk is, with everything on it. Opens Files and sizes, where you say how much space people's files may take.",
+      "failed": "The server didn't say how it is doing: {{why}}",
+      "go_hint": "Opens the place where you do it.",
+      "jobs": {
+        "backup": {
+          "more": "A copy of everything",
+          "name": "Make a backup now"
+        },
+        "channel": {
+          "more": "Its name, its text, who may read it",
+          "name": "Change a channel"
+        },
+        "invite": {
+          "more": "With a link you send them",
+          "name": "Invite somebody"
+        },
+        "reports": {
+          "more": "What people reported, and what to do",
+          "name": "Read the reports"
+        },
+        "somebody": {
+          "more": "Give a role, mute or ban",
+          "name": "Look somebody up"
+        },
+        "welcome": {
+          "more": "What newcomers read first",
+          "name": "Change the welcome"
+        }
+      },
+      "jobs_title": "What would you like to do?",
+      "look": {
+        "one": "Running, and one thing wants a look.",
+        "other": "Running, and {{n}} things want a look."
+      },
+      "members": {
+        "one": "one member in all",
+        "other": "{{n}} members in all"
+      },
+      "needs": {
+        "backup_here": {
+          "go": "Keep a second copy",
+          "what": "The backups are kept on this server only.",
+          "why": "If its computer breaks, they go with it. Another server can keep a second copy."
+        },
+        "backup_none": {
+          "go": "Make a backup",
+          "what": "There is no backup yet.",
+          "why": "If the server's computer breaks, everything on it is lost."
+        },
+        "backup_old": {
+          "go": "Make one now",
+          "what": "The last backup is {{age}} old.",
+          "why": "The server makes one every day, so something is in its way."
+        },
+        "backup_stopped": {
+          "go": "See why",
+          "what": "The second copy of the backups has stopped.",
+          "why": "New messages are kept on this server only until it goes on."
+        },
+        "disk": {
+          "go": "Look at Files and sizes",
+          "what": "The server is filling up: {{percent}}% of its space is used.",
+          "why": "When it is full, nobody can send messages or files."
+        },
+        "down": {
+          "go": "Look at Health",
+          "what": "The server has trouble running.",
+          "why": "It stopped answering for a while. It may already be starting again by itself."
+        },
+        "operator": {
+          "go": "Fill it in",
+          "what": "People can't see who runs this server.",
+          "why": "In many countries the law asks you to say it, with an address to write to."
+        },
+        "pin": {
+          "go": "Write it",
+          "what": "#{{name}} has no text at its top.",
+          "why": "Other channels say there what they are for."
+        },
+        "reports": {
+          "go": "Read the reports",
+          "what": "Reports are waiting: {{n}}.",
+          "why": "Somebody asked for help and has no answer yet."
+        },
+        "traffic": {
+          "go": "Look at Traffic",
+          "what": "This month's traffic lasts only until {{date}}.",
+          "why": "After that the shared world takes nobody new until the month is over."
+        },
+        "warnings": {
+          "go": "Choose where",
+          "what": "Nobody is told when something goes wrong.",
+          "why": "The server can write to your phone or your chat."
+        },
+        "world_unread": {
+          "go": "Look at Backups",
+          "what": "Part of the shared world could not be read when the server started.",
+          "why": "An older copy may still have it. Look at the backups before you change anything."
+        }
+      },
+      "needs_title": "Needs you",
+      "nothing": "Nothing right now.",
+      "people": {
+        "one": "person here now",
+        "other": "people here now"
+      },
+      "people_hint": "Opens Members, where everybody on this server is.",
+      "reports": {
+        "one": "report waiting",
+        "other": "reports waiting"
+      },
+      "reports_hint": "Opens Reports, where you read what people reported and decide.",
+      "reports_none": "nothing to decide",
+      "reports_some": "somebody asked for help",
+      "traffic": "sent this month",
+      "traffic_hint": "How much the server has sent, out of what its host allows in a month. Opens Traffic.",
+      "traffic_of": "of {{all}} this month",
+      "well": "Everything is running well.",
+      "wrong": "Something is wrong. It is the first thing below."
+    },
     "page": {
       "age_days": "{{n}} d ago",
       "age_hours": "{{n}} h ago",
@@ -3614,6 +3745,11 @@ window.HOS_I18N_EN = {
         "name": "Who runs this server"
       },
       "option_hint": "Shows this topic.",
+      "overview": {
+        "about": "How the server is doing, what needs you, and what is done most often.",
+        "called": "start, first page, dashboard, status, summary, how is it going, jobs",
+        "name": "Overview"
+      },
       "pick_hint": "Opens the list of topics. Press one to see its settings.",
       "reports": {
         "about": "What people have reported, and what was decided.",

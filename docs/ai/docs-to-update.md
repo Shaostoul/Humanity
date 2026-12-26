@@ -30,13 +30,32 @@ make sure you inform the duet to update docs as you develop them."
 ### 2026-12-25, Server Settings is a list of topics, one shown at a time (docs/design/server-settings-page.md, 2.2 and 7.1)
 
 What a person sees: the topics at the left under six headings (You, Talking, People, The ship, The server, Upkeep), the one
-they press at the right, and "Find a setting" on top. A member has three topics, a moderator four more, an admin the
+they press at the right, and "Find a setting" on top. A member has three topics, a moderator five more, an admin the
 rest. Each topic saves only its own settings. In a narrow window the list is a menu. The website's page is as it was.
 - Done in the same change: server-settings-page.md, in-app-ops.md, PAGES.md, FEATURES.md, SELF-HOSTING.md, breach-plan.md,
   the incident playbook, ops_registry.json (the Admin map), and every "Server Settings > ADMIN > ..." in the docs.
 - Out of date: any help text, how-to, post or picture that speaks of the page's USER, MODERATOR and ADMIN parts, of its
   Overview and Members tabs, or of "Server policy". The new names: Alert channels are under Warnings, Federation under
   Linked servers, Flood defense under Safety, Registration under Joining, Server maintenance under Clean up.
+
+### 2026-12-25, Server Settings opens at an Overview (docs/design/server-settings-page.md, 2.3.2)
+
+What whoever looks after a server sees first: a sentence for how it does, a tile for each number (people here, reports,
+disk, this month's traffic, the last backup), "Needs you" with one button to each place, and the commonest jobs. A member's
+page opens at You on this server, as before.
+- Done in the same change: server-settings-page.md, PAGES.md, FEATURES.md.
+- Out of date: any guide that tells a server's owner to open Health, Traffic and Backups one by one to see how the server
+  does. The first page answers it, and a guide can begin there.
+
+### 2026-12-25, Server Settings > Channels is a list with one channel open (docs/design/server-settings-page.md, 2.3.1)
+
+What a person sees: the channels at the left as everybody has them in the chat, the one they press at the right with a
+word over every box, one Save beside its name, "Put back as it was", and Delete at the end, which asks first. A drag or
+Move up and Move down moves a channel. The website's Channels panel is as it was.
+- Done in the same change: server-settings-page.md, chat-access.md, chat-channels.md, federation-live-check.md, FEATURES.md,
+  ops_registry.json (the Admin map). The chat command `/channel-reorder` is gone.
+- Out of date: any help text, how-to, post or picture that shows the channels as a table with a row for each and one Save
+  at the end of the column titles, or says that Delete asks no question.
 
 ### 2026-12-25, people's names in the chat are in color (docs/design/chat-layout.md, "Each person's own color")
 

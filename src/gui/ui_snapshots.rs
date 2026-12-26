@@ -2610,6 +2610,62 @@ fn snapshot_server_settings_topics_looks() {
     server_settings_topic("server_settings_topics_find", 1440, 900, 100.0, "plain", "admin", "you", "delete");
 }
 
+/// SERVER SETTINGS' FIRST PAGE (2026-12-25, server_settings/overview.rs): a server that does well, with two things
+/// that would be good to have; or, with `trouble`, one that does not.
+fn server_settings_overview(name: &str, width: u32, height: u32, percent: f32, worn: &str, role: &str, trouble: bool) {
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
+        if state.servers.server_settings.is_none() {
+            let made = crate::gui::theme::share::all();
+            theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+            theme.apply_to_egui(ctx);
+            let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.into(), role: role.into(), status: "online".into() };
+            state.profile.profile_public_key = "robin000000000000000".into();
+            state.chat.chat_users = vec![user("Robin", "robin000000000000000", role)];
+            state.chat.chat_users.extend((1..12).map(|i| user(&format!("Person {i}"), &format!("person{i:014}"), "")));
+            let room = |id: &str, pinned: &str| ChatChannel { id: id.into(), name: id.into(), pinned_text: pinned.into(), ..Default::default() };
+            state.chat.chat_channels = vec![room("announcements", "News of the server."), room("global", "Everybody, everywhere."), room("garden", "")];
+            state.chat.reports.answered = true;
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port: nothing is asked of a real server
+            state.servers.server_settings = Some(crate::relay::storage::ServerSettings { server_name: "Riverside".into(), ..Default::default() });
+            let mut stats = crate::gui::RelayAdminStats {
+                user_count: 60,
+                watchdog_state: "up".into(),
+                disk_used_pct: Some(38),
+                disk_avail_bytes: Some(31_000_000_000),
+                backup_age_secs: Some(2 * 3600),
+                copies_away: "up_to_date".into(),
+                ..Default::default()
+            };
+            let mut traffic = serde_json::json!({ "used_gb": 1500.0, "percent": 50, "lasts": "month", "rules": { "allowance_gb": 3000 } });
+            if trouble {
+                stats = crate::gui::RelayAdminStats { disk_used_pct: Some(97), disk_avail_bytes: Some(1_500_000_000), backup_age_secs: Some(4 * 86_400), copies_away: "off".into(), ..stats };
+                traffic = serde_json::json!({ "used_gb": 2800.0, "percent": 93, "lasts": "until", "until": "2026-12-28", "rules": { "allowance_gb": 3000 } });
+                state.chat.reports.list = vec![Default::default(); 2];
+            }
+            state.servers.server_settings_overview.stats = Some(stats);
+            state.servers.admin_console.traffic = Some(traffic);
+            state.servers.admin_console.alerts = Some(serde_json::json!({ "channels": [] }));
+        }
+        crate::gui::pages::server_settings::draw(ctx, theme, state);
+    });
+}
+/// A good day, a bad one, and what a moderator has of it.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_overview() {
+    server_settings_overview("server_settings_overview", 1920, 1080, 100.0, "plain", "admin", false);
+    server_settings_overview("server_settings_overview_trouble", 1920, 1080, 100.0, "plain", "admin", true);
+    server_settings_overview("server_settings_overview_moderator", 1440, 900, 100.0, "plain", "mod", false);
+}
+/// In the light look, with everything twice the size, and on a phone's width.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_overview_looks() {
+    server_settings_overview("server_settings_overview_light", 1440, 900, 100.0, "light", "admin", true);
+    server_settings_overview("server_settings_overview_200", 1920, 1080, 200.0, "plain", "admin", false);
+    server_settings_overview("server_settings_overview_narrow", 412, 915, 100.0, "plain", "admin", true);
+}
+
 /// SERVER SETTINGS > CHANNELS (2026-12-25, server_settings/channels.rs): a server of twelve channels under two
 /// headings, one open. `typed`: what is changed in it and not saved.
 fn server_settings_channels(name: &str, width: u32, height: u32, percent: f32, worn: &str, chosen: &str, typed: impl Fn(&mut crate::gui::ChannelDraft)) {
@@ -6199,6 +6255,7 @@ fn snapshot_relay_control_health() {
             backup_count: Some(20),
             queue: Some([2, 256, 0]),
             world_unread: Some(("left_out".into(), 2)),
+            copies_away: "up_to_date".into(),
         });
         crate::gui::pages::relay_control::draw(ctx, theme, state);
     });

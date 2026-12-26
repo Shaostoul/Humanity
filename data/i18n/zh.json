@@ -3118,6 +3118,137 @@
       "trust_selected": "信任等级 {{tier}}",
       "url_hint": "要添加的服务器的网址，以 https:// 或 http:// 开头。"
     },
+    "overview": {
+      "again": "再问一次",
+      "again_hint": "现在向服务器询问这些数字。这一页打开时，每分钟会自动询问一次。",
+      "asking": "正在询问服务器运行得怎么样……",
+      "backup": "前做了最近一次备份",
+      "backup_hint": "备份是所有内容的副本，出了问题可以恢复。打开“备份”。",
+      "backup_none": "份备份",
+      "backup_one": "只保存在这个服务器上",
+      "backup_two": "保存在两个地方",
+      "disk": "的服务器空间已使用",
+      "disk_free": "还剩 {{free}}",
+      "disk_hint": "服务器的磁盘用了多少，上面的一切都算在内。打开“文件与大小”，在那里设定大家的文件可以占多少空间。",
+      "failed": "服务器没有说运行得怎么样：{{why}}",
+      "go_hint": "打开处理这件事的地方。",
+      "jobs": {
+        "backup": {
+          "more": "所有内容的副本",
+          "name": "现在做一份备份"
+        },
+        "channel": {
+          "more": "名称、文字、谁可以看",
+          "name": "更改一个频道"
+        },
+        "invite": {
+          "more": "发给他们一个链接",
+          "name": "邀请某人"
+        },
+        "reports": {
+          "more": "大家举报了什么，以及怎么处理",
+          "name": "查看举报"
+        },
+        "somebody": {
+          "more": "给予角色、禁言或封禁",
+          "name": "查找某人"
+        },
+        "welcome": {
+          "more": "新来的人最先读到的",
+          "name": "更改欢迎语"
+        }
+      },
+      "jobs_title": "你想做什么？",
+      "look": {
+        "one": "正在运行，有一件事需要看一下。",
+        "other": "正在运行，有 {{n}} 件事需要看一下。"
+      },
+      "members": {
+        "one": "一共一位成员",
+        "other": "一共 {{n}} 位成员"
+      },
+      "needs": {
+        "backup_here": {
+          "go": "保存第二份",
+          "what": "备份只保存在这个服务器上。",
+          "why": "如果它的电脑坏了，备份也会一起丢失。另一个服务器可以保存第二份。"
+        },
+        "backup_none": {
+          "go": "做一份备份",
+          "what": "还没有备份。",
+          "why": "如果服务器的电脑坏了，上面的一切都会丢失。"
+        },
+        "backup_old": {
+          "go": "现在做一份",
+          "what": "最近一次备份是{{age}}前做的。",
+          "why": "服务器每天都会做一份，所以有什么东西妨碍了它。"
+        },
+        "backup_stopped": {
+          "go": "查看原因",
+          "what": "备份的第二份副本停止了。",
+          "why": "在它恢复之前，新消息只保存在这个服务器上。"
+        },
+        "disk": {
+          "go": "查看文件与大小",
+          "what": "服务器快满了：空间已用 {{percent}}%。",
+          "why": "满了以后，谁都不能发送消息或文件。"
+        },
+        "down": {
+          "go": "查看运行状况",
+          "what": "服务器运行出了问题。",
+          "why": "它有一阵没有回应。也许它已经在自动重新启动。"
+        },
+        "operator": {
+          "go": "填写",
+          "what": "大家看不到是谁在运营这个服务器。",
+          "why": "在许多国家，法律要求你说明这一点，并留下可以写信的地址。"
+        },
+        "pin": {
+          "go": "写一段",
+          "what": "#{{name}} 顶部没有文字。",
+          "why": "其他频道在那里说明自己是做什么的。"
+        },
+        "reports": {
+          "go": "查看举报",
+          "what": "有举报等待处理：{{n}} 条。",
+          "why": "有人求助，还没有得到答复。"
+        },
+        "traffic": {
+          "go": "查看流量",
+          "what": "这个月的流量只能用到 {{date}}。",
+          "why": "之后，共享世界在月底之前不再接纳新来的人。"
+        },
+        "warnings": {
+          "go": "选择发到哪里",
+          "what": "出了问题时，没有人会收到通知。",
+          "why": "服务器可以发消息到你的手机或聊天软件。"
+        },
+        "world_unread": {
+          "go": "查看备份",
+          "what": "服务器启动时，共享世界有一部分读不出来。",
+          "why": "较早的副本里也许还有。先看看备份，再做更改。"
+        }
+      },
+      "needs_title": "需要你处理",
+      "nothing": "现在没有。",
+      "people": {
+        "one": "人现在在这里",
+        "other": "人现在在这里"
+      },
+      "people_hint": "打开“成员”，这个服务器上的所有人都在那里。",
+      "reports": {
+        "one": "条举报等待处理",
+        "other": "条举报等待处理"
+      },
+      "reports_hint": "打开“举报”，在那里查看大家举报了什么并做出决定。",
+      "reports_none": "没有要处理的",
+      "reports_some": "有人在求助",
+      "traffic": "本月已发送",
+      "traffic_hint": "服务器已经发送了多少，以及主机商每月允许多少。打开“流量”。",
+      "traffic_of": "本月已用，上限 {{all}}",
+      "well": "一切运行良好。",
+      "wrong": "出了问题。就在下面第一条。"
+    },
     "page": {
       "age_days": "{{n}} 天前",
       "age_hours": "{{n}} 小时前",
@@ -3614,6 +3745,11 @@
         "name": "谁在运营这个服务器"
       },
       "option_hint": "显示这个主题。",
+      "overview": {
+        "about": "服务器现在怎么样，有什么需要你处理，还有最常做的事。",
+        "called": "开始, 首页, 仪表盘, 状态, 概况, 运行得怎么样, 任务",
+        "name": "总览"
+      },
       "pick_hint": "打开主题列表。按一个主题即可查看它的设置。",
       "reports": {
         "about": "大家举报了什么，以及如何处理的。",
@@ -31145,6 +31281,137 @@
         "trust_selected": "ca6cfa",
         "url_hint": "1df780"
       },
+      "overview": {
+        "again": "a6f1dd",
+        "again_hint": "43ca15",
+        "asking": "90de16",
+        "backup": "ce5abe",
+        "backup_hint": "866831",
+        "backup_none": "940534",
+        "backup_one": "16fc91",
+        "backup_two": "fb172a",
+        "disk": "dc53a0",
+        "disk_free": "0fe64b",
+        "disk_hint": "35f555",
+        "failed": "b504e0",
+        "go_hint": "35a1be",
+        "jobs": {
+          "backup": {
+            "more": "738587",
+            "name": "b5306e"
+          },
+          "channel": {
+            "more": "a5a41c",
+            "name": "250e49"
+          },
+          "invite": {
+            "more": "9ad91c",
+            "name": "02550c"
+          },
+          "reports": {
+            "more": "ad794a",
+            "name": "2acb36"
+          },
+          "somebody": {
+            "more": "c065a0",
+            "name": "27a285"
+          },
+          "welcome": {
+            "more": "e693cb",
+            "name": "6f0d47"
+          }
+        },
+        "jobs_title": "c75343",
+        "look": {
+          "one": "aa385e",
+          "other": "b026c9"
+        },
+        "members": {
+          "one": "f6c248",
+          "other": "88322f"
+        },
+        "needs": {
+          "backup_here": {
+            "go": "21b712",
+            "what": "4244f3",
+            "why": "9d69ac"
+          },
+          "backup_none": {
+            "go": "1028d4",
+            "what": "67ad59",
+            "why": "3124f3"
+          },
+          "backup_old": {
+            "go": "a2ec84",
+            "what": "d1b0e9",
+            "why": "e46c8d"
+          },
+          "backup_stopped": {
+            "go": "1b5e83",
+            "what": "6d4148",
+            "why": "70351a"
+          },
+          "disk": {
+            "go": "f5adee",
+            "what": "792c48",
+            "why": "4d95ca"
+          },
+          "down": {
+            "go": "863e70",
+            "what": "86fe21",
+            "why": "b1bbbc"
+          },
+          "operator": {
+            "go": "c0b0dd",
+            "what": "9d1af8",
+            "why": "82e317"
+          },
+          "pin": {
+            "go": "bc3262",
+            "what": "8f0f42",
+            "why": "5b2a14"
+          },
+          "reports": {
+            "go": "2acb36",
+            "what": "614696",
+            "why": "d2e61c"
+          },
+          "traffic": {
+            "go": "729c08",
+            "what": "cf5fbe",
+            "why": "9c4785"
+          },
+          "warnings": {
+            "go": "dab105",
+            "what": "17f2f9",
+            "why": "9228a0"
+          },
+          "world_unread": {
+            "go": "aafd15",
+            "what": "eca9aa",
+            "why": "962e14"
+          }
+        },
+        "needs_title": "883e0a",
+        "nothing": "5fc6f6",
+        "people": {
+          "one": "40701d",
+          "other": "5016da"
+        },
+        "people_hint": "69f419",
+        "reports": {
+          "one": "7a18bf",
+          "other": "f59506"
+        },
+        "reports_hint": "64ce20",
+        "reports_none": "ef27c6",
+        "reports_some": "1f58c1",
+        "traffic": "910161",
+        "traffic_hint": "a6263c",
+        "traffic_of": "063c06",
+        "well": "83631e",
+        "wrong": "e61ed5"
+      },
       "page": {
         "age_days": "6e241a",
         "age_hours": "dcc74e",
@@ -31641,6 +31908,11 @@
           "name": "7bf930"
         },
         "option_hint": "82994e",
+        "overview": {
+          "about": "a0692e",
+          "called": "c0e52d",
+          "name": "494fd0"
+        },
         "pick_hint": "e8408c",
         "reports": {
           "about": "974bd5",

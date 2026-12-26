@@ -636,6 +636,8 @@ pub struct ReportUi {
     /// A `reports_list` has been sent for the list shown; cleared on a new socket or server so
     /// the page asks again.
     pub requested: bool,
+    /// The server has answered since, so `list` is its list; cleared with `requested`.
+    pub answered: bool,
     /// The note an admin is writing for each open report's decision, by report id.
     pub decide_notes: std::collections::HashMap<String, String>,
     /// One line about the list (a decision sent, not connected).

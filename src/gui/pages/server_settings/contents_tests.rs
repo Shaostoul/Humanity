@@ -93,18 +93,18 @@ fn a_press_shows_one_topic_and_back_returns() {
             assert!(exact(&out, topic.name()), "{} is in the list: {:?}", topic.name(), said(&out));
         }
     }
-    assert!(exact(&out, t("chat.disconnect_server")), "it opens at You");
+    assert!(exact(&out, t("server_settings.overview.jobs_title")), "it opens at the first page");
     assert!(!exact(&out, t("server_settings.channels.new")), "and shows nothing of the others");
 
     p.press(topic_name("channels"));
     let out = p.settled();
     assert_eq!(p.topic(), "channels");
     assert!(exact(&out, t("server_settings.channels.new")), "the channels: {:?}", said(&out));
-    assert!(!exact(&out, t("chat.disconnect_server")), "and nothing of You");
+    assert!(!exact(&out, t("server_settings.overview.jobs_title")), "and nothing of the first page");
 
     assert!(p.state.back(), "a step to go back to");
     assert_eq!(p.state.shell.active_page, GuiPage::ServerSettings);
-    assert!(exact(&p.settled(), t("chat.disconnect_server")), "Back shows the topic before");
+    assert!(exact(&p.settled(), t("server_settings.overview.jobs_title")), "Back shows the topic before");
 }
 
 fn topic_name(id: &str) -> &'static str {
@@ -188,15 +188,15 @@ fn the_arrow_keys_move_through_the_topics() {
     let mut p = as_a("mod", DESKTOP);
     p.settled();
     p.key(egui::Key::ArrowDown);
-    assert_eq!(p.topic(), "codes");
+    assert_eq!(p.topic(), "you", "from the first page into the headings");
     p.key(egui::Key::ArrowDown);
     p.key(egui::Key::ArrowUp);
     p.key(egui::Key::ArrowUp);
     p.key(egui::Key::ArrowUp);
-    assert_eq!(p.topic(), "you", "and stop at the first");
+    assert_eq!(p.topic(), "overview", "and stop at the first");
     p.type_in_the_box("");
     p.key(egui::Key::ArrowDown);
-    assert_eq!(p.topic(), "you", "not while the box has the keyboard");
+    assert_eq!(p.topic(), "overview", "not while the box has the keyboard");
 }
 
 /// A NARROW WINDOW has the topics in a menu on top, and one topic in the whole width, nothing past its edge.
@@ -205,7 +205,7 @@ fn a_phone_has_the_topics_in_a_menu() {
     let mut p = as_a("admin", PHONE);
     let out = p.settled();
     assert!(!exact(&out, topic_name("backups")), "no list beside the topic");
-    p.press(topic_name("you"));
+    p.press(topic_name("overview"));
     let out = p.settled();
     assert!(exact(&out, topic_name("members")), "the menu lists the topics: {:?}", said(&out));
     p.press(topic_name("joining"));

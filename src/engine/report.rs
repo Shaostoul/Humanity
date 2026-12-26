@@ -247,6 +247,7 @@ pub(crate) fn on_frame(gs: &mut GuiState, frame: &serde_json::Value) -> bool {
         }
         Some("reports") => {
             gs.chat.reports.list = report::parse_reports(frame);
+            gs.chat.reports.answered = true;
             gs.chat.reports.list_is_decided = match frame.get("state").and_then(|s| s.as_str()) {
                 Some(state) => state == "decided",
                 None => gs.chat.reports.asked_decided,
