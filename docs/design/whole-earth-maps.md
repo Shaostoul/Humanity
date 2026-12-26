@@ -896,7 +896,7 @@ build with `HUMANITY_GROUND_BEDS=0`, which restores rung 2's ground, lifts and s
 depth 20; every number is in the vantage's `_red` and `_green` notes). **Checked against the code
 2026-12-25:** the two vantages stand on public ground since then and are named `map-road-slope` (the road
 through Golden Gardens Park, Seattle) and `map-building-slope` (a fire station on Mercer Island); the
-home marker's is `park-home-marker`, in Manchester State Park. The tables below keep the names and
+home marker's is `park-home-marker`, in Pioneer Park, a forest park on Mercer Island. The tables below keep the names and
 numbers of the day they were measured. `scripts/tests/exact-places.test.js` keeps exact points near a
 town out of the repository unless they are public:
 
