@@ -84,9 +84,9 @@ use humanity_ship::gardens::{GardenPlan, GroundArea, COPY_PLANTS_M, FADE_SHARE, 
 use humanity_ship::home_structure::{rect_without, Zone, SLAB_DRAW_LIFT_M};
 use humanity_ship::home_variety::{design_of, looks_of_plots, models, Recipe, GARDEN_CHOICE};
 use humanity_ship::neighbours::NeighbourView;
-use humanity_ship::ring_plots::centre_of;
+use humanity_ship::ring_plots::{centre_of, STREET_PURPOSE};
 use humanity_ship::ship_looks::ShipLooks;
-use humanity_ship::ship_structure::{CorridorAxis, Plot, ShipStructure, HOME_ZONE_ID};
+use humanity_ship::ship_structure::{Plot, ShipStructure, ShipZone, HOME_ZONE_ID};
 use humanity_ship::shown_home::House;
 use humanity_ship::street_trees::{stretches, Stretch, TOWN_STREET};
 use humanity_ship::streets::Streets;
@@ -961,33 +961,68 @@ pub fn ground_meshes(ship: &ShipStructure, plans: &[(String, GardenPlan)], plot_
     (out, heaps)
 }
 
-/// What the ground between a street and the homes along it is laid in: a row of data/ship/looks.ron, and what grows there, of
+/// What the ground between a street or a cross path and what stands along it is laid in: a row of data/ship/looks.ron, and what grows there, of
 /// data/ship/lawns.ron.
 const VERGE_LOOK: &str = "home_verge";
 
-/// THE VERGES (2026-12-25): the metre between a street and the homes along it, each home's whole side of it but for its front walk; their
-/// low and their high corners, on the plot's floor. No plan lays them, since they lie on nobody's plot. So the ring's own floor showed
-/// there, painted flat and a few centimetres lower, with nothing drawn between: a bare green strip, and a black line at the foot of
-/// every fence.
+/// A piece of the floor: its low x and z and its high ones.
+type Rect = (f32, f32, f32, f32);
+
+/// What stands no farther than this from a street or a cross path has a verge before it, metres.
+const VERGE_AT_MOST_M: f32 = 1.2;
+
+/// THE VERGES (2026-12-25): the metre between a street or a cross path and every home, park and shared place along it, round their corners
+/// too, but for the front walks over it; their low and their high corners, on the way's floor. No plan lays them, since they lie on nobody's
+/// plot. So the ring's own floor showed there, painted flat and a few centimetres lower, with nothing drawn between: a bare green strip,
+/// and a black line at the foot of every fence.
 fn verges(ship: &ShipStructure, view: &NeighbourView) -> Vec<(Vec3, Vec3)> {
-    // No walk that crosses a verge alone is longer; one that goes on past it crosses ground of somebody's.
-    const LONGEST_M: f32 = 1.2;
     let zones: Zones = ship.into();
-    let of_the_home = |zone: usize| ship.zones[zone].id == HOME_ZONE_ID;
-    let own = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).filter(|g| of_the_home(g.from_zone_idx) || of_the_home(g.to_zone_idx));
-    let own = own.filter_map(|g| Some((ship.home_plot()?, g)));
-    let theirs = view.neighbours.iter().filter_map(|n| Some((&n.plot, n.tube.clone()?)));
+    let of_zone = |z: &ShipZone| (z.origin.0, z.origin.2, z.origin.0 + z.body.width, z.origin.2 + z.body.depth);
+    let (ways, places): (Vec<&ShipZone>, Vec<&ShipZone>) = ship.zones.iter().filter(|z| z.id != HOME_ZONE_ID).partition(|z| z.purpose == STREET_PURPOSE);
+    let plots = view.neighbours.iter().map(|n| &n.plot).chain(ship.home_plot());
+    let plots = plots.map(|p| ((p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2), p.origin.1));
+    let stand: Vec<(Rect, f32)> = plots.chain(places.iter().map(|z| (of_zone(z), z.origin.1))).collect();
+    let walks = ship.corridors.iter().filter_map(|c| ship.corridor_geometry_by(&zones, c).ok()).chain(view.neighbours.iter().filter_map(|n| n.tube.clone()));
+    let walks = walks.map(|g| {
+        let (a, b) = g.footprint();
+        ((a.0, a.1, b.0, b.1), g.floor_y)
+    });
+    // What has its floor already, and each verge once it is laid.
+    let mut taken: Vec<(Rect, f32)> = walks.chain(ways.iter().map(|w| (of_zone(w), w.origin.1))).chain(stand.iter().copied()).collect();
     let mut out = Vec::new();
-    for (plot, walk) in own.chain(theirs).filter(|(_, g)| g.end - g.start < LONGEST_M) {
-        let ((x, _, z), (wide, _, deep)) = (plot.origin, plot.size);
-        let whole = match walk.axis {
-            CorridorAxis::X => (walk.start, z, walk.end, z + deep),
-            CorridorAxis::Z => (x, walk.start, x + wide, walk.end),
-        };
-        let (a, b) = walk.footprint();
-        let sides = rect_without(whole, &[(a.0, a.1, b.0, b.1)]);
-        out.extend(sides.into_iter().map(|(x0, z0, x1, z1)| (Vec3::new(x0, walk.floor_y, z0), Vec3::new(x1, walk.floor_y, z1))));
+    for way in ways {
+        let y = way.origin.1;
+        for (b, _) in stand.iter().filter(|(_, at)| (at - y).abs() < 0.05) {
+            for whole in between(of_zone(way), *b) {
+                let there = |(r, at): &&(Rect, f32)| (at - y).abs() < 0.05 && r.0 < whole.2 && r.2 > whole.0 && r.1 < whole.3 && r.3 > whole.1;
+                let holes: Vec<Rect> = taken.iter().filter(there).map(|t| t.0).collect();
+                // What is thinner than a finger is where two edges say the same place a hair apart.
+                for r in rect_without(whole, &holes).into_iter().filter(|r| r.2 - r.0 > 0.01 && r.3 - r.1 > 0.01) {
+                    taken.push((r, y));
+                    out.push((Vec3::new(r.0, y, r.1), Vec3::new(r.2, y, r.3)));
+                }
+            }
+        }
     }
+    out
+}
+
+/// The strips between the way `w` and what stands at `b` beside it, all along `b` and round its corners as far as the way goes. A corner
+/// round the ring is a strip of its own, as the next plate of the floor may begin there.
+fn between(w: Rect, b: Rect) -> Vec<Rect> {
+    let mut out = Vec::new();
+    let near = |(lo, hi): &(f32, f32)| (0.05..VERGE_AT_MOST_M).contains(&(hi - lo));
+    for (x0, x1) in [(w.2, b.0), (b.2, w.0)].into_iter().filter(near) {
+        let wide = x1 - x0;
+        for (z0, z1) in [(b.1 - wide, b.1), (b.1, b.3), (b.3, b.3 + wide)] {
+            out.push((x0, z0.max(w.1), x1, z1.min(w.3)));
+        }
+    }
+    for (z0, z1) in [(w.3, b.1), (b.3, w.1)].into_iter().filter(near) {
+        let wide = z1 - z0;
+        out.push(((b.0 - wide).max(w.0), z0, (b.2 + wide).min(w.2), z1));
+    }
+    out.retain(|r| r.2 - r.0 > 0.01 && r.3 - r.1 > 0.01);
     out
 }
 
@@ -1837,7 +1872,7 @@ mod tests {
     }
 
     use super::*;
-    use humanity_ship::ship_structure::HomeDesign;
+    use humanity_ship::ship_structure::{CorridorAxis, HomeDesign};
 
     fn data() -> std::path::PathBuf {
         std::path::Path::new(env!("HUMANITY_REPO_ROOT")).join("data")
@@ -2822,6 +2857,43 @@ mod tests {
             homes += 1;
         }
         assert!(homes > 3, "only {homes} homes with a walk over a verge");
+        // AND SO IT IS ROUND EVERYTHING THAT STANDS BY A WAY, a park and a shared place too: half a metre out from any side or corner of it, where
+        // a street or a cross path runs past within the metre, something is laid, once.
+        let zones = |ways: bool| ship.zones.iter().filter(move |z| z.id != HOME_ZONE_ID && (z.purpose == STREET_PURPOSE) == ways && z.origin.1.abs() < 0.05);
+        let of_zone = |z: &ShipZone| (z.origin.0, z.origin.2, z.origin.0 + z.body.width, z.origin.2 + z.body.depth);
+        let plots = view.neighbours.iter().map(|n| &n.plot).chain([own]).map(|p| (p.origin.0, p.origin.2, p.origin.0 + p.size.0, p.origin.2 + p.size.2));
+        let stand: Vec<Rect> = plots.chain(zones(false).map(of_zone)).collect();
+        let paths: Vec<Rect> = zones(true).map(of_zone).collect();
+        // How far a spot is from it along the ship and round it, below 0 within its length.
+        let off = |r: &Rect, x: f32, z: f32| ((r.0 - x).max(x - r.2), (r.1 - z).max(z - r.3));
+        let within = |r: &Rect, x: f32, z: f32| {
+            let (a, b) = off(r, x, z);
+            a < 0.0 && b < 0.0
+        };
+        let runs_past = |r: &Rect, x: f32, z: f32| {
+            let (a, b) = off(r, x, z);
+            a.min(b) < 0.0 && (0.01..0.6).contains(&a.max(b))
+        };
+        let (mut along, mut corners, mut bare) = (0, 0, Vec::new());
+        for b in &stand {
+            let (long, deep) = ((b.2 - b.0) as usize, (b.3 - b.1) as usize);
+            // Never on the line between two pieces.
+            let sides = (0..long).flat_map(|n| [(b.0 + 0.47 + n as f32, b.1 - 0.5), (b.0 + 0.47 + n as f32, b.3 + 0.5)]);
+            let sides = sides.chain((0..deep).flat_map(|n| [(b.0 - 0.5, b.1 + 0.47 + n as f32), (b.2 + 0.5, b.1 + 0.47 + n as f32)]));
+            let round = [(b.0 - 0.5, b.1 - 0.5), (b.2 + 0.5, b.1 - 0.5), (b.0 - 0.5, b.3 + 0.5), (b.2 + 0.5, b.3 + 0.5)];
+            for (n, (x, z)) in round.into_iter().chain(sides).enumerate() {
+                let by_a_way = paths.iter().any(|w| runs_past(w, x, z));
+                if !by_a_way || stand.iter().chain(&paths).any(|r| within(r, x, z)) {
+                    continue;
+                }
+                *if n < 4 { &mut corners } else { &mut along } += 1;
+                if laid(Vec3::new(x, 0.0, z)) != 1 {
+                    bare.push(format!("({x}, {z}) is laid {} times", laid(Vec3::new(x, 0.0, z))));
+                }
+            }
+        }
+        assert!(bare.is_empty(), "{} of {} spots: {}", bare.len(), along + corners, bare[..bare.len().min(12)].join("; "));
+        assert!(along > 400 && corners > 4, "only {along} spots along a way and {corners} at a corner");
         let lawns = humanity_ship::lawns::Lawns::load(&data()).expect("data/ship/lawns.ron");
         assert!(lawns.on(VERGE_LOOK).is_some_and(|l| !lawns.lawns[l].blades.is_empty() && !lawns.lawns[l].flowers.is_empty()), "nothing grows on {VERGE_LOOK}");
     }

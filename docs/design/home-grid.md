@@ -1828,9 +1828,10 @@ Hence all the plants and art and animals."
   `back` is. Home 1's garden (`lawn_and_beds.ron`) has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,
   a brick walk with an edging from the gate to the door, and an apple tree over ferns, hostas and violets.
   Hollyhocks and not foxgloves, whose deadly leaves are mistaken for comfrey.
-- **The strip before every home (2026-12-25).** The metre between the street and the homes' ground belonged to nobody: the ship's own floor
-  showed there a few centimetres lower, bare, and as a black line under every fence. It is laid at the homes' height now
-  (`plot_gardens::verges`) and planted low (`home_verge`).
+- **The strip along every way (2026-12-25).** The metre between a street or a cross path and what stands along it belonged to nobody: the
+  ship's own floor showed there a few centimetres lower, bare, and as a black line under every fence and at the foot of the town hall. It is
+  laid at the homes' height now, before homes, parks and shared places and round their corners (`plot_gardens::verges`), and planted low
+  (`home_verge`). Only what stands near you has it: the far homes' floor is painted.
 - **A lawn's edge is clean**: the squares along it have blades that lean over no edge (`AT_THE_EDGE`), so none comes through a wall or lies
   on a path. A mown lawn has a mower's faint `stripes`, and a meadow grass in ear (`ears`).
 - **Butterflies and bees by day (2026-12-25)**: `visitors` in the same file says which kinds, how large, between which hours and
