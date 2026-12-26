@@ -34,7 +34,13 @@
 //                         light as a whole stays what `day` says.
 //                 colour  linear RGB, the brightest channel 1. A pale blue makes the shade cool and the light that comes
 //                         straight down that much warmer, as under the sky on Earth; (1.0, 1.0, 1.0) is milk glass.
-//                 In the evening and at night the panes are clear, and the stars are there.
+//                 In the evening and at night none is milky, and the stars are there.
+//
+// THE PANES DARKEN AT NIGHT (2026-12-26), as a welder's glass does, when much light comes in from outside: a hundred thousand
+// ships before the bow light the streets as the lamps of a hallway would, and nobody could sleep.
+//   panes         the most light from outside the panes let in, in shares of the ship's own light on its floors at that
+//                 hour. 1.0 lets in a quarter lux at night, a full Moon's, 10 in the evening, and by day all there is.
+//                 0.1 makes a dark night, 100 lets the ships light the streets.
 //
 // EACH LEVEL:
 //   colour    linear RGB, the brightest channel 1; each is a black body on the Planckian locus at
@@ -69,6 +75,7 @@
         (id: "pale_sky", share: 0.1, colour: (0.5, 0.75, 1.0)),
         (id: "milk_glass", share: 0.1, colour: (1.0, 0.95, 0.88)),
     ],
+    panes: 1.0,
     day: (colour: (1.0, 0.894, 0.746), lux: 32000.0),
     evening: (colour: (1.0, 0.415, 0.099), lux: 10.0),
     night: (colour: (1.0, 0.312, 0.033), lux: 0.25),

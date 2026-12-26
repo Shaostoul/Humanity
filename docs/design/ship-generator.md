@@ -1430,7 +1430,11 @@ mesh: `crates/humanity-ship/src/ship_gen/outside.rs`. (Checked against the code 
   (`src/renderer/far_ships_sums.rs`): the processor adds up one slice of the ships a frame into nine sums a color,
   which give the light on a surface facing any way to within about 3%, and the scene's shader (`fleet_light` in `assets/shaders/pbr/80-fragment-shared.wgsl`) puts it on
   the hull, and on the floors and gardens of a ring as much of it as the open bow lets in, half at the first street and
-  6% two ring radii behind it. By night aboard that is more than the street lamps give near the bow. Left out: shadows in it
+  6% two ring radii behind it. That was some 60 lux on the first streets, by night as
+  well, and 1 in the morning looked like day (the first look, 2026-12-26). **So the panes darken at night,** as a welder's glass
+  does (decided for the star in master plan 1.19): they let in no more light than the ship has of its own at that hour, a
+  quarter lux at night (a full Moon's), 10 in the evening, all of it by day (`panes` in `data/ship/sunline.ron`,
+  `Sunline::panes_at`). From inside the ships themselves are seen as much darker. Left out: shadows in it
   and the light on the Earth's ground.
 - **How much it is:** 625 lux from all ways together, 552 of it from 65,900 sails, so 115 to 195 lux on a surface, by the way it
   faces: a well lit hallway. (The test `the_light_on_our_ship_is_what_all_the_ships_send` prints it.)

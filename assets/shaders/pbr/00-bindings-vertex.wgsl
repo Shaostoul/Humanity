@@ -142,6 +142,9 @@ struct CameraUniforms {
     // each colour the matrix M with which a surface that faces n gets the irradiance over pi (n, 1) M (n, 1); all zeros
     // without ships. 80-fragment-shared.wgsl `fleet_light`.
     fleet_light: array<mat4x4<f32>, 3>,
+    // THE PANES OF THE RINGS darken at night (renderer/far_ships.rs): x = how much of the light of the ships out there they let
+    // through, 0 to 1.
+    panes: vec4<f32>,
 };
 
 struct ObjectUniforms {

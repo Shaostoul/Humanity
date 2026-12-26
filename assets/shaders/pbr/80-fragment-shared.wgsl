@@ -537,22 +537,24 @@ fn fleet_on(n: vec3<f32>) -> vec3<f32> {
 }
 // The same at `p` on our own ship. Outside, all of it (nothing casts a shadow in it: it comes from everywhere). In a ring,
 // what the open bow lets in: seen from the floor that is a round window straight ahead, and a floor `back` behind it gets
-// the form factor of a tube's side to its open end of what falls on the window. Zero away from the ship.
+// the form factor of a tube's side to its open end of what falls on the window, less what the panes hold back at night. Zero
+// away from the ship.
 fn fleet_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
     let ring = camera.ring_key[1];
     if (ring.x < 1.0) {
         return vec3<f32>(0.0);
     }
     let up = ring_up(p);
+    // (What stands outside is seen through the panes from inside.)
     if (up.w < 0.5) {
-        return fleet_on(n);
+        return fleet_on(n) * select(1.0, camera.panes.x, camera.ring_light[0].w > 0.5);
     }
     let along = normalize(camera.ring_light[1].xyz);
     let back = max(dot(p - camera.ring_light[0].xyz, along) - ring.y, 0.0);
     let h = back / (2.0 * ring.x);
     let share = (h * h + 0.5) / sqrt(h * h + 1.0) - h;
     let way = normalize(up.xyz * ring.x - along * back);
-    return fleet_on(-along) * (share * max(dot(n, way), 0.0) / max(dot(up.xyz, way), 0.2));
+    return fleet_on(-along) * (camera.panes.x * share * max(dot(n, way), 0.0) / max(dot(up.xyz, way), 0.2));
 }
 
 // ── THE ROOF IS A SKY BY DAY (2026-12-25, data/ship/sunline.ron `sky`) ──

@@ -757,7 +757,8 @@ ship of 1.14 with one disc (1.18). Proposal, apart from the one disc and the ope
   facing the open end is glazed like the roof, and a promenade runs along it. Looked through straight on, its four
   panes pass 75% (more with coatings), and dead ahead stands whatever the open end faces: from a
   one-day orbit a planet 17 degrees across, 33 full Moons, turning like a globe once every 95 s as
-  the ring turns. When the open end faces the star, the wall's panes darken, as a welder's glass does.
+  the ring turns. When the open end faces the star, the wall's panes darken, as a welder's glass does. (Built 2026-12-26 for the
+  light of other ships at night: `panes` in `data/ship/sunline.ron`. For the star itself not yet.)
 - **Facing the star,** as the train does while it crosses a system (3.22.9: the hulls edge-on to the
   star and shaded), costs nothing new: turning once a year puts 13% of the spine's capacity into
   each ring's gyroscopic couple. The star itself is dead on the axis, so no direct sun falls on a

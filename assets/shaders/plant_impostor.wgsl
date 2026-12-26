@@ -149,6 +149,9 @@ struct CameraUniforms {
     // each colour the matrix M with which a surface that faces n gets the irradiance over pi (n, 1) M (n, 1); all zeros
     // without ships. 80-fragment-shared.wgsl `fleet_light`.
     fleet_light: array<mat4x4<f32>, 3>,
+    // THE PANES OF THE RINGS darken at night (renderer/far_ships.rs): x = how much of the light of the ships out there they let
+    // through, 0 to 1.
+    panes: vec4<f32>,
 };
 
 @group(0) @binding(0) var<uniform> camera: CameraUniforms;
@@ -541,15 +544,16 @@ fn fleet_light(p: vec3<f32>, n: vec3<f32>) -> vec3<f32> {
         return vec3<f32>(0.0);
     }
     let up = ring_up(p);
+    // (What stands outside is seen through the panes from inside.)
     if (up.w < 0.5) {
-        return fleet_on(n);
+        return fleet_on(n) * select(1.0, camera.panes.x, camera.ring_light[0].w > 0.5);
     }
     let along = normalize(camera.ring_light[1].xyz);
     let back = max(dot(p - camera.ring_light[0].xyz, along) - ring.y, 0.0);
     let h = back / (2.0 * ring.x);
     let share = (h * h + 0.5) / sqrt(h * h + 1.0) - h;
     let way = normalize(up.xyz * ring.x - along * back);
-    return fleet_on(-along) * (share * max(dot(n, way), 0.0) / max(dot(up.xyz, way), 0.2));
+    return fleet_on(-along) * (camera.panes.x * share * max(dot(n, way), 0.0) / max(dot(up.xyz, way), 0.2));
 }
 
 fn gsaa_roughness(roughness: f32) -> f32 {

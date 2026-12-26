@@ -69,6 +69,9 @@ pub struct Sunline {
     pub strip_half_m: f32,
     /// What the roof can be like by day, [`CLEAR_ROOF`] among them.
     pub roofs: Vec<Roof>,
+    /// THE PANES DARKEN AT NIGHT, as a welder's glass does (master plan 1.19): the most light from outside they let in, in
+    /// shares of the ship's own light on its floors at that hour.
+    pub panes: f32,
     pub day: Level,
     pub evening: Level,
     pub night: Level,
@@ -153,6 +156,9 @@ impl Sunline {
                 return Err(format!("{SUNLINE_FILE}: the {name}'s lux must be 0 or more and its colour 0 to 1"));
             }
         }
+        if !(self.panes > 0.0) {
+            return Err(format!("{SUNLINE_FILE}: panes {} must be above 0", self.panes));
+        }
         for r in &self.roofs {
             let c = [r.colour.0, r.colour.1, r.colour.2];
             if !(0.0..=MOST_SKY).contains(&r.share) || c.iter().any(|v| !(0.0..=1.0).contains(v)) || luminance(c) < 0.01 {
@@ -174,6 +180,11 @@ impl Sunline {
         let share = |from: f32| if self.day.lux > from { ((self.day.lux - self.light_at(hour).lux) / (self.day.lux - from)).clamp(0.0, 1.0) } else { 0.0 };
         // Whole from the evening on, whose light the night falls below.
         share(self.evening.lux)
+    }
+
+    /// How much the panes let through at `hour` when `lux` falls on them from outside, 0 to 1: all of it by day.
+    pub fn panes_at(&self, hour: f32, lux: f32) -> f32 {
+        (self.panes * self.light_at(hour).lux / lux.max(1e-6)).min(1.0)
     }
 
     /// The light at `hour` (a 24-hour dial) under a clear roof: each level, eased into the next over `ramp_h` centred
@@ -300,6 +311,27 @@ mod tests {
         let good = std::fs::read_to_string(data_dir().join(SUNLINE_FILE)).unwrap();
         assert!(Sunline::from_ron(&good.replace("share: 0.1,", "share: 0.9,")).unwrap_err().contains("roof's share"));
         assert!(Sunline::from_ron(&good.replace("share: 0.0,", "share: 0.1,")).unwrap_err().contains("needs a \"clear\" one"));
+    }
+
+    /// A NIGHT STAYS A NIGHT however many ships shine in at the bow (2026-12-26: a hundred thousand of them lit the first streets
+    /// with some 60 lux at one in the morning): the panes let in no more than the ship has of its own at that hour, under the
+    /// night's 1 lux and the evening's 10 (3.13). By day they are clear, and so they are when it is dark outside.
+    #[test]
+    fn sunline_the_panes_keep_the_night_dark() {
+        let s = shipped();
+        for lux in [20.0f32, 150.0, 800.0] {
+            for m in 0..24 * 60 {
+                let (hour, own) = (m as f32 / 60.0, s.light_at(m as f32 / 60.0).lux);
+                let comes = lux * s.panes_at(hour, lux);
+                assert!(comes <= lux.min(own * 1.001), "at {hour}: {comes} of {lux} lux come in beside {own}");
+            }
+            assert_eq!(s.panes_at(12.0, lux), 1.0, "clear at noon");
+            let night = s.light_at(1.0).lux + lux * s.panes_at(1.0, lux);
+            assert!((0.3..=1.0).contains(&night), "{night} lux at one in the morning");
+        }
+        assert_eq!(s.panes_at(1.0, 0.0), 1.0, "nothing outside to hold back");
+        let good = std::fs::read_to_string(data_dir().join(SUNLINE_FILE)).unwrap();
+        assert!(Sunline::from_ron(&good.replace("panes: 1.0,", "panes: 0.0,")).unwrap_err().contains("above 0"));
     }
 
     /// Noon is the day, midnight the night, nine in the evening the evening, and every change is

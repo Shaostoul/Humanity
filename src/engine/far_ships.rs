@@ -85,6 +85,8 @@ struct FarFleet {
     tables: Vec<[f32; 4]>,
     /// The leaves of every ship that has them out.
     cup: Cup,
+    /// How much of their light comes to the eye: what the panes let through when it is behind them.
+    seen_through: f32,
     /// Of each ship, metres: the radius of its widest ring, and how wide it is without its leaves.
     radius_m: Vec<f32>,
     hull_m: Vec<f32>,
@@ -212,6 +214,7 @@ impl FarFleet {
         let long = |s: &ShipRecord| file.rings_of(s.kind()).next().map_or(0.0, |(_, r)| 2.0 * r.long_m as f32);
         let hull_m = ships.ships.iter().zip(&radius_m).map(|(s, r)| long(s).hypot(2.0 * r)).collect();
         Ok(FarFleet {
+            seen_through: 1.0,
             radius_m,
             hull_m,
             tables: card::tables(&hours, &sails, &tiers, &cup, &paints),
@@ -409,7 +412,7 @@ impl FarFleet {
         let to_view = Mat3::from_mat4(camera.view_matrix()) * to_render(state, now);
         FarFrame {
             to_clip: (camera.celestial_projection() * Mat4::from_mat3(to_view)).to_cols_array_2d(),
-            eye: [w as f32, h as f32, pixel_rad(camera, h), camera.exposure],
+            eye: [w as f32, h as f32, pixel_rad(camera, h), camera.exposure * self.seen_through],
             ..self.told(state, now)
         }
     }
@@ -449,6 +452,17 @@ impl FarFleet {
     }
 }
 
+/// How much of the ships' light the panes of our own rings let through at the ship's hour (`Sunline::panes_at`), by what falls
+/// on the glass at the bow, and whether the eye is behind them.
+fn panes(state: &EngineState, round: &LightRound, to_render: Mat3) -> (f32, bool) {
+    let [place, along] = gpu_ref!(state).renderer.ring_light.rows[0];
+    let sunline = state.zone_view.loaded.as_ref().and_then(|w| w.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().ok());
+    let Some(sunline) = sunline.filter(|_| Vec3::new(along[0], along[1], along[2]).length() > 0.5) else { return (1.0, false) };
+    let bow = -(to_render.transpose() * Vec3::new(along[0], along[1], along[2])).normalize();
+    let lux = round.on(bow).dot(Vec3::new(0.2126, 0.7152, 0.0722)) * LUX_PER_UNIT;
+    (sunline.panes_at(humanity_systems::time::ship_hour(&state.data_store), lux), place[3] > 0.5)
+}
+
 /// From the frame that travels to the one the world is drawn in.
 fn to_render(state: &EngineState, now: &Now) -> Mat3 {
     let to_world = humanity_ship::station::render_to_world_rot(state.station_ride, state.station_world_rot);
@@ -485,6 +499,7 @@ pub(crate) fn step(state: &mut EngineState) {
         state.gui_state.world.test_fleet_word = None;
         gpu!(state).renderer.far_ships.clear();
         gpu!(state).renderer.fleet_light = Default::default();
+        gpu!(state).renderer.panes = 1.0;
         if asked > 0 {
             let (tx, rx) = std::sync::mpsc::channel();
             let data = state.data_dir.clone();
@@ -522,6 +537,9 @@ pub(crate) fn step(state: &mut EngineState) {
     let told = fleet.told(state, &now);
     let round = fleet.shine(&told, &slices);
     gpu!(state).renderer.fleet_light = if state.gui_state.world_dev.gi_enabled { round.rows(to_render(state, &now)) } else { Default::default() };
+    let (panes, behind) = panes(state, &round, to_render(state, &now));
+    gpu!(state).renderer.panes = panes;
+    fleet.seen_through = if behind { panes } else { 1.0 };
     for i in slices {
         let from = (i * len).min(fleet.at.len());
         gpu!(state).renderer.place_far_ships(from, &fleet.at[from..(from + len).min(fleet.at.len())]);

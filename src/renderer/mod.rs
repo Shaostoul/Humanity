@@ -482,6 +482,8 @@ pub struct Renderer {
     pub(crate) far_ships: far_ships::FarShips,
     /// Their light on our own ship (`CameraUniforms::fleet_light`), set each frame by engine/far_ships.rs.
     pub fleet_light: [[[f32; 4]; 4]; 3],
+    /// How much of it the panes of our ship's rings let through at this hour, 0 to 1 (`CameraUniforms::panes`).
+    pub panes: f32,
     /// This frame's meshes drawn many times (renderer/copies.rs).
     pub copies: copies::Copies,
     tile_counts_buffer: wgpu::Buffer,
@@ -1428,7 +1430,7 @@ impl Renderer {
                 street_lamps: [[0.0; 4]; 8],
                 ship_lines: [[0.0; 4]; 5],
                 exposure: camera::exposure_row(1.0, 0.0),
-                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], fleet_light: Default::default(),
+                cover: [[0.0; 4]; 3], relief: [[0.0; 4]; 3], sea: [[0.0; 4]; 2], waves: [[0.0; 4]; 8], ring_key: [[0.0; 4]; 2], fleet_light: Default::default(), panes: [0.0; 4],
             }),
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
         });
@@ -1976,6 +1978,7 @@ impl Renderer {
             sun_cascades: Default::default(),
             far_ships: Default::default(),
             fleet_light: Default::default(),
+            panes: 1.0,
             local_shadows, film_blur, copies: Default::default(), big_leaves: Default::default(), ship_outside: Default::default(), surface_marks, surface_finishes: Default::default(), surface_relief: Default::default(), clear_water: Default::default(), clear_vessels: Default::default(), camera_blur: Default::default(), picture_look: Default::default(), see_through_listed: false, lit_air: Default::default(), near_shade: Default::default(), screen_light: Default::default(), view_distance: Default::default(), mirror: Default::default(), plant_impostors,
             tile_counts_buffer,
             tile_indices_buffer,
@@ -2576,6 +2579,7 @@ impl Renderer {
         }
         u.ship_lines = self.ship_lines;
         u.fleet_light = self.fleet_light;
+        u.panes = [self.panes, 0.0, 0.0, 0.0];
         u
     }
 
