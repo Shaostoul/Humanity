@@ -361,8 +361,11 @@
                     brows: ["eyebrow001", "eyebrow002", "eyebrow005", "eyebrow009"],
                     lashes: ["eyelashes01", "eyelashes02"],
                     skin: ["young", "young", "middle", "middle", "old"],
+                    hatless: ["bob01", "bob02", "hair_afro", "hair_ringlets", "hair_short_coils"],
                     outfit: {
-                        "chest": ["mh_female_casualsuit01", "mh_female_casualsuit02", "mh_female_sportsuit01", "mh_female_elegantsuit01"],
+                        // (What stands twice is worn twice as often. Their colours: dyes.ron.)
+                        "chest": ["mh_female_casualsuit01", "mh_female_casualsuit02", "mh_female_elegantsuit01", "mh_female_elegantsuit01", "mh_female_sportsuit01", "mh_male_casualsuit03", "mh_male_casualsuit05", "mh_male_worksuit01"],
+                        "head": ["none", "none", "none", "none", "none", "none", "none", "mh_fedora01", "mh_fedora_cocked"],
                         "feet": ["mh_shoes01", "mh_shoes02", "mh_shoes04", "mh_shoes05"],
                     },
                 ),
@@ -371,8 +374,10 @@
                     brows: ["eyebrow003", "eyebrow004", "eyebrow008", "eyebrow012"],
                     lashes: ["eyelashes03", "eyelashes04"],
                     skin: ["young", "young", "middle", "middle", "old"],
+                    hatless: ["bob01", "bob02", "hair_afro", "hair_ringlets", "hair_short_coils"],
                     outfit: {
-                        "chest": ["mh_male_casualsuit01", "mh_male_casualsuit02", "mh_male_casualsuit03", "mh_male_casualsuit04", "mh_male_casualsuit05", "mh_male_casualsuit06", "mh_male_elegantsuit01"],
+                        "chest": ["mh_male_casualsuit01", "mh_male_casualsuit02", "mh_male_casualsuit03", "mh_male_casualsuit04", "mh_male_casualsuit05", "mh_male_casualsuit06", "mh_male_elegantsuit01", "mh_male_worksuit01"],
+                        "head": ["none", "none", "none", "none", "none", "none", "mh_fedora01", "mh_fedora_cocked"],
                         "feet": ["mh_shoes01", "mh_shoes03", "mh_shoes05", "mh_shoes06"],
                     },
                 ),

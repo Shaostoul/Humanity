@@ -24,11 +24,12 @@ const SEWING: usize = 2;
 /// twice what all the outfits of the ship take together (334,899 indices on the man's body, 2026-12-25).
 const SHOWN_BODIES: usize = 4;
 
-/// What a drawn region of a dressed person is: a primitive of the body, or a garment.
+/// What a drawn region of a dressed person is: a primitive of the body, a garment, or the legs of one that has some.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Piece {
     Body(usize),
     Garment(usize),
+    Legs(usize),
 }
 
 /// An outfit in the wardrobe: each piece and its region of the shared body (`Renderer::skin_middle`).
@@ -208,7 +209,14 @@ impl OfBody {
             first += prim.vertices.len() as u32;
         }
         for (g, shows) in outfit.worn.iter().filter(|(_, shows)| !shows.is_empty()) {
-            pieces.push((Piece::Garment(*g), region(Some(*self.garments.get(g)?), shows.clone())?));
+            let data = &lib.look.as_ref()?.garments[*g].data;
+            let below: std::collections::HashSet<u32> = data.indices[data.legs_from..].iter().copied().collect();
+            let (legs, top): (Vec<&[u32]>, Vec<&[u32]>) = shows.chunks_exact(3).partition(|t| below.contains(&t[0]));
+            for (piece, shows) in [(Piece::Garment(*g), top), (Piece::Legs(*g), legs)] {
+                if !shows.is_empty() {
+                    pieces.push((piece, region(Some(*self.garments.get(g)?), shows.concat())?));
+                }
+            }
         }
         Some(Dressed { pieces, lift: outfit.lift, heel: outfit.heel, ball: outfit.ball })
     }

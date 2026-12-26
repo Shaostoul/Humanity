@@ -148,6 +148,7 @@ fn a_persons_own_mesh_is_their_look() {
     let tris = |m: &PersonMesh| m.model.primitives.iter().zip(&m.parts).filter(|(_, p)| matches!(p, Part::Region(_))).map(|(p, _)| p.indices.len() / 3).sum::<usize>();
     let garment_parts = dressed.parts.iter().filter(|p| matches!(p, Part::Garment(_))).count();
     assert_eq!(garment_parts, 5, "five garments drawn");
+    assert_eq!(dressed.parts.iter().filter(|p| matches!(p, Part::Legs(_))).count(), 1, "and the suit's trousers for themselves");
     assert!(tris(&dressed) + 5_000 < tris(&bare), "the suit and shoes hide the body under them: {} against {} triangles", tris(&dressed), tris(&bare));
     // Real brows hide the generated ones.
     let brows = |m: &PersonMesh| m.model.primitives.iter().any(|p| p.material == "brows");
@@ -993,7 +994,7 @@ fn nobody_is_seen_through_at_a_collar_a_sleeve_or_a_hem() {
         let tris = |only: &dyn Fn(&Part, &[Vec3; 3]) -> bool| -> Vec<[Vec3; 3]> {
             m.parts.iter().zip(&m.model.primitives).flat_map(|(part, p)| p.indices.chunks_exact(3).map(|t| std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position))).filter(move |t| only(part, t)).collect::<Vec<_>>()).collect()
         };
-        let cloth = |part: &Part| matches!(part, Part::Garment(g) if *g != look.suit.1);
+        let cloth = |part: &Part| matches!(part, Part::Garment(g) | Part::Legs(g) if *g != look.suit.1);
         // The clothes' free edges, as drawn (their corners welded by place).
         let mut edges: std::collections::HashMap<[[i32; 3]; 2], u32> = std::collections::HashMap::new();
         let key = |v: Vec3| (v * 1e5).round().as_ivec3().to_array();
@@ -1118,7 +1119,7 @@ fn a_skirt_stays_closed_in_a_stride() {
     let (g, bi) = (look.garment("female_elegantsuit01").unwrap(), body_index(&lib, "female"));
     let b = &lib.bodies[bi];
     let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", "female_elegantsuit01"]), true, true);
-    let at = m.parts.iter().position(|p| matches!(p, Part::Garment(x) if *x == g)).unwrap();
+    let at = m.parts.iter().position(|p| matches!(p, Part::Legs(x) if *x == g)).unwrap();
     let made: Vec<Vec3> = m.model.primitives[at].vertices.iter().map(|v| Vec3::from(v.position)).collect();
     // The vent's two sides: 17 cm at the back over the hem, 3 to 13 mm off the middle.
     let side = |s: f32| (0..made.len()).filter(|&i| made[i].z < -0.05 && made[i].y < 0.66 && (0.002..0.014).contains(&(made[i].x * s))).collect::<Vec<_>>();
@@ -1166,7 +1167,7 @@ fn a_skirt_hangs_smoothly_when_one_stands() {
     let (g, bi) = (lib.look.as_ref().unwrap().garment("female_elegantsuit01").unwrap(), body_index(&lib, "female"));
     let b = &lib.bodies[bi];
     let m = build(&lib, bi, &Default::default(), &garments(&lib, &["skinsuit", "female_elegantsuit01"]), true, true);
-    let at = m.parts.iter().position(|p| matches!(p, Part::Garment(x) if *x == g)).unwrap();
+    let at = m.parts.iter().position(|p| matches!(p, Part::Legs(x) if *x == g)).unwrap();
     let new = as_body(b, &m);
     let skeleton = &new.skeleton;
     let skinned = |body: &LoadedBody, model: &[Mat4]| -> Vec<Vec3> {
@@ -1793,4 +1794,31 @@ fn pores_and_creases_lie_where_the_face_has_them() {
             assert_eq!(here(v.uv), rest, "{choice}: {:?} on the body lies on the face's part of the picture, {:?}", v.position, v.uv);
         }
     }
+}
+
+/// TOP AND TROUSERS HAVE A COLOUR EACH (`dyes.ron`): every outfit with a colour for its legs is drawn in two parts that meet at
+/// the waist, nothing of it lost, the legs the lower of the two.
+#[test]
+fn an_outfit_is_drawn_as_top_and_legs() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().unwrap();
+    let mut split = 0;
+    for gar in look.garments.iter().filter(|g| g.def.legs.is_some() && g.grown.is_none()) {
+        let d = &gar.data;
+        let sets = |r: std::ops::Range<usize>| d.indices[r].iter().map(|&k| d.drawn[k as usize].0).collect::<std::collections::BTreeSet<u32>>();
+        let (top, legs) = (sets(0..d.legs_from), sets(d.legs_from..d.indices.len()));
+        assert_eq!(d.legs_from % 3, 0);
+        if legs.is_empty() {
+            // One piece from neck to foot: overalls, and a jumper and jeans drawn as one.
+            assert!(["male_worksuit01", "male_casualsuit01"].contains(&gar.def.id.as_str()), "{} has no legs of its own", gar.def.id);
+            continue;
+        }
+        split += 1;
+        if gar.def.id != look.garments[look.suit.1].def.id {
+            assert!(top.is_disjoint(&legs), "{}", gar.def.id);
+        }
+        let middle = |s: &std::collections::BTreeSet<u32>| s.iter().map(|&v| d.reference[v as usize][1]).sum::<f32>() / s.len().max(1) as f32;
+        assert!(!top.is_empty() && middle(&top) > middle(&legs) + 0.2, "{}: the top's middle at {:.2} m, the legs' at {:.2}", gar.def.id, middle(&top), middle(&legs));
+    }
+    assert!(split >= 9, "{split} outfits of two colours");
 }

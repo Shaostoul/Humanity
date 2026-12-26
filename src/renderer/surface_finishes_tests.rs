@@ -332,3 +332,29 @@ fn every_finish_a_body_names_is_there() {
     }
     assert!(seen >= 16, "only {seen} regions name a finish");
 }
+
+/// A DYE STAYS WITH ITS GARMENT: the rows the shader reads it from, beside the cloth's own finish and left alone when the finishes are
+/// off or the garment has none, and gone when the garment is as made again.
+#[test]
+fn a_dye_lies_beside_the_finish_and_outlives_it() {
+    let mut t = FinishTable::default();
+    let cotton = t.number("cotton");
+    let dye = Dyed { cloth: [0.5, 0.2, 0.1], own: [0.05, 0.1, 0.25], trim: Some([0.8, 0.7, 0.6]), stripes: false, whole: false };
+    t.given.insert(1, (cotton, Own { dye: Some(dye), ..Own::default() }));
+    t.given.insert(2, (cotton, Own::default()));
+    let (dyed, plain) = (t.packed(1), t.packed(2));
+    assert_eq!(dyed[..3], plain[..3], "the cloth shines as it did");
+    let rows = [[0.5, 0.2, 0.1, 1.0], [0.05, 0.1, 0.25, 0.0], [0.8, 0.7, 0.6, 1.0]];
+    assert_eq!(dyed[3..6], rows);
+    assert_eq!(plain[3..6], [[0.0; 4]; 3], "as made");
+    t.shown = false;
+    assert_eq!((t.packed(1)[0], &t.packed(1)[3..6]), ([0.0; 4], &rows[..]));
+    for (stripes, whole, mode) in [(true, false, 2.0), (false, true, 3.0)] {
+        t.given.insert(1, (0, Own { dye: Some(Dyed { trim: None, stripes, whole, ..dye }), ..Own::default() }));
+        assert_eq!((t.packed(1)[3][3], t.packed(1)[5]), (mode, [0.0; 4]));
+    }
+    let shader = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/pbr/90-fragment-main.wgsl"));
+    for read in ["let cloth = material.finish[3];", "let own = material.finish[4].rgb;", "let trim = material.finish[5];"] {
+        assert!(shader.contains(read), "{read}");
+    }
+}

@@ -41,6 +41,7 @@
 //! with the reuse switch off, every few seconds (`engine::animation`).
 
 pub mod clip;
+pub mod dyes;
 pub mod ease;
 pub mod eyes;
 pub mod face;

@@ -149,7 +149,7 @@ Each entry has:
 | `shape` | How varied their bodies are: each slider's range from 0 to 1, for example `"muscle": (0.3, 0.75)`. Each person gets a value inside it that stays theirs. |
 | `height` | The height range, where 1.0 is the body's own height: `Some((0.94, 1.06))`. |
 | `complexions` | By ancestry (a slider of `shape`), a list of skin, hair and eye colours. Each person gets one from the list of the ancestry that counts most in them. Without it, everyone has `skin`, `hair` and `eyes`. |
-| `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`), the ages of their skin (`"young"`, `"middle"`, `"old"`; an empty list is one plain colour) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. |
+| `dress` | By body, lists of hairstyles, brows, lashes (garment ids from `garments.ron`), the ages of their skin (`"young"`, `"middle"`, `"old"`; an empty list is one plain colour) and outfit pieces per slot (ids from `cosmetics.csv`). Each person gets one from each list that stays theirs. What stands in a list twice is worn twice as often, and `"none"` is nothing there. `hatless` names the hairstyles no hat goes over. |
 
 Beside `wearers` stands `face`: how often people near you blink, how far their eyes wander, how often
 they meet yours and how much they then smile. `meets: 0.0` and nobody ever looks at you;
@@ -187,6 +187,9 @@ lives") and the "Built" sections after it:
   its size, its outline and its materials with their thicknesses. The notes at its top explain every number. Try it: change
   a plate's outline or give it another material, save, and look at yourself. A new plate also needs a line in
   `cosmetics/cosmetics.csv` with its mount as the `slot` and its id as the `model`.
+- `dyes.ron`: the colours clothes come in, written as web pages write them (`"#c4622d"`). People who did not choose their clothes
+  are dealt one for the top and one for the legs. Try it: put a colour of yours into `tops` three times, save, and look round
+  the square. The notes at its top explain the rest.
 - `hair.ron`: the hairstyles grown from a recipe. A style is one line: how long the hair is on top, at the sides and at the
   nape, how curly it is from 0 (straight) to 1 (tight coils), a parting, a fringe, and how far past the hairline short hair may hang
   before it is trimmed (`past_mm`). The notes at its top explain every number. Try it: change `curl` in the bob's line from 0.05 to 0.6, save, and look at somebody who wears it. A new style is

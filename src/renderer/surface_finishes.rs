@@ -36,6 +36,30 @@ pub struct Own {
     /// How far the eyes are turned from straight ahead of the head, radians: to the person's left, up, and each toward the
     /// nose. The lids do not turn with them.
     pub gaze: [f32; 3],
+    /// What a garment is dyed.
+    pub dye: Option<Dyed>,
+}
+
+/// A garment's dye (`humanity_animation::dyes`), linear colours: the cloth's and its trim's new ones, and the picture's own that the
+/// first replaces. pbr/90-fragment-main.wgsl `dyed` reads it, in lanes no cloth or coat uses.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Dyed {
+    pub cloth: [f32; 3],
+    pub own: [f32; 3],
+    pub trim: Option<[f32; 3]>,
+    pub stripes: bool,
+    /// All of it is cloth, and nothing trim.
+    pub whole: bool,
+}
+
+/// Where a dye lies in a material's rows.
+const DYE_ROWS: std::ops::Range<usize> = 3..6;
+
+impl Dyed {
+    fn rows(&self) -> [[f32; 4]; 3] {
+        let row = |c: [f32; 3], w: f32| [c[0], c[1], c[2], w];
+        [row(self.cloth, if self.whole { 3.0 } else if self.stripes { 2.0 } else { 1.0 }), row(self.own, 0.0), row(self.trim.unwrap_or_default(), f32::from(u8::from(self.trim.is_some())))]
+    }
 }
 
 type Rgb = (f32, f32, f32);
@@ -270,6 +294,15 @@ impl FinishTable {
     }
 
     fn packed(&self, idx: usize) -> Packed {
+        let mut all = self.packed_finish(idx);
+        // Clothes keep their colour with the finishes off.
+        if let Some(dye) = self.given.get(&idx).and_then(|(_, own)| own.dye) {
+            all[DYE_ROWS].copy_from_slice(&dye.rows());
+        }
+        all
+    }
+
+    fn packed_finish(&self, idx: usize) -> Packed {
         let Some((number, own)) = self.given.get(&idx).filter(|_| self.shown) else { return Packed::default() };
         match self.row(*number) {
             Some(Finish::Eye { .. }) if self.left_out.eyes => Packed::default(),
@@ -293,7 +326,7 @@ impl Renderer {
 
     /// The same with everything of the person's own there, which an eye has more of.
     pub fn set_finish_of(&mut self, idx: usize, finish: u16, own: Own) {
-        if finish > 0 {
+        if finish > 0 || own.dye.is_some() {
             self.surface_finishes.given.insert(idx, (finish, own));
         } else {
             self.surface_finishes.given.remove(&idx);

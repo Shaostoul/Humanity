@@ -347,6 +347,24 @@ pub struct Garment {
     both_legs: Vec<Option<BothLegs>>,
 }
 
+/// Put the triangles of an outfit's trousers, shorts or skirt behind those of its top, and say where they begin, so that the two
+/// can have a colour each (`dyes`). They are the pieces of cloth whose middle lies in the lower half of the whole.
+fn legs_last(data: &mut GarmentData, pieces: &[u32]) {
+    let (mut low, mut high) = (f32::INFINITY, f32::NEG_INFINITY);
+    let mut sums: std::collections::HashMap<u32, (f32, f32)> = std::collections::HashMap::new();
+    for (at, piece) in data.reference.iter().zip(pieces) {
+        (low, high) = (low.min(at[1]), high.max(at[1]));
+        let sum = sums.entry(*piece).or_default();
+        *sum = (sum.0 + at[1], sum.1 + 1.0);
+    }
+    let middle = (low + high) * 0.5;
+    let is_legs = |t: &&[u32]| sums.get(&pieces[data.drawn[t[0] as usize].0 as usize]).is_some_and(|(y, n)| y / n < middle);
+    let (legs, top): (Vec<&[u32]>, Vec<&[u32]>) = data.indices.chunks_exact(3).partition(is_legs);
+    let from = top.len() * 3;
+    let sorted = top.into_iter().chain(legs).flatten().copied().collect();
+    (data.indices, data.legs_from) = (sorted, from);
+}
+
 /// How a point of cloth round both legs goes with them.
 #[derive(Debug, Clone, Default)]
 struct BothLegs {
@@ -546,7 +564,7 @@ impl Hang {
 
 impl Garment {
     fn read(def: GarmentDef, shared: &BaseShared, read: &mut dyn FnMut(&str) -> Result<Vec<u8>, String>) -> Result<Self, String> {
-        let data = GarmentData::parse(&read(&def.file)?, shared.raw.len()).map_err(|e| format!("garment {}: {e}", def.id))?;
+        let mut data = GarmentData::parse(&read(&def.file)?, shared.raw.len()).map_err(|e| format!("garment {}: {e}", def.id))?;
         let covers = def
             .covers
             .iter()
@@ -583,6 +601,9 @@ impl Garment {
         }
         for i in 0..pieces.len() as u32 {
             pieces[i as usize] = root(&mut pieces, i);
+        }
+        if def.legs.is_some() && data.legs_from == data.indices.len() && !def.two_sided {
+            legs_last(&mut data, &pieces);
         }
         let both_legs = round_both_legs(&data.reference, &data.skin, &pieces, &free);
         Ok(Garment { def, grown: None, data, covers, hems, pieces, both_legs })
@@ -658,6 +679,8 @@ pub struct LookLibrary {
     pub layers: WornLayers,
     /// The worn suit's cloth, for its fit.
     suit_net: layers::Net,
+    /// What colours clothes come in (`data/characters/dyes.ron`).
+    pub dyes: crate::dyes::Dyes,
     /// How hair grows and its styles (`data/characters/hair.ron`), each held in `garments` too.
     pub hair: HairRecipe,
     /// The people the character page offers to start from (`data/characters/faces.ron`).
@@ -773,8 +796,9 @@ impl LookLibrary {
                 return Err(format!("{ff}: face {} has {what:?}, which there is none of", p.id));
             }
         }
+        let dyes = crate::dyes::Dyes::read(&text("dyes.ron")?)?;
         let suit_net = layers::Net::new(garments[suit.1].data.bindings.len(), garments[suit.1].cloth());
-        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, hair, faces: std::sync::Arc::new(faces) })
+        Ok(LookLibrary { shared, details, details_def, slider_targets, garments, skin_ages: sf.ages, skins, suit, recipe, layers, suit_net, dyes, hair, faces: std::sync::Arc::new(faces) })
     }
 
     /// The garment whose picture this one is drawn with: itself, but the first for hair grown from the recipe.
@@ -1543,7 +1567,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
         let sewn = Sewn::new(gar, &placed[gi], hang.as_ref(), &legs);
         let vertex = |k: usize, flip: bool| sewn.vertex(k, flip);
         let gone = |k: u32| left_out[gi].get(gar.data.drawn[k as usize].0 as usize) == Some(&true);
-        if is_suit(g) {
+        if gar.data.legs_from < gar.data.indices.len() {
             for (part, range) in [(Part::Garment(g), 0..gar.data.legs_from), (Part::Legs(g), gar.data.legs_from..gar.data.indices.len())] {
                 // Only the vertices its triangles left use: under clothes most of the suit is not drawn.
                 let mut at = vec![u32::MAX; gar.data.drawn.len()];
