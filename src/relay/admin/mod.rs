@@ -48,8 +48,10 @@ pub mod channels;
 pub mod federation;
 pub mod flood;
 pub mod homes;
+pub mod maintenance;
 pub mod members;
 pub mod operator;
+pub mod registration;
 pub mod traffic;
 pub mod world_line;
 #[cfg(test)]
@@ -406,7 +408,16 @@ pub const RUNNERS: &[(&str, Runner)] = &[
     ("members.unban", |s, c, i| boxed(members::moderate(s, c, i, "/unban"))),
     ("members.mod", |s, c, i| boxed(members::moderate(s, c, i, "/mod"))),
     ("members.unmod", |s, c, i| boxed(members::moderate(s, c, i, "/unmod"))),
+    ("members.role", |s, c, i| boxed(members::role(s, c, i))),
+    ("members.name_release", |s, c, i| boxed(members::release(s, c, i))),
+    ("members.reports_clear", |s, c, i| boxed(maintenance::reports_clear(s, c, i))),
+    ("maintenance.wipe", |s, c, i| boxed(maintenance::wipe(s, c, i))),
+    ("maintenance.wipe_all", |s, c, i| boxed(maintenance::wipe_all(s, c, i))),
+    ("maintenance.names_cleanup", |s, c, i| boxed(maintenance::names_cleanup(s, c, i))),
     ("operator.set", |s, c, i| boxed(operator::set(s, c, i))),
+    ("registration.status", |s, c, i| boxed(registration::status(s, c, i))),
+    ("registration.open", |s, c, i| boxed(registration::open(s, c, i))),
+    ("registration.invite", |s, c, i| boxed(registration::invite(s, c, i))),
 ];
 
 /// The runner for `id`.
@@ -574,6 +585,18 @@ fn role_words(role: &str) -> &'static str {
     }
 }
 
+/// What `key` ran and what came of it, in the admin log: from the run endpoint, and from a chat command that does
+/// the same as an action.
+pub(crate) fn log_run(state: &RelayState, key: &str, action: &str, result: &Result<Ran, Refusal>) {
+    let (summary, ok) = match result {
+        Ok(ran) => (ran.log.clone().unwrap_or_else(|| ran.message.clone()), true),
+        Err(r) => (r.log.clone().unwrap_or_else(|| format!("Refused: {}", r.message)), false),
+    };
+    if let Err(e) = state.db.admin_log_append(key, action, &summary, ok) {
+        tracing::error!("admin log: could not record {action}: {e}");
+    }
+}
+
 /// POST /api/admin/actions/run: run one action (see the module comment for the order of checks).
 pub async fn post_run(State(state): State<Arc<RelayState>>, Json(req): Json<RunRequest>) -> Response {
     let Some(def) = find(&req.action) else {
@@ -611,13 +634,8 @@ pub async fn post_run(State(state): State<Arc<RelayState>>, Json(req): Json<RunR
     };
     let result = runner(state.clone(), caller.clone(), inputs).await;
     if !def.is_read() {
-        let (summary, ok) = match &result {
-            Ok(ran) => (ran.log.clone().unwrap_or_else(|| ran.message.clone()), true),
-            Err(r) => (r.log.clone().unwrap_or_else(|| format!("Refused: {}", r.message)), false),
-        };
-        if let Err(e) = state.db.admin_log_append(&caller.key, &def.id, &summary, ok) {
-            tracing::error!("admin log: could not record {}: {e}", def.id);
-        }
+        log_run(&state, &caller.key, &def.id, &result);
+        let ok = result.is_ok();
         // The relay's own log names the action and whether it worked: never the inputs, never
         // the key (the admin log keeps who, as a fingerprint).
         tracing::info!("Admin action {} ({})", def.id, if ok { "done" } else { "refused" });

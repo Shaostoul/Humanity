@@ -1,33 +1,37 @@
-//! Server Settings > Safety > Flood defense (2026-11-27, docs/design/flood-defense.md, section 7):
-//! what the server sees (the attack state, the connections in use, the puzzles asked), the attack
-//! switch, the shared limits and each tier's allowance. Every control runs an action of the
-//! server's registry (`flood.*`, src/relay/admin/flood.rs); the website's Server settings page has the same
-//! panel (web/pages/server-settings-console.js). Every word by key (`flood.*`), every control with its hint.
-//!
-//! A box left empty keeps the server's number, which the box shows in grey; Save sends only what
-//! was typed (the registry's "a field left empty keeps what it has").
+//! Server Settings > Safety: a crowd of strangers at once (2026-11-27, docs/design/flood-defense.md, section 7):
+//! what the server sees (whether it defends itself, who is connected, the puzzles asked) and whether newcomers get
+//! a puzzle; under "For experts", the shared limits and how much each role may do in a minute. Every control runs an
+//! action of the server's registry (`flood.*`, src/relay/admin/flood.rs); the website's Server settings page has the
+//! same panel (web/pages/server-settings-console.js).
 
 use egui::RichText;
 use humanity_core::i18n::{t, tf};
 use serde_json::{json, Value};
 
 use super::admin_api::{run_action, server_base};
+use super::numbers::{self, Number};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
 use crate::gui::widgets::hint::Hint;
 use crate::gui::GuiState;
 
-/// The shared limits, as (settings field, label key, hint key).
-pub(crate) const LIMITS: [(&str, &str, &str); 9] = [
-    ("reserved_percent", "flood.reserved_percent", "flood.reserved_percent_hint"),
-    ("opening_per_address", "flood.opening_per_address", "flood.opening_per_address_hint"),
-    ("sign_ins_per_minute_per_address", "flood.sign_ins_per_minute_per_address", "flood.sign_ins_per_minute_per_address_hint"),
-    ("known_after_days", "flood.known_after_days", "flood.known_after_days_hint"),
-    ("attack_sign_ins_per_minute", "flood.attack_sign_ins_per_minute", "flood.attack_sign_ins_per_minute_hint"),
-    ("puzzle_bits", "flood.puzzle_bits", "flood.puzzle_bits_hint"),
-    ("puzzle_max_bits", "flood.puzzle_max_bits", "flood.puzzle_max_bits_hint"),
-    ("new_accounts_per_hour", "flood.new_accounts_per_hour", "flood.new_accounts_per_hour_hint"),
-    ("new_accounts_most_per_hour", "flood.new_accounts_most_per_hour", "flood.new_accounts_most_per_hour_hint"),
+/// The shared limits.
+pub(crate) const LIMITS: [Number; 9] = [
+    Number { field: "reserved_percent", label: "flood.reserved_percent", hint: "flood.reserved_percent_hint", unit: "numbers.percent_places", zero: "numbers.none" },
+    Number { field: "opening_per_address", label: "flood.opening_per_address", hint: "flood.opening_per_address_hint", unit: "numbers.at_once", zero: "" },
+    Number { field: "sign_ins_per_minute_per_address", label: "flood.sign_ins_per_minute_per_address", hint: "flood.sign_ins_per_minute_per_address_hint", unit: "numbers.a_minute", zero: "" },
+    Number { field: "known_after_days", label: "flood.known_after_days", hint: "flood.known_after_days_hint", unit: "numbers.days", zero: "numbers.role_only" },
+    Number { field: "attack_sign_ins_per_minute", label: "flood.attack_sign_ins_per_minute", hint: "flood.attack_sign_ins_per_minute_hint", unit: "numbers.a_minute", zero: "" },
+    Number { field: "puzzle_bits", label: "flood.puzzle_bits", hint: "flood.puzzle_bits_hint", unit: "numbers.of_16", zero: "" },
+    Number { field: "puzzle_max_bits", label: "flood.puzzle_max_bits", hint: "flood.puzzle_max_bits_hint", unit: "numbers.of_16", zero: "" },
+    Number { field: "new_accounts_per_hour", label: "flood.new_accounts_per_hour", hint: "flood.new_accounts_per_hour_hint", unit: "numbers.an_hour", zero: "numbers.none" },
+    Number { field: "new_accounts_most_per_hour", label: "flood.new_accounts_most_per_hour", hint: "flood.new_accounts_most_per_hour_hint", unit: "numbers.an_hour", zero: "" },
+];
+
+/// What one person of a role may do in a minute.
+pub(crate) const ALLOWANCE: [Number; 2] = [
+    Number { field: "sign_ins_per_minute", label: "flood.col_sign_ins", hint: "flood.sign_ins_hint", unit: "numbers.a_minute", zero: "numbers.no_limit" },
+    Number { field: "messages_per_minute", label: "flood.col_messages", hint: "flood.messages_hint", unit: "numbers.a_minute", zero: "numbers.no_limit" },
 ];
 
 /// The tiers an admin sets, as (key, label key). The owner's allowance is no limit, always, and
@@ -39,6 +43,9 @@ pub(crate) const TIERS: [(&str, &str); 5] = [
     ("mod", "flood.tier_mod"),
     ("admin", "flood.tier_admin"),
 ];
+
+/// Whether newcomers get a puzzle: the switch's value, then the keys of its name and its hint.
+const PUZZLE: [(&str, &str, &str); 3] = [("auto", "flood.switch_auto", "flood.switch_auto_hint"), ("on", "flood.switch_on", "flood.switch_on_hint"), ("off", "flood.switch_off", "flood.switch_off_hint")];
 
 /// The inputs a Save sends: each typed box that holds a whole number, by its name; nothing else.
 pub(crate) fn typed_numbers<'a>(drafts: &std::collections::HashMap<String, String>, names: impl IntoIterator<Item = (&'a str, &'a str)>) -> Value {
@@ -58,134 +65,90 @@ pub(crate) fn number_box(ui: &mut egui::Ui, drafts: &mut std::collections::HashM
     ui.add(egui::TextEdit::singleline(text).desired_width(70.0).hint_text(shown)).hint(hint_key);
 }
 
-pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, t("flood.title"));
-    widgets::body_hint(ui, theme, t("flood.intro"));
-    ui.add_space(theme.spacing_xs);
-
-    let connected = server_base(state).is_some();
-    if !connected {
+/// What the server says of it, asked for when nobody has; None, and why, until it is here.
+fn view(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) -> Option<Value> {
+    if server_base(state).is_none() {
         widgets::body_hint(ui, theme, t("flood.connect_first"));
-        return;
+        return None;
     }
     if state.servers.admin_console.flood.is_none() && state.servers.admin_console.flood_status.1.is_empty() {
         state.servers.admin_console.flood_status = (true, t("flood.loading").to_string());
         run_action(state, "flood.status", json!({}), None);
     }
+    state.servers.admin_console.flood.clone()
+}
 
-    let mut to_run: Vec<(&'static str, Value)> = Vec::new();
-    let view = state.servers.admin_console.flood.clone().unwrap_or(Value::Null);
-    if !view.is_null() {
-        let a = &view["attack"];
-        let line = if a["on"] == true {
-            tf("flood.on", &[("bits", &a["puzzle_bits"].as_u64().unwrap_or(0))])
-        } else {
-            t("flood.off").to_string()
+pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    widgets::subsection_label(ui, theme, t("flood.title"));
+    widgets::body_hint(ui, theme, t("flood.intro"));
+    ui.add_space(theme.spacing_sm);
+    if let Some(view) = view(ui, theme, state) {
+        let say = |ui: &mut egui::Ui, words: String, ink: egui::Color32, size: f32| {
+            ui.add(egui::Label::new(RichText::new(words).size(size).color(ink)).wrap());
         };
-        let colour = if a["on"] == true { theme.warning() } else { theme.text_secondary() };
-        ui.label(RichText::new(line).size(theme.font_size_body).color(colour).strong());
-        // The server's own sentence for why (its words, like every relay notice).
-        let because = a.get("why").and_then(Value::as_str).unwrap_or_default().to_string();
-        ui.label(RichText::new(because).size(theme.font_size_small).color(theme.text_muted()));
-        let s = &view["slots"];
-        let n = |v: &Value| v.as_u64().unwrap_or(0);
-        ui.label(
-            RichText::new(tf(
-                "flood.slots",
-                &[("newcomers", &n(&s["newcomers"])), ("known", &n(&s["known"])), ("opening", &n(&s["opening"])), ("max", &n(&s["max"])), ("reserved", &n(&s["reserved"]))],
-            ))
-            .size(theme.font_size_small)
-            .color(theme.text_secondary()),
-        );
-        let c = &view["counts"];
-        ui.label(
-            RichText::new(tf(
-                "flood.counts",
-                &[
-                    ("asked", &n(&c["puzzles_asked"])),
-                    ("answered", &n(&c["puzzles_answered"])),
-                    ("refused", &n(&c["puzzles_refused"])),
-                    ("no_room", &n(&c["refused_no_room"])),
-                    ("held", &n(&c["messages_held"])),
-                ],
-            ))
-            .size(theme.font_size_small)
-            .color(theme.text_secondary()),
-        );
-
-        // The attack switch.
-        ui.add_space(theme.spacing_xs);
-        let current = view["settings"]["attack"].as_str().unwrap_or("auto").to_string();
-        ui.horizontal_wrapped(|ui| {
-            ui.label(RichText::new(t("flood.switch_label")).size(theme.font_size_small).color(theme.text_secondary()));
-            for (key, label, hint) in [("auto", "flood.switch_auto", "flood.switch_auto_hint"), ("on", "flood.switch_on", "flood.switch_on_hint"), ("off", "flood.switch_off", "flood.switch_off_hint")] {
-                let chosen = current == key;
-                let b = if chosen { widgets::Button::primary(t(label)).hint(hint) } else { widgets::Button::secondary(t(label)).hint(hint) };
-                if b.show(ui, theme) && !chosen {
-                    to_run.push(("flood.attack", json!({ "switch": key })));
-                }
-            }
-        });
-
-        // The shared limits.
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("flood.limits_title")).size(theme.font_size_body).color(theme.text_primary()).strong());
-        widgets::body_hint(ui, theme, t("flood.limits_hint"));
-        let settings = view["settings"].clone();
-        egui::Grid::new("flood_limits").num_columns(2).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
-            for (field, label, hint) in LIMITS {
-                ui.label(RichText::new(t(label)).size(theme.font_size_small).color(theme.text_secondary())).hint(hint);
-                number_box(ui, &mut state.servers.admin_console.flood_drafts, field, &settings[field], hint);
-                ui.end_row();
-            }
-        });
-        if widgets::Button::primary(t("flood.save_limits")).hint("flood.save_limits_hint").show(ui, theme) {
-            let inputs = typed_numbers(&state.servers.admin_console.flood_drafts, LIMITS.iter().map(|(f, _, _)| (*f, *f)));
-            to_run.push(("flood.limits", inputs));
-            for (f, _, _) in LIMITS {
-                state.servers.admin_console.flood_drafts.remove(f);
-            }
+        let on = view["attack"]["on"] == true;
+        let (now, ink) = if on { (t("flood.on"), theme.warning()) } else { (t("flood.off"), theme.success()) };
+        say(ui, now.to_string(), ink, theme.font_size_body);
+        if on {
+            // The server's own sentence for why (its words, like every relay notice).
+            say(ui, view["attack"]["why"].as_str().unwrap_or_default().to_string(), theme.text_secondary(), theme.font_size_small);
         }
-
-        // Each tier's allowance.
-        ui.add_space(theme.spacing_xs);
-        ui.label(RichText::new(t("flood.allowances_title")).size(theme.font_size_body).color(theme.text_primary()).strong());
-        widgets::body_hint(ui, theme, t("flood.allowances_intro"));
-        egui::Grid::new("flood_allowances").num_columns(4).spacing([theme.spacing_sm, theme.spacing_xs]).show(ui, |ui| {
-            ui.label("");
-            ui.label(RichText::new(t("flood.col_sign_ins")).size(theme.font_size_small).color(theme.text_secondary())).hint("flood.sign_ins_hint");
-            ui.label(RichText::new(t("flood.col_messages")).size(theme.font_size_small).color(theme.text_secondary())).hint("flood.messages_hint");
-            ui.label("");
-            ui.end_row();
-            for (tier, label) in TIERS {
-                let now = &settings["allowances"][tier];
-                ui.label(RichText::new(t(label)).size(theme.font_size_small).color(theme.text_primary()));
-                let sign_key = format!("{tier}.sign_ins_per_minute");
-                let msg_key = format!("{tier}.messages_per_minute");
-                number_box(ui, &mut state.servers.admin_console.flood_drafts, &sign_key, &now["sign_ins_per_minute"], "flood.sign_ins_hint");
-                number_box(ui, &mut state.servers.admin_console.flood_drafts, &msg_key, &now["messages_per_minute"], "flood.messages_hint");
-                if widgets::Button::secondary(t("flood.save_tier")).hint("flood.save_tier_hint").show(ui, theme) {
-                    let mut inputs = typed_numbers(&state.servers.admin_console.flood_drafts, [(sign_key.as_str(), "sign_ins_per_minute"), (msg_key.as_str(), "messages_per_minute")]);
-                    inputs["tier"] = json!(tier);
-                    to_run.push(("flood.allowance", inputs));
-                    state.servers.admin_console.flood_drafts.remove(&sign_key);
-                    state.servers.admin_console.flood_drafts.remove(&msg_key);
-                }
-                ui.end_row();
-            }
-        });
+        let n = |v: &Value| v.as_u64().unwrap_or(0);
+        let s = &view["slots"];
+        say(
+            ui,
+            tf("flood.slots", &[("newcomers", &n(&s["newcomers"])), ("known", &n(&s["known"])), ("opening", &n(&s["opening"])), ("max", &n(&s["max"])), ("reserved", &n(&s["reserved"]))]),
+            theme.text_secondary(),
+            theme.font_size_small,
+        );
+        ui.add_space(theme.spacing_md);
+        widgets::subsection_label(ui, theme, t("flood.switch_label"));
+        let chosen = PUZZLE.iter().position(|(value, ..)| view["settings"]["attack"] == *value).unwrap_or(0);
+        let names = PUZZLE.map(|(_, name, _)| t(name).to_string());
+        let hints = PUZZLE.map(|(.., hint)| t(hint));
+        if let Some(i) = ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, chosen, &hints)).inner.filter(|i| *i != chosen) {
+            run_action(state, "flood.attack", json!({ "switch": PUZZLE[i].0 }), None);
+        }
+        // What the one chosen means, without a pointer to rest on it.
+        widgets::body_hint(ui, theme, hints[chosen]);
     }
-
-    for (action, inputs) in to_run {
-        run_action(state, action, inputs, None);
-    }
-    let (ok, words) = state.servers.admin_console.flood_status.clone();
+    let (ok, words) = &state.servers.admin_console.flood_status;
     if !words.is_empty() {
-        ui.label(RichText::new(words).size(theme.font_size_small).color(if ok { theme.text_muted() } else { theme.danger() }));
+        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(if *ok { theme.text_muted() } else { theme.danger() })).wrap());
     }
-    if widgets::Button::secondary(t("flood.refresh")).hint("flood.refresh_hint").show(ui, theme) {
+    if widgets::Button::ghost(t("line_admin.refresh")).hint("flood.refresh_hint").show(ui, theme) {
         run_action(state, "flood.status", json!({}), None);
     }
+}
+
+/// For experts: the shared limits, what each role may do in a minute, and what was counted.
+pub(crate) fn draw_more(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    let Some(view) = view(ui, theme, state) else { return };
+    let settings = &view["settings"];
+    widgets::subsection_label(ui, theme, t("flood.limits_title"));
+    let n = |name: &str| view["counts"][name].as_u64().unwrap_or(0);
+    widgets::body_hint(
+        ui,
+        theme,
+        &tf(
+            "flood.counts",
+            &[("asked", &n("puzzles_asked")), ("answered", &n("puzzles_answered")), ("refused", &n("puzzles_refused")), ("no_room", &n("refused_no_room")), ("held", &n("messages_held"))],
+        ),
+    );
+    ui.add_space(theme.spacing_sm);
+    numbers::form(ui, theme, state, "flood.limits", json!({}), settings, &LIMITS);
+    ui.add_space(theme.spacing_lg);
+    widgets::subsection_label(ui, theme, t("flood.allowances_title"));
+    widgets::body_hint(ui, theme, t("flood.allowances_intro"));
+    ui.add_space(theme.spacing_xs);
+    let at = state.servers.admin_console.flood_tier.min(TIERS.len() - 1);
+    let names = TIERS.map(|(_, name)| t(name).to_string());
+    if let Some(i) = ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, at, &[t("flood.tier_hint"); 5])).inner {
+        state.servers.admin_console.flood_tier = i;
+    }
+    ui.add_space(theme.spacing_sm);
+    let tier = TIERS[at].0;
+    numbers::form(ui, theme, state, "flood.allowance", json!({ "tier": tier }), &settings["allowances"][tier], &ALLOWANCE);
 }
 
 #[cfg(test)]
@@ -201,7 +164,7 @@ mod tests {
         d.insert("reserved_percent".to_string(), " 25 ".to_string());
         d.insert("opening_per_address".to_string(), String::new());
         d.insert("puzzle_bits".to_string(), "lots".to_string());
-        let sent = typed_numbers(&d, LIMITS.iter().map(|(f, _, _)| (*f, *f)));
+        let sent = typed_numbers(&d, LIMITS.iter().map(|n| (n.field, n.field)));
         assert_eq!(sent, json!({ "reserved_percent": 25 }), "an empty box keeps the server's number");
         d.insert("mod.messages_per_minute".to_string(), "0".to_string());
         let sent = typed_numbers(&d, [("mod.sign_ins_per_minute", "sign_ins_per_minute"), ("mod.messages_per_minute", "messages_per_minute")]);
@@ -215,11 +178,11 @@ mod tests {
         let reg: crate::relay::admin::Registry = serde_json::from_str(crate::relay::admin::REGISTRY_JSON).unwrap();
         let names = |id: &str| -> Vec<String> { reg.actions.iter().find(|a| a.id == id).map(|a| a.inputs.iter().map(|i| i.name.clone()).collect()).unwrap_or_default() };
         let limits = names("flood.limits");
-        for (f, _, _) in LIMITS {
-            assert!(limits.contains(&f.to_string()), "flood.limits takes {f}");
+        for n in LIMITS {
+            assert!(limits.contains(&n.field.to_string()), "flood.limits takes {}", n.field);
         }
         let allowance = names("flood.allowance");
-        for f in ["tier", "sign_ins_per_minute", "messages_per_minute"] {
+        for f in ["tier"].into_iter().chain(ALLOWANCE.map(|n| n.field)) {
             assert!(allowance.contains(&f.to_string()), "flood.allowance takes {f}");
         }
         let tiers = reg.actions.iter().find(|a| a.id == "flood.allowance").unwrap().inputs.iter().find(|i| i.name == "tier").unwrap().choices.clone();

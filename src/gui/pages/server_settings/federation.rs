@@ -1,9 +1,10 @@
 //! Server Settings > Linked servers (rebuilt 2026-10-22 on the server's action registry,
-//! `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the peer
-//! servers this one links with, which channels travel between them, how much each is trusted,
+//! `federation.*`, src/relay/admin/federation.rs; first built v0.722 on chat commands): the other
+//! servers this one is linked with, which channels they share, how much each is trusted,
 //! whether a link is open now and when each was last heard from; add, trust, pause, resume,
-//! re-check and remove a peer, and federate a channel. The website's Server settings page has the same
-//! panel (web/pages/server-settings-console.js).
+//! look again and remove one, and share a channel. Linking by key, for a server without an address of its
+//! own, is for experts. The website's Server settings page has the same panel
+//! (web/pages/server-settings-console.js).
 //!
 //! Every action answers with the whole view, so the panel always draws what the server holds
 //! after the change, never a guess.
@@ -12,12 +13,13 @@ use egui::RichText;
 use serde_json::{json, Value};
 
 use super::admin_api::{run_action, server_base, span_words, time_ago};
-use super::settings_draft;
+use super::{numbers, settings_draft};
 use crate::gui::theme::Theme;
 use crate::gui::widgets;
+use crate::gui::widgets::ask_first::{self, Ask};
 use crate::gui::widgets::Hint as _;
 use crate::gui::GuiState;
-use humanity_core::i18n::{t, t_marked, tf, tn};
+use humanity_core::i18n::{t, tf, tn};
 
 /// A trust tier in words.
 fn tier_words(tier: i64) -> &'static str {
@@ -102,200 +104,219 @@ pub(crate) fn ask_once(state: &mut GuiState) {
     }
 }
 
+/// The servers linked with this one, how far each is trusted, which channels they share, and adding another.
 pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
-    widgets::subsection_label(ui, theme, t("server_settings.federation.title"));
-    widgets::glossary_words(ui, theme, t_marked("server_settings.federation.intro"), theme.font_size_small, theme.text_muted());
-    ui.add_space(theme.spacing_xs);
-
+    widgets::glossary_note(ui, theme, "server_settings.federation.intro");
+    ui.add_space(theme.spacing_md);
     ask_once(state);
-    let connected = server_base(state).is_some();
-
-    // The guaranteed local-only room (v0.1132): beside federation, because it is its counterweight.
-    // The box saves as it is ticked; with no connection it goes back.
-    if let Some(mut draft) = settings_draft::page_draft(state.servers.server_settings_draft.as_ref(), state.servers.server_settings.as_ref()) {
-        let ticked = ui.checkbox(&mut draft.local_channel_enabled, t("server_settings.federation.local_room")).hint("server_settings.federation.local_room_hint").changed();
-        state.servers.server_settings_draft = Some(draft);
-        if ticked && !settings_draft::save(state, settings_draft::LOCAL_ROOM) {
-            settings_draft::put_back(state, settings_draft::LOCAL_ROOM);
-        }
-    }
-
     let mut to_run: Vec<(&'static str, Value)> = Vec::new();
-    let view = state.servers.admin_console.federation.clone();
-    if let Some(v) = &view {
-        // This server's key, for another server's admin to add it by.
-        if let Some(key) = v["own_key"].as_str().filter(|k| !k.is_empty()) {
-            ui.horizontal_wrapped(|ui| {
-                ui.label(RichText::new(t("server_settings.federation.own_key")).size(theme.font_size_small).color(theme.text_secondary()));
-                ui.label(RichText::new(format!("{}...{}", humanity_core::text::prefix(&key, 12), humanity_core::text::suffix(&key, 6))).size(theme.font_size_small).color(theme.text_muted()).monospace());
-                if widgets::Button::ghost(t("common.copy")).hint("server_settings.federation.copy_hint").show(ui, theme) {
-                    ui.ctx().copy_text(key.to_string());
-                }
-            });
-        }
+    let view = state.servers.admin_console.federation.clone().unwrap_or_default();
+    let peers = view["peers"].as_array().map_or(&[][..], Vec::as_slice);
+    widgets::subsection_label(ui, theme, t("server_settings.federation.peers_title"));
+    if peers.is_empty() {
+        widgets::body_hint(ui, theme, t("server_settings.federation.no_peers"));
+    }
+    for (i, p) in peers.iter().enumerate() {
+        let ground = if i % 2 == 0 { theme.list_row_bg() } else { theme.list_row_alt_bg() };
+        egui::Frame::NONE.fill(ground).inner_margin(theme.spacing_sm).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            ui.push_id(i, |ui| peer(ui, theme, state, p, &mut to_run));
+        });
+    }
+    ui.add_space(theme.spacing_lg);
+    add_by_address(ui, theme, state, &mut to_run);
 
-        let peers = v["peers"].as_array().cloned().unwrap_or_default();
-        if peers.is_empty() {
-            widgets::body_hint(ui, theme, t("server_settings.federation.no_peers"));
-        }
-        for p in &peers {
-            let id = p["server_id"].as_str().unwrap_or("").to_string();
-            let paused = p["paused"] == true;
-            ui.horizontal_wrapped(|ui| {
-                let (dot, _) = ui.allocate_exact_size(egui::vec2(10.0, 10.0), egui::Sense::hover());
-                let colour = if p["linked"] == true { theme.success() } else if paused { theme.warning() } else { theme.text_muted() };
-                ui.painter().circle_filled(dot.center(), 4.0, colour);
-                let name = p["name"].as_str().unwrap_or(&id);
-                ui.label(RichText::new(name).size(theme.font_size_body).color(theme.text_primary()).strong());
-                let where_words = if p["by_key"] == true { t("server_settings.federation.added_by_key").to_string() } else { p["url"].as_str().unwrap_or("").to_string() };
-                ui.label(RichText::new(where_words).size(theme.font_size_small).color(theme.text_secondary()));
-                ui.label(RichText::new(peer_state_words(p)).size(theme.font_size_small).color(if paused { theme.warning() } else { theme.text_muted() }));
-                if p["accord_compliant"] == true {
-                    ui.label(RichText::new(t("server_settings.federation.accord")).size(theme.font_size_small).color(theme.success()));
+    // Which channels they share: the same switch each channel has (channels.rs), all in one place.
+    let channels = view["channels"].as_array().map_or(&[][..], Vec::as_slice);
+    if !channels.is_empty() {
+        ui.add_space(theme.spacing_lg);
+        widgets::subsection_label(ui, theme, t("server_settings.federation.channels_title"));
+        ui.horizontal_wrapped(|ui| {
+            for c in channels {
+                let id = c["id"].as_str().unwrap_or("").to_string();
+                let mut on = c["federated"] == true;
+                let can = c["can_federate"] != false;
+                let hint = if can { "server_settings.federation.channel_hint" } else { "server_settings.federation.channel_local_hint" };
+                let name = c["name"].as_str().unwrap_or(&id);
+                let changed = ui.add_enabled(can || on, egui::Checkbox::new(&mut on, format!("#{name}"))).hint(hint).changed();
+                if changed {
+                    to_run.push(("federation.channel", json!({ "channel": id, "federated": on })));
                 }
-                let tier = p["trust_tier"].as_i64().unwrap_or(0);
-                let mut picked = tier;
-                egui::ComboBox::from_id_salt(format!("fed_trust_{id}"))
-                    .selected_text(tf("server_settings.federation.trust_selected", &[("tier", &tier)]))
-                    .width(80.0)
-                    .show_ui(ui, |ui| {
-                        for n in 0..=3 {
-                            ui.selectable_value(&mut picked, n, tier_words(n)).hint("server_settings.federation.trust_hint");
-                        }
-                    })
-                    .response
-                    .hint("server_settings.federation.trust_hint");
-                if picked != tier {
-                    to_run.push(("federation.trust", json!({ "server_id": id, "tier": picked.to_string() })));
-                }
-                if paused {
-                    if widgets::Button::ghost(t("server_settings.federation.resume")).hint("server_settings.federation.resume_hint").show(ui, theme) {
-                        to_run.push(("federation.resume", json!({ "server_id": id })));
-                    }
-                } else {
-                    let key = format!("federation.pause:{id}");
-                    if state.servers.admin_console.confirm.as_deref() == Some(key.as_str()) {
-                        if widgets::Button::danger(t("server_settings.federation.really_pause")).hint("server_settings.federation.really_pause_hint").show(ui, theme) {
-                            to_run.push(("federation.pause", json!({ "server_id": id })));
-                            state.servers.admin_console.confirm = None;
-                        }
-                        if widgets::Button::secondary(t("common.cancel")).hint("server_settings.federation.cancel_hint").show(ui, theme) {
-                            state.servers.admin_console.confirm = None;
-                        }
-                    } else if widgets::Button::ghost(t("server_settings.federation.pause")).hint("server_settings.federation.pause_hint").show(ui, theme) {
-                        state.servers.admin_console.confirm = Some(key);
-                    }
-                    if p["by_key"] != true
-                        && widgets::Button::ghost(t("server_settings.federation.recheck")).hint("server_settings.federation.recheck_hint").show(ui, theme)
-                    {
-                        to_run.push(("federation.recheck", json!({ "server_id": id })));
-                    }
-                }
-                let key = format!("federation.remove:{id}");
-                if state.servers.admin_console.confirm.as_deref() == Some(key.as_str()) {
-                    if widgets::Button::danger(t("server_settings.federation.really_remove")).hint("server_settings.federation.really_remove_hint").show(ui, theme) {
-                        to_run.push(("federation.remove", json!({ "server_id": id })));
-                        state.servers.admin_console.confirm = None;
-                    }
-                    if widgets::Button::secondary(t("common.cancel")).hint("server_settings.federation.cancel_hint").show(ui, theme) {
-                        state.servers.admin_console.confirm = None;
-                    }
-                } else if widgets::Button::ghost(t("server_settings.federation.remove")).hint("server_settings.federation.remove_hint").show(ui, theme) {
-                    state.servers.admin_console.confirm = Some(key);
-                }
-            });
-            if let Some(words) = link_words(p) {
-                ui.label(RichText::new(words).size(theme.font_size_small).color(theme.text_muted()));
             }
-        }
+        });
+    }
+    ui.add_space(theme.spacing_lg);
 
-        // Which channels travel.
-        let channels = v["channels"].as_array().cloned().unwrap_or_default();
-        if !channels.is_empty() {
-            ui.add_space(theme.spacing_xs);
-            ui.label(RichText::new(t("server_settings.federation.channels_title")).size(theme.font_size_small).color(theme.text_secondary()));
-            ui.horizontal_wrapped(|ui| {
-                for c in &channels {
-                    let id = c["id"].as_str().unwrap_or("").to_string();
-                    let mut on = c["federated"] == true;
-                    let can = c["can_federate"] != false;
-                    let hint = if can { "server_settings.federation.channel_hint" } else { "server_settings.federation.channel_local_hint" };
-                    let name = c["name"].as_str().unwrap_or(&id);
-                    let changed = ui.add_enabled(can || on, egui::Checkbox::new(&mut on, format!("#{name}"))).hint(hint).changed();
-                    if changed {
-                        to_run.push(("federation.channel", json!({ "channel": id, "federated": on })));
-                    }
-                }
-            });
+    // The channel that always stays here (v0.1132), saved as it is turned.
+    if let Some(now) = state.servers.server_settings.as_ref().map(|s| s.local_channel_enabled) {
+        let words = ["server_settings.federation.local_room", "server_settings.federation.local_room_hint", "server_settings.federation.local_room_on", "server_settings.federation.local_room_off"];
+        if numbers::switch(ui, theme, words, now) {
+            keep_a_channel_here(state, !now);
         }
     }
-
-    // Add a peer.
-    ui.add_space(theme.spacing_xs);
-    let mut add_url = false;
-    let mut add_key = false;
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(t("server_settings.federation.add_by_address")).size(theme.font_size_small).color(theme.text_secondary()));
-        let c = &mut state.servers.admin_console;
-        ui.add(egui::TextEdit::singleline(&mut c.fed_add_url).desired_width(220.0).hint_text("https://server.example.com")).hint("server_settings.federation.url_hint");
-        ui.add(egui::TextEdit::singleline(&mut c.fed_add_name).desired_width(110.0).hint_text(t("server_settings.federation.name_optional"))).hint("server_settings.federation.name_hint");
-        let url = c.fed_add_url.trim();
-        let ok = url.starts_with("http://") || url.starts_with("https://");
-        add_url = widgets::Button::primary(t("server_settings.federation.add")).disabled(!ok || !connected).hint("server_settings.federation.add_hint").show(ui, theme);
-    });
-    ui.horizontal_wrapped(|ui| {
-        ui.label(RichText::new(t("server_settings.federation.add_by_key")).size(theme.font_size_small).color(theme.text_secondary()));
-        let c = &mut state.servers.admin_console;
-        ui.add(egui::TextEdit::singleline(&mut c.fed_add_key).desired_width(220.0).hint_text(t("server_settings.federation.key_placeholder"))).hint("server_settings.federation.key_hint");
-        ui.add(egui::TextEdit::singleline(&mut c.fed_add_key_name).desired_width(110.0).hint_text(t("server_settings.federation.name_optional"))).hint("server_settings.federation.name_hint");
-        let key = c.fed_add_key.trim().to_lowercase();
-        let ok = crate::relay::handlers::federation::is_server_key(&key);
-        if !key.is_empty() && !ok {
-            ui.label(
-                RichText::new(tf("server_settings.federation.key_length", &[("n", &crate::relay::handlers::federation::SERVER_KEY_HEX_LEN)]))
-                    .size(theme.font_size_small)
-                    .color(theme.warning()),
-            );
-        }
-        add_key = widgets::Button::primary(t("server_settings.federation.pair")).disabled(!ok || !connected).hint("server_settings.federation.pair_hint").show(ui, theme);
-    });
-    if add_url {
-        let c = &mut state.servers.admin_console;
-        let mut inputs = json!({ "url": c.fed_add_url.trim() });
-        if !c.fed_add_name.trim().is_empty() {
-            inputs["name"] = Value::String(c.fed_add_name.trim().to_string());
-        }
-        c.fed_add_url.clear();
-        c.fed_add_name.clear();
-        to_run.push(("federation.add", inputs));
-    }
-    if add_key {
-        let c = &mut state.servers.admin_console;
-        let mut inputs = json!({ "key": c.fed_add_key.trim().to_lowercase() });
-        if !c.fed_add_key_name.trim().is_empty() {
-            inputs["name"] = Value::String(c.fed_add_key_name.trim().to_string());
-        }
-        c.fed_add_key.clear();
-        c.fed_add_key_name.clear();
-        to_run.push(("federation.add_key", inputs));
-    }
-
     for (action, inputs) in to_run {
         run_action(state, action, inputs, None);
     }
-
-    let (ok, words) = state.servers.admin_console.federation_status.clone();
-    if !words.is_empty() {
-        ui.label(RichText::new(words).size(theme.font_size_small).color(if ok { theme.text_muted() } else { theme.danger() }));
-    }
-    ui.horizontal(|ui| {
-        if widgets::Button::secondary(t("common.refresh")).hint("server_settings.federation.refresh_hint").show(ui, theme) {
-            run_action(state, "federation.list", json!({}), None);
-        }
+    answered(ui, theme, state);
+    ui.horizontal_wrapped(|ui| {
         if widgets::Button::secondary(t("server_settings.federation.connect")).hint("server_settings.federation.connect_hint").show(ui, theme) {
             run_action(state, "federation.connect", json!({}), None);
         }
+        if widgets::Button::ghost(t("line_admin.refresh")).hint("server_settings.federation.refresh_hint").show(ui, theme) {
+            run_action(state, "federation.list", json!({}), None);
+        }
     });
+}
+
+/// Whether this server keeps a channel that is never shared.
+fn keep_a_channel_here(state: &mut GuiState, keep: bool) {
+    let Some(mut draft) = settings_draft::page_draft(state.servers.server_settings_draft.as_ref(), state.servers.server_settings.as_ref()) else { return };
+    draft.local_channel_enabled = keep;
+    state.servers.server_settings_draft = Some(draft);
+    if !settings_draft::save(state, settings_draft::LOCAL_ROOM) {
+        settings_draft::put_back(state, settings_draft::LOCAL_ROOM);
+    }
+}
+
+/// What the server answered last, in a line of its own.
+fn answered(ui: &mut egui::Ui, theme: &Theme, state: &GuiState) {
+    let (ok, words) = &state.servers.admin_console.federation_status;
+    if !words.is_empty() {
+        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(if *ok { theme.text_muted() } else { theme.danger() })).wrap());
+    }
+}
+
+/// One linked server: its name and how the link is, how far it is trusted, and Pause and Remove.
+fn peer(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &Value, to_run: &mut Vec<(&'static str, Value)>) {
+    let id = p["server_id"].as_str().unwrap_or("").to_string();
+    let paused = p["paused"] == true;
+    let name = p["name"].as_str().unwrap_or(&id);
+    let small = |ui: &mut egui::Ui, words: String, ink: egui::Color32| {
+        ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(ink)).wrap());
+    };
+    ui.horizontal_wrapped(|ui| {
+        let (dot, _) = ui.allocate_exact_size(egui::Vec2::splat(theme.status_dot_size), egui::Sense::hover());
+        let colour = if p["linked"] == true { theme.success() } else if paused { theme.warning() } else { theme.text_muted() };
+        ui.painter().circle_filled(dot.center(), theme.status_dot_size / 2.0, colour);
+        ui.label(RichText::new(name).size(theme.font_size_body).color(theme.text_primary()).strong());
+        let where_words = if p["by_key"] == true { t("server_settings.federation.added_by_key").to_string() } else { p["url"].as_str().unwrap_or("").to_string() };
+        small(ui, where_words, theme.text_secondary());
+        if p["accord_compliant"] == true {
+            small(ui, t("server_settings.federation.accord").to_string(), theme.success());
+        }
+    });
+    small(ui, peer_state_words(p), if paused { theme.warning() } else { theme.text_secondary() });
+    if let Some(words) = link_words(p) {
+        small(ui, words, theme.text_muted());
+    }
+    ui.add_space(theme.spacing_xs);
+    ui.horizontal_wrapped(|ui| {
+        let tier = p["trust_tier"].as_i64().unwrap_or(0);
+        let mut picked = tier;
+        egui::ComboBox::from_id_salt("trust")
+            .selected_text(tier_words(tier))
+            .width((theme.font_size_body * 18.0).min(ui.available_width() - ui.spacing().item_spacing.x))
+            .show_ui(ui, |ui| {
+                for n in 0..=3 {
+                    ui.selectable_value(&mut picked, n, tier_words(n)).hint("server_settings.federation.trust_hint");
+                }
+            })
+            .response
+            .hint("server_settings.federation.trust_hint");
+        if picked != tier {
+            to_run.push(("federation.trust", json!({ "server_id": id, "tier": picked.to_string() })));
+        }
+        if paused {
+            if widgets::Button::secondary(t("server_settings.federation.resume")).hint("server_settings.federation.resume_hint").show(ui, theme) {
+                to_run.push(("federation.resume", json!({ "server_id": id })));
+            }
+        } else {
+            // One press takes it back, so it doesn't ask.
+            if widgets::Button::secondary(t("server_settings.federation.pause")).hint("server_settings.federation.pause_hint").show(ui, theme) {
+                to_run.push(("federation.pause", json!({ "server_id": id })));
+            }
+            if p["by_key"] != true && widgets::Button::ghost(t("server_settings.federation.recheck")).hint("server_settings.federation.recheck_hint").show(ui, theme) {
+                to_run.push(("federation.recheck", json!({ "server_id": id })));
+            }
+        }
+    });
+    let (which, lost) = (format!("federation.remove:{id}"), tf("server_settings.federation.remove_sure", &[("name", &name)]));
+    let ask = Ask { id: &which, button: t("server_settings.federation.remove"), hint: "server_settings.federation.remove_hint", lost: &lost, yes: t("server_settings.federation.remove_yes") };
+    if ask_first::show(ui, theme, &mut state.servers.server_settings_confirm_action, ask) {
+        to_run.push(("federation.remove", json!({ "server_id": id })));
+    }
+}
+
+/// Link with a server that is on the internet: its address, a name for it, and Add.
+fn add_by_address(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, to_run: &mut Vec<(&'static str, Value)>) {
+    let connected = server_base(state).is_some();
+    let c = &mut state.servers.admin_console;
+    widgets::subsection_label(ui, theme, t("server_settings.federation.add_by_address"));
+    widgets::body_hint(ui, theme, t("server_settings.federation.add_about"));
+    ui.add_space(theme.spacing_xs);
+    ui.horizontal_wrapped(|ui| {
+        let wide = theme.font_size_body * 16.0;
+        ui.add(egui::TextEdit::singleline(&mut c.fed_add_url).desired_width(wide).hint_text("https://server.example.com")).hint("server_settings.federation.url_hint"); // i18n-exempt: an address
+        ui.add(egui::TextEdit::singleline(&mut c.fed_add_name).desired_width(wide / 2.0).hint_text(t("server_settings.federation.name_optional"))).hint("server_settings.federation.name_hint");
+        let url = c.fed_add_url.trim().to_string();
+        let ok = url.starts_with("http://") || url.starts_with("https://");
+        if widgets::Button::primary(t("server_settings.federation.add")).disabled(!ok || !connected).hint("server_settings.federation.add_hint").show(ui, theme) {
+            to_run.push(("federation.add", named(json!({ "url": url }), &c.fed_add_name)));
+            c.fed_add_url.clear();
+            c.fed_add_name.clear();
+        }
+    });
+}
+
+/// `inputs`, and the name when one was typed.
+fn named(mut inputs: Value, name: &str) -> Value {
+    if !name.trim().is_empty() {
+        inputs["name"] = Value::String(name.trim().to_string());
+    }
+    inputs
+}
+
+/// For experts: linking two servers by key, for one that is behind a home router and has no address of its own.
+pub(crate) fn draw_by_key(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    ask_once(state);
+    let connected = server_base(state).is_some();
+    // This server's key, for another server's admin to add it by.
+    let own = state.servers.admin_console.federation.as_ref().and_then(|v| v["own_key"].as_str()).filter(|k| !k.is_empty()).map(str::to_string);
+    if let Some(key) = own {
+        widgets::subsection_label(ui, theme, t("server_settings.federation.own_key"));
+        widgets::body_hint(ui, theme, t("server_settings.federation.own_key_about"));
+        ui.horizontal_wrapped(|ui| {
+            ui.label(RichText::new(format!("{}...{}", humanity_core::text::prefix(&key, 12), humanity_core::text::suffix(&key, 6))).size(theme.font_size_small).color(theme.text_muted()).monospace());
+            if widgets::Button::ghost(t("common.copy")).hint("server_settings.federation.copy_hint").show(ui, theme) {
+                ui.ctx().copy_text(key);
+            }
+        });
+        ui.add_space(theme.spacing_lg);
+    }
+    widgets::subsection_label(ui, theme, t("server_settings.federation.add_by_key"));
+    widgets::body_hint(ui, theme, t("server_settings.federation.add_by_key_about"));
+    ui.add_space(theme.spacing_xs);
+    let mut pair = None;
+    let c = &mut state.servers.admin_console;
+    ui.horizontal_wrapped(|ui| {
+        let wide = theme.font_size_body * 16.0;
+        ui.add(egui::TextEdit::singleline(&mut c.fed_add_key).desired_width(wide).hint_text(t("server_settings.federation.key_placeholder"))).hint("server_settings.federation.key_hint");
+        ui.add(egui::TextEdit::singleline(&mut c.fed_add_key_name).desired_width(wide / 2.0).hint_text(t("server_settings.federation.name_optional"))).hint("server_settings.federation.name_hint");
+        let key = c.fed_add_key.trim().to_lowercase();
+        let ok = crate::relay::handlers::federation::is_server_key(&key);
+        if widgets::Button::primary(t("server_settings.federation.pair")).disabled(!ok || !connected).hint("server_settings.federation.pair_hint").show(ui, theme) {
+            pair = Some(named(json!({ "key": key }), &c.fed_add_key_name));
+            c.fed_add_key.clear();
+            c.fed_add_key_name.clear();
+        } else if !key.is_empty() && !ok {
+            let words = tf("server_settings.federation.key_length", &[("n", &crate::relay::handlers::federation::SERVER_KEY_HEX_LEN)]);
+            ui.add(egui::Label::new(RichText::new(words).size(theme.font_size_small).color(theme.warning())).wrap());
+        }
+    });
+    if let Some(inputs) = pair {
+        run_action(state, "federation.add_key", inputs, None);
+    }
+    answered(ui, theme, state);
 }
 
 #[cfg(test)]
@@ -323,12 +344,11 @@ mod tests {
         frame(ctx, theme, state, vec![egui::Event::PointerButton { pos, button: egui::PointerButton::Primary, pressed: false, modifiers: m }]);
     }
 
-    /// THE PANEL CAN BE USED, not only seen: a peer's row draws its state and the channels draw
-    /// as boxes; Pause asks first, and "Really pause?" sends federation.pause (offline here, so
-    /// the panel says to connect first, which is the run reaching `run_action`). Seen red
-    /// 2026-10-22 with the confirm's button pushing nothing: "Really pause? reaches run_action".
+    /// THE PANEL CAN BE USED, not only seen: a linked server's row draws its state and the channels draw
+    /// as boxes; Pause, which one press takes back, runs at once, and Remove asks first (offline here, so
+    /// the panel says to connect first, which is the run reaching `run_action`).
     #[test]
-    fn pause_asks_first_then_runs() {
+    fn pause_runs_and_remove_asks_first() {
         let ctx = crate::gui::headless::context();
         crate::gui::fonts::install_font_fallbacks(&ctx);
         let theme = crate::gui::theme::load_theme();
@@ -346,15 +366,16 @@ mod tests {
         let linked = tf("server_settings.federation.linked_for", &[("span", &span_words(7200))]);
         assert!(find_text_in_shapes(&out.shapes, &linked).is_some(), "the peer's state is drawn");
         assert!(find_text_in_shapes(&out.shapes, "#global").is_some(), "the channel is a box");
+        let connect_first = (false, t("server_settings.admin_api.connect_first").to_string());
         click(&ctx, &theme, &mut state, t("server_settings.federation.pause"));
-        assert_eq!(state.servers.admin_console.confirm.as_deref(), Some("federation.pause:https://a.example"), "Pause asks first");
-        click(&ctx, &theme, &mut state, t("server_settings.federation.really_pause"));
-        assert_eq!(state.servers.admin_console.confirm, None);
-        assert_eq!(
-            state.servers.admin_console.federation_status,
-            (false, t("server_settings.admin_api.connect_first").to_string()),
-            "Really pause? reaches run_action"
-        );
+        assert_eq!(state.servers.admin_console.federation_status, connect_first, "Pause reaches run_action");
+        state.servers.admin_console.federation_status = (true, String::new());
+        click(&ctx, &theme, &mut state, t("server_settings.federation.remove"));
+        assert_eq!(state.servers.server_settings_confirm_action.as_deref(), Some("federation.remove:https://a.example"), "Remove asks first");
+        assert_eq!(state.servers.admin_console.federation_status, (true, String::new()), "and has done nothing yet");
+        click(&ctx, &theme, &mut state, t("server_settings.federation.remove_yes"));
+        assert_eq!(state.servers.server_settings_confirm_action, None);
+        assert_eq!(state.servers.admin_console.federation_status, connect_first, "the yes reaches run_action");
     }
 
     /// A peer's state reads as words: paused first, then linked and for how long, then why not.

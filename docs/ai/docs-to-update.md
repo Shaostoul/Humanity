@@ -57,6 +57,20 @@ Move up and Move down moves a channel. The website's Channels panel is as it was
 - Out of date: any help text, how-to, post or picture that shows the channels as a table with a row for each and one Save
   at the end of the column titles, or says that Delete asks no question.
 
+### 2026-12-25, Server Settings in plain words (docs/design/server-settings-page.md, 2.2 and 2.3.3)
+
+What a person sees: every topic in words for somebody who never ran a server, numbers with their unit beside them, one Save
+and one "Put back as it was" that works after a Save too, and what only an expert needs under "For experts" at the end of
+its topic. Members is a list with the person pressed beside it (mute, put out, role, ban, free the name, erase). Roles is a
+list too, each permission a switch that says what it does. Joining has one switch and a code for one person, shown on the
+page. What can't be undone asks first and says what is lost. The website's page is as it was.
+- Done in the same change: server-settings-page.md, SELF-HOSTING.md, continuous-backup.md, roles-system.md,
+  services-toggles.md, FEATURES.md, ops_registry.json (the Admin map, with its Chinese), actions.json's group names.
+- Out of date: any help text, how-to, post or picture that speaks of lockdown as a button, of "User management", of the Roles
+  table and its "Server master" row, of typing somebody's name into a box to mute or ban them, of Restore drill in the app
+  (now "Try whether it works"), of "Change where the copies go" (now "Where the second copy is kept") or of Services
+  (now Helper programs, for experts, under Health).
+
 ### 2026-12-25, people's names in the chat are in color (docs/design/chat-layout.md, "Each person's own color")
 
 What a person sees: every name and round picture in the chat has a color of its own, the same in the app and on the

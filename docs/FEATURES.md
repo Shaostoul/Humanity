@@ -1359,8 +1359,16 @@ something in it is not saved.
 - **Channels** (`server_settings/channels.rs`, 2.3.1): the channels as a list on two alternating blues, one open at a time,
   every box with a word, every switch saying what it does, Put back after a Save too, Delete apart and asking first; a
   drag or Move up and Move down moves one (action `channels.order`, `src/relay/admin/channels.rs`)
+- **People** (2.3.3): Members (`members.rs`: press somebody, then mute, put out, give a role, ban, free the name, erase),
+  Roles (`roles.rs`, `role_limits.rs`: the whole server and each role, every permission a switch that says what it does),
+  Joining (`joining.rs`: open or closed, a code for one person), Muted and banned (`kept_out.rs`), Clean up (`cleanup.rs`:
+  empty one channel or all, free unused names). What a press came to is said on the page, not in the chat (`doing.rs`)
+- **The same in every topic**: Save and "Put back as it was", after a Save too (`src/gui/widgets/save_row.rs`), numbers with
+  their unit in words (`numbers.rs`), what can't be undone asks first and says what is lost (`widgets/ask_first.rs`), and what
+  only an expert needs stands last under "For experts" (`widgets/experts.rs`)
 - Data: `data/gui/server_settings.json`; words `server_settings.topics.*`
-- Tests: `contents_tests.rs`, `overview_tests.rs` (the five jobs), `channels_tests.rs`, `topics_tests.rs`, `settings_draft_tests.rs`; `scripts/tests/server-settings-topics.test.js`
+- Tests: `contents_tests.rs`, `overview_tests.rs` (the five jobs), `channels_tests.rs`, `members_tests.rs`, `roles_tests.rs`,
+  `joining_tests.rs`, `kept_out_tests.rs`, `cleanup_tests.rs`, `numbers_tests.rs`, `topics_tests.rs`, `settings_draft_tests.rs`; `scripts/tests/server-settings-topics.test.js`
 
 ### System Health Panel (native, v0.720)
 Server Settings → Health: read-only live snapshot of the

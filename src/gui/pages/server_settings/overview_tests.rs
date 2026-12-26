@@ -148,11 +148,13 @@ fn the_five_jobs_take_three_presses_at_most() {
     assert!(exact(&out, t("server_settings.channels.pinned")), "its text can be typed: {:?}", said(&out));
     assert_eq!(p.state.servers.server_settings_channels.chosen, "garden");
 
-    // Mute somebody: the job, their name, Mute.
+    // Mute somebody: the job, their name, the switch that says they can write.
     let mut p = on_a_good_day("mod", TALL);
+    p.state.chat.chat_users.push(crate::gui::ChatUser { name: "Ann".into(), public_key: "a1".into(), role: "member".into(), status: "online".into() });
     p.press(job("somebody"));
+    p.press("Ann");
     let out = p.settled();
-    assert!(exact(&out, t("server_settings.page.mute")) && exact(&out, t("server_settings.page.find_label")), "{:?}", said(&out));
+    assert!(exact(&out, t("server_settings.members.write")) && exact(&out, t("server_settings.members.write_on")), "{:?}", said(&out));
 
     // Make a backup: the job, the button, which it brought into sight.
     let mut p = on_a_good_day("admin", DESKTOP);

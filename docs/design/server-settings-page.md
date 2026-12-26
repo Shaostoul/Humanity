@@ -73,7 +73,15 @@ the Settings page).
 **Each topic saves its own settings** (`settings_draft.rs`). The server's settings are one record; until
 2026-12-25 any Save sent all of it, with whatever was half typed elsewhere. Now a topic's Save sends its own
 fields and leaves the others alone, a row with something not saved carries a dot, and when somebody else changed
-one of a topic's fields meanwhile, that topic says so. "Revert to server state" is the topic's own too.
+one of a topic's fields meanwhile, that topic says so. "Put back as it was" (`widgets/save_row.rs`) drops what is
+typed, and after a Save brings back what stood there before it. Every topic with something to save has the same row.
+
+**What everybody needs stands first; what only an expert touches stands last**, folded under "For experts"
+(`widgets/experts.rs`) with one sentence about when somebody needs it (`server_settings.topics.<id>.experts`). A part
+says so in the data file (`"experts": true`). The search finds those settings too, and unfolds them.
+
+**What can't be taken back asks first** (`widgets/ask_first.rs`): where the button was, one sentence says what is lost,
+with a yes that names it and "Leave it as it is".
 
 **The relay decides; the app only decides what is drawn.** Every action is checked by the
 relay against the sender's role on the server (for example a moderator still cannot act on an
@@ -95,8 +103,8 @@ card for Dilithium3), network status and your role; Open Profile and Notificatio
 the server's invite link with Copy; device and friend codes (Generate device link code, Generate
 friend code, Redeem, Revoke); Disconnect from this server.
 
-**For moderators**: muted users with Unmute (`draw_muted_admin`); channel
-moderation (Pin); **Reports** (`server_settings/reports.rs`): Open and Decided lists, each report's
+**For moderators**: Members, Muted and banned (who is muted) and a code for one person, all in 2.3.3; pinning a
+channel's newest message (`cleanup::draw_pin`); **Reports** (`server_settings/reports.rs`): Open and Decided lists, each report's
 reason, source, who was reported, the note and its evidence with what the server could prove
 ("Signature checked" or "Not proven"), and the decision buttons. The reporter is named to admins
 only; moderators see "a member". For admins only: **Held copies**
@@ -108,28 +116,22 @@ alone gets Legal hold, Destroy now, Export and Restore.
 
 | Part | What it does | Code |
 |---|---|---|
-| System health | Status, build, uptime, messages, peers, from `/health` and `/api/stats` on a worker thread | `draw_system_health_admin` |
-| Alert channels | Where the server's warnings go (ntfy, Discord, Telegram, webhook): list, add, change, test; secrets shown by host and last characters only | `server_settings/alerts.rs` |
-| Flood defense | The attack state, the attack switch, shared limits, each tier's allowance | `server_settings/flood.rs` |
-| Backups | The backup list and Back up now; continuous backup's status, Restore drill, destination editor, whose backups this server keeps | `draw_backups_admin`, `server_settings/continuous_backup.rs` |
-| Registration | Toggle lockdown, Generate invite code | `draw_joining`, slash commands |
+| Health | Status, build, uptime, messages, peers, from `/health` and `/api/stats` on a worker thread | `draw_system_health_admin` |
+| Warnings | Where the server's warnings go (ntfy, Discord, Telegram, webhook): list, add, change, test; secrets shown by host and last characters only | `server_settings/alerts.rs` |
+| Safety | Whether strangers are being held back and the switch for it; for experts the shared limits, each tier's allowance, and how long an erased account is remembered | `server_settings/flood.rs`, `draw_erased` |
+| Backups | The backups and Back up now, and what is not in them; the second copy somewhere else, Try whether it works, where it goes; for experts how the second copy is doing in numbers and whose backups this server keeps | `draw_backups_admin`, `server_settings/continuous_backup.rs` |
+| Traffic, Waiting line | Their numbers and switches, each with its unit in words (`server_settings/numbers.rs`) | `server_settings/traffic.rs`, `world_line.rs` |
 | Channels | The channels as people see them, one open at a time (2.3.1). The website's Channels panel is still one table | `server_settings/channels.rs` |
-| Name and welcome, Files and sizes, How long messages stay, Erased accounts | Server-wide settings: name, description, upload caps and extensions, mailbox and retention days (one part, "Server policy", until 2026-12-25) | `draw_name`, `draw_files_limits`, `draw_keep_rooms`, `draw_keep_mail`, `draw_keep_org_mail`, `draw_erased` |
+| Name and welcome, Files and sizes, How long messages stay | Server-wide settings: name, description, room for files and which kinds, mailbox and retention days (one part, "Server policy", until 2026-12-25) | `draw_name`, `draw_files_limits`, `draw_files_kinds`, `draw_keep_rooms`, `draw_keep_mail`, `draw_keep_org_mail` |
 | Files page | One line pointing to the Files page's Admin place | (files/admin.rs) |
-| Roles | Custom roles with their colours and limits (with a "Server master" row for the sharing, voice and streaming switches), and each role's upload limits | `draw_roles_admin`, `server_settings/role_limits.rs` |
-| Services | Soft feature gates and the server's background services | `draw_services_admin` |
-| User management, Banned users | Verify, promote, ban; the banned list with Unban | `draw_manage`, `draw_banned_admin` |
-| Server maintenance | The maintenance commands as buttons | `draw_cleanup`, slash commands |
-| Federation | Peer servers: add, trust, pause, resume, re-check, remove; which channels travel | `server_settings/federation.rs` |
+| Members, Roles, Joining, Muted and banned, Clean up | 2.3.3 | `server_settings/{members,roles,role_limits,joining,kept_out,cleanup}.rs` |
+| Helper programs (Health, for experts) | The programs beside the server, each with a switch, Start and Stop | `draw_services_admin` |
+| Linked servers | The other servers: ask one, trust, pause, start again, stop sharing; which channels travel; for experts linking one by its key | `server_settings/federation.rs` |
 | Game world | Game bans (which never touch chat: the operator, 2026-06-16, "Bans for characters shouldn't ban users from chat"), plot release, the shared world clock, the fleet ledger, gameplay rules | `pages/game_admin.rs` and the files it calls |
 | The server's books | What running the server costs, what comes in and every payment, as its owner writes them, sees them as others will, and publishes them ([money-page.md](money-page.md)). The owner only: an admin reads one line saying so | `server_settings/books.rs`; web `server-settings-books.js` |
-| Every admin action, and the log | Drawn wholly from the server's own registry: every action an admin or moderator can take, grouped, with the role it needs, its danger and a form for its inputs | `server_settings/all_actions.rs` |
+| Every action, and the log | Drawn wholly from the server's own registry: every action an admin or moderator can take, grouped, with the role it needs, its danger and a form for its inputs | `server_settings/all_actions.rs` |
 | Admin map | Every server-owner action grouped by where it is done (the groups Server config file and VPS shell are done on the server machine itself; the others never need a terminal) | `draw_admin_map`, from `data/admin/ops_registry.json` |
 
-**Members** (`draw_members`): the server's roster with each role and actions, a
-search, and for admins **Erase their data** (`server_settings/admin_erase.rs`): nothing is sent
-until the confirm's Erase is pressed with the member's exact name typed; the receipt is shown
-above the list.
 
 ### 2.3.1 Channels: a list, one open
 
@@ -174,6 +176,31 @@ Nothing is measured by the app: an admin's numbers are the server's own answers 
 did not say is left out, never drawn as a zero. The tiles are `widgets/press_tiles.rs`: all as tall as the tallest, so
 long words and words at twice their size keep even rows.
 
+### 2.3.3 People: Members, Roles, Joining, Muted and banned, Clean up
+
+Checked against the code 2026-12-25, the day they were written. Until then these were one table of small buttons, one
+box for a name, and buttons that typed a command into the chat, where the answer then stood.
+
+- **Members** (`members.rs`). LEFT, everybody with "Find somebody", two blues in turn. RIGHT, whoever was pressed, with
+  the words of what can be done and nothing that would be refused: nothing to yourself or to the owner, nothing to an
+  admin by a moderator. **Writing and calls** is a switch (off means muted), **Put them out now** ends their
+  connection, **Their role** is a row of buttons (an admin's asks first), and for admins **Ban them**, **Free their name**
+  and **Erase their data** (`admin_erase.rs`: nothing is sent until the exact name is typed; the receipt stands over the
+  list). Until somebody is pressed, the right side only says what can be done there, so nothing happens to whoever is first.
+- **Roles** (`roles.rs`). LEFT, "The whole server" and the roles. RIGHT, one of them: six things it may do, each a switch
+  that says in words what people with the role can do, the longest message, the biggest file, how many files are kept
+  for each person; for experts the six upload limits (`role_limits.rs`). A switch that is on and does nothing says why ("On,
+  but this is switched off for the whole server."). A new role starts as a copy of one that is there. Save sends the
+  whole role, so that no limit falls back.
+- **Joining** (`joining.rs`): one switch, New people can join, which says when the server closed it by itself, and that a
+  restart opens it again where the server is set so; and a code for one person, shown on the page with a Copy button.
+- **Muted and banned** (`kept_out.rs`): the names, since when, and one press to give it back.
+- **Clean up** (`cleanup.rs`): empty one channel (which one is picked here, not whatever is open in the chat), empty every
+  channel, free names nobody uses. Each says afterwards how many it was.
+
+What was pressed is answered on this page (`doing.rs`), in this app's words when it was done and in the server's when it
+was refused.
+
 The operator's measure, "Just gotta make it tech illiterate friendly is the main thing", is held by a test
 (`the_five_jobs_take_three_presses_at_most`): change a channel's text, mute somebody, make a backup, see whether all is
 well. The fifth, hold a home for somebody, joins it with the new ship.
@@ -183,21 +210,21 @@ well. The fifth, hold a home for somebody, joins it with the new ship.
 Four routes, depending on how old the control is:
 
 1. **Typed WebSocket messages** on the chat connection: `server_settings_update` (the policy
-   draft, `settings_draft::update_frame`, a topic's own fields, sent only on Save Changes, never per keystroke),
-   `role_upsert` (built by `role_limits::upsert_frame`, a role with its five upload limits) and
+   draft, `settings_draft::update_frame`, a topic's own fields, sent only on Save, never per keystroke),
+   `role_upsert` (built by `role_limits::upsert_frame`, a role with its six upload limits) and
    `role_delete`, `service_control`, `channel_update`, `backup_list_request` and `backup_run`,
    `banned_list_request` and `unban`, `muted_list_request` and `unmute`, `admin_erase`.
-2. **Slash commands**, sent as a chat line by `send_slash` : `/lockdown`, `/invite`,
-   `/link`, `/pin`, `/reports-clear`, `/channel-create`, `/channel-delete` (the relay never handled a
-   `channel_delete` message), friend-code redeem and
-   revoke, and the maintenance commands.
+2. **Slash commands**, sent as a chat line by `send_slash`: `/link`, `/pin`, `/channel-create`,
+   `/channel-delete` (the relay never handled a `channel_delete` message), and friend-code redeem and
+   revoke.
    The relay's slash-command handler runs before its chat signature check
    (`src/relay/relay.rs`, around line 4150), so these work unsigned.
 3. **The action registry over HTTP** (`server_settings/admin_api.rs`): `GET /api/admin/actions`
    for the list and `POST /api/admin/actions/run` to run one, signed with this identity's
    Dilithium3 key over `relay::admin::run_purpose` (the "Admin actions" row of
-   [cryptography.md](../reference/cryptography.md)). Alert channels (`alerts.*`), a channel's place (`channels.order`), Federation
-   (`federation.*`), Flood defense (`flood.*`) and Every admin action use it. Requests run on a
+   [cryptography.md](../reference/cryptography.md)). Warnings (`alerts.*`), a channel's place (`channels.order`), Linked
+   servers (`federation.*`), Safety (`flood.*`), Traffic, Waiting line, Members (`members.*`), Joining (`registration.*`),
+   Clean up (`maintenance.*`) and Every action use it. Requests run on a
    worker thread and answers come back each frame (`admin_api::drain`).
 4. **Other signed HTTP**: `POST /api/admin/backups` (continuous backup, shared with the website's
    `backups-admin.js`), the owner's and held copies' frames (`src/engine/owner.rs`,
@@ -242,7 +269,7 @@ relay crate card [humanity-relay.md](../crates/humanity-relay.md).
   `crate::engine::owner`, `crate::engine::held`, `crate::gui::ops_registry`.
 - **Is called by** the chat's left panel (the cog and the server menu).
 - **Shares** with the Files page: the per-file and Media limits (`role_limits.rs`) edit the same
-  working copy as the Roles table.
+  working copy as Roles.
 
 ## 5. Rules that must stay true
 
@@ -257,7 +284,9 @@ relay crate card [humanity-relay.md](../crates/humanity-relay.md).
 - **Nothing in a held copy is drawn**, for anyone, the owner included.
 - **A registry action needs no page code**: `all_actions.rs` names no action.
 
-Tests: `src/gui/pages/server_settings/contents_tests.rs` (the page), `overview_tests.rs` (the first page, the five jobs), `channels_tests.rs` (Channels), `topics_tests.rs` (nothing lost, who sees
+Tests: `src/gui/pages/server_settings/contents_tests.rs` (the page), `overview_tests.rs` (the first page, the five jobs), `channels_tests.rs` (Channels), `members_tests.rs`,
+`roles_tests.rs`, `joining_tests.rs`, `kept_out_tests.rs`, `cleanup_tests.rs` (2.3.3), `numbers_tests.rs` (every number: only what was
+typed is sent, its bounds are the registry's), `topics_tests.rs` (nothing lost, who sees
 what), `settings_draft_tests.rs` (each Save its own), `held_tests.rs`, `owner_tests.rs`; the erase rules in
 `src/net/admin_erase.rs`; the relay's own tests for each action. Snapshots:
 `tests/snapshots/admin_alerts.png`, `admin_every_action.png`, `admin_federation.png`,
@@ -269,8 +298,8 @@ twice their size, a narrow window), `server_settings_overview*.png` (a good day,
 - **The relay to system bridge is not built**, so relay restart, fail2ban, secrets rotation and the
   deeper health readings (disk, certificate, watchdog) still need the server's shell
   ([in-app-ops.md](in-app-ops.md), "The relay to system bridge (designed 2026-10-22, not built)").
-- **Older controls still go through slash commands and their answers arrive in the chat**, not on
-  this page (Toggle lockdown, Generate invite code: "Code appears in the chat channel").
+- **A few controls still go through slash commands and their answers arrive in the chat**, not on
+  this page: a new or deleted channel, a pin, and the device and friend codes.
 - **`require_pq_signatures` is a dead setting**: the relay still
   stores it (`src/relay/handlers/server_settings_update.rs`), but nothing enforces it (the
   relay requires every chat signature since Inc5b, per cryptography.md) and no control edits it. A KISS
@@ -282,10 +311,10 @@ twice their size, a narrow window), `server_settings_overview*.png` (a good day,
 
 Written plans, all in [in-app-ops.md](in-app-ops.md): the relay to system bridge (restart,
 fail2ban, secrets, nginx log retention), an in-app "restore on next restart" for backups, the onion
-door's status, the homepage flavour picker, and moving the remaining slash-command controls onto
+door's status, the homepage flavour picker, and moving the last slash-command controls (section 6) onto
 the action registry (its "Build order").
 
-### 7.1 A list of topics, one shown at a time (the operator, 2026-12-25; its first three steps built that day)
+### 7.1 A list of topics, one shown at a time (the operator, 2026-12-25; built that day but for Homes and the website)
 
 The operator, of a picture of the Channels part: "Can we figure out some way to clean this up too? Maybe
 alternating bluish colors so the individual ones stand out better? We really should figure out some way to make
@@ -324,25 +353,28 @@ think of. Just gotta make it tech illiterate friendly is the main thing." That i
 | Talking | Reports | moderators | Reports; clearing them all (admins) |
 | Talking | Hidden and kept | admins | Held copies and their log |
 | Talking | How long messages stay | admins | Rooms' keep time; DM mailbox; Organisation updates |
-| People | Members | moderators | The Members tab, Erase their data; one person by name: mute, kick, and for admins User management |
-| People | Roles | admins | Roles; Upload limits per role |
-| People | Joining | admins | Registration: lockdown, invite codes |
+| People | Members | moderators | The Members tab, Erase their data, and for whoever is picked what "User management" and the box for a name did |
+| People | Roles | admins | Roles; Upload limits per role (for experts) |
+| People | Joining | moderators | Registration: the lockdown as a switch (admins); a code for one person |
 | People | Muted and banned | moderators | Muted users; Banned users (admins) |
 | The ship | Homes | admins | Homes on the ship; letting one home go |
-| The ship | Waiting line | admins | The line for the shared world |
+| The ship | Waiting line | admins | The line for the shared world (its finer numbers for experts) |
 | The ship | Rules of the game | admins | Gameplay rules; Shared world clock; Fleet supply |
 | The ship | Banned from the game | admins | Game world bans |
 | The server | Name and welcome | admins | Server name; Server description |
-| The server | Files and sizes | admins | Upload disk cap; Allowed extensions; the way to the Files page's Admin place |
-| The server | Safety | admins | Flood defense; Erased accounts |
-| The server | Linked servers | admins | Federation |
-| Upkeep | Health | admins | System health; Services |
+| The server | Files and sizes | admins | Upload disk cap; the way to the Files page's Admin place; Allowed extensions (for experts) |
+| The server | Safety | admins | Flood defense; its limits and Erased accounts (for experts) |
+| The server | Linked servers | admins | Federation; linking by a key (for experts) |
+| Upkeep | Health | admins | System health; Services as Helper programs (for experts) |
 | Upkeep | Warnings | admins | Alert channels |
-| Upkeep | Backups | admins | Backups; Continuous backup |
+| Upkeep | Backups | admins | Backups; Continuous backup as the second copy, its numbers and other servers' backups for experts |
 | Upkeep | Traffic | admins | Traffic this month |
 | Upkeep | Books | the owner | The server's books |
 | Upkeep | Clean up | admins | Server maintenance |
-| Upkeep | Every action | admins | Every admin action; Admin log; Admin map |
+| Upkeep | Every action | admins | Every admin action; Admin log; Admin map (for experts) |
+
+**Still to come**: Homes in the same forms, with "Hold a home for somebody", once the new ship is in; then the website's
+page in the same words, its boxes with their units.
 
 **What the drawing did not have a place for** and has one now: a person's own part (You on this server, Invites and
 codes), Who runs this server, Hidden and kept, How long messages stay, Rules of the game, Banned from the game,
@@ -358,7 +390,11 @@ for Flood Day", that walks through the three, once the new ship is in. "Hold a h
 - `src/gui/pages/server_settings/settings_draft.rs`: the settings being edited, and each topic's Save.
 - `src/gui/pages/server_settings/overview.rs`, `src/gui/widgets/press_tiles.rs`: the first page and its tiles.
 - `src/gui/pages/server_settings/channels.rs`: Channels.
-- `src/gui/pages/server_settings.rs`: most parts: roles, members, limits, health, backups.
+- `src/gui/pages/server_settings/members.rs`, `roles.rs`, `joining.rs`, `kept_out.rs`, `cleanup.rs`: the people's parts.
+- `src/gui/pages/server_settings/numbers.rs`, `doing.rs`, `src/gui/widgets/save_row.rs`, `ask_first.rs`, `experts.rs`:
+  the pieces every topic is made of: numbers with their units, what a press came to, Save and Put back, the question
+  before what can't be undone, the experts' part.
+- `src/gui/pages/server_settings.rs`: the other parts: codes, limits, health, backups.
 - `src/gui/pages/server_settings/admin_api.rs`, `all_actions.rs`, `alerts.rs`, `federation.rs`,
   `flood.rs`: the registry panels.
 - `src/gui/pages/server_settings/continuous_backup.rs`: continuous backup.

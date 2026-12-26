@@ -99,8 +99,9 @@ pub fn name_command_in(state: &RelayState, me: &str, cmd: &str, target: &str) ->
     (done(target), true)
 }
 
-/// [`name_command_in`], said to `me`, and the member list told when something changed.
-pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: &str) {
+/// [`name_command_in`], and whoever has to hear of it told: a released name's sockets closed, the member list. The
+/// words for `me`, and whether anything changed.
+pub async fn run_name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: &str) -> (String, bool) {
     // A released name's holders, by key and by the name their sockets show, are closed once it is
     // released (2026-11-29, the second critic's review): a socket still showing the name could link
     // a device into it after the next person took it.
@@ -110,6 +111,23 @@ pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: 
         holders.extend(crate::relay::handlers::profile_gate::keys_signed_in_as(state, target).await);
     }
     let (words, changed) = name_command_in(state, me, cmd, target);
+    if releasing && changed {
+        crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
+        crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &[target.to_string()]).await;
+    }
+    if changed {
+        member_list::tell_of(state, &[target]).await;
+        // Whoever held a released name may be back under a name they had before it.
+        for key in &holders {
+            member_list::tell_of_key(state, key).await;
+        }
+    }
+    (words, changed)
+}
+
+/// [`run_name_command`] typed in chat: said to `me`, and in the admin log.
+pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: &str) {
+    let (words, changed) = run_name_command(state, me, cmd, target).await;
     // In the admin log, as the registry's own actions are (2026-11-29, the fifth critic's review: a
     // chat command never reached it). Only an admin's: anyone else was refused before anything ran.
     // What was done, never to whom (storage/admin_log.rs: a name in the log would outlive the
@@ -129,18 +147,7 @@ pub async fn name_command(state: &Arc<RelayState>, me: &str, cmd: &str, target: 
             tracing::error!("admin log: could not record {action}: {e}");
         }
     }
-    if releasing && changed {
-        crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
-        crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &[target.to_string()]).await;
-    }
     let _ = state.broadcast_tx.send(RelayMessage::Private { to: me.to_string(), message: words });
-    if changed {
-        member_list::tell_of(state, &[target]).await;
-        // Whoever held a released name may be back under a name they had before it.
-        for key in &holders {
-            member_list::tell_of_key(state, key).await;
-        }
-    }
 }
 
 /// `/gc` from `me`: names unused for 90 days released (storage `garbage_collect_names`, which tidies
@@ -151,22 +158,62 @@ pub async fn gc_command(state: &Arc<RelayState>, me: &str) -> String {
     if !is_admin_role(&state.db.get_role(me).unwrap_or_default()) {
         return "Only admins can run garbage collection.".into();
     }
-    match state.db.garbage_collect_names(90) {
-        Ok(deleted) if deleted.is_empty() => "🧹 No inactive names to clean up.".into(),
-        Ok(deleted) => {
-            for name in &deleted {
-                let holders = crate::relay::handlers::profile_gate::keys_signed_in_as(state, name).await;
-                crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
-            }
-            crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &deleted).await;
-            member_list::tell_of(state, &deleted).await;
-            format!("🧹 Garbage collected {} inactive name(s): {}", deleted.len(), deleted.join(", "))
-        }
-        Err(e) => {
-            tracing::error!("GC failed: {e}");
-            format!("GC failed: {e}")
-        }
+    match free_unused_names(state).await {
+        Ok(freed) if freed.is_empty() => "🧹 No inactive names to clean up.".into(),
+        Ok(freed) => format!("🧹 Garbage collected {} inactive name(s): {}", freed.len(), freed.join(", ")),
+        Err(why) => why,
     }
+}
+
+/// Free the names nobody has used for 90 days, sign out whoever is still in under one, and give the names back.
+pub async fn free_unused_names(state: &Arc<RelayState>) -> Result<Vec<String>, String> {
+    let freed = state.db.garbage_collect_names(90).map_err(|e| {
+        tracing::error!("GC failed: {e}");
+        "The names could not be freed; the server's log says why.".to_string()
+    })?;
+    for name in &freed {
+        let holders = crate::relay::handlers::profile_gate::keys_signed_in_as(state, name).await;
+        crate::relay::handlers::profile_gate::close_sockets_of(state, &holders).await;
+    }
+    if !freed.is_empty() {
+        crate::relay::handlers::profile_gate::forget_statuses_of_released(state, &freed).await;
+        member_list::tell_of(state, &freed).await;
+    }
+    Ok(freed)
+}
+
+/// Give the person called `name` the role `role_id`, on every device of theirs (the registry's `members.role`,
+/// 2026-12-25; whoever runs it is an admin). The words for `me`; `Err` when nothing changed.
+pub async fn give_role(state: &Arc<RelayState>, me: &str, name: &str, role_id: &str) -> Result<String, String> {
+    let keys = state.db.keys_for_name(name).unwrap_or_default();
+    if keys.is_empty() {
+        return Err(format!("User '{name}' not found."));
+    }
+    if keys.iter().any(|k| k == me) {
+        return Err("You can't change your own role.".into());
+    }
+    let role = canonical_role(role_id);
+    if role == OWNER_ROLE {
+        return Err("Only the owner can hand this server to somebody else.".into());
+    }
+    if let Some(why) = refuse_if_owner(state, &keys, "grant_role") {
+        return Err(why);
+    }
+    let Some(def) = state.db.list_roles().unwrap_or_default().into_iter().find(|r| r.id == role) else {
+        return Err(format!("Only a role this server has can be given: there is no \"{role}\"."));
+    };
+    // Whoever has no role is stored as `user`, as `/unmod` and `/unverify` do: a name of theirs nobody uses is
+    // freed one day (storage `garbage_collect_names`).
+    let stored = if role == "unverified" { "user" } else { role.as_str() };
+    for key in &keys {
+        state.db.set_role(key, stored).map_err(|e| {
+            tracing::error!("members.role failed: {e}");
+            "The role could not be saved; the server's log says why.".to_string()
+        })?;
+        crate::relay::handlers::broadcast::send_line_limit(state, key);
+    }
+    member_list::tell_of(state, &[name]).await;
+    Ok(format!("{name} is now \"{}\".", def.label))
 }
 
 /// Server Settings' role picker: `me` gives `target` the role `role_id`. The words for `me` (None

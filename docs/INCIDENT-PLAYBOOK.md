@@ -178,7 +178,7 @@ the start-up recovery fixes.
 - **The other server says "not allowed"**: its list no longer has this server's sending key
   (removed, or `backup-destination.secrets.json` was lost here, which makes a new key): give its
   admin the key shown in this server's Backups panel again.
-After any fix, press Restore drill.
+After any fix, press **Try whether it works** (Server Settings, Backups; on the website, Restore drill).
 
 ### Stolen recovery phrase (user reports)
 The user's identity is the seed. Anyone with the seed is them. There is no central revocation today (key_rotation was removed in Inc5b).

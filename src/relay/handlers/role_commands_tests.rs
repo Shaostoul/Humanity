@@ -123,6 +123,30 @@ fn the_role_picker_never_assigns_or_changes_the_owner() {
     assert!(st.db.upsert_role(&def).is_err_and(|e| is_owner_protected(&e)), "no role definition may be called owner");
 }
 
+/// ONE ACTION GIVES ANY ROLE (`members.role`, 2026-12-25): on every device under the name, never the owner's role nor
+/// to the owner, never to whoever gives it, and only a role this server has. No role is stored as `user`, as
+/// /unmod stores it, so an unused name is still freed one day.
+#[test]
+fn one_action_gives_any_role_and_never_the_owners() {
+    let (st, own, adm, mia) = server("give");
+    let st = std::sync::Arc::new(st);
+    let rt = tokio::runtime::Runtime::new().unwrap();
+    let code = st.db.create_link_code("Mia", &mia).unwrap().unwrap();
+    st.db.redeem_link_code(&code, "mia_phone").unwrap();
+    let give = |name: &str, role: &str| rt.block_on(give_role(&st, &adm, name, role));
+    for role in ["mod", "verified", "donor", "admin"] {
+        assert!(give("Mia", role).is_ok(), "{role}");
+        assert_eq!((st.db.get_role(&mia).unwrap().as_str(), st.db.get_role("mia_phone").unwrap().as_str()), (role, role), "both of her devices");
+    }
+    assert!(give("Mia", "unverified").is_ok());
+    assert_eq!(st.db.get_role(&mia).unwrap(), "user", "no role");
+    for (name, role, why) in [("Mia", " Owner", "Only the owner"), ("Owen", "mod", "Nobody can"), ("Adam", "mod", "You can't"), ("Mia", "captain", "Only a role"), ("Nobody", "mod", "User '")] {
+        let said = give(name, role).unwrap_err();
+        assert!(said.starts_with(why), "{name}, {role}: {said}");
+    }
+    assert_eq!((st.db.get_role(&mia).unwrap().as_str(), st.db.get_role(&own).unwrap().as_str(), st.db.get_role(&adm).unwrap().as_str()), ("user", "owner", "admin"), "nothing changed");
+}
+
 /// A link code redeemed BY the owner's own key (a browser keeps its key when it links with a code)
 /// is REFUSED (the second review, R5): the owner's key is never bound under another name (that name
 /// would rank as the owner and refuse every admin action on it), the owner's role never changes,

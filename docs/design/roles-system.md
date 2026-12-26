@@ -178,7 +178,11 @@ are its own.
 - **User-profile modal** (operator's chosen assignment path): admins
   see a role dropdown listing every `role_list` entry; selecting one
   sends `set_user_role`. Replaces/augments the mod/unmod buttons.
-- **Server Settings → Roles**: ONE cohesive table. The header is
+- **Server Settings → Roles** (checked against the code 2026-12-25): a list, "The whole server" and every role, and
+  the one pressed beside it, each capability a switch that says in words what people with the role can do
+  ([server-settings-page.md](server-settings-page.md), 2.3.3; `server_settings/roles.rs`). The rule is as below: effective =
+  the whole server's switch ∧ the role's, and a switch that is on and does nothing says why. Until that day it was ONE
+  cohesive table. The header was
   followed by a single **"Server master"** row (accent-colored, no
   swatch) carrying the 4 server-wide kill-switches in the
   Stream/Voice/Image/File columns (`Upload` is a dash, legacy general

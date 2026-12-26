@@ -127,10 +127,10 @@
   <div id="dashboard" hidden>
     <!-- System health, and what happened in the last day (server-settings-app.js). -->
     <section class="hos-card">
-      <h2 data-i18n="server_settings.page.health_title">System health</h2>
+      <h2 data-i18n="server_settings.page.health_title">How it is doing</h2>
       <p class="srv-small" id="health-intro"></p>
       <dl class="srv-facts" id="system-health"></dl>
-      <div class="srv-row"><button type="button" class="hos-button secondary" id="health-refresh" data-i18n="common.refresh" data-i18n-tip="server_settings.page.health_refresh_hint" data-tip-desc="Asks the server for its health and numbers again, now.">Refresh</button></div>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="health-refresh" data-i18n="common.refresh" data-i18n-tip="server_settings.page.health_refresh_hint" data-tip-desc="Asks the server again now.">Refresh</button></div>
       <h3 data-i18n="server_admin_page.activity_title">Messages each hour, the last 24 hours</h3>
       <div class="srv-chart" id="activity-chart" role="img" data-i18n-aria-label="server_admin_page.activity_title" aria-label="Messages each hour, the last 24 hours"></div>
       <div class="srv-hours srv-small"><span id="hours-24"></span><span id="hours-12"></span><span data-i18n="server_admin_page.activity_now">now</span></div>
@@ -143,27 +143,27 @@
     <!-- Alert channels (2026-10-22, docs/design/in-app-ops.md): where this server's warnings go. -->
     <section class="hos-card" id="alerts-panel">
       <h2 data-i18n="server_settings.alerts.title">Alert channels</h2>
-      <p class="srv-small" data-i18n="server_settings.alerts.intro">Where this server sends a warning when something goes wrong, such as the <span data-term="relay">relay</span> going down or the disk filling up: a phone notification through ntfy, a Discord or Slack channel, a Telegram chat, or any web address that takes a message. An address or token stays on the server; after you save it, only its last characters are shown. There is no email channel: an email service's webhook address works as a Webhook.</p>
+      <p class="srv-small" data-i18n="server_settings.alerts.intro">The server writes to you here when something goes wrong: when it stops, when its disk fills up, or when the backups fail.</p>
       <div id="alerts-list"><p class="srv-small" data-i18n="common.loading">Loading...</p></div>
       <div class="srv-row">
-        <label class="srv-small" for="alert-add-kind" data-i18n="server_settings.alerts.add_label">Add:</label>
-        <select class="hos-select" id="alert-add-kind" data-i18n-tip="server_settings.alerts.kind_hint" data-tip-desc="What kind of channel to add: ntfy, Discord, a webhook (Slack and email services take one) or Telegram."></select>
-        <input class="hos-text" id="alert-add-label" type="text" data-i18n-placeholder="server_settings.alerts.your_name" placeholder="your name for it" data-i18n-aria-label="server_settings.alerts.your_name" aria-label="your name for it" autocomplete="off" data-i18n-tip="server_settings.alerts.label_hint" data-tip-desc="A name for this channel, for you. You can leave it empty.">
-        <input class="hos-text" id="alert-add-address" type="password" placeholder="https://ntfy.sh/a-long-random-name" aria-label="https://ntfy.sh/a-long-random-name" autocomplete="off" data-i18n-tip="server_settings.alerts.address_hint" data-tip-desc="The channel's web address, or for Telegram its bot token. It stays on the server; afterwards only its last characters are shown.">
-        <input class="hos-text" id="alert-add-chat" type="text" data-i18n-placeholder="server_settings.alerts.chat_number" placeholder="chat number" data-i18n-aria-label="server_settings.alerts.chat_number" aria-label="chat number" autocomplete="off" data-i18n-tip="server_settings.alerts.chat_hint" data-tip-desc="The number of the Telegram chat the alerts go to.">
-        <button type="button" class="hos-button primary" id="alert-add-btn" data-i18n="server_settings.alerts.add_channel" data-i18n-tip="server_settings.alerts.add_channel_hint" data-tip-desc="Save it on the server. Send it a test afterwards.">Add channel</button>
+        <label class="srv-small" for="alert-add-kind" data-i18n="server_settings.alerts.add_label">Add a place to be told</label>
+        <select class="hos-select" id="alert-add-kind" data-i18n-tip="server_settings.alerts.kind_hint" data-tip-desc="Which service brings the warnings to you."></select>
+        <input class="hos-text" id="alert-add-label" type="text" data-i18n-placeholder="server_settings.alerts.your_name" placeholder="your name for it" data-i18n-aria-label="server_settings.alerts.your_name" aria-label="your name for it" autocomplete="off" data-i18n-tip="server_settings.alerts.label_hint" data-tip-desc="A name for you, such as My phone. You can leave it empty.">
+        <input class="hos-text" id="alert-add-address" type="password" placeholder="https://ntfy.sh/a-long-random-name" aria-label="https://ntfy.sh/a-long-random-name" autocomplete="off" data-i18n-tip="server_settings.alerts.address_hint" data-tip-desc="It is kept on the server only. Afterwards you see just its last letters.">
+        <input class="hos-text" id="alert-add-chat" type="text" data-i18n-placeholder="server_settings.alerts.chat_number" placeholder="chat number" data-i18n-aria-label="server_settings.alerts.chat_number" aria-label="chat number" autocomplete="off" data-i18n-tip="server_settings.alerts.chat_hint" data-tip-desc="The number of the Telegram chat the warnings go to.">
+        <button type="button" class="hos-button primary" id="alert-add-btn" data-i18n="server_settings.alerts.add_channel" data-i18n-tip="server_settings.alerts.add_channel_hint" data-tip-desc="Saves it on the server. Then press Send a test, to see that it arrives.">Add it</button>
       </div>
       <p class="srv-status" id="alerts-status" role="status"></p>
-      <div class="srv-row"><button type="button" class="hos-button secondary" id="alerts-refresh" data-i18n="common.refresh" data-i18n-tip="server_settings.alerts.refresh_hint" data-tip-desc="Read the channels from the server again.">Refresh</button></div>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="alerts-refresh" data-i18n="common.refresh" data-i18n-tip="server_settings.alerts.refresh_hint" data-tip-desc="Asks the server for this list again.">Refresh</button></div>
     </section>
 
     <!-- Flood defense (2026-11-27, docs/design/flood-defense.md), on the registry's flood.* actions. -->
     <section class="hos-card" id="flood-panel">
-      <h2 data-i18n="flood.title">Flood defense</h2>
-      <p class="srv-small" data-i18n="flood.intro">How this server keeps a flood of strangers from crowding out the people it knows: room kept for known members (a member signing in when the server is full closes a connection that has not signed in, never the other way round), allowances by role counted by each person's key once they have proven it, and a short calculation newcomers' devices do while the server is under heavy load, or when many new accounts come from one address. Known members (verified, moderators, admins, the owner and long-standing accounts) are spared it unless their own address used up its sign-in allowance or a failed sign-in from it put it under watch.</p>
-      <div id="flood-view"><p class="srv-small" data-i18n="flood.loading">Loading...</p></div>
+      <h2 data-i18n="flood.title">When too many come at once</h2>
+      <p class="srv-small" data-i18n="flood.intro">Sometimes a crowd of strangers, or of programs that pretend to be people, comes all at once. The server then keeps room for the people it knows, and makes every newcomer's device solve a small puzzle first. A person hardly notices it; a thousand programs are slowed down.</p>
+      <div id="flood-view"><p class="srv-small" data-i18n="flood.loading">Asking the server...</p></div>
       <p class="srv-status" id="flood-status" role="status"></p>
-      <div class="srv-row"><button type="button" class="hos-button secondary" id="flood-refresh" data-i18n="flood.refresh" data-i18n-tip="flood.refresh_hint" data-tip-desc="Ask the server again what it sees now.">Check now</button></div>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="flood-refresh" data-i18n="flood.refresh" data-i18n-tip="flood.refresh_hint" data-tip-desc="Asks the server again how it is doing.">Look again</button></div>
     </section>
 
     <!-- The line for the shared world (2026-12-23, docs/design/flood-defense.md section 15), on the registry's line.* actions. -->
@@ -198,36 +198,36 @@
       <p class="srv-small" id="bk-local-note"></p>
       <div class="srv-row">
         <button type="button" class="hos-button primary" id="bk-now" data-i18n="server_settings.page.backup_now" data-i18n-tip="server_admin_page.backup_now_hint" data-tip-desc="Makes a sealed copy in the backups folder now, and, when continuous backup is on, a fresh full copy at its destination.">Back up now</button>
-        <button type="button" class="hos-button secondary" id="bk-refresh" data-i18n="common.refresh" data-i18n-tip="server_settings.page.backups_refresh_hint" data-tip-desc="Asks the server for its list of backups again.">Refresh</button>
+        <button type="button" class="hos-button secondary" id="bk-refresh" data-i18n="common.refresh" data-i18n-tip="server_settings.page.backups_refresh_hint" data-tip-desc="Asks the server for this list again.">Refresh</button>
         <span class="srv-small" id="bk-local-count"></span>
       </div>
       <ul class="srv-list" id="bk-local"></ul>
-      <h3 data-i18n="server_settings.continuous_backup.title">Continuous backup</h3>
-      <p class="srv-small" data-i18n="server_settings.continuous_backup.intro">Every change to this server's database is copied, within seconds, to a place you choose: another disk, an S3-compatible bucket, or another HumanityOS server you trust. Each copy is <span data-term="encryption">sealed</span> with this server's backup key before it leaves, so the place keeping it cannot read it. If the server's machine is lost, about a minute of changes is the most that is lost, and any moment inside the history you keep can be restored.</p>
+      <h3 data-i18n="server_settings.continuous_backup.title">A second copy somewhere else</h3>
+      <p class="srv-small" data-i18n="server_settings.continuous_backup.intro">Keeps a second copy of the messages, members and settings somewhere else, always up to date. If the server's computer breaks, you lose a minute at most. It is locked before it leaves, so whoever keeps it can't read it. Pictures and files people sent are not in it.</p>
       <div class="srv-row" id="bk-state"></div>
       <dl class="srv-facts" id="bk-rows"></dl>
-      <p class="srv-small" id="bk-key-note" hidden data-i18n="server_settings.continuous_backup.key_note">Keep a copy of the server's data/backup.key and data/backup-destination.secrets.json somewhere off its machine: a restore needs both, and the fingerprint above tells you the key you kept is this one.</p>
-      <div class="srv-row"><button type="button" class="hos-button primary" id="bk-drill-btn" hidden data-i18n="server_settings.continuous_backup.drill" data-i18n-tip="server_settings.continuous_backup.drill_hint" data-tip-desc="Restore from the destination into a scratch file, check it, and compare it with the live database at the same moment. The live database is only read.">Restore drill</button></div>
+      <p class="srv-small" id="bk-key-note" hidden data-i18n="server_settings.continuous_backup.key_note">To use this copy one day, you need two small files from the server's computer: data/backup.key and data/backup-destination.secrets.json. Keep both somewhere else now. Without them nobody can open the copy, not even you.</p>
+      <div class="srv-row"><button type="button" class="hos-button primary" id="bk-drill-btn" hidden data-i18n="server_settings.continuous_backup.drill" data-i18n-tip="server_settings.continuous_backup.drill_hint" data-tip-desc="Fetches the second copy, puts it together beside the running server and compares the two. Nothing is changed. It can take a few minutes.">Try whether it works</button></div>
       <p class="srv-status" id="bk-drill"></p>
       <p class="srv-status" id="bk-message" role="status" aria-live="polite"></p>
       <details class="hos-fold">
-        <summary data-i18n="server_settings.continuous_backup.editor_header" data-i18n-tip="server_settings.continuous_backup.editor_header_hint" data-tip-desc="Opens or closes the form that chooses where the copies go and how long they are kept.">Change where the copies go</summary>
+        <summary data-i18n="server_settings.continuous_backup.editor_header" data-i18n-tip="server_settings.continuous_backup.editor_header_hint" data-tip-desc="Opens or closes the form that chooses where the copies go and how long they are kept.">Where the second copy is kept</summary>
         <div>
           <div class="srv-row">
-            <label class="hos-radio-row"><input class="hos-radio" type="radio" name="bk-kind" value="off" checked data-i18n-tip="server_settings.continuous_backup.kind_off_hint" data-tip-desc="Stops copying. What was already sent stays where it is."><span data-i18n="server_settings.continuous_backup.kind_off">Off</span></label>
-            <label class="hos-radio-row"><input class="hos-radio" type="radio" name="bk-kind" value="folder" data-i18n-tip="server_settings.continuous_backup.kind_folder_hint" data-tip-desc="Copies to a folder on the server's own machine, best on another disk."><span data-i18n="server_settings.continuous_backup.kind_folder">A folder (another disk)</span></label>
-            <label class="hos-radio-row"><input class="hos-radio" type="radio" name="bk-kind" value="s3" data-i18n-tip="server_settings.continuous_backup.kind_s3_hint" data-tip-desc="Copies to an S3-compatible storage bucket, at a provider or your own."><span data-i18n="server_settings.continuous_backup.kind_s3">An S3-compatible bucket</span></label>
-            <label class="hos-radio-row"><input class="hos-radio" type="radio" name="bk-kind" value="server" data-i18n-tip="server_settings.continuous_backup.kind_server_hint" data-tip-desc="Copies to another HumanityOS server whose admin agreed to keep them."><span data-i18n="server_settings.continuous_backup.kind_server">Another HumanityOS server</span></label>
+            <label class="hos-radio-row"><input class="hos-radio" type="radio" name="bk-kind" value="off" checked data-i18n-tip="server_settings.continuous_backup.kind_off_hint" data-tip-desc="No second copy is made. One that was made before stays where it is."><span data-i18n="server_settings.continuous_backup.kind_off">Nowhere</span></label>
+            <label class="hos-radio-row"><input class="hos-radio" type="radio" name="bk-kind" value="folder" data-i18n-tip="server_settings.continuous_backup.kind_folder_hint" data-tip-desc="A folder on another disk of the computer the server runs on."><span data-i18n="server_settings.continuous_backup.kind_folder">Another disk</span></label>
+            <label class="hos-radio-row"><input class="hos-radio" type="radio" name="bk-kind" value="s3" data-i18n-tip="server_settings.continuous_backup.kind_s3_hint" data-tip-desc="A service that rents out storage over the internet. The kind that works here is called S3."><span data-i18n="server_settings.continuous_backup.kind_s3">Storage you rent</span></label>
+            <label class="hos-radio-row"><input class="hos-radio" type="radio" name="bk-kind" value="server" data-i18n-tip="server_settings.continuous_backup.kind_server_hint" data-tip-desc="A server like this one, run by somebody who agreed to keep your copy."><span data-i18n="server_settings.continuous_backup.kind_server">Another server</span></label>
           </div>
-          <div id="bk-fields-off"><p class="srv-small" data-i18n="server_settings.continuous_backup.off_note">Off: nothing is copied. What was already sent stays where it is.</p></div>
+          <div id="bk-fields-off"><p class="srv-small" data-i18n="server_settings.continuous_backup.off_note">There is no second copy. Choose below where to keep one.</p></div>
           <div id="bk-fields-folder" hidden>
-            <p class="srv-small" data-i18n="server_settings.continuous_backup.folder_note">A folder on the server's own machine (not this computer, unless the server runs here): best on another disk, or a share mounted from another machine. A folder on the same disk as the database does not survive that disk failing.</p>
-            <div class="srv-fields"><label><span data-i18n="server_settings.continuous_backup.field_folder">Folder (full path)</span><input class="hos-text" id="bk-path" type="text" autocomplete="off" data-i18n-placeholder="server_settings.continuous_backup.folder_placeholder" placeholder="/mnt/backup/relay or D:\Backups\relay" data-i18n-tip="server_settings.continuous_backup.folder_hint" data-tip-desc="The full path of the folder on the server's machine where the copies go."></label></div>
+            <p class="srv-small" data-i18n="server_settings.continuous_backup.folder_note">A folder on the computer the server runs on. Choose another disk: on the same disk, both copies are lost when it breaks.</p>
+            <div class="srv-fields"><label><span data-i18n="server_settings.continuous_backup.field_folder">Folder</span><input class="hos-text" id="bk-path" type="text" autocomplete="off" data-i18n-placeholder="server_settings.continuous_backup.folder_placeholder" placeholder="/mnt/backup/relay or D:\Backups\relay" data-i18n-tip="server_settings.continuous_backup.folder_hint" data-tip-desc="The whole path of the folder, on the computer the server runs on."></label></div>
           </div>
           <div id="bk-fields-s3" hidden>
             <p class="srv-small" data-i18n="server_settings.continuous_backup.s3_note">Any S3-compatible storage: a provider's bucket, or your own (Garage and MinIO are free software). Leave the key fields empty to keep the saved ones.</p>
             <div class="srv-fields">
-              <label><span data-i18n="server_settings.continuous_backup.field_endpoint">Endpoint</span><input class="hos-text" id="bk-endpoint" type="text" autocomplete="off" placeholder="https://s3.eu-central-1.amazonaws.com" data-i18n-tip="server_settings.continuous_backup.endpoint_hint" data-tip-desc="The web address of the S3-compatible storage service."></label>
+              <label><span data-i18n="server_settings.continuous_backup.field_endpoint">The service's address</span><input class="hos-text" id="bk-endpoint" type="text" autocomplete="off" placeholder="https://s3.eu-central-1.amazonaws.com" data-i18n-tip="server_settings.continuous_backup.endpoint_hint" data-tip-desc="The web address of the S3-compatible storage service."></label>
               <label><span data-i18n="server_settings.continuous_backup.field_region">Region</span><input class="hos-text" id="bk-region" type="text" autocomplete="off" value="us-east-1" data-i18n-tip="server_settings.continuous_backup.region_hint" data-tip-desc="The storage region the bucket is in, as your provider names it."></label>
               <label><span data-i18n="server_settings.continuous_backup.field_bucket">Bucket</span><input class="hos-text" id="bk-bucket" type="text" autocomplete="off" placeholder="my-relay-backups" data-i18n-tip="server_settings.continuous_backup.bucket_hint" data-tip-desc="The name of the bucket the copies go into."></label>
               <label><span data-i18n="server_settings.continuous_backup.field_prefix">Folder in the bucket</span><input class="hos-text" id="bk-prefix" type="text" autocomplete="off" value="humanityos" data-i18n-tip="server_settings.continuous_backup.prefix_hint" data-tip-desc="A folder name inside the bucket, so the copies keep to one place."></label>
@@ -237,33 +237,33 @@
             <label class="hos-radio-row"><input class="hos-check" id="bk-pathstyle" type="checkbox" checked data-i18n-tip="server_settings.continuous_backup.path_style_hint" data-tip-desc="Puts the bucket's name in the address's path rather than its host name. Leave it on unless your provider says otherwise."><span data-i18n="server_settings.continuous_backup.path_style">Bucket name in the path (works with every S3-compatible server)</span></label>
           </div>
           <div id="bk-fields-server" hidden>
-            <p class="srv-small" data-i18n="server_settings.continuous_backup.server_note">Another HumanityOS server keeps the copies. First give its admin this server's backup sending key (below, under Keep other servers' backups here): they add it on their server, with the space they give you. Then enter that server's address here and save.</p>
-            <div class="srv-fields"><label><span data-i18n="server_settings.continuous_backup.field_server_url">Server address</span><input class="hos-text" id="bk-url" type="text" autocomplete="off" placeholder="https://public.guide" data-i18n-tip="server_settings.continuous_backup.server_url_hint" data-tip-desc="The web address of the HumanityOS server that will keep the copies."></label></div>
+            <p class="srv-small" data-i18n="server_settings.continuous_backup.server_note">Give this server's key for copies to whoever runs the other server: it is under For experts, below. Once they have added it there, type their server's address here and press Save.</p>
+            <div class="srv-fields"><label><span data-i18n="server_settings.continuous_backup.field_server_url">The other server's address</span><input class="hos-text" id="bk-url" type="text" autocomplete="off" placeholder="https://public.guide" data-i18n-tip="server_settings.continuous_backup.server_url_hint" data-tip-desc="The web address of the HumanityOS server that will keep the copies."></label></div>
           </div>
           <div class="srv-fields">
-            <label><span data-i18n="server_settings.continuous_backup.field_retention">History kept (hours)</span><input class="hos-text" id="bk-retention" type="text" autocomplete="off" inputmode="numeric" value="72" data-i18n-tip="server_settings.continuous_backup.retention_hint" data-tip-desc="How many hours of history to keep. Any moment inside it can be restored."></label>
-            <label><span data-i18n="server_settings.continuous_backup.field_snapshot">Full copy every (hours)</span><input class="hos-text" id="bk-snapshot" type="text" autocomplete="off" inputmode="numeric" value="24" data-i18n-tip="server_settings.continuous_backup.snapshot_hint" data-tip-desc="How often, in hours, a whole new copy of the database is made."></label>
-            <label><span data-i18n="server_settings.continuous_backup.field_alert">Alert after (minutes behind)</span><input class="hos-text" id="bk-alert" type="text" autocomplete="off" inputmode="numeric" value="5" data-i18n-tip="server_settings.continuous_backup.alert_hint" data-tip-desc="How many minutes behind the copies may fall before an alert is sent."></label>
+            <label><span data-i18n="server_settings.continuous_backup.field_retention">Can go back as far as</span><input class="hos-text" id="bk-retention" type="text" autocomplete="off" inputmode="numeric" value="72" data-i18n-tip="server_settings.continuous_backup.retention_hint" data-tip-desc="Within this time you can go back to any moment, for example to just before a mistake."></label>
+            <label><span data-i18n="server_settings.continuous_backup.field_snapshot">A whole new copy every</span><input class="hos-text" id="bk-snapshot" type="text" autocomplete="off" inputmode="numeric" value="24" data-i18n-tip="server_settings.continuous_backup.snapshot_hint" data-tip-desc="Between two whole copies only the changes are sent. A whole one more often makes going back faster and takes more space."></label>
+            <label><span data-i18n="server_settings.continuous_backup.field_alert">Tell me when it is behind by</span><input class="hos-text" id="bk-alert" type="text" autocomplete="off" inputmode="numeric" value="5" data-i18n-tip="server_settings.continuous_backup.alert_hint" data-tip-desc="The server writes to you under Warnings when the second copy is this far behind."></label>
           </div>
-          <p class="srv-small" data-i18n="server_settings.continuous_backup.alerts_note">Alerts go to the alert channels in data/alert-channels.secrets.json (ntfy, Discord, Telegram, a webhook). The panel here always shows the state.</p>
+          <p class="srv-small" data-i18n="server_settings.continuous_backup.alerts_note">When the copying stops, the server writes to you at the places under Warnings.</p>
           <div class="srv-row">
-            <button type="button" class="hos-button secondary" id="bk-test" hidden data-i18n="server_settings.continuous_backup.test" data-i18n-tip="server_settings.continuous_backup.test_hint" data-tip-desc="Write a sealed test copy there, read it back and delete it. Nothing is saved.">Test</button>
-            <button type="button" class="hos-button primary" id="bk-save" data-i18n="common.save" data-i18n-tip="server_settings.continuous_backup.save_hint" data-tip-desc="Test the destination, then save. A new destination gets a fresh full copy.">Save</button>
+            <button type="button" class="hos-button secondary" id="bk-test" hidden data-i18n="server_settings.continuous_backup.test" data-i18n-tip="server_settings.continuous_backup.test_hint" data-tip-desc="Sends a tiny file there, reads it back and deletes it. Nothing is saved yet.">Try this place</button>
+            <button type="button" class="hos-button primary" id="bk-save" data-i18n="common.save" data-i18n-tip="server_settings.continuous_backup.save_hint" data-tip-desc="Tries the place first, then saves it and sends a whole copy there.">Save</button>
           </div>
         </div>
       </details>
       <details class="hos-fold">
-        <summary data-i18n="server_settings.continuous_backup.host_header" data-i18n-tip="server_settings.continuous_backup.host_header_hint" data-tip-desc="Opens or closes the list of other servers that keep their backups here, and the form to add one.">Keep other servers' backups here</summary>
+        <summary data-i18n="server_settings.continuous_backup.host_header" data-i18n-tip="server_settings.continuous_backup.host_header_hint" data-tip-desc="Opens or closes the list of other servers that keep their backups here, and the form to add one.">Copies of other servers kept here</summary>
         <div>
-          <p class="srv-small" data-i18n="server_settings.continuous_backup.host_intro">Other HumanityOS servers can keep their continuous backup here, sealed with their own keys: this server stores <span data-term="ciphertext">ciphertext</span> it cannot read. Each one you add gets the space you give it, and this server also refuses copies once its own disk is 90% full.</p>
-          <div class="srv-row" id="bk-sending-row" hidden><span class="srv-small" data-i18n="server_settings.continuous_backup.sending_key">This server's backup sending key:</span> <code class="srv-name" id="bk-sending"></code> <button type="button" class="hos-button secondary" id="bk-copy" data-i18n="common.copy" data-i18n-tip="server_settings.continuous_backup.copy_hint" data-tip-desc="Give this to the admin of the server that will keep this server's backups.">Copy</button></div>
+          <p class="srv-small" data-i18n="server_settings.continuous_backup.host_intro">Another server can keep its second copy here, and yours can be kept there. The copies are locked: this server can't read them. It takes no more once its own disk is 90% full.</p>
+          <div class="srv-row" id="bk-sending-row" hidden><span class="srv-small" data-i18n="server_settings.continuous_backup.sending_key">This server's key for copies:</span> <code class="srv-name" id="bk-sending"></code> <button type="button" class="hos-button secondary" id="bk-copy" data-i18n="common.copy" data-i18n-tip="server_settings.continuous_backup.copy_hint" data-tip-desc="Give this to the admin of the server that will keep this server's backups.">Copy</button></div>
           <div id="bk-senders"></div>
           <div class="srv-fields">
             <label><span data-i18n="server_settings.continuous_backup.field_host_name">Name</span><input class="hos-text" id="bk-host-label" type="text" autocomplete="off" data-i18n-placeholder="server_settings.continuous_backup.host_name_placeholder" placeholder="the server's name, for you" data-i18n-tip="server_settings.continuous_backup.host_name_hint" data-tip-desc="A name for that server, so you know which one it is."></label>
-            <label><span data-i18n="server_settings.continuous_backup.field_host_key">Its backup sending key</span><textarea class="hos-text" id="bk-host-key" rows="2" data-i18n-placeholder="server_settings.continuous_backup.host_key_placeholder" placeholder="paste the key from that server's Backups panel" data-i18n-tip="server_settings.continuous_backup.host_key_hint" data-tip-desc="That server's backup sending key, pasted from its Backups panel."></textarea></label>
-            <label><span data-i18n="server_settings.continuous_backup.field_host_gb">Space to give (GB)</span><input class="hos-text" id="bk-host-gb" type="text" autocomplete="off" inputmode="decimal" value="20" data-i18n-tip="server_settings.continuous_backup.host_gb_hint" data-tip-desc="How much space, in GB, that server's backups may take here."></label>
+            <label><span data-i18n="server_settings.continuous_backup.field_host_key">Its key for copies</span><textarea class="hos-text" id="bk-host-key" rows="2" data-i18n-placeholder="server_settings.continuous_backup.host_key_placeholder" placeholder="paste the other server's key for copies" data-i18n-tip="server_settings.continuous_backup.host_key_hint" data-tip-desc="Whoever runs the other server finds it at the same place in their Server Settings, under Backups."></textarea></label>
+            <label><span data-i18n="server_settings.continuous_backup.field_host_gb">Space for it, in GB</span><input class="hos-text" id="bk-host-gb" type="text" autocomplete="off" inputmode="decimal" value="20" data-i18n-tip="server_settings.continuous_backup.host_gb_hint" data-tip-desc="How much of this server's disk the other server's copies may take."></label>
           </div>
-          <div class="srv-row"><button type="button" class="hos-button primary" id="bk-allow" data-i18n="server_settings.continuous_backup.host_add" data-i18n-tip="server_settings.continuous_backup.host_add_hint" data-tip-desc="Lets that server keep its backups here, sealed with its own key, within the space you give it.">Keep its backups here</button></div>
+          <div class="srv-row"><button type="button" class="hos-button primary" id="bk-allow" data-i18n="server_settings.continuous_backup.host_add" data-i18n-tip="server_settings.continuous_backup.host_add_hint" data-tip-desc="Lets that server send its copies here. They are locked with its own key, so nobody here can read them.">Keep its copies here</button></div>
         </div>
       </details>
     </section>
@@ -280,7 +280,7 @@
     <!-- The Files page's own settings are on its Admin tab (docs/design/media-round-5-plan.md 3.10). -->
     <div class="hos-card" id="files-admin-panel">
       <h2 data-i18n="server_settings.page.files_title">Files page</h2>
-      <p class="srv-small"><span data-i18n="files.admin.pointer_line">This server's Files page settings, categories and space are on the Files page, under Admin.</span> <a href="/files#admin" data-i18n="server_settings.page.files_open" data-i18n-tip="server_settings.page.files_open_hint" data-tip-desc="Opens the Files page on its Admin tab, where its settings are.">Open them</a></p>
+      <p class="srv-small"><span data-i18n="files.admin.pointer_line">This server's Files page settings, categories and space are on the Files page, under Admin.</span> <a href="/files#admin" data-i18n="server_settings.page.files_open" data-i18n-tip="server_settings.page.files_open_hint" data-tip-desc="Everything people put on the server's Files page, and its own settings.">Open the Files page</a></p>
     </div>
 
     <!-- Reports and held copies live in Chat: their requests go over Chat's signed-in connection, and
@@ -295,10 +295,10 @@
     <!-- Federation: status and management, so a server run without our chat client can federate too. -->
     <section class="hos-card" id="federation-panel">
       <h2 data-i18n="server_settings.federation.title">Federation</h2>
-      <p class="srv-small" data-i18n="server_settings.federation.intro">The other servers this one links with. A peer does nothing until its <span data-term="trust_tier">trust</span> is 2 or more: below that, no link is made in either direction. Pause stops <span data-term="federation">federating</span> with a peer for now and keeps it and its trust; Remove forgets it. Only the channels ticked below travel to peers.</p>
+      <p class="srv-small" data-i18n="server_settings.federation.intro">Two linked servers share channels: people on one read and write in them with people on the other. This is called <span data-term="federation">federation</span>. Each server keeps its own rules, and either can stop at any time.</p>
       <div class="srv-row" id="fed-own-key"></div>
       <div id="federation-list"><p class="srv-small" data-i18n="common.loading">Loading...</p></div>
-      <h3 data-i18n="server_settings.federation.channels_title">Channels that travel to peers:</h3>
+      <h3 data-i18n="server_settings.federation.channels_title">Channels shared with them</h3>
       <div class="srv-row" id="fed-channels"></div>
       <h3 data-i18n="server_admin_page.suggested_title">Suggested peers</h3>
       <p class="srv-small" data-i18n="server_admin_page.suggested_intro">Nothing here is added by itself. A list that joined itself would make whoever ships it the root of the network, the opposite of what this project is for. Pick one, add your own below, or stay on your own.</p>
@@ -306,21 +306,21 @@
       <h3 data-i18n="server_admin_page.add_title">Add a peer yourself</h3>
       <p class="srv-small" data-i18n="server_admin_page.add_intro">By address, if the other server can be reached on the internet. By key, if it is behind a home router: it cannot be dialed, but it can dial out, and its key lets this server know it when it does.</p>
       <div class="srv-row">
-        <span class="srv-small" data-i18n="server_settings.federation.add_by_address">Add by address:</span>
-        <input class="hos-text" id="fed-add-url" type="text" placeholder="https://server.example.com" aria-label="https://server.example.com" autocomplete="off" data-i18n-tip="server_settings.federation.url_hint" data-tip-desc="The web address of the server to add, starting with https:// or http://.">
-        <input class="hos-text" id="fed-add-url-name" type="text" data-i18n-placeholder="server_settings.federation.name_optional" placeholder="name (optional)" data-i18n-aria-label="server_settings.federation.name_optional" aria-label="name (optional)" autocomplete="off" data-i18n-tip="server_settings.federation.name_hint" data-tip-desc="A name to know this server by. You can leave it empty.">
-        <button type="button" class="hos-button primary" id="fed-add-url-btn" data-i18n="server_settings.federation.add" data-i18n-tip="server_settings.federation.add_hint" data-tip-desc="Register a server reachable on the internet. It starts at trust 0.">Add</button>
+        <span class="srv-small" data-i18n="server_settings.federation.add_by_address">Link with another server</span>
+        <input class="hos-text" id="fed-add-url" type="text" placeholder="https://server.example.com" aria-label="https://server.example.com" autocomplete="off" data-i18n-tip="server_settings.federation.url_hint" data-tip-desc="The other server's web address, beginning with https://">
+        <input class="hos-text" id="fed-add-url-name" type="text" data-i18n-placeholder="server_settings.federation.name_optional" placeholder="name (optional)" data-i18n-aria-label="server_settings.federation.name_optional" aria-label="name (optional)" autocomplete="off" data-i18n-tip="server_settings.federation.name_hint" data-tip-desc="A name for you to know this server by. You can leave it empty.">
+        <button type="button" class="hos-button primary" id="fed-add-url-btn" data-i18n="server_settings.federation.add" data-i18n-tip="server_settings.federation.add_hint" data-tip-desc="Adds the server to this list. Then choose how much you trust it: below Trusted, nothing is shared yet.">Link it</button>
       </div>
       <div class="srv-row">
-        <span class="srv-small" data-i18n="server_settings.federation.add_by_key">Add by key:</span>
-        <input class="hos-text" id="fed-add-key" type="text" data-i18n-placeholder="server_settings.federation.key_placeholder" placeholder="the key from its Server settings, Linked servers" data-i18n-aria-label="server_settings.federation.key_placeholder" aria-label="the key from its Server settings, Linked servers" autocomplete="off" data-i18n-tip="server_settings.federation.key_hint" data-tip-desc="Paste the other server's federation key here. Its admin finds it in Server settings, under Linked servers, as This server's federation key.">
-        <input class="hos-text" id="fed-add-key-name" type="text" data-i18n-placeholder="server_settings.federation.name_optional" placeholder="name (optional)" data-i18n-aria-label="server_settings.federation.name_optional" aria-label="name (optional)" autocomplete="off" data-i18n-tip="server_settings.federation.name_hint" data-tip-desc="A name to know this server by. You can leave it empty.">
-        <button type="button" class="hos-button primary" id="fed-add-key-btn" data-i18n="server_settings.federation.pair" data-i18n-tip="server_settings.federation.pair_hint" data-tip-desc="Register a server behind a home router by its key. It dials this one; no port forwarding needed on its side.">Pair</button>
+        <span class="srv-small" data-i18n="server_settings.federation.add_by_key">Link with a server at home</span>
+        <input class="hos-text" id="fed-add-key" type="text" data-i18n-placeholder="server_settings.federation.key_placeholder" placeholder="the other server's key" data-i18n-aria-label="server_settings.federation.key_placeholder" aria-label="the other server's key" autocomplete="off" data-i18n-tip="server_settings.federation.key_hint" data-tip-desc="The other server's key. Whoever runs it finds it at the same place in their Server Settings, under Linked servers.">
+        <input class="hos-text" id="fed-add-key-name" type="text" data-i18n-placeholder="server_settings.federation.name_optional" placeholder="name (optional)" data-i18n-aria-label="server_settings.federation.name_optional" aria-label="name (optional)" autocomplete="off" data-i18n-tip="server_settings.federation.name_hint" data-tip-desc="A name for you to know this server by. You can leave it empty.">
+        <button type="button" class="hos-button primary" id="fed-add-key-btn" data-i18n="server_settings.federation.pair" data-i18n-tip="server_settings.federation.pair_hint" data-tip-desc="Adds that server by its key. It calls this one, so nothing has to be changed on its home router.">Link it</button>
       </div>
       <p class="srv-status" id="fed-status" role="status"></p>
       <div class="srv-row">
-        <button type="button" class="hos-button secondary" id="fed-refresh" data-i18n="common.refresh" data-i18n-tip="server_settings.federation.refresh_hint" data-tip-desc="Read the peers and channels from the server again.">Refresh</button>
-        <button type="button" class="hos-button secondary" id="fed-connect" data-i18n="server_settings.federation.connect" data-i18n-tip="server_settings.federation.connect_hint" data-tip-desc="Open links now to every peer at trust 2 or more that is not paused and has an address.">Connect to trusted peers</button>
+        <button type="button" class="hos-button secondary" id="fed-refresh" data-i18n="common.refresh" data-i18n-tip="server_settings.federation.refresh_hint" data-tip-desc="Asks the server again how its links are doing.">Refresh</button>
+        <button type="button" class="hos-button secondary" id="fed-connect" data-i18n="server_settings.federation.connect" data-i18n-tip="server_settings.federation.connect_hint" data-tip-desc="Tries every trusted server again now, instead of waiting for the next try.">Connect again now</button>
       </div>
       <details class="hos-fold">
         <summary data-i18n="server_admin_page.alone_title" data-i18n-tip="server_admin_page.alone_hint" data-tip-desc="Opens or closes what a server without peers does and does not have.">What happens if you peer with nobody</summary>
@@ -349,16 +349,16 @@
     </section>
 
     <section class="hos-card" id="actions-panel">
-      <h2 data-i18n="server_settings.all_actions.title">Every admin action</h2>
+      <h2 data-i18n="server_settings.all_actions.title">Everything that can be done</h2>
       <p class="srv-small" data-i18n="server_admin_page.actions_intro">Everything an admin or <span data-term="moderator">moderator</span> can do on this server, from the server's own list. The panels on this page are built on the same actions, and an <span data-term="ai">AI</span> reads the same list (GET /api/admin/actions) and runs the same actions, <span data-term="signature">signed</span> with its own key. Run sends one now; an action that is still a chat command is copied for you to send in Chat.</p>
-      <div class="srv-row"><label class="srv-small" for="actions-filter" data-i18n="server_settings.all_actions.find">Find:</label> <input class="hos-text" id="actions-filter" type="text" autocomplete="off" data-i18n-placeholder="server_settings.all_actions.filter_placeholder" placeholder="ban, channel, alert..." data-i18n-tip="server_settings.all_actions.filter_hint" data-tip-desc="Type a word to show only the actions whose name or description holds it."></div>
+      <div class="srv-row"><label class="srv-small" for="actions-filter" data-i18n="server_settings.all_actions.find">Find:</label> <input class="hos-text" id="actions-filter" type="text" autocomplete="off" data-i18n-placeholder="server_settings.all_actions.filter_placeholder" placeholder="ban, channel, backup..." data-i18n-tip="server_settings.all_actions.filter_hint" data-tip-desc="Type a word, and only what it fits is shown."></div>
       <div id="actions-list"><p class="srv-small" data-i18n="common.loading">Loading...</p></div>
       <p class="srv-status" id="actions-status" role="status"></p>
     </section>
     <section class="hos-card" id="adminlog-panel">
-      <h2 data-i18n="server_settings.all_actions.log_title">Admin log</h2>
-      <p class="srv-small" data-i18n="server_settings.all_actions.log_intro">Every change made through these actions and the panels above: when, which admin, what, and whether it worked. It never holds a password, token or address, and never the member an action was about.</p>
-      <div class="srv-row"><button type="button" class="hos-button secondary" id="adminlog-show" data-i18n="server_settings.all_actions.show_log" data-i18n-tip="server_settings.all_actions.show_log_hint" data-tip-desc="Asks the server for the admin log and shows it here.">Show the log</button></div>
+      <h2 data-i18n="server_settings.all_actions.log_title">What was done</h2>
+      <p class="srv-small" data-i18n="server_settings.all_actions.log_intro">What was changed, when, by which admin, and whether it worked. It never says which member it was about.</p>
+      <div class="srv-row"><button type="button" class="hos-button secondary" id="adminlog-show" data-i18n="server_settings.all_actions.show_log" data-i18n-tip="server_settings.all_actions.show_log_hint" data-tip-desc="Asks the server for the newest entries and shows them here.">Show what was done</button></div>
       <div id="adminlog-scroll"><table id="adminlog-table" hidden>
         <thead><tr><th scope="col" data-i18n="server_admin_page.log_when">When</th><th scope="col" data-i18n="server_admin_page.log_who">Who</th><th scope="col" data-i18n="server_admin_page.log_what">What</th><th scope="col" data-i18n="server_admin_page.log_result">Result</th></tr></thead>
         <tbody id="adminlog-rows"></tbody>

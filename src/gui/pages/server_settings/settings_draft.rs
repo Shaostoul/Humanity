@@ -9,6 +9,9 @@
 //! edit keeps the edit, and when the server's own value of that field changed meanwhile, its topic says so
 //! ([`changed_underneath_note`]).
 //!
+//! ONE PRESS LEADS BACK: before a Save it drops what was typed in the topic; after one it saves what the topic
+//! held before ([`step_back`]).
+//!
 //! The copy is made from the server's REAL settings only ([`page_draft`]): until they
 //! arrive there is no form and nothing to save.
 
@@ -20,6 +23,7 @@ use serde_json::{json, Map, Value};
 
 use crate::gui::areas::servers::StatusLine;
 use crate::gui::theme::Theme;
+use crate::gui::widgets::save_row::{self, Hints, Pressed};
 use crate::gui::widgets;
 use crate::gui::GuiState;
 use crate::relay::storage::ServerSettings;
@@ -28,14 +32,15 @@ use crate::relay::storage::ServerSettings;
 pub(crate) type Fields = [&'static str];
 
 pub(crate) const NAME: &Fields = &["server_name", "server_description"];
-pub(crate) const FILES: &Fields = &["max_total_upload_mb", "allowed_file_extensions"];
+pub(crate) const FILES_SPACE: &Fields = &["max_total_upload_mb"];
+pub(crate) const FILES_KINDS: &Fields = &["allowed_file_extensions"];
 pub(crate) const KEEP_ROOMS: &Fields = &["message_keep_minutes"];
 pub(crate) const KEEP_MAIL: &Fields = &["dm_mailbox_ttl_days"];
 pub(crate) const KEEP_ORG_MAIL: &Fields = &["org_mail_ttl_days", "door_day_mib"];
 pub(crate) const ERASED: &Fields = &["erased_accounts_ttl_days", "erased_accounts_cap"];
 /// The Services table's one switch.
 pub(crate) const SERVICES: &Fields = &["p2p_distribution_enabled"];
-/// The Roles table's first row, what the whole server allows.
+/// The whole server's switches, over every role's (roles.rs).
 pub(crate) const MASTER: &Fields = &["video_streaming_enabled", "voice_channels_enabled", "image_sharing_enabled", "file_sharing_enabled"];
 /// The room that never travels, a box under Linked servers.
 pub(crate) const LOCAL_ROOM: &Fields = &["local_channel_enabled"];
@@ -144,9 +149,52 @@ pub(crate) fn save(state: &mut GuiState, fields: &Fields) -> bool {
         return false;
     };
     client.send(&frame.to_string());
+    state.servers.server_settings_before = state.servers.server_settings.clone().map(|before| (fields.to_vec(), before));
     state.servers.server_settings_status = StatusLine::done(t("server_settings.page.status_policy_sent"));
     put_back(state, fields);
     true
+}
+
+/// Whether the last Save was of `fields` and the server has something else now than before it.
+pub(crate) fn undoes(state: &GuiState, fields: &Fields) -> bool {
+    match (&state.servers.server_settings_before, &state.servers.server_settings) {
+        (Some((of, before)), Some(cached)) => of == fields && edited(before, cached, fields),
+        _ => false,
+    }
+}
+
+/// One step back: what is typed in `fields` and not saved is dropped; with nothing typed, the last Save of them is
+/// undone, by saving what they were before.
+pub(crate) fn step_back(state: &mut GuiState, fields: &Fields) {
+    if unsaved(state, fields) {
+        put_back(state, fields);
+        return;
+    }
+    if !undoes(state, fields) {
+        return;
+    }
+    let Some((_, before)) = state.servers.server_settings_before.clone() else { return };
+    let Some(mut draft) = page_draft(state.servers.server_settings_draft.as_ref(), state.servers.server_settings.as_ref()) else { return };
+    copy_fields(&mut draft, &before, fields.iter().copied());
+    state.servers.server_settings_draft = Some(draft);
+    if save(state, fields) {
+        // As it was: nothing is left to undo.
+        state.servers.server_settings_before = None;
+    } else {
+        put_back(state, fields);
+    }
+}
+
+/// Save and the way back for `fields`, in the caller's row, and what a press on them does.
+pub(crate) fn save_buttons(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, fields: &Fields) {
+    let hints = Hints { save: "server_settings.page.save_changes_hint", undo: "save_row.put_back_saved_hint" };
+    match save_row::show(ui, theme, unsaved(state, fields), undoes(state, fields), hints) {
+        Some(Pressed::Save) => {
+            save_and_say(ui, state, fields, "server_settings.page.toast_policy_sent");
+        }
+        Some(Pressed::PutBack) => step_back(state, fields),
+        None => {}
+    }
 }
 
 /// [`save`], and a notice when it went out.
@@ -175,7 +223,7 @@ pub(super) fn edit(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, add: 
     state.servers.server_settings_draft = Some(draft);
 }
 
-/// Under a topic's forms: whether something waits to be saved, Save, Revert, and who saved last.
+/// Under a topic's forms: Save, the way back, and who saved last.
 pub(super) fn save_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, fields: &Fields) {
     let Some(saved) = &state.servers.server_settings else { return };
     let last = if saved.updated_at == 0 {
@@ -189,28 +237,10 @@ pub(super) fn save_bar(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, f
         let when = crate::gui::pages::chat::format_date_minute(saved.updated_at.max(0) as u64);
         tf("server_settings.page.policy_last_updated", &[("when", &when), ("who", &by)])
     };
-    let dirty = unsaved(state, fields);
     ui.add_space(theme.spacing_md);
-    widgets::body_hint(ui, theme, if dirty { t("server_settings.page.unsaved") } else { t("server_settings.page.no_unsaved") });
     changed_underneath_note(ui, theme, state, fields);
-    ui.add_space(theme.spacing_xs);
-    let (mut save_clicked, mut revert_clicked) = (false, false);
-    ui.horizontal_wrapped(|ui| {
-        ui.add_enabled_ui(dirty, |ui| {
-            save_clicked = widgets::Button::primary(t("server_settings.page.save_changes")).hint("server_settings.page.save_changes_hint").show(ui, theme);
-        });
-        ui.add_space(theme.spacing_sm);
-        ui.add_enabled_ui(dirty, |ui| {
-            revert_clicked = widgets::Button::secondary(t("server_settings.page.revert")).hint("server_settings.page.revert_hint").show(ui, theme);
-        });
-    });
+    ui.horizontal_wrapped(|ui| save_buttons(ui, theme, state, fields));
     widgets::body_hint(ui, theme, &last);
-    if save_clicked {
-        save_and_say(ui, state, fields, "server_settings.page.toast_policy_sent");
-    }
-    if revert_clicked {
-        put_back(state, fields);
-    }
 }
 
 #[cfg(test)]

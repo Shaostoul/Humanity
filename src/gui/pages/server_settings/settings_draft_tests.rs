@@ -111,7 +111,7 @@ fn a_save_sends_its_own_topics_fields_and_no_others() {
 /// that names it is read with it. (A field the relay did not know would be dropped without a word.)
 #[test]
 fn every_forms_fields_are_settings_the_server_takes() {
-    let forms = [NAME, FILES, KEEP_ROOMS, KEEP_MAIL, KEEP_ORG_MAIL, ERASED, SERVICES, MASTER, LOCAL_ROOM, MEDIA];
+    let forms = [NAME, FILES_SPACE, FILES_KINDS, KEEP_ROOMS, KEEP_MAIL, KEEP_ORG_MAIL, ERASED, SERVICES, MASTER, LOCAL_ROOM, MEDIA];
     let mut all = BTreeSet::new();
     for fields in forms {
         let frame = update_frame(&real(), fields);
@@ -126,6 +126,32 @@ fn every_forms_fields_are_settings_the_server_takes() {
 }
 
 /// THE RELAY'S OWN WORDS SURVIVE: they are never read from a client, so a copy put back in part keeps them.
+/// ONE STEP BACK: what is typed and not saved is dropped; with nothing typed the last Save is undone, by saving what was
+/// there before it, once. A Save the server has not answered has nothing to undo yet.
+#[test]
+fn a_save_is_taken_back_once() {
+    let mut draft = real();
+    draft.server_name = "Mine".into();
+    let mut state = state_with(real(), draft.clone());
+    let (client, sent) = WsClient::recording();
+    state.chat.ws_client = Some(client);
+    let names = || sent.try_iter().map(|f| serde_json::from_str::<Value>(&f).expect("JSON")["server_name"].clone()).collect::<Vec<_>>();
+
+    assert!(save(&mut state, NAME) && !undoes(&state, NAME));
+    assert_eq!(names(), ["Mine"]);
+    state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": draft }));
+    assert!(undoes(&state, NAME) && !undoes(&state, KEEP_MAIL), "its own topic's only");
+
+    state.servers.server_settings_draft.as_mut().expect("the copy").server_name = "Half ty".into();
+    step_back(&mut state, NAME);
+    assert_eq!((names(), unsaved(&state, NAME)), (vec![], false), "first what is typed goes, and nothing is sent");
+    step_back(&mut state, NAME);
+    assert_eq!(names(), [real().server_name], "then the Save");
+    state.on_server_settings_state(&serde_json::json!({ "type": "server_settings_state", "settings": real() }));
+    step_back(&mut state, NAME);
+    assert!(names().is_empty() && !undoes(&state, NAME), "and that is all");
+}
+
 #[test]
 fn the_relays_own_words_stay_with_the_copy() {
     let mut saved = real();

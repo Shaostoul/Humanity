@@ -464,7 +464,7 @@ test("9. the admins' section: settings with the members sentence, the meter, the
   const { doc, session } = await openAdmin();
   // Visibility, with the relay's own sentence under it.
   assert.equal(byId(doc, "files-admin-vis-public").checked, true);
-  assert.equal(text(byId(doc, "files-admin-members-note")), "Members are everyone signed in to this server. To keep it to people you let in, turn on lockdown.", "the relay's sentence under the switch");
+  assert.equal(text(byId(doc, "files-admin-members-note")), "Members are everyone signed in to this server. To keep it to people you let in, close it to new people: Server Settings, Joining.", "the relay's sentence under the switch");
   assert.equal(byId(doc, "files-admin-budget").value, "2048");
   assert.equal(byId(doc, "files-admin-share").value, "512");
   assert.equal(byId(doc, "files-admin-previews"), null, "no previews tick (BUG-525: nothing enforced it)");

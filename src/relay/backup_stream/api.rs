@@ -66,7 +66,7 @@ pub fn status_json(db: &Storage) -> serde_json::Value {
     let mut stream = db.backup_stream_status();
     if !cfg.active() {
         stream.state = "off".into();
-        stream.words = "Continuous backup is off. Choose where the copies go, below, and turn it on.".into();
+        stream.words = "There is no second copy yet. Choose below where it is kept, then save.".into();
     }
     if stream.key_fingerprint.is_empty() {
         if let Some(k) = crate::relay::storage::backup_crypto::load_or_create_key(&data) {
@@ -147,15 +147,15 @@ pub async fn post_admin_backups(State(state): State<Arc<RelayState>>, Json(req):
         }
         "restore_drill" => {
             if db.backup_stream_status().drill.running {
-                Ok("A restore drill is already running.".into())
+                Ok("This is being tried already.".into())
             } else if !db.stream.config().active() {
-                Err("Continuous backup is off: there is nothing to drill a restore from.".into())
+                Err("There is no second copy yet, so there is nothing to try.".into())
             } else {
                 let s = state.clone();
                 tokio::spawn(async move {
                     super::drill(s).await;
                 });
-                Ok("Restore drill started: it restores from the destination into a scratch file and compares it with the live database. The result appears here.".into())
+                Ok("Started: the server brings the second copy back into a spare file and compares it with what it has. The result comes here.".into())
             }
         }
         "test_destination" => match serde_json::from_str::<TestParams>(&req.params) {

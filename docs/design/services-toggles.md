@@ -35,7 +35,7 @@ The status probe now also asks systemd for the unit's LoadState (`systemctl show
 --value`, no privilege). Only "loaded" counts as installed, and `ServiceInfo` carries it as
 `daemon_installed`. The panel then says "not installed on this server" with no Start or Stop, and
 `services::control` refuses such a unit in words before sudo. Voice keeps its soft gate,
-`voice_channels_enabled`, in the Server master row only.
+`voice_channels_enabled`, in Roles, "The whole server", only (the "Server master" row until 2026-12-25).
 
 **Checked against the code 2026-12-19 (GitHub issue 6, rung 1): the P2P gate is read.**
 `p2p_distribution_enabled` is no longer a no-op: `/api/server-info` serves it as

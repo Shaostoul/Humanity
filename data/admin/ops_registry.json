@@ -13,7 +13,7 @@
       "what": "Stops a member from posting without removing them, or lets them post again; a Muted-users list shows everyone muted with a one-click Unmute.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > Members: type the name, click Mute/Unmute; the topic Muted and banned lists everyone muted, with Unmute on each row (src/gui/pages/server_settings.rs:398-439, 1347-1459). Buttons drive the relay's /mute and /unmute (src/relay/handlers/broadcast.rs:339-350).",
+      "how": "Server Settings > Members: press the person, then the switch Writing and calls (src/gui/pages/server_settings/members.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/members.rs): members.mute, members.unmute. The topic Muted and banned lists everyone muted, each with Let them write again (src/gui/pages/server_settings/kept_out.rs; muted_list_request, unmute WS messages).",
       "also_available": [
         "chat-command: /mute <name> and /unmute <name>, typed in any chat box (web or native)"
       ]
@@ -23,7 +23,7 @@
       "what": "Instantly disconnects every device a user is signed in on; they can come right back (it is not a ban).",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > Members > Kick button (src/gui/pages/server_settings.rs:398-439); sends /kick (src/relay/relay.rs:4286 -> src/relay/handlers/broadcast.rs:264).",
+      "how": "Server Settings > Members: press the person, then Put them out now (src/gui/pages/server_settings/members.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/members.rs): members.kick.",
       "also_available": [
         "chat-command: /kick <name>"
       ]
@@ -33,7 +33,7 @@
       "what": "Blocks someone from the server entirely and disconnects them; a Banned-users list shows every ban with a one-click Unban.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Members > User management Ban button + Banned-users panel with per-row Unban (src/gui/pages/server_settings.rs:981-1064, 1195-1314); relay side src/relay/handlers/broadcast.rs:285-312.",
+      "how": "Server Settings > Members: press the person, then Ban them, and yes (src/gui/pages/server_settings/members.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/members.rs): members.ban. The topic Muted and banned lists everyone banned, each with Let them back in (src/gui/pages/server_settings/kept_out.rs; banned_list_request, unban WS messages).",
       "also_available": [
         "chat-command: /ban <name> and /unban <name>"
       ]
@@ -120,7 +120,7 @@
       "what": "Gives a user moderator powers, or takes them away.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Members > User management: Promote to mod / Remove mod buttons (src/gui/pages/server_settings.rs:981-1064); relay side src/relay/handlers/broadcast.rs:321-330.",
+      "how": "Server Settings > Members: press the person, then Moderator (or Member) under Their role (src/gui/pages/server_settings/members.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/members.rs): members.role.",
       "also_available": [
         "chat-command: /mod <name> and /unmod <name>"
       ]
@@ -130,7 +130,7 @@
       "what": "Marks a user as verified or as a donor (a visible badge), or removes those badges.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Members > User management: Verify / Mark as donor / Remove verified buttons (src/gui/pages/server_settings.rs:981-1064); relay handlers at src/relay/relay.rs:4070-4133.",
+      "how": "Server Settings > Members: press the person, then Verified, Donor or Member under Their role (src/gui/pages/server_settings/members.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/members.rs): members.role.",
       "also_available": [
         "chat-command: /verify <name>, /donor <name>, /unverify <name>"
       ]
@@ -140,7 +140,7 @@
       "what": "Unlinks every device from a name so it can be claimed fresh; the account-recovery and squatted-name tool. It takes the name from every device at once, so the button asks you to confirm. The typed command does not ask.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Members > User management > Release name, then confirm (src/gui/pages/server_settings.rs:1065-1088); sends /name-release (src/relay/relay.rs:4023).",
+      "how": "Server Settings > Members: press the person, then Free their name, and yes (src/gui/pages/server_settings/members.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/members.rs): members.name_release.",
       "also_available": [
         "chat-command: /name-release <name>"
       ]
@@ -150,7 +150,7 @@
       "what": "Frees up names that have not been used for 90+ days so new people can claim them.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Clean up > Clean up names (src/gui/pages/server_settings.rs:1156-1165); sends /gc (src/relay/relay.rs:4258).",
+      "how": "Server Settings > Clean up > Free unused names (src/gui/pages/server_settings/cleanup.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/maintenance.rs): maintenance.names_cleanup.",
       "also_available": [
         "chat-command: /gc"
       ]
@@ -170,17 +170,17 @@
       "what": "Deletes the reports already decided, for good. Open reports stay until someone decides them, and a report whose post is kept as a sealed copy stays too. The button asks you to confirm. The typed command does not ask.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Reports > Clear decided reports, then confirm (src/gui/pages/server_settings.rs); sends /reports-clear, which only admins may use (src/relay/handlers/reports.rs handle_slash).",
+      "how": "Server Settings > Reports > Delete the decided reports, and yes (src/gui/pages/server_settings/cleanup.rs draw_reports_clear), through the signed action registry POST /api/admin/actions/run (src/relay/admin/members.rs): members.reports_clear.",
       "also_available": [
         "chat-command: /reports-clear"
       ]
     },
     {
-      "name": "Toggle registration lockdown",
+      "name": "Let new people join, or only with a code",
       "what": "Blocks or unblocks anyone new from joining the server; existing members are unaffected. Note: by default a restart re-opens registration unless REGISTRATION_DEFAULT_OPEN=false is set (see the config row).",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Joining > Toggle lockdown (src/gui/pages/server_settings.rs:929-937); sends /lockdown (src/relay/relay.rs:4049).",
+      "how": "Server Settings > Joining: the switch New people can join (src/gui/pages/server_settings/joining.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/registration.rs): registration.status, registration.open.",
       "also_available": [
         "chat-command: /lockdown"
       ]
@@ -190,7 +190,7 @@
       "what": "Creates a single-use code (valid 24 hours) that lets one new person join even while lockdown is on.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > Joining > Generate invite code (src/gui/pages/server_settings.rs:938-946); sends /invite (src/relay/relay.rs:3980).",
+      "how": "Server Settings > Joining > Make a code (src/gui/pages/server_settings/joining.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/registration.rs): registration.invite.",
       "also_available": [
         "chat-command: /invite"
       ]
@@ -247,17 +247,17 @@
       "what": "Pins the newest message in the current channel so everyone can find it later; /pins lists them and /unpin removes one by number.",
       "where": "native-app",
       "audience": "moderator",
-      "how": "Server Settings > Channels > Pinned message > Pin last message (src/gui/pages/server_settings.rs:459-468); sends /pin (src/relay/relay.rs:4464). Unpin is chat-only: /unpin <number> (relay.rs:4516); /pins (any user) lists them (relay.rs:4551).",
+      "how": "Server Settings > Channels: an admin chooses the channel, then Pin the newest message (src/gui/pages/server_settings/channels.rs); a moderator picks the channel first (src/gui/pages/server_settings/cleanup.rs draw_pin). Both send /pin. Unpin is chat-only: /unpin <number>; /pins (any user) lists them.",
       "also_available": [
         "chat-command: /pin, /pins, /unpin <number>"
       ]
     },
     {
       "name": "Wipe message history (one channel or all)",
-      "what": "Permanently deletes all messages in the open channel, or in every channel on the server. Both ask twice.",
+      "what": "Permanently deletes all messages in one channel, or in every channel on the server. Both ask first; the typed commands do not.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Clean up: Wipe active channel / Wipe ALL channels, each with a confirm step (src/gui/pages/server_settings.rs:1116-1155); send /wipe and /wipe-all (src/relay/relay.rs:4164-4199).",
+      "how": "Server Settings > Clean up: pick the channel, then Empty it, or Empty every channel, each after a yes (src/gui/pages/server_settings/cleanup.rs), through the signed action registry POST /api/admin/actions/run (src/relay/admin/maintenance.rs): maintenance.wipe, maintenance.wipe_all.",
       "also_available": [
         "chat-command: /wipe (current channel), /wipe-all"
       ]
@@ -343,7 +343,7 @@
       "what": "Sets the server's public name and blurb, the total upload storage cap in MB, and which file types people may upload. The in-app value is saved to the database and wins over the config file.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings: Name and welcome, Files and sizes, How long messages stay and Safety, each with its own Save Changes (server_settings_update with that topic's fields; src/gui/pages/server_settings/settings_draft.rs).",
+      "how": "Server Settings: Name and welcome, Files and sizes, How long messages stay and Safety, each with its own Save (server_settings_update with that topic's fields; src/gui/pages/server_settings/settings_draft.rs).",
       "also_available": [
         "config-file: boot defaults 'server_name'/'server_description' in data/server-config.json, restart to apply; resolution order DB > json > SERVER_NAME env (src/relay/relay.rs:241-253; src/relay/api.rs:1532-1555). Caveat: announcements/federation gossip use the SERVER_NAME env directly (src/relay/handlers/announce.rs:36-37, federation.rs:120,238)"
       ]
@@ -353,28 +353,28 @@
       "what": "When someone erases their account here, the server remembers that it was erased (a one-way fingerprint of their key, the day, and the number of days promised then, nothing else) so their other devices do not sign them up again by themselves. Set how many days that is kept (default 30, 1 to 365) and the most entries kept at once (default 100,000; when full, the oldest go first). People read the number of days before they erase, so a longer number applies only to erases made after the change, while a shorter one applies to every entry at once. Older entries are deleted at relay start, every six hours, and as soon as this is saved.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Safety > Erased accounts: 'Remember an erase for (days)' and 'Most erased accounts remembered', then Save Changes (server_settings_update fields erased_accounts_ttl_days and erased_accounts_cap; src/gui/pages/server_settings.rs, relay src/relay/storage/erased_accounts.rs, src/relay/handlers/sign_ups.rs)."
+      "how": "Server Settings > Safety, For experts > Accounts people erased, then Save (server_settings_update fields erased_accounts_ttl_days and erased_accounts_cap; src/gui/pages/server_settings.rs, relay src/relay/storage/erased_accounts.rs, src/relay/handlers/sign_ups.rs)."
     },
     {
       "name": "Server-wide kill switches (streaming, voice, images, files)",
       "what": "Emergency master toggles that instantly turn off video streaming, voice, image sharing, or file sharing for everyone, regardless of role.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Roles, top 'Server master' row: four checkboxes + Save (server_settings_update) (src/gui/pages/server_settings.rs:1937-1998)."
+      "how": "Server Settings > Roles > The whole server: four switches and Save (server_settings_update; src/gui/pages/server_settings/roles.rs)."
     },
     {
       "name": "Edit roles and create custom roles",
       "what": "Per-role permissions (stream/upload/voice/image/file, and edit ship: building in the ship's shared spaces, the Commons and First Street, in the shared world; the built-in Admin role starts with it, the server's owner always has it, and everyone builds on their own plot without it) plus label, color, message-length and upload limits; create new roles like 'family' and delete custom ones.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Roles: edit + per-row Save (role_upsert WS), Delete on custom roles (role_delete); the 'Edit ship' column is the can_edit_ship rank (src/relay/storage/roles.rs has_ship_rank); 'Add a custom role' row with preset Prefill (src/gui/pages/server_settings.rs draw_roles_admin)."
+      "how": "Server Settings > Roles: choose the role, change it, Save (role_upsert WS), or Delete at its end for one you made (role_delete); New role starts as a copy of one that is there (src/gui/pages/server_settings/roles.rs, its upload limits in role_limits.rs under For experts); building in the shared places is can_edit_ship (src/relay/storage/roles.rs has_ship_rank)."
     },
     {
       "name": "Services: switch release seeding on or off, start or stop its program",
-      "what": "Whether this server also shares its release downloads as torrents, and Start and Stop for the program that does it (transmission), to free memory without a terminal. A server that does not have the program says so. Voice is switched in the Roles table's Server master row, not here.",
+      "what": "Whether this server also shares its release downloads as torrents, and Start and Stop for the program that does it (transmission), to free memory without a terminal. A server that does not have the program says so. Voice is switched under Roles, The whole server, not here.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Health > Services: the Switch box and 'Save feature toggles' (server_settings_update); Start and Stop (service_control, for the programs named in src/relay/services.rs, through scripts/sudoers.d/humanity-relay-services); 'Refresh status' (src/gui/pages/server_settings.rs draw_services_admin)."
+      "how": "Server Settings > Health, For experts > Helper programs: the switch of each, with Save (server_settings_update); Start and Stop (service_control, for the programs named in src/relay/services.rs, through scripts/sudoers.d/humanity-relay-services) (src/gui/pages/server_settings.rs draw_services_admin)."
     },
     {
       "name": "View server health, stats, and activity",
@@ -643,7 +643,7 @@
       "what": "See whether the server is defending itself from a flood of sign-ins and why, and set every limit: the share of connections kept for known members, the per-address limits, the account age that counts as known, when the defense starts, the puzzle's size, and each role's sign-ins and messages a minute. The attack switch holds the defense on or off, or lets it act by itself.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Safety > Flood defense (src/gui/pages/server_settings/flood.rs; on the website, the admin page's Flood defense panel), through the signed action registry: flood.status, flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
+      "how": "Server Settings > Safety (src/gui/pages/server_settings/flood.rs; on the website, the admin page's Flood defense panel), through the signed action registry: flood.status, flood.attack, flood.limits, flood.allowance (src/relay/admin/flood.rs `show`, `attack`, `limits`, `allowance`). Kept in the database (server_state, flood_defense); docs/design/flood-defense.md.",
       "also_available": [
         "web-page: the admin page, Flood defense"
       ]
@@ -709,7 +709,7 @@
       "what": "Every change to the database reaches another place within seconds, sealed with the server's backup key. The panel shows where the copies go, the newest copy there and how far behind, which moments can be restored, the size at the destination, the history kept, the backup key's fingerprint, and the last alert.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action status. Engine: src/relay/backup_stream/ (WAL shipping), docs/admin/continuous-backup.md.",
+      "how": "Server Settings > Backups > A second copy somewhere else, and its numbers under For experts (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action status. Engine: src/relay/backup_stream/ (WAL shipping), docs/admin/continuous-backup.md.",
       "also_available": [
         "web-page: /server-settings, Backups panel"
       ]
@@ -739,7 +739,7 @@
       "what": "Prove the backup restores: the server brings the destination up to date, restores from it into a scratch file, runs SQLite's full integrity check, compares every table with the live database at the same moment (which it only reads), deletes the scratch file, and says whether it passed.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action restore_drill (src/relay/backup_stream/mod.rs drill); the result appears in the panel.",
+      "how": "Server Settings > Backups > Try whether it works (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel, Restore drill (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), action restore_drill (src/relay/backup_stream/mod.rs drill); the result appears in the panel.",
       "also_available": [
         "web-page: /server-settings, Backups panel, Restore drill",
         "vps-shell: HumanityOS --backup-drill --data <folder with backup.key> (restores the newest state into a temporary file; exit 0 passed, 7 too old)"
@@ -750,7 +750,7 @@
       "what": "Pick the destination (a folder on another disk or a mounted share, an S3-compatible bucket, or another HumanityOS server you trust), how much history to keep, how often a full copy is taken, and how far behind before an alert. A destination is tested (a sealed copy written, read back, deleted) before it is saved; one holding another server's backups is refused. Secrets left empty keep the saved ones and are never shown.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions test_destination and set_destination; saved to data/backup-destination.secrets.json (src/relay/backup_stream/mod.rs apply_settings).",
+      "how": "Server Settings > Backups > Where the second copy is kept (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions test_destination and set_destination; saved to data/backup-destination.secrets.json (src/relay/backup_stream/mod.rs apply_settings).",
       "also_available": [
         "web-page: /server-settings, Backups panel, Change where the copies go"
       ]
@@ -760,7 +760,7 @@
       "what": "Let another HumanityOS server stream its continuous backup to this one: list it by its backup sending key with a size limit. Its copies are sealed with its own key, so this server stores ciphertext it cannot read; copies past the limit, or once this server's disk is 90% full, are refused. Stopping keeps or deletes the copies already here.",
       "where": "native-app",
       "audience": "any-admin",
-      "how": "Server Settings > Backups (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions host_allow and host_remove; the list is data/backup-host.json, the copies data/backup-host/<fingerprint>/ (src/relay/backup_stream/host.rs). The other server copies its key from its own panel (This server's backup sending key).",
+      "how": "Server Settings > Backups, For experts > Copies of other servers kept here (src/gui/pages/server_settings/continuous_backup.rs); web: the admin page's Backups panel (web/pages/backups-admin.js); both POST /api/admin/backups (src/relay/backup_stream/api.rs), actions host_allow and host_remove; the list is data/backup-host.json, the copies data/backup-host/<fingerprint>/ (src/relay/backup_stream/host.rs). The other server copies its key from its own page (This server's key for copies).",
       "also_available": [
         "web-page: /server-settings, Backups panel, Keep other servers' backups here"
       ]

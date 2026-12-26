@@ -229,8 +229,8 @@ pub(crate) async fn authenticate(state: &Arc<RelayState>, auth: &AuthFrame, arri
 }
 
 /// Why `key` may not stream live video here, in the words they are told; None when they may. Two settings
-/// decide, both on until an admin turns one off in Server settings, the Roles table's Stream column: the
-/// server's own switch (its "Server master" row) and then their role's (docs/design/roles-system.md).
+/// decide, both on until an admin turns one off in Server settings, under Roles: the
+/// server's own switch ("The whole server") and then their role's (docs/design/roles-system.md).
 fn stream_refusal(db: &crate::relay::storage::Storage, key: &str) -> Option<String> {
     if !db.get_server_settings().is_ok_and(|s| s.video_streaming_enabled) {
         return Some("Live streaming is turned off on this server. One of its admins can turn it on in Server settings.".to_string());

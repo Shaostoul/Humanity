@@ -25,6 +25,7 @@ use crate::gui::pages::chat::{access, headings};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::contents_list::{self, Did, Group, Rows};
 use crate::gui::widgets::panes::{self, Arrange};
+use crate::gui::widgets::save_row::{self, Hints, Pressed};
 use crate::gui::widgets::tint_section::Tint;
 use crate::gui::widgets::{self, emoji, icons, Button, Hint as _};
 use crate::gui::{ChannelDraft, ChatChannel, GuiState};
@@ -78,10 +79,14 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
     let wide = ui.available_width() >= 2.0 * least + theme.spacing_md;
     // A setting somebody went to is in a channel, whichever: the first will do.
     let new = t("server_settings.channels.new");
-    let going = contents::gone_to(state, PART).map(|name| name != new);
+    let going = contents::going_to(state, PART).map(|name| name != new);
     let page = &mut state.servers.server_settings_channels;
-    if going == Some(true) {
+    if going.is_some() {
         page.making = false;
+    }
+    // The button for a new one stands over the list.
+    if going == Some(false) && !wide {
+        page.chosen.clear();
     }
     let rooms = state.chat.chat_channels.clone();
     if rooms.iter().any(|c| c.id == page.made) {
@@ -101,7 +106,7 @@ pub(super) fn draw(ui: &mut Ui, theme: &Theme, state: &mut GuiState) {
         if moved.changed {
             state.servers.server_settings_channels.shares = shares;
         }
-    } else if going != Some(false) && (page.making || shown.is_some()) {
+    } else if page.making || shown.is_some() {
         details(ui, theme, state, shown, true);
     } else {
         list_pane(ui, theme, state, &rooms, None);
@@ -361,18 +366,11 @@ fn head(ui: &mut Ui, theme: &Theme, state: &GuiState, ch: &ChatChannel, draft: &
     ui.horizontal_wrapped(|ui| {
         ui.add(emoji::Label::new(RichText::new(format!("# {}", ch.name)).size(theme.font_size_heading).color(theme.text_strong())).wrap());
         ui.add_space(theme.spacing_md);
-        if changed {
-            if Button::primary(t("common.save")).hint("server_settings.channels.save_hint").show(ui, theme) {
-                acts.push(Act::Save);
-            }
-        } else {
-            let (at, _) = ui.allocate_exact_size(Vec2::splat(theme.font_size_body), egui::Sense::hover());
-            icons::paint_check(ui.painter(), at, theme.success());
-            ui.label(RichText::new(t("server_settings.channels.all_saved")).size(theme.font_size_body).color(theme.success()));
-        }
-        let hint = if changed { "server_settings.channels.put_back_typed_hint" } else { "server_settings.channels.put_back_saved_hint" };
-        if (changed || undo) && Button::secondary(t("server_settings.channels.put_back")).hint_dyn(hint).show(ui, theme) {
-            acts.push(Act::PutBack);
+        let hints = Hints { save: "server_settings.channels.save_hint", undo: "server_settings.channels.put_back_saved_hint" };
+        match save_row::show(ui, theme, changed, undo, hints) {
+            Some(Pressed::Save) => acts.push(Act::Save),
+            Some(Pressed::PutBack) => acts.push(Act::PutBack),
+            None => {}
         }
     });
 }

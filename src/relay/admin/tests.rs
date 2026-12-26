@@ -328,9 +328,9 @@ async fn the_run_endpoint_says_why_it_will_not_run() {
     st.db.set_role(&ada.key, "admin").unwrap();
     let (code, v) = run(&st, signed_run(&ada, "alerts.explode", "{}", tick())).await;
     assert_eq!(code, 404, "{v}");
-    let (code, v) = run(&st, signed_run(&ada, "registration.lockdown", "{}", tick())).await;
+    let (code, v) = run(&st, signed_run(&ada, "members.pin", "{}", tick())).await;
     assert_eq!(code, 400);
-    assert!(v["error"].as_str().unwrap().contains("/lockdown"), "names the chat command: {v}");
+    assert!(v["error"].as_str().unwrap().contains("/pin"), "names the chat command: {v}");
     let (code, v) = run(&st, signed_run(&ada, "alerts.remove", r#"{"index":"zero"}"#, tick())).await;
     assert_eq!(code, 400, "{v}");
     let (code, _) = run(&st, signed_run(&ada, "alerts.remove", "not json", tick())).await;

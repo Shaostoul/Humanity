@@ -92,6 +92,12 @@ pub mod shelf;
 pub mod contents_list;
 /// A switch that says in words what it does now.
 pub mod said_switch;
+/// A press that asks first, and says what is lost.
+pub mod ask_first;
+/// What only an expert touches, folded away behind a row that says when it is needed.
+pub mod experts;
+/// Save, "Put back as it was", and "Everything saved".
+pub mod save_row;
 pub use said_switch::said_switch;
 // Cards that use the width (2026-10-30): a grid of cards in rows that fill the window, and a card's
 // parts (a status pill, a have-of-need gauge, a fold for the long words). The Home page first.

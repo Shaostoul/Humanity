@@ -21,6 +21,8 @@ use std::sync::mpsc;
 
 use egui::RichText;
 
+use super::numbers::{self, Number};
+use crate::gui::areas::servers::StatusLine;
 use crate::gui::theme::Theme;
 use crate::gui::widgets::Hint as _;
 use crate::gui::{widgets, GuiState};
@@ -43,8 +45,6 @@ struct Panel {
     status: Option<serde_json::Value>,
     rx: Option<mpsc::Receiver<Reply>>,
     busy: String,
-    message: String,
-    message_ok: bool,
     last_fetch: Option<std::time::Instant>,
     editor_loaded: bool,
     kind: Kind,
@@ -57,9 +57,9 @@ struct Panel {
     secret: String,
     path_style: bool,
     server_url: String,
-    retention_hours: String,
-    snapshot_hours: String,
-    alert_minutes: String,
+    retention_hours: i64,
+    snapshot_hours: i64,
+    alert_minutes: i64,
     host_label: String,
     host_key: String,
     host_gb: String,
@@ -72,8 +72,6 @@ impl Default for Panel {
             status: None,
             rx: None,
             busy: String::new(),
-            message: String::new(),
-            message_ok: true,
             last_fetch: None,
             editor_loaded: false,
             kind: Kind::Off,
@@ -86,9 +84,9 @@ impl Default for Panel {
             secret: String::new(),
             path_style: true,
             server_url: String::new(),
-            retention_hours: "72".into(),
-            snapshot_hours: "24".into(),
-            alert_minutes: "5".into(),
+            retention_hours: 72,
+            snapshot_hours: 24,
+            alert_minutes: 5,
             host_label: String::new(),
             host_key: String::new(),
             host_gb: "20".into(),
@@ -169,8 +167,8 @@ fn load_editor(p: &mut Panel, s: &serde_json::Value) {
         }
     }
     for (field, key) in [(&mut p.retention_hours, "retention_hours"), (&mut p.snapshot_hours, "snapshot_every_hours"), (&mut p.alert_minutes, "alert_after_minutes")] {
-        if let Some(n) = c[key].as_u64() {
-            *field = n.to_string();
+        if let Some(n) = c[key].as_i64() {
+            *field = n;
         }
     }
     p.editor_loaded = true;
@@ -223,6 +221,34 @@ pub(crate) fn draw(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
     });
 }
 
+/// For experts: how the copying goes in numbers, and whose backups this server keeps.
+pub(crate) fn draw_more(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState) {
+    PANEL.with(|cell| {
+        let mut p = cell.borrow_mut();
+        if let Some(s) = p.status.clone().filter(|s| s["stream"]["state"].as_str().is_some_and(|w| w != "off")) {
+            draw_numbers(ui, theme, &s);
+            ui.add_space(theme.spacing_md);
+        }
+        draw_host(ui, theme, state, &mut p);
+    });
+}
+
+/// What a press came to, under the topic, in sight however far it is scrolled.
+fn say(state: &mut GuiState, ok: bool, words: impl Into<String>) {
+    state.servers.server_settings_status = if ok { StatusLine::done(words) } else { StatusLine::problem(words) };
+}
+
+/// Two columns of facts: what each is, and how it stands.
+fn facts(ui: &mut egui::Ui, theme: &Theme, id: &str, rows: &[(&str, String)]) {
+    egui::Grid::new(id).num_columns(2).spacing([theme.spacing_xl, theme.spacing_xs]).show(ui, |ui| {
+        for (what, how) in rows {
+            ui.label(RichText::new(*what).size(theme.font_size_small).color(theme.text_secondary()));
+            ui.label(RichText::new(how).size(theme.font_size_small).color(theme.text_primary()));
+            ui.end_row();
+        }
+    });
+}
+
 fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Panel) {
     // A finished request.
     if let Some(rx) = &p.rx {
@@ -235,16 +261,14 @@ fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pa
                     p.status = Some(status);
                 }
                 if !msg.is_empty() {
-                    p.message = msg;
-                    p.message_ok = ok;
+                    say(state, ok, msg);
                 }
                 p.rx = None;
                 p.busy.clear();
                 p.last_fetch = Some(std::time::Instant::now());
             }
             Ok(Err(e)) => {
-                p.message = e;
-                p.message_ok = false;
+                say(state, false, e);
                 p.rx = None;
                 p.busy.clear();
                 p.last_fetch = Some(std::time::Instant::now());
@@ -290,70 +314,39 @@ fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pa
             ui.label(RichText::new(state_words).size(theme.font_size_small).color(theme.text_secondary()));
         });
         ui.add_space(theme.spacing_xs);
-        if state_word != "off" {
+        let on = state_word != "off";
+        if on {
             let g = |k: &str| st[k].as_u64().unwrap_or(0);
-            egui::Grid::new("continuous_backup_grid").num_columns(2).spacing([theme.spacing_xl, theme.spacing_xs]).show(ui, |ui| {
-                let row = |ui: &mut egui::Ui, k: &str, v: String| {
-                    ui.label(RichText::new(k).size(theme.font_size_small).color(theme.text_secondary()));
-                    ui.label(RichText::new(v).size(theme.font_size_small).color(theme.text_primary()));
-                    ui.end_row();
-                };
-                // The destination's summary is the relay's words for it.
-                let summary = s["config"]["destination"]["summary"].as_str().unwrap_or(t("server_settings.continuous_backup.nowhere_yet")).to_string();
-                row(ui, t("server_settings.continuous_backup.row_where"), summary);
-                let newest = if g("restorable_to_ms") > 0 {
-                    humanity_core::i18n::aside(utc_text(g("restorable_to_ms")), ago(now, g("restorable_to_ms")))
-                } else {
-                    t("server_settings.continuous_backup.none_yet").into()
-                };
-                row(ui, t("server_settings.continuous_backup.row_newest"), newest);
-                let lag = g("lag_secs");
-                let behind = match lag {
-                    0 => t("server_settings.continuous_backup.behind_nothing").into(),
-                    1..=119 => tf("server_settings.continuous_backup.behind_seconds", &[("n", &lag)]),
-                    120..=7199 => tf("server_settings.continuous_backup.behind_minutes", &[("n", &(lag / 60))]),
-                    _ => tf("server_settings.continuous_backup.behind_hours", &[("n", &(lag / 3600))]),
-                };
-                row(ui, t("server_settings.continuous_backup.row_behind"), behind);
-                let can_restore = if g("restorable_from_ms") > 0 {
-                    tf("server_settings.continuous_backup.can_restore_value", &[("from", &utc_text(g("restorable_from_ms"))), ("to", &utc_text(g("restorable_to_ms")))])
-                } else {
-                    t("server_settings.continuous_backup.not_yet").into()
-                };
-                row(ui, t("server_settings.continuous_backup.row_can_restore"), can_restore);
-                let dest = tf("server_settings.continuous_backup.dest_value", &[("size", &human(g("dest_bytes"))), ("objects", &g("dest_objects")), ("copies", &g("snapshots"))]);
-                row(ui, t("server_settings.continuous_backup.row_destination"), dest);
-                let pending = tf("server_settings.continuous_backup.pending_value", &[("parts", &g("pending_objects")), ("size", &human(g("pending_bytes")))]);
-                row(ui, t("server_settings.continuous_backup.row_waiting"), pending);
-                let history = tf(
-                    "server_settings.continuous_backup.history_value",
-                    &[("hours", &g("retention_hours")), ("every", &g("snapshot_every_hours")), ("alert", &g("alert_after_minutes"))],
-                );
-                row(ui, t("server_settings.continuous_backup.row_history"), history);
-                row(ui, t("server_settings.continuous_backup.row_last_copy"), ago(now, g("last_copy_ms")));
-                let fingerprint = st["key_fingerprint"].as_str().unwrap_or("").to_string();
-                row(ui, t("server_settings.continuous_backup.row_backup_key"), fingerprint);
-                // The relay's own words for its last alert, and when it was sent.
-                let last_alert = st["last_alert"].as_str().unwrap_or("");
-                if !last_alert.is_empty() {
-                    row(ui, t("server_settings.continuous_backup.row_last_alert"), humanity_core::i18n::aside(last_alert, ago(now, g("last_alert_ms"))));
-                }
-            });
+            // The destination's summary is the relay's words for it.
+            let summary = s["config"]["destination"]["summary"].as_str().unwrap_or(t("server_settings.continuous_backup.nowhere_yet")).to_string();
+            let newest = if g("restorable_to_ms") > 0 { ago(now, g("restorable_to_ms")) } else { t("server_settings.continuous_backup.none_yet").into() };
+            let back_to = if g("restorable_from_ms") > 0 {
+                tf("server_settings.continuous_backup.can_restore_value", &[("from", &utc_text(g("restorable_from_ms"))), ("to", &utc_text(g("restorable_to_ms")))])
+            } else {
+                t("server_settings.continuous_backup.not_yet").into()
+            };
+            let rows = [
+                (t("server_settings.continuous_backup.row_where"), summary),
+                (t("server_settings.continuous_backup.row_newest"), newest),
+                (t("server_settings.continuous_backup.row_can_restore"), back_to),
+            ];
+            facts(ui, theme, "second_copy_facts", &rows);
+            ui.add_space(theme.spacing_xs);
             widgets::body_hint(ui, theme, t("server_settings.continuous_backup.key_note"));
         }
-        ui.add_space(theme.spacing_xs);
-        ui.horizontal(|ui| {
+        ui.add_space(theme.spacing_sm);
+        ui.horizontal_wrapped(|ui| {
             let idle = p.rx.is_none();
-            if widgets::Button::secondary(t("common.refresh")).disabled(!idle).hint("server_settings.continuous_backup.refresh_hint").show(ui, theme) {
-                send(p, state, "status", String::new(), t("server_settings.continuous_backup.refreshing"));
-            }
-            let on = state_word != "off";
-            if widgets::Button::primary(t("server_settings.continuous_backup.drill"))
-                .disabled(!idle || !on || drilling)
-                .hint("server_settings.continuous_backup.drill_hint")
-                .show(ui, theme)
+            if on
+                && widgets::Button::primary(t("server_settings.continuous_backup.drill"))
+                    .disabled(!idle || drilling)
+                    .hint("server_settings.continuous_backup.drill_hint")
+                    .show(ui, theme)
             {
                 send(p, state, "restore_drill", String::new(), t("server_settings.continuous_backup.starting_drill"));
+            }
+            if widgets::Button::ghost(t("line_admin.refresh")).disabled(!idle).hint("server_settings.continuous_backup.refresh_hint").show(ui, theme) {
+                send(p, state, "status", String::new(), t("server_settings.continuous_backup.refreshing"));
             }
             if !p.busy.is_empty() {
                 ui.label(RichText::new(&p.busy).size(theme.font_size_small).color(theme.text_muted()));
@@ -367,38 +360,56 @@ fn draw_panel(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pa
                 Some(false) => theme.danger(),
                 None => theme.text_secondary(),
             };
-            ui.label(RichText::new(tf("server_settings.continuous_backup.drill_line", &[("words", &words)])).size(theme.font_size_small).color(c));
+            ui.add(egui::Label::new(RichText::new(tf("server_settings.continuous_backup.drill_line", &[("words", &words)])).size(theme.font_size_small).color(c)).wrap());
         }
-    } else if !connected {
+    } else if connected {
+        widgets::body_hint(ui, theme, t("common.loading"));
+    } else {
         widgets::body_hint(ui, theme, t("server_settings.continuous_backup.not_connected"));
     }
-    if !p.message.is_empty() {
-        let c = if p.message_ok { theme.success() } else { theme.danger() };
-        ui.label(RichText::new(&p.message).size(theme.font_size_small).color(c));
-    }
+    ui.add_space(theme.spacing_lg);
+    draw_editor(ui, theme, state, p);
+}
 
-    ui.add_space(theme.spacing_sm);
-    egui::CollapsingHeader::new(t("server_settings.continuous_backup.editor_header"))
-        .id_salt("cb_editor")
-        .show(ui, |ui| draw_editor(ui, theme, state, p))
-        .header_response
-        .hint("server_settings.continuous_backup.editor_header_hint");
-    egui::CollapsingHeader::new(t("server_settings.continuous_backup.host_header"))
-        .id_salt("cb_host")
-        .show(ui, |ui| draw_host(ui, theme, state, p))
-        .header_response
-        .hint("server_settings.continuous_backup.host_header_hint");
+/// How the copying goes, in numbers.
+fn draw_numbers(ui: &mut egui::Ui, theme: &Theme, s: &serde_json::Value) {
+    let st = &s["stream"];
+    let g = |k: &str| st[k].as_u64().unwrap_or(0);
+    let now = crate::relay::storage::now_millis();
+    let lag = g("lag_secs");
+    let behind = match lag {
+        0 => t("server_settings.continuous_backup.behind_nothing").into(),
+        1..=119 => tf("server_settings.continuous_backup.behind_seconds", &[("n", &lag)]),
+        120..=7199 => tf("server_settings.continuous_backup.behind_minutes", &[("n", &(lag / 60))]),
+        _ => tf("server_settings.continuous_backup.behind_hours", &[("n", &(lag / 3600))]),
+    };
+    let mut rows = vec![
+        (t("server_settings.continuous_backup.row_last_copy"), ago(now, g("last_copy_ms"))),
+        (t("server_settings.continuous_backup.row_behind"), behind),
+        (t("server_settings.continuous_backup.row_waiting"), tf("server_settings.continuous_backup.pending_value", &[("parts", &g("pending_objects")), ("size", &human(g("pending_bytes")))])),
+        (
+            t("server_settings.continuous_backup.row_destination"),
+            tf("server_settings.continuous_backup.dest_value", &[("size", &human(g("dest_bytes"))), ("objects", &g("dest_objects")), ("copies", &g("snapshots"))]),
+        ),
+        (t("server_settings.continuous_backup.row_backup_key"), st["key_fingerprint"].as_str().unwrap_or("").to_string()),
+    ];
+    // The relay's own words for its last alert, and when it was sent.
+    let last_alert = st["last_alert"].as_str().unwrap_or("");
+    if !last_alert.is_empty() {
+        rows.push((t("server_settings.continuous_backup.row_last_alert"), humanity_core::i18n::aside(last_alert, ago(now, g("last_alert_ms")))));
+    }
+    widgets::subsection_label(ui, theme, t("server_settings.continuous_backup.numbers_title"));
+    facts(ui, theme, "second_copy_numbers", &rows);
 }
 
 fn human(n: u64) -> String {
     crate::relay::backup_stream::human_bytes(n)
 }
 
-/// One labelled box of the editor: `placeholder` shows while it is empty, `hint` is its hover hint's key.
+/// One box of the editor, with its name: `placeholder` shows while it is empty, `hint` is its hover hint's key.
 fn field(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &mut String, placeholder: &str, password: bool, hint: &'static str) {
-    ui.horizontal(|ui| {
-        ui.add_sized([150.0, 20.0], egui::Label::new(RichText::new(label).size(theme.font_size_small).color(theme.text_secondary())));
-        let resp = ui.add(egui::TextEdit::singleline(value).desired_width(300.0).hint_text(placeholder).password(password)).hint(hint);
+    widgets::form_row_wide(ui, theme, label, |ui| {
+        let resp = ui.add(egui::TextEdit::singleline(value).desired_width(ui.available_width().min(theme.font_size_body * 22.0)).hint_text(placeholder).password(password)).hint(hint);
         if password {
             // On a phone, a password keyboard with no suggestions and no learning (BUG-461).
             crate::gui::text_input::mark_private(ui.ctx(), resp.id);
@@ -406,13 +417,28 @@ fn field(ui: &mut egui::Ui, theme: &Theme, label: &str, value: &mut String, plac
     });
 }
 
+/// How long and how often: hours kept, hours between two whole copies, minutes until somebody is told.
+const HISTORY: [Number; 3] = [
+    Number { field: "retention_hours", label: "server_settings.continuous_backup.field_retention", hint: "server_settings.continuous_backup.retention_hint", unit: "numbers.hours", zero: "" },
+    Number { field: "snapshot_every_hours", label: "server_settings.continuous_backup.field_snapshot", hint: "server_settings.continuous_backup.snapshot_hint", unit: "numbers.hours", zero: "" },
+    Number { field: "alert_after_minutes", label: "server_settings.continuous_backup.field_alert", hint: "server_settings.continuous_backup.alert_hint", unit: "numbers.minutes", zero: "" },
+];
+
+/// Where the second copy may go: each kind, and the keys of its name and its hint.
+const KINDS: [(Kind, &str, &str); 4] = [
+    (Kind::Off, "server_settings.continuous_backup.kind_off", "server_settings.continuous_backup.kind_off_hint"),
+    (Kind::Server, "server_settings.continuous_backup.kind_server", "server_settings.continuous_backup.kind_server_hint"),
+    (Kind::Folder, "server_settings.continuous_backup.kind_folder", "server_settings.continuous_backup.kind_folder_hint"),
+    (Kind::S3, "server_settings.continuous_backup.kind_s3", "server_settings.continuous_backup.kind_s3_hint"),
+];
+
 fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Panel) {
-    ui.horizontal_wrapped(|ui| {
-        ui.radio_value(&mut p.kind, Kind::Off, t("server_settings.continuous_backup.kind_off")).hint("server_settings.continuous_backup.kind_off_hint");
-        ui.radio_value(&mut p.kind, Kind::Folder, t("server_settings.continuous_backup.kind_folder")).hint("server_settings.continuous_backup.kind_folder_hint");
-        ui.radio_value(&mut p.kind, Kind::S3, t("server_settings.continuous_backup.kind_s3")).hint("server_settings.continuous_backup.kind_s3_hint");
-        ui.radio_value(&mut p.kind, Kind::Server, t("server_settings.continuous_backup.kind_server")).hint("server_settings.continuous_backup.kind_server_hint");
-    });
+    widgets::subsection_label(ui, theme, t("server_settings.continuous_backup.editor_header"));
+    let at = KINDS.iter().position(|(k, ..)| *k == p.kind).unwrap_or(0);
+    let (names, hints) = (KINDS.map(|(_, name, _)| t(name).to_string()), KINDS.map(|(.., hint)| t(hint)));
+    if let Some(i) = ui.horizontal_wrapped(|ui| widgets::cover_tile::choice_pills(ui, theme, &names, at, &hints)).inner {
+        p.kind = KINDS[i].0;
+    }
     ui.add_space(theme.spacing_xs);
     // The example placeholders (addresses, a region, a bucket name, numbers) are the same in every language.
     match p.kind {
@@ -452,14 +478,17 @@ fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut P
         }
     }
     ui.add_space(theme.spacing_xs);
-    field(ui, theme, t("server_settings.continuous_backup.field_retention"), &mut p.retention_hours, "72", false, "server_settings.continuous_backup.retention_hint");
-    field(ui, theme, t("server_settings.continuous_backup.field_snapshot"), &mut p.snapshot_hours, "24", false, "server_settings.continuous_backup.snapshot_hint");
-    field(ui, theme, t("server_settings.continuous_backup.field_alert"), &mut p.alert_minutes, "5", false, "server_settings.continuous_backup.alert_hint");
-    widgets::body_hint(ui, theme, t("server_settings.continuous_backup.alerts_note"));
-    ui.horizontal(|ui| {
+    if p.kind != Kind::Off {
+        use crate::relay::backup_stream::{ALERT_RANGE, RETENTION_RANGE, SNAPSHOT_RANGE};
+        let values = [(&mut p.retention_hours, RETENTION_RANGE), (&mut p.snapshot_hours, SNAPSHOT_RANGE), (&mut p.alert_minutes, ALERT_RANGE)];
+        for (number, (value, (least, most))) in HISTORY.iter().zip(values) {
+            numbers::row(ui, theme, number, (i64::from(least), i64::from(most)), value);
+        }
+        widgets::body_hint(ui, theme, t("server_settings.continuous_backup.alerts_note"));
+    }
+    ui.add_space(theme.spacing_sm);
+    ui.horizontal_wrapped(|ui| {
         let idle = p.rx.is_none();
-        let num = |s: &str| s.trim().parse::<u32>().ok();
-        let numbers = (num(&p.retention_hours), num(&p.snapshot_hours), num(&p.alert_minutes));
         if p.kind != Kind::Off
             && widgets::Button::secondary(t("server_settings.continuous_backup.test")).disabled(!idle).hint("server_settings.continuous_backup.test_hint").show(ui, theme)
         {
@@ -467,33 +496,26 @@ fn draw_editor(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut P
             send(p, state, "test_destination", params, t("server_settings.continuous_backup.testing"));
         }
         if widgets::Button::primary(t("common.save")).disabled(!idle).hint("server_settings.continuous_backup.save_hint").show(ui, theme) {
-            match numbers {
-                (Some(r), Some(s), Some(a)) => {
-                    let dest = destination_json(p);
-                    let params = serde_json::json!({
-                        "enabled": p.kind != Kind::Off,
-                        // Off sends no destination: the relay keeps the saved one for next time.
-                        "destination": dest,
-                        "retention_hours": r,
-                        "snapshot_every_hours": s,
-                        "alert_after_minutes": a,
-                    })
-                    .to_string();
-                    p.secret.clear();
-                    p.key_id.clear();
-                    p.editor_loaded = false;
-                    send(p, state, "set_destination", params, t("server_settings.continuous_backup.saving"));
-                }
-                _ => {
-                    p.message = t("server_settings.continuous_backup.numbers_needed").into();
-                    p.message_ok = false;
-                }
-            }
+            let dest = destination_json(p);
+            let params = serde_json::json!({
+                "enabled": p.kind != Kind::Off,
+                // Off sends no destination: the relay keeps the saved one for next time.
+                "destination": dest,
+                "retention_hours": p.retention_hours,
+                "snapshot_every_hours": p.snapshot_hours,
+                "alert_after_minutes": p.alert_minutes,
+            })
+            .to_string();
+            p.secret.clear();
+            p.key_id.clear();
+            p.editor_loaded = false;
+            send(p, state, "set_destination", params, t("server_settings.continuous_backup.saving"));
         }
     });
 }
 
 fn draw_host(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Panel) {
+    widgets::subsection_label(ui, theme, t("server_settings.continuous_backup.host_header"));
     widgets::glossary_words(ui, theme, t_marked("server_settings.continuous_backup.host_intro"), theme.font_size_small, theme.text_muted());
     let Some(s) = p.status.clone() else { return };
     let sending = s["sending_key"].as_str().unwrap_or("").to_string();
@@ -507,8 +529,7 @@ fn draw_host(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pan
             ui.label(RichText::new(shown).size(theme.font_size_small).monospace());
             if widgets::Button::secondary(t("common.copy")).hint("server_settings.continuous_backup.copy_hint").show(ui, theme) {
                 ui.ctx().copy_text(sending.clone());
-                p.message = t("server_settings.continuous_backup.copied").into();
-                p.message_ok = true;
+                say(state, true, t("server_settings.continuous_backup.copied"));
             }
         });
     }
@@ -558,9 +579,8 @@ fn draw_host(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pan
         false,
         "server_settings.continuous_backup.host_name_hint",
     );
-    ui.horizontal(|ui| {
-        ui.add_sized([150.0, 20.0], egui::Label::new(RichText::new(t("server_settings.continuous_backup.field_host_key")).size(theme.font_size_small).color(theme.text_secondary())));
-        ui.add(egui::TextEdit::multiline(&mut p.host_key).desired_rows(2).desired_width(300.0).hint_text(t("server_settings.continuous_backup.host_key_placeholder")))
+    widgets::form_row_wide(ui, theme, t("server_settings.continuous_backup.field_host_key"), |ui| {
+        ui.add(egui::TextEdit::multiline(&mut p.host_key).desired_rows(2).desired_width(ui.available_width().min(theme.font_size_body * 22.0)).hint_text(t("server_settings.continuous_backup.host_key_placeholder")))
             .hint("server_settings.continuous_backup.host_key_hint");
     });
     field(ui, theme, t("server_settings.continuous_backup.field_host_gb"), &mut p.host_gb, "20", false, "server_settings.continuous_backup.host_gb_hint");
@@ -571,10 +591,7 @@ fn draw_host(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, p: &mut Pan
                 p.host_key.clear();
                 send(p, state, "host_allow", params, t("server_settings.continuous_backup.adding"));
             }
-            _ => {
-                p.message = t("server_settings.continuous_backup.gb_needed").into();
-                p.message_ok = false;
-            }
+            _ => say(state, false, t("server_settings.continuous_backup.gb_needed")),
         }
     }
 }

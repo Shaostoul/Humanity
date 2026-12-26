@@ -123,7 +123,7 @@ complete snapshot exists: the only copy is never thrown away before its replacem
   keeps the other's ciphertext only. Recovery point about a minute either way.
 - Copy 3: the operator's PC keeps pulling a sealed snapshot from the VPS (the "HumanityOS Relay
   Backup Pull" task, `scripts/backup-relay-from-vps.ps1`, unchanged): the offline copy.
-- A monthly restore drill from the PC (`scripts/backup-drill-pc.ps1`), and the in-app Restore drill.
+- A monthly restore drill from the PC (`scripts/backup-drill-pc.ps1`), and the app's own Try whether it works.
 
 ### Deployment steps (operator)
 
@@ -151,17 +151,18 @@ operator's PC (step 6). **Still to do:** the PC's monthly drill (step 7), and al
    `/opt/Humanity/data/` (`backup-stream/`, `backup-host/`, `backup-destination.secrets.json`,
    `backup-host.json`), already in the unit's `ReadWritePaths`.
 3. **Exchange sending keys.** In the desktop app connected to united-humanity.us as admin: Server
-   Settings > Backups > Keep other servers' backups here > Copy (the backup sending key).
-   Connected to public.guide as admin: same place, paste it into "Its backup sending key", name it
+   Settings > Backups, For experts > Copies of other servers kept here > Copy (this server's key for copies).
+   Connected to public.guide as admin: same place, paste it into "Its key for copies", name it
    `united-humanity.us`, give it space (20 GB is ample: about 3 days of history plus the full
-   copies), press **Keep its backups here**. Then the same the other way: public.guide's key into
+   copies), press **Keep its copies here**. Then the same the other way: public.guide's key into
    united-humanity.us.
-4. **Turn it on.** On united-humanity.us: Change where the copies go > Another HumanityOS server >
-   `https://public.guide`, history 72 hours, a full copy every 24 hours, alert after 5 minutes >
+4. **Turn it on.** On united-humanity.us: Backups > Where the second copy is kept > Another server >
+   `https://public.guide`, can go back as far as 72 hours, a whole new copy every 24 hours, tell me when it is behind by 5 minutes >
    **Save** (it tests the destination first and says so). On public.guide: the same with
    `https://united-humanity.us`.
 5. **Watch it reach "Up to date"** (the first full copy takes as long as the database takes to send),
-   then press **Restore drill** on each server. Expect "Passed: restored ... every table matches".
+   then press **Try whether it works** on each server (on the website, **Restore drill**). Expect "It works. The
+   server brought everything back ... and it is the same as what is here."
 6. **Keep the keys off the servers.** Copy each server's `data/backup.key` and
    `data/backup-destination.secrets.json` to the PC, one folder per server:
    ```
@@ -191,7 +192,7 @@ operator's PC (step 6). **Still to do:** the PC's monthly drill (step 7), and al
 
 ## Restoring
 
-- **The drill (in the app).** Restore drill restores from the destination into a scratch file in
+- **Try whether it works (in the app; the website calls it the Restore drill).** It restores from the destination into a scratch file in
   `data/backup-stream/drill/`, runs SQLite's full integrity check, and compares every table with the
   live database at the same moment (the live file is only read), then deletes the scratch file.
 - **A lost server (command line, no relay running).** On the new machine, with the release's

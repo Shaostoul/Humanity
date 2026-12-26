@@ -109,8 +109,15 @@ pub struct ServersArea {
     /// The settings edited here whose value on the server changed meanwhile (another admin saved, or this app
     /// was offline), by their names: their topic says so before a Save writes over it.
     pub server_settings_changed: std::collections::BTreeSet<String>,
-    /// Username target for kick/mute/ban/verify/promote actions.
-    pub server_settings_target_user: String,
+    /// The settings the last Save of a topic was of, and all of them as they were before it, so one press puts
+    /// them back (settings_draft.rs `step_back`).
+    pub server_settings_before: Option<(Vec<&'static str>, crate::relay::storage::ServerSettings)>,
+    /// Server Settings > Members: who is picked (pages/server_settings/members.rs).
+    pub server_settings_members: crate::gui::pages::server_settings::members::Page,
+    /// Server Settings > Roles: which role is open (pages/server_settings/roles.rs).
+    pub server_settings_roles: crate::gui::pages::server_settings::roles::Page,
+    /// The channel picked under Clean up, by its id; empty: the one open in Chat (pages/server_settings/cleanup.rs).
+    pub server_settings_channel_picked: String,
     /// Draft input for "Redeem friend code" (Server Settings → User). (v0.722)
     pub redeem_code_draft: String,
     /// Draft input for "Revoke a device" key prefix (Server Settings → User). (v0.722)
@@ -153,7 +160,7 @@ pub struct ServersArea {
     /// simply not running). Set when the node is started, cleared on Stop;
     /// the saved form reproduces the exact node at next launch (host_node.rs `HostNodeSettings`).
     pub host_node: crate::gui::pages::host_node::HostNodeSettings,
-    /// Whether the danger-zone confirm-delete prompt is showing.
+    /// The press in Server Settings that asks "Are you sure?" now, by its id (widgets/ask_first.rs).
     pub server_settings_confirm_action: Option<String>,
 }
 
@@ -185,7 +192,10 @@ impl Default for ServersArea {
             server_info_loader: None,
             server_settings_draft: None,
             server_settings_changed: Default::default(),
-            server_settings_target_user: String::new(),
+            server_settings_before: None,
+            server_settings_members: Default::default(),
+            server_settings_roles: Default::default(),
+            server_settings_channel_picked: String::new(),
             redeem_code_draft: String::new(),
             revoke_key_draft: String::new(),
             server_settings_status: StatusLine::default(),

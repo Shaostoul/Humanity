@@ -356,6 +356,13 @@ impl GuiState {
         self.identity.erase_memory_days = None;
         self.servers.server_settings_draft = None;
         self.servers.server_settings_changed.clear();
+        self.servers.server_settings_before = None;
+        // Who and what was picked there, and roles not saved yet, are that server's.
+        self.servers.server_settings_members = Default::default();
+        self.servers.server_settings_roles = Default::default();
+        self.servers.server_settings_channel_picked.clear();
+        self.servers.server_settings_confirm_action = None;
+        self.chat.roles_drafts.clear();
         self.chat.chat_typing_users.clear();
         self.chat.history_rx = None;
         self.chat.chat_reply_to = None;

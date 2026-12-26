@@ -1,5 +1,5 @@
 //! Server Settings > Members: "Erase their data" (section 10i of
-//! docs/design/blocking-and-safe-mode.md, 2026-10-10): the action on a member's row, its confirm,
+//! docs/design/blocking-and-safe-mode.md, 2026-10-10): the action on a member's page, its confirm,
 //! and the server's receipt. The rules (who is offered it, the typed-name check, the frame, the
 //! receipt's words) are src/net/admin_erase.rs and are unit tested there; this file draws them and
 //! sends the frame over the chat socket, the way the page's other admin actions (`unban`) do.
@@ -17,21 +17,15 @@ use crate::gui::{widgets, GuiState};
 use crate::net::admin_erase::{self, EraseConfirm};
 use humanity_core::i18n::{t, tf};
 
-/// The Actions cell of a member's row: "Erase their data" where `may_offer` allows it, else
-/// nothing. `viewer_role` is this app's role on the server. It only opens the confirm.
-pub(crate) fn draw_row_action(
-    ui: &mut egui::Ui,
-    theme: &Theme,
-    state: &mut GuiState,
-    viewer_role: &str,
-    member: &member_rows::Row,
-) {
+/// Whether whoever looks may erase `member`'s data (`may_offer`).
+pub(super) fn offered(state: &GuiState, member: &member_rows::Row) -> bool {
     let me = member_rows::id_of(&state.profile.profile_public_key);
-    if member.bot || !admin_erase::may_offer(viewer_role, &me, &member.id, &member.role) {
-        return;
-    }
-    let btn = widgets::Button::danger(admin_erase::action_label()).hint("server_settings.admin_erase.action_hint");
-    if super::row_cell(ui, 200.0, |ui| btn.size(widgets::ButtonSize::Small).min_height(super::ROW_H).show(ui, theme)) {
+    !member.bot && admin_erase::may_offer(&super::current_user_role(state), &me, &member.id, &member.role)
+}
+
+/// "Erase their data" on a member's page (members.rs), where it is [`offered`]. It only opens the confirm.
+pub(super) fn draw_action(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, member: &member_rows::Row) {
+    if widgets::Button::danger(admin_erase::action_label()).hint("server_settings.admin_erase.action_hint").show(ui, theme) {
         // With their whole key, which the server is asked for when this app does not have it.
         member_rows::open(state, member, member_rows::For::Erase);
     }
@@ -133,7 +127,7 @@ mod tests {
             ..Default::default()
         };
         ctx.run_pass(input, |ctx| {
-            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::draw_members(ui, theme, state)));
+            ctx.root_ui(|root| egui::CentralPanel::default().show(root, |ui| super::super::members::draw(ui, theme, state)));
             draw_confirm(ctx, theme, state);
         })
     }
@@ -184,27 +178,32 @@ mod tests {
         state
     }
 
-    /// 10i's "who", as drawn: an admin or the owner sees "Erase their data" on the member's and
-    /// the moderator's rows only (never their own, an admin's or the owner's), and a moderator or
-    /// a member sees it nowhere.
+    /// Whether whoever looks is offered the erase on the page of `name`.
+    fn offered_on(ctx: &egui::Context, theme: &Theme, state: &mut GuiState, name: &str) -> bool {
+        click(ctx, theme, state, name);
+        find_text_in_shapes(&settled(ctx, theme, state).shapes, admin_erase::action_label()).is_some()
+    }
+
+    /// 10i's "who", as drawn: an admin or the owner is offered "Erase their data" on the member's and
+    /// the moderator's pages only (never on their own, an admin's or the owner's), and a moderator or
+    /// a member is offered it nowhere.
     ///
     /// Seen red 2026-10-10 with `may_offer` also accepting a "mod" or "moderator" viewer: "a
     /// \"mod\" is offered the erase".
     #[test]
-    fn the_member_list_offers_it_only_to_an_admin_and_never_on_an_admins_row() {
+    fn it_is_offered_only_to_an_admin_and_never_on_an_admins_page() {
         let (ctx, theme) = headless();
         for viewer in ["admin", "owner"] {
             let mut state = roster(viewer);
-            let out = settled(&ctx, &theme, &mut state);
-            let found = find_text_in_shapes(&out.shapes, admin_erase::action_label()).expect("the action is drawn for an admin");
-            assert_eq!(found.matches, 2, "an {viewer} is offered it on {} rows", found.matches);
-            let ann = find_text_in_shapes(&out.shapes, "Ann").expect("Ann's row").rect;
-            assert!((found.rect.center().y - ann.center().y).abs() < 4.0, "the first offer is not on Ann's row");
+            for (who, offered) in [("Ann", true), ("Cy", true), ("Bob", false), ("Zed", false), ("Me", false)] {
+                assert_eq!(offered_on(&ctx, &theme, &mut state, who), offered, "the {viewer} at {who}");
+            }
         }
         for viewer in ["mod", "moderator", "member", ""] {
             let mut state = roster(viewer);
-            let out = settled(&ctx, &theme, &mut state);
-            assert!(find_text_in_shapes(&out.shapes, admin_erase::action_label()).is_none(), "a {viewer:?} is offered the erase");
+            for who in ["Ann", "Cy"] {
+                assert!(!offered_on(&ctx, &theme, &mut state, who), "a {viewer:?} is offered the erase at {who}");
+            }
         }
     }
 
@@ -222,9 +221,10 @@ mod tests {
         let (client, sent) = crate::net::ws_client::WsClient::recording();
         state.chat.ws_client = Some(client);
 
+        click(&ctx, &theme, &mut state, "Ann");
         click(&ctx, &theme, &mut state, admin_erase::action_label());
         let open = state.identity.admin_erase.confirm.clone().expect("the action opens the confirm");
-        assert_eq!((open.target.as_str(), open.name.as_str()), ("ann", "Ann"), "the confirm is for the row clicked");
+        assert_eq!((open.target.as_str(), open.name.as_str()), ("ann", "Ann"), "the confirm is for the one picked");
         assert!(sent.try_iter().next().is_none(), "opening the confirm sent something");
         let out = settled(&ctx, &theme, &mut state);
         assert!(find_text_in_shapes(&out.shapes, &admin_erase::confirm_words("Ann")).is_some(), "10i's words are not shown");

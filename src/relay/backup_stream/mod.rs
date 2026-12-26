@@ -507,7 +507,7 @@ impl Storage {
             Err(e) => {
                 st.state = "failing".into();
                 st.last_error = e.clone();
-                st.words = format!("Continuous backup could not start: {e}");
+                st.words = format!("The second copy could not be started: {e}");
             }
         }
         drop(st);
@@ -523,7 +523,7 @@ impl Storage {
             let _ = conn.execute_batch("PRAGMA wal_autocheckpoint=1000");
         });
         let mut st = self.stream.0.status.lock().unwrap();
-        *st = Status { state: "off".into(), words: "Continuous backup is off.".into(), drill: st.drill.clone(), ..Default::default() };
+        *st = Status { state: "off".into(), words: "There is no second copy.".into(), drill: st.drill.clone(), ..Default::default() };
     }
 
     /// `PRAGMA wal_checkpoint(TRUNCATE)` for the relay's privacy scrubs (after a bulk delete),
@@ -1015,7 +1015,7 @@ fn send_alert(slot: &Slot, msg: &str, sev: &str) {
     alert_channels(msg, sev);
 }
 
-/// Send `msg` to the alert channels an admin set up (Server Settings > Alert channels). `sev` is info, warn or critical.
+/// Send `msg` to the alert channels an admin set up (Server Settings > Warnings). `sev` is info, warn or critical.
 pub(crate) fn alert_channels(msg: &str, sev: &str) {
     tracing::warn!("ALERT: {msg}");
     // The channels are in data/alert-channels.secrets.json, sent by the same
@@ -1127,11 +1127,11 @@ pub async fn apply_settings(db: &Storage, req: SetRequest) -> Result<String, Str
     tracing::info!("continuous backup: settings saved ({:?})", cfg);
     if !cfg.active() {
         db.stop_capturer();
-        return Ok("Continuous backup is off. What was already sent stays where it is.".into());
+        return Ok("No second copy is made any more. What was already sent stays where it is.".into());
     }
     if changed_place || !was_on || !db.stream.active() {
         db.start_capturer(&cfg, changed_place)?;
-        return Ok(format!("{test_words} Continuous backup is on: the first full copy is being made now."));
+        return Ok(format!("{test_words} The second copy is on: the first one is being made now."));
     }
     db.stream.wake();
     Ok("Saved.".into())
@@ -1149,29 +1149,30 @@ pub async fn drill<T: HasStorage>(host: Arc<T>) -> DrillStatus {
         if st.drill.running {
             return st.drill.clone();
         }
-        st.drill = DrillStatus { running: true, started_ms: started, words: "Restore drill running...".into(), ..Default::default() };
+        st.drill = DrillStatus { running: true, started_ms: started, words: "Trying it now...".into(), ..Default::default() };
     }
     let result = drill_inner(&host).await;
     let finished = capture::now_ms();
     let d = match result {
-        Ok((report, ms)) => DrillStatus {
+        Ok((report, ms)) => {
+            tracing::info!("continuous backup: the drill used the full copy of {} and {} change runs", utc_text(report.snapshot_ms), report.segments);
+            DrillStatus {
             running: false,
             started_ms: started,
             finished_ms: finished,
             ok: Some(true),
             words: format!(
-                "Passed: restored from the destination to {} ({}, the full copy of {} plus {} change runs), SQLite's integrity check is ok, and every table matches the live database at that moment. Took {:.1} s.",
+                "It works. The server brought everything back as it was on {} ({}), and it is the same as what is here. It took {:.1} s.",
                 utc_text(report.restored_to_ms.max(ms)),
                 human_bytes(report.db_bytes),
-                utc_text(report.snapshot_ms),
-                report.segments,
                 (finished - started) as f64 / 1000.0
             ),
             restored_to_ms: report.restored_to_ms.max(ms),
             duration_ms: finished - started,
             db_bytes: report.db_bytes,
-        },
-        Err(e) => DrillStatus { running: false, started_ms: started, finished_ms: finished, ok: Some(false), words: format!("Failed: {e}"), duration_ms: finished - started, ..Default::default() },
+            }
+        }
+        Err(e) => DrillStatus { running: false, started_ms: started, finished_ms: finished, ok: Some(false), words: format!("It did not work: {e}"), duration_ms: finished - started, ..Default::default() },
     };
     tracing::info!("continuous backup: restore drill {}", d.words);
     slot.0.status.lock().unwrap().drill = d.clone();

@@ -77,6 +77,32 @@ pub fn log_moderation(state: &RelayState, caller_key: &str, cmd: &str, applied: 
     }
 }
 
+/// `members.role`: the person called `name` gets the role `role`, whichever this server has.
+pub async fn role(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    let name = inputs.text("name").ok_or_else(|| Refusal::bad("Whose? Give their name."))?;
+    let role = inputs.text("role").ok_or_else(|| Refusal::bad("Which role?"))?;
+    match crate::relay::handlers::role_commands::give_role(&state, &caller.key, &name, &role).await {
+        Ok(words) => Ok(Ran::said(words).logged_as("Gave a member a role.")),
+        Err(why) => Err(refused(why)),
+    }
+}
+
+/// `members.name_release`: free a name, so somebody else can take it.
+pub async fn release(state: Arc<RelayState>, caller: Caller, inputs: Inputs) -> Result<Ran, Refusal> {
+    let name = inputs.text("name").ok_or_else(|| Refusal::bad("Which name?"))?;
+    match crate::relay::handlers::role_commands::run_name_command(&state, &caller.key, "/name-release", &name).await {
+        (words, true) => Ok(Ran::said(words).logged_as("Released a name.")),
+        (why, false) => Err(refused(why)),
+    }
+}
+
+/// A refusal in the server's own words, which name the person; the log keeps only that it did not apply.
+fn refused(why: String) -> Refusal {
+    let nobody = why.starts_with("User '") || why.starts_with("Name '");
+    let status = if nobody { axum::http::StatusCode::NOT_FOUND } else { axum::http::StatusCode::FORBIDDEN };
+    Refusal::with(status, why).logged_as(NOT_APPLIED)
+}
+
 /// Run one moderation command for `caller` on the member named in `inputs`.
 pub async fn moderate(state: Arc<RelayState>, caller: Caller, inputs: Inputs, cmd: &'static str) -> Result<Ran, Refusal> {
     let name = inputs.text("name").ok_or_else(|| Refusal::bad("Whose? Give their name."))?;
@@ -88,9 +114,7 @@ pub async fn moderate(state: Arc<RelayState>, caller: Caller, inputs: Inputs, cm
     };
     let answer = crate::relay::handlers::broadcast::handle_mod_command(&state, cmd, role, &name, &caller.key).await;
     if is_refusal(&answer) {
-        let status = if answer.starts_with("User '") { axum::http::StatusCode::NOT_FOUND } else { axum::http::StatusCode::FORBIDDEN };
-        // The answer names the person; the log keeps only that it did not apply.
-        return Err(Refusal::with(status, answer).logged_as(NOT_APPLIED));
+        return Err(refused(answer));
     }
     Ok(Ran::said(answer).logged_as(log_words(cmd)))
 }

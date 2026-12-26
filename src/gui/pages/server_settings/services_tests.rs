@@ -87,7 +87,11 @@ fn a_program_the_server_lacks_is_said_and_offers_no_start() {
     let out = frame(&ctx, &mut state, &theme);
     let drawn = texts(&out);
     assert!(!has(&drawn, t("server_settings.page.svc_not_installed")), "installed, it is not called missing; drawn: {drawn:?}");
-    for control in ["server_settings.page.svc_start", "server_settings.page.svc_stop"] {
-        assert!(has(&drawn, t(control)), "{} is offered once it is installed; drawn: {drawn:?}", t(control));
-    }
+    assert!(has(&drawn, t("server_settings.page.svc_start")), "it can be started once it is installed; drawn: {drawn:?}");
+    assert!(!has(&drawn, t("server_settings.page.svc_stop")), "what does not run has no Stop; drawn: {drawn:?}");
+    state.servers.service_state[0].daemon_active = true;
+    frame(&ctx, &mut state, &theme);
+    let out = frame(&ctx, &mut state, &theme);
+    let drawn = texts(&out);
+    assert!(has(&drawn, t("server_settings.page.svc_stop")) && !has(&drawn, t("server_settings.page.svc_start")), "running, it can be stopped; drawn: {drawn:?}");
 }

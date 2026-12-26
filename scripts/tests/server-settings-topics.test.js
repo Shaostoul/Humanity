@@ -27,11 +27,23 @@ test('every heading and topic has its words, in every language', () => {
     for (const key of wanted) {
       if (typeof word(words, `server_settings.topics.${key}`) !== 'string') missing.push(`${code} ${key}`);
     }
+    // What is folded away for experts says when somebody needs it.
+    for (const t of topics.filter((t) => t.parts.some((p) => p.experts))) {
+      if (typeof word(words, `server_settings.topics.${t.id}.experts`) !== 'string') missing.push(`${code} ${t.id}.experts`);
+    }
     for (const key of file.jobs.flatMap((j) => [`${j.id}.name`, `${j.id}.more`])) {
       if (typeof word(words, `server_settings.overview.jobs.${key}`) !== 'string') missing.push(`${code} jobs ${key}`);
     }
   }
   assert.deepStrictEqual(missing, []);
+});
+
+test('what only an expert needs stands last in its topic, and never alone', () => {
+  const wrong = topics.filter((t) => {
+    const experts = t.parts.map((p) => !!p.experts);
+    return experts.some((e, i) => e && experts.slice(i).includes(false)) || experts.every(Boolean);
+  });
+  assert.deepStrictEqual(wrong.map((t) => t.id), []);
 });
 
 test('no two topics of one language have one name, and none is about a machine', () => {

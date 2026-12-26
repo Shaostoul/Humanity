@@ -34,16 +34,16 @@
 
   "categories": [
     { "id": "air", "label": "The ship's air", "description": "Drills in the shared world: something that keeps a ring's air good fails on purpose, and everyone aboard sees the air change until it is mended." },
-    { "id": "alerts", "label": "Alert channels", "description": "Where this server sends a warning when something goes wrong, such as the relay going down or the disk filling up: a phone notification through ntfy, a Discord or Slack channel, a Telegram chat, or any web address that takes a message." },
+    { "id": "alerts", "label": "Warnings", "description": "Where this server sends a warning when something goes wrong, such as the relay going down or the disk filling up: a phone notification through ntfy, a Discord or Slack channel, a Telegram chat, or any web address that takes a message." },
     { "id": "attack", "label": "Attacks on the ship", "description": "Practice attacks for everyone in the shared world. In a drill crew members play the attackers: nobody is hurt and nothing is really broken." },
-    { "id": "federation", "label": "Federation", "description": "The other servers this one links with, which channels travel between them, and how much each is trusted." },
+    { "id": "federation", "label": "Linked servers", "description": "The other servers this one links with, which channels travel between them, and how much each is trusted." },
     { "id": "channels", "label": "Channels", "description": "The chat rooms on this server and how they are grouped." },
     { "id": "members", "label": "Members and moderation", "description": "Who may post, who is a moderator, and who is kept out." },
     { "id": "registration", "label": "Joining the server", "description": "Whether new people may sign up, and invite codes for when they may not." },
-    { "id": "maintenance", "label": "Server maintenance", "description": "Clearing history and tidying up after accounts nobody uses." },
+    { "id": "maintenance", "label": "Clean up", "description": "Clearing history and tidying up after accounts nobody uses." },
     { "id": "backups", "label": "Backups", "description": "Copies of this server's database: the ones kept beside it, the continuous copy sent somewhere else, proving a copy restores, and other servers' copies kept here." },
     { "id": "system", "label": "System", "description": "The server's health, and its data folder." },
-    { "id": "flood", "label": "Flood defense", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
+    { "id": "flood", "label": "Safety", "description": "How this server keeps a flood of strangers from crowding out the people it knows (docs/design/flood-defense.md): room kept for known members (a member signing in at capacity closes a connection that has not signed in, never the other way round), allowances by role counted by key once a sign-in is proven, and a short puzzle newcomers solve while the server is under heavy load. Known members are spared it unless their address used up its own sign-in allowance or a failed signature from it put it under watch." },
     { "id": "line", "label": "The line for the shared world", "description": "How many people may be in the shared world at once, and how the rest wait their turn (docs/design/flood-defense.md, section 15). The chat and the website never have a line. Measured on a server with 4 processor cores: 200 people in one crowd cost about 120 megabits a second and half a core, 400 about 250 to 320 megabits and more than a core, and what they see of each other comes seconds late." },
     { "id": "traffic", "label": "Traffic this month", "description": "What this server's host lets it send in a month, what is used, and how long it lasts at this rate (docs/design/flood-defense.md, section 17). When it would run out before the month ends the shared world takes fewer people at once; near the end it takes nobody new, and the chat and the website keep the rest." },
     { "id": "homes", "label": "Homes on the ship", "description": "Whether people may have a home on this server's ship yet, whether the map of them is shown, and how long one is kept for somebody who does not sign in (docs/design/ship-homes-and-logistics.md, questions 19 and 20). Nobody loses a home while any is free: only when somebody asks and every home is taken does the one of the person away longest go to them, with what stood on it packed and kept for its owner." },
@@ -702,6 +702,19 @@
       "run": "here"
     },
     {
+      "id": "members.role",
+      "label": "Give a member a role",
+      "description": "Give a member any role this server has: admin, mod, donor, verified, unverified (no role), or one made here under Roles. The owner's role is never given.",
+      "category": "members",
+      "role": "admin",
+      "danger": "caution",
+      "inputs": [
+        { "name": "name", "label": "Their name", "kind": "text", "required": true, "max_len": 64 },
+        { "name": "role", "label": "The role's id", "kind": "text", "required": true, "max_len": 64, "hint": "admin, mod, donor, verified, unverified, or the id of a role made here" }
+      ],
+      "run": "here"
+    },
+    {
       "id": "members.verify",
       "label": "Mark a member verified",
       "description": "Give a member the verified badge.",
@@ -739,6 +752,7 @@
       "role": "admin",
       "danger": "caution",
       "inputs": [ { "name": "name", "label": "The name", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here",
       "chat": "/name-release {name}"
     },
     {
@@ -773,12 +787,13 @@
     },
     {
       "id": "members.reports_clear",
-      "label": "Clear decided reports",
+      "label": "Delete the decided reports",
       "description": "Delete the reports already decided. Open ones stay.",
       "category": "members",
       "role": "admin",
       "danger": "caution",
       "inputs": [],
+      "run": "here",
       "chat": "/reports-clear"
     },
     {
@@ -803,13 +818,24 @@
     },
 
     {
-      "id": "registration.lockdown",
+      "id": "registration.status",
+      "label": "Can new people join?",
+      "description": "Whether sign-ups are open, whether the server closed them by itself because nobody who runs it was here, and whether a restart of the server opens them.",
+      "category": "registration",
+      "role": "admin",
+      "danger": "read",
+      "inputs": [],
+      "run": "here"
+    },
+    {
+      "id": "registration.open",
       "label": "Close or open sign-ups",
-      "description": "Switch whether new people may sign up. Members already here are not affected.",
+      "description": "Say whether new people may sign up. Members already here are not affected. Typed in chat, /lockdown turns it over.",
       "category": "registration",
       "role": "admin",
       "danger": "caution",
-      "inputs": [],
+      "inputs": [ { "name": "open", "label": "New people can join", "kind": "bool", "required": true } ],
+      "run": "here",
       "chat": "/lockdown"
     },
     {
@@ -820,6 +846,7 @@
       "role": "mod",
       "danger": "safe",
       "inputs": [],
+      "run": "here",
       "chat": "/invite"
     },
     {
@@ -991,7 +1018,7 @@
     },
     {
       "id": "backups.restore_drill",
-      "label": "Run a restore drill",
+      "label": "Try whether the second copy works",
       "description": "Prove the copies restore: restore into a scratch file, check it and compare it with the live database, which it never touches. Action \"restore_drill\".",
       "category": "backups",
       "role": "admin",
@@ -1043,12 +1070,13 @@
     {
       "id": "maintenance.wipe",
       "label": "Clear one channel's history",
-      "description": "Delete every message in the channel the command is typed in. Cannot be undone.",
+      "description": "Delete every message in one channel. Typed in chat, /wipe does it to the channel it is typed in. Cannot be undone.",
       "category": "maintenance",
       "role": "admin",
       "danger": "destructive",
       "confirm_word": "WIPE",
-      "inputs": [],
+      "inputs": [ { "name": "channel", "label": "The channel's id", "kind": "text", "required": true, "max_len": 64 } ],
+      "run": "here",
       "chat": "/wipe"
     },
     {
@@ -1060,6 +1088,7 @@
       "danger": "destructive",
       "confirm_word": "WIPE ALL",
       "inputs": [],
+      "run": "here",
       "chat": "/wipe-all"
     },
     {
@@ -1070,6 +1099,7 @@
       "role": "admin",
       "danger": "caution",
       "inputs": [],
+      "run": "here",
       "chat": "/gc"
     },
     {

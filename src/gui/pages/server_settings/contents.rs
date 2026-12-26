@@ -7,6 +7,10 @@
 //! ([`super::PARTS`]) and one Save for its settings (settings_draft.rs). WHAT THE SERVER ANSWERED stands under
 //! the topic, in sight however far it is scrolled.
 //!
+//! WHAT ONLY AN EXPERT TOUCHES is folded away at the topic's end, under "For experts" and a sentence about when
+//! somebody needs it (2026-12-25; the operator: "Just gotta make it tech illiterate friendly is the main thing.").
+//! The search knows it all the same, and going to it opens the fold.
+//!
 //! A WINDOW TOO NARROW for both has the topics in one menu on top, as Settings has.
 //!
 //! THE KEYBOARD: the arrow keys move through the topics; Enter in the box opens the first thing found.
@@ -27,8 +31,8 @@ use std::sync::Arc;
 use egui::{Rect, RichText, ScrollArea, Ui, Vec2};
 use humanity_core::i18n::{t, t_dyn};
 
-use super::settings_draft;
-use super::topics::{self, File, Heading, Job, Topic};
+use super::{numbers, settings_draft};
+use super::topics::{self, File, Heading, Job, Part, Topic};
 use crate::gui::history::{At, Place};
 use crate::gui::theme::Theme;
 use crate::gui::widgets::contents_list::{self, Did, Group};
@@ -51,6 +55,8 @@ pub struct Page {
     pub(crate) typed: String,
     /// The headings folded away.
     folded: BTreeSet<String>,
+    /// The topics whose part for experts is open.
+    experts: BTreeSet<String>,
     /// The two panes' shares, once a drag moved them.
     shares: Vec<f32>,
     /// The topics, read when the page opens, so an edit to the file is there the next time.
@@ -118,12 +124,14 @@ fn shown<'a>(page: &Page, seen: &[(&'a Heading, Vec<&'a Topic>)]) -> Option<(usi
     first
 }
 
-/// Everything `typed` means here, the best first, a topic before a setting as good.
+/// Everything `typed` means here, the best first, and of what is as good, what bears exactly that name, then a topic
+/// before a setting.
 fn found(typed: &str, seen: &[(&Heading, Vec<&Topic>)], role: &str) -> Vec<Found> {
-    let mut out: Vec<(u8, Found)> = Vec::new();
+    let named = |name: &str| name.trim().to_lowercase() == typed.trim().to_lowercase();
+    let mut out: Vec<((u8, bool), Found)> = Vec::new();
     let topics: Vec<(&Heading, &Topic)> = seen.iter().flat_map(|(h, topics)| topics.iter().map(move |t| (*h, *t))).collect();
     for (heading, topic) in &topics {
-        out.extend(finder::rank(typed, topic.name(), topic.called(), heading.name()).map(|r| (r, Found { topic: topic.id.clone(), setting: None })));
+        out.extend(finder::rank(typed, topic.name(), topic.called(), heading.name()).map(|r| ((r, !named(topic.name())), Found { topic: topic.id.clone(), setting: None })));
     }
     for (_, topic) in &topics {
         let mut said = BTreeSet::from([topic.name()]);
@@ -132,7 +140,7 @@ fn found(typed: &str, seen: &[(&Heading, Vec<&Topic>)], role: &str) -> Vec<Found
                 let name = t_dyn(key);
                 if said.insert(name) {
                     let it = Found { topic: topic.id.clone(), setting: Some((part.id.clone(), name)) };
-                    out.extend(finder::rank(typed, name, "", topic.name()).map(|r| (r, it)));
+                    out.extend(finder::rank(typed, name, "", topic.name()).map(|r| ((r, !named(name)), it)));
                 }
             }
         }
@@ -160,9 +168,11 @@ pub(super) fn jobs(ctx: &egui::Context, state: &mut GuiState, role: &str) -> Vec
     topics_now(ctx, &mut state.servers.server_settings_page).jobs.iter().filter(|j| j.who.sees(role)).cloned().collect()
 }
 
-/// The setting of the part called `part` that somebody went to and that is still marked, by the words it shows.
-pub(super) fn gone_to<'a>(state: &'a GuiState, part: &str) -> Option<&'a str> {
-    state.servers.server_settings_page.gone_to.as_ref().filter(|g| g.part == part).map(|g| g.name.as_str())
+/// The setting of the part called `part` that somebody goes to now, by the words it shows: in the one frame that
+/// brings it into sight, so a part with panes can show the one it is on. After that its mark follows whatever is
+/// pressed there.
+pub(super) fn going_to<'a>(state: &'a GuiState, part: &str) -> Option<&'a str> {
+    state.servers.server_settings_page.gone_to.as_ref().filter(|g| g.part == part && g.until.is_none()).map(|g| g.name.as_str())
 }
 
 /// The narrowest a pane may be: wider words need wider panes.
@@ -304,6 +314,11 @@ fn unsaved(state: &GuiState, topic: &Topic, role: &str) -> bool {
     topic.parts_for(role).any(|p| match p.id.as_str() {
         // A channel has a draft only while it differs from what the server has.
         "channels" => !state.servers.server_settings_channel_drafts.is_empty(),
+        // And a role.
+        "roles" => !state.chat.roles_drafts.is_empty() || settings_draft::unsaved(state, settings_draft::MASTER),
+        "line" | "line_more" => numbers::unsaved(state, "line.set"),
+        "traffic" => numbers::unsaved(state, "traffic.set"),
+        "flood_more" => numbers::unsaved(state, "flood."),
         id => settings_draft::unsaved(state, super::fields_of(id)),
     })
 }
@@ -410,11 +425,40 @@ fn topic_head(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, c
     ui.add_space(theme.spacing_md);
 }
 
-/// The topic: its name, what it is for, its parts, and one Save under the last of its settings.
+/// The topic: its name, what it is for, its parts, and at its end, folded away, what only an expert touches.
 fn topic_body(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, colour: egui::Color32, role: &str) {
     topic_head(ui, theme, state, topic, colour);
+    let (experts, common): (Vec<&Part>, Vec<&Part>) = topic.parts_for(role).partition(|p| p.experts);
+    parts_drawn(ui, theme, state, common, colour);
+    if !experts.is_empty() {
+        ui.add_space(theme.spacing_xl);
+        if experts_fold(ui, theme, state, topic, &experts, colour) {
+            ui.add_space(theme.spacing_md);
+            parts_drawn(ui, theme, state, experts, colour);
+        }
+    }
+    ui.add_space(theme.spacing_xl);
+}
+
+/// "For experts", and when somebody needs what is under it: a press opens it or folds it away. True while it is
+/// open; going to a setting in it opens it.
+fn experts_fold(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, parts: &[&Part], colour: egui::Color32) -> bool {
+    let page = &mut state.servers.server_settings_page;
+    let going = page.gone_to.as_ref().is_some_and(|g| g.until.is_none() && parts.iter().any(|p| p.id == g.part));
+    let was = going || page.experts.contains(&topic.id);
+    let mut open = was;
+    widgets::experts::fold(ui, theme, &topic.id, topic.experts(), colour, &mut open);
+    if open {
+        page.experts.insert(topic.id.clone());
+    } else {
+        page.experts.remove(&topic.id);
+    }
+    was
+}
+
+/// These parts under each other, and one Save under the last of their settings.
+fn parts_drawn(ui: &mut Ui, theme: &Theme, state: &mut GuiState, mut parts: Vec<&Part>, colour: egui::Color32) {
     // Until the server's settings arrive their forms are not drawn, so nobody edits what is not the server's.
-    let mut parts: Vec<_> = topic.parts_for(role).collect();
     if state.servers.server_settings.is_none() {
         let all = parts.len();
         parts.retain(|p| super::form_fields(&p.id).is_empty());
@@ -436,7 +480,6 @@ fn topic_body(ui: &mut Ui, theme: &Theme, state: &mut GuiState, topic: &Topic, c
             settings_draft::save_bar(ui, theme, state, &fields);
         }
     }
-    ui.add_space(theme.spacing_xl);
 }
 
 /// Draw the part called `id`, and, while a setting of its own is the one gone to, mark that: brought into sight

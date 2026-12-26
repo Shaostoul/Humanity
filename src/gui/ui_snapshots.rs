@@ -2610,6 +2610,107 @@ fn snapshot_server_settings_topics_looks() {
     server_settings_topic("server_settings_topics_find", 1440, 900, 100.0, "plain", "admin", "you", "delete");
 }
 
+/// ONE TOPIC OF SERVER SETTINGS ON A SERVER THAT HAS ANSWERED (2026-12-25): people with every role, roles, somebody
+/// muted and somebody banned, backups, linked servers, warnings and the numbers. `then`: what is pressed or typed.
+fn server_settings_answered(name: &str, width: u32, height: u32, percent: f32, worn: &str, role: &str, topic: &str, then: impl Fn(&mut GuiState)) {
+    use crate::relay::storage::{backups::BackupEntry, BannedUser, MutedUser, RoleDef, ServerSettings};
+    use serde_json::json;
+    render_page_png_at(name, width, height, percent, |ctx, theme, state| {
+        if state.servers.server_settings.is_none() {
+            let made = crate::gui::theme::share::all();
+            theme.wear(&made.iter().find(|t| t.id == worn).expect("a ready-made theme").worn.values);
+            theme.apply_to_egui(ctx);
+            let user = |name: &str, role: &str, status: &str| ChatUser { name: name.into(), public_key: format!("{:0<64}", name.to_lowercase()), role: role.into(), status: status.into() };
+            state.profile.profile_public_key = user("Robin", "", "").public_key;
+            state.chat.chat_users = vec![user("Robin", role, "online"), user("Okoro", "mod", "online"), user("Lin", "", "online"), user("Amara", "verified", "online"), user("Teo", "", "offline"), user("Mina", "owner", "offline"), user("Sten", "", "offline"), user("Priya", "gardener", "offline")];
+            let kind = |id: &str, label: &str, color: &str, built_in: bool| RoleDef {
+                id: id.into(), label: label.into(), color: color.into(), built_in, can_upload: true, can_image_share: true, can_voice: true, can_stream: id != "unverified", max_upload_mb: 20, ..Default::default()
+            };
+            state.chat.chat_roles = vec![kind("unverified", "Unverified", "#9AA4AE", true), kind("verified", "Verified", "#4FC3F7", true), kind("mod", "Moderator", "#81C784", true), kind("admin", "Admin", "#FFB74D", true), kind("gardener", "Gardener", "#BA68C8", false)];
+            let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap();
+            state.chat.chat_muted_users = vec![MutedUser { public_key: user("Teo", "", "").public_key, name: "Teo".into(), muted_at: now.as_millis() as i64 - 7_200_000 }];
+            state.chat.chat_banned_users = vec![BannedUser { public_key: "b2".repeat(32), name: "Loud Larry".into(), banned_at: now.as_millis() as i64 - 9 * 86_400_000 }];
+            state.chat.chat_active_channel = "garden".into();
+            let room = |id: &str| ChatChannel { id: id.into(), name: id.into(), ..Default::default() };
+            state.chat.chat_channels = vec![room("announcements"), room("global"), room("garden")];
+            state.servers.server_url = "http://127.0.0.1:9".into(); // a closed port: nothing is asked of a real server
+            state.chat.ws_client = Some(crate::net::ws_client::WsClient::recording().0);
+            state.servers.server_settings = Some(ServerSettings { server_name: "Riverside".into(), image_sharing_enabled: true, voice_channels_enabled: true, ..Default::default() });
+            state.servers.backup_list = [2 * 3600, 8 * 3600, 26 * 3600].map(|ago| BackupEntry { file: format!("relay-backup-{ago}.db"), size_bytes: 8_600_000, modified_epoch: now.as_secs() - ago }).to_vec();
+            let console = &mut state.servers.admin_console;
+            console.server.clone_from(&state.servers.server_url);
+            console.asked = Some(Vec::new());
+            console.line = Some(json!({ "in_world": 12, "waiting": 0, "rules": { "people": 200, "address_share_percent": 20, "friends_share_percent": 50, "turn_seconds": 60, "kept_minutes": 5, "idle_minutes_in_line": 15, "idle_minutes_always": 0, "staff_go_ahead": true, "members_go_ahead": false } }));
+            console.traffic = Some(json!({ "used_gb": 1500.0, "percent": 50, "lasts": "month", "ends": "2027-01-01", "rules": { "allowance_gb": 3000, "begins_on": 1, "count_incoming": false } }));
+            console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "settings": { "attack": "auto", "reserved_percent": 20, "opening_per_address": 20, "sign_ins_per_minute_per_address": 30, "known_after_days": 3, "attack_sign_ins_per_minute": 120, "puzzle_bits": 16, "puzzle_max_bits": 20, "new_accounts_per_hour": 200, "new_accounts_most_per_hour": 0, "allowances": {} } }));
+            console.federation = Some(json!({ "peers": [{ "server_id": "https://hillside.example", "name": "Hillside", "url": "https://hillside.example", "trust_tier": 3, "paused": false, "linked": true, "linked_secs": 26_000, "status": "online" }], "channels": [], "own_key": "ab".repeat(1952), "local_room_guaranteed": true }));
+            console.alerts = Some(json!({ "channels": [{ "index": 0, "kind": "ntfy", "label": "My phone", "enabled": true, "address": { "set": true, "host": "ntfy.sh", "ends": "k3Fz" }, "chat_id": { "set": false } }] }));
+            console.answers.insert("registration.status".into(), json!({ "open": true, "restart_opens": true }));
+            console.results.insert("registration.status".into(), (true, String::new()));
+            state.servers.server_settings_page.topic = topic.into();
+            then(state);
+        }
+        // What was answered stays: the page asks for it again when it is opened, and nobody answers here.
+        state.servers.admin_console.asked = Some(Vec::new());
+        crate::gui::pages::server_settings::draw(ctx, theme, state);
+    });
+}
+/// The person called `name` picked in Members.
+fn pick_member(state: &mut GuiState, name: &str) {
+    state.servers.server_settings_members.picked = crate::engine::member_rows::listed(state, "").into_iter().find(|r| r.name == name);
+}
+/// Members: nobody picked; an ordinary member, by an admin and by a moderator; and the question before a ban.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_members() {
+    server_settings_answered("server_settings_members", 1920, 1080, 100.0, "plain", "admin", "members", |_| {});
+    server_settings_answered("server_settings_members_one", 1920, 1080, 100.0, "plain", "admin", "members", |s| pick_member(s, "Lin"));
+    server_settings_answered("server_settings_members_ban", 1440, 900, 100.0, "light", "admin", "members", |s| {
+        pick_member(s, "Lin");
+        let who = s.servers.server_settings_members.picked.as_ref().map(|p| p.id.clone()).expect("Lin is in the list");
+        s.servers.server_settings_confirm_action = Some(format!("ban:{who}"));
+    });
+    server_settings_answered("server_settings_members_moderator", 1440, 900, 100.0, "plain", "mod", "members", |s| pick_member(s, "Teo"));
+}
+/// Members and Roles with everything twice the size, and on a phone's width.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_people_small() {
+    use crate::gui::pages::server_settings::roles::Shown;
+    server_settings_answered("server_settings_members_200", 1920, 1080, 200.0, "plain", "admin", "members", |s| pick_member(s, "Lin"));
+    server_settings_answered("server_settings_members_narrow", 412, 915, 100.0, "plain", "admin", "members", |s| pick_member(s, "Lin"));
+    server_settings_answered("server_settings_roles_200", 1920, 1080, 200.0, "plain", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::Role("verified".into())));
+    server_settings_answered("server_settings_roles_narrow", 412, 915, 100.0, "plain", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::Role("verified".into())));
+}
+/// Roles: the whole server, one of its own, and a new one.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_roles() {
+    use crate::gui::pages::server_settings::roles::Shown;
+    server_settings_answered("server_settings_roles", 1920, 1080, 100.0, "plain", "admin", "roles", |_| {});
+    server_settings_answered("server_settings_roles_one", 1920, 1080, 100.0, "plain", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::Role("gardener".into())));
+    server_settings_answered("server_settings_roles_new", 1440, 900, 100.0, "light", "admin", "roles", |s| s.servers.server_settings_roles.shown = Some(Shown::New));
+}
+/// Joining, muted and banned, clean up, backups.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_people() {
+    server_settings_answered("server_settings_joining", 1440, 900, 100.0, "plain", "admin", "joining", |s| {
+        s.servers.admin_console.answers.insert("registration.invite".into(), serde_json::json!({ "code": "FROG-42", "hours": 24 }));
+    });
+    server_settings_answered("server_settings_kept_out", 1440, 900, 100.0, "plain", "admin", "muted", |_| {});
+    server_settings_answered("server_settings_cleanup", 1440, 900, 100.0, "plain", "admin", "cleanup", |s| s.servers.server_settings_confirm_action = Some("wipe:garden".into()));
+    server_settings_answered("server_settings_backups", 1440, 1100, 100.0, "plain", "admin", "backups", |_| {});
+}
+/// The topics that keep the server running.
+#[test]
+#[ignore = "GPU snapshot; run via `just snapshots`"]
+fn snapshot_server_settings_running() {
+    for topic in ["warnings", "linked", "line", "traffic", "safety", "files", "keep"] {
+        server_settings_answered(&format!("server_settings_{topic}"), 1440, 1200, 100.0, "plain", "admin", topic, |_| {});
+    }
+}
+
 /// SERVER SETTINGS' FIRST PAGE (2026-12-25, server_settings/overview.rs): a server that does well, with two things
 /// that would be good to have; or, with `trouble`, one that does not.
 fn server_settings_overview(name: &str, width: u32, height: u32, percent: f32, worn: &str, role: &str, trouble: bool) {

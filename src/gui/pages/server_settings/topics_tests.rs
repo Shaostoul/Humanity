@@ -33,7 +33,7 @@ fn everybody_sees_what_is_theirs() {
     assert_eq!(member, ["you", "codes", "operator"]);
     assert_eq!(ids(&file, "donor"), member, "a role that is no staff sees what a member does");
     let moderator = ids(&file, "mod");
-    assert_eq!(moderator, ["overview", "you", "codes", "operator", "channels", "reports", "members", "muted"]);
+    assert_eq!(moderator, ["overview", "you", "codes", "operator", "channels", "reports", "members", "joining", "muted"]);
     assert_eq!(ids(&file, "moderator"), moderator, "both spellings of moderator");
     let channels = file.headings.iter().flat_map(|h| &h.topics).find(|t| t.id == "channels").expect("a topic");
     assert_eq!(channels.parts_for("mod").map(|p| p.id.as_str()).collect::<Vec<_>>(), ["pin"], "of Channels, a moderator has the pin");

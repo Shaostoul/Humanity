@@ -266,7 +266,7 @@ fn media_members_note() -> String { MEDIA_MEMBERS_NOTE.to_string() }
 /// Server Settings (the Media review's F3, 2026-10-11): a member is anyone signed in to this
 /// server, as everywhere else on the relay, so on an open server anyone can become one.
 pub const MEDIA_MEMBERS_NOTE: &str =
-    "Members are everyone signed in to this server. To keep it to people you let in, turn on lockdown.";
+    "Members are everyone signed in to this server. To keep it to people you let in, close it to new people: Server Settings, Joining.";
 
 /// The range the two Media sizes are held to, in MB (the relay clamps an update to it): at least
 /// 1 MB, at most a million (about a terabyte).

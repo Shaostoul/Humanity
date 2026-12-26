@@ -66,11 +66,11 @@ fn a_change_is_saved_said_and_put_back() {
     p.settled();
     p.press("# garden");
     let out = p.settled();
-    assert!(exact(&out, t("server_settings.channels.all_saved")) && !exact(&out, t("common.save")), "nothing to save: {:?}", said(&out));
+    assert!(exact(&out, t("save_row.all_saved")) && !exact(&out, t("common.save")), "nothing to save: {:?}", said(&out));
 
     p.press(t("chat.level_anyone"));
     assert!(exact(&p.settled(), t("server_settings.channels.opens")), "what opening it means is said before Save");
-    p.press(t("server_settings.channels.put_back"));
+    p.press(t("save_row.put_back"));
     assert!(p.state.servers.server_settings_channel_drafts.is_empty(), "dropped");
     assert_eq!(frames(&sent, "channel_update").len(), 0, "and nothing was sent");
 
@@ -84,11 +84,11 @@ fn a_change_is_saved_said_and_put_back() {
     let what = format!("{}, {}", t("chat.level_read_label"), t("chat.level_post_label"));
     assert_eq!(p.state.servers.server_settings_status, StatusLine::done(tf("server_settings.channels.saved", &[("name", &"garden"), ("what", &what)])));
 
-    p.press(t("server_settings.channels.put_back"));
+    p.press(t("save_row.put_back"));
     assert_eq!(garden(&p), (ReadLevel::Members, PostLevel::Members), "as it was before the Save");
     let told = frames(&sent, "channel_update");
     assert_eq!((told.len(), told[0]["read_level"].as_str()), (1, Some("members")), "{told:?}");
-    assert!(!exact(&p.settled(), t("server_settings.channels.put_back")), "and there is nothing left to put back");
+    assert!(!exact(&p.settled(), t("save_row.put_back")), "and there is nothing left to put back");
 }
 
 /// WHAT CANNOT BE SAVED STAYS TYPED, and the page says why; what a shorter time deletes is said before Save.

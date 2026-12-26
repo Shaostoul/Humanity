@@ -909,18 +909,23 @@ pub async fn handle_slash(state: &Arc<RelayState>, me: &str, cmd: &str) {
             if !is_admin(&role) {
                 return tell(state, me, "Only admins can clear reports.".to_string());
             }
-            // A report whose hide waits for its sealed copy stays (the fourth review's finding 5c).
-            let waiting = state.db.held_waiting_reports_in(crate::relay::storage::files::Folders::live());
-            match state.db.reports_clear_decided(&waiting) {
+            match clear_decided(state) {
                 Ok(n) => tell(state, me, format!("Cleared {n} decided report(s). Open reports stay until someone decides them.")),
-                Err(e) => {
-                    tracing::error!("Reports: could not clear the decided reports: {e}");
-                    tell(state, me, "The reports could not be cleared.".to_string());
-                }
+                Err(why) => tell(state, me, why),
             }
         }
         _ => {}
     }
+}
+
+/// Delete the decided reports; how many there were. A report whose hide waits for its sealed copy stays (the fourth
+/// review's finding 5c).
+pub fn clear_decided(state: &RelayState) -> Result<usize, String> {
+    let waiting = state.db.held_waiting_reports_in(crate::relay::storage::files::Folders::live());
+    state.db.reports_clear_decided(&waiting).map_err(|e| {
+        tracing::error!("Reports: could not clear the decided reports: {e}");
+        "The reports could not be cleared.".to_string()
+    })
 }
 
 #[cfg(test)]

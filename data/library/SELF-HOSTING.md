@@ -324,7 +324,8 @@ scripted deployments; it never makes an owner.
 **Taking backups never needs the shell.** In the app: Server Settings >
 Backups lists every snapshot in the server's `backups/` folder and "Back up
 now" takes a consistent snapshot of the live database (SQLite `VACUUM INTO`)
-without stopping the server. Scheduled rotations (cron or a systemd timer
+without stopping the server. It holds the messages, the members and the settings, not the pictures and
+files people sent (`data/uploads/`): copy that folder too. Scheduled rotations (cron or a systemd timer
 calling the same folder) simply appear in the list alongside manual ones.
 
 **Continuous backup (recommended).** The snapshots above are taken every few
@@ -336,9 +337,10 @@ MinIO), or another HumanityOS server you trust (each keeps the other's
 ciphertext, with a size limit you set; a server that keeps another's copies behind
 nginx needs `client_max_body_size 6m` on `location /api/backup-host/`, as
 `scripts/nginx/humanity.conf` has it, or every piece is refused with 413). Turn it on in Server Settings >
-Backups > Change where the copies go; the same panel shows how far behind it
-is, what can be restored, and runs a **Restore drill** (a restore into a
-scratch file, compared with the live database, which it only reads). A lost
+Backups > Where the second copy is kept (in the desktop app; on the website's page, Backups >
+Change where the copies go). The same page shows how old the newest copy is and
+what can be brought back, and **Try whether it works** (on the website, Restore drill) brings a copy
+back into a scratch file and compares it with the live database, which it only reads. A lost
 server is rebuilt with `HumanityOS --restore-backup <new-file>` on the new
 machine, to the newest state or any moment inside the history kept. Everything,
 including the exact steps for two servers backing each other up and a PC that
@@ -1271,12 +1273,12 @@ Once connected with your admin key, you have access to:
 | `/kick <name>` | Disconnect a user |
 | `/ban <name>` | Ban a user, until an admin types `/unban <name>` (admins only) |
 | `/mute <name>` | Mute a user, until you type `/unmute <name>`: a mute has no end time of its own |
-| `/lockdown` | Toggle lockdown (block new registrations) |
-| `/invite` | Generate a one-time invite code (24h validity) for lockdown bypass; admins and mods |
+| `/lockdown` | Close the server to new people, or open it again (in the app: Server Settings > Joining, "New people can join") |
+| `/invite` | Make a code that lets one person in while it is closed, for 24 hours; admins and mods (in the app: Joining, "A code for one person") |
 | `/channel-create <name>` | Create a new channel |
 | `/channel-delete <name>` | Delete a channel |
-| `/wipe` | Clear all messages in the CURRENT channel (admin only) |
-| `/wipe-all` | Clear all messages across every channel (admin only) |
+| `/wipe` | Delete all messages in the CURRENT channel, without asking first (admin only; in the app: Clean up, where you pick the channel and it asks) |
+| `/wipe-all` | Delete all messages in every channel, without asking first (admin only; in the app: Clean up) |
 | `/server-add <url>` | Add a federated server |
 | `/server-trust <server_id> <0-3>` | Set federation trust tier |
 
@@ -1289,9 +1291,9 @@ market and turns away anything they send to it. Nothing is deleted: all of it is
 you lift the ban or the mute. They can still take down an offer of their own meanwhile, and votes and
 account recovery work as before. Other servers decide for themselves.
 
-**Who may go live** is a separate choice: Server Settings > Roles has a Stream column. Unticked in the
-**Server master** row, nobody can go live on your server; unticked for a role, nobody with that role
-can. Both start ticked for every role. Unticking one ends a stream that is already going within
+**Who may go live** is a separate choice: Server Settings > Roles has the switch **Going live with video**. Off under
+**The whole server**, nobody can go live on your server; off for a role, nobody with that role
+can. Both start on for every role. Turning one off ends a stream that is already going within
 seconds, and tells the person which of the two it was.
 
 Since 2026-12-18 (BUG-535) a kick, ban or mute and their undoing, whether typed here, pressed on a
@@ -1396,7 +1398,7 @@ newer), `sqlite3` and `flock`, all packaged in Debian and Ubuntu.
 - Verify TLS certificate is valid
 
 **Users can't register names:**
-- Check if lockdown is enabled (`/lockdown` to toggle)
+- Check whether joining is closed (Server Settings > Joining, or `/lockdown` to turn it over)
 - Check server logs for rate limiting messages
 
 **Uploads failing:**

@@ -65,6 +65,10 @@ pub struct Part {
     /// it sees no other part of the topic.
     #[serde(default)]
     pub panes: bool,
+    /// Only an expert touches it: it stands folded at the topic's end, under a sentence about when somebody needs it
+    /// (`Topic::experts`). "Find a setting" finds it like any other.
+    #[serde(default)]
+    pub experts: bool,
     /// The keys of the words it shows, for "Find a setting".
     #[serde(default)]
     pub settings: Vec<String>,
@@ -130,6 +134,11 @@ impl Topic {
     /// One sentence: what it is for.
     pub fn about(&self) -> &'static str {
         self.word("about")
+    }
+
+    /// When somebody needs what is folded away for experts, in one sentence.
+    pub fn experts(&self) -> &'static str {
+        self.word("experts")
     }
 
     /// The other words people look for it by, with commas between.

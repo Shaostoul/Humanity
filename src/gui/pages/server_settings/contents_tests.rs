@@ -3,7 +3,9 @@
 use super::*;
 use crate::gui::pages::apps::tests::{at, count, exact, texts};
 use crate::gui::{ChatChannel, ChatUser};
+use crate::gui::AdminReply;
 use crate::relay::storage::ServerSettings;
+use serde_json::{json, Value};
 
 const DESKTOP: Vec2 = Vec2::new(1600.0, 1000.0);
 /// A phone held upright.
@@ -34,6 +36,23 @@ pub(crate) fn as_a(role: &str, size: Vec2) -> Shown {
         state.chat.chat_channels.push(ChatChannel { id: id.into(), name: id.into(), ..Default::default() });
     }
     Shown { ctx, theme, state, size }
+}
+
+/// The same, connected: what the app sends in the chat's own messages comes out of the receiver, and what it asks of
+/// the server's registry is kept for [`Shown::asked`].
+pub(crate) fn connected_as(role: &str, size: Vec2) -> (Shown, std::sync::mpsc::Receiver<String>) {
+    let mut p = as_a(role, size);
+    let (client, sent) = crate::net::ws_client::WsClient::recording();
+    p.state.chat.ws_client = Some(client);
+    let console = &mut p.state.servers.admin_console;
+    console.server.clone_from(&p.state.servers.server_url);
+    console.asked = Some(Vec::new());
+    (p, sent)
+}
+
+/// Of the messages `sent` since the last look, those of the type `what`.
+pub(crate) fn frames(sent: &std::sync::mpsc::Receiver<String>, what: &str) -> Vec<Value> {
+    sent.try_iter().filter_map(|f| serde_json::from_str::<Value>(&f).ok()).filter(|f| f["type"] == what).collect()
 }
 
 impl Shown {
@@ -70,6 +89,33 @@ impl Shown {
         self.settled();
         self.ctx.memory_mut(|m| m.request_focus(box_id()));
         self.frame(vec![egui::Event::Text(words.into())]);
+    }
+
+    /// What the server was asked to do by `action` since the last look: the inputs, and the word that confirms it.
+    pub fn asked(&mut self, action: &str) -> Vec<(Value, Option<String>)> {
+        let all = self.state.servers.admin_console.asked.replace(Vec::new()).unwrap_or_default();
+        all.into_iter().filter(|(a, ..)| a == action).map(|(_, inputs, word)| (inputs, word)).collect()
+    }
+
+    /// The server answers `action`: with data, or it refuses, in its own words.
+    pub fn answer(&mut self, action: &str, with: Result<Value, &str>) {
+        let console = &self.state.servers.admin_console;
+        let result = with.map(|data| json!({ "ok": true, "message": "Done.", "data": data })).map_err(str::to_string);
+        console.tx.send(AdminReply::Ran { server: console.server.clone(), action: action.into(), result }).expect("this app still listens");
+        self.settled();
+    }
+
+    /// What the page says came of the last press.
+    pub fn status(&self) -> &crate::gui::areas::servers::StatusLine {
+        &self.state.servers.server_settings_status
+    }
+
+    /// Type `words` where `at` is drawn: in a box, or in a number, whose whole text a press picks.
+    pub fn type_at(&mut self, at: &str, words: &str) {
+        self.press(at);
+        self.settled();
+        self.frame(vec![egui::Event::Text(words.into())]);
+        self.key(egui::Key::Enter);
     }
 
     pub fn topic(&self) -> &str {
@@ -146,10 +192,10 @@ fn every_topic_draws_its_parts() {
 #[test]
 fn a_setting_is_found_by_a_word_and_gone_to() {
     let mut p = as_a("admin", DESKTOP);
-    p.type_in_the_box("lockdown");
+    p.type_in_the_box("new people");
     let out = p.settled();
-    assert!(exact(&out, t("server_settings.page.toggle_lockdown")), "the switch is found: {:?}", said(&out));
-    p.press(t("server_settings.page.toggle_lockdown"));
+    assert!(exact(&out, t("server_settings.joining.open")), "the switch is found: {:?}", said(&out));
+    p.press(t("server_settings.joining.open"));
     assert_eq!(p.topic(), "joining");
     let gone = p.state.servers.server_settings_page.gone_to.clone().expect("it is marked");
     assert_eq!((gone.part.as_str(), gone.until.is_some()), ("joining", true));
@@ -159,6 +205,11 @@ fn a_setting_is_found_by_a_word_and_gone_to() {
     p.key(egui::Key::Enter);
     p.settled();
     assert_eq!(p.topic(), "linked", "the old word finds Linked servers");
+    p.state.servers.server_settings_page.typed.clear();
+    p.type_in_the_box("lockdown");
+    p.key(egui::Key::Enter);
+    p.settled();
+    assert_eq!(p.topic(), "joining", "and Joining");
 
     let mut p = as_a("member", DESKTOP);
     p.type_in_the_box("lockdown");
@@ -166,20 +217,61 @@ fn a_setting_is_found_by_a_word_and_gone_to() {
     assert!(exact(&out, t("server_settings.topics.find.none")), "a member is not shown what is not theirs: {:?}", said(&out));
 }
 
-/// EVERY SETTING THE FILE NAMES IS FOUND BY ITS OWN NAME, and leads to its topic.
+/// EVERY SETTING THE FILE NAMES IS FOUND BY ITS OWN NAME, whoever looks for one of theirs, and leads to its topic.
 #[test]
 fn every_setting_the_file_names_can_be_found() {
     let file = topics::read();
-    let seen = file.seen_by("owner");
-    for (_, topics) in &seen {
-        for topic in topics {
-            for key in topic.parts.iter().flat_map(|p| &p.settings) {
+    for role in ["member", "mod", "admin", "owner"] {
+        let seen = file.seen_by(role);
+        for topic in seen.iter().flat_map(|(_, topics)| topics) {
+            for key in topic.parts_for(role).flat_map(|p| &p.settings) {
                 let name = t_dyn(key);
-                let all = found(name, &seen, "owner");
-                assert!(all.iter().any(|f| f.topic == topic.id), "{name:?} ({key}) leads to {}: {all:?}", topic.id);
+                let all = found(name, &seen, role);
+                assert!(all.iter().any(|f| f.topic == topic.id), "{role}: {name:?} ({key}) leads to {}: {all:?}", topic.id);
             }
         }
     }
+}
+
+/// WHAT IS FOUND IS THERE: a press on it in the list shows that very name in the topic, an expert's too, which
+/// unfolds for it. Every setting of every topic, so none is named that its page does not show.
+#[test]
+fn every_setting_that_is_found_is_on_its_page() {
+    let file = topics::read();
+    let mut wrong = Vec::new();
+    for role in ["mod", "owner"] {
+        let (mut p, _sent) = whole_server(role);
+        for topic in file.seen_by(role).iter().flat_map(|(_, topics)| topics) {
+            for part in topic.parts_for(role) {
+                for key in &part.settings {
+                    open_at(&mut p.state, &topic.id, Some((part.id.clone(), t_dyn(key))));
+                    let out = p.settled();
+                    if !exact(&out, t_dyn(key)) {
+                        wrong.push(format!("{role}, {}: {:?} ({key}) is not there", topic.id, t_dyn(key)));
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "\n{}", wrong.join("\n"));
+}
+
+/// A server that has answered everything its admins' pages ask, with somebody and something in every list.
+fn whole_server(role: &str) -> (Shown, std::sync::mpsc::Receiver<String>) {
+    let (mut p, sent) = connected_as(role, Vec2::new(1600.0, 6000.0));
+    let user = |name: &str, key: &str, role: &str| ChatUser { name: name.into(), public_key: key.repeat(32), role: role.into(), status: "online".into() };
+    p.state.chat.chat_users.extend([user("Ann", "a1", "member"), user("Zed", "ed", "owner")]);
+    p.state.chat.chat_roles = vec![crate::relay::storage::RoleDef { id: "helper".into(), label: "Helper".into(), ..Default::default() }];
+    p.state.servers.service_state = vec![crate::relay::services::ServiceInfo { id: "p2p".into(), label: "p2p".into(), soft_enabled: true, daemon_installed: true, daemon_active: true, daemon_enabled: true }];
+    let console = &mut p.state.servers.admin_console;
+    console.line = Some(json!({ "in_world": 3, "waiting": 0, "rules": { "people": 200, "staff_go_ahead": true } }));
+    console.traffic = Some(json!({ "used_gb": 12.0, "rules": { "allowance_gb": 3000, "begins_on": 1 }, "ends": "2027-01-01" }));
+    console.flood = Some(json!({ "attack": { "on": false }, "slots": {}, "counts": {}, "settings": { "attack": "auto", "allowances": { "new": {}, "member": {} } } }));
+    console.federation = Some(json!({ "peers": [], "channels": [], "own_key": "cd".repeat(32), "local_room_guaranteed": true }));
+    console.alerts = Some(json!({ "channels": [{ "index": 0, "kind": "ntfy", "label": "My phone", "enabled": true, "address": "" }] }));
+    console.answers.insert("registration.status".into(), json!({ "open": true }));
+    console.results.insert("registration.status".into(), (true, String::new()));
+    (p, sent)
 }
 
 /// THE KEYBOARD: the arrow keys move through the topics while nothing else has them.
@@ -210,23 +302,38 @@ fn a_phone_has_the_topics_in_a_menu() {
     assert!(exact(&out, topic_name("members")), "the menu lists the topics: {:?}", said(&out));
     p.press(topic_name("joining"));
     assert_eq!(p.topic(), "joining");
-    assert!(exact(&p.settled(), t("server_settings.page.toggle_lockdown")));
+    assert!(!exact(&p.settled(), topic_name("backups")), "and closes");
+}
+
+/// WHAT ONLY AN EXPERT NEEDS stands last and folded, with one sentence about when somebody needs it; a press shows it.
+#[test]
+fn what_only_an_expert_needs_is_folded() {
+    let mut p = as_a("admin", Vec2::new(1600.0, 2200.0));
+    p.state.servers.server_settings_page.topic = "keep".into();
+    let (experts, why) = (t("server_settings.topics.experts"), t("server_settings.topics.keep.experts"));
+    let out = p.settled();
+    assert!(!exact(&out, t("orgs.door.server_ttl")), "not shown yet: {:?}", said(&out));
+    let last = at(&out, t("server_settings.page.dm_retention_title")).expect("what everybody needs");
+    let fold = at(&out, experts).expect("the fold").top();
+    assert!(fold > last.bottom() && at(&out, why).is_some_and(|r| r.top() > last.bottom()), "under it, with when it is needed: {:?}", said(&out));
+    p.press(experts);
+    assert!(exact(&p.settled(), t("orgs.door.server_ttl")), "{:?}", said(&p.settled()));
 }
 
 /// ONE SAVE FOR A TOPIC'S SETTINGS, and the list says where something is not saved: under every form of the
-/// topic, greyed until something is typed, and a dot in the topic's row while there is.
+/// topic, once something is typed, and a dot in the topic's row while there is.
 #[test]
 fn a_topic_has_one_save_for_all_its_settings() {
     let mut p = as_a("admin", DESKTOP);
     p.state.servers.server_settings_page.topic = "keep".into();
-    let saves = |out: &egui::FullOutput| count(out, t("server_settings.page.save_changes"));
-    let out = p.settled();
-    assert_eq!(saves(&out), 1, "one Save under three forms");
+    let saves = |out: &egui::FullOutput| (count(out, t("common.save")), count(out, t("save_row.all_saved")));
+    assert_eq!(saves(&p.settled()), (0, 1), "nothing to save, said once under all the forms");
     let file = topics::read();
     let topic = |id: &str| file.headings.iter().flat_map(|h| &h.topics).find(|t| t.id == id).expect("a topic").clone();
     assert!(!unsaved(&p.state, &topic("keep"), "admin"));
     p.state.servers.server_settings_draft.as_mut().expect("the form made its copy").dm_mailbox_ttl_days = 7;
     assert!(unsaved(&p.state, &topic("keep"), "admin") && !unsaved(&p.state, &topic("name"), "admin"), "said at its own topic only");
-    p.state.servers.server_settings_page.topic = "homes".into();
-    assert_eq!(saves(&p.settled()), 0, "a topic with no settings of the server's has none");
+    assert_eq!(saves(&p.settled()), (1, 0), "one Save");
+    p.state.servers.server_settings_page.topic = "joining".into();
+    assert_eq!(saves(&p.settled()), (0, 0), "a topic with no settings of the server's has none");
 }
