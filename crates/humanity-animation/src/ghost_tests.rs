@@ -97,6 +97,8 @@ fn hands_go_from_mark_to_mark_without_a_jump() {
         assert_eq!(at(0.5), def.places["away"], "{side:?}: nothing is there before the first move");
         assert_eq!(at(20.0), def.places["sunk"], "{side:?}: and it ends sunk");
         assert_eq!(at(4.4), at(4.4));
+        // (Its own later moves do not bring a hand back once another mark has taken it.)
+        assert_eq!(def.place(side, &marks(&[("enter", 0.0), ("sink", 5.0)]), 20.0), def.places["sunk"], "{side:?}: sinking soon after it came in");
     }
 }
 

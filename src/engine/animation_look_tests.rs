@@ -753,6 +753,21 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
         first.push((b.primitive_regions[pi], at));
         at += p.vertices.len();
     }
+    // The skin's own way out at each base vertex, as made. (The suit's lip turns back in to the skin at its hems: what faces
+    // the body there stands through nothing.)
+    let mut skin_out: std::collections::HashMap<u32, Vec3> = std::collections::HashMap::new();
+    at = 0;
+    for p in &b.model.primitives {
+        for t in p.indices.chunks_exact(3) {
+            let [x, y, z]: [Vec3; 3] = std::array::from_fn(|k| Vec3::from(p.vertices[t[k] as usize].position));
+            for &k in t {
+                if let Some(v) = base.sole(at + k as usize) {
+                    *skin_out.entry(v).or_default() += (y - x).cross(z - x);
+                }
+            }
+        }
+        at += p.vertices.len();
+    }
     let mut worst = 0.0_f32;
     let mut count = 0usize;
     let mut named = Vec::new();
@@ -830,6 +845,9 @@ fn poke_through(lib: &CharacterLibrary, b: &LoadedBody, m: &PersonMesh, clip_id:
                     continue;
                 }
                 let faced = made_n[vi].normalize_or_zero();
+                if !matches!(*bpart, Part::Region(_)) && skin_out.get(&bv).is_some_and(|out| out.dot(faced) < 0.0) {
+                    continue;
+                }
                 if !cloth_over(&cloth_made, &made_grid, REACH, made[vi], faced) {
                     continue;
                 }

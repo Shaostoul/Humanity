@@ -229,12 +229,16 @@ impl GhostDef {
     }
 
     /// How a hand is held `t` seconds in, with each mark at its second. Each move starts from wherever the hand is by
-    /// then, so one that comes before the last has ended takes over without a jump.
+    /// then, so one that comes before the last has ended takes over without a jump. A mark that moves a hand ends what an
+    /// earlier one still had in mind for it: sinking soon after it came in, the ghost's hands came back from the sleeper.
     pub fn place(&self, side: Side, marks: &[(String, f32)], t: f32) -> Place {
+        let of = move |mark: &String| self.marks.get(mark).into_iter().flatten().filter(move |m| m.hand == side);
         let mut moves: Vec<(f32, &Move)> = marks
             .iter()
-            .filter_map(|(mark, at)| Some((at, self.marks.get(mark)?)))
-            .flat_map(|(at, moves)| moves.iter().filter(move |m| m.hand == side).map(move |m| (at + m.after_s, m)))
+            .flat_map(|(mark, at)| {
+                let ended = marks.iter().filter(|(m, a)| a > at && of(m).next().is_some()).map(|(_, a)| *a).fold(f32::MAX, f32::min);
+                of(mark).map(move |m| (at + m.after_s, m)).filter(move |(begins, _)| *begins < ended)
+            })
             .filter(|(at, _)| *at < t)
             .collect();
         moves.sort_by(|a, b| a.0.total_cmp(&b.0));

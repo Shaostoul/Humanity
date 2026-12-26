@@ -700,34 +700,42 @@ mod tests {
         let wide = style.locks.expect("has locks").wide_cm * 0.01;
         let look = |style: &HairStyle| {
             let (hair, _) = grown_on_dummy(&r, style, &Default::default());
-            let mut ends: Vec<(Vec3, Vec3)> = Vec::new();
+            let mut ends: Vec<(Vec3, Vec3, Vec<(Vec3, f32)>)> = Vec::new();
             for s in hair.strips.iter().filter(|s| !s.coat) {
                 let ring = s.first as usize / 2;
-                let (root, (tip, long)) = (hair.lines[ring].0, hair.lines[ring + s.pieces as usize]);
+                let line = hair.lines[ring..=ring + s.pieces as usize].to_vec();
+                let (tip, long) = line[line.len() - 1];
                 if long > 0.25 {
-                    ends.push((root, tip));
+                    ends.push((line[0].0, tip, line));
                 }
             }
             let front: Vec<_> = ends.iter().filter(|e| (0.065..0.11).contains(&e.0.z)).collect();
-            // (Of the front alone: over the whole head the tips are at many heights by where they grow.)
-            let mut low: Vec<f32> = front.iter().map(|e| e.1.y).collect();
-            low.sort_by(f32::total_cmp);
-            let spread = low[low.len() * 9 / 10] - low[low.len() / 10];
+            let long: std::collections::HashMap<[u32; 3], f32> = ends.iter().map(|e| (e.0.to_array().map(f32::to_bits), e.2[e.2.len() - 1].1)).collect();
             let behind = front.iter().filter(|e| e.1.z < 0.045).count() as f32 / front.len() as f32;
+            // (Where the shorter of the two ends.)
+            let there = |line: &[(Vec3, f32)], s: f32| {
+                let k = line.partition_point(|x| x.1 < s).clamp(1, line.len() - 1);
+                line[k - 1].0.lerp(line[k].0, ((s - line[k - 1].1) / (line[k].1 - line[k - 1].1).max(1.0e-6)).clamp(0.0, 1.0))
+            };
             let (mut apart, mut pairs) = (0.0, 0.0);
             for (i, a) in ends.iter().enumerate() {
                 for b in &ends[..i] {
                     if lock_of(a.0, wide).0 == lock_of(b.0, wide).0 && (a.1.z - 0.045) * (b.1.z - 0.045) > 0.0 && a.1.x * b.1.x > 0.0 {
-                        (apart, pairs) = (apart + Vec3::new(a.1.x - b.1.x, 0.0, a.1.z - b.1.z).length(), pairs + 1.0);
+                        let s = a.2[a.2.len() - 1].1.min(b.2[b.2.len() - 1].1);
+                        (apart, pairs) = (apart + there(&a.2, s).distance(there(&b.2, s)), pairs + 1.0);
                     }
                 }
             }
-            (spread, behind, apart / pairs)
+            (long, behind, apart / pairs)
         };
         let (with, without) = (look(style), look(&HairStyle { locks: None, ..style.clone() }));
-        let said = format!("with locks the tips are {:.3} m apart in height, {:.2} of the front falls behind, neighbours end {:.4} m apart; without {:.3}, {:.2}, {:.4}", with.0, with.1, with.2, without.0, without.1, without.2);
+        // Each hair against itself without locks: how much of its length it has, of the shortest tenth and of the longest.
+        let mut left: Vec<f32> = with.0.iter().filter_map(|(root, l)| Some(l / without.0.get(root)?)).collect();
+        left.sort_by(f32::total_cmp);
+        let (short, whole) = (left[left.len() / 10], left[left.len() * 9 / 10]);
+        let said = format!("with locks a hair has {short:.2} to {whole:.2} of its length, {:.2} of the front falls behind, neighbours end {:.4} m apart; without {:.2}, {:.4}", with.1, with.2, without.1, without.2);
         eprintln!("{said}");
-        assert!(with.0 > without.0 + 0.03, "{said}");
+        assert!(short < 0.87 && whole > short + 0.1, "{said}");
         assert!((0.2..0.6).contains(&with.1) && with.1 > without.1 + 0.15, "{said}");
         assert!(with.2 < without.2 * 0.8, "{said}");
     }

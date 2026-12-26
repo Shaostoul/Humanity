@@ -951,8 +951,10 @@ impl Openings {
 
     /// How deep a covered point is inside an opening, as a share of `OPENING_M`; None where it cannot be seen
     /// through one. EVERY piece of cloth over it has to open near it: a belt lies under a shirt's hem and is no
-    /// opening of the trousers, and what was drawn there came through them in a seat.
-    fn inside(&self, cloths: &[Cloth], p: Vec3, n: Vec3) -> Option<f32> {
+    /// opening of the trousers, and what was drawn there came through them in a seat. `bare`: whether it counts where no cloth
+    /// lies on the line out of it (not so for a foot in a shoe, whose sole is further off: under low trousers the bare heel
+    /// was drawn through it, and they stood a centimetre in the air).
+    fn inside(&self, cloths: &[Cloth], p: Vec3, n: Vec3, bare: bool) -> Option<f32> {
         let nearest = self.near(p, None)?;
         let mut over: Vec<u32> = Vec::new();
         let mut through = false;
@@ -969,7 +971,7 @@ impl Openings {
             return None;
         }
         if over.is_empty() {
-            return Some(nearest);
+            return bare.then_some(nearest);
         }
         over.iter().try_fold(0.0_f32, |deep, &q| Some(deep.max(self.near(p, Some(q))?)))
     }
@@ -1225,11 +1227,15 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
 
     // 2. The hidden base vertices: each garment's own, inside the regions it covers.
     let mut hidden = vec![false; nb];
+    let mut in_shoe = vec![false; nb];
     let is_suit = |g: usize| look.garments.get(g).is_some_and(|x| x.def.kind == GarmentKind::Suit);
     if inputs.covers {
         for &g in inputs.garments.iter().filter(|&&g| !is_suit(g)) {
             if let Some(gar) = look.garments.get(g) {
                 gar.hide_listed(&look.shared.regions, &mut hidden);
+                if gar.def.kind == GarmentKind::Shoes {
+                    gar.hide_listed(&look.shared.regions, &mut in_shoe);
+                }
             }
         }
     }
@@ -1346,7 +1352,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
     let mut left_out: Vec<Vec<bool>> = vec![Vec::new(); inputs.garments.len()];
     let mut skin_at = shaped.clone();
     if inputs.covers {
-        let mut near: std::collections::BTreeMap<u32, f32> = (0..nb).filter(|&vi| hidden[vi]).filter_map(|vi| Some((vi as u32, openings.inside(&cloths, shaped[vi], skin_n[vi].normalize_or_zero())?))).collect();
+        let mut near: std::collections::BTreeMap<u32, f32> = (0..nb).filter(|&vi| hidden[vi]).filter_map(|vi| Some((vi as u32, openings.inside(&cloths, shaped[vi], skin_n[vi].normalize_or_zero(), !in_shoe[vi])?))).collect();
         if let Some((gi, suit)) = inputs.garments.iter().position(|&g| is_suit(g)).and_then(|gi| Some((gi, look.garments.get(inputs.garments[gi])?))) {
             let mut points: Vec<Vec3> = placed[gi].iter().map(|&p| Vec3::from(p)).collect();
             let tris = suit.cloth();
@@ -1372,7 +1378,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
                     }
                 })
                 .collect();
-            let near_suit: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.inside(&cloths, p, out[i].normalize_or_zero())?))).collect();
+            let near_suit: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.inside(&cloths, p, out[i].normalize_or_zero(), true)?))).collect();
             left_out[gi] = covered.iter().enumerate().map(|(i, &c)| c && !near_suit.contains_key(&(i as u32))).collect();
             lay_under(&mut points, &tris, &out, &near_suit, &cloths);
             placed[gi] = points.iter().map(|p| p.to_array()).collect();
@@ -1391,7 +1397,7 @@ pub fn build_person(body: &LoadedBody, base: &BodyBase, look: &LookLibrary, huma
             let tris = shoe.cloth();
             let out = outward(&points, &tris);
             let covered = under_the_clothes(&points, &out, &cloths[..clothes]);
-            let near_hem: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.inside(&cloths[..clothes], p, out[i].normalize_or_zero())?))).collect();
+            let near_hem: std::collections::BTreeMap<u32, f32> = points.iter().enumerate().filter(|(i, _)| covered[*i]).filter_map(|(i, &p)| Some((i as u32, openings.inside(&cloths[..clothes], p, out[i].normalize_or_zero(), true)?))).collect();
             left_out[gi] = covered.iter().enumerate().map(|(i, &c)| c && !near_hem.contains_key(&(i as u32))).collect();
             lay_under(&mut points, &tris, &out, &near_hem, &cloths[..clothes]);
             placed[gi] = points.iter().map(|p| p.to_array()).collect();

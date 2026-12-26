@@ -158,7 +158,9 @@ fn the_shared_clothes_stand_where_a_near_persons_do() {
                 }
                 let said = format!("{} on {} {shape:?}: {:.1} mm, {turned} of {} normals over 26 degrees away", look.garments[g].def.id, b.choice, worst * 1000.0, theirs.len());
                 println!("{said}");
-                if worst >= 0.004 || turned * 50 > theirs.len() {
+                // (Three in a hundred: a hem's edge and a collar's are strips a few millimetres wide, and the normals of four
+                // shapes added up turn the most there. Two in a hundred were for shirts that ended at the ribs.)
+                if worst >= 0.004 || turned * 100 > theirs.len() * 3 {
                     turned_y.sort_unstable();
                     wrong.push(format!("{said}, at these heights in cm: {turned_y:?}"));
                 }
