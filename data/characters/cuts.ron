@@ -1,0 +1,18 @@
+// HOW LONG A SHIRT IS (docs/design/bodies-from-bones.md, "Shirts down to the waistband"). Change a number, save, and
+// everybody's clothes are made again.
+//
+// An outfit is a top and trousers, shorts or a skirt. A top whose hem ends above the waistband, or only just over it, is
+// lengthened when it is read: it hangs down from its own hem, outside the body and the trousers, and goes on with its own cloth.
+(
+    over_cm: 6,      // how far below the top of the trousers a shirt reaches, all the way round
+    row_cm: 2.0,     // how fine the new cloth is, from one row of points to the next
+    ease_mm: 8,      // how far it stands off the body and the trousers under it
+    closes: 0.22,    // how fast it may draw in toward the waist as it hangs: metres of width a metre down
+    stitched_cm: 2.2, // the sewn edge at the end of the made shirt: it moves down to the new end
+
+    // Outfits that also come as they were made, short: a second id for the same clothes. (Its row in
+    // data/cosmetics/cosmetics.csv is what a person picks.)
+    as_made: [
+        (id: "female_sportsuit01_cropped", of: "female_sportsuit01"),
+    ],
+)

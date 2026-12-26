@@ -543,7 +543,8 @@ pub(crate) fn read_garment_arts(data_dir: &Path) -> Result<(Vec<crate::gui::garm
         let p = data_dir.join("characters").join(rel);
         std::fs::read_to_string(&p).map_err(|e| format!("{}: {e}", p.display()))
     };
-    let mut defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?)?;
+    let cuts = humanity_animation::cuts::Cuts::read(&text("cuts.ron")?)?;
+    let mut defs = humanity_animation::look::read_garment_defs(&text("garments.ron")?, &cuts)?;
     // The skins, the space suits and the grown hair after them, as the library holds them.
     defs.extend(humanity_animation::look::read_skin_defs(&text("skins.ron")?)?);
     defs.extend(humanity_animation::look::read_suit_defs(&text("suit.ron")?)?);
@@ -1300,8 +1301,18 @@ const DYE_PASS: u8 = 4;
 const SCALP_PASS: u8 = 16;
 
 /// The colour of a person's space suit, above the waist or below it (docs/design/bodies-from-bones.md, the suit):
-/// the colour of their top, and of their trousers where they have chosen some.
-fn suit_colour(lib: &CharacterLibrary, p: &Person, legs: bool) -> [f32; 3] {
+/// the one they have chosen for it; under clothes (`over`: what they wear) a calm dark one that goes with them; and with
+/// nothing over it the colour of their top, and of their trousers where they have chosen some.
+fn suit_colour(lib: &CharacterLibrary, p: &Person, over: &[usize], legs: bool) -> [f32; 3] {
+    if let Some(c) = p.dress.outfit.get(humanity_core::cosmetics::UNDERSUIT).and_then(|id| humanity_core::cosmetics::look_colour(id)) {
+        return c;
+    }
+    if let Some(look) = lib.look.as_ref() {
+        let clothes = over.iter().filter_map(|&g| look.garments.get(g)).find(|g| g.def.kind == humanity_animation::GarmentKind::Clothes);
+        if let Some(g) = clothes {
+            return look.dyes.under(garment_colour(lib, &g.def, p, false));
+        }
+    }
     let chosen = if legs { p.outfit.as_ref().and_then(|o| o.legs) } else { None };
     chosen.unwrap_or_else(|| region_colour(lib, &Tint::Slot("chest".into()), p))
 }
@@ -3356,6 +3367,7 @@ pub(crate) fn draw_people(
                     humanity_animation::Part::Garment(g) => look.garments.get(*g).map(|x| x.def.kind),
                     _ => None,
                 }).collect();
+                let over: Vec<usize> = o.mesh.parts.iter().filter_map(|part| if let humanity_animation::Part::Garment(g) = part { Some(*g) } else { None }).collect();
                 // Their photographed skin, once its picture is in: one plain colour until then.
                 let own = region_colour(lib, &Tint::Skin, p);
                 let photo = if rt.textures_on { lib.skin_for(bi, p.wearer, figure_seed(p.key), &p.dress, own) } else { None };
@@ -3397,7 +3409,7 @@ pub(crate) fn draw_people(
                             let def = &look.garments[g].def;
                             let legs = matches!(*part, humanity_animation::Part::Legs(_));
                             let suit = def.kind == humanity_animation::GarmentKind::Suit;
-                            let c = if suit { suit_colour(lib, p, legs) } else { garment_colour(lib, def, p, legs) };
+                            let c = if suit { suit_colour(lib, p, &over, legs) } else { garment_colour(lib, def, p, legs) };
                             let ready = if rt.textures_on {
                                 garment_texture(&mut rt.garment_tex, &rt.garment_materials, &mut rt.pools, renderer, &data_dir, look, &rt.garment_arts, lib.characters.tiers.near_cap, g, tex_size, rt.clock, &mut texture_uploads)
                             } else {
@@ -3444,6 +3456,7 @@ pub(crate) fn draw_people(
             // texture's mean colour), so a person keeps their colours across the near line. In clothes from
             // the wardrobe only what they are not dressed in is painted: the space suit under them.
             _ => {
+                let over: &[usize] = &worn;
                 let worn: Vec<&humanity_animation::look::GarmentDef> = worn
                     .iter()
                     .filter_map(|&g| lib.look.as_ref()?.garments.get(g).map(|x| &x.def))
@@ -3462,7 +3475,7 @@ pub(crate) fn draw_people(
                             Some(d) => {
                                 let legs = matches!(&region.tint, Tint::Slot(s) if s == "legs");
                                 let c = match (d.kind, lib.look.as_ref()) {
-                                    (humanity_animation::GarmentKind::Suit, Some(look)) => suit_colour(lib, p, legs).map(|x| x * suit_tone(look, legs)),
+                                    (humanity_animation::GarmentKind::Suit, Some(look)) => suit_colour(lib, p, over, legs).map(|x| x * suit_tone(look, legs)),
                                     _ => garment_colour(lib, d, p, legs),
                                 };
                                 (c, (garment_finish(renderer, d), [1.0; 3]))

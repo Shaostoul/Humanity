@@ -31,7 +31,7 @@ Your character's look is part of the character, saved with it, and changed insid
 - **The standing mirror.** In your home's bedroom, walk up to the standing mirror and press E: the
   same look editor opens.
 - **The wardrobe.** In the Dressing Room, press E: the wardrobe lists every piece of clothing for
-  each body slot (head, chest, legs, feet, hands, back), and armor for the space suit's mounts. Pick
+  each body slot (head, chest, legs, feet, hands, back), the color of the space suit under your clothes, and armor for the space suit's mounts. Pick
   one to wear it, or **None** to go back to your default clothes.
 
 Everything below is for changing what the game *offers*: new clothes in the wardrobe, the default
@@ -189,9 +189,12 @@ lives") and the "Built" sections after it:
   `cosmetics/cosmetics.csv` with its mount as the `slot` and its id as the `model`.
 - `cloth.ron`: how clothes swing: how far from the skin they must stand to move by themselves, how far they may go, how fast
   they come back and how much the air holds them. `moves` in `hair.ron` is the same for hair.
+- `cuts.ron`: how long shirts are. A top that ends above the trousers' waistband is lengthened to so many centimetres below it.
+  `as_made` lists outfits that also come short, as they were made.
 - `dyes.ron`: the colours clothes come in, written as web pages write them (`"#c4622d"`). People who did not choose their clothes
   are dealt one for the top and one for the legs. Try it: put a colour of yours into `tops` three times, save, and look round
-  the square. The notes at its top explain the rest.
+  the square. `under` is
+  the space suit's colour under clothes, for whoever has not picked one. The notes at its top explain the rest.
 - `hair.ron`: the hairstyles grown from a recipe. A style is one line: how long the hair is on top, at the sides and at the
   nape, how curly it is from 0 (straight) to 1 (tight coils), a parting, a fringe, and how far past the hairline short hair may hang
   before it is trimmed (`past_mm`). The notes at its top explain every number. Try it: change `curl` in the bob's line from 0.05 to 0.6, save, and look at somebody who wears it. A new style is

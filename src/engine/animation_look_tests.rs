@@ -975,6 +975,48 @@ fn seen_through(tris: &[[Vec3; 3]]) -> f32 {
     open as f32 * STEP * STEP * 1e4 / 12.0
 }
 
+/// A SHIRT GOES DOWN OVER THE WAISTBAND (2026-12-26, data/characters/cuts.ron): under every closed top, the whole way round,
+/// the cloth of the trousers begins at least 4 cm above the top's hem, as made and with every slider at its end, standing and
+/// in a stride; and only the cut that is meant to end at the ribs does.
+#[test]
+fn a_shirt_goes_down_over_the_waistband() {
+    let lib = read_library(&repo_data()).unwrap();
+    let look = lib.look.as_ref().expect("the look reads");
+    let strong: std::collections::BTreeMap<String, f32> = look.recipe.value_ids().into_iter().map(|id| (id, 1.0)).collect();
+    let mut cropped = Vec::new();
+    // (The ones with a closed top. The others are jackets open in front, blouses and overalls.)
+    for id in ["female_casualsuit01", "female_casualsuit02", "female_sportsuit01", "female_sportsuit01_cropped", "male_casualsuit02", "male_casualsuit04"] {
+        let bi = body_index(&lib, if id.starts_with("female") { "female" } else { "male" });
+        let g = garments(&lib, &[id])[0];
+        for (who, detail) in [("as made", &Default::default()), ("strong", &strong)] {
+            let m = build(&lib, bi, detail, &[g], true, true);
+            let points = |legs: bool| -> Vec<Vec3> {
+                let part = if legs { Part::Legs(g) } else { Part::Garment(g) };
+                let of = m.parts.iter().position(|p| *p == part).expect("is drawn");
+                m.model.primitives[of].vertices.iter().map(|v| Vec3::from(v.position)).collect()
+            };
+            let (top, legs) = (points(false), points(true));
+            // Each way from the middle, within an eighth of a turn, away from the arms: the highest of the trousers and the
+            // lowest of the top.
+            let mut least = f32::INFINITY;
+            for k in 0..8 {
+                let way = Vec3::new((k as f32 * std::f32::consts::FRAC_PI_4).cos(), 0.0, (k as f32 * std::f32::consts::FRAC_PI_4).sin());
+                let there = |p: &&Vec3| Vec3::new(p.x, 0.0, p.z).normalize_or_zero().dot(way) > 0.92 && p.x.abs() < 0.3;
+                let high = legs.iter().filter(there).map(|p| p.y).fold(0.0, f32::max);
+                let low = top.iter().filter(there).map(|p| p.y).fold(9.0, f32::min);
+                least = least.min(high - low);
+            }
+            if debug() {
+                eprintln!("{id} {who}: the top reaches {:.1} cm under the waistband", least * 100.0);
+            }
+            if least < 0.04 {
+                cropped.push(id);
+            }
+        }
+    }
+    assert_eq!(cropped, ["female_sportsuit01_cropped"; 2], "which tops end above the waistband or just over it");
+}
+
 /// NOBODY IS SEEN THROUGH AT A COLLAR, A SLEEVE OR A HEM (2026-12-24): each everyday outfit and shoes, over the
 /// space suit, on its body as made. The skin and the suit are left out under clothes, and were left out right up
 /// to every opening: the first close pictures of people showed the street through their collars. The red arm

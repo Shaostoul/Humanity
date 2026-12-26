@@ -138,16 +138,18 @@ and under everything else. No body is ever drawn bare from the neck to the wrist
   From the skin out: a soft knit with flat seams; pads where the body curves inward; the squeeze layer, a stretch net with
   lines along which skin does not stretch; a tough open weave. Aboard it rests loose. It is drawn as sportswear: light
   panels on the chest, the back and the outside of the limbs, dark ones where the body bends, seams, and the net's lines.
-- **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at three
-  hems, 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
-  following it: 398 of its 4,413 points are a fixed blend of the points around them (between the legs, the seat, the chest,
+- **How it is made.** `scripts/gen-suit.js` cuts it from MakeHuman's base mesh (CC0, the mesh both bodies share) at its
+  hems (4.5 cm above the wrists, above the ankles, and round the foot of the neck, inside every shirt's collar), 1.8 mm off the skin, so it follows every body, slider and muscle by itself. Cloth spans a hollow instead of
+  following it: 398 of its 4,133 points are a fixed blend of the points around them (between the legs, the seat, the chest,
   the navel). The blends are worked out once, by the converter. The chest is smoothed like a sports top's, and the net's
   lines cross between its two sides, never on them.
-- **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 5,109 vertices and 8,588
+- **How it is drawn** (`look.rs`, `build_person`): as one more garment in the person's own mesh, 4,820 vertices and 8,028
   triangles, minus what clothes hide. The skin under it is left out, so the two never fight for one place. The skin runs on
   13 mm inside the sleeve and 53 mm inside the leg, so a bent wrist shows no gap.
-- **Its colours are the person's own:** the panels take the colour of the top they wear or the colour of their kind's shirt,
-  the legs that of their trousers when they have chosen some. Its picture holds only light and dark.
+- **Its colours are the person's own.** Whoever picks a colour for it on the character page (`undersuit` in
+  `data/cosmetics/cosmetics.csv`) has that one. Under clothes it is otherwise a calm dark one with a little of the clothes' own
+  colour in it (`under` in `data/characters/dyes.ron`, 2026-12-26: safety yellow showed at every collar and sleeve). With
+  nothing over it the panels take the colour of the kind's shirt, the legs that of the trousers when they have chosen some. Its picture holds only light and dark.
 - **Barefoot, the toes show.** People who wear no shoes have skin on their feet, not painted-on shoes. The hands are bare.
 - **It cannot be taken off,** and no choice names it. The wardrobe's None says so. How loose it sits is a slider (Layers, below).
 - **Cost:** one texture of 2048, 10.9 MB in the app; about 3 MB of video memory at the 1K level, 11 MB at 2K.
@@ -423,6 +425,14 @@ Nearly every outfit's picture shows the same blue shirt over the same jeans, so 
 - **Who wears what** stays in `characters.ron`: skirts, overalls, jackets and a few hats are dealt too, and `hatless` names
   the hairstyles no hat goes over.
 - **What it costs:** no texture and no picture of its own, one more part to draw for each outfit with legs.
+
+**Shirts down to the waistband** (written 2026-12-26, not yet seen in the game). MakeHuman's sports top ends at the ribs, and two
+of its shirts only just meet their trousers: a raised arm bared the undersuit. `crates/humanity-animation/src/cuts.rs` lengthens
+such a top while it reads it: rows of new points hang from its hem to 6 cm below the waistband, each outside the body and the
+trousers there. They are bound to the body as the rest is, so they follow every slider, and take over the waistband's bones
+on the way down, so that raised arms do not pull them up. The cloth goes on by mirroring its own picture, and its sewn edge moves
+to the new end. The numbers are in `data/characters/cuts.ron`, which also names the outfits that exist a second time as they were
+made: the cropped sports top is one somebody picks.
 
 Limits: patterns are only the stripes the pictures have; there is no dress among the garments, only a skirt and a blouse; and a
 player cannot choose a dye yet.
