@@ -52,8 +52,9 @@ Your Electrical Work Stops](/library#where-your-electrical-work-stops).
 States.** Anywhere else, wherever this guide says 911, call your own
 number for the ambulance, the fire service or the police. [First Aid Until
 Help Arrives](/library#first-aid-until-help-arrives) lists them for Hong Kong,
-Macao, mainland China, Singapore and Taiwan, and [Mental Health Under
-Strain](/library#mental-health-under-strain) has their crisis lines.
+Macao, mainland China, Singapore, Taiwan and most Spanish-speaking
+countries, and [Mental Health Under Strain](/library#mental-health-under-strain)
+has crisis lines for the first five.
 
 ## What this guide is, and what it is not
 

@@ -1,0 +1,248 @@
+{
+  "id": "take_a_picture_of_the_game",
+  "title": "Take a picture of the game",
+  "summary": "Save a picture of your screen with one key, or take a photograph of the game's world with a camera and a lens of your own.",
+  "for": "Anyone using the HumanityOS desktop app. The photograph needs the 3D world, which runs on computers only.",
+  "audience": "everyone",
+  "category": "humanityos_start",
+  "tags": ["project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 5, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": [],
+  "tools": [],
+  "steps": [
+    {
+      "id": "which",
+      "kind": "choose",
+      "text": "Which picture do you want?",
+      "options": [
+        { "id": "screen", "label": "What is on my screen now" },
+        { "id": "photo", "label": "A photograph of the world, with a camera I can move" }
+      ],
+      "cites": ["pictures", "photo_mode"]
+    },
+    {
+      "id": "press_key",
+      "kind": "do",
+      "text": "Press F12. It works on every page and in the world.",
+      "if": { "which": "screen" },
+      "detail": ["You can give it another key in Settings, Controls: it is called Take a picture there."],
+      "cites": ["keys", "pictures"]
+    },
+    {
+      "id": "saved_notice",
+      "kind": "check",
+      "text": "Does a notice say Saved, with the folder and the name of the picture?",
+      "if": { "which": "screen" },
+      "no": "not_saved",
+      "cites": ["pictures"]
+    },
+    {
+      "id": "without_interface",
+      "kind": "do",
+      "text": "To have only the world in these pictures, with no bars, buttons or words, turn on Leave the game's interface out in Settings, Graphics, Image.",
+      "if": { "which": "screen" },
+      "short": false,
+      "detail": ["A picture of a page always shows the page."],
+      "cites": ["folder"]
+    },
+    {
+      "id": "open_photo_mode",
+      "kind": "do",
+      "text": "Go into the world, stand near what you want to photograph, and press P.",
+      "if": { "which": "photo" },
+      "cites": ["keys", "photo_mode"]
+    },
+    {
+      "id": "panel_open",
+      "kind": "check",
+      "text": "Did a panel called Photograph open?",
+      "if": { "which": "photo" },
+      "no": "p_does_nothing",
+      "cites": ["panel"]
+    },
+    {
+      "id": "move_camera",
+      "kind": "do",
+      "text": "Fly the camera with the keys you walk with. Hold the right mouse button and move the mouse to turn it.",
+      "if": { "which": "photo" },
+      "detail": ["Space takes it up, C takes it down, and holding Shift makes it faster. It goes up to 8 metres from you, and through walls. You stay where you stand."],
+      "cites": ["photo_mode", "photo_numbers", "keys"]
+    },
+    {
+      "id": "lens",
+      "kind": "do",
+      "text": "Turn the mouse wheel to choose the lens: a small number under Lens sees wide, a large one brings what is far off near.",
+      "if": { "which": "photo" },
+      "detail": ["24 sees wide, 50 about as you do, and 135 brings a far face near. Brighter or darker, Tilt and Colour look are on the same panel."],
+      "cites": ["panel"]
+    },
+    {
+      "id": "hold_still",
+      "kind": "do",
+      "text": "Leave Hold the world still on, so that people, water, plants and the clock stand still while you choose your picture.",
+      "if": { "which": "photo" },
+      "short": false,
+      "detail": ["With other people in your world this switch is not there, and the world goes on."],
+      "cites": ["panel", "photo_mode"]
+    },
+    {
+      "id": "focus",
+      "kind": "do",
+      "text": "To make what is behind your subject soft, turn on Blur what is out of focus, then click on what should be sharp.",
+      "if": { "which": "photo" },
+      "short": false,
+      "detail": ["A smaller number under Opening (f) blurs more: 1.8 for a face, 11 to keep a landscape sharp."],
+      "cites": ["panel", "photo_mode"]
+    },
+    {
+      "id": "people",
+      "kind": "do",
+      "text": "To have somebody in the picture, press Add a person, choose how they stand, and place and turn them with the sliders.",
+      "if": { "which": "photo" },
+      "short": false,
+      "detail": [
+        "They can wave, dance, carry a crate, sit, sleep on a bench, stand on their hands and more. A picture holds up to 12 people.",
+        "They are made up. Only you see them, and they are gone when you close photo mode. To leave yourself out, turn on Leave me out of the picture."
+      ],
+      "cites": ["panel", "photo_numbers", "poses"]
+    },
+    {
+      "id": "take",
+      "kind": "do",
+      "text": "Press Take the picture, or E.",
+      "if": { "which": "photo" },
+      "detail": ["The panel is not in the picture."],
+      "cites": ["panel", "photo_mode", "keys"]
+    },
+    {
+      "id": "saved_panel",
+      "kind": "check",
+      "text": "Does the panel say Saved, with the folder and the name of the picture?",
+      "if": { "which": "photo" },
+      "no": "not_saved",
+      "cites": ["panel"]
+    },
+    {
+      "id": "close",
+      "kind": "do",
+      "text": "Press P again, or Escape, to put the camera away.",
+      "if": { "which": "photo" },
+      "cites": ["photo_mode", "keys"]
+    },
+    {
+      "id": "find_it",
+      "kind": "go",
+      "text": "To find your pictures, open Settings, Graphics, and under Pictures press Open the folder.",
+      "page": "settings",
+      "section": "graphics",
+      "detail": ["They go to a HumanityOS folder in your Pictures folder until you press Choose a folder. Each has the date, the time and the place in its name, such as 2026-12-24 18-05-33 Kitchen."],
+      "cites": ["folder", "pictures"]
+    }
+  ],
+  "worked_if": ["Your picture is in the folder, with the date, the time and the place in its name."],
+  "problems": [
+    {
+      "id": "p_does_nothing",
+      "sign": "P does nothing.",
+      "why": "Photo mode opens only while you walk in the world, with no page, chat or building tool open, and not while the camera circles round you.",
+      "fix": "Close what is open. If the camera circles round you, press V to see through your own eyes. Then press P again. If it still does nothing, look for Photo mode in Settings, Controls: its key may have been changed.",
+      "cites": ["photo_mode", "camera", "keys"]
+    },
+    {
+      "id": "not_saved",
+      "sign": "It says The picture was not saved, or nothing appears.",
+      "why": "The game could not write to the folder: the words after it say why. If nothing appears at all, the key may have been changed, or another program may have taken it.",
+      "fix": "In Settings, Graphics, Image, look at Saved in, press Choose a folder to pick one of your own folders, and try again. The line above it says which key saves a picture.",
+      "cites": ["pictures", "folder"]
+    },
+    {
+      "id": "two_pictures",
+      "sign": "F12 saves two pictures.",
+      "why": "F12 is Steam's key for pictures too. If you started the game from Steam, Steam saves one of its own as well.",
+      "fix": "Keep the one you like, or give Take a picture another key in Settings, Controls.",
+      "cites": ["folder"]
+    },
+    {
+      "id": "print_screen",
+      "sign": "Print Screen saves nothing in the HumanityOS folder.",
+      "why": "That key belongs to your computer, not to the game.",
+      "fix": "Press F12 instead.",
+      "cites": ["keys"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "keys",
+      "in_project": "data/keybinds.toml",
+      "title": "The game's own keys",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "As shipped: screenshot F12, photo_mode P, interact E, jump Space, crouch C, sprint Shift, toggle_view V, menu_back Escape. Its notes say that Print Screen is one of the keys the system keeps, and that F12 is Steam's key too. Every key can be changed in Settings, Controls."
+    },
+    {
+      "key": "pictures",
+      "in_project": "src/engine/pictures.rs",
+      "title": "Pictures a person takes",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "The key on every page, the name by moment and place, a new file each time, the notice that says Saved or The picture was not saved. In photo mode the key takes that mode's own picture."
+    },
+    {
+      "key": "folder",
+      "in_project": "src/gui/pages/settings/pictures.rs",
+      "title": "Settings, Graphics, Image: Pictures",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "The folder (HumanityOS in the person's Pictures folder until they choose one), Choose a folder, Open the folder, Leave the game's interface out, and the line on Steam."
+    },
+    {
+      "key": "photo_mode",
+      "in_project": "src/engine/photo_mode.rs",
+      "title": "Photo mode: the camera, its keys and the world held still",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "When it can open, what the keys and the mouse do in it, that the body stays, and that nothing is held still while others are in the world."
+    },
+    {
+      "key": "photo_numbers",
+      "in_project": "data/gui/photo_mode.ron",
+      "title": "Photo mode's numbers",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "leash_m is 8, most_people is 12, the lens goes from 14 to 200 millimetres."
+    },
+    {
+      "key": "panel",
+      "in_project": "src/gui/pages/photo.rs",
+      "title": "Photo mode's panel, Photograph",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "The panel's controls; its words are photo.* in data/i18n/en.json."
+    },
+    {
+      "key": "poses",
+      "in_project": "data/characters/poses.ron",
+      "title": "Poses for photographs",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "The poses offered, in the file's order."
+    },
+    {
+      "key": "camera",
+      "in_project": "src/renderer/camera.rs",
+      "title": "The camera's three views",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "First person and third person walk your body; the orbit view does not, and V goes from it to first person."
+    }
+  ],
+  "review": { "status": "sourced", "hash": "20c3edbf3d6c25bc3db63a9fb6f4808e32c9d60b2b1f429f556bcd664d47d8a0", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-26"
+}

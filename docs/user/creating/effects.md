@@ -3,7 +3,8 @@
 **Checked against the code 2026-12-22:** the player of effect files
 (`src/renderer/effect_player.rs`), what starts each effect (`src/engine/effects.rs`), the particles
 (`src/renderer/particle_defs.rs`), the looks (`src/renderer/effect_looks.rs`) and the row on the
-first street (`src/engine/effects_row.rs`).
+first street (`src/engine/effects_row.rs`). **Again 2026-12-26:** how many effects fit on the street, and the lines
+the section "More that a file can do" names (`data/effects/README.md`, `data/particles.ron`, `data/effects_when.ron`).
 
 This guide shows how to change what a campfire, a welding torch or a spell looks like, how to make
 an effect of your own, and how to have something in the game start it. You do not need any
@@ -25,15 +26,20 @@ light that falls on the ground around it, and hot air that makes what is behind 
 | `particles.ron` | The kinds of particle: how flames, smoke, sparks or snow come out, move and look. An effect sends them out by name. |
 | `effects/pictures/<name>.png` | The picture a particle wears. |
 | `effects_when.ron` | What in the game starts which effect. |
-| `looks.ron` | Looks for the whole picture, such as Cartoon and Night glasses, and the line round what you can use. |
+| `looks.ron` | Looks for the whole picture, such as Cartoon and Night glasses (Settings > Graphics > Look), and the line round what you can use. |
 
 The game reads all of these again the moment you save them.
+
+Settings > Graphics has a **Colour look** too (Warm, Cool, Soft, Vivid, Old photograph). That one only finishes the colours,
+as a photographer does, and does not redraw the world. Its file is `lighting/picture_looks.ron`
+([Tuning numbers](tuning-numbers.md)).
 
 ## See them all
 
 1. Turn Developer mode on: **Settings > Gameplay**, the play mode **Dev**.
-2. Walk out of your home's gate onto the first street. Every effect stands there with its name on a
-   sign, three times: calm, as it is, and strong.
+2. Walk out of your home's gate onto the first street. The effects stand there, each with its name on a
+   sign, three times: calm, as it is, and strong. There are more than fit, so they come in parts: use the first stand by
+   the gate, **More effects**, to see the next ones.
 3. Stand at one and press the use key (E, unless you changed it). A panel opens that changes the
    effect while it runs. **Save** writes your change into the effect's file, and **Put back** undoes
    what you have not saved. **Try it on me** plays it round you at its full size.
@@ -66,6 +72,31 @@ Two lines matter in every effect:
   some people ill. `AsItIs` says the effect is calm enough as it stands. `Instead([...])` gives other
   layers to play in its place, for example only the light. A file without this line is not used.
 
+## More that a file can do
+
+The files named here ship with the game, so you can open them and see the rest.
+
+- **When each layer plays.** `at_s` is how many seconds after the start it begins, and `for_s` for how long it goes on. In
+  `blast.ron`, `Particles(effect: "smoke", at_s: 0.15, for_s: 0.8, ...)` lets the smoke come just after the flash.
+- **How strong it is through its time.** `strength: [1.0, 0.55, 0.25, 0.08, 0.0]` fades a light away: the numbers are
+  spread evenly over its time.
+- **How much of a kind of particle.** `amount`, `size` and `speed` multiply what `particles.ron` says: `amount: 2.0` is
+  twice as many.
+- **How bright a light is.** `power` counts in steps of 240 lumens (a ceiling lamp is about 6), and `reach_m` is how far it
+  goes, in metres.
+- **Something that glows**, such as the ball of `shield.ron`: a Surface has a `form` (Ball, Dome, Tube, Box, Sheet, Disc or
+  Ring), a `size`, a `color` and an `edge_color`. `lines` draws lines across it, `uneven` lets patches drift over it, `grow`
+  is its size through its time, and `gone` eats it away.
+- **A line from one place to another**, such as `bolt.ron`: a Beam goes `from` one place `to` another. `jagged: 0.1` makes it
+  lightning, `forks` gives it branches, and `beads` lets bright spots run along it.
+- **Bending what is behind it**, such as the hot air of `campfire.ron`: a Bend is a `Wave`, a `Haze` or a `Pull`, and `push`
+  is how far it bends.
+
+In `particles.ron`, `gravity` lifts particles or lets them fall, `drag` is how fast the air slows them, `swirl` makes them
+eddy, `bounce` lets them jump from the floor, `spin` turns them, and `covers` says whether they hide what is behind them,
+like smoke, or only add light, like a spark. `burst` sends that many out at once, `soft_m` lets them fade near a wall, and
+`streak_stretch` draws them as streaks.
+
 ## Have something start it
 
 `effects_when.ron` says what starts each effect. To give every campfire your green fire, find this
@@ -78,9 +109,20 @@ line in it:
 and change the second `campfire` to `green_fire`. The first is the thing that burns, the second is the
 effect. `from` is where on the thing it plays: metres sideways, up and forward.
 
-The file's notes say what else can start one: a machine that is running, something being built, a
-vehicle that drives, a teleporter, and each ability. A thing the file has no list for
-cannot start an effect without a developer.
+Each list in the file is one way to start an effect:
+
+| List | It plays | The name in front is |
+|---|---|---|
+| `burning` | while the thing burns | a built piece, such as `campfire` |
+| `building` | while it is being built or mended | a built piece, or its category, such as `machine` |
+| `running` | while it is switched on | a machine's type, such as `aquaponic_tank` |
+| `working` | while something is being made at it | a machine's type, such as `metal_printer` |
+| `moving` | while it drives | a vehicle's item id, such as `truck_pickup_0` |
+| `open` | while a teleporter leads somewhere | `teleporter` |
+| `once` | once, when it happens | an ability's id, what an ability does, such as `heal` or `fire`, or `wake`, `leave` and `arrive` |
+
+So to give another vehicle an exhaust, copy the pickup's line in `moving`, change the name in front to that vehicle's item
+id, and move `from` to its tailpipe. A thing the file has no list for cannot start an effect without a developer.
 
 ## A picture of your own
 

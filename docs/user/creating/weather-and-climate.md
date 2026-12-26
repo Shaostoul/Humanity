@@ -7,6 +7,8 @@
 (`src/renderer/env_regions.rs`), where each file is loaded (`src/engine/registries.rs`), and
 which files no code reads at all. **Again 2026-12-11 (hot reload):** the three files the game reads
 are now read again a moment after you save them, with no restart (`src/engine/registry_reload.rs`).
+**Again 2026-12-26:** lightning and thunder (`src/engine/lightning.rs`), and what rain and snow leave on the
+ground (`crates/humanity-systems/src/ground_cover.rs`).
 
 This guide shows which parts of the game's weather and climate live in files you can edit, what
 changes in the world when you edit each one, and which parts are still in the program. You do not
@@ -28,13 +30,16 @@ The weather in the game has three layers:
 3. **Extreme events**: a thunderstorm, a blizzard, a tornado, a meteor shower, now and then on
    top of the everyday weather. **This is a file**, and a new event is a new entry.
 
-A fourth file shapes how big a stretch of sky each kind of weather covers.
+Three more files shape what the weather looks like: how big a stretch of sky each kind covers, the lightning,
+and the water and snow that lie on the ground afterwards.
 
 | File (in your data folder) | What it changes | Read by the game? |
 |---|---|---|
 | `weather/events.ron` | The extreme events: when each can happen, how long it lasts, its wind, its particles, its clouds. | Yes |
 | `environment/climate.ron` | Each world's temperature, air pressure and prevailing wind at the place you stand. | Yes |
 | `environment/region_kinds.ron` | How large and how soft-edged a storm, rain, snow, cloud, fog or sandstorm area is, and the aurora. | Yes |
+| `weather/lightning.ron` | Lightning and thunder: which weather has them, how often, how far off, how bright, how loud. | Yes |
+| `weather/ground_cover.ron` | How fast rain wets the ground and leaves puddles, how fast it dries, and how snow settles and melts. | Yes |
 | `biomes.ron` | Nothing. | **No.** No code reads it. |
 | `clouds/archetypes.ron` | Nothing yet (the shapes of cloud types). | **No.** Only the project's tests read it. |
 | `locales/silverdale_wa/climate.json` | Nothing in the game (real climate figures for the town the simulation is set in). | **No.** Only a script that writes documents reads it. |
@@ -48,21 +53,26 @@ Do not follow them.
 
 ## When the game picks up your change
 
-All three files the game reads are loaded when the game starts, and **read again about a third of
+The first three files are loaded when the game starts, and **read again about a third of
 a second after you save one** while the game runs: they are among the game's lists
 ([Modding basics](modding-basics.md), section 3). A message at the corner of the screen says "Data
 files read again:" and names the file. No restart is needed:
 
 - **Climate and weather areas** change at once: the game looks them up all the time.
+- **Lightning and the ground** (`weather/lightning.ron` and `weather/ground_cover.ron`) are read again a moment
+  after you save too, though they are not among the game's lists, so no message says so.
 - **Events:** the game picks from your new list at its next roll. An event already running keeps
   the name, length and gust it started with until it ends (its clouds follow your edit at once).
 
-If a file cannot be read (a typing mistake, or a value the game refuses):
+If one of the first three cannot be read (a typing mistake, or a value the game refuses):
 
 - **while the game runs**, it refuses your save and keeps what it had, and the message names the
   file and the reason. **Settings**, then **Data**, under "Live data files", says the same.
 - **when the game starts**, it uses the copy built into it instead. **Settings**, then **Data**
   lists the file under "Not used this run", with the reason.
+
+For the lightning and the ground, the game uses its own copy of the file at once, whenever that happens, and the
+message and the list say the same.
 
 ## Extreme events: `weather/events.ron`
 
@@ -106,8 +116,11 @@ Every field must be there. In each range, `min` may not be above `max`.
   condition.
 - Its particles play around you, and the clouds ease towards its coverage and colour over about
   ten seconds.
+- An event with a line in `weather/lightning.ron` (as shipped, the thunderstorm and the tornado) has lightning and
+  thunder (below).
 - A `Front` adds part of its gust (six tenths of `gust_mps`) to the wind, which also raises the
-  sea's waves.
+  sea's waves: glass with an old swell under it in a calm, six metres high and more in a gale
+  (`water/sea_waves.ron`, in [Tuning numbers](tuning-numbers.md), says how the wind raises them).
 
 Not built yet: a `Vortex`'s wind does nothing, and **`hazard` deals no damage**. Both are planned
 for a later step; the numbers in the shipped file are placeholders.
@@ -147,6 +160,47 @@ Add this entry inside the `events` list, after the last `),` of another entry:
 
 Save. It joins the list of events the game may roll in summer when it is warm and windy, from the
 next roll on. Look for "Dust Storm" on the weather line.
+
+## Lightning and thunder: `weather/lightning.ron`
+
+In a storm the clouds light up from inside, a bolt strikes now and then, and the thunder follows three seconds later
+for every kilometre, as it does in life. The list `storms` says which weather has it:
+
+```ron
+storms: {
+    "storm": (a_minute: 4.0, strikes: 0.25),
+    "thunderstorm": (a_minute: 8.0, strikes: 0.30),
+    "tornado": (a_minute: 12.0, strikes: 0.20),
+},
+```
+
+The name is an event's `id`, or an everyday condition in small letters (`storm`, `rain`, `snow`). `a_minute` is how many
+flashes a minute can be seen or heard from one place, and `strikes` how large a part of them comes down to the ground
+(0.25 is one in four). So a line `"dust_storm": (a_minute: 2.0, strikes: 0.1),` gives the dust storm above a little
+lightning of its own.
+
+The other lines say how far off the flashes are (`away_m`), how bright they are (`lumen_seconds`), how many arms a
+bolt has (`arms`), and how deep and how far the thunder is heard (`thunder`). The notes in the file explain each.
+
+Whatever the file says, there are never more than three flashes in a second on the whole screen, because faster flashing
+can cause seizures, and with **Reduce motion** on (Settings > Basics) the clouds only glow and fade slowly. Lightning
+harms nobody. **Settings > Graphics > Lightning in storms** turns it off, the thunder too.
+
+## Rain and snow on the ground: `weather/ground_cover.ron`
+
+On a planet, rain darkens the ground that is open to the sky and leaves puddles, which dry in sun and wind. Snow settles,
+and melts when the air is above freezing. Under a roof the ground stays dry. This is only how it looks: fields, lakes
+and what grows have water of their own.
+
+| Field | Meaning |
+|---|---|
+| `rain_mm_h`, `snow_mm_h` | What falls in an hour in the hardest rain and the hardest snowfall, in millimetres of water. |
+| `film_mm`, `hollows_mm` | How much water makes a surface wet all over, and the most that stays in its hollows. |
+| `snow_kg_m3` | How heavy settled snow is. Lower lies deeper. |
+| `melt_mm_per_c_day` | How much snow melts in a day for each degree above freezing. |
+| `sun_share` | How much of the Sun's heat goes into drying, 0 to 1. |
+
+To see snow lie deep soon, raise `snow_mm_h` from 4 to 40 and make it snow with the weather panel (below).
 
 ## Climate: `environment/climate.ron`
 

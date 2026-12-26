@@ -171,7 +171,8 @@ section 2.3.
   log line); both apps take the words from the server's answer, so an operator edits them in one
   place. Facts behind them: [the licences finding](../reference/findings/2026-10-12-media-item-licences.md).
 - **`data/files/kinds.json`**: the item kinds' names and marks, read by the desktop's Files page;
-  the ids must match the relay's `KINDS` (`picture`, `video`, `model`, `file`), held by a test.
+  the ids must match the relay's `KINDS` (`picture`, `video`, `model`, `home`, `file`), held by a test. `home` is a
+  copy of a home (a `.home` file, 2026-12-25, [home-showcase.md](home-showcase.md)), taken only when it reads as one.
 - **Role limits** (Server Settings, relay `roles` table, `storage/roles.rs`): `max_upload_mb`
   (chat file, default 5), `max_uploads_kept` (4), `max_media_file_mb` (0 = up to the share,
   at most 64 GiB), `max_private_file_mb` (6, between 1 and 1 GB), `max_upload_mb_per_day` (100;

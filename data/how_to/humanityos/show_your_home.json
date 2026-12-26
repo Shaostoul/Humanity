@@ -1,0 +1,200 @@
+{
+  "id": "show_your_home",
+  "title": "Show your home to others",
+  "summary": "Put a copy of your home in a server's #showcase room, so that others can walk through it.",
+  "for": "Anyone playing in the HumanityOS desktop app, connected to a server, who wants to show the home they made.",
+  "audience": "everyone",
+  "category": "humanityos_start",
+  "tags": ["project", "beginner", "guide"],
+  "realities": ["real"],
+  "apps": ["desktop"],
+  "time": { "active_min": 10, "waiting_min": 0 },
+  "difficulty": 1,
+  "hazard": "none",
+  "needs_first": ["join_a_server"],
+  "tools": [],
+  "steps": [
+    {
+      "id": "enter",
+      "kind": "do",
+      "text": "Open Avatar (under Play in the menu), choose the character whose home you want to show, and press Enter the world.",
+      "cites": ["avatar", "card"]
+    },
+    {
+      "id": "open_home",
+      "kind": "do",
+      "text": "Open Your home (under Play in the menu) and find Show your home, under the map.",
+      "cites": ["menu", "card"]
+    },
+    {
+      "id": "close_rooms",
+      "kind": "do",
+      "text": "Under Rooms visitors find closed, tick every room that you do not want to show.",
+      "detail": ["The bathroom and any bedroom are ticked at first. Visitors find the door of a ticked room shut, and the copy holds nothing of what is behind it."],
+      "cites": ["card", "design"]
+    },
+    {
+      "id": "walk",
+      "kind": "do",
+      "text": "Press Walk through a copy of my home. You stand at the door of the copy.",
+      "why": ["This is what the others will see. Your own home is saved first and stays as it is, and nothing you do in the copy is kept."],
+      "cites": ["card", "walk"]
+    },
+    {
+      "id": "look",
+      "kind": "check",
+      "text": "Walk through it. Are you happy to show everything you see?",
+      "detail": ["The copy never holds your name, where on the ship you live, what you keep or anything you typed."],
+      "no": "not_to_show",
+      "cites": ["card", "design"]
+    },
+    {
+      "id": "put",
+      "kind": "do",
+      "text": "Stand where your home looks its best, open Your home again, and press Put it in #showcase.",
+      "why": ["What you see from there becomes the picture on the card. The screens in the home go dark for it, so none of your pages is in the picture."],
+      "cites": ["card", "walk"]
+    },
+    {
+      "id": "form",
+      "kind": "do",
+      "text": "In the form that opens, give your home a title, choose who can see it and a licence, and press Upload and add to Files.",
+      "detail": ["Also post in chat is ticked, with #showcase chosen: that makes the card in the room. Nothing is sent before you press the button."],
+      "cites": ["form"]
+    },
+    {
+      "id": "shown",
+      "kind": "check",
+      "text": "Open Chat and go to #showcase. Is your home there on a card, with a Walk through button?",
+      "no": "plain_link",
+      "cites": ["room", "card"]
+    },
+    {
+      "id": "back",
+      "kind": "do",
+      "text": "To go back to your own home, press H in the copy, or Go back under Show your home.",
+      "cites": ["walk", "card"]
+    }
+  ],
+  "worked_if": [
+    "Your home is on a card in #showcase, and somebody else in the desktop app can press Walk through on it."
+  ],
+  "problems": [
+    {
+      "id": "not_to_show",
+      "sign": "The copy shows a room or a thing that you would rather keep to yourself.",
+      "why": "A copy holds everything in the rooms you left open, as your home is at that moment.",
+      "fix": "Press Go back under Show your home. Tick that room, or put the thing away in your own home. Then press Walk through a copy of my home again, which makes a new copy.",
+      "cites": ["card"]
+    },
+    {
+      "id": "cannot_press",
+      "sign": "The buttons under Show your home cannot be pressed, and the card says Press Play first.",
+      "why": "You walk through a copy inside the game's world, and you are not in it yet.",
+      "fix": "Open Avatar and press Enter the world. Then open Your home again.",
+      "cites": ["card", "avatar"]
+    },
+    {
+      "id": "no_button",
+      "sign": "There is no Put it in #showcase button, and the card says that the protected setup is on.",
+      "why": "While the protected setup is on, this device sends no copy of a home to anybody, because a copy lets other people walk through it.",
+      "fix": "You can still walk through the copy yourself. The setup is under Settings, Safety, and turning it off needs its PIN.",
+      "cites": ["card", "protected"]
+    },
+    {
+      "id": "plain_link",
+      "sign": "Others see a plain link in #showcase and no card.",
+      "why": "A server shows links as cards only from people one of its admins has verified.",
+      "fix": "Ask an admin of the server to verify you. The card says so before you post, if you are not verified yet.",
+      "cites": ["card", "links"]
+    },
+    {
+      "id": "take_back",
+      "sign": "You do not want to show it any more.",
+      "why": "The copy stays on the Files page until you remove it, also when the message in the room is gone.",
+      "fix": "Press Homes you posted under Show your home. The Files page opens on your homes: open one and press Remove. Its card in #showcase then says that it is not there any more.",
+      "cites": ["card", "design"]
+    }
+  ],
+  "repeat": null,
+  "makes": null,
+  "sources": [
+    {
+      "key": "card",
+      "in_project": "src/gui/home_look.rs",
+      "title": "The card Show your home on the Your home page",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "quote": "Walk through a copy of your home the way a visitor would see it: the house, the machines and what grows.",
+      "note": "Its buttons, the rooms with a tick, the words under the protected setup, for somebody not verified and before the world is entered (data/i18n/en.json, home_look.*)."
+    },
+    {
+      "key": "walk",
+      "in_project": "src/engine/home_look.rs",
+      "title": "Walking through a copy of a home, and its picture",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "The copy is a save of its own that is never written; the picture is taken from where the person stands with every screen of the home dark. H is go_back_home in data/keybinds.toml."
+    },
+    {
+      "key": "design",
+      "in_project": "docs/design/home-showcase.md",
+      "title": "The home showcase: a copy of a home that others can walk through",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "What is in a copy and what never is (section 2), which rooms are closed at first (section 7), and what stays when the message goes (section 5)."
+    },
+    {
+      "key": "form",
+      "in_project": "src/gui/pages/files/add.rs",
+      "title": "The Files page's own form",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "quote": "Upload and add to Files",
+      "note": "Title, category, who can see it, licence, and Also post in chat with the room (files.add.*); open_form in src/gui/home_look.rs ticks it for #showcase."
+    },
+    {
+      "key": "avatar",
+      "in_project": "src/gui/pages/avatar.rs",
+      "title": "The Avatar page: the characters and Enter the world",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "Pick a character, then Enter the world (data/i18n/en.json, avatar.*)."
+    },
+    {
+      "key": "menu",
+      "in_project": "data/gui/navigation.json",
+      "title": "The menu: Play's pages",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "Your home is an item of Play (page id your_home); the map and Show your home come first on it (data/gui/your_home.ron)."
+    },
+    {
+      "key": "room",
+      "in_project": "data/server/default_channels.json",
+      "title": "The rooms a server starts with",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "#showcase is the room for what people made."
+    },
+    {
+      "key": "links",
+      "in_project": "src/gui/pages/chat/access.rs",
+      "title": "Whose links are drawn",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "shows_links: links are drawn as cards for posters who are verified."
+    },
+    {
+      "key": "protected",
+      "in_project": "src/net/protected.rs",
+      "title": "What the protected setup allows",
+      "dated": "undated",
+      "read": "2026-12-26",
+      "note": "home_copy_allowed: no copy of a home is posted or sent while it is on, with or without the PIN."
+    }
+  ],
+  "review": { "status": "sourced", "hash": "a9ea4dc23d9d107982ba7602642555c5d0c7f35ac9e365f273b101a33a17b8e5", "checked": "2026-12-26", "by": "written from the code (AI)", "person": null },
+  "written_by": "ai",
+  "updated": "2026-12-26"
+}

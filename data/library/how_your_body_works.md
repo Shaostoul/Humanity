@@ -60,10 +60,11 @@ before you need them:
 **These three are American numbers.** Anywhere else, wherever this guide
 says 911, call the ambulance for the place you are in. [First Aid Until
 Help Arrives](/library#first-aid-until-help-arrives) has the emergency numbers
-for Hong Kong, Macao, mainland China, Singapore and Taiwan, with the
-poison lines we could confirm, and [Mental Health Under
-Strain](/library#mental-health-under-strain) has their crisis lines. Somewhere
-else, find yours today, before you need it. Where this guide says to call a
+for Hong Kong, Macao, mainland China, Singapore, Taiwan and most
+Spanish-speaking countries, with the poison lines we could confirm, and
+[Mental Health Under Strain](/library#mental-health-under-strain) has crisis
+lines for the first five. Somewhere else, find yours today, before you need
+it. Where this guide says to call a
 doctor and you have none to ring, go to a hospital, and at night to its
 emergency department (general practice). And take a first-aid and CPR class if you can. The CDC notes that
 bystanders trained in CPR or in using a defibrillator may be able to help
@@ -244,6 +245,12 @@ marrow make the blood cells. Muscles do almost all the moving, hold your
 posture, keep joints stable, and make heat: nearly 85 percent of the heat
 the body produces comes from muscle contraction, which is why shivering
 warms you.
+
+To see where the large muscles lie, open the look editor in the game (on
+the Avatar page, **Choose who and where**, then **Edit look**) and unfold
+**Muscles** under Face and body details. It has a slider for each of
+thirteen muscles. Rest the pointer on one to read what that muscle does,
+and move it to see the muscle grow or shrink.
 
 **How it fails:** injuries are covered in their own guides. Sudden weakness
 or numbness, especially on one side of the body, is not a muscle problem;
