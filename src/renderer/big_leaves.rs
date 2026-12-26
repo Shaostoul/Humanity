@@ -90,10 +90,12 @@ pub struct BigLeaves {
     pub told: Option<Told>,
     /// `LINES` for each crown, then `SLEEVE` for each.
     pub lines: Vec<Line>,
-    /// This frame's leaves in view, each level's after the other's, and then the keels.
+    /// This frame's leaves in view, each level's after the other's, then the keels, and then every leaf once.
     pub leaves: Vec<Leaf>,
     pub levels: [std::ops::Range<u32>; 3],
     pub keels: std::ops::Range<u32>,
+    /// Every leaf, in view or not, as coarse as can be: what throws a shade need not be seen.
+    pub all: std::ops::Range<u32>,
     step: Option<Step>,
 }
 
@@ -242,7 +244,7 @@ impl Renderer {
     pub fn render_big_leaves_onto(&mut self, view: &wgpu::TextureView) {
         let _cost = humanity_core::frame_costs::stage("cpu.big_leaves");
         let mut b = std::mem::take(&mut self.big_leaves);
-        if let Some(told) = b.told.as_mut().filter(|_| !b.leaves.is_empty()) {
+        if let Some(told) = b.told.as_mut().filter(|_| b.levels.iter().any(|r| !r.is_empty())) {
             // Where the ship stood in the last picture, for anti-aliasing: they are the only thing of this shape.
             told.before = self.taa_prev_model(MOTION_NAME, Mat4::from_cols_array_2d(&told.now), Some(false)).to_cols_array_2d();
             b.send(&self.device, &self.queue, &self.pipeline.camera_bind_group_layout);

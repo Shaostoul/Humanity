@@ -58,7 +58,8 @@ fn big_leaves_are_drawn_when_seen_and_finer_when_near() {
     let far = seen_from(Vec3::new(0.0, 0.0, 150_000.0), 1.0);
     assert_eq!(far.drawn().0, 39, "all of them");
     assert!(far.levels[2].len() == 39 && far.keels.is_empty(), "as coarse as can be, without keels");
-    assert_eq!(seen_from(Vec3::new(0.0, 0.0, -150_000.0), 1.0).drawn(), (0, 0), "behind the eye");
+    let behind = seen_from(Vec3::new(0.0, 0.0, -150_000.0), 1.0);
+    assert_eq!((behind.drawn(), behind.all), ((0, 0), 0..39), "behind the eye, and yet all of them throw their shade");
     let near = seen_from(Vec3::new(0.0, 0.0, 17_000.0), 1.0);
     assert!(!near.levels[0].is_empty() && !near.keels.is_empty() && near.drawn().0 <= 39);
     let told = near.told.expect("something to draw");

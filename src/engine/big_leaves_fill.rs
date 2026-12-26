@@ -42,7 +42,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let crowns = flower.crowns.len().min(look.leaves.len()).min(s.crowns.len()).min(CROWNS);
     b.leaves.clear();
     b.levels = Default::default();
-    b.keels = 0..0;
+    (b.keels, b.all) = (0..0, 0..0);
 
     let last = std::mem::replace(&mut b.lines, vec![Line::default(); ALL_LINES]);
     let mut told = Told::default();
@@ -110,11 +110,14 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let planes = [view.w_axis + view.x_axis, view.w_axis - view.x_axis, view.w_axis + view.y_axis, view.w_axis - view.y_axis, view.w_axis];
     let eye = camera.position.as_dvec3();
     let mut found: Vec<(usize, bool, Leaf)> = Vec::new();
+    let mut every = Vec::new();
     for (crown, rows) in lines.iter().enumerate() {
         let (first, mid, end) = (rows[0].on, rows[PIECES / 2], rows[PIECES].on);
         for leaf in 0..flower.leaves as usize {
             let theta = flower.theta(crown, leaf);
             let (sin, cos) = humanity_core::det_math::sin_cos(theta);
+            let place = |every: u32| [sin as f32, cos as f32, crown as f32, (crown * flower.leaves as usize + leaf) as f32, every as f32, 0.0, 0.0, 0.0];
+            every.push(place(LEVELS[LEVELS.len() - 1].0));
             let at = |x: f64, r: f64| s.to_render.point(DVec3::new(s.ring_x + x, r * cos, r * sin));
             let middle = at(mid.on.x, mid.on.r);
             let ball = at(first.x, first.r).distance(middle).max(at(end.x, end.r).distance(middle)).max(mid.half_m + mid.curl_m) + 200.0;
@@ -123,8 +126,7 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
             }
             let far = (eye.distance(middle) - ball).max(1.0);
             let level = LEVELS.iter().rposition(|(_, off)| *off <= far * half_pixel).unwrap_or(0);
-            let place = [sin as f32, cos as f32, crown as f32, (crown * flower.leaves as usize + leaf) as f32, LEVELS[level].0 as f32, 0.0, 0.0, 0.0];
-            found.push((level, far < KEEL_TO_M, place));
+            found.push((level, far < KEEL_TO_M, place(LEVELS[level].0)));
         }
     }
     for level in 0..LEVELS.len() {
@@ -135,8 +137,10 @@ pub(crate) fn fill(b: &mut BigLeaves, camera: &Camera, half_pixel: f64, s: &Stan
     let first = b.leaves.len() as u32;
     b.leaves.extend(found.iter().filter(|f| f.1).map(|f| f.2));
     b.keels = first..b.leaves.len() as u32;
+    b.all = b.keels.end..b.keels.end + every.len() as u32;
+    b.leaves.extend(every);
 }
 
 #[cfg(all(test, feature = "native"))]
 #[path = "big_leaves_fill_tests.rs"]
-mod tests;
+pub(super) mod tests;
