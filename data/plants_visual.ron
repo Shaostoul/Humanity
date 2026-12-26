@@ -359,7 +359,8 @@
     //            growth it shows at. outline: how thick it is at even steps along it. ribs, uneven (ripening),
     //            stripe, stub (its bit of stem), plume (leaves on top). unripe and ripe: its colour at both ends.
     //            florets: a spike's small flowers, each drawn a few steps from you: how many, how long and how wide one is,
-    //            how far the lowest and the topmost point up along the spike (0: straight out from it).
+    //            how far the lowest and the topmost point up along the spike (0: straight out from it),
+    //            and how thick the middle is that they stand on (middle), as a share of one's length.
     //   tassel   thin branches on top of the first stem.
     // WHAT ONE MAY COST: a plot's plants together stay under `plot_vertex_budget`, or it is drawn with fewer and
     // broader ones; a test tells (src/engine/plant_pass.rs, `the_beds_crops_are_drawn_one_by_one`).
@@ -904,7 +905,7 @@
             fruit: [(
                 on: Top, count: 42, from: 0.45, length: 0.06, across: 0.0115, outline: [0.7, 1.0, 1.0, 0.95, 0.85, 0.7, 0.45], sides: 5, ribs: 0.45,
                 unripe: ((0.14, 0.14, 0.26), (0.15, 0.11, 0.38)), ripe: ((0.14, 0.09, 0.38), (0.26, 0.17, 0.64)),
-                florets: Some((count: 15, length: 0.0095, width: 0.62, rise: (8.0, 58.0))),
+                florets: Some((count: 15, length: 0.0105, width: 0.85, rise: (14.0, 60.0), middle: 0.24)),
             )],
         ),
         // Leek: a white shaft, its blue-green leaves folded and fanned to two sides.
@@ -977,7 +978,7 @@
             fruit: [(
                 on: Top, count: 28, from: 0.45, length: 0.17, across: 0.0155, outline: [0.6, 1.0, 1.0, 0.95, 0.9, 0.8, 0.7, 0.55, 0.3], sides: 5, ribs: 0.5,
                 unripe: ((0.1, 0.068, 0.26), (0.11, 0.068, 0.3)), ripe: ((0.095, 0.05, 0.42), (0.19, 0.11, 0.67)),
-                florets: Some((count: 27, length: 0.0125, width: 0.62, rise: (0.0, 48.0))),
+                florets: Some((count: 27, length: 0.0135, width: 0.85, rise: (4.0, 50.0), middle: 0.24)),
             )],
         ),
         // Mint: many upright stems with toothed leaves all the way up, lilac flowers at their ends.
@@ -1213,7 +1214,7 @@
             fruit: [(
                 on: Top, count: 13, from: 0.5, length: 0.24, across: 0.012, outline: [0.3, 0.75, 0.95, 1.0, 0.9, 0.7, 0.5, 0.2], sides: 5, ribs: 0.25,
                 unripe: ((0.27, 0.25, 0.13), (0.35, 0.25, 0.16)), ripe: ((0.42, 0.3, 0.14), (0.56, 0.42, 0.23)),
-                florets: Some((count: 46, length: 0.026, width: 0.15, rise: (52.0, 72.0))),
+                florets: Some((count: 46, length: 0.026, width: 0.15, rise: (52.0, 72.0), middle: 0.04)),
             )],
         ),
         // Rose: a shrub with full heads, every plant in a colour of its own.

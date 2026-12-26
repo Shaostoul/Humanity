@@ -248,6 +248,10 @@ fn a_spike_is_made_of_flowers() {
         let out = |p: &Vec3| Vec3::new(p.x - middle.x, 0.0, p.z - middle.z);
         let sides = kites.iter().map(|p| out(p).normalize_or_zero()).sum::<Vec3>().length() / kites.len() as f32;
         assert!(sides < 0.25, "{id}: its florets stand to one side, {sides}");
+        // From the side you see their faces and not their edges.
+        let level: Vec<f32> = near.vertices.iter().enumerate().filter(|(i, _)| organ(&near, *i as u32) == 1).map(|(_, v)| v.direction().with_y(0.0).length()).collect();
+        let level = level.iter().sum::<f32>() / level.len() as f32;
+        assert!(level > 0.6, "{id}: its florets face up and down, {level}");
         let wide = |p: &[Vec3]| p.iter().map(|p| out(p).length()).fold(0.0, f32::max);
         assert!(wide(&kites) < wide(&body) + florets.length, "{id}: {} m wide near by, {} m farther off", wide(&kites), wide(&body));
     }

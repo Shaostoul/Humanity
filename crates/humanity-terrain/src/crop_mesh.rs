@@ -329,6 +329,8 @@ pub struct FloretsLook {
     pub width: f32,
     /// How far the lowest and the topmost point up along the spike, degrees: at 0 one stands straight out from it.
     pub rise: (f32, f32),
+    /// How thick the middle is that they stand on, at its foot, as a share of one's length.
+    pub middle: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -1207,9 +1209,13 @@ impl Plant<'_> {
     fn grow_florets(&mut self, foot: Vec3, axis: Vec3, length: f32, size: f32, outline: &[f32], look: &FloretsLook, colour: (Colour, Colour), own: f32) {
         /// How far each half of one is folded up, radians.
         const CUP: f32 = 0.42;
+        /// How far each is turned about its own length, degrees, one to the left and the next to the right: lying flat they showed you their
+        /// edges, and a spike in flower looked bare.
+        const ROLL: f32 = 48.0;
         self.b.set_organ(Organ::Plain);
-        let middle = mix(colour.0, colour.1, 0.3).map(|c| c * 0.6);
-        self.rod(&[foot, foot + axis * length], &[0.0011 * size, 0.0005 * size], 3, middle);
+        let middle = mix(colour.0, colour.1, 0.3).map(|c| c * 0.55);
+        let thick = (look.length * look.middle).max(0.001) * size;
+        self.rod(&[foot, foot + axis * length], &[thick, thick * 0.4], 3, middle);
         let (side, up) = ring_basis(axis.to_array());
         let (side, up) = (Vec3::from(side), Vec3::from(up));
         let mut rng = Rng::new(u64::from(own.to_bits()));
@@ -1222,7 +1228,9 @@ impl Plant<'_> {
             let long = look.length * size * along(outline, share) * rng.range(0.82, 1.18);
             let shade = rng.range(0.78, 1.25);
             let colour = mix(colour.0, colour.1, share).map(|c| (c * shade).min(1.0));
-            self.kite(foot + axis * (length * share), out * c + axis * s, out.cross(axis), (long, long * look.width, CUP), 0.45, colour, [LeafSpot::default(); 4]);
+            let (ahead, across) = (out * c + axis * s, out.cross(axis));
+            let (s, c) = sin_cos((if n % 2 == 0 { ROLL } else { -ROLL } + rng.range(-18.0, 18.0)).to_radians());
+            self.kite(foot + axis * (length * share), ahead, across * c + across.cross(ahead) * s, (long, long * look.width, CUP), 0.45, colour, [LeafSpot::default(); 4]);
         }
     }
 
