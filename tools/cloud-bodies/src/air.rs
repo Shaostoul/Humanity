@@ -86,12 +86,12 @@ pub fn run(minutes: f32, threads: usize, get: impl Fn(&str, f32) -> f32) -> Air 
     let n = get("n", 128.0) as usize; let nz = get("nz", 128.0) as usize; let h = get("h", 25.0);
     let (base, qv0, lapse, top, inv) = (get("mixed", 700.0), get("q", 15.5e-3), get("lapse", 3.6e-3), get("top", 2500.0), get("inv", 0.02));
     let (dry, shear, heat, patch, warm, wet) = (get("dry", 3.6e-6), get("shear", 1.0e-3), get("heat", 0.06), get("patch", 0.35), get("radius", 450.0), get("wet", 1.2e-4));
-    let (stop, seed, humid) = (get("stop", 1500.0), get("seed", 7.0) as u32, get("humid", 0.8));
+    let (stop, seed, humid, above) = (get("stop", 1500.0), get("seed", 7.0) as u32, get("humid", 0.8), get("above", 0.004));
     let (cfl, longest, watch) = (get("cfl", 0.95), get("longest", 4.0), get("watch", f32::INFINITY) * 60.0);
     let g = Grid { n, nz, h, threads }; let nn = n * n; let len = nn * nz; let m = n - 1;
     let at = move |i: usize, j: usize, k: usize| i + n * (j + n * k);
     // The air at rest.
-    let th0 = |z: f32| 300.0 + lapse * (z - base).clamp(0.0, top - base) + inv * (z - top).max(0.0).min(300.0) + 0.004 * (z - top - 300.0).max(0.0);
+    let th0 = |z: f32| 300.0 + lapse * (z - base).clamp(0.0, top - base) + inv * (z - top).max(0.0).min(300.0) + above * (z - top - 300.0).max(0.0);
     let most = |z: f32| (qv0 - 0.2e-6 * z.min(base) - dry * (z - base).clamp(0.0, top - base) - 2.0e-5 * (z - top).clamp(0.0, 200.0)).max(1.5e-3);
     // THE SKY STARTS CLEAR: above the mixed layer no level holds more than `humid` of what it could. A recipe that said more had a
     // slab of cloud from side to side before anything rose (2026-12-25: 1.06 g/kg in 245,760 places from the first minute).
