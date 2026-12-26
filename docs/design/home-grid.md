@@ -982,7 +982,7 @@ low wall lie between a path and the edge, which stop a walker and not somebody w
 **What is drawn when.** The bushes and trees go by how far you are from the roof itself, not from the town centre. From
 the square you have the light making of them, as only their tops show over the edge; in the rooms right under them none is drawn; on the way up the stair the
 near ones come in (`Site::garden_away` in `src/engine/plot_gardens.rs`). The herbs are drawn as every lawn is, and not at all from under their
-floor. What hangs over the edge is part of the hall's walls, about 60,000 triangles. The budget, stated before it was built and not measured yet: 0.3 ms a frame
+floor. What hangs over the edge is part of the hall's walls, about 100,000 triangles, most of them leaves on the part that hangs. The budget, stated before it was built and not measured yet: 0.3 ms a frame
 from the square, 1.5 ms standing among it. Nothing of it is sent over the network.
 
 **The measures' sources.** Shrubs want 30 to 50 cm of soil and trees 80 to 130 cm
@@ -1749,7 +1749,7 @@ Hence all the plants and art and animals."
 
 - **The strips along the streets are planted (2026-12-25)**: `street_strip` in the same file, low leaves with alliums, tulips,
   marigolds, violets, daisies and cornflowers in drifts of 5 to 9 m, so the colours change as you walk. Leaves to 60 m, flowers to
-  34 m; a street costs at most a third of a lawn's triangles (a test counts them; the time is not measured yet). Farther off the
+  30 m; a street costs at most a third of a lawn's triangles (a test counts them; the time is not measured yet). Farther off the
   strip's own ground has their green.
 - **Three grounds that things grow on**, rows of `data/ship/looks.ron` a garden plan names: `mown_lawn`, to sit and
   play on; `meadow`, long grass and wild flowers, under the fruit trees; `flower_bed`, in the planters of the
@@ -1788,13 +1788,13 @@ Hence all the plants and art and animals."
   nearest is lit: the same picture. What is left is that light. The budget, stated before it was built: at 2.3 ns a triangle (frame-cost-arc.md), in the
   middle of a lawn with no end, with the settings as shipped 0.8 ms a frame at most (about 270,000 triangles in view on a
   mown lawn, 0.6 ms); at Ultra 1.5 ms (580,000, 1.3 ms); at Ultra with three times the ground cover 4 ms (1,680,000,
-  3.9 ms). With the closer blades of that afternoon 1.1, 2 and 6 ms at most (480,000, 870,000 and 2,600,000 triangles). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
+  3.9 ms). With the closer blades of that afternoon and its daisies and clover 1.2, 2.1 and 6 ms at most (530,000, 900,000 and 2,600,000 triangles). Each is a sum over the file's numbers, held by a test that counts the triangles, and not a time from the
   game. Ground cover or blade detail at 0 leaves it
   out. The showcase switch `lawns` "0" does too, to compare.
 - **Flowers with real petals (2026-12-25).** They were flat dots on a thread, four kinds, all as tall as the grass. A flower is now
   a row of `crops` in `data/plants_visual.ron`, as a vegetable is: petals with a shape, a curl and another colour at their tip, a
-  middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 5 m, plain to 14 m, a dot
-  of its colour to 34 m (`flowers_to_m`).
+  middle with depth, buds and half open ones, leaves on its stem, each kind as tall as it grows. Whole to 3.5 m, plain to 11 m, a dot
+  of its colour to 30 m (`flowers_to_m`).
 - **Borders, planted as a gardener plants them (2026-12-25).** `planted` in a lawn's row names the kinds, how deep in the bed each stands
   (0 its front, 1 its back) and how many: groups of a kind, low in front and tall at the back. A garden plan's area says which side its
   `back` is. The first home's kitchen garden has them along its wall, its walk and the street, sixteen kinds from thyme to hollyhocks,

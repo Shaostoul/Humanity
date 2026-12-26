@@ -69,8 +69,8 @@
                 (to_m: 250, per_m2: 9, wide_mm: 150, bent: false, light: 1.3),
             ],
             flowers: [
-                (flower: "daisy", per_m2: 1.4, at_edge: 2, drift_m: 5),
-                (flower: "clover", per_m2: 2.2, at_edge: 1, drift_m: 7),
+                (flower: "daisy", per_m2: 1.2, at_edge: 4, drift_m: 5),
+                (flower: "clover", per_m2: 1.8, at_edge: 1, drift_m: 7),
             ],
         ),
         (
@@ -79,7 +79,7 @@
             tall_cm: (24, 52),
             lean: 0.7,
             tints: [(1.0, 1.0, 1.0), (0.84, 0.96, 0.8), (1.16, 1.08, 0.86), (0.94, 1.04, 0.78)],
-            dry: Some((tint: (1.6, 0.94, 1.65), share: (-0.2, 0.35))),
+            dry: Some((tint: (1.6, 0.94, 1.65), share: (-0.25, 0.32))),
             clumps: 1,
             ears: Some((per_m2: 70, long_cm: 6.5, wide_cm: 0.9, tints: [(1.75, 1.2, 1.7), (1.5, 1.1, 1.9), (1.95, 1.35, 1.6), (1.25, 1.12, 1.2)])),
             blades: [
@@ -223,8 +223,8 @@
             )),
         ),
     ],
-    flowers_to_m: (5, 14, 34),
-    plants_to_m: (6, 16, 60),
+    flowers_to_m: (3.5, 11, 30),
+    plants_to_m: (4.5, 14, 60),
     // Butterflies and bees at the flowers, by day. Sizes and colours are those of the living animals: the butterflies' from
     // Earthwatch's Tiny Forest guide (its averages), the bees' from the usual field guides (a buff-tailed worker is 11 to 17 mm).
     visitors: Some((

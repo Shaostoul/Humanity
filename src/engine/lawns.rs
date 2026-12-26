@@ -30,11 +30,12 @@
 //!
 //! THE BUDGET, stated before it was built (2026-12-25), at the 2.3 ns a triangle that the
 //! planet's grass was measured at (docs/design/frame-cost-arc.md), in the middle of a lawn that goes on past the reach
-//! all round: with the settings as shipped, 480,000 triangles in view at most, 1.1 ms a frame; at Ultra (80 m) 870,000,
-//! 2 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,600,000, 6 ms. (330,000,
-//! 640,000 and 1,750,000 until the mown lawn's blades were made closer and thinner that afternoon.)
-//! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 10 MB of
-//! meshes at the most. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
+//! all round: with the settings as shipped, 530,000 triangles in view at most, 1.2 ms a frame; at Ultra (80 m) 900,000,
+//! 2.1 ms; with three times the ground cover besides, the most the settings allow at that distance, 2,600,000, 6 ms. (330,000,
+//! 640,000 and 1,750,000 until the mown lawn's blades were made closer and thinner that afternoon, and 50,000 fewer until its
+//! daisies and clover had real petals and leaves.) A planted border, 600,000 for 8 by 8 m of it: 1.4 ms.
+//! Its patches and flowers at most 8,000 places of 48 bytes a frame, chosen in under 0.3 ms of processor time; 22 MB of
+//! meshes at the most, 16 of them the plants. Nothing of it is simulated, saved or sent. {"lawns":"0"} (ipc.rs) leaves it out, to measure it,
 //! and so do Grass: ground cover or Grass: blade detail at 0.
 //!
 //! MEASURED the same day at Ultra's grass on an RTX 4070 at 2560 by 1387, in the Commons' meadow at noon: 10.2 ms at first,
@@ -732,8 +733,10 @@ impl Cell {
         let middle = |x: i32, z: i32| Vec3::new((x as f32 + 0.2 + 0.6 * lattice_hash(x, z)) * p.group_m, at.y, (z as f32 + 0.2 + 0.6 * lattice_hash(x + 5003, z)) * p.group_m);
         let around = (-1..=1).flat_map(|i| (-1..=1).map(move |k| (gx + i, gz + k)));
         let group = around.min_by(|a, b| middle(a.0, a.1).distance_squared(at).total_cmp(&middle(b.0, b.1).distance_squared(at)))?;
-        // How deep in the bed, a little otherwise from plant to plant, so that no line runs along it.
-        let deep = (area.depth(at) + (self.dice(13) - 0.5) * 0.12).clamp(0.0, 1.0);
+        // How deep in the bed, a little otherwise from plant to plant, so that no line runs along it; and as its group's middle is,
+        // which keeps the group of one kind, as far as that is no more than an eighth of the bed from the plant's own place.
+        let own = (area.depth(at) + (self.dice(13) - 0.5) * 0.12).clamp(0.0, 1.0);
+        let deep = area.depth(middle(group.0, group.1)).clamp((own - 0.12).max(0.0), (own + 0.12).min(1.0));
         let kind = p.kind(deep, lattice_hash(group.0, group.1 + 7001))?;
         if self.dice(14) >= kind.fill {
             return None;

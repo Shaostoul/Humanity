@@ -123,6 +123,11 @@ const BOARD_M: f32 = 0.018;
 const LEAVES_PER_M2: f32 = 850.0;
 /// Of how many leaves one is drawn on a copy, twice as long and wide.
 const ONE_IN: f32 = 4.0;
+/// And of how many on what hangs from a roof near you: it is over your head, and there are a hundred metres of it on the town hall. At this
+/// about 900 triangles a metre, 0.1 ms for the half of it that can be in view.
+const ONE_IN_ABOVE: f32 = 3.0;
+/// Times as many flowers to a metre there as in a box: more of it shows.
+const MORE_ABOVE: f32 = 1.8;
 /// How far apart the mound's sections are, near by and on a copy, metres.
 const SECTION_M: (f32, f32) = (0.11, 0.3);
 /// How much of the leaves' light the mound's inside, between them, throws back.
@@ -283,14 +288,17 @@ impl HomeStructure {
             }
             let mound = Mound::of(p, row.hang_cm / 100.0, near, &mut chance);
             mound.inside(&mut inside);
-            leaves_on(&mut green, &mound, near, &mut chance);
+            leaves_on(&mut green, &mound, if near { 1.0 } else { ONE_IN }, &mut chance);
             heads_on(&mut heads, &mut middles, &mound, p, row, near, &mut chance);
         }
         for (n, p) in self.hanging().iter().enumerate() {
             let mut chance = Chance((n as u32 + 1).wrapping_mul(0x6b43_a9b5));
-            let mound = Mound::of(p, OVER_M + row.hang_cm / 100.0, false, &mut chance);
+            let hang = OVER_M + row.hang_cm / 100.0;
+            let mut mound = Mound::of(p, hang, near, &mut chance);
+            // As many leaves on what hangs as its share of the whole: most of it.
+            mound.hangs = 2.0 * (p.size.x * 0.5 - BOARD_M) * 0.7 * hang / mound.area;
             mound.inside(&mut inside);
-            leaves_on(&mut green, &mound, false, &mut chance);
+            leaves_on(&mut green, &mound, if near { ONE_IN_ABOVE } else { ONE_IN }, &mut chance);
             heads_on(&mut heads, &mut middles, &mound, p, row, false, &mut chance);
         }
         let plain = |part: ShellPart, (vertices, indices): Mesh, colour: [f32; 3]| ShellGroup { part, vertices, indices, colour, floor: None };
@@ -332,6 +340,8 @@ struct Mound {
     /// How many steps each section has: 4, and one more where the leaves hang down.
     steps: usize,
     area: f32,
+    /// How many of the leaves and flowers are on the step that hangs, 0 to 1; 0: each step has as many.
+    hangs: f32,
 }
 
 impl Mound {
@@ -352,7 +362,7 @@ impl Mound {
                 [(0.0, 0.0), (0.92 * h, 0.25 * deep), (h, 0.6 * deep), (0.62 * h, 0.98 * deep), (0.0, deep + 0.035), (-down, deep + 0.03)].map(|(up, out)| p.point(across * half, up, out))
             })
             .collect();
-        Self { sections, steps: if hang > 0.0 { 5 } else { 4 }, area: 2.0 * half * (0.95 * deep + 1.4 * high + 0.7 * hang) }
+        Self { sections, steps: if hang > 0.0 { 5 } else { 4 }, area: 2.0 * half * (0.95 * deep + 1.4 * high + 0.7 * hang), hangs: 0.0 }
     }
 
     /// The mound in the ring `p`.
@@ -371,7 +381,7 @@ impl Mound {
             .collect();
         sections.push(sections[0]);
         let area = std::f32::consts::PI * (1.3 * rim * rim + 1.4 * (rim + 0.035) * hang);
-        Self { sections, steps: 5, area }
+        Self { sections, steps: 5, area, hangs: 0.0 }
     }
 
     /// The four corners of the piece between sections `i` and `i + 1` at step `j`, and the way it faces, out of the mound.
@@ -402,16 +412,22 @@ impl Mound {
         };
         let n = self.sections.len() - 1;
         let (i, u) = within(chance.next() * n as f32, n);
-        let (j, v) = within(chance.within(from, self.steps as f32), self.steps);
+        let last = self.steps as f32 - 1.0;
+        let step = match self.hangs {
+            h if h <= 0.0 => chance.within(from, last + 1.0),
+            h if chance.next() < h => chance.within(last, last + 1.0),
+            _ => chance.within(from, last),
+        };
+        let (j, v) = within(step, self.steps);
         let ([a, b, c, d], normal) = self.piece(i, j);
         (a.lerp(b, u).lerp(d.lerp(c, u), v), normal)
     }
 }
 
-/// The leaves on `mound`, their tips hanging.
-fn leaves_on(green: &mut Mesh, mound: &Mound, near: bool, chance: &mut Chance) {
-    let (share, large) = if near { (1.0, 1.0) } else { (1.0 / ONE_IN, 2.0) };
-    for _ in 0..(mound.area * LEAVES_PER_M2 * share).round() as usize {
+/// The leaves on `mound`, their tips hanging: one of every `one_in`, as much larger.
+fn leaves_on(green: &mut Mesh, mound: &Mound, one_in: f32, chance: &mut Chance) {
+    let large = one_in.sqrt();
+    for _ in 0..(mound.area * LEAVES_PER_M2 / one_in).round() as usize {
         // Hardly any right by the wall, where nobody sees it.
         let (at, out) = mound.spot(0.35, chance);
         let normal = (out + Vec3::Y * 0.25 + chance.way() * 0.55).normalize_or(out);
@@ -429,8 +445,9 @@ fn leaves_on(green: &mut Mesh, mound: &Mound, near: bool, chance: &mut Chance) {
 fn heads_on(heads: &mut [Mesh], middles: &mut Mesh, mound: &Mound, p: &Planter, row: &FlowerRow, near: bool, chance: &mut Chance) {
     let all: u32 = row.colours.iter().map(|c| c.1).sum();
     let r = row.head_cm / 200.0;
+    let (many, petals) = if mound.hangs > 0.0 { (MORE_ABOVE, 6) } else { (1.0, 4) };
     // As many a metre as the row says in a box, and in a tub as many to its depth.
-    for _ in 0..((p.size.x - 2.0 * BOARD_M) * row.per_m * p.size.z / BOX_M.1).round() as usize {
+    for _ in 0..((p.size.x - 2.0 * BOARD_M) * row.per_m * many * p.size.z / BOX_M.1).round() as usize {
         // In a ring over your head, on what you see of it from below.
         let (at, out) = mound.spot(if p.round { 2.0 } else { 0.35 }, chance);
         let at = at + out * chance.within(0.02, 0.05);
@@ -443,7 +460,7 @@ fn heads_on(heads: &mut [Mesh], middles: &mut Mesh, mound: &Mound, p: &Planter, 
         let Some(mesh) = colour.and_then(|c| heads.get_mut(c)) else { continue };
         let up = (out + Vec3::Y * 0.35 + chance.way() * 0.35).normalize_or(out);
         if !near {
-            flower(mesh, at, up, r, 4, 0.5, chance.next());
+            flower(mesh, at, up, r, petals, 0.5, chance.next());
         } else if !row.ball {
             flower(mesh, at, up, r, if row.head_cm < 3.0 { 4 } else { 6 }, 0.3, chance.next());
             if row.middle.is_some() {

@@ -428,6 +428,8 @@ fn mix(a: Colour, b: Colour, share: f32) -> Colour {
     std::array::from_fn(|i| a[i] + (b[i] - a[i]) * share)
 }
 
+/// A flower smaller than this across is a dot on a plain plant, metres: four pixels wide from where one stands.
+const DOTTED_M: f32 = 0.03;
 /// A stem or stalk thinner than this, half across, is left out of a coarse plant, metres.
 const THIN_M: f32 = 0.006;
 
@@ -1097,6 +1099,8 @@ impl Plant<'_> {
                 self.dot(&bloom);
             } else if late < look.shut {
                 self.bud(&bloom);
+            } else if !self.fine && size < DOTTED_M {
+                self.dot(&bloom);
             } else {
                 self.flower(look, &bloom, late < look.shut * 2.0);
             }

@@ -105,6 +105,13 @@ fn a_planted_roof_hangs_over_its_edge() {
         let low = hall.bake_flowers(row, true).iter().flat_map(|g| &g.vertices).map(|v| Vec3::from(v.position)).filter(|q| on_it(*q)).fold(f32::MAX, |l, q| l.min(q.y));
         let high = hall.walls.iter().filter(|w| w.part == ShellPart::Walls && w.base == 0.0).flat_map(|w| &w.openings).map(|o| if o.kind == OpeningKind::Door { o.height } else { o.sill + o.height }).fold(0.0, f32::max);
         assert!(low > high && low < 3.4, "{}: it hangs down to {low} m, and a window's top is at {high}", row.id);
+        // Leaves all the way down it, not only along its top, where they left a bare dark sheet under them.
+        let green = hall.bake_flowers(row, true);
+        let leaves = green.iter().filter(|g| g.part == ShellPart::Flowers).nth(1).expect("the leaves");
+        let up = |q: Vec3| hung.iter().find(|p| (q - p.at).dot(p.along).abs() < p.size.x * 0.5 && (0.0..0.4).contains(&(q - p.at).dot(p.out))).map(|p| q.y - p.at.y);
+        let on: Vec<f32> = leaves.vertices.iter().map(|v| Vec3::from(v.position)).filter(|q| q.y > 2.5).filter_map(up).collect();
+        let below = on.iter().filter(|h| **h < -0.1).count();
+        assert!(below * 2 > on.len(), "{}: {below} of {} leaf corners on what hangs", row.id, on.len());
     }
 }
 

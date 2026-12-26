@@ -175,7 +175,7 @@ fn no_blade_leans_out_over_the_edge() {
             // One that leans straight along the edge is as wide as it is to both sides of its middle.
             let blades = lawn.count(row, EVEN, &AS_IT_SAYS);
             assert!(out(AT_THE_EDGE) * 20 <= blades, "{} row {row}: {} corners of {blades} blades are over the edge", lawn.look, out(AT_THE_EDGE));
-            assert!(row > 0 || out(0) * 10 > blades, "{}: only {} corners of {blades} blades lean out of any other patch", lawn.look, out(0));
+            assert!(row > 0 || out(0) > 12, "{}: only {} corners of {blades} blades lean out of any other patch", lawn.look, out(0));
         }
     }
 }

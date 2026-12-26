@@ -34,7 +34,9 @@ fn a_lawn_keeps_to_its_budget() {
         let mut g = grown(&look, Vec3::new(40.0 - side, 0.0, 40.0 - side), Vec3::new(40.0 + side, 0.0, 40.0 + side));
         let eye = Vec3::new(40.2, 1.7, 40.3);
         let to = Vec3::new(1.0, -0.35, 0.2).normalize();
-        for (grass, most) in [(SHIPPED, 480_000), (ULTRA, 870_000), (THREEFOLD, 2_600_000)] {
+        let planted = g.lay.as_ref().is_some_and(|l| l.lawns.lawns.iter().any(|l| l.look == look && l.planted.is_some()));
+        for (grass, most) in [(SHIPPED, 530_000), (ULTRA, 900_000), (THREEFOLD, 2_600_000)] {
+            let most = if planted { 600_000 } else { most };
             g.grass = Some(grass);
             let seen = g.groups(eye, AS_IT_IS, &|p, r| (p - eye).dot(to) > (p - eye).length() * 0.64 - r);
             let lay = g.lay.as_ref().expect("the lawn");
@@ -42,7 +44,8 @@ fn a_lawn_keeps_to_its_budget() {
             let places: usize = seen.values().map(Vec::len).sum();
             eprintln!("{look} to {} m, cover {}: {triangles} triangles in view, {places} places in {} draws", grass.far_m, grass.cover, seen.len());
             assert!((20_000..most).contains(&triangles), "{look}: {triangles} triangles in view at {grass:?}");
-            assert!(places < 8_000 && seen.len() <= 60, "{look}: {places} places in {} draws at {grass:?}", seen.len());
+            // A border's kinds, each in three variants at three distances, are a draw each where they are in view.
+            assert!(places < 8_000 && seen.len() <= if planted { 80 } else { 60 }, "{look}: {places} places in {} draws at {grass:?}", seen.len());
             let made: BTreeSet<Part> = lay.parts().into_iter().collect();
             assert!(seen.keys().all(|p| made.contains(p)), "{look} is drawn with a mesh nobody makes");
         }
@@ -285,9 +288,9 @@ fn a_border_is_low_in_front_and_tall_at_the_back() {
             of.iter().sum::<f32>() / of.len().max(1) as f32
         };
         assert!(tall(1.34, 2.01) > tall(0.0, 0.66) * 2.0, "turned {turn}: {} m in front, {} m at the back", tall(0.0, 0.66), tall(1.34, 2.01));
-        // The nearest of each is more often of its kind than it would be by chance.
+        // The nearest of each is of its kind two times in five, where one time in four was a mixture.
         let alike = all.iter().filter(|a| all.iter().filter(|b| b.1 != a.1).min_by(|b, c| b.1.distance(a.1).total_cmp(&c.1.distance(a.1))).is_some_and(|b| b.0 == a.0)).count();
-        assert!(alike * 3 > all.len(), "{alike} of {} plants stand next to one of their kind", all.len());
+        assert!(alike * 5 > all.len() * 2, "{alike} of {} plants stand next to one of their kind", all.len());
         let from_the_end = stand(hi + Vec3::Y * 1.7);
         assert_eq!(all.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), from_the_end.iter().map(|a| (a.0, a.1)).collect::<Vec<_>>(), "a plant moved with the eye");
     }

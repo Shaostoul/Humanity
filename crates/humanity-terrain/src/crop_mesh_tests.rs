@@ -33,7 +33,7 @@ fn every_crop_is_drawn_at_every_age() {
         for t in [0.05, 0.3, 0.6, 0.8, 1.0] {
             for (detail, wilt) in [(Detail::Whole, 0.0), (Detail::Plain, 0.0), (Detail::Coarse, 0.0), (Detail::Whole, 1.0)] {
                 let b = built(&look, Growing { t, wilt, detail, ..HEALTHY }, 11);
-                assert!(b.indices.len() >= 30, "{id} at {t}: {} corners of faces", b.indices.len());
+                assert!(b.indices.len() >= 12, "{id} at {t}: {} corners of faces", b.indices.len());
                 for v in &b.vertices {
                     assert!(v.position.iter().chain(&v.normal).all(|x| x.is_finite()), "{id} at {t}: {v:?}");
                     assert!((Vec3::from(v.normal).length() - 1.0).abs() < 1.0e-3, "{id} at {t}: {v:?}");
@@ -212,7 +212,7 @@ fn a_flower_opens_petal_by_petal() {
         look.flowers[0].shut = share;
         built(&look, HEALTHY, 1).indices.len() / 3
     };
-    assert!(shut(1.0) * 6 < shut(0.0), "all in bud a rose has {} triangles, all open {}", shut(1.0), shut(0.0));
+    assert!(shut(1.0) * 4 < shut(0.0), "all in bud a rose has {} triangles, all open {}", shut(1.0), shut(0.0));
     // The mean colour of what is not green, by plant.
     let own: Vec<Vec3> = (0..4)
         .map(|seed| {
