@@ -5616,6 +5616,13 @@ Leaves and flowers glow after dark near the middle of each town (2026-12-26): th
 - Data: `data/marks/` (`kinds.ron`, `feet.ron`, `placed.ron`, `paths.ron`, `living.ron` reload live; `levels.ron`), `data/effects/little_steam.ron`, `data/art/` (`drawings.ron`, `letters.ron`, reload live)
 - Design: docs/design/surface-marks.md
 
+### Snow You Sink Into (2026-12-26)
+Where snow lies deeper than 3 cm on a planet, the ground round you wears a surface of snow that high, in the long low waves wind leaves, and you stand in it. Every foot presses a hole of its own shape with a pushed-up edge, which stays until new snow fills it or it thaws. None lies on cliffs, on water or under a roof. Not at "Surface marks: Simplified" or off, where the ground is only white.
+- Native: `src/engine/snow.rs`, `src/engine/snow_field.rs`. Native only: the website has no 3D world to walk in.
+- Shader: `assets/shaders/pbr/84-ground-cover.wgsl`
+- Data: `data/weather/snow.ron`, `data/weather/ground_cover.ron` (both reload live)
+- Design: docs/design/snow.md
+
 ### Open Sky, Wet Ground and Snow (2026-12-23)
 On a planet every place is lit by the part of the sky it can see: a closed hut is dark inside, a porch has shade, and ground in full sun lights the wall over it. Rain darkens and shines the ground that is open to the sky, fills its hollows with puddles that ring under the drops, and dries by the air, the wind and the Sun there; snow settles on what faces up and melts when it thaws. Under a roof the ground stays dry. Settings > Graphics > Light and sky > "Shade under roofs and trees".
 - Native: `src/renderer/open_sky.rs` (17 views of what stands around, in the shadow atlas), `crates/humanity-systems/src/ground_cover.rs` (the sums), `src/engine/frame_ground_cover.rs`

@@ -24781,7 +24781,7 @@ window.HOS_I18N_EN = {
       "off": "Off",
       "simplified": "Simplified"
     },
-    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground, and the glowing mosaics, chalk and paint on the ship's streets, in up to eight layers. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean. Grass leans away from them and leaves a path.",
+    "surface_marks_hint": "Stains, scorch marks, footprints and mud, drawn onto floors and ground, and the glowing mosaics, chalk and paint on the ship's streets, in up to eight layers. Your feet leave prints in snow and wet ground, and carry the wet and the mud indoors until they are clean. Grass leans away from them and leaves a path. Above \"Simplified\", snow deeper than 3 cm is a surface of its own that you stand in, and every foot presses a hole into it.",
     "surface_marks_layer": {
       "always": "patterns of glowing stones, a border round them, lines that show the way",
       "detail": "a drawing inside every stone",

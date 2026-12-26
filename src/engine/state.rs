@@ -987,6 +987,8 @@ pub(crate) struct EngineState {
     pub(crate) zone_view: crate::engine::zone_view::ZoneViewState,
     /// Wet ground and lying snow where the player stands (engine/frame_ground_cover.rs).
     pub(crate) ground_now: crate::engine::frame_ground_cover::GroundNow,
+    /// The surface of deep snow and the holes in it (engine/snow.rs).
+    pub(crate) snow: crate::engine::snow::Snow,
     /// The game's half of the relay's speed check (engine/move_check.rs).
     pub(crate) moves: crate::engine::move_check::ClientMoves,
     /// The Maps page's world layer: its textures and when it last rendered (engine/map_view.rs).
