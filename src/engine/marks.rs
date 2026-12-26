@@ -335,6 +335,7 @@ pub(crate) fn run(state: &mut EngineState) {
         if let (Some(b), Some(_)) = (body, outdoors) {
             if let Lies::Planet { at, turn, .. } = at_rest.lay(s.at, lying(s.up, s.ahead)) {
                 m.tread.step(&rules.grass, b, (s.who, s.left), at, turn * DVec3::Z, now_s);
+                state.snow.step(b, at, turn * DVec3::Z);
             }
         }
         if let Some(ship) = &ship {
@@ -350,6 +351,10 @@ pub(crate) fn run(state: &mut EngineState) {
             None => m.soles.remove(&s.who),
         };
         let Some((kind, strength)) = left_behind else { continue };
+        // Deep snow has a hole there instead (engine/snow.rs).
+        if outdoors.is_some() && kind == rules.snow && state.snow.lies() {
+            continue;
+        }
         let turn = lying(s.up, s.ahead);
         let lies = match body {
             Some(_) => at_rest.lay(s.at, turn),

@@ -871,6 +871,10 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         marked.lean = marked.lean + path.lean;
         on_it = marked.on;
     }
+    // The surface of deep snow (engine/snow.rs) has none under a roof.
+    if (is_lying_snow(material_type) && under_a_roof(in.world_position, normalize(frag_up))) {
+        discard;
+    }
     // As the rain and the snow leave it (84-ground-cover.wgsl).
     if (camera.cover_place.w > 0.5 && dot(frag_up, frag_up) >= 0.5) {
         on_it = ground_cover(in.world_position, normalize(in.world_normal), normalize(frag_up), in.clip_position.xy, footprint, holds, marked.trodden, on_it);
