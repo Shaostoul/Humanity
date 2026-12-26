@@ -39,6 +39,9 @@ make sure you inform the duet to update docs as you develop them."
 - The same guides, and `docs/user/creating/plant.md` (2026-12-26): `data/plants_visual.ron` also has `leaf_lights`, which leaves and petals glow after dark
   near the town centres and by which of six patterns, with two sets of numbers (`uses: Show` or `Real`). `docs/user/story/what_is_made_up_in_this_game.md`:
   the brightness and colors are made up; a petunia that glows a faint green is real and on sale since 2024.
+- `docs/user/creating/weather-and-climate.md` (2026-12-26): `data/environment/region_kinds.ron` has a new part at its head, `aurora`: how strong the
+  auroras are, how often a storm comes, how folded and rayed, with two sets of numbers (`uses: Show` or `Real`). The same story page: over the
+  planet they are livelier and come far more often than real ones, which `Real` gives. The glossary: "aurora".
 - The guide to the graphics settings, where there is one: a new slider, Glowing plants (the streets' grass, and leaves and flowers near the town centres). Surface marks has a new level, Detailed, between
   Simplified and Full, and the levels now also say how many layers of art the ship's streets have (3, 6 and 8).
 - The modder guides, again: `among` in `data/marks/paths.ron` (what stones are made of, gold lines, small tiles, and the leaves, flowers

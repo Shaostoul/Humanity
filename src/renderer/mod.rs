@@ -56,6 +56,7 @@ pub mod light_tiles;
 pub mod env_regions;
 /// Light that lives ABOVE the cloud deck, drawn after the cloud composite.
 pub mod emission_pass;
+pub mod aurora;
 pub mod bloom;
 pub mod exposure;
 pub mod godrays;
