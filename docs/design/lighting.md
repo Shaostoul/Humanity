@@ -348,6 +348,11 @@ the less the brighter it is itself, not at all at three times where it begins (2
 (`by_day`): out of doors by day. In rooms and at night nothing is lifted, nor are the stars. Showcase `{"eye_own":"bright"}` leaves only the
 first half on.
 
+**Stars beside something sunlit** (2026-12-26). In space they were drawn as if nothing else were in view. Now they step back by what the eye is used
+to (`sky_frame.rs` `beside_light`): the Milky Way between 0.02 and 2 nits, the brightest stars' halos last, at 300, and no star shows more than its
+own light. Settings > Graphics > Sky, Stars beside bright things, says how much stays: 0 is an eye's black space, 1 a film's sky, a quarter
+when you start. Aboard and on the ground nothing changes. Not seen in the game yet.
+
 ### 2.9 What an eye takes for white
 
 Until 2026-12-23 a street under its lamps at midnight was orange all over, and a kitchen under grow lights yellow: right for a

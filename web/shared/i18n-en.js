@@ -24885,6 +24885,8 @@ window.HOS_I18N_EN = {
     "sky_glow_tier_hint": "Ultra is a sharper 16384 by 8192 bake of the same starlight. It takes 512 MB of video memory where Standard takes 128 MB (worked out: 4 bytes a pixel), and applies the next time you enter the world.",
     "sky_star_halos": "Star halos",
     "sky_star_halos_hint": "A soft long-exposure glow round the brightest stars (Sirius, Vega, Rigel and the like). Applies live.",
+    "sky_stars_in_light": "Stars beside bright things",
+    "sky_stars_in_light_hint": "How much of the stars and the Milky Way you still see out in space next to something in full sunlight, like the ship or Earth. At 0 it is as an eye there sees it: space is black, because your eyes have closed down for the bright thing. At 1 all of them stay, as in many films. On the ground and aboard it changes nothing.",
     "star_catalog": "Star catalogue",
     "star_catalog_active": "Active: {{tier}} (the largest installed catalogue is used)",
     "star_catalog_tier": "Catalogue to load",

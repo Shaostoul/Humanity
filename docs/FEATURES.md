@@ -5462,6 +5462,7 @@ Every light has a measured strength: lamps in lumens (the number on the box), th
 - Eyes get used to a light's colour too (2026-12-23): paper is nearly white under a warm lamp, most of it at once and the rest within a minute (`src/renderer/eye_white.rs`, `white` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
 - From a room by day the street outside keeps its light and its shade (2026-12-25): both are held back alike, as the few cells of an eye that look out of the window adapt by themselves (`sunlit` in `data/lighting/exposure.ron`).
 - Colours fade in the dark (2026-12-23): by starlight reds are nearly black and everything is a little blue, while a lit window keeps its colours (`src/renderer/eye_night.rs`, `night` in `data/lighting/exposure.ron`; Settings > Graphics > Image).
+- Beside the sunlit ship or Earth the stars step back in space, as for an eye there (2026-12-26); Settings > Graphics > Sky, Stars beside bright things, keeps more of them (renderer/sky_frame.rs).
 - From a dark street you see into a lit room, not at a white window (2026-12-23): the part of the eye that looks at something much brighter closes down by itself, going by the bright things round each spot, so the room keeps its light and dark (`src/renderer/eye_own.rs`, `own` in `data/lighting/exposure.ron`).
 - Native: `src/renderer/exposure.rs`, `src/renderer/exposure_curve.rs`, `src/renderer/light.rs` (`units`, `falloff`)
 - Shaders: `assets/shaders/exposure_meter.wgsl`; `light_seen` in `assets/shaders/pbr/80-fragment-shared.wgsl`

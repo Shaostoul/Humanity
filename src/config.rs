@@ -683,6 +683,9 @@ pub struct AppConfig {
     /// cross on the brightest stars, drawn additively over the star points.
     #[serde(default = "default_true")]
     pub sky_star_halos: bool,
+    /// How much of the stars is left in space beside something sunlit, 0 (what an eye sees) to 1 (a film's sky): renderer/sky_frame.rs.
+    #[serde(default = "default_sky_stars_in_light")]
+    pub sky_stars_in_light: f32,
     /// Star-catalog load CEILING (2026-07-12 dev tooling). "auto" (default,
     /// biggest installed wins -- players unchanged), "standard"/"minimal"
     /// (force the shipped 120k stars.bin for a fast boot), "extended" (cap at
@@ -1456,6 +1459,7 @@ fn default_sfx_volume() -> f32 { 0.7 }
 fn default_ui_volume() -> f32 { 1.0 }
 fn default_sky_orbit_mode() -> String { "planets".to_string() }
 fn default_sky_milkyway_intensity() -> f32 { 1.0 }
+fn default_sky_stars_in_light() -> f32 { 0.25 }
 fn default_sky_glow_tier() -> String { "standard".to_string() }
 fn default_star_catalog_tier() -> String { "auto".to_string() }
 fn default_world_prep() -> String { "on_play".to_string() }
@@ -1980,6 +1984,7 @@ impl AppConfig {
             sky_milkyway_intensity: state.prefs.settings.sky_milkyway_intensity,
             sky_glow_tier: state.prefs.settings.sky_glow_tier.clone(),
             sky_star_halos: state.prefs.settings.sky_star_halos,
+            sky_stars_in_light: state.prefs.settings.sky_stars_in_light,
             star_catalog_tier: state.prefs.settings.star_catalog_tier.clone(),
             world_prep: state.prefs.settings.world_prep.clone(),
             planet_lod_px: state.prefs.settings.planet_lod_px,
@@ -2341,6 +2346,7 @@ impl AppConfig {
             "standard".to_string()
         };
         state.prefs.settings.sky_star_halos = self.sky_star_halos;
+        state.prefs.settings.sky_stars_in_light = self.sky_stars_in_light.clamp(0.0, 1.0);
         // Sanitize the star-catalog tier ceiling: known values pass through,
         // anything else (hand-edited/empty/old config) means "auto" so a player
         // who downloaded a bigger catalog is never silently downgraded.

@@ -329,6 +329,11 @@ pub struct Eyes {
 }
 
 impl Eyes {
+    /// The nits this eye is used to by now.
+    pub(crate) fn used_to(&self) -> f32 {
+        self.night.used_to()
+    }
+
     pub fn new(device: &wgpu::Device, meter: MeterPass) -> Self {
         Self { meter, look: Look::read(), window: Eye::new(device), viewing: None, pin: None, gradual: true, stops: 0.0, white: Default::default(), falls: Falls::default(), takes_white: true, white_pin: None, night: Default::default(), loses_colour: true, night_pin: None, own_pin: None, seeing: Cell::new(false), drawn_as: 0 }
     }

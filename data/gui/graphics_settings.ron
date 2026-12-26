@@ -291,6 +291,7 @@
         (id: "sky_milkyway_glow", cost: [Shares(["gpu.stars"]), Computed]),
         (id: "sky_glow_tier", cost: [Computed, Download]),
         (id: "sky_star_halos", cost: [Shares(["gpu.stars"])]),
+        (id: "sky_stars_in_light", cost: [Shares(["gpu.stars"])]),
         // ── Star catalog ──
         (id: "star_catalog_tier", cost: [Shares(["gpu.stars"]), Computed]),
         (id: "star_catalog_download", cost: [Download, Computed]),

@@ -158,6 +158,21 @@ pub fn under_panes(lux: f32) -> SkyFades {
 }
 
 impl SkyFades {
+    /// What an eye used to `nits` sees of these over no air at all: beside a sunlit hull, Earth or the Moon space is black, because the
+    /// eye has closed down. Every star then shows no more than its own light, and the glow, the lines and the halos go in that
+    /// order. `least` of it all stays (Settings > Graphics > Sky: 0 is a real eye, 1 a film's sky). Under air this changes nothing.
+    pub fn beside_light(self, nits: f32, least: f32) -> SkyFades {
+        let up = f64::from(nits.max(1.0e-9)).log10();
+        let out = (1.0 - self.air) * (1.0 - least.clamp(0.0, 1.0));
+        let gone = |[full_at, gone_at]: [f64; 2]| out * smoothstep(full_at.log10(), gone_at.log10(), up) as f32;
+        SkyFades {
+            glow: self.glow * (1.0 - gone(EYE_USED_TO.glow)),
+            figures: self.figures * (1.0 - gone(EYE_USED_TO.figures)),
+            halos: self.halos * (1.0 - gone(EYE_USED_TO.halos)),
+            air: self.air + gone(EYE_USED_TO.glow),
+        }
+    }
+
     /// Whether nothing of the stars is left to see, and none need be drawn.
     pub fn gone(&self) -> bool {
         self.glow <= 0.0 && self.figures <= 0.0 && self.halos <= 0.0 && self.air >= 1.0
@@ -171,6 +186,10 @@ pub struct TwilightRamps {
     pub figures: [f64; 2],
     pub halos: [f64; 2],
 }
+
+/// The nits an eye is used to at which each layer is still seen in full and at which it is gone, with no bright air before it: the
+/// Milky Way's glow gives about a thousandth of a nit, and a star of the first magnitude is still seen at dusk.
+const EYE_USED_TO: TwilightRamps = TwilightRamps { glow: [0.02, 2.0], figures: [0.05, 10.0], halos: [1.0, 300.0] };
 
 /// The naked-eye limits for a dark-adapted eye: the Milky Way is gone with the sun 12 degrees down,
 /// the field is down to first-magnitude stars by 7 down, and the brightest go at sunrise.
@@ -196,6 +215,22 @@ mod tests {
         }
         let out = |what: fn(&SkyFades) -> bool| dusk.iter().position(what).expect("it comes out before the panes are clear");
         assert!(out(|f| f.halos > 0.0) < out(|f| f.glow > 0.0), "the bright stars before the Milky Way");
+    }
+
+    /// Beside a sunlit hull an eye sees no star, in the dark every one, and the setting leaves as much as it says; from the ground
+    /// nothing changes.
+    #[test]
+    fn beside_a_sunlit_hull_space_is_black() {
+        let hull = SkyFades::FULL.beside_light(5000.0, 0.0);
+        assert!(hull.gone(), "beside the hull: {hull:?}");
+        assert_eq!(SkyFades::FULL.beside_light(0.001, 0.0), SkyFades::FULL, "in the dark");
+        assert_eq!(SkyFades::FULL.beside_light(5000.0, 1.0), SkyFades::FULL, "a film's sky");
+        let some = SkyFades::FULL.beside_light(5000.0, 0.25);
+        assert!((some.glow - 0.25).abs() < 1.0e-6 && !some.gone(), "a quarter of it: {some:?}");
+        let window = SkyFades::FULL.beside_light(5.0, 0.0);
+        assert!(window.glow <= 0.0 && window.halos > 0.5, "from a lit room the brightest are left: {window:?}");
+        let night = twilight_fades(-30.0, 100.0);
+        assert_eq!(night.beside_light(5000.0, 0.0), night, "on the ground");
     }
 
     /// Days since J2000.0 of a UTC instant (the engine's own time base:

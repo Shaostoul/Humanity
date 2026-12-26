@@ -1428,6 +1428,11 @@ fn draw_page(ui: &mut egui::Ui, theme: &Theme, state: &mut GuiState, hint: crate
             state.prefs.settings_dirty = true;
         }
         graphics_hint(ui, theme, hint, "sky_star_halos");
+        // Stars beside a sunlit hull or Earth (renderer/sky_frame.rs `beside_light`). Applies live.
+        if widgets::labeled_slider(ui, theme, t("graphics.sky_stars_in_light"), &mut state.prefs.settings.sky_stars_in_light, 0.0..=1.0) {
+            state.prefs.settings_dirty = true;
+        }
+        graphics_hint(ui, theme, hint, "sky_stars_in_light");
 
         // ── Star catalog (v0.800 rung 2; 2026-07-11 rung 4: 3-tier chooser) ──
         // Standard ships with the app; Extended (ATHYG) and Ultra (Gaia G<14)

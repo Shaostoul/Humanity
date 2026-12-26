@@ -129,6 +129,8 @@ pub struct SettingsState {
     /// cross on the brightest ~50 stars, drawn additively over the star
     /// points. A plain visibility flag - applies live, no GPU state.
     pub sky_star_halos: bool,
+    /// How much of the stars is left in space beside something sunlit, 0 to 1.
+    pub sky_stars_in_light: f32,
     /// Screen-size LOD base threshold in pixels: a sky body subdivides one
     /// icosphere level each time its projected diameter doubles past this.
     /// See terrain::planet::lod_level_for_pixels.
@@ -582,6 +584,7 @@ impl Default for SettingsState {
             star_catalog_tier: "auto".to_string(),
             world_prep: "on_play".to_string(),
             sky_star_halos: true,
+            sky_stars_in_light: 0.25,
             planet_lod_px: 10.0,
             terrain_split_px: 4.0,
             terrain_patch_budget: 2048.0,

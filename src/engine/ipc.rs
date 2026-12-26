@@ -3524,9 +3524,12 @@ pub(crate) fn sun_over_anchor(anchor_local: glam::DVec3, rot: glam::DQuat, radiu
 /// sun comes up. Read from the same state as [`sky_daylight`], so the fades
 /// and the gate always agree about the sun.
 pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::SkyFades {
-    if let Some(light) = state.zone_view.sunline_now.filter(|l| l.sky_lux > 0.0) {
-        return crate::renderer::sky_frame::under_panes(light.sky_lux);
+    if let Some(light) = state.zone_view.sunline_now {
+        // Aboard, clear panes at night show the stars as they always did.
+        return if light.sky_lux > 0.0 { crate::renderer::sky_frame::under_panes(light.sky_lux) } else { crate::renderer::sky_frame::SkyFades::FULL };
     }
+    // Out in space the eye closes down beside a sunlit hull or Earth, and the stars step back.
+    let used_to = state.gpu.as_ref().and_then(|g| g.renderer.world()).map_or(0.0, |r| r.eyes.used_to());
     state
         .frame_lock_body
         .as_deref()
@@ -3546,6 +3549,7 @@ pub(crate) fn star_fades(state: &EngineState) -> crate::renderer::sky_frame::Sky
             crate::renderer::sky_frame::twilight_fades(sun_up.clamp(-1.0, 1.0).asin().to_degrees().max(moonlit), alt)
         })
         .unwrap_or(crate::renderer::sky_frame::SkyFades::FULL)
+        .beside_light(used_to, state.gui_state.prefs.settings.sky_stars_in_light)
 }
 
 /// The star camera's turn (`StarRenderer::update_camera`'s `sky_rot`): render

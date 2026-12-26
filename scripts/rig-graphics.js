@@ -280,6 +280,7 @@ const KNOWN_VISUAL = new Set([
   "sky_milkyway_intensity",
   "sky_glow_tier",
   "sky_star_halos",
+  "sky_stars_in_light",
   "star_catalog_tier",
   "planet_lod_px",
   "planet_max_subdiv",
