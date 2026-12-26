@@ -109,7 +109,7 @@ Constants, with the language that owns the value. The other side mirrors it; a R
 
 Deleted from v1: `CLOUD_FR_PHASES`, `CLOUD_FR_GLOBAL_PHASES`, `CLOUD_FR_GLOBAL_FIRST`, `CLOUD_FR_REANCHOR_HYST_CELLS` (A19). `CLOUD_FR_PTS` is now the cell-stratified ellipse test count, never an SDF count.
 
-Element sizes (WGSL, from tables the WGSL side owns), used by the march's element law and by the Low sheet: built families (`cv2_arch_index(tc) >= 0`, 41-cloud-bodies.wgsl:384-412): `L_h = sqrt(w_lo * w_hi)` of the archetype (`cv2_arch` tables, 41-cloud-bodies.wgsl:330-336: humilis 600 m, congestus 1549, stratocumulus 3000, cumulonimbus 4899), `L_v = L_h * (a_lo + a_hi) / 2` (360 m, 2943, 600, 11758; until 2026-12-25 times 0.65, when clouds were drawn flattened), capped at the band height `(reg.h_hi - reg.h_lo) * slab_h`. Thin families (`cv2_arch_index < 0`): `L_h = CLOUD_FR_ELEM_THIN_KM`, `L_v` = the band height. Both in p-units at use (`km * g_cloud_upkm`).
+Element sizes (WGSL, from tables the WGSL side owns), used by the march's element law and by the Low sheet: built families (`cv2_arch_index(tc) >= 0`, 41-cloud-bodies.wgsl:384-412): `L_h = sqrt(w_lo * w_hi)` of the archetype (`cv2_arch` tables, 41-cloud-bodies.wgsl:330-336: humilis 600 m, congestus 1549, stratocumulus 3000, cumulonimbus 6928), `L_v = L_h * (a_lo + a_hi) / 2` (309 m, 2169, 480, 7967; the bodies' own proportions since 2026-12-25, before that taller, and times 0.65 to flatten them), capped at the band height `(reg.h_hi - reg.h_lo) * slab_h`. Thin families (`cv2_arch_index < 0`): `L_h = CLOUD_FR_ELEM_THIN_KM`, `L_v` = the band height. Both in p-units at use (`km * g_cloud_upkm`).
 
 ## Bake pass (Rust owns the passes, rects and cadence; WGSL owns the fragments)
 

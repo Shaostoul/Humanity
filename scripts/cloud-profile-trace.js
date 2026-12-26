@@ -122,8 +122,8 @@ function archIndex(tc) {
 }
 // cv2_elem_table_m(arch_i): (L_h, L_v) in metres, uncapped.
 function elemTableM(i) {
-  const w_lo = [300, 800, 1500, 3000], w_hi = [1200, 3000, 6000, 8000];
-  const a_lo = [0.45, 1.20, 0.12, 1.60], a_hi = [0.75, 2.60, 0.28, 3.20];
+  const w_lo = [300, 800, 1500, 6000], w_hi = [1200, 3000, 6000, 8000];
+  const a_lo = [0.38, 1.00, 0.10, 1.00], a_hi = [0.65, 1.80, 0.22, 1.30];
   i = clamp(i, 0, 3);
   const l_h = Math.sqrt(w_lo[i] * w_hi[i]);
   return [l_h, l_h * (a_lo[i] + a_hi[i]) * 0.5];

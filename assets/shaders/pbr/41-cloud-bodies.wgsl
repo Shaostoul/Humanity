@@ -110,15 +110,15 @@ struct Cv2Arch {
 };
 
 fn cv2_arch(idx: i32, u: f32) -> Cv2Arch {
-    var w_lo = array<f32, 4>(300.0, 800.0, 1500.0, 3000.0);
+    var w_lo = array<f32, 4>(300.0, 800.0, 1500.0, 6000.0);
     // Cb capped at 8 km (increment 6): the 3.2 km cell grid's 3x3
     // neighbourhood with jitter only guarantees an envelope radius of
     // ~4.19 km. A coarse cloud-grid tier for storm-scale systems is the
     // permanent fix (logged in PRIORITIES) - this cap must not silently
     // become the design ceiling. Mirrors data/clouds/archetypes.ron.
     var w_hi = array<f32, 4>(1200.0, 3000.0, 6000.0, 8000.0);
-    var a_lo = array<f32, 4>(0.45, 1.20, 0.12, 1.60);
-    var a_hi = array<f32, 4>(0.75, 2.60, 0.28, 3.20);
+    var a_lo = array<f32, 4>(0.38, 1.00, 0.10, 1.00);
+    var a_hi = array<f32, 4>(0.65, 1.80, 0.22, 1.30);
     let i = clamp(idx, 0, 3);
     var o: Cv2Arch;
     // ── POWER-LAW SIZE (v0.1230) ──
@@ -160,7 +160,7 @@ fn cv2_arch_index(tc: f32) -> i32 {
     }
     // CONGESTUS (v0.1230). Index 1 was UNREACHABLE: the old ladder returned
     // -1, 0, 3 and 2 and never 1, so the towering-cumulus genus - the tall
-    // cauliflower with aspect 1.2 to 2.6, the most recognisable cloud shape
+    // cauliflower with aspect 1.0 to 1.8, the most recognisable cloud shape
     // there is - had never been rendered once since the archetypes were
     // written. Every "cloud" in the convective band was either a squat humilis
     // or a full cumulonimbus, which is a large part of why the sky read as
@@ -181,17 +181,17 @@ fn cv2_arch_index(tc: f32) -> i32 {
 // beyond it, so it needs a characteristic element size per family. For the
 // built families that is the archetype's own size: L_h = the geometric mean
 // of the width range (humilis 600 m, congestus 1549, stratocumulus 3000,
-// cumulonimbus 4899) and L_v = L_h times the mean aspect.
+// cumulonimbus 6928) and L_v = L_h times the mean aspect.
 // Returned in METRES, uncapped: the caller (cloud_fr_elem_km, 40-clouds.wgsl)
 // caps L_v at the regime's band height and handles the thin families (index
 // < 0), which have no archetype and use CLOUD_FR_ELEM_THIN_KM instead.
 // Mirrors the w_lo / w_hi / a_lo / a_hi tables of cv2_arch above; keep them
 // in lockstep.
 fn cv2_elem_table_m(arch_i: i32) -> vec2<f32> {
-    var w_lo = array<f32, 4>(300.0, 800.0, 1500.0, 3000.0);
+    var w_lo = array<f32, 4>(300.0, 800.0, 1500.0, 6000.0);
     var w_hi = array<f32, 4>(1200.0, 3000.0, 6000.0, 8000.0);
-    var a_lo = array<f32, 4>(0.45, 1.20, 0.12, 1.60);
-    var a_hi = array<f32, 4>(0.75, 2.60, 0.28, 3.20);
+    var a_lo = array<f32, 4>(0.38, 1.00, 0.10, 1.00);
+    var a_hi = array<f32, 4>(0.65, 1.80, 0.22, 1.30);
     let i = clamp(arch_i, 0, 3);
     let l_h = sqrt(w_lo[i] * w_hi[i]);
     let l_v = l_h * (a_lo[i] + a_hi[i]) * 0.5;
@@ -353,7 +353,7 @@ const CLOUD_BODY_CELLS: f32 = 64.0;
 const CLOUD_BODY_ROOM: f32 = 1.25;
 const CLOUD_BODY_UNDER: f32 = 0.08;
 fn cv2_body_aspect(arch_i: i32) -> f32 {
-    var t = array<f32, 4>(0.6, 1.9, 0.2, 2.4);
+    var t = array<f32, 4>(0.5, 1.3, 0.15, 1.1);
     return t[clamp(arch_i, 0, 3)];
 }
 

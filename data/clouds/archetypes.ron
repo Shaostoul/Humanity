@@ -14,33 +14,33 @@
             name: "cumulus_humilis",
             // Metres across, the smallest and the largest; how high for that width.
             width_m: (300.0, 1200.0),
-            aspect_h_over_w: (0.45, 0.75),
+            aspect_h_over_w: (0.38, 0.65),
             // The height its bodies are made with, for their width.
-            body_aspect: 0.6,
+            body_aspect: 0.5,
             bodies: ["bodies/humilis-1.png", "bodies/humilis-2.png", "bodies/humilis-3.png"],
         ),
         (
             // Towers, higher than wide, with a head like a cauliflower.
             name: "cumulus_congestus",
             width_m: (800.0, 3000.0),
-            aspect_h_over_w: (1.2, 2.6),
-            body_aspect: 1.9,
+            aspect_h_over_w: (1.0, 1.8),
+            body_aspect: 1.3,
             bodies: ["bodies/congestus-1.png", "bodies/congestus-2.png", "bodies/congestus-3.png"],
         ),
         (
             // Pieces of a low, flat, broken sheet.
             name: "stratocumulus",
             width_m: (1500.0, 6000.0),
-            aspect_h_over_w: (0.12, 0.28),
-            body_aspect: 0.2,
+            aspect_h_over_w: (0.1, 0.22),
+            body_aspect: 0.15,
             bodies: ["bodies/stratocumulus-1.png", "bodies/stratocumulus-2.png", "bodies/stratocumulus-3.png"],
         ),
         (
             // Thunderstorm towers whose top spreads out where the air above holds it down.
             name: "cumulonimbus",
-            width_m: (3000.0, 8000.0),
-            aspect_h_over_w: (1.6, 3.2),
-            body_aspect: 2.4,
+            width_m: (6000.0, 8000.0),
+            aspect_h_over_w: (1.0, 1.3),
+            body_aspect: 1.1,
             bodies: ["bodies/cumulonimbus-1.png", "bodies/cumulonimbus-2.png", "bodies/cumulonimbus-3.png"],
         ),
     ],
