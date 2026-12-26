@@ -12474,7 +12474,7 @@ home is none of them. Found by the garden's test once it stood at the last of th
 **Fix:** over the ring's floor there is the ship's air the whole way round, as high as over a plot (`AirSpaces::ring`). Tests:
 `each_home_breathes_its_own_air` and `the_garden_is_walked_onto_from_its_streets`.
 
-## BUG-795: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
+## BUG-NEW-9: at night the stones of a dry wall shone, each in a colour of its own (FIXED 2026-12-25, found 2026-12-24)
 
 **Symptom:** from Main Street at night the stone wall across the way stood bright in the dark, its stones white, turquoise, green and beige, with
 no light and shade on them. By day it was right. A pasture's fences glowed as well, fainter.
