@@ -330,6 +330,7 @@ pub struct Eyes {
 
 impl Eyes {
     /// The nits this eye is used to by now.
+    #[cfg(feature = "native")]
     pub(crate) fn used_to(&self) -> f32 {
         self.night.used_to()
     }
