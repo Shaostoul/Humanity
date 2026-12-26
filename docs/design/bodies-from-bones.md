@@ -347,7 +347,7 @@ strip put the next in full shade, and nothing at all came through a head of hair
 - **Each hair takes a part of the light and passes the rest on.** Fair hair passes on most of it and black hair little, and each
   hair on the way gives the light more of its colour: light through a blond lock is golden.
 - **How many hairs lie in the way is counted once**, when somebody is dressed (`crates/humanity-animation/src/hair_light.rs`): the
-  hair goes into a grid of 12 mm cells, and from each point of it 32 rays go out. The head, the neck and the clothes stop them. Each
+  hair goes into a grid of 6 mm cells, and from each point of it 32 rays go out. The head, the neck and the clothes stop them. Each
   point keeps four numbers: the way it is most open, how much light comes from there, and how much from the other side.
 - **Every light is let through by them**: the Sun, the lamps, the street's lamps and the light from all round (`hair_lets` in
   `pbr/88-surface-finishes.wgsl`). Shine straight off a hair fades faster than the light passed on from hair to hair.

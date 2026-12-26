@@ -12,17 +12,17 @@
 use glam::Vec3;
 
 /// The grid's cells, metres.
-const CELL: f32 = 0.012;
-/// How many hairs a ray meets that goes square through one layer of hair: a head's 100,000 hairs of 0.08 mm, side by side over
-/// the strips they are drawn with.
-const HITS_A_LAYER: f32 = 0.8;
+const CELL: f32 = 0.006;
+/// How many hairs a ray meets that goes square through one strip of hair. A head's 100,000 hairs of 0.08 mm, 40 cm long, are 3.2
+/// square metres side by side, and the 700 strips they are drawn with 7.
+const HITS_A_LAYER: f32 = 0.45;
 /// The share one hair takes, in the hair the numbers are kept for: what is left past `n` of them is exp(-n * TAKES). (The
 /// shader raises it to a power by the hair's colour. LOCKSTEP with HAIR_TAKES there.)
 pub const TAKES: f32 = 0.4;
 /// Past this many nothing is left.
 const MOST_HITS: f32 = 12.0;
 /// The first steps of a ray that the skin does not stop: hair lies on it.
-const OFF_THE_SKIN: usize = 2;
+const OFF_THE_SKIN: usize = 3;
 const WAYS: usize = 32;
 
 /// Triangles of hair, each with how many times it is there (hair is drawn from both sides), or of what stands in the light.
@@ -149,12 +149,13 @@ impl Grid {
     /// What is left of light that comes to `from` from the way `to_light`.
     fn left(&self, from: Vec3, to_light: Vec3) -> f32 {
         let mut hits = 0.0;
-        for k in 0.. {
+        // (From the next cell on: of the hair in its own it is as likely the outermost.)
+        for k in 1.. {
             let Some(c) = self.cell(from + to_light * (CELL * k as f32)) else { break };
             if k > OFF_THE_SKIN && self.solid[c] {
                 return 0.0;
             }
-            hits += self.hits[c] * CELL * if k == 0 { 0.5 } else { 1.0 };
+            hits += self.hits[c] * CELL;
             if hits > MOST_HITS {
                 return 0.0;
             }
@@ -258,7 +259,7 @@ mod tests {
         let (head, hair) = (ball(0.08), afro(6));
         let told = reaches(&[Vec3::Y * 0.14, Vec3::Y * 0.11, Vec3::Y * 0.086, Vec3::X * 0.14], &hair, &head);
         let [top, half, root] = [0, 1, 2].map(|k| from(told[k], Vec3::Y));
-        assert!(top > 0.8 && half < top - 0.1 && root < half, "from above: {top:.2} at the outside, {half:.2} half way in, {root:.2} at the root");
+        assert!(top > 0.8 && half < top - 0.1 && root < half - 0.05, "from above: {top:.2} at the outside, {half:.2} half way in, {root:.2} at the root");
         for (k, l) in [(0, -Vec3::Y), (1, -Vec3::Y), (2, -Vec3::Y), (3, -Vec3::X)] {
             assert!(from(told[k], l) < 0.1, "through the head: {:.2} at point {k}", from(told[k], l));
         }

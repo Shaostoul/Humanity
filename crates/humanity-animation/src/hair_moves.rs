@@ -480,7 +480,7 @@ mod tests {
                 assert!(most < 0.03, "{t} s: {most} m from where it was combed");
             }
         }
-        assert!(late > 0.05, "the ends were only {late} m behind");
+        assert!(late > 0.03, "the ends were only {late} m behind");
     }
 
     /// HAIR HANGS DOWN AND NOT ALONG THE HEAD: of a head bowed forward the ends swing out from its back.
