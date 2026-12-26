@@ -40,7 +40,7 @@ Then the thunder comes, three seconds later for every kilometre: a crack from ne
 A real flash is three or four strokes in a fifth of a second. Pictures that flicker so fast can cause a seizure in some
 people, so this one never does: a second stroke comes 0.45 s after the first or later, and every stroke first asks the
 guard that lets at most three flashes a second reach the screen (`src/renderer/flash_guard.rs`). One that may not be
-seen is dark, and its thunder comes. With Reduce motion on, the cloud swells and fades over a second and a half, with a third
+seen is dark, and its thunder comes. With Reduce motion or Soften flashes on, the cloud swells and fades over a second and a half, with a third
 of the light and no bolt.
 
 ## What it costs

@@ -27,6 +27,18 @@ make sure you inform the duet to update docs as you develop them."
 
 ## To update
 
+### 2026-12-25, waking in a burst of light, and Soften flashes (docs/design/game-setting-and-intro.md 2.1)
+
+What a person sees: when they die the picture dims slowly instead of going dark at once; on waking it is white for a moment and clears
+into the room. Others near by see them flare. Settings, Basics has a new switch, Soften flashes: the burst, lightning and the
+flashes of magic and blasts come up gently.
+
+- Done in the same change: game-setting-and-intro.md, respawn-and-revival.md, visual-effects.md, lightning.md, settings-page.md,
+  FEATURES.md, the guide to making effects.
+- Out of date: any guide on dying and waking, or on comfort settings (motion sickness, bright flashes), says nothing of it.
+- Its four words are in English only (`settings.soft_flashes`, `settings.soft_flashes_hint`, `settings.find.words.flashes`,
+  `effects_row.name.asleep`).
+
 ### 2026-12-24, Settings has a search, and Font Size is Size of everything (docs/design/settings-page.md 2.1b)
 
 What a person sees: "Find a setting" over the list of sections, in the app and on the website. A word people use for a

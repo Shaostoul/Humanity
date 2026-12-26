@@ -1390,6 +1390,12 @@ test("--start, home, choose-home and take-meal parse, and the join carries the s
   assert.equal("start" in sp.joinMessage("TestBotWalker", {}, ship, null), false, "none asked: no start field");
   assert.equal("start" in sp.joinMessage("TestBotWalker", {}, ship, null, ""), false);
 
+  // Coming in as somebody who wakes after a death (2026-12-25), as the game's own join says it.
+  assert.equal(sp.parseOptions(["--wake", "town-centre"]).wake, "town-centre");
+  assert.throws(() => sp.parseOptions(["--wake", "Town Centre"]), /--wake must be/);
+  assert.deepEqual(sp.joinMessage("TestBotWalker", {}, ship, null, null, "town-centre").wake, { place: "town-centre" });
+  assert.equal("wake" in sp.joinMessage("TestBotWalker", {}, ship), false, "nobody died: no wake");
+
   // The commands.
   assert.deepEqual(sp.parseCommand("home"), { kind: "home" });
   assert.deepEqual(sp.parseCommand("  choose-home cabin  "), { kind: "choose-home", start: "cabin" });

@@ -300,6 +300,8 @@ pub(crate) struct EngineState {
     /// and `station_world_rot` are that plate's, laid flat, so everything outside the ship is seen from the
     /// floor you stand on.
     pub(crate) eye_plate: EyePlate,
+    /// How far round the ship's rings are this frame, and which part of the ship the eye turns with (engine/eye_plate.rs).
+    pub(crate) ring_turns: humanity_ship::ring_turns::RingTurns,
     /// The home's merged meshes, plate by plate of the ring's floor (engine/frame_floor.rs).
     pub(crate) plate_parts: crate::engine::frame_floor::PlateParts,
     /// Aboard flag for gating home-local physics (walls, floors,
@@ -739,6 +741,8 @@ pub(crate) struct EngineState {
     pub(crate) lightning: crate::engine::lightning::Lightning,
     /// The water in the home's clear tanks (engine/clear_vessels.rs).
     pub(crate) clear_vessels: crate::engine::clear_vessels::State,
+    /// The ship's leaves of solar film and the rest of its outside (engine/big_leaves.rs).
+    pub(crate) big_leaves: crate::engine::big_leaves::State,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,
@@ -1300,6 +1304,8 @@ pub(crate) struct EngineState {
     pub(crate) live_publisher: Option<crate::net::live::LivePublisher>,
     /// A recording in progress (`engine::movie`, the clip maker, 2026-09-30).
     pub(crate) movie: Option<crate::engine::movie::Recorder>,
+    /// A camera flight round the ship under way (engine/flights.rs); the body stays where it stands.
+    pub(crate) flying: Option<crate::engine::flights::Flying>,
     /// Photo mode, while it is open (engine/photo_mode.rs).
     pub(crate) photo: Option<crate::engine::photo_mode::Photo>,
     /// What the people posed in the picture hold (engine/photo_people.rs).
@@ -1395,7 +1401,7 @@ pub(crate) use humanity_ship::home_frame::{EyePlate, HomeFrame};
 impl EngineState {
     /// This frame's [`HomeFrame`]: `home_rot` and `station_off`, on the ring's floor from the eye's plate.
     pub(crate) fn home_frame(&self) -> HomeFrame {
-        HomeFrame { rot: self.home_rot, off: self.station_off, on: self.ring_floor().map(|f| (f, self.eye_plate.plate)) }
+        HomeFrame { rot: self.home_rot, off: self.station_off, on: self.ring_floor().map(|f| (f, self.eye_plate.plate)), turns: self.ring_turns }
     }
 
     /// The floor the ship's places lie on; None for a ship with no ring (the old layouts, most tests).

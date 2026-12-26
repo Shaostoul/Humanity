@@ -62,8 +62,8 @@ Two lines matter in every effect:
 
 - **`lasts_s`** is how long it lasts, in seconds. `0.0` goes on until what started it stops, which is right
   for a fire. An explosion has a number, such as `2.5`.
-- **`still`** is what people see who have Reduce motion on (Settings), because moving pictures make
-  some people ill. `AsItIs` says the effect is calm enough as it stands. `Instead([...])` gives other
+- **`still`** is what people see who have Reduce motion or Soften flashes on (Settings, Basics), because
+  moving pictures make some people ill and bright flashes trouble others. `AsItIs` says the effect is calm enough as it stands. `Instead([...])` gives other
   layers to play in its place, for example only the light. A file without this line is not used.
 
 ## Have something start it
@@ -96,7 +96,7 @@ Put it in `effects/pictures/`, then name it in `particles.ron`, without `.png`: 
   people. The flash that would be the fourth is left out, and its sound still comes.
 - **Nothing that flickers.** Lines, patches and beads go past a point at most three times a second, however fast a
   file sends them, and a bolt goes over into its new way in no less than a third of a second.
-- **No bending and no streaks with Reduce motion on.**
+- **No bending with Reduce motion or Soften flashes on, and no streaks with Reduce motion on.**
 - **No fewer controls for a weaker computer:** Settings > Graphics > Effects has a Light level that draws every
   effect more simply, so you do not need to make a second version.
 

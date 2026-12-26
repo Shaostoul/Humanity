@@ -19,6 +19,10 @@
 //! and z 0), which never moves; `World::at` puts that plan on p1's plate of the ring's floor, and the
 //! home's frame from there to the eye's own plate (`Stands`; humanity_ship::home_frame).
 //!
+//! THE RINGS TURN (2026-12-26; humanity_ship::ring_turns): nothing is built again for it. Each surface is of a ring or of what
+//! stands still (`World::surface_ring`), and the patches of each part are chosen from where the eye is in that part's numbers and
+//! drawn where the part is turned to this frame.
+//!
 //! THE SWITCHES. `GuiState.world.zone_view`: your ship alone, or with every size beside it, whole,
 //! cut in half along the axis, or cut across where the first ring's floor is lowest (the Z key
 //! steps through them; the `zone_view` showcase verb sets one). A cut cuts the world ship too. On the
@@ -52,7 +56,9 @@ use humanity_ship::plot_copies::Reach;
 use humanity_ship::floor::{Floor, Pose, HOME};
 use humanity_ship::home_frame::HomeFrame;
 use humanity_ship::house_sign::{HouseSign, Signs, HOUSE_SIGN_FILE};
+use humanity_ship::leaves_and_armor::ShipEdges;
 use humanity_ship::ring_shade::{lit_by, FarShare, Ring, RoofGlass};
+use humanity_ship::ring_turns::RingTurns;
 use humanity_ship::roof_lines::{BoxBars, RoundBars};
 use humanity_ship::ship_gen::shafts::{tall_walls, TallWall};
 use humanity_ship::ship_gen::shell::{Cutaway, Face, Shell};
@@ -95,14 +101,15 @@ const ABOARD_PAD_M: f64 = 50.0;
 pub(crate) fn aboard_bounds(state: &EngineState) -> Option<humanity_ship::ship_space::Aabb> {
     let loaded = state.zone_view.loaded.as_ref();
     let Some(world) = loaded.and_then(|l| l.result.as_ref().ok()) else { return state.aboard_bounds };
-    let drawn = ships_box(&world.ships, &Stands::of(&state.home_frame(), world).flat);
+    let home = state.home_frame();
+    let drawn = ships_box(&world.ships, &Stands::of(&home, world, home.turns.eye).flat);
     match state.aboard_bounds.filter(|_| loaded.is_some_and(|l| l.ship != LINEUP)) {
         Some((lo, hi)) => Some((lo.min(drawn.0), hi.max(drawn.1))),
         None => Some(drawn),
     }
 }
 
-/// Where the drawn ships' plan is this frame.
+/// Where the plan of one part of the drawn ships is this frame: of a ring, or of all that does not turn.
 #[derive(Clone, Copy)]
 struct Stands {
     /// On the eye's plate laid flat, where the home's lists are drawn.
@@ -112,8 +119,8 @@ struct Stands {
 }
 
 impl Stands {
-    fn of(home: &HomeFrame, world: &World) -> Self {
-        let flat = home.first().after(&world.at);
+    fn of(home: &HomeFrame, world: &World, part: Option<usize>) -> Self {
+        let flat = home.first().after(&world.at).after(&home.turns.pose(part));
         Stands { flat, render: Pose { turn: home.rot.as_dquat(), off: home.off.as_dvec3() }.after(&flat) }
     }
 }
@@ -129,10 +136,11 @@ fn ships_box(ships: &[Stood], at: &Pose) -> humanity_ship::ship_space::Aabb {
     each.reduce(|a, b| (a.0.min(b.0), a.1.max(b.1))).unwrap_or((Vec3::ZERO, Vec3::ZERO))
 }
 
-/// From the world ship's plan to render space this frame; None while there is no ship.
-pub(crate) fn plan_to_render(state: &EngineState) -> Option<Pose> {
+/// From the plan of a part of the world ship (one of its rings, or None for what stands still) to render space this frame; None
+/// while there is no ship.
+pub(crate) fn plan_to_render(state: &EngineState, part: Option<usize>) -> Option<Pose> {
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
-    Some(Stands::of(&state.home_frame(), world).render)
+    Some(Stands::of(&state.home_frame(), world, part).render)
 }
 
 /// The scene pass's far plane is the Render distance setting (frame_tail.rs; 500 m unless changed,
@@ -167,6 +175,7 @@ pub(crate) fn ring_json(state: &EngineState) -> serde_json::Value {
 /// What the zone view did last frame, for the dev IPC's status (`zone_view`).
 pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
     let r = &state.zone_view.report;
+    let rings_turned_deg = [0, 1].map(|n| state.ring_turns.turn(Some(n)).to_degrees());
     serde_json::json!({
         "view": state.gui_state.world.zone_view.id(),
         "look": r.look,
@@ -188,6 +197,10 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         // Where the ship stands ("by_a_star", "between_the_stars"), and whether that takes the Sun, the planets
         // and the moons out of this view (`at_a_stop`).
         "stands": state.zone_view.stands.id(),
+        // How far round each ring is, degrees, and which one the eye turns with (null: none).
+        "rings_turned_deg": rings_turned_deg,
+        "eye_turns_with_ring": state.ring_turns.eye,
+        "big_leaves": crate::engine::big_leaves::json(state),
         "at_a_stop": at_a_stop(state),
         "sunline_error": state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().err()),
     })
@@ -293,6 +306,10 @@ struct World {
     /// Each of `shell.surfaces`' material id (drums.ron's `materials` by its part's role and its
     /// face: `Drums::face_material`).
     surface_material: Vec<String>,
+    /// The ring of the world ship each of them turns with; None for what stands still.
+    surface_ring: Vec<Option<usize>>,
+    /// The world ship's rings, none turned.
+    turns: RingTurns,
     ships: Vec<Stood>,
     /// The world ship's rings, where its sunline lights (`ring_light`).
     rings: Vec<RingSpace>,
@@ -302,8 +319,8 @@ struct World {
     /// The world ship's deep arches round a ring: their size, how many, and the first one's turn
     /// from straight down. None where none stand round it.
     arches: Option<(BoxBars, u64, f64)>,
-    /// Where the disc at its stern faces them, along the ship's axis.
-    disc_x: Option<f64>,
+    /// The disc at its stern: from where it faces them to its other side, along the ship's axis, and how far out it reaches.
+    disc: Option<(f64, f64, f64)>,
     /// data/ship/sunline.ron, or why it did not read (the light is then the Sun's, as before the
     /// sunline, and the log says why once a read).
     sunline: Result<Sunline, String>,
@@ -483,7 +500,9 @@ pub(crate) fn ring_hides(state: &EngineState, middle: DVec3, radius_m: f64) -> b
     if zv.report.drawn == 0 || zv.behind_deck {
         return false;
     }
-    let to_plan = Stands::of(&state.home_frame(), world).render.back();
+    // Any part's numbers do: a ring hides the same however far round it is.
+    let home = state.home_frame();
+    let to_plan = Stands::of(&home, world, home.turns.eye).render.back();
     let camera = state.camera.effective_position().as_dvec3();
     let (eye, to) = (to_plan.point(camera), to_plan.turn * (middle - camera));
     let half = (radius_m / to.length().max(1.0)).min(1.0).asin();
@@ -498,14 +517,17 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
     let hour = humanity_systems::time::ship_hour(&state.data_store);
     let world = state.zone_view.loaded.as_ref()?.result.as_ref().ok()?;
     let sunline = world.sunline.as_ref().ok()?;
-    let stands = Stands::of(&state.home_frame(), world).render;
+    let home = state.home_frame();
+    let camera = state.camera.position.as_dvec3();
+    let (nth, inside) = ring_seen_from(&world.rings, Stands::of(&home, world, home.turns.eye).render.back().point(camera))?;
+    // From here on in that ring's own numbers.
+    let stands = Stands::of(&home, world, Some(nth)).render;
     let to_plan = stands.back();
-    let cam = to_plan.point(state.camera.position.as_dvec3());
-    let (nth, inside) = ring_seen_from(&world.rings, cam)?;
+    let cam = to_plan.point(camera);
     let ring = &world.rings[nth];
     // On the axis itself any way is up.
     let up = Some(ring.up_at(cam)).filter(|u| *u != DVec3::ZERO).unwrap_or(DVec3::Y);
-    let (from, to) = lit_from_to(&world.rings, nth, world.disc_x, inside);
+    let (from, to) = lit_from_to(&world.rings, nth, world.disc.map(|d| d.0), inside);
     let ends_m = [(from - cam.x) as f32, (to - cam.x) as f32];
     let point = stands.point(DVec3::new(cam.x, 0.0, 0.0));
     let along = stands.turn * DVec3::X;
@@ -568,22 +590,28 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
 
 /// Pixels a radian of the view, down the screen: how large a metre looks from a metre away. More than the
 /// screen's own where a rig asks for the hull further off (`hull_detail`).
-fn px_per_rad(state: &EngineState) -> f64 {
+pub(crate) fn px_per_rad(state: &EngineState) -> f64 {
     let viewport_h = state.gpu.as_ref().map_or(1, |g| g.renderer.viewport_size().1);
     viewport_h.max(1) as f64 / (state.camera.fov_degrees.max(1.0) as f64).to_radians() * state.zone_view.hull_pin.unwrap_or(1.0)
 }
 
 /// The camera uniform's `ship_lines` rows (00-bindings-vertex.wgsl says what each holds): where the world
 /// ship's axis runs and what its far bars are, inside a ring or not. All zero with no ship to draw.
-pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 4] {
-    let none = [[0.0; 4]; 4];
+pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 5] {
+    let none = [[0.0; 4]; 5];
     let Some(world) = state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()) else { return none };
     let Some(ring) = world.rings.first() else { return none };
     if ring.floor_radius_m <= 0.0 {
         return none;
     }
-    let stands = Stands::of(&state.home_frame(), world).render;
+    let home = state.home_frame();
+    let stands = Stands::of(&home, world, Some(0)).render;
     let cam = stands.back().point(state.camera.position.as_dvec3());
+    // The second ring's arches stand as far round from the first's as it has turned past it.
+    let second = world.rings.get(1).map_or([0.0; 4], |next| {
+        let past = (home.turns.seen(Some(1)) - home.turns.seen(Some(0))).rem_euclid(std::f64::consts::TAU);
+        [((ring.x1 + next.x0) / 2.0 - cam.x) as f32, past as f32, 0.0, 0.0]
+    });
     let axis = stands.point(DVec3::new(cam.x, 0.0, 0.0)).as_vec3();
     let (along, down) = ((stands.turn * DVec3::X).as_vec3(), (stands.turn * DVec3::NEG_Y).as_vec3());
     let ppr = px_per_rad(state);
@@ -595,6 +623,7 @@ pub(crate) fn ship_lines(state: &EngineState) -> [[f32; 4]; 4] {
         [along.x, along.y, along.z, count],
         [down.x, down.y, down.z, first],
         [arch[0], arch[1], arch[2], reach("roof_arches")],
+        second,
     ]
 }
 
@@ -680,8 +709,8 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
             }
         })
         .collect();
-    let disc_x = plan.parts.iter().filter(|p| p.role == "disc_frame").find_map(|p| match p.shape {
-        ship_gen::Shape::Ring { x0, .. } => Some(x0),
+    let disc = plan.parts.iter().filter(|p| p.role == "disc_frame").find_map(|p| match p.shape {
+        ship_gen::Shape::Ring { x0, x1, r_out, .. } => Some((x0, x1, r_out)),
         _ => None,
     });
     let sunline = Sunline::load(data_dir);
@@ -736,7 +765,9 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         placed.extend(beside.into_iter().map(|(plan, at)| (plan, at - middle)));
     }
     let mut shell = Shell::empty(drums.patches.grid);
+    let turns = if want_ship.is_none() { RingTurns::of(&placed[0].0) } else { RingTurns::default() };
     let mut surface_material = Vec::new();
+    let mut surface_ring = Vec::new();
     let mut ships = Vec::with_capacity(placed.len());
     for (plan, at) in &placed {
         let cutaway = match cut {
@@ -756,6 +787,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         if let (true, Some(floor)) = (world_ship, &floor) {
             one.open_shafts(plan, floor, walls);
         }
+        surface_ring.extend(one.surfaces.iter().map(|s| plan.ring_of(&plan.parts[s.part].id).filter(|_| world_ship)));
         surface_material.extend(one.surfaces.iter().map(|s| {
             let part = &plan.parts[s.part];
             let id = drums.face_material(part.role, s.own_depth_m, &hull, s.face).0;
@@ -768,7 +800,7 @@ fn load(data_dir: &std::path::Path, want_ship: Option<&str>, cut: ZoneView, look
         let (x0, x1, r) = plan.extent();
         ships.push(Stood { order: plan.order_id.clone(), middle: *at + DVec3::X * ((x0 + x1) / 2.0), half_m: (x1 - x0) / 2.0, radius_m: r });
     }
-    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, ships, rings, disc_x, bars, arches, sunline, lamps, fence, signs, strip })
+    Ok(World { shell, at, drums, kinds: data.kinds, looks, surface_material, surface_ring, turns, ships, rings, disc, bars, arches, sunline, lamps, fence, signs, strip })
 }
 
 impl ZoneViewState {
@@ -778,6 +810,23 @@ impl ZoneViewState {
         let w = self.loaded.as_ref()?.result.as_ref().ok()?;
         let far = &w.drums.far_plots;
         Some((w.rings.iter().map(|r| r.floor_radius_m).collect(), Reach { bars_m: far.bars_m, whole_m: far.whole_m, plain_m: far.plain_m, trees_m: far.trees_m }))
+    }
+
+    /// The sizes of the world ship that its leaves, its armor and its lamps hang on, in the plan's metres; None while there is no ship,
+    /// or it stands cut open.
+    pub(crate) fn edges(&self) -> Option<ShipEdges> {
+        let l = self.loaded.as_ref().filter(|l| matches!(l.cut, ZoneView::Ship | ZoneView::Whole))?;
+        let world = l.result.as_ref().ok()?;
+        world.turns.round_s()?;
+        let r = world.rings.first()?;
+        let drums = world.rings.iter().map(|r| (r.x0, r.x1)).collect();
+        // The generator builds no spine yet, so no lamp hangs on one.
+        Some(ShipEdges { blocks: r.grid.blocks as u32, floor_r: r.floor_radius_m, hull_r: r.hull_radius_m, drums, spine: None, disc: world.disc })
+    }
+
+    /// The world ship's rings, none turned (engine/eye_plate.rs turns them); None while there is no ship.
+    pub(crate) fn turns(&self) -> Option<RingTurns> {
+        Some(self.loaded.as_ref()?.result.as_ref().ok()?.turns)
     }
 
     /// The streets' lamps, with their look's colour and roughness, and each ring's grid and floor; None
@@ -1002,20 +1051,29 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
         }
     };
 
-    // The camera and its frustum in the plan's metres, where the shell is made.
+    // The camera and its frustum in the plan's metres, where the shell is made: once for what stands still, and once for each ring.
     let home = state.home_frame();
-    let at = Stands::of(&home, world);
-    let cam = at.render.back().point(state.camera.position.as_dvec3());
+    let eye = Stands::of(&home, world, home.turns.eye);
     let fov = state.camera.fov_degrees.max(1.0) as f64;
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(fov, state.camera.aspect.max(0.01) as f64);
-    let frustum = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4()))
-        .into_local(at.render.turn, at.render.off);
+    let view_proj = proj * state.camera.view_matrix().as_dmat4();
+    let parts: Vec<_> = std::iter::once(None)
+        .chain((0..world.rings.len()).map(Some))
+        .map(|part| {
+            let at = Stands::of(&home, world, part);
+            let cam = at.render.back().point(state.camera.position.as_dvec3());
+            let frustum = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&view_proj).into_local(at.render.turn, at.render.off);
+            (at, cam, frustum)
+        })
+        .collect();
+    // Which of them a root of the patch tree is of.
+    let part_of = |root: u32| world.shell.roots.get(root as usize).and_then(|r| world.surface_ring[r.0 as usize]).map_or(&parts[0], |n| &parts[n + 1]);
     let ppr = px_per_rad(state);
     let params = world.drums.patches.select_params(ppr);
     // With the Maps page open its world layer draws this list from its own camera, so nothing is
     // culled by the player's view (the far side comes out coarse, and whole).
     let cull = !state.gui_state.tools.maps.was_open;
-    let visible = |c: DVec3, r: f64| !cull || frustum.sphere_visible(c, r);
+    let visible = |root: u32, c: DVec3, r: f64| !cull || part_of(root).2.sphere_visible(c, r);
     let keep = world.drums.patches.cache_params(reuse);
 
     // The frame's patches (PatchCache::step): chosen, the most wanted built inside the frame's
@@ -1033,7 +1091,7 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
         let renderer = std::cell::RefCell::new(renderer);
         cache.step(
             &world.shell,
-            cam,
+            &|root| part_of(root).1,
             &visible,
             &params,
             &keep,
@@ -1077,19 +1135,19 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
         )
     };
 
-    // The list: each drawn patch where the plan is on the eye's plate laid flat.
+    // The list: each drawn patch where its part's plan is on the eye's plate laid flat.
     let zv = &mut state.zone_view;
-    let rotation = at.flat.turn.as_quat();
     let mut drawn = 0;
     for key in &step.sel.draws {
         let Some(b) = zv.cache.built.get(key).map(|k| &k.item) else { continue };
         let Some(mesh) = b.mesh else { continue };
         let list = if b.transparent { &mut *transparent } else { &mut *objects };
+        let at = &part_of(key.root).0.flat;
         list.push(RenderObject {
             // Bars fade out pixel by pixel over the last fifth of how far they are drawn.
             fade: world.shell.patch_rect(key).and_then(|(s, ..)| world.shell.members_reach_m(s, ppr, params.split_px)).map_or(0.0, |m| m as f32),
-            position: at.flat.point(b.anchor).as_vec3(),
-            rotation,
+            position: at.point(b.anchor).as_vec3(),
+            rotation: at.turn.as_quat(),
             scale: Vec3::ONE,
             mesh,
             material: b.material,
@@ -1107,11 +1165,15 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
         roots: world.shell.roots.len(),
         vram_bytes: vram,
         error: None,
-        ships: world.ships.iter().map(|s| (s.order.clone(), at.flat.point(s.middle), s.radius_m)).collect(),
+        ships: world.ships.iter().map(|s| (s.order.clone(), eye.flat.point(s.middle), s.radius_m)).collect(),
     };
-    reach_far_plane(state, ships_box(&world.ships, &at.flat), at.flat.point(cam));
+    let cam = eye.flat.point(eye.render.back().point(state.camera.position.as_dvec3()));
+    reach_far_plane(state, ships_box(&world.ships, &eye.flat), cam);
     let stamp = loaded.stamp;
     state.zone_view.loaded = Some(loaded);
+    if let Some(reach) = crate::engine::big_leaves::reach_m(state) {
+        state.camera.far = state.camera.far.max((reach * 1.01 + 100.0) as f32);
+    }
     if look == ZoneLook::Materials {
         far_plots::step(state, stamp);
         far_plots::bind(state);

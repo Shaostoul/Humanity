@@ -205,11 +205,17 @@ pub enum Layer {
         at_s: f32,
         #[serde(default)]
         for_s: f32,
+        /// How long one that goes on takes to come over the picture, seconds.
+        #[serde(default)]
+        rise_s: f32,
         #[serde(default)]
         strength: Vec<f32>,
         /// How far from its middle line somebody still stands in it, metres.
         #[serde(default = "one")]
         within_m: f32,
+        /// Only for whoever it happens to: when it happens to somebody else, nobody beside them has it.
+        #[serde(default)]
+        own: bool,
     },
     /// A sound of `data/sounds.toml`, once.
     Sound {
@@ -315,13 +321,13 @@ impl Layer {
             Layer::Beam(b) => [&away(&b.from)[..], &away(&b.to), &three(&b.color), &[b.at_s, b.for_s, b.rise_s, b.width_m, b.light, b.covers, b.jagged, b.again_s, b.beads, b.beads_speed.abs()], &b.strength].concat(),
             Layer::Trail(t) => [&away(&t.from)[..], &three(&t.color), &[t.at_s, t.for_s, t.lasts_s, t.width_m, t.light, t.covers, t.circle_m, t.circle_s], &t.strength].concat(),
             Layer::Bend(b) => [&away(&b.from)[..], &[b.at_s, b.for_s, b.rise_s, b.size_m, b.push], &b.grow, &b.strength].concat(),
-            Layer::Look { at_s, for_s, strength, within_m, .. } => [&[*at_s, *for_s, *within_m][..], strength].concat(),
+            Layer::Look { at_s, for_s, rise_s, strength, within_m, .. } => [&[*at_s, *for_s, *rise_s, *within_m][..], strength].concat(),
             Layer::Sound { at_s, .. } => vec![*at_s],
         }
     }
 }
 
-/// What the effect is while Reduce motion is on. Every file says so.
+/// What the effect is while Reduce motion or Soften flashes is on. Every file says so.
 #[derive(Clone, Debug, PartialEq, serde::Deserialize)]
 pub enum Still {
     /// Nothing in it moves fast: it stays as it is, but for what bends the picture, which goes.
@@ -1137,8 +1143,8 @@ impl EffectPlayer {
                         let size = grown(&b.grow, through(age, b.at_s, b.for_s));
                         run.show(want, (size, 0.0, b.grow.len() > 1), does, unasked, &mut asks);
                     }
-                    Layer::Look { at_s, for_s, strength, .. } => {
-                        let want = strong(age, (*at_s, *for_s, 0.0), strength) * fade;
+                    Layer::Look { at_s, for_s, rise_s, strength, .. } => {
+                        let want = strong(age, (*at_s, *for_s, *rise_s), strength) * fade;
                         run.show(want, AS_IT_IS, does, unasked, &mut asks);
                     }
                     Layer::Sound { id, at_s } => {
@@ -1191,8 +1197,9 @@ impl EffectPlayer {
     }
 
     /// The look the effects put on the picture of somebody standing in one of them, and how much of it:
-    /// `eye` is where theirs is in each frame. The strongest, when there are several.
-    pub fn look(&self, still: bool, eye: impl Fn(Space) -> Option<Vec3>) -> Option<(&str, f32)> {
+    /// `eye` is where theirs is in each frame, and `others` whether one happens to somebody else. The strongest, when
+    /// there are several, and of two as strong the one that began last.
+    pub fn look(&self, still: bool, others: impl Fn(PlayId) -> bool, eye: impl Fn(Space) -> Option<Vec3>) -> Option<(&str, f32)> {
         let mut most: Option<(&str, f32)> = None;
         for p in &self.playing {
             let (Some(effect), Some(eye)) = (self.live.get(&p.effect), eye(p.place.space)) else { continue };
@@ -1200,10 +1207,13 @@ impl EffectPlayer {
             let up = p.place.up.normalize_or(Vec3::Y);
             let high = from.dot(up);
             for (l, run) in effect.layers(still).iter().zip(&p.layers) {
-                let Layer::Look { look, within_m, .. } = l else { continue };
+                let Layer::Look { look, within_m, own, .. } = l else { continue };
+                if *own && others(p.id) {
+                    continue;
+                }
                 // Inside its column, from its foot to well over a person's head.
                 let inside = (0.0..=3.0 * p.scale.size).contains(&high) && (from - up * high).length() <= within_m * p.scale.size;
-                if inside && run.bright > most.map_or(0.0, |m| m.1) {
+                if inside && run.bright > 0.0 && run.bright >= most.map_or(0.0, |m| m.1) {
                     most = Some((look, run.bright));
                 }
             }

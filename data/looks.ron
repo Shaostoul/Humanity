@@ -32,6 +32,8 @@
     //   scan          dark lines across it, as an old screen has                           0
     //   heat          colours by warmth: people, animals, fires and running machines glow  0
     //   streaks       everything drawn out from the middle, as at great speed              0
+    //   veil          one colour over the whole picture: 1 hides the picture               0
+    //   veil_color    its colour                                                           white
     looks: {
         "blueprint": (lines: 1.0, line_px: 1.2, line_color: (0.85, 0.93, 1.0), hatch: 1.0, paper: (0.08, 0.20, 0.42), saturation: 0.0),
         "cartoon": (lines: 0.95, line_px: 1.5, steps: 5.0, saturation: 1.35, contrast: 1.08),
@@ -49,8 +51,9 @@
     // Looks an effect puts on the picture for a moment, by the name its Look layer has (data/effects/).
     // They are not in Settings.
     moments: {
+        "asleep": (bright: 0.22, saturation: 0.35, tint: (0.85, 0.92, 1.0), vignette: 0.9),
         "jump": (streaks: 1.0, bright: 1.15, saturation: 0.7, tint: (0.8, 0.92, 1.0), vignette: 0.6),
         "leap": (streaks: 1.0, bright: 1.35, saturation: 0.6, tint: (0.85, 0.95, 1.0), vignette: 0.5),
-        "waking": (bright: 1.8, saturation: 0.25, tint: (1.0, 0.97, 0.9)),
+        "waking": (bright: 1.8, saturation: 0.25, tint: (1.0, 0.97, 0.9), veil: 0.92, veil_color: (1.0, 0.98, 0.94)),
     },
 )

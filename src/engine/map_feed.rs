@@ -53,6 +53,7 @@ pub(crate) struct FeedInputs<'a> {
     pub station_rot: DQuat,
     /// The ring's floor and the plate that pose is for; None while the page shows the plan.
     pub floor: Option<(humanity_ship::floor::Floor, i64)>,
+    pub turns: humanity_ship::ring_turns::RingTurns,
     pub aboard_bounds: Option<(Vec3, Vec3)>,
     pub spin: f64,
     pub sun: DVec3,
@@ -93,6 +94,7 @@ pub(crate) fn build(i: &FeedInputs) -> MapSelf {
         ship_vel_mps: i.station_vel,
         ship_rot: i.station_rot,
         floor: i.floor,
+        turns: i.turns,
         ship_box_m: i.aboard_bounds.map(|(lo, hi)| (lo.as_dvec3(), hi.as_dvec3())),
         earth_spin_rad: i.spin,
         sun_pos_m: i.sun,
@@ -143,6 +145,7 @@ pub(crate) fn publish(state: &mut EngineState, vel: DVec3) {
         station_vel: vel,
         station_rot: state.station_world_rot,
         floor: state.home_frame().on.filter(|_| !crate::gui::pages::maps::ship_view::plan_shown(&state.gui_state.tools.maps)),
+        turns: state.ring_turns,
         aboard_bounds: state.aboard_bounds,
         spin: state.current_spin,
         sun: state.sun_world_pos,

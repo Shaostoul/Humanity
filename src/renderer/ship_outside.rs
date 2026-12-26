@@ -1,0 +1,337 @@
+//! THE SHIP'S OUTSIDE (master plan 1.31 and 1.33 rung 5): the still rings, the plates over the drums' hulls, the posts, the lotus of
+//! armor, and the lamps (assets/shaders/ship_outside.wgsl).
+//!
+//! No mesh here either: a face that goes all round the ship is four numbers, a post's bar eight, a petal its place, a lamp its place
+//! and its light; the shader turns them round the ship and with their drum. So turning rings and a shutting lotus cost what a
+//! still ship does, and what a hull looks like is drawn by rule, as sharp from 50 metres as from 50 kilometres.
+//!
+//! They are drawn in one pass, right after the leaves. NOT YET: they throw no shade, and a mirror or a camera screen shows none.
+//!
+//! What stands where comes from the engine: engine/ship_outside_fill.rs.
+
+use glam::Mat4;
+
+use super::{scene_target::SCENE_FORMAT, taa, Renderer};
+
+pub const BODY: &str = include_str!(concat!(env!("HUMANITY_REPO_ROOT"), "/assets/shaders/ship_outside.wgsl"));
+
+/// LOCKSTEP with the shader: what stands still and the most drums; the pieces round the ship and round a bar; a petal's
+/// lines and its pieces across, and the most petals' rows; the most letters and strokes of the ship's name.
+pub const DRUMS: usize = 4;
+pub const PARTS: usize = DRUMS + 1;
+pub const ROUND: usize = 1024;
+pub const SIDES: usize = 16;
+pub const PETAL_LINES: usize = 33;
+pub const PETAL_ACROSS: usize = 16;
+pub const PETAL_ROWS: usize = 3;
+pub const LETTERS: usize = 24;
+pub const STROKES: usize = 160;
+
+/// The shader's `Outside`, all but its strokes and its petals' lines, which come after it.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct Told {
+    pub now: [[[f32; 4]; 4]; PARTS],
+    pub before: [[[f32; 4]; 4]; PARTS],
+    pub lit: [f32; 4],
+    pub right: [f32; 4],
+    pub up: [f32; 4],
+    pub waves: [f32; 4],
+    pub leaf_light: [[f32; 4]; 9],
+    pub stations: [f32; 4],
+    pub drums: [[f32; 4]; DRUMS],
+    pub sizes: [f32; 4],
+    pub paint: [f32; 4],
+    pub paint_too: [f32; 4],
+    pub frame: [f32; 4],
+    pub band: [f32; 4],
+    pub gold: [f32; 4],
+    pub glows: [f32; 4],
+    pub marks: [f32; 4],
+    pub name: [f32; 4],
+    pub more: [f32; 4],
+    pub stripe_a: [f32; 4],
+    pub stripe_b: [f32; 4],
+    pub still_a: [f32; 4],
+    pub still_b: [f32; 4],
+    pub number: [f32; 4],
+    pub petal_foot: [f32; 4],
+    pub petal_point: [f32; 4],
+    pub petal_rim: [f32; 4],
+    pub petal_glows: [f32; 4],
+    pub letters: [[f32; 4]; LETTERS],
+}
+
+/// One line across a petal: the shader's `PetalLine`.
+#[repr(C)]
+#[derive(Debug, Clone, Copy, PartialEq, Default, bytemuck::Pod, bytemuck::Zeroable)]
+pub struct PetalLine {
+    pub now: [f32; 4],
+    pub before: [f32; 4],
+    pub shape: [f32; 4],
+    pub more: [f32; 4],
+}
+
+/// All of the shader's `Outside`, bytes.
+pub const TOLD: usize = PETALS_AT + PETAL_ROWS * PETAL_LINES * std::mem::size_of::<PetalLine>();
+const STROKES_AT: usize = std::mem::size_of::<Told>();
+const PETALS_AT: usize = STROKES_AT + STROKES * 16;
+
+/// A face all round the ship, or a bar of a post: the shader's `Piece`.
+pub type Piece = [[f32; 4]; 4];
+/// The sine and cosine of a petal's place round the ship, its row, its number less one.
+pub type Petal = [f32; 4];
+/// Where a lamp hangs in its part's own metres and which part that is; its light and its size.
+pub type Lamp = [[f32; 4]; 2];
+
+struct Step {
+    hoop: wgpu::RenderPipeline,
+    bar: wgpu::RenderPipeline,
+    petal: wgpu::RenderPipeline,
+    lamp: wgpu::RenderPipeline,
+    group: wgpu::BindGroup,
+    told: wgpu::Buffer,
+}
+
+/// The renderer's own.
+#[derive(Default)]
+pub struct ShipOutside {
+    pub told: Option<Told>,
+    pub strokes: Vec<[f32; 4]>,
+    /// `PETAL_LINES` for each row.
+    pub lines: Vec<PetalLine>,
+    /// Every hoop, and then every bar.
+    pub pieces: Vec<Piece>,
+    pub hoops: u32,
+    pub petals: Vec<Petal>,
+    pub lamps: Vec<Lamp>,
+    /// The pieces, petals and lamps are not those of the last frame.
+    // reuse: only asks for the card's copies to be written again in full
+    pub changed: bool,
+    step: Option<Step>,
+    /// The card's copies of pieces, petals and lamps.
+    // reuse: site: with reuse off the engine sets `changed` every frame, so they are written every frame
+    held: [Option<wgpu::Buffer>; 3],
+}
+
+/// The whole shader: what it shares with the megashader and with the leaves', then its own.
+pub fn source() -> String {
+    let leaves = super::big_leaves::source().replace("\r\n", "\n");
+    let mut out = String::new();
+    for start in [
+        "struct CameraUniforms {",
+        "fn taa_jitter(",
+        "fn taa_hash_threshold(",
+        "fn taa_motion(",
+        "struct FragOut {",
+        "const LIGHT_MAX: f32",
+        "fn sun_shown(",
+        "fn covers(",
+        "fn from_mark(",
+        "fn any_of(",
+        "fn stroke(",
+        "fn digit(",
+        "fn number_on(",
+        "fn star_light(",
+        "fn drawn(",
+    ] {
+        out.push_str(super::clear_vessels::block(&leaves, start));
+        out.push('\n');
+    }
+    out.push_str(BODY);
+    out
+}
+
+fn build(device: &wgpu::Device, camera: &wgpu::BindGroupLayout) -> Step {
+    let layout = device.create_bind_group_layout(&wgpu::BindGroupLayoutDescriptor {
+        label: Some("ship_outside"),
+        entries: &[wgpu::BindGroupLayoutEntry {
+            binding: 0,
+            visibility: wgpu::ShaderStages::VERTEX_FRAGMENT,
+            ty: wgpu::BindingType::Buffer { ty: wgpu::BufferBindingType::Uniform, has_dynamic_offset: false, min_binding_size: None },
+            count: None,
+        }],
+    });
+    let told = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some("ship_outside"),
+        size: TOLD as u64,
+        usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
+        mapped_at_creation: false,
+    });
+    let group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+        label: Some("ship_outside"),
+        layout: &layout,
+        entries: &[wgpu::BindGroupEntry { binding: 0, resource: told.as_entire_binding() }],
+    });
+    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor { label: Some("ship_outside"), source: wgpu::ShaderSource::Wgsl(source().into()) });
+    let whole = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+        label: Some("ship_outside"),
+        bind_group_layouts: &[Some(camera), Some(&layout)],
+        immediate_size: 0,
+    });
+    const ROWS: [wgpu::VertexAttribute; 4] = wgpu::vertex_attr_array![0 => Float32x4, 1 => Float32x4, 2 => Float32x4, 3 => Float32x4];
+    // `rows`: how many rows of four numbers one of them is.
+    let pipeline = |vertex: &str, fragment: &str, rows: usize, cull_mode: Option<wgpu::Face>, solid: bool| {
+        let add = wgpu::BlendComponent { src_factor: wgpu::BlendFactor::One, dst_factor: wgpu::BlendFactor::One, operation: wgpu::BlendOperation::Add };
+        let blend = if solid { wgpu::BlendState::REPLACE } else { wgpu::BlendState { color: add, alpha: add } };
+        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+            label: Some("ship_outside"),
+            layout: Some(&whole),
+            vertex: wgpu::VertexState {
+                module: &module,
+                entry_point: Some(vertex),
+                buffers: &[Some(wgpu::VertexBufferLayout { array_stride: 16 * rows as u64, step_mode: wgpu::VertexStepMode::Instance, attributes: &ROWS[..rows] })],
+                compilation_options: Default::default(),
+            },
+            fragment: Some(wgpu::FragmentState {
+                module: &module,
+                entry_point: Some(fragment),
+                targets: &taa::scene_targets(SCENE_FORMAT, blend, solid),
+                compilation_options: Default::default(),
+            }),
+            primitive: wgpu::PrimitiveState { cull_mode, ..Default::default() },
+            // As everything solid in the scene: the larger depth is the nearer.
+            depth_stencil: Some(wgpu::DepthStencilState {
+                format: wgpu::TextureFormat::Depth32Float,
+                depth_write_enabled: Some(solid),
+                depth_compare: Some(wgpu::CompareFunction::Greater),
+                stencil: Default::default(),
+                bias: Default::default(),
+            }),
+            multisample: Default::default(),
+            multiview_mask: None,
+            cache: None,
+        })
+    };
+    Step {
+        hoop: pipeline("vs_hoop", "fs_solid", 4, Some(wgpu::Face::Back), true),
+        bar: pipeline("vs_bar", "fs_solid", 4, Some(wgpu::Face::Back), true),
+        // A petal has no thickness, so both its sides are the same corners.
+        petal: pipeline("vs_petal", "fs_petal", 1, None, true),
+        lamp: pipeline("vs_lamp", "fs_lamp", 2, None, false),
+        group,
+        told,
+    }
+}
+
+impl ShipOutside {
+    /// This frame's numbers to the card.
+    pub fn send(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, camera: &wgpu::BindGroupLayout) {
+        let Some(told) = &self.told else { return };
+        let step = self.step.get_or_insert_with(|| build(device, camera));
+        queue.write_buffer(&step.told, 0, bytemuck::bytes_of(told));
+        queue.write_buffer(&step.told, STROKES_AT as u64, bytemuck::cast_slice(&self.strokes[..self.strokes.len().min(STROKES)]));
+        queue.write_buffer(&step.told, PETALS_AT as u64, bytemuck::cast_slice(&self.lines[..self.lines.len().min(PETAL_ROWS * PETAL_LINES)]));
+        if std::mem::take(&mut self.changed) {
+            let all: [&[u8]; 3] = [bytemuck::cast_slice(&self.pieces), bytemuck::cast_slice(&self.petals), bytemuck::cast_slice(&self.lamps)];
+            for (held, bytes) in self.held.iter_mut().zip(all) {
+                if bytes.is_empty() {
+                    continue;
+                }
+                if held.as_ref().is_none_or(|b| b.size() < bytes.len() as u64) {
+                    *held = Some(device.create_buffer(&wgpu::BufferDescriptor {
+                        label: Some("ship_outside"),
+                        size: bytes.len().next_power_of_two() as u64,
+                        usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                        mapped_at_creation: false,
+                    }));
+                }
+                if let Some(held) = held {
+                    queue.write_buffer(held, 0, bytes);
+                }
+            }
+        }
+    }
+
+    /// Everything of it, into a pass that has the scene's targets: what is solid, and then the lamps.
+    pub fn paint(&self, pass: &mut wgpu::RenderPass, camera: &wgpu::BindGroup) {
+        let Some(step) = &self.step else { return };
+        pass.set_bind_group(0, camera, &[]);
+        pass.set_bind_group(1, &step.group, &[]);
+        let (hoops, pieces) = (self.hoops, self.pieces.len() as u32);
+        let draws = [
+            (0, &step.hoop, HOOP_CORNERS, 0..hoops),
+            (0, &step.bar, BAR_CORNERS, hoops..pieces),
+            (1, &step.petal, PETAL_CORNERS, 0..self.petals.len() as u32),
+            (2, &step.lamp, 6, 0..self.lamps.len() as u32),
+        ];
+        for (held, pipeline, corners, these) in draws {
+            if let (Some(held), false) = (&self.held[held], these.is_empty()) {
+                pass.set_vertex_buffer(0, held.slice(..));
+                pass.set_pipeline(pipeline);
+                pass.draw(0..corners, these);
+            }
+        }
+    }
+
+    /// Nothing of it this frame.
+    pub fn none(&mut self) {
+        self.told = None;
+        self.lines.clear();
+    }
+
+    /// How many faces, bars, petals and lamps are drawn, and how many triangles they are.
+    pub fn drawn(&self) -> ([usize; 4], usize) {
+        if self.told.is_none() {
+            return ([0; 4], 0);
+        }
+        let n = [self.hoops as usize, self.pieces.len() - self.hoops as usize, self.petals.len(), self.lamps.len()];
+        (n, n.iter().zip([HOOP_CORNERS, BAR_CORNERS, PETAL_CORNERS, 6]).map(|(n, corners)| n * corners as usize / 3).sum())
+    }
+}
+
+const HOOP_CORNERS: u32 = ROUND as u32 * 6;
+/// A bar's walls, and the lids at its two ends.
+const BAR_CORNERS: u32 = SIDES as u32 * (6 + 3 + 3);
+const PETAL_CORNERS: u32 = (PETAL_LINES as u32 - 1) * PETAL_ACROSS as u32 * 6;
+
+impl Renderer {
+    /// Draw it over `view`, right after the leaves.
+    pub fn render_ship_outside_onto(&mut self, view: &wgpu::TextureView) {
+        let _cost = humanity_core::frame_costs::stage("cpu.ship_outside");
+        let mut o = std::mem::take(&mut self.ship_outside);
+        if let Some(told) = o.told.as_mut() {
+            // Where each part stood in the last picture, for anti-aliasing.
+            for (part, (now, before)) in told.now.iter().zip(told.before.iter_mut()).enumerate() {
+                *before = self.taa_prev_model(MOTION_NAME - part, Mat4::from_cols_array_2d(now), Some(false)).to_cols_array_2d();
+            }
+            o.send(&self.device, &self.queue, &self.pipeline.camera_bind_group_layout);
+            let mut encoder = self.device.create_command_encoder(&wgpu::CommandEncoderDescriptor { label: Some("ship_outside") });
+            {
+                let [motion, near] = self.motion_attachments(taa::MotionLoad::Load);
+                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                    label: Some("ship_outside"),
+                    timestamp_writes: self.pass_timer("gpu.ship_outside"),
+                    color_attachments: &[
+                        Some(wgpu::RenderPassColorAttachment {
+                            view,
+                            depth_slice: None,
+                            resolve_target: None,
+                            ops: wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store },
+                        }),
+                        motion,
+                        near,
+                    ],
+                    depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
+                        view: &self.depth_view,
+                        depth_ops: Some(wgpu::Operations { load: wgpu::LoadOp::Load, store: wgpu::StoreOp::Store }),
+                        stencil_ops: None,
+                    }),
+                    ..Default::default()
+                });
+                o.paint(&mut pass, &self.camera_bind_group);
+            }
+            self.queue.submit([encoder.finish()]);
+        }
+        self.ship_outside = o;
+    }
+
+    /// Toward the Sun itself, in render space.
+    pub fn toward_the_sun(&self) -> glam::Vec3 {
+        self.true_sun
+    }
+}
+
+/// Their names in anti-aliasing's book of what moved (`MotionBook`), which no mesh has: this and the next `PARTS` - 1 below it.
+/// The leaves have the one above.
+const MOTION_NAME: usize = usize::MAX - 40;

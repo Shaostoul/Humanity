@@ -16,6 +16,8 @@ struct Look {
     tint: vec4<f32>,
     // vignette, scan, heat, streaks
     c: vec4<f32>,
+    // veil_color, veil
+    veil: vec4<f32>,
     // spare, the clock of what moves in it, how many warm things, 1 = the screen stores
     // light (an *Srgb one) and not what is shown
     how: vec4<f32>,
@@ -195,6 +197,8 @@ fn fs_look(@builtin(position) pos: vec4<f32>) -> @location(0) vec4<f32> {
     c = c + (speck(pos.xy + fract(look.how.y * 7.13) * 911.0) - 0.5) * look.tint.w;
     let from_middle = length((pos.xy / size - 0.5) * vec2<f32>(1.0, 0.85)) * 1.6;
     c = c * (1.0 - look.c.x * smoothstep(0.55, 1.2, from_middle));
+    // Over all of it, so that a dark room goes white as a bright one does.
+    c = mix(c, look.veil.rgb, clamp(look.veil.w, 0.0, 1.0));
     let shown = clamp(c, vec3<f32>(0.0), vec3<f32>(1.0));
     return vec4<f32>(select(shown, decode(shown), look.how.w > 0.5), 1.0);
 }

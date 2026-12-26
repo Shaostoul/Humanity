@@ -105,9 +105,10 @@ struct CameraUniforms {
     // row 0 = the point of the world ship's axis nearest the camera, w = how far a round bar is drawn
     // as itself for each metre of its width (0: no ship); row 1 = the axis's direction, w = the deep
     // arches round a ring (0: none); row 2 = straight down from the axis, w = the first arch's turn from
-    // there; row 3 = an arch's width, depth and gap off the glass, w = as row 0's for the arches.
+    // there; row 3 = an arch's width, depth and gap off the glass, w = as row 0's for the arches. Row 4 = the
+    // second ring: how far along the axis from row 0's point it begins, and how far round it has turned past the first.
     // 90-fragment-main.wgsl `ship_frame_at`.
-    ship_lines: array<vec4<f32>, 4>,
+    ship_lines: array<vec4<f32>, 5>,
     // THE EXPOSURE (2026-12-22, renderer/exposure.rs): x = what this frame's light is multiplied by
     // before it is written, y = one over it (a colour chosen for the screen times this lands as it
     // was chosen), z = the light a glowing material of strength 1 gives, w = the most a white surface in

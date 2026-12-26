@@ -1029,7 +1029,10 @@ fn ship_frame_at(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, across: vec3<f32>, wi
         let r = length(q);
         let every = 6.2831853 * r / count;
         // Which arch, from straight down round the ring the way uv.y grows.
-        let turn = (atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w) / 6.2831853 * count;
+        // The second ring has turned from the first.
+        let next = camera.ship_lines[4];
+        let past = select(0.0, next.y, next.y != 0.0 && dot(q0, along) > next.x);
+        let turn = (atan2(dot(q, cross(down.xyz, along)), dot(q, down.xyz)) - down.w - past) / 6.2831853 * count;
         let hides = ship_arch_line(arch.xyz, slope);
         out.side = vec4<f32>(across * select(-1.0, 1.0, dot(v, across) >= 0.0), ship_arch_side(arch.xyz, slope));
         let half_m = 0.5 * (hides.y - hides.x) * ship_bar_painted(arch.x * arch.w, dist);

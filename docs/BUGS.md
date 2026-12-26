@@ -12594,3 +12594,18 @@ inside the rings: 973 patches of the 2,000 a frame may draw, each all three dish
 
 **Fix:** such a surface never splits (`splits_by_angle` in `crates/humanity-ship/src/ship_gen/shell.rs`). Test:
 `ship_shell_faces_drawn_whole_are_drawn_once`.
+
+## BUG-NEW-60: A filmed flight's light flickered 30 times a second and no edge was smoothed
+
+**Found**: 2026-12-26, in the first take of film 2 (`data/cinema/flower.ron`), by measuring the
+brightness of every picture: 121 pictures out of line with their neighbours, most in seconds 0 to 2.5.
+
+**Cause**: far out, a flight steps up to 175 m from one picture to the next. `src/renderer/taa.rs` takes a
+step of more than 50 m for a teleport. It then threw away the smoothing's history and took the exposure
+anew, at every picture.
+
+**Fixed**: the flight says that the view is carried along its way (`view_carried`, called by
+`src/engine/flights.rs`), and `view_jumped` no longer calls that a cut. A change of the body under the view
+still is one. Measured after: no picture out of line. The test beside `view_jumped` holds both.
+
+**Not fixed**: a very fast ship, or a fall of more than 50 m a picture, still counts as a teleport.

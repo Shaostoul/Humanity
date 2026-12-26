@@ -29,6 +29,9 @@ pub enum NetMessage {
         /// drawn. None from a relay that does not send it.
         #[serde(skip)]
         key: Option<String>,
+        /// They woke here after a death (2026-12-25): a burst of light stands on them, once.
+        #[serde(skip)]
+        woke: bool,
     },
     /// A player left the world.
     PlayerLeft {

@@ -267,6 +267,9 @@ second-player: a scripted second player that walks around the shared world.
                     6): a row of data/homes/starts.ron, such as cabin or homestead.
                     Without it the relay gives the default (a homestead). A plot
                     this identity already holds is kept whatever is asked.
+  --wake PLACE      come in as somebody who died and wakes there (the join a respawn
+                    sends): a shared respawner's place, such as town-centre. Whoever is
+                    near sees them wake in a burst of light.
   --look-colour R,G,B  skin and hair in this one colour (linear, 0 to 1 each), so a
                     rig can find the body in a picture by its colour: the
                     co-presence rig sends teal (0.15,0.75,0.85). Without it the
@@ -332,7 +335,7 @@ function parseOptions(argv) {
   const known = new Set([
     "--server", "--name", "--seed", "--path", "--axis", "--center", "--radius",
     "--speed", "--seconds", "--chat", "--route", "--route-speed", "--home-spawn",
-    "--forwarded-for", "--as-host", "--start", "--look-colour",
+    "--forwarded-for", "--as-host", "--start", "--wake", "--look-colour",
   ]);
   const flags = new Set(["--allow-remote", "--help", "-h"]);
   const raw = {};
@@ -407,6 +410,12 @@ function parseOptions(argv) {
     start = String(raw["--start"]).trim();
     if (!START_ID_RULE.test(start)) throw new Error("--start must be a start id like cabin or homestead (a-z, 0-9, - and _, at most 32)");
   }
+  // Where a respawn's join asks to wake (2026-12-25), read as the relay reads a place's id.
+  let wake = null;
+  if (raw["--wake"] !== undefined) {
+    wake = String(raw["--wake"]).trim();
+    if (!/^[a-z0-9_-]{1,64}$/.test(wake)) throw new Error("--wake must be a place's id like town-centre (a-z, 0-9, - and _, at most 64)");
+  }
   // One colour for skin and hair (2026-11-15): since every person is a skinned, clothed body
   // (character animation rung 1, 2026-11-08) a rig cannot find the figure by the old teal box, so it
   // asks for a body whose face, hands and hair are a colour nothing else in the room is.
@@ -435,6 +444,7 @@ function parseOptions(argv) {
     forwardedFor,
     asHost,
     start,
+    wake,
     look,
     chat: raw["--chat"] === undefined ? null : String(raw["--chat"]),
     allowRemote: !!raw["--allow-remote"],
@@ -823,12 +833,14 @@ function signIn(serverUrl, identity, name, { timeoutMs = 20000, forwardedFor = n
  *  (increment 2: the walker then walks out through its own corridor). `start`
  *  (`--start`, ship homes increment 6) is the kind of home it asks for, as the
  *  game's join names its save's start (engine/home_plot.rs `add_join_fields`);
- *  none asks for the default. Pure. */
-function joinMessage(name, look, ship, homeSpawn = null, start = null) {
+ *  none asks for the default. `wake` (`--wake`) makes it the join a respawn sends, waking at
+ *  that shared respawner (engine/wake.rs `join_field`). Pure. */
+function joinMessage(name, look, ship, homeSpawn = null, start = null, wake = null) {
   const msg = { type: "game_join", player_name: name, character_mode: "local", appearance: look };
   if (ship && ship.hash) msg.ship_hash = ship.hash;
   if (ship && ship.hash && Array.isArray(homeSpawn)) msg.home_spawn = [homeSpawn[0], homeSpawn[1]];
   if (typeof start === "string" && start) msg.start = start;
+  if (wake) msg.wake = { place: wake };
   return msg;
 }
 
@@ -836,7 +848,7 @@ function joinMessage(name, look, ship, homeSpawn = null, start = null) {
  *  (our entity id, and everyone already there). `ship`: the relay's ship
  *  (`fetchShip`), named in the join so it holds a plot; `start`: the kind of
  *  home asked for (`joinMessage`). */
-function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, homeSpawn = null, start = null } = {}) {
+function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, homeSpawn = null, start = null, wake = null } = {}) {
   return new Promise((resolve, reject) => {
     let off = () => {};
     const timer = setTimeout(() => {
@@ -855,7 +867,7 @@ function joinWorld(client, name, { look = LOOK, timeoutMs = 15000, ship = null, 
       else if (game && game.type === "game_join_denied") done(new Error(`the relay refused to let us into the world: ${game.message || game.reason}`));
       else if (msg.type === "system" && /has 'game' disabled/.test(msg.message || "")) done(new Error(msg.message));
     });
-    client.send(joinMessage(name, look, ship, homeSpawn, start));
+    client.send(joinMessage(name, look, ship, homeSpawn, start, wake));
   });
 }
 
@@ -2279,7 +2291,7 @@ async function main() {
 
   let welcome;
   try {
-    welcome = await joinWorld(client, opts.name, { look: opts.look, ship, homeSpawn: opts.homeSpawn, start: opts.start });
+    welcome = await joinWorld(client, opts.name, { look: opts.look, ship, homeSpawn: opts.homeSpawn, start: opts.start, wake: opts.wake });
   } catch (e) {
     client.close();
     return fail(2, e.message);

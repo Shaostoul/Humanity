@@ -36,12 +36,12 @@ impl Drawn {
     /// Add the signs near the eye to the frame's copies: how many there are, and their triangles. `lit`: how far the streets'
     /// lamps are up, 0 to 1. `maps`: the ship's rings, whose homes' numbers the signs say. `written`: a ring's numbers as the
     /// server wrote them down, where it told of them.
-    pub(crate) fn place(&mut self, renderer: &mut Renderer, signs: &Arc<Signs>, rings: &[(Cells, f64)], maps: &[RingMap], seen: &Seen, lit: f32, written: Option<(usize, &[u32])>, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) -> (usize, usize) {
+    pub(crate) fn place(&mut self, renderer: &mut Renderer, signs: &Arc<Signs>, rings: &[(Cells, f64)], maps: &[RingMap], seen: &[Seen], lit: f32, written: Option<(usize, &[u32])>, placed: &mut Vec<CopyInstance>, draws: &mut Vec<CopyDraw>) -> (usize, usize) {
         self.groups.iter_mut().for_each(Vec::clear);
         self.groups.resize_with(signs.meshes.len(), Vec::new);
         let reuse = humanity_core::reuse::enabled();
         self.counted.resize_with(maps.len(), Default::default);
-        for (n, ((cells, _), map)) in rings.iter().zip(maps).enumerate() {
+        for (n, (((cells, _), map), seen)) in rings.iter().zip(maps).zip(seen).enumerate() {
             let ((hall, kinds), numbers) = &mut self.counted[n];
             if !reuse || *hall != map.hall_m || *kinds != map.kinds {
                 (*hall, *kinds, *numbers) = (map.hall_m, map.kinds.clone(), map.numbers());

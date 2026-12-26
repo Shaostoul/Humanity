@@ -268,10 +268,9 @@ pub(crate) fn run(state: &mut EngineState, event_loop: &ActiveEventLoop) -> egui
 
         // Death screen (v0.745, loop-map rung 1): overlays
         // EVERYTHING while the player is dead; its Respawn
-        // button is handled in the frame bridge above.
-        if state.gui_state.world.player_death_cause.is_some() {
-            crate::gui::pages::hud::draw_death_screen(ctx, &state.theme, &mut state.gui_state);
-        }
+        // button is handled in the frame bridge above. Asked while they live too: it draws
+        // nothing then, and its shade starts from clear at the next death.
+        crate::gui::pages::hud::draw_death_screen(ctx, &state.theme, &mut state.gui_state);
 
         // Construction editor panel (v0.455): per-wall kinds + height,
         // rebuilds the home live. Toggled with B.

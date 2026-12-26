@@ -76,6 +76,9 @@ pub mod joined;
 /// The ship's levels (its distinct storey floors), and the ship cut away at one (Maps increment 3:
 /// the Maps page's level picker, cutaway, room plan and plan tiles read one list).
 pub mod levels;
+/// What stands on the ship's still rings and what it wears: the big leaves of colored film, the lotus of armor, the glow and the
+/// lamps outside (data/ship/flower.ron and four more; master plan 1.31, 2026-12-26).
+pub mod leaves_and_armor;
 /// The ship's elevators with their stops (Lift, LiftKey, `lifts`): what the footing runs and the
 /// HUD names.
 pub mod lifts;
@@ -175,6 +178,10 @@ pub mod roof_lines;
 /// The roofed halls that stand open to a garden on one side, found by their roofs (the room light asks).
 pub mod open_halls;
 pub mod ring_ground;
+/// How far each ring of the ship has turned, and which part of it the eye turns with.
+pub mod ring_turns;
+/// The camera flights round the ship (data/cinema/): what one can be, and where the camera is at each second of it.
+pub mod flights;
 /// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
 /// docs/design/ship-generator.md section 11).
 pub mod floor;

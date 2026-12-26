@@ -244,6 +244,7 @@ pub mod home_probe;
 /// Movie mode: record the live view to video, frame-exact, for the clip
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
+pub mod flights;
 pub(crate) mod moving_house;
 pub(crate) mod shared_room;
 pub(crate) mod photo_mode;
@@ -496,6 +497,10 @@ pub mod hedges;
 pub mod stones;
 /// Clear tanks and pipes: how high the liquid stands in each and how it sways (slosh.rs), once a frame.
 pub mod clear_vessels;
+/// The ship's big leaves: in which position they stand, once a frame.
+pub mod big_leaves;
+mod big_leaves_fill;
+mod ship_outside_fill;
 mod clear_pipes;
 mod slosh;
 /// The grass and the flowers of the gardens' and shared places' grounds, round the eye.

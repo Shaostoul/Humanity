@@ -322,11 +322,13 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     solids[ship.start..].rotate_left(ship.len());
     gpu!(state).renderer.copies.before = solids.len() - ship.len();
     let home = state.home_frame();
-    let to_render = crate::engine::zone_view::plan_to_render(state).unwrap_or(Pose::NONE);
-    let eye = to_render.back().point(state.camera.position.as_dvec3());
+    // From each ring, which turn: the first is the one whose homes this game draws whole.
+    let ways: Vec<Pose> = (0..state.zone_view.far.copies.rings.len().max(1)).map(|n| crate::engine::zone_view::plan_to_render(state, Some(n)).unwrap_or(Pose::NONE)).collect();
     let proj = humanity_terrain::celestial_projection::celestial_projection_f64(state.camera.fov_degrees.max(1.0) as f64, state.camera.aspect.max(0.01) as f64);
-    let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4())).into_local(to_render.turn, to_render.off);
-    let seen = Seen { eye, view: &view, to_render };
+    let view = humanity_terrain::planet_chunks::FrustumPlanes::from_view_proj(&(proj * state.camera.view_matrix().as_dmat4()));
+    let views: Vec<_> = ways.iter().map(|w| view.into_local(w.turn, w.off)).collect();
+    let camera = state.camera.position.as_dvec3();
+    let seen: Vec<Seen> = ways.iter().zip(&views).map(|(&to_render, view)| Seen { eye: to_render.back().point(camera), view, to_render }).collect();
     let maps = state.gui_state.tools.maps.was_open;
     let alone = crate::engine::home_look::by_itself(&state.gui_state);
     let detail = crate::engine::zone_view::detail(state);
@@ -342,7 +344,7 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     // are nearer than any far home. A home looked at by itself has them too.
     let (mut placed, mut draws) = (Vec::new(), Vec::new());
     if !maps {
-        let back = to_render.back();
+        let (back, view) = (ways[0].back(), &views[0]);
         let in_view = |p: Vec3, radius: f32| view.sphere_visible(back.point(p.as_dvec3()), radius as f64);
         crate::engine::stones::place(state.camera.position, &|z| home.standing_at(z), &in_view, renderer, &mut placed, &mut draws);
         // And the beads in the home's clear pipes.
@@ -367,8 +369,9 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
         if (floor_m - radius).abs() > 0.5 {
             continue;
         }
-        cells.near(eye, reach.plain_m, |s| {
-            if (n == 0 && whole.contains(&s.cell)) || !view.sphere_visible(s.middle, HOME_RADIUS_M) {
+        let Some(seen) = seen.get(n) else { continue };
+        cells.near(seen.eye, reach.plain_m, |s| {
+            if (n == 0 && whole.contains(&s.cell)) || !seen.view.sphere_visible(s.middle, HOME_RADIUS_M) {
                 return;
             }
             let (at, turned) = seen.placed(s.foot, s.turn);
@@ -416,9 +419,9 @@ pub(crate) fn place(state: &mut EngineState, solids: &mut Vec<RenderObject>, shi
     if let Some((lamps, paint, rings)) = lamps {
         let first = placed.len();
         Posts::ready(&mut c.posts, renderer, &lamps.post, paint, lit);
-        for (grid, floor) in &rings {
-            lamps.near(grid, floor, eye, |s| {
-                if !view.sphere_visible(s.foot, f64::from(lamps.post.height_m) + 1.0) {
+        for ((grid, floor), seen) in rings.iter().zip(&seen) {
+            lamps.near(grid, floor, seen.eye, |s| {
+                if !seen.view.sphere_visible(s.foot, f64::from(lamps.post.height_m) + 1.0) {
                     return;
                 }
                 if let Some(fade) = fading_at(s.from_eye_m, f64::from(lamps.post.drawn_m)) {

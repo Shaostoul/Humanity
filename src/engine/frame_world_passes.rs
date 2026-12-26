@@ -195,7 +195,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     }
                     // The lights of the effects being played (a campfire's, a welder's), already in
                     // render space: some stand on the home and some on a planet's ground.
-                    let still = state.gui_state.prefs.settings.reduce_motion;
+                    let still = state.gui_state.prefs.settings.soft_light();
                     lights.extend(state.effects.player.lights(still, &crate::engine::effects::frames(state)));
                     // The light in your hand (engine/held_light.rs), before the cut: past it, it was the one too many
                     // and cost 23 ms a frame (2026-12-23).
@@ -572,6 +572,11 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // frame's jitter, last frame's matrices in this frame's render space, and
                 // whether the history survives. The scene list is the home's contents put
                 // where the home is drawn (Pass 0.84), so that transform is the scene's frame.
+                // The sky goes round whoever rides a turning ring: anti-aliasing is told how far (renderer/taa.rs).
+                if state.station_ride {
+                    let sky = humanity_ship::station::hull_frame_rot(true, state.station_world_rot);
+                    gpu!(state).renderer.taa_note_body(glam::DVec3::ZERO, sky);
+                }
                 gpu!(state).renderer.taa_begin_frame(&state.camera, home.ship());
                 // Pass 0.9: THE SHADOW ATLAS (2026-11-10, renderer/local_shadows.rs): the room
                 // lights' shadows and the near sun view, drawn from the scene's casters (the home's
@@ -659,6 +664,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
                 // room none of them.
                 state.zone_view.far.copies.ship_drawn &= rooms.is_none();
+                crate::engine::big_leaves::before_scene(state, rooms.is_some());
                 crate::engine::plot_copies::place(state, &mut f.all_objects, std::mem::take(&mut f.ship_solids));
                 // In a closed room, only what reaches into it (engine/closed_rooms.rs), until 2.5 is drawn.
                 let (hidden, hidden_glass) = {
@@ -667,6 +673,10 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     (take(&mut f.all_objects), take(&mut f.transparent_objects))
                 };
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
+                // Pass 2.02: THE SHIP'S BIG LEAVES (renderer/big_leaves.rs), as solid as the ship.
+                gpu!(state).renderer.render_big_leaves_onto(&view);
+                // Pass 2.03: THE REST OF ITS OUTSIDE (renderer/ship_outside.rs): still rings, painted hulls, armor, lamps.
+                gpu!(state).renderer.render_ship_outside_onto(&view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
                 // before the glass is blended over them (engine/plot_gardens.rs `impostor_instances`).
@@ -704,7 +714,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     let (measured, play) = crate::engine::effects_row::measured(state);
                     let level = crate::renderer::effect_levels::level(&state.gui_state.prefs.settings.effects);
                     let frames = crate::engine::effects::frames(state);
-                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.reduce_motion, &frames, state.camera.effective_position(), play);
+                    let mut pieces = state.effects.player.pieces(state.gui_state.prefs.settings.soft_light(), &frames, state.camera.effective_position(), play);
                     if !level.bends {
                         pieces.bends.clear();
                     }

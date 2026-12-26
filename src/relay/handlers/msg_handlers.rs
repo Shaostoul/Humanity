@@ -2657,6 +2657,8 @@ pub async fn handle_game_join(
             "key": my_key,
             "position": entity_pos,
             "appearance": look.map(|l| l.to_json()),
+            // They woke after a death: whoever is near sees the burst of light (docs/design/game-setting-and-intro.md 2.1).
+            "woke": join_home.wake.as_ref().is_some_and(|w| !w.rest),
         });
         super::game_interest::send_to(state, seen_by, &joined);
     }

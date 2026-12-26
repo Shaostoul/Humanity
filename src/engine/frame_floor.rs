@@ -6,6 +6,9 @@
 //! A MESH ON SEVERAL PLATES (a street's paving, every home's walls in one material) is drawn plate by plate: `PlateParts`
 //! keeps its parts beside it, made when it was. The whole stays, for the Maps page, which draws the floor flat.
 //!
+//! WHAT IS IN ANOTHER PART OF THE SHIP is also turned by how far that part has turned from yours
+//! (`humanity_ship::ring_turns`): everything of the home's, for whoever looks at its ring from outside.
+//!
 //! COST: a multiplication a thing that is not on your own plate, and nothing for the rest.
 
 use std::collections::HashMap;
@@ -105,26 +108,33 @@ impl PlateParts {
     }
 }
 
-/// `HomeFrame::apart`, remembering the last plate asked for: neighbours in a list are neighbours on the floor.
+/// A plate, and the part of the ship it is on (`RingTurns::part_at`).
+type On = (i64, Option<usize>);
+
+/// `HomeFrame::apart_on`, remembering the last plate asked for: neighbours in a list are neighbours on the floor.
 struct Apart {
     home: HomeFrame,
-    last: Option<(i64, Option<Pose>)>,
+    last: Option<(On, Option<Pose>)>,
 }
 
 impl Apart {
-    fn plate(&mut self, plate: i64) -> Option<Pose> {
-        if let Some((p, pose)) = self.last.filter(|(p, _)| *p == plate) {
-            debug_assert_eq!(p, plate);
+    fn on(&mut self, on: On) -> Option<Pose> {
+        if let Some((_, pose)) = self.last.filter(|(p, _)| *p == on) {
             return pose;
         }
-        let pose = self.home.on.filter(|(_, eye)| *eye != plate).map(|(floor, eye)| floor.seen_from(eye, plate));
-        self.last = Some((plate, pose));
+        let pose = self.home.apart_on(on.0, on.1);
+        self.last = Some((on, pose));
         pose
     }
 
-    fn at(&mut self, z: f32) -> Option<Pose> {
-        let (floor, _) = self.home.on?;
-        self.plate(floor.plate_at(f64::from(z)))
+    /// A plate of the ring the homes stand on.
+    fn plate(&mut self, plate: i64) -> Option<Pose> {
+        self.on((plate, Some(0)))
+    }
+
+    fn at(&mut self, p: Vec3) -> Option<Pose> {
+        let on = self.home.standing_on(p)?;
+        self.on(on)
     }
 }
 
@@ -154,8 +164,7 @@ fn lay(list: &mut Vec<RenderObject>, there: &std::ops::Range<usize>, in_order: b
             }
             continue;
         }
-        let z = (o.position + o.rotation * (middle(o.mesh) * o.scale)).z;
-        if let by @ Some(_) = apart.at(z) {
+        if let by @ Some(_) = apart.at(o.position + o.rotation * (middle(o.mesh) * o.scale)) {
             *o = moved(o.clone(), by);
         }
     }
@@ -180,7 +189,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) {
     lay(&mut f.transparent_objects, &f.ship_glass, true, &mut apart, parts, &middle);
     lay(&mut f.overlay_objects, &(0..0), true, &mut apart, parts, &middle);
     for v in f.ring_lines.iter_mut() {
-        if let Some(by) = apart.at(v.position[2]) {
+        if let Some(by) = apart.at(Vec3::from(v.position)) {
             v.position = by.point(Vec3::from(v.position).as_dvec3()).as_vec3().to_array();
         }
     }

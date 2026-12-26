@@ -71,7 +71,7 @@ Each effect is a file that names blocks, so a new one is a text file and no new 
 
 | Effect | Now (2026-12-22) | Blocks (1 drives all) |
 |---|---|---|
-| Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`, `awakening`: a column of light, sparkle, and the picture itself for whoever is in it | 2, 4, 7 |
+| Teleport, and the respawn's burst of light (decided 2026-12-19) | `teleport`, `awakening`: a column of light, sparkle, and the picture itself for whoever is in it; `asleep`: the picture dims from a death until you wake; others near by see whoever wakes flare (game-setting-and-intro.md 2.1) | 2, 4, 7 |
 | Abilities and magic | An effect for each kind of harm and for healing, and one of their own for some (`bolt`, `gravity_well`, `singularity`) | 2, 3, 4, 5 |
 | Outlines on things you can use | Built; Settings, Graphics turns them off | 6 |
 | Dissolve and appear | `dissolve` on the row; nothing in the game dissolves yet | 4, 2 |
@@ -144,7 +144,8 @@ Both, because each answers a different question:
 - **At most three flashes in any one second, on the whole screen,** because faster flashing can cause
   seizures (WCAG 2.3.1). Bursts, lightning, shield hits, explosions, the jump and strobing styles all count,
   and overlapping effects count together.
-  **Two are let through in a second, and one with Reduce motion on** (`LET_THROUGH`); the next is not drawn, while its
+  **Two are let through in a second, and one with Reduce motion or Soften flashes on** (`LET_THROUGH`,
+  `SettingsState::soft_light`; both are in Settings, Basics, and play the version of an effect its `still` line names); the next is not drawn, while its
   sound and its words still come. It is not three, because the light itself makes more of them than were asked for: one
   effect fades while another still comes up, and lines and patches move on by.
   The attack alert broke this rule until BUG-686; its test,
