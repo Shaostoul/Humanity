@@ -49,7 +49,9 @@ fn ring_seen(p: vec3<f32>, d: vec3<f32>, a: f32, deck: vec4<f32>) -> vec3<f32> {
     let to_axis = camera.ring_light[0].xyz - p;
     let up = normalize(to_axis - along * dot(to_axis, along));
     let soft = 2.0 * a + 0.02;
-    return mix(camera.ring_shade[1].rgb * deck.yzw, camera.ring_shade[0].rgb * deck.x, smoothstep(-soft, soft, dot(d, up)));
+    // (g_street_back is what the lamps lit; the reflections pass has none, `surf_ambient` brings it.)
+    return mix(camera.ring_shade[1].rgb * deck.yzw, camera.ring_shade[0].rgb * deck.x, smoothstep(-soft, soft, dot(d, up)))
+        + street_seen(dot(d, up), soft, deck.yzw);
 }
 
 // The indirect light a shiny surface sends to the eye, chalk and mirror both.
@@ -82,7 +84,7 @@ fn shiny_ambient(
         if (ring) {
             seen = seen + s.w * ring_seen(p, d, a, deck);
             if ((room_gi.rooms[room].lights.z & GI_ROOM_OPEN) != 0u) {
-                seen = seen + w * ring_env(p, d, deck);
+                seen = seen + w * (ring_env(p, d, deck) + street_back(p, d, deck.yzw));
             }
         }
     } else if (room < 0 && ring) {
@@ -144,14 +146,21 @@ fn surf_ambient(
     // With `far` in g_surf_seen, the pass adds (1 - probes)(1 - far) of the gloss: this is the rest.
     let rest = 1.0 - (1.0 - gi_lobe_probes(a)) * (1.0 - far);
     var wide = indirect;
-    if (rest > 0.0 && !under_sky && camera.ring_shade[0].w >= 1.0
+    var ground = vec3<f32>(0.0);
+    if (!under_sky && camera.ring_shade[0].w >= 1.0
         && (room < 0 || (room_gi.rooms[max(room, 0)].lights.z & GI_ROOM_OPEN) != 0u)) {
         // On a ring's deck a wide lobe takes the far side's light and the ground's the way it leans, not
         // straight out: that is what gives a dark bronze column its shape in the shade (`ring_gloss`).
         let d = normalize(mix(n, mirror, (1.0 - a) * (sqrt(1.0 - a) + a)));
-        wide = max(indirect + ring_env(p, d, deck) - ring_env(p, n, deck), vec3<f32>(0.0));
+        wide = max(indirect + ring_env(p, d, deck) - ring_env(p, n, deck) + street_back(p, d, deck.yzw) - street_back(p, n, deck.yzw), vec3<f32>(0.0));
+        // And the ground the lamps lit, at night: the pass knows no lamps, so its share of that is here (2026-12-26: black hair
+        // turned from the lamps mirrored a black deck).
+        if (rest < 1.0 && camera.street_lamps[0].w > 0.0) {
+            ground = once * street_seen(dot(d, normalize(camera.ring_light[0].xyz - p)), 2.0 * a + 0.02, deck.yzw)
+                * ((1.0 - rest) * shiny_open(nv, ao, a, dot(mirror, flat_n)));
+        }
     }
-    return (once * rest * wide + (more + albedo * (1.0 - metallic) * (vec3<f32>(1.0) - once - more)) * indirect) * ao;
+    return ground + (once * rest * wide + (more + albedo * (1.0 - metallic) * (vec3<f32>(1.0) - once - more)) * indirect) * ao;
 }
 
 // One lamp on a shiny surface. A ceiling panel is drawn as a lit square and lit

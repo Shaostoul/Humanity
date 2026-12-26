@@ -32,6 +32,38 @@ fn street_back(p: vec3<f32>, n: vec3<f32>, seen: vec3<f32>) -> vec3<f32> {
     let root = vec3<f32>(vec3<u32>(packed >> 16u, (packed >> 8u) & 255u, packed & 255u)) / 255.0;
     return g_street_back * root * root * seen * (0.5 - 0.5 * dot(n, ring_up(p).xyz));
 }
+// The same where a mirror sees it: along `d` from `p`, by a lobe whose edge between ground and sky is `soft` wide (ring_seen, 86-shiny.wgsl).
+fn street_seen(d_up: f32, soft: f32, seen: vec3<f32>) -> vec3<f32> {
+    let packed = u32(camera.street_lamps[6].w);
+    let root = vec3<f32>(vec3<u32>(packed >> 16u, (packed >> 8u) & 255u, packed & 255u)) / 255.0;
+    return g_street_back * root * root * seen * (1.0 - smoothstep(-soft, soft, d_up));
+}
+// THE LAMPS THAT ARE NO STREET'S (2026-12-26): a square's own, a garden's. They are lamps like a room's, one by one in the light loop
+// (frag_tail), and what they lit sent nothing back: whoever stood between them had black hair and a black face on the side turned
+// away. Each that hangs in the open (light.rs `in_the_open`) adds its pool here by the same sum, in g_lamps_back, and frag_tail puts the two
+// together where no room's own light has them already.
+var<private> g_lamps_back: vec3<f32> = vec3<f32>(0.0);
+// Straight up from `p` and how high over a ring's deck it is, metres; w under -1 for what is on none.
+fn over_deck(p: vec3<f32>) -> vec4<f32> {
+    let up = ring_up(p);
+    if (up.w < 0.5) {
+        return vec4<f32>(0.0, 0.0, 0.0, -9.0);
+    }
+    return vec4<f32>(up.xyz, camera.ring_shade[0].w - dot(camera.ring_light[0].xyz - p, up.xyz));
+}
+// `to` = from the spot to the lamp, `deck` = over_deck's answer for the spot, `light` = the lamp's colour times its strength toward the ground.
+fn lamp_back(to: vec3<f32>, deck: vec4<f32>, light: vec3<f32>, reach: f32) {
+    let above = dot(to, deck.xyz);
+    let high = above + deck.w;
+    if (high < 0.3 || deck.w < -0.3) {
+        return;
+    }
+    let rise = high + STREET_BACK_UP * max(deck.w, 0.0);
+    let far2 = max(dot(to, to) - above * above, 0.0) + rise * rise;
+    let x = far2 / (reach * reach);
+    let left = max(1.0 - x * x, 0.0);
+    g_lamps_back = g_lamps_back + light * (left * left / (1.0 + far2) * rise * inverseSqrt(far2) * STREET_BACK / PI);
+}
 fn street_lamps(p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, albedo: vec3<f32>, metallic: f32, roughness: f32, f0: vec3<f32>, ao: f32) -> vec3<f32> {
     let lamp = camera.street_lamps[0];
     let down = camera.street_lamps[1];
@@ -95,8 +127,8 @@ fn street_lamps(p: vec3<f32>, flat_n: vec3<f32>, n: vec3<f32>, v: vec3<f32>, alb
                         lit = lit + evaluate_light(dir, lamp.rgb, falls, n, v, albedo, metallic, roughness, f0);
                     }
                     // Through a leaf from behind, and the shine of a lawn's blade (81-leaves.wgsl).
-                    if (g_through.g > 0.0) {
-                        lit = lit + thin_transmit(dir, lamp.rgb, falls, g_leaf_n, g_through, 1.0);
+                    if (g_leaf_through.g > 0.0) {
+                        lit = lit + thin_transmit(dir, lamp.rgb, falls, g_leaf_n, g_leaf_through, 1.0);
                     }
                     if (g_blade > 0.0) {
                         lit = lit + blade_shine(dir, lamp.rgb, falls, v, f0);

@@ -599,7 +599,7 @@ fn ring_gloss(p: vec3<f32>, n: vec3<f32>, v: vec3<f32>, f0: vec3<f32>, roughness
     let dir = normalize(mix(reflect(-v, n), n, roughness * roughness));
     let r = roughness * vec4<f32>(-1.0, -0.0275, -0.572, 0.022) + vec4<f32>(1.0, 0.0425, 1.04, -0.04);
     let a = min(r.x * r.x, exp2(-9.28 * max(dot(n, v), 0.0))) * r.x + r.y;
-    return ring_env(p, dir, seen) * (f0 * (r.z - 1.04 * a) + vec3<f32>(max(r.w + 1.04 * a, 0.0)));
+    return (ring_env(p, dir, seen) + street_back(p, dir, seen.yzw)) * (f0 * (r.z - 1.04 * a) + vec3<f32>(max(r.w + 1.04 * a, 0.0)));
 }
 
 // ── A CLEAR PANE (2026-12-22) ──
@@ -943,7 +943,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
     // What comes through a leaf from behind (81-leaves.wgsl). Its shade is looked up from there, once for a leaf whichever side is
     // lit; a blade of a lawn, which is lit as the ground is, has it already.
-    let leaf = g_through.g > 0.0;
+    let leaf = g_leaf_through.g > 0.0;
     if (leaf) {
         let behind = -dot(g_leaf_n, normalize(key_dir));
         if (behind > 0.0) {
@@ -951,7 +951,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             if (sun_lit <= 0.0) {
                 gets = sun_shadow_offset(in.world_position, behind, -g_leaf_n);
             }
-            lo = lo + thin_transmit(key_dir, bsun.rgb, bsun.w, g_leaf_n, g_through, 1.0) * gets * sun_gate;
+            lo = lo + thin_transmit(key_dir, bsun.rgb, bsun.w, g_leaf_n, g_leaf_through, 1.0) * gets * sun_gate;
         }
     }
     if (g_blade > 0.0 && sun_seen > 0.0) {
@@ -1025,6 +1025,11 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
     var slab_word = 0u;
     var slab_bits = 0u;
+    // How high over a ring's deck, while its ground shows what its lamps send it (lamp_back, 87-street-lamps.wgsl).
+    var over = vec4<f32>(0.0, 0.0, 0.0, -9.0);
+    if (HAS_ROOM_GI && loop_n > 0 && camera.street_lamps[0].w > 0.0) {
+        over = over_deck(in.world_position);
+    }
     for (var j = 0; j < loop_n; j = j + 1) {
         var i = j;
         if (use_slabs) {
@@ -1114,6 +1119,14 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             let cos_angle = dot(normalize(spot.xyz), -light_dir);
             attenuation = attenuation * smoothstep(cos_outer, cos_inner, cos_angle);
         }
+        // A lamp in the open lights the ground too, and that lights whatever is turned from the lamp.
+        if (HAS_ROOM_GI && over.w > -1.0 && fract(scene_lights[i].cone_inner.z) > 0.1) {
+            var down = 1.0;
+            if (cos_outer > -1.0) {
+                down = smoothstep(cos_outer, min(scene_lights[i].cone_inner.x, 1.0), -dot(normalize(spot.xyz), over.xyz));
+            }
+            lamp_back(to_light, over, light_color * (intensity * down), radius);
+        }
 
         // Under a thousandth of what shows as mid grey it adds nothing anybody could see. Nor does a lamp behind the
         // surface, but for what shines through a film and a glossy thing that shows the lamp's own shape: asking for
@@ -1156,7 +1169,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
                 lo = lo + thin_transmit(light_dir, shadowed_color, attenuation, normal, albedo, film_t);
             }
             if (leaf) {
-                lo = lo + thin_transmit(light_dir, shadowed_color, attenuation, g_leaf_n, g_through, 1.0);
+                lo = lo + thin_transmit(light_dir, shadowed_color, attenuation, g_leaf_n, g_leaf_through, 1.0);
             }
             let adds = dot(lo - before, vec3<f32>(0.2126, 0.7152, 0.0722));
             if (adds > most) {
@@ -1302,6 +1315,13 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
         }
         // A room's light is about the same on both sides of a leaf.
         behind_it = room_rgb;
+        // The streets' lamps, and what the ground sends back of them: before the deck's shine, which mirrors that ground.
+        if (open_air && camera.street_lamps[0].w > 0.0) {
+            lo = lo + street_lamps(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic, roughness, f0, ao);
+            if (room_light.a < 0.5) {
+                g_street_back = g_street_back + g_lamps_back;
+            }
+        }
         if (open_air && camera.ring_shade[0].w >= 1.0) {
             // A plant's leaves shade each other (81-leaves.wgsl). Grass looks up, a quarter of the looks the ground takes.
             var seen = g_open;
@@ -1344,7 +1364,6 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
             }
         }
         if (open_air && camera.street_lamps[0].w > 0.0) {
-            lo = lo + street_lamps(in.world_position, normalize(in.world_normal), normal, view_dir, albedo, metallic, roughness, f0, ao);
             room_rgb = room_rgb + street_back(in.world_position, normal, deck.yzw);
             if (lets_in) {
                 behind_it = behind_it + street_back(in.world_position, -g_leaf_n, g_open_back.yzw);
@@ -1371,7 +1390,7 @@ fn frag_tail(in: VertexOutput, s: FragSetup) -> vec4<f32> {
     }
 
     if (lets_in) {
-        ambient = ambient + g_through * behind_it * ao;
+        ambient = ambient + g_leaf_through * behind_it * ao;
     }
 
     ambient = ambient * under.sky;

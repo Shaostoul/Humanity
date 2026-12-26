@@ -149,37 +149,44 @@ mod tests {
         for words in ["let rise = down.w + STREET_BACK_UP * max(over, 0.0);", "back + back_left * back_left / (1.0 + far2) * rise * inverseSqrt(far2)", "lamp.rgb * (back * STREET_BACK / PI)"] {
             assert!(shader.contains(words), "the shader no longer says {words:?}: change this test with it");
         }
-        let (high, reach) = (4.0f64, 16.0f64);
-        let left = |d2: f64| (1.0 - (d2 / (reach * reach)).powi(2)).max(0.0).powi(2) / (1.0 + d2);
-        let on_floor = |r2: f64| {
-            let d2 = r2 + high * high;
-            let t = (high / d2.sqrt() / 0.25).min(1.0);
-            left(d2) * t * t * (3.0 - 2.0 * t) * high / d2.sqrt()
-        };
-        let added_up = |out: f64, h: f64| {
-            let (rings, far) = (300, 24.0);
-            (0..rings)
-                .map(|i| {
-                    let q = (f64::from(i) + 0.5) / f64::from(rings) * far;
-                    let round = (q * 8.0).ceil().max(12.0) as i32;
-                    let ring: f64 = (0..round).map(|j| (f64::from(j) + 0.5) / f64::from(round) * std::f64::consts::TAU).map(|a| on_floor((out + q * a.cos()).powi(2) + (q * a.sin()).powi(2))).sum();
-                    ring / f64::from(round) * h * h / (std::f64::consts::PI * (q * q + h * h).powi(2)) * std::f64::consts::TAU * q * far / f64::from(rings)
-                })
-                .sum::<f64>()
-        };
-        let (mut off, mut spots) = (0.0, 0);
-        for h in [0.3, 1.0, 1.6, 2.5, 4.0, 7.0] {
-            let most = added_up(0.0, h);
-            for out in [0.0, 2.0, 4.0, 6.0, 8.0, 10.0] {
-                let rise = high + back_up * h;
-                let d2 = out * out + rise * rise;
-                let (short, long) = (back * left(d2) * rise / d2.sqrt(), added_up(out, h));
-                let one = (short - long).abs() / most;
-                assert!(one < 0.18, "{h} m up, {out} m from under the lamp: {short}, added up {long}");
-                (off, spots) = (off + one, spots + 1);
-            }
+        // A lamp that is no street's has the same sum, one lamp at a time.
+        for words in ["let rise = high + STREET_BACK_UP * max(deck.w, 0.0);", "left * left / (1.0 + far2) * rise * inverseSqrt(far2) * STREET_BACK / PI", "let high = above + deck.w;"] {
+            assert!(shader.contains(words), "the shader no longer says {words:?}: change this test with it");
         }
-        assert!(off / f64::from(spots) < 0.06, "{} off on average", off / f64::from(spots));
+        // A street's lamp, a square's and a garden's, how high and how far each lights.
+        for (high, reach, street) in [(4.0f64, 16.0f64, true), (3.5, 12.0, false), (2.4, 8.0, false)] {
+            let left = |d2: f64| (1.0 - (d2 / (reach * reach)).powi(2)).max(0.0).powi(2) / (1.0 + d2);
+            let on_floor = |r2: f64| {
+                let d2 = r2 + high * high;
+                // (A street lamp's shade lets none out level with it.)
+                let t = if street { (high / d2.sqrt() / 0.25).min(1.0) } else { 1.0 };
+                left(d2) * t * t * (3.0 - 2.0 * t) * high / d2.sqrt()
+            };
+            let added_up = |out: f64, h: f64| {
+                let (rings, far) = (300, 24.0);
+                (0..rings)
+                    .map(|i| {
+                        let q = (f64::from(i) + 0.5) / f64::from(rings) * far;
+                        let round = (q * 8.0).ceil().max(12.0) as i32;
+                        let ring: f64 = (0..round).map(|j| (f64::from(j) + 0.5) / f64::from(round) * std::f64::consts::TAU).map(|a| on_floor((out + q * a.cos()).powi(2) + (q * a.sin()).powi(2))).sum();
+                        ring / f64::from(round) * h * h / (std::f64::consts::PI * (q * q + h * h).powi(2)) * std::f64::consts::TAU * q * far / f64::from(rings)
+                    })
+                    .sum::<f64>()
+            };
+            let (mut off, mut spots) = (0.0, 0);
+            for h in [0.3, 1.0, 1.6, 2.5, 4.0, 7.0] {
+                let most = added_up(0.0, h);
+                for out in [0.0, 2.0, 4.0, 6.0, 8.0, 10.0] {
+                    let rise = high + back_up * h;
+                    let d2 = out * out + rise * rise;
+                    let (short, long) = (back * left(d2) * rise / d2.sqrt(), added_up(out, h));
+                    let one = (short - long).abs() / most;
+                    assert!(one < if street { 0.18 } else { 0.4 }, "{h} m up, {out} m from under the lamp: {short}, added up {long}");
+                    (off, spots) = (off + one, spots + 1);
+                }
+            }
+            assert!(off / f64::from(spots) < if street { 0.06 } else { 0.08 }, "{high} m high: {} off on average", off / f64::from(spots));
+        }
     }
 
     /// The ground's colour comes back out of its one number, to an eighth-bit step of its square root; a colour out of range is held.

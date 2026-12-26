@@ -2789,7 +2789,7 @@ fn fs_vegetation(in: VertexOutput) -> FragOut {
         // tenths of a single leaf's, and less in the core, as it always was.
         albedo = leaf_is(normal, albedo, 1.0, vec4<f32>(0.0));
         let cc_through = 0.30 * (0.3 + 0.7 * cc_ao);
-        g_through = g_through * cc_through;
+        g_leaf_through = g_leaf_through * cc_through;
         if (!leaves_have(LEAF_THROUGH)) {
             proc_emissive = proc_emissive + leaf_glow(in.world_position, normal, view_dir, albedo, 0.0, cc_through);
         }
