@@ -52,7 +52,7 @@ pub(crate) fn step(state: &mut EngineState) {
 /// The clock the rings turn by, seconds: the one every computer shares, so that two people see the same sky go by; a flight's own
 /// (engine/flights.rs), so that a film is the same each time; a rig's pin; the pictures' while a film is made. With Reduce motion
 /// the rings, and with them the sky you see from one, stand still.
-fn ring_seconds(state: &EngineState) -> f64 {
+pub(crate) fn ring_seconds(state: &EngineState) -> f64 {
     if let Some(f) = &state.flying {
         return f.ring_s;
     }

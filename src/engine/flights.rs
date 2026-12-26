@@ -35,6 +35,8 @@ pub(crate) struct Flying {
     t: f64,
     /// What the clock of the ship's rings says meanwhile, seconds (`eye_plate::turn`).
     pub(crate) ring_s: f64,
+    /// The second of the flight the picture shows.
+    shown_s: f64,
     /// Where the body stands meanwhile, ship metres at eye height.
     pub(crate) body: Vec3,
     /// What it had before: the look, the lens, the view, the hold of what it sits on, and the HUD.
@@ -64,7 +66,7 @@ pub(crate) fn start(state: &mut EngineState, id: &str) -> Result<f64, String> {
     let ring_s = flight.ring_s(0.0, state.ring_turns.round_s().unwrap_or(0.0));
     let c = &state.camera;
     let flying = Flying {
-        flight, floor, bow_x, plot, t: 0.0, ring_s, body,
+        flight, floor, bow_x, plot, t: 0.0, ring_s, shown_s: 0.0, body,
         look: (c.yaw, c.pitch), fov: c.fov_degrees, mode: c.mode,
         held: state.controller.held, hud: state.gui_state.world.show_hud,
     };
@@ -74,6 +76,13 @@ pub(crate) fn start(state: &mut EngineState, id: &str) -> Result<f64, String> {
     state.eye_plate.aloft = true;
     state.flying = Some(flying);
     Ok(seconds)
+}
+
+impl Flying {
+    /// Where the big leaves stand in this picture; None when the flight says nothing of them.
+    pub(crate) fn leaves_at(&self) -> Option<f64> {
+        self.flight.leaves_at(self.shown_s)
+    }
 }
 
 /// Back into your own eyes.
@@ -112,6 +121,7 @@ pub(crate) fn run(state: &mut EngineState) {
     // As far round as this frame is drawn with; the clock goes on for the next one.
     let shot = f.flight.shot(s, &Around { floor: f.floor, bow_x: f.bow_x, home: &home, ring_turn: turns.turn(Some(0)) });
     f.ring_s = f.flight.ring_s(s + dt, turns.round_s().unwrap_or(0.0));
+    f.shown_s = s;
     let body = f.body;
     let eye = (state.eye_plate.plate, turns.turn(turns.eye));
     let (at, turn) = in_render(&f.floor, eye, (state.home_rot.as_dquat(), state.station_off.as_dvec3()), shot.at, shot.turn);

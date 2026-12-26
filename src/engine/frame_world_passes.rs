@@ -648,6 +648,7 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                 // The homes standing on the ship's far plots, and the ship under them drawn last; in a closed
                 // room none of them.
                 state.zone_view.far.copies.ship_drawn &= rooms.is_none();
+                crate::engine::big_leaves::before_scene(state, rooms.is_some());
                 crate::engine::plot_copies::place(state, &mut f.all_objects, std::mem::take(&mut f.ship_solids));
                 // In a closed room, only what reaches into it (engine/closed_rooms.rs), until 2.5 is drawn.
                 let (hidden, hidden_glass) = {
@@ -656,6 +657,8 @@ pub(crate) fn run(state: &mut EngineState, f: &mut FrameVars) -> Result<(wgpu::S
                     (take(&mut f.all_objects), take(&mut f.transparent_objects))
                 };
                 gpu!(state).renderer.render_scene_onto(&state.camera, &f.all_objects, &view, main_view);
+                // Pass 2.02: THE SHIP'S BIG LEAVES (renderer/big_leaves.rs), as solid as the ship.
+                gpu!(state).renderer.render_big_leaves_onto(&view);
                 // Pass 2.05: THE FAR GARDENS' PICTURES (renderer/plant_impostors.rs): every lone
                 // plant past the far mesh level, one draw, into the scene's colour, motion and depth
                 // before the glass is blended over them (engine/plot_gardens.rs `impostor_instances`).

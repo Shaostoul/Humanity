@@ -5,7 +5,7 @@
 //! No graphics card is needed, so GitHub's machines run it as this PC does. It walks the folders, so a new shader file is checked without
 //! a line here, unless it is put together from other files in a way of its own (`whole`).
 
-use super::{clear_vessels, kept_lamps, room_probes_gpu, shader_loader, sun_glare, tone_curve};
+use super::{big_leaves, clear_vessels, kept_lamps, room_probes_gpu, shader_loader, sun_glare, tone_curve};
 use std::path::{Path, PathBuf};
 
 /// Every file under `dir` whose name ends in `end`, the surface shader's own parts left out.
@@ -31,6 +31,7 @@ fn whole(name: &str, text: &str, surface: &str) -> Option<String> {
         // Behind the whole surface shader.
         "near_shade.wgsl" | "lit_air.wgsl" | "skinning_vs.wgsl" => format!("{surface}\n{text}"),
         "clear_vessels.wgsl" => clear_vessels::source(),
+        "big_leaves.wgsl" => big_leaves::source(),
         "room_probes_update.wgsl" => room_probes_gpu::UPDATE_SHADER.to_owned(),
         // By itself, or behind the shared tone curve.
         _ if shader_loader::check_any(text, &[]).is_ok() => text.to_owned(),

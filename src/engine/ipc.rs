@@ -2402,6 +2402,12 @@ pub(crate) fn poll_showcase_request(state: &mut EngineState) {
         };
         log::info!("Showcase: clear_vessels -> {t}");
     }
+    // {"big_leaves":"1.5"}: the ship's leaves in that position (0 back, 1 straight out, 2 cupped), "off" none, "auto" as they
+    // stand by themselves (engine/big_leaves.rs).
+    if let Some(t) = grab("big_leaves") {
+        state.big_leaves.pin = crate::engine::big_leaves::Pin::of(&t);
+        log::info!("Showcase: big_leaves -> {t}");
+    }
     // {"sea_gaps":"1"}: the calm layer under the waves in magenta, so that any gap in the sea shows; "0" is off.
     if let Some(t) = grab("sea_gaps") {
         gpu!(state).renderer.sea_gaps = t == "1";

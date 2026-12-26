@@ -41,6 +41,23 @@ fn a_leaf_stands_where_the_sums_have_it_in_every_position() {
     }
 }
 
+/// The lines the shader is given make the same leaf as `point`, from its foot to its end, and are as many as were asked for.
+#[test]
+fn the_lines_across_a_leaf_are_its_shape() {
+    let f = shipped().flower;
+    for crown in 0..f.crowns.len() {
+        let rows: Vec<_> = f.rows(crown, -31.0, 64).collect();
+        assert_eq!((rows.len(), rows[0].along), (65, 0.0));
+        assert!((rows[64].along - f.crowns[crown].long_m).abs() < 1.0e-6 && rows.windows(2).all(|w| w[1].along > w[0].along));
+        for row in &rows {
+            for across in [-1.0, -0.4, 0.0, 0.7] {
+                let (x, r, side) = row.place(across);
+                assert!((round(x, r, side, f.theta(crown, 5)) - f.point(crown, 5, row.along, across, -31.0)).length() < 1.0e-6);
+            }
+        }
+    }
+}
+
 #[test]
 fn the_leaves_go_from_one_position_to_the_next_without_a_jump() {
     let f = shipped().flower;

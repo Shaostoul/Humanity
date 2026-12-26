@@ -4752,7 +4752,7 @@ window.HOS_I18N_EN = {
       "withdrawn": "Taken back: the server no longer keeps any piece of your recovery phrase."
     },
     "reduce_motion": "Reduce motion",
-    "reduce_motion_hint": "Keeps your first-person view steady at your standing eye height instead of moving with your body's head as you walk, sit or climb. A list you flick also stops where your finger lifts, instead of gliding on. Helps if moving views make you feel unwell.",
+    "reduce_motion_hint": "Keeps your first-person view steady at your standing eye height instead of moving with your body's head as you walk, sit or climb. A list you flick also stops where your finger lifts, instead of gliding on, and the ship's rings stand still, and with them the stars you see from one. Helps if moving views make you feel unwell.",
     "reduce_motion_note": "With it off, your view rides your body's head, smoothed so a step does not shake it. With it on, sitting and lying still lower your view, gently.",
     "link_device_how": "Show a code another device of yours can scan to become this same account: on a new phone, the HumanityOS app's first screen has Scan the code from my other device; in a browser, the website chat's Link this device to me scans it. The code carries your account (its recovery phrase can be worked out from it), so unlocking is required.",
     "media": {
@@ -24469,6 +24469,7 @@ window.HOS_I18N_EN = {
       "tree_cards": "the far tree cards (their share of the ground pieces, and the cull's lists)",
       "zone_view": "the zone view's choosing and building of the ships' pieces",
       "zone_view_memory": "the zone view's pieces of the ships",
+      "big_leaves": "the ship's big leaves",
       "bloom": "the glow pass",
       "bloom_memory": "the glow's pictures",
       "camera_blur": "the blur's pictures",

@@ -91,6 +91,7 @@
         "gpu.vessels_copy": "graphics.pass.vessels_copy",
         "gpu.clear_vessels": "graphics.pass.clear_vessels",
         "vram.clear_vessels": "graphics.pass.clear_vessels",
+        "gpu.big_leaves": "graphics.pass.big_leaves",
         "gpu.sea_waves": "graphics.pass.sea_waves",
         "vram.sea_waves": "graphics.pass.sea_waves",
         "gpu.depth_of_field": "graphics.pass.depth_of_field",

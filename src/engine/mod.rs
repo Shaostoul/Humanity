@@ -495,6 +495,8 @@ pub mod hedges;
 pub mod stones;
 /// Clear tanks and pipes: how high the liquid stands in each and how it sways (slosh.rs), once a frame.
 pub mod clear_vessels;
+/// The ship's big leaves: in which position they stand, once a frame.
+pub mod big_leaves;
 mod clear_pipes;
 mod slosh;
 /// The grass and the flowers of the gardens' and shared places' grounds, round the eye.

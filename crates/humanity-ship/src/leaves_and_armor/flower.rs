@@ -113,8 +113,32 @@ pub struct OnArc {
     pub lean: f64,
 }
 
+/// All of one line across a leaf that a place on it needs besides how far across it is. The shader that draws the leaves is given
+/// these (assets/shaders/big_leaves.wgsl), so there is one shape of them.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Row {
+    pub along: f64,
+    pub on: OnArc,
+    /// Half as wide as the leaf is there, and how high its edge is curled up, toward the bow.
+    pub half_m: f64,
+    pub curl_m: f64,
+}
+
+impl Row {
+    /// How far aft, how far out, and how far to the side a place `across` it is, from -1 to 1. LOCKSTEP: `leaf_place` in the shader.
+    pub fn place(&self, across: f64) -> (f64, f64, f64) {
+        let a = across.abs();
+        let lift = self.curl_m * (0.75 * det_math::powf(a, 1.35) + 0.25 * a * a);
+        let (sl, cl) = det_math::sin_cos(self.on.lean);
+        (self.on.x - cl * lift, self.on.r + sl * lift, self.half_m * across)
+    }
+}
+
 /// A blade narrower than the stem has no curl, one wider than this the whole of it, metres.
 const CURLS_FROM_M: f64 = 600.0;
+
+/// The lines across a leaf stand at this power of their share of its length. LOCKSTEP: `ROWS_BUNCH` in assets/shaders/big_leaves.wgsl.
+pub const ROWS_BUNCH: f64 = 0.95;
 
 impl Flower {
     /// What its lengths are multiplied by on a ship of `blocks` blocks round.
@@ -181,21 +205,35 @@ impl Flower {
         blade.max(o.stem_m * ((1.0 - u) * 20.0).min(1.0))
     }
 
+    /// The line across crown `crown`'s leaves `along` metres from the foot, turned by `turn_deg`.
+    pub fn row(&self, crown: usize, along: f64, turn_deg: f64) -> Row {
+        let (half, s) = (self.wide_m(crown, along) / 2.0, &self.spoon);
+        let room = s.takes * (along * det_math::sin(s.room_deg.to_radians()) - s.keel_room_m).max(0.0) / s.curls;
+        let curl_m = s.curls * half.min(room) * ease(self.outline.stem_m, CURLS_FROM_M, 2.0 * half);
+        Row { along, on: self.arc(crown, along, turn_deg), half_m: half, curl_m }
+    }
+
+    /// So many lines across and one more, from the foot to the end, closer together toward it, where the leaf narrows.
+    pub fn rows(&self, crown: usize, turn_deg: f64, pieces: usize) -> impl Iterator<Item = Row> + '_ {
+        let long = self.crowns[crown].long_m;
+        (0..=pieces).map(move |i| self.row(crown, long * det_math::powf(i as f64 / pieces as f64, ROWS_BUNCH), turn_deg))
+    }
+
     /// A point of a leaf: `along` metres from its foot, `across` from -1 to 1 from edge to edge, turned by `turn_deg`.
     pub fn point(&self, crown: usize, leaf: usize, along: f64, across: f64, turn_deg: f64) -> DVec3 {
-        let (q, half, s) = (self.arc(crown, along, turn_deg), self.wide_m(crown, along) / 2.0, &self.spoon);
-        let a = across.abs();
-        let curl = s.curls * (0.75 * det_math::powf(a, 1.35) + 0.25 * a * a);
-        let room = s.takes * (along * det_math::sin(s.room_deg.to_radians()) - s.keel_room_m).max(0.0) / s.curls;
-        let lift = curl * half.min(room) * ease(self.outline.stem_m, CURLS_FROM_M, 2.0 * half);
-        let (sl, cl) = det_math::sin_cos(q.lean);
-        round(q.x - cl * lift, q.r + sl * lift, half * across, self.theta(crown, leaf))
+        let (x, r, side) = self.row(crown, along, turn_deg).place(across);
+        round(x, r, side, self.theta(crown, leaf))
     }
 
     /// One leaf as a skin of `along` by `across` pieces, its rows closer together toward the end, where it narrows.
     pub fn skin(&self, crown: usize, leaf: usize, turn_deg: f64, along: usize, across: usize) -> Skin {
         let long = self.crowns[crown].long_m;
-        Skin::of(along, across, |s, v| self.point(crown, leaf, long * det_math::powf(s, 0.95), v, turn_deg))
+        Skin::of(along, across, |s, v| self.point(crown, leaf, long * det_math::powf(s, ROWS_BUNCH), v, turn_deg))
+    }
+
+    /// Half as wide as the keel is there, metres.
+    pub fn keel_half_m(&self, crown: usize, along: f64) -> f64 {
+        (self.keel.half_wide_share * self.keel_deep_m(crown, along)).min(self.keel.half_wide_m)
     }
 
     /// How deep the keel is there, metres, on the side toward the star.

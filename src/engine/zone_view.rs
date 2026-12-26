@@ -174,6 +174,7 @@ pub(crate) fn ring_json(state: &EngineState) -> serde_json::Value {
 /// What the zone view did last frame, for the dev IPC's status (`zone_view`).
 pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
     let r = &state.zone_view.report;
+    let rings_turned_deg = [0, 1].map(|n| state.ring_turns.turn(Some(n)).to_degrees());
     serde_json::json!({
         "view": state.gui_state.world.zone_view.id(),
         "look": r.look,
@@ -196,8 +197,9 @@ pub(crate) fn probe_json(state: &EngineState) -> serde_json::Value {
         // and the moons out of this view (`at_a_stop`).
         "stands": state.zone_view.stands.id(),
         // How far round each ring is, degrees, and which one the eye turns with (null: none).
-        "rings_turned_deg": [0, 1].map(|n| state.ring_turns.turn(Some(n)).to_degrees()),
+        "rings_turned_deg": rings_turned_deg,
         "eye_turns_with_ring": state.ring_turns.eye,
+        "big_leaves": crate::engine::big_leaves::json(state),
         "at_a_stop": at_a_stop(state),
         "sunline_error": state.zone_view.loaded.as_ref().and_then(|l| l.result.as_ref().ok()).and_then(|w| w.sunline.as_ref().err()),
     })
@@ -587,7 +589,7 @@ pub(crate) fn ring_light(state: &EngineState) -> Option<RingLight> {
 
 /// Pixels a radian of the view, down the screen: how large a metre looks from a metre away. More than the
 /// screen's own where a rig asks for the hull further off (`hull_detail`).
-fn px_per_rad(state: &EngineState) -> f64 {
+pub(crate) fn px_per_rad(state: &EngineState) -> f64 {
     let viewport_h = state.gpu.as_ref().map_or(1, |g| g.renderer.viewport_size().1);
     viewport_h.max(1) as f64 / (state.camera.fov_degrees.max(1.0) as f64).to_radians() * state.zone_view.hull_pin.unwrap_or(1.0)
 }
@@ -807,6 +809,13 @@ impl ZoneViewState {
         let w = self.loaded.as_ref()?.result.as_ref().ok()?;
         let far = &w.drums.far_plots;
         Some((w.rings.iter().map(|r| r.floor_radius_m).collect(), Reach { bars_m: far.bars_m, whole_m: far.whole_m, plain_m: far.plain_m, trees_m: far.trees_m }))
+    }
+
+    /// Where the world ship's last ring ends, along the plan's axis; None while there is no ship.
+    pub(crate) fn stern_x(&self) -> Option<f64> {
+        let world = self.loaded.as_ref()?.result.as_ref().ok()?;
+        world.turns.round_s()?;
+        Some(world.rings.last()?.x1)
     }
 
     /// The world ship's rings, none turned (engine/eye_plate.rs turns them); None while there is no ship.
@@ -1156,6 +1165,9 @@ pub(crate) fn push(state: &mut EngineState, objects: &mut Vec<RenderObject>, tra
     reach_far_plane(state, ships_box(&world.ships, &eye.flat), cam);
     let stamp = loaded.stamp;
     state.zone_view.loaded = Some(loaded);
+    if let Some(reach) = crate::engine::big_leaves::reach_m(state) {
+        state.camera.far = state.camera.far.max((reach * 1.01 + 100.0) as f32);
+    }
     if look == ZoneLook::Materials {
         far_plots::step(state, stamp);
         far_plots::bind(state);

@@ -134,6 +134,10 @@ pub(crate) fn poll_and_apply(state: &mut crate::engine::state::EngineState) {
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_ship::clear_vessels::FILE)) {
         state.clear_vessels.reread();
     }
+    // The ship's leaves and armor (2026-12-26): the same for their five files under data/ship/.
+    if changes.iter().any(|c| humanity_ship::leaves_and_armor::FILES.iter().any(|f| c.replace('\\', "/").contains(f))) {
+        state.big_leaves.reread();
+    }
     // The sea's waves (2026-12-23): the same for data/water/sea_waves.ron.
     if changes.iter().any(|c| c.replace('\\', "/").contains(humanity_terrain::sea_waves::FILE)) {
         state.sea_waves = None;

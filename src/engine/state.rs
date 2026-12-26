@@ -741,6 +741,8 @@ pub(crate) struct EngineState {
     pub(crate) lightning: crate::engine::lightning::Lightning,
     /// The water in the home's clear tanks (engine/clear_vessels.rs).
     pub(crate) clear_vessels: crate::engine::clear_vessels::State,
+    /// The ship's leaves of solar film (engine/big_leaves.rs).
+    pub(crate) big_leaves: crate::engine::big_leaves::State,
     pub(crate) klaxon_s: f32,
     /// How the hits of this moment feel (engine/hit_feel.rs), and their sounds, each with how near it is.
     pub(crate) hit_feel: humanity_systems::hit_feel::Feel,

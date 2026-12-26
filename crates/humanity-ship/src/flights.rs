@@ -40,6 +40,10 @@ pub struct Flight {
     /// from there, so a flight looks the same every time.
     #[serde(default)]
     pub ring_deg: f64,
+    /// Where the big leaves stand along the way: rows of second and position (data/ship/flower.ron `positions`: 0 back, 1 straight
+    /// out, 2 cupped). Empty: as they stand every day.
+    #[serde(default)]
+    pub leaves: Vec<(f64, f64)>,
     pub legs: Vec<Leg>,
 }
 
@@ -258,6 +262,14 @@ impl Flight {
         t + self.ring_deg / 360.0 * round_s
     }
 
+    /// Where the big leaves stand at second `t`, never past a row's; None when the file says nothing of them.
+    pub fn leaves_at(&self, t: f64) -> Option<f64> {
+        let (first, last) = (self.leaves.first()?, self.leaves.last()?);
+        let Some(w) = self.leaves.windows(2).find(|w| t >= w[0].0 && t < w[1].0) else { return Some(if t < first.0 { first.1 } else { last.1 }) };
+        let s = (t - w[0].0) / (w[1].0 - w[0].0);
+        Some(w[0].1 + (w[1].1 - w[0].1) * s * s * (3.0 - 2.0 * s))
+    }
+
     /// The picture at second `t`.
     pub fn shot(&self, t: f64, at: &Around) -> Shot {
         let mut v: Option<View> = None;
@@ -290,6 +302,9 @@ impl Flight {
     fn check(&self) -> Result<(), String> {
         if !(0.5..=600.0).contains(&self.seconds) {
             return Err("a flight takes half a second to 600".into());
+        }
+        if self.leaves.windows(2).any(|w| !(w[0].0 < w[1].0)) || self.leaves.iter().any(|(t, p)| !t.is_finite() || !(0.0..=9.0).contains(p)) {
+            return Err("leaves are rows of a second and a position of data/ship/flower.ron, each second later than the one before".into());
         }
         if !self.ring_deg.is_finite() {
             return Err("ring_deg is a number of degrees".into());
@@ -362,6 +377,55 @@ mod tests {
                 let jump = turns.windows(2).map(|w| (w[1] - w[0]).length().to_degrees()).fold(0.0, f64::max);
                 assert!(most <= 40.0, "{}: the look turns {most:.1} degrees a second", f.id);
                 assert!(jump <= 4.0, "{}: from one picture to the next its turning changes by {jump:.2} degrees a second", f.id);
+            }
+        });
+    }
+
+    /// THE CAMERA NEVER GOES THROUGH GLASS: from one picture to the next it is on the same side of every leaf, as the leaves stand
+    /// at that second, and nowhere nearer than 30 m to one. Seen red 2026-12-26 on the arrival as it was drawn before they had their
+    /// shape: three times through one.
+    #[test]
+    fn no_flight_goes_through_a_leaf() {
+        use crate::leaves_and_armor::LeavesAndArmor;
+        let flower = LeavesAndArmor::load(data()).0.flower;
+        let every_day = flower.position(&flower.every_day).expect("a position there is");
+        let (plan, ..) = crate::ring_plots::world_plan(data()).expect("the world ship");
+        let ring_x = plan.rings.last().unwrap().x1 + LeavesAndArmor::load(data()).0.ring.gap_m / 2.0;
+        around(|at| {
+            for f in shipped() {
+                let mut last = None;
+                for i in 0..(f.seconds * 20.0) as usize {
+                    let t = i as f64 / 20.0;
+                    let eye = f.shot(t, &at(&f, t)).at;
+                    let deg = flower.turn_deg(f.leaves_at(t).unwrap_or(every_day));
+                    let mut near: Option<(f64, (usize, usize), f64, bool)> = None;
+                    for crown in 0..flower.crowns.len() {
+                        // The corners of one leaf, each with the way toward the bow there, and whether it is no edge.
+                        let mut corners = Vec::new();
+                        for (i, row) in flower.rows(crown, deg, 48).enumerate() {
+                            let (sl, cl) = det_math::sin_cos(row.on.lean);
+                            corners.extend((-8..=8).map(|j: i32| (DVec3::from(row.place(f64::from(j) / 8.0)), DVec3::new(-cl, sl, 0.0), i > 0 && i < 48 && j.abs() < 8)));
+                        }
+                        for leaf in 0..flower.leaves as usize {
+                            // The eye in the leaf's own half plane: aft, out, to the side.
+                            let (s, c) = det_math::sin_cos(flower.theta(crown, leaf));
+                            let p = DVec3::new(eye.x - ring_x, eye.y * c + eye.z * s, eye.z * c - eye.y * s);
+                            for (q, bow, on_it) in &corners {
+                                let d = q.distance(p);
+                                if near.is_none_or(|n| d < n.0) {
+                                    near = Some((d, (crown, leaf), (p - *q).dot(*bow), *on_it));
+                                }
+                            }
+                        }
+                    }
+                    let (d, which, side, on_it) = near.expect("there are leaves");
+                    assert!(d > 30.0, "{} is {d:.0} m from a leaf at {t} s", f.id);
+                    // Beside its edge it may well change sides.
+                    if let Some((_, _, was, _)) = last.filter(|l: &(f64, (usize, usize), f64, bool)| l.1 == which && on_it && l.3 && d < 900.0) {
+                        assert!(was * side > 0.0, "{} goes through leaf {which:?} at {t} s, {d:.0} m from the nearest corner looked at", f.id);
+                    }
+                    last = Some((d, which, side, on_it));
+                }
             }
         });
     }

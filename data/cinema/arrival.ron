@@ -8,6 +8,9 @@
     // How far round your home's ring is at the start, degrees (0: the first home straight down). It goes round once in 97 seconds, and
     // so your home is upright in the picture when the camera turns to it.
     ring_deg: -79.0,
+    // The big leaves open to straight out while you go round: rows of second and position (data/ship/flower.ron: 0 back, 1 straight
+    // out, 2 cupped). The way stays clear of them; a test looks whether it still does (flights.rs `no_flight_goes_through_a_leaf`).
+    leaves: [(7.5, 0.0), (20.0, 1.0)],
     legs: [
         // Round the ship. Each row: the second, how far round (0 ahead of the bow, 90 beside it, 180 behind it), how high, how far
         // off, what it looks at (along the ship from the front of its first drum, up, to the side), and the lens.
@@ -19,10 +22,10 @@
             (s: 5.5, round_deg: -2.0, up_deg: 20.0, far_m: 9900.0, middle_m: (160.0, -260.0, 0.0), lens_deg: 58.6),
             (s: 7.5, round_deg: 11.0, up_deg: 19.0, far_m: 8300.0, middle_m: (500.0, -160.0, 0.0), lens_deg: 60.0),
             (s: 9.2, round_deg: 46.0, up_deg: 16.0, far_m: 8300.0, middle_m: (1700.0, -80.0, 0.0), lens_deg: 60.8),
-            (s: 11.0, round_deg: 106.0, up_deg: 17.0, far_m: 9300.0, middle_m: (3000.0, 0.0, 0.0), lens_deg: 61.5),
-            (s: 13.0, round_deg: 178.0, up_deg: 20.0, far_m: 8300.0, middle_m: (4800.0, 130.0, 0.0), lens_deg: 62.0),
-            (s: 15.0, round_deg: 247.0, up_deg: 21.0, far_m: 10200.0, middle_m: (5600.0, 260.0, 0.0), lens_deg: 62.0),
-            (s: 17.0, round_deg: 308.0, up_deg: 14.0, far_m: 16500.0, middle_m: (6400.0, 360.0, 0.0), lens_deg: 61.4),
+            (s: 11.0, round_deg: 106.0, up_deg: 17.0, far_m: 13000.0, middle_m: (3000.0, 0.0, 0.0), lens_deg: 61.5),
+            (s: 13.0, round_deg: 178.0, up_deg: 20.0, far_m: 14900.0, middle_m: (4800.0, 130.0, 0.0), lens_deg: 62.0),
+            (s: 15.0, round_deg: 247.0, up_deg: 21.0, far_m: 18400.0, middle_m: (5600.0, 260.0, 0.0), lens_deg: 62.0),
+            (s: 17.0, round_deg: 308.0, up_deg: 14.0, far_m: 24400.0, middle_m: (6400.0, 360.0, 0.0), lens_deg: 61.4),
             (s: 19.0, round_deg: 349.0, up_deg: 9.0, far_m: 26000.0, middle_m: (7600.0, 390.0, 0.0), lens_deg: 60.0),
             (s: 21.0, round_deg: 368.0, up_deg: 9.0, far_m: 29000.0, middle_m: (7600.0, 300.0, 0.0), lens_deg: 58.2),
             (s: 22.6, round_deg: 383.0, up_deg: 18.0, far_m: 21000.0, middle_m: (6600.0, 140.0, 0.0), lens_deg: 58.0),

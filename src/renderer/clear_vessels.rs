@@ -86,7 +86,7 @@ pub struct ClearVessels {
 }
 
 /// The text of `src` from `start`, which stands in it once, to the end of that block.
-fn block<'a>(src: &'a str, start: &str) -> &'a str {
+pub(super) fn block<'a>(src: &'a str, start: &str) -> &'a str {
     let from = src.find(start).unwrap_or_else(|| panic!("the megashader has no {start:?}"));
     let end = src[from..].find("\n}").map_or(src.len(), |e| from + e + 2);
     &src[from..end]

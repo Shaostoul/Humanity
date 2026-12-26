@@ -24465,6 +24465,7 @@
       "tree_cards": "the far tree cards (their share of the ground pieces, and the cull's lists)",
       "zone_view": "the zone view's choosing and building of the ships' pieces",
       "zone_view_memory": "the zone view's pieces of the ships",
+      "big_leaves": "the ship's big leaves",
       "bloom": "the glow pass",
       "bloom_memory": "the glow's pictures",
       "camera_blur": "the blur's pictures",
