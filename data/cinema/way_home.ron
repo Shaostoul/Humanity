@@ -1,0 +1,20 @@
+// A CAMERA FLIGHT: from high over the ring's floor down to your own home. Flown for a film on 2026-12-26. The Dev page plays and
+// films it ("Films of the ship"). Change a number, save, and play it again.
+(
+    name: "flight.way_home",
+    about: "flight.way_home_about",
+    seconds: 12.0,
+    legs: [
+        (from_s: 0.0, takes_over_s: 0.0, way: ToHome(
+            // A place in your home, in its own metres.
+            to: (25.5, 2.0, 50.0),
+            from_m: 1650.0,
+            to_m: 8.3,
+            // How steeply it looks down, far away and at the end.
+            down_deg: (48.0, 6.0),
+            side_m: 54.0,
+            ease_s: 3.0,
+            lens_deg: 60.0,
+        )),
+    ],
+)

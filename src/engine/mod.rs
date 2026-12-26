@@ -244,6 +244,7 @@ pub mod home_probe;
 /// Movie mode: record the live view to video, frame-exact, for the clip
 /// maker (scripts/make-clips.js, 2026-09-30).
 pub mod movie;
+pub mod flights;
 pub(crate) mod moving_house;
 pub(crate) mod shared_room;
 pub(crate) mod photo_mode;

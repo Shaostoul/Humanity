@@ -175,6 +175,8 @@ pub mod roof_lines;
 /// The roofed halls that stand open to a garden on one side, found by their roofs (the room light asks).
 pub mod open_halls;
 pub mod ring_ground;
+/// The camera flights round the ship (data/cinema/): what one can be, and where the camera is at each second of it.
+pub mod flights;
 /// The whole floor of a ring laid flat, and the ring of flat plates it is (living at any plot,
 /// docs/design/ship-generator.md section 11).
 pub mod floor;

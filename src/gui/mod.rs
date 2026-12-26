@@ -101,6 +101,7 @@ pub mod new_packs;
 pub mod server_rules;
 /// When the 3D world is prepared (Settings > Graphics, 2026-11-20); the engine's half is engine/world_prep.rs.
 pub mod world_prep_choice;
+#[cfg(feature = "native")] pub mod flights; // the Dev page's card of the ship's camera flights (engine/flights.rs)
 #[cfg(feature = "native")] pub mod effects_row; // the effects row's panel and Dev page card (engine/effects_row.rs)
 pub mod layers;
 pub mod kept_json; // a data file a page reads, read again when it changes (the Humanity row's pages)

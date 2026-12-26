@@ -1,0 +1,24 @@
+// A CAMERA FLIGHT ROUND THE SHIP: one golden turn, from 55 km down to 7.3. The first film of the ship was flown on it on
+// 2026-12-26. The Dev page plays and films it ("Films of the ship"). Change a number, save, and play it again. What each kind of
+// way can do is written in crates/humanity-ship/src/flights.rs and in docs/user/creating/ship-and-home.md.
+(
+    name: "flight.golden_turn",
+    about: "flight.golden_turn_about",
+    seconds: 22.0,
+    legs: [
+        (from_s: 0.0, takes_over_s: 0.0, way: GoldenSpiral(
+            // Degrees round the ship, 0 straight over the first home: which way is up in the picture, and which way the turn goes
+            // first. The up is square to the ship and to its planet.
+            up_deg: 90.0,
+            plane_deg: 17.0,
+            // What it turns round: so far along the ship from the front of its first drum.
+            middle_m: 2757.0,
+            from_m: 55000.0,
+            to_m: 7300.0,
+            // Minus: over the side of the ship that looks at the planet first.
+            turns: -1.0,
+            ease_s: 5.0,
+            lens_deg: 54.0,
+        )),
+    ],
+)

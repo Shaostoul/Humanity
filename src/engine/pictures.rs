@@ -51,11 +51,11 @@ pub(crate) fn in_a_file_name(place: &str) -> String {
 
 /// A new, empty file in `folder` named by the moment and the place, `2026-12-24 18-05-33 Kitchen.png`, with a number
 /// after it when that second has one already. The file is made here, so two pictures never take one name.
-fn new_file(folder: &Path, now: &str, place: &str) -> Result<PathBuf, String> {
+fn new_file(folder: &Path, now: &str, place: &str, ending: &str) -> Result<PathBuf, String> {
     std::fs::create_dir_all(folder).map_err(|e| e.to_string())?;
     let name = format!("{now} {}", in_a_file_name(place));
     for n in 1.. {
-        let path = folder.join(if n == 1 { format!("{}.png", name.trim()) } else { format!("{} ({n}).png", name.trim()) });
+        let path = folder.join(if n == 1 { format!("{}.{ending}", name.trim()) } else { format!("{} ({n}).{ending}", name.trim()) });
         match std::fs::OpenOptions::new().write(true).create_new(true).open(&path) {
             Ok(_) => return Ok(path),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {}
@@ -84,7 +84,12 @@ fn place(state: &EngineState) -> String {
 
 /// The file of a picture taken now (a new one, still empty).
 pub(crate) fn new_picture(state: &EngineState) -> Result<PathBuf, String> {
-    new_file(&folder(&state.gui_state.prefs.settings.picture_folder), &stamp(), &place(state))
+    new_file(&folder(&state.gui_state.prefs.settings.picture_folder), &stamp(), &place(state), "png")
+}
+
+/// The file of a film made now, beside the pictures (a new one, still empty).
+pub(crate) fn new_film(state: &EngineState, name: &str) -> Result<PathBuf, String> {
+    new_file(&folder(&state.gui_state.prefs.settings.picture_folder), &stamp(), name, "mp4")
 }
 
 /// The screenshot key. In photo mode it is that mode's own button.
@@ -179,10 +184,10 @@ mod tests {
     #[test]
     fn a_picture_is_named_by_its_moment_and_its_place_and_never_replaces_another() {
         let dir = humanity_core::test_temp::dir("pictures").join("not made yet");
-        let first = new_file(&dir, "2026-12-24 18-05-33", "Kitchen").expect("made");
+        let first = new_file(&dir, "2026-12-24 18-05-33", "Kitchen", "png").expect("made");
         assert_eq!(name(&first), "2026-12-24 18-05-33 Kitchen.png");
         // The file is there before its picture is, so the next one in the same second cannot take its name.
-        let second = new_file(&dir, "2026-12-24 18-05-33", "Kitchen").expect("made");
+        let second = new_file(&dir, "2026-12-24 18-05-33", "Kitchen", "png").expect("made");
         assert_eq!(name(&second), "2026-12-24 18-05-33 Kitchen (2).png");
         assert!(first.is_file() && second.is_file());
     }
@@ -197,7 +202,7 @@ mod tests {
             ("厨房", "2026-12-24 18-05-33 厨房.png"),
             ("...", "2026-12-24 18-05-33.png"),
         ] {
-            let made = new_file(&dir, "2026-12-24 18-05-33", place).expect("made");
+            let made = new_file(&dir, "2026-12-24 18-05-33", place, "png").expect("made");
             assert_eq!((made.parent(), name(&made)), (Some(&*dir), file), "{place}");
         }
         assert_eq!(in_a_file_name(&"long ".repeat(40)).chars().count(), PLACE_LONGEST - 1);
@@ -207,7 +212,7 @@ mod tests {
     fn a_folder_that_cannot_be_made_says_why() {
         let dir = humanity_core::test_temp::dir("pictures_blocked");
         std::fs::write(dir.join("a file"), b"x").expect("written");
-        assert!(!new_file(&dir.join("a file"), "2026-12-24 18-05-33", "Kitchen").expect_err("a file is no folder").is_empty());
+        assert!(!new_file(&dir.join("a file"), "2026-12-24 18-05-33", "Kitchen", "png").expect_err("a file is no folder").is_empty());
     }
 
     #[test]

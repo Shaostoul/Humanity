@@ -1,17 +1,16 @@
 #!/usr/bin/env node
-// films: the ship's flights, filmed in the game (2026-12-26). scripts/films.json holds each flight as a few numbers,
-// scripts/lib/film-path.js makes its camera points, the engine's movie mode (src/engine/movie.rs) films them. A
-// new part of the ship gets the same flights again, so that one sees it grow.
+// films: the ship's camera flights, filmed in the game (2026-12-26). The flights themselves are data/cinema/, flown by the
+// engine (src/engine/flights.rs); scripts/films.json says which are filmed here and in what light. A new part of the ship gets
+// the same flights again, so that one sees it grow. The Dev page's "Films of the ship" does the same with a click.
 //
 //   node scripts/films.js [--only id,id] [--try] [--exe PATH --allow-other-build "<why>"] [--data DIR] [--out DIR] [--stay]
 //
 //   --try    four pictures a second and a sheet of one still a second, to judge the way before a film is made
 //   --stay   keep the game open and do what .probe-rig/films/ask.json says next ({"only":"id","try":true}), the numbers
 //            read afresh each time; {"stop":true}, or ten minutes without a word, ends it
-//   --data   the data folder that belongs to the exe (this tree's own if left out). It is COPIED into the rig, because
-//            two lines of data/stations/home.ron are changed there and nowhere else:
-//              yaw_deg 90       the ship flies bow first, so Earth lies beside it and the Sun can shine on its bow
-//              reach_radii 1    the camera is let go of the ship's own turning frame at 5 km, not at 730
+//   --data   the data folder that belongs to the exe (this tree's own if left out). It is COPIED into the rig, because one
+//            line of data/stations/home.ron is changed there and nowhere else: yaw_deg 90, so that the ship flies bow first,
+//            the Earth lies beside it and the Sun can shine on its bow
 //
 // ONE GPU (CLAUDE.md): refuses while a game runs. The game starts in the background, silent, in its own sandbox, and
 // cannot outlive this script (make-clips.js launchGame's reasons: not detached, and killed on every way out).
@@ -54,7 +53,7 @@ function setup(fresh) {
   } else fs.cpSync(DATA, path.join(RIG, "data"), { recursive: true });
   const at = path.join(RIG, "data", "stations", "home.ron");
   let v = fs.readFileSync(at, "utf8");
-  for (const [from, to] of [[/^(\s*)yaw_deg: 0\.0,/m, "$1yaw_deg: 90.0,"], [/^(\s*)reach_radii: [\d.]+,/m, "$1reach_radii: 1.0,"], [/^(\s*)min_reach_m: [\d.]+,/m, "$1min_reach_m: 0.0,"]]) {
+  for (const [from, to] of [[/^(\s*)yaw_deg: 0\.0,/m, "$1yaw_deg: 90.0,"]]) {
     if (!from.test(v)) die(`data/stations/home.ron no longer has ${from}`);
     v = v.replace(from, to);
   }
@@ -102,31 +101,16 @@ async function ask(n, body, ms) {
   return d;
 }
 
-/** The angle of the ship's place round Earth in the world's axes. Far off the ship, a look along its axis is handed over
- *  in those axes: read it back. */
-async function radialNow() {
-  const d = await ask("camera", { station: "home", pose: `-60000,2321,27.5,${Math.PI / 2},0` }, 60000);
-  if (d.station_ride !== false) throw new Error(`the camera still rides with the ship: ${JSON.stringify(d).slice(0, 300)}`);
-  const [yaw, pitch] = d.yaw_pitch;
-  if (Math.abs(pitch) > 0.02) throw new Error(`the ship's axis is not level in the world (pitch ${pitch})`);
-  log(`off the ship at ${d.position.map((v) => Math.round(v)).join(", ")}, the axis looks along yaw ${yaw.toFixed(4)}`);
-  return Math.PI - yaw;
-}
-
 async function film(f, tryOut) {
-  delete require.cache[require.resolve("./lib/film-path.js")];
-  const FP = require("./lib/film-path.js"), away = f.kind === "golden_spiral";
-  log(`${f.id}: ${f.title}`);
-  req("showcase", { wind: "auto", anim_clock: "auto", time_scale: "0", clouds: "1", cloud_cover: "0.35", weather: "clear", hud: "0", fov: String(f.fov), ...(f.showcase || {}) });
+  log(f.id);
+  req("showcase", { wind: "auto", anim_clock: "auto", time_scale: "0", clouds: "1", cloud_cover: "0.35", weather: "clear", hud: "0", ...(f.showcase || {}) });
   await ask("camera", { station: "home", pose: "17,20,20,1.5708,-0.4", time: (((f.hour + 8.15) % 24) + 24) % 24 }, 60000);
   await sleep(6000);
-  const radial = away ? await radialNow() : 0;
-  const keys = FP.points(f, { radial });
-  if (!away) { await ask("camera", { station: "home", pose: keys[0].slice(1).join(",") }, 60000); await sleep(8000); }
   const fps = tryOut ? 4 : 60, file = `debug/${f.id}${tryOut ? "-try" : ""}.mp4`;
   if (!tryOut) req("showcase", { time_scale: f.time_scale || "0" });
   fs.rmSync(path.join(DEBUG, "record_done.json"), { force: true });
-  req("record", { fps, seconds: f.seconds, warmup_s: tryOut ? 6 : 2.5, out: file, hide_hud: true, anim_speed: 1, path: keys });
+  // The first picture's place is where the warm-up waits, so what streams in there is there.
+  req("record", { fps, warmup_s: 8, out: file, hide_hud: true, anim_speed: 1, flight: f.id });
   const d = await answer("record", 1500000);
   if (d.ok !== true) throw new Error(`${f.id}: ${JSON.stringify(d)}`);
   log(`${f.id}: ${d.frames} pictures of ${d.size.join(" x ")} in ${Math.round(d.wall_s)} s`);

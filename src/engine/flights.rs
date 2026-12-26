@@ -1,0 +1,202 @@
+//! THE CAMERA FLIGHTS PLAYED AND FILMED (2026-12-26, master plan 1.33 rung 1): the flights of `data/cinema/`
+//! (`humanity_ship::flights`, which says what one can be) flown in the live world, for the eye ("Play" on the Dev page) or into a
+//! film (`engine/movie.rs`, "Film it", or `{"flight": "golden_turn"}` in a record request).
+//!
+//! THE BODY STAYS WHERE IT STANDS. Only the camera flies: where you are for the server, for the air you breathe and for whoever
+//! stands beside you is `Flying::body` (`EngineState::eye_home`), and when the flight ends, or you move, or open a page, you look out
+//! of your own eyes again. Nothing of a flight is sent or saved.
+//!
+//! THE FRAME. A flight is worked out in the ship plan's metres and put into render space through the plate the eye's numbers are on
+//! (`eye_plate.rs`), all of it in f64 up to the camera itself: from 150 km off, f32 metres are a centimetre and a half.
+
+use glam::{DQuat, DVec3, Vec3};
+use humanity_core::i18n::{t, tf};
+use humanity_ship::flights::{Around, Flight};
+use humanity_ship::floor::Floor;
+use humanity_ship::ship_structure::Plot;
+
+use crate::engine::frame_prelude::*;
+use crate::engine::movie::{self, RecordSpec};
+use crate::gui::flights::{FlightAsk, FlightRow};
+use crate::renderer::camera::CameraMode;
+
+/// A film from the Dev page: pictures a second, and how long the world runs before the first, so that what streams in is there.
+const FPS: u32 = 60;
+const WARMUP_S: f32 = 3.0;
+
+/// A flight under way.
+pub(crate) struct Flying {
+    flight: Flight,
+    floor: Floor,
+    bow_x: f64,
+    plot: Option<Plot>,
+    /// Seconds flown, when no recording counts them.
+    t: f64,
+    /// Where the body stands meanwhile, ship metres at eye height.
+    pub(crate) body: Vec3,
+    /// What it had before: the look, the lens, the view, the hold of what it sits on, and the HUD.
+    look: (f32, f32),
+    fov: f32,
+    mode: CameraMode,
+    held: Option<Vec3>,
+    hud: bool,
+}
+
+/// Take off on the flight with this id, read afresh from its file. Tells how long it is, or why it cannot be flown, in words.
+pub(crate) fn start(state: &mut EngineState, id: &str) -> Result<f64, String> {
+    if state.flying.is_some() {
+        land(state);
+    }
+    let away = state.construction_cam_active || state.camera.photo.is_some() || state.driving_vehicle.is_some() || state.follow_vehicle.is_some();
+    let floor = state.ring_floor().filter(|_| state.world_loaded && state.station_ride && !away).ok_or_else(|| t("dev.flights_not_aboard").to_string())?;
+    let (flights, wrong) = Flight::load_all(&state.data_dir);
+    let flight = flights.into_iter().find(|f| f.id == id).ok_or_else(|| {
+        let own = format!("{}/{id}.ron", humanity_ship::flights::DIR);
+        wrong.into_iter().find(|w| w.starts_with(&own)).unwrap_or_else(|| tf("dev.flights_no_such", &[("id", &id)]))
+    })?;
+    let bow_x = humanity_ship::ring_plots::world_plan(&state.data_dir)?.0.rings.first().map_or(floor.origin_x + floor.ends_x[0], |r| r.x0);
+    let plot = state.gui_state.build.ship_structure.as_ref().and_then(|s| s.home_plot()).cloned();
+    let body = state.eye_home();
+    let seconds = flight.seconds;
+    let c = &state.camera;
+    let flying = Flying {
+        flight, floor, bow_x, plot, t: 0.0, body,
+        look: (c.yaw, c.pitch), fov: c.fov_degrees, mode: c.mode,
+        held: state.controller.held, hud: state.gui_state.world.show_hud,
+    };
+    log::info!("[Flights] {id}: {seconds} s");
+    state.gui_state.world.show_hud = false;
+    // The numbers keep the plate you stand on, going on flat: the ring does not turn under the camera.
+    state.eye_plate.aloft = true;
+    state.flying = Some(flying);
+    Ok(seconds)
+}
+
+/// Back into your own eyes.
+pub(crate) fn land(state: &mut EngineState) {
+    let Some(f) = state.flying.take() else { return };
+    state.gui_state.world.show_hud = f.hud;
+    state.controller.held = f.held;
+    let c = &mut state.camera;
+    (c.yaw, c.pitch, c.fov_degrees, c.roll) = (f.look.0, f.look.1, f.fov, 0.0);
+    c.mode = f.mode;
+    crate::engine::home_plot::put_player_at(state, f.body);
+}
+
+/// Whether the person wants their own eyes back: they walk, or they opened a page.
+fn enough(state: &EngineState) -> bool {
+    let keys = state.data_store.get::<InputState>("input_state").cloned().unwrap_or_default();
+    keys.forward || keys.backward || keys.left || keys.right || state.gui_state.shell.active_page != GuiPage::None
+}
+
+/// Once a frame, before the picture: what the Dev page asked for, then the camera on its way.
+pub(crate) fn run(state: &mut EngineState) {
+    asks(state);
+    let filmed_s = state.movie.as_ref().and_then(|m| m.flight_s());
+    let stop = filmed_s.is_none() && enough(state);
+    let dt = f64::from(state.clock.dt);
+    let Some(f) = state.flying.as_mut() else { return };
+    let s = filmed_s.unwrap_or(f.t);
+    f.t += dt;
+    // A film ends when its last picture is written (movie.rs), a flight for the eye with its last second.
+    if stop || (filmed_s.is_none() && s >= f.flight.seconds) {
+        return land(state);
+    }
+    let home = |p: Vec3| f.plot.as_ref().map_or(p, |plot| plot.home_to_ship(p));
+    let shot = f.flight.shot(s, &Around { floor: f.floor, bow_x: f.bow_x, home: &home });
+    let body = f.body;
+    let (at, turn) = in_render(&f.floor, state.eye_plate.plate, (state.home_rot.as_dquat(), state.station_off.as_dvec3()), shot.at, shot.turn);
+    let c = &mut state.camera;
+    c.position = at.as_vec3();
+    // The whole turn is the camera's lean, so it may look straight up or down and nothing flips.
+    (c.yaw, c.pitch, c.roll) = (0.0, 0.0, 0.0);
+    c.set_tilt(turn.as_quat());
+    c.mode = CameraMode::FirstPerson;
+    c.fov_degrees = shot.lens_deg as f32;
+    state.controller.held = Some(c.position);
+    if let Some((held, _)) = state.probe_hold.as_mut() {
+        *held = c.position;
+    }
+    let stands = state.home_frame().to_render(body);
+    for (tr, _) in state.game_world.world.query_mut::<(&mut humanity_core::ecs::components::Transform, &humanity_core::ecs::components::Controllable)>() {
+        tr.position = stands;
+    }
+}
+
+/// A place and a turn of the ship plan's metres, in render space: over the eye's plate, then to where the ship is drawn.
+fn in_render(floor: &Floor, plate: i64, ship: (DQuat, DVec3), at: DVec3, turn: DQuat) -> (DVec3, DQuat) {
+    let flat = floor.pose(plate).back();
+    (ship.0 * flat.point(at) + ship.1, (ship.0 * flat.turn * turn).normalize())
+}
+
+/// The Dev page's card: its list whenever the page is opened, and its buttons.
+fn asks(state: &mut EngineState) {
+    let open = state.gui_state.shell.active_page == GuiPage::Dev;
+    let card = &mut state.gui_state.world_dev.flights;
+    if open && !card.read {
+        let (flights, wrong) = Flight::load_all(&state.data_dir);
+        card.rows = flights.into_iter().map(|f| FlightRow { id: f.id, name: f.name, about: f.about, seconds: f.seconds }).collect();
+        card.wrong = wrong;
+    }
+    card.read = open;
+    let Some(ask) = card.ask.take() else { return };
+    card.said = None;
+    let said = match ask {
+        FlightAsk::Play(id) => start(state, &id).map(|_| ()),
+        FlightAsk::Film(id) => film(state, &id),
+    };
+    if said.is_ok() {
+        state.gui_state.enter_world();
+    }
+    state.gui_state.world_dev.flights.said = said.err();
+}
+
+/// Film a flight into the folder the pictures go to.
+fn film(state: &mut EngineState, id: &str) -> Result<(), String> {
+    if state.movie.is_some() {
+        return Err(t("dev.flights_filming").to_string());
+    }
+    let out = crate::engine::pictures::new_film(state, id)?;
+    let done = movie::begin(state, RecordSpec { flight: id.to_string(), fps: FPS, warmup_s: WARMUP_S, out: out.to_string_lossy().into_owned(), ..RecordSpec::default() });
+    if done.is_err() {
+        // Nothing was filmed: take the empty file with the film's name away again.
+        let _ = std::fs::remove_file(out);
+    }
+    done
+}
+
+/// What became of a film, for the card (movie.rs `finish`).
+pub(crate) fn filmed(state: &mut EngineState, out: &str, result: Result<(), &str>) {
+    state.gui_state.world_dev.flights.said = Some(match result {
+        Ok(()) => tf("dev.flights_saved", &[("file", &out)]),
+        Err(e) => tf("dev.flights_failed", &[("why", &e)]),
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use humanity_ship::floor::HOME;
+
+    /// A flight's place and look are the same in the world whichever plate the eye's numbers are on, and what stands on the ship is
+    /// where the frame draws it.
+    #[test]
+    fn a_shot_is_at_one_place_from_every_plate() {
+        let dir = std::path::Path::new(concat!(env!("HUMANITY_REPO_ROOT"), "/data"));
+        let (_, _, floor) = humanity_ship::ring_plots::world_plan(dir).expect("the world ship");
+        let (at, turn) = (DVec3::new(-120_000.0, 9_000.0, 70_000.0), DQuat::from_rotation_y(0.7) * DQuat::from_rotation_x(-0.3));
+        for plate in [HOME, 40, -90] {
+            // The station's own frame of that plate (eye_plate.rs `of_station`), the ship standing somewhere in render space.
+            let first = (DQuat::from_rotation_z(0.4), DVec3::new(10.0, -20.0, 30.0));
+            let on = floor.seen_from(HOME, plate);
+            let ship = (first.0 * on.turn, first.1 + first.0 * on.off);
+            let (p, q) = in_render(&floor, plate, ship, at, turn);
+            let (p0, q0) = in_render(&floor, HOME, first, at, turn);
+            assert!(p.distance(p0) < 1e-6 && q.angle_between(q0) < 1e-6, "plate {plate}: {p} for {p0}");
+        }
+        // A place on home 1's own plate, aboard: its ship metres.
+        let here = DVec3::new(12.0, 1.7, 20.0);
+        let (p, _) = in_render(&floor, HOME, (DQuat::IDENTITY, DVec3::ZERO), floor.pose(HOME).point(here), DQuat::IDENTITY);
+        assert!(p.distance(here) < 1e-6, "{p}");
+    }
+}

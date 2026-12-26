@@ -1,0 +1,38 @@
+// A CAMERA FLIGHT: the way to the ship, from 150 km away, once close round it, and in at its open bow to your own home (master
+// plan 1.33). A draft: it was drawn before the ship's leaves had their shape, and is drawn again when they stand. The Dev page plays
+// and films it ("Films of the ship"). Change a number, save, and play it again.
+(
+    name: "flight.arrival",
+    about: "flight.arrival_about",
+    seconds: 26.5,
+    legs: [
+        // Round the ship. Each row: the second, how far round (0 ahead of the bow, 90 beside it, 180 behind it), how high, how far
+        // off, what it looks at (along the ship from the front of its first drum, up, to the side), and the lens.
+        (from_s: 0.0, takes_over_s: 0.0, way: Points(up_deg: 0.0, rows: [
+            (s: 0.0, round_deg: -40.0, up_deg: 5.0, far_m: 150000.0, middle_m: (1800.0, 0.0, 0.0), lens_deg: 50.0),
+            (s: 1.2, round_deg: -34.4, up_deg: 6.6, far_m: 66000.0, middle_m: (1620.0, -50.0, 0.0), lens_deg: 51.0),
+            (s: 2.4, round_deg: -23.0, up_deg: 11.0, far_m: 25000.0, middle_m: (1200.0, -170.0, 0.0), lens_deg: 53.4),
+            (s: 3.6, round_deg: -12.0, up_deg: 16.5, far_m: 12600.0, middle_m: (700.0, -260.0, 0.0), lens_deg: 56.0),
+            (s: 5.5, round_deg: -2.0, up_deg: 20.0, far_m: 9900.0, middle_m: (160.0, -260.0, 0.0), lens_deg: 58.6),
+            (s: 7.5, round_deg: 11.0, up_deg: 19.0, far_m: 8300.0, middle_m: (500.0, -160.0, 0.0), lens_deg: 60.0),
+            (s: 9.2, round_deg: 46.0, up_deg: 16.0, far_m: 8300.0, middle_m: (1700.0, -80.0, 0.0), lens_deg: 60.8),
+            (s: 11.0, round_deg: 106.0, up_deg: 17.0, far_m: 9300.0, middle_m: (3000.0, 0.0, 0.0), lens_deg: 61.5),
+            (s: 13.0, round_deg: 178.0, up_deg: 20.0, far_m: 8300.0, middle_m: (4800.0, 130.0, 0.0), lens_deg: 62.0),
+            (s: 15.0, round_deg: 247.0, up_deg: 21.0, far_m: 10200.0, middle_m: (5600.0, 260.0, 0.0), lens_deg: 62.0),
+            (s: 17.0, round_deg: 308.0, up_deg: 14.0, far_m: 16500.0, middle_m: (6400.0, 360.0, 0.0), lens_deg: 61.4),
+            (s: 19.0, round_deg: 349.0, up_deg: 9.0, far_m: 26000.0, middle_m: (7600.0, 390.0, 0.0), lens_deg: 60.0),
+            (s: 21.0, round_deg: 368.0, up_deg: 9.0, far_m: 29000.0, middle_m: (7600.0, 300.0, 0.0), lens_deg: 58.2),
+            (s: 22.6, round_deg: 383.0, up_deg: 18.0, far_m: 21000.0, middle_m: (6600.0, 140.0, 0.0), lens_deg: 58.0),
+        ])),
+        // In at the bow and down to your home.
+        (from_s: 20.0, takes_over_s: 2.6, way: ToHome(
+            to: (25.5, 2.0, 50.0),
+            from_m: 26000.0,
+            to_m: 8.3,
+            down_deg: (14.0, 20.0),
+            side_m: 54.0,
+            ease_s: 3.0,
+            lens_deg: 60.0,
+        )),
+    ],
+)

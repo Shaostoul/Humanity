@@ -4933,6 +4933,8 @@ clouds and wind read is slid to match. Camera motions: hold, an eased pan, a key
 dolly through the home, and an exponential drop from orbit toward the ground. Each shot
 comes out as 1920x1080, 1080x1920 (a centre crop for now), a still and the full-size
 master, with a clips.md of suggested first lines, in Videos\HumanityOS clips.
+- Camera flights round the ship (2026-12-26): `data/cinema/`, played and filmed from the Dev page's "Films of the ship" card
+  (`src/engine/flights.rs`, `crates/humanity-ship/src/flights.rs`; `node scripts/films.js` films them in a rig)
 - Native: `src/engine/movie.rs` (`debug/record_request.json`), `src/renderer/capture.rs`
   (`capture_current_frame_rgba`)
 - Script + shots: `scripts/make-clips.js`, `scripts/clips.json`

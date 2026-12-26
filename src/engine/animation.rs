@@ -1641,7 +1641,8 @@ fn gather(state: &EngineState, showroom: bool) -> Vec<Person> {
         return out;
     }
     // Photo mode draws you whole, or not at all (engine/photo_mode.rs).
-    let photo = crate::engine::photo_mode::my_body(state);
+    // On a camera flight you are not drawn: the camera is not where your eyes are.
+    let photo = crate::engine::photo_mode::my_body(state).or(state.flying.is_some().then_some(false));
     let third = photo.unwrap_or(state.camera.mode == crate::renderer::camera::CameraMode::ThirdPerson);
     // TRUE FIRST PERSON (rung 2b): the same body for the first-person eye, its head and neck folded
     // away, unless Settings' "Show my body in first person" is off (the old first-person view).

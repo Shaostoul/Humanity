@@ -27,6 +27,8 @@ pub struct WorldDevArea {
     pub cheat_edit_target: Option<u64>,
     /// The effects row on the first street (2026-12-22): its switch, its open panel, what it costs.
     pub effects_row: crate::gui::effects_row::EffectsRowState,
+    /// The camera flights round the ship (2026-12-26): the Dev page's card, what was asked and what became of it.
+    pub flights: crate::gui::flights::FlightsCard,
     /// One-shot: fill the edit buffers from the target's components next frame
     /// (set on open; lib.rs clears it after the snapshot).
     pub cheat_edit_snapshot_pending: bool,
@@ -234,6 +236,7 @@ impl Default for WorldDevArea {
             planet_tuner: Default::default(),
             cheat_edit_target: None,
             effects_row: Default::default(),
+            flights: Default::default(),
             cheat_edit_snapshot_pending: false,
             cheat_edit_name: String::new(),
             cheat_edit_health: 100.0,

@@ -664,6 +664,7 @@ impl EngineState {
             construction_history: ConstructionHistory::default(),
             live_publisher: None,
             movie: None,
+            flying: None,
             photo: None,
             photo_things: Default::default(),
             pictures: Default::default(),

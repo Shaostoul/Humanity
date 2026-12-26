@@ -129,6 +129,9 @@ pub fn draw(ctx: &egui::Context, theme: &Theme, state: &mut GuiState) {
                 // ── Where the ship stands (2026-12-23): by a star or between two ──
                 draw_ship_stands_card(ui, theme, state);
                 ui.add_space(theme.spacing_sm);
+                // ── Films of the ship (2026-12-26): its camera flights, to play and to film ──
+                crate::gui::flights::draw_card(ui, theme, state);
+                ui.add_space(theme.spacing_sm);
                 // ── Simulation (2026-11-15): a week of the homestead with no window or GPU ──
                 crate::gui::pages::dev_sim::draw_card(ui, theme, state);
                 ui.add_space(theme.spacing_sm);

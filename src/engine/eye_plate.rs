@@ -32,7 +32,8 @@ const LEVEL: f32 = 5.0e-5;
 /// Before the station moves: let the last lean go on settling, and see whether the eye is over another plate.
 pub(crate) fn step(state: &mut EngineState) {
     let tilt = state.camera.tilt;
-    if tilt != Quat::IDENTITY {
+    // A camera flight's lean is its whole turn, not something to settle (engine/flights.rs).
+    if tilt != Quat::IDENTITY && state.flying.is_none() {
         let left = tilt.slerp(Quat::IDENTITY, 1.0 - (-SETTLES_PER_S * state.clock.dt.max(0.0)).exp());
         state.camera.set_tilt(if left.angle_between(Quat::IDENTITY) < LEVEL { Quat::IDENTITY } else { left });
     }
@@ -121,9 +122,12 @@ impl EngineState {
         }
     }
 
-    /// Where your eye is, ship metres. While the build editor's camera is about it is where you stood when you opened it.
+    /// Where your eye is, ship metres. While the build editor's camera is about, or a camera flight is under way, it is where you
+    /// stood when it began.
     pub(crate) fn eye_home(&self) -> Vec3 {
-        if self.construction_cam_active && self.station_ride {
+        if let Some(f) = &self.flying {
+            f.body
+        } else if self.construction_cam_active && self.station_ride {
             self.construction_return_pos
         } else {
             self.home_frame().to_home(self.camera.position)

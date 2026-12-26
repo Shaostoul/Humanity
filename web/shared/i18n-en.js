@@ -11568,6 +11568,18 @@ window.HOS_I18N_EN = {
     },
     "feet_on_world": "Feet on the world",
     "feet_on_world_hint": "Puts every person's feet on the floor, stair or slope under them (the animation mode in Settings says how). Turn it off to see bodies as their animations alone draw them, feet sinking or floating, to compare. With Show skeletons on, each planted foot's spot on the ground is marked too.",
+    "flights": "Films of the ship",
+    "flights_desc": "A camera flies round your ship while you stay where you are. Each flight is a file in data/cinema you can change with a text editor.",
+    "flights_failed": "The film did not work: {why}",
+    "flights_film": "Film it",
+    "flights_film_hint": "Makes a video in your pictures folder, 60 pictures a second. It takes longer than the flight itself, and it needs the free program ffmpeg on your computer.",
+    "flights_filming": "A film is being made already. Wait until it is done.",
+    "flights_no_such": "There is no flight called {id} in data/cinema.",
+    "flights_not_aboard": "This works aboard your ship, on your own two feet: close the build editor or the camera and get out of any vehicle first.",
+    "flights_play": "Play",
+    "flights_play_hint": "Fly along now. Walk or open a page to be back in your own eyes.",
+    "flights_row": "{name}, {s} seconds",
+    "flights_saved": "Your film is ready: {file}",
     "image": "Image",
     "taa_view_hint": "Shows what temporal anti-aliasing sees instead of the picture.",
     "sim": {
@@ -22900,6 +22912,14 @@ window.HOS_I18N_EN = {
     "why_too_many": "you have given as many times as the fleet takes in one day; try again tomorrow",
     "why_unknown_item": "the fleet does not know what it is",
     "you_are_at": "You are at {{store}} ({{distance}} m away)."
+  },
+  "flight": {
+    "arrival": "The way to the ship (a draft)",
+    "arrival_about": "From very far off, once close round the ship, and in at its open bow to your home.",
+    "golden_turn": "One golden turn round the ship",
+    "golden_turn_about": "From 55 km off down to 7, nearer and nearer, once all the way round.",
+    "way_home": "Down to your home",
+    "way_home_about": "From high under the ring's roof down to your own garden."
   },
   "flood": {
     "allowances_intro": "How many sign-ins a minute and messages a minute each tier may use once signed in. 0 means no limit. The owner's allowance is always no limit. A stranger flooding sign-ins cannot use up anyone else's allowance.",
